@@ -197,7 +197,7 @@ export class Radar {
       g.setLineDash([]);
     }
     // the field
-    g.fillStyle = rgba(RGB.ink, 0.1); g.strokeStyle = rgba(RGB.ink, 0.2);
+    g.fillStyle = rgba(RGB.ink, 0.1); g.strokeStyle = rgba(RGB.amber, 0.55); g.lineWidth = dpr; // armoured rock: ringed in caution gold, as in flight
     for (const b of world.field.bulwarks) {
       const [x, y, out] = to(b.x, b.z, R + b.r * k);
       if (out) continue;

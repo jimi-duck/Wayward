@@ -133,6 +133,8 @@ const TRAIL_TAIL = new Color(0.05, 0.3, 0.6);
 class Trail {
   readonly mesh: Mesh;
   width = 0.3;
+  /** 0 to 1: how much of the trail shows. At the jump's top speed its points are far apart and it would draw as a long flat strip, so it is put out. */
+  gain = 1;
   readonly head = TRAIL_HEAD.clone();
   readonly tail = TRAIL_TAIL.clone();
   private readonly pts = new Float32Array(TRAIL_N * 3);
@@ -175,7 +177,7 @@ class Trail {
       const ox = -dz * w, oz = dx * w;
       const o = i * 6, px = p[i * 3]!, py = p[i * 3 + 1]!, pz = p[i * 3 + 2]!;
       P[o] = px + ox; P[o + 1] = py; P[o + 2] = pz + oz; P[o + 3] = px - ox; P[o + 4] = py; P[o + 5] = pz - oz;
-      const a = this.heat[i]! * fade * fade * (1 - t) * 0.3;
+      const a = this.heat[i]! * fade * fade * (1 - t) * 0.3 * this.gain;
       const H = this.head, T = this.tail;
       const r = (H.r + (T.r - H.r) * t) * a;
       const gg = (H.g + (T.g - H.g) * t) * a;
@@ -546,6 +548,8 @@ export class ShipView {
 
   /** How fast she is going against her top speed (0 to 1), set by the sector: the lean scales with it. */
   speedFrac = 0.5;
+  /** The jump's speed build, 0 to 1 (render/warp.ts rush): the trails go out as she outruns them. */
+  rush = 0;
 
   /** The visible state the build adds: shield charges up, rapid fire, cloaked. */
   status = { charged: 0, rapid: false, cloaked: false };
@@ -665,6 +669,7 @@ export class ShipView {
     for (const e of this.engines) {
       const v = tipWorld(this.rollG, e.nozzle.p);
       if (lay) e.trail.push(v[0], v[1], v[2], 0.15 + 0.85 * h);
+      e.trail.gain = 1 - Math.min(1, this.rush * 2.5);
       e.trail.draw(v[0], v[1], v[2]);
     }
   }

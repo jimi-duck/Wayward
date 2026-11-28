@@ -91,6 +91,9 @@ export function pose(l: Launch, t: number): WarpPose {
   };
 }
 
+/** Seconds in when the tunnel is closed round the ship and the sector's rock is put away behind it. */
+export const TUNNEL_SHUT = 1.45;
+
 /** The pale teal screen at the end: 0 until the last moments, 1 at the end of the jump. */
 export const whiteout = (t: number) => smooth(2.3, 2.85, t);
 
@@ -127,18 +130,18 @@ const STREAK_VERT = /* glsl */ `
     vec3 lat = (cos(ang) * uU + sin(ang) * uV) * rad;
     float along = mod(aSeed.z * uSpan - dot(uCam, uDir), uSpan) - uBehind;
     vec3 head = uCam + uDir * along + lat;
-    float len = (5.0 + 85.0 * aSeed.w) * (0.1 + 1.9 * uRush);
+    float len = (4.0 + 56.0 * aSeed.w) * (0.1 + 1.9 * uRush);
     vec3 tail = head - uDir * len;
     vec3 p = mix(tail, head, aCorner.x);
     vec3 view = p - uCam;
     float dist = length(view);
     vec3 side = normalize(cross(uDir, view));
-    float w = max(0.05, dist * 0.0032);
+    float w = max(0.06, dist * 0.0042);
     p += side * aCorner.y * w;
     float x = (along + uBehind) / uSpan;
     vFade = smoothstep(0.0, 0.1, x) * (1.0 - smoothstep(0.82, 1.0, x)) * smoothstep(2.0, 14.0, dist);
     vUv = vec2(aCorner.x, aCorner.y);
-    vCol = mix(vec3(0.45, 1.15, 1.45), vec3(2.0, 2.3, 2.5), aSeed.y);
+    vCol = mix(vec3(0.25, 0.9, 1.5), vec3(1.5, 2.0, 2.4), aSeed.y * aSeed.w);
     gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
   }
 `;
@@ -149,8 +152,8 @@ const STREAK_FRAG = /* glsl */ `
   varying float vFade;
   varying vec3 vCol;
   void main() {
-    float a = pow(vUv.x, 1.6) * pow(1.0 - abs(vUv.y), 1.5);
-    gl_FragColor = vec4(vCol * a * vFade * uRush * 1.35, 1.0);
+    float a = pow(vUv.x, 1.4) * pow(1.0 - abs(vUv.y), 2.2);
+    gl_FragColor = vec4(vCol * a * vFade * uRush * 1.15, 1.0);
   }
 `;
 
@@ -178,14 +181,15 @@ const TUBE_FRAG = /* glsl */ `
   varying float vAlong;
   varying float vFar;
   void main() {
-    float bands = 0.5 + 0.5 * sin(vAng * 9.0 + sin(vAlong * 0.013 + uTime) * 2.0);
-    float rings = 0.5 + 0.5 * sin(vAlong * 0.035);
-    float t = mix(0.6, bands * (0.45 + 0.55 * rings), uDetail);
-    vec3 deep = vec3(0.02, 0.09, 0.2);
-    vec3 teal = vec3(0.12, 0.85, 1.05);
-    vec3 col = mix(deep, teal, t) * (0.12 + 0.55 * vFar);
-    col += vec3(1.6, 2.0, 2.15) * pow(vFar, 5.0);
-    gl_FragColor = vec4(col * uOpacity, 1.0);
+    // the wall of a throat: slow swirling filaments, fine bright lines racing past, and hoops sweeping toward the ship like the gate's own ripple
+    float swirl = pow(0.5 + 0.5 * sin(vAng * 6.0 + vAlong * 0.02 + sin(vAlong * 0.011 + uTime) * 1.5), 7.0);
+    float lines = pow(clamp(0.5 + 0.5 * sin(vAng * 17.0 - vAlong * 0.03 + uTime * 2.0), 0.0, 1.0), 14.0);
+    float hoops = pow(clamp(0.5 + 0.5 * sin(vAlong * 0.05 - uTime * 9.0), 0.0, 1.0), 16.0);
+    float pat = mix(0.25, swirl * 0.7 + lines * 0.5, uDetail);
+    vec3 wall = mix(vec3(0.008, 0.04, 0.11), vec3(0.03, 0.2, 0.38), 0.35 + 0.65 * vFar);
+    vec3 col = wall + vec3(0.1, 0.75, 1.0) * pat * (0.25 + 0.9 * vFar) + vec3(0.5, 1.2, 1.5) * hoops * uDetail * (0.2 + 0.8 * vFar) * 0.6;
+    col += vec3(1.5, 1.95, 2.15) * pow(vFar, 5.0);
+    gl_FragColor = vec4(col, uOpacity * mix(0.5, 0.96, vFar));
   }
 `;
 
@@ -231,7 +235,7 @@ export class WarpView {
     this.tMat = new ShaderMaterial({
       vertexShader: TUBE_VERT, fragmentShader: TUBE_FRAG,
       uniforms: { uCam: { value: new Vector3() }, uDir: { value: this.dir }, uOpacity: { value: 0 }, uTime: { value: 0 }, uDetail: { value: 1 } },
-      transparent: true, depthWrite: false, blending: AdditiveBlending, side: BackSide, toneMapped: false, fog: false,
+      transparent: true, depthWrite: false, side: BackSide, toneMapped: false, fog: false,
     });
     // a tube along +Y by default, 700 long; turned onto the exit direction each frame
     const geo = new CylinderGeometry(34, 34, 700, 40, 1, true);
@@ -241,7 +245,7 @@ export class WarpView {
     this.tube.visible = false;
     this.tube.renderOrder = 3;
 
-    this.core = new Sprite(new SpriteMaterial({ map: glow, color: new Color(0.7, 1.8, 2.1), blending: AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, toneMapped: false, fog: false }));
+    this.core = new Sprite(new SpriteMaterial({ map: glow, color: new Color(0.55, 1.5, 1.9), blending: AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, toneMapped: false, fog: false }));
     this.core.visible = false;
     this.core.renderOrder = 5;
     scene.add(this.streaks, this.tube, this.core);
@@ -267,7 +271,7 @@ export class WarpView {
     (this.sMat.uniforms.uCam!.value as Vector3).copy(cam);
     this.tMat.uniforms.uCam!.value.copy(cam);
     this.tMat.uniforms.uTime!.value = still ? 0 : this.time * 1.6;
-    this.tMat.uniforms.uOpacity!.value = smooth(0.7, 1.6, t) * (0.9 - 0.25 * smooth(2.3, 2.8, t));
+    this.tMat.uniforms.uOpacity!.value = smooth(0.5, TUNNEL_SHUT, t);
     // the tube lies along the exit direction, starting just behind the camera
     this.tube.position.copy(cam);
     this.tube.quaternion.setFromUnitVectors(this.u, this.dir);

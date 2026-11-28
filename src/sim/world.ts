@@ -3588,6 +3588,19 @@ export class World implements EncounterHost {
       if (s.invuln <= 0) return this.hitShip('bulwark');
     }
 
+    // loose rock is solid too, in the grace after a hit and in a roll as well: the ship is pushed out and loses its inward way
+    // (a hit still needs a vulnerable ship, below). Without this a ship in its grace flew straight through a rock.
+    if (s.invuln > 0 && !(st.ramjet && s.rollT >= 0) && !(this.bk && recovering(this.flags))) {
+      for (const r of rocks) {
+        const dx = s.x - r.x, dz = s.z - r.z, d = Math.hypot(dx, dz) || 1, min = r.r * 0.88 + SHIP_R;
+        if (d >= min) continue;
+        const nx = dx / d, nz = dz / d;
+        s.x = r.x + nx * min; s.z = r.z + nz * min;
+        const vn = s.vx * nx + s.vz * nz;
+        if (vn < 0) { s.vx -= 1.3 * vn * nx; s.vz -= 1.3 * vn * nz; }
+      }
+    }
+
     const speedFrac = Math.min(1, Math.hypot(s.vx, s.vz) / topSpeed(this.hull));
     // a ram at speed hits twice as hard as a nudge; never less than the stock hull's own weight
     const ramDmg = Math.max(BASE.ramDamage, st.ramDamage * (st.ramjet ? 0.5 + speedFrac : 0.5 + 0.5 * speedFrac)) * this.dmgMult;
