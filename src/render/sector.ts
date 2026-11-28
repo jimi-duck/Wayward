@@ -38,7 +38,7 @@ import { ShipView } from './ships';
 import { hashSeed, industrial, skyFor, type Sky } from './sky';
 import { cloudTexture, glowTexture } from './textures';
 import { Streaks } from './streaks';
-import { flare, launchFrom, lens, pose, stretch, whiteout, WarpView, type Launch } from './warp';
+import { flare, launchFrom, lens, pose, rush, stretch, TUNNEL_SHUT, whiteout, WarpView, type Launch } from './warp';
 import { WeaponView } from './weapons';
 
 // The scene root: reads the simulation and its events, never writes them.
@@ -774,6 +774,8 @@ export class Sector {
     this.ship.root.visible = (world.alive || (!this.hullGone && this.deathAge < DEATH_HOLD + 0.3)) && (wt < 0 || whiteout(wt) < 0.97) && !this.rig.inCockpit;
     this.fx.calm = this.reduceMotion || this.lowFx;
     this.ship.stretch(wt >= 0 && !this.reduceMotion ? stretch(wt) : 1);
+    this.ship.rush = wt >= 0 ? rush(wt) : 0;
+    this.rocks.hidden = wt >= TUNNEL_SHUT;
     // the shield stands at the rim as it fills, and fully once a charge is up
     this.ship.status.charged = world.powers.shield > 0 ? 1 : Math.min(1, world.shields);
     this.ship.status.cloaked = world.cloakT > 0;

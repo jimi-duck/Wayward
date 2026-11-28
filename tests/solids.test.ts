@@ -104,3 +104,19 @@ describe("Ned's yard", () => {
     expect(k.filter((s) => Math.hypot(s.x - y.x, s.z - y.z) < 45).length).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe('loose rock is solid in the grace after a hit', () => {
+  it('never lets a graced ship fly through a rock', () => {
+    const w = level('transit');
+    w.field.rocks.length = 0;
+    const r = w.field.spawn(0, 0, 0, 0, 0, 'basalt');
+    w.ship.x = r.x + 20; w.ship.z = r.z; w.ship.heading = Math.PI; w.ship.vx = -25; w.ship.vz = 0;
+    w.ship.invuln = 5;
+    let min = 1e9;
+    for (let i = 0; i < 180; i++) {
+      w.step(STEP, { ...input(), thrust: 1 });
+      min = Math.min(min, Math.hypot(w.ship.x - r.x, w.ship.z - r.z));
+    }
+    expect(min).toBeGreaterThanOrEqual(r.r * 0.88 + SHIP_R - 0.01);
+  });
+});
