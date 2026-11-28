@@ -560,7 +560,7 @@ function armourGeometry(): BufferGeometry {
   const pieces: BufferGeometry[] = [];
   for (let i = 0; i < ARMOUR_SEGS; i++) {
     const a = (i / ARMOUR_SEGS) * Math.PI * 2, gap = 0.07;
-    const g = new RingGeometry(1.22, 1.27, 6, 1, a + gap, (Math.PI * 2) / ARMOUR_SEGS - gap * 2).toNonIndexed();
+    const g = new RingGeometry(1.16, 1.3, 6, 1, a + gap, (Math.PI * 2) / ARMOUR_SEGS - gap * 2).toNonIndexed();
     g.rotateX(-Math.PI / 2);
     pieces.push(g);
   }
@@ -576,7 +576,7 @@ export class RockView {
   private readonly bulwarkGeo: BufferGeometry[] = [];
   private readonly armour = new Map<number, Mesh>();
   private readonly armourGeo = armourGeometry();
-  private readonly armourMat = new MeshBasicMaterial({ color: 0xb59a52, transparent: true, opacity: 0.5, depthWrite: false, side: DoubleSide, fog: false });
+  private readonly armourMat = new MeshBasicMaterial({ color: 0xc4a65a, transparent: true, opacity: 0.7, depthWrite: false, side: DoubleSide, fog: false });
   private readonly bulwarkMat = lavaRock(3, 1, 0.1);
   private readonly backdrop: InstancedMesh[] = [];
   private readonly backBase: Float32Array;
