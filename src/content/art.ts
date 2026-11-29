@@ -66,7 +66,7 @@ export const BAYBANNERS = ['suggested', 'hull', 'weapons', 'ordnance', 'engines'
 export const ART_EXT = ['webp', 'avif', 'png', 'jpg', 'jpeg'] as const;
 
 /** The emblems: one per faction or crowd that opens a channel. Drawn as a single-colour mark, tinted in the game. */
-export const EMBLEMS = ['custody', 'office', 'kellern', 'guild', 'frontier', 'miners', 'gutter', 'drift', 'voice', 'thren'] as const;
+export const EMBLEMS = ['custody', 'office', 'kellern', 'guild', 'frontier', 'miners', 'gutter', 'drift', 'voice', 'thren', 'core'] as const;
 
 /**
  * Callers that open a channel with a name and a face: story and chance cards whose `from` is a person.

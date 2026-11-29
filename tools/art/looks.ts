@@ -4,6 +4,7 @@
 
 /** Brand v1.1, section 16, per faction: how their graphics, clothes and kit look. */
 export const FACTION_LOOK: Record<string, string> = {
+  core: 'ADA-1, the ship’s own Warden core: the old mind of a Warden tender, woken after seventy years. Ochre, worn, patient; a relay’s plain stencil, nothing decorative.',
   custody: 'the Continuance’s Custody: institutional, governmental, strict. Black, white and red. Mass-produced and stamped; uniforms identical, regulation grey-black with a white collar tab and thin red piping, rank bars, serial numbers.',
   office: 'the Continuance’s Office of Peace: the civil arm. Pale grey and off-white, cut like a clerk’s coat rather than a soldier’s; quiet, tidy, a single red rule as the only colour. Paper, stamps, forms.',
   kellern: 'Kellern Mining, a heavy-industry company: amber, cream and dark grey. Hi-vis stripes, barcode strips, hazard triangles, company logos on everything, a name tag with a number.',
@@ -56,6 +57,7 @@ export const CONTACT_LOOK: Record<string, string> = {
 
 /** Hand notes per emblem: the shape, so the set reads as one family and each as itself. */
 export const EMBLEM_IDEA: Record<string, string> = {
+  core: 'a small solid circle (an eye or a lamp) inside a ring that is open on one side, like a gate opening, with one short vertical bar below like a relay mast; bold, geometric, slightly worn like a stencil',
   custody: 'a circular seal: a thick ring with a vertical bar locked across it like a hasp; perfectly symmetrical, stencil-cut, official, a little menacing',
   office: 'a squared document mark: a rectangle with one clipped corner, three ruled lines inside; the look of a form stamp; symmetrical and calm',
   kellern: 'a hexagonal company mark: a hex nut outline holding three stacked chevrons, a short barcode strip beneath',
