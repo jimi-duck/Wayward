@@ -9,7 +9,7 @@ import { paintTip, pickTip, tipsFor } from './tipcard';
 
 // ── after a wreck (owner, 29 November 2026) ────────────────────────────────────────────────────────────────────────────
 // Once the drift scene ends: the pause menu's look over the wreck's picture (src/art/debrief/adrift or lost; the world
-// stays in view without one). The stores the tug left her top right, one panel on the left with what happened, how many
+// stays in view without one). The stores the tug left her top right (no jump fluid), one panel on the left with what happened, how many
 // wrecks the region has left, and the way on (Fly on, or Save & exit), and a tip along the foot. No chart: there is
 // nothing to choose here. Adrift is caution (dull gold); a total loss is threat (red).
 
@@ -44,7 +44,8 @@ export class WreckScreen {
     rule.hidden = lost;
     rule.classList.toggle('last', left <= 1);
     rule.textContent = left > 1 ? leftLine : t('The next wreck in this region will end the journey · restart the region to continue');
-    $('wk-res').replaceChildren(...storeCells(j, j.carry.fuel < 1));
+    // Cyrite, supplies and hull: jump fluid is the chart's business, not the wreck's (owner, 29 November 2026)
+    $('wk-res').replaceChildren(...storeCells(j, false).slice(1));
     $('wk-go-t').textContent = t(lost ? 'Restart this region' : 'Fly on');
     const url = artUrl('debrief', out.kind);
     const art = $('wk-art');
