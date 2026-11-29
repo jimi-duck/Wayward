@@ -182,7 +182,10 @@ export class Targeting {
       const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz);
       const off = Math.abs(angleDelta(heading, Math.atan2(-dz, dx)));
       if (off > 1.1) return Infinity;
-      return d * (1 + off * 1.5) * (p.kind === 'boss' ? 0.6 : p.kind === 'rock' ? 1.6 : 1);
+      // what is shooting at her comes first: a boss, then a hull that is fighting; a bystander (civilian, patrol, a hull
+      // that has not turned on her) or a rock counts further off, so the brackets never jump to a trader in front of a raider
+      const calm = p.kind === 'hull' && !world.committed(p.ref as Alien);
+      return d * (1 + off * 1.5) * (p.kind === 'boss' ? 0.6 : p.kind === 'rock' ? 1.6 : calm ? 2.2 : 1);
     };
     const candidates: Pick[] = [];
     for (const a of world.aliens) if (!cloaked(a)) candidates.push(hullPick(a));
