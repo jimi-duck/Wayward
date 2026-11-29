@@ -51,28 +51,39 @@
     <!-- Ned's yard: the ship shut down, the view dimmed, a rebooting loader (ui/hud.ts reboot) -->
     <!-- every launch: the canopy's optical calibration while the shaders warm and the game finds its quality (ui/calib.ts) -->
     <div id="calib" role="status" aria-live="polite">
-      <i class="cb-k tl"></i><i class="cb-k tr"></i><i class="cb-k bl"></i><i class="cb-k br"></i><i class="cb-side l"></i><i class="cb-side r"></i>
+      <div class="cb-art" aria-hidden="true"><i class="cb-lt a" style="--x:75.6%;--y:27.4%;--d:0s"></i><i class="cb-lt a" style="--x:78.6%;--y:46.2%;--d:1.7s"></i><i class="cb-lt a" style="--x:84.6%;--y:27.2%;--d:3.1s"></i><i class="cb-lt a" style="--x:91.1%;--y:22.4%;--d:0.9s"></i><i class="cb-lt a" style="--x:83.3%;--y:35.6%;--d:2.4s"></i><i class="cb-lt a" style="--x:88.2%;--y:29.1%;--d:4.2s"></i><i class="cb-lt c" style="--x:90.6%;--y:56.6%;--d:1.2s"></i><i class="cb-lt c" style="--x:65.2%;--y:30.8%;--d:3.6s"></i><i class="cb-eng"></i><i class="cb-eng hi"></i></div>
+      <div class="cb-dust" aria-hidden="true"><i style="--x:12%;--y:18%;--s:2px;--t:26s;--d:-3s"></i><i style="--x:28%;--y:64%;--s:3px;--t:34s;--d:-11s"></i><i style="--x:44%;--y:30%;--s:2px;--t:30s;--d:-19s"></i><i style="--x:58%;--y:82%;--s:2px;--t:38s;--d:-6s"></i><i style="--x:71%;--y:14%;--s:3px;--t:28s;--d:-22s"></i><i style="--x:83%;--y:52%;--s:2px;--t:36s;--d:-9s"></i><i style="--x:36%;--y:88%;--s:2px;--t:32s;--d:-27s"></i><i style="--x:92%;--y:72%;--s:3px;--t:40s;--d:-15s"></i><i style="--x:6%;--y:44%;--s:2px;--t:30s;--d:-1s"></i><i style="--x:64%;--y:40%;--s:2px;--t:42s;--d:-31s"></i></div>
+      <i class="cb-k tl"></i><i class="cb-k tr"></i><i class="cb-k bl"></i><i class="cb-k br"></i>
       <span class="cb-id">Wayward</span>
       <span class="cb-ld"><i></i><span id="cb-ld">Loading…</span></span>
       <div class="cb-c">
-        <svg id="cb-r" class="cb-r" viewBox="-240 -130 480 260" aria-hidden="true">
-          <defs><linearGradient id="cb-grad" gradientUnits="userSpaceOnUse" x1="70" y1="-90" x2="-70" y2="90"><stop offset="0" stop-color="#f2b54f"/><stop offset=".55" stop-color="#ffd896"/><stop offset=".78" stop-color="#bfeef3"/><stop offset="1" stop-color="#3fd6e4"/></linearGradient></defs>
-          <circle class="cb-o" r="106"/><circle class="cb-i" r="76"/>
-          <path class="cb-tick" d="M0 -111V-121M55.5 -96.1L58 -100.5M96.1 -55.5L100.5 -58M96.1 55.5L100.5 58M55.5 96.1L58 100.5M0 111V121M-55.5 96.1L-58 100.5M-96.1 55.5L-100.5 58M-96.1 -55.5L-100.5 -58M-55.5 -96.1L-58 -100.5"/>
-          <circle class="cb-ring" r="91"/>
-          <path class="cb-arc cb-glow" pathLength="100" d="M0 -91A91 91 0 1 1 0 91A91 91 0 1 1 0 -91"/>
-          <path id="cb-arc" class="cb-arc" pathLength="100" d="M0 -91A91 91 0 1 1 0 91A91 91 0 1 1 0 -91"/>
-          <g class="cb-hz"><path class="cb-hl" d="M-228 0H-120M120 0H228"/><path class="cb-node" d="M-117 0H-110M110 0H117"/><circle class="cb-pin" cx="-91" r="2.2"/></g>
-          <path class="cb-fpm" d="M-44 0H-17L-8.5 10L0 0L8.5 10L17 0H44"/>
-        </svg>
+        <div id="cb-r" class="cb-r">
+          <svg class="cb-l" viewBox="-240 -130 480 260" aria-hidden="true">
+            <circle class="cb-i" r="76"/><circle class="cb-ring" r="91"/>
+            <g class="cb-hz"><path class="cb-hl" d="M-228 0H-120M120 0H228"/><path class="cb-node" d="M-117 0H-110M110 0H117"/><circle class="cb-pin" cx="-91" r="2.2"/><circle class="cb-pin" cx="91" r="2.2"/></g>
+          </svg>
+          <svg class="cb-l cb-ticks" viewBox="-240 -130 480 260" aria-hidden="true"><path class="cb-t" style="--i:0" d="M0.0 -111.0L0.0 -121.0"/><path class="cb-t" style="--i:1" d="M55.5 -96.1L58.0 -100.5"/><path class="cb-t" style="--i:2" d="M96.1 -55.5L100.5 -58.0"/><path class="cb-t" style="--i:3" d="M111.0 -0.0L121.0 -0.0"/><path class="cb-t" style="--i:4" d="M96.1 55.5L100.5 58.0"/><path class="cb-t" style="--i:5" d="M55.5 96.1L58.0 100.5"/><path class="cb-t" style="--i:6" d="M0.0 111.0L0.0 121.0"/><path class="cb-t" style="--i:7" d="M-55.5 96.1L-58.0 100.5"/><path class="cb-t" style="--i:8" d="M-96.1 55.5L-100.5 58.0"/><path class="cb-t" style="--i:9" d="M-111.0 0.0L-121.0 0.0"/><path class="cb-t" style="--i:10" d="M-96.1 -55.5L-100.5 -58.0"/><path class="cb-t" style="--i:11" d="M-55.5 -96.1L-58.0 -100.5"/></svg>
+          <svg class="cb-l cb-outer" viewBox="-240 -130 480 260" aria-hidden="true"><circle class="cb-o" r="106"/><path class="cb-om" d="M0 -103V-109M0 103V109"/></svg>
+          <svg class="cb-l cb-seg" viewBox="-240 -130 480 260" aria-hidden="true"><circle class="cb-sg" r="76" pathLength="100"/></svg>
+          <i class="cb-sweep"></i>
+          <svg class="cb-l cb-prog" viewBox="-240 -130 480 260" aria-hidden="true">
+            <defs><linearGradient id="cb-grad" gradientUnits="userSpaceOnUse" x1="70" y1="-90" x2="-70" y2="90"><stop offset="0" stop-color="#f2b54f"/><stop offset=".55" stop-color="#ffd896"/><stop offset=".78" stop-color="#bfeef3"/><stop offset="1" stop-color="#3fd6e4"/></linearGradient>
+              <radialGradient id="cb-edge-g"><stop offset="0" stop-color="#fff6e2"/><stop offset=".35" stop-color="#ffd58a" stop-opacity=".75"/><stop offset="1" stop-color="#f2b54f" stop-opacity="0"/></radialGradient></defs>
+            <path class="cb-arc cb-glow" pathLength="100" d="M0 -91A91 91 0 1 1 0 91A91 91 0 1 1 0 -91"/>
+            <path class="cb-arc" pathLength="100" d="M0 -91A91 91 0 1 1 0 91A91 91 0 1 1 0 -91"/>
+            <path id="cb-shine" class="cb-shine" pathLength="100" d="M0 -91A91 91 0 1 1 0 91A91 91 0 1 1 0 -91"/>
+            <circle id="cb-edge" class="cb-edge" r="9" cy="-91"/>
+          </svg>
+          <svg class="cb-l cb-mark" viewBox="-240 -130 480 260" aria-hidden="true"><path class="cb-fpm" d="M-44 0H-17L-8.5 10L0 0L8.5 10L17 0H44"/></svg>
+        </div>
         <div class="cb-txt">
           <span class="cb-name">Wayward</span>
           <span id="cb-s"></span>
-          <span class="cb-row"><span id="cb-bar" class="cb-bar"><i class="cb-fill"></i><i class="cb-hw"><i class="cb-head"></i></i></span><b id="cb-p">0%</b></span>
+          <span class="cb-row"><span id="cb-bar" class="cb-bar"><i class="cb-fill"></i><i class="cb-clip"><i class="cb-run"></i></i><i class="cb-hw"><i class="cb-head"></i></i></span><b id="cb-p">0%</b></span>
           <span class="cb-scan"><i></i><span id="cb-sub"></span></span>
         </div>
       </div>
-      <span class="cb-tipline"><kbd id="cb-key" hidden></kbd><span id="cb-tip"></span></span>
+      <div class="cb-foot"><div id="cb-tipc" class="cb-tipc"><kbd id="cb-key" data-kind="info"></kbd><span class="cb-tipt"><b id="cb-cat"></b><span id="cb-tip"></span></span></div></div>
       <span class="cb-motto"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0 -11C.6 -3 3 -.6 11 0C3 .6 .6 3 0 11C-.6 3 -3 .6 -11 0C-3 -.6 -.6 -3 0 -11Z"/></svg><span>Explore · Survive · Discover</span></span>
       <span class="cb-bars" aria-hidden="true"><i></i><i></i><i></i></span>
     </div>

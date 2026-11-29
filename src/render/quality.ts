@@ -233,6 +233,11 @@ export class QualityGovernor {
     return this.probe_ !== null;
   }
 
+  /** How far the verdict window has run, 0 to 1, for the start-up screen's gauge. A move starts the window again. */
+  get share(): number {
+    return Math.min(1, this.measured / (this.quick ? SETTLE_QUICK : SETTLE));
+  }
+
   /** A verdict has been reached where it stands, with no step waiting to be judged: the start-up screen may lift. */
   get quiet(): boolean {
     return this.measured >= (this.quick ? SETTLE_QUICK : SETTLE) && !this.tried && !this.probe_;

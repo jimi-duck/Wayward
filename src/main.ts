@@ -54,7 +54,9 @@ const GRACE = 2;
  * The start-up screen (main.ts calibrate), in seconds: the frames skipped once warm, the least it stays up, the most it waits
  * for the warm-up, the most it then measures, and its bar's pace.
  */
-const CALIB_GRACE = 0.4, CALIB_MIN = 1.5, CALIB_WARM_MAX = 6, CALIB_MEASURE_MAX = 8, CALIB_TYPICAL = 4;
+const CALIB_GRACE = 0.4, CALIB_MIN = 1.5, CALIB_WARM_MAX = 6, CALIB_MEASURE_MAX = 8;
+/** At most this many warm rounds before play (main.ts warmRounds): the start-up gauge counts them. */
+const WARM_ROUNDS = 5;
 /**
  * A new Story journey is the Warden's Road: Cerro to the Threshold as fixed stops (docs/ROAD.md). The generated chart
  * (?classic, ?short) was taken out as a way in on 2026-11-27; a journey saved on it still loads and plays.
@@ -330,9 +332,9 @@ function boot(review: typeof import('./review') | null): void {
    * a frame), then every program it has is linked and drawn once. Rounds go on while they find new programs, so what arrives a
    * few frames late is covered too; the cap keeps a slow link from holding the view for long.
    */
-  const warmRounds = (known = -1, n = 0): Promise<void> => new Promise<void>((next) => requestAnimationFrame(() => requestAnimationFrame(() => next())))
+  const warmRounds = (known = -1, n = 0, round?: (n: number) => void): Promise<void> => new Promise<void>((next) => requestAnimationFrame(() => requestAnimationFrame(() => next())))
     .then(() => sector.warm()).then(() => sector.warmFrame())
-    .then(() => { const now = renderer.info.programs?.length ?? 0; return now === known || n >= 4 ? undefined : warmRounds(now, n + 1); });
+    .then(() => { round?.(n + 1); const now = renderer.info.programs?.length ?? 0; return now === known || n >= WARM_ROUNDS - 1 ? undefined : warmRounds(now, n + 1, round); });
   const settle = () => {
     if (settling) return;
     settling = true;
@@ -813,13 +815,18 @@ function boot(review: typeof import('./review') | null): void {
    * a quick verdict from the governor on real frames, so a device with nothing kept finds its tier and size unseen and one
    * with a kept setting confirms it. It lifts once the verdict comes with no step waiting.
    */
-  let calib = -1, calibReady = false, calibAt = 0, calibFrom = 0, calibLeaving = false;
+  let calib = -1, calibReady = false, calibAt = 0, calibLeaving = false;
+  /** What the gauge can truthfully count: the shaders linked (`calibBooted`), the warm rounds drawn, the verdict window run. */
+  let calibBooted = false, calibRounds = 0, calibShare = 0, calibBase = 0, calibGauge = 0;
   const calibScreen = new CalibScreen();
   const calibrate = () => {
     if (dev) return;
     calib = 0;
     calibAt = performance.now();
     calibReady = false;
+    calibBooted = false;
+    calibRounds = 0;
+    calibShare = calibBase = calibGauge = 0;
     quality.quick = true;
     // every launch starts from the last verdict, not from where the last run's fights left it, and tries one step better:
     // a verdict that came from a bad moment heals a step a launch (a private window, judged fresh, played better: pass 31)
@@ -830,15 +837,16 @@ function boot(review: typeof import('./review') | null): void {
     }
     loop.paused = true;
     calibLeaving = false;
-    calibScreen.show(world.mode === 'arcade' ? 'arcade' : 'breakout', coarse);
+    calibScreen.show(world.mode === 'arcade' ? 'arcade' : 'breakout', input.device);
     const ready = () => {
       if (calib < 0) return;
       calibReady = true;
+      calibBooted = true;
       calibAt = performance.now();
-      calibFrom = calib;
       quality.hold(CALIB_GRACE);
     };
-    void Promise.race([booted.then(() => warmRounds()), new Promise((r) => setTimeout(r, CALIB_WARM_MAX * 1000))]).then(ready, ready);
+    const linked = () => { calibBooted = true; };
+    void Promise.race([booted.then(linked).then(() => warmRounds(-1, 0, (n) => { if (calib >= 0) calibRounds = n; })), new Promise((r) => setTimeout(r, CALIB_WARM_MAX * 1000))]).then(ready, ready);
   };
   const calibFrame = (dt: number) => {
     // the world stays held under the screen, whatever a key or a card asked for meanwhile
@@ -847,12 +855,19 @@ function boot(review: typeof import('./review') | null): void {
     calib += Math.min(dt, 0.1);
     // frames while shaders link are not the machine: measured only once the warm-up is done
     if (calibReady && sector.drawing && quality.sample(dt)) applyQuality();
-    // the bar: the warm-up fills the first part, the measuring the rest
-    // the gauge eases towards each part's end and never stops dead: the warm-up fills towards 45%, the measuring on from
-    // wherever the warm-up left it towards 95%, so the hand-over is not a jump; the screen smooths it further (ui/calib.ts)
-    const warm = (s: number) => 0.45 * (1 - Math.exp(-s / 1.2));
-    const p = calibReady ? warm(calibFrom) + (0.95 - warm(calibFrom)) * (1 - Math.exp(-(calib - calibFrom) / (CALIB_TYPICAL / 3))) : warm(calib);
-    calibScreen.set(p);
+    // the gauge counts only what has really happened, never time: the shaders linked (to 20%), each warm round drawn (to 40%),
+    // the governor's verdict window run (to 80%; a move starts a new window, which fills what is left, so the gauge never goes
+    // back), then the screen's least time (to 99%). Until the shaders report, there is nothing to count: the gauge says so
+    if (!calibBooted) calibGauge = 0;
+    else if (!calibReady) calibGauge = 0.2 + 0.2 * Math.min(1, calibRounds / WARM_ROUNDS);
+    else {
+      const share = quality.share;
+      if (share < calibShare) calibBase = Math.max(calibBase, (calibGauge - 0.4) / 0.4);
+      calibShare = share;
+      const measure = calibBase + (1 - calibBase) * share;
+      calibGauge = measure < 1 || !quality.quiet ? 0.4 + 0.4 * Math.min(1, measure) : 0.8 + 0.19 * Math.min(1, calib / CALIB_MIN);
+    }
+    calibScreen.set(calibGauge, !calibBooted);
     // the cap is wall time from the end of the warm-up: a device too slow to judge quickly still gets to play
     if (calibReady && ((calib > CALIB_MIN && quality.quiet) || performance.now() - calibAt > CALIB_MEASURE_MAX * 1000)) calibrated();
   };
