@@ -81,6 +81,9 @@ const CACHE_HOLD = 1.3;
 const CACHE_RING: [number, number] = [90, 230];
 /** Escort: the fleet waits when the ship is further than this from it; it keeps this far apart; this near the gate it is through. */
 const FLEET_WAIT = 190;
+/** A fleeing hostile this far from the ship has run for good (the job counts it driven off). */
+const DRIVEN_OFF = 320;
+const STAY_R = 900;
 const FLEET_GAP = 22;
 const FLEET_OUT = 60;
 /** Seconds in the core between burns. */
@@ -316,6 +319,13 @@ export class Run {
   private alive(w: World, list: Alien[]): Alien[] { return list.filter((a) => w.aliens.includes(a)); }
 
   private destroy(w: World): Verdict {
+    // a hull she hurt that runs and keeps running is driven off: far enough away, it is gone and the job goes on without it
+    // (only while she is still at the job: leaving it behind is not a win)
+    const here = Math.hypot(w.ship.x - this.site.x, w.ship.z - this.site.z) < STAY_R;
+    for (const f of this.foes) {
+      const i = w.aliens.indexOf(f);
+      if (here && i >= 0 && f.fleeing && f.hp < f.maxHp && Math.hypot(f.x - w.ship.x, f.z - w.ship.z) > DRIVEN_OFF) w.aliens.splice(i, 1);
+    }
     this.foes = this.alive(w, this.foes);
     // the one that holds the rest together
     const broke = this.total > 0 && this.state === 'on' && this.def.actors?.some((a) => a.scatter) && !this.foes.some((a) => (a as Alien & { scatter?: boolean }).scatter);

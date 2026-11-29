@@ -67,7 +67,7 @@ describe('the Reach’s relays', () => {
     expect(Math.hypot(rock!.x - rl.x, rock!.z - rl.z)).toBeLessThan(1);
     sit(w, 10, rl.x - 20, rl.z);
     expect(w.uplink).toBe(0);
-    expect(w.uplinkBlock).toBe('Mine the relay clear');
+    expect(w.uplinkBlock).toBe('Break the rock off the relay');
     // mined away (its hull spent): the charge runs
     w.field.bulwarks.splice(w.field.bulwarks.indexOf(rock!), 1);
     sit(w, 10, rl.x - 20, rl.z);

@@ -817,6 +817,7 @@ export class Hud {
         }
         text($('obj-s'), world.letterDue ? '' : recovering(world.flags) ? t('Controls locked · Recovery autopilot active') : bk.chase ? t('Reinforcements inbound · break contact')
           // the charge is running: ADA-1 is the one talking to it, unless she has been let rest (sentient-ship plan)
+          : world.uplinkBlock === 'Break the rock off the relay' ? t('Shoot the rock · then hold in the ring')
           : world.uplinking ? t(world.flags.has('implant_burned') ? 'Warden key · by hand' : 'ADA-1 · talking to the relay')
           : world.gateWhy === 'resetting after the key' ? t('Jump Gate resetting')
           : world.gateWhy === 'the gate is rebooting' ? `${t('Jump Gate rebooting')} · ${t('opens in {t}', { t: clock(world.gateEta) })} · ${range(dl)}`
