@@ -830,7 +830,7 @@ function boot(review: typeof import('./review') | null): void {
     }
     loop.paused = true;
     calibLeaving = false;
-    calibScreen.show();
+    calibScreen.show(world.mode === 'arcade' ? 'arcade' : 'breakout', coarse);
     const ready = () => {
       if (calib < 0) return;
       calibReady = true;
@@ -848,7 +848,7 @@ function boot(review: typeof import('./review') | null): void {
     if (calibReady && sector.drawing && quality.sample(dt)) applyQuality();
     // the bar: the warm-up fills the first part, the measuring the rest
     const p = calibReady ? 0.4 + 0.54 * Math.min(1, calib / CALIB_TYPICAL) : 0.4 * Math.min(1, calib / 2);
-    calibScreen.set(p, renderer.domElement.width, renderer.domElement.height);
+    calibScreen.set(p);
     // the cap is wall time from the end of the warm-up: a device too slow to judge quickly still gets to play
     if (calibReady && ((calib > CALIB_MIN && quality.quiet) || performance.now() - calibAt > CALIB_MEASURE_MAX * 1000)) calibrated();
   };

@@ -128,13 +128,15 @@ nested glass.
 player plans on, not a pop-up, so it has no Neon Glass frame or glass: a dark field with thin teal corner brackets, and
 a plain dark panel for the next stop. Its colours still come from the tokens. See `docs/CHART.md`.
 
-**Exception: the start-up screen** (`#calib`, `ui/calib.ts`; owner's brief 28 November 2026). The canopy's optical
-calibration on every launch, not a pop-up: a dark vignette pool over the held world, four thin alignment brackets that
-pulse inset in amber and snap out to the screen's edges in teal, a faint measuring grid (about 12%), a reticle with a
-tick ring, pitch ladder and a sweep that turns with the progress, and a 20-segment gauge that steps in leaps with a mono
-percentage. Its status lines are the visor's checks, never screens, windows or devices (the drawing size reads as the
-visor's `GRID`). At 100% it flashes teal and irises out. Only transform and opacity move, since it runs while the game
-measures its frames; with reduced motion nothing turns or pulses and the brackets start locked. No sound: the game has none.
+**Exception: the start-up screen** (`#calib`, `ui/calib.ts`; owner's brief 28 November 2026, mockup 29 November). The
+canopy's optical calibration on every launch, not a pop-up: the title's art under a dark pool, four 2px brackets that pulse
+inset in amber and snap out to the screen's edges in teal, and a flight reticle (tick ring, heading tape, a numbered pitch
+ladder, a horizon that levels when the aperture locks, the flight-path marker) with an amber arc and caret for the progress.
+Under it, few words: one status line (the visor's checks, never screens, windows or devices), a thin gauge with a bright
+head and a tick scale, and one tip (`content/tips.ts`: only rules the sim keeps; a key cap on a keyboard, the touch line on
+a touch screen). Lines a little heavier than hairlines. At 100% it flashes teal, the art comes up and it irises out. Only
+transform and opacity move, since it runs while the game measures its frames; with reduced motion nothing turns or pulses
+and the brackets start locked. No sound: the game has none.
 
 Classes: `.ng` is a panel (every `.sheet > .panel`, the pause card and the
 job call get it automatically); add `.card` for a small one. `.ng-n` is
