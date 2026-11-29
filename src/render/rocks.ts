@@ -4,9 +4,8 @@ import { rockPose } from './rockmotion';
 import {
   Color, IcosahedronGeometry, LatheGeometry, Vector2, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion,
   Float32BufferAttribute, ShaderChunk, Vector3, type BufferGeometry, type Object3D, type Scene,
-  MeshBasicMaterial, RingGeometry, DoubleSide,
 } from 'three';
-import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { STEP } from '../core/loop';
 import { fbm } from '../core/noise';
 import { BULWARK_VARIANTS, ROCK_VARIANTS, type Bulwark, type Rock, type RockKind } from '../sim/field';
@@ -551,22 +550,6 @@ class Chunks {
   }
 }
 
-// ── armour ring ───────────────────────────────────────────────────────────
-// A bulwark is solid and slow to break; a dull-gold ring of twelve segments round it says so at a glance (gold is caution:
-// it hurts to fly into). Each segment is a twelfth of its armour: fire takes them away one by one, so a shot that
-// seems to do nothing shows that it does.
-const ARMOUR_SEGS = 12, ARMOUR_VERTS = 36;
-function armourGeometry(): BufferGeometry {
-  const pieces: BufferGeometry[] = [];
-  for (let i = 0; i < ARMOUR_SEGS; i++) {
-    const a = (i / ARMOUR_SEGS) * Math.PI * 2, gap = 0.07;
-    const g = new RingGeometry(1.16, 1.3, 6, 1, a + gap, (Math.PI * 2) / ARMOUR_SEGS - gap * 2).toNonIndexed();
-    g.rotateX(-Math.PI / 2);
-    pieces.push(g);
-  }
-  return mergeGeometries(pieces)!;
-}
-
 export class RockView {
   /** One instanced mesh per kind per shape: meshes[kind index * ROCK_VARIANTS + variant]. */
   private readonly meshes: InstancedMesh[] = [];
@@ -574,9 +557,6 @@ export class RockView {
   private counts: number[] = [];
   private readonly bulwarks = new Map<number, Mesh>();
   private readonly bulwarkGeo: BufferGeometry[] = [];
-  private readonly armour = new Map<number, Mesh>();
-  private readonly armourGeo = armourGeometry();
-  private readonly armourMat = new MeshBasicMaterial({ color: 0xc4a65a, transparent: true, opacity: 0.7, depthWrite: false, side: DoubleSide, fog: false });
   private readonly bulwarkMat = lavaRock(3, 1, 0.1);
   private readonly backdrop: InstancedMesh[] = [];
   private readonly backBase: Float32Array;
@@ -749,24 +729,11 @@ export class RockView {
       mesh.quaternion.setFromAxisAngle(this.axis.set(b.ax, b.ay, b.az), b.spin * b.age + b.id);
       mesh.scale.setScalar(b.r);
       mesh.visible = !this.hidden;
-      let ring = this.armour.get(b.id);
-      if (!ring) {
-        ring = new Mesh(this.armourGeo.clone(), this.armourMat);
-        ring.renderOrder = 2;
-        this.scene.add(ring);
-        this.armour.set(b.id, ring);
-      }
-      ring.visible = !this.hidden;
-      ring.position.set(mesh.position.x, 0.05, mesh.position.z);
-      ring.scale.setScalar(b.r);
-      ring.geometry.setDrawRange(0, ARMOUR_VERTS * Math.max(1, Math.ceil((b.hp / b.maxHp) * ARMOUR_SEGS)));
     }
     for (const [id, mesh] of this.bulwarks) {
       if (seen.has(id)) continue;
       mesh.removeFromParent();
       this.bulwarks.delete(id);
-      const ring = this.armour.get(id);
-      if (ring) { ring.removeFromParent(); ring.geometry.dispose(); this.armour.delete(id); }
     }
 
     // the backdrop wraps around the camera, far out in the fog
