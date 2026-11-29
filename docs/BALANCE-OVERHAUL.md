@@ -11,25 +11,25 @@ as it can, and does not read. Pilot numbers, not playtests.
 
 | Strategy | Policy | Threshold | Minutes | Wrecks | Endings open | Dropped | Twice |
 |---|---|---|---|---|---|---|---|
-| torpedo+defence | run | no | 92 | 4 | — | th_ready, th_relay | none |
-| torpedo+defence | run | yes | 89 | 2 | unite, vanish | none | none |
-| torpedo+defence | bluff | yes | 92 | 1 | broadcast, sell, trade, seal, vanish | none | none |
-| torpedo+defence | bluff | yes | 94 | 1 | broadcast, sell, trade, seal, vanish | none | none |
-| torpedo+defence | fight | yes | 95 | 2 | broadcast, unite, sell, seal, vanish | none | none |
-| torpedo+defence | fight | yes | 91 | 0 | broadcast, unite, sell, seal, vanish | none | none |
+| torpedo+defence | run | no | 26 | 3 | — | ri_hand_lit, ri_note | none |
+| torpedo+defence | run | yes | 76 | 0 | unite, vanish | none | none |
+| torpedo+defence | bluff | yes | 73 | 2 | broadcast, trade, seal, vanish | none | none |
+| torpedo+defence | bluff | yes | 77 | 2 | broadcast, trade, seal, vanish | none | none |
+| torpedo+defence | fight | yes | 70 | 0 | broadcast, unite, sell, seal, vanish | none | none |
+| torpedo+defence | fight | yes | 77 | 0 | broadcast, unite, sell, seal, vanish | none | none |
 
 ## Leg by leg
 
 | Leg | Minutes (mean) | Wrecks (mean) |
 |---|---|---|
-| The Reach | 22 | 0.0 |
-| The Marches | 10 | 0.3 |
-| The Salvage Belt | 12 | 0.3 |
-| The Drift Deep | 11 | 0.0 |
-| The Breaker Yards | 10 | 0.0 |
-| The Free Ports | 9 | 0.2 |
-| The Hollows | 9 | 0.5 |
-| The Last Lanes | 8 | 0.3 |
+| The Reach | 20 | 0.3 |
+| The Marches | 9 | 0.7 |
+| The Salvage Belt | 7 | 0.0 |
+| The Drift Deep | 7 | 0.0 |
+| The Breaker Yards | 7 | 0.2 |
+| The Free Ports | 5 | 0.0 |
+| The Hollows | 6 | 0.0 |
+| The Last Lanes | 5 | 0.0 |
 
 ## Jobs on the road
 
@@ -39,30 +39,30 @@ never chases a goal, so this shows what is reachable, not how often a player win
 | Job | Won | Lost | Declined | Ignored |
 |---|---|---|---|---|
 | nothing_to_declare | 2 | 2 | 2 | 0 |
-| pirate_toll | 0 | 2 | 4 | 0 |
+| pirate_toll | 2 | 0 | 4 | 0 |
 | lifeboat_wake | 0 | 4 | 2 | 0 |
 | keep_distance | 4 | 0 | 2 | 0 |
 | wanted | 2 | 2 | 2 | 0 |
 | missing_shift | 2 | 2 | 2 | 0 |
 | heavy_tanker | 2 | 2 | 2 | 0 |
-| one_filter | 2 | 2 | 2 | 0 |
-| ransom_crew | 2 | 2 | 2 | 0 |
-| wreck_remembered | 2 | 2 | 2 | 0 |
-| the_witness | 2 | 2 | 2 | 0 |
-| long_walk | 0 | 4 | 2 | 0 |
-| finders_keepers | 0 | 4 | 2 | 0 |
-| something_dark | 4 | 0 | 2 | 0 |
-| missing_payroll | 2 | 2 | 2 | 0 |
-| last_shift | 4 | 0 | 2 | 0 |
-| tarik_bend | 2 | 2 | 2 | 0 |
-| cradle_crew | 2 | 2 | 2 | 0 |
-| needle | 0 | 4 | 2 | 0 |
-| drift_cache | 0 | 4 | 2 | 0 |
-| voice_wire | 0 | 4 | 2 | 0 |
-| kill_zone | 1 | 1 | 4 | 0 |
-| dead_drop | 0 | 4 | 2 | 0 |
-| be_bait | 4 | 0 | 2 | 0 |
-| lose_prefect | 0 | 4 | 2 | 0 |
-| recovery_order | 0 | 2 | 4 | 0 |
+| one_filter | 2 | 2 | 1 | 0 |
+| ransom_crew | 2 | 2 | 1 | 0 |
+| wreck_remembered | 2 | 2 | 1 | 0 |
+| the_witness | 2 | 2 | 1 | 0 |
+| long_walk | 0 | 4 | 1 | 0 |
+| finders_keepers | 0 | 4 | 1 | 0 |
+| something_dark | 4 | 0 | 1 | 0 |
+| missing_payroll | 2 | 2 | 1 | 0 |
+| last_shift | 0 | 4 | 1 | 0 |
+| tarik_bend | 2 | 2 | 1 | 0 |
+| cradle_crew | 2 | 2 | 1 | 0 |
+| needle | 0 | 4 | 1 | 0 |
+| drift_cache | 0 | 4 | 1 | 0 |
+| voice_wire | 0 | 4 | 1 | 0 |
+| kill_zone | 1 | 1 | 3 | 0 |
+| dead_drop | 0 | 4 | 1 | 0 |
+| be_bait | 4 | 0 | 1 | 0 |
+| lose_prefect | 0 | 4 | 1 | 0 |
+| recovery_order | 1 | 2 | 2 | 0 |
 | sables_crossing | 0 | 0 | 0 | 0 |
-| ring_centre | 4 | 0 | 2 | 0 |
+| ring_centre | 2 | 2 | 1 | 0 |
