@@ -6,7 +6,7 @@ import { Input } from './input/input';
 import { PAUSE_KEYS } from './input/keyboard';
 import { CAMERA_VIEWS, ZOOMS, type CameraView } from './render/camera';
 import { QualityGovernor, keptTier, saveTier, tierIndex } from './render/quality';
-import { CalibScreen } from './ui/calib';
+import { CalibScreen, paced } from './ui/calib';
 import { createRenderer, fitRenderer, matchTier } from './render/renderer';
 import { DOCK_SETTLE_MS, Sector } from './render/sector';
 import { setLeanGeometry } from './render/lean';
@@ -60,6 +60,14 @@ const GRACE = 2;
 const CALIB_GRACE = 0.4, CALIB_MIN = 1.5, CALIB_WARM_MAX = 6, CALIB_MEASURE_MAX = 8;
 /** At most this many warm rounds before play (main.ts warmRounds): the start-up gauge counts them. */
 const WARM_ROUNDS = 5;
+/**
+ * The start-up gauge runs on time, in one smooth sweep over how long start-up took on this device last time (kept in
+ * localStorage, `wayward.calibSecs`; the first time, the default). It reaches 95% as that time runs out, creeps after it if
+ * this start is slower, and never passes a step that has not happened: 35% before the shaders link, 70% before the warm-up
+ * is drawn, 97% before the quality verdict. In seconds: the default, and the least and most it will believe.
+ */
+const CALIB_EXPECT = 4.5, CALIB_EXPECT_MIN = 2, CALIB_EXPECT_MAX = 12;
+const CALIB_KEY = 'wayward.calibSecs';
 /**
  * A new Story journey is the Warden's Road: Cerro to the Threshold as fixed stops (docs/ROAD.md). The generated chart
  * (?classic, ?short) was taken out as a way in on 2026-11-27; a journey saved on it still loads and plays.
@@ -838,7 +846,7 @@ function boot(review: typeof import('./review') | null): void {
    */
   let calib = -1, calibReady = false, calibAt = 0, calibLeaving = false;
   /** What the gauge can truthfully count: the shaders linked (`calibBooted`), the warm rounds drawn, the verdict window run. */
-  let calibBooted = false, calibRounds = 0, calibShare = 0, calibBase = 0, calibGauge = 0;
+  let calibBooted = false, calibRounds = 0, calibGauge = 0, calibStart = 0, calibExpect = CALIB_EXPECT;
   const calibScreen = new CalibScreen();
   const calibrate = () => {
     if (dev) return;
@@ -847,7 +855,12 @@ function boot(review: typeof import('./review') | null): void {
     calibReady = false;
     calibBooted = false;
     calibRounds = 0;
-    calibShare = calibBase = calibGauge = 0;
+    calibGauge = 0;
+    calibStart = performance.now();
+    try {
+      const v = Number(localStorage.getItem(CALIB_KEY));
+      calibExpect = v > 0 ? Math.min(CALIB_EXPECT_MAX, Math.max(CALIB_EXPECT_MIN, v)) : CALIB_EXPECT;
+    } catch { calibExpect = CALIB_EXPECT; }
     quality.quick = true;
     // every launch starts from the last verdict, not from where the last run's fights left it, and tries one step better:
     // a verdict that came from a bad moment heals a step a launch (a private window, judged fresh, played better: pass 31)
@@ -876,24 +889,21 @@ function boot(review: typeof import('./review') | null): void {
     calib += Math.min(dt, 0.1);
     // frames while shaders link are not the machine: measured only once the warm-up is done
     if (calibReady && sector.drawing && quality.sample(dt)) applyQuality();
-    // the gauge counts only what has really happened, never time: the shaders linked (to 20%), each warm round drawn (to 40%),
-    // the governor's verdict window run (to 80%; a move starts a new window, which fills what is left, so the gauge never goes
-    // back), then the screen's least time (to 99%). Until the shaders report, there is nothing to count: the gauge says so
-    if (!calibBooted) calibGauge = 0;
-    else if (!calibReady) calibGauge = 0.2 + 0.2 * Math.min(1, calibRounds / WARM_ROUNDS);
-    else {
-      const share = quality.share;
-      if (share < calibShare) calibBase = Math.max(calibBase, (calibGauge - 0.4) / 0.4);
-      calibShare = share;
-      const measure = calibBase + (1 - calibBase) * share;
-      calibGauge = measure < 1 || !quality.quiet ? 0.4 + 0.4 * Math.min(1, measure) : 0.8 + 0.19 * Math.min(1, calib / CALIB_MIN);
-    }
-    calibScreen.set(calibGauge, !calibBooted);
+    // one smooth sweep, paced by how long this device took last time; a step not yet done holds it back (CALIB_EXPECT)
+    const pace = paced((performance.now() - calibStart) / 1000, calibExpect);
+    const cap = !calibBooted ? 0.35 : !calibReady ? 0.7 : quality.quiet ? 0.99 : 0.97;
+    calibGauge = Math.max(calibGauge, Math.min(pace, cap));
+    calibScreen.set(calibGauge);
     // the cap is wall time from the end of the warm-up: a device too slow to judge quickly still gets to play
     if (calibReady && ((calib > CALIB_MIN && quality.quiet) || performance.now() - calibAt > CALIB_MEASURE_MAX * 1000)) calibrated();
   };
   const calibrated = () => {
     calib = -1;
+    // how long this start took, blended with the last, paces the next one's gauge
+    try {
+      const took = (performance.now() - calibStart) / 1000, last = Number(localStorage.getItem(CALIB_KEY));
+      localStorage.setItem(CALIB_KEY, (last > 0 ? (last + took) / 2 : took).toFixed(2));
+    } catch { /* private window: the default next time */ }
     quality.quick = false;
     keepTier();
     // the ready flash holds the world a moment longer; then, as the screen irises out, back to what the launch asked
