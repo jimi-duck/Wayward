@@ -1,7 +1,8 @@
 import { t } from '../i18n';
-import { TIPS, type TipDef } from '../content/tips';
+import type { TipDef } from '../content/tips';
 import type { Device } from '../input/types';
 import { replay } from './replay';
+import { paintTip, pickTip, tipsFor } from './tipcard';
 
 // ── The start-up screen: the canopy's optical calibration (owner, 28 and 29 November 2026) ──────────────────
 // While main.ts warms the shaders and the governor finds the quality, the screen reads as the ship's navigation preparing a
@@ -77,7 +78,7 @@ export class CalibScreen {
   private finishAt = 0;
   /** Which showing this is, so a timer left from the last one never touches a new one. */
   private run = 0;
-  private lastTip = -1;
+  private lastTip: TipDef | null = null;
   private tipTimer = 0;
   private tipSwap = 0;
   private fits: TipDef[] = [];
@@ -101,7 +102,7 @@ export class CalibScreen {
     this.sub.classList.remove('sw');
     this.loading.textContent = t('Loading…');
     this.root.classList.remove('locked', 'ready', 'out', 'idle');
-    this.fits = TIPS.filter((tip) => (!tip.mode || tip.mode === mode) && !(device === 'touch' && tip.touch === null) && !(device === 'gamepad' && tip.pad === null));
+    this.fits = tipsFor(mode, device);
     this.tip();
     this.paint(performance.now());
     this.root.classList.add('on');
@@ -173,18 +174,11 @@ export class CalibScreen {
 
   /** One fitting tip, with the key, button or touch for the controls in hand. */
   private tip(): void {
-    const choice = this.fits.filter((tip) => TIPS.indexOf(tip) !== this.lastTip);
-    const tip = choice[Math.floor(Math.random() * choice.length)];
-    const cap = el('cb-key'), cat = el('cb-cat'), line = el('cb-tip');
+    const tip = pickTip(this.fits, this.lastTip);
     this.tipCard.hidden = !tip;
     if (!tip) return;
-    this.lastTip = TIPS.indexOf(tip);
-    const label = this.device === 'gamepad' ? tip.pad : this.device === 'touch' ? undefined : tip.key;
-    // a key cap on a keyboard, a round button on a controller, a tap mark on a touch screen; the computer's mark for a rule
-    cap.dataset.kind = this.device === 'touch' && tip.touch !== undefined ? 'touch' : label ? this.device : 'info';
-    cap.textContent = label ?? '';
-    cat.textContent = t(tip.cat);
-    line.textContent = t(this.device === 'touch' && tip.touch ? tip.touch : tip.text);
+    this.lastTip = tip;
+    paintTip(tip, this.device, el('cb-key'), el('cb-cat'), el('cb-tip'));
   }
 
   private paint(now: number): void {

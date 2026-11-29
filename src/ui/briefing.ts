@@ -79,6 +79,8 @@ function arcadeRows(w: World, a: ArcadeBest, row: Row): HTMLElement[] {
     row(t('Survive'), t('As long as you can')),
   ];
   const out = [row(t('This run'), `${num(w.score)} · ${clock(w.runTime)} · ${t(w.kills === 1 ? '{n} kill' : '{n} kills', { n: w.kills })}`)];
+  out.push(row(t('Cyrite collected'), num(Math.floor(w.run.krailEarned))));
+  out.push(hostiles(w, row));
   const b = a.best;
   if (b.score > 0) {
     const then = scoreAt(a.curve, w.runTime), d = Math.round(w.score - then);
@@ -88,6 +90,15 @@ function arcadeRows(w: World, a: ArcadeBest, row: Row): HTMLElement[] {
   const have = Math.floor(w.krail), need = w.nextRefit;
   out.push(row(t('Next refit'), have >= need ? `${t('Ready')} · ${num(have)} ${t('Cyrite')}` : `${num(have)} / ${num(need)} ${t('Cyrite')}`, have >= need ? 'ready' : ''));
   return out;
+}
+
+/** Who is out there now: a capital ship, a wave and how many are left in it, or the quiet. */
+function hostiles(w: World, row: Row): HTMLElement {
+  const n = w.aliens.filter((a) => !a.fleeing && !a.ward).length;
+  const count = t('{n} in the sector', { n });
+  if (w.command.state !== 'idle') return row(t('Hostiles'), `${t('Capital ship')} · ${count}`, 'threat');
+  if (w.pace.state === 'wave') return row(t('Hostiles'), `${t('Wave inbound')} · ${count}`, 'caution');
+  return row(t('Hostiles'), n ? `${t('Quiet spell')} · ${count}` : t('Quiet spell · none in the sector'));
 }
 
 /** The best run's score at this minute of it (the curve is sampled; straight between samples). */

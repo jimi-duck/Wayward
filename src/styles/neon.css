@@ -20,10 +20,10 @@
   --ng-pad: 32px 40px; --ng-pad-card: 20px 24px; --ng-gap: 16px;
 }
 /* a chamfered shape for clip-path, from the cut in --c */
-.ng, .sheet > .panel, #pause .pause-card, #rd-call, .ng-n, .ng-cut {
+.ng, .sheet > .panel, #rd-call, .ng-n, .ng-cut {
   --chamfer: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
 }
-.ng, .sheet > .panel, #pause .pause-card, #rd-call {
+.ng, .sheet > .panel, #rd-call {
   --rim: var(--rim-cyan); --halo: var(--halo-cyan-rgb); --c: var(--ng-cut);
   --ng-frame: var(--ngf-panel-cyan); --ng-hair: var(--ngh-panel-cyan); --ng-fs: var(--ngf-panel-slice); --ng-fo: var(--ngf-panel-out); --ng-hs: var(--ngh-panel-slice);
   position: relative; isolation: isolate; clip-path: none; filter: none; border-radius: 0; outline: 0;
@@ -34,7 +34,7 @@
   border-image-outset: var(--ng-fo); border-image-repeat: stretch;
 }
 /* the glass, cut to the chamfer, with the hairline on top of it */
-:is(.ng, .sheet > .panel, #pause .pause-card, #rd-call)::before {
+:is(.ng, .sheet > .panel, #rd-call)::before {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; display: block;
   clip-path: var(--chamfer); border-radius: 0; filter: none; opacity: 1; transform: none;
   background: var(--ng-scan), var(--ng-sheen), var(--ng-fill);
@@ -52,18 +52,17 @@
 /* the content sits on its own layer above the glass: Safari draws a blurred backdrop over anything that is not positioned,
    so without this the text came out blurred under the glass (owner's iPad, 23 October 2026). Zero specificity, so a child
    that is placed absolutely (the settings button) keeps its own position */
-:where(.ng, .sheet > .panel, #pause .pause-card, #rd-call) > * { position: relative; z-index: 0; }
+:where(.ng, .sheet > .panel, #rd-call) > * { position: relative; z-index: 0; }
 /* and on its own compositing layer: Chrome with a GPU still drew the pause card's text under the blur (owner, 23 October
    2026). A layer of its own is painted after the glass in every engine. Only where the glass blurs (the call does not) */
-:where(.ng, .sheet > .panel, #pause .pause-card) > * { transform: translateZ(0); }
+:where(.ng, .sheet > .panel) > * { transform: translateZ(0); }
 #rd-call::before { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--ng-scan), var(--ng-sheen), linear-gradient(180deg, rgba(var(--on-blue-rgb), .9), rgba(var(--on-blue-rgb), .88)); }
 /* a panel never scrolls itself: its sheet does, and a panel taller than the screen starts at the top */
-.sheet > .panel, #pause .pause-card { overflow: visible; max-height: none; }
+.sheet > .panel { overflow: visible; max-height: none; }
 /* the pause card is as wide as what it holds, never wider than the screen allows (the Arcade start is a short line and two buttons) */
-#pause .pause-card { width: fit-content; min-width: min(360px, 100%); max-width: min(720px, 94vw); }
 .sheet, #pause { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; place-items: safe center; }
 /* the same margin all round inside every panel (the old frame's lit left edge, and its wider left margin, are gone) */
-.sheet > .panel, #pause .pause-card, .sheet.dk > .panel.dk-panel, #comms > .panel.comms { padding: var(--ng-pad); }
+.sheet > .panel, .sheet.dk > .panel.dk-panel, #comms > .panel.comms { padding: var(--ng-pad); }
 /* nested glass: buttons, choice rows, thumbnails. The same rim, thinner, a smaller glow, a lighter fill, no blur of its
    own, cut at 10px; the fill is part of the frame, so a hover or a press swaps the frame */
 .ng-n {
@@ -92,10 +91,10 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
 }
 /* no blur, or the player asked for less transparency: the same rim on an opaque body */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :is(.ng, .sheet > .panel, #pause .pause-card, #rd-call)::before { background: var(--ng-scan), var(--ng-solid); }
+  :is(.ng, .sheet > .panel, #rd-call)::before { background: var(--ng-scan), var(--ng-solid); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  :is(.ng, .sheet > .panel, #pause .pause-card, #rd-call)::before { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--ng-scan), var(--ng-solid); }
+  :is(.ng, .sheet > .panel, #rd-call)::before { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--ng-scan), var(--ng-solid); }
 }
 
 /* ── the opening's sheets (#comms.ns): Work Bay, raiders, breach, Sam's channel, the archive (mockups v10, B–I) ── */
@@ -350,7 +349,7 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
 #comms .panel.comms .cm-c.sel, #comms .panel.comms .cm-c:hover:not([aria-disabled="true"]) { --rim: var(--rim-cyan); border-image-source: var(--ngn-cyan-hi); }
 #comms .panel.comms .cm-c:active:not([aria-disabled="true"]) { border-image-source: var(--ngn-cyan-press); }
 #comms .panel.comms .cm-list { gap: 10px; }
-#comms .panel.comms .cm-c kbd, #comms .panel.comms .cm-side .need, #comms .panel.comms .pf .keys, #pause .pause-card .th { color: var(--ink-2); }
+#comms .panel.comms .cm-c kbd, #comms .panel.comms .cm-side .need, #comms .panel.comms .pf .keys .th { color: var(--ink-2); }
 
 /* ── the radio call's answers and picture: the same chamfered nested glass ── */
 #rd-call .rd-c { border: 0 solid transparent; border-radius: 0; background: none; box-shadow: none;
@@ -393,7 +392,7 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
 @property --ng-ga { syntax: '<number>'; inherits: false; initial-value: 0; }
 @property --ng-dx { syntax: '<percentage>'; inherits: false; initial-value: 8%; }
 @property --ng-da { syntax: '<number>'; inherits: false; initial-value: 0; }
-:is(.ng, .sheet > .panel, #pause .pause-card, #rd-call)::after {
+:is(.ng, .sheet > .panel, #rd-call)::after {
   content: ""; position: absolute; inset: 0; z-index: 1; padding: 12px; pointer-events: none; display: block;
   clip-path: var(--chamfer); border: 0; border-radius: 0; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; opacity: 1;
   background:
@@ -417,8 +416,8 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
   [data-rx] .rx-bars > i:nth-child(3) { animation-delay: .65s; }
   [data-rx] .rx-bars > i:nth-child(4) { animation-delay: .9s; }
   [data-ring] .rx-bars::after { animation: rx-ring .9s ease-out both; }
-  :is(.ng, .sheet > .panel, #pause .pause-card, #rd-call)::after { animation: ng-glint 1.2s .08s ease-in-out both; }
-  :is(.ns-main, .ns-doc, .sheet > .panel, #pause .pause-card, #rd-call)::after { animation: ng-glint 1.2s .08s ease-in-out both, ng-drift 14s 3s linear infinite; }
+  :is(.ng, .sheet > .panel, #rd-call)::after { animation: ng-glint 1.2s .08s ease-in-out both; }
+  :is(.ns-main, .ns-doc, .sheet > .panel, #rd-call)::after { animation: ng-glint 1.2s .08s ease-in-out both, ng-drift 14s 3s linear infinite; }
   /* a transmission plays its reflection only as it arrives, never on a redraw */
   #comms:not([data-rx]) :is(.ns-main, .ns-doc, .panel)::after, #rd-call:not([data-rx])::after { animation: ng-drift 14s 3s linear infinite; }
   #comms:not([data-rx]) .ns-side::after { animation: none; }
@@ -430,12 +429,12 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
 @keyframes ng-drift { 0% { --ng-da: 0; --ng-dx: 8%; } 4%, 21% { --ng-da: 1; } 26% { --ng-da: 0; --ng-dx: 62%; } 100% { --ng-da: 0; --ng-dx: 62%; } }
 @keyframes rx-draw { 0% { opacity: .75; clip-path: inset(0 100% 0 0); } 45% { opacity: .75; clip-path: inset(0 0 0 0); } 65% { opacity: .75; } 100% { opacity: 0; clip-path: inset(0 0 0 0); } }
 /* a hidden page: the ambient light stops where it is */
-.page-hidden :is(.ng, .sheet > .panel, #pause .pause-card, #rd-call)::after,
+.page-hidden :is(.ng, .sheet > .panel, #rd-call)::after,
 .page-hidden :is(.rx-bars > i, .rx-bars, .rx-bearing) { animation-play-state: paused; }
 .page-hidden .rx-bars::after { animation-play-state: paused; }
 @media (max-height: 520px) {
   /* phones: the text sits closer to the edge, so the reflection's band is narrower */
-  :is(.ng, .sheet > .panel, #pause .pause-card, #rd-call)::after { padding: 7px; }
+  :is(.ng, .sheet > .panel, #rd-call)::after { padding: 7px; }
   .ns-h .rx-deg { font-size: 10px; }
   .rx-bars { height: 9px; gap: 1.5px; }
   .rx-bars > i:nth-child(4) { height: 9px; }

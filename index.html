@@ -42,6 +42,7 @@
   <link rel="stylesheet" href="./src/styles/course.css">
   <link rel="stylesheet" href="./src/styles/neon-frames.css">
   <link rel="stylesheet" href="./src/styles/neon.css">
+  <link rel="stylesheet" href="./src/styles/pause.css">
 </head>
 <body>
   <div id="app">
@@ -83,7 +84,7 @@
           <span class="cb-scan"><i></i><span id="cb-sub"></span></span>
         </div>
       </div>
-      <div class="cb-foot"><div id="cb-tipc" class="cb-tipc"><kbd id="cb-key" data-kind="info"></kbd><span class="cb-tipt"><b id="cb-cat"></b><span id="cb-tip"></span></span></div></div>
+      <div class="cb-foot"><div id="cb-tipc" class="cb-tipc"><kbd class="tip-key" id="cb-key" data-kind="info"></kbd><span class="cb-tipt"><b class="tip-cat" id="cb-cat"></b><span class="tip-line" id="cb-tip"></span></span></div></div>
       <span class="cb-motto"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0 -11C.6 -3 3 -.6 11 0C3 .6 .6 3 0 11C-.6 3 -3 .6 -11 0C-3 -.6 -.6 -3 0 -11Z"/></svg><span>Explore · Survive · Discover</span></span>
       <span class="cb-bars" aria-hidden="true"><i></i><i></i><i></i></span>
     </div>
@@ -119,6 +120,8 @@
       <symbol id="i-link" viewBox="0 0 24 24"><path d="M9 7H5l-3 5 3 5h4 M15 7h4l3 5-3 5h-4 M8 12h8"/></symbol>
       <symbol id="i-photo" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/><path d="M17.5 10.5h1"/></symbol>
       <symbol id="i-log" viewBox="0 0 24 24"><path d="M4 5h16 M4 10h16 M4 15h10 M4 20h7 M17 15v6 M14.500 18.500L17 21l2.500-2.500"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5 19 12 7 19.5z"/></symbol>
+      <symbol id="i-exit" viewBox="0 0 24 24"><path d="M14 4H5v16h9 M10 12h10 M16.5 8.5 20 12l-3.5 3.5"/></symbol>
       <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5"/><path d="M12 2v3.5 M12 18.5V22 M2 12h3.5 M18.5 12H22 M4.9 4.9l2.5 2.5 M16.6 16.6l2.5 2.5 M4.9 19.1l2.5-2.5 M16.6 7.4l2.5-2.5"/></symbol>
       <symbol id="i-job" viewBox="0 0 24 24"><path d="M12 2l10 10-10 10L2 12z M12 7v6 M12 15.500v1.500"/></symbol>
       <symbol id="i-cyrite" viewBox="0 0 24 24"><path d="M12 2l4 6-4 14-4-14z M8 8h8 M3 12l5-4 M21 12l-5-4"/></symbol>
@@ -598,44 +601,38 @@
     <!-- photo mode (main.ts): the world alone; this line fades after a moment -->
     <div id="photo-hint" aria-live="polite">Photo mode · any key or tap returns</div>
     <div id="pause" role="status">
-      <div class="pause-card panel term">
-        <i class="wear v3" aria-hidden="true"></i>
-        <!-- a flight terminal (owner's mockups, 18 November): the title and the ship's id, bare icons; the camera row; the
-             objective and the controls side by side; the two ways out at the right -->
-        <header class="p-top">
-          <div class="p-title">
+      <!-- the pause menu (owner, 29 November 2026): the live game behind it, the loading screen's look. The menu on the left,
+           the mission panel on the right (its faces: the objective and controls, the settings, the radio log), the motto, a
+           tip and the busy bars along the foot -->
+      <div class="pz">
+        <i class="pz-k tl"></i><i class="pz-k tr"></i><i class="pz-k bl"></i><i class="pz-k br"></i>
+        <span class="pz-id">Wayward</span>
+        <span class="pz-state"><i></i><span>Paused</span></span>
+        <nav class="pz-nav">
+          <header class="pz-head">
             <div class="pause-t" id="pause-t">All stop</div>
-            <span class="th-id story-only"><b>Wayward</b><i>OB-7731-A</i></span>
-            <span class="th-id th-arcade arcade-only"><b>Wayward</b><em>Arcade mode</em><i>Survival run</i></span>
+            <span class="pz-sub story-only">Wayward // Campaign</span><span class="pz-sub arcade-only">Wayward // Survival</span>
+          </header>
+          <div class="pz-menu">
+            <button type="button" class="pz-b go" id="p-go"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg><span class="story-only">Resume</span><span class="arcade-only">Begin</span></button>
+            <button type="button" class="pz-b" id="p-set" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></button>
+            <button type="button" class="pz-b" id="p-exit"><svg class="ico" aria-hidden="true"><use href="#i-exit"/></svg><span>Exit to menu</span><em class="story-only">Saves your journey</em></button>
           </div>
-          <div class="p-icons main-only">
-            <button type="button" id="p-photo" aria-label="Photo mode"><svg class="ico"><use href="#i-photo"/></svg></button>
-            <button type="button" id="p-log" class="story-only" aria-label="Radio log"><svg class="ico"><use href="#i-log"/></svg></button>
-            <button type="button" id="p-set" aria-label="Settings"><svg class="ico"><use href="#i-gear"/></svg></button>
+          <div class="pz-more">
+            <button type="button" id="p-photo"><svg class="ico" aria-hidden="true"><use href="#i-photo"/></svg><span>Photo mode</span></button>
+            <button type="button" id="p-log" class="story-only" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-log"/></svg><span>Radio log</span></button>
           </div>
-        </header>
-        <section class="p-cam-s main-only">
-          <!-- the camera: three views, the chosen one in the hand's amber; Tab cycles them in flight (main.ts) -->
-          <h3 class="th">Camera</h3>
-          <div class="p-cam" id="p-cam" role="group" aria-label="Camera">
-            <button type="button" class="ng-n dim" id="p-cam-chase" data-view="chase" aria-pressed="false">Chase</button>
-            <button type="button" class="ng-n dim" id="p-cam-wide" data-view="cinematic" aria-pressed="false">Wide</button>
-            <button type="button" class="ng-n dim" id="p-cam-cockpit" data-view="cockpit" aria-pressed="false">Cockpit</button>
-          </div>
-          <p class="p-hint only-desktop">Tab to cycle in flight</p>
-        </section>
-        <div class="p-panels main-only">
-          <section class="p-panel p-goal-s">
-            <!-- the one thing to do now, the jobs taken on (src/sim/goal.ts), and the ship's line -->
+          <span class="p-any only-desktop">Any key resumes</span>
+        </nav>
+        <section class="pz-panel">
+          <!-- the main face: the objective with the facts that back it (ui/briefing.ts), then the controls for what you play with -->
+          <div class="pz-face main-only">
             <div class="p-ph"><h3 class="th">Objective</h3><span class="p-where" id="pause-where"></span></div>
             <p class="goal" id="pause-goal"></p>
             <p class="p-brief" id="pause-brief" hidden></p>
-            <ul class="jobs p-facts" id="pause-jobs"></ul>
+            <ul class="p-facts" id="pause-jobs"></ul>
             <div class="voice" id="pause-voice"></div>
-          </section>
-          <section class="p-panel p-keys-s">
-            <h3 class="th">Controls</h3>
-            <!-- the controls for what you play with: keys, touch or a pad -->
+            <h3 class="th pz-keys-h">Controls <i>Quick reference</i></h3>
         <dl class="keys-l only-keys">
           <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><i>/</i><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></dt><dd>Steer & thrust</dd></div>
           <div><dt class="w"><kbd>Space</kbd></dt><dd>Fire lasers</dd></div>
@@ -659,11 +656,19 @@
           <div><dt><kbd>B</kbd></dt><dd>Roll</dd></div>
           <div><dt><kbd>L3</kbd></dt><dd>Brake and reverse</dd></div>
         </dl>
-          </section>
-        </div>
-        <!-- the other face of the card: the switches, in the same ruled rows -->
-        <section class="term-s set-only" id="settings">
-          <h3 class="th">Settings</h3>
+          </div>
+          <!-- the settings face: the camera, then the switches in ruled rows -->
+          <div class="pz-face set-only" id="settings">
+            <div class="p-ph"><h3 class="th">Settings</h3><button type="button" class="pz-back" id="p-back">Back</button></div>
+            <div class="p-cam-s">
+              <span class="pz-lbl">Camera</span>
+              <div class="p-cam" id="p-cam" role="group" aria-label="Camera">
+                <button type="button" id="p-cam-chase" data-view="chase" aria-pressed="false">Chase</button>
+                <button type="button" id="p-cam-wide" data-view="cinematic" aria-pressed="false">Wide</button>
+                <button type="button" id="p-cam-cockpit" data-view="cockpit" aria-pressed="false">Cockpit</button>
+              </div>
+              <span class="p-hint only-desktop">Tab to cycle in flight</span>
+            </div>
           <ol class="swl">
             <li id="p-lefty-r" hidden><button type="button" id="p-lefty" aria-pressed="false"><span class="l">Left-handed</span><b id="p-lefty-v">Off</b></button></li>
             <li id="p-autofire-r" hidden><button type="button" id="p-autofire" aria-pressed="false"><span class="l">Auto-fire</span><b id="p-autofire-v">Off</b></button></li>
@@ -674,23 +679,17 @@
             <li><button type="button" id="p-saver" aria-pressed="false"><span class="l">Battery saver</span><b id="p-saver-v">Off</b></button></li>
             <li class="paintrow" id="p-paint-r" aria-label="Engine colour" hidden><span class="l">Engine</span><span id="paint" class="mods"></span></li>
           </ol>
+          </div>
+          <!-- the log face: what was said, newest first (ui/heard.ts); L in flight opens it -->
+          <div class="pz-face log-only" id="radiolog">
+            <div class="p-ph"><h3 class="th">Radio log</h3><span class="p-any only-desktop">L or Backspace goes back</span><button type="button" class="pz-back" id="p-logback">Back</button></div>
+            <ol class="heard" id="heard"></ol>
+          </div>
         </section>
-        <div class="pause-acts main-only">
-          <span class="p-any only-desktop">Any key resumes</span>
-          <button type="button" class="ng-n dim" id="p-exit"><span class="story-only">Save & exit</span><span class="arcade-only">Exit</span></button>
-          <button type="button" class="ng-n ochre" id="p-go"><span class="story-only">Resume</span><span class="arcade-only">Begin</span></button>
-        </div>
-        <!-- the log face: what was said, newest first (ui/heard.ts); L in flight opens it -->
-        <section class="term-s log-only" id="radiolog">
-          <h3 class="th">Radio log</h3>
-          <ol class="heard" id="heard"></ol>
-        </section>
-        <div class="pause-acts log-only">
-          <span class="p-any only-desktop">L or Backspace goes back</span>
-          <button type="button" id="p-logback"><span>Back</span></button>
-        </div>
-        <div class="pause-acts set-only">
-          <button type="button" id="p-back"><span>Back</span></button>
+        <div class="pz-foot">
+          <span class="cb-motto pz-motto"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0 -11C.6 -3 3 -.6 11 0C3 .6 .6 3 0 11C-.6 3 -3 .6 -11 0C-3 -.6 -.6 -3 0 -11Z"/></svg><span>Explore · Survive · Discover</span></span>
+          <div class="cb-tipc pz-tip" id="pz-tip"><kbd class="tip-key" id="pz-key" data-kind="info"></kbd><span class="cb-tipt"><b class="tip-cat" id="pz-cat"></b><span class="tip-line" id="pz-line"></span></span></div>
+          <span class="cb-bars pz-bars" aria-hidden="true"><i></i><i></i><i></i></span>
         </div>
       </div>
     </div>
