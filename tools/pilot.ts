@@ -349,13 +349,13 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
     push(dx / d, dz / d, want * (1 - d / 50));
   }
   // the Breakout: the course. Port when the hold is nearly full or the hull wants patching and there is
-  // money for it; the Jump Gate once the tank holds the jump; drifting lane-ward meanwhile
+  // money for it; the Jump Gate when nothing else is wanted (a jump takes no fluid since 28 November 2026); drifting lane-ward meanwhile
   const bk = w.bk;
   // a taken job comes first: its mark, until it is settled
   const job = memo.chase && w.stage?.taken && !w.stage.result && w.encounter?.id === 'scene' ? w.encounter : null;
   // a person mines a while before the gate: until the hold has enough, or it has lingered long enough
   const linger = !!memo.linger && !!bk && w.cyrite < memo.linger.cyrite && w.runTime < memo.linger.secs;
-  const need = !!bk && (w.fuel < bk.jumpCost || linger || !!job);
+  const need = !!bk && (linger || !!job);
   const pr = w.prices;
   // the purse is what the port and the bay can have; the tank is the jump's
   const over = bk ? w.cyrite : 0;
@@ -677,8 +677,7 @@ export function* flySteps(w: World, seed: number, strategy: Strategy, o: PilotOp
     }
     if (w.phase === 'dock') {
       if (w.bk && w.bk.docks > docks) { docks = w.bk.docks; o.onDock?.(w); }
-      // the port: top the tank up to the jump if it is short, stock the galley for two jumps and patch, from the purse, then the bay
-      while (w.bk && w.fuel < w.jumpCost && w.canBuy('fuel')) w.buy('fuel');
+      // the port: stock the galley for two jumps and patch, from the purse, then the bay
       const spare = (item: 'supplies' | 'plate') => w.cyrite >= w.prices[item];
       while (w.supplies < 12 && spare('supplies') && w.buy('supplies'));
       while (w.plates < w.stats.maxPlates && spare('plate') && w.buy('plate'));
