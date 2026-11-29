@@ -7,15 +7,15 @@ import { paintTip, pickTip, tipsFor } from './tipcard';
 // ── The start-up screen: the canopy's optical calibration (owner, 28 and 29 November 2026) ──────────────────
 // While main.ts warms the shaders and the governor finds the quality, the screen reads as the ship's navigation preparing a
 // jump, over the title's art (owner's mockups and polish brief of 29 November): a visor frame with the name and a Loading
-// light, the aperture (a progress arc with a travelling highlight and a lit leading edge, a cyan segment turning the other
+// light, the aperture (a spinning arc with a lit leading edge that closes to a full ring at the end, a cyan segment turning the other
 // way, ticks that pulse on their own, a slow scanning sweep, a breathing flight-path marker), the wordmark, the stage, the
 // gauge, what the ship is doing, and a tip card from the onboard computer that turns every few seconds (content/tips.ts),
 // with the key, button or touch for the player's own controls.
 //
-// The gauge is honest: main.ts reports only what has really happened (shaders linked, warm rounds drawn, the verdict window
-// run), and the stage names follow those steps. Before the shaders report there is nothing to count, so the gauge shows an
-// idle shimmer instead of a number climbing on a timer. The shown progress eases towards the reported one every frame
-// (never past it, never back), and at the end glides to full, holds, and the screen clears.
+// The gauge is one smooth sweep paced by how long start-up took on this device last time (main.ts CALIB_EXPECT), held
+// back only by a step that has not happened yet, so it reads as a steady load rather than jumps from step to step. The
+// stage names follow it. The shown progress eases towards the reported one every frame (never past it, never back), and
+// at the end glides to full, holds, and the screen clears.
 //
 // Everything moves by transform, opacity or a stroke's dash; the turning parts are their own layers, so the screen costs the
 // frames it measures next to nothing. Its animations run only while it is up, and its frame loop stops when it clears. With
@@ -31,8 +31,8 @@ const OUT_MS = 560;
 const SWAP_MS = 180;
 /** A tip stays this long before the next one fades in (ms). */
 const TIP_MS = 5200;
-/** The arc's highlight runs round the filled part in this long (ms). */
-const SHINE_MS = 2600;
+/** The spinner's arc, as a share of the ring (of 100). */
+const ARC = 24;
 
 function el<T extends Element = HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -41,6 +41,15 @@ function el<T extends Element = HTMLElement>(id: string): T {
 }
 
 const easeOut = (x: number) => 1 - (1 - x) ** 3;
+
+/**
+ * The gauge's pace: one smooth sweep to 95% over `expect` seconds (how long start-up took here last time), then a slow
+ * creep towards 99% if this start runs longer. main.ts holds it back at a step that has not happened yet.
+ */
+export function paced(secs: number, expect: number): number {
+  const x = Math.max(0, secs) / expect;
+  return x < 1 ? 0.95 * x : 0.95 + 0.04 * (1 - Math.exp(-(x - 1)));
+}
 
 /** The stage, and what the ship is doing in it, for a share of the start-up done (the shares main.ts gives each step). */
 function stage(p: number): [string, string] {
@@ -55,7 +64,6 @@ function stage(p: number): [string, string] {
 export class CalibScreen {
   private readonly root = el('calib');
   private readonly arcs = [...el('cb-r').querySelectorAll<SVGPathElement>('.cb-arc')];
-  private readonly shine = el<SVGPathElement>('cb-shine');
   private readonly edge = el<SVGCircleElement>('cb-edge');
   private readonly sub = el('cb-sub');
   private readonly loading = el('cb-ld');
@@ -152,7 +160,8 @@ export class CalibScreen {
     const dt = Math.min(0.1, Math.max(0, (now - this.lastT) / 1000));
     this.lastT = now;
     if (this.finishing) {
-      const k = Math.min(1, (now - this.finishAt) / FILL_MS);
+      // a frame's time can be from before ready() was called: never below where the glide started
+      const k = Math.max(0, Math.min(1, (now - this.finishAt) / FILL_MS));
       this.shown = this.finishFrom + (1 - this.finishFrom) * easeOut(k);
     } else {
       this.shown += (this.target - this.shown) * (1 - Math.exp(-EASE * dt));
@@ -183,22 +192,20 @@ export class CalibScreen {
 
   private paint(now: number): void {
     const p = this.shown;
-    // the gauge, the arc and the counter follow the eased progress every frame
+    // the bar and the counter follow the eased progress every frame
     this.bar.style.setProperty('--p', p.toFixed(4));
-    const dash = `${(p * 100).toFixed(2)} 100`;
+    // the ring is a spinner of its own (it turns in CSS at one steady pace): a fixed arc with a lit head, which closes to a
+    // full circle as the bar makes its last glide. With reduced motion nothing turns, so the arc shows the progress instead
+    const reduce = this.reduce.matches;
+    const len = reduce ? p * 100 : this.finishing ? ARC + (100 - ARC) * easeOut(Math.max(0, Math.min(1, (now - this.finishAt) / FILL_MS))) : ARC;
+    const dash = `${len.toFixed(2)} 100`;
     // at nought a round cap would still draw a dot: the arc shows once there is something to show
-    const shows = p > 0.004 ? '' : '0';
+    const shows = len > 0.4 ? '' : '0';
     for (const arc of this.arcs) { arc.style.strokeDasharray = dash; arc.style.opacity = shows; }
-    // the arc's lit leading edge, and a highlight that runs round the filled part and fades out before the edge
-    const a = p * Math.PI * 2;
+    const a = (len / 100) * Math.PI * 2;
     this.edge.setAttribute('cx', (Math.sin(a) * 91).toFixed(2));
     this.edge.setAttribute('cy', (-Math.cos(a) * 91).toFixed(2));
-    this.edge.style.opacity = p > 0.01 && p < 1 ? '1' : '0';
-    if (!this.reduce.matches && p > 0.08) {
-      const run = ((now % SHINE_MS) / SHINE_MS) * p * 100;
-      this.shine.style.strokeDashoffset = (-run).toFixed(2);
-      this.shine.style.opacity = Math.max(0, Math.min(1, (p * 100 - run - 6) / 8, run / 6)).toFixed(3);
-    } else this.shine.style.opacity = '0';
+    this.edge.style.opacity = len > 1 && len < 99.5 ? '1' : '0';
     const pct = Math.min(100, Math.round(p * 100));
     if (pct !== this.lastPct) {
       this.lastPct = pct;

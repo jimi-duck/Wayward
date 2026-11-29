@@ -165,7 +165,7 @@
 /* the aperture: 480 x 260 drawings stacked on one box, so the parts that turn are layers of their own; strokes keep their width */
 .cb-r { position: relative; width: min(50vw, 74vmin, 700px); aspect-ratio: 24 / 13; }
 .cb-l { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.cb-l :not(.cb-arc, .cb-shine, .cb-sg) { vector-effect: non-scaling-stroke; }
+.cb-l :not(.cb-arc, .cb-sg) { vector-effect: non-scaling-stroke; }
 .cb-i { fill: rgba(var(--void-rgb), .35); stroke: rgba(var(--teal-rgb), .28); stroke-width: 1; stroke-dasharray: 1 4; }
 .cb-ring { fill: none; stroke: rgba(var(--teal-rgb), .2); stroke-width: 3; }
 .cb-hz { transform-box: view-box; transform-origin: 50% 50%; transform: rotate(-4deg); transition: transform 1.3s var(--soft); }
@@ -190,10 +190,11 @@
 .cb-sweep { position: absolute; left: 34.17%; top: 20.77%; width: 31.67%; height: 58.46%; border-radius: 50%; opacity: .9;
   background: conic-gradient(from 0deg, transparent 0 300deg, rgba(var(--teal-rgb), .04) 320deg, rgba(var(--teal-rgb), .15) 359deg, transparent 360deg); }
 #calib.on .cb-sweep { animation: cb-turn 6.5s linear infinite; }
-/* the progress: amber to cyan, a soft glow under it, a highlight that runs round it, and a lit leading edge */
+/* the spinner: the arc turns at one steady pace, on its own, whatever the bar is doing */
+#calib.on .cb-prog { animation: cb-turn 2.4s linear infinite; }
+/* the spinner's arc: amber to cyan, a soft glow under it, and a lit leading edge */
 .cb-arc { fill: none; stroke: url(#cb-grad); stroke-width: 3.6; stroke-linecap: round; stroke-dasharray: 0 100; transition: opacity .5s ease; }
 .cb-glow { stroke-width: 11; opacity: .2; }
-.cb-shine { fill: none; stroke: #fff4dc; stroke-width: 3.6; stroke-linecap: round; stroke-dasharray: 5 95; opacity: 0; }
 .cb-edge { fill: url(#cb-edge-g); opacity: 0; transition: opacity .3s ease; }
 /* the flight-path marker breathes, and surges a little at each new stage */
 .cb-fpm { fill: none; stroke: #dff6f8; stroke-width: 3.2; stroke-linejoin: miter; }
@@ -268,7 +269,7 @@
 /* phones on their side: a smaller aperture, a tighter column, a slimmer tip card */
 @media (max-height: 520px) {
   .cb-r { width: min(40vw, 52vmin, 600px); }
-  .cb-arc, .cb-shine { stroke-width: 6.5; } .cb-glow { stroke-width: 16; }
+  .cb-arc { stroke-width: 6.5; } .cb-glow { stroke-width: 16; }
   .cb-c { gap: 4px; margin: -10px 0 34px; } .cb-txt { gap: 4px; }
   .cb-name { font-size: 20px; }
   .cb-row { margin-top: 1px; } .cb-scan { margin-top: 1px; gap: 8px; padding: .35em 1.1em .35em .6em; } .cb-scan i { width: 1.2em; height: 1.2em; }
@@ -285,7 +286,7 @@
   #calib.out .cb-c { transform: none; }
   #cb-s.sw, #cb-sub.sw, .cb-tipc.sw { transform: none; }
   #calib.on .cb-art, #calib.on .cb-lt, #calib.on .cb-eng, #calib.on .cb-dust i, #calib.on .cb-ld i, #calib.on .cb-bars i, #calib.on .cb-t,
-  #calib.on .cb-outer, #calib.on .cb-seg, #calib.on .cb-sweep, #calib.on .cb-mark, #calib.on.kick .cb-fpm, #calib.on .cb-run, #calib.on .cb-scan i { animation: none; }
+  #calib.on .cb-outer, #calib.on .cb-seg, #calib.on .cb-prog, #calib.on .cb-sweep, #calib.on .cb-mark, #calib.on.kick .cb-fpm, #calib.on .cb-run, #calib.on .cb-scan i { animation: none; }
   .cb-sweep, .cb-run { display: none; }
   .cb-bars i { opacity: .7; }
 }
