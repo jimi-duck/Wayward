@@ -81,7 +81,7 @@ code carries it.
   aboard, Brook Tallyhouse's after the spike, Hester's opener Miners' Gap's. Their flags (`relay_<script>`)
   are not GATES', so the lit-relay count in Ada's notes is unchanged. Two twists:
   - **Buried** (Miners' Gap): a spoil rock (a pinned bulwark, `BURIED_R` 10, `BURIED_HP` 150, `Field.bury`)
-    sits on the mast. The charge holds until it is mined away; the HUD reads "Mine the relay clear", then a
+    sits on the mast. The charge holds until it is mined away; the HUD reads "Break the rock off the relay", then a
     "Relay clear" notice.
   - **Guarded** (Copperline): two patrol fighters sit on the mast and move when she comes within
     `GUARD_WAKE` (450 units), with a red "Relay guarded · drive them off the mast". The charge holds while a

@@ -294,7 +294,7 @@ export class RelayWake {
   get uplinkBlock(): string {
     const rl = this.wakeRelay;
     if (!rl) return '';
-    if (this.burial) return 'Mine the relay clear';
+    if (this.burial) return 'Break the rock off the relay';
     if (this.jammed) return 'Wait for the static to pass';
     if (this.w.bk?.def.twist === 'refused' && !this.w.flags.has(`relay_ok_${this.w.bk.def.script}`)) return 'Hear the locals out first';
     if (this.w.bk?.def.twist === 'hungry' && this.w.cyrite <= 0.05) return STARVED;

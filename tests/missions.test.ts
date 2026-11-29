@@ -254,6 +254,17 @@ describe('the second batch', () => {
     expect(gain(w, before)).toBe(jy(170));
   });
 
+  it('a raider that runs far away is driven off, and the job ends without it', () => {
+    const { w, st } = take('kill_zone', 'clear');
+    run(w, 1);
+    const [runner, ...rest] = [...st.run!.foes];
+    for (const f of rest) kill(w, f);
+    hit(w, runner!, 1); runner!.fleeing = true; runner!.mode = 'leave';
+    runner!.x = w.ship.x + 500; runner!.z = w.ship.z;
+    run(w, 2);
+    expect(st.result).toBe('won');
+  });
+
   it('the missing shift is found by holding at the wreck with a supply', () => {
     const { w, st } = take('missing_shift', 'search');
     const before = w.cyrite, sup = w.supplies;
