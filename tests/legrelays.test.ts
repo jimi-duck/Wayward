@@ -233,7 +233,7 @@ describe('the Last Lanes’ relay', () => {
 
 describe('the Threshold’s relay', () => {
   it('Wane Rest: no Custody waves; whoever came flies cover, the faster for each; the gate opens on it', () => {
-    const w = stop('l_wane', ['drift_walked', 'saints_helped']);
+    const w = stop('l_wane', ['drift_walked', 'job_long_walk_won']);
     expect(w.bk!.def.twist).toBe('threshold');
     hold(w, FLOOR.arrival + 0.5, -300, 0);
     // into the first stage: the aliens hold() clears would be the waves, so count what each stage spawns instead

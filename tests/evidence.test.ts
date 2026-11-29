@@ -4,9 +4,9 @@ import { EVIDENCE_ROWS } from '../src/content/script/evidence';
 import { SCRIPT } from '../src/content/script';
 import { wallView } from '../src/sim/wall';
 
-// The present-day evidence (docs/STORY_DIRECTION.md §3): four Wall clues, each set by a road row, each answering a broadcast.
+// The present-day evidence (docs/STORY_DIRECTION.md §3): the Survey's sealed readings, set by a road row, each answering a broadcast.
 describe('present-day evidence', () => {
-  const CLUES = ['clue_allocation', 'clue_debt_clause', 'clue_attrition', 'clue_survey'];
+  const CLUES = ['clue_survey'];
 
   it('every clue is on the Wall, answers a broadcast and is set by a row in the script', () => {
     for (const f of CLUES) {
@@ -22,9 +22,9 @@ describe('present-day evidence', () => {
   });
 
   it('ties two found rows together, both ways, and nothing unfound', () => {
-    const v = wallView(['frag_ledger', 'clue_allocation'], 0);
-    expect(v.ties.clue_allocation).toContain(WALL_BY_FLAG.frag_ledger!.name);
-    expect(v.ties.frag_ledger).toContain(WALL_BY_FLAG.clue_allocation!.name);
-    expect(wallView(['clue_allocation'], 0).ties.clue_allocation ?? []).toEqual([]);
+    const v = wallView(['clue_survey', 'frag_charts'], 0);
+    expect(v.ties.clue_survey).toContain(WALL_BY_FLAG.frag_charts!.name);
+    expect(v.ties.frag_charts).toContain(WALL_BY_FLAG.clue_survey!.name);
+    expect(wallView(['clue_survey'], 0).ties.clue_survey ?? []).toEqual([]);
   });
 });

@@ -30,9 +30,6 @@ const COOL = 0.12;
 const PAST = 70;
 /** The launch: she is in its shadow inside this; it waits when she is further than this; it starts this far short of the line. */
 export const SHADOW = 40;
-/** Gilt Market: the hearing's card sets the first; the launch reaching the Registry (seen or not) sets the second. */
-export const HEARING_LAUNCH = 'hearing_launch';
-export const HEARING_IN = 'hearing_in';
 const LAUNCH_WAIT = 150;
 const LAUNCH_BACK = 160;
 

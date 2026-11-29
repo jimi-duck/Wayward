@@ -22,13 +22,6 @@ export const STORY_PLACES: StoryPlaceDef[] = [
   { id: 'mw_saffi', stop: 'm_walk', name: 'Ma Saffi’s ship', look: 'ferry', along: 78, off: -42, act: { hold: 3 }, r: 26, done: 'saffi_alongside', skip: ['frag_manifests'], verb: 'Ma Saffi’s ship is coming alongside' },
   // Kessler's Wreck: the Warden cutter Aster, the recorder still running
   { id: 'bk_aster', stop: 'b_kessler', name: 'The Aster’s wreck', look: 'wreck', along: 78, off: -42, act: { pass: true }, r: 18, done: 'aster_reached', skip: ['frag_blackbox'], verb: 'Fly by the Aster’s wreck' },
-  // Kiln: Kesh, slipping away from Val's people to talk (only if Val has been met)
-  { id: 'bn_kesh', stop: 'b_kiln', name: 'Kesh’s runabout', look: 'skiff', along: 60, off: -32, act: { hold: 3 }, r: 16, done: 'kesh_alongside', show: 'broker', skip: ['kesh_trust'], verb: 'Kesh’s runabout is coming alongside' },
-  // Tarik's Lamps: the lamp he hangs where a burned chart bends
-  { id: 'bt_lamp', stop: 'b_tarik', name: 'Tarik’s lamp', look: 'buoy', along: 58, off: -32, act: { pass: true }, r: 14, done: 'lamp_reached', skip: ['frag_charts'], verb: 'Fly by Tarik’s lamp' },
-  // The Quiet Ferry, and again at Ninth Fold
-  { id: 'df_ferry', stop: 'd_ferry', name: 'The Quiet Ferry', look: 'ferry', along: 78, off: -42, act: { hold: 3 }, r: 26, done: 'ferry_alongside', skip: ['ferry_met'], verb: 'The Quiet Ferry is coming alongside' },
-  { id: 'dn_ferry', stop: 'd_fold', name: 'The Quiet Ferry', look: 'ferry', along: 78, off: -42, act: { hold: 3 }, r: 26, done: 'ferry_alongside_2', skip: ['agent_exposed', 'agent_shielded'], verb: 'The Quiet Ferry is coming alongside' },
   // Yard Nine: Ben Anand's tender, off the claim office where nobody can listen
   // ...then the breaker line (the Yards' set piece, living-world plan): security purges the archive down the yard's chute, and the
   // other work orders spill along the line of half-built breakers, one after another, toward the gate
@@ -39,21 +32,11 @@ export const STORY_PLACES: StoryPlaceDef[] = [
   { id: 'yn_anand', stop: 'y_nine', name: 'Ben Anand’s tender', look: 'skiff', along: 60, off: -32, act: { hold: 3 }, r: 16, done: 'anand_alongside', skip: ['frag_workorder'], verb: 'Anand’s tender is coming alongside' },
   // Mirren's Pier: the old pier boat where she keeps the box
   { id: 'fm_mirren', stop: 'f_mirren', name: 'Old Mirren’s boat', look: 'skiff', along: 60, off: -32, act: { hold: 3 }, r: 16, done: 'mirren_alongside', skip: ['frag_witnesses'], verb: 'Old Mirren’s boat is coming alongside' },
-  // Palecairn: the hulk where Echo sleeps and Sable hides
-  { id: 'hc_hulk', stop: 'h_cairn', name: 'The Palecairn hulk', look: 'wreck', along: 78, off: -42, act: { pass: true }, r: 18, done: 'hulk_reached', skip: ['echo_trust', 'sable_trust'], verb: 'Fly by the Palecairn hulk' },
   // ── set pieces, one of a kind (owner, 23 November 2026: "distinctive, unique and interesting to look at") ──
   // Kessel Hold: the moot, the holdings' rigs moored round their hall; it speaks once she is among them
   { id: 'mk_moot', stop: 'm_kessel', name: 'The moot', look: 'moot', along: 82, off: -44, act: { pass: true }, r: 22, done: 'moot_reached', verb: 'Fly through the moot’s rigs' },
-  // Tamsin Field: Custody's relay, the Saints' charges already on it
-  { id: 'mt_relay', stop: 'm_tamsin', name: 'Custody relay', look: 'relay', along: 82, off: -44, act: { pass: true }, r: 26, done: 'relay_seen', verb: 'Fly by the Custody relay' },
-  // Torchwall: the crews' picket across the yard crossing
-  { id: 'yt_picket', stop: 'y_torch', name: 'The picket line', look: 'picket', along: 82, off: -44, act: { pass: true }, r: 20, done: 'picket_reached', verb: 'Fly by the picket line' },
   // Ninehaven: an old relay ring, broken open, that still speaks
   { id: 'fn_relay', stop: 'f_nine', name: 'The singing relay', look: 'chorus', along: 82, off: -44, act: { pass: true }, r: 22, done: 'chorus_heard', verb: 'Fly by the singing relay' },
   // Hollowforge: the pattern on the scope, hung in space
   { id: 'hf_pattern', stop: 'h_forge', name: 'The pattern', look: 'spiral', along: 82, off: -44, act: { pass: true }, r: 24, done: 'pattern_seen', verb: 'Fly by the pattern' },
-  // Oren's three lights: one question at each
-  { id: 'lg_light', stop: 'l_gap', name: 'Oren’s light', look: 'buoy', along: 58, off: -32, act: { pass: true }, r: 14, done: 'light_1', verb: 'Fly by Oren’s light' },
-  { id: 'ld_light', stop: 'l_dimrim', name: 'Oren’s light', look: 'buoy', along: 58, off: -32, act: { pass: true }, r: 14, done: 'light_2', verb: 'Fly by Oren’s light' },
-  { id: 'ls_light', stop: 'l_step', name: 'Oren’s light', look: 'buoy', along: 58, off: -32, act: { pass: true }, r: 14, done: 'light_3', verb: 'Fly by Oren’s light' },
 ];

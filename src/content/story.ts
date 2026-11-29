@@ -145,7 +145,7 @@ export const STORY_PEOPLE: Array<{ flags: string[]; name: string }> = [
   { flags: ['broker'], name: 'Val, a Gutter broker' },
   { flags: ['frag_keys', 'lane_keys', 'voice_read'], name: 'The Voice' },
   { flags: ['frag_blackbox'], name: 'Dov Kessler, a salvor' },
-  { flags: ['frag_charts'], name: 'Tarik Silva, a chartwright' },
+  { flags: ['tarik_charts'], name: 'Tarik Silva, a chartwright' },
   { flags: ['frag_workorder'], name: 'Ben Anand, a yard clerk' },
   { flags: ['frag_witnesses'], name: 'Mirren, keeper of the list' },
 ];
@@ -615,8 +615,8 @@ export const STORY_CARDS: CardDef[] = [
     text: '“Tarik Silva. I draw the old gate routes by hand, from charts the Continuance burned after the closure. Put together, the closed gates make a shape, and mine have a bend nobody can explain. Trade me something to eat.”',
     cargo: 'A drifting chart room · lamps and paper',
     choices: [
-      { id: 'food', label: 'Trade supplies', tone: 'trade', hint: 'Three supplies for the old charts.', cost: { supplies: 3 }, win: { text: 'The old charts go in the file', flag: 'frag_charts' } },
-      { id: 'share', label: 'Share what you know', tone: 'help', hint: 'Free. He hears the file too, and talks.', win: { text: 'Tarik copies your route · the charts go in the file', flag: 'frag_charts', heat: 0.08, standing: { miners: 1 } } },
+      { id: 'food', label: 'Trade supplies', tone: 'trade', hint: 'Three supplies for the old charts.', cost: { supplies: 3 }, win: { text: 'The old charts go in the file', flag: ['frag_charts', 'tarik_charts'] } },
+      { id: 'share', label: 'Share what you know', tone: 'help', hint: 'Free. He hears the file too, and talks.', win: { text: 'Tarik copies your route · the charts go in the file', flag: ['frag_charts', 'tarik_charts'], heat: 0.08, standing: { miners: 1 } } },
       { id: 'no', label: 'Keep your stores', tone: 'refuse', hint: 'Keep moving.', win: { text: 'The lamps drift astern' } },
     ],
   }),

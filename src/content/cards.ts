@@ -2,11 +2,6 @@ import type { CardDef } from '../sim/comms';
 import { CALLOWAY_FACE, OFFERS } from './calloway';
 import { REGISTRY_CARD, STORY_CARDS } from './story';
 import { NOTE_CARDS, ROAD_OFFERS } from './legs';
-import { CHARTER_CARDS } from './charter';
-import { RESISTANCE_CARDS } from './resistance';
-import { THREN_CARDS } from './thren';
-import { HEARING_CARDS } from './hearing';
-import { ARC_CARDS } from './arc';
 import { SCENE_CARDS } from './situationCards';
 
 // ── comms cards ───────────────────────────────────────────────────────────
@@ -969,14 +964,6 @@ export const CARDS: CardDef[] = [
   // the road past the Reach: Ada's notes and the cards that hold its gates (content/legs.ts)
   ...NOTE_CARDS,
   ...ROAD_OFFERS,
-  // the forged Charter (content/charter.ts)
-  ...CHARTER_CARDS,
-  // the divided resistance (content/resistance.ts)
-  ...RESISTANCE_CARDS,
-  ...THREN_CARDS,
-  ...HEARING_CARDS,
-  // Calloway, leg by leg (content/arc.ts)
-  ...ARC_CARDS,
 
   // what is going on in a system: the calls situations make (content/situations.ts)
   ...SCENE_CARDS,
