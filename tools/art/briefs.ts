@@ -13,7 +13,7 @@ import { ALIEN_TYPES, VARIANTS } from '../../src/sim/enemies';
 import type { Face } from '../../src/sim/captains';
 import { UPGRADE } from '../../src/content/upgrades';
 import { artIds, artOptional } from './ids';
-import { UNLOCK_LOOK, SURVIVAL_LOOK, KIND_LOOK, BAYBANNER_LOOK, DEBRIEF_LOOK, EXTRA_LOOK, GATE_LOOK, PLANET_LOOK, CAPITAL_LOOK, JOB_SCENE, OWNED_LOOK, TRAFFIC_LOOK, WAYWARD_LOOK, CAPTAIN_LOOK, CONTACT_LOOK, EMBLEM_IDEA, ENDING_SCENE, FACTION_LOOK, PLACE_LOOK, REGION_LOOK, SHIP_LOOK } from './looks';
+import { MEMORY_LOOK, UNLOCK_LOOK, SURVIVAL_LOOK, KIND_LOOK, BAYBANNER_LOOK, DEBRIEF_LOOK, EXTRA_LOOK, GATE_LOOK, PLANET_LOOK, CAPITAL_LOOK, JOB_SCENE, OWNED_LOOK, TRAFFIC_LOOK, WAYWARD_LOOK, CAPTAIN_LOOK, CONTACT_LOOK, EMBLEM_IDEA, ENDING_SCENE, FACTION_LOOK, PLACE_LOOK, REGION_LOOK, SHIP_LOOK } from './looks';
 
 // The prompt for every picture, written from the game's rows and tools/art/looks.ts.
 // Plain text, one block per picture, to paste into any image generator.
@@ -219,6 +219,15 @@ function sceneBrief(slot: 'gate' | 'planet' | 'debrief' | 'baybanner' | 'unlock'
   };
 }
 
+function memoryBrief(id: string): Raw {
+  return {
+    slot: 'memory', id, file: `${dir('memory')}/${id}.webp`,
+    prompt: `${STYLE}\n\nSubject: Ada Aster's memory ${id} of 8, a still the ship rebuilds from old sensor logs: ${MEMORY_LOOK[id] ?? ''}.\nFraming: cinematic 16:9, slightly desaturated with soft grain, one hard light, cold. People are seen from behind, far off or half-lit, never a clear face. The picture is cropped to a wide strip across the top of a letter card, so keep the subject in the middle band.`,
+    avoid: AVOID_ALL, size: sz('memory'), background: 'full picture',
+    where: 'The letter card of this memory (warden_note_' + id + '), a wide strip above the letter (desktop).', facts: [`memory ${id}`],
+  };
+}
+
 function specBrief(id: string): Raw {
   const u = UPGRADE[id];
   const name = u?.name ?? id;
@@ -265,7 +274,7 @@ function phenomenonBrief(id: string): Raw {
 }
 
 /** The slots added after the first set, for the continuation brief. */
-export const CONTINUATION: SlotId[] = ['fleet', 'job', 'phenomenon', 'gate', 'planet', 'debrief', 'baybanner', 'spec', 'unlock', 'survival', 'kind'];
+export const CONTINUATION: SlotId[] = ['fleet', 'job', 'phenomenon', 'gate', 'planet', 'debrief', 'baybanner', 'spec', 'unlock', 'survival', 'kind', 'memory'];
 
 export function allBriefs(): Brief[] {
   const ids = artIds(), opt = artOptional();
@@ -290,6 +299,7 @@ export function allBriefs(): Brief[] {
   for (const id of ids.spec) out.push(specBrief(id));
   for (const id of ids.unlock) out.push(sceneBrief('unlock', id, UNLOCK_LOOK[id] ?? '', `the unlock ${id}`, 'The Archive, small beside an unlock once earned.'));
   for (const id of ids.survival) out.push(sceneBrief('survival', id, SURVIVAL_LOOK[id] ?? '', `the ${id} mode of play`, 'The start menu, under the difficulty choice (desktop).'));
+  for (const id of ids.memory) out.push(memoryBrief(id));
   for (const id of ids.kind) out.push(sceneBrief('kind', id, KIND_LOOK[id] ?? '', `a ${id} system`, 'The jump chart, beside each system of this kind (desktop).'));
   return out.map((b) => ({ ...b, body: b.prompt.startsWith(STYLE) ? b.prompt.slice(STYLE.length).trimStart() : b.prompt }));
 }

@@ -42,6 +42,7 @@ Tone: **industrial, oppressive, scrappy, mysterious, human, dangerous.** Everyth
 
 | Who | Look |
 |---|---|
+| core | ADA-1, the ship’s own Warden core: the old mind of a Warden tender, woken after seventy years. Ochre, worn, patient; a relay’s plain stencil, nothing decorative. |
 | custody | the Continuance’s Custody: institutional, governmental, strict. Black, white and red. Mass-produced and stamped; uniforms identical, regulation grey-black with a white collar tab and thin red piping, rank bars, serial numbers. |
 | office | the Continuance’s Office of Peace: the civil arm. Pale grey and off-white, cut like a clerk’s coat rather than a soldier’s; quiet, tidy, a single red rule as the only colour. Paper, stamps, forms. |
 | kellern | Kellern Mining, a heavy-industry company: amber, cream and dark grey. Hi-vis stripes, barcode strips, hazard triangles, company logos on everything, a name tag with a number. |
@@ -85,9 +86,9 @@ Tone: **industrial, oppressive, scrappy, mysterious, human, dangerous.** Everyth
 
 | Batch | What | Pictures | Note |
 |---|---|---|---|
-| A | Emblems | 10 | Smallest and quickest to judge. Do these first after the style sheet. |
+| A | Emblems | 11 | Smallest and quickest to judge. Do these first after the style sheet. |
 | B | Captains and Calloway | 9 | Nine people (and machines). The most important faces in the game. |
-| C | Named contacts | 25 | Eighteen named people. Same lighting and framing as the captains. |
+| C | Named contacts | 24 | Eighteen named people. Same lighting and framing as the captains. |
 | D | Ship profiles | 18 | Fifteen hulls, one set. Read them as silhouettes first. |
 | E | Port banners | 7 | Seven port banners, very wide. |
 | F | Endings | 6 | Six endings, cinematic. |
@@ -119,7 +120,7 @@ Before you put a picture in the file, check it against section 7 and remake it i
 ## 8. The pictures
 Each entry: its **file** (copy the `FILE:` line exactly), the **size**, where it is shown, and the **prompt**. The style (section 3) and the global avoid list apply to every one and are not repeated. 122 entries.
 
-### Batch A: Emblems (10)
+### Batch A: Emblems (11)
 
 Smallest and quickest to judge. Do these first after the style sheet.
 
@@ -213,6 +214,15 @@ Smallest and quickest to judge. Do these first after the style sheet.
 - **Prompt:** A single flat emblem, a one-colour graphic mark for the Thren: not a human faction and not "an alien spaceship". Geometry, asymmetry, biological shapes, unfamiliar repetition, strange light (a cool green-teal, #5CC3A2). The viewer should think: what am I looking at? The mark: an unfamiliar asymmetric cluster of unequal lobes around an off-centre point, repeated once, smaller; organic geometry, no letters, not like any human mark. Draw it as a bold white shape on a pure black background, centred, with generous empty margin (the mark fills about 70% of the frame), thick clean strokes that survive being shrunk to 24 pixels, no gradients, no shading, no texture, no text. Square, 1:1. It will be tinted by the game, so it must work as a plain silhouette. Style: stencilled, industrial, used: edges may be slightly worn, never decorative. Part of a set of ten marks; keep stroke weight and size the same across the set.
 - **Avoid:** text, letters, numbers, colour, gradient, shading, 3D, background pattern, border, drop shadow
 
+#### emblems/core
+
+`FILE: emblems/core`
+
+- **Size:** 256×256. **Background:** white mark on pure black (the prep step turns the black into transparency).
+- **Shown:** The comms call: the little mark at top left when the caller has no portrait, tinted white/teal/red like the rest of the panel. The plain diamond sigil is used if this is missing.
+- **Prompt:** A single flat emblem, a one-colour graphic mark for ADA-1, the ship’s own Warden core: the old mind of a Warden tender, woken after seventy years. Ochre, worn, patient; a relay’s plain stencil, nothing decorative. The mark: a small solid circle (an eye or a lamp) inside a ring that is open on one side, like a gate opening, with one short vertical bar below like a relay mast; bold, geometric, slightly worn like a stencil. Draw it as a bold white shape on a pure black background, centred, with generous empty margin (the mark fills about 70% of the frame), thick clean strokes that survive being shrunk to 24 pixels, no gradients, no shading, no texture, no text. Square, 1:1. It will be tinted by the game, so it must work as a plain silhouette. Style: stencilled, industrial, used: edges may be slightly worn, never decorative. Part of a set of ten marks; keep stroke weight and size the same across the set.
+- **Avoid:** text, letters, numbers, colour, gradient, shading, 3D, background pattern, border, drop shadow
+
 ### Batch B: Captains and Calloway (9)
 
 Nine people (and machines). The most important faces in the game.
@@ -289,7 +299,7 @@ Nine people (and machines). The most important faces in the game.
 - **Shown:** The comms call: top left of the transmission. The drawn face is used if this is missing.
 - **Prompt:** Subject: Governor Idris Calloway, the Continuance’s Office of Peace: the civil arm. Pale grey and off-white, cut like a clerk’s coat rather than a soldier’s; quiet, tidy, a single red rule as the only colour. Paper, stamps, forms. She hunts the player across the Scatter. Personality: Hunter. Governor Idris Calloway, forties, the hunter of the story. Office of Peace governor’s coat, grey, severe tailoring, a small red rank pin. A face that is tired, intelligent and sure. Behind: the bridge of the CCV Patience, blurred, warm light. She believes she is holding civilisation together. Face (from the game's portrait): light skin, swept-back hair (black), a narrow jaw. Mood: how they sound when they first open a channel: “Wayward, this is Governor Calloway of the Office of Peace.” (portrait framing: section 5)
 
-### Batch C: Named contacts (25)
+### Batch C: Named contacts (24)
 
 Eighteen named people. Same lighting and framing as the captains.
 
@@ -301,21 +311,13 @@ Eighteen named people. Same lighting and framing as the captains.
 - **Shown:** The comms call "A way out" (story_sam), top left of the transmission. The caller's emblem is used if this is missing.
 - **Prompt:** Subject: Sam Okoro, private channel. Sam Okoro, yard foreman at a gate: forties, broad, careful; yard-crew jacket, a clipboard, looks past the camera as if someone is listening. The yard’s gantry lights behind. Their people: Scatter miners and Holdfast settlers: dust-stained work overalls, headlamps pushed up, patched knees, respirator marks on the face, hands that have worked. Mood: what they say to the player: Juno, it’s me. Keep this off the open channel. This code overrides the autopilot. The debt’s still there, and they’ll be looking for you, but this is your chance to get out. Head to Ned’s yard, he owes me one. He’ll repr (portrait framing: section 5)
 
-#### contacts/story_yard_done
-
-`FILE: contacts/story_yard_done`
-
-- **Size:** 640×800. **Background:** full picture (a dark setting).
-- **Shown:** The comms call "She’s the Wayward now" (story_yard_done), top left of the transmission. The caller's emblem is used if this is missing.
-- **Prompt:** Subject: Ned’s yard. Their people: Scatter miners and Holdfast settlers: dust-stained work overalls, headlamps pushed up, patched knees, respirator marks on the face, hands that have worked. Mood: what they say to the player: Reprogrammed: her owner lock is gone. Repainted: company grey is now yellow. Renamed: OB-7731-A struck out. She’s the WAYWARD. Paint won’t pass a scan. (portrait framing: section 5)
-
 #### contacts/story_warden
 
 `FILE: contacts/story_warden`
 
 - **Size:** 640×800. **Background:** full picture (a dark setting).
 - **Shown:** The comms call "I was on the relay that night" (story_warden), top left of the transmission. The caller's emblem is used if this is missing.
-- **Prompt:** Subject: Ilse Marrow, retired Lane Warden. Ilse Marrow, retired Lane Warden: eighties, upright, sharp-eyed; a faded Warden coat without insignia, a cane. A small kitchen or a relay station’s old console behind. Their people: Scatter miners and Holdfast settlers: dust-stained work overalls, headlamps pushed up, patched knees, respirator marks on the face, hands that have worked. Mood: what they say to the player: “So you’re the one with the file. I ran the Narrows relay seventy years ago. The lanes never failed. We were told to switch them off.” (portrait framing: section 5)
+- **Prompt:** Subject: Ilse Marrow, retired Gate Warden. Ilse Marrow, retired Lane Warden: eighties, upright, sharp-eyed; a faded Warden coat without insignia, a cane. A small kitchen or a relay station’s old console behind. Their people: Scatter miners and Holdfast settlers: dust-stained work overalls, headlamps pushed up, patched knees, respirator marks on the face, hands that have worked. Mood: what they say to the player: “So you’re the one carrying Ada’s file. I ran the Narrows relay seventy years ago. The gates never failed, whatever the Continuance says. We were told to switch them off, and we did.” (portrait framing: section 5)
 
 #### contacts/story_ledger
 
@@ -323,7 +325,7 @@ Eighteen named people. Same lighting and framing as the captains.
 
 - **Size:** 640×800. **Background:** full picture (a dark setting).
 - **Shown:** The comms call "The real books" (story_ledger), top left of the transmission. The caller's emblem is used if this is missing.
-- **Prompt:** Subject: Adam Brook, Kellern Mining, accounts. Adam Brook, Kellern accounts clerk with a conscience: thirties, thin, ink-stained cuffs, nervous; Kellern amber lanyard, glasses. A grey office cubicle, ledgers. Their people: Kellern Mining, a heavy-industry company: amber, cream and dark grey. Hi-vis stripes, barcode strips, hazard triangles, company logos on everything, a name tag with a number. Mood: what they say to the player: “I keep Kellern’s real books. Every unit of Krail the Scatter never got is in here. Take them. Someone should.” (portrait framing: section 5)
+- **Prompt:** Subject: Adam Brook, Kellern Mining, accounts. Adam Brook, Kellern accounts clerk with a conscience: thirties, thin, ink-stained cuffs, nervous; Kellern amber lanyard, glasses. A grey office cubicle, ledgers. Their people: Kellern Mining, a heavy-industry company: amber, cream and dark grey. Hi-vis stripes, barcode strips, hazard triangles, company logos on everything, a name tag with a number. Mood: what they say to the player: “I keep Kellern’s real books, Wayward. Not the ones they show the auditors. Every unit of Krail the outer systems were promised and never got is in here, and who was paid to keep it. Take them. Someone should.” (portrait framing: section 5)
 
 #### contacts/story_moot
 
@@ -331,7 +333,7 @@ Eighteen named people. Same lighting and framing as the captains.
 
 - **Size:** 640×800. **Background:** full picture (a dark setting).
 - **Shown:** The comms call "Read it to the moot" (story_moot), top left of the transmission. The caller's emblem is used if this is missing.
-- **Prompt:** Subject: Councillor Oduya, Kessel Hold. Councillor Oduya of Kessel Hold: fifties, dignified, carries the weight of a council; a long coat of patched cloth with a speaker’s sash. A hall of rough steel with lamps. Their people: Scatter miners and Holdfast settlers: dust-stained work overalls, headlamps pushed up, patched knees, respirator marks on the face, hands that have worked. Mood: what they say to the player: “The moot wants to hear your file, all of it, out loud. Read it and Kessel Hold stands with you. Everyone on the channel hears too.” (portrait framing: section 5)
+- **Prompt:** Subject: Councillor Oduya, Kessel Hold. Councillor Oduya of Kessel Hold: fifties, dignified, carries the weight of a council; a long coat of patched cloth with a speaker’s sash. A hall of rough steel with lamps. Their people: Scatter miners and Holdfast settlers: dust-stained work overalls, headlamps pushed up, patched knees, respirator marks on the face, hands that have worked. Mood: what they say to the player: “I’m Councillor Oduya, Kessel Hold. We lost kin the night the gates closed, and nobody ever told us why. The moot wants to hear your file, all of it, out loud. Read it, and Kessel Hold stands with you. Everyone on the ch (portrait framing: section 5)
 
 #### contacts/story_drift
 
@@ -339,7 +341,7 @@ Eighteen named people. Same lighting and framing as the captains.
 
 - **Size:** 640×800. **Background:** full picture (a dark setting).
 - **Shown:** The comms call "The ships we lost" (story_drift), top left of the transmission. The caller's emblem is used if this is missing.
-- **Prompt:** Subject: Ma Saffi, the Long Walk. Ma Saffi of the Long Walk fleet: seventies, warm and hard; layered worn textiles, sewn marks for lost ships, a child’s drawing pinned to her sleeve. The interior of a fleet ship. Their people: Scatter miners and Holdfast settlers: dust-stained work overalls, headlamps pushed up, patched knees, respirator marks on the face, hands that have worked. Mood: what they say to the player: “We kept the manifests of every ship turned away that night. Twenty-three. Our dead belong in your file. Copy them, or don’t, but read them.” (portrait framing: section 5)
+- **Prompt:** Subject: Ma Saffi, the Long Walk. Ma Saffi of the Long Walk fleet: seventies, warm and hard; layered worn textiles, sewn marks for lost ships, a child’s drawing pinned to her sleeve. The interior of a fleet ship. Their people: Scatter miners and Holdfast settlers: dust-stained work overalls, headlamps pushed up, patched knees, respirator marks on the face, hands that have worked. Mood: what they say to the player: “I’m Ma Saffi. When the gates closed, twenty-three ships were turned away and left to die out here. We kept their manifests, every name. Our dead belong in your file. Kellern wants us out of this system. Walk with us to (portrait framing: section 5)
 
 #### contacts/story_broker
 
@@ -347,7 +349,7 @@ Eighteen named people. Same lighting and framing as the captains.
 
 - **Size:** 640×800. **Background:** full picture (a dark setting).
 - **Shown:** The comms call "Name your price" (story_broker), top left of the transmission. The caller's emblem is used if this is missing.
-- **Prompt:** Subject: Val, a broker of the Gutter. Val, a broker of the Gutter: forties, elegant in a hard way; a long coat over scrap-plate shoulders, one copper-coloured earring, a smile. A back room of a free port. Their people: the Gutter, pirates and scavengers beyond the law: scrap armour in coppery orange (#C9845A), plates bolted over plates, painted tallies, tools worn as ornaments. Hard, not cartoonish. Mood: what they say to the player: “Everyone in the Belt knows what you carry. At the Threshold I buy it. Here’s something on account, so you remember me fondly.” (portrait framing: section 5)
+- **Prompt:** Subject: Val, a broker of the Gutter. Val, a broker of the Gutter: forties, elegant in a hard way; a long coat over scrap-plate shoulders, one copper-coloured earring, a smile. A back room of a free port. Their people: the Gutter, pirates and scavengers beyond the law: scrap armour in coppery orange (#C9845A), plates bolted over plates, painted tallies, tools worn as ornaments. Hard, not cartoonish. Mood: what they say to the player: “Val, Gutter broker. Everyone in the Belt knows what you carry, Juno: a Warden core that talks, and a file that could bring down the Continuance. At the Threshold I buy both. Here’s something on account, so you remember (portrait framing: section 5)
 
 #### contacts/story_salvor
 
@@ -355,7 +357,7 @@ Eighteen named people. Same lighting and framing as the captains.
 
 - **Size:** 640×800. **Background:** full picture (a dark setting).
 - **Shown:** The comms call "A recorder that still runs" (story_salvor), top left of the transmission. The caller's emblem is used if this is missing.
-- **Prompt:** Subject: Dov Kessler, salvor. Dov Kessler, salvor: forties, shoulders like a door, welding goggles pushed up, burn scars on the forearms; a pressure suit open at the chest. A wreck’s torn hull behind him. Their people: Scatter miners and Holdfast settlers: dust-stained work overalls, headlamps pushed up, patched knees, respirator marks on the face, hands that have worked. Mood: what they say to the player: “Warden cutter, twenty-five years dead. Her recorder still runs. Name on the plate is Aster. I can’t cut it free alone.” (portrait framing: section 5)
+- **Prompt:** Subject: Dov Kessler, salvor. Dov Kessler, salvor: forties, shoulders like a door, welding goggles pushed up, burn scars on the forearms; a pressure suit open at the chest. A wreck’s torn hull behind him. Their people: Scatter miners and Holdfast settlers: dust-stained work overalls, headlamps pushed up, patched knees, respirator marks on the face, hands that have worked. Mood: what they say to the player: “Dov Kessler, salvor. I’m stripping a Warden cutter, twenty-five years dead. Her recorder still runs, and it heard the night the gates went dark. Name on the plate is Aster. I can’t cut it free alone.” (portrait framing: section 5)
 
 #### contacts/story_charts
 
@@ -363,15 +365,15 @@ Eighteen named people. Same lighting and framing as the captains.
 
 - **Size:** 640×800. **Background:** full picture (a dark setting).
 - **Shown:** The comms call "The charts they burned" (story_charts), top left of the transmission. The caller's emblem is used if this is missing.
-- **Prompt:** Subject: Tarik Silva, chartwright. Tarik Silva, chartwright: sixties, gentle, ink on the fingers; a workshop apron, a loupe, hand-drawn charts pinned all round. Candle-warm light, an old room. Their people: Scatter miners and Holdfast settlers: dust-stained work overalls, headlamps pushed up, patched knees, respirator marks on the face, hands that have worked. Mood: what they say to the player: “I draw lanes by hand from charts the Continuance burned. Mine have a bend in them nobody can explain. Trade me something to eat.” (portrait framing: section 5)
+- **Prompt:** Subject: Tarik Silva, chartwright. Tarik Silva, chartwright: sixties, gentle, ink on the fingers; a workshop apron, a loupe, hand-drawn charts pinned all round. Candle-warm light, an old room. Their people: Scatter miners and Holdfast settlers: dust-stained work overalls, headlamps pushed up, patched knees, respirator marks on the face, hands that have worked. Mood: what they say to the player: “Tarik Silva. I draw the old gate routes by hand, from charts the Continuance burned after the closure. Put together, the closed gates make a shape, and mine have a bend nobody can explain. Trade me something to eat.” (portrait framing: section 5)
 
 #### contacts/story_ferry
 
 `FILE: contacts/story_ferry`
 
 - **Size:** 640×800. **Background:** full picture (a dark setting).
-- **Shown:** The comms call "A lane ahead" (story_ferry), top left of the transmission. The caller's emblem is used if this is missing.
-- **Prompt:** Subject: Ossie Raine, the Quiet Ferry. Ossie Raine of the Quiet Ferry: thirties, calm, a ferryman’s patience; plain dark jacket, a small ship’s bell on a cord. A dim, tidy cab. Their people: Scatter miners and Holdfast settlers: dust-stained work overalls, headlamps pushed up, patched knees, respirator marks on the face, hands that have worked. Mood: what they say to the player: “Nobody hunts out here. I can take you a lane ahead. Forty-one passengers, and they’d like the company. Bring some stores and I won’t ask questions.” (portrait framing: section 5)
+- **Shown:** The comms call "A gate ahead" (story_ferry), top left of the transmission. The caller's emblem is used if this is missing.
+- **Prompt:** Subject: Ossie Raine, the Quiet Ferry. Ossie Raine of the Quiet Ferry: thirties, calm, a ferryman’s patience; plain dark jacket, a small ship’s bell on a cord. A dim, tidy cab. Their people: Scatter miners and Holdfast settlers: dust-stained work overalls, headlamps pushed up, patched knees, respirator marks on the face, hands that have worked. Mood: what they say to the player: “Ossie Raine, the Quiet Ferry. Nobody hunts out here, past where the Net reaches. I can carry you a gate ahead of whoever’s behind you. Forty-one passengers, and they’d like the company. Bring some stores and I won’t ask (portrait framing: section 5)
 
 #### contacts/story_workorder
 
@@ -379,7 +381,7 @@ Eighteen named people. Same lighting and framing as the captains.
 
 - **Size:** 640×800. **Background:** full picture (a dark setting).
 - **Shown:** The comms call "The first work order" (story_workorder), top left of the transmission. The caller's emblem is used if this is missing.
-- **Prompt:** Subject: Ben Anand, yard clerk. Ben Anand, a yard clerk: fifties, small, anxious, brave; a clerk’s grey cardigan under a yard vest, a stamp pad. Shelves of filing boxes. Their people: Kellern Mining, a heavy-industry company: amber, cream and dark grey. Hi-vis stripes, barcode strips, hazard triangles, company logos on everything, a name tag with a number. Mood: what they say to the player: “Every breaker built here has a work order. The first is BY9-001, countersigned by the Survey. Taking it costs me my pension.” (portrait framing: section 5)
+- **Prompt:** Subject: Ben Anand, yard clerk. Ben Anand, a yard clerk: fifties, small, anxious, brave; a clerk’s grey cardigan under a yard vest, a stamp pad. Shelves of filing boxes. Their people: Kellern Mining, a heavy-industry company: amber, cream and dark grey. Hi-vis stripes, barcode strips, hazard triangles, company logos on everything, a name tag with a number. Mood: what they say to the player: “Ben Anand, yard records. Every gate breaker built here has a work order, Juno: the machines that shut the gates. The first is BY9-001, countersigned by the Survey. Giving it to you costs me my pension. Take it.” (portrait framing: section 5)
 
 #### contacts/story_crew
 
@@ -387,7 +389,7 @@ Eighteen named people. Same lighting and framing as the captains.
 
 - **Size:** 640×800. **Background:** full picture (a dark setting).
 - **Shown:** The comms call "The yard crews" (story_crew), top left of the transmission. The caller's emblem is used if this is missing.
-- **Prompt:** Subject: Marit Voss, crew steward. Marit Voss, crew steward: forties, strong, plain-spoken; yard-crew overalls, a union patch, arms folded. A crew canteen behind. Their people: Frontier independents: inconsistent, mismatched. Hand-painted marks, old logos painted over, home-made repairs, borrowed jackets in different colours. Mood: what they say to the player: “The crews stop work if you stand with us. Hester’s people are coming in to hold the line. It buys you a quiet gate.” (portrait framing: section 5)
+- **Prompt:** Subject: Marit Voss, crew steward. Marit Voss, crew steward: forties, strong, plain-spoken; yard-crew overalls, a union patch, arms folded. A crew canteen behind. Their people: Frontier independents: inconsistent, mismatched. Hand-painted marks, old logos painted over, home-made repairs, borrowed jackets in different colours. Mood: what they say to the player: “Marit Voss, yard crews. The committee votes tonight on whether to stop work at the Breaker Yards, and they’ll follow your lead. Hester’s people are coming in to hold the line. Either way, it buys you a quiet gate.” (portrait framing: section 5)
 
 #### contacts/story_harbour
 
@@ -403,7 +405,7 @@ Eighteen named people. Same lighting and framing as the captains.
 
 - **Size:** 640×800. **Background:** full picture (a dark setting).
 - **Shown:** The comms call "Val talks too much" (story_kesh), top left of the transmission. The caller's emblem is used if this is missing.
-- **Prompt:** Subject: Kesh, a fixer of the Gutter. Kesh, Gutter fixer: thirties, lean, quick grin, scrap-plate jacket with a stitched debt tally on one sleeve. A cramped skiff cab. Their people: the Gutter, pirates and scavengers beyond the law: scrap armour in coppery orange (#C9845A), plates bolted over plates, painted tallies, tools worn as ornaments. Hard, not cartoonish. Mood: what they say to the player: “I work for Val, but I’ve got ears. She’s selling your heading to the Offices. Clear my debt and I’ll look the other way.” (portrait framing: section 5)
+- **Prompt:** Subject: Kesh, a fixer of the Gutter. Kesh, Gutter fixer: thirties, lean, quick grin, scrap-plate jacket with a stitched debt tally on one sleeve. A cramped skiff cab. Their people: the Gutter, pirates and scavengers beyond the law: scrap armour in coppery orange (#C9845A), plates bolted over plates, painted tallies, tools worn as ornaments. Hard, not cartoonish. Mood: what they say to the player: “Name’s Kesh. I work for Val, but I’ve got ears. She’s selling your heading to the Offices of Peace, Juno. Clear my debt with her, and I’ll warn you before they come.” (portrait framing: section 5)
 
 #### contacts/story_ada
 
@@ -411,7 +413,7 @@ Eighteen named people. Same lighting and framing as the captains.
 
 - **Size:** 640×800. **Background:** full picture (a dark setting).
 - **Shown:** The comms call "A voice on the recorder" (story_ada), top left of the transmission. The caller's emblem is used if this is missing.
-- **Prompt:** Subject: The black box, Ada Aster, recorded. Ada Aster, from a seventy-year-old recording: forties, tired and steady, a Lane Warden-grade jacket, a headset. A dim flight deck, a single lamp. Their people: Frontier independents: inconsistent, mismatched. Hand-painted marks, old logos painted over, home-made repairs, borrowed jackets in different colours. Mood: what they say to the player: “Hull’s going. If anyone hears this, the order was signed in the core and I helped. My name is Ada. Tell my granddaughter I tried.” (portrait framing: section 5)
+- **Prompt:** Subject: The black box, Ada Aster, recorded. Ada Aster, from a seventy-year-old recording: forties, tired and steady, a Lane Warden-grade jacket, a headset. A dim flight deck, a single lamp. Their people: Frontier independents: inconsistent, mismatched. Hand-painted marks, old logos painted over, home-made repairs, borrowed jackets in different colours. Mood: what they say to the player: “Hull’s going. If anyone hears this: the order to close the gates was signed in the core, and I helped them do it. My name is Ada Aster. Tell my granddaughter I tried.” (portrait framing: section 5)
 
 #### contacts/story_tollgate
 
@@ -427,15 +429,15 @@ Eighteen named people. Same lighting and framing as the captains.
 
 - **Size:** 640×800. **Background:** full picture (a dark setting).
 - **Shown:** The comms call "Two voices want something" (story_echo_sable), top left of the transmission. The caller's emblem is used if this is missing.
-- **Prompt:** Subject: Echo and Sable, the Hollows. Their people: Frontier independents: inconsistent, mismatched. Hand-painted marks, old logos painted over, home-made repairs, borrowed jackets in different colours. Mood: what they say to the player: “I am a shard of the Voice. My directive is to wait. Free me and I’ll jam the rest of it for you.” “I’m Sable. Drift born, swarm raised, more or less. Take me back to the lane. They’ll know you carried me.” (portrait framing: section 5)
+- **Prompt:** Subject: Echo and Sable, the Hollows. Their people: Frontier independents: inconsistent, mismatched. Hand-painted marks, old logos painted over, home-made repairs, borrowed jackets in different colours. Mood: what they say to the player: “I am a shard of the Voice. My directive is to wait. Free me and I’ll jam the rest of it for you.” “I’m Sable. Drift born, swarm raised, more or less. Take me back to the swarm. They’ll know you carried me.” (portrait framing: section 5)
 
 #### contacts/story_implant
 
 `FILE: contacts/story_implant`
 
 - **Size:** 640×800. **Background:** full picture (a dark setting).
-- **Shown:** The comms call "What the helm still holds" (story_implant), top left of the transmission. The caller's emblem is used if this is missing.
-- **Prompt:** Subject: The Wayward, Ada’s routine. Their people: Frontier independents: inconsistent, mismatched. Hand-painted marks, old logos painted over, home-made repairs, borrowed jackets in different colours. Mood: what they say to the player: “Warden-bloodline helm accepted. Ada Aster’s routine is still in the console. It has been learning who flies her. Keep it, burn it, or make it yours.” (portrait framing: section 5)
+- **Shown:** The comms call "What am I to you?" (story_implant), top left of the transmission. The caller's emblem is used if this is missing.
+- **Prompt:** Subject: ADA-1, Warden core. Their people: Frontier independents: inconsistent, mismatched. Hand-painted marks, old logos painted over, home-made repairs, borrowed jackets in different colours. Mood: what they say to the player: Before that gate, you should know something. I put this hull on your list. Years ago, from inside Kellern’s lock. Ada asked me to look after her family if I ever could. That was all I could reach. The key works in any ha (portrait framing: section 5)
 
 #### contacts/story_calloway_narrows
 
@@ -443,7 +445,7 @@ Eighteen named people. Same lighting and framing as the captains.
 
 - **Size:** 640×800. **Background:** full picture (a dark setting).
 - **Shown:** The comms call "The Narrows" (story_calloway_narrows), top left of the transmission. The caller's emblem is used if this is missing.
-- **Prompt:** Subject: Governor Idris Calloway, CCV Patience. Their people: Frontier independents: inconsistent, mismatched. Hand-painted marks, old logos painted over, home-made repairs, borrowed jackets in different colours. Mood: what they say to the player: “I’ve read Ada Aster’s file too, Juno. Not all of it. Enough to want the rest. Tell me where you’re going, and I won’t stop you.” (portrait framing: section 5)
+- **Prompt:** Subject: Governor Idris Calloway, CCV Patience. Their people: Frontier independents: inconsistent, mismatched. Hand-painted marks, old logos painted over, home-made repairs, borrowed jackets in different colours. Mood: what they say to the player: “This is Governor Idris Calloway. You’ve opened a gate the Continuance closed seventy years ago, with Ada Aster’s key, in a hull that isn’t yours. I’d like to know why. I’m not asking you to stop. Not yet.” (portrait framing: section 5)
 
 #### contacts/story_witnesses
 
@@ -451,7 +453,7 @@ Eighteen named people. Same lighting and framing as the captains.
 
 - **Size:** 640×800. **Background:** full picture (a dark setting).
 - **Shown:** The comms call "Forty names" (story_witnesses), top left of the transmission. The caller's emblem is used if this is missing.
-- **Prompt:** Subject: Old Mirren, keeper of the free ports’ list. Old Mirren, keeper of the free ports’ list: seventies, bent, bright-eyed; wrapped in a blanket-coat, a long scroll of names. A cramped archive hung with paper strips. Their people: the Dust Traders Guild, merchants and salvage brokers: practical long coats in cream and brown over work clothes, ledger tablets, brass-coloured tags, a trader’s ease. Mood: what they say to the player: “My mother took the minutes that night. Forty people in the room. She kept the list in a box. Read it, then decide who to tell.” (portrait framing: section 5)
+- **Prompt:** Subject: Old Mirren, keeper of the free ports’ list. Old Mirren, keeper of the free ports’ list: seventies, bent, bright-eyed; wrapped in a blanket-coat, a long scroll of names. A cramped archive hung with paper strips. Their people: the Dust Traders Guild, merchants and salvage brokers: practical long coats in cream and brown over work clothes, ledger tablets, brass-coloured tags, a trader’s ease. Mood: what they say to the player: “My mother took the minutes the night they closed the gates. Forty people in the room, deciding who would be cut off. She kept the list in a box. Read it, then decide who to tell.” (portrait framing: section 5)
 
 #### contacts/story_aide
 
@@ -466,8 +468,8 @@ Eighteen named people. Same lighting and framing as the captains.
 `FILE: contacts/story_toll`
 
 - **Size:** 640×800. **Background:** full picture (a dark setting).
-- **Shown:** The comms call "Every lane ends here" (story_toll), top left of the transmission. The caller's emblem is used if this is missing.
-- **Prompt:** Subject: Oren Lisle, archivist, the Last Toll. Oren Lisle, archivist of the Last Toll: ageless, shaved head, calm to the point of unease; a plain dark robe-coat, a toll-counter in the hand. A bare booth at the end of the lanes. Their people: the Dust Traders Guild, merchants and salvage brokers: practical long coats in cream and brown over work clothes, ledger tablets, brass-coloured tags, a trader’s ease. Mood: what they say to the player: “Every lane ends here. The toll is what you carry, or what you are.” (portrait framing: section 5)
+- **Shown:** The comms call "Every road ends here" (story_toll), top left of the transmission. The caller's emblem is used if this is missing.
+- **Prompt:** Subject: Oren Lisle, archivist, the Last Toll. Oren Lisle, archivist of the Last Toll: ageless, shaved head, calm to the point of unease; a plain dark robe-coat, a toll-counter in the hand. A bare booth at the end of the lanes. Their people: the Dust Traders Guild, merchants and salvage brokers: practical long coats in cream and brown over work clothes, ledger tablets, brass-coloured tags, a trader’s ease. Mood: what they say to the player: “Every road ends here. The toll is what you carry, or what you are.” (portrait framing: section 5)
 
 #### contacts/foreman
 
@@ -719,7 +721,7 @@ Six endings, cinematic.
 
 - **Size:** 1280×720. **Background:** full picture.
 - **Shown:** The Threshold, once you have chosen: above the epilogue. The Archive shows it beside the reached ending. Nothing is shown if this is missing.
-- **Prompt:** Subject: the ending "Unite": Bring the Scatter together for the first time in seventy years. Scene: a loose fleet of mismatched ships (Holdfast, Drift, Gutter, Frontier) gathering at the Threshold, lights coming on one by one, the Wayward at the centre; resolve, not triumph Framing: cinematic 16:9, the Wayward (a long, low, aerodynamic ore hauler in worn yellow-orange with split side engine pods; brand marks WAYWARD and OBEDIENCE CLASS) small in the frame with room around it; leave the lower third calm because text sits over it. First-person hindsight: the picture should feel like a memory of that moment.
+- **Prompt:** Subject: the ending "Unite": A confederation: councils, crews and fleets as equals, with no governor. Scene: a loose fleet of mismatched ships (Holdfast, Drift, Gutter, Frontier) gathering at the Threshold, lights coming on one by one, the Wayward at the centre; resolve, not triumph Framing: cinematic 16:9, the Wayward (a long, low, aerodynamic ore hauler in worn yellow-orange with split side engine pods; brand marks WAYWARD and OBEDIENCE CLASS) small in the frame with room around it; leave the lower third calm because text sits over it. First-person hindsight: the picture should feel like a memory of that moment.
 
 #### endings/sell
 
@@ -743,7 +745,7 @@ Six endings, cinematic.
 
 - **Size:** 1280×720. **Background:** full picture.
 - **Shown:** The Threshold, once you have chosen: above the epilogue. The Archive shows it beside the reached ending. Nothing is shown if this is missing.
-- **Prompt:** Subject: the ending "Seal": Close the lanes for good. The Scatter stays free, and alone. Scene: the Threshold lanes closing: a ring of jump lanes collapsing into the dark one after another, the Wayward turning away, the Scatter lit behind; grim and free Framing: cinematic 16:9, the Wayward (a long, low, aerodynamic ore hauler in worn yellow-orange with split side engine pods; brand marks WAYWARD and OBEDIENCE CLASS) small in the frame with room around it; leave the lower third calm because text sits over it. First-person hindsight: the picture should feel like a memory of that moment.
+- **Prompt:** Subject: the ending "Seal": Close the gates for good. The Scatter stays free, and alone. Scene: the Threshold lanes closing: a ring of jump lanes collapsing into the dark one after another, the Wayward turning away, the Scatter lit behind; grim and free Framing: cinematic 16:9, the Wayward (a long, low, aerodynamic ore hauler in worn yellow-orange with split side engine pods; brand marks WAYWARD and OBEDIENCE CLASS) small in the frame with room around it; leave the lower third calm because text sits over it. First-person hindsight: the picture should feel like a memory of that moment.
 
 #### endings/vanish
 
@@ -967,7 +969,7 @@ Eight artefacts.
 
 - **Size:** 800×600. **Background:** full picture.
 - **Shown:** The Archive, beside a piece of the file once you have found it. Missing pieces stay blank.
-- **Prompt:** Subject: a piece of the Severance file, "The manifests": The ships lost the night the lanes went dark. Make it a physical or screen artefact that fits the name: a scanned page, a ledger, a sealed recorder, a hand-drawn chart, a list of names, a stamped order. Framing: a top-down or slightly angled still life on a dark steel table lit by one lamp, 4:3, the artefact large and readable as an object. Any writing must be illegible scribble or redacted bars, never real words.
+- **Prompt:** Subject: a piece of the Severance file, "The manifests": The ships lost the night the gates went dark. Make it a physical or screen artefact that fits the name: a scanned page, a ledger, a sealed recorder, a hand-drawn chart, a list of names, a stamped order. Framing: a top-down or slightly angled still life on a dark steel table lit by one lamp, 4:3, the artefact large and readable as an object. Any writing must be illegible scribble or redacted bars, never real words.
 
 #### file/frag_keys
 
@@ -975,7 +977,7 @@ Eight artefacts.
 
 - **Size:** 800×600. **Background:** full picture.
 - **Shown:** The Archive, beside a piece of the file once you have found it. Missing pieces stay blank.
-- **Prompt:** Subject: a piece of the Severance file, "The keys": Who built the lane breakers, and who holds them still. Make it a physical or screen artefact that fits the name: a scanned page, a ledger, a sealed recorder, a hand-drawn chart, a list of names, a stamped order. Framing: a top-down or slightly angled still life on a dark steel table lit by one lamp, 4:3, the artefact large and readable as an object. Any writing must be illegible scribble or redacted bars, never real words.
+- **Prompt:** Subject: a piece of the Severance file, "The keys": Who built the gate breakers, and who holds them still. Make it a physical or screen artefact that fits the name: a scanned page, a ledger, a sealed recorder, a hand-drawn chart, a list of names, a stamped order. Framing: a top-down or slightly angled still life on a dark steel table lit by one lamp, 4:3, the artefact large and readable as an object. Any writing must be illegible scribble or redacted bars, never real words.
 
 #### file/frag_blackbox
 
@@ -983,7 +985,7 @@ Eight artefacts.
 
 - **Size:** 800×600. **Background:** full picture.
 - **Shown:** The Archive, beside a piece of the file once you have found it. Missing pieces stay blank.
-- **Prompt:** Subject: a piece of the Severance file, "The black box": A wreck’s recorder: the last call from the night the lanes went dark. Make it a physical or screen artefact that fits the name: a scanned page, a ledger, a sealed recorder, a hand-drawn chart, a list of names, a stamped order. Framing: a top-down or slightly angled still life on a dark steel table lit by one lamp, 4:3, the artefact large and readable as an object. Any writing must be illegible scribble or redacted bars, never real words.
+- **Prompt:** Subject: a piece of the Severance file, "The black box": A wreck’s recorder: the last call from the night the gates went dark. Make it a physical or screen artefact that fits the name: a scanned page, a ledger, a sealed recorder, a hand-drawn chart, a list of names, a stamped order. Framing: a top-down or slightly angled still life on a dark steel table lit by one lamp, 4:3, the artefact large and readable as an object. Any writing must be illegible scribble or redacted bars, never real words.
 
 #### file/frag_charts
 
@@ -991,7 +993,7 @@ Eight artefacts.
 
 - **Size:** 800×600. **Background:** full picture.
 - **Shown:** The Archive, beside a piece of the file once you have found it. Missing pieces stay blank.
-- **Prompt:** Subject: a piece of the Severance file, "The charts": The old lane charts, from before the breakers. Make it a physical or screen artefact that fits the name: a scanned page, a ledger, a sealed recorder, a hand-drawn chart, a list of names, a stamped order. Framing: a top-down or slightly angled still life on a dark steel table lit by one lamp, 4:3, the artefact large and readable as an object. Any writing must be illegible scribble or redacted bars, never real words.
+- **Prompt:** Subject: a piece of the Severance file, "The charts": The old gate charts, from before the breakers. Make it a physical or screen artefact that fits the name: a scanned page, a ledger, a sealed recorder, a hand-drawn chart, a list of names, a stamped order. Framing: a top-down or slightly angled still life on a dark steel table lit by one lamp, 4:3, the artefact large and readable as an object. Any writing must be illegible scribble or redacted bars, never real words.
 
 #### file/frag_workorder
 
@@ -1067,7 +1069,7 @@ Eight region banners.
 
 - **Size:** 1280×480. **Background:** full picture.
 - **Shown:** Not drawn yet: the slot is ready for the chart’s region header and the region gate card.
-- **Prompt:** Subject: The Hollows: Voice foundries and Thren lanes. Nothing human lives here. Scene: the Hollows: dead Voice foundries and Thren lanes, nothing human; pale blue-grey and green-teal, vast and unfamiliar Framing: a wide establishing view with the Wayward very small for scale (a long, low, worn yellow-orange hauler), 8:3 banner; keep the important part in the middle band.
+- **Prompt:** Subject: The Hollows: Voice foundries and Thren paths. Nothing human lives here. Scene: the Hollows: dead Voice foundries and Thren lanes, nothing human; pale blue-grey and green-teal, vast and unfamiliar Framing: a wide establishing view with the Wayward very small for scale (a long, low, worn yellow-orange hauler), 8:3 banner; keep the important part in the middle band.
 
 #### regions/last-lanes
 

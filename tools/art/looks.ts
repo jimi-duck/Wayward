@@ -4,6 +4,7 @@
 
 /** Brand v1.1, section 16, per faction: how their graphics, clothes and kit look. */
 export const FACTION_LOOK: Record<string, string> = {
+  core: 'ADA-1, the ship’s own Warden core: the old mind of a Warden tender, woken after seventy years. Ochre, worn, patient; a relay’s plain stencil, nothing decorative.',
   custody: 'the Continuance’s Custody: institutional, governmental, strict. Black, white and red. Mass-produced and stamped; uniforms identical, regulation grey-black with a white collar tab and thin red piping, rank bars, serial numbers.',
   office: 'the Continuance’s Office of Peace: the civil arm. Pale grey and off-white, cut like a clerk’s coat rather than a soldier’s; quiet, tidy, a single red rule as the only colour. Paper, stamps, forms.',
   kellern: 'Kellern Mining, a heavy-industry company: amber, cream and dark grey. Hi-vis stripes, barcode strips, hazard triangles, company logos on everything, a name tag with a number.',
@@ -56,6 +57,7 @@ export const CONTACT_LOOK: Record<string, string> = {
 
 /** Hand notes per emblem: the shape, so the set reads as one family and each as itself. */
 export const EMBLEM_IDEA: Record<string, string> = {
+  core: 'a small solid circle (an eye or a lamp) inside a ring that is open on one side, like a gate opening, with one short vertical bar below like a relay mast; bold, geometric, slightly worn like a stencil',
   custody: 'a circular seal: a thick ring with a vertical bar locked across it like a hasp; perfectly symmetrical, stencil-cut, official, a little menacing',
   office: 'a squared document mark: a rectangle with one clipped corner, three ruled lines inside; the look of a form stamp; symmetrical and calm',
   kellern: 'a hexagonal company mark: a hex nut outline holding three stacked chevrons, a short barcode strip beneath',
@@ -277,4 +279,16 @@ export const OWNED_LOOK: Record<string, { hull: string; owner: string; cards: st
   'freighter-miners': { hull: 'a plain blocky hauler with stacked containers', owner: 'a Drift fleet of independent miners: patchwork plating, sewn textile banners, lanterns, a child’s drawing pinned to a plate; slow and warm', cards: 'drift_fleet' },
   'lancer-calloway': { hull: 'a heavy cruiser, long, low and layered', owner: 'the Office of Peace under Governor Calloway: pale grey, severe and tidy, a small red rank mark, a tall sensor mast; the same bones as a Custody cruiser with a quieter coat', cards: 'calloway_here' },
   'scout-guild': { hull: 'a small fast interceptor, a narrow wedge with split engine pods', owner: 'a Dust Traders Guild escort: brass-and-cream trim over dark paint, a chin lamp, a ledger number on the wing; not a pirate', cards: 'distress_freighter' },
+};
+
+/** Ada's eight memories: stills the ship rebuilds from old sensor logs, shown on the letter cards. People are never seen clearly. */
+export const MEMORY_LOOK: Record<string, string> = {
+  '1': 'the Narrows relay: Ada alone at a gate relay console at night, her hand on a big physical switch, a heavy key on a cord at her neck; behind the glass the dark ring of the Narrows gate, dim teal going out',
+  '2': 'the lost ships: from a tender’s cockpit, a line of twenty-three small ship lights turning away from a closed gate into the dark, Ada’s reflection faint in the window, a logbook open',
+  '3': 'the keys: a bare steel table in a tender’s galley, eight heavy Warden keys on cords laid out in a row, one lamp, a cutter’s hatch behind; no faces',
+  '4': 'the ring: a Drift galley, a ration card pinned to the wall with a hand-drawn circle of marks on the back, Ada’s hand with a pencil, warm lamp, a Drift fleet’s lights through a porthole',
+  '5': 'the breakers: Yard Nine, a long row of half-built breaker hulls and rescue ships being cut up for plate, sparks and torches in the dark, tiny workers, seen from an approaching tender',
+  '6': 'the room: a long council hall with a ring of forty seats seen from the back, a pale light on the central table where one man signs a paper, two Wardens in grey coats standing apart; cold, no faces',
+  '7': 'what the gates are: the Seam, a vast dark gate-ring seen from very close, a tiny tender before it, beyond it a hint of something enormous and alien moving in the haze, faint violet; awe, not horror',
+  '8': 'the last note: an old Warden tender (the Wayward’s real shape, long and low, in original grey Warden paint with ochre showing where it has worn) docked alone at a relay, one lamp lit in the cockpit; quiet and warm',
 };

@@ -1,5 +1,5 @@
 import { CAPTAINS } from '../../src/content/captains';
-import { CONTACTS, BAYBANNERS, DEBRIEFS, EMBLEMS, FLEET, KINDS, PLACE_SCENES, PLANETS, UNLOCK_PICS, PLACES, SPECS, regionSlug, SLOTS, type SlotId } from '../../src/content/art';
+import { CONTACTS, BAYBANNERS, DEBRIEFS, EMBLEMS, FLEET, KINDS, MEMORIES, PLACE_SCENES, PLANETS, UNLOCK_PICS, PLACES, SPECS, regionSlug, SLOTS, type SlotId } from '../../src/content/art';
 import { SURVIVAL_IDS } from '../../src/content/survival';
 import { ENDINGS } from '../../src/content/endings';
 import { REGIONS_LONG } from '../../src/content/regions';
@@ -29,6 +29,7 @@ export function artIds(): Record<SlotId, string[]> {
     unlock: [...UNLOCK_PICS],
     survival: [...SURVIVAL_IDS],
     kind: [...KINDS],
+    memory: [...MEMORIES],
     phenomenon: [...FEATURE_ORDER],
     gate: [...new Set(REGIONS_LONG.map((r) => regionSlug(r.name)))],
     planet: [...PLANETS],
