@@ -128,16 +128,18 @@ nested glass.
 player plans on, not a pop-up, so it has no Neon Glass frame or glass: a dark field with thin teal corner brackets, and
 a plain dark panel for the next stop. Its colours still come from the tokens. See `docs/CHART.md`.
 
-**Exception: the start-up screen** (`#calib`, `ui/calib.ts`; owner's brief 28 November 2026, mockup and "simpler,
-fatter, smoother" 29 November). The canopy's optical calibration on every launch, not a pop-up: a small warm-up to the
-game. The title's art under a dark pool, four 3px brackets that breathe inset in amber and glide out to the screen's edges
-in teal, and a plain flight reticle (a ring of twelve ticks, a horizon that levels when the aperture locks, the flight-path
-marker) with an amber arc for the progress. Under it, few words: one status line that cross-fades through the visor's
-checks (never screens, windows or devices), a gauge with a bright head, and one tip (`content/tips.ts`: only rules the sim
-keeps; a key cap on a keyboard, the touch line on a touch screen). Fat lines, few parts. The shown progress eases towards
-the reported one every frame, so it never jumps; at the end it glides to full, lights teal, holds, and the art comes up as
-it clears. Only transform, opacity and a stroke's dash move, since it runs while the game measures its frames; with
-reduced motion nothing turns or pulses and the brackets start in place. No sound: the game has none.
+**Exception: the start-up screen** (`#calib`, `ui/calib.ts`; owner's brief 28 November 2026, mockups 29 November). The
+canopy's optical calibration on every launch, not a pop-up: a small warm-up to the game, drawn to the owner's second mockup.
+The title's art under a soft dark pool, so the world stays seen; a visor frame of rounded corners with the name and its rule
+top left, a Loading pill top right, the motto and three busy bars along the foot. At the centre the reticle (a ring whose arc
+fills amber to cyan, dotted rings, ticks, a horizon with its nodes that levels when the aperture locks, the flight-path
+marker), then four steps down: the wordmark, one status line through the visor's checks (never screens, windows or devices),
+the rounded gauge with a lit head and its percentage, and a scanning pill saying what the ship is doing. One tip
+(`content/tips.ts`: only rules the sim keeps) sits on the frame's foot. Rounded here, by the owner's mockup, unlike the
+chamfered pop-ups. The screen is up at full strength the moment the title goes, so the game never shows before it; only its
+parts fade in. The shown progress eases towards the reported one every frame; at the end it glides to full, holds, and the
+art comes up as it clears. Only transform, opacity and a stroke's dash move, since it runs while the game measures its
+frames; with reduced motion nothing turns or pulses. No sound: the game has none.
 
 Classes: `.ng` is a panel (every `.sheet > .panel`, the pause card and the
 job call get it automatically); add `.card` for a small one. `.ng-n` is

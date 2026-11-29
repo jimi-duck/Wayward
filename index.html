@@ -51,18 +51,30 @@
     <!-- Ned's yard: the ship shut down, the view dimmed, a rebooting loader (ui/hud.ts reboot) -->
     <!-- every launch: the canopy's optical calibration while the shaders warm and the game finds its quality (ui/calib.ts) -->
     <div id="calib" role="status" aria-live="polite">
-      <i class="cb-k tl"></i><i class="cb-k tr"></i><i class="cb-k bl"></i><i class="cb-k br"></i>
+      <i class="cb-k tl"></i><i class="cb-k tr"></i><i class="cb-k bl"></i><i class="cb-k br"></i><i class="cb-side l"></i><i class="cb-side r"></i>
+      <span class="cb-id">Wayward</span>
+      <span class="cb-ld"><i></i><span id="cb-ld">Loading…</span></span>
       <div class="cb-c">
         <svg id="cb-r" class="cb-r" viewBox="-240 -130 480 260" aria-hidden="true">
-          <path class="cb-tick" d="M100.0 0.0L118.0 0.0M90.9 52.5L98.7 57.0M52.5 90.9L57.0 98.7M0.0 100.0L0.0 118.0M-52.5 90.9L-57.0 98.7M-90.9 52.5L-98.7 57.0M-100.0 0.0L-118.0 0.0M-90.9 -52.5L-98.7 -57.0M-52.5 -90.9L-57.0 -98.7M-0.0 -100.0L-0.0 -118.0M52.5 -90.9L57.0 -98.7M90.9 -52.5L98.7 -57.0"/>
-          <circle class="cb-ring" r="92"/><circle id="cb-arc" class="cb-arc" r="92" pathLength="100" transform="rotate(-90)"/>
-          <g class="cb-hz"><path class="cb-hl" d="M-228 0H-126M126 0H228"/></g>
-          <path class="cb-fpm" d="M-50 0H-17L-8.5 10L0 0L8.5 10L17 0H50"/>
+          <defs><linearGradient id="cb-grad" gradientUnits="userSpaceOnUse" x1="70" y1="-90" x2="-70" y2="90"><stop offset="0" stop-color="#f2b54f"/><stop offset=".55" stop-color="#ffd896"/><stop offset=".78" stop-color="#bfeef3"/><stop offset="1" stop-color="#3fd6e4"/></linearGradient></defs>
+          <circle class="cb-o" r="106"/><circle class="cb-i" r="76"/>
+          <path class="cb-tick" d="M0 -111V-121M55.5 -96.1L58 -100.5M96.1 -55.5L100.5 -58M96.1 55.5L100.5 58M55.5 96.1L58 100.5M0 111V121M-55.5 96.1L-58 100.5M-96.1 55.5L-100.5 58M-96.1 -55.5L-100.5 -58M-55.5 -96.1L-58 -100.5"/>
+          <circle class="cb-ring" r="91"/>
+          <path class="cb-arc cb-glow" pathLength="100" d="M0 -91A91 91 0 1 1 0 91A91 91 0 1 1 0 -91"/>
+          <path id="cb-arc" class="cb-arc" pathLength="100" d="M0 -91A91 91 0 1 1 0 91A91 91 0 1 1 0 -91"/>
+          <g class="cb-hz"><path class="cb-hl" d="M-228 0H-120M120 0H228"/><path class="cb-node" d="M-117 0H-110M110 0H117"/><circle class="cb-pin" cx="-91" r="2.2"/></g>
+          <path class="cb-fpm" d="M-44 0H-17L-8.5 10L0 0L8.5 10L17 0H44"/>
         </svg>
-        <div class="cb-txt"><span id="cb-s"></span>
+        <div class="cb-txt">
+          <span class="cb-name">Wayward</span>
+          <span id="cb-s"></span>
           <span class="cb-row"><span id="cb-bar" class="cb-bar"><i class="cb-fill"></i><i class="cb-hw"><i class="cb-head"></i></i></span><b id="cb-p">0%</b></span>
-          <span class="cb-tipline"><kbd id="cb-key" hidden></kbd><span id="cb-tip"></span></span></div>
+          <span class="cb-scan"><i></i><span id="cb-sub"></span></span>
+        </div>
       </div>
+      <span class="cb-tipline"><kbd id="cb-key" hidden></kbd><span id="cb-tip"></span></span>
+      <span class="cb-motto"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0 -11C.6 -3 3 -.6 11 0C3 .6 .6 3 0 11C-.6 3 -3 .6 -11 0C-3 -.6 -.6 -3 0 -11Z"/></svg><span>Explore · Survive · Discover</span></span>
+      <span class="cb-bars" aria-hidden="true"><i></i><i></i><i></i></span>
     </div>
     <div id="reboot" aria-hidden="true"><div class="rb-box"><b id="rb-t"></b><span class="rb-bar"><i id="rb-i"></i></span><span id="rb-s"></span></div></div>
 

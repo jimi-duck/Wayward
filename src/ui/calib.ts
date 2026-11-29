@@ -3,10 +3,10 @@ import { TIPS } from '../content/tips';
 
 // ── The start-up screen: the canopy's optical calibration (owner, 28 and 29 November 2026) ──────────────────
 // While main.ts warms the shaders and the governor finds the quality, the screen reads as the cockpit visor powering on
-// over the title's art: four brackets settle onto the screen's edges, the horizon levels through a plain flight reticle as
-// an amber arc and a thin gauge fill, and one status line walks through the visor's checks, with one tip under it
-// (content/tips.ts). A small warm-up to the game: few parts, fat lines, and motion that glides (owner, 29 November: "less
-// jerky, more smooth"). The progress is eased here every frame, so a jump in what main.ts reports never shows as one.
+// over the title's art, to the owner's mockup of 29 November: a visor frame with the name and a Loading pill, the reticle
+// whose arc fills amber to cyan as the horizon levels, the wordmark, one status line walking through the visor's checks,
+// the gauge, a scanning pill with what the ship is doing, and one tip on the frame's foot (content/tips.ts). Motion glides
+// (owner: "less jerky, more smooth"): the progress is eased here every frame, so a jump in what main.ts reports never shows.
 // Everything moves by transform, opacity or a stroke's dash, so the screen costs the frames it measures next to nothing;
 // with reduced motion nothing turns or pulses, the brackets start in place and the progress still fills.
 
@@ -27,18 +27,21 @@ function el<T extends Element = HTMLElement>(id: string): T {
 
 const easeOut = (x: number) => 1 - (1 - x) ** 3;
 
-/** The status line for a share of the calibration done. */
-function status(p: number): string {
-  return p >= 1 ? 'Canopy ready // All sensors nominal'
-    : p >= 0.85 ? 'Gyro stabilisers armed'
-      : p >= 0.6 ? 'Vector core // Kinematic trajectory synch'
-        : p >= 0.25 ? 'Aligned // Focal aperture lock'
-          : 'Zeroing visor reticle matrix…';
+/** The status line and the scan pill's line for a share of the calibration done. */
+function status(p: number): [string, string] {
+  return p >= 1 ? ['Canopy ready // All sensors nominal', 'Clear to fly']
+    : p >= 0.85 ? ['Gyro stabilisers armed', 'Charging the drive…']
+      : p >= 0.6 ? ['Vector core // Kinematic trajectory synch', 'Syncing nav beacons…']
+        : p >= 0.25 ? ['Aligning // Focal aperture lock', 'Scanning jump vector…']
+          : ['Zeroing visor reticle matrix…', 'Waking flight systems…'];
 }
 
 export class CalibScreen {
   private readonly root = el('calib');
-  private readonly arc = el<SVGCircleElement>('cb-arc');
+  /** The arc and its glow. */
+  private readonly arcs = [...el('cb-r').querySelectorAll<SVGPathElement>('.cb-arc')];
+  private readonly sub = el('cb-sub');
+  private readonly loading = el('cb-ld');
   private readonly bar = el('cb-bar');
   private readonly pct = el('cb-p');
   private readonly line = el('cb-s');
@@ -47,6 +50,7 @@ export class CalibScreen {
   private shown = 0;
   private lastPct = -1;
   private lastLine = '';
+  private lastSub = '';
   private swapTimer = 0;
   private frame = 0;
   private lastT = 0;
@@ -71,6 +75,8 @@ export class CalibScreen {
     this.finishing = false;
     clearTimeout(this.swapTimer);
     this.line.classList.remove('sw');
+    this.sub.classList.remove('sw');
+    this.loading.textContent = t('Loading…');
     this.root.classList.remove('locked', 'ready', 'out');
     this.tip(mode, touch);
     this.paint();
@@ -95,6 +101,7 @@ export class CalibScreen {
     window.setTimeout(() => {
       if (run !== this.run) return;
       this.root.classList.add('ready');
+      this.loading.textContent = t('Ready');
       window.setTimeout(() => {
         if (run !== this.run) return;
         this.root.classList.add('out');
@@ -138,7 +145,8 @@ export class CalibScreen {
     const p = this.shown;
     // the gauge, the arc and the counter follow the eased progress every frame
     this.bar.style.setProperty('--p', p.toFixed(4));
-    this.arc.style.strokeDasharray = `${(p * 100).toFixed(2)} 100`;
+    const dash = `${(p * 100).toFixed(2)} 100`;
+    for (const arc of this.arcs) arc.style.strokeDasharray = dash;
     const pct = Math.min(100, Math.round(p * 100));
     if (pct !== this.lastPct) {
       this.lastPct = pct;
@@ -148,16 +156,21 @@ export class CalibScreen {
     this.root.classList.toggle('locked', p >= 0.25);
     // a new status line fades in where the last faded out
     // the ready line comes as the gauge starts its last glide, so it is read, not glimpsed
-    const next = t(status(this.finishing ? 1 : p));
+    const [main, scan] = status(this.finishing ? 1 : p);
+    const next = t(main);
     if (next !== this.lastLine) {
       const first = this.lastLine === '';
       this.lastLine = next;
+      this.lastSub = t(scan);
       clearTimeout(this.swapTimer);
-      if (first) { this.line.textContent = next; return; }
+      if (first) { this.line.textContent = next; this.sub.textContent = this.lastSub; return; }
       this.line.classList.add('sw');
+      this.sub.classList.add('sw');
       this.swapTimer = window.setTimeout(() => {
         this.line.textContent = this.lastLine;
+        this.sub.textContent = this.lastSub;
         this.line.classList.remove('sw');
+        this.sub.classList.remove('sw');
       }, SWAP_MS);
     }
   }
