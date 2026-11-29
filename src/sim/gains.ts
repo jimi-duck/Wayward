@@ -48,7 +48,8 @@ export function gains(o: Outcome, x: Ctx, fee: number, paid: Partial<Record<keyo
   // a flag with consequences names them (what it brings, then what it costs) in place of its short name
   for (const f of [o.flag ?? []].flat()) for (const c of chipsOf(f) ?? [STORY_SHORT[f]]) if (c && !out.includes(c)) out.push(c);
   // where it leaves you: the Jump Gate, Calloway, a named captain, a fight
-  if (o.blockade) out.push(o.blockade === 'pass' ? 'Through the lane' : o.blockade === 'run' ? 'Run the blockade' : 'Fight');
+  // running the blockade only repeats the answer's own label, so it gets no chip
+  if (o.blockade && o.blockade !== 'run') out.push(o.blockade === 'pass' ? 'Through the lane' : 'Fight');
   if (o.calloway) out.push(o.calloway === 'fight' ? 'Calloway fights' : 'Calloway chases');
   if (o.captain) out.push(o.captain === 'fight' ? 'Fight' : o.captain === 'run' ? 'Run' : o.captain === 'pay' ? 'They let you go' : 'They leave');
   if (o.spawn?.length && !o.blockade && !o.captain) out.push('Hostiles');
@@ -73,6 +74,5 @@ export function gains(o: Outcome, x: Ctx, fee: number, paid: Partial<Record<keyo
   const notice = Object.values(o.notice ?? {} as Partial<Record<Faction, number>>).reduce((a, n) => a + (n ?? 0), 0);
   const hot = (o.heat ?? 0) + notice * 0.01;
   if (hot > 0) out.push('Wanted ↑');
-  else if (hot < 0) out.push('Wanted ↓');
   return out.slice(0, MAX_GAINS);
 }
