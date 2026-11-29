@@ -128,15 +128,16 @@ nested glass.
 player plans on, not a pop-up, so it has no Neon Glass frame or glass: a dark field with thin teal corner brackets, and
 a plain dark panel for the next stop. Its colours still come from the tokens. See `docs/CHART.md`.
 
-**Exception: the start-up screen** (`#calib`, `ui/calib.ts`; owner's brief 28 November 2026, mockup 29 November). The
-canopy's optical calibration on every launch, not a pop-up: the title's art under a dark pool, four 2px brackets that pulse
-inset in amber and snap out to the screen's edges in teal, and a flight reticle (tick ring, heading tape, a numbered pitch
-ladder, a horizon that levels when the aperture locks, the flight-path marker) with an amber arc and caret for the progress.
-Under it, few words: one status line (the visor's checks, never screens, windows or devices), a thin gauge with a bright
-head and a tick scale, and one tip (`content/tips.ts`: only rules the sim keeps; a key cap on a keyboard, the touch line on
-a touch screen). Lines a little heavier than hairlines. At 100% it flashes teal, the art comes up and it irises out. Only
-transform and opacity move, since it runs while the game measures its frames; with reduced motion nothing turns or pulses
-and the brackets start locked. No sound: the game has none.
+**Exception: the start-up screen** (`#calib`, `ui/calib.ts`; owner's brief 28 November 2026, mockup and "simpler,
+fatter, smoother" 29 November). The canopy's optical calibration on every launch, not a pop-up: a small warm-up to the
+game. The title's art under a dark pool, four 3px brackets that breathe inset in amber and glide out to the screen's edges
+in teal, and a plain flight reticle (a ring of twelve ticks, a horizon that levels when the aperture locks, the flight-path
+marker) with an amber arc for the progress. Under it, few words: one status line that cross-fades through the visor's
+checks (never screens, windows or devices), a gauge with a bright head, and one tip (`content/tips.ts`: only rules the sim
+keeps; a key cap on a keyboard, the touch line on a touch screen). Fat lines, few parts. The shown progress eases towards
+the reported one every frame, so it never jumps; at the end it glides to full, lights teal, holds, and the art comes up as
+it clears. Only transform, opacity and a stroke's dash move, since it runs while the game measures its frames; with
+reduced motion nothing turns or pulses and the brackets start in place. No sound: the game has none.
 
 Classes: `.ng` is a panel (every `.sheet > .panel`, the pause card and the
 job call get it automatically); add `.card` for a small one. `.ng-n` is

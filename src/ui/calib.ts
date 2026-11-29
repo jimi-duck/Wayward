@@ -3,19 +3,21 @@ import { TIPS } from '../content/tips';
 
 // ── The start-up screen: the canopy's optical calibration (owner, 28 and 29 November 2026) ──────────────────
 // While main.ts warms the shaders and the governor finds the quality, the screen reads as the cockpit visor powering on
-// over the title's art: four brackets lock to the screen's edges, the horizon levels in a flight reticle (heading tape,
-// pitch ladder, flight-path marker) as an amber arc and a thin gauge step up, and one status line walks through the
-// visor's checks. One tip sits under the gauge (content/tips.ts). Few words, lines a little heavier than hairlines (the
-// owner's mockup, 29 November). Everything moves by transform and opacity, so the screen costs the frames it measures
-// next to nothing; with reduced motion nothing turns or pulses and the brackets are simply locked.
+// over the title's art: four brackets settle onto the screen's edges, the horizon levels through a plain flight reticle as
+// an amber arc and a thin gauge fill, and one status line walks through the visor's checks, with one tip under it
+// (content/tips.ts). A small warm-up to the game: few parts, fat lines, and motion that glides (owner, 29 November: "less
+// jerky, more smooth"). The progress is eased here every frame, so a jump in what main.ts reports never shows as one.
+// Everything moves by transform, opacity or a stroke's dash, so the screen costs the frames it measures next to nothing;
+// with reduced motion nothing turns or pulses, the brackets start in place and the progress still fills.
 
-const STEPS = 20;
-/** A mechanical leap: the gauge moves at most this often, a step or two at a time. */
-const LEAP_MS = 110;
-/** How long the ready flash holds before the screen clears (the world waits for it). */
-const READY_MS = 520;
-/** The clearing: an iris out over this long (hud.css). */
-const OUT_MS = 460;
+/** How quickly the shown progress closes on the reported one (per second): about a third of a second to settle. */
+const EASE = 7;
+/** The finish: the gauge glides to full over this long, holds lit, then the screen clears (ms). */
+const FILL_MS = 420;
+const HOLD_MS = 360;
+const OUT_MS = 560;
+/** A status line fades out, changes and fades back in over this long (ms). */
+const SWAP_MS = 160;
 
 function el<T extends Element = HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -23,89 +25,101 @@ function el<T extends Element = HTMLElement>(id: string): T {
   return node as unknown as T;
 }
 
-/** The reticle's repeated geometry, drawn once: the tick ring, the heading tape and the pitch ladder. */
-function drawReticle(svg: SVGSVGElement): void {
-  const parts: string[] = [];
-  // the tick ring: 72 ticks, every sixth long
-  for (let i = 0; i < 72; i++) {
-    const a = (i / 72) * Math.PI * 2, long = i % 6 === 0;
-    const r0 = long ? 108 : 113, r1 = 120;
-    const c = Math.cos(a), s = Math.sin(a);
-    parts.push(`<line class="cb-tick${long ? ' l' : ''}" x1="${(c * r0).toFixed(1)}" y1="${(s * r0).toFixed(1)}" x2="${(c * r1).toFixed(1)}" y2="${(s * r1).toFixed(1)}"/>`);
-  }
-  // the heading tape over the ring
-  for (let x = -96; x <= 96; x += 16) parts.push(`<path class="cb-tape" d="M${x} -152v${x % 32 === 0 ? 12 : 7}"/>`);
-  // the pitch ladder either side: solid rungs above the horizon, dashed below, each with its number
-  for (const y of [-80, -40, 40, 80]) {
-    for (const s of [-1, 1]) {
-      parts.push(`<path class="cb-lad${y > 0 ? ' dn' : ''}" d="M${s * 150} ${y}h${s * 48}v${y < 0 ? 7 : -7}"/>`);
-      parts.push(`<text class="cb-num" x="${s * 214}" y="${y + 4}" text-anchor="middle">${Math.abs(y) / 4}</text>`);
-    }
-  }
-  // under the static parts in index.html (horizon, marker, arc, the progress caret)
-  svg.insertAdjacentHTML('afterbegin', parts.join(''));
+const easeOut = (x: number) => 1 - (1 - x) ** 3;
+
+/** The status line for a share of the calibration done. */
+function status(p: number): string {
+  return p >= 1 ? 'Canopy ready // All sensors nominal'
+    : p >= 0.85 ? 'Gyro stabilisers armed'
+      : p >= 0.6 ? 'Vector core // Kinematic trajectory synch'
+        : p >= 0.25 ? 'Aligned // Focal aperture lock'
+          : 'Zeroing visor reticle matrix…';
 }
 
 export class CalibScreen {
   private readonly root = el('calib');
   private readonly arc = el<SVGCircleElement>('cb-arc');
-  private readonly caret = el<SVGGElement>('cb-sw');
-  private shown = 0;
+  private readonly bar = el('cb-bar');
+  private readonly pct = el('cb-p');
+  private readonly line = el('cb-s');
+  /** The reported progress and the shown one, 0 to 1. */
   private target = 0;
-  private lastLeap = 0;
+  private shown = 0;
+  private lastPct = -1;
+  private lastLine = '';
+  private swapTimer = 0;
+  private frame = 0;
+  private lastT = 0;
   private finishing = false;
-  /** Which showing this is, so a clearing timer left from the last one never closes a new one. */
+  private finishFrom = 0;
+  private finishAt = 0;
+  /** Which showing this is, so a timer left from the last one never touches a new one. */
   private run = 0;
   private lastTip = -1;
-
-  constructor() {
-    drawReticle(el<SVGSVGElement>('cb-r'));
-  }
 
   get open(): boolean {
     return this.root.classList.contains('on');
   }
 
-  /** Up, at nought: the brackets inset and pulsing, the horizon tilted, and a tip for this mode and screen. */
+  /** Up, at nought: the brackets inset, the horizon tilted, and a tip for this mode and screen. */
   show(mode: 'arcade' | 'breakout', touch: boolean): void {
-    this.shown = 0;
-    this.target = 0;
-    this.lastLeap = 0;
-    this.finishing = false;
     this.run++;
+    this.target = 0;
+    this.shown = 0;
+    this.lastPct = -1;
+    this.lastLine = '';
+    this.finishing = false;
+    clearTimeout(this.swapTimer);
+    this.line.classList.remove('sw');
     this.root.classList.remove('locked', 'ready', 'out');
     this.tip(mode, touch);
     this.paint();
     this.root.classList.add('on');
+    cancelAnimationFrame(this.frame);
+    this.lastT = performance.now();
+    this.frame = requestAnimationFrame(this.tick);
   }
 
-  /** The calibration's progress, 0 to 1. The gauge follows in stepped leaps and never fills before `ready`. */
+  /** The calibration's progress, 0 to 1. The screen eases towards it and never fills before `ready`. */
   set(p: number): void {
-    if (this.finishing) return;
-    this.target = Math.max(this.target, Math.min(STEPS - 1, Math.floor(p * STEPS)));
-    const now = performance.now();
-    if (this.shown < this.target && now - this.lastLeap >= LEAP_MS) {
-      this.lastLeap = now;
-      this.shown = Math.min(this.target, this.shown + (this.target - this.shown > 3 ? 2 : 1));
-      this.paint();
-    }
+    if (!this.finishing) this.target = Math.max(this.target, Math.min(0.97, p));
   }
 
-  /** All checks done: the gauge fills, everything flashes teal, then the screen irises out. `clear` runs as it clears. */
+  /** All checks done: the gauge glides to full and lights teal, then the screen clears. `clear` runs as it clears. */
   ready(clear: () => void): void {
     if (this.finishing) return;
     this.finishing = true;
-    this.shown = STEPS;
-    this.paint();
-    this.root.classList.add('ready');
+    this.finishFrom = this.shown;
+    this.finishAt = performance.now();
     const run = this.run;
     window.setTimeout(() => {
       if (run !== this.run) return;
-      this.root.classList.add('out');
-      clear();
-      window.setTimeout(() => { if (run === this.run) this.root.classList.remove('on', 'out', 'ready', 'locked'); }, OUT_MS);
-    }, READY_MS);
+      this.root.classList.add('ready');
+      window.setTimeout(() => {
+        if (run !== this.run) return;
+        this.root.classList.add('out');
+        clear();
+        window.setTimeout(() => {
+          if (run !== this.run) return;
+          cancelAnimationFrame(this.frame);
+          this.root.classList.remove('on', 'out', 'ready', 'locked');
+        }, OUT_MS);
+      }, HOLD_MS);
+    }, FILL_MS);
   }
+
+  private readonly tick = (now: number): void => {
+    const dt = Math.min(0.1, Math.max(0, (now - this.lastT) / 1000));
+    this.lastT = now;
+    if (this.finishing) {
+      const k = Math.min(1, (now - this.finishAt) / FILL_MS);
+      this.shown = this.finishFrom + (1 - this.finishFrom) * easeOut(k);
+    } else {
+      this.shown += (this.target - this.shown) * (1 - Math.exp(-EASE * dt));
+    }
+    this.paint();
+    if (this.open) this.frame = requestAnimationFrame(this.tick);
+  };
 
   /** One tip that holds for this mode and screen, not the one shown last time. */
   private tip(mode: 'arcade' | 'breakout', touch: boolean): void {
@@ -115,27 +129,36 @@ export class CalibScreen {
     if (!pick) { key.hidden = true; line.textContent = ''; return; }
     this.lastTip = pick.i;
     const { tip } = pick;
-    const text = touch && tip.touch ? tip.touch : tip.text;
     key.hidden = !tip.key || touch;
     key.textContent = tip.key ?? '';
-    line.textContent = t(text);
+    line.textContent = t(touch && tip.touch ? tip.touch : tip.text);
   }
 
   private paint(): void {
-    const pct = Math.round((this.shown / STEPS) * 100);
-    el('cb-p').textContent = `${String(Math.min(pct, 99)).padStart(2, '0')}%`;
-    if (this.shown >= STEPS) el('cb-p').textContent = '100%';
-    el('cb-bar').style.setProperty('--p', String(pct / 100));
-    this.arc.style.strokeDasharray = `${pct} 100`;
-    this.caret.style.transform = `rotate(${(pct / 100) * 360}deg)`;
-    // the brackets snap out to the edges and the horizon levels once the aperture locks
-    this.root.classList.toggle('locked', pct >= 25);
-    el('cb-s').textContent = t(
-      pct >= 100 ? 'Canopy ready // All sensors nominal'
-        : pct >= 85 ? 'Gyro stabilisers armed'
-          : pct >= 60 ? 'Vector core // Kinematic trajectory synch'
-            : pct >= 25 ? 'Aligned // Focal aperture lock'
-              : 'Zeroing visor reticle matrix…',
-    );
+    const p = this.shown;
+    // the gauge, the arc and the counter follow the eased progress every frame
+    this.bar.style.setProperty('--p', p.toFixed(4));
+    this.arc.style.strokeDasharray = `${(p * 100).toFixed(2)} 100`;
+    const pct = Math.min(100, Math.round(p * 100));
+    if (pct !== this.lastPct) {
+      this.lastPct = pct;
+      this.pct.textContent = `${pct}%`;
+    }
+    // the brackets settle onto the edges and the horizon levels once the aperture locks
+    this.root.classList.toggle('locked', p >= 0.25);
+    // a new status line fades in where the last faded out
+    // the ready line comes as the gauge starts its last glide, so it is read, not glimpsed
+    const next = t(status(this.finishing ? 1 : p));
+    if (next !== this.lastLine) {
+      const first = this.lastLine === '';
+      this.lastLine = next;
+      clearTimeout(this.swapTimer);
+      if (first) { this.line.textContent = next; return; }
+      this.line.classList.add('sw');
+      this.swapTimer = window.setTimeout(() => {
+        this.line.textContent = this.lastLine;
+        this.line.classList.remove('sw');
+      }, SWAP_MS);
+    }
   }
 }

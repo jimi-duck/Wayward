@@ -813,7 +813,7 @@ function boot(review: typeof import('./review') | null): void {
    * a quick verdict from the governor on real frames, so a device with nothing kept finds its tier and size unseen and one
    * with a kept setting confirms it. It lifts once the verdict comes with no step waiting.
    */
-  let calib = -1, calibReady = false, calibAt = 0, calibLeaving = false;
+  let calib = -1, calibReady = false, calibAt = 0, calibFrom = 0, calibLeaving = false;
   const calibScreen = new CalibScreen();
   const calibrate = () => {
     if (dev) return;
@@ -835,6 +835,7 @@ function boot(review: typeof import('./review') | null): void {
       if (calib < 0) return;
       calibReady = true;
       calibAt = performance.now();
+      calibFrom = calib;
       quality.hold(CALIB_GRACE);
     };
     void Promise.race([booted.then(() => warmRounds()), new Promise((r) => setTimeout(r, CALIB_WARM_MAX * 1000))]).then(ready, ready);
@@ -847,7 +848,10 @@ function boot(review: typeof import('./review') | null): void {
     // frames while shaders link are not the machine: measured only once the warm-up is done
     if (calibReady && sector.drawing && quality.sample(dt)) applyQuality();
     // the bar: the warm-up fills the first part, the measuring the rest
-    const p = calibReady ? 0.4 + 0.54 * Math.min(1, calib / CALIB_TYPICAL) : 0.4 * Math.min(1, calib / 2);
+    // the gauge eases towards each part's end and never stops dead: the warm-up fills towards 45%, the measuring on from
+    // wherever the warm-up left it towards 95%, so the hand-over is not a jump; the screen smooths it further (ui/calib.ts)
+    const warm = (s: number) => 0.45 * (1 - Math.exp(-s / 1.2));
+    const p = calibReady ? warm(calibFrom) + (0.95 - warm(calibFrom)) * (1 - Math.exp(-(calib - calibFrom) / (CALIB_TYPICAL / 3))) : warm(calib);
     calibScreen.set(p);
     // the cap is wall time from the end of the warm-up: a device too slow to judge quickly still gets to play
     if (calibReady && ((calib > CALIB_MIN && quality.quiet) || performance.now() - calibAt > CALIB_MEASURE_MAX * 1000)) calibrated();
