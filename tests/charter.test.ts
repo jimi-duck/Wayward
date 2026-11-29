@@ -33,7 +33,7 @@ describe('the Charter', () => {
 });
 
 describe('the Threshold scene', () => {
-  it('ends on a main beat, and every ending says what happens to the Charter', async () => {
+  it('ends on a main beat, and every ending says what happens to the gates', async () => {
     const { THRESHOLD_ROWS } = await import('../src/content/script/threshold');
     const { ENDINGS } = await import('../src/content/endings');
     expect(THRESHOLD_ROWS.filter((r) => r.main).map((r) => r.id)).toEqual(['th_ready', 'th_relay']);
