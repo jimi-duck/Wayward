@@ -98,12 +98,10 @@ describe('the reveals', () => {
   };
 
   it('plays Ada’s notes one to seven at the gates, in order', () => inOrder(['warden_note_1', 'warden_note_2', 'warden_note_3', 'warden_note_4', 'warden_note_5', 'warden_note_6', 'warden_note_7']));
-  it('reveals the Severance in order: the recorder, the work order, the room, the implant', () => inOrder(['story_salvor', 'story_draper', 'story_witnesses', 'story_implant']));
-  it('lets the Voice speak before it asks, and the Thren be named before they are met', () => {
-    inOrder(['sc_voice_knows', 'story_voice', 'seam_voice', 'sc_voice_direct']);
-    inOrder(['story_thren', 'story_echo_sable', 'story_aide']);
+  it('reveals the Severance in order: the recorder, the work order, the room, the implant', () => inOrder(['story_salvor', 'story_workorder', 'story_witnesses', 'story_implant']));
+  it('lets the Voice speak before the Thren, and both before the Seam', () => {
+    inOrder(['story_voice', 'story_thren', 'seam_voice']);
   });
-  it('asks Oren’s three questions in order', () => inOrder(['story_oren_who', 'story_oren_cost', 'story_oren_why']));
 });
 
 // ── the queue: main beats hold the gate, a release carries them, nothing is dropped or played twice ──

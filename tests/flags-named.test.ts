@@ -18,9 +18,9 @@ const ONCE = new Set([
   'prospector_robbed', 'ransom_sold', 'bend_sold', 'gouged', 'voice_recorded', 'voice_asked_how', 'voice_refused',
   'voice_door', 'voice_thren', 'object_cut', 'cut_hulk', 'signal_fed', 'missing_hauler', 'helped_settlement',
   'supplied_cell', 'voice_led', 'scanned', 'vell_collected', 'vell_settled', 'relay_ok_f_mirren', 'job_wanted_won',
-  'oren_owned', 'hearing_cold', 'hearing_made',
-  'thread_crews_2', 'thread_crews_4', 'thread_line_1', 'job_missing_shift_tell', 'job_heavy_tanker_warn', 'relay_rift', 'relays_4',
-  'thren_drawn_h_cinder',
+  'oren_owned', 'job_missing_shift_tell', 'job_heavy_tanker_warn', 'relay_rift', 'relays_4',
+  // read only by side plots the road no longer plays (owner, 29 November 2026); the classic chart still sets them
+  'cradle_fuel', 'agent_shielded', 'ines_refused', 'echo_trust', 'oren_pilot', 'oren_heir',
 ]);
 
 const files: string[] = [];

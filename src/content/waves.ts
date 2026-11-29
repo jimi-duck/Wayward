@@ -41,7 +41,7 @@ export const COVER: readonly CoverRow[] = [
 ];
 
 /** The flags that bring an ally to the Threshold (content/script/threshold.ts, who came): each one that came flies cover at its relay. */
-export const ALLIES: readonly string[] = ['thread_line_2', 'thread_crews_3', 'job_long_walk_won', 'drift_walked', 'thread_survey_2', 'saints_helped'];
+export const ALLIES: readonly string[] = ['thread_line_2', 'thread_crews_3', 'job_long_walk_won', 'drift_walked', 'thread_survey_2'];
 /** Who says so at the Threshold's relay, once the first stage lights (its guns fire the faster for each ally there). */
 export const THRESHOLD_COVER: CoverRow = { stop: 'l_wane', flag: '', from: 'Sam Okoro', caller: 'miners', line: '“Everyone who came is on your mast, Juno. Hold the key. We hold the ring.”' };
 

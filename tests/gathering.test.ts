@@ -39,12 +39,12 @@ describe('the gathering at the Threshold', () => {
   });
 
   it('brings the ones she built, and lines them up short of the gate, either side of the lane', () => {
-    const w = wane(['saints_helped', 'drift_walked']);
+    const w = wane(['job_long_walk_won']);
     expect(w.gathering).not.toBeNull();
     play(w, 150);
     const g = w.gathering!;
-    expect(g.rows.sort()).toEqual(['th_saints', 'th_walk_drift']);
-    expect(g.hulls).toHaveLength(6);
+    expect(g.rows.sort()).toEqual(['th_walk']);
+    expect(g.hulls).toHaveLength(4);
     for (const a of g.hulls) expect(a.civil).toBe(true);
     // given time they are in their places: well short of the gate, off the lane
     play(w, 45);

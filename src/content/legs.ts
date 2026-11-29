@@ -97,16 +97,12 @@ export const NOTE_CARDS: CardDef[] = [
     ],
   }),
   story({
-    // the Scrapgate, if Val sold your heading and was not paid to forget it
-    id: 'scrapgate_pickets', gist: 'Val sold your heading · pickets wait', kind: 'checkpoint', caller: 'office',
+    // the Scrapgate: the Offices know where she is going, and wait at the gate
+    id: 'scrapgate_pickets', gist: 'Pickets wait at the gate', kind: 'checkpoint', caller: 'office',
     from: 'Offices of Peace · picket line', title: 'Pickets at the gate',
-    text: '“Hauler Wayward. Your heading was paid for. Cut your drive and stand by to be boarded.”',
-    lines: [{ if: { flag: 'kesh_warned' }, text: 'Kesh warned you: three pickets, port side, engines cold.' }],
+    text: '“Hauler Wayward. You’ve been opening gates the Continuance closed. Cut your drive and stand by to be boarded.”',
     ships: [{ variant: 'picket', n: 3 }], cargo: 'Three Offices pickets · engines cold',
     choices: [
-      { id: 'flank', label: 'Go round them', tone: 'bluff', hint: 'Kesh told you where they sit. Slip by on the far side.', show: { flag: 'kesh_warned' }, odds: { base: 0.8 },
-        win: { text: 'Past them before their engines warm', blockade: 'pass' },
-        lose: { text: 'They warm faster than Kesh said', blockade: 'fight' } },
       { id: 'run', label: 'Run the gate', tone: 'run', hint: 'Under their guns. Their field slows the drive.', win: { text: 'You break for the gate · they give chase', blockade: 'run' } },
       { id: 'fight', label: 'Fight through', tone: 'fight', hint: 'Three pickets. The Offices hear of it.', win: { text: 'Weapons hot · you take on the pickets', blockade: 'fight' } },
     ],

@@ -35,8 +35,6 @@ export const THRESHOLD_ROWS: Row[] = [
   // or the Drift she walked to the gate in the Marches (content/situations.ts drift_walk)
   radio('th_walk_drift', STOP, after('th_gather', 18), 'The Long Walk', 'frontier', '“The Long Walk is here. We kept the names. Now we’ll keep watch.”', { if: { has: ['drift_walked'], not: ['job_long_walk_won'] } }),
   came('th_analyst', 24, ANALYST[0], ANALYST[1], '“Unofficially: I brought the sealed reports. All of them.”', ['thread_survey_2']),
-  came('th_saints', 27, 'Sister Vera Hask · the Hollow Saints', 'gutter', '“The Saints are here. Point us at something, or don’t. We came anyway.”', ['saints_helped']),
-  came('th_val', 30, 'Val · a broker of the Gutter', 'gutter', '“Still buying, love. I’ll be at the back.”', ['broker']),
   { id: 'th_alone', stop: STOP, on: after('th_gather', 8), if: { not: [...ALLIES] }, do: { notice: { tone: 'white', headline: 'Nobody came', reason: 'just you, and them' } } },
 
   // 4 · Calloway: the gate is hers
@@ -53,6 +51,4 @@ export const GATHERING: Comer[] = [
   { row: 'th_walk', variant: 'hauler', n: 4, tag: 'The Long Walk' },
   { row: 'th_walk_drift', variant: 'hauler', n: 4, tag: 'The Long Walk' },
   { row: 'th_analyst', variant: 'liner', n: 1, tag: 'Survey Office' },
-  { row: 'th_saints', variant: 'barge', n: 2, tag: 'Hollow Saints' },
-  { row: 'th_val', variant: 'barge', n: 1, tag: 'Val' },
 ];

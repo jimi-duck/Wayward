@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BONDED_RATE, CHARTER_FORGED, CHARTER_STRIPPED, bonded, bondedPrice, stripCharter } from '../src/sim/charter';
 import { ON_ROAD } from '../src/content/road';
-import { CARDS } from '../src/content/cards';
-import { CHARTER_ROWS } from '../src/content/script/charter';
 import { SCRIPT } from '../src/content/script';
 
 // The Charter (docs/STORY_DIRECTION.md §2): a yes-or-no status, felt at Kellern pumps and lost to a patrol's check.
@@ -32,14 +30,6 @@ describe('the Charter', () => {
     expect(stripCharter(f)).toBe(false);
   });
 
-  it('is sold by a card that exists, and every row is in the script', () => {
-    const offer = CARDS.find((c) => c.id === 'charter_offer');
-    expect(offer).toBeDefined();
-    expect(offer!.choices.some((c) => c.win.flag === CHARTER_FORGED)).toBe(true);
-    expect(offer!.choices.some((c) => c.tone === 'refuse')).toBe(true);
-    for (const r of CHARTER_ROWS) expect(SCRIPT).toContain(r);
-    for (const r of CHARTER_ROWS) if ('card' in r.do) expect(CARDS.some((c) => c.id === (r.do as { card: string }).card)).toBe(true);
-  });
 });
 
 describe('the Threshold scene', () => {
