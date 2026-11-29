@@ -40,6 +40,8 @@ import { StartOptions, SummaryPanel } from './ui/panels';
 import { PortPanel, preloadPort } from './ui/port';
 import { BayPanel } from './ui/bay';
 import { showConsole } from './ui/briefing';
+import { paintTip, pickTip, tipsFor } from './ui/tipcard';
+import type { TipDef } from './content/tips';
 import { forget, showHeard } from './ui/heard';
 import type { RegionSet } from './content/regions';
 import { installCrashCard, onCrashKeep } from './ui/crash';
@@ -603,6 +605,7 @@ function boot(review: typeof import('./review') | null): void {
     if (on) {
       input.reset();
       showBrief();
+      pauseTip();
       showConsole(world, journey && world.mode === 'breakout' ? courseView(journey) : null, world.mode === 'arcade' ? bestsOf(profile, world.survival.id) : null);
     }
   };
@@ -619,6 +622,7 @@ function boot(review: typeof import('./review') | null): void {
   const settingsOpen = () => el('pause').classList.contains('settings-on');
   const showSettings = (on: boolean) => {
     el('pause').classList.toggle('settings-on', on);
+    if (on) el('pause').classList.remove('log-on');
     showBrief();
     if (on) el('p-back').focus({ preventScroll: true });
   };
@@ -633,9 +637,21 @@ function boot(review: typeof import('./review') | null): void {
   const showBrief = () => {
     const first = !profile.briefed;
     el('pause').classList.toggle('first', first);
-    // the arcade's card names the run; the Story's is the ship's "All stop"
-    el('pause-t').textContent = t(settingsOpen() ? 'Settings' : el('pause').classList.contains('log-on') ? 'Radio log' : document.documentElement.classList.contains('breakout') ? 'All stop' : 'Survive');
+    // the menu's head says Paused; the Arcade's card before its first launch names what the run asks
+    el('pause-t').textContent = t(world.mode === 'arcade' && world.runTime < 1 ? 'Survive' : 'Paused');
+    // the menu marks the face the panel shows
+    el('p-set').setAttribute('aria-pressed', String(settingsOpen()));
+    el('p-log').setAttribute('aria-pressed', String(logOpen()));
     el('p-paint-r').hidden = !el('paint').childElementCount;
+  };
+  /** The pause menu's foot: one tip for this mode and the controls in hand, not the one shown last (ui/tipcard.ts). */
+  let pauseLast: TipDef | null = null;
+  const pauseTip = () => {
+    const tip = pickTip(tipsFor(world.mode === 'arcade' ? 'arcade' : 'breakout', input.device), pauseLast);
+    el('pz-tip').hidden = !tip;
+    if (!tip) return;
+    pauseLast = tip;
+    paintTip(tip, input.device, el('pz-key'), el('pz-cat'), el('pz-line'));
   };
   // Phones and tablets take the whole screen where the browser allows it
   // (Android, iPad; never an iPhone browser), and on its side where it can
@@ -1048,9 +1064,9 @@ function boot(review: typeof import('./review') | null): void {
     el(id).addEventListener('pointerdown', (e) => e.stopPropagation());
     el(id).addEventListener('click', (e) => { e.stopPropagation(); f(); });
   };
-  act('p-set', () => showSettings(true));
+  act('p-set', () => showSettings(!settingsOpen()));
   act('p-back', () => showSettings(false));
-  act('p-log', () => showLog(true));
+  act('p-log', () => showLog(!logOpen()));
   act('p-logback', () => showLog(false));
   act('p-saver', () => setSaver(!saver));
   act('p-lefty', () => prefs.setLefty(!prefs.lefty));

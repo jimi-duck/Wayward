@@ -245,16 +245,16 @@
 .cb-tipc.sw { opacity: 0; transform: translateY(4px); }
 .cb-tipc[hidden] { display: none; }
 .cb-tipt { display: grid; gap: 4px; min-width: 0; text-align: left; }
-#cb-cat { font: 600 clamp(9px, .2vw + 7.5px, 11px)/1.1 var(--font-rail); letter-spacing: .24em; text-transform: uppercase; color: rgba(var(--teal-rgb), .95); }
-#cb-tip { font: 500 clamp(11px, .3vw + 8.5px, 15px)/1.3 var(--font-rail); color: var(--ink-hi); }
+.tip-cat { font: 600 clamp(9px, .2vw + 7.5px, 11px)/1.1 var(--font-rail); letter-spacing: .24em; text-transform: uppercase; color: rgba(var(--teal-rgb), .95); }
+.tip-line { font: 500 clamp(11px, .3vw + 8.5px, 15px)/1.3 var(--font-rail); color: var(--ink-hi); }
 /* the input mark: a key cap, a controller's round button, a tap, or the computer's own mark for a rule */
-#cb-key { flex: none; display: inline-grid; place-items: center; min-width: 2.5em; height: 2.5em; padding: 0 .55em; box-sizing: border-box;
+.tip-key { flex: none; display: inline-grid; place-items: center; min-width: 2.5em; height: 2.5em; padding: 0 .55em; box-sizing: border-box;
   font: 600 clamp(10px, .3vw + 8px, 14px)/1 var(--font-rail); color: var(--ink-hi); background: rgba(var(--teal-rgb), .08);
   border: 1.5px solid var(--teal-hi); border-radius: 6px; text-transform: uppercase; letter-spacing: .04em; }
-#cb-key[data-kind="gamepad"] { border-radius: 50%; padding: 0; width: 2.5em; }
-#cb-key[data-kind="info"]::before { content: ""; width: .5em; height: .5em; border: 1.5px solid var(--teal-bright); transform: rotate(45deg); }
-#cb-key[data-kind="touch"] { border-radius: 50%; padding: 0; width: 2.5em; }
-#cb-key[data-kind="touch"]::before { content: ""; width: .55em; height: .55em; border-radius: 50%; background: var(--teal-bright); box-shadow: 0 0 0 .3em rgba(var(--teal-rgb), .22); }
+.tip-key[data-kind="gamepad"] { border-radius: 50%; padding: 0; width: 2.5em; }
+.tip-key[data-kind="info"]::before { content: ""; width: .5em; height: .5em; border: 1.5px solid var(--teal-bright); transform: rotate(45deg); }
+.tip-key[data-kind="touch"] { border-radius: 50%; padding: 0; width: 2.5em; }
+.tip-key[data-kind="touch"]::before { content: ""; width: .55em; height: .55em; border-radius: 50%; background: var(--teal-bright); box-shadow: 0 0 0 .3em rgba(var(--teal-rgb), .22); }
 /* all checks done: the gauge lights cyan, the light reads Ready, then the art comes up as the aperture lifts away */
 #calib.ready .cb-fill { background: linear-gradient(90deg, var(--teal-hi), var(--teal-bright)); box-shadow: 0 0 12px rgba(var(--teal-rgb), .5); }
 #calib.ready .cb-head, #calib.ready .cb-run { opacity: 0; }
@@ -275,7 +275,7 @@
   #cb-sub { font-size: 10px; }
   .cb-foot { bottom: 6px; } .cb-foot::before, .cb-foot::after { width: 14px; margin: 0 6px; }
   .cb-tipc { width: min(400px, 68vw); padding: 5px 12px 5px 6px; gap: 8px; }
-  .cb-tipt { gap: 2px; } #cb-key { min-width: 2.2em; height: 2.2em; } #cb-key[data-kind="gamepad"], #cb-key[data-kind="touch"] { width: 2.2em; }
+  .cb-tipt { gap: 2px; } .tip-key { min-width: 2.2em; height: 2.2em; } .tip-key[data-kind="gamepad"], .tip-key[data-kind="touch"] { width: 2.2em; }
   .cb-bars { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -830,7 +830,6 @@ html.breakout .plates i.on:not(.sh) { background: linear-gradient(180deg, var(--
 }
 
 /* ── the pause card: the same glass, deeper ───────────────────────────── */
-.pause-card.panel { --fill: var(--glass-deep); }
 
 /* the first minutes: the objective block is the lesson; how to do it, for the device in hand */
 #objective.lesson .obj-k { color: var(--cy); }
