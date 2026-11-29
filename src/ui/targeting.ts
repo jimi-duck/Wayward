@@ -54,6 +54,9 @@ const MAX_INCOMING = 4;
 const INCOMING_RANGE = 70;
 /** A new candidate must beat the current target by this much to take over. */
 const STICKY = 1.25;
+/** A rock is picked after it has stayed this long (s) within ROCK_CONE of the nose and in laser range. */
+const ROCK_DWELL = 1.6;
+const ROCK_CONE = 0.3;
 /** Deposits and pickups are marked inside this range. */
 const NEAR = 80;
 /** A place that is not the lead is named only inside this range (1.5 km). */
@@ -98,6 +101,8 @@ export class Targeting {
   private readonly ret = $('reticle');
   private readonly card = $('tgt-card');
   private lockedNow = false;
+  /** How long each breakable rock has sat in the middle of the view (s). */
+  private readonly rockT = new Map<number, number>();
   private cardClock = 1;
   private w = 1;
   private h = 1;
@@ -149,6 +154,13 @@ export class Targeting {
     this.ret.style.display = ahead ? '' : 'none';
     if (ahead) css(this.ret, 'transform', `translate(${ahead.x.toFixed(1)}px, ${ahead.y.toFixed(1)}px)`);
 
+    // time the breakable rock that sits in the middle of the view in laser range; one that leaves it starts again
+    const reach = world.stats.laserSpeed * world.stats.laserLife;
+    for (const b of world.field.bulwarks) {
+      const dx = b.x - s.x, dz = b.z - s.z, d = Math.hypot(dx, dz) - b.r;
+      const mid = live && (b.pinned || b.hp < b.maxHp) && d < reach && Math.abs(angleDelta(s.heading, Math.atan2(-dz, dx))) < ROCK_CONE + b.r / Math.max(1, d + b.r);
+      if (mid) this.rockT.set(b.id, (this.rockT.get(b.id) ?? 0) + dt); else if (this.rockT.has(b.id)) this.rockT.delete(b.id);
+    }
     const t = live ? this.pick(world, s.x, s.z, s.heading) : null;
     this.target = t ? t.id : null;
     this.targetKind = t ? t.kind : null;
@@ -190,7 +202,13 @@ export class Targeting {
     const candidates: Pick[] = [];
     for (const a of world.aliens) if (!cloaked(a)) candidates.push(hullPick(a));
     if (bossOk && !boss!.arriving) candidates.push(bossPick(boss!));
-    for (const b of world.field.bulwarks) if (b.pinned || b.hp < b.maxHp) candidates.push({ kind: 'rock', id: b.id, x: b.x, y: 0, z: b.z, r: b.r, ref: b });
+    // a rock is only picked once it has sat in the middle of the view a while, and only when no hull is in view to pick instead
+    const hulls = candidates.length;
+    for (const b of world.field.bulwarks) {
+      if (!(b.pinned || b.hp < b.maxHp)) continue;
+      if ((this.rockT.get(b.id) ?? 0) >= ROCK_DWELL || (b.id === this.target && this.targetKind === 'rock' && scoreOf({ kind: 'rock', id: b.id, x: b.x, y: 0, z: b.z, r: b.r, ref: b }) < Infinity)) candidates.push({ kind: 'rock', id: b.id, x: b.x, y: 0, z: b.z, r: b.r, ref: b });
+    }
+    if (hulls > 0 && candidates.some((p) => p.kind !== 'rock' && scoreOf(p) < Infinity)) for (let i = candidates.length - 1; i >= 0; i--) if (candidates[i]!.kind === 'rock') candidates.splice(i, 1);
     let best: Pick | null = null, bestScore = Infinity, keep: Pick | null = null, keepScore = Infinity;
     for (const p of candidates) {
       const sc = scoreOf(p);
