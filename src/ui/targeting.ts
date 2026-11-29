@@ -4,7 +4,7 @@ import type { Sector } from '../render/sector';
 import type { Boss } from '../sim/bosses';
 import { ENCOUNTERS } from '../sim/encounters';
 import { alienBonus, alienLabel, cloaked, type Alien } from '../sim/enemies';
-import type { Rock } from '../sim/field';
+import type { Bulwark, Rock } from '../sim/field';
 import { LOOSE, POWER_LABEL } from '../sim/pickups';
 import type { PowerKind } from '../sim/events';
 import { BOLT_ELEVATE_CONE, PX } from '../sim/tuning';
@@ -35,9 +35,9 @@ import { siteTags, TAG_R } from '../sim/sitetags';
 //                  it is, blinking when one is close behind; a red arc
 //                  on the edge for homing fire closing from out of view
 
-type Kind = 'hull' | 'boss';
+type Kind = 'hull' | 'boss' | 'rock';
 
-interface Pick { kind: Kind; id: number; x: number; y: number; z: number; r: number; ref: Alien | Boss; }
+interface Pick { kind: Kind; id: number; x: number; y: number; z: number; r: number; ref: Alien | Boss | Bulwark; }
 
 /** A rebooting or opening Jump Gate's countdown on its marker and pointer: " · opens in 1:23" ('' for any other place). */
 const gateClock = (world: World, kind: string): string => {
@@ -177,16 +177,17 @@ export class Targeting {
       this.lockedNow = false;
     }
 
-    // otherwise the best hull toward the nose; rock is never a target
+    // otherwise the best hull toward the nose; loose rock is never a target, a breakable one (a relay's buried rock, or any bulwark she has hurt) is, after the hulls
     const scoreOf = (p: Pick): number => {
       const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz);
       const off = Math.abs(angleDelta(heading, Math.atan2(-dz, dx)));
       if (off > 1.1) return Infinity;
-      return d * (1 + off * 1.5) * (p.kind === 'boss' ? 0.6 : 1);
+      return d * (1 + off * 1.5) * (p.kind === 'boss' ? 0.6 : p.kind === 'rock' ? 1.6 : 1);
     };
     const candidates: Pick[] = [];
     for (const a of world.aliens) if (!cloaked(a)) candidates.push(hullPick(a));
     if (bossOk && !boss!.arriving) candidates.push(bossPick(boss!));
+    for (const b of world.field.bulwarks) if (b.pinned || b.hp < b.maxHp) candidates.push({ kind: 'rock', id: b.id, x: b.x, y: 0, z: b.z, r: b.r, ref: b });
     let best: Pick | null = null, bestScore = Infinity, keep: Pick | null = null, keepScore = Infinity;
     for (const p of candidates) {
       const sc = scoreOf(p);
@@ -288,6 +289,13 @@ export class Targeting {
       else if (a.kind === 'freighter' || civil) cls = 'friendly';
       // red is for a hull that is attacking you: anything else in sight is grey
       else if (!world.committed(a)) cls = 'neutral';
+    } else if (t.kind === 'rock') {
+      // a breakable rock: how much of it is left, and why it matters
+      const b = t.ref as Bulwark;
+      name = tr(b.pinned ? 'Relay rock' : 'Rock');
+      sub = b.pinned ? tr('Break it to wake the relay') : tr('Keep firing to break it');
+      intK = tr('Rock');
+      hp = b.hp / b.maxHp;
     } else if (t.kind === 'boss') {
       const b = t.ref as Boss;
       name = tr(b.name);
