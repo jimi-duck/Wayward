@@ -280,3 +280,15 @@ export const OWNED_LOOK: Record<string, { hull: string; owner: string; cards: st
   'lancer-calloway': { hull: 'a heavy cruiser, long, low and layered', owner: 'the Office of Peace under Governor Calloway: pale grey, severe and tidy, a small red rank mark, a tall sensor mast; the same bones as a Custody cruiser with a quieter coat', cards: 'calloway_here' },
   'scout-guild': { hull: 'a small fast interceptor, a narrow wedge with split engine pods', owner: 'a Dust Traders Guild escort: brass-and-cream trim over dark paint, a chin lamp, a ledger number on the wing; not a pirate', cards: 'distress_freighter' },
 };
+
+/** Ada's eight memories: stills the ship rebuilds from old sensor logs, shown on the letter cards. People are never seen clearly. */
+export const MEMORY_LOOK: Record<string, string> = {
+  '1': 'the Narrows relay: Ada alone at a gate relay console at night, her hand on a big physical switch, a heavy key on a cord at her neck; behind the glass the dark ring of the Narrows gate, dim teal going out',
+  '2': 'the lost ships: from a tender’s cockpit, a line of twenty-three small ship lights turning away from a closed gate into the dark, Ada’s reflection faint in the window, a logbook open',
+  '3': 'the keys: a bare steel table in a tender’s galley, eight heavy Warden keys on cords laid out in a row, one lamp, a cutter’s hatch behind; no faces',
+  '4': 'the ring: a Drift galley, a ration card pinned to the wall with a hand-drawn circle of marks on the back, Ada’s hand with a pencil, warm lamp, a Drift fleet’s lights through a porthole',
+  '5': 'the breakers: Yard Nine, a long row of half-built breaker hulls and rescue ships being cut up for plate, sparks and torches in the dark, tiny workers, seen from an approaching tender',
+  '6': 'the room: a long council hall with a ring of forty seats seen from the back, a pale light on the central table where one man signs a paper, two Wardens in grey coats standing apart; cold, no faces',
+  '7': 'what the gates are: the Seam, a vast dark gate-ring seen from very close, a tiny tender before it, beyond it a hint of something enormous and alien moving in the haze, faint violet; awe, not horror',
+  '8': 'the last note: an old Warden tender (the Wayward’s real shape, long and low, in original grey Warden paint with ochre showing where it has worn) docked alone at a relay, one lamp lit in the cockpit; quiet and warm',
+};

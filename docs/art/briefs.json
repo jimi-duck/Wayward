@@ -4366,6 +4366,118 @@
       "body": "Subject: the raider mode of play: the Wayward stripping a broken capital-ship wreck with a tractor beam while hostile ships close in; tense, scavenging.\nFraming: cinematic 16:9, the Wayward (a long, low, worn yellow-orange ore hauler with split side engine pods) small in the frame with room around it; keep the lower third calm because text sits over it. One clear subject.\nNo text, no UI."
     },
     {
+      "slot": "memory",
+      "id": "1",
+      "file": "src/art/memories/1.webp",
+      "prompt": "Style: cinematic, richly detailed sci-fi concept art in the look of the Wayward title art (the attached reference): dark space, painterly-realistic, high detail, volumetric haze. Industrial cyberpunk frontier, \"used, not dirty\": advanced technology that is old, patched, regulated and repurposed; everything has a previous owner, a serial number and a warning label. Worn painted metal, faded paint, replacement panels, exposed fasteners, cable runs, stencilled markings, maintenance labels; lava-veined dark rock where rock appears; warm amber window lights against deep blue-black shadow. Palette: mostly dark and desaturated (void black #080D0E, industrial off-white #D8D5C6, dust grey #596160, deep rust brown #4A3A27) with the Wayward's yellow-orange (#D99A27) as the warm anchor. Accents sparingly: signal teal #39AEB7 only for screens and information; alert red #C94A3F only for threat; a dull gold #C9AB66 only for caution. Nebula purple only far in the background. No neon pink. Lighting: low-key, one clear key light with soft rim light and haze, glow kept restrained and small (engine blue, window orange); nothing blown out.\n\nSubject: Ada Aster's memory 1 of 8, a still the ship rebuilds from old sensor logs: the Narrows relay: Ada alone at a gate relay console at night, her hand on a big physical switch, a heavy key on a cord at her neck; behind the glass the dark ring of the Narrows gate, dim teal going out.\nFraming: cinematic 16:9, slightly desaturated with soft grain, one hard light, cold. People are seen from behind, far off or half-lit, never a clear face. The picture is cropped to a wide strip across the top of a letter card, so keep the subject in the middle band.",
+      "avoid": "text, lettering, captions, watermark, signature, logo, UI frame, border, lens flare, neon pink, purple cityscape, glossy chrome, sleek luxury sci-fi, clean new surfaces, cartoon, anime, extra fingers, distorted face",
+      "size": "1280×720",
+      "background": "full picture",
+      "where": "The letter card of this memory (warden_note_1), a wide strip above the letter (desktop).",
+      "facts": [
+        "memory 1"
+      ],
+      "body": "Subject: Ada Aster's memory 1 of 8, a still the ship rebuilds from old sensor logs: the Narrows relay: Ada alone at a gate relay console at night, her hand on a big physical switch, a heavy key on a cord at her neck; behind the glass the dark ring of the Narrows gate, dim teal going out.\nFraming: cinematic 16:9, slightly desaturated with soft grain, one hard light, cold. People are seen from behind, far off or half-lit, never a clear face. The picture is cropped to a wide strip across the top of a letter card, so keep the subject in the middle band."
+    },
+    {
+      "slot": "memory",
+      "id": "2",
+      "file": "src/art/memories/2.webp",
+      "prompt": "Style: cinematic, richly detailed sci-fi concept art in the look of the Wayward title art (the attached reference): dark space, painterly-realistic, high detail, volumetric haze. Industrial cyberpunk frontier, \"used, not dirty\": advanced technology that is old, patched, regulated and repurposed; everything has a previous owner, a serial number and a warning label. Worn painted metal, faded paint, replacement panels, exposed fasteners, cable runs, stencilled markings, maintenance labels; lava-veined dark rock where rock appears; warm amber window lights against deep blue-black shadow. Palette: mostly dark and desaturated (void black #080D0E, industrial off-white #D8D5C6, dust grey #596160, deep rust brown #4A3A27) with the Wayward's yellow-orange (#D99A27) as the warm anchor. Accents sparingly: signal teal #39AEB7 only for screens and information; alert red #C94A3F only for threat; a dull gold #C9AB66 only for caution. Nebula purple only far in the background. No neon pink. Lighting: low-key, one clear key light with soft rim light and haze, glow kept restrained and small (engine blue, window orange); nothing blown out.\n\nSubject: Ada Aster's memory 2 of 8, a still the ship rebuilds from old sensor logs: the lost ships: from a tender’s cockpit, a line of twenty-three small ship lights turning away from a closed gate into the dark, Ada’s reflection faint in the window, a logbook open.\nFraming: cinematic 16:9, slightly desaturated with soft grain, one hard light, cold. People are seen from behind, far off or half-lit, never a clear face. The picture is cropped to a wide strip across the top of a letter card, so keep the subject in the middle band.",
+      "avoid": "text, lettering, captions, watermark, signature, logo, UI frame, border, lens flare, neon pink, purple cityscape, glossy chrome, sleek luxury sci-fi, clean new surfaces, cartoon, anime, extra fingers, distorted face",
+      "size": "1280×720",
+      "background": "full picture",
+      "where": "The letter card of this memory (warden_note_2), a wide strip above the letter (desktop).",
+      "facts": [
+        "memory 2"
+      ],
+      "body": "Subject: Ada Aster's memory 2 of 8, a still the ship rebuilds from old sensor logs: the lost ships: from a tender’s cockpit, a line of twenty-three small ship lights turning away from a closed gate into the dark, Ada’s reflection faint in the window, a logbook open.\nFraming: cinematic 16:9, slightly desaturated with soft grain, one hard light, cold. People are seen from behind, far off or half-lit, never a clear face. The picture is cropped to a wide strip across the top of a letter card, so keep the subject in the middle band."
+    },
+    {
+      "slot": "memory",
+      "id": "3",
+      "file": "src/art/memories/3.webp",
+      "prompt": "Style: cinematic, richly detailed sci-fi concept art in the look of the Wayward title art (the attached reference): dark space, painterly-realistic, high detail, volumetric haze. Industrial cyberpunk frontier, \"used, not dirty\": advanced technology that is old, patched, regulated and repurposed; everything has a previous owner, a serial number and a warning label. Worn painted metal, faded paint, replacement panels, exposed fasteners, cable runs, stencilled markings, maintenance labels; lava-veined dark rock where rock appears; warm amber window lights against deep blue-black shadow. Palette: mostly dark and desaturated (void black #080D0E, industrial off-white #D8D5C6, dust grey #596160, deep rust brown #4A3A27) with the Wayward's yellow-orange (#D99A27) as the warm anchor. Accents sparingly: signal teal #39AEB7 only for screens and information; alert red #C94A3F only for threat; a dull gold #C9AB66 only for caution. Nebula purple only far in the background. No neon pink. Lighting: low-key, one clear key light with soft rim light and haze, glow kept restrained and small (engine blue, window orange); nothing blown out.\n\nSubject: Ada Aster's memory 3 of 8, a still the ship rebuilds from old sensor logs: the keys: a bare steel table in a tender’s galley, eight heavy Warden keys on cords laid out in a row, one lamp, a cutter’s hatch behind; no faces.\nFraming: cinematic 16:9, slightly desaturated with soft grain, one hard light, cold. People are seen from behind, far off or half-lit, never a clear face. The picture is cropped to a wide strip across the top of a letter card, so keep the subject in the middle band.",
+      "avoid": "text, lettering, captions, watermark, signature, logo, UI frame, border, lens flare, neon pink, purple cityscape, glossy chrome, sleek luxury sci-fi, clean new surfaces, cartoon, anime, extra fingers, distorted face",
+      "size": "1280×720",
+      "background": "full picture",
+      "where": "The letter card of this memory (warden_note_3), a wide strip above the letter (desktop).",
+      "facts": [
+        "memory 3"
+      ],
+      "body": "Subject: Ada Aster's memory 3 of 8, a still the ship rebuilds from old sensor logs: the keys: a bare steel table in a tender’s galley, eight heavy Warden keys on cords laid out in a row, one lamp, a cutter’s hatch behind; no faces.\nFraming: cinematic 16:9, slightly desaturated with soft grain, one hard light, cold. People are seen from behind, far off or half-lit, never a clear face. The picture is cropped to a wide strip across the top of a letter card, so keep the subject in the middle band."
+    },
+    {
+      "slot": "memory",
+      "id": "4",
+      "file": "src/art/memories/4.webp",
+      "prompt": "Style: cinematic, richly detailed sci-fi concept art in the look of the Wayward title art (the attached reference): dark space, painterly-realistic, high detail, volumetric haze. Industrial cyberpunk frontier, \"used, not dirty\": advanced technology that is old, patched, regulated and repurposed; everything has a previous owner, a serial number and a warning label. Worn painted metal, faded paint, replacement panels, exposed fasteners, cable runs, stencilled markings, maintenance labels; lava-veined dark rock where rock appears; warm amber window lights against deep blue-black shadow. Palette: mostly dark and desaturated (void black #080D0E, industrial off-white #D8D5C6, dust grey #596160, deep rust brown #4A3A27) with the Wayward's yellow-orange (#D99A27) as the warm anchor. Accents sparingly: signal teal #39AEB7 only for screens and information; alert red #C94A3F only for threat; a dull gold #C9AB66 only for caution. Nebula purple only far in the background. No neon pink. Lighting: low-key, one clear key light with soft rim light and haze, glow kept restrained and small (engine blue, window orange); nothing blown out.\n\nSubject: Ada Aster's memory 4 of 8, a still the ship rebuilds from old sensor logs: the ring: a Drift galley, a ration card pinned to the wall with a hand-drawn circle of marks on the back, Ada’s hand with a pencil, warm lamp, a Drift fleet’s lights through a porthole.\nFraming: cinematic 16:9, slightly desaturated with soft grain, one hard light, cold. People are seen from behind, far off or half-lit, never a clear face. The picture is cropped to a wide strip across the top of a letter card, so keep the subject in the middle band.",
+      "avoid": "text, lettering, captions, watermark, signature, logo, UI frame, border, lens flare, neon pink, purple cityscape, glossy chrome, sleek luxury sci-fi, clean new surfaces, cartoon, anime, extra fingers, distorted face",
+      "size": "1280×720",
+      "background": "full picture",
+      "where": "The letter card of this memory (warden_note_4), a wide strip above the letter (desktop).",
+      "facts": [
+        "memory 4"
+      ],
+      "body": "Subject: Ada Aster's memory 4 of 8, a still the ship rebuilds from old sensor logs: the ring: a Drift galley, a ration card pinned to the wall with a hand-drawn circle of marks on the back, Ada’s hand with a pencil, warm lamp, a Drift fleet’s lights through a porthole.\nFraming: cinematic 16:9, slightly desaturated with soft grain, one hard light, cold. People are seen from behind, far off or half-lit, never a clear face. The picture is cropped to a wide strip across the top of a letter card, so keep the subject in the middle band."
+    },
+    {
+      "slot": "memory",
+      "id": "5",
+      "file": "src/art/memories/5.webp",
+      "prompt": "Style: cinematic, richly detailed sci-fi concept art in the look of the Wayward title art (the attached reference): dark space, painterly-realistic, high detail, volumetric haze. Industrial cyberpunk frontier, \"used, not dirty\": advanced technology that is old, patched, regulated and repurposed; everything has a previous owner, a serial number and a warning label. Worn painted metal, faded paint, replacement panels, exposed fasteners, cable runs, stencilled markings, maintenance labels; lava-veined dark rock where rock appears; warm amber window lights against deep blue-black shadow. Palette: mostly dark and desaturated (void black #080D0E, industrial off-white #D8D5C6, dust grey #596160, deep rust brown #4A3A27) with the Wayward's yellow-orange (#D99A27) as the warm anchor. Accents sparingly: signal teal #39AEB7 only for screens and information; alert red #C94A3F only for threat; a dull gold #C9AB66 only for caution. Nebula purple only far in the background. No neon pink. Lighting: low-key, one clear key light with soft rim light and haze, glow kept restrained and small (engine blue, window orange); nothing blown out.\n\nSubject: Ada Aster's memory 5 of 8, a still the ship rebuilds from old sensor logs: the breakers: Yard Nine, a long row of half-built breaker hulls and rescue ships being cut up for plate, sparks and torches in the dark, tiny workers, seen from an approaching tender.\nFraming: cinematic 16:9, slightly desaturated with soft grain, one hard light, cold. People are seen from behind, far off or half-lit, never a clear face. The picture is cropped to a wide strip across the top of a letter card, so keep the subject in the middle band.",
+      "avoid": "text, lettering, captions, watermark, signature, logo, UI frame, border, lens flare, neon pink, purple cityscape, glossy chrome, sleek luxury sci-fi, clean new surfaces, cartoon, anime, extra fingers, distorted face",
+      "size": "1280×720",
+      "background": "full picture",
+      "where": "The letter card of this memory (warden_note_5), a wide strip above the letter (desktop).",
+      "facts": [
+        "memory 5"
+      ],
+      "body": "Subject: Ada Aster's memory 5 of 8, a still the ship rebuilds from old sensor logs: the breakers: Yard Nine, a long row of half-built breaker hulls and rescue ships being cut up for plate, sparks and torches in the dark, tiny workers, seen from an approaching tender.\nFraming: cinematic 16:9, slightly desaturated with soft grain, one hard light, cold. People are seen from behind, far off or half-lit, never a clear face. The picture is cropped to a wide strip across the top of a letter card, so keep the subject in the middle band."
+    },
+    {
+      "slot": "memory",
+      "id": "6",
+      "file": "src/art/memories/6.webp",
+      "prompt": "Style: cinematic, richly detailed sci-fi concept art in the look of the Wayward title art (the attached reference): dark space, painterly-realistic, high detail, volumetric haze. Industrial cyberpunk frontier, \"used, not dirty\": advanced technology that is old, patched, regulated and repurposed; everything has a previous owner, a serial number and a warning label. Worn painted metal, faded paint, replacement panels, exposed fasteners, cable runs, stencilled markings, maintenance labels; lava-veined dark rock where rock appears; warm amber window lights against deep blue-black shadow. Palette: mostly dark and desaturated (void black #080D0E, industrial off-white #D8D5C6, dust grey #596160, deep rust brown #4A3A27) with the Wayward's yellow-orange (#D99A27) as the warm anchor. Accents sparingly: signal teal #39AEB7 only for screens and information; alert red #C94A3F only for threat; a dull gold #C9AB66 only for caution. Nebula purple only far in the background. No neon pink. Lighting: low-key, one clear key light with soft rim light and haze, glow kept restrained and small (engine blue, window orange); nothing blown out.\n\nSubject: Ada Aster's memory 6 of 8, a still the ship rebuilds from old sensor logs: the room: a long council hall with a ring of forty seats seen from the back, a pale light on the central table where one man signs a paper, two Wardens in grey coats standing apart; cold, no faces.\nFraming: cinematic 16:9, slightly desaturated with soft grain, one hard light, cold. People are seen from behind, far off or half-lit, never a clear face. The picture is cropped to a wide strip across the top of a letter card, so keep the subject in the middle band.",
+      "avoid": "text, lettering, captions, watermark, signature, logo, UI frame, border, lens flare, neon pink, purple cityscape, glossy chrome, sleek luxury sci-fi, clean new surfaces, cartoon, anime, extra fingers, distorted face",
+      "size": "1280×720",
+      "background": "full picture",
+      "where": "The letter card of this memory (warden_note_6), a wide strip above the letter (desktop).",
+      "facts": [
+        "memory 6"
+      ],
+      "body": "Subject: Ada Aster's memory 6 of 8, a still the ship rebuilds from old sensor logs: the room: a long council hall with a ring of forty seats seen from the back, a pale light on the central table where one man signs a paper, two Wardens in grey coats standing apart; cold, no faces.\nFraming: cinematic 16:9, slightly desaturated with soft grain, one hard light, cold. People are seen from behind, far off or half-lit, never a clear face. The picture is cropped to a wide strip across the top of a letter card, so keep the subject in the middle band."
+    },
+    {
+      "slot": "memory",
+      "id": "7",
+      "file": "src/art/memories/7.webp",
+      "prompt": "Style: cinematic, richly detailed sci-fi concept art in the look of the Wayward title art (the attached reference): dark space, painterly-realistic, high detail, volumetric haze. Industrial cyberpunk frontier, \"used, not dirty\": advanced technology that is old, patched, regulated and repurposed; everything has a previous owner, a serial number and a warning label. Worn painted metal, faded paint, replacement panels, exposed fasteners, cable runs, stencilled markings, maintenance labels; lava-veined dark rock where rock appears; warm amber window lights against deep blue-black shadow. Palette: mostly dark and desaturated (void black #080D0E, industrial off-white #D8D5C6, dust grey #596160, deep rust brown #4A3A27) with the Wayward's yellow-orange (#D99A27) as the warm anchor. Accents sparingly: signal teal #39AEB7 only for screens and information; alert red #C94A3F only for threat; a dull gold #C9AB66 only for caution. Nebula purple only far in the background. No neon pink. Lighting: low-key, one clear key light with soft rim light and haze, glow kept restrained and small (engine blue, window orange); nothing blown out.\n\nSubject: Ada Aster's memory 7 of 8, a still the ship rebuilds from old sensor logs: what the gates are: the Seam, a vast dark gate-ring seen from very close, a tiny tender before it, beyond it a hint of something enormous and alien moving in the haze, faint violet; awe, not horror.\nFraming: cinematic 16:9, slightly desaturated with soft grain, one hard light, cold. People are seen from behind, far off or half-lit, never a clear face. The picture is cropped to a wide strip across the top of a letter card, so keep the subject in the middle band.",
+      "avoid": "text, lettering, captions, watermark, signature, logo, UI frame, border, lens flare, neon pink, purple cityscape, glossy chrome, sleek luxury sci-fi, clean new surfaces, cartoon, anime, extra fingers, distorted face",
+      "size": "1280×720",
+      "background": "full picture",
+      "where": "The letter card of this memory (warden_note_7), a wide strip above the letter (desktop).",
+      "facts": [
+        "memory 7"
+      ],
+      "body": "Subject: Ada Aster's memory 7 of 8, a still the ship rebuilds from old sensor logs: what the gates are: the Seam, a vast dark gate-ring seen from very close, a tiny tender before it, beyond it a hint of something enormous and alien moving in the haze, faint violet; awe, not horror.\nFraming: cinematic 16:9, slightly desaturated with soft grain, one hard light, cold. People are seen from behind, far off or half-lit, never a clear face. The picture is cropped to a wide strip across the top of a letter card, so keep the subject in the middle band."
+    },
+    {
+      "slot": "memory",
+      "id": "8",
+      "file": "src/art/memories/8.webp",
+      "prompt": "Style: cinematic, richly detailed sci-fi concept art in the look of the Wayward title art (the attached reference): dark space, painterly-realistic, high detail, volumetric haze. Industrial cyberpunk frontier, \"used, not dirty\": advanced technology that is old, patched, regulated and repurposed; everything has a previous owner, a serial number and a warning label. Worn painted metal, faded paint, replacement panels, exposed fasteners, cable runs, stencilled markings, maintenance labels; lava-veined dark rock where rock appears; warm amber window lights against deep blue-black shadow. Palette: mostly dark and desaturated (void black #080D0E, industrial off-white #D8D5C6, dust grey #596160, deep rust brown #4A3A27) with the Wayward's yellow-orange (#D99A27) as the warm anchor. Accents sparingly: signal teal #39AEB7 only for screens and information; alert red #C94A3F only for threat; a dull gold #C9AB66 only for caution. Nebula purple only far in the background. No neon pink. Lighting: low-key, one clear key light with soft rim light and haze, glow kept restrained and small (engine blue, window orange); nothing blown out.\n\nSubject: Ada Aster's memory 8 of 8, a still the ship rebuilds from old sensor logs: the last note: an old Warden tender (the Wayward’s real shape, long and low, in original grey Warden paint with ochre showing where it has worn) docked alone at a relay, one lamp lit in the cockpit; quiet and warm.\nFraming: cinematic 16:9, slightly desaturated with soft grain, one hard light, cold. People are seen from behind, far off or half-lit, never a clear face. The picture is cropped to a wide strip across the top of a letter card, so keep the subject in the middle band.",
+      "avoid": "text, lettering, captions, watermark, signature, logo, UI frame, border, lens flare, neon pink, purple cityscape, glossy chrome, sleek luxury sci-fi, clean new surfaces, cartoon, anime, extra fingers, distorted face",
+      "size": "1280×720",
+      "background": "full picture",
+      "where": "The letter card of this memory (warden_note_8), a wide strip above the letter (desktop).",
+      "facts": [
+        "memory 8"
+      ],
+      "body": "Subject: Ada Aster's memory 8 of 8, a still the ship rebuilds from old sensor logs: the last note: an old Warden tender (the Wayward’s real shape, long and low, in original grey Warden paint with ochre showing where it has worn) docked alone at a relay, one lamp lit in the cockpit; quiet and warm.\nFraming: cinematic 16:9, slightly desaturated with soft grain, one hard light, cold. People are seen from behind, far off or half-lit, never a clear face. The picture is cropped to a wide strip across the top of a letter card, so keep the subject in the middle band."
+    },
+    {
       "slot": "kind",
       "id": "port",
       "file": "src/art/kinds/port.webp",

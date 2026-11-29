@@ -9,7 +9,7 @@ import { PORT_NAMES } from './systems';
 // prompt for every one. docs/ART-SLOTS.md says what each is for and how to
 // brief it; src/art/README.md says how to drop the files in.
 
-export type SlotId = 'captain' | 'contact' | 'emblem' | 'ship' | 'place' | 'ending' | 'sighting' | 'file' | 'region' | 'fleet' | 'job' | 'phenomenon' | 'gate' | 'planet' | 'debrief' | 'baybanner' | 'spec' | 'unlock' | 'survival' | 'kind';
+export type SlotId = 'captain' | 'contact' | 'emblem' | 'ship' | 'place' | 'ending' | 'sighting' | 'file' | 'region' | 'fleet' | 'job' | 'phenomenon' | 'gate' | 'planet' | 'debrief' | 'baybanner' | 'spec' | 'unlock' | 'survival' | 'kind' | 'memory';
 
 export interface SlotDef {
   id: SlotId;
@@ -44,8 +44,13 @@ export const SLOTS: Record<SlotId, SlotDef> = {
   spec:     { id: 'spec',     dir: 'specs',     w: 1280, h: 720,  alpha: false, shownIn: '' },
   unlock:   { id: 'unlock',   dir: 'unlocks',   w: 1280, h: 720,  alpha: false, shownIn: 'Archive, beside an earned unlock' },
   survival: { id: 'survival', dir: 'survivals', w: 1280, h: 720,  alpha: false, shownIn: 'start menu, under the difficulty choice' },
+  memory:   { id: 'memory',   dir: 'memories',  w: 1280, h: 720,  alpha: false, shownIn: 'the letter card of one of Ada’s memories, desktop' },
   kind:     { id: 'kind',     dir: 'kinds',     w: 1280, h: 720,  alpha: false, shownIn: 'jump chart, beside each system' },
 };
+
+/** Ada's eight memories: `memories/<n>` shows on the letter card `warden_note_<n>` (ui/comms.ts). */
+export const MEMORIES = ['1', '2', '3', '4', '5', '6', '7', '8'] as const;
+export const memoryOf = (cardId: string): string | null => /^warden_note_[1-8]$/.test(cardId) ? cardId.slice(-1) : null;
 
 /** The planets the fuel stops hang over, and the two debrief scenes. */
 export const PLANETS = ['rocky', 'ice', 'gas', 'dead'] as const;
