@@ -900,6 +900,13 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
 :is(.ns-hand, .ns-channel, .ns-decision) .ns-c.primary kbd { background: rgba(var(--void-rgb), .8); color: var(--ink-hi); border-color: rgba(var(--white-rgb), .35); }
 :is(.ns-hand, .ns-channel, .ns-decision) .ns-c.primary.sel, :is(.ns-hand, .ns-channel, .ns-decision) .ns-c.primary:hover { --edge: var(--ochre); --fill: #241d12; --bar: var(--ochre); }
 :is(.ns-hand, .ns-channel, .ns-decision) .ns-c.primary.sel kbd { border-color: var(--ochre); color: var(--ochre); }
+/* The fill sits over the edge colour, so a see-through fill on a lit edge turns the whole answer pale (the checkpoint card's hovered answer was
+   pale blue with white words). Every answer that can be taken keeps dark glass under its words and shows the selection on the rim only. */
+:is(.ns-hand, .ns-channel, .ns-decision) .ns-c:not(.off, .primary, .end).sel, :is(.ns-hand, .ns-channel, .ns-decision) .ns-c:not(.off, .primary, .end):hover { --edge: var(--ochre); --fill: #241d12; --bar: var(--ochre); --ink-l: var(--ink-hi); --ink-s: var(--ink-2); }
+:is(.ns-hand, .ns-channel, .ns-decision) .ns-c.end { --edge: rgba(var(--alert-text-rgb), .75); --fill: rgba(var(--void-rgb), .86); }
+:is(.ns-hand, .ns-channel, .ns-decision) .ns-c.end.sel, :is(.ns-hand, .ns-channel, .ns-decision) .ns-c.end:hover { --edge: var(--alert-text); --fill: #2a1416; --bar: var(--alert-text); }
+:is(.ns-hand, .ns-channel, .ns-decision) .ns-c:not(.off, .primary, .end).sel kbd, :is(.ns-hand, .ns-channel, .ns-decision) .ns-c:not(.off, .primary, .end):hover kbd { border-color: var(--ochre); color: var(--ochre); }
+:is(.ns-hand, .ns-channel, .ns-decision) .ns-c:not(.primary).sel .ns-tag:not(.end, .need), :is(.ns-hand, .ns-channel, .ns-decision) .ns-c:not(.primary):hover .ns-tag:not(.end, .need) { color: var(--ink-hi); border-color: rgba(var(--white-rgb), .4); }
 @media (max-height: 520px) {
   .ns-lead { padding-bottom: 5px; font-size: 12.5px; line-height: 1.25; }
   .ns-lead b { display: inline; margin: 0 8px 0 0; font-size: 10px; letter-spacing: .14em; }
