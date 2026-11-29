@@ -1,5 +1,13 @@
 # The Warden's Road
 
+> **29 November 2026 (owner): the story is about the gates.** Every stop opens a Jump Gate, tells part of why the
+> gates were shut, or carries that truth further. Cut from the road: the Charter and Bonded flavour, the divided
+> resistance (the moot's debate, the Saints, the strike), Thane's hearing, the Gutter plot (Val, Kesh, Orrin), the
+> Drift side cast, Ines, Echo and Sable, Noor, Draper's call, Oren's questions and the echoes. Each of Ada's memories
+> is now broadcast down the woken relays and someone answers it (`content/script/truth.ts`); the broadcasts lie
+> about the gates; each ending says what happens to the gates. Plan: claude.ai/artifact/GLr3rT8t18p83AYcibWuAQ.
+> Sections below about the cut plots are history.
+
 > **28 November 2026 (owner).** Jump fluid is gone from play: a jump takes none, nothing sells, gives or costs it, and it is off
 > the HUD and the objectives (`World.fuel` always reads 0; the hungry relay drinks Cyrite instead). A Jump Gate is open unless
 > a relay or a story place still waits on her (the first system's Ned and letter too): no drive charge, no hold for a call, a

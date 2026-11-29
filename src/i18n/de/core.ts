@@ -193,4 +193,13 @@ export const CORE: Record<string, string> = {
   'ADA-1 rides with you into the dark.': 'ADA-1 fliegt mit dir ins Dunkel.',
   'ADA-1 came along. She says it was her own idea.': 'ADA-1 ist mitgekommen. Sie sagt, es war ihre eigene Idee.',
   'ADA-1': 'ADA-1',
+  // spreading the truth (content/script/truth.ts)
+  'Memory broadcast': 'Erinnerung gesendet',
+  'every woken relay carries it': 'jedes geweckte Relais trägt sie weiter',
+  '“Twenty-three ships. The Long Walk has read those names for seventy years, Juno. Now the whole Marches can hear them.”': '„Dreiundzwanzig Schiffe. Der Long Walk liest diese Namen seit siebzig Jahren, Juno. Jetzt hören sie alle in den Marches.“',
+  '“Every hull in the Belt just heard Ada’s voice, Juno. Half of them never knew she kept the keys. Now they do.”': '„Jedes Schiff im Gürtel hat gerade Adas Stimme gehört, Juno. Die Hälfte wusste nie, dass sie die Schlüssel behalten hat. Jetzt wissen sie es.“',
+  '“A fence, and we’re the wall. My rigs are full of people listening to that, Juno. Nobody’s going back to work quietly.”': '„Ein Zaun, und wir sind die Mauer. Meine Bohrinseln sind voller Leute, die das hören, Juno. Keiner geht jetzt still zurück an die Arbeit.“',
+  '“They broke the rescue ships up here, Juno. My father welded those hulls. The whole yard heard it.”': '„Hier haben sie die Rettungsschiffe zerlegt, Juno. Mein Vater hat diese Rümpfe geschweißt. Die ganze Werft hat es gehört.“',
+  '“Forty names, and now everyone knows who signed. The free ports are reading my list out at every dock, Juno.”': '„Vierzig Namen, und jetzt weiß jeder, wer unterschrieben hat. Die freien Häfen lesen meine Liste an jedem Dock vor, Juno.“',
+  '“Juno, it’s Sam. Your relays carried that all the way back to Cerro. Everyone here heard it. Nobody believes the shortage any more.”': '„Juno, hier ist Sam. Deine Relais haben das bis nach Cerro getragen. Alle hier haben es gehört. Keiner glaubt mehr an den Mangel.“',
 };
