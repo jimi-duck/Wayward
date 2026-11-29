@@ -199,6 +199,8 @@ export const BAYBANNER_LOOK: Record<string, string> = {
 export const DEBRIEF_LOOK: Record<string, string> = {
   castoff: 'calm: the Wayward leaving a work bay, bay doors open, work lights, plenty of black ahead',
   limping: 'the damaged Wayward approaching a port on one engine, trailing vented gas, a figure watching from the dock',
+  adrift: 'the wrecked Wayward dark and tumbling slowly in an asteroid field, a breach torn in her flank glowing faintly orange, a Drift tug\'s lamp sweeping across her from the distance; quiet, not a battle',
+  lost: 'what is left of the Wayward in tow behind a Drift tug, hull open to space and dark, heading back towards a distant jump gate; quiet and heavy',
 };
 
 /** The pictures of the start menu, the Archive's unlocks and the chart's system kinds. */

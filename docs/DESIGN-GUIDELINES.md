@@ -356,3 +356,12 @@ Built in `src/styles/pause.css`, in the start-up screen's language: deep see-thr
 - Foot: one tip card from `content/tips.ts`, chosen for the mode and device (`ui/tipcard.ts`, shared with the start-up screen).
 - Phones on their side (max-height 520): narrower nav, the plate fills the height and scrolls, settings go to one column, the motto and bars drop.
 
+
+## The wreck screen (29 November 2026)
+
+After a wreck, once the drift scene ends (`ui/wreck.ts`, `src/styles/wreck.css`): the pause menu's frame, foot and buttons over the wreck's picture (`debrief/adrift`, `debrief/lost`), or the live world without one. No chart, since there is nothing to choose.
+
+- Top right: the stores the tug left her (jump fluid, Cyrite, supplies, hull), low in gold and critical in red.
+- Left panel: a warning mark, the wreck count and region, the title (Adrift, or Total loss), what happened in the journey's own lines, the wrecks left as a rule, then Fly on (amber; Restart this region after a total loss) and Save & exit.
+- Adrift is caution (dull gold mark and rule); a total loss is threat (red); the last wreck's warning is red too.
+- Phones on their side drop the sub-line; it fits 568 x 320 without scrolling.

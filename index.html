@@ -43,6 +43,7 @@
   <link rel="stylesheet" href="./src/styles/neon-frames.css">
   <link rel="stylesheet" href="./src/styles/neon.css">
   <link rel="stylesheet" href="./src/styles/pause.css">
+    <link rel="stylesheet" href="./src/styles/wreck.css">
 </head>
 <body>
   <div id="app">
@@ -476,6 +477,36 @@
         <p class="dr-l" id="dr-l"></p>
       </div>
       <span class="dr-skip" id="dr-skip">Skip</span>
+    </div>
+
+    <!-- After a wreck, once the drift scene ends: what the tug took, what is left, and the way on, in the pause menu's
+         look over the wreck's picture (ui/wreck.ts; picture src/art/debrief/adrift and lost, the live world without one). -->
+    <div id="wreck" class="wreck" role="dialog" aria-labelledby="wk-t" hidden>
+      <div class="wk-art" id="wk-art" aria-hidden="true"></div>
+      <i class="pz-k tl"></i><i class="pz-k tr"></i><i class="pz-k bl"></i><i class="pz-k br"></i>
+      <span class="pz-id">Wayward</span>
+      <div class="wk-res" id="wk-res" aria-label="The ship’s stores"></div>
+      <section class="wk-panel">
+        <header class="wk-head">
+          <svg class="wk-ico" aria-hidden="true"><use href="#i-alert"/></svg>
+          <div class="wk-tt">
+            <span class="wk-k" id="wk-k"></span>
+            <h2 class="wk-t" id="wk-t">Adrift</h2>
+            <p class="wk-s" id="wk-s"></p>
+          </div>
+        </header>
+        <ul class="wk-l" id="wk-l"></ul>
+        <p class="wk-rule" id="wk-rule" hidden></p>
+        <div class="wk-acts">
+          <button type="button" class="pz-b go" id="wk-go"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg><span id="wk-go-t">Fly on</span></button>
+          <button type="button" class="pz-b" id="wk-exit"><svg class="ico" aria-hidden="true"><use href="#i-exit"/></svg><span>Save & exit</span></button>
+        </div>
+      </section>
+      <div class="pz-foot wk-foot">
+        <span class="cb-motto pz-motto"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0 -11C.6 -3 3 -.6 11 0C3 .6 .6 3 0 11C-.6 3 -3 .6 -11 0C-3 -.6 -.6 -3 0 -11Z"/></svg><span>Explore · Survive · Discover</span></span>
+        <div class="cb-tipc pz-tip" id="wk-tip"><kbd class="tip-key" id="wk-key" data-kind="info"></kbd><span class="cb-tipt"><b class="tip-cat" id="wk-cat"></b><span class="tip-line" id="wk-line"></span></span></div>
+        <span class="cb-bars pz-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+      </div>
     </div>
 
     <!-- The Threshold: what the Severance file is worth, then the epilogue. -->

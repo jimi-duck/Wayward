@@ -27,6 +27,7 @@ import { JobDone } from './ui/jobdone';
 import type { GameEvent } from './sim/events';
 import { Cutscene } from './ui/adrift';
 import { ChartPanel, regionName } from './ui/chart';
+import { WreckScreen } from './ui/wreck';
 import { CoursePanel } from './ui/course';
 import { watchScreen } from './ui/bars';
 import { Hud } from './ui/hud';
@@ -213,6 +214,7 @@ function boot(review: typeof import('./review') | null): void {
   /** Jobs paid at a port, waiting for their pop-up (one at a time). */
   const jobsPaid: Array<Extract<GameEvent, { type: 'jobDone' }>> = [];
   const cut = new Cutscene();
+  const wreck = new WreckScreen();
   const bay = new BayPanel();
   const padNav = new PadNav();
   let reported = false;
@@ -221,7 +223,7 @@ function boot(review: typeof import('./review') | null): void {
   /** Vibration on phones that have it (ui/haptics.ts). */
   const haptics = new Haptics();
   let wasOpen = false, rollWas = 0;
-  const panelOpen = () => cut.open || bay.open || comms.open || port.open || chart.open || course.open || ending.open || jobDone.open || world.phase === 'dock' || !el('summary').hidden || startOpts.logbookOpen;
+  const panelOpen = () => cut.open || wreck.open || bay.open || comms.open || port.open || chart.open || course.open || ending.open || jobDone.open || world.phase === 'dock' || !el('summary').hidden || startOpts.logbookOpen;
   // the radio's calls ride along while the ship flies: answered by key or tap, banked in the journey like any card
   /** A call that asks for an answer holds the world still, like every other pop-up; it lets go when it is answered or lapses. */
   let callHold = false;
@@ -399,6 +401,8 @@ function boot(review: typeof import('./review') | null): void {
     loop.paused = true;
     input.reset();
     if (j.status === 'over') recordJourney(profile, journeyRecord(j));
+    // a wreck she flies on from: the wreck screen, no chart
+    if (out.kind === 'adrift') return wreck.show(j, { ...out, kind: 'adrift' }, input.device, () => startSortie());
     chart.notice(j, out, () => {
       if (j.status === 'over') {
         journey = newJourney(Math.floor(Math.random() * 1e9), false, NEW_SET, profile.survival);
@@ -460,7 +464,7 @@ function boot(review: typeof import('./review') | null): void {
     cut.play('lost', () => {
       const where = regionName(back.chart, back.at);
       const lines = [snap ? t('Back at the gate of {region}, with the ship you had then.', { region: where }) : t('Back at the start of the run out of Cerro, with the ship you stole.'), t('What you missed there is still out there.')];
-      chart.notice(back, { kind: 'lost', lines }, () => startSortie());
+      wreck.show(back, { kind: 'lost', lines }, input.device, () => startSortie());
     });
   };
   const startOpts = new StartOptions(profile, () => {
@@ -539,9 +543,10 @@ function boot(review: typeof import('./review') | null): void {
       else if (shown !== world.command.pending || world.phase !== 'hail') { comms.close(); shown = null; }
     }
     // a gamepad answers the open panel
-    if (cut.open || bay.open || comms.open || port.open || jobDone.open || chart.open || course.open || ending.open || !el('summary').hidden) {
+    if (cut.open || wreck.open || bay.open || comms.open || port.open || jobDone.open || chart.open || course.open || ending.open || !el('summary').hidden) {
       const p = padNav.poll();
       if (cut.open) cut.padInput(p);
+      else if (wreck.open) wreck.padInput(p);
       else if (bay.open) bay.padInput(p);
       else if (comms.open) comms.padInput(p);
       else if (port.open) port.padInput(p);
