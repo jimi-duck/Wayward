@@ -572,7 +572,7 @@ export function endSortie(j: Journey, res: SortieResult): Outcome {
     const to = driftTo(j, s);
     const stay = to.id === s.id;
     note(j, stay ? t('Wrecked in {name} · set going again', { name: s.name }) : t('Wrecked in {name} · towed to {to}', { name: s.name, to: to.name }));
-    lines.push(stay ? t('A Drift tug found the wreck and set her going again, a little off her course.') : t('A Drift tug found the wreck and towed her to {to}.', { to: to.name }), t(V.kept > 0.5 ? 'The fee: a quarter of your Cyrite, jump fluid and supplies.' : 'The fee: half your Cyrite, jump fluid and supplies.'), t('Wrecks left in this region · {n}', { n: V.wrecks - j.lost }));
+    lines.push(stay ? t('A Drift tug found the wreck and set her going again, a little off her course.') : t('A Drift tug found the wreck and towed her to {to}.', { to: to.name }), t(V.kept > 0.5 ? 'The fee: a quarter of your Cyrite and supplies.' : 'The fee: half your Cyrite and supplies.'), t('Wrecks left in this region · {n}', { n: V.wrecks - j.lost }));
     j.status = 'sortie';
     return { kind: 'adrift', lines };
   }
