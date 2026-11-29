@@ -128,18 +128,21 @@ nested glass.
 player plans on, not a pop-up, so it has no Neon Glass frame or glass: a dark field with thin teal corner brackets, and
 a plain dark panel for the next stop. Its colours still come from the tokens. See `docs/CHART.md`.
 
-**Exception: the start-up screen** (`#calib`, `ui/calib.ts`; owner's brief 28 November 2026, mockups 29 November). The
-canopy's optical calibration on every launch, not a pop-up: a small warm-up to the game, drawn to the owner's second mockup.
-The title's art under a soft dark pool, so the world stays seen; a visor frame of rounded corners with the name and its rule
-top left, a Loading pill top right, the motto and three busy bars along the foot. At the centre the reticle (a ring whose arc
-fills amber to cyan, dotted rings, ticks, a horizon with its nodes that levels when the aperture locks, the flight-path
-marker), then four steps down: the wordmark, one status line through the visor's checks (never screens, windows or devices),
-the rounded gauge with a lit head and its percentage, and a scanning pill saying what the ship is doing. One tip
-(`content/tips.ts`: only rules the sim keeps) sits on the frame's foot. Rounded here, by the owner's mockup, unlike the
-chamfered pop-ups. The screen is up at full strength the moment the title goes, so the game never shows before it; only its
-parts fade in. The shown progress eases towards the reported one every frame; at the end it glides to full, holds, and the
-art comes up as it clears. Only transform, opacity and a stroke's dash move, since it runs while the game measures its
-frames; with reduced motion nothing turns or pulses. No sound: the game has none.
+**Exception: the start-up screen** (`#calib`, `ui/calib.ts`; owner's brief 28 November 2026, mockups and polish brief
+29 November). The canopy's optical calibration on every launch, not a pop-up: the ship's navigation preparing a jump. The
+title's art, alive but restrained (a slow drift, station lights that flicker now and then, the engine breathing, a little
+dust), under a soft dark pool; thin rounded corner brackets (no box round the screen), the name with its connector top left,
+a Loading light top right. At the centre the aperture: a progress arc filling amber to cyan with a running highlight and a
+lit leading edge, a cyan segment turning the other way, ticks pulsing on their own beats, a slow sweep, a breathing
+flight-path marker that surges at each stage. Then the wordmark, the stage, the rounded gauge with a light running along it,
+and what the ship is doing. Along the foot: the motto, the onboard computer's tip card (category, line, and the key, pad
+button or touch mark for the player's controls; it turns every few seconds) and the busy bars. **The gauge is honest:** each
+stage is a real step (shaders linked, warm rounds drawn, the governor's verdict window, the screen's least time) and nothing
+climbs on a timer; before the first step reports, the gauge shows an idle shimmer. Rounded here, by the owner's mockup,
+unlike the chamfered pop-ups. Up at full strength the moment the title goes, so the game never shows before it. Each moving
+part keeps its own pace; only transform, opacity and a stroke's dash move, the turning parts on layers of their own, and
+every animation runs only while the screen is up, since it runs while the game measures its frames. With reduced motion
+nothing turns, drifts or pulses. No sound: the game has none.
 
 Classes: `.ng` is a panel (every `.sheet > .panel`, the pause card and the
 job call get it automatically); add `.card` for a small one. `.ng-n` is

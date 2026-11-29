@@ -79,136 +79,214 @@
   background: #000; display: grid; place-items: end center; padding-bottom: 20vh; }
 #reboot.on { opacity: 1; transition: opacity .7s ease-out; }
 /* The start-up screen on every launch: the canopy's optical calibration (owner, 28 and 29 November 2026; ui/calib.ts), to the
-   owner's mockup of 29 November. Not a pop-up: the title's art under a soft dark pool, a visor frame of rounded corners with the
-   name at its top left and a Loading pill at its top right, and at the centre the reticle (a ring whose arc fills amber to
-   cyan, a horizon with its nodes, the flight-path marker), the wordmark, one status line, the gauge and a scanning pill. The
-   tip sits on the frame's bottom line. Cyan frames and reads, amber is the progress. The screen is up at full strength the
-   moment the launch hides the title, so the game never shows before it; only its parts fade in. Only transform, opacity and
-   a stroke's dash move, so it costs the frames it measures next to nothing. Above the HUD and the pause card, under ?perf. */
-#calib { position: absolute; inset: 0; z-index: 7; pointer-events: none; opacity: 0; visibility: hidden; overflow: hidden;
-  transition: opacity .25s ease, visibility 0s linear .25s; display: grid; place-items: center;
-  background: url("../assets/wayward-title-background.webp") var(--art-pos, 86% 56%) / cover no-repeat, var(--void);
-  --fi: clamp(10px, 2.6vmin, 26px); --fx: max(var(--fi), env(safe-area-inset-left)); --fxr: max(var(--fi), env(safe-area-inset-right));
-  --k: clamp(30px, 6vmin, 64px); --kr: clamp(18px, 3.6vmin, 36px); --kfrom: clamp(8px, 1.6vmin, 16px);
-  --line: rgba(var(--teal-rgb), .55); --faint: rgba(var(--teal-rgb), .2); --pill: rgba(var(--void-rgb), .62);
-  --soft: cubic-bezier(.22, 1, .36, 1); }
-@media (max-aspect-ratio: 3/2) { #calib { --art-pos: 100% 56%; } }
-/* the dark pool over the art: deepest under the reticle and the words, lighter out to the frame so the world stays seen */
-#calib::before { content: ""; position: absolute; inset: 0; transition: opacity .56s ease;
-  background: radial-gradient(ellipse 44% 60% at 50% 52%, rgba(var(--void-rgb), .86), rgba(var(--void-rgb), .56) 64%, rgba(var(--black-rgb), .64)); }
+   owner's mockup and polish brief of 29 November: the ship's navigation preparing a jump. Not a pop-up: the title's art,
+   alive but restrained (a slow drift, station lights, the engine's glow, a little dust), under a soft dark pool; thin rounded
+   corner brackets, the name with its connector top left and a Loading light top right; at the centre the aperture (a progress
+   arc with a running highlight and a lit leading edge, a cyan segment turning the other way, ticks pulsing on their own, a
+   slow sweep, a breathing flight-path marker), the wordmark, the stage, the gauge and what the ship is doing; along the foot
+   the motto, the onboard computer's tip card and the busy bars. Cyan frames and reads, amber is the progress. Each moving
+   part keeps its own pace, so nothing pulses in step. Up at full strength the moment the title goes, so the game never shows
+   before it. Only transform, opacity and a stroke's dash move, the turning parts on their own layers, and every animation
+   runs only while the screen is up. Above the HUD and the pause card, under ?perf. */
+#calib { position: absolute; inset: 0; z-index: 7; pointer-events: none; opacity: 0; visibility: hidden; overflow: hidden; isolation: isolate;
+  container-type: size; transition: opacity .25s ease, visibility 0s linear .25s; display: grid; place-items: center; background: var(--void);
+  --ax: 86%; --fi: clamp(10px, 2.6vmin, 26px); --fx: max(var(--fi), env(safe-area-inset-left)); --fxr: max(var(--fi), env(safe-area-inset-right));
+  --k: clamp(28px, 5.4vmin, 58px); --kr: clamp(16px, 3.2vmin, 32px); --kfrom: clamp(8px, 1.6vmin, 16px);
+  --line: rgba(var(--teal-rgb), .55); --faint: rgba(var(--teal-rgb), .22); --pill: rgba(var(--void-rgb), .62);
+  --soft: cubic-bezier(.22, 1, .36, 1); --calm: cubic-bezier(.45, 0, .55, 1); }
+@media (max-aspect-ratio: 3/2) { #calib { --ax: 100%; } }
+/* the art: covers the screen like the title's, as a layer of its own so it can drift, and so its lights sit on the picture */
+.cb-art { position: absolute; z-index: -2; left: var(--ax); top: 56%; width: max(100vw, 177.78vh); width: max(100cqw, 177.78cqh); aspect-ratio: 16 / 9;
+  transform: translate(calc(var(--ax) * -1), -56%); transform-origin: 62% 60%;
+  background: url("../assets/wayward-title-background.webp") 0 0 / 100% 100% no-repeat; }
+#calib.on .cb-art { animation: cb-drift 26s var(--calm) both; }
+@keyframes cb-drift { from { scale: 1; } to { scale: 1.035; } }
+/* station windows that flicker now and then, a beacon, and the ship's engine breathing */
+.cb-lt { position: absolute; left: var(--x); top: var(--y); width: .5%; aspect-ratio: 1; margin: -.25% 0 0 -.25%; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, #ffe2b0 0 20%, rgba(255, 168, 70, .7) 40%, transparent 70%); }
+.cb-lt.c { background: radial-gradient(circle, #e8fdff 0 20%, rgba(90, 220, 235, .7) 40%, transparent 70%); }
+#calib.on .cb-lt { animation: cb-flick 6.4s linear var(--d) infinite; }
+#calib.on .cb-lt.c { animation: cb-beacon 3.8s ease-in-out var(--d) infinite; }
+@keyframes cb-flick { 0%, 62%, 100% { opacity: 0; } 64% { opacity: .9; } 66% { opacity: .2; } 69% { opacity: .85; } 80% { opacity: 0; } }
+@keyframes cb-beacon { 0%, 100% { opacity: 0; } 12% { opacity: .95; } 30% { opacity: 0; } }
+.cb-eng { position: absolute; left: 61%; top: 74.6%; width: 7%; aspect-ratio: 1; margin: -3.5% 0 0 -3.5%; border-radius: 50%; opacity: .35;
+  background: radial-gradient(circle, rgba(200, 245, 255, .55), rgba(80, 200, 230, .22) 35%, transparent 68%); }
+.cb-eng.hi { left: 49.4%; top: 58.6%; width: 4%; margin: -2% 0 0 -2%; background: radial-gradient(circle, rgba(255, 190, 110, .5), rgba(255, 140, 60, .18) 40%, transparent 70%); }
+#calib.on .cb-eng { animation: cb-engine 2.9s var(--calm) infinite alternate; }
+#calib.on .cb-eng.hi { animation-duration: 3.7s; animation-delay: -1.2s; }
+@keyframes cb-engine { from { opacity: .25; transform: scale(.94); } to { opacity: .7; transform: scale(1.06); } }
+/* a little dust drifting past the canopy, slowly */
+.cb-dust { position: absolute; inset: 0; z-index: -1; }
+.cb-dust i { position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); border-radius: 50%; background: rgba(210, 235, 240, .55); opacity: 0; }
+#calib.on .cb-dust i { animation: cb-dust var(--t) linear var(--d) infinite; }
+@keyframes cb-dust { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: .55; } 85% { opacity: .45; } 100% { opacity: 0; transform: translate(-22vw, 6vh); } }
+/* the dark pool over the art: deepest under the aperture and the words, lighter out to the frame so the world stays seen */
+#calib::before { content: ""; position: absolute; inset: 0; z-index: -1; transition: opacity .56s ease;
+  background: radial-gradient(ellipse 44% 60% at 50% 52%, rgba(var(--void-rgb), .86), rgba(var(--void-rgb), .54) 64%, rgba(var(--black-rgb), .6)); }
 /* up at once, with no fade from the game: the title's art is under both, so the swap reads as one picture */
 #calib.on { opacity: 1; visibility: visible; transition: none; pointer-events: auto; }
 #calib.on.out { opacity: 0; transition: opacity .5s ease .06s; }
-/* the visor frame: four rounded corners that glide out to the edges, and quiet sides between them */
+/* thin rounded brackets at the screen's corners that glide out to the edges; no box round the screen */
 .cb-k { position: absolute; width: var(--k); height: var(--k); border: 0 solid var(--line); opacity: 0;
-  transition: transform 1s var(--soft), opacity .6s ease, border-color .5s ease; }
-.cb-k.tl { left: var(--fx); top: var(--fi); border-width: 2px 0 0 2px; border-top-left-radius: var(--kr); transform: translate(var(--kfrom), var(--kfrom)); }
-.cb-k.tr { right: var(--fxr); top: var(--fi); border-width: 2px 2px 0 0; border-top-right-radius: var(--kr); transform: translate(calc(var(--kfrom) * -1), var(--kfrom)); }
-.cb-k.bl { left: var(--fx); bottom: var(--fi); border-width: 0 0 2px 2px; border-bottom-left-radius: var(--kr); transform: translate(var(--kfrom), calc(var(--kfrom) * -1)); }
-.cb-k.br { right: var(--fxr); bottom: var(--fi); border-width: 0 2px 2px 0; border-bottom-right-radius: var(--kr); transform: translate(calc(var(--kfrom) * -1), calc(var(--kfrom) * -1)); }
+  transition: transform 1.1s var(--soft), opacity .7s ease, border-color .6s ease; }
+.cb-k.tl { left: var(--fx); top: var(--fi); border-width: 1.5px 0 0 1.5px; border-top-left-radius: var(--kr); transform: translate(var(--kfrom), var(--kfrom)); }
+.cb-k.tr { right: var(--fxr); top: var(--fi); border-width: 1.5px 1.5px 0 0; border-top-right-radius: var(--kr); transform: translate(calc(var(--kfrom) * -1), var(--kfrom)); }
+.cb-k.bl { left: var(--fx); bottom: var(--fi); border-width: 0 0 1.5px 1.5px; border-bottom-left-radius: var(--kr); transform: translate(var(--kfrom), calc(var(--kfrom) * -1)); }
+.cb-k.br { right: var(--fxr); bottom: var(--fi); border-width: 0 1.5px 1.5px 0; border-bottom-right-radius: var(--kr); transform: translate(calc(var(--kfrom) * -1), calc(var(--kfrom) * -1)); }
 #calib.on .cb-k { opacity: 1; transform: none; }
-.cb-side { position: absolute; top: calc(var(--fi) + var(--k)); bottom: calc(var(--fi) + var(--k)); width: 1.5px; opacity: 0; transition: opacity 1s ease .2s;
-  background: linear-gradient(var(--line), var(--faint) 22%, transparent 50%, var(--faint) 78%, var(--line)); }
-.cb-side.l { left: var(--fx); }
-.cb-side.r { right: var(--fxr); }
-#calib.on .cb-side { opacity: 1; }
-/* the frame's corners: the name and its rule top left, the Loading pill top right, the motto and the busy bars along the foot */
-.cb-id { position: absolute; left: calc(var(--fx) + var(--k) + 6px); top: calc(var(--fi) + var(--k) * .42); display: flex; align-items: center; gap: 14px;
-  font: 500 clamp(10px, .3vw + 8px, 13px)/1 var(--font-rail); letter-spacing: .34em; text-transform: uppercase; color: rgba(var(--teal-rgb), .85); }
-.cb-id::after { content: ""; width: clamp(60px, 12vw, 190px); height: 1.5px; background: linear-gradient(90deg, var(--line), transparent); }
-.cb-ld { position: absolute; right: calc(var(--fxr) + var(--k) * .7); top: calc(var(--fi) + var(--k) * .22); display: flex; align-items: center; gap: 10px;
-  padding: .62em 1.3em; border: 1.5px solid var(--faint); border-radius: 999px; background: var(--pill);
-  font: 500 clamp(11px, .35vw + 8px, 15px)/1 var(--font-rail); letter-spacing: .04em; color: var(--ink-hi); transition: border-color .5s ease; }
-.cb-ld i { width: .5em; height: .5em; border-radius: 50%; background: var(--ochre); box-shadow: 0 0 8px rgba(var(--ochre-rgb), .8); animation: cb-pulse 1.4s ease-in-out infinite alternate; }
-@keyframes cb-pulse { from { opacity: .45; } to { opacity: 1; } }
-.cb-motto { position: absolute; left: calc(var(--fx) + var(--k) * .55); bottom: calc(var(--fi) + var(--k) * .42); display: flex; align-items: center; gap: clamp(14px, 2.6vw, 40px);
-  font: 500 clamp(9px, .25vw + 7px, 12px)/1 var(--font-rail); letter-spacing: .24em; text-transform: uppercase; color: rgba(var(--teal-rgb), .7); }
-.cb-motto svg { width: clamp(20px, 2.4vw, 32px); height: auto; overflow: visible; }
+/* the corners: the name and its connector top left, the Loading light top right, the motto and the busy bars along the foot */
+.cb-id { position: absolute; left: calc(var(--fx) + var(--k) * .9); top: calc(var(--fi) + var(--k) * .45); display: flex; align-items: center; gap: 14px;
+  font: 500 clamp(10px, .3vw + 8px, 13px)/1 var(--font-rail); letter-spacing: .34em; text-transform: uppercase; color: rgba(var(--teal-rgb), .9); }
+.cb-id::after { content: ""; width: clamp(60px, 13vw, 220px); height: 1px; background: linear-gradient(90deg, var(--line), rgba(var(--teal-rgb), .08));
+  -webkit-mask: linear-gradient(90deg, #000 calc(100% - 22px), transparent calc(100% - 22px), transparent calc(100% - 18px), #000 calc(100% - 18px));
+  mask: linear-gradient(90deg, #000 calc(100% - 22px), transparent calc(100% - 22px), transparent calc(100% - 18px), #000 calc(100% - 18px)); }
+.cb-ld { position: absolute; right: calc(var(--fxr) + var(--k) * .7); top: calc(var(--fi) + var(--k) * .2); display: flex; align-items: center; gap: 10px;
+  padding: .6em 1.25em; border: 1px solid var(--faint); border-radius: 999px; background: var(--pill);
+  font: 500 clamp(11px, .3vw + 8px, 14px)/1 var(--font-rail); letter-spacing: .06em; color: var(--ink-hi); }
+.cb-ld i { width: .5em; height: .5em; border-radius: 50%; background: var(--ochre); box-shadow: 0 0 8px rgba(var(--ochre-rgb), .8); }
+#calib.on .cb-ld i { animation: cb-breath 2.2s var(--calm) infinite alternate; }
+@keyframes cb-breath { from { opacity: .4; } to { opacity: 1; } }
+.cb-motto { position: absolute; left: calc(var(--fx) + var(--k) * .55); bottom: calc(var(--fi) + var(--k) * .4); display: flex; align-items: center; gap: clamp(14px, 2.4vw, 36px);
+  font: 500 clamp(9px, .25vw + 7px, 12px)/1 var(--font-rail); letter-spacing: .24em; text-transform: uppercase; color: rgba(var(--teal-rgb), .75); }
+.cb-motto svg { width: clamp(18px, 2.2vw, 30px); height: auto; overflow: visible; }
 .cb-motto path { fill: none; stroke: var(--teal-hi); stroke-width: 1.3; stroke-linejoin: round; }
-.cb-bars { position: absolute; right: calc(var(--fxr) + var(--k) * .55); bottom: calc(var(--fi) + var(--k) * .3); display: flex; gap: 5px; }
-.cb-bars i { width: clamp(12px, 1.3vw, 19px); height: clamp(9px, 1vw, 14px); background: var(--teal-hi); transform: skewX(-32deg); opacity: .35; animation: cb-busy 1.2s ease-in-out infinite; }
-.cb-bars i:nth-child(2) { animation-delay: .2s; }
-.cb-bars i:nth-child(3) { animation-delay: .4s; }
-@keyframes cb-busy { 0%, 100% { opacity: .3; } 40% { opacity: .95; } }
-.cb-id, .cb-ld, .cb-motto, .cb-bars, .cb-tipline { opacity: 0; transition: opacity .8s ease .15s; }
-#calib.on .cb-id, #calib.on .cb-ld, #calib.on .cb-motto, #calib.on .cb-bars, #calib.on .cb-tipline { opacity: 1; }
-.cb-c { position: relative; display: grid; justify-items: center; gap: clamp(6px, 2vh, 22px); transition: transform .56s var(--soft), opacity .5s ease; }
+.cb-bars { position: absolute; right: calc(var(--fxr) + var(--k) * .55); bottom: calc(var(--fi) + var(--k) * .32); display: flex; gap: 5px; }
+.cb-bars i { width: clamp(11px, 1.2vw, 18px); height: clamp(8px, .9vw, 13px); background: var(--teal-hi); transform: skewX(-32deg); opacity: .35; }
+#calib.on .cb-bars i { animation: cb-busy 1.6s var(--calm) infinite; }
+#calib.on .cb-bars i:nth-child(2) { animation-delay: .27s; }
+#calib.on .cb-bars i:nth-child(3) { animation-delay: .54s; }
+@keyframes cb-busy { 0%, 100% { opacity: .28; } 40% { opacity: .9; } }
+.cb-id, .cb-ld, .cb-motto, .cb-bars, .cb-foot { opacity: 0; transition: opacity .8s ease .15s; }
+#calib.on .cb-id, #calib.on .cb-ld, #calib.on .cb-motto, #calib.on .cb-bars, #calib.on .cb-foot { opacity: 1; }
+.cb-c { position: relative; display: grid; justify-items: center; gap: clamp(6px, 2vh, 22px); margin-bottom: clamp(20px, 6vh, 70px); transition: transform .56s var(--soft), opacity .5s ease; }
 #calib.on .cb-c { animation: cb-in .8s var(--soft) both; }
 @keyframes cb-in { from { opacity: 0; transform: scale(.97); } }
 #calib.out .cb-c { transform: scale(1.05); opacity: 0; }
-/* the reticle: a 480 x 260 drawing that keeps its shape on any screen; strokes stay the same width at any size */
-.cb-r { display: block; width: min(52vw, 80vmin, 720px); height: auto; aspect-ratio: 24 / 13; overflow: visible; }
-.cb-r :not(.cb-arc) { vector-effect: non-scaling-stroke; }
-.cb-o { fill: none; stroke: rgba(var(--teal-rgb), .3); stroke-width: 1; stroke-dasharray: 1 5; }
+/* the aperture: 480 x 260 drawings stacked on one box, so the parts that turn are layers of their own; strokes keep their width */
+.cb-r { position: relative; width: min(50vw, 74vmin, 700px); aspect-ratio: 24 / 13; }
+.cb-l { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cb-l :not(.cb-arc, .cb-shine, .cb-sg) { vector-effect: non-scaling-stroke; }
 .cb-i { fill: rgba(var(--void-rgb), .35); stroke: rgba(var(--teal-rgb), .28); stroke-width: 1; stroke-dasharray: 1 4; }
-.cb-tick { fill: none; stroke: var(--teal-hi); stroke-width: 2; opacity: .8; }
 .cb-ring { fill: none; stroke: rgba(var(--teal-rgb), .2); stroke-width: 3; }
-.cb-arc { fill: none; stroke: url(#cb-grad); stroke-width: 3.6; stroke-linecap: round; stroke-dasharray: 0 100; transition: opacity .5s ease; }
-.cb-glow { stroke-width: 12; opacity: .24; }
-.cb-hz { transform-box: view-box; transform-origin: 50% 50%; transform: rotate(-4deg); transition: transform 1.2s var(--soft); }
+.cb-hz { transform-box: view-box; transform-origin: 50% 50%; transform: rotate(-4deg); transition: transform 1.3s var(--soft); }
 #calib.locked .cb-hz { transform: none; }
 .cb-hl { fill: none; stroke: var(--teal-hi); stroke-width: 2; opacity: .85; }
 .cb-node { fill: none; stroke: var(--teal-bright); stroke-width: 5; stroke-linecap: round; }
 .cb-pin { fill: rgba(var(--teal-rgb), .6); }
+/* the ticks: each pulses on its own beat, now and then one lights up */
+.cb-t { fill: none; stroke: var(--teal-hi); stroke-width: 2; opacity: .55; }
+#calib.on .cb-t { animation: cb-tick 5.8s var(--calm) calc(var(--i) * -.83s) infinite; }
+#calib.on .cb-t:nth-child(3n + 1) { animation-duration: 7.4s; }
+#calib.on .cb-t:nth-child(4n + 2) { animation-duration: 4.6s; }
+@keyframes cb-tick { 0%, 100% { opacity: .45; } 6% { opacity: 1; } 14% { opacity: .45; } }
+/* the outer dotted ring turns slowly one way, the inner cyan segment quicker the other */
+.cb-o { fill: none; stroke: rgba(var(--teal-rgb), .32); stroke-width: 1; stroke-dasharray: 1 5; }
+.cb-om { fill: none; stroke: var(--teal-hi); stroke-width: 1.5; opacity: .7; }
+#calib.on .cb-outer { animation: cb-turn 80s linear infinite; }
+.cb-sg { fill: none; stroke: var(--teal-bright); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 14 86; opacity: .75; }
+#calib.on .cb-seg { animation: cb-turn 11s linear infinite reverse; }
+@keyframes cb-turn { to { transform: rotate(1turn); } }
+/* the sweep: a faint wedge of light through the aperture's inner disc */
+.cb-sweep { position: absolute; left: 34.17%; top: 20.77%; width: 31.67%; height: 58.46%; border-radius: 50%; opacity: .9;
+  background: conic-gradient(from 0deg, transparent 0 300deg, rgba(var(--teal-rgb), .04) 320deg, rgba(var(--teal-rgb), .15) 359deg, transparent 360deg); }
+#calib.on .cb-sweep { animation: cb-turn 6.5s linear infinite; }
+/* the progress: amber to cyan, a soft glow under it, a highlight that runs round it, and a lit leading edge */
+.cb-arc { fill: none; stroke: url(#cb-grad); stroke-width: 3.6; stroke-linecap: round; stroke-dasharray: 0 100; transition: opacity .5s ease; }
+.cb-glow { stroke-width: 11; opacity: .2; }
+.cb-shine { fill: none; stroke: #fff4dc; stroke-width: 3.6; stroke-linecap: round; stroke-dasharray: 5 95; opacity: 0; }
+.cb-edge { fill: url(#cb-edge-g); opacity: 0; transition: opacity .3s ease; }
+/* the flight-path marker breathes, and surges a little at each new stage */
 .cb-fpm { fill: none; stroke: #dff6f8; stroke-width: 3.2; stroke-linejoin: miter; }
+.cb-mark { transform-origin: 50% 50%; }
+#calib.on .cb-mark { animation: cb-mark 3.4s var(--calm) infinite alternate; }
+@keyframes cb-mark { from { opacity: .8; transform: scale(.985); } to { opacity: 1; transform: scale(1.015); } }
+#calib.on.kick .cb-fpm { animation: cb-kick .7s var(--soft); }
+@keyframes cb-kick { 30% { stroke: #fff; filter: drop-shadow(0 0 4px rgba(var(--teal-rgb), .9)); } }
 .cb-txt { display: grid; justify-items: center; gap: clamp(6px, 1.6vh, 16px); text-align: center; }
-/* the name, the status, the gauge, the scan: four steps down in size and weight */
+/* the name, the stage, the gauge, what the ship is doing: four steps down in size and weight */
 .cb-name { font: 500 clamp(22px, 1.6vw + 12px, 46px)/1 var(--font-display); letter-spacing: .42em; text-indent: .42em; text-transform: uppercase; color: var(--ink-hi);
   text-shadow: 0 0 18px rgba(var(--teal-rgb), .25); }
 #cb-s { font: 500 clamp(10px, .5vw + 7px, 16px)/1.2 var(--font-rail); letter-spacing: .3em; text-indent: .3em; text-transform: uppercase; color: #c9eef2; min-height: 1.2em;
-  transition: opacity .16s ease, transform .16s ease, color .5s ease; }
+  transition: opacity .18s ease, transform .18s ease, color .5s ease; }
 #cb-s.sw, #cb-sub.sw { opacity: 0; transform: translateY(3px); }
 .cb-row { display: flex; align-items: center; gap: clamp(10px, 1vw, 18px); margin-top: clamp(2px, .8vh, 10px); padding-left: calc(4ch + clamp(10px, 1vw, 18px)); }
-/* the gauge: a rounded track that fills amber with a lit head */
+/* the gauge: a rounded track that fills amber, a soft light running along the fill, a lit head; idle, a shimmer runs the track */
 .cb-bar { --p: 0; position: relative; display: block; width: min(500px, 46vw); height: clamp(7px, .6vw, 10px); border-radius: 999px;
   background: rgba(var(--void-rgb), .7); box-shadow: inset 0 0 0 1px rgba(var(--teal-rgb), .35); }
 .cb-fill { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, #c98a2a, var(--ochre) 70%, #ffd898);
-  transform-origin: 0 50%; transform: scaleX(var(--p)); box-shadow: 0 0 12px rgba(var(--ochre-rgb), .4); transition: opacity .5s ease; }
+  transform-origin: 0 50%; transform: scaleX(var(--p)); box-shadow: 0 0 12px rgba(var(--ochre-rgb), .4); }
+.cb-clip { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; clip-path: inset(0 calc((1 - var(--p)) * 100%) 0 0 round 999px); }
+.cb-run { position: absolute; inset: 0; opacity: .8; transform: translateX(-40%);
+  background: linear-gradient(90deg, transparent 0, rgba(255, 246, 225, .0) 2%, rgba(255, 246, 225, .75) 10%, transparent 20%) 0 0 / 100% 100% no-repeat; }
+#calib.on .cb-run { animation: cb-run 2.3s var(--calm) infinite; }
+@keyframes cb-run { from { transform: translateX(-25%); } to { transform: translateX(100%); } }
+#calib.idle .cb-clip { clip-path: none; }
+#calib.idle .cb-run { background: linear-gradient(90deg, transparent 0, rgba(var(--teal-rgb), .45) 10%, transparent 20%) 0 0 / 100% 100% no-repeat; }
 .cb-hw { position: absolute; inset: 0; transform: translateX(calc(var(--p) * 100%)); }
 .cb-head { position: absolute; left: 0; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
   background: radial-gradient(circle, #fff3d6 0 18%, rgba(var(--ochre-rgb), .7) 32%, rgba(var(--ochre-rgb), 0) 70%); transition: opacity .5s ease; }
+#calib.idle .cb-head { opacity: 0; }
 #cb-p { min-width: 4ch; text-align: left; font: 500 clamp(13px, .4vw + 9px, 18px)/1 var(--font-rail); color: var(--ink-hi); font-variant-numeric: tabular-nums; transition: color .5s ease; }
-/* the scan pill: what the ship is doing this moment, beside a turning dashed ring */
+/* what the ship is doing, beside a turning dashed ring */
 .cb-scan { display: flex; align-items: center; gap: 12px; margin-top: clamp(2px, 1vh, 12px); padding: .7em 1.6em .7em 1.1em;
-  border: 1.5px solid var(--faint); border-radius: 999px; background: var(--pill); }
-.cb-scan i { width: 1.6em; height: 1.6em; border-radius: 50%; border: 1.5px dashed var(--teal-hi); animation: cb-turn 3.2s linear infinite; }
-@keyframes cb-turn { to { transform: rotate(1turn); } }
-#cb-sub { font: 500 clamp(11px, .35vw + 8px, 15px)/1 var(--font-rail); color: var(--ink-hi); white-space: nowrap; transition: opacity .16s ease, transform .16s ease; }
-/* the tip on the frame's foot, with a rule either side */
-.cb-tipline { position: absolute; left: 50%; bottom: calc(var(--fi) + var(--k) * .3); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; white-space: nowrap; }
-.cb-tipline::before, .cb-tipline::after { content: ""; width: clamp(30px, 9vw, 160px); height: 1.5px; margin: 0 clamp(4px, 1vw, 14px); }
-.cb-tipline::before { background: linear-gradient(90deg, transparent, var(--line)); }
-.cb-tipline::after { background: linear-gradient(90deg, var(--line), transparent); }
-#cb-key { flex: none; display: inline-grid; place-items: center; min-width: 2.2em; height: 2.2em; padding: 0 .6em; box-sizing: border-box;
-  font: 500 clamp(11px, .35vw + 8px, 15px)/1 var(--font-rail); color: var(--ink-hi); background: rgba(var(--teal-rgb), .08);
-  border: 1.5px solid var(--teal-hi); border-radius: 5px; text-transform: uppercase; letter-spacing: .04em; }
-#cb-key[hidden] { display: none; }
-#cb-tip { font: 500 clamp(11px, .35vw + 8px, 15px)/1.3 var(--font-rail); color: var(--ink-hi); }
-/* all checks done: the arc and the gauge light cyan, the pill reads Ready, then the art comes up as the reticle lifts away */
-#calib.ready .cb-fill { background: linear-gradient(90deg, var(--teal-hi), var(--teal-bright)); }
-#calib.ready .cb-head { opacity: 0; }
+  border: 1px solid var(--faint); border-radius: 999px; background: var(--pill); }
+.cb-scan i { width: 1.6em; height: 1.6em; border-radius: 50%; border: 1.5px dashed var(--teal-hi); }
+#calib.on .cb-scan i { animation: cb-turn 4.2s linear infinite; }
+#cb-sub { font: 500 clamp(11px, .35vw + 8px, 15px)/1 var(--font-rail); color: var(--ink-hi); white-space: nowrap; transition: opacity .18s ease, transform .18s ease; }
+/* the foot: the onboard computer's tip card, between two fine rules */
+.cb-foot { position: absolute; left: 50%; bottom: calc(var(--fi) + var(--k) * .12); transform: translateX(-50%); display: flex; align-items: center; }
+.cb-foot::before, .cb-foot::after { content: ""; flex: none; width: clamp(24px, 7vw, 140px); height: 1px; margin: 0 clamp(8px, 1.2vw, 18px); }
+.cb-foot::before { background: linear-gradient(90deg, transparent, var(--line)); }
+.cb-foot::after { background: linear-gradient(90deg, var(--line), transparent); }
+.cb-tipc { display: flex; align-items: center; gap: clamp(10px, 1vw, 16px); padding: clamp(7px, 1vh, 11px) clamp(14px, 1.4vw, 22px) clamp(7px, 1vh, 11px) clamp(8px, .9vw, 12px);
+  width: clamp(300px, 34vw, 540px); box-sizing: border-box; border: 1px solid rgba(var(--teal-rgb), .42); border-radius: 10px;
+  background: linear-gradient(rgba(var(--void-rgb), .72), rgba(var(--void-rgb), .58)); box-shadow: 0 0 0 1px rgba(var(--black-rgb), .25), inset 0 1px 0 rgba(var(--teal-rgb), .12);
+  transition: opacity .42s ease, transform .42s var(--soft); }
+.cb-tipc.sw { opacity: 0; transform: translateY(4px); }
+.cb-tipc[hidden] { display: none; }
+.cb-tipt { display: grid; gap: 4px; min-width: 0; text-align: left; }
+#cb-cat { font: 600 clamp(9px, .2vw + 7.5px, 11px)/1.1 var(--font-rail); letter-spacing: .24em; text-transform: uppercase; color: rgba(var(--teal-rgb), .95); }
+#cb-tip { font: 500 clamp(11px, .3vw + 8.5px, 15px)/1.3 var(--font-rail); color: var(--ink-hi); }
+/* the input mark: a key cap, a controller's round button, a tap, or the computer's own mark for a rule */
+#cb-key { flex: none; display: inline-grid; place-items: center; min-width: 2.5em; height: 2.5em; padding: 0 .55em; box-sizing: border-box;
+  font: 600 clamp(10px, .3vw + 8px, 14px)/1 var(--font-rail); color: var(--ink-hi); background: rgba(var(--teal-rgb), .08);
+  border: 1.5px solid var(--teal-hi); border-radius: 6px; text-transform: uppercase; letter-spacing: .04em; }
+#cb-key[data-kind="gamepad"] { border-radius: 50%; padding: 0; width: 2.5em; }
+#cb-key[data-kind="info"]::before { content: ""; width: .5em; height: .5em; border: 1.5px solid var(--teal-bright); transform: rotate(45deg); }
+#cb-key[data-kind="touch"] { border-radius: 50%; padding: 0; width: 2.5em; }
+#cb-key[data-kind="touch"]::before { content: ""; width: .55em; height: .55em; border-radius: 50%; background: var(--teal-bright); box-shadow: 0 0 0 .3em rgba(var(--teal-rgb), .22); }
+/* all checks done: the gauge lights cyan, the light reads Ready, then the art comes up as the aperture lifts away */
+#calib.ready .cb-fill { background: linear-gradient(90deg, var(--teal-hi), var(--teal-bright)); box-shadow: 0 0 12px rgba(var(--teal-rgb), .5); }
+#calib.ready .cb-head, #calib.ready .cb-run { opacity: 0; }
 #calib.ready #cb-p, #calib.ready #cb-s { color: var(--teal-bright); }
 #calib.ready .cb-ld i { background: var(--teal-bright); box-shadow: 0 0 8px rgba(var(--teal-rgb), .9); animation: none; }
 #calib.ready .cb-scan i { border-style: solid; animation: none; }
 #calib.ready .cb-bars i { animation: none; opacity: .9; }
 #calib.out::before { opacity: .4; }
-/* phones on their side: a smaller reticle, the motto down to its star, the tip's rules shorter */
+/* narrower screens: the motto down to its star so the tip card has the foot to itself */
+@media (max-width: 1180px) { .cb-motto span { display: none; } }
+/* phones on their side: a smaller aperture, a tighter column, a slimmer tip card */
 @media (max-height: 520px) {
-  .cb-r { width: min(40vw, 54vmin, 600px); }
-  .cb-arc { stroke-width: 6.5; } .cb-glow { stroke-width: 16; }
-  .cb-c { gap: 4px; margin-top: -6px; } .cb-txt { gap: 5px; }
-  .cb-row { margin-top: 2px; } .cb-scan { margin-top: 2px; gap: 8px; padding: .4em 1.1em .4em .6em; } .cb-scan i { width: 1.2em; height: 1.2em; }
+  .cb-r { width: min(40vw, 52vmin, 600px); }
+  .cb-arc, .cb-shine { stroke-width: 6.5; } .cb-glow { stroke-width: 16; }
+  .cb-c { gap: 4px; margin: -10px 0 34px; } .cb-txt { gap: 4px; }
+  .cb-name { font-size: 20px; }
+  .cb-row { margin-top: 1px; } .cb-scan { margin-top: 1px; gap: 8px; padding: .35em 1.1em .35em .6em; } .cb-scan i { width: 1.2em; height: 1.2em; }
   #cb-sub { font-size: 10px; }
-  .cb-motto span { display: none; }
-  .cb-tipline::before, .cb-tipline::after { width: clamp(16px, 4vw, 60px); }
+  .cb-foot { bottom: 6px; } .cb-foot::before, .cb-foot::after { width: 14px; margin: 0 6px; }
+  .cb-tipc { width: min(400px, 68vw); padding: 5px 12px 5px 6px; gap: 8px; }
+  .cb-tipt { gap: 2px; } #cb-key { min-width: 2.2em; height: 2.2em; } #cb-key[data-kind="gamepad"], #cb-key[data-kind="touch"] { width: 2.2em; }
+  .cb-bars { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   #calib .cb-k, #calib.on .cb-k { transform: none; transition: opacity .3s ease, border-color .5s ease; }
   #calib .cb-hz { transform: none; transition: none; }
   #calib.on .cb-c { animation: none; }
   #calib.out .cb-c { transform: none; }
-  #cb-s.sw, #cb-sub.sw { transform: none; }
-  .cb-ld i, .cb-bars i, .cb-scan i { animation: none; }
+  #cb-s.sw, #cb-sub.sw, .cb-tipc.sw { transform: none; }
+  #calib.on .cb-art, #calib.on .cb-lt, #calib.on .cb-eng, #calib.on .cb-dust i, #calib.on .cb-ld i, #calib.on .cb-bars i, #calib.on .cb-t,
+  #calib.on .cb-outer, #calib.on .cb-seg, #calib.on .cb-sweep, #calib.on .cb-mark, #calib.on.kick .cb-fpm, #calib.on .cb-run, #calib.on .cb-scan i { animation: none; }
+  .cb-sweep, .cb-run { display: none; }
   .cb-bars i { opacity: .7; }
 }
 .rb-box { display: grid; justify-items: center; gap: 10px; min-width: min(360px, 70vw); }
