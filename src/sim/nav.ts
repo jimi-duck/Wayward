@@ -1,0 +1,115 @@
+import type { World } from './world';
+import { poiFlag } from '../content/hubs';
+import { SITUATION_BY_ID } from '../content/situations';
+import { lockLifted, paintAt } from './postjump';
+import { storyTarget, type Guide } from './guide';
+
+// ── navigation: where she can go in this system, and where she is going ───
+// The owner's HUD & Navigation brief (4 December 2026; /mnt/project-files/hud-nav-brief/): the
+// HUD shows how to get to one place, and the Navigation screen is where she picks it. A system
+// has a handful of places, each with one of four symbols (used the same on the screen, the
+// compass, the scope, the edge arrows and the objective line):
+//
+//   story    amber filled diamond: the story's objective (the gate, the relay, a story place)
+//   dock     cyan outlined diamond: a port, services
+//   hostile  red outlined triangle: armed hulls (a soft red zone on the map)
+//   signal   white outlined circle: a signal, a beacon, a call
+//
+// The course is the place she picked (World.navCourse); with none, or once she is there, it is the
+// story's objective (sim/guide.ts storyTarget). Plain data; ui/nav.ts draws the screen.
+
+export type NavSym = 'story' | 'dock' | 'hostile' | 'signal';
+
+export interface NavPlace {
+  id: string;
+  sym: NavSym;
+  /** English, for t(). */
+  name: string;
+  /** One line on what it is (English, for t()), and a reason after it (English, for t(), with {who}: the gate's hold). */
+  line: string;
+  why?: string;
+  x: number;
+  z: number;
+  /** Arrived inside this (units). */
+  r: number;
+  /** The story's objective now; a story place still to come (dim on the screen) once something else is. */
+  objective: boolean;
+  /** Been there (a hub's place). */
+  seen?: boolean;
+  /** A hostile place's zone on the map (units). */
+  zone?: number;
+}
+
+/** The places in the system she can set a course for, the story's objective first. */
+export function navPlaces(w: World): NavPlace[] {
+  const b = w.bk;
+  if (!b || w.mode !== 'breakout') return [];
+  const lead = storyTarget(w);
+  const isLead = (x: number, z: number) => !!lead && Math.abs(lead.x - x) < 0.5 && Math.abs(lead.z - z) < 0.5;
+  const out: NavPlace[] = [];
+  const hub = b.def.hub;
+  const gateOpen = hub ? !hub.needs.some((n) => !n.flags.some((f) => w.flags.has(f))) : !w.gateWhy;
+  for (const p of w.seenPlaces()) {
+    if (p.kind === 'poi') continue;
+    if (p.kind === 'audit' && lockLifted(w.flags)) continue;
+    if (p.kind === 'yard' && !paintAt(w)) continue;
+    const base = { x: p.x, z: p.z, r: Math.max(p.r, 30), objective: isLead(p.x, p.z) };
+    if (p.kind === 'lane') out.push({ ...base, id: 'lane', sym: 'story', name: 'Jump Gate', line: gateOpen ? 'Open · fly through to the next system' : hub ? 'Dark' : w.gateWhy ? 'Shut' : 'The way on', ...(!gateOpen ? { why: hub ? hubWhy(w) : w.gateWhy } : {}) });
+    else if (p.kind === 'relay') out.push({ ...base, id: 'relay', sym: 'story', name: p.name, line: 'Wake it to open the gate' });
+    else if (p.kind === 'story') out.push({ ...base, id: 'story', sym: 'story', name: p.name, line: w.storyPlace?.def.verb ?? p.name });
+    else if (p.kind === 'audit' || p.kind === 'yard') out.push({ ...base, id: p.kind, sym: 'story', name: p.name, line: p.kind === 'audit' ? 'Where the company wants her' : 'Ned’s yard · the hull made hers' });
+    else if (p.kind === 'port') {
+      const area = b.areas?.find((a) => a.x === p.x && a.z === p.z);
+      out.push({ ...base, id: 'port', sym: 'dock', name: p.name, line: area ? area.line : 'Dock · trade, stores, refit' });
+    }
+  }
+  // a hub system's places off the line (content/hubs.ts): the scan's word and line until she has been there
+  for (const a of b.areas ?? []) {
+    if (b.port && a.x === b.port.x && a.z === b.port.z) continue;
+    const seen = w.flags.has(poiFlag(a.script));
+    out.push({ id: `poi:${a.script}`, sym: a.sym, name: seen ? a.name : a.word, line: seen ? a.lineSeen : a.line, x: a.x, z: a.z, r: a.r, objective: false, seen, ...(a.sym === 'hostile' ? { zone: a.r * 1.6 } : {}) });
+  }
+  // a job or a call on the scope, where it is not one of the places already (a hub's place plays its old job there)
+  const st = w.stage;
+  if (st && (st.offered || st.onScope) && !st.result && !out.some((p) => Math.hypot(p.x - st.x, p.z - st.z) < p.r)) {
+    const d = SITUATION_BY_ID[st.def.id] ?? st.def;
+    const armed = (d.actors ?? []).some((a) => a.foe) || !!d.threat || !!d.waves?.length || !!d.trap;
+    out.push({ id: 'job', sym: armed ? 'hostile' : 'signal', name: d.name, line: d.blurb, x: st.x, z: st.z, r: 40, objective: isLead(st.x, st.z), ...(armed ? { zone: 160 } : {}) });
+  }
+  // the objective first, then by range
+  const s = w.ship;
+  return out.sort((p, q) => Number(q.objective) - Number(p.objective) || Math.hypot(p.x - s.x, p.z - s.z) - Math.hypot(q.x - s.x, q.z - s.z));
+}
+
+/** What the dark gate still waits on, as a line (English, for t()). */
+function hubWhy(w: World): string {
+  const n = w.bk?.def.hub?.needs.find((x) => !x.flags.some((f) => w.flags.has(f)));
+  return n ? n.why : 'waking';
+}
+
+/** The place she has set a course for, if it is still there and she is not at it yet. */
+export function coursePlace(w: World): NavPlace | null {
+  if (!w.navCourse) return null;
+  const p = navPlaces(w).find((x) => x.id === w.navCourse);
+  return p ?? null;
+}
+
+/** Set the course (null: back to the story's objective). */
+export function setCourse(w: World, id: string | null): void {
+  w.navCourse = id;
+}
+
+/** The course as the guide reads it, or null when there is none to follow (she is at it, or it is gone). Clears an arrived course. */
+export function courseGuide(w: World): Guide | null {
+  const p = coursePlace(w);
+  if (!p) { if (w.navCourse) w.navCourse = null; return null; }
+  if (Math.hypot(p.x - w.ship.x, p.z - w.ship.z) <= p.r) { w.navCourse = null; return null; }
+  return { kind: p.id === 'lane' ? 'lane' : p.id === 'port' ? 'port' : p.id === 'relay' ? 'relay' : 'story', name: p.name, x: p.x, z: p.z, r: p.r, sym: p.sym };
+}
+
+/** The symbol of what the guide leads to. */
+export function symOf(g: Guide | null): NavSym {
+  if (!g) return 'story';
+  if (g.sym) return g.sym;
+  return g.kind === 'port' ? 'dock' : 'story';
+}

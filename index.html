@@ -43,6 +43,7 @@
   <link rel="stylesheet" href="./src/styles/neon-frames.css">
   <link rel="stylesheet" href="./src/styles/neon.css">
   <link rel="stylesheet" href="./src/styles/pause.css">
+  <link rel="stylesheet" href="./src/styles/nav.css">
     <link rel="stylesheet" href="./src/styles/wreck.css">
     <link rel="stylesheet" href="./src/styles/runend.css">
 </head>
@@ -121,6 +122,7 @@
       <symbol id="i-link" viewBox="0 0 24 24"><path d="M9 7H5l-3 5 3 5h4 M15 7h4l3 5-3 5h-4 M8 12h8"/></symbol>
       <symbol id="i-photo" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/><path d="M17.5 10.5h1"/></symbol>
       <symbol id="i-log" viewBox="0 0 24 24"><path d="M4 5h16 M4 10h16 M4 15h10 M4 20h7 M17 15v6 M14.500 18.500L17 21l2.500-2.500"/></symbol>
+      <symbol id="i-nav" viewBox="0 0 24 24"><path d="M12 3 21 12 12 21 3 12Z"/><circle cx="12" cy="12" r="2.4"/></symbol>
       <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5 19 12 7 19.5z"/></symbol>
       <symbol id="i-exit" viewBox="0 0 24 24"><path d="M14 4H5v16h9 M10 12h10 M16.5 8.5 20 12l-3.5 3.5"/></symbol>
       <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5"/><path d="M12 2v3.5 M12 18.5V22 M2 12h3.5 M18.5 12H22 M4.9 4.9l2.5 2.5 M16.6 16.6l2.5 2.5 M4.9 19.1l2.5-2.5 M16.6 7.4l2.5-2.5"/></symbol>
@@ -170,13 +172,15 @@
       <section id="objective" class="hud-block" aria-live="polite" aria-label="Current objective">
         <span class="obj-k" id="obj-k">Objective</span>
         <div class="obj-h"><b id="obj-t">Collect Cyrite</b><span id="obj-left"></span></div>
+        <!-- the Story's way there (ui/hud.ts minimal): the course's symbol, its range in amber, and a dial that points to it from the nose -->
+        <div class="obj-go" id="obj-go" hidden><i class="sym story on" id="obj-go-s"></i><b id="obj-go-d"></b><svg class="obj-dial" viewBox="-10 -10 20 20" aria-hidden="true"><circle r="8.5"/><path id="obj-dial-n" d="M0,-7 L2.6,1 L0,-.6 L-2.6,1 Z"/></svg></div>
         <i class="ticks" id="obj-p"></i>
         <span id="obj-s"></span>
         <ul id="obj-list"></ul>
         <p id="obj-threat" hidden></p>
       </section>
 
-      <div id="heading" class="hud-block" aria-hidden="true"><div class="hdg-r"><span id="hdg-rel"></span><b id="hdg">000</b></div><i id="hdg-tape"></i><i id="hdg-obj" hidden></i></div>
+      <div id="heading" class="hud-block" aria-hidden="true"><div class="hdg-r"><span id="hdg-rel"></span><b id="hdg">000</b></div><i id="hdg-tape"></i><span id="hdg-syms"></span><i id="hdg-obj" hidden></i></div>
 
       <!-- upper right: the ship's condition -->
       <section id="systems" class="hud-block" aria-label="Ship status">
@@ -668,6 +672,7 @@
           </header>
           <div class="pz-menu">
             <button type="button" class="pz-b go" id="p-go"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg><span class="story-only">Resume</span><span class="arcade-only">Begin</span></button>
+            <button type="button" class="pz-b story-only" id="p-nav"><svg class="ico" aria-hidden="true"><use href="#i-nav"/></svg><span>Navigation</span><kbd class="pz-kbd only-keys">M</kbd></button>
             <button type="button" class="pz-b" id="p-set" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></button>
             <button type="button" class="pz-b" id="p-exit"><svg class="ico" aria-hidden="true"><use href="#i-exit"/></svg><span>Exit to menu</span><em class="story-only">Saves your journey</em></button>
           </div>
@@ -676,12 +681,18 @@
             <button type="button" id="p-log" class="story-only" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-log"/></svg><span>Radio log</span></button>
           </div>
           <span class="p-any only-desktop">Any key resumes</span>
+          <!-- the Navigation screen's left side (ui/nav.ts): the places in this system, the course first -->
+          <div class="nav-l" id="nav-l">
+            <header class="pz-head"><div class="pause-t">Navigation</div><span class="pz-sub" id="nav-sub"></span></header>
+            <ol class="nav-list" id="nav-list"></ol>
+            <span class="p-any only-keys">↑ ↓ Choose</span>
+          </div>
         </nav>
         <section class="pz-panel">
           <!-- the main face: the objective with the facts that back it (ui/briefing.ts), then the controls for what you play with -->
           <div class="pz-face main-only">
             <div class="p-ph"><h3 class="th">Objective</h3><span class="p-where" id="pause-where"></span></div>
-            <p class="goal" id="pause-goal"></p>
+            <div class="p-gl"><p class="goal" id="pause-goal"></p><button type="button" class="p-course story-only" id="p-course">Set course<span aria-hidden="true"> ›</span></button></div>
             <p class="p-brief" id="pause-brief" hidden></p>
             <ul class="p-facts" id="pause-jobs"></ul>
             <div class="voice" id="pause-voice"></div>
@@ -692,6 +703,8 @@
           <div><dt class="w"><kbd>Shift</kbd></dt><dd>Roll</dd></div>
           <div><dt><kbd>S</kbd><i>/</i><kbd>↓</kbd></dt><dd>Brake</dd></div>
           <div><dt><kbd>2</kbd><i>/</i><kbd>F</kbd></dt><dd>Fire torpedo</dd></div>
+          <div class="story-only"><dt><kbd>M</kbd></dt><dd>Navigation</dd></div>
+          <div><dt class="w"><kbd>Tab</kbd></dt><dd>Camera view</dd></div>
           <div class="story-only"><dt><kbd>L</kbd></dt><dd>Radio log</dd></div>
         </dl>
         <dl class="keys-l only-touch-l">
@@ -709,6 +722,21 @@
           <div><dt><kbd>B</kbd></dt><dd>Roll</dd></div>
           <div><dt><kbd>L3</kbd></dt><dd>Brake and reverse</dd></div>
         </dl>
+          </div>
+          <!-- the Navigation face (ui/nav.ts): the system map, the selected place's card and Set course -->
+          <div class="pz-face nav-only" id="navmap">
+            <div class="nav-map" id="nav-map">
+              <div class="nav-mh"><span class="nav-mt">System map</span><span class="nav-ms" id="nav-sys"></span></div>
+              <ul class="nav-key" aria-label="Key">
+                <li><i class="sym story"></i><span>Story</span></li><li><i class="sym dock"></i><span>Dock</span></li><li><i class="sym hostile"></i><span>Hostile</span></li><li><i class="sym signal"></i><span>Signal</span></li>
+              </ul>
+              <svg class="nav-svg" id="nav-svg" viewBox="0 0 640 400" aria-hidden="true"></svg>
+            </div>
+            <div class="nav-card" id="nav-card">
+              <div class="nav-ch"><i class="sym" id="nav-c-sym"></i><b id="nav-c-name"></b><span class="nav-c-d" id="nav-c-d"></span></div>
+              <p id="nav-c-line"></p>
+            </div>
+            <button type="button" class="nav-go" id="nav-go"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg><span id="nav-go-t">Set course</span><em id="nav-go-s"></em><kbd class="pz-kbd only-keys">Enter</kbd></button>
           </div>
           <!-- the settings face: the camera, then the switches in ruled rows -->
           <div class="pz-face set-only" id="settings">
@@ -741,6 +769,7 @@
         </section>
         <div class="pz-foot">
           <span class="cb-motto pz-motto"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0 -11C.6 -3 3 -.6 11 0C3 .6 .6 3 0 11C-.6 3 -3 .6 -11 0C-3 -.6 -.6 -3 0 -11Z"/></svg><span>Explore · Survive · Discover</span></span>
+          <div class="nav-keys only-keys" id="nav-keys"><span><kbd>Enter</kbd>Set course</span><span><kbd>Esc</kbd>Back to pause</span><span><kbd>M</kbd>Close navigation</span></div>
           <div class="cb-tipc pz-tip" id="pz-tip"><kbd class="tip-key" id="pz-key" data-kind="info"></kbd><span class="cb-tipt"><b class="tip-cat" id="pz-cat"></b><span class="tip-line" id="pz-line"></span></span></div>
           <span class="cb-bars pz-bars" aria-hidden="true"><i></i><i></i><i></i></span>
         </div>

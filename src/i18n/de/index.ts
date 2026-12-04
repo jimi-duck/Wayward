@@ -25,6 +25,7 @@ import { CORE } from './core';
 import { SIGNS_DE } from './signs';
 import { EXPANSE, EXPANSE_KEEP } from './expanse';
 import { HUBS_DE } from './hubs';
+import { NAV_DE } from './nav';
 
 // ── German ────────────────────────────────────────────────────────────────
 // English on the left, German on the right. Short and informal (du), like the
@@ -37,7 +38,7 @@ import { HUBS_DE } from './hubs';
 //   scenes · situations: their calls, goals and the Archive's sightings (content/situations.ts)
 //   core   · ADA-1, the ship's Warden core: her cards, her lines and what the Wall says of her
 
-export const DE: Record<string, string> = { ...UI, ...WORLD, ...SPACE, ...CARDS, ...STORY, ...SCENES, ...ECONOMY, ...MISSIONS, ...COPY, ...VARIETY, ...REWRITE, ...POSTJUMP, ...ROAD, ...COURSE, ...BRIEFS, ...REACH_DE, ...OVERHAUL, ...SIGNALS, ...REWORK, ...ARMS, ...DIRECTION, ...PLACES_DE, ...LOG, ...CORE, ...SIGNS_DE, ...EXPANSE, ...HUBS_DE };
+export const DE: Record<string, string> = { ...UI, ...WORLD, ...SPACE, ...CARDS, ...STORY, ...SCENES, ...ECONOMY, ...MISSIONS, ...COPY, ...VARIETY, ...REWRITE, ...POSTJUMP, ...ROAD, ...COURSE, ...BRIEFS, ...REACH_DE, ...OVERHAUL, ...SIGNALS, ...REWORK, ...ARMS, ...DIRECTION, ...PLACES_DE, ...LOG, ...CORE, ...SIGNS_DE, ...EXPANSE, ...HUBS_DE, ...NAV_DE };
 
 /** Names, the same in German: the ship, the people, the factions, the places. */
 export const KEEP = new Set<string>([

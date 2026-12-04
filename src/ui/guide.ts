@@ -1,6 +1,7 @@
 import { t } from '../i18n';
 import { AHEAD, BEHIND, fix, guideTarget, inFight, sayBearing } from '../sim/guide';
 import type { World } from '../sim/world';
+import { navPlaces, symOf } from '../sim/nav';
 
 // ── the heading ───────────────────────────────────────────────────────────
 // The compass tape at the top centre, as it was, with the objective on it:
@@ -38,6 +39,26 @@ export class Heading {
   private half = 80;
   private tick = 0;
 
+  private readonly syms = $('hdg-syms');
+  /** The Story's other places on the tape: a symbol each where its bearing is on the tape, none where it is not. */
+  private places(world: World, heading: number, live: boolean): void {
+    const list = live && world.mode === 'breakout' && world.bk ? navPlaces(world) : [];
+    const lead = live ? guideTarget(world) : null;
+    const s = world.ship;
+    const kids: HTMLElement[] = [];
+    for (const p of list) {
+      if (lead && Math.abs(lead.x - p.x) < 0.5 && Math.abs(lead.z - p.z) < 0.5) continue;
+      const f = fix(s.x, s.z, heading, p.x, p.z);
+      const off = -((f.rel * 180) / Math.PI) * PX_PER_DEG;
+      if (Math.abs(off) > this.half) continue;
+      const i = document.createElement('i');
+      i.className = `sym ${p.sym}`;
+      i.style.transform = `translateX(${off.toFixed(1)}px)`;
+      kids.push(i);
+    }
+    this.syms.replaceChildren(...kids);
+  }
+
   /** True while the fight has the HUD, for the scope. */
   get fighting(): boolean { return this.combat; }
 
@@ -56,6 +77,8 @@ export class Heading {
     text($('hdg'), String(Math.round(deg) % 360).padStart(3, '0'));
     $('hdg-tape').style.setProperty('--o', `${(-deg * 2).toFixed(1)}px`);
 
+    // the Story's places on the tape at their bearing, each its symbol (sim/nav.ts); the course is the amber one below
+    if (this.tick % 6 === 0) this.places(world, heading, live);
     // the objective on the tape, a few times a second is plenty for the words
     const lead = live ? guideTarget(world) : null;
     if (this.obj.hidden !== !lead) this.obj.hidden = !lead;
@@ -69,6 +92,8 @@ export class Heading {
     if (this.obj.dataset.edge !== side) this.obj.dataset.edge = side;
     this.obj.classList.toggle('on', Math.abs(f.rel) <= AHEAD * 1.5);
     this.obj.classList.toggle('rear', Math.abs(f.rel) >= BEHIND);
+    const sym = world.mode === 'breakout' && world.bk ? symOf(lead) : '';
+    if ((this.obj.dataset.sym ?? '') !== sym) { if (sym) this.obj.dataset.sym = sym; else delete this.obj.dataset.sym; }
     const inside = f.dist <= lead.r;
     text($('hdg-rel'), inside ? t('Inside') : bearingText(f.rel));
   }

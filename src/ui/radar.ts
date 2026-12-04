@@ -3,6 +3,7 @@ import type { Sector } from '../render/sector';
 import { ALIEN_TYPES, cloaked, FIRE_RANGE } from '../sim/enemies';
 import { LOOSE } from '../sim/pickups';
 import { guideTarget, IDENT_RANGE, sidePlaces } from '../sim/guide';
+import { navPlaces, type NavSym } from '../sim/nav';
 import type { World } from '../sim/world';
 import { FONT, INK, RGB, rgba } from './palette';
 
@@ -129,7 +130,16 @@ export class Radar {
     // where to go: a yellow arrowhead on the ring along its bearing, larger than the rest; the other places are small blue diamonds
     const bk = world.bk;
     const lead = world.alive ? guideTarget(world) : null;
-    for (const wp of sidePlaces(world, lead)) {
+    // in the Story the places carry the Navigation screen's symbols (sim/nav.ts), small, on the ring
+    const story = bk && world.mode === 'breakout';
+    const isLead = (x: number, z: number) => !!lead && Math.abs(lead.x - x) < 0.5 && Math.abs(lead.z - z) < 0.5;
+    if (story) {
+      for (const p of navPlaces(world)) {
+        if (isLead(p.x, p.z)) continue;
+        const a = at(Math.atan2(-(p.z - s.z), p.x - s.x)) - Math.PI / 2, r = Rb + 9.5 * dpr;
+        drawSym(g, p.sym, Math.cos(a) * r, Math.sin(a) * r, 3.4 * dpr, dpr, false);
+      }
+    } else for (const wp of sidePlaces(world, lead)) {
       const a = at(Math.atan2(-(wp.z - s.z), wp.x - s.x)) - Math.PI / 2, r = Rb + 9.5 * dpr, sz = 4 * dpr;
       g.save(); g.translate(Math.cos(a) * r, Math.sin(a) * r); g.rotate(Math.PI / 4);
       g.fillStyle = INK.amberHi;
@@ -191,7 +201,7 @@ export class Radar {
     // the way to go: a dashed amber line from the ship to the objective, pinned at the rim when it is further than the scope reaches
     if (lead) {
       const [gx, gy] = to(lead.x, lead.z);
-      g.strokeStyle = rgba(RGB.amber, 0.7); g.lineWidth = 1.4 * dpr;
+      g.strokeStyle = rgba(RGB.amber, 0.45); g.lineWidth = 1.2 * dpr;
       g.setLineDash([4 * dpr, 4 * dpr]);
       g.beginPath(); g.moveTo(C, C); g.lineTo(gx, gy); g.stroke();
       g.setLineDash([]);
@@ -216,7 +226,13 @@ export class Radar {
       if (!out) g.fillRect(x - 0.8 * dpr, y - 0.8 * dpr, 1.6 * dpr, 1.6 * dpr);
     }
     // the port and the Jump Gate, when they are in the scope's reach
-    if (bk) {
+    if (bk && world.mode === 'breakout') {
+      for (const p of navPlaces(world)) {
+        const [x, y, out] = to(p.x, p.z);
+        if (out) continue;
+        drawSym(g, p.sym, x, y, 5 * dpr, dpr, isLead(p.x, p.z));
+      }
+    } else if (bk) {
       for (const wp of world.seenPlaces()) {
         const [x, y, out] = to(wp.x, wp.z);
         if (out) continue;
@@ -344,4 +360,20 @@ export class Radar {
     }
     g.stroke();
   }
+}
+
+/** A Navigation symbol on the scope: story an amber diamond (filled when it is the course), dock a teal diamond, hostile a red triangle, signal a white circle. */
+function drawSym(g: CanvasRenderingContext2D, sym: NavSym, x: number, y: number, sz: number, dpr: number, on: boolean): void {
+  g.lineWidth = 1.3 * dpr;
+  g.beginPath();
+  if (sym === 'hostile') { g.moveTo(x, y - sz); g.lineTo(x + sz * 0.95, y + sz * 0.72); g.lineTo(x - sz * 0.95, y + sz * 0.72); g.closePath(); }
+  else if (sym === 'signal') g.arc(x, y, sz * 0.78, 0, Math.PI * 2);
+  else { g.moveTo(x, y - sz); g.lineTo(x + sz, y); g.lineTo(x, y + sz); g.lineTo(x - sz, y); g.closePath(); }
+  if (sym === 'story') {
+    if (on) { g.fillStyle = INK.goal; g.fill(); }
+    else { g.strokeStyle = rgba(RGB.white, 0.5); g.stroke(); }
+    return;
+  }
+  g.strokeStyle = sym === 'dock' ? INK.teal : sym === 'hostile' ? INK.red : INK.white;
+  g.stroke();
 }

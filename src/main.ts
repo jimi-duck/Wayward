@@ -34,6 +34,7 @@ import { Cutscene } from './ui/adrift';
 import { ChartPanel, regionName } from './ui/chart';
 import { WreckScreen } from './ui/wreck';
 import { CoursePanel } from './ui/course';
+import { NavScreen } from './ui/nav';
 import { watchScreen } from './ui/bars';
 import { Hud } from './ui/hud';
 import { DebugOverlay } from './ui/debug';
@@ -388,7 +389,7 @@ function boot(review: typeof import('./review') | null): void {
     if (d.home) world.train(); // every new Story journey starts with the training
     if (!d.home && started) settle();
     if (d.expanse) hud.note(world, `${t(d.name)} · ${t('Free flight · hubs, raids, no end')}`);
-    else hud.note(world, d.home ? t('Clear the yards · head for the Jump Gate') : d.first && !lockLifted(j.carry.flags) ? t('Dock at the company port') : `${d.name} · ${t('Jump to {name}', { name: t(d.dest) })}`);
+    else hud.note(world, d.home ? t('Clear the yards · head for the Jump Gate') : d.first && !lockLifted(j.carry.flags) ? t('Dock at the company port') : d.hub ? `${d.name} · ${t('Jump Gate dark')}` : `${d.name} · ${t('Jump to {name}', { name: t(d.dest) })}`);
   };
   /** Between systems: the chart, to plot the next jump. */
   const openChart = (lines: string[]) => {
@@ -634,7 +635,7 @@ function boot(review: typeof import('./review') | null): void {
     loop.paused = on;
     if (!on && photo) setPhoto(false);
     if (on) showSettings(false);
-    else showLog(false);
+    else { showLog(false); el('pause').classList.remove('nav-on'); }
     document.documentElement.classList.toggle('paused', on && started);
     if (on) {
       input.reset();
@@ -656,7 +657,7 @@ function boot(review: typeof import('./review') | null): void {
   const settingsOpen = () => el('pause').classList.contains('settings-on');
   const showSettings = (on: boolean) => {
     el('pause').classList.toggle('settings-on', on);
-    if (on) el('pause').classList.remove('log-on');
+    if (on) el('pause').classList.remove('log-on', 'nav-on');
     showBrief();
     if (on) el('p-back').focus({ preventScroll: true });
   };
@@ -664,7 +665,20 @@ function boot(review: typeof import('./review') | null): void {
   const logOpen = () => el('pause').classList.contains('log-on');
   const showLog = (on: boolean) => {
     el('pause').classList.toggle('log-on', on);
-    if (on) { showSettings(false); showHeard(); el('p-logback').focus({ preventScroll: true }); }
+    if (on) { el('pause').classList.remove('nav-on'); showSettings(false); showHeard(); el('p-logback').focus({ preventScroll: true }); }
+    showBrief();
+  };
+  /** The pause card's Navigation face (ui/nav.ts): the places in the system and the course. M in flight opens the card on it. */
+  const nav = new NavScreen();
+  const navOpen = () => el('pause').classList.contains('nav-on');
+  const showNav = (on: boolean) => {
+    const can = on && world.mode === 'breakout' && !!world.bk;
+    el('pause').classList.toggle('nav-on', can);
+    if (can) {
+      el('pause').classList.remove('settings-on', 'log-on');
+      nav.open(world);
+      (document.querySelector('#nav-list .nav-row.sel') as HTMLElement | null)?.focus({ preventScroll: true });
+    } else el('p-go').focus({ preventScroll: true });
     showBrief();
   };
   /** The briefing's live parts: its title, the bay's count, the settings' rows. */
@@ -758,7 +772,7 @@ function boot(review: typeof import('./review') | null): void {
     {
       layer: el('touch'), stick: el('stick'), knob: el('knob'), fire: el('fire'), torpedo: el('torp'), brk: el('brk'), roll: el('roll'),
     },
-    () => (started ? (calib >= 0 || calibLeaving ? undefined : photo ? setPhoto(false) : panelOpen() ? undefined : settingsOpen() ? showSettings(false) : logOpen() ? showLog(false) : setPaused(!loop.paused)) : menuEnter()),
+    () => (started ? (calib >= 0 || calibLeaving ? undefined : photo ? setPhoto(false) : panelOpen() ? undefined : settingsOpen() ? showSettings(false) : logOpen() ? showLog(false) : navOpen() ? showNav(false) : setPaused(!loop.paused)) : menuEnter()),
     () => openBay(),
   );
 
@@ -1040,6 +1054,16 @@ function boot(review: typeof import('./review') | null): void {
     // toggled on those, and answering them here as well would undo it.
     // in Settings a key does not resume: Backspace goes back, the pause keys are Input's
     if (settingsOpen()) { if (e.code === 'Backspace') showSettings(false); return; }
+    // the Navigation face: ↑ ↓ choose, Enter sets the course, Backspace goes back to the card, M closes it and flies on
+    if (navOpen()) {
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); nav.move(-1); }
+      else if (e.code === 'ArrowDown' || e.code === 'KeyS') { e.preventDefault(); nav.move(1); }
+      else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); nav.go(); }
+      else if (e.code === 'Backspace') showNav(false);
+      else if (e.code === 'KeyM') setPaused(false);
+      return;
+    }
+    if (e.code === 'KeyM' && world.mode === 'breakout' && world.bk && !callHold) { if (!loop.paused) setPaused(true); showNav(true); return; }
     // the log face: L or Backspace goes back to the card; L in flight, or on the card, opens it
     if (logOpen()) { if (e.code === 'Backspace' || e.code === 'KeyL') showLog(false); return; }
     if (e.code === 'KeyL' && world.mode === 'breakout' && !callHold) { if (!loop.paused) setPaused(true); showLog(true); return; }
@@ -1093,6 +1117,7 @@ function boot(review: typeof import('./review') | null): void {
     e.preventDefault();
     if (settingsOpen()) showSettings(false);
     else if (logOpen()) showLog(false);
+    else if (navOpen()) showNav(false);
     else setPaused(false);
   });
   // the briefing's buttons answer themselves, without resuming underneath
@@ -1103,6 +1128,9 @@ function boot(review: typeof import('./review') | null): void {
   act('p-set', () => showSettings(!settingsOpen()));
   act('p-back', () => showSettings(false));
   act('p-log', () => showLog(!logOpen()));
+  act('p-nav', () => showNav(true));
+  act('p-course', () => showNav(true));
+  act('nav-go', () => nav.go());
   act('p-logback', () => showLog(false));
   act('p-saver', () => setSaver(!saver));
   act('p-lefty', () => prefs.setLefty(!prefs.lefty));
@@ -1130,7 +1158,7 @@ function boot(review: typeof import('./review') | null): void {
 
   // Development only: lets an automated check step the loop while the tab is
   // hidden (no animation frames) and read the state back. Stripped from builds.
-  if (import.meta.env.DEV) Object.assign(window, { __ab: { world, loop, sector, renderer, input, launch, hud, profile, journey: () => journey, clearJourney, setPaused } });
+  if (import.meta.env.DEV) Object.assign(window, { __ab: { world, loop, sector, renderer, input, launch, hud, profile, journey: () => journey, clearJourney, setPaused, showNav } });
 
   // the review world has no title: it opens in the gallery, flying
   if (dev) { launch('arcade'); setPaused(false); }

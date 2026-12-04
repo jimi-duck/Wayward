@@ -221,6 +221,8 @@ export class World implements EncounterHost {
   private parked: Encounter | null = null;
   /** The system's situation, played on the sector (sim/stage.ts). */
   stage: Stage | null = null;
+  /** The place she set a course for on the Navigation screen (sim/nav.ts), or null: the story's objective. */
+  navCourse: string | null = null;
   /** A hub system's places' jobs already met this sortie (the one on now is `stage`), and the places whose job has been dealt. */
   private stagesMet: StageResult[] = [];
   private areaJobsDealt = new Set<string>();
@@ -530,6 +532,7 @@ export class World implements EncounterHost {
     this.placeDue = this.mode === 'breakout' && !!this.sortie.place; this.placeWon = null;
     this.stage = null;
     this.stagesMet = [];
+    this.navCourse = null;
     this.areaJobsDealt.clear();
     this.cordon = null;
     this.gathering = null;

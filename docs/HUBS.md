@@ -38,13 +38,25 @@ pirate toll at Miners' Gap. One job runs at a time: a job she has taken and not 
 waiting for her next visit; one she never took gives way, as if she had flown past it. Every job met goes back to
 the journey (`SortieResult.situations`).
 
+**Navigation** (the owner's HUD & Navigation brief, 4 December 2026): she picks where she is going on the
+Navigation screen, and the flight HUD only shows how to get to that one place. The places are `sim/nav.ts`
+`navPlaces` (the Story's places, a hub's places off the line, a job on the scope), each with one of four symbols used
+the same everywhere: story (amber filled diamond), dock (cyan outlined diamond), hostile (red outlined triangle, with
+a soft red zone on the map), signal (white outlined circle). The screen (`ui/nav.ts`, `styles/nav.css`) is a face of
+the pause menu: M in flight, the Navigation row under Resume, or Set course on the pause card's objective. Set course
+writes `World.navCourse`; `guideTarget` then leads to it (compass tape, scope, edge marks, the in-world diamond
+bracket, the objective's distance and dial) until she gets there, when it falls back to the story's objective
+(`storyTarget`). The objective (top left) is a chapter label with pips (`sim/hubboard.ts`), one title, and the
+distance in amber with the target's symbol and a small dial that points to it from the ship's nose; a tip or a danger
+only while it is current. The arrival's "Scanning for transmissions" notice is no longer shown in flight.
+
 Without `?hubs` the road plays exactly as before. A journey keeps the `hubs` flag in its carry, so a saved hub
 journey stays one.
 
 ## Not built yet
 
 - The other five regions, the merge from eight regions to six, and dark gates past the Reach.
-- The system and region maps (the doc's H4); places are marks, arrows and scope diamonds for now.
+- A region map (the doc's H4).
 - Northfold's job (Nothing to declare) and its ghost: Northfold has no place in the hub yet.
 - Jobs given face to face (a contact at the place, not a call); for now the call rings as she arrives.
 - A save version bump: nothing about the shape of a save changed.
