@@ -232,10 +232,10 @@ describe('the gate beat and the finale', () => {
     const { BEATS } = await import('../src/content/story');
     expect(BEATS.find((b) => b.card === 'story_calloway_narrows')!.gate).toBe(true);
   });
-  it('turns the Patience aside when Calloway turned, and brings Draper’s fleet when he is the Director', async () => {
+  it('turns the Patience aside when Calloway turned, and brings the Offices’ fleet when Ashgrove flies with it', async () => {
     const { finaleCard, newDossier } = await import('../src/sim/calloway');
     const base = finaleCard(newDossier(), { caught: 0, beaten: 0 });
-    const hot = finaleCard(newDossier(), { caught: 0, beaten: 0 }, ['draper_director', 'calloway_hostile']);
+    const hot = finaleCard(newDossier(), { caught: 0, beaten: 0 }, ['ashgrove_fleet', 'calloway_hostile']);
     const cold = finaleCard(newDossier(), { caught: 0, beaten: 0 }, ['calloway_turned']);
     const count = (c: typeof base) => (c.ships ?? []).reduce((n, x) => n + x.n, 0);
     expect(count(hot)).toBeGreaterThan(count(base));

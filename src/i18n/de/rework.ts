@@ -200,7 +200,7 @@ export const REWORK: Record<string, string> = {
   'Stores aboard · 52 Cyrite · the frame stays shut': 'Vorräte an Bord · 52 Cyrit · der Rahmen bleibt zu',
   'Leave the cradle as it is.': 'Lass die Wiege, wie sie ist.',
   'Joss stops calling': 'Joss ruft nicht mehr',
-  '“Director Draper’s order. The registry comes home, with or without the hull.”': '„Befehl von Direktor Draper. Das Register kommt heim, mit oder ohne Rumpf.“',
+  '“Foreman Draper’s order. The registry comes home, with or without the hull.”': '„Befehl von Vorarbeiter Draper. Das Register kommt heim, mit oder ohne Rumpf.“',
   'Kellern Recovery · tug KR-9': 'Kellern Recovery · Schlepper KR-9',
   '“Recovery order on the Wayward’s registry. Heave to and hand over the key, or we take it from the hull.”': '„Einzugsbefehl für das Register der Wayward. Dreh bei und gib den Schlüssel raus, sonst holen wir ihn aus dem Rumpf.“',
   'Cripple the tug, take the key': 'Schlepper lahmlegen, Schlüssel nehmen',

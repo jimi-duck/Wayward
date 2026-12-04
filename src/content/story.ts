@@ -121,7 +121,6 @@ export const BEATS: Beat[] = [
   { card: 'story_workorder', long: 4 },
   { card: 'story_crew', long: 4 },
   { card: 'story_tam_brother', needs: 'archive_woke', long: 4 },
-  { card: 'story_draper', needs: 'stalled', long: 4 },
   { card: 'story_harbour', long: 5 },
   { card: 'story_ines_offer', needs: 'ines_berth', long: 5 },
   { card: 'story_vell_reckoning', needs: 'broker', long: 5 },
@@ -185,7 +184,6 @@ const GIST: Record<string, string> = {
   "story_workorder": "A yard clerk sells the lane-breaker order",
   "story_crew": "Yard crews ask you to stand with them",
   "story_tam_brother": "Sam asks you to warn his brother",
-  "story_draper": "Draper works for the Offices, not Kellern",
   "story_harbour": "The Dust Traders offer a berth",
   "story_ines_offer": "The Guild wants to buy a copy",
   "story_witnesses": "Forty names of those who kept quiet",
@@ -517,9 +515,9 @@ export const STORY_CARDS: CardDef[] = [
     text: '“I’m Councillor Oduya, Kessel Hold. We lost kin the night the gates closed, and nobody ever told us why. The moot wants to hear your file, all of it, out loud. Read it, and Kessel Hold stands with you. Everyone on the channel hears too.”',
     cargo: 'Kessel Hold · twelve claims, one council',
     choices: [
-      { id: 'read', label: 'Read it to them', tone: 'help', hint: 'An ally. Everyone on the channel hears it too.', win: { text: 'Kessel Hold will stand with you', flag: ['pact_holdfast', 'oduya_name'], standing: { miners: 1, frontier: 1 }, heat: 0.06, hunt: -0.5 } },
-      { id: 'stores', label: 'Ask for stores', tone: 'trade', hint: 'Supplies, and no promises.', win: { text: 'Stores across · no promises', supplies: 5 } },
-      { id: 'no', label: 'Not yet', tone: 'refuse', hint: 'The file stays aboard.', win: { text: 'Oduya closes the moot' } },
+      { id: 'read', label: 'Read it to them', tone: 'help', hint: 'An ally. Everyone on the channel hears it too.', win: { text: 'Kessel Hold will stand with you', flag: ['pact_holdfast', 'oduya_name', 'moot_heard'], standing: { miners: 1, frontier: 1 }, heat: 0.06, hunt: -0.5 } },
+      { id: 'stores', label: 'Ask for stores', tone: 'trade', hint: 'Supplies, and no promises.', win: { text: 'Stores across · no promises', supplies: 5, flag: 'moot_heard' } },
+      { id: 'no', label: 'Not yet', tone: 'refuse', hint: 'The file stays aboard.', win: { text: 'Oduya closes the moot', flag: 'moot_heard' } },
     ],
   }),
   story({
@@ -770,21 +768,6 @@ export const STORY_CARDS: CardDef[] = [
       { id: 'vent', label: 'Vent six Cyrite', tone: 'pay', hint: 'Give it back.', cost: { cyrite: 6 }, win: { text: 'The pattern slows · they let you pass', flag: 'clue_cyrite', calm: 120 } },
       { id: 'show', label: 'Show them the file', tone: 'bluff', hint: 'A gamble. They may read it as a threat.', odds: { base: 0.5 }, win: { text: 'They read it, and make room', flag: 'clue_cyrite', calm: 240, notice: { thren: -2 } }, lose: { text: 'They take it as a challenge' } },
       { id: 'cut', label: 'Cut the channel', tone: 'refuse', hint: 'Whatever it is, it is not yours.', win: { text: 'The pulse fades' } },
-    ],
-  }),
-  story({
-    id: 'story_draper', kind: 'plea', caller: 'office',
-    from: 'Director Draper · asset recovery, the Offices', title: 'Same man, other badge',
-    text: '“Drop the Kellern act, Juno. I ran Accounts. Every job you took for me is on a charge sheet now. I recover assets. The hull is scrap. The core is the asset.”',
-    lines: [
-      { if: { flag: 'job_heavy_tanker_won' }, text: 'Charge sheet · assault on a Custody transport.' },
-      { if: { flag: 'job_wanted_won' }, text: 'Charge sheet · an unlicensed capture.' },
-    ],
-    cargo: 'An Offices tender · Draper on the bridge',
-    choices: [
-      { id: 'press', label: 'Make him say it', tone: 'bluff', hint: 'On the record, twice.', win: { text: 'Draper says it twice · the recording goes in the file', flag: ['clue_draper', 'draper_director', 'draper_recorded', 'draper_revealed'], hunt: -0.5 } },
-      { id: 'hand', label: 'Offer a copy', tone: 'pay', hint: 'A false one. A gamble; he checks it.', odds: { base: 0.4 }, win: { text: 'He takes the copy · the trail cools', flag: ['clue_draper', 'draper_director', 'draper_revealed'], hunt: 1 }, lose: { text: 'He sees it is false · the hunt closes in', flag: ['clue_draper', 'draper_revealed'], hunt: -1, heat: 0.1 } },
-      { id: 'cut', label: 'End the call', tone: 'refuse', hint: 'You have heard enough.', win: { text: 'The channel closes', flag: 'draper_revealed' } },
     ],
   }),
   story({

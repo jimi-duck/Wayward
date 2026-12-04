@@ -61,6 +61,6 @@ export const LOG: Record<string, string> = {
   'What has it cost other people? I know some of the names.': 'Was hat es andere gekostet? Ich kenne ein paar der Namen.',
   'What is it for? Everyone wants to hear my answer.': 'Wofür ist es? Alle wollen meine Antwort hören.',
   'The instruments disagree here. So might Ashgrove.': 'Die Instrumente sind sich hier uneinig. Ashgrove vielleicht auch.',
-  'The last quiet. Draper’s fleet is waiting ahead.': 'Die letzte Ruhe. Drapers Flotte wartet voraus.',
+  'The last quiet. Draper’s tugs are waiting ahead.': 'Die letzte Ruhe. Drapers Schlepper warten voraus.',
   'The last relay. My grandmother never got this far.': 'Das letzte Relais. So weit ist meine Großmutter nie gekommen.',
 };

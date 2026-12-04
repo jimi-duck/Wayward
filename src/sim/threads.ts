@@ -2,7 +2,7 @@
 // Thirty jobs, each pinned to one stop (content/road.ts). Thirteen of them are
 // the spine of four threads that run the length of the road (job rework v2,
 // docs/MISSIONS.md): the Quiet Line (Owen Pike, then Quill), Hester's crews, the
-// Survey (Noor Haddad) and the Account (Kellern Recovery, which is Draper).
+// Survey (Noor Haddad) and the Account (Kellern Recovery, Foreman Draper's desk).
 // The other seventeen stand alone: each is a story with its own ending, and
 // no thread counts it. Every job on the road leaves `job_<id>_<answer>` and
 // `job_<id>_<won|lost|declined|ignored>` flags (sim/stage.ts); a spine step
@@ -23,7 +23,6 @@ export const THREADS: Thread[] = [
   { id: 'line', name: 'Quiet Line', contact: 'Owen Pike', jobs: ['nothing_to_declare', 'the_witness', 'lose_prefect'] },
   { id: 'crews', name: 'Hester’s crews', contact: 'Hester Vane', jobs: ['pirate_toll', 'missing_shift', 'last_shift', 'kill_zone'] },
   { id: 'survey', name: 'The Survey', contact: 'a Survey analyst', jobs: ['wreck_remembered', 'voice_wire', 'ring_centre'] },
-  // Draper shows himself at Davit Dock between the second step and the third
   { id: 'account', name: 'The Account', contact: 'Kellern Recovery · Accounts', jobs: ['wanted', 'heavy_tanker', 'recovery_order'] },
 ];
 

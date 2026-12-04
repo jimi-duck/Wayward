@@ -237,14 +237,6 @@ export const WALL: WallItem[] = [
     lead: 'Something besides the Continuance was in this. Ask who was in the room.',
   }),
   clue({
-    flag: 'clue_draper', name: 'One man, two badges', certainty: 'fact', at: 4,
-    proves: 'Foreman Draper of Kellern answers to the Offices’ asset recovery desk.',
-    not: 'Whether he acts on orders or on his own.',
-    detail: 'Draper has worn the Kellern badge since Cerro. Under it, the Offices of Peace hold his contract.',
-    ask: 'Who does the foreman really work for?',
-    lead: 'He wants the file destroyed, and the fleet that destroys it is on its way to the Threshold.',
-  }),
-  clue({
     flag: 'rec_readings', name: 'The readings file · the Breaker', certainty: 'fact', at: 4,
     proves: 'The readings that made the case for closing the gates carry Ada Aster’s sign-off.',
     not: 'That the readings were wrong.',

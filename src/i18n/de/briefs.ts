@@ -65,8 +65,8 @@ export const BRIEFS: Record<string, string> = {
     'Eine ruhige Lücke zwischen den Werften. Ein Breaker hält noch einen Knoten winziger Lichter in einem Käfig, als wäre er gebaut, um etwas einzusperren.',
   'The yard crews are ready to strike. Marit Voss asks you to stand with them, and Draper’s yard security is coming for you either way.':
     'Die Werftcrews sind bereit zu streiken. Marit Voss bittet dich, dich auf ihre Seite zu stellen, und Drapers Werftschutz kommt so oder so für dich.',
-  'Director Draper has run Kellern’s accounts desk all along. He heads the Offices’ asset recovery, and he is about to show himself. He wants the file.':
-    'Direktor Draper hat Kellerns Buchhaltung die ganze Zeit geleitet. Er führt die Vermögensrückholung der Offices und zeigt sich gleich. Er will die Akte.',
+  'A Custody yard, and something on the cradle that is not a ship. Free Dock sells you what you need before the Breaker.':
+    'Eine Custody-Werft, und auf der Wiege etwas, das kein Schiff ist. Free Dock verkauft dir, was du vor dem Breaker brauchst.',
   'The Free Ports are Gutter ports where everyone trades and nobody asks. They also kept the names of the people who were in the room when the gates closed.':
     'Die Free Ports sind Gutter-Häfen, in denen alle handeln und niemand fragt. Sie haben auch die Namen der Leute aufbewahrt, die beim Schließen der Lanes im Raum waren.',
   'Ines Duarte, harbour-master of the Dust Traders, offers you a berth and no questions. The Guild only wants to know you as a friend.':
@@ -107,8 +107,8 @@ export const BRIEFS: Record<string, string> = {
     'Orens dritte Frage: Wofür ist die Akte? Wahrheit, Gnade oder Freiheit. Auch die Voice fragt und will wissen, wem du sie anvertraust.',
   'Instruments disagree here. Ashgrove, the Custody inspector, signals you through or flies with Draper, depending on how you treated him.':
     'Hier widersprechen sich die Instrumente. Ashgrove, der Custody-Inspektor, winkt dich durch oder fliegt mit Draper, je nachdem, wie du ihn behandelt hast.',
-  'The last quiet before the Threshold. Draper’s fleet has gathered ahead, and the relays you lit may carry Sam’s voice again.':
-    'Die letzte Ruhe vor dem Threshold. Drapers Flotte hat sich voraus versammelt, und die Relais, die du entzündet hast, tragen vielleicht wieder Sams Stimme.',
+  'The last quiet before the Threshold. Draper’s tugs are waiting ahead, and the relays you lit may carry Sam’s voice again.':
+    'Die letzte Ruhe vor dem Threshold. Drapers Schlepper warten voraus, und die Relais, die du entzündet hast, tragen vielleicht wieder Sams Stimme.',
   'Custody has locked the gate. Ada’s relay still answers to her key and will knock the gate offline for ninety seconds. The Governor is on her way.':
     'Die Custody hat das Tor gesperrt. Adas Relais antwortet noch auf ihren Schlüssel und legt das Tor neunzig Sekunden lahm. Die Gouverneurin ist unterwegs.',
   'A broken relay with no beacons, the gate between the Marches and the Belt. A Custody inspector, Ashgrove, runs a checkpoint here and wants your registry.':
