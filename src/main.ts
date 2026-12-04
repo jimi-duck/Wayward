@@ -22,6 +22,7 @@ import { ARCADE_SURVIVAL } from './content/survival';
 import { autoCourse, bankAnswer, checkpoint, debrief, endSortie, hearNews, here, newJourney, options, plot, sortieDef, tally, type Journey, type Outcome, type Tally } from './sim/journey';
 import { routeBetween, sysById } from './sim/chart';
 import { journeyRecord, pending } from './sim/endings';
+import { startExpanse } from './sim/expanse';
 import { EndingPanel } from './ui/ending';
 import { JobDone } from './ui/jobdone';
 import type { GameEvent } from './sim/events';
@@ -380,7 +381,8 @@ function boot(review: typeof import('./review') | null): void {
     const d = world.sortie;
     if (d.home) world.train(); // every new Story journey starts with the training
     if (!d.home && started) settle();
-    hud.note(world, d.home ? t('Clear the yards · head for the Jump Gate') : d.first && !lockLifted(j.carry.flags) ? t('Dock at the company port') : `${d.name} · ${t('Jump to {name}', { name: t(d.dest) })}`);
+    if (d.expanse) hud.note(world, `${t(d.name)} · ${t('Free flight · hubs, raids, no end')}`);
+    else hud.note(world, d.home ? t('Clear the yards · head for the Jump Gate') : d.first && !lockLifted(j.carry.flags) ? t('Dock at the company port') : `${d.name} · ${t('Jump to {name}', { name: t(d.dest) })}`);
   };
   /** Between systems: the chart, to plot the next jump. */
   const openChart = (lines: string[]) => {
@@ -436,6 +438,15 @@ function boot(review: typeof import('./review') | null): void {
       sector.storyScene = null;
       saveJourney(j);
       noticeOf(j, { kind: 'through', lines: [...j.log.slice(-1).map((l) => l.text), ...lines] });
+    }, () => {
+      // fly on: the ending goes into the Archive, the ship stays (sim/expanse.ts)
+      sector.storyScene = null;
+      recordJourney(profile, journeyRecord(j));
+      startExpanse(j);
+      saveJourney(j);
+      startSortie();
+      loop.paused = false;
+      input.reset();
     });
   };
   /** The sortie is over: fold it into the journey, then the chart, a notice, the Threshold, or the end. */
@@ -455,6 +466,7 @@ function boot(review: typeof import('./review') | null): void {
     chart.debrief(sortieStart ? debrief(sortieStart, j) : []);
     const lines = [...out.lines, ...rec.unlocked.map((u) => `${t('Unlocked')} · ${t(u.name)}`)];
     // the first jump has one lane and nowhere to look: no chart, straight on
+    if (out.kind === 'jumped' && j.expanse) { saveJourney(j); hud.note(world, out.lines[0] ?? '', 'ok'); return startSortie(); }
     if (out.kind === 'jumped') { if (autoCourse(j)) { saveJourney(j); return startSortie(); } return openChart(lines); }
     if (pending(j)) return threshold(j, lines);
     if (out.kind === 'adrift') {
@@ -528,7 +540,7 @@ function boot(review: typeof import('./review') | null): void {
         hud.note(world, `${t('Leave port')} · ${t('Saved')}`);
         // the save at the port: a load starts this system again with the hold as it is now
         if (journey && world.mode === 'breakout') { checkpoint(journey, world.carry()); saveJourney(journey); }
-      }, () => { world.openBay(); input.reset(); }, journey && world.mode === 'breakout' && world.bk?.def.port ? courseFor(journey) : null);
+      }, () => { world.openBay(); input.reset(); }, journey && world.mode === 'breakout' && world.bk?.def.port && !world.bk.def.expanse ? courseFor(journey) : null);
     } else if (world.phase === 'over' && !reported && world.mode === 'breakout' && journey) {
       reported = true;
       sortieOver();
@@ -1118,6 +1130,14 @@ function boot(review: typeof import('./review') | null): void {
   if (dev) { launch('arcade'); setPaused(false); }
   // `?chapter` is the review menu's "Play the Story from a chapter": the journey it saved, resumed at once
   else if (params.has('chapter') && journey) launch('breakout', true);
+  // `?expanse` (review): a finished journey flown on into the Expanse, `?expanse=3` from the third sector
+  else if (params.has('expanse')) {
+    journey = newJourney(Math.floor(Math.random() * 1e9), false, NEW_SET, profile.survival);
+    startExpanse(journey);
+    journey.expanse!.sector = Math.max(1, Number(params.get('expanse')) || 1);
+    saveJourney(journey);
+    launch('breakout', true);
+  }
   loop.start();
 }
 

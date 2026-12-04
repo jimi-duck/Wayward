@@ -44,6 +44,7 @@ import { DEPOT_LINE, lockLifted, painted, paintDue, PAINT_LINE, YARD_ZAP, YARD_R
 import { HOLD_R, RECOVERY_CONTROLS, RECOVERY_T, SAM_CALL_R, recovering, recoveryStep } from './recovery';
 import { Traffic, trafficPlan } from './traffic';
 import { RelayWake } from './relaywake';
+import { HUB_SIGHT, Raids, layExpanse } from './expanse';
 import { Cordon } from './cordon';
 import { Gathering } from './gathering';
 import { BUSY_R, CRANE_KEEP, CRANE_PULL, CRANE_R, FLAK_DAMAGE, FLAK_EVERY, FLAK_EVERY_ALERT, FLAK_R, SiteBrain, type Mood } from './site';
@@ -543,6 +544,7 @@ export class World implements EncounterHost {
     const b = this.bk, s = this.ship;
     for (const w of places(b)) { w.x += s.x; w.z += s.z; }
     this.field.density = def.density;
+    this.raids = def.expanse ? new Raids(def.expanse.seed, def.expanse.sector, def.expanse.found) : null;
     this.cyrite = 0;
     this.fuel = this.survival.voyage.start.cyrite;
     this.supplies = this.survival.voyage.start.supplies;
@@ -669,6 +671,7 @@ export class World implements EncounterHost {
       ended: this.run.escaped ? 'jumped' : 'destroyed', time: this.runTime, carry: this.carry(), run: this.run,
       calloway: this.callowayMet, callowayBeaten: this.callowayBeaten, huntDelay: this.huntDelay, stall: this.stall,
       captain: this.captainResult(), notice: { ...this.noticeDelta }, place: this.placeWon,
+      ...(this.raids ? { expanse: { raids: this.raids.broken, hubs: [...this.raids.found] } } : {}),
     };
   }
 
@@ -797,6 +800,8 @@ export class World implements EncounterHost {
     if (!b) return [];
     // Ned's yard shows only while the hull is waiting for it
     const all = places(b).filter((w) => w.kind !== 'yard' || paintDue(this.flags));
+    // the Expanse's far hubs show on the scope once found, or when the ship is within sight of them
+    if (b.hubs && this.raids) { const s = this.ship, found = this.raids.found; return all.filter((w) => w.kind !== 'port' || found.has(w.name) || Math.hypot(w.x - s.x, w.z - s.z) < HUB_SIGHT); }
     // a Warden relay not yet answered (and the Narrows' mast): a place on the scope and the HUD, so it is clear where to go
     const rl = relayOf(b);
     // (the first system's relay shows once the hull is hers: it is the archive's to point at)
@@ -854,7 +859,7 @@ export class World implements EncounterHost {
     } else stepShip(s, c, this.hull, dt);
     if (held) this.recoverT += dt;
     if (this.bk?.def.first && this.alive) this.stepFirst();
-    if (this.bk && this.alive) { this.stepStoryPlace(dt); this.stepScars(); this.relay.step(dt); }
+    if (this.bk && this.alive) { this.stepStoryPlace(dt); this.stepScars(); this.relay.step(dt); this.raids?.step(this, dt); }
     if (this.nowCard && !this.comms && !this.call && this.phase === 'play' && this.busy() !== 'fight' && !this.floor.holding && this.floor.mayMoment(this.runTime, 0)) { const d = this.nowCard; this.nowCard = null; this.openComms(d); }
     this.flushRadio();
     if (this.space) this.stepSpace(dt, s);
@@ -1037,6 +1042,12 @@ export class World implements EncounterHost {
     }
 
     const speed = Math.hypot(s.vx, s.vz) / topSpeed(this.hull);
+    // the Expanse's hubs: the port is whichever hub is nearest (never swapped while she is close to the one she has)
+    if (b.hubs && b.port && Math.hypot(s.x - b.port.x, s.z - b.port.z) > SAFE_R * 4) {
+      let best = b.port, bd = Math.hypot(s.x - b.port.x, s.z - b.port.z);
+      for (const h of b.hubs) { const d = Math.hypot(s.x - h.x, s.z - h.z); if (d < bd) { bd = d; best = h; } }
+      b.port = best;
+    }
     // the port: slow inside its ring, and the clamps take you
     const dp = b.port ? Math.hypot(s.x - b.port.x, s.z - b.port.z) : Infinity;
     if (b.port && dp > b.port.r) b.castOff = false;
@@ -1712,7 +1723,7 @@ export class World implements EncounterHost {
     const b = this.bk;
     if (!b) return;
     // (the Jump Gate has no damping field since 28 November 2026, owner: "I dislike that safe zone"; the depot keeps its own)
-    const rings = [...(b.port ? [b.port] : [])];
+    const rings = [...(b.hubs ?? (b.port ? [b.port] : []))];
     const inside = (x: number, z: number) => rings.some((k) => Math.hypot(x - k.x, z - k.z) < SAFE_R);
     for (const list of [this.bolts, this.torps, this.shots, this.webs] as Array<Array<{ x: number; z: number }>>) {
       for (let i = list.length - 1; i >= 0; i--) if (inside(list[i]!.x, list[i]!.z)) list.splice(i, 1);
@@ -2180,6 +2191,8 @@ export class World implements EncounterHost {
 
   /** The stop's Warden relay, woken by her (sim/relaywake.ts): its state lives there, and these say what it is now. */
   private relay = new RelayWake(this);
+  /** The Expanse's raids and hubs (sim/expanse.ts); null elsewhere. */
+  raids: Raids | null = null;
   /** A road gate's relay that she wakes herself (sim/relaywake.ts). */
   get wakeRelay(): { x: number; z: number } | null { return this.relay.wakeRelay; }
   /** She is in the relay's ring and the charge is running. */
@@ -2941,6 +2954,7 @@ export class World implements EncounterHost {
     this.space = new Space(this.seed + this.sortie.lane, { hazard: this.mods.hazard, compose: false });
     // a situation's stage and its sky's site are one spot (sim/sites.ts); a place has its own
     const anchor = this.stage ? { x: this.stage.x, z: this.stage.z } : undefined;
+    if (this.sortie.expanse) { layExpanse(this.space, this.sortie, this.ship, this.bk.lane, this.bk.hubs ?? [], this.sortie.expanse.seed); return; }
     this.siteAt = laySortie(this.space, this.sortie, this.ship, this.bk.lane, this.bk.port, anchor, this.bk.audit ? [this.bk.audit] : []);
   }
 
@@ -2983,7 +2997,7 @@ export class World implements EncounterHost {
     const arena: Arena = { bulwarks: this.field.bulwarks, rocks: this.field.rocks, aliens: this.aliens, bolts: this.bolts, notice: this.stats.notice };
     const well = this.encounter?.id === 'anomaly' && live(this.encounter) && !this.encounter.anchored ? this.encounter : null;
     const meet = this.storyPlace, held = meet && 'hold' in meet.def.act ? [{ x: meet.x, z: meet.z, r: meet.def.r }] : [];
-    const safe = !!this.safe, keep = this.bk ? [...(this.bk.port ? [this.bk.port] : []), ...(this.bk.audit ? [this.bk.audit] : []), ...held] : [];
+    const safe = !!this.safe, keep = this.bk ? [...(this.bk.hubs ?? (this.bk.port ? [this.bk.port] : [])), ...(this.bk.audit ? [this.bk.audit] : []), ...held] : [];
     // the pack calls its plays before anyone moves (sim/tactics.ts)
     if (this.alive && !safe) this.pack.step(dt, this.aliens, s, this.rng);
     for (let i = this.aliens.length - 1; i >= 0; i--) {

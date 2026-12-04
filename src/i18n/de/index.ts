@@ -23,6 +23,7 @@ import { PLACES_DE } from './places';
 import { LOG } from './log';
 import { CORE } from './core';
 import { SIGNS_DE } from './signs';
+import { EXPANSE, EXPANSE_KEEP } from './expanse';
 
 // ── German ────────────────────────────────────────────────────────────────
 // English on the left, German on the right. Short and informal (du), like the
@@ -35,12 +36,13 @@ import { SIGNS_DE } from './signs';
 //   scenes · situations: their calls, goals and the Archive's sightings (content/situations.ts)
 //   core   · ADA-1, the ship's Warden core: her cards, her lines and what the Wall says of her
 
-export const DE: Record<string, string> = { ...UI, ...WORLD, ...SPACE, ...CARDS, ...STORY, ...SCENES, ...ECONOMY, ...MISSIONS, ...COPY, ...VARIETY, ...REWRITE, ...POSTJUMP, ...ROAD, ...COURSE, ...BRIEFS, ...REACH_DE, ...OVERHAUL, ...SIGNALS, ...REWORK, ...ARMS, ...DIRECTION, ...PLACES_DE, ...LOG, ...CORE, ...SIGNS_DE };
+export const DE: Record<string, string> = { ...UI, ...WORLD, ...SPACE, ...CARDS, ...STORY, ...SCENES, ...ECONOMY, ...MISSIONS, ...COPY, ...VARIETY, ...REWRITE, ...POSTJUMP, ...ROAD, ...COURSE, ...BRIEFS, ...REACH_DE, ...OVERHAUL, ...SIGNALS, ...REWORK, ...ARMS, ...DIRECTION, ...PLACES_DE, ...LOG, ...CORE, ...SIGNS_DE, ...EXPANSE };
 
 /** Names, the same in German: the ship, the people, the factions, the places. */
 export const KEEP = new Set<string>([
   ...OVERHAUL_KEEP,
   ...REWORK_KEEP,
+  ...EXPANSE_KEEP,
   'Wayward', 'Calloway', 'OB-7731-A', 'Drifter', 'Ironmaw', '1.0 km',
   // captains and their ships
   'Isla Vance', 'Hale Sorensen', 'Brennan Kade', 'Ashgrove', 'Quiet Pell', 'CCV Reprimand', 'CCV Due Process', 'Last Mercy',
