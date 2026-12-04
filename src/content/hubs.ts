@@ -25,8 +25,11 @@ export interface HubArea {
   r: number;
 }
 
-/** What the dark Jump Gate needs, in order: the first missing flag is the reason the HUD gives (English, for t()). */
-export interface HubNeed { flags: string[]; why: string }
+/**
+ * What the dark Jump Gate needs, in order: the first missing flag is the reason the HUD gives (English, for t()). `step` is the
+ * need as a line on the HUD's list, and `at` where it is done: the story place waiting for her, or the gate's relay.
+ */
+export interface HubNeed { flags: string[]; why: string; step: string; at?: 'story' | 'relay' }
 
 export interface HubDef {
   /** The road stop that becomes the hub (its script plays everywhere outside the areas). */
@@ -60,8 +63,8 @@ export const HUBS: Record<string, HubDef> = {
     ],
     absorbed: ['Northfold', 'Tallyhouse', 'Miners’ Gap', 'Copperline'],
     needs: [
-      { flags: ['frag_order', 'order_aboard'], why: 'find the order first' },
-      { flags: [lit('halden')], why: 'wake the relay' },
+      { flags: ['frag_order', 'order_aboard'], why: 'find the order first', step: 'Find the order', at: 'story' },
+      { flags: [lit('halden')], why: 'wake the relay', step: 'Wake the relay', at: 'relay' },
     ],
     chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.2 },
     field: { density: 0.6, bulwarks: 2 },

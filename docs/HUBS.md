@@ -38,13 +38,21 @@ pirate toll at Miners' Gap. One job runs at a time: a job she has taken and not 
 waiting for her next visit; one she never took gives way, as if she had flown past it. Every job met goes back to
 the journey (`SortieResult.situations`).
 
+**The HUD's list is a board** in a hub (`sim/hubboard.ts`, drawn by `ui/hud.ts` boardLines; owner, 4 December 2026:
+the HUD and objectives must show where things are). The objective's line is the gate's first need not met, with the
+range to where it is done; the sub-line says `Jump Gate dark · 1 of 2 done`. Under it, each need as a ticked step
+(`Find the order · Ilse's skiff`, `Wake the relay`) and then the places on the scan she has not been to, nearest
+first, each with its range and a small pointer that turns with her (up is dead ahead), so the list matches the edge
+arrows and the scope. A phone drops the step's place name. A map on the pause card was tried and dropped (the owner:
+it added nothing).
+
 Without `?hubs` the road plays exactly as before. A journey keeps the `hubs` flag in its carry, so a saved hub
 journey stays one.
 
 ## Not built yet
 
 - The other five regions, the merge from eight regions to six, and dark gates past the Reach.
-- The system and region maps (the doc's H4); places are marks, arrows and scope diamonds for now.
+- A region map (the doc's H4); a system map on the pause card was tried and dropped for the HUD board.
 - Northfold's job (Nothing to declare) and its ghost: Northfold has no place in the hub yet.
 - Jobs given face to face (a contact at the place, not a call); for now the call rings as she arrives.
 - A save version bump: nothing about the shape of a save changed.

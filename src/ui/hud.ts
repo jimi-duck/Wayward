@@ -1,3 +1,4 @@
+import { hubBoard, bearing, type Board } from '../sim/hubboard';
 import { SCAN_LINE } from '../sim/floor';
 import { replay } from './replay';
 import { CONTRACT_ID, ratio, type Cargo } from '../sim/contract';
@@ -791,6 +792,8 @@ export class Hud {
         // the one thing to do now, and at most two quiet lines under it
         // what the stop asks now (sim/world.ts storyGoal): its line while its beat is to come, then the way out
         const goal = world.storyGoal();
+        // a hub system: the gate's needs and the places on the scan, each with where it is (sim/hubboard.ts)
+        const board = bk.def.hub ? hubBoard(world) : null;
         // the first system past Cerro: the audit dock is the course until Sam's code has lifted the owner lock
         const aud = lockLifted(world.flags) ? undefined : world.seenPlaces().find((p) => p.kind === 'audit');
         const da = aud ? Math.hypot(aud.x - s.x, aud.z - s.z) : 0;
@@ -819,7 +822,9 @@ export class Hud {
           ticks($('obj-p'), hold && dsp <= sp.def.r ? sp.held : Math.max(0, 1 - dsp / bk.def.lane), 30);
         } else {
           // a stop's script names the next place (sim/script.ts); the chase still comes first
-          const named = !bk.chase ? goal.main : undefined;
+          // ...in a hub system, the gate's first need not met is the line, with the range to where it is done (sim/hubboard.ts)
+          const hbNow = board?.now;
+          const named = !bk.chase ? (board ? (hbNow ? t(hbNow.text) : undefined) : goal.main) : undefined;
           // the gate waits on a relay not yet answered: the mast is the course, with its range
           const mast = world.gateRelay;
           // a gate rebooting or opening: its countdown is the number on the right, and the bar fills as it runs
@@ -829,7 +834,8 @@ export class Hud {
           text($('obj-t'), wake >= 0 ? t(world.uplinkBlock || (world.uplinking ? world.uplinkLine : 'Wake the relay')) : mast ? named ?? t('Reach the relay mast') : named ?? t(bk.chase ? 'Escape to the Jump Gate' : 'Head for the Jump Gate'));
           // the gate's range only beside a line about the gate: a story line ("find the Warden's record") never borrows it (the owner read 25 km as a story place's)
           const gateLine = !named || goal.out;
-          text($('obj-left'), gt ? clock(gt.left) : wake >= 0 && (world.uplinking || wake > 0) ? `${Math.floor(wake * 100)}%` : mast ? range(Math.hypot(mast.x - s.x, mast.z - s.z)) : gateLine ? range(dl) : '');
+          const hbAt = !bk.chase ? hbNow?.at : null;
+          text($('obj-left'), gt ? clock(gt.left) : wake >= 0 && (world.uplinking || wake > 0) ? `${Math.floor(wake * 100)}%` : mast ? range(Math.hypot(mast.x - s.x, mast.z - s.z)) : hbAt ? range(Math.hypot(hbAt.x - s.x, hbAt.z - s.z)) : board ? '' : gateLine ? range(dl) : '');
           ticks($('obj-p'), gt ? 1 - gt.left / gt.total : wake >= 0 ? wake : 1 - dl / bk.def.lane, 30);
         }
         text($('obj-s'), world.letterDue ? '' : recovering(world.flags) ? t('Controls locked · Recovery autopilot active') : bk.chase ? t('Reinforcements inbound · break contact')
@@ -839,12 +845,14 @@ export class Hud {
           : world.gateWhy === 'resetting after the key' ? t('Jump Gate resetting')
           : world.gateWhy === 'the gate is rebooting' ? `${t('Jump Gate rebooting')} · ${t('opens in {t}', { t: clock(world.gateEta) })} · ${range(dl)}`
           : world.gateWhy === 'the gate is opening' ? `${t('Jump Gate opens')} · ${t('opens in {t}', { t: clock(world.gateEta) })} · ${range(dl)}`
+          : board && !board.open ? `${t('Jump Gate dark')} · ${t('{n} of {m} done', { n: board.met, m: board.of })}`
           : world.gateWhy ? `${t(bk.def.hub ? 'Jump Gate dark' : 'Jump Gate shut')} · ${t(world.gateWhy, { who: world.gateWho })}${world.gateEta > 0 ? ` · ${t('opens in {t}', { t: clock(world.gateEta) })}` : ''}` : '');
         const lines: string[] = [];
         if (paintAt(world)) {
           lines.push(`${t('Make her yours')} · ${t('free')}`);
         }
-        lines.push(...goal.quiet);
+        if (board) lines.push(...boardLines(world, board));
+        else lines.push(...goal.quiet);
         // first, so a phone (which shows one line) shows it while it lasts
         if (this.hintOn(world)) lines.unshift(`<span class="hint">${this.hintLine!.text}</span>`);
         // a silent run (sim/cordon.ts): the exposure, first (before a hint), while the cordon has not seen her (caution gold, then threat red)
@@ -858,10 +866,11 @@ export class Hud {
         if (e && e.dormant && e.place) lines.push(`${t('Off the course')} · ${t(e.place)} · <b>${range(Math.hypot(e.x - s.x, e.z - s.z))}</b>`);
         const sc = world.stage;
         if (sc?.onScope) lines.push(`${t('On the scope')} · ${t(sc.def.name)} · <b>${range(Math.hypot(sc.x - s.x, sc.z - s.z))}</b>`);
-        if (bk.port && bk.docks === 0 && !paintAt(world)) lines.push(`${t('Dock at {port} (optional)', { port: esc(bk.port.name) })} · <b>${range(Math.hypot(bk.port.x - s.x, bk.port.z - s.z))}</b>`);
-        const html = lines.slice(0, 2).map((l) => `<li>${l}</li>`).join('');
+        if (bk.port && bk.docks === 0 && !paintAt(world) && !board) lines.push(`${t('Dock at {port} (optional)', { port: esc(bk.port.name) })} · <b>${range(Math.hypot(bk.port.x - s.x, bk.port.z - s.z))}</b>`);
+        const html = lines.slice(0, board ? 6 : 2).map((l) => `<li>${l}</li>`).join('');
         const list = $('obj-list');
         if (list.innerHTML !== html) list.innerHTML = html;
+        $('objective').classList.toggle('board', !!board);
       }
     } else if (e && !e.done && e.id === 'scene' && world.stage) {
       // a situation's goal: the line the call took on, the time left, and where it stands
@@ -1055,4 +1064,20 @@ export class Hud {
     b.className = `on ${tone}`;
     this.bannerT = secs;
   }
+}
+
+/**
+ * A hub system's list (sim/hubboard.ts): the gate's needs, ticked once done, each with the range and a pointer to where it is
+ * done, then the places on the scan not yet visited, nearest first. The pointer turns with her: up is dead ahead.
+ */
+function boardLines(w: World, b: Board): string[] {
+  const s = w.ship;
+  const where = (at: { name: string; x: number; z: number }) => `<b>${range(Math.hypot(at.x - s.x, at.z - s.z))}</b><svg class="brg" viewBox="-6 -6 12 12" aria-hidden="true"><path d="M0,-6 L5,5 L0,2.5 L-5,5 Z" transform="rotate(${Math.round(bearing(w, at.x, at.z))})"/></svg>`;
+  const out: string[] = [];
+  for (const st of b.steps) {
+    if (st.done) out.push(`<span class="st done">${esc(t(st.text))}</span>`);
+    else out.push(`<span class="st${st === b.now ? ' now' : ''}">${esc(t(st.text))}${st.at ? `<span class="at"> · ${esc(t(st.at.name))}</span>` : ''}</span>${st.at ? ` ${where(st.at)}` : ''}`);
+  }
+  for (const p of b.places.slice(0, 3)) out.push(`<span class="pl">${esc(t(p.name))}</span> ${where(p)}`);
+  return out;
 }

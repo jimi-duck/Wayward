@@ -9,4 +9,8 @@ export const HUBS_DE: Record<string, string> = {
   Shuttle: 'Shuttle',
   Beacon: 'Bake',
   Dock: 'Dock',
+  'Find the order': 'Den Befehl finden',
+  'Wake the relay': 'Das Relais wecken',
+  'Fly through the Jump Gate': 'Flieg durchs Sprungtor',
+  '{n} of {m} done': '{n} von {m} erledigt',
 };

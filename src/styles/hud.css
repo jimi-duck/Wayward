@@ -998,3 +998,21 @@ html.compact-hud #log-lines, html.compact-hud #heading, html.compact-hud .sens-s
 
 /* Ned's yard: the HUD tears while she is zapped (ui/hud.ts glitch); the jitter itself is set per frame */
 #hud.glitch { filter: contrast(1.35) saturate(1.8) hue-rotate(-14deg); text-shadow: 2px 0 rgba(255, 60, 90, .55), -2px 0 rgba(60, 220, 255, .55); }
+
+/* a hub system's board (ui/hud.ts boardLines): the gate's needs as a ticked list, then the places on the scan, each with its range
+   and a pointer that turns with her (up is dead ahead), so the list says where things are, not only what to do */
+#objective.board #obj-list li { display: flex; align-items: center; gap: 6px; }
+#objective.board #obj-list .st, #objective.board #obj-list .pl { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#objective.board #obj-list .st::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border: 1px solid var(--ink-2); vertical-align: 1px; }
+#objective.board #obj-list .st.now { color: var(--ink); }
+#objective.board #obj-list .st.now::before { border-color: var(--cy); }
+#objective.board #obj-list .st.done { color: var(--ink-3); }
+#objective.board #obj-list .st.done::before { background: var(--cy-dim); border-color: var(--cy); }
+#objective.board #obj-list .pl { color: var(--cy); }
+#objective.board #obj-list .pl::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 8px 0 1px; border: 1px solid var(--cy); rotate: 45deg; vertical-align: 1px; }
+#objective.board #obj-list b { margin-left: auto; }
+.brg { flex: none; width: 13px; height: 13px; fill: var(--cy); overflow: visible; }
+/* a phone shows the steps and the nearest place, without the step's place name (its range and pointer say where) */
+.touch-ui #objective.board #obj-list .at { display: none; }
+.touch-ui #objective.board #obj-list li:nth-child(n+2) { display: flex; }
+.touch-ui #objective.board #obj-list li:nth-child(n+4) { display: none; }
