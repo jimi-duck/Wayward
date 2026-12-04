@@ -71,10 +71,15 @@ export class BerthPanel {
   }
 
   private row(who: string, text: string): HTMLElement {
+    // the same speaker again: no second name or face, the words run on under the last
+    const prev = $('bt-lines').lastElementChild as HTMLElement | null;
+    if (prev?.dataset.who === who) { const li = h('li', `bt-l ${who === 'Juno' ? 'juno' : who === 'ADA-1' ? 'core' : 'cast'} cont`, '', h('div', 'bt-say', '', h('p', '', t(text)))); li.dataset.who = who; return li; }
     const kind = who === 'Juno' ? 'juno' : who === 'ADA-1' ? 'core' : 'cast';
     const face = kind === 'cast' && FACE_OF[who] ? artImg('contact', FACE_OF[who]!, 'bt-face') : null;
     const mark = kind === 'core' ? h('i', 'core-pulse') : null;
-    return h('li', `bt-l ${kind}`, '', face, h('div', 'bt-say', '', h('b', 'bt-who', '', mark, document.createTextNode(t(who))), h('p', '', t(text))));
+    const li = h('li', `bt-l ${kind}`, '', face, h('div', 'bt-say', '', h('b', 'bt-who', '', mark, document.createTextNode(t(who))), h('p', '', t(text))));
+    li.dataset.who = who;
+    return li;
   }
 
   private done(): void {

@@ -14,6 +14,9 @@
 .bt-l.core, .bt-l.juno { grid-template-columns: 1fr; }
 .bt-l.core .bt-say { padding-left: 60px; }
 .bt-say { display: grid; gap: 4px; }
+/* the same speaker again: the words run on in the face's column, under the last line */
+.bt-l.cont { margin-top: -6px; }
+.bt-l.cont.cast .bt-say { grid-column: 2; }
 .bt-who { display: flex; align-items: center; gap: 8px; font: 700 12px/1.1 var(--font-head); letter-spacing: .14em; text-transform: uppercase; color: var(--teal-hi, var(--ink)); }
 .bt-l.core .bt-who { color: var(--ochre); }
 .bt-l.core .core-pulse { width: 13px; height: 13px; margin: 0; }
@@ -31,6 +34,7 @@
   .bt-l { grid-template-columns: 34px 1fr; gap: 8px; }
   .bt-l .bt-face { width: 34px; height: 34px; }
   .bt-l.core .bt-say { padding-left: 42px; }
+  .bt-l.cont { margin-top: -2px; }
   .bt-say p { font-size: 13.5px; line-height: 1.35; }
   .bt-who { font-size: 10px; }
   .bt-back { width: 40%; }
