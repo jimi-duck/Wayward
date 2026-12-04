@@ -20,7 +20,7 @@ finds them on its own; a picture that is not there leaves the screen as it was.
 | `phenomena/` | `veil`, `well`, … | 800×600 | not drawn yet |
 | `gates/` | `reach`, `breaker-yards`, … | 1280×720 | not drawn yet |
 | `planets/` | `rocky`, `ice`, `gas`, `dead` | 1280×720 | not drawn yet |
-| `debrief/` | `castoff`, `limping`, `adrift`, `lost` | 1280×720 | castoff on the run summary, limping at a port, adrift and lost behind the wreck screen (these two at 1920×1080: they fill the screen) |
+| `debrief/` | `castoff`, `limping`, `adrift`, `lost`, `breach` | 1280×720 | castoff behind an escaped run, breach behind a breached run, limping at a port, adrift and lost behind the wreck screen (adrift, lost and breach at 1920×1080: they fill the screen) |
 | `baybanners/` | one per refit bay tab | 1280×720 | drawn, shown behind the ship |
 | `specs/` | the bay's 24 specialisations and 5 techs (`ph_cone`, `tech_gutter`, …) | 1280×720 | drawn, shown in the inspector |
 

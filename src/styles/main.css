@@ -288,8 +288,6 @@ html.btn-small #touch { --sw: clamp(90px, 26vh, 116px); --fw: clamp(68px, 20vh, 
 .port-art { position: relative; }
 .port-planet { position: absolute; right: 10px; bottom: 8px; width: 112px; height: 63px; object-fit: cover; border: 1px solid var(--line); }
 .port-pic { display: block; width: 100%; height: 96px; object-fit: cover; }
-.sum-pic { display: block; width: 100%; height: 120px; object-fit: cover; object-position: 50% 45%; margin-bottom: 10px; border: 1px solid var(--line); }
-@media (max-height: 520px) { .sum-pic { display: none; } }
 .en-pic { display: block; width: 100%; max-height: 220px; object-fit: cover; margin-bottom: 10px; border: 1px solid var(--line); }
 .unlocks li.pic { grid-template-columns: 148px 1fr auto; }
 .unlocks li.pic .ar-pic { grid-row: 1 / span 2; width: 148px; height: 83px; object-fit: cover; border: 1px solid var(--line); }
@@ -358,56 +356,19 @@ html.btn-small #touch { --sw: clamp(90px, 26vh, 116px); --fw: clamp(68px, 20vh, 
 .cm-side .need { color: var(--ink-3); white-space: normal; text-align: right; max-width: 18ch; }
 
 /* buttons: cut like everything else */
-#again, #launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, .ghost { --c: 10px; --edge: var(--hud); --fill: var(--hud-fill); position: relative; isolation: isolate; border: 0; background: none; cursor: pointer;
+#launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, .ghost { --c: 10px; --edge: var(--hud); --fill: var(--hud-fill); position: relative; isolation: isolate; border: 0; background: none; cursor: pointer;
   height: 44px; padding: 0 44px; font: 700 14px/1 var(--font-head); letter-spacing: .28em; text-transform: uppercase; color: var(--ink); }
-:is(#again, #launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, #jd-go, .ghost)::before, :is(#again, #launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, #jd-go, .ghost)::after { content: ""; position: absolute; pointer-events: none; }
-:is(#again, #launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, #jd-go, .ghost)::before { inset: 0; z-index: -2; background: var(--edge);
+:is(#launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, #jd-go, .ghost)::before, :is(#launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, #jd-go, .ghost)::after { content: ""; position: absolute; pointer-events: none; }
+:is(#launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, #jd-go, .ghost)::before { inset: 0; z-index: -2; background: var(--edge);
   clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c)); }
-:is(#again, #launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, #jd-go, .ghost)::after { inset: 1px; z-index: -1; background: var(--fill); transition: background .14s var(--ez);
+:is(#launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, #jd-go, .ghost)::after { inset: 1px; z-index: -1; background: var(--fill); transition: background .14s var(--ez);
   clip-path: polygon(calc(var(--c) - .4px) 0, 100% 0, 100% calc(100% - var(--c) + .4px), calc(100% - var(--c) + .4px) 100%, 0 100%, 0 calc(var(--c) - .4px)); }
-:is(#again, #launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go):hover, :is(#again, #launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go):focus-visible { --fill: rgba(var(--blue-rgb), .3); }
-#again:focus-visible, #launch:focus-visible, #ch-go:focus-visible, #en-go:focus-visible, #op-go, #hn-go:focus-visible, .ghost:focus-visible, .mods button:focus-visible, .dif:focus-visible { outline: 2px solid var(--hud-hi); outline-offset: 3px; }
+:is(#launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go):hover, :is(#launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go):focus-visible { --fill: rgba(var(--blue-rgb), .3); }
+#launch:focus-visible, #ch-go:focus-visible, #en-go:focus-visible, #op-go, #hn-go:focus-visible, .ghost:focus-visible, .mods button:focus-visible, .dif:focus-visible { outline: 2px solid var(--hud-hi); outline-offset: 3px; }
 .ghost { --c: 7px; --edge: var(--line); --fill: var(--glass); height: 30px; padding: 0 16px; font: 600 calc(var(--fs) * .9 * 1.18)/1 var(--font-rail); letter-spacing: .12em; }
 .ghost:hover { --edge: var(--hud); }
 
-/* the run report */
-.sum-top { display: grid; grid-template-columns: minmax(220px, 1fr) 1.6fr; gap: 22px; align-items: start; }
-.sum-hero { display: grid; gap: 6px; }
-#sum-score { font: 700 clamp(44px, 7vw, 72px)/.9 var(--font-rail); color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
-.sum-line { font: 600 calc(var(--fs) * 1.02 * 1.18)/1.4 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
-.sum-line .best { color: var(--amber); }
-.sum-ship { font: 700 16px/1.2 var(--font-head); letter-spacing: .08em; text-transform: uppercase; color: var(--hud-hi); }
-.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.tile { display: grid; gap: 4px; padding: 7px 10px; background: rgba(var(--white-rgb), .04); border-left: 2px solid var(--line); }
-.tile b { font: 600 22px/1 var(--font-rail); color: var(--ink); font-variant-numeric: tabular-nums; }
-.tile .cmp { font: 600 calc(var(--fs) * .82 * 1.18)/1.2 var(--font-rail); letter-spacing: .10em; text-transform: uppercase; color: var(--ink-3); }
-.tile.up { border-left-color: var(--amber); }
-.tile.up .cmp { color: var(--amber); }
-.sum-mid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
-.sum-mid h3 { margin: 0 0 8px; }
-.branch { display: grid; grid-template-columns: 110px 1fr; gap: 4px 10px; align-items: baseline; margin-bottom: 6px; }
-.branch > .k { color: var(--ink); }
-.branch .ups { display: flex; flex-wrap: wrap; gap: 4px; }
-.branch .ups span { padding: 3px 6px; font: 500 calc(var(--fs) * .92)/1.2 var(--font-mono); letter-spacing: .06em; color: var(--ink); background: rgba(var(--white-rgb), .07); }
-.branch .ups span.spec { background: rgba(var(--blue-rgb), .14); outline: 1px solid rgba(var(--blue-rgb), .55); outline-offset: -1px; color: var(--amber); }
-.branch .ups span.syn { background: var(--violet-ghost); color: var(--blue-hi); }
-.how { display: grid; grid-template-columns: 110px 1fr 40px; gap: 5px 10px; align-items: center; font: 600 calc(var(--fs) * .92 * 1.18)/1.2 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
-.how .hb { height: 5px; background: var(--hud-ghost); }
-.how .hb i { display: block; height: 100%; background: var(--hud); }
-.how .hb.dmg { background: rgba(var(--white-rgb), .08); }
-.how .hb.dmg i { background: var(--ink-2); }
-.how b { color: var(--ink); font-weight: 600; text-align: right; }
-.how-note { margin: 10px 0 0; font: 400 12px/1.4 var(--font-display); color: var(--ink-2); }
-.chart { margin: 0; display: grid; gap: 6px; }
-.chart figcaption { display: flex; justify-content: space-between; align-items: center; }
-.chart .key { display: inline-flex; gap: 6px; align-items: center; }
-.chart .key i { width: 16px; height: 2px; display: inline-block; }
-.k-run { background: var(--hud); }
-.k-best { background: var(--ink-3); }
-#sum-chart { width: 100%; height: 76px; display: block; }
-#sum-chart .grid { stroke: rgba(var(--white-rgb), .08); stroke-width: 1; }
-#sum-chart .run { fill: none; stroke: var(--hud); stroke-width: 2; vector-effect: non-scaling-stroke; }
-#sum-chart .best { fill: none; stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+/* the run report: src/styles/runend.css; the unlocks line it shows */
 .sum-unlocks:empty { display: none; }
 .sum-unlocks { display: grid; gap: 6px; padding: 10px 12px; border-left: 2px solid var(--amber); background: rgba(var(--blue-rgb), .06); }
 .sum-unlocks .k { color: var(--amber); }
@@ -510,10 +471,6 @@ html.swipe #app * { overscroll-behavior: contain; }
 html.perf-nohud #hud { visibility: hidden; }
 
 /* ── panels on small screens ──────────────────────────────────────────── */
-@media (max-width: 980px) {
-  .sum-top, .sum-mid { grid-template-columns: 1fr; }
-  .tiles { grid-template-columns: repeat(2, 1fr); }
-}
 /* narrow and tall (a phone held upright): a tighter panel */
 @media (max-width: 640px) and (min-height: 521px) {
   .panel { padding: 14px 14px 12px 18px; gap: 12px; }
@@ -524,9 +481,6 @@ html.perf-nohud #hud { visibility: hidden; }
   .ph h2 { font-size: 18px; }
   .ph .sub { display: none; }
   .pf .keys { display: none; }
-  #sum-chart { height: 50px; }
-  .sum-mid { display: none; }
-  #sum-score { font-size: 40px; }
   .cm-text { font-size: 12px; line-height: 1.3; }
   .cm-h, .cm-str, .cm-row:not(.intent) { display: none; }
   .cm-read { padding: 6px 10px; }
