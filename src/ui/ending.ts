@@ -17,6 +17,7 @@ export class EndingPanel {
   private sel = 0;
   private list: Choice[] = [];
   private onDone: (() => void) | null = null;
+  private onFlyOn: (() => void) | null = null;
   private j: Journey | null = null;
 
   get open(): boolean {
@@ -24,10 +25,11 @@ export class EndingPanel {
   }
 
   /** The choice. `onDone` runs once the epilogue has been read. */
-  show(j: Journey, onDone: () => void): void {
+  show(j: Journey, onDone: () => void, onFlyOn: (() => void) | null = null): void {
     this.close();
     this.j = j;
     this.onDone = onDone;
+    this.onFlyOn = onFlyOn;
     this.opened = performance.now();
     this.list = choices(j);
     this.sel = Math.max(0, this.list.findIndex((c) => c.open));
@@ -85,13 +87,14 @@ export class EndingPanel {
   close(): void {
     this.off?.();
     this.off = null;
+    $('en-on').hidden = true;
     $('ending').hidden = true;
   }
 
   padInput(p: PadEdges): void {
     if (!this.open || performance.now() - this.opened < GUARD) return;
     if (this.noting) { if (p.a && this.j) this.ask(this.j); return; }
-    if (!$('en-go').hidden) { if (p.a) this.done(); return; }
+    if (!$('en-go').hidden) { if (p.a) this.onFlyOn ? this.flyOn() : this.done(); else if (p.b && this.onFlyOn) this.done(); return; }
     if (p.up || p.left) this.move(-1);
     else if (p.down || p.right) this.move(1);
     else if (p.a) this.pick(this.sel);
@@ -136,13 +139,30 @@ export class EndingPanel {
     $('en-epi').replaceChildren(...[artImg('ending', c.def.id, 'en-pic')].filter((x): x is HTMLImageElement => !!x), ...lines.map((l) => h('p', '', t(l))));
     const go = $('en-go');
     go.hidden = false;
-    go.textContent = t('Go on');
+    go.textContent = t(this.onFlyOn ? 'End the journey here' : 'Go on');
     go.onclick = guarded(this.opened, () => this.done());
     go.onpointerdown = (e) => e.stopPropagation();
+    // fly on past the ending into the Expanse (sim/expanse.ts): the same ship, no end
+    const on = $('en-on');
+    on.hidden = !this.onFlyOn;
+    on.textContent = t('Fly on · the Expanse');
+    on.onclick = guarded(this.opened, () => this.flyOn());
+    on.onpointerdown = (e) => e.stopPropagation();
     this.off = keys((e) => {
-      if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') return this.done(), true;
+      if (e.code === 'KeyF' && this.onFlyOn) return this.flyOn(), true;
+      if (e.code === 'KeyE' && this.onFlyOn) return this.done(), true;
+      // the ship flies on by default: the ending is already told
+      if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') return this.onFlyOn ? this.flyOn() : this.done(), true;
       return ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Escape'].includes(e.code);
     });
+  }
+
+  private flyOn(): void {
+    const fn = this.onFlyOn;
+    this.onDone = null;
+    this.onFlyOn = null;
+    this.close();
+    fn?.();
   }
 
   private done(): void {
