@@ -25,8 +25,10 @@ export const FLOOR = {
   /** Seconds a radio line holds the radio past its time on screen (`lineSecs`): a breath before the next; a Signal holds the notice channel for `signal`, its time on screen (ui/notify.ts SECS). */
   hold: 1.5,
   signal: 5,
-  /** Seconds a story line waits for a fight to end before it is said anyway: a short lull, not the whole chase (owner, 28 November 2026: Sam's "the gate's open" came 30 s late). */
-  fight: 8,
+  /** Seconds of calm a story line made before a fight waits for once the fight ends: a story line is heard, never read under fire (owner, 4 December 2026: "hard to read whats going on with the radio"). */
+  calm: 6,
+  /** Seconds a story line waits for that calm at the most: a relay under fire or a chase that never lets up still hears it, before the jump. */
+  fight: 20,
   /** Seconds of quiet after a Moment closes: no Voice, no new Moment. */
   quiet: 15,
   /** Seconds between two Moments, unless the second answers the first (a chained follow-up). */
@@ -46,10 +48,21 @@ export const FLOOR = {
 /** The one Signal the arrival lets through: it is the title card's last line while the camera sweeps (ui/hud.ts). */
 export const SCAN_LINE = 'Scanning for transmissions';
 
-/** Seconds a radio line is on screen: long enough to read at a glance in flight (owner, 22 November 2026: "super quick"). */
+/** Seconds a radio line is on screen: long enough to read in flight, with an eye on the ship (owner, 4 December 2026: lines too quick to read). */
 export function lineSecs(text: string): number {
-  return 3 + 0.35 * text.split(/\s+/).filter(Boolean).length;
+  return 3.5 + 0.4 * text.split(/\s+/).filter(Boolean).length;
 }
+
+/** Seconds a line of chatter holds the radio: its call sign only, the words go to the log. */
+export const CHATTER_SECS = 3;
+
+/**
+ * How a radio line is drawn (ui/radio.ts): the one voice in flight is ADA-1, aboard (`core`); a person of the story leaves a message
+ * (`story`: their face and name, the gist, the whole of it in the log); a line said because something just happened is small and plain
+ * (`minor`); talk on the band is a call sign only, its words in the log (`chatter`).
+ */
+export type Weight = 'core' | 'story' | 'minor' | 'chatter';
+
 
 export type Kind = 'voice' | 'signal';
 type Held = Extract<GameEvent, { type: 'ping' }> | Extract<GameEvent, { type: 'storyNotice' }>;
@@ -68,8 +81,19 @@ const CUE = /^cue_/;
 /** A notice's kind, for replacing one still waiting: its first two words ("Jump Gate holding" and "Jump Gate open" are one kind). */
 const family = (headline: string): string => (/^(Relay |Mast awake)/.test(headline) ? 'relay stage' : headline.split(/\s+/).slice(0, 2).join(' ').toLowerCase());
 const reactive = (e: Held): boolean => e.type === 'ping' && REACTIVE.test(e.id);
+/** The player asked ADA-1 (World.askAda): she answers at once, over whatever is on the radio. */
+const ASK = /^ask_/;
 
 const CHATTER_IDS = new Set(CHATTER.map((c) => c.id));
+
+/** A radio line's weight (see `Weight`). */
+export function weightOf(e: { id: string; caller: string }): Weight {
+  if (e.caller === 'core') return 'core';
+  if (CHATTER_IDS.has(e.id) || COLOUR.test(e.id)) return 'chatter';
+  // the story's people: the script's rows, a card's answer lines, the opening's lessons, and Calloway wherever she speaks
+  if (e.caller === 'calloway' || (e.caller !== 'unknown' && /^(story|scene|cue|say|radio|train)_/.test(e.id))) return 'story';
+  return 'minor';
+}
 /** Whether an event is a Voice or a Signal the floor paces, and which. */
 const kindOf = (e: GameEvent): Kind | null => (e.type === 'ping' ? 'voice' : e.type === 'storyNotice' ? 'signal' : null);
 
@@ -82,6 +106,8 @@ export class Floor {
   private quietUntil = -Infinity;
   private momentClosed = -Infinity;
   private momentOpen = false;
+  /** When the floor last saw a fight: a story line waits for FLOOR.calm seconds past it. */
+  private lastFight = -Infinity;
   /** The arrival's hush (FLOOR.arrival): set by the world each step while it lasts. No line but the scan, no Moment. */
   hush = false;
   /** A fight is on: set by the world each step. A story line made before it waits it out; one made in it (an urgent script row) is part of it. */
@@ -110,24 +136,26 @@ export class Floor {
 
   /** Let the next line out if the floor is free. Lines keep the order they were made in: the story is told in order. */
   step(now: number, free: boolean): Held | null {
+    if (this.fight) this.lastFight = now;
     this.q = this.q.filter((l) => (l.live ? now - l.at < FLOOR.live : l.keep || now - l.at < (l.kind === 'signal' ? FLOOR.signalStale : FLOOR.stale)));
     if (!free || this.momentOpen || !this.q.length) return null;
     // each channel lets one out at a time: a line waits only for a line of its own kind on screen
-    const open = (l: Line) => now >= (l.kind === 'voice' ? this.floorUntil : this.signalUntil);
+    const open = (l: Line) => (l.ev.type === 'ping' && ASK.test(l.ev.id)) || now >= (l.kind === 'voice' ? this.floorUntil : this.signalUntil);
     const q = this.q.filter((l) => open(l) && !(this.cardDue && l.kind === 'voice' && (!l.keep || l.live)));
     if (!q.length) return null;
     // a line tied to an event goes ahead of the queue, the gap and a card's quiet: it names what is happening now, so later is wrong
     const hot = this.hush ? undefined : q.find((l) => l.hot);
-    // a story line made in calm waits out a fight that began after it, so it is heard, not missed under fire (the script holds its
-    // own rows in a fight: sim/script.ts); the lines after it go on. A reply is said at once, and no line waits longer than FLOOR.fight
-    const waits = (l: Line) => this.fight && l.kind === 'voice' && l.keep && l.calm && !l.reply && now - l.at < FLOOR.fight;
-    const cue = this.hush ? undefined : q.find((l) => l.ev.type === 'ping' && CUE.test(l.ev.id));
+    // a story line made in calm waits out a fight that began after it, and FLOOR.calm seconds past it, so it is heard, not missed under
+    // fire (the script holds its own rows in a fight: sim/script.ts); the lines after it go on. A reply is said at once, and no line
+    // waits longer than FLOOR.fight
+    const waits = (l: Line) => now - this.lastFight < FLOOR.calm && l.kind === 'voice' && l.keep && l.calm && !l.reply && now - l.at < FLOOR.fight;
+    const cue = this.hush ? undefined : q.find((l) => l.ev.type === 'ping' && (ASK.test(l.ev.id) || CUE.test(l.ev.id)));
     const reply = this.hush ? undefined : q.find((l) => l.reply);
     const pick = cue ?? reply ?? hot ?? (this.hush ? q.find((l) => l.ev.type === 'storyNotice' && l.ev.headline === SCAN_LINE) : q.find((l) => !waits(l)));
     if (!pick) return null;
     if (pick.kind === 'voice' && !pick.reply && pick !== cue && ((now < this.quietUntil && !pick.hot) || (!pick.hot && !pick.scene && now - this.lastVoice < FLOOR.gap))) return null;
     this.q.splice(this.q.indexOf(pick), 1);
-    if (pick.kind === 'voice') { this.lastVoice = now; this.floorUntil = now + lineSecs((pick.ev as Extract<Held, { type: 'ping' }>).text) + FLOOR.hold; }
+    if (pick.kind === 'voice') { const p = pick.ev as Extract<Held, { type: 'ping' }>; this.lastVoice = now; this.floorUntil = now + (weightOf(p) === 'chatter' ? CHATTER_SECS : lineSecs(p.gist ?? p.text)) + FLOOR.hold; }
     else this.signalUntil = now + FLOOR.signal;
     this.log.push({ t: now, kind: pick.kind, id: pick.ev.type === 'ping' ? pick.ev.id : pick.ev.headline, wait: now - pick.at, ...(pick.reply ? { reply: true } : {}) });
     this.out.add(pick.ev);

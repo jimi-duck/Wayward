@@ -1,12 +1,13 @@
 import { arrive } from './arrive';
 import { DESK } from '../sim/desk';
-import { lineSecs } from '../sim/floor';
+import { CHATTER_SECS, lineSecs, weightOf } from '../sim/floor';
 import { heard } from './heard';
 import type { Caller, Open } from '../sim/comms';
 import type { GameEvent } from '../sim/events';
 import { artOf, oddsWord } from './comms';
 import { artImg, artUrl } from './art';
 import { CALLOWAY_ID } from '../content/art';
+import { FACE_OF } from '../content/faces';
 import { paint } from './icons';
 import { NEON_CSS } from './colors';
 import { $, h } from './dom';
@@ -38,13 +39,6 @@ const CALLER_CSS: Record<Caller, string> = {
 };
 const KIND_WORD: Record<string, string> = {
   trade: 'Trade', plea: 'Plea', job: 'Job offer', warning: 'Warning', distress: 'Distress call', rumour: 'Rumour',
-};
-/** The people of the road whose faces the cards already carry (src/art/contacts): their radio lines show the same face, small. */
-const FACE_OF: Record<string, string> = {
-  'Sam Okoro': 'story_sam', 'Ilse Marrow': 'story_warden', 'Adam Brook': 'story_ledger', 'Councillor Oduya': 'story_moot', 'Marit Voss': 'story_crew',
-  'Ma Saffi': 'story_drift', 'Val': 'story_broker', 'Noor Haddad': 'story_aide', 'Ossie Raine': 'story_ferry', 'Ines Duarte': 'story_harbour',
-  'Kesh': 'story_kesh', 'Dov Kessler': 'story_salvor', 'Oren Lisle': 'story_toll', 'Tarik Silva': 'story_charts', 'Old Mirren': 'story_witnesses',
-  'Ben Anand': 'story_workorder', 'Foreman Draper': 'foreman',
 };
 
 /** The keys of a call's answers: the first, a middle one, the last. */
@@ -177,22 +171,37 @@ export class Radio {
     if (face) box.prepend(face);
   }
 
+  /**
+   * A radio line, drawn by its weight (sim/floor.ts `Weight`): ADA-1 aboard, in her ochre with the core's lamps; a person of the story
+   * as a message, their face and name, the gist when it has one (the whole message is in the log, L); a line said because something just
+   * happened, small and plain; talk on the band as its call sign only. Every line goes to the log whole.
+   */
   private line(e: Extract<GameEvent, { type: 'ping' }> | null): void {
     const box = $('rd-line');
     clearTimeout(this.lineTimer);
     box.classList.remove('her');
     box.querySelector('.rdl-face')?.remove();
     if (!e) { box.hidden = true; return; }
+    const w = weightOf(e);
+    box.dataset.w = w;
     // ADA-1 is aboard, not on a channel: her core pulse in place of the signal trace
-    box.classList.toggle('core', e.caller === 'core');
+    box.classList.toggle('core', w === 'core');
     const colour = CALLER_CSS[e.caller as Caller] ?? INK.white2;
-    $('rdl-from').textContent = t(e.from);
+    const [name, ...role] = t(e.from).split(' · ');
+    const gist = w === 'story' && e.gist ? e.gist : null;
+    // a person's message reads as one: who left it, then what it says; the band's talk is a call sign
+    $('rdl-from').textContent = w === 'story' ? name! : w === 'chatter' ? [name, ...role].join(' · ') : t(e.from);
     $('rdl-from').style.color = colour;
-    $('rdl-text').textContent = t(e.text);
+    $('rdl-text').textContent = w === 'chatter' ? '' : gist ?? t(e.text);
+    $('rdl-text').hidden = w === 'chatter';
+    const more = $('rdl-more');
+    more.textContent = w === 'chatter' ? t('On the band · in the log') : gist ? t('Message · full text in the log') : '';
+    more.hidden = !more.textContent;
     // the line arrives: it rises in, its bar in the speaker's colour, with their face when the cards know it; it stays as long as it reads
+    const secs = w === 'chatter' ? CHATTER_SECS : lineSecs(gist ?? e.text);
     box.style.setProperty('--rdl-c', colour);
-    box.style.setProperty('--rdl-secs', `${lineSecs(e.text)}s`);
-    const who = FACE_OF[e.from.split(' · ')[0]!.trim()];
+    box.style.setProperty('--rdl-secs', `${secs}s`);
+    const who = w === 'story' ? FACE_OF[name!.trim()] : undefined;
     const face = who ? artImg('contact', who, 'rdl-face') : null;
     box.classList.toggle('faced', !!face);
     if (face) box.prepend(face);
@@ -200,7 +209,7 @@ export class Radio {
     box.classList.remove('in');
     void box.offsetWidth;
     box.classList.add('in');
-    this.lineTimer = window.setTimeout(() => { box.hidden = true; }, lineSecs(e.text) * 1000);
+    this.lineTimer = window.setTimeout(() => { box.hidden = true; }, secs * 1000);
     heard(t(e.from), t(e.text), CALLER_CSS[e.caller as Caller] ?? INK.white2);
   }
 

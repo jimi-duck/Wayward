@@ -112,7 +112,7 @@ export type GameEvent =
   | { type: 'call'; id: string; tier: 'important' | 'routine'; kind: string; from: string; title: string; seconds: number }
   | { type: 'callEnd'; id: string; lapsed: boolean }
   /** A line on the radio: no answer asked. */
-  | { type: 'ping'; id: string; from: string; caller: string; text: string; moment: string; system: string }
+  | { type: 'ping'; id: string; from: string; caller: string; text: string; moment: string; system: string; /** A person's message in a few words, for the flight (sim/floor.ts `Weight`); the whole of it goes to the log. */ gist?: string }
   /** A story row's notice, low centre (ui/notify.ts): teal, amber, red or white. */
   | { type: 'storyNotice'; tone: 'teal' | 'amber' | 'red' | 'white'; headline: string; reason?: string; /** Told by the story script: never dropped as out of date (only the ship's own status notices are). */ main?: boolean }
   /** Ned's yard, the beats of the work done (outside the floor: the moment is timed by the work): 0 reprogrammed, 1 repainted, 2 the name as a title card. */

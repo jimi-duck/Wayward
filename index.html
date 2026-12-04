@@ -44,6 +44,7 @@
   <link rel="stylesheet" href="./src/styles/neon.css">
   <link rel="stylesheet" href="./src/styles/pause.css">
   <link rel="stylesheet" href="./src/styles/nav.css">
+  <link rel="stylesheet" href="./src/styles/berth.css">
     <link rel="stylesheet" href="./src/styles/wreck.css">
     <link rel="stylesheet" href="./src/styles/runend.css">
 </head>
@@ -412,7 +413,7 @@
         </div>
         <div id="rd-timer" class="rd-timer"><i></i></div>
       </div>
-      <div id="rd-line" class="rd-line" hidden aria-live="polite"><i class="tx-wave" aria-hidden="true"></i><b id="rdl-from"></b><span id="rdl-text"></span></div>
+      <div id="rd-line" class="rd-line" hidden aria-live="polite"><i class="tx-wave" aria-hidden="true"></i><b id="rdl-from"></b><span id="rdl-text"></span><small id="rdl-more" class="rdl-more" hidden></small></div>
     </div>
 
 <!-- Comms: whoever opens a channel to the ship (a Breakout card), and the arcade's capital-ship hail,
@@ -531,6 +532,16 @@
         <header class="ph"><span class="kick" id="jd-k">Job complete</span><h2 id="jd-t"></h2></header>
         <div id="jd-l" class="op-l"></div>
         <footer class="pf"><button type="button" id="jd-go">Continue</button></footer>
+      </div>
+    </div>
+
+    <!-- A berth: the cast face to face at a hub's port (ui/berth.ts, content/berths.ts) -->
+    <div id="berth" class="sheet berth" role="dialog" aria-labelledby="bt-t" hidden>
+      <div class="panel bt-panel">
+        <div class="bt-back" id="bt-back" aria-hidden="true"></div>
+        <header class="ph"><span class="kick" id="bt-k">Berth</span><h2 id="bt-t"></h2></header>
+        <ol class="bt-lines" id="bt-lines" aria-live="polite"></ol>
+        <footer class="pf"><button type="button" id="bt-go">Continue</button></footer>
       </div>
     </div>
 
@@ -705,6 +716,7 @@
           <div class="story-only"><dt><kbd>M</kbd></dt><dd>Navigation</dd></div>
           <div><dt class="w"><kbd>Tab</kbd></dt><dd>Camera view</dd></div>
           <div class="story-only"><dt><kbd>L</kbd></dt><dd>Radio log</dd></div>
+          <div class="story-only"><dt><kbd>Q</kbd></dt><dd>Ask ADA</dd></div>
         </dl>
         <dl class="keys-l only-touch-l">
           <div><dt>Left thumb</dt><dd>Steer and thrust</dd></div>
@@ -712,6 +724,7 @@
           <div><dt>Torpedo button</dt><dd>Torpedo</dd></div>
           <div><dt>Roll button</dt><dd>Roll</dd></div>
           <div><dt>Reverse button</dt><dd>Brake and reverse</dd></div>
+          <div class="story-only"><dt>Tap the objective</dt><dd>Ask ADA</dd></div>
         </dl>
         <dl class="keys-l only-pad">
           <div><dt><kbd>Stick</kbd></dt><dd>Steer</dd></div>

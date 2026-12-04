@@ -1,0 +1,41 @@
+/* ── a berth: the cast face to face at a hub's port (ui/berth.ts) ──────────
+   Neon Glass, as every pop-up. The host's portrait sits large and soft behind the right of the card; the conversation
+   runs down the left, each line kept on the page under the last. The newest line is bright; the ones above it step back
+   to --ink-2, never dimmer. Juno's lines sit to the right, in the player's steel blue; ADA-1's carry her core mark. */
+#berth { z-index: 40; }
+.bt-panel { width: min(860px, 100%); display: grid; gap: var(--ng-gap); overflow: hidden; }
+.bt-back { position: absolute; inset: 0 0 0 auto; width: 46%; z-index: 0; pointer-events: none;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 55%); mask: linear-gradient(90deg, transparent, #000 55%); opacity: .42; }
+.bt-back .bt-host { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+.bt-lines { list-style: none; margin: 0; padding: 0 0 0 2px; display: grid; gap: 14px; max-height: min(56vh, 520px); overflow-y: auto; scrollbar-width: none;
+  max-width: 640px; }
+.bt-l { display: grid; grid-template-columns: 48px 1fr; gap: 12px; align-items: start; opacity: .9; }
+.bt-l .bt-face { width: 48px; height: 48px; object-fit: cover; object-position: 50% 22%; border: 1px solid var(--rim-cyan); }
+.bt-l.core, .bt-l.juno { grid-template-columns: 1fr; }
+.bt-l.core .bt-say { padding-left: 60px; }
+.bt-say { display: grid; gap: 4px; }
+/* the same speaker again: the words run on in the face's column, under the last line */
+.bt-l.cont { margin-top: -6px; }
+.bt-l.cont.cast .bt-say { grid-column: 2; }
+.bt-who { display: flex; align-items: center; gap: 8px; font: 700 12px/1.1 var(--font-head); letter-spacing: .14em; text-transform: uppercase; color: var(--teal-hi, var(--ink)); }
+.bt-l.core .bt-who { color: var(--ochre); }
+.bt-l.core .core-pulse { width: 13px; height: 13px; margin: 0; }
+.bt-l.juno { justify-items: end; text-align: right; }
+.bt-l.juno .bt-who { color: rgb(var(--blue-rgb)); }
+.bt-say p { margin: 0; font: 400 18px/1.45 var(--font-display); color: var(--ink-2); max-width: 54ch; }
+.bt-l.now .bt-say p { color: var(--ink-hi); }
+.bt-l.now { animation: bt-in .36s var(--ez) both; }
+@keyframes bt-in { from { opacity: 0; transform: translateY(8px); } }
+#bt-go.juno { border-color: rgb(var(--blue-rgb)); }
+@media (prefers-reduced-motion: reduce) { .bt-l.now { animation: none; } }
+/* a phone on its side: smaller faces and type, the lines scroll above the button */
+@media (max-height: 520px) {
+  .bt-lines { max-height: calc(100vh - 150px); gap: 8px; }
+  .bt-l { grid-template-columns: 34px 1fr; gap: 8px; }
+  .bt-l .bt-face { width: 34px; height: 34px; }
+  .bt-l.core .bt-say { padding-left: 42px; }
+  .bt-l.cont { margin-top: -2px; }
+  .bt-say p { font-size: 13.5px; line-height: 1.35; }
+  .bt-who { font-size: 10px; }
+  .bt-back { width: 40%; }
+}

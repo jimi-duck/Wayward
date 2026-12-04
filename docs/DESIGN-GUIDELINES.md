@@ -33,12 +33,30 @@ is one of four kinds.
 - A conversation is one scene: a radio row `after` another radio row by 3 s
   or less (the moot at Kessel Hold, the vote at Torchwall) follows as soon as
   the line before it is read, without the gap (`scene_` lines).
-- A radio line rises into place in its speaker's colour, with their face when
-  a card already carries it (`ui/radio.ts` FACE_OF), and fades only at the end
-  of its own time.
-- A radio line stays on screen 3 s plus 0.35 s a word (`lineSecs`); a notice
-  5 s, one at a time. A story line queued before a fight waits for a lull (up
-  to 8 s) so it is not missed under fire; a line the fight itself makes goes.
+- **The flight voice** (owner, 4 December 2026: radio lines were hard to read
+  while playing). ADA-1 is the one voice aboard. Every radio line has a weight
+  (`sim/floor.ts` weightOf), and `ui/radio.ts` draws it so:
+  - `core`: ADA-1, in her ochre, with the core's lamps.
+  - `story`: a person of the story leaves a message: their face (FACE_OF),
+    their name and, where it has one, the short version in their own words
+    (`content/script/gists.ts`, 12 words at most, `tests/gists.test.ts`),
+    marked "Message · full text in the log". Larger type than the rest.
+  - `minor`: a line said because something happened (a patrol, a mission's
+    scope): small and plain, no face.
+  - `chatter`: talk on the band: the call sign only, its words in the log.
+- **Berths** (`content/berths.ts`, `ui/berth.ts`): docking at a hub's port
+  can open a berth scene, paused, with the people there face to face. The
+  long lines the radio carried are said here, word for word, each kept on the
+  page under the last; Juno's lines are the button. A berth plays once and
+  never holds the gate; the objective names who waits at the port.
+- **Ask ADA**: Q in flight, or a tap on the objective on touch. ADA-1 answers
+  at once with the objective and what the Wall still lacks (the region's
+  question in a hub; `sim/ask.ts`). She only says what is already on screen.
+- A radio line rises into place in its speaker's colour and fades only at the
+  end of its own time: 3.5 s plus 0.4 s a word of what is shown
+  (`lineSecs`); a notice 5 s, one at a time. A story line queued before a
+  fight waits for 6 s of calm after it (at most 20 s) so it is never read
+  under fire; a line the fight itself makes goes.
 - **The radio log**: the last twelve radio lines and story notices, newest
   first, on the pause card's log face (`ui/heard.ts`). L in flight opens it;
   touch has the log button on the card. Nothing lives only in a line that

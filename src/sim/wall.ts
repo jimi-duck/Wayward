@@ -22,6 +22,8 @@ export interface WallView {
   lead: string;
   /** The latest row found, for the recap. */
   latest: WallItem | null;
+  /** The piece of the file still missing here or behind her: the question the region is asking. */
+  open: WallItem | null;
   /** For each found row, the names of the found rows it ties to (either way round): the case building. */
   ties: Record<string, string[]>;
 }
@@ -49,6 +51,7 @@ export function wallView(flags: Iterable<string>, at: number, set: RegionSet = '
     file: { found: fragments.filter((w) => have.has(w.flag)).length, of: fragments.length },
     lead,
     latest,
+    open: behind ?? null,
     ties: tiesOf(found),
   };
 }

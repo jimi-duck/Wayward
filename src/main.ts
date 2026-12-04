@@ -22,7 +22,9 @@ import { jobRate } from './sim/stage';
 import { cy } from './sim/purse';
 import { ARCADE_SURVIVAL } from './content/survival';
 import { autoCourse, bankAnswer, checkpoint, debrief, endSortie, hearNews, here, newJourney, options, plot, sortieDef, tally, type Journey, type Outcome, type Tally } from './sim/journey';
-import { routeBetween, sysById } from './sim/chart';
+import { routeBetween, sysById, viewOf } from './sim/chart';
+import { BerthPanel } from './ui/berth';
+import { wallRegion } from './sim/wall';
 import { journeyRecord, pending } from './sim/endings';
 import { startExpanse } from './sim/expanse';
 import { HUBS_FLAG } from './content/hubs';
@@ -218,6 +220,7 @@ function boot(review: typeof import('./review') | null): void {
   let shown: object | null = null;
   const summary = new SummaryPanel();
   const port = new PortPanel();
+  const berth = new BerthPanel();
   const chart = new ChartPanel();
   const course = new CoursePanel();
   // `?debug=1` also leaves the chart and the journey on window, for the screenshot scripts
@@ -534,7 +537,16 @@ function boot(review: typeof import('./review') | null): void {
         if (journey && world.mode === 'breakout' && journey.status === 'sortie') { bankAnswer(journey, before, world.carry()); saveJourney(journey); }
         input.reset();
       });
-    } else if (world.phase === 'dock' && !port.open && dockReady) {
+    } else if (world.phase === 'dock' && !port.open && !berth.open && dockReady && world.berthDue()) {
+      // a berth first (content/berths.ts): the people here, face to face, then the port
+      input.reset();
+      const b = world.berthDue()!;
+      berth.show(b, world.bk?.port?.name ?? '', () => {
+        world.berthSeen(b.id);
+        if (journey && world.mode === 'breakout') { checkpoint(journey, world.carry()); saveJourney(journey); }
+        input.reset();
+      });
+    } else if (world.phase === 'dock' && !port.open && !berth.open && dockReady) {
       // docked at the port, or back from its refit bay
       input.reset();
       port.show(world, () => {
@@ -568,10 +580,11 @@ function boot(review: typeof import('./review') | null): void {
       else if (shown !== world.command.pending || world.phase !== 'hail') { comms.close(); shown = null; }
     }
     // a gamepad answers the open panel
-    if (cut.open || wreck.open || bay.open || comms.open || port.open || jobDone.open || chart.open || course.open || ending.open || !el('summary').hidden) {
+    if (cut.open || wreck.open || bay.open || comms.open || port.open || berth.open || jobDone.open || chart.open || course.open || ending.open || !el('summary').hidden) {
       const p = padNav.poll();
       if (cut.open) cut.padInput(p);
       else if (wreck.open) wreck.padInput(p);
+      else if (berth.open) berth.padInput(p);
       else if (bay.open) bay.padInput(p);
       else if (comms.open) comms.padInput(p);
       else if (port.open) port.padInput(p);
@@ -1056,6 +1069,8 @@ function boot(review: typeof import('./review') | null): void {
     // the log face: L or Backspace goes back to the card; L in flight, or on the card, opens it
     if (logOpen()) { if (e.code === 'Backspace' || e.code === 'KeyL') showLog(false); return; }
     if (e.code === 'KeyL' && world.mode === 'breakout' && !callHold) { if (!loop.paused) setPaused(true); showLog(true); return; }
+    // Q asks ADA-1 where things stand (sim/ask.ts): in flight only
+    if (e.code === 'KeyQ' && !loop.paused && !callHold && !e.repeat) { askAda(); return; }
     // a call holds the world itself: its own keys (and any held key) must not lift that hold from under the card
     // Tab (Shift+Tab back) switches the camera view in flight; while paused it only resumes, as any key does
     if (e.code === 'Tab' && !loop.paused) prefs.nextView(e.shiftKey ? -1 : 1);
@@ -1069,6 +1084,15 @@ function boot(review: typeof import('./review') | null): void {
 
   // Leaving the tab or the window pauses, as in the original. Coming back
   // waits for the player: a key or a tap resumes.
+  /** Ask ADA-1 where things stand: the journey places her on the Wall. A tap on the objective asks too. */
+  function askAda(): void {
+    const j = journey;
+    if (!j || world.mode !== 'breakout') return;
+    const set = j.chart.regionSet ?? 'three';
+    world.askAda(wallRegion(j.trail.length, viewOf(j.chart, j.at), set), set);
+  }
+  document.getElementById('objective')!.addEventListener('pointerdown', (e) => { if (loop.paused || callHold) return; e.stopPropagation(); askAda(); });
+
   const away = () => { if (started) setPaused(true); };
   // A phone can take the GPU back while the page sleeps. Without preventDefault
   // the canvas stays black for good; with it, three.js rebuilds on restore, and
@@ -1147,7 +1171,7 @@ function boot(review: typeof import('./review') | null): void {
 
   // Development only: lets an automated check step the loop while the tab is
   // hidden (no animation frames) and read the state back. Stripped from builds.
-  if (import.meta.env.DEV) Object.assign(window, { __ab: { world, loop, sector, renderer, input, launch, hud, profile, journey: () => journey, clearJourney, setPaused, showNav } });
+  if (import.meta.env.DEV) Object.assign(window, { __ab: { world, loop, sector, renderer, input, launch, hud, profile, journey: () => journey, clearJourney, setPaused, showNav, berth } });
 
   // the review world has no title: it opens in the gallery, flying
   if (dev) { launch('arcade'); setPaused(false); }

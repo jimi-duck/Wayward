@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+import { BERTHS, berthFlag } from '../src/content/berths';
+import { HUBS } from '../src/content/hubs';
+import { SCRIPT } from '../src/content/script';
+import { FACE_OF } from '../src/content/faces';
+
+// Berths (content/berths.ts): the cast face to face at a hub's port. Each plays at a hub that has a port, its lines are the
+// story's own (said in flight or on a card already, word for word), and Juno never has the last word.
+
+const said = new Set<string>(SCRIPT.flatMap((r) => ('radio' in r.do ? [r.do.radio.text] : [])));
+
+describe('berths', () => {
+  it('play at a hub with a port, with a cast the radio knows', () => {
+    for (const b of BERTHS) {
+      const hub = HUBS[b.stop];
+      expect(hub, b.id).toBeTruthy();
+      expect(hub!.areas.some((a) => a.at === 'port'), b.id).toBe(true);
+      for (const c of b.cast) expect(c in FACE_OF, `${b.id}: ${c}`).toBe(true);
+      expect(berthFlag(b.id)).toBe(`berth_${b.id}`);
+    }
+  });
+
+  it('end on someone else, and use the long lines the radio carried', () => {
+    for (const b of BERTHS) {
+      expect(b.lines[b.lines.length - 1]!.who, b.id).not.toBe('Juno');
+      const fromRadio = b.lines.filter((l) => said.has(l.text)).length;
+      expect(fromRadio, b.id).toBeGreaterThanOrEqual(2);
+    }
+  });
+});
