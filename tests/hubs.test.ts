@@ -200,6 +200,32 @@ describe('the Reach as a hub system', () => {
     }
   });
 
+  it('plays the relay’s echo of the night once as it wakes, out of reach of the fight, and holds the close until it has played', () => {
+    const w = halden();
+    w.flags.add('frag_order'); w.flags.add('order_aboard');
+    w.step(STEP, NO);
+    expect(w.echoNow()).toBeNull();
+    const rl = w.gateRelay!;
+    for (let i = 0; i < 300 / STEP && !w.echo; i++) {
+      const open = w.comms ?? w.call;
+      if (open) w.answer(open.def.id.startsWith('board_') ? RIGHT[open.def.id]! : open.def.choices[0]!.id);
+      w.ship.x = rl.x + 3; w.ship.z = rl.z; w.ship.vx = w.ship.vz = 0; w.ship.invuln = 99;
+      w.step(STEP, NO);
+    }
+    expect(w.flags.has('relay_halden')).toBe(true);
+    const poses = w.echoNow()!;
+    expect(poses.length).toBe(4);
+    for (const p of poses) expect(Math.hypot(p.x - rl.x, p.z - rl.z)).toBeLessThan(400);
+    // the close waits for it
+    expect(w.chapterDue()).toBeNull();
+    for (let i = 0; i < 20 / STEP; i++) { const o = w.comms ?? w.call; if (o) w.answer(o.def.choices[0]!.id); w.step(STEP, NO); }
+    expect(w.echoNow()).toBeNull();
+    expect(w.flags.has('echo_halden')).toBe(true);
+    // and it never plays again
+    for (let i = 0; i < 2 / STEP; i++) w.step(STEP, NO);
+    expect(w.echo).toBeNull();
+  });
+
   it('closes the chapter once the gate is awake and the sky is calm: her own answers, who stood with her, and what comes next', () => {
     const w = halden();
     w.flags.add('frag_order'); w.flags.add('order_aboard'); w.flags.add('ilse_met');

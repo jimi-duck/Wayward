@@ -1,0 +1,58 @@
+import type { AlienKind, Faction } from '../sim/enemies';
+
+// ── echoes: the relay shows the night the gates closed ────────────────────
+// Story delivery plan, pillar 1 (owner, 4 December 2026). A hub's relay
+// recorded the Severance. As it wakes it plays the night back in the world:
+// translucent hulls on the paths they flew, for a few seconds, while she keeps
+// the helm. Nothing in an echo can be shot or hit. ADA-1 says one line.
+//
+// A path point is [seconds, along, across] in the relay's own frame: `along`
+// runs from the relay toward the Jump Gate, `across` to starboard of that.
+
+export interface EchoActor {
+  kind: AlienKind;
+  /** The hull's lines are its faction's (render/hulls.ts); the echo draws them all in one ghost light. */
+  faction: Faction;
+  /** Who it was, for the docs and tests. */
+  who: string;
+  path: Array<[t: number, along: number, across: number]>;
+}
+
+export interface EchoDef {
+  /** The hub stop (content/hubs.ts) whose relay holds it. */
+  stop: string;
+  /** How long it plays (seconds), fades included. */
+  secs: number;
+  /** ADA-1's one line as it begins (English, for t()). */
+  line: string;
+  actors: EchoActor[];
+}
+
+/** The flag an echo leaves once it has played: it plays once. */
+export const echoFlag = (stop: string): string => `echo_${stop}`;
+
+/** The recorded hulls are drawn this much larger than life: the relay throws them up round her, a projection, not a fleet. */
+export const ECHO_SCALE = 1.8;
+
+/** Seconds an echo takes to come up out of nothing, and to go back. */
+export const ECHO_FADE = 1.6;
+
+export const ECHOES: EchoDef[] = [
+  {
+    // Halden: Ada's tender and Ilse's skiff run for the gate side by side; Custody comes out of the ring and turns them back, and a
+    // cutter lays alongside the tender as she goes (the order, carried out). The Wall already holds all of it; now she sees it.
+    stop: 'halden',
+    secs: 18,
+    line: '“The relay kept that night. Ada’s tender, and Ilse’s skiff beside her.”',
+    actors: [
+      { kind: 'freighter', faction: 'custody', who: 'Ada Aster’s tender',
+        path: [[0, -110, -16], [7, -40, -14], [10, -18, -12], [13, -26, -30], [18, -95, -70]] },
+      { kind: 'scout', faction: 'gutter', who: 'Ilse Marrow’s skiff',
+        path: [[0, -105, 16], [7, -38, 14], [10, -20, 16], [13, -30, 36], [18, -110, 75]] },
+      { kind: 'lancer', faction: 'custody', who: 'Custody cutter',
+        path: [[0, 100, -30], [4, 70, -28], [9, 0, -24], [12, -20, -22], [18, -88, -62]] },
+      { kind: 'lancer', faction: 'custody', who: 'Custody cutter',
+        path: [[0, 110, 34], [4, 78, 32], [9, 8, 28], [12, -4, 28], [18, 6, 30]] },
+    ],
+  },
+];

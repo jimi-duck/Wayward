@@ -54,6 +54,12 @@ is one of four kinds.
   region's question as two or three ADA-1 cards, one blank each, answered
   from what the Wall holds. Right, it wakes clean; wrong, it still wakes, but
   Wanted jumps (`BOARD_WRONG_HEAT`). Never a lock-out. Each card says so.
+- **Echoes** (`content/echoes.ts`, `render/echo.ts`): as a hub's relay
+  wakes it plays back the night the gates closed, once, for about 18 s: the
+  recorded hulls on their paths round the relay, in one pale teal ghost light
+  (additive, no lamps, never written to depth, drawn 1.8x so they read). They
+  are not hulls of the fight: nothing hits them. ADA-1 says one line. The
+  chapter close waits for it.
 - **Episodes** (`content/chapters.ts`): a hub's arrival title card holds a
   little longer and shows the region's question under Juno's line (the cold
   open). Once the hub's gate is awake and the sky has been calm for
