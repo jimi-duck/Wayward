@@ -23,11 +23,11 @@ export const CAPTURE_CARDS: CardDef[] = [
     lines: ['port', 'mining', 'transit', 'contested', 'straight'].filter((k) => HUNCH_LINES[k]).map(hunch),
     choices: [
       {
-        id: 'pay', label: 'Let her take the hold', tone: 'pay', hint: 'Every Cyrite aboard. She lets you go quietly.',
+        id: 'pay', label: 'Let her take the hold', tone: 'pay', hint: 'All your Cyrite. She lets you go quietly.',
         win: { text: 'She takes the Cyrite and opens the airlock', cyrite: '-all', heat: -1, unflag: HELD_FLAG },
       },
       {
-        id: 'silent', label: 'Say nothing', tone: 'refuse', hint: 'Keep the Cyrite. She lets you go, and sends the cutter after you.',
+        id: 'silent', label: 'Say nothing', tone: 'refuse', hint: 'Keep the Cyrite. She lets you go, then sends the cutter after you.',
         win: { text: '“Then run, and I’ll watch where.”', heat: HELD_SILENT_HEAT, unflag: HELD_FLAG },
       },
     ],

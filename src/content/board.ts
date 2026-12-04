@@ -51,7 +51,7 @@ function blank(id: string, step: string, text: string, answers: Array<[id: strin
 
 export const BOARD_CARDS: CardDef[] = [
   blank('board_halden_1', '1 of 2',
-    '“The relay wants a Warden’s reason before it wakes, Juno. It asks what shut the gates. Tell it what we know. Get it wrong and it still wakes, but loudly, and the Net will hear.”',
+    '“The relay wants a reason before it wakes, Juno. What shut the gates? Tell it what we know. Get it wrong and it still wakes, but loud enough for the Net to hear.”',
     [['neglect', 'Neglect, as the record says'], ['order', 'An order, signed and given'], ['krail', 'The Krail ran out']], 'order', { follow: 'board_halden_2' }),
   blank('board_halden_2', '2 of 2',
     '“And who signed it?”',
