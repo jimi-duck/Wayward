@@ -273,7 +273,7 @@ export const REWRITE: Record<string, string> = {
   "You burn the implant before you go. Nothing of Ada’s routine is left to find you.": "Du verbrennst das Implantat vor dem Abflug. Nichts von Adas Routine kann dich finden.",
   "You keep the implant. Ada’s routine rides with you into the dark.": "Du behältst das Implantat. Adas Routine fliegt mit dir ins Dunkel.",
   "You rewrite the implant. It now answers only to you.": "Du schreibst das Implantat um. Es antwortet nur noch dir.",
-  'Needs: Calloway told the truth, Draper given time, or Custody standing, and the Offices not hunting you. Or Calloway turned.': 'Braucht: Calloway die Wahrheit gesagt, Draper Zeit gegeben oder Custody-Ansehen, und die Offices nicht auf deiner Spur. Oder Calloway gewendet.',
+  'Needs: Custody standing and the Offices not hunting you. Or Calloway turned.': 'Braucht: Custody-Ansehen und die Offices nicht auf deiner Spur. Oder Calloway gewendet.',
   "Director Draper · asset recovery, the Offices": "Direktor Draper · Vermögensrückholung, die Offices",
   "Same man, other badge": "Derselbe Mann, anderes Abzeichen",
   "An Offices tender · Draper on the bridge": "Ein Offices-Tender · Draper auf der Brücke",

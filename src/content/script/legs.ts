@@ -383,7 +383,7 @@ const LAST_ROWS: Row[] = [
   // 7 · Wane Rest (reckoning): Draper hails for Kellern; beyond the ring they are gathering; Sam on the line, if the relays carry him
   notice('lw_notice', 'l_wane', arrive(), 'teal', 'Wane Rest', 'the last stop · the Threshold beyond'),
   objective('lw_objective', 'l_wane', arrive(), 'Wane Rest · the Threshold is ahead'),
-  radio('lw_draper', 'l_wane', free(8), 'Foreman Draper', 'kellern', '“Last chance to sell, Juno. Past that gate it’s a recovery, and I recover everything.”'),
+  radio('lw_draper', 'l_wane', free(8), 'Foreman Draper', 'kellern', '“Draper, Kellern Recovery. You never did answer my invoices. Last chance to settle, Juno. Past that gate it’s a recovery, and I recover everything.”'),
   // the gathering is the Threshold scene's now (content/script/threshold.ts)
   radio('lw_sam', 'l_wane', after('th_gather', 36), SAM[0], SAM[1], '“{relays} relays. I can hear you, Juno. Whatever you pick, I’m on the line.”', { if: { has: ['relays_4'] } }),
 ];

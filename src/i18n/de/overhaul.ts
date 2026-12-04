@@ -379,7 +379,7 @@ export const OVERHAUL: Record<string, string> = {
   'Jump to Wane Rest': 'Spring nach Wane Rest',
   'the last stop · the Threshold beyond': 'der letzte Halt · dahinter die Schwelle',
   'Wane Rest · the Threshold is ahead': 'Wane Rest · die Schwelle liegt vor ihr',
-  '“Last chance to sell, Juno. Past that gate it’s a recovery, and I recover everything.”': '„Letzte Gelegenheit zu verkaufen, Juno. Hinter dem Tor ist es eine Bergung, und ich berge alles.“',
+  '“Draper, Kellern Recovery. You never did answer my invoices. Last chance to settle, Juno. Past that gate it’s a recovery, and I recover everything.”': '„Draper, Kellern Recovery. Auf meine Rechnungen hast du nie geantwortet. Letzte Gelegenheit, Juno. Hinter dem Tor ist es eine Bergung, und ich berge alles.“',
   '“{relays} relays. I can hear you, Juno. Whatever you pick, I’m on the line.”': '„{relays} Relais. Ich hör dich, Juno. Egal, was du wählst, ich bleib dran.“',
   'Jump to Wake': 'Spring nach Wake',
   'Find the Drift. They never stopped moving.': 'Finde die Drift. Sie haben nie aufgehört, sich zu bewegen.',

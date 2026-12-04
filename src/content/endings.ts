@@ -82,7 +82,7 @@ export const OREN_LINES: Array<{ flag: string; text: string }> = [
 export const ENDINGS: EndingDef[] = [
   {
     id: 'broadcast', name: 'Broadcast', pitch: 'Send it everywhere. Let everyone decide.',
-    needs: 'Needs: Signals 2 or the long-range array, Office frequencies and Calloway listening, the whole file, or the Voice.',
+    needs: 'Needs: Signals 2 or the long-range array, the whole file, or the Voice.',
     ways: [
       { marks: { signals: 2 } }, { module: ['md_array'] }, { allFlags: ['freqs', 'calloway_told'] }, { flags: ['freqs'], marks: { signals: 1 } },
       { fragments: 4 }, { flags: ['voice_read'] }, { flags: ['copy_warden'], marks: { signals: 1 } },
@@ -155,7 +155,7 @@ export const ENDINGS: EndingDef[] = [
   },
   {
     id: 'sell', name: 'Sell', pitch: 'To the top bidder. Get rich enough to disappear.',
-    needs: 'Needs: standing 2 with Guild or Gutter, a Gutter friend, Gutter names fitted, or Val’s advance.',
+    needs: 'Needs: standing 2 with Guild or Gutter, or Gutter names fitted.',
     ways: [{ standing: { guild: 2 } }, { standing: { gutter: 2 } }, { flags: ['gutter_friend', 'broker'] }, { module: ['md_names'] }],
     file: 'SEVERANCE · a receipt, and nothing else',
     road: {
@@ -187,7 +187,7 @@ export const ENDINGS: EndingDef[] = [
   },
   {
     id: 'trade', name: 'Trade', pitch: 'Give it to Calloway for amnesty, a name, and a way home.',
-    needs: 'Needs: Calloway told the truth, Draper given time, or Custody standing, and the Offices not hunting you. Or Calloway turned.',
+    needs: 'Needs: Custody standing and the Offices not hunting you. Or Calloway turned.',
     ways: [{ flags: ['calloway_told', 'stalled'], calm: ['office'] }, { standing: { custody: 1 }, calm: ['office'] }, { flags: ['calloway_turned'] }],
     file: 'SEVERANCE · a receipt stamped by the Offices of Peace',
     road: {
