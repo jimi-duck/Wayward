@@ -128,10 +128,10 @@ const HOLLOWS: RoadStop[] = [
 /** The Last Lanes: what you do with it. The Threshold follows the last row. */
 const LAST: RoadStop[] = [
   stop('landfall', 'Lastlight', 'transit', 'none', 'l_lastlight', { purpose: 'the last relay ahead', brief: 'The last stretch. One relay ahead, then the Threshold, where the chase ends. Whatever you do with the file, you must decide before you get there.' }),
-  stop('hub', 'The Last Toll', 'port', 'none', 'l_toll', { port: 'The Last Toll', purpose: 'every road ends here', brief: 'Oren Lisle keeps the last toll, an archivist’s window at the end of every road. He will let you through, but he asks three questions first.' }),
+  stop('hub', 'The Last Toll', 'port', 'none', 'l_toll', { port: 'The Last Toll', purpose: 'every road ends here', brief: 'Oren Lisle keeps the last toll, an archivist’s window at the end of every road. He lets you through, and asks three questions on the way, one at each light.' }),
   stop('work', 'Thin Gap', 'transit', 'thren', 'l_gap', { purpose: 'the first question', brief: 'Oren’s first question: who are you to carry that file? Answer as a hauler pilot, a Warden’s heir, or not at all. It is logged.' }),
   stop('turn', 'Dimrim', 'mining', 'none', 'l_dimrim', { purpose: 'the second question', brief: 'Oren’s second question: what has carrying the file cost other people? Your answer is logged, and the epilogue reads it back.' }),
-  stop('breather', 'Lone Step', 'transit', 'none', 'l_step', { purpose: 'the third question', brief: 'Oren’s third question: what is the file for? Truth, mercy or freedom. The Voice asks too, and wants to know who you trust with it.' }),
+  stop('breather', 'Lone Step', 'transit', 'none', 'l_step', { purpose: 'the third question', brief: 'Oren’s third question: what is the file for? Truth, mercy or freedom. Your answer is logged, and the epilogue reads it back.' }),
   stop('pressure', 'Dusk Mark', 'contested', 'voice', 'l_dusk', { purpose: 'instruments disagree', brief: 'Instruments disagree here. Ashgrove, the Custody inspector, signals you through or flies with Draper, depending on how you treated him.', scene: 'unknown_pulse' }),
   stop('reckoning', 'Wane Rest', 'transit', 'none', 'l_wane', { purpose: 'the Threshold is ahead', brief: 'The last quiet before the Threshold. Draper’s tugs are waiting ahead, and the relays you lit may carry Sam’s voice again.' }),
 ];

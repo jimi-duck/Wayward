@@ -353,16 +353,21 @@ const LAST_ROWS: Row[] = [
   // 2 · the Last Toll (hub): Oren Lisle's toll
   notice('lt_notice', 'l_toll', arrive(), 'teal', 'The Last Toll', 'a toll platform · one lit window'),
   objective('lt_objective', 'l_toll', arrive(), 'The Last Toll · every road ends here'),
+  radio('lt_oren', 'l_toll', free(8), 'Oren Lisle', 'guild', '“Oren Lisle, keeper of the last toll. Three lights between here and the Threshold, and one question at each. Answer or don’t. I write it down either way.”'),
   objective('lt_gate', 'l_toll', leave(), 'Jump to Thin Gap'),
 
   // 3, 4, 5 · Oren's three questions, one at each light
   notice('lg_notice', 'l_gap', arrive(), 'teal', 'Thin Gap', 'Oren’s first light'),
   objective('lg_objective', 'l_gap', arrive(), 'Thin Gap · the first question'),
+  main('lg_oren', 'l_gap', free(10), 'story_oren_who'),
   objective('lg_gate', 'l_gap', leave(), 'Jump to Dimrim'),
   notice('ld_notice', 'l_dimrim', arrive(), 'teal', 'Dimrim', 'Oren’s second light'),
   objective('ld_objective', 'l_dimrim', arrive(), 'Dimrim · the second question'),
+  main('ld_oren', 'l_dimrim', free(10), 'story_oren_cost'),
   objective('ld_gate', 'l_dimrim', leave(), 'Jump to Lone Step'),
   ...rest('ls', 'l_step', 'Lone Step', 'The Threshold · 3 jumps'),
+  main('ls_oren', 'l_step', free(10), 'story_oren_why'),
+  radio('ls_sam', 'l_step', after('ls_oren', 6), SAM[0], SAM[1], '“That’s the last light, Juno. Dusk Mark next, then Wane Rest, then the Threshold. Whatever you told Oren, you said it out loud.”'),
   objective('ls_gate', 'l_step', leave(), 'Jump to Dusk Mark'),
 
   // 6 · Dusk Mark (pressure): instruments disagree; Ashgrove signals through, or flies with the Offices' fleet; her last offer
