@@ -1033,18 +1033,21 @@ html.compact-hud #log-lines, html.compact-hud #heading, html.compact-hud .sens-s
 .obj-go[hidden] { display: none; }
 .obj-go .sym { --sz: 10px; }
 .obj-go b { font: 500 clamp(15px, 1.2vw, 18px)/1 var(--font-mono); letter-spacing: .02em; color: var(--goal); text-shadow: 0 0 8px rgba(var(--goal-rgb), .35), 0 1px 4px rgba(var(--black-rgb), .9); }
-.obj-dial { width: 20px; height: 20px; overflow: visible; }
-.obj-dial circle { fill: rgba(var(--void-rgb), .35); stroke: rgba(var(--goal-rgb), .55); stroke-width: 1; }
-.obj-dial path { fill: var(--goal); }
+/* the way to turn: one plain chevron, no ring (owner, 4 December 2026: simpler) */
+.obj-dial { width: 16px; height: 16px; overflow: visible; }
+.obj-dial path { fill: none; stroke: var(--goal); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #objective.minimal #obj-list { border-top: 0; padding-top: 0; }
 
 /* ── the Story's marks and edge arrows speak in symbols (sim/nav.ts; the owner's HUD & Navigation brief) ───────────────
    The course: a diamond bracket in amber with its range under it. Every other place: its symbol alone (dock cyan,
    hostile red, signal white, a story place still to come dim amber), named only close by. Off screen: symbol and arrow. */
-#marks .m.dia.crs { width: 26px; height: 26px; margin: -13px 0 0 -13px; }
-#marks .m.dia.crs::before { inset: 0; background: none; border: 1.5px solid var(--goal); box-shadow: 0 0 8px rgba(var(--goal-rgb), .4), inset 0 0 0 5px transparent; }
-#marks .m.dia.crs { background: radial-gradient(circle, var(--goal) 0 2.5px, transparent 3px); }
-#marks .m.dia.crs::after { left: 50%; top: calc(100% + 8px); translate: -50% 0; text-align: center; font-family: var(--font-mono); color: var(--goal); }
+/* the course: one thin diamond and its range under it (owner, 4 December 2026: simpler) */
+#marks .m.dia.crs { width: 16px; height: 16px; margin: -8px 0 0 -8px; }
+#marks .m.dia.crs::before { inset: 0; background: none; border: 1.5px solid var(--goal); box-shadow: 0 0 4px rgba(var(--goal-rgb), .3); }
+#marks .m.dia.crs::after { left: 50%; top: calc(100% + 7px); translate: -50% 0; text-align: center; font-family: var(--font-mono); font-size: 11px; color: var(--goal); opacity: .9; }
+/* a place's name, words only: quiet, the symbol is already on it */
+#marks .m.tag.site.bare::before { display: none; }
+#marks .m.tag.site.bare::after { color: var(--ink-2); font-size: 11px; }
 #marks .m.dia.side.s-dock { --d: transparent; }
 #marks .m.dia.side.s-dock::before { border: 1.5px solid var(--teal-hi); box-shadow: none; }
 #marks .m.dia.side.s-story { --d: transparent; }

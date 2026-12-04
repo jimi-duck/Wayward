@@ -65,6 +65,8 @@ const NEAR = 80;
 const SIDE_NAMED = 150;
 /** A neutral hull is named inside this range. */
 const TRADER = 200;
+/** In the Story a place's second line shows inside this range only. */
+const SITE_LINE = 110;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const metres = (u: number) => Math.round(u / PX);
@@ -399,6 +401,8 @@ export class Targeting {
       m.hidden = false;
       css(m, 'transform', `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`);
     };
+    // the Story keeps fewer, quieter marks (owner, 4 December 2026): one course diamond, names without second lines, no far brackets
+    const story = world.mode === 'breakout';
     if (live) {
       // the objective first: it must never be crowded out
       const les = lessonOf(world);
@@ -410,12 +414,11 @@ export class Targeting {
       if (ev && primary(ev.x, ev.z)) putEvent();
       // the Breakout's places, when they are in view
       if (world.bk && !les) {
-        const story = world.mode === 'breakout';
         const here = [...world.seenPlaces()].sort((p, q) => Number(primary(q.x, q.z)) - Number(primary(p.x, p.z)));
         for (const wp of here) {
           const d = Math.hypot(wp.x - s.x, wp.z - s.z);
           // near, a depot or the audit dock names itself on its own model (sim/sitetags.ts), so the berth mark only shows the way in
-          if (d < TAG_R && ((wp.kind === 'port' && !world.bk.def.first) || (wp.kind === 'audit' && !lockLifted(world.flags)))) { put(wp.x, 0.5, wp.z, 'm dia obj far', ''); continue; }
+          if (!story && d < TAG_R && ((wp.kind === 'port' && !world.bk.def.first) || (wp.kind === 'audit' && !lockLifted(world.flags)))) { put(wp.x, 0.5, wp.z, 'm dia obj far', ''); continue; }
           // one target (owner, 22 November 2026): the lead is named in the goal colour; every other place is a small quiet mark, named only close by
           const pri = primary(wp.x, wp.z);
           // the Story (the owner's HUD & Navigation brief): the course has a diamond bracket and its range under it; every other place is its symbol alone, named close by
@@ -425,7 +428,11 @@ export class Targeting {
       }
       if (ev && !primary(ev.x, ev.z)) putEvent();
       // the built places near you: what each is, and what it does for you now
-      if (!les) for (const tg of siteTags(world)) put(tg.x, tg.y, tg.z, tg.warn ? 'm tag site warn' : 'm tag site', `${tg.name}\n${tg.line}`);
+      if (!les) for (const tg of siteTags(world)) {
+        // in the Story a place is named in words alone, its second line only close by: the symbol is already on it
+        if (story) { put(tg.x, tg.y, tg.z, tg.warn ? 'm tag site bare warn' : 'm tag site bare', Math.hypot(tg.x - s.x, tg.z - s.z) < SITE_LINE ? `${tg.name}\n${tg.line}` : tg.name); continue; }
+        put(tg.x, tg.y, tg.z, tg.warn ? 'm tag site warn' : 'm tag site', `${tg.name}\n${tg.line}`);
+      }
       const boss = world.command.boss;
       if (boss && !boss.leaving && boss.cloak < 0.5 && boss.id !== t?.id) put(boss.x, boss.y, boss.z, 'm cap', tr(boss.name));
       // things to go and get
@@ -441,7 +448,7 @@ export class Targeting {
         const d = Math.hypot(r.x - s.x, r.z - s.z);
         if (d < depD) { depD = d; dep = r; }
       }
-      if (dep) put(dep.x, dep.r + 0.6, dep.z, 'm dia dep', tr('Mineral deposit\nRich · Cyrite'));
+      if (dep) put(dep.x, dep.r + 0.6, dep.z, 'm dia dep', story ? '' : tr('Mineral deposit\nRich · Cyrite'));
       // a neutral hull in reach gets its name and distance, quietly: the nearest one only
       let trader: Alien | null = null, trD = TRADER;
       for (const a of world.aliens) {
@@ -449,11 +456,14 @@ export class Targeting {
         const d = Math.hypot(a.x - s.x, a.z - s.z);
         if (d < trD) { trD = d; trader = a; }
       }
-      if (trader) put(trader.x, trader.y, trader.z, 'm tag', `${tr(trader.ward ? trader.ward.tag : alienLabel(trader))}\n${range(trD)}`);
+      if (trader) put(trader.x, trader.y, trader.z, 'm tag', story ? tr(trader.ward ? trader.ward.tag : alienLabel(trader)) : `${tr(trader.ward ? trader.ward.tag : alienLabel(trader))}\n${range(trD)}`);
       // every other hull: brackets only, amber for an elite
       for (const a of world.aliens) {
         if (cloaked(a) || a.id === t?.id || a === trader) continue;
-        put(a.x, a.y, a.z, Math.hypot(a.x - s.x, a.z - s.z) > IDENT_RANGE || !world.committed(a) ? 'm neutral' : a.elite ? 'm elite' : 'm', '');
+        const quiet = Math.hypot(a.x - s.x, a.z - s.z) > IDENT_RANGE || !world.committed(a);
+        // in the Story only a hull that has come for you is bracketed; the radar keeps the rest
+        if (story && quiet) continue;
+        put(a.x, a.y, a.z, quiet ? 'm neutral' : a.elite ? 'm elite' : 'm', '');
       }
     }
     for (; n < MAX_MARKS; n++) if (!this.marks[n]!.hidden) this.marks[n]!.hidden = true;
