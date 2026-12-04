@@ -12,16 +12,19 @@ import { DOCK_SETTLE_MS, Sector } from './render/sector';
 import { setLeanGeometry } from './render/lean';
 import { lockLifted } from './sim/postjump';
 import { World } from './sim/world';
+import { DEN_ID } from './sim/den';
 import { bestsOf, grants, loadProfile, recordJourney, recordRun, saveProfile } from './meta/profile';
-import { chapterSave, clearJourney, hasBackup, loadJourney, restartChapter, restoreJourney, saveJourney, saveUnreadable } from './meta/save';
+import { chapterSave, clearJourney, hasBackup, loadJourney, onSaveFailed, restartChapter, restoreJourney, saveJourney, saveUnreadable } from './meta/save';
 import { recap } from './sim/chapters';
 import { courseView } from './sim/course';
 import { jobReward } from './sim/jobpay';
+import { jobRate } from './sim/stage';
 import { cy } from './sim/purse';
 import { ARCADE_SURVIVAL } from './content/survival';
 import { autoCourse, bankAnswer, checkpoint, debrief, endSortie, hearNews, here, newJourney, options, plot, sortieDef, tally, type Journey, type Outcome, type Tally } from './sim/journey';
 import { routeBetween, sysById } from './sim/chart';
 import { journeyRecord, pending } from './sim/endings';
+import { startExpanse } from './sim/expanse';
 import { EndingPanel } from './ui/ending';
 import { JobDone } from './ui/jobdone';
 import type { GameEvent } from './sim/events';
@@ -145,7 +148,7 @@ function boot(review: typeof import('./review') | null): void {
 
   // ── zoom ───────────────────────────────────────────────────────────────
   // the middle distance by default: room to see what is coming; the choice is remembered
-  sector.rig.zoom = clamp(Math.round(profile.zoom), 0, ZOOMS.length - 1);
+  sector.rig.zoom = clamp(Math.round(Number.isFinite(profile.zoom) ? profile.zoom : 1), 0, ZOOMS.length - 1);
   const zoom = (dir: number) => {
     sector.rig.zoom = clamp(sector.rig.zoom + dir, 0, ZOOMS.length - 1);
     profile.zoom = sector.rig.zoom;
@@ -206,7 +209,7 @@ function boot(review: typeof import('./review') | null): void {
   const jobTerms = (o: Open): JobTerms | null => {
     const st = world.stage, win = st?.def.win;
     if (!st || st.def.card !== o.def.id || !win) return null;
-    return { reward: jobReward(st.def.id, win, world.pay, num), limit: st.def.goal.limit ?? 0 };
+    return { reward: jobReward(st.def.id, win, world.pay * jobRate(st.def.id), num), limit: st.def.goal.limit ?? 0 };
   };
   const radio = new Radio((id) => radioAnswer(id), () => radioBlocked(), jobTerms);
   /** The card the comms panel is showing, so a slowed card that timed out can be taken down. */
@@ -235,6 +238,9 @@ function boot(review: typeof import('./review') | null): void {
   // the radio's calls ride along while the ship flies: answered by key or tap, banked in the journey like any card
   /** A call that asks for an answer holds the world still, like every other pop-up; it lets go when it is answered or lapses. */
   let callHold = false;
+  // storage refused a save: say so once (the journey goes on in the tab)
+  let saveWarned = false;
+  onSaveFailed(() => { if (saveWarned) return; saveWarned = true; hud.note(world, t('Could not save · storage is full or blocked'), 'hit'); });
   const radioBlocked = () => !started || (loop.paused && !callHold) || panelOpen();
   const radioAnswer = (id: string) => {
     const before = world.carry();
@@ -377,7 +383,8 @@ function boot(review: typeof import('./review') | null): void {
     const d = world.sortie;
     if (d.home) world.train(); // every new Story journey starts with the training
     if (!d.home && started) settle();
-    hud.note(world, d.home ? t('Clear the yards · head for the Jump Gate') : d.first && !lockLifted(j.carry.flags) ? t('Dock at the company port') : `${d.name} · ${t('Jump to {name}', { name: t(d.dest) })}`);
+    if (d.expanse) hud.note(world, `${t(d.name)} · ${t('Free flight · hubs, raids, no end')}`);
+    else hud.note(world, d.home ? t('Clear the yards · head for the Jump Gate') : d.first && !lockLifted(j.carry.flags) ? t('Dock at the company port') : `${d.name} · ${t('Jump to {name}', { name: t(d.dest) })}`);
   };
   /** Between systems: the chart, to plot the next jump. */
   const openChart = (lines: string[]) => {
@@ -433,6 +440,15 @@ function boot(review: typeof import('./review') | null): void {
       sector.storyScene = null;
       saveJourney(j);
       noticeOf(j, { kind: 'through', lines: [...j.log.slice(-1).map((l) => l.text), ...lines] });
+    }, () => {
+      // fly on: the ending goes into the Archive, the ship stays (sim/expanse.ts)
+      sector.storyScene = null;
+      recordJourney(profile, journeyRecord(j));
+      startExpanse(j);
+      saveJourney(j);
+      startSortie();
+      loop.paused = false;
+      input.reset();
     });
   };
   /** The sortie is over: fold it into the journey, then the chart, a notice, the Threshold, or the end. */
@@ -452,6 +468,7 @@ function boot(review: typeof import('./review') | null): void {
     chart.debrief(sortieStart ? debrief(sortieStart, j) : []);
     const lines = [...out.lines, ...rec.unlocked.map((u) => `${t('Unlocked')} · ${t(u.name)}`)];
     // the first jump has one lane and nowhere to look: no chart, straight on
+    if (out.kind === 'jumped' && j.expanse) { saveJourney(j); hud.note(world, out.lines[0] ?? '', 'ok'); return startSortie(); }
     if (out.kind === 'jumped') { if (autoCourse(j)) { saveJourney(j); return startSortie(); } return openChart(lines); }
     if (pending(j)) return threshold(j, lines);
     if (out.kind === 'adrift') {
@@ -525,7 +542,7 @@ function boot(review: typeof import('./review') | null): void {
         hud.note(world, `${t('Leave port')} · ${t('Saved')}`);
         // the save at the port: a load starts this system again with the hold as it is now
         if (journey && world.mode === 'breakout') { checkpoint(journey, world.carry()); saveJourney(journey); }
-      }, () => { world.openBay(); input.reset(); }, journey && world.mode === 'breakout' && world.bk?.def.port ? courseFor(journey) : null);
+      }, () => { world.openBay(); input.reset(); }, journey && world.mode === 'breakout' && world.bk?.def.port && !world.bk.def.expanse ? courseFor(journey) : null);
     } else if (world.phase === 'over' && !reported && world.mode === 'breakout' && journey) {
       reported = true;
       sortieOver();
@@ -750,7 +767,7 @@ function boot(review: typeof import('./review') | null): void {
     step(dt) {
       const frame = input.sample();
       // auto-fire (Settings, touch only): the lasers fire while a ship (never rock or traffic) sits in the torpedo's sights
-      if (prefs.autoFire && world.lock !== null && (world.aliens.some((a) => a.id === world.lock) || world.command.targetable()?.id === world.lock)) frame.fire = true;
+      if (prefs.autoFire && world.lock !== null && (world.aliens.some((a) => a.id === world.lock) || world.lock === DEN_ID || world.command.targetable()?.id === world.lock)) frame.fire = true;
       world.step(dt, frame);
       debug.step();
     },
@@ -1115,6 +1132,14 @@ function boot(review: typeof import('./review') | null): void {
   if (dev) { launch('arcade'); setPaused(false); }
   // `?chapter` is the review menu's "Play the Story from a chapter": the journey it saved, resumed at once
   else if (params.has('chapter') && journey) launch('breakout', true);
+  // `?expanse` (review): a finished journey flown on into the Expanse, `?expanse=3` from the third sector
+  else if (params.has('expanse')) {
+    journey = newJourney(Math.floor(Math.random() * 1e9), false, NEW_SET, profile.survival);
+    startExpanse(journey);
+    journey.expanse!.sector = Math.max(1, Number(params.get('expanse')) || 1);
+    saveJourney(journey);
+    launch('breakout', true);
+  }
   loop.start();
 }
 

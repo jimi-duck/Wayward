@@ -1,6 +1,6 @@
 import { t } from '../i18n';
 import { Rng } from './rng';
-import { leave, provoke, VARIANTS, type Alien } from './enemies';
+import { arm, leave, provoke, VARIANTS, type Alien } from './enemies';
 import { lockLifted } from './postjump';
 import { STRIP_HEAT, stripCharter } from './charter';
 import type { World } from './world';
@@ -34,6 +34,10 @@ const FIRST_SECURITY_GAP = 25;
 export const SECURITY_DELAY = 3.5;
 /** A second hit inside this many seconds calls them. */
 const STRIKE_WINDOW = 60;
+/** Civilians who fire back: at most this many at once, for this many seconds, and the heat one hit on a civilian adds. */
+export const GUNNERS_MAX = 3;
+const GUN_TTL = 45;
+export const HIT_HEAT = 0.5;
 /** An opened lane: seconds between hulls through the gate, and how many beyond the system's own traffic. */
 export const LANE_GAP = 28;
 const LANE_EXTRA = 3;
@@ -129,6 +133,8 @@ const now_ = (w: World): number => w.runTime;
 export class Traffic {
   private hulls: Hull[] = [];
   private security: Alien[] = [];
+  /** Civilian hulls that have turned their guns on the ship. */
+  private gunners: Alien[] = [];
   private until = new Map<Alien, number>();
   private pending: Array<{ at: number; n: number }> = [];
   private rng: Rng;
@@ -311,6 +317,8 @@ export class Traffic {
     this.hulls = this.hulls.filter((h) => w.aliens.includes(h.al) && h.al.ward);
     this.security = this.security.filter((a) => w.aliens.includes(a));
     for (const a of this.security) if (now_(w) > (this.until.get(a) ?? Infinity) && !a.fleeing) leave(a);
+    this.gunners = this.gunners.filter((a) => w.aliens.includes(a));
+    for (const a of this.gunners) if (now_(w) > (this.until.get(a) ?? Infinity) && !a.fleeing) { a.gun = false; leave(a); }
     // keep the sky busy
     if ((this.respawn -= dt) <= 0) {
       this.respawn = 5;
@@ -447,23 +455,27 @@ export class Traffic {
     const h = this.hulls.find((x) => x.al === al);
     if (!h) return;
     const now = w.runTime;
-    // it runs, and so do the ones near it
-    for (const o of this.hulls) {
-      if (!o.al.ward || o.al.fleeing) continue;
-      if (o.al === al || Math.hypot(o.al.x - al.x, o.al.z - al.z) < SCATTER_R) { leave(o.al); delete o.al.ward; }
+    // it fights back, and so do the hulls close by (a few); the rest of the lane scatters
+    let guns = this.gunners.filter((g) => w.aliens.includes(g)).length;
+    const near = this.hulls.filter((o) => o.al.ward && !o.al.fleeing && (o.al === al || Math.hypot(o.al.x - al.x, o.al.z - al.z) < SCATTER_R))
+      .sort((p, q) => (p.al === al ? -1 : q.al === al ? 1 : 0) || Math.hypot(p.al.x - al.x, p.al.z - al.z) - Math.hypot(q.al.x - al.x, q.al.z - al.z));
+    for (const o of near) {
+      if (guns < GUNNERS_MAX && !(dies && o.al === al)) { arm(o.al, w.events); this.gunners.push(o.al); this.until.set(o.al, now + GUN_TTL); guns++; }
+      else { leave(o.al); delete o.al.ward; if (o.al !== al) o.al.bystander = true; }
     }
     this.strikes.push(now);
     if (dies) this.kills++;
     const busy = this.busy;
-    if (busy && w.bk) {
-      w.bk.heat = 1;
-      w.bk.nextPursuit = Math.min(w.bk.nextPursuit, now + 8);
+    // firing on a civilian is a crime that carries: the heat jumps, a kill sends it to the top, and the chase comes sooner
+    if (w.bk) {
+      w.bk.heat = busy || dies ? 1 : Math.min(1, Math.max(w.bk.heat, 0.2) + HIT_HEAT);
+      w.bk.nextPursuit = Math.min(w.bk.nextPursuit, now + (busy || dies ? 8 : 14));
     }
     const alarm = busy || dies || this.strikes.length >= 2;
     if (!alarm) {
       if (now - this.warnAt > 12) {
         this.warnAt = now;
-        w.events.push({ type: 'ping', id: `traffic_warn_${Math.floor(now)}`, from: t('Dock control'), caller: 'custody', text: t('“Cease fire. That’s a working hull. Next shot calls security.”'), moment: 'calm', system: w.sortie.name });
+        w.events.push({ type: 'ping', id: `traffic_warn_${Math.floor(now)}`, from: t('Dock control'), caller: 'custody', text: t('“Cease fire. That hull is armed and answering. Your registry is flagged.”'), moment: 'calm', system: w.sortie.name });
       }
       return;
     }

@@ -3,7 +3,7 @@ import {
   type Material, type Scene, type Texture,
 } from 'three';
 import type { World } from '../sim/world';
-import { AUDIT_R, SAFE_R, relayOf, relayKey, splitMasts } from '../sim/breakout';
+import { AUDIT_R, SAFE_R, relayOf, relayKey, splitMasts, type Breakout } from '../sim/breakout';
 import { RELAY_JAM_R, RELAY_R } from '../sim/traffic';
 import { setBuoyMood } from './monuments';
 import { GANTRY_R } from '../sim/gantry';
@@ -569,6 +569,9 @@ export function flatRing(r: number, w: number, color: Color, opacity: number): M
 
 /** Depots kept built at once: the one in view and the last two, so a quick jump back finds its depot ready. */
 const DEPOTS_KEPT = 3;
+/** The Expanse's hubs each have a look of their own: a plain depot, a Holdfast yard, a free port. */
+const HUB_STYLES: PortStyle[] = ['frontier', 'holdfast', 'gutter'];
+const hubStyle = (b: Breakout, name: string): PortStyle | null => (b.hubs ? HUB_STYLES[Math.max(0, b.hubs.findIndex((h) => h.name === name)) % HUB_STYLES.length]! : null);
 
 export class BreakoutView {
   private readonly lane = new Group();
@@ -644,6 +647,9 @@ export class BreakoutView {
   private readonly portField: Mesh;
   private readonly portDome: Mesh;
   private shieldLevel = 0;
+  /** The Expanse's other hubs, by name: built when a sector has them, freed when it does not. The one nearest the ship is the port's own group. */
+  private readonly hubGroups = new Map<string, Group>();
+  private scene!: Scene;
   /** The skin across the ring: faint while the drive charges, a bright ripple as the ship goes through. */
   private readonly membrane: Mesh;
   private time = 0;
@@ -651,6 +657,7 @@ export class BreakoutView {
   get axis(): number { return this.gate.rotation.y; }
 
   constructor(scene: Scene, glow: Texture) {
+    this.scene = scene;
     const ring = buildLane();
     ring.rotation.z = -Math.PI / 2;
     ring.position.y = GATE_Y;
@@ -783,6 +790,35 @@ export class BreakoutView {
     return g;
   }
 
+  /** The Expanse's hubs other than the nearest: each its own depot and docking ring, so the whole sector is dotted with them. */
+  private stepHubs(b: Breakout | null, dt: number): void {
+    const want = new Set(b?.hubs?.map((h) => h.name) ?? []);
+    for (const [name, g] of this.hubGroups) {
+      if (want.has(name)) continue;
+      this.scene.remove(g);
+      g.traverse((o) => { if (o.userData.station) disposeStation(o as Group); });
+      this.hubGroups.delete(name);
+    }
+    if (!b?.hubs) return;
+    for (const h of b.hubs) {
+      let g = this.hubGroups.get(h.name);
+      if (!g) {
+        g = new Group();
+        const d = buildPort(hubStyle(b, h.name) ?? 'frontier', { lamp: this.lamp, win: this.win }, h.name);
+        d.position.set(DEPOT_AT.x, 0, DEPOT_AT.z);
+        d.userData.station = true;
+        const ring = flatRing(9, 0.25, CYAN, 0.45), field = flatRing(SAFE_R, 0.3, CYAN, 0.1);
+        ring.position.y = 1.4; field.position.y = -0.4;
+        g.add(d, ring, field);
+        this.scene.add(g);
+        this.hubGroups.set(h.name, g);
+      }
+      g.position.set(h.x, -2, h.z);
+      g.visible = h !== b.port;
+      if (g.visible) animateStation(g.children[0] as Group, this.time, dt);
+    }
+  }
+
   /** The lamps and window rows follow the port's mood: warm and dim when calm, brighter when busy, amber when it watches or is shut. Never red. */
   private lights(mood: Mood, dt: number): void {
     const k = Math.min(1, dt * 3);
@@ -900,7 +936,7 @@ export class BreakoutView {
     if (this.faced !== b || world.review || Math.hypot(ship.x - b.lane.x, ship.z - b.lane.z) > 150) { this.faced = b; this.gate.rotation.y = Math.atan2(-(ship.z - b.lane.z), ship.x - b.lane.x); }
     if (b.port) {
       this.port.position.set(b.port.x, -2, b.port.z);
-      const st = b.def.first ? 'frontier' : portStyleOf(b.def.holder), key = `${st}|${b.port.name}`;
+      const st = hubStyle(b, b.port.name) ?? (b.def.first ? 'frontier' : portStyleOf(b.def.holder)), key = `${st}|${b.port.name}`;
       if (key !== this.depot || !this.depots.get(key)?.visible) {
         const old = this.depots.get(this.depot);
         if (old) old.visible = false;
@@ -911,6 +947,7 @@ export class BreakoutView {
       if (dep) animateStation(dep, this.time, dt);
       this.lights(world.portMood, dt);
     } else if (this.moodAmber > 0) { this.moodAmber = 0; setBuoyMood(0); }
+    this.stepHubs(b, dt);
     // a road gate's relay (the Narrows and every arrival after it): dark until the key is answered, then lit section by section from the bottom over a few seconds
     const relay = relayOf(b);
     this.mast.visible = !!relay;

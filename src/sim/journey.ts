@@ -32,6 +32,7 @@ import type { EndingId } from '../content/endings';
 import { ACTS, CHOICE_REGION } from '../content/story';
 import { actLine, dueBeat } from './story';
 import { postJump } from './postjump';
+import { endExpanse, expanseDef, type ExpanseState } from './expanse';
 import { ON_ROAD } from '../content/road';
 import { legOf, roadRegion, scriptKey } from './road';
 import { LEG_CHASES, REACH_RELAYS, LEG_RELAYS, type LegChase } from '../content/road';
@@ -161,6 +162,8 @@ export interface Journey {
   end: JourneyEnd | null;
   /** Through the Threshold: the ending chosen (sim/endings.ts), or not yet. */
   ending?: EndingId | null;
+  /** Flown on past the ending into the Expanse (sim/expanse.ts): where it stands. Absent in a journey that ended. */
+  expanse?: ExpanseState;
   score: number;
   legs: Leg[];
   log: Array<{ day: number; text: string }>;
@@ -212,6 +215,7 @@ export const here = (j: Journey): StarSystem => sysById(j.chart, j.at);
 const SAFE_COLS = 2;
 
 export function sortieDef(j: Journey): SortieDef {
+  if (j.expanse) return expanseDef(j);
   const s = here(j);
   const notice = pressure(j.notice, j.day);
   // no checkpoint at Cerro's gate: the registry meets Juno beyond it (docs/ONBOARDING.md), and the run to the gate is a chase
@@ -499,6 +503,7 @@ function captureRoll(j: Journey, s: StarSystem): boolean {
 
 /** A sortie is over: fold its result into the journey. */
 export function endSortie(j: Journey, res: SortieResult): Outcome {
+  if (j.expanse) return endExpanse(j, res);
   const lines: string[] = [];
   const s = here(j);
   const cyriteIn = j.carry.cyrite, fuelIn = j.carry.fuel;

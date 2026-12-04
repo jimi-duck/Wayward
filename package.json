@@ -22,6 +22,7 @@
     "pilot:person": "vitest run --config tools/vitest.config.ts tools/person.pilot.ts",
     "pilot:ship": "vitest run --config tools/vitest.config.ts tools/ship.pilot.ts",
     "pilot:survival": "vitest run --config tools/vitest.config.ts tools/survival.pilot.ts",
+    "pilot:expanse": "vitest run --config tools/vitest.config.ts tools/expanse.pilot.ts",
     "pilot:endings": "vitest run --config tools/vitest.config.ts tools/endings.pilot.ts",
     "pilot:space": "vitest run --config tools/vitest.config.ts tools/space.pilot.ts",
     "pilot:sites": "vitest run --config tools/vitest.config.ts tools/sites.pilot.ts",
@@ -37,6 +38,7 @@
     "pilot:variety": "vitest run --config tools/vitest.config.ts tools/variety.pilot.ts",
     "pilot:arcade": "vitest run --config tools/vitest.config.ts tools/arcade.pilot.ts",
     "pilot:feel": "vitest run --config tools/vitest.config.ts tools/feel.pilot.ts",
+    "pilot:capital": "vitest run --config tools/vitest.config.ts tools/capital.pilot.ts --silent=false",
     "pilot:lag": "vitest run --config tools/vitest.config.ts tools/lag.pilot.ts --silent=false"
   },
   "engines": {

@@ -1,6 +1,6 @@
 import type { Ctx, Outcome } from './comms';
 import { gains } from './gains';
-import { bounty } from './mission';
+import { bounty, QUICK_BONUS } from './mission';
 import { cy } from './purse';
 import { DEBT_TAKES, THREADS } from './threads';
 import { t } from '../i18n';
@@ -16,7 +16,8 @@ const ACCOUNT = THREADS.find((x) => x.id === 'account')!.jobs;
 const NONE = { cyrite: 0, supplies: 0, fuel: 0 } as unknown as Ctx;
 
 export function jobReward(job: string, win: Outcome, k: number, num: (n: number) => string): string[] {
-  const pay = bounty(win, k);
+  // the same steps as the payout (sim/stage.ts finish): depth and job rate in `k`, then the quick bonus, the best case
+  const pay = bounty(bounty(win, k), 1 + QUICK_BONUS);
   const cyrite = cy(typeof pay.chits === 'number' ? pay.chits : 0) + (typeof pay.cyrite === 'number' ? pay.cyrite : 0);
   const supplies = typeof pay.supplies === 'number' ? pay.supplies : 0;
   const rest = gains({ ...pay, chits: undefined, cyrite: undefined, supplies: undefined }, NONE, 0).map((g) => t(g));

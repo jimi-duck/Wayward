@@ -103,6 +103,8 @@ export function scaleOut(out: Outcome, k: number): Outcome {
 
 /** What a job pays against its written row: one job buys several parts (owner 2026-11-02; mining is the slow grind). */
 export const JOB_PAY = 2.5;
+/** Done inside half the time allowed, a job pays this much more. */
+export const QUICK_BONUS = 0.25;
 
 /** An outcome's Cyrite at `k` times the pay: the Story's jobs pay more the further along the chart (sim/journey.ts `bountyAt`). */
 export function bounty(out: Outcome, k: number): Outcome {
@@ -215,6 +217,7 @@ export class Run {
           // a run for the gate: it comes in ahead of her, off to one side, and makes for the Jump Gate
           const s = w.ship, gate = w.bk!.lane;
           this.target = this.adopted[0] ?? this.ship(w, ta, { x: s.x + ux * 260 + uz * side * 110, z: s.z + uz * 260 - ux * side * 110 }, 'pass');
+          this.target.prey = true;
           this.target.ward!.act = 'pass';
           this.target.ward!.hx = gate.x; this.target.ward!.hz = gate.z;
           this.startHp = this.target.maxHp;
@@ -223,6 +226,7 @@ export class Run {
         }
         // out to the side of the course, heading for the far edge
         this.target = this.adopted[0] ?? this.ship(w, ta, { x, z }, 'pass');
+        this.target.prey = true;
         this.target.ward!.act = 'pass';
         this.target.ward!.hx = x - uz * side * 520 + ux * 180; this.target.ward!.hz = z + ux * side * 520 + uz * 180;
         this.startHp = this.target.maxHp;

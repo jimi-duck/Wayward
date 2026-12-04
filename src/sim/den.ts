@@ -1,5 +1,7 @@
 import type { World } from './world';
 import { t } from '../i18n';
+import { newId } from './ids';
+import { HZ, PX } from './tuning';
 
 // ── the raider den ────────────────────────────────────────────────────────
 // A hideout in a mining system's rock field, well off the course. It is dark
@@ -13,6 +15,8 @@ import { t } from '../i18n';
 export const DEN_HP = 45;
 /** Its hull radius (units). */
 export const DEN_R = 12;
+/** The id the seeker and the target card know the den by (no hull has a negative one). */
+export const DEN_ID = -7001;
 /** How near the ship must be to see it on the scope and in the dark (units), and to wake it. */
 const DEN_SEE_R = 140;
 export const DEN_WAKE_R = 220;
@@ -30,6 +34,10 @@ const DEN_FLANK_R = 90;
 const DEN_FLEE = 0.35;
 const DEN_SECOND_HP = 0.6;
 const DEN_LIE_LOW = 20;
+/** Its guns: one slow shot at the ship every few seconds while it is awake and she is inside this range (units), a stray rather than a barrage. Rock stops it. */
+const DEN_GUN_R = 120;
+const DEN_GUN_EVERY = 3.2;
+const DEN_GUN_SPEED = 2.9 * PX * HZ;
 /** What a dead den spills (Cyrite, parts) and its bounty (score). */
 export const DEN_CYRITE = 60;
 export const DEN_PARTS = 8;
@@ -52,6 +60,7 @@ export class Den {
   private nextWave = 2;
   private nextFlank = 0;
   private low = 0;
+  private nextGun = 2.5;
   /** The raiders it has sent (ids). */
   readonly sent = new Set<number>();
   /** Whether it has shown itself by firing. */
@@ -60,6 +69,9 @@ export class Den {
   constructor(x: number, z: number, second: { x: number; z: number }) { this.x = x; this.z = z; this.second = second; }
 
   get seen(): boolean { return this.state !== 'dark' && this.state !== 'dead'; }
+
+  /** The hull it starts with at this hideout: the second one is half built. */
+  get maxHp(): number { return this.moved ? DEN_HP * DEN_SECOND_HP : DEN_HP; }
 
   /** A bolt or torpedo lands on the hull. Returns true when it is destroyed. */
   hurt(w: World, dmg: number): boolean {
@@ -91,6 +103,7 @@ export class Den {
     else if (this.state === 'awake') this.state = d < DEN_SEE_R || this.shown ? 'seen' : 'dark';
     this.nextFlank = Math.max(0, this.nextFlank - dt);
     if (this.state !== 'awake') return;
+    this.fire(w, d, dt);
     this.nextWave -= dt;
     if (this.nextWave > 0 || this.waves >= DEN_WAVES || this.sent.size > DEN_ALIVE - (this.waves === 0 ? DEN_WAVE_FIRST : DEN_WAVE)) return;
     this.nextWave = DEN_EVERY;
@@ -99,6 +112,20 @@ export class Den {
     const first = this.waves === 1;
     if (first) this.say(w, t('“Unregistered dock. Raiders launching.”'));
     for (let i = 0; i < (first ? DEN_WAVE_FIRST : DEN_WAVE); i++) this.launch(w, 'scout', i);
+  }
+
+  /** The dock's turret: a lone shot now and then, a little behind where she is going (it is a den, not a warship). */
+  private fire(w: World, d: number, dt: number): void {
+    this.nextGun -= dt;
+    if (this.nextGun > 0 || d > DEN_GUN_R || !w.alive) return;
+    this.nextGun = DEN_GUN_EVERY;
+    const s = w.ship, a = Math.atan2(-(s.z - this.z), s.x - this.x) + w.rng.range(-0.1, 0.1);
+    w.shots.push({
+      id: newId(), x: this.x + Math.cos(a) * DEN_R, y: 0, z: this.z - Math.sin(a) * DEN_R, vx: Math.cos(a) * DEN_GUN_SPEED, vy: 0, vz: -Math.sin(a) * DEN_GUN_SPEED,
+      life: 3.4, r: 0.45, faction: 'gutter', hp: 0, seek: 0, split: 0, from: 'den',
+    });
+    this.shown = true;
+    w.events.push({ type: 'enemyFire', x: this.x, y: 0, z: this.z, faction: 'gutter' });
   }
 
   private launch(w: World, variant: string, i: number): void {

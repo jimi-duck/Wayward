@@ -25,6 +25,7 @@ import { Notifier, NoticePlates, type Notice } from './notify';
 import { blockOf, cheapest, quickPicks } from '../sim/bay';
 import { lockLifted, paintAt } from '../sim/postjump';
 import { recovering } from '../sim/recovery';
+import { HUB_REACH } from '../sim/expanse';
 
 /** A name put into the objective list's HTML: shown as text, whatever it holds (written as the browser writes it back, so the list's compare holds). */
 const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
@@ -770,6 +771,22 @@ export class Hud {
       } else if (bk.dockT > 0) {
         text($('obj-t'), bk.port?.name ?? ''); text($('obj-left'), '');
         ticks($('obj-p'), bk.dockT / DOCK_TIME, 30); text($('obj-s'), t('Docking clamps'));
+      } else if (bk.def.expanse && world.raids) {
+        // the Expanse (sim/expanse.ts): no story to follow. A raid on, the next one coming, or a hub to make for
+        const rd = world.raids, near = rd.nearest(world), here = !!near && near.d < HUB_REACH;
+        const gate = `${t('Gate to the next sector')} · <b>${range(dl)}</b>`;
+        text($('obj-t'), t(rd.live ? 'Raiders inbound' : here ? 'At a hub' : bk.def.name));
+        text($('obj-left'), rd.live ? t('{n} hulls', { n: rd.live }) : '');
+        ticks($('obj-p'), rd.live ? 0.5 : here ? 1 : Math.min(1, Math.max(0, 1 - dl / bk.def.lane)), 30);
+        text($('obj-s'), t('Hubs {n}/3 · Raids {m}', { n: rd.found.size, m: rd.broken }));
+        const lines = [
+          near && !here ? `${t('Supply hub')} · ${esc(near.name)} · <b>${range(near.d)}</b>` : here ? `<span class="hint">${t('Safe here · top up, refit, rest')}</span>` : '',
+          rd.live ? '' : here ? '' : `${t('Next raid')} · <b>~${Math.ceil(rd.eta(world.runTime) / 5) * 5}s</b>`,
+          gate,
+        ].filter(Boolean);
+        const html = lines.slice(0, 2).map((l) => `<li>${l}</li>`).join('');
+        const list = $('obj-list');
+        if (list.innerHTML !== html) list.innerHTML = html;
       } else {
         // the one thing to do now, and at most two quiet lines under it
         // what the stop asks now (sim/world.ts storyGoal): its line while its beat is to come, then the way out

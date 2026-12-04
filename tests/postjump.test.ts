@@ -239,6 +239,21 @@ describe('firing on the traffic', () => {
     expect(w.traffic!.responders).toBeLessThanOrEqual(FIRST_SECURITY_MAX);
   });
 
+  it('is answered with guns: the hull and its neighbours turn armed, no more than three', () => {
+    const w = quiet();
+    const h0 = hulls(w)[0]!.al as { x: number; z: number };
+    w.ship.x = h0.x + 90; w.ship.z = h0.z; w.ship.vx = w.ship.vz = 0;
+    hurt(w, 0, 0.1);
+    const armed = w.aliens.filter((a) => a.gun);
+    expect(armed.length).toBeGreaterThanOrEqual(1);
+    expect(armed.length).toBeLessThanOrEqual(3);
+    for (const a of armed) { expect(a.ward).toBeUndefined(); expect(a.fleeing).toBe(false); }
+    // they come at the ship and shoot
+    let shot = false;
+    for (let i = 0; i < 60 * 25 && !shot; i++) { w.ship.invuln = 1; w.step(STEP, input()); shot = w.shots.some((x) => x.from === armed[0]!.variant && x.faction === armed[0]!.faction); }
+    expect(shot).toBe(true);
+  });
+
   it('is local: ships beyond the scatter do not run', () => {
     const w = quiet();
     const far = w.aliens.filter((a) => a.ward && Math.hypot(a.x - w.aliens[0]!.x, a.z - w.aliens[0]!.z) > 400);

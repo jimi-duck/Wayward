@@ -97,7 +97,7 @@ export const SPOOL_KNOCK = 1.5;
 /** Within this distance of the Jump Gate, the blockade's checkpoint calls. */
 export const BLOCKADE_AT = 420;
 /** The blockade's hull against an arcade run's first capital ship: she is the system's picket flagship, not an introduction. */
-export const BLOCKADE_HP = 3;
+export const BLOCKADE_HP = 8;
 /** Cyrite and supplies a capital ship's wreck leaves in a sortie: a top-up, not a jump, so a blockade or a captain is never a payday. */
 export const CAPITAL_CYRITE = 6;
 /** Krail in the Story mode, for the refit bay: a share of a wreck's worth, a share of what rock gives in the arcade (a cut gives it surely, a break by chance), and a capital ship's salvage. */
@@ -249,6 +249,8 @@ export interface SortieDef {
   script?: string;
   /** A card (content/story.ts) the Jump Gate's checkpoint opens in place of the generic one. */
   checkpoint?: string;
+  /** The Expanse (sim/expanse.ts): free flight after the story, one wide sector with several supply hubs, raids that come and go, and a gate on to the next. Where each hub stands, along the course and off it. */
+  expanse?: { sector: number; /** The journey's seed: the sector's sky is dealt from it. */ seed: number; hubs: Array<{ name: string; along: number; off: number }>; /** Hubs already found, by name. */ found?: string[] };
   /** A road gate: a Warden relay mast stands by the Jump Gate, where the arrival's handshake plays (content/script/arrivals.ts). */
   relay?: boolean;
   /** A relay's twist (content/road.ts REACH_RELAYS, LEG_RELAYS): buried under a rock she mines clear, guarded by a picket she drives off, adrift (it tumbles and she follows it), or given (locals wake it, she holds the ring). */
@@ -314,6 +316,8 @@ export interface SortieResult {
   place?: boolean | null;
   /** The system's situation, if it was met: which system, and how it ended (sim/stage.ts). */
   situation?: { id: string; result: 'won' | 'lost' | 'declined' | 'ignored' } | null;
+  /** The Expanse (sim/expanse.ts): raids broken in the sector, and the hubs found. */
+  expanse?: { raids: number; hubs: string[] };
 }
 
 /** Supplies: what the ship holds at most, and at the start. */
@@ -415,10 +419,15 @@ export function course(heading: number, x = 0, z = 0, def: SortieDef = HOME): { 
   const at = (k: { along: number; off: number }) => ({ x: x + fx * def.lane * k.along + rx * k.off, z: z + fz * def.lane * k.along + rz * k.off });
   return {
     lane: { kind: 'lane', name: 'Jump Gate', x: x + fx * def.lane, z: z + fz * def.lane, r: LANE_R },
-    port: def.port ? { kind: 'port', name: def.port.name, ...(def.first ? at(FIRST_DEPOT) : { x: x + fx * along + rx * PORT_OFF, z: z + fz * along + rz * PORT_OFF }), r: PORT_R } : null,
+    port: def.expanse ? hubsAt(def, x, z, fx, fz, rx, rz)[0]! : def.port ? { kind: 'port', name: def.port.name, ...(def.first ? at(FIRST_DEPOT) : { x: x + fx * along + rx * PORT_OFF, z: z + fz * along + rz * PORT_OFF }), r: PORT_R } : null,
     audit: def.audit ? auditAt(at(FIRST_AUDIT), x, z, def.audit) : null,
     yard: def.first ? { kind: 'yard', name: 'Ned’s yard', ...at(FIRST_YARD), r: YARD_R } : null,
   };
+}
+
+/** The Expanse's supply hubs, laid out from the start along the ship's heading. */
+export function hubsAt(def: SortieDef, x: number, z: number, fx: number, fz: number, rx: number, rz: number): Waypoint[] {
+  return (def.expanse?.hubs ?? []).map((h) => ({ kind: 'port' as const, name: h.name, x: x + fx * def.lane * h.along + rx * h.off, z: z + fz * def.lane * h.along + rz * h.off, r: PORT_R }));
 }
 
 /** The audit dock at `p`, its arch turned to face the course's start (x0, z0): the way she comes in. */
@@ -448,7 +457,7 @@ export function splitMasts(b: Breakout): Array<{ x: number; z: number }> {
 export const relayKey = (def: { first?: boolean; script?: string }): string => (def.first ? 'relay_first' : `relay_${def.script ?? ''}`);
 
 /** The places in a sortie: the Jump Gate, the port if there is one, and the audit dock where the system has it. */
-export const places = (b: Breakout): Waypoint[] => [b.lane, ...(b.port ? [b.port] : []), ...(b.audit ? [b.audit] : []), ...(b.yard ? [b.yard] : [])];
+export const places = (b: Breakout): Waypoint[] => [b.lane, ...(b.hubs ?? (b.port ? [b.port] : [])), ...(b.audit ? [b.audit] : []), ...(b.yard ? [b.yard] : [])];
 
 /** The Breakout's state while it runs. */
 export interface Breakout {
@@ -459,6 +468,8 @@ export interface Breakout {
   /** A split relay's masts woken so far (0 to 3). */
   split?: number;
   port: Waypoint | null;
+  /** The Expanse's hubs (`port` is whichever is nearest the ship). */
+  hubs?: Waypoint[];
   /** The company's audit dock (the first system past Cerro only): a mark to fly to, never a berth. */
   audit: Waypoint | null;
   /** Ned's yard (the first system past Cerro only): where the hull is reprogrammed, repainted and renamed. A mark to fly to, never a berth. */
@@ -496,8 +507,9 @@ export interface Breakout {
 
 export function newBreakout(heading: number, def: SortieDef = HOME): Breakout {
   const c = course(heading, 0, 0, def);
+  const hubs = def.expanse ? hubsAt(def, 0, 0, Math.cos(heading), -Math.sin(heading), Math.sin(heading), Math.cos(heading)) : undefined;
   return {
-    def, lane: c.lane, port: c.port, audit: c.audit, yard: c.yard, jumpCost: def.jumpCost, prices: def.port?.prices ?? BASE_PRICES, heat: def.heat, nextPursuit: def.pace?.first ?? PURSUIT_FIRST, chase: null, nextSwarm: (def.thren ?? 0) > 0.05 ? SWARM_FIRST : Infinity, spool: 0, spoolNeed: def.spool ?? SPOOL, dockT: 0, castOff: false, portCooled: false, docks: 0,
+    def, lane: c.lane, port: hubs ? hubs[0]! : c.port, ...(hubs ? { hubs } : {}), audit: c.audit, yard: c.yard, jumpCost: def.jumpCost, prices: def.port?.prices ?? BASE_PRICES, heat: def.heat, nextPursuit: def.pace?.first ?? PURSUIT_FIRST, chase: null, nextSwarm: (def.thren ?? 0) > 0.05 ? SWARM_FIRST : Infinity, spool: 0, spoolNeed: def.spool ?? SPOOL, dockT: 0, castOff: false, portCooled: false, docks: 0,
     blockade: 'none', jumpT: -1, nagT: 0,
   };
 }
