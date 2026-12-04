@@ -508,7 +508,7 @@ export const OVERHAUL: Record<string, string> = {
   '“Told you I keep a list. Look out your port side. That’s the list.”': '„Hab doch gesagt, ich führe eine Liste. Schau backbord raus. Das ist die Liste.“',
   'Custody cranes armed · fight through': 'Custody-Kräne bewaffnet · kämpf dich durch',
   '“Five relays lit, and they carry voices. Eben got your warning. He says thanks. Rudely.”': '„Fünf Relais aktiv, und sie tragen Stimmen. Eben hat deine Warnung bekommen. Er sagt danke. Unhöflich.“',
-  '“Juno. Five relays lit, and they carry voices. Eben’s fine. I think. Keep moving.”': '„Juno. Fünf Relais an, und sie tragen Stimmen. Eben geht’s gut. Glaub ich. Bleib in Bewegung.“',
+  '“Juno. Five relays lit, and they carry voices. My brother Eben works these yards. If you see him, tell him I’m fine.”': '„Juno. Fünf Relais an, und sie tragen Stimmen. Mein Bruder Eben arbeitet auf diesen Werften. Wenn du ihn siehst, sag ihm, mir geht’s gut.“',
   '“Your grandmother built the case, Juno. I just collect on it. Family business, both of us.”': '„Deine Großmutter hat die Begründung geliefert, Juno. Ich treibe nur ein. Familienbetrieb, wir beide.“',
   '“One runner’s all I can spare. She’s good. Don’t waste her.”': '„Mehr als eine Läuferin hab ich nicht. Sie ist gut. Verschwende sie nicht.“',
   '“Decoys at the Tollgate. Not many. Enough to make her blink.”': '„Köder am Tollgate. Nicht viele. Genug, dass sie blinzelt.“',

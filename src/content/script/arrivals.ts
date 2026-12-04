@@ -54,8 +54,7 @@ export const ARRIVAL_ROWS: Row[] = [
   ...handshake('br_hand', 'breaker', 'five relays lit'),
   // the work order's second route: the serial on this hull, with Sam's scarred hulls seen
   wall('br_serial_sig', 'breaker', flag('relay_breaker'), 'clue_sig_serial', { if: { has: ['hulls_seen'] } }),
-  radio('br_sam', 'breaker', after('br_hand_lit', 2), SAM[0], SAM[1], '“Five relays lit, and they carry voices. Eben got your warning. He says thanks. Rudely.”', { if: { has: ['eben_warned'] } }),
-  radio('br_sam_b', 'breaker', after('br_hand_lit', 2), SAM[0], SAM[1], '“Juno. Five relays lit, and they carry voices. Eben’s fine. I think. Keep moving.”', { if: { not: ['eben_warned'] } }),
+  radio('br_sam_b', 'breaker', after('br_hand_lit', 2), SAM[0], SAM[1], '“Juno. Five relays lit, and they carry voices. My brother Eben works these yards. If you see him, tell him I’m fine.”'),
   main('br_note', 'breaker', after('br_hand_lit', 8), 'warden_note_5', { wall: 'rec_readings' }),
   objective('br_gate', 'breaker', flag('warden_note_5'), 'Jump to Saltquay', 'Find the room. The free ports kept the names.'),
 
