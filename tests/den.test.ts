@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newJourney, sortieDef } from '../src/sim/journey';
 import { World } from '../src/sim/world';
 import { STEP } from '../src/core/loop';
-import { DEN_HP, DEN_WAVES, DEN_WAKE_R } from '../src/sim/den';
+import { DEN_HP, DEN_ID, DEN_WAVES, DEN_WAKE_R } from '../src/sim/den';
 import type { InputFrame } from '../src/input/types';
 
 const input = (): InputFrame => ({ turn: 0, thrust: 0, aim: null, fire: false, torpedo: false, roll: false, brk: false, device: 'keyboard' });
@@ -69,5 +69,24 @@ describe('the raider den', () => {
     expect(d.state).toBe('dead');
     expect(w.score).toBeGreaterThan(score);
     expect(w.pickups.length).toBeGreaterThan(0);
+  });
+});
+
+describe('the den as a target', () => {
+  it('can be locked by the seeker, has a health to show, and fires back a little', () => {
+    const w = level();
+    const d = w.den!;
+    near(w, 100, 1);
+    expect(d.state).toBe('awake');
+    w.ship.heading = Math.atan2(-(d.z - w.ship.z), d.x - w.ship.x);
+    expect(w.targets().ships.some((s) => s.id === DEN_ID)).toBe(true);
+    let fired = 0;
+    for (let i = 0; i < 60 * 12; i++) {
+      w.ship.x = d.x - 100; w.ship.z = d.z; w.ship.vx = w.ship.vz = 0; w.ship.invuln = 1;
+      w.step(STEP, input());
+      if (w.shots.some((s) => s.from === 'den')) fired++;
+    }
+    expect(fired).toBeGreaterThan(0);
+    expect(d.maxHp).toBe(DEN_HP);
   });
 });

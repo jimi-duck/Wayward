@@ -15,6 +15,7 @@ import { NEON_CSS } from './colors';
 import { t as tr } from '../i18n';
 import { lockLifted } from '../sim/postjump';
 import { siteTags, TAG_R } from '../sim/sitetags';
+import { DEN_BOUNTY, DEN_ID, type Den } from '../sim/den';
 
 // ── targeting, in the world ───────────────────────────────────────────────
 // What the targeting computer is looking at, drawn where it is:
@@ -35,9 +36,9 @@ import { siteTags, TAG_R } from '../sim/sitetags';
 //                  it is, blinking when one is close behind; a red arc
 //                  on the edge for homing fire closing from out of view
 
-type Kind = 'hull' | 'boss' | 'rock';
+type Kind = 'hull' | 'boss' | 'rock' | 'den';
 
-interface Pick { kind: Kind; id: number; x: number; y: number; z: number; r: number; ref: Alien | Boss | Bulwark; }
+interface Pick { kind: Kind; id: number; x: number; y: number; z: number; r: number; ref: Alien | Boss | Bulwark | Den; }
 
 /** A rebooting or opening Jump Gate's countdown on its marker and pointer: " · opens in 1:23" ('' for any other place). */
 const gateClock = (world: World, kind: string): string => {
@@ -179,11 +180,14 @@ export class Targeting {
     const bossPick = (b: Boss): Pick => ({ kind: 'boss', id: b.id, x: b.x, y: b.y, z: b.z, r: b.r, ref: b });
     const hullPick = (a: Alien): Pick => ({ kind: 'hull', id: a.id, x: a.x, y: a.y, z: a.z, r: a.r, ref: a });
     const bossOk = !!boss && !boss.leaving && boss.cloak < 0.5;
+    const den = world.den && world.den.seen && world.den.state !== 'moving' ? world.den : null;
+    const denPick = (d: Den): Pick => ({ kind: 'den', id: DEN_ID, x: d.x, y: 0, z: d.z, r: 12, ref: d });
 
     // the torpedo lock, when the bay is fitted
     this.lockedNow = world.lock !== null && world.stats.torpedoes;
     if (this.lockedNow) {
       if (bossOk && boss!.id === world.lock) return bossPick(boss!);
+      if (den && world.lock === DEN_ID) return denPick(den);
       const al = world.aliens.find((a) => a.id === world.lock && !cloaked(a));
       if (al) return hullPick(al);
       this.lockedNow = false;
@@ -200,8 +204,12 @@ export class Targeting {
       return d * (1 + off * 1.5) * (p.kind === 'boss' ? 0.6 : p.kind === 'rock' ? 1.6 : calm ? 2.2 : 1);
     };
     const candidates: Pick[] = [];
-    for (const a of world.aliens) if (!cloaked(a)) candidates.push(hullPick(a));
+    // a friendly hull (traffic, a job's fleet) is only named when nothing else is in view to aim at
+    const friends: Pick[] = [];
+    for (const a of world.aliens) if (!cloaked(a)) (world.friendly(a) ? friends : candidates).push(hullPick(a));
+    if (den) candidates.push(denPick(den));
     if (bossOk && !boss!.arriving) candidates.push(bossPick(boss!));
+    if (!candidates.some((p) => scoreOf(p) < Infinity)) candidates.push(...friends);
     // a rock is only picked once it has sat in the middle of the view a while, and only when no hull is in view to pick instead
     const hulls = candidates.length;
     for (const b of world.field.bulwarks) {
@@ -317,6 +325,12 @@ export class Targeting {
       sub = b.pinned ? tr('Break it to wake the relay') : tr('Keep firing to break it');
       intK = tr('Rock');
       hp = b.hp / b.maxHp;
+    } else if (t.kind === 'den') {
+      // the raider den: a hull of its own, with its integrity and what it is worth
+      const dn = t.ref as Den;
+      name = tr('Raider den');
+      sub = `<b>${tr('Gutter')}</b> · +${DEN_BOUNTY}`;
+      hp = dn.hp / dn.maxHp;
     } else if (t.kind === 'boss') {
       const b = t.ref as Boss;
       name = tr(b.name);

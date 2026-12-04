@@ -393,6 +393,12 @@ export interface Alien {
   job?: boolean;
   /** A civilian hull of a scene (the Drift's fleet): the target card names it by its tag, not hostile and nobody's bounty. */
   civil?: boolean;
+  /** The ship a strike job is about: a cargo ship she may lock and cripple though it flies as a ward. */
+  prey?: boolean;
+  /** She has fired on it (and it is no job's ward): from then on it is fair game for the seeker and the arcs. */
+  hunted?: boolean;
+  /** A civilian that ran when traffic near it was shot: it left the ward but is still nobody's enemy. */
+  bystander?: boolean;
   /** A civilian hull that fights back (sim/traffic.ts): it has a gun now, circles the ship and fires until it gives up. */
   gun?: boolean;
 }

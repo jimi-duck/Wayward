@@ -461,7 +461,7 @@ export class Traffic {
       .sort((p, q) => (p.al === al ? -1 : q.al === al ? 1 : 0) || Math.hypot(p.al.x - al.x, p.al.z - al.z) - Math.hypot(q.al.x - al.x, q.al.z - al.z));
     for (const o of near) {
       if (guns < GUNNERS_MAX && !(dies && o.al === al)) { arm(o.al, w.events); this.gunners.push(o.al); this.until.set(o.al, now + GUN_TTL); guns++; }
-      else { leave(o.al); delete o.al.ward; }
+      else { leave(o.al); delete o.al.ward; if (o.al !== al) o.al.bystander = true; }
     }
     this.strikes.push(now);
     if (dies) this.kills++;
