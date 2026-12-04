@@ -649,7 +649,9 @@ export const OVERHAUL: Record<string, string> = {
   'Ashgrove holds the gate': 'Ashgrove hält das Tor',
   '“Good afternoon. Ashgrove, Kind Regard. You left the Narrows in a hurry. Send your registry, please.”': '„Guten Tag. Ashgrove, Kind Regard. Du hast die Narrows ziemlich eilig verlassen. Schick bitte dein Register.“',
   'A Kellern code on a Kellern hull. He saw the Narrows, though.': 'Ein Kellern-Code auf einem Kellern-Rumpf. Aber er hat die Narrows gesehen.',
-  'He knows your hull from the Narrows. Harder.': 'Er kennt deinen Rumpf von den Narrows. Schwerer.'
+  'He knows your hull from the Narrows. Harder.': 'Er kennt deinen Rumpf von den Narrows. Schwerer.',
+  '“Oren Lisle, keeper of the last toll. Three lights between here and the Threshold, and one question at each. Answer or don’t. I write it down either way.”': '„Oren Lisle, Hüter der letzten Maut. Drei Lichter bis zum Threshold, an jedem eine Frage. Antworte oder lass es. Ich schreibe es in jedem Fall auf.“',
+  '“That’s the last light, Juno. Dusk Mark next, then Wane Rest, then the Threshold. Whatever you told Oren, you said it out loud.”': '„Das war das letzte Licht, Juno. Als Nächstes Dusk Mark, dann Wane Rest, dann der Threshold. Was auch immer du Oren gesagt hast, du hast es laut gesagt.“'
 };
 
 /** Names, the same in German: the road's stops and its people. */

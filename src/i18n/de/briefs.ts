@@ -97,14 +97,14 @@ export const BRIEFS: Record<string, string> = {
     'Noor Haddad, die Assistentin der Gouverneurin, ruft vor der Seam an. Sie hält einen der drei Schlüssel und will hören, was du mit der Akte vorhast.',
   'The last stretch. One relay ahead, then the Threshold, where the chase ends. Whatever you do with the file, you must decide before you get there.':
     'Die letzte Etappe. Ein Relais voraus, dann der Threshold, wo die Jagd endet. Was immer du mit der Akte tust, du musst es entscheiden, bevor du dort ankommst.',
-  'Oren Lisle keeps the last toll, an archivist’s window at the end of every road. He will let you through, but he asks three questions first.':
-    'Oren Lisle betreibt die letzte Maut, ein Archivarsfenster am Ende jeder Lane. Er lässt dich durch, aber zuerst stellt er drei Fragen.',
+  'Oren Lisle keeps the last toll, an archivist’s window at the end of every road. He lets you through, and asks three questions on the way, one at each light.':
+    'Oren Lisle betreibt die letzte Maut, ein Archivarsfenster am Ende jeder Straße. Er lässt dich durch und stellt unterwegs drei Fragen, eine an jedem Licht.',
   'Oren’s first question: who are you to carry that file? Answer as a hauler pilot, a Warden’s heir, or not at all. It is logged.':
     'Orens erste Frage: Wer bist du, dass du diese Akte trägst? Antworte als Frachterpilotin, als Erbin einer Wardenin oder gar nicht. Es wird festgehalten.',
   'Oren’s second question: what has carrying the file cost other people? Your answer is logged, and the epilogue reads it back.':
     'Orens zweite Frage: Was hat es andere gekostet, dass du die Akte trägst? Deine Antwort wird festgehalten, und der Epilog liest sie vor.',
-  'Oren’s third question: what is the file for? Truth, mercy or freedom. The Voice asks too, and wants to know who you trust with it.':
-    'Orens dritte Frage: Wofür ist die Akte? Wahrheit, Gnade oder Freiheit. Auch die Voice fragt und will wissen, wem du sie anvertraust.',
+  'Oren’s third question: what is the file for? Truth, mercy or freedom. Your answer is logged, and the epilogue reads it back.':
+    'Orens dritte Frage: Wofür ist die Akte? Wahrheit, Gnade oder Freiheit. Deine Antwort wird festgehalten, und der Epilog liest sie vor.',
   'Instruments disagree here. Ashgrove, the Custody inspector, signals you through or flies with Draper, depending on how you treated him.':
     'Hier widersprechen sich die Instrumente. Ashgrove, der Custody-Inspektor, winkt dich durch oder fliegt mit Draper, je nachdem, wie du ihn behandelt hast.',
   'The last quiet before the Threshold. Draper’s tugs are waiting ahead, and the relays you lit may carry Sam’s voice again.':
