@@ -34,6 +34,7 @@ import { ROCK_FINE, RockView } from './rocks';
 import { kitAnisotropy } from './kit';
 import { RockFx } from './rockfx';
 import { EnemyView, NEON, wreck } from './enemies';
+import { EchoView } from './echo';
 import { ShipView } from './ships';
 import { hashSeed, industrial, skyFor, type Sky } from './sky';
 import { cloudTexture, glowTexture } from './textures';
@@ -104,6 +105,8 @@ export class Sector {
   private readonly weapons: WeaponView;
   private readonly ship: ShipView;
   private readonly enemies: EnemyView;
+  /** A hub relay's echo of the night the gates closed (render/echo.ts). */
+  private readonly echo: EchoView;
   private readonly pickups: PickupView;
   private readonly arsenal: ArsenalView;
   private readonly hazards: HazardView;
@@ -181,6 +184,7 @@ export class Sector {
     this.weapons = new WeaponView(this.streaks);
     this.ship = new ShipView(glow);
     this.enemies = new EnemyView(this.scene, glow, this.streaks);
+    this.echo = new EchoView(this.scene);
     this.enemies.fx = this.fx;
     this.pickups = new PickupView(this.scene, glow);
     this.arsenal = new ArsenalView(this.scene);
@@ -803,6 +807,7 @@ export class Sector {
     this.streaks.begin();
     this.weapons.update(world.bolts, world.torps, alpha, this.fx, dt, this.time);
     this.enemies.eye.copy(this.rig.camera.position);
+    this.echo.update(world.echoNow(), dt);
     this.enemies.update(world.aliens, world.review ? world.review.bosses : world.command.boss ? [world.command.boss] : [], world.shots, world.webs, alpha, dt);
     this.missileTrail(world);
     this.fx.drawStreaks(this.streaks);

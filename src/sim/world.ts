@@ -33,6 +33,8 @@ import { GATHERING } from '../content/script/threshold';
 import { ADA, CERRO_BEATS, CORE_MET, OPENING_AT, SAM_BEAT, STORY_AT, WAKE_BEAT } from '../content/story';
 import { askLine } from './ask';
 import { BERTHS, berthFlag, type BerthDef } from '../content/berths';
+import { ECHOES, echoFlag } from '../content/echoes';
+import { echoPoses, type EchoPlay, type EchoPose } from './echo';
 import { CHAPTERS, chapterFlag, chapterView, CHAPTER_CALM, type ChapterView } from '../content/chapters';
 import { wallView } from './wall';
 import type { RegionSet } from '../content/regions';
@@ -2544,6 +2546,7 @@ export class World implements EncounterHost {
     if (this.flags.has(ON_ROAD)) derive(this.flags);
     else for (const [clue, sig] of SIG_CLUES) if (this.flags.has(clue)) this.flags.add(sig);
     this.stepArea(t);
+    this.stepEcho();
     if (this.script) for (const o of this.script.step(this.scriptCtx(busy, t))) this.playOutput(o);
     if (b.def.script === 'narrows' && this.flags.has(ON_ROAD)) this.stepNarrows(t);
     // the first system's docks always call when you come up on them, the depot once and the audit dock while its lock holds
@@ -2724,6 +2727,29 @@ export class World implements EncounterHost {
     return BERTHS.find((b) => b.stop === stop && !f.has(berthFlag(b.id)) && (b.if.has ?? []).every((x) => f.has(x)) && !(b.if.not ?? []).some((x) => f.has(x))) ?? null;
   }
 
+  // ── an echo (content/echoes.ts): the hub's relay plays back the night the gates closed ──
+  /** The echo playing now, if any. */
+  echo: EchoPlay | null = null;
+
+  /** As a hub's relay wakes, its echo begins (once): the recorded hulls between the relay and the gate, and ADA-1's one line. */
+  private stepEcho(): void {
+    const b = this.bk, hub = b?.def.hub;
+    if (this.echo && !echoPoses(this.echo, this.runTime)) this.echo = null;
+    if (!b || !hub || this.echo || this.phase !== 'play' || !this.flags.has(relayKey(b.def))) return;
+    const def = ECHOES.find((e) => e.stop === hub.stop);
+    const relay = relayOf(b);
+    if (!def || !relay || this.flags.has(echoFlag(def.stop))) return;
+    this.flags.add(echoFlag(def.stop));
+    const dx = b.lane.x - relay.x, dz = b.lane.z - relay.z, d = Math.hypot(dx, dz) || 1;
+    this.echo = { def, at: this.runTime, ox: relay.x, oz: relay.z, ux: dx / d, uz: dz / d };
+    this.radioLines(`core_echo_${def.stop}`, tr(ADA), 'core', [tr(def.line)], 1);
+  }
+
+  /** The echo's hulls where they are now (render/echo.ts), or null. */
+  echoNow(): EchoPose[] | null {
+    return this.echo ? echoPoses(this.echo, this.runTime) : null;
+  }
+
   /** When the sky was last not calm (a fight, a card): the chapter close waits CHAPTER_CALM seconds past it. */
   private stillAt = 0;
 
@@ -2735,7 +2761,7 @@ export class World implements EncounterHost {
     const b = this.bk, hub = b?.def.hub;
     if (!b || !hub || this.phase !== 'play' || this.call || this.comms || b.jumpT >= 0) return null;
     const def = CHAPTERS.find((c) => c.stop === hub.stop);
-    if (!def || this.flags.has(chapterFlag(def.stop))) return null;
+    if (!def || this.flags.has(chapterFlag(def.stop)) || this.echo) return null;
     if (hub.needs.some((n) => !n.flags.some((f) => this.flags.has(f)))) return null;
     if (this.runTime - this.stillAt < CHAPTER_CALM || this.floor.holding || !this.floor.mayMoment(this.runTime, 0)) return null;
     return chapterView(def, this.flags);
