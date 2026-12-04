@@ -49,6 +49,11 @@ is one of four kinds.
   long lines the radio carried are said here, word for word, each kept on the
   page under the last; Juno's lines are the button. A berth plays once and
   never holds the gate; the objective names who waits at the port.
+- **The Board** (`content/board.ts`): a hub's dark gate has a relay, and
+  the relay asks the Warden key for its reason before the charge: the
+  region's question as two or three ADA-1 cards, one blank each, answered
+  from what the Wall holds. Right, it wakes clean; wrong, it still wakes, but
+  Wanted jumps (`BOARD_WRONG_HEAT`). Never a lock-out. Each card says so.
 - **Ask ADA**: Q in flight, or a tap on the objective on touch. ADA-1 answers
   at once with the objective and what the Wall still lacks (the region's
   question in a hub; `sim/ask.ts`). She only says what is already on screen.
