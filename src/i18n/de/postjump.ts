@@ -9,7 +9,7 @@ export const POSTJUMP: Record<string, string> = {
   'Freight liner': 'Frachtliner',
   'Dock control': 'Dockkontrolle',
   'Dock security': 'Dock-Wache',
-  '“Cease fire. That’s a working hull. Next shot calls security.”': '„Feuer einstellen. Das ist ein Arbeitsschiff. Der nächste Schuss ruft die Wache.“',
+  '“Cease fire. That hull is armed and answering. Your registry is flagged.”': '„Feuer einstellen. Das Schiff ist bewaffnet und schießt zurück. Dein Register ist markiert.“',
   '“Fire on civilian traffic. Patrol is on its way. Stand down.”': '„Beschuss auf zivilen Verkehr. Die Streife ist unterwegs. Waffen runter.“',
   'Berth open': 'Liegeplatz frei',
   '“Depot control. Plating and stores at posted prices, and a berth free. Slow into the ring and we take you in.”': '„Depotkontrolle. Panzerung und Vorräte zu Listenpreisen, ein Liegeplatz ist frei. Bremse im Ring ab, dann holen wir dich rein.“',
