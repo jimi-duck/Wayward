@@ -27,4 +27,15 @@ export const GISTS: Record<string, string> = {
   bf_hester_no: '“Understood. We’ll find another way. We always do.”',
   bf_sam: '“Custody’s Net is spreading behind you. Don’t stop long.”',
   cl_sam: '“Last port before the Narrows. Refit here. My signal ends with it.”',
+  // ── the Marches ──
+  mk_kin: '“My mother was lost that night. Three words, and nothing since.”',
+  mk_relay_given: '“Our crews are on your relay. Keep Custody off them.”',
+  mk_relay_own: '“Wake the relay yourself. Kessel won’t stand in your way.”',
+  mk_pike_won: '“Clean patrol timings. Somebody walks home tonight, not into a cell.”',
+  mk_pike_sold: '“You sold the patrol timings. The Line will hear who to.”',
+  walk_wren: '“Line nine on Ma’s list. My parents. Turned away that night.”',
+  walk_hester: '“The Walk made it. Now nine people have gone quiet at Gannet.”',
+  walk_hester_lost: '“The Walk scattered. Now nine people have gone quiet at Gannet.”',
+  mg_hester_won: '“All nine home. You’re on my list of who stood up.”',
+  ms_hester: '“That tanker carried our air filters. I know whose job it was.”',
 };

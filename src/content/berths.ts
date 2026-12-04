@@ -47,4 +47,30 @@ export const BERTHS: BerthDef[] = [
     ],
     sets: ['ada_named'],
   },
+  // the Marches: Oduya comes down to the claim hall once the moot has sat. What Kessel was told, what it was, and the relay; her
+  // last line is the one the radio carried, as the moot left it (it stood with Juno, or it did not)
+  {
+    id: 'kessel_oduya',
+    stop: 'm_kessel',
+    cast: ['Councillor Oduya'],
+    if: { has: ['pact_holdfast'] },
+    lines: [
+      { who: 'Councillor Oduya', text: '“My mother crewed an ore hull out of Kessel the night the gates closed. Lost in service, they told us. Three words, and seventy years of nothing.”' },
+      { who: 'ADA-1', text: '“Lost in service. Ilse was told the same of Ada. One form, for everyone they turned away.”' },
+      { who: 'Juno', text: 'They were turned away. On an order signed L. C.' },
+      { who: 'Councillor Oduya', text: '“Kessel Hold keeps its word. Our crews are on the dead relay by your gate. Keep Custody off them while they wake it, and the Marches open again.”' },
+    ],
+  },
+  {
+    id: 'kessel_oduya_own',
+    stop: 'm_kessel',
+    cast: ['Councillor Oduya'],
+    if: { has: ['moot_heard'], not: ['pact_holdfast'] },
+    lines: [
+      { who: 'Councillor Oduya', text: '“My mother crewed an ore hull out of Kessel the night the gates closed. Lost in service, they told us. Three words, and seventy years of nothing.”' },
+      { who: 'ADA-1', text: '“Lost in service. Ilse was told the same of Ada. One form, for everyone they turned away.”' },
+      { who: 'Juno', text: 'They were turned away. On an order signed L. C.' },
+      { who: 'Councillor Oduya', text: '“There’s a dead relay by your gate. The moot won’t send crews for a file it hasn’t heard. Wake it yourself. Kessel won’t stand in your way.”' },
+    ],
+  },
 ];

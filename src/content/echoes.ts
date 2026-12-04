@@ -55,4 +55,23 @@ export const ECHOES: EchoDef[] = [
         path: [[0, 110, 34], [4, 78, 32], [9, 8, 28], [12, -4, 28], [18, 6, 30]] },
     ],
   },
+  {
+    // Kessel: two ore hulls of the Marches run for the gate; Custody's picket comes out of the ring across their bows and they
+    // turn back into the dark, one of them Oduya's mother's (the moot already holds it; Ma Saffi counted twenty-three)
+    stop: 'm_kessel',
+    secs: 16,
+    line: '“Kessel’s relay kept it too. Two ore hulls, and Custody across the gate.”',
+    actors: [
+      { kind: 'freighter', faction: 'office', who: 'A Kessel ore hull',
+        path: [[0, -115, -22], [6, -45, -20], [9, -30, -24], [12, -50, -60], [16, -120, -100]] },
+      { kind: 'freighter', faction: 'office', who: 'A Kessel ore hull (Oduya’s mother aboard)',
+        path: [[0, -125, 18], [6, -55, 16], [9, -38, 20], [12, -60, 55], [16, -130, 95]] },
+      { kind: 'lancer', faction: 'custody', who: 'Custody picket',
+        path: [[0, 105, -10], [5, 40, -8], [9, -12, -4], [12, -14, -2], [16, -10, 0]] },
+      { kind: 'lancer', faction: 'custody', who: 'Custody picket',
+        path: [[0, 115, 22], [5, 50, 22], [9, -4, 26], [12, -2, 30], [16, 4, 30]] },
+      { kind: 'raptor', faction: 'custody', who: 'Custody picket',
+        path: [[0, 120, -40], [5, 60, -40], [9, 4, -44], [12, 0, -46], [16, 8, -44]] },
+    ],
+  },
 ];
