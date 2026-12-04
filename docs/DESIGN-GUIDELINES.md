@@ -365,3 +365,13 @@ After a wreck, once the drift scene ends (`ui/wreck.ts`, `src/styles/wreck.css`)
 - Left panel: a warning mark, the wreck count and region, the title (Adrift, or Total loss), what happened in the journey's own lines, the wrecks left as a rule, then Fly on (amber; Restart this region after a total loss) and Save & exit.
 - Adrift is caution (dull gold mark and rule); a total loss is threat (red); the last wreck's warning is red too.
 - Phones on their side drop the sub-line; it fits 568 x 320 without scrolling.
+
+## The run complete screen (30 November 2026)
+
+At the end of an Arcade or Survival run (`ui/panels.ts` SummaryPanel, `src/styles/runend.css`): the pause menu's frame, foot and buttons over the wrecked Wayward (`debrief/breach`; `debrief/castoff` after an escape). No run report, tiles or charts.
+
+- Left panel: a red striped Hull breach mark (teal Escaped after a lane escape), the title, the cause, then the score as the one big number with the personal best beside it (gold with a New best pill when beaten).
+- Under it one line of time survived, refits and kills, then the ship it became in teal, then any unlocks.
+- Play again (amber, full width), then Settings and Exit to menu. Settings lends the pause menu's settings face to the panel; Back or Escape returns.
+- The difficulty sits in the top-right pill; a tip runs along the foot.
+- Phones on their side put the three buttons in one row and hide the unlocks; it fits 568 x 320 without scrolling.

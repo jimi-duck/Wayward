@@ -203,6 +203,7 @@ export const DEBRIEF_LOOK: Record<string, string> = {
   limping: 'the damaged Wayward approaching a port on one engine, trailing vented gas, a figure watching from the dock',
   adrift: 'the wrecked Wayward dark and tumbling slowly in an asteroid field, a breach torn in her flank glowing faintly orange, a Drift tug\'s lamp sweeping across her from the distance; quiet, not a battle',
   lost: 'what is left of the Wayward in tow behind a Drift tug, hull open to space and dark, heading back towards a distant jump gate; quiet and heavy',
+  breach: 'the Wayward breaking up in an asteroid field, fire and debris pouring from a hull breach towards the right, engine pods still glowing blue, a station and a planet behind; cinematic, the left side quieter for the panel',
 };
 
 /** The pictures of the start menu, the Archive's unlocks and the chart's system kinds. */

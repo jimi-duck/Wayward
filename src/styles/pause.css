@@ -67,9 +67,9 @@
 .pz-face { display: none; flex-direction: column; gap: 14px; }
 #pause:not(.settings-on):not(.log-on) .pz-face.main-only, #pause.settings-on .pz-face.set-only, #pause.log-on .pz-face.log-only { display: flex; }
 .p-ph { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 22px; }
-#pause .th { display: flex; align-items: baseline; gap: 10px; margin: 0; font: 600 11px/1 var(--font-rail); letter-spacing: .26em; text-transform: uppercase; color: var(--teal-bright); }
-#pause .th::after { content: none; }
-#pause .th i { font-style: normal; font-weight: 500; letter-spacing: .16em; color: var(--ink-3); }
+:is(#pause, #summary) .th { display: flex; align-items: baseline; gap: 10px; margin: 0; font: 600 11px/1 var(--font-rail); letter-spacing: .26em; text-transform: uppercase; color: var(--teal-bright); }
+:is(#pause, #summary) .th::after { content: none; }
+:is(#pause, #summary) .th i { font-style: normal; font-weight: 500; letter-spacing: .16em; color: var(--ink-3); }
 .p-where { font: 500 11px/1 var(--font-rail); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-2); white-space: nowrap; }
 #pause .goal { margin: 0; font: 500 clamp(19px, .6vw + 13px, 24px)/1.25 var(--font-display); color: var(--ink-hi); }
 #pause .p-brief { margin: -4px 0 0; font: 400 14px/1.5 var(--font-rail); color: var(--ink-2); max-width: 54ch; }
@@ -108,15 +108,15 @@
 .p-cam-s { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 18px; padding-bottom: 14px; border-bottom: 1px solid var(--pz-rule); }
 .pz-lbl { font: 500 11px/1 var(--font-rail); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-2); }
 .p-cam { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 3px; border: 1px solid var(--pz-faint); border-radius: 999px; background: var(--pz-chip); }
-#pause .p-cam button { min-height: 36px; padding: 0 10px; border: 0; border-radius: 999px; background: none; cursor: pointer;
+:is(#pause, #summary) .p-cam button { min-height: 36px; padding: 0 10px; border: 0; border-radius: 999px; background: none; cursor: pointer;
   font: 500 12px/1 var(--font-rail); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); }
-#pause .p-cam button.on { background: rgba(var(--ochre-rgb), .14); color: var(--ochre); box-shadow: inset 0 0 0 1px rgba(var(--ochre-rgb), .6); }
-#pause .p-cam button:not(.on):hover, #pause .p-cam button:focus-visible { color: var(--ink); outline: none; }
+:is(#pause, #summary) .p-cam button.on { background: rgba(var(--ochre-rgb), .14); color: var(--ochre); box-shadow: inset 0 0 0 1px rgba(var(--ochre-rgb), .6); }
+:is(#pause, #summary) .p-cam button:not(.on):hover, :is(#pause, #summary) .p-cam button:focus-visible { color: var(--ink); outline: none; }
 .p-hint { grid-column: 2; margin: 0; font: 400 11px/1.2 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
-#pause .swl .l { font: 500 14px/1 var(--font-rail); letter-spacing: .16em; }
-#pause .swl li { border-bottom-style: solid; border-bottom-color: var(--pz-rule); }
-#pause .swl li > button::before { font-family: var(--font-rail); color: var(--teal-hi); }
-#pause .swl li > button b { border-radius: 999px; font-family: var(--font-rail); }
+:is(#pause, #summary) .swl .l { font: 500 14px/1 var(--font-rail); letter-spacing: .16em; }
+:is(#pause, #summary) .swl li { border-bottom-style: solid; border-bottom-color: var(--pz-rule); }
+:is(#pause, #summary) .swl li > button::before { font-family: var(--font-rail); color: var(--teal-hi); }
+:is(#pause, #summary) .swl li > button b { border-radius: 999px; font-family: var(--font-rail); }
 /* the log face */
 #pause .pz-face.log-only .p-any { margin-left: auto; padding: 0; }
 #pause .heard { max-height: none; overflow: visible; }
@@ -168,12 +168,12 @@
   #pause .pz-tip { grid-column: 1; width: min(440px, 70vw); padding: 5px 12px 5px 6px; gap: 8px; }
   /* settings in a narrow panel: the camera label above its pills, one switch a row */
   .p-cam-s { grid-template-columns: minmax(0, 1fr); gap: 6px; padding-bottom: 10px; }
-  #pause .p-cam button { min-height: 34px; padding: 0 6px; font-size: 11px; letter-spacing: .1em; }
-  #pause .swl { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  #pause .swl li { border-bottom: 1px solid var(--pz-rule); }
-  #pause .swl li:last-child { border-bottom: 0; }
-  #pause .swl li > button { min-height: 40px; grid-template-columns: 26px minmax(0, 1fr) auto; }
-  #pause .swl .l { font-size: 12px; letter-spacing: .12em; }
+  :is(#pause, #summary) .p-cam button { min-height: 34px; padding: 0 6px; font-size: 11px; letter-spacing: .1em; }
+  :is(#pause, #summary) .swl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  :is(#pause, #summary) .swl li { border-bottom: 1px solid var(--pz-rule); }
+  :is(#pause, #summary) .swl li:last-child { border-bottom: 0; }
+  :is(#pause, #summary) .swl li > button { min-height: 40px; grid-template-columns: 26px minmax(0, 1fr) auto; }
+  :is(#pause, #summary) .swl .l { font-size: 12px; letter-spacing: .12em; }
   #pause .heard li { grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 7px 0; }
   #pause .heard .hd-from { font-size: 11px; }
   #pause .heard .hd-text { font-size: 13px; }

@@ -542,7 +542,7 @@ function boot(review: typeof import('./review') | null): void {
         hud.capitalHelp = profile.life.runs < 3;
         hud.note(world, `${t('Run started')} · ${t(world.hull.name)}`);
         input.reset();
-      });
+      }, input.device);
     }
     // an ambush's clock runs down on the panel; if it ran out, the world has answered for you
     if (comms.open) {
