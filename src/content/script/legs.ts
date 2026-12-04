@@ -327,6 +327,7 @@ const HOLLOWS_ROWS: Row[] = [
   // 4 · Palecairn (turn): Echo or Sable
   notice('hc_notice', 'h_cairn', arrive(), 'teal', 'Palecairn', 'dead relay · one lone scout'),
   objective('hc_objective', 'h_cairn', arrive(), 'Palecairn · two voices want something'),
+  main('hc_echo', 'h_cairn', free(12), 'story_echo_sable'),
   objective('hc_gate', 'h_cairn', leave(), 'Jump to Ghostcinder'),
 
   // 6 · Ghostcinder (pressure): the swarm lane; machines letting swarms through the gates
@@ -337,7 +338,8 @@ const HOLLOWS_ROWS: Row[] = [
   // 7 · Gaunt Watch (reckoning): Noor Haddad, the Survey buyer, who holds the third key
   notice('hw_notice', 'h_gaunt', arrive(), 'teal', 'Gaunt Watch', 'a Continuance cutter · no weapons showing'),
   objective('hw_objective', 'h_gaunt', arrive(), 'Gaunt Watch · the Governor’s aide'),
-  // the Survey's last step: Noor's ring
+  // the Survey's last step: Noor calls if she worked for it, the card opens "The Survey analyst. That was me."
+  main('hw_noor', 'h_gaunt', free(12), 'story_aide', { if: { has: ['thread_survey_1'] } }),
   objective('hw_gate', 'h_gaunt', leave(), 'Jump to the Seam'),
 ];
 

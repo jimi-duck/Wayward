@@ -215,3 +215,22 @@ describe('Oren’s three questions on the Last Lanes', () => {
     expect(dealt('l_toll')).toEqual([]);
   });
 });
+
+describe('Palecairn and Gaunt Watch scenes', () => {
+  const dealt = (stop: string, flags: string[]): string[] => {
+    const s = new Script(SCRIPT, stop, new Set());
+    const cards: string[] = [];
+    for (let t = 10; t < 120; t += 0.5) {
+      const c = { t, arrived: 0, busy: 'free' as Busy, free: true, slow: true, tank: 0, pursuit: Infinity, dist: () => 1e9, flags: new Set(flags), cardDone: () => true } as Ctx;
+      for (const o of s.step(c)) if ('card' in o) cards.push(o.card);
+    }
+    return cards;
+  };
+  it('offers Echo and Sable at Palecairn', () => {
+    expect(dealt('h_cairn', [])).toEqual(['story_echo_sable']);
+  });
+  it('calls Noor at Gaunt Watch only after a Survey job', () => {
+    expect(dealt('h_gaunt', [])).toEqual([]);
+    expect(dealt('h_gaunt', ['thread_survey_1'])).toEqual(['story_aide']);
+  });
+});

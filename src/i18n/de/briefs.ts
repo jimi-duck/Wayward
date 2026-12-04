@@ -45,10 +45,10 @@ export const BRIEFS: Record<string, string> = {
     'Ossie Raine betreibt eine Fähre, die niemand jagt. Er kann dich eine Route vor jedem Verfolger absetzen, gegen Vorräte und ohne Fragen.',
   'A mining field the Survey Office is watching. Something warm and slow moves through it toward the gates, and heavy digging seems to make it louder.':
     'Ein Minenfeld, das das Survey Office beobachtet. Etwas Warmes, Langsames zieht hindurch zu den Lanes, und schweres Schürfen scheint es lauter zu machen.',
-  'One of the ferry’s passengers has watched you the whole way. A fixer’s payroll job waits here too, and the wages are Hester’s crews’.':
-    'Einer der Fährpassagiere beobachtet dich schon die ganze Zeit. Hier wartet auch der Lohnjob eines Vermittlers, und es sind die Löhne von Hesters Crews.',
-  'A quiet relay, and the first time the Voice speaks to you. It is an old Accord intelligence that kept the gate keys. It knows who is behind you.':
-    'Ein ruhiges Relais, und zum ersten Mal spricht die Voice zu dir. Sie ist eine alte Intelligenz des Accord, die die Lane-Schlüssel behielt. Sie weiß, wer hinter dir ist.',
+  'A fixer’s payroll job waits here, and the wages belong to Hester’s crews.':
+    'Hier wartet ein Lohnauftrag eines Vermittlers, und der Lohn gehört Hesters Crews.',
+  'A quiet relay. Unknown contacts drift in behind you here, and the charts stop agreeing with each other.':
+    'Ein stilles Relais. Unbekannte Kontakte treiben hier hinter dich, und die Karten sind sich nicht mehr einig.',
   'Hester’s own rig, and Custody has followed you into the Deep. Her crew is holding the last shift and needs you to hold it with them.':
     'Hesters eigenes Rig, und die Custody ist dir in die Deep gefolgt. Ihre Crew hält die letzte Schicht und braucht dich, um sie zu halten.',
   'Holdfast stores, the last stop before the Slow Door. On a chart the closures form a ring. Tarik drew one gate through it, and only he knows it.':
@@ -63,22 +63,22 @@ export const BRIEFS: Record<string, string> = {
     'Sam, seit den Narrows still, erreicht dich über drei Relais. Die Rümpfe, die auf die Werften kommen, sind vernarbt, und sein Bruder Eben arbeitet dort.',
   'A quiet gap between the yards. One breaker still holds a knot of tiny lights in a cage, as if it was built to keep something in.':
     'Eine ruhige Lücke zwischen den Werften. Ein Breaker hält noch einen Knoten winziger Lichter in einem Käfig, als wäre er gebaut, um etwas einzusperren.',
-  'The yard crews are ready to strike. Marit Voss asks you to stand with them, and Draper’s yard security is coming for you either way.':
-    'Die Werftcrews sind bereit zu streiken. Marit Voss bittet dich, dich auf ihre Seite zu stellen, und Drapers Werftschutz kommt so oder so für dich.',
+  'The yard crews are restless. Hester’s people need a crossing cleared, and Kellern’s yard security is coming for you either way.':
+    'Die Werftcrews sind unruhig. Hesters Leute brauchen eine freie Passage, und Kellerns Werftschutz kommt so oder so für dich.',
   'A Custody yard, and something on the cradle that is not a ship. Free Dock sells you what you need before the Breaker.':
     'Eine Custody-Werft, und auf der Wiege etwas, das kein Schiff ist. Free Dock verkauft dir, was du vor dem Breaker brauchst.',
   'The Free Ports are Gutter ports where everyone trades and nobody asks. They also kept the names of the people who were in the room when the gates closed.':
     'Die Free Ports sind Gutter-Häfen, in denen alle handeln und niemand fragt. Sie haben auch die Namen der Leute aufbewahrt, die beim Schließen der Lanes im Raum waren.',
-  'Ines Duarte, harbour-master of the Dust Traders, offers you a berth and no questions. The Guild only wants to know you as a friend.':
-    'Ines Duarte, Hafenmeisterin der Dust Traders, bietet dir einen Liegeplatz ohne Fragen an. Die Guild will dich nur als Freundin kennen.',
+  'A Dust Traders harbour, very good manners. Nobody asks what you carry, and the refit bay is open.':
+    'Ein Hafen der Dust Traders, sehr gute Manieren. Niemand fragt, was du geladen hast, und die Werkstatt ist offen.',
   'A rough mining stop. Something answers a full tank here, and the Governor’s pickets want your copy of the file.':
     'Ein rauer Minenhalt. Hier antwortet etwas auf einen vollen Tank, und die Picket-Schiffe der Gouverneurin wollen deine Kopie der Akte.',
   'Old Mirren keeps the list of everyone who was in the room when the order was read. Forty names. She will let you read them.':
     'Die alte Mirren hat die Liste aller, die im Raum waren, als der Befehl verlesen wurde. Vierzig Namen. Sie lässt dich sie lesen.',
   'People live here beside the strange lights and sell glass made from what they leave. A quiet harbour: rest, and see what fear looks like when it is ordinary.':
     'Hier leben Menschen neben den fremden Lichtern und verkaufen Glas aus dem, was sie zurücklassen. Ein ruhiger Hafen: ruh dich aus und sieh, wie Angst aussieht, wenn sie Alltag ist.',
-  'A busy Gutter market where everyone wants a copy of your file. A hearing is held here over what you carry, and Ines’s offer is still open.':
-    'Ein belebter Gutter-Markt, auf dem alle eine Kopie deiner Akte wollen. Hier läuft eine Anhörung über das, was du trägst, und Ines’ Angebot steht noch.',
+  'A busy Gutter market, and everyone wants a look at what you carry. A Governor’s patrol is using a relay here to report your position.':
+    'Ein belebter Gutter-Markt, und alle wollen sehen, was du geladen hast. Eine Patrouille der Gouverneurin meldet hier über ein Relais deine Position.',
   'Static on the approach plays Ada’s first note back to you. Then the Voice speaks: it built the breakers that closed the gates, and it kept the keys.':
     'Das Rauschen im Anflug spielt dir Adas erste Notiz vor. Dann spricht die Voice: Sie hat die Breaker gebaut, die die Lanes schlossen, und sie hat die Schlüssel behalten.',
   'Nothing human lives in the Hollows, only the Voice’s old foundries and the Thren’s paths. This is where the gates were first built.':
@@ -93,8 +93,8 @@ export const BRIEFS: Record<string, string> = {
     'Eine Reihe stummer Formen zieht sich an der Lane entlang, zu gleichmäßig für einen Zufall. Niemand hat sie gezeichnet. Was die Lanes gebaut hat, hat auch das gebaut.',
   'The swarm gate, the hardest crossing yet. The Voice’s drones are not fighting the swarm, they are opening the gates for it. Hold your course.':
     'Die Schwarm-Lane, die härteste Passage bisher. Die Drohnen der Voice bekämpfen den Schwarm nicht, sie öffnen ihm die Tore. Halte deinen Kurs.',
-  'Noor Haddad, the Governor’s aide, calls ahead of the Seam. She holds one of the three keys, and wants to hear what you plan to do with the file.':
-    'Noor Haddad, die Assistentin der Gouverneurin, ruft vor der Seam an. Sie hält einen der drei Schlüssel und will hören, was du mit der Akte vorhast.',
+  'If you worked for the Survey, its analyst calls ahead of the Seam: Noor Haddad, the Governor’s aide, who wants to hear what you plan to do with the file.':
+    'Wenn du für das Survey gearbeitet hast, ruft dich seine Analystin vor dem Seam an: Noor Haddad, die Gouverneursassistentin, die hören will, was du mit der Akte vorhast.',
   'The last stretch. One relay ahead, then the Threshold, where the chase ends. Whatever you do with the file, you must decide before you get there.':
     'Die letzte Etappe. Ein Relais voraus, dann der Threshold, wo die Jagd endet. Was immer du mit der Akte tust, du musst es entscheiden, bevor du dort ankommst.',
   'Oren Lisle keeps the last toll, an archivist’s window at the end of every road. He lets you through, and asks three questions on the way, one at each light.':
