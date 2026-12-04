@@ -10,18 +10,17 @@ nobody stuck; at most one wreck in six.
 
 | Way | Through | Wrecked | Stuck | Minutes (mean) | Range | Places visited (of 3) | Order aboard | Hulls that came | First hull |
 |---|---|---|---|---|---|---|---|---|---|
-| story only | 6/6 | 0 | 0 | 9:02 | 8:21 to 11:20 | 1.0 | 6/6 | 21.3 | 2:45 |
-| everything | 2/6 | 4 | 0 | 9:52 | 9:51 to 9:52 | 3.0 | 6/6 | 22.8 | 2:51 |
+| story only | 6/6 | 0 | 0 | 8:13 | 8:04 to 8:41 | 1.0 | 6/6 | 10.5 | 2:51 |
+| everything | 6/6 | 0 | 0 | 9:42 | 9:33 to 9:58 | 3.0 | 6/6 | 24.5 | 2:51 |
 
 "Places visited" counts the dock too. "Hulls that came" counts hostile hulls committed to her (the pursuit and any job
 or place's fight). The pilot is not a person: it flies straight to each place and sits there while the story comes.
 
-## What the numbers said (4 December 2026, first cut)
+## What the numbers said (4 December 2026)
 
-- The story-only pilot gets through every time in about 9 minutes, under the 12 to 20 target: it flies straight
-  at Ilse's skiff, the relay and the gate. A person who looks around will take longer.
-- The visit-everything pilot wrecks in four runs of six, after all three places, near the relay at the far end.
-  The hits are mostly rock and bulwark collisions on the long flights (the pilot steers round rock worse than a
-  person) and rams once the heat is past 0.6. Heat reaches 0.6 to 0.7 by minute 8 to 9.
-- Next: thin the rock near the relay and the gate in a hub, and check whether 0.3 is still too steep once a
-  person has played it.
+- First cut (heat rate 0.3, a normal field): story only 6/6, visit everything 2/6 with four wrecks, mostly rock and
+  bulwark collisions on the long flights (28 of 37 hits) and rams once the heat passed 0.6.
+- Now (heat rate 0.2, 60% of the rock, at most two bulwarks): both ways get through 6/6. The long open flights
+  between places were the danger, not the fights.
+- Both are quicker than the targets (story only about 8 minutes, everything about 10): the pilot flies straight at
+  each place and the next. A person who looks around will take longer. Not played by hand yet.

@@ -28,8 +28,9 @@ relay. No clock lets it go. The HUD says `Jump Gate dark · find the order first
 **The line on top** is the region's question, "Who signed the order that shut the gates?", with how many places
 on the scan are still unvisited under it. A story place's own line comes first while one waits for her.
 
-**The chase grows with time in the system** (`HubDef.chase`: the first hull at 6 minutes, a heat rate of 0.3
-of a normal system's) and nothing comes for her within 380 units of the port.
+**The chase grows with time in the system** (`HubDef.chase`: the first hull at 6 minutes, a heat rate of 0.2
+of a normal system's) and nothing comes for her within 380 units of the port. **The open space is thinner**
+(`HubDef.field`: 60% of the rock, at most two bulwarks), because the flights between places are long.
 
 Without `?hubs` the road plays exactly as before. A journey keeps the `hubs` flag in its carry, so a saved hub
 journey stays one.

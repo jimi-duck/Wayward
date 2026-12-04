@@ -41,6 +41,8 @@ export interface HubDef {
   needs: HubNeed[];
   /** The chase grows with time in the system: the first hull, the calm between, who comes. Never inside the port's reach. */
   chase: { first: number; calm: number; who: string[]; heatRate: number };
+  /** The rock: a share of a normal system's, and the most bulwarks at once. The flights are long, so the open space is thinner. */
+  field: { density: number; bulwarks: number };
 }
 
 /** The flag a stop's woken relay leaves (as sim/evidence.ts relayFlag). */
@@ -61,7 +63,8 @@ export const HUBS: Record<string, HubDef> = {
       { flags: ['frag_order', 'order_aboard'], why: 'find the order first' },
       { flags: [lit('halden')], why: 'wake the relay' },
     ],
-    chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.3 },
+    chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.2 },
+    field: { density: 0.6, bulwarks: 2 },
   },
 };
 

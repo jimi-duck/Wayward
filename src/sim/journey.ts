@@ -316,6 +316,7 @@ export function sortieDef(j: Journey): SortieDef {
     def.pace = { first: hub.chase.first, calm: hub.chase.calm };
     def.ahead = [...hub.chase.who];
     def.heatRate = hub.chase.heatRate;
+    def.density = def.density * hub.field.density;
   }
   // her own line for the place, for the title card (content/log.ts)
   def.log = leg >= 0 ? JUNO_LOG[def.script ?? ''] ?? null : null;

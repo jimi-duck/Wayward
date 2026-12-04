@@ -83,6 +83,7 @@ import { BASE, flightHull, type Stats } from './stats';
 import {
   BREACH_GRACE, CHAIN_WINDOW, DYING, PX, BOOST_FIRST, BOOST_CHANCE, ARCADE_BOUNTY, ARCADE_ROCK, BOOST_GAP, REPAIR_CHANCE,
   REPAIR_CHANCE_ELITE, REPAIR_GAP, BULWARK_POINTS, MINE_HP, MINE_KRAIL, ROCK_BUMP, ROCK_POINTS, ROCK_PUSH, SCORE_PER_CRYSTAL, SCORE_PER_SECOND, SHIELD_GRACE, SHIP_R, TORP_FUSE, chainMult, CHAIN, DEFLECT, SURGE, WELL,
+  BULWARK_COUNT,
 } from './tuning';
 import { SCRAP_PRICE, type Prices } from '../content/systems';
 import { ARCADE_PRICE } from '../content/web';
@@ -545,6 +546,8 @@ export class World implements EncounterHost {
     const b = this.bk, s = this.ship;
     for (const w of places(b)) { w.x += s.x; w.z += s.z; }
     this.field.density = def.density;
+    this.field.bulwarkCap = def.hub?.field.bulwarks ?? BULWARK_COUNT;
+    if (this.field.bulwarks.length > this.field.bulwarkCap) this.field.bulwarks.length = this.field.bulwarkCap;
     this.raids = def.expanse ? new Raids(def.expanse.seed, def.expanse.sector, def.expanse.found) : null;
     this.cyrite = 0;
     this.fuel = this.survival.voyage.start.cyrite;
