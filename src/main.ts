@@ -13,7 +13,7 @@ import { setLeanGeometry } from './render/lean';
 import { lockLifted } from './sim/postjump';
 import { World } from './sim/world';
 import { bestsOf, grants, loadProfile, recordJourney, recordRun, saveProfile } from './meta/profile';
-import { chapterSave, clearJourney, hasBackup, loadJourney, restartChapter, restoreJourney, saveJourney, saveUnreadable } from './meta/save';
+import { chapterSave, clearJourney, hasBackup, loadJourney, onSaveFailed, restartChapter, restoreJourney, saveJourney, saveUnreadable } from './meta/save';
 import { recap } from './sim/chapters';
 import { courseView } from './sim/course';
 import { jobReward } from './sim/jobpay';
@@ -145,7 +145,7 @@ function boot(review: typeof import('./review') | null): void {
 
   // ── zoom ───────────────────────────────────────────────────────────────
   // the middle distance by default: room to see what is coming; the choice is remembered
-  sector.rig.zoom = clamp(Math.round(profile.zoom), 0, ZOOMS.length - 1);
+  sector.rig.zoom = clamp(Math.round(Number.isFinite(profile.zoom) ? profile.zoom : 1), 0, ZOOMS.length - 1);
   const zoom = (dir: number) => {
     sector.rig.zoom = clamp(sector.rig.zoom + dir, 0, ZOOMS.length - 1);
     profile.zoom = sector.rig.zoom;
@@ -235,6 +235,9 @@ function boot(review: typeof import('./review') | null): void {
   // the radio's calls ride along while the ship flies: answered by key or tap, banked in the journey like any card
   /** A call that asks for an answer holds the world still, like every other pop-up; it lets go when it is answered or lapses. */
   let callHold = false;
+  // storage refused a save: say so once (the journey goes on in the tab)
+  let saveWarned = false;
+  onSaveFailed(() => { if (saveWarned) return; saveWarned = true; hud.note(world, t('Could not save · storage is full or blocked'), 'hit'); });
   const radioBlocked = () => !started || (loop.paused && !callHold) || panelOpen();
   const radioAnswer = (id: string) => {
     const before = world.carry();

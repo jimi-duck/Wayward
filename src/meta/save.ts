@@ -45,6 +45,8 @@ export function migrate(raw: unknown): Journey | null {
   const j = raw as Partial<Journey>;
   if (typeof j.version !== 'number' || j.version > VERSION) return null;
   if (!j.chart || !j.carry || !j.hunt || !Array.isArray(j.trail)) return null;
+  // nested containers the steps below read without a look: a save without them is unreadable, not a crash
+  if (!Array.isArray(j.carry.flags) || !Array.isArray((j.chart as { systems?: unknown }).systems)) return null;
   // 1 → 2: the factions' notice (M4). A journey saved before it starts with nobody's notice.
   if (j.version < 2) j.notice = newNotice();
   if (!j.notice) return null;
@@ -285,6 +287,10 @@ function keep(): void {
   }
 }
 
+/** Called once when storage refuses a save (full, or blocked), so the game can say so; the journey then lasts as long as the tab. */
+let saveFailed: (() => void) | null = null;
+export const onSaveFailed = (fn: (() => void) | null): void => { saveFailed = fn; };
+
 export function saveJourney(j: Journey): void {
   try {
     const prev = localStorage.getItem(KEY);
@@ -312,6 +318,7 @@ export function saveJourney(j: Journey): void {
     }
   } catch {
     // storage refused: the journey lasts as long as the tab
+    saveFailed?.();
   }
 }
 
