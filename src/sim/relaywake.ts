@@ -9,6 +9,8 @@ import { topSpeed } from './ship';
 import { Traffic } from './traffic';
 import { wardenRelays } from './evidence';
 import { GATES, REACH_RELAYS } from '../content/road';
+import { BOARDS, boardAsked } from '../content/board';
+import { CARD_BY_ID } from './comms';
 import { t as tr } from '../i18n';
 import {
   ADRIFT_A, ADRIFT_B, ADRIFT_LOOP, ADRIFT_OUT, ADRIFT_TELL, BURIED_HP, BURIED_R, chorusRate, GIVEN_FLAG, GIVEN_R, GUARD_HOLD, GUARD_WAKE, GUARDS,
@@ -39,6 +41,17 @@ export class RelayWake {
     return relayOf(b);
   }
 
+  /** The board's first question, if this hub has one she has not been asked: opened now. True when it opened. */
+  private askBoard(): boolean {
+    const stop = this.w.bk?.def.hub?.stop, board = stop ? BOARDS.find((x) => x.stop === stop) : undefined;
+    if (!board || this.w.flags.has(boardAsked(board.stop))) return false;
+    const card = CARD_BY_ID[board.cards[0]!];
+    if (!card) return false;
+    this.w.flags.add(boardAsked(board.stop));
+    this.w.openComms(card);
+    return true;
+  }
+
   /** She is in the relay's ring and the charge is running. */
   get uplinking(): boolean {
     const rl = this.wakeRelay;
@@ -61,6 +74,8 @@ export class RelayWake {
     this.stepHunters(rl, dt);
     this.stepPulse(rl);
     this.stepCover(rl, dt);
+    // a hub's dark gate asks the Warden key for its reason before the charge (content/board.ts): once, as she comes into the ring
+    if (this.uplinking && this.askBoard()) return;
     // a rock or a guard on the mast holds the charge; a tether hunter drags it
     const blk = this.uplinkBlock;
     // (a loud relay charges at half rate while she drifts quiet, World.quiet)

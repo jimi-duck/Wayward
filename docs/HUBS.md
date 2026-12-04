@@ -78,3 +78,8 @@ The hub code is no longer the Reach's alone: `sim/journey.ts` lays the lane past
 
 `npm run pilot:hubs` writes [BALANCE-HUBS.md](BALANCE-HUBS.md): the story-only pilot and the visit-everything
 pilot through Halden's Reach. Nobody has played it by hand, and nothing was measured on a phone.
+
+## Story at the hub (story delivery plan, 4 December 2026)
+
+- **Berth** (`content/berths.ts`): docking at the port once its flags are met opens a paused scene with the people there; the radio's long lines are said there word for word. Halden: Ilse, once the order is aboard. The objective names who waits.
+- **Board** (`content/board.ts`): coming into the gate relay's ring, ADA-1 asks the region's question as the relay's handshake, one card a blank. Right answers wake it clean; a wrong one still wakes it and raises Wanted. Halden: what shut the gates, and who signed it.

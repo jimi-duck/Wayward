@@ -2710,7 +2710,6 @@ export class World implements EncounterHost {
     this.events.push({ type: 'comms', id: def.id, tier: 'major', kind: def.kind, from: o.def.from, title: o.def.title, slow: o.slow > 0 });
   }
 
-  /** Answer the card on the table with choice `id` (or its index). False if it cannot be taken. `timedOut`: the slowed card ran out of time. */
   /** A berth scene due at this port (content/berths.ts): docked at a hub's port, its flags met, not played yet. */
   berthDue(): BerthDef | null {
     const stop = this.bk?.def.hub?.stop;
@@ -2747,6 +2746,7 @@ export class World implements EncounterHost {
     return true;
   }
 
+  /** Answer the card on the table with choice `id` (or its index). False if it cannot be taken. `timedOut`: the slowed card ran out of time. */
   answer(id: string | number, timedOut = false): boolean {
     useIds(this.ids);
     const o = this.phase === 'comms' ? this.comms : this.call;

@@ -7,6 +7,9 @@ import { World } from '../src/sim/world';
 import { bearing, hubBoard } from '../src/sim/hubboard';
 import { courseGuide, navPlaces, setCourse } from '../src/sim/nav';
 import { guideTarget, storyTarget } from '../src/sim/guide';
+import { boardAsked } from '../src/content/board';
+
+const RIGHT: Record<string, string> = { board_halden_1: 'order', board_halden_2: 'lc' };
 
 // The Reach as a hub system (content/hubs.ts, `?hubs`, owner 4 December 2026): Ringhold jumps straight to Halden's Reach, which folds
 // in Northfold, Tallyhouse, Miners' Gap and Copperline as places off the line; its Jump Gate is dark until she has the order and has
@@ -173,5 +176,38 @@ describe('the Reach as a hub system', () => {
   it('names the next system after Halden as the Narrows', () => {
     const j = at(3);
     expect(sysById(j.chart, options(j)[0]!.to.id).kind).toBe('gate');
+  });
+
+  it("asks the relay's handshake as she reaches its ring: a right answer wakes it clean, a wrong one raises Wanted, and it wakes either way", () => {
+    for (const wrong of [false, true]) {
+      const w = halden();
+      w.flags.add('frag_order'); w.flags.add('order_aboard');
+      w.step(STEP, NO);
+      const rl = w.gateRelay!;
+      const heat = w.bk!.heat;
+      const seen: string[] = [];
+      for (let i = 0; i < 200 / STEP && !w.flags.has('relay_halden'); i++) {
+        const open = w.comms;
+        if (open) { seen.push(open.def.id); w.answer(open.def.id.startsWith('board_') ? (wrong ? open.def.choices[0]!.id : RIGHT[open.def.id]!) : open.def.choices[0]!.id); }
+        w.ship.x = rl.x + 3; w.ship.z = rl.z; w.ship.vx = w.ship.vz = 0; w.ship.invuln = 99;
+        w.step(STEP, NO);
+      }
+      expect(w.flags.has(boardAsked('halden'))).toBe(true);
+      expect(seen.slice(0, 2)).toEqual(['board_halden_1', 'board_halden_2']);
+      expect(w.flags.has('relay_halden')).toBe(true);
+      expect(w.flags.has(wrong ? 'board_halden_1_wrong' : 'board_halden_1_right')).toBe(true);
+      if (wrong) expect(w.bk!.heat).toBeGreaterThan(heat);
+    }
+  });
+
+  it('has Ilse wait at the fuel dock once the order is aboard, once', () => {
+    const w = halden();
+    w.flags.add('frag_order');
+    expect(w.storyGoal().quiet[0]).toBe('Ilse Marrow waits at Kellern Fuel Dock');
+    (w as unknown as { phase: string }).phase = 'dock';
+    expect(w.berthDue()?.id).toBe('halden_ilse');
+    w.berthSeen('halden_ilse');
+    expect(w.berthDue()).toBeNull();
+    expect(w.flags.has('ada_named')).toBe(true);
   });
 });

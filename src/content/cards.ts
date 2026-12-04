@@ -3,6 +3,7 @@ import { CALLOWAY_FACE, OFFERS } from './calloway';
 import { REGISTRY_CARD, STORY_CARDS } from './story';
 import { NOTE_CARDS, ROAD_OFFERS } from './legs';
 import { SCENE_CARDS } from './situationCards';
+import { BOARD_CARDS } from './board';
 
 // ── comms cards ───────────────────────────────────────────────────────────
 // Everyone who opens a channel to the Wayward in the home system. A card is
@@ -967,4 +968,5 @@ export const CARDS: CardDef[] = [
 
   // what is going on in a system: the calls situations make (content/situations.ts)
   ...SCENE_CARDS,
+  ...BOARD_CARDS,
 ];
