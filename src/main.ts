@@ -25,6 +25,8 @@ import { autoCourse, bankAnswer, checkpoint, debrief, endSortie, hearNews, here,
 import { routeBetween, sysById } from './sim/chart';
 import { journeyRecord, pending } from './sim/endings';
 import { startExpanse } from './sim/expanse';
+import { HUBS_FLAG } from './content/hubs';
+import { journeyAtHub } from './sim/skip';
 import { EndingPanel } from './ui/ending';
 import { JobDone } from './ui/jobdone';
 import type { GameEvent } from './sim/events';
@@ -78,6 +80,8 @@ const CALIB_KEY = 'wayward.calibSecs';
 const NEW_SET: RegionSet = 'road';
 /** `?train` plays the training whether or not it has been played (to look at it). */
 const TRAIN = new URLSearchParams(location.search).has('train');
+/** `?hubs` starts a new Story journey whose Reach plays as one hub system with a dark Jump Gate (content/hubs.ts; the core redesign's slice). */
+const HUBS = new URLSearchParams(location.search).has('hubs');
 
 function el<T extends HTMLElement = HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -420,7 +424,7 @@ function boot(review: typeof import('./review') | null): void {
     if (out.kind === 'adrift') return wreck.show(j, { ...out, kind: 'adrift' }, input.device, () => startSortie());
     chart.notice(j, out, () => {
       if (j.status === 'over') {
-        journey = newJourney(Math.floor(Math.random() * 1e9), false, NEW_SET, profile.survival);
+        journey = newJourney(Math.floor(Math.random() * 1e9), false, NEW_SET, profile.survival, HUBS);
         saveJourney(journey);
         startSortie();
         // a new journey starts in flight: the HUD and the lessons carry it, no card first
@@ -481,7 +485,7 @@ function boot(review: typeof import('./review') | null): void {
   /** A total loss: back to the gate the region was entered by (the chapter save), or the start of the journey in the first. The Archive keeps nothing of it. */
   const regionLost = (j: Journey) => {
     const snap = chapterSave();
-    const back = snap && snap.seed === j.seed ? snap : newJourney(j.seed, false, j.chart.regionSet ?? 'three', j.survival);
+    const back = snap && snap.seed === j.seed ? snap : newJourney(j.seed, false, j.chart.regionSet ?? 'three', j.survival, j.carry.flags.includes(HUBS_FLAG));
     journey = back;
     saveJourney(back);
     loop.paused = true;
@@ -740,7 +744,7 @@ function boot(review: typeof import('./review') | null): void {
       forget();
       // a journey left at the Threshold still goes into the Archive, the file unchosen
       if (journey && pending(journey)) recordJourney(profile, journeyRecord(journey));
-      journey = newJourney(Math.floor(Math.random() * 1e9), false, NEW_SET, profile.survival);
+      journey = newJourney(Math.floor(Math.random() * 1e9), false, NEW_SET, profile.survival, HUBS);
       saveJourney(journey);
     } else if (pending(journey)) return threshold(journey, [t('Journey resumed · you have passed the Threshold')]);
     else if (journey.status === 'chart') return openChart([t('Journey resumed · drive cooled; plot your next jump')]);
@@ -1126,7 +1130,7 @@ function boot(review: typeof import('./review') | null): void {
 
   // Development only: lets an automated check step the loop while the tab is
   // hidden (no animation frames) and read the state back. Stripped from builds.
-  if (import.meta.env.DEV) Object.assign(window, { __ab: { world, loop, sector, renderer, input, launch, hud, profile, journey: () => journey, clearJourney } });
+  if (import.meta.env.DEV) Object.assign(window, { __ab: { world, loop, sector, renderer, input, launch, hud, profile, journey: () => journey, clearJourney, setPaused } });
 
   // the review world has no title: it opens in the gallery, flying
   if (dev) { launch('arcade'); setPaused(false); }
@@ -1137,6 +1141,12 @@ function boot(review: typeof import('./review') | null): void {
     journey = newJourney(Math.floor(Math.random() * 1e9), false, NEW_SET, profile.survival);
     startExpanse(journey);
     journey.expanse!.sector = Math.max(1, Number(params.get('expanse')) || 1);
+    saveJourney(journey);
+    launch('breakout', true);
+  }
+  // `?hubs=halden` (review): a hub journey standing in Halden's Reach, the opening behind it (content/hubs.ts)
+  else if (params.get('hubs') === 'halden') {
+    journey = journeyAtHub(Math.floor(Math.random() * 1e9), profile.survival);
     saveJourney(journey);
     launch('breakout', true);
   }

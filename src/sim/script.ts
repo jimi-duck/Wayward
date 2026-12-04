@@ -121,7 +121,7 @@ export class Script {
   private queue: Array<{ id: string; at: number; carried: boolean }> = [];
   /** Triggered or played this sortie, and when each was played. */
   private fired = new Set<string>();
-  private playedAt = new Map<string, number>();
+  private playedAt: Map<string, number>;
   private last = -Infinity;
   /** A card out with the desk: nothing else plays until it is answered. */
   private holding: { row: string; card: string } | null = null;
@@ -132,8 +132,11 @@ export class Script {
    * @param rows every row of the script; those of `stop` can trigger here
    * @param seen the ids already played on the journey (`carry.seen`)
    * @param pending the ids carried over a jump (`carry.pending`)
+   * @param times when each row played, shared between the scripts of one sortie (a hub system switches script as she flies from place
+   *   to place, content/hubs.ts), so a row `after` another still follows it
    */
-  constructor(rows: readonly Row[], private readonly stop: string, private readonly seen: Set<string>, pending: readonly string[] = []) {
+  constructor(rows: readonly Row[], private readonly stop: string, private readonly seen: Set<string>, pending: readonly string[] = [], times = new Map<string, number>()) {
+    this.playedAt = times;
     this.all = new Map(rows.map((r) => [r.id, r]));
     this.atPlace = rows.filter((r) => r.on.on === 'place' && r.stop === stop);
     this.mine = rows.filter((r) => (r.stop === stop || r.stop === '*') && !seen.has(r.id));
@@ -142,6 +145,8 @@ export class Script {
 
   /** Row ids waiting, for the save. */
   pending(): string[] { return [...(this.holding ? [this.holding.row] : []), ...this.queue.map((q) => q.id), ...this.released]; }
+  /** A card is out with the desk, not yet answered. */
+  get holdingCard(): boolean { return this.holding !== null; }
   /** Whether a story line is waiting (the radio's chatter holds back for it). */
   waiting(): boolean { return this.queue.length > 0 || this.holding !== null; }
   /**

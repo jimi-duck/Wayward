@@ -1,0 +1,101 @@
+import { appendFileSync, writeFileSync } from 'node:fs';
+import { it } from 'vitest';
+import { sysById } from '../src/sim/chart';
+import { newJourney, options, plot, sortieDef, type Journey } from '../src/sim/journey';
+import { World } from '../src/sim/world';
+import { flyWorld, type Policy, type Strategy } from './pilot';
+
+// ── the hub slice's balance report ────────────────────────────────────────
+// `npm run pilot:hubs` flies Halden's Reach as a hub system (content/hubs.ts,
+// `?hubs`): the scripted pilot arrives with the opening behind it and flies until
+// the dark Jump Gate takes it to the Narrows. Two ways to play it: the story only
+// (Ilse's order, the relay, the gate) and everything (each point of interest on
+// the scan first). It writes docs/BALANCE-HUBS.md: minutes in the system, how
+// many got through, the wrecks, the places visited and the hulls that came.
+// HUB_RUNS trades precision for speed.
+
+const RUNS = Number(process.env.HUB_RUNS ?? 6);
+const STRAT: Strategy = { kind: 'focus', branch: 'torpedo', second: 'defence' };
+const WAYS: Array<{ name: string; visit: boolean; policy: Policy }> = [
+  { name: 'story only', visit: false, policy: 'fight' },
+  { name: 'everything', visit: true, policy: 'fight' },
+];
+
+interface Run { time: number; through: boolean; wrecked: boolean; stuck: boolean; visited: number; order: boolean; hulls: number; first: number }
+
+/** A hub journey at Halden's Reach, flown there from Ringhold. */
+function atHalden(seed: number): Journey {
+  const j = newJourney(seed, false, 'road', undefined, true);
+  const line = j.chart.systems.filter((s) => s.col >= 1 && s.col <= 3 && s.name !== 'Northfold').sort((a, b) => a.col - b.col);
+  j.trail = [j.chart.home, ...line.map((s) => s.id)];
+  j.at = line[line.length - 1]!.id;
+  j.status = 'chart';
+  j.dest = null;
+  j.carry.flags.push('archive_woke', 'ship_stolen', 'codes_passed');
+  plot(j, options(j)[0]!.to.id);
+  return j;
+}
+
+function fly(seed: number, visit: boolean, policy: Policy): Run {
+  const j = atHalden(seed);
+  const def = sortieDef(j);
+  if (!def.hub) throw new Error(`not a hub: ${sysById(j.chart, j.at).name}`);
+  const w = new World(seed * 31 + 1, { mode: 'breakout', sortie: def, carry: j.carry });
+  let hulls = 0, first = Infinity;
+  const seen = new Set<number>();
+  flyWorld(w, seed * 31, STRAT, {
+    maxTime: 3600, breakout: true, policy, visit,
+    watch: (ww, evs) => {
+      if (process.env.HUB_DEBUG) for (const e of evs) if (e.type === 'shipHit') appendFileSync(process.env.HUB_DEBUG, `    hit ${Math.floor(ww.runTime)}s ${e.source} plates ${e.plates} at ${e.x.toFixed(0)},${e.z.toFixed(0)}\n`);
+      if (process.env.HUB_DEBUG && Math.floor(ww.runTime) % 60 === 0 && Math.floor(ww.runTime - 1 / 60) % 60 !== 0) appendFileSync(process.env.HUB_DEBUG, `  ${Math.floor(ww.runTime)}s plates ${ww.plates} heat ${ww.bk!.heat.toFixed(2)} hostiles ${ww.aliens.filter((a) => ww.committed(a)).length} x ${ww.ship.x.toFixed(0)} z ${ww.ship.z.toFixed(0)} uplink ${ww.uplink.toFixed(2)}\n`); for (const a of ww.aliens) if (!seen.has(a.id) && !a.ward && !a.civil && ww.committed(a)) { seen.add(a.id); hulls++; first = Math.min(first, ww.runTime); } },
+  });
+  const areas = w.bk!.areas ?? [];
+  if (process.env.HUB_DEBUG) appendFileSync(process.env.HUB_DEBUG, `${`seed ${seed} visit ${visit} t ${w.runTime.toFixed(0)} alive ${w.alive} heat ${w.bk!.heat.toFixed(2)} hulls ${hulls} flags ${[...w.flags].filter((f) => /poi|relay|order|brook|toll/.test(f)).join(',')}`}\n`);
+  return {
+    time: w.runTime, through: w.alive && w.phase === 'over', wrecked: !w.alive, stuck: w.alive && w.phase !== 'over',
+    visited: areas.filter((a) => w.flags.has(`poi_${a.script}`)).length, order: w.flags.has('frag_order') || w.flags.has('order_aboard'), hulls, first,
+  };
+}
+
+const mean = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+const mmss = (s: number) => { const r = Math.round(s); return `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`; };
+
+it('flies Halden’s Reach as a hub', { timeout: 7_200_000 }, () => {
+  const rows: string[] = [];
+  for (const way of WAYS) {
+    const res: Run[] = [];
+    for (let i = 0; i < RUNS; i++) res.push(fly(4000 + i * 17, way.visit, way.policy));
+    const ok = res.filter((r) => r.through);
+    const firsts = res.map((r) => r.first).filter(Number.isFinite);
+    rows.push(`| ${way.name} | ${ok.length}/${res.length} | ${res.filter((r) => r.wrecked).length} | ${res.filter((r) => r.stuck).length} | ${ok.length ? mmss(mean(ok.map((r) => r.time))) : '—'} | ${ok.length ? `${mmss(Math.min(...ok.map((r) => r.time)))} to ${mmss(Math.max(...ok.map((r) => r.time)))}` : '—'} | ${mean(res.map((r) => r.visited)).toFixed(1)} | ${res.filter((r) => r.order).length}/${res.length} | ${mean(res.map((r) => r.hulls)).toFixed(1)} | ${firsts.length ? mmss(mean(firsts)) : '—'} |`);
+  }
+  const doc = `# Balance: the hub slice (Halden's Reach)
+
+Generated by \`npm run pilot:hubs\` (${RUNS} runs a row; the torpedo pilot). Halden's Reach as a hub system
+(content/hubs.ts, \`?hubs\`): a ${4000}-unit system with Tallyhouse, Miners' Gap and the Kellern fuel dock as places
+off the line, and a Jump Gate that is dark until the order is aboard and the relay is awake. Each run starts at the
+arrival with the opening behind it and ends at the jump to the Narrows, a wreck, or an hour.
+
+Targets (docs/HUBS.md, the slice): story only 12 to 20 minutes with the order in hand; everything 30 to 45 minutes;
+nobody stuck; at most one wreck in six.
+
+| Way | Through | Wrecked | Stuck | Minutes (mean) | Range | Places visited (of 3) | Order aboard | Hulls that came | First hull |
+|---|---|---|---|---|---|---|---|---|---|
+${rows.join('\n')}
+
+"Places visited" counts the dock too. "Hulls that came" counts hostile hulls committed to her (the pursuit and any job
+or place's fight). The pilot is not a person: it flies straight to each place and sits there while the story comes.
+
+## What the numbers said (4 December 2026, first cut)
+
+- The story-only pilot gets through every time in about 9 minutes, under the 12 to 20 target: it flies straight
+  at Ilse's skiff, the relay and the gate. A person who looks around will take longer.
+- The visit-everything pilot wrecks in four runs of six, after all three places, near the relay at the far end.
+  The hits are mostly rock and bulwark collisions on the long flights (the pilot steers round rock worse than a
+  person) and rams once the heat is past 0.6. Heat reaches 0.6 to 0.7 by minute 8 to 9.
+- Next: thin the rock near the relay and the gate in a hub, and check whether 0.3 is still too steep once a
+  person has played it.
+`;
+  writeFileSync('docs/BALANCE-HUBS.md', doc);
+  console.log(doc);
+});

@@ -94,6 +94,8 @@ export interface PilotOptions {
   chase?: boolean;
   /** Mine on until the hold has this much Cyrite before heading for the gate, or `linger` seconds pass (the person-like pilot). */
   linger?: { cyrite: number; secs: number };
+  /** In a hub system (content/hubs.ts): fly to every point of interest on the scan before the gate. */
+  visit?: boolean;
 }
 
 export interface PilotResult {
@@ -243,7 +245,10 @@ function ramNow(w: World): number {
 const REACT = 0.2;
 
 /** What the pilot remembers between steps: when each shot was first seen, and the current plan. */
-interface Memo { seen: Map<number, number>; plan: { heading: number; thrust: number; until: number } | null; portWait?: number; chase?: boolean; linger?: { cyrite: number; secs: number } }
+interface Memo { seen: Map<number, number>; plan: { heading: number; thrust: number; until: number } | null; portWait?: number; chase?: boolean; linger?: { cyrite: number; secs: number }; visit?: boolean; dwell?: Map<string, number> }
+
+/** Seconds the visiting pilot stays in a hub system's point of interest, for its story to come to it. */
+const DWELL = 75;
 
 /** Seconds near a port without docking before the pilot gives it up for the sortie (a crowd at the clamps can hold it off for good). */
 const PORT_PATIENCE = 60;
@@ -550,7 +555,8 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
   }
   // a story place (sim/places.ts): a person flies to it before the gate, sits still inside a hold's ring, or flies over a pickup
   const sp = !job && bk && !bk.chase && !paint ? w.storyPlace : null;
-  if (sp && !targets.boss && !targets.ships.some((a) => Math.hypot(a.x - s.x, a.z - s.z) < 60)) {
+  // (in a hub system's long flights, a rock in the way comes first: the look-ahead's plan stands)
+  if (sp && !targets.boss && !targets.ships.some((a) => Math.hypot(a.x - s.x, a.z - s.z) < 60) && !(bk?.areas && memo.plan)) {
     const dx = sp.x - s.x, dz = sp.z - s.z, d = Math.hypot(dx, dz) || 1;
     const pickup = 'pickup' in sp.def.act, stop = pickup ? 0 : sp.def.r * 0.5;
     want = Math.atan2(-dz, dx);
@@ -559,12 +565,25 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
   }
   // a relay to wake (sim/uplink.ts): fly into its ring and sit there while it charges, fighting what comes; a buried one's rock is shot away
   // (a hungry relay's starved core waits while she mines to feed it)
-  const rl = !job && bk && !bk.chase && !paint && !sp && w.uplinkBlock !== STARVED ? w.wakeRelay : null;
+  // (a visiting pilot in a hub system sees its points of interest first, and wakes the relay on the way out)
+  const touring = memo.visit && !!bk?.areas?.some((a) => (memo.dwell?.get(a.script) ?? 0) < DWELL);
+  const rl = !job && bk && !bk.chase && !paint && !sp && !touring && w.uplinkBlock !== STARVED ? w.wakeRelay : null;
   if (rl && !targets.boss) {
     const dx = rl.x - s.x, dz = rl.z - s.z, d = Math.hypot(dx, dz) || 1;
     want = Math.atan2(-dz, dx);
     thrust = d > 24 ? (v < Math.min(0.6, d / 160) ? 1 : 0) : 0;
     if (d < 70 && v > 0.1) f.brk = true;
+  }
+  // a hub system's points of interest (content/hubs.ts): the visiting pilot goes to each in turn, nearest first, then on to the gate;
+  // inside one, it sits still while the place's story comes to it
+  const area = memo.visit && !job && bk?.areas && !sp && !rl && !targets.boss
+    ? bk.areas.filter((a) => (memo.dwell?.get(a.script) ?? 0) < DWELL).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0] : undefined;
+  if (area && !memo.plan) {
+    const dx = area.x - s.x, dz = area.z - s.z, d = Math.hypot(dx, dz) || 1;
+    if (d < area.r) (memo.dwell ??= new Map()).set(area.script, (memo.dwell.get(area.script) ?? 0) + 1 / 60);
+    want = Math.atan2(-dz, dx);
+    thrust = d > 40 ? (v < Math.min(0.8, d / 160) ? 1 : 0) : 0;
+    if (d < 80 && v > 0.1) f.brk = true;
   }
   // a hold at the site (a wreck's log, a drop): come in and sit still
   if (job && kind !== 'follow' && kind !== 'sneak' && kind !== 'survey' && kind !== 'recover' && kind !== 'race' && (w.stage!.def.goal.hold ?? 0) > 0) {
@@ -635,7 +654,7 @@ export function* flySteps(w: World, seed: number, strategy: Strategy, o: PilotOp
   let lastLost = 0, lastGained = 0;
   const lag = o.lag ?? 1;
   const queue: InputFrame[] = [];
-  const memo: Memo = { seen: new Map(), plan: null, chase: o.chase, linger: o.linger };
+  const memo: Memo = { seen: new Map(), plan: null, chase: o.chase, linger: o.linger, visit: o.visit };
   const seen = memo.seen;
   let docks = 0;
   let nextShop = 0, fitted = 0;

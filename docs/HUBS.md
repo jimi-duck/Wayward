@@ -1,0 +1,48 @@
+# Hub systems (the core redesign's slice)
+
+The owner, 4 December 2026, after the core redesign doc: six regions, each looking and feeling very
+different; far fewer gates; explore a little more; and a gate that is down when Juno first finds it, so the
+journey is about unlocking gates, not jumping from one stop to the next. The design doc is
+"WAYWARD: from a road of jumps to a journey through places" (Claude Doc); this page is what is built.
+
+## What is built: the Reach as a hub, behind `?hubs`
+
+A new Story journey started with `?hubs` (or `?hubs=halden` to stand in Halden's Reach at once) plays the
+Reach as two systems instead of six:
+
+- **Ringhold**, the audit dock's system, as before; its gate goes straight to Halden's Reach.
+- **Halden's Reach**, a hub system (`content/hubs.ts`): 4,000 units to the gate instead of about 2,400.
+  Northfold, Tallyhouse, Miners' Gap and Copperline are folded in. Three of them are places on ADA-1's scan,
+  off the line to the gate: the Kellern fuel dock (Copperline's script), Brook's shuttle at Tallyhouse (`marlow`)
+  and Hester's beacon at Miners' Gap (`branford`). A place shows a one-word mark (Shuttle, Beacon) until she has
+  been there, then its name; each has a small teal edge arrow.
+- **The Narrows**, as before.
+
+Flying into a place hands the story to its old stop's script (`World.stepArea`): its arrival rows play as if
+she had jumped in, its story places come out to her from the place, and rows still waiting are carried across,
+as at a jump. Out in the system, Halden's own script plays: Ilse's skiff meets her on the way, as now.
+
+**The Jump Gate is dark** until she has the order (`frag_order` or `order_aboard`) and has woken Halden's
+relay. No clock lets it go. The HUD says `Jump Gate dark · find the order first`, then `· wake the relay`.
+
+**The line on top** is the region's question, "Who signed the order that shut the gates?", with how many places
+on the scan are still unvisited under it. A story place's own line comes first while one waits for her.
+
+**The chase grows with time in the system** (`HubDef.chase`: the first hull at 6 minutes, a heat rate of 0.3
+of a normal system's) and nothing comes for her within 380 units of the port.
+
+Without `?hubs` the road plays exactly as before. A journey keeps the `hubs` flag in its carry, so a saved hub
+journey stays one.
+
+## Not built yet
+
+- The other five regions, the merge from eight regions to six, and dark gates past the Reach.
+- The system and region maps (the doc's H4); places are marks, arrows and scope diamonds for now.
+- Jobs offered in person at places. Miners' Gap's toll job and Northfold's ghost and Quiet Line job do not run
+  in the hub; Copperline's Brook transport scene neither.
+- A save version bump: nothing about the shape of a save changed.
+
+## Measuring it
+
+`npm run pilot:hubs` writes [BALANCE-HUBS.md](BALANCE-HUBS.md): the story-only pilot and the visit-everything
+pilot through Halden's Reach. Nobody has played it by hand, and nothing was measured on a phone.

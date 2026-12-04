@@ -467,12 +467,20 @@ export class Targeting {
     if (bk && !bk.port) $('ptr-port').classList.toggle('on', false);
     for (const wp of world.seenPlaces()) {
       if (wp.kind === 'audit' && lockLifted(world.flags)) continue;
+      // a hub system's points of interest have their own small pointers, below
+      if (wp.kind === 'poi') continue;
       const id = wp.kind === 'lane' ? 'ptr-lane' : wp.kind === 'audit' ? 'ptr-audit' : wp.kind === 'yard' ? 'ptr-yard' : wp.kind === 'relay' ? 'ptr-relay' : wp.kind === 'story' ? 'ptr-story' : 'ptr-port';
       this.pointer($(id), $(`${id}-t`), sector, s.x, s.z, s.heading, live && !lesson ? { x: wp.x, y: 0.5, z: wp.z } : null,
         `${tr(wp.name)} · ${range(Math.hypot(wp.x - s.x, wp.z - s.z))}${gateClock(world, wp.kind)}`);
       $(id).classList.toggle('pri', isLead(wp.x, wp.z));
       // one target: the lead's pointer has words; another place's is a small quiet arrow
       $(id).classList.toggle('side', !!lead && !isLead(wp.x, wp.z));
+    }
+    // a hub system's points of interest (content/hubs.ts): one small quiet arrow each, the scan's word or the name, and the range
+    const pois = bk ? world.seenPlaces().filter((p) => p.kind === 'poi') : [];
+    for (let k = 0; k < 3; k++) {
+      const wp = pois[k], id = `ptr-poi-${k}`;
+      this.pointer($(id), $(`${id}-t`), sector, s.x, s.z, s.heading, wp && live && !lesson ? { x: wp.x, y: 0.5, z: wp.z } : null, wp ? `${tr(wp.name)} · ${range(Math.hypot(wp.x - s.x, wp.z - s.z))}` : '');
     }
     if (bk && lockLifted(world.flags)) $('ptr-audit').classList.toggle('on', false);
     if (!bk || !world.seenPlaces().some((p) => p.kind === 'yard')) $('ptr-yard').classList.toggle('on', false);

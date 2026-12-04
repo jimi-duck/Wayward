@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import { STEP } from '../src/core/loop';
+import { HUBS, poiFlag } from '../src/content/hubs';
+import { gateOf, sysById } from '../src/sim/chart';
+import { newJourney, options, sortieDef, type Journey } from '../src/sim/journey';
+import { World } from '../src/sim/world';
+
+// The Reach as a hub system (content/hubs.ts, `?hubs`, owner 4 December 2026): Ringhold jumps straight to Halden's Reach, which folds
+// in Northfold, Tallyhouse, Miners' Gap and Copperline as places off the line; its Jump Gate is dark until she has the order and has
+// woken the relay; then the Narrows.
+
+const NO = { turn: 0, thrust: 0, aim: null, fire: false, torpedo: false, roll: false, brk: false, device: 'keyboard' } as const;
+
+const reach = (j: Journey) => j.chart.systems.filter((s) => s.col >= 1 && s.col <= 6).sort((a, b) => a.col - b.col);
+
+/** A hub journey standing at a stop of the Reach (by column), as if flown there. */
+function at(col: number, hubs = true): Journey {
+  const j = newJourney(5, false, 'road', undefined, hubs);
+  const line = reach(j).filter((s) => s.col <= col);
+  j.trail = [j.chart.home, ...line.map((s) => s.id)];
+  j.at = line[line.length - 1]!.id;
+  j.status = 'chart';
+  j.dest = null;
+  j.carry.flags.push('archive_woke', 'ship_stolen', 'codes_passed');
+  return j;
+}
+
+/** The world at Halden's Reach with a quiet sky. */
+function halden(): World {
+  const j = at(3);
+  j.status = 'sortie';
+  const def = sortieDef(j);
+  return new World(11, { mode: 'breakout', sortie: { ...def, pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, blockade: false, place: null, thren: 0, calloway: Infinity }, carry: j.carry });
+}
+
+/** Run, answering any card with its first choice and flying to any story place that waits; stop when `done` says so. */
+function run(w: World, secs: number, done: () => boolean, fly = true): void {
+  for (let i = 0; i < secs / STEP && !done(); i++) {
+    const open = w.comms ?? w.call;
+    if (open) w.answer(open.def.choices[0]!.id);
+    const sp = w.storyPlace;
+    if (fly && sp) { w.ship.x = sp.x + 3; w.ship.z = sp.z; w.ship.vx = w.ship.vz = 0; }
+    w.ship.invuln = 99;
+    w.step(STEP, NO);
+  }
+}
+
+describe('the Reach as a hub system', () => {
+  it('skips the stops the hub folds in', () => {
+    const ring = at(1);
+    expect(options(ring).map((o) => o.to.name)).toEqual(['Halden’s Reach']);
+    const hr = at(3);
+    expect(options(hr).map((o) => o.to.id)).toEqual([gateOf(hr.chart, 0).id]);
+    // without ?hubs the road is as it was
+    expect(options(at(1, false)).map((o) => o.to.name)).toEqual(['Northfold']);
+  });
+
+  it('makes Halden’s Reach wide, with its old stops as places off the line', () => {
+    const w = halden();
+    expect(w.bk!.def.hub).toBe(HUBS.halden);
+    expect(Math.hypot(w.bk!.lane.x, w.bk!.lane.z)).toBeCloseTo(4000, 0);
+    const pois = w.seenPlaces().filter((p) => p.kind === 'poi').map((p) => p.name);
+    expect(pois).toEqual(['Shuttle', 'Beacon']);
+    expect(w.storyGoal().main).toBe('Who signed the order that shut the gates?');
+    expect(w.storyGoal().quiet).toContain('3 places on the scan not visited');
+  });
+
+  it('keeps the Jump Gate dark until the order is in and the relay is awake', () => {
+    const w = halden();
+    w.step(STEP, NO);
+    expect(w.gateWhy).toBe('find the order first');
+    run(w, 240, () => w.flags.has('frag_order') || w.flags.has('order_aboard'));
+    expect(w.flags.has('frag_order') || w.flags.has('order_aboard')).toBe(true);
+    run(w, 2, () => false, false);
+    expect(w.gateWhy).toBe('wake the relay');
+    // at the gate it will not take her
+    const g = w.bk!.lane;
+    w.ship.x = g.x; w.ship.z = g.z;
+    run(w, 3, () => false, false);
+    expect(w.bk!.jumpT).toBeLessThan(0);
+    // the relay woken, it does
+    w.flags.add('relay_halden');
+    w.ship.x = g.x; w.ship.z = g.z;
+    run(w, 3, () => w.bk!.jumpT >= 0, false);
+    expect(w.bk!.jumpT).toBeGreaterThanOrEqual(0);
+  });
+
+  it('plays a place’s old script when she flies into it', () => {
+    const w = halden();
+    const tally = w.bk!.areas!.find((a) => a.script === 'marlow')!;
+    w.ship.x = tally.x; w.ship.z = tally.z;
+    run(w, 120, () => w.flags.has('brook_alongside') || w.flags.has('frag_ledger'), false);
+    expect(w.flags.has(poiFlag('marlow'))).toBe(true);
+    expect(w.flags.has('brook_alongside') || w.flags.has('frag_ledger')).toBe(true);
+    // the place now goes by its name on the scan
+    w.ship.x = 0; w.ship.z = 0;
+    run(w, 1, () => false, false);
+    expect(w.seenPlaces().some((p) => p.kind === 'poi' && p.name === 'Tallyhouse')).toBe(true);
+  });
+
+  it('names the next system after Halden as the Narrows', () => {
+    const j = at(3);
+    expect(sysById(j.chart, options(j)[0]!.to.id).kind).toBe('gate');
+  });
+});

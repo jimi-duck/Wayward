@@ -23,6 +23,7 @@
     "pilot:ship": "vitest run --config tools/vitest.config.ts tools/ship.pilot.ts",
     "pilot:survival": "vitest run --config tools/vitest.config.ts tools/survival.pilot.ts",
     "pilot:expanse": "vitest run --config tools/vitest.config.ts tools/expanse.pilot.ts",
+    "pilot:hubs": "vitest run --config tools/vitest.config.ts tools/hubs.pilot.ts",
     "pilot:endings": "vitest run --config tools/vitest.config.ts tools/endings.pilot.ts",
     "pilot:space": "vitest run --config tools/vitest.config.ts tools/space.pilot.ts",
     "pilot:sites": "vitest run --config tools/vitest.config.ts tools/sites.pilot.ts",
