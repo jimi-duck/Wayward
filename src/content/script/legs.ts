@@ -41,6 +41,8 @@ const MARCHES_ROWS: Row[] = [
   objective('mk_objective', 'm_kessel', arrive(), 'Kessel Hold · the moot wants your file', 'Holdfast port · refit bay open'),
   // the moot argues first (content/script/resistance.ts), then Oduya asks
   main('mk_moot', 'm_kessel', { on: 'place', place: 'mk_moot' }, 'story_moot'),
+  // what Kessel was told: the berth at the claim hall says it whole (content/berths.ts)
+  radio('mk_kin', 'm_kessel', after('mk_moot', 1), 'Councillor Oduya', 'miners', '“My mother crewed an ore hull out of Kessel the night the gates closed. Lost in service, they told us. Three words, and seventy years of nothing.”'),
   pike('mk_pike_won', 'm_kessel', 'job_keep_distance_won', '“Clean copy of the patrol timings. Somebody walks home past a checkpoint tonight instead of into a cell. That’s on you, Wayward.”', { if: { not: ['job_keep_distance_sell'] } }),
   pike('mk_pike_sold', 'm_kessel', 'job_keep_distance_sell', '“You sold the patrol timings. People will be stopped at checkpoints because of that. The Line will hear who you sold them to.”'),
   // Kessel's relay (spaceways plan, step 6): given, if the moot stood with her (content/road.ts LEG_RELAYS)

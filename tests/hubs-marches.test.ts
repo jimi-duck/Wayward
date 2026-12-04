@@ -6,6 +6,7 @@ import { options, plot, sortieDef, type Journey } from '../src/sim/journey';
 import { journeyAtHub } from '../src/sim/skip';
 import { World } from '../src/sim/world';
 import { navPlaces } from '../src/sim/nav';
+import { boardAsked } from '../src/content/board';
 
 // The Marches as a hub (content/hubs.ts, `?hubs=kessel`, owner 4 December 2026): through the Narrows straight to Kessel Hold, which
 // folds in Wake, Tamsin Field, the Long Walk, Gannet Reach and Sallow Port; its gate is dark until the moot has heard her and the
@@ -77,5 +78,45 @@ describe('the Marches as a hub system', () => {
     w.ship.x = 0; w.ship.z = 0;
     run(w, 1, () => false, false);
     expect(w.seenPlaces().some((p) => p.kind === 'poi' && p.name === 'The Long Walk')).toBe(true);
+  });
+
+  it('asks the relay its handshake, plays the night back, then closes the chapter with who stood with her', () => {
+    const { w } = kessel();
+    w.flags.add('moot_heard'); w.flags.add('pact_holdfast'); w.flags.add('drift_walked');
+    w.step(STEP, NO);
+    const rl = w.gateRelay!;
+    const seen: string[] = [];
+    let echoed = 0, shown = null as ReturnType<World['chapterDue']>;
+    for (let i = 0; i < 400 / STEP && !shown; i++) {
+      const open = w.comms ?? w.call;
+      if (open) { seen.push(open.def.id); w.answer(open.def.id === 'board_kessel_1' ? 'turned' : open.def.id === 'board_kessel_2' ? 'moot' : open.def.choices[0]!.id); }
+      if (!w.flags.has('relay_m_kessel')) { w.ship.x = rl.x + 3; w.ship.z = rl.z; w.ship.vx = w.ship.vz = 0; }
+      w.ship.invuln = 99;
+      w.step(STEP, NO);
+      echoed = Math.max(echoed, w.echoNow()?.length ?? 0);
+      shown = w.chapterDue();
+    }
+    expect(w.flags.has(boardAsked('m_kessel'))).toBe(true);
+    expect(seen.filter((x) => x.startsWith('board_'))).toEqual(['board_kessel_1', 'board_kessel_2']);
+    expect(echoed).toBe(5);
+    expect(w.flags.has('echo_m_kessel')).toBe(true);
+    expect(shown).not.toBeNull();
+    expect(shown!.question).toBe(HUBS.m_kessel!.question);
+    expect(shown!.told).toEqual([{ said: 'Turned away on purpose', right: true }, { said: 'Kessel’s own moot', right: false }]);
+    expect(shown!.stood.map((s) => s.who)).toEqual(['Councillor Oduya', 'Ma Saffi']);
+    expect(shown!.nextQuestion).toBe('Where did the turned-away ships go?');
+  });
+
+  it('has Oduya at the claim hall once the moot has sat, as the moot left it', () => {
+    for (const pact of [true, false]) {
+      const { w } = kessel();
+      w.flags.add('moot_heard');
+      if (pact) w.flags.add('pact_holdfast');
+      (w as unknown as { phase: string }).phase = 'dock';
+      const b = w.berthDue()!;
+      expect(b.id).toBe(pact ? 'kessel_oduya' : 'kessel_oduya_own');
+      w.berthSeen(b.id);
+      expect(w.berthDue()).toBeNull();
+    }
   });
 });

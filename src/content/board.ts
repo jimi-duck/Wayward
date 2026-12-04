@@ -57,9 +57,20 @@ export const BOARD_CARDS: CardDef[] = [
     '“And who signed it?”',
     [['ada', 'Ada Aster'], ['ilse', 'Ilse Marrow'], ['lc', 'L. C.']], 'lc',
     { ok: '“It believes us, Juno. Hold here while it wakes.”', no: '“It took that, but it shouted. Hold here while it wakes.”' }),
+  // the Marches: Kessel lost kin that night and was told nothing. Ilse's lie, Ma Saffi's count and the order already say it
+  blank('board_kessel_1', '1 of 2',
+    '“Kessel’s relay wants a reason too. The ships the Marches lost that night, Juno. What happened to them?”',
+    [['lost', 'Lost in the dark'], ['turned', 'Turned away on purpose'], ['raiders', 'Taken by raiders']], 'turned', { follow: 'board_kessel_2' }),
+  blank('board_kessel_2', '2 of 2',
+    '“On whose word?”',
+    [['moot', 'Kessel’s own moot'], ['lc', 'The order L. C. signed'], ['ada', 'Ada Aster’s']], 'lc',
+    { ok: '“It knows that hand. Hold here while it wakes.”', no: '“It woke shouting. Hold here, and watch the scope.”' }),
 ];
 
-export const BOARDS: BoardDef[] = [{ stop: 'halden', cards: ['board_halden_1', 'board_halden_2'] }];
+export const BOARDS: BoardDef[] = [
+  { stop: 'halden', cards: ['board_halden_1', 'board_halden_2'] },
+  { stop: 'm_kessel', cards: ['board_kessel_1', 'board_kessel_2'] },
+];
 
 /** Whether every blank of a board was answered right. */
 export const boardClean = (b: BoardDef, flags: ReadonlySet<string>): boolean => b.cards.every((c) => flags.has(boardFlag(c, true)));

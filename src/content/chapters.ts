@@ -17,8 +17,8 @@ export interface ChapterDef {
   stood: Array<{ flag: string; who: string; did: string }>;
   /** English, for t(): the line when nobody did. */
   alone: string;
-  /** Where the road goes next, and the hub there whose question waits (content/hubs.ts). */
-  next: { line: string; hub: string };
+  /** Where the road goes next, and the question waiting there: the next hub's (content/hubs.ts), or its own. */
+  next: { line: string; hub?: string; question?: string };
 }
 
 /** Seconds of calm sky (no fight, no card) before the close shows: the gate's own lines go first. */
@@ -38,6 +38,17 @@ export const CHAPTERS: ChapterDef[] = [
     ],
     alone: 'Nobody, this time. You flew it on your own.',
     next: { line: 'The Narrows, then the Marches', hub: 'm_kessel' },
+  },
+  {
+    stop: 'm_kessel',
+    region: 'The Marches',
+    stood: [
+      { flag: 'pact_holdfast', who: 'Councillor Oduya', did: 'heard your file out loud, and sent Kessel’s crews to the relay' },
+      { flag: 'drift_walked', who: 'Ma Saffi', did: 'gave you the Drift’s dead, every name, and walked to the gate' },
+      { flag: 'job_missing_shift_won', who: 'Hester', did: 'got nine people back, and put you on her list' },
+    ],
+    alone: 'Nobody stood up, this time. The Marches watched you go.',
+    next: { line: 'The Rift, then the Salvage Belt', question: 'Where did the turned-away ships go?' },
   },
 ];
 
@@ -69,6 +80,6 @@ export function chapterView(def: ChapterDef, flags: ReadonlySet<string>): Chapte
     stood: def.stood.filter((s) => flags.has(s.flag)).map(({ who, did }) => ({ who, did })),
     alone: def.alone,
     next: def.next.line,
-    nextQuestion: HUBS[def.next.hub]?.question ?? '',
+    nextQuestion: def.next.question ?? (def.next.hub ? HUBS[def.next.hub]?.question : undefined) ?? '',
   };
 }
