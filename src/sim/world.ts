@@ -40,7 +40,7 @@ import {
 import { computeStats, identity, type Levels } from './build';
 import { flightControls, type FlightControls } from './controls';
 import { ARCADE_EDGE, STORY_EDGE, EVENT_FIRST, eventGap, NO_MODS, pressure, threatened, type Mods, type Pressure } from './director';
-import { Stage, makeStage } from './stage';
+import { Stage, makeStage, type StageResult } from './stage';
 import { DEPOT_LINE, lockLifted, painted, paintDue, PAINT_LINE, YARD_ZAP, YARD_REBOOT, YARD_OUT_AT, YARD_AUTO_END, YARD_DARK, YARD_BOOT, YARD_TITLE_AT, PAINTED, RENAMED, PAINTER, STOLEN, STOLEN_NOTICE, SAM_RELAY, NED_AT, NED_FOUND, PARTITION } from './postjump';
 import { HOLD_R, RECOVERY_CONTROLS, RECOVERY_T, SAM_CALL_R, recovering, recoveryStep } from './recovery';
 import { Traffic, trafficPlan } from './traffic';
@@ -221,6 +221,9 @@ export class World implements EncounterHost {
   private parked: Encounter | null = null;
   /** The system's situation, played on the sector (sim/stage.ts). */
   stage: Stage | null = null;
+  /** A hub system's places' jobs already met this sortie (the one on now is `stage`), and the places whose job has been dealt. */
+  private stagesMet: StageResult[] = [];
+  private areaJobsDealt = new Set<string>();
   /** A cordon across the lane, for a silent run (sim/cordon.ts). */
   cordon: Cordon | null = null;
   /** Everyone she helped, come to the Threshold (sim/gathering.ts). */
@@ -526,6 +529,8 @@ export class World implements EncounterHost {
     this.captainMet = false; this.captainFighting = false; this.captainEnd = null; this.noticeDelta = {}; this.captainAt = Infinity;
     this.placeDue = this.mode === 'breakout' && !!this.sortie.place; this.placeWon = null;
     this.stage = null;
+    this.stagesMet = [];
+    this.areaJobsDealt.clear();
     this.cordon = null;
     this.gathering = null;
     this.traffic = null;
@@ -675,6 +680,7 @@ export class World implements EncounterHost {
     const situation = this.stage?.conclude(this) ?? null;
     return {
       situation,
+      situations: [...this.stagesMet],
       ended: this.run.escaped ? 'jumped' : 'destroyed', time: this.runTime, carry: this.carry(), run: this.run,
       calloway: this.callowayMet, callowayBeaten: this.callowayBeaten, huntDelay: this.huntDelay, stall: this.stall,
       captain: this.captainResult(), notice: { ...this.noticeDelta }, place: this.placeWon,
@@ -2309,8 +2315,24 @@ export class World implements EncounterHost {
     this.area = key;
     this.areaAt = t;
     if (key) this.flags.add(poiFlag(key));
+    if (key && into) this.dealAreaJob(key, into);
     this.script = new Script(SCRIPT, key ?? b.def.script, this.heard, this.script?.pending() ?? [], this.scriptTimes);
     this.storyObjective = null;
+  }
+
+  /**
+   * A place's old job, met in person: the first time she flies into the place, its stop's job is set there and its call rings,
+   * unless a job she has taken is still on (then it waits for her next visit). A job not taken gives way: it counts as passed by.
+   */
+  private dealAreaJob(key: string, at: { x: number; z: number }): void {
+    const job = this.bk?.def.areaJobs?.[key];
+    if (!job || this.areaJobsDealt.has(key) || (this.stage && this.stage.taken && !this.stage.result)) return;
+    const next = makeStage(job.at, job.sit, this, { x: at.x, z: at.z });
+    if (!next) return;
+    this.areaJobsDealt.add(key);
+    const met = this.stage?.conclude(this);
+    if (met) this.stagesMet.push(met);
+    this.stage = next;
   }
 
   /**

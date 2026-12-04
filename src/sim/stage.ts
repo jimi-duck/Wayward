@@ -87,7 +87,7 @@ export class Stage {
   /** The mission, once its goal is taken (sim/mission.ts). */
   run: Run | null = null;
 
-  constructor(def: SituationDef, at: string, w: World) {
+  constructor(def: SituationDef, at: string, w: World, place?: { x: number; z: number }) {
     // a job's clock is tighter than its row says (owner, 17 November 2026: the jobs were too easy)
     this.def = JOB_IDS.has(def.id) && def.goal.limit > 0 ? { ...def, goal: { ...def.goal, limit: Math.round(def.goal.limit * JOB_LIMIT) } } : def;
     this.at = at;
@@ -97,7 +97,8 @@ export class Stage {
     this.lx = b.lane.x; this.lz = b.lane.z;
     this.len = Math.hypot(this.lx - this.sx, this.lz - this.sz) || 1;
     // the port sits to one side of the line; the site takes the other (sim/sites.ts: the sky's feature is laid here too)
-    const at0 = stageAnchor(at, { x: this.sx, z: this.sz }, { x: this.lx, z: this.lz }, b.port);
+    // ...or, in a hub system, the place she flew into (its old stop's job, met in person)
+    const at0 = place ?? stageAnchor(at, { x: this.sx, z: this.sz }, { x: this.lx, z: this.lz }, b.port);
     this.x = at0.x; this.z = at0.z;
     // site actors are there from the start: you see them before you hear them
     for (const a of def.actors ?? []) if ((a.from ?? 'site') === 'site' && !a.foe && cast(a, w.flags)) this.spawn(w, a);
@@ -483,7 +484,7 @@ export class Stage {
 }
 
 /** The stage for a live situation of the chart, or null. */
-export function makeStage(id: string, sit: string | null, w: World): Stage | null {
+export function makeStage(id: string, sit: string | null, w: World, place?: { x: number; z: number }): Stage | null {
   const def = sit ? SITUATION_BY_ID[sit] : undefined;
-  return def ? new Stage(def, id, w) : null;
+  return def ? new Stage(def, id, w, place) : null;
 }

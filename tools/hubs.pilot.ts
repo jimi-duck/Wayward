@@ -94,6 +94,9 @@ or place's fight). The pilot is not a person: it flies straight to each place an
   between places were the danger, not the fights.
 - Both are quicker than the targets (story only about 8 minutes, everything about 10): the pilot flies straight at
   each place and the next. A person who looks around will take longer. Not played by hand yet.
+- With the places' old jobs met in person (Brook's transport at the dock, the pirate toll at Miners' Gap): story only
+  6/6, about 8 minutes (one run that let the transport go was through in 4); everything 5/6 with one wreck, a toll
+  fight lost with the heat at 0.94. The toll was broken in the other five. Within the target of one wreck in six.
 `;
   writeFileSync('docs/BALANCE-HUBS.md', doc);
   console.log(doc);
