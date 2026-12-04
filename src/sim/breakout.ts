@@ -258,6 +258,8 @@ export interface SortieDef {
   twist?: RelayTwist;
   /** The situation playing here (content/situations.ts), as the chart has it now: its tightened variant where the Net holds the system. */
   situation?: string | null;
+  /** A hub system's places: the job each one's old stop still holds (by the place's script), and that stop's chart id. */
+  areaJobs?: Record<string, { at: string; sit: string }>;
   /** A hub system (content/hubs.ts, `?hubs`): old stops as points of interest off the line, a dark Jump Gate until it has what it needs. */
   hub?: HubDef;
 }
@@ -319,6 +321,8 @@ export interface SortieResult {
   place?: boolean | null;
   /** The system's situation, if it was met: which system, and how it ended (sim/stage.ts). */
   situation?: { id: string; result: 'won' | 'lost' | 'declined' | 'ignored' } | null;
+  /** A hub system's places' jobs that were met before the last one (each by its old stop's chart id). */
+  situations?: Array<{ id: string; result: 'won' | 'lost' | 'declined' | 'ignored' }>;
   /** The Expanse (sim/expanse.ts): raids broken in the sector, and the hubs found. */
   expanse?: { raids: number; hubs: string[] };
 }

@@ -10,8 +10,8 @@ nobody stuck; at most one wreck in six.
 
 | Way | Through | Wrecked | Stuck | Minutes (mean) | Range | Places visited (of 3) | Order aboard | Hulls that came | First hull |
 |---|---|---|---|---|---|---|---|---|---|
-| story only | 6/6 | 0 | 0 | 8:13 | 8:04 to 8:41 | 1.0 | 6/6 | 10.5 | 2:51 |
-| everything | 6/6 | 0 | 0 | 9:42 | 9:33 to 9:58 | 3.0 | 6/6 | 24.5 | 2:51 |
+| story only | 6/6 | 0 | 0 | 7:41 | 3:57 to 8:32 | 1.0 | 6/6 | 10.5 | 1:46 |
+| everything | 5/6 | 1 | 0 | 9:33 | 9:27 to 9:40 | 3.0 | 6/6 | 21.7 | 1:43 |
 
 "Places visited" counts the dock too. "Hulls that came" counts hostile hulls committed to her (the pursuit and any job
 or place's fight). The pilot is not a person: it flies straight to each place and sits there while the story comes.
@@ -24,3 +24,6 @@ or place's fight). The pilot is not a person: it flies straight to each place an
   between places were the danger, not the fights.
 - Both are quicker than the targets (story only about 8 minutes, everything about 10): the pilot flies straight at
   each place and the next. A person who looks around will take longer. Not played by hand yet.
+- With the places' old jobs met in person (Brook's transport at the dock, the pirate toll at Miners' Gap): story only
+  6/6, about 8 minutes (one run that let the transport go was through in 4); everything 5/6 with one wreck, a toll
+  fight lost with the heat at 0.94. The toll was broken in the other five. Within the target of one wreck in six.

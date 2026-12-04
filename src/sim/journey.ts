@@ -317,6 +317,14 @@ export function sortieDef(j: Journey): SortieDef {
     def.ahead = [...hub.chase.who];
     def.heatRate = hub.chase.heatRate;
     def.density = def.density * hub.field.density;
+    // each place's old stop keeps its job, met in person when she flies into the place (owner, 4 December 2026)
+    const jobs: Record<string, { at: string; sit: string }> = {};
+    for (const a of hub.areas) {
+      const old = j.chart.systems.find((x) => scriptKey(j.chart, x) === a.script);
+      const sit = old && liveSituation(j.chart, old.id);
+      if (old && sit) jobs[a.script] = { at: old.id, sit: sit.id };
+    }
+    def.areaJobs = jobs;
   }
   // her own line for the place, for the title card (content/log.ts)
   def.log = leg >= 0 ? JUNO_LOG[def.script ?? ''] ?? null : null;
@@ -562,11 +570,12 @@ export function endSortie(j: Journey, res: SortieResult): Outcome {
   // the system's place, dealt with: it pays now, and any new lane opens from where you go next
   if (res.place) lines.push(...claim(j, s, res.carry, res.ended === 'jumped' && j.dest ? j.dest : s.id));
   // the system's situation, met: what it did to the chart and the hunt
-  if (res.situation) {
+  for (const met of [...(res.situations ?? []), res.situation]) {
+    if (!met) continue;
     const flag = (f: string) => { if (!res.carry.flags.includes(f)) res.carry.flags.push(f); };
     const hunt = (d: number) => { if (d > 0) j.hunt.delay += d; else if (d < 0) huntOn(j.hunt, j.chart, j.trail, -d); };
     const before = new Set(Object.keys(j.chart.situations ?? {}));
-    lines.push(...settle(j.chart, res.situation.id, res.situation.result, { at: s.id, day: j.day, flag, hunt }));
+    lines.push(...settle(j.chart, met.id, met.result, { at: s.id, day: j.day, flag, hunt }));
     // a follow-up situation turned up further on: its system gets the sky that fits it
     for (const id of Object.keys(j.chart.situations ?? {})) if (!before.has(id)) composeChart(j.chart, j.seed, id);
   }

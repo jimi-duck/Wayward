@@ -98,6 +98,26 @@ describe('the Reach as a hub system', () => {
     expect(w.seenPlaces().some((p) => p.kind === 'poi' && p.name === 'Tallyhouse')).toBe(true);
   });
 
+  it('deals a place’s old job in person when she flies into it, and hands back each job met', () => {
+    const w = halden();
+    expect(w.bk!.def.areaJobs?.branford?.sit).toBe('pirate_toll');
+    expect(w.stage).toBeNull();
+    const gap = w.bk!.areas!.find((a) => a.script === 'branford')!;
+    w.ship.x = gap.x; w.ship.z = gap.z;
+    run(w, 2, () => false, false);
+    expect(w.stage?.def.id).toBe('pirate_toll');
+    expect(Math.hypot(w.stage!.x - gap.x, w.stage!.z - gap.z)).toBeLessThan(1);
+    // on to the dock: the toll, never taken, gives way to Brook's transport there
+    const dock = w.bk!.areas!.find((a) => a.script === 'copperline')!;
+    w.ship.x = dock.x; w.ship.z = dock.z;
+    run(w, 2, () => false, false);
+    expect(w.stage?.def.id).toBe('brook_transport');
+    // back at the Gap, the toll is not dealt twice
+    w.ship.x = gap.x; w.ship.z = gap.z;
+    run(w, 2, () => false, false);
+    expect(w.stage?.def.id).toBe('brook_transport');
+  });
+
   it('names the next system after Halden as the Narrows', () => {
     const j = at(3);
     expect(sysById(j.chart, options(j)[0]!.to.id).kind).toBe('gate');

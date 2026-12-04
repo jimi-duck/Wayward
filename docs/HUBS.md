@@ -32,6 +32,12 @@ on the scan are still unvisited under it. A story place's own line comes first w
 of a normal system's) and nothing comes for her within 380 units of the port. **The open space is thinner**
 (`HubDef.field`: 60% of the rock, at most two bulwarks), because the flights between places are long.
 
+**A place's old job is met in person.** The first time she flies into a place, its old stop's job (the chart's
+situation there, `SortieDef.areaJobs`) is set at the place and its call rings: Brook's transport at the dock, the
+pirate toll at Miners' Gap. One job runs at a time: a job she has taken and not finished keeps the next place's job
+waiting for her next visit; one she never took gives way, as if she had flown past it. Every job met goes back to
+the journey (`SortieResult.situations`).
+
 Without `?hubs` the road plays exactly as before. A journey keeps the `hubs` flag in its carry, so a saved hub
 journey stays one.
 
@@ -39,8 +45,8 @@ journey stays one.
 
 - The other five regions, the merge from eight regions to six, and dark gates past the Reach.
 - The system and region maps (the doc's H4); places are marks, arrows and scope diamonds for now.
-- Jobs offered in person at places. Miners' Gap's toll job and Northfold's ghost and Quiet Line job do not run
-  in the hub; Copperline's Brook transport scene neither.
+- Northfold's job (Nothing to declare) and its ghost: Northfold has no place in the hub yet.
+- Jobs given face to face (a contact at the place, not a call); for now the call rings as she arrives.
 - A save version bump: nothing about the shape of a save changed.
 
 ## Measuring it
