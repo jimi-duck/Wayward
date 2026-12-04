@@ -30,4 +30,9 @@ export const NAV_DE: Record<string, string> = {
   'Kellern’s accounts station': 'Kellerns Buchhaltungsstation',
   'A beacon with armed hulls round it': 'Eine Bake, umringt von bewaffneten Schiffen',
   'Hester’s gate, and the pirates’ toll beacon': 'Hesters Tor, und die Zollbake der Piraten',
+  'Tactical // Wanted': 'Taktik // Fahndung',
+  'Wanted rises while you fight or linger. Keep moving.': 'Die Fahndung steigt, wenn du kämpfst oder trödelst. Bleib in Bewegung.',
+  'Ship systems // Navigation': 'Schiffssysteme // Navigation',
+  'Pick where you are going on the Navigation screen.': 'Wähl dein Ziel auf dem Navigationsschirm.',
+  'Pick where you are going: Navigation, on the pause menu.': 'Wähl dein Ziel: Navigation, im Pausenmenü.',
 };
