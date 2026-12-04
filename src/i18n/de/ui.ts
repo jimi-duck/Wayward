@@ -207,6 +207,7 @@ export const UI: Record<string, string> = {
   'Upgrade ship': 'Schiff aufrüsten',
   'Launch': 'Ablegen',
   'Launched': 'Abgelegt',
+  'Could not save · storage is full or blocked': 'Speichern fehlgeschlagen · Speicher voll oder gesperrt',
   'Fully fitted': 'Voll ausgebaut',
   'Not in this mode': 'Nicht in diesem Modus',
   'Locked · unlock it between runs': 'Gesperrt · zwischen Läufen freischalten',
