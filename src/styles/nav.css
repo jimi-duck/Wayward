@@ -1,0 +1,111 @@
+/* ── the symbols (sim/nav.ts), the same everywhere: the Navigation screen, the objective, the compass, the scope, the edges ──
+   story: an amber filled diamond (amber is only ever the objective and the course); dock: a cyan outlined diamond;
+   hostile: a red outlined triangle; signal: a white outlined circle. A story place still to come is a dim amber outline. */
+.sym { --sz: 11px; display: inline-block; flex: none; width: var(--sz); height: var(--sz); box-sizing: border-box; vertical-align: middle; }
+.sym.story { background: var(--goal); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.sym.story:not(.on) { background: none; clip-path: none; border: 1.5px solid rgba(var(--goal-rgb), .55); rotate: 45deg; scale: .72; }
+.sym.dock { border: 1.5px solid var(--teal-hi); rotate: 45deg; scale: .72; }
+.sym.hostile { background: var(--alert-text); clip-path: polygon(50% 0, 100% 92%, 0 92%, 50% 0, 50% 22%, 16% 82%, 84% 82%, 50% 22%); }
+.sym.signal { border: 1.5px solid var(--ink-hi); border-radius: 50%; scale: .86; }
+/* the SVG twins (ui/nav.ts symShape) */
+.ns { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.ns.story { stroke: rgba(var(--goal-rgb), .6); }
+.ns.story.on { fill: var(--goal); stroke: var(--goal); filter: drop-shadow(0 0 5px rgba(var(--goal-rgb), .55)); }
+.ns.dock { stroke: var(--teal-hi); }
+.ns.hostile { stroke: var(--alert-text); }
+.ns.signal { stroke: var(--ink-hi); }
+
+/* ── the Navigation screen: a face of the pause menu (ui/nav.ts) ───────────────────────────────────────────────────── */
+.nav-l { display: none; flex-direction: column; gap: clamp(12px, 2vh, 22px); min-width: 0; }
+#pause.nav-on .pz-nav > :not(.nav-l) { display: none; }
+#pause.nav-on .nav-l { display: flex; }
+#pause.nav-on .pz-face { display: none; }
+#pause.nav-on .pz-face.nav-only { display: flex; }
+#pause .nav-l .pause-t { letter-spacing: .24em; }
+.nav-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; max-height: calc(100vh - 300px); overflow-y: auto; scrollbar-width: none; }
+.nav-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "s n d" ". l l"; align-items: center; column-gap: 14px; row-gap: 5px;
+  width: 100%; padding: 13px 18px 13px 16px; border: 1px solid var(--pz-faint); border-radius: 8px; background: var(--pz-chip); color: var(--ink); cursor: pointer; text-align: left;
+  transition: border-color .16s ease, background-color .16s ease; }
+.nav-row .sym { grid-area: s; justify-self: center; --sz: 13px; }
+.nav-row .nr-n { grid-area: n; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.nav-row .nr-n b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 clamp(15px, .3vw + 12px, 18px)/1.15 var(--font-display); color: var(--ink-hi); }
+.nav-row .nr-d { grid-area: d; font: 400 clamp(13px, .2vw + 11px, 16px)/1 var(--font-mono); color: var(--ink-hi); white-space: nowrap; }
+.nav-row .nr-l { grid-area: l; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13px/1.3 var(--font-rail); color: var(--ink-2); }
+.nav-row .tag { flex: none; padding: 3px 7px; border-radius: 3px; font: 600 10px/1 var(--font-rail); font-style: normal; letter-spacing: .16em; text-transform: uppercase; }
+.nav-row .tag.course { background: var(--goal); color: var(--void); }
+.nav-row .tag.hostile { border: 1px solid var(--alert-text); color: var(--alert-text); }
+.nav-row .tag.later { color: var(--ink-3); border: 1px solid rgba(var(--white-rgb), .14); }
+.nav-row.later .nr-n b, .nav-row.later .nr-d { color: var(--ink-3); }
+.nav-row:hover, .nav-row:focus-visible { border-color: var(--pz-line); outline: none; }
+.nav-row.sel { border-color: var(--teal-hi); background: rgba(var(--teal-rgb), .1); box-shadow: inset 3px 0 0 var(--teal-hi); }
+.pz-kbd { justify-self: end; padding: 3px 6px; border: 1px solid rgba(var(--white-rgb), .3); border-radius: 4px; font: 500 11px/1 var(--font-mono); letter-spacing: 0; color: var(--ink-2); }
+
+/* the map: the painted backdrop is the artwork; a fine ring with degree ticks, a few bold markers, very little else */
+#pause .pz-face.nav-only { gap: 12px; }
+#pause.nav-on .pz-panel { padding: 0; overflow: hidden; }
+#pause.nav-on .pz { grid-template-columns: minmax(260px, 380px) minmax(0, 720px); }
+.nav-map { position: relative; aspect-ratio: 16 / 10; min-height: 0; border-radius: 12px 12px 0 0; overflow: hidden;
+  background: radial-gradient(ellipse 60% 55% at 50% 50%, transparent 40%, rgba(var(--void-rgb), .55) 100%), url("../assets/course-nebula.webp") center / cover; }
+.nav-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nav-mh { position: absolute; left: 22px; top: 18px; display: grid; gap: 6px; z-index: 1; }
+.nav-mt { font: 600 12px/1 var(--font-rail); letter-spacing: .3em; text-transform: uppercase; color: var(--teal-bright); }
+.nav-ms { font: 500 10px/1 var(--font-rail); letter-spacing: .24em; text-transform: uppercase; color: var(--ink-2); }
+.nav-key { position: absolute; right: 18px; top: 16px; z-index: 1; display: flex; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.nav-key li { display: flex; align-items: center; gap: 6px; font: 500 11px/1 var(--font-rail); letter-spacing: .06em; color: var(--ink-2); }
+.nav-key .sym { --sz: 9px; }
+.nv-ring { fill: none; stroke: rgba(var(--white-rgb), .26); stroke-width: 1; }
+.nv-ring.in { stroke: rgba(var(--white-rgb), .1); stroke-dasharray: 2 5; }
+.nv-tick { stroke: rgba(var(--white-rgb), .28); stroke-width: 1; }
+.nv-tick.long { stroke: rgba(var(--white-rgb), .5); }
+.nv-deg { font: 400 9px var(--font-mono); fill: rgba(var(--white-rgb), .5); letter-spacing: .06em; }
+.nv-course { stroke: var(--goal); stroke-width: 1.4; stroke-dasharray: 5 5; opacity: .9; }
+.nv-sel { stroke: var(--teal-hi); stroke-width: 1.4; opacity: .85; }
+.nv-m { cursor: pointer; }
+.nv-m .ns { stroke-width: 2; }
+.nv-selbox { fill: rgba(var(--teal-rgb), .12); stroke: var(--teal-hi); stroke-width: 1.4; }
+.nv-name { font: 600 10px var(--font-rail); letter-spacing: .2em; fill: var(--ink-hi); paint-order: stroke; stroke: rgba(var(--void-rgb), .85); stroke-width: 3px; }
+.nv-m.on .nv-name { fill: var(--goal); }
+.nv-m.sel .nv-name { fill: var(--teal-bright); }
+.nv-m.later { opacity: .6; }
+.nv-you { fill: var(--ink-hi); filter: drop-shadow(0 0 4px rgba(var(--white-rgb), .5)); }
+.nv-youl { font: 500 9px var(--font-rail); letter-spacing: .24em; fill: var(--ink-2); }
+/* the card and Set course */
+.nav-card { display: grid; gap: 6px; padding: 0 26px; }
+.nav-card[hidden], .nav-go[hidden] { display: none; }
+.nav-ch { display: flex; align-items: center; gap: 12px; }
+.nav-ch .sym { --sz: 14px; }
+.nav-ch b { flex: 1; font: 500 clamp(19px, .6vw + 14px, 24px)/1.1 var(--font-display); color: var(--ink-hi); }
+.nav-c-d { font: 400 14px/1 var(--font-mono); color: var(--ink-hi); white-space: nowrap; }
+.nav-card p { margin: 0 0 0 26px; font: 400 14px/1.45 var(--font-rail); color: var(--ink-2); }
+.nav-go { display: grid; grid-template-columns: 16px auto minmax(0, 1fr) auto; align-items: center; gap: 16px; margin: 4px 22px 22px; min-height: 50px; padding: 0 18px;
+  border: 1px solid rgba(var(--ochre-rgb), .7); border-radius: 8px; background: rgba(var(--ochre-rgb), .07); box-shadow: inset 3px 0 0 var(--ochre); color: var(--ochre); cursor: pointer; text-align: left;
+  font: 500 clamp(13px, .25vw + 10px, 15px)/1 var(--font-rail); letter-spacing: .26em; text-transform: uppercase; }
+.nav-go .ico { width: 14px; height: 14px; fill: var(--ochre); stroke: none; }
+.nav-go em { justify-self: end; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 12px/1 var(--font-rail); font-style: normal; letter-spacing: .02em; text-transform: none; color: var(--ink-2); }
+.nav-go:hover, .nav-go:focus-visible { border-color: var(--ochre); background: rgba(var(--ochre-rgb), .13); outline: none; }
+.nav-go:disabled { cursor: default; opacity: .55; }
+/* the foot: the keys, in place of the tip */
+.nav-keys { display: none; align-items: center; gap: 28px; padding: 12px 22px; border: 1px solid var(--pz-faint); border-radius: 8px; background: var(--pz-chip); font: 500 13px/1 var(--font-rail); color: var(--ink); }
+.nav-keys span { display: flex; align-items: center; gap: 10px; }
+.nav-keys kbd { padding: 4px 7px; border: 1px solid rgba(var(--white-rgb), .3); border-radius: 4px; font: 500 11px/1 var(--font-mono); color: var(--ink-2); }
+#pause.nav-on .nav-keys { display: flex; }
+#pause.nav-on .pz-tip { display: none; }
+/* the pause card's way in: a small Set course link on the objective */
+#pause .p-gl { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; }
+.p-course { flex: none; padding: 4px 0; border: 0; background: none; cursor: pointer; font: 600 11px/1 var(--font-rail); letter-spacing: .2em; text-transform: uppercase; color: var(--ochre); }
+.p-course:hover, .p-course:focus-visible { text-decoration: underline; text-underline-offset: 4px; outline: none; }
+@media (max-height: 520px) {
+  .nav-row { padding: 8px 12px; }
+  .nav-row .nr-l { display: none; }
+  .nav-list { max-height: calc(100vh - 150px); gap: 6px; }
+  /* the map takes what the card and Set course leave; its words grow with it shrinking, to stay readable */
+  .nav-map { aspect-ratio: auto; height: calc(100vh - 212px); min-height: 130px; }
+  .nav-mh .nav-ms { display: none; }
+  .nav-mh { left: 14px; top: 12px; }
+  .nav-key { top: auto; bottom: 8px; right: 12px; gap: 10px; }
+  .nv-name { font-size: 21px; }
+  .nv-deg, .nv-youl { font-size: 18px; }
+  .nav-card p { display: none; }
+  .nav-go { margin: 2px 16px 14px; min-height: 42px; }
+  #pause.nav-on .pz { grid-template-columns: minmax(200px, 270px) minmax(0, 1fr); }
+}

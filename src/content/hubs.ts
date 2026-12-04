@@ -17,6 +17,11 @@ export interface HubArea {
   name: string;
   /** English, for t(): the one word ADA-1's scan gives it before that. */
   word: string;
+  /** English, for t(): one line on the Navigation screen before she has been there, and after. */
+  line: string;
+  lineSeen: string;
+  /** Its symbol on the Navigation screen and the HUD: a dock, a signal, or hostile hulls (with a soft red zone on the map). */
+  sym: 'dock' | 'signal' | 'hostile';
   /** Where: a share of the way to the Jump Gate, and units off the line (+ starboard). `port`: at the system's port. */
   along: number;
   off: number;
@@ -57,9 +62,9 @@ export const HUBS: Record<string, HubDef> = {
     lane: 4000,
     question: 'Who signed the order that shut the gates?',
     areas: [
-      { script: 'copperline', name: 'Kellern Fuel Dock', word: 'Dock', along: 0, off: 0, at: 'port', r: 380 },
-      { script: 'marlow', name: 'Tallyhouse', word: 'Shuttle', along: 0.38, off: -1500, r: 420 },
-      { script: 'branford', name: 'Miners’ Gap', word: 'Beacon', along: 0.66, off: 1550, r: 420 },
+      { script: 'copperline', name: 'Kellern Fuel Dock', word: 'Dock', line: 'Kellern’s fuel dock · trade, stores, refit', lineSeen: 'Kellern’s fuel dock · trade, stores, refit', sym: 'dock', along: 0, off: 0, at: 'port', r: 380 },
+      { script: 'marlow', name: 'Tallyhouse', word: 'Shuttle', line: 'A small shuttle, holding still off the lanes', lineSeen: 'Kellern’s accounts station', sym: 'signal', along: 0.38, off: -1500, r: 420 },
+      { script: 'branford', name: 'Miners’ Gap', word: 'Beacon', line: 'A beacon with armed hulls round it', lineSeen: 'Hester’s gate, and the pirates’ toll beacon', sym: 'hostile', along: 0.66, off: 1550, r: 420 },
     ],
     absorbed: ['Northfold', 'Tallyhouse', 'Miners’ Gap', 'Copperline'],
     needs: [

@@ -10,6 +10,7 @@ import type { PowerKind } from '../sim/events';
 import { BOLT_ELEVATE_CONE, PX } from '../sim/tuning';
 import type { World } from '../sim/world';
 import { BEHIND, guideTarget, IDENT_RANGE, threats } from '../sim/guide';
+import type { NavSym } from '../sim/nav';
 import { lessonOf } from '../sim/tutor';
 import { NEON_CSS } from './colors';
 import { t as tr } from '../i18n';
@@ -409,6 +410,7 @@ export class Targeting {
       if (ev && primary(ev.x, ev.z)) putEvent();
       // the Breakout's places, when they are in view
       if (world.bk && !les) {
+        const story = world.mode === 'breakout';
         const here = [...world.seenPlaces()].sort((p, q) => Number(primary(q.x, q.z)) - Number(primary(p.x, p.z)));
         for (const wp of here) {
           const d = Math.hypot(wp.x - s.x, wp.z - s.z);
@@ -416,6 +418,8 @@ export class Targeting {
           if (d < TAG_R && ((wp.kind === 'port' && !world.bk.def.first) || (wp.kind === 'audit' && !lockLifted(world.flags)))) { put(wp.x, 0.5, wp.z, 'm dia obj far', ''); continue; }
           // one target (owner, 22 November 2026): the lead is named in the goal colour; every other place is a small quiet mark, named only close by
           const pri = primary(wp.x, wp.z);
+          // the Story (the owner's HUD & Navigation brief): the course has a diamond bracket and its range under it; every other place is its symbol alone, named close by
+          if (story) { put(wp.x, 0.5, wp.z, pri ? 'm dia obj far pri crs' : `m dia obj far side s-${symAt(world, wp)}`, pri ? `${range(d)}${gateClock(world, wp.kind)}` : d < SIDE_NAMED ? tr(wp.name) : ''); continue; }
           put(wp.x, 0.5, wp.z, pri ? 'm dia obj far pri' : 'm dia obj far side', pri || d < SIDE_NAMED ? `${tr(wp.name)}\n${range(d)}${gateClock(world, wp.kind)}` : '');
         }
       }
@@ -464,14 +468,18 @@ export class Targeting {
     const lead = live && !lesson ? guideTarget(world) : null;
     const isLead = (x: number, z: number) => !!lead && Math.abs(lead.x - x) < 0.5 && Math.abs(lead.z - z) < 0.5;
     this.ptrs = [];
+    const storyNav = !!bk && world.mode === 'breakout';
     if (bk && !bk.port) $('ptr-port').classList.toggle('on', false);
     for (const wp of world.seenPlaces()) {
       if (wp.kind === 'audit' && lockLifted(world.flags)) continue;
       // a hub system's points of interest have their own small pointers, below
       if (wp.kind === 'poi') continue;
       const id = wp.kind === 'lane' ? 'ptr-lane' : wp.kind === 'audit' ? 'ptr-audit' : wp.kind === 'yard' ? 'ptr-yard' : wp.kind === 'relay' ? 'ptr-relay' : wp.kind === 'story' ? 'ptr-story' : 'ptr-port';
+      // the Story: a symbol and an arrow; the course's range under it, no words (the owner's HUD & Navigation brief)
+      const dd = range(Math.hypot(wp.x - s.x, wp.z - s.z));
       this.pointer($(id), $(`${id}-t`), sector, s.x, s.z, s.heading, live && !lesson ? { x: wp.x, y: 0.5, z: wp.z } : null,
-        `${tr(wp.name)} · ${range(Math.hypot(wp.x - s.x, wp.z - s.z))}${gateClock(world, wp.kind)}`);
+        storyNav ? (isLead(wp.x, wp.z) ? `${dd}${gateClock(world, wp.kind)}` : '') : `${tr(wp.name)} · ${dd}${gateClock(world, wp.kind)}`);
+      symTag($(id), storyNav ? symAt(world, wp) : null);
       $(id).classList.toggle('pri', isLead(wp.x, wp.z));
       // one target: the lead's pointer has words; another place's is a small quiet arrow
       $(id).classList.toggle('side', !!lead && !isLead(wp.x, wp.z));
@@ -480,7 +488,9 @@ export class Targeting {
     const pois = bk ? world.seenPlaces().filter((p) => p.kind === 'poi') : [];
     for (let k = 0; k < 3; k++) {
       const wp = pois[k], id = `ptr-poi-${k}`;
-      this.pointer($(id), $(`${id}-t`), sector, s.x, s.z, s.heading, wp && live && !lesson ? { x: wp.x, y: 0.5, z: wp.z } : null, wp ? `${tr(wp.name)} · ${range(Math.hypot(wp.x - s.x, wp.z - s.z))}` : '');
+      this.pointer($(id), $(`${id}-t`), sector, s.x, s.z, s.heading, wp && live && !lesson ? { x: wp.x, y: 0.5, z: wp.z } : null, wp ? (storyNav ? (isLead(wp.x, wp.z) ? range(Math.hypot(wp.x - s.x, wp.z - s.z)) : '') : `${tr(wp.name)} · ${range(Math.hypot(wp.x - s.x, wp.z - s.z))}`) : '');
+      symTag($(id), storyNav && wp ? symAt(world, wp) : null);
+      $(id).classList.toggle('pri', !!wp && isLead(wp.x, wp.z));
     }
     if (bk && lockLifted(world.flags)) $('ptr-audit').classList.toggle('on', false);
     if (!bk || !world.seenPlaces().some((p) => p.kind === 'yard')) $('ptr-yard').classList.toggle('on', false);
@@ -627,4 +637,16 @@ export class Targeting {
     css(el, '--a', `${((Math.atan2(dy, dx) * 180) / Math.PI + 45).toFixed(0)}deg`);
     text(label, t);
   }
+}
+
+/** A place's symbol (sim/nav.ts): the story's places amber, a port a dock, a hub's place its own. */
+function symAt(world: World, wp: { kind: string; x: number; z: number }): NavSym {
+  if (wp.kind === 'port') return 'dock';
+  if (wp.kind === 'poi') return world.bk?.areas?.find((a) => a.x === wp.x && a.z === wp.z)?.sym ?? 'signal';
+  return 'story';
+}
+
+/** Mark an edge pointer with its symbol (CSS draws it), or clear it. */
+function symTag(el: HTMLElement, sym: NavSym | null): void {
+  if (sym) { if (el.dataset.sym !== sym) el.dataset.sym = sym; } else if (el.dataset.sym) delete el.dataset.sym;
 }

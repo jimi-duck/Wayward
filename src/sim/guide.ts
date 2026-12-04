@@ -4,6 +4,7 @@ import { ALIEN_TYPES, cloaked, FIRE_RANGE } from './enemies';
 import { topSpeed } from './ship';
 import { lockLifted, paintAt } from './postjump';
 import type { World } from './world';
+import { courseGuide } from './nav';
 
 // ── the guide ─────────────────────────────────────────────────────────────
 // What the navigation strip reads: where to go, and who is where, as a bearing
@@ -31,6 +32,8 @@ export interface Guide {
   z: number;
   /** Arrived inside this. */
   r: number;
+  /** Its symbol (sim/nav.ts), where it is not plain from the kind. */
+  sym?: 'story' | 'dock' | 'hostile' | 'signal';
 }
 
 export interface Place {
@@ -62,8 +65,17 @@ export function fix(sx: number, sz: number, heading: number, x: number, z: numbe
   return { rel: angleDelta(heading, Math.atan2(-(z - sz), x - sx)), dist: Math.hypot(x - sx, z - sz) };
 }
 
-/** The one thing to go to now: an event's marker, else the audit dock until the owner lock is lifted, then the Jump Gate (the port while the clamps close). Null in the arcade between events. */
+/** The one thing to go to now: the course she set on the Navigation screen (sim/nav.ts), else the story's objective (storyTarget). */
 export function guideTarget(world: World): Guide | null {
+  if (!world.alive || world.phase === 'over') return null;
+  const bk = world.bk;
+  // the clamps closing, or the drive spooling, keep the lead where it is
+  if (bk && !(bk.spool > 0 || bk.dockT > 0 || bk.jumpT >= 0)) { const c = courseGuide(world); if (c) return c; }
+  return storyTarget(world);
+}
+
+/** The story's objective: an event's marker, else the audit dock until the owner lock is lifted, then the Jump Gate (the port while the clamps close). Null in the arcade between events. */
+export function storyTarget(world: World): Guide | null {
   if (!world.alive || world.phase === 'over') return null;
   const e = world.encounter, bk = world.bk;
   const places = world.seenPlaces();

@@ -1016,3 +1016,65 @@ html.compact-hud #log-lines, html.compact-hud #heading, html.compact-hud .sens-s
 .touch-ui #objective.board #obj-list .at { display: none; }
 .touch-ui #objective.board #obj-list li:nth-child(n+2) { display: flex; }
 .touch-ui #objective.board #obj-list li:nth-child(n+4) { display: none; }
+
+/* ── the Story's objective, kept simple (ui/hud.ts minimal; the owner's HUD & Navigation brief, 4 December 2026) ──
+   A chapter label with small pips, one title, and the way there in amber: the course's symbol, its range and a dial that
+   points to it from the nose (up is dead ahead). No checklist, no quiet lines; a tip or a danger now, and nothing else. */
+#objective.minimal { gap: 7px; padding-left: 14px; border-left: 2px solid rgba(var(--goal-rgb), .7); }
+#objective.minimal .obj-k::before { content: none; }
+#objective.minimal .obj-k { display: flex; align-items: center; gap: 10px; }
+#objective.minimal .obj-k .pips { display: inline-flex; gap: 3px; }
+#objective.minimal .obj-k .pip { width: 9px; height: 2px; background: rgba(var(--white-rgb), .25); }
+#objective.minimal .obj-k .pip.on { background: var(--goal); }
+#objective.minimal #obj-t { font-size: clamp(17px, 1.5vw, 22px); letter-spacing: .08em; }
+#objective.minimal #obj-p { display: none; }
+.obj-go { display: flex; align-items: center; gap: 9px; color: var(--goal); }
+.obj-go[hidden] { display: none; }
+.obj-go .sym { --sz: 10px; }
+.obj-go b { font: 500 clamp(15px, 1.2vw, 18px)/1 var(--font-mono); letter-spacing: .02em; color: var(--goal); text-shadow: 0 0 8px rgba(var(--goal-rgb), .35), 0 1px 4px rgba(var(--black-rgb), .9); }
+.obj-dial { width: 20px; height: 20px; overflow: visible; }
+.obj-dial circle { fill: rgba(var(--void-rgb), .35); stroke: rgba(var(--goal-rgb), .55); stroke-width: 1; }
+.obj-dial path { fill: var(--goal); }
+#objective.minimal #obj-list { border-top: 0; padding-top: 0; }
+
+/* ── the Story's marks and edge arrows speak in symbols (sim/nav.ts; the owner's HUD & Navigation brief) ───────────────
+   The course: a diamond bracket in amber with its range under it. Every other place: its symbol alone (dock cyan,
+   hostile red, signal white, a story place still to come dim amber), named only close by. Off screen: symbol and arrow. */
+#marks .m.dia.crs { width: 26px; height: 26px; margin: -13px 0 0 -13px; }
+#marks .m.dia.crs::before { inset: 0; background: none; border: 1.5px solid var(--goal); box-shadow: 0 0 8px rgba(var(--goal-rgb), .4), inset 0 0 0 5px transparent; }
+#marks .m.dia.crs { background: radial-gradient(circle, var(--goal) 0 2.5px, transparent 3px); }
+#marks .m.dia.crs::after { left: 50%; top: calc(100% + 8px); translate: -50% 0; text-align: center; font-family: var(--font-mono); color: var(--goal); }
+#marks .m.dia.side.s-dock { --d: transparent; }
+#marks .m.dia.side.s-dock::before { border: 1.5px solid var(--teal-hi); box-shadow: none; }
+#marks .m.dia.side.s-story { --d: transparent; }
+#marks .m.dia.side.s-story::before { border: 1.5px solid rgba(var(--goal-rgb), .6); box-shadow: none; }
+#marks .m.dia.side.s-signal::before { background: none; rotate: 0deg; border: 1.5px solid var(--ink-hi); border-radius: 50%; box-shadow: none; }
+#marks .m.dia.side.s-hostile::before { rotate: 0deg; background: var(--alert-text); box-shadow: none; clip-path: polygon(50% 0, 100% 92%, 0 92%, 50% 0, 50% 26%, 17% 80%, 83% 80%, 50% 26%); }
+#marks .m.dia.side[class*="s-"] { width: 10px; height: 10px; margin: -5px 0 0 -5px; opacity: .85; }
+.ptr[data-sym]::before { content: ""; position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; box-sizing: border-box; }
+.ptr[data-sym="story"]::before { border: 1.5px solid rgba(var(--goal-rgb), .6); rotate: 45deg; scale: .8; }
+.ptr.pri[data-sym]::before { background: var(--goal); border: 0; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); rotate: 0deg; scale: 1; }
+.ptr[data-sym="dock"]::before { border: 1.5px solid var(--teal-hi); rotate: 45deg; scale: .8; }
+.ptr[data-sym="signal"]::before { border: 1.5px solid var(--ink-hi); border-radius: 50%; }
+.ptr[data-sym="hostile"]::before { background: var(--alert-text); clip-path: polygon(50% 0, 100% 92%, 0 92%, 50% 0, 50% 26%, 17% 80%, 83% 80%, 50% 26%); }
+.ptr[data-sym="dock"] { --pc: var(--teal-hi); }
+.ptr[data-sym="signal"] { --pc: var(--ink-hi); }
+.ptr[data-sym="hostile"] { --pc: var(--alert-text); }
+.ptr[data-sym="story"]:not(.pri) { --pc: rgba(var(--goal-rgb), .6); }
+.ptr[data-sym] i { left: -11px; top: -11px; width: 22px; height: 22px; border-width: 1.5px; opacity: .9; }
+.ptr[data-sym].side { opacity: .8; }
+.ptr[data-sym] span { top: 18px; font-family: var(--font-mono); color: var(--goal); }
+
+/* the compass tape carries the Story's places at their bearing (ui/guide.ts places): the course glows amber, the rest are their symbols */
+:root.breakout #heading { width: 300px; }
+#hdg-syms { position: absolute; left: 50%; bottom: -3px; width: 0; height: 10px; pointer-events: none; }
+#hdg-syms .sym { position: absolute; left: -5px; bottom: 0; --sz: 10px; opacity: .85; }
+#hdg-obj[data-sym]:not([data-edge="l"]):not([data-edge="r"]) { background: var(--goal); box-shadow: 0 0 8px rgba(var(--goal-rgb), .8); width: 11px; height: 11px; margin-left: -5.5px; }
+
+/* the Story keeps a thin compass tape (the HUD & Navigation brief): the tape, the course mark on it, and the places' symbols */
+:root.breakout #hdg-tape { display: block; }
+:root.breakout #hdg-obj:not([hidden]) { display: block; }
+/* ...and the target card below it, never over it; a far unknown contact is the bracket's range in the world, not a card */
+:root.breakout:not(.touch-ui) #centre { top: calc(var(--top) + 44px); }
+:root.breakout #tgt-card.unk { display: none; }
+:root.breakout .sens-side .range { display: none; }

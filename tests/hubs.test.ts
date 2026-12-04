@@ -5,6 +5,8 @@ import { gateOf, sysById } from '../src/sim/chart';
 import { newJourney, options, sortieDef, type Journey } from '../src/sim/journey';
 import { World } from '../src/sim/world';
 import { bearing, hubBoard } from '../src/sim/hubboard';
+import { courseGuide, navPlaces, setCourse } from '../src/sim/nav';
+import { guideTarget, storyTarget } from '../src/sim/guide';
 
 // The Reach as a hub system (content/hubs.ts, `?hubs`, owner 4 December 2026): Ringhold jumps straight to Halden's Reach, which folds
 // in Northfold, Tallyhouse, Miners' Gap and Copperline as places off the line; its Jump Gate is dark until she has the order and has
@@ -136,6 +138,36 @@ describe('the Reach as a hub system', () => {
     const open = hubBoard(w)!;
     expect(open.open).toBe(true);
     expect(open.now?.text).toBe('Fly through the Jump Gate');
+  });
+
+  it('lists the system’s places for the Navigation screen, each with its symbol, the objective first', () => {
+    const w = halden();
+    const list = navPlaces(w);
+    expect(list[0]!.objective).toBe(true);
+    const sym = Object.fromEntries(list.map((p) => [p.id, p.sym]));
+    expect(sym).toMatchObject({ port: 'dock', 'poi:marlow': 'signal', 'poi:branford': 'hostile', lane: 'story', relay: 'story' });
+    expect(list.find((p) => p.id === 'poi:branford')!.zone).toBeGreaterThan(0);
+    // the dark gate says why
+    expect(list.find((p) => p.id === 'lane')!.why).toBeTruthy();
+    // once she has been there, a place is named
+    w.flags.add(poiFlag('marlow'));
+    expect(navPlaces(w).find((p) => p.id === 'poi:marlow')!.seen).toBe(true);
+  });
+
+  it('leads the HUD to the course she sets, the story keeps its objective, and the course clears when she gets there', () => {
+    const w = halden();
+    const story = storyTarget(w)!;
+    setCourse(w, 'poi:branford');
+    const be = w.bk!.areas!.find((a) => a.script === 'branford')!;
+    expect(guideTarget(w)).toMatchObject({ x: be.x, z: be.z, sym: 'hostile' });
+    expect(storyTarget(w)).toMatchObject({ x: story.x, z: story.z });
+    w.ship.x = be.x; w.ship.z = be.z;
+    expect(courseGuide(w)).toBeNull();
+    expect(w.navCourse).toBeNull();
+    // a course for a place that is not there clears too
+    setCourse(w, 'nowhere');
+    expect(courseGuide(w)).toBeNull();
+    expect(w.navCourse).toBeNull();
   });
 
   it('names the next system after Halden as the Narrows', () => {

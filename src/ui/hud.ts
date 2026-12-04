@@ -1,4 +1,6 @@
-import { hubBoard, bearing, type Board } from '../sim/hubboard';
+import { hubBoard, type Board } from '../sim/hubboard';
+import { guideTarget, fix, storyTarget } from '../sim/guide';
+import { coursePlace, symOf } from '../sim/nav';
 import { SCAN_LINE } from '../sim/floor';
 import { replay } from './replay';
 import { CONTRACT_ID, ratio, type Cargo } from '../sim/contract';
@@ -275,7 +277,8 @@ export class Hud {
           break;
         case 'storyNotice':
           // the arrival scan, while the title card is up, is the card's last line, not a second message
-          if (this.titleT > 0 && e.headline === SCAN_LINE) { text($('tc-s'), t(e.headline)); break; }
+          // (the HUD & Navigation brief, 4 December 2026: no 'scanning' panels in flight; the scan still paces the floor)
+          if (e.headline === SCAN_LINE) { if (this.titleT > 0) text($('tc-s'), t(e.headline)); break; }
           this.notify(world, { type: e.tone === 'amber' ? 'warning' : e.tone === 'red' ? 'denied' : 'arrival', headline: e.headline, reason: e.reason, key: `story:${e.headline}` });
           if (e.headline !== SCAN_LINE) heard('', e.reason ? `${t(e.headline)} · ${t(e.reason)}` : t(e.headline), '');
           break;
@@ -739,6 +742,9 @@ export class Hud {
     obj.classList.toggle('event', event && !course);
     const les = world.alive ? lessonOf(world) : null;
     obj.classList.toggle('lesson', !!les);
+    // the Story's simple objective (minimal) puts these back each frame it runs
+    obj.classList.remove('minimal');
+    $('obj-go').hidden = true;
     // on a touch screen the lesson's button glows, so the hint points at something you can see
     const teach = les?.hint;
     $('fire').classList.toggle('teach', teach === 'fire' || teach === 'guns');
@@ -851,8 +857,7 @@ export class Hud {
         if (paintAt(world)) {
           lines.push(`${t('Make her yours')} · ${t('free')}`);
         }
-        if (board) lines.push(...boardLines(world, board));
-        else lines.push(...goal.quiet);
+        if (!board) lines.push(...goal.quiet);
         // first, so a phone (which shows one line) shows it while it lasts
         if (this.hintOn(world)) lines.unshift(`<span class="hint">${this.hintLine!.text}</span>`);
         // a silent run (sim/cordon.ts): the exposure, first (before a hint), while the cordon has not seen her (caution gold, then threat red)
@@ -870,7 +875,8 @@ export class Hud {
         const html = lines.slice(0, board ? 6 : 2).map((l) => `<li>${l}</li>`).join('');
         const list = $('obj-list');
         if (list.innerHTML !== html) list.innerHTML = html;
-        $('objective').classList.toggle('board', !!board);
+        $('objective').classList.remove('board');
+        this.minimal(world, board, lines);
       }
     } else if (e && !e.done && e.id === 'scene' && world.stage) {
       // a situation's goal: the line the call took on, the time left, and where it stands
@@ -1018,6 +1024,51 @@ export class Hud {
     if (this.world) this.note(this.world, line);
   }
 
+  /**
+   * The Story's objective, kept simple (the owner's HUD & Navigation brief, 4 December 2026): a chapter label with small
+   * pips, one title, and the way there: the course's symbol, its range in amber and a dial that points to it from the nose.
+   * The checklist, the quiet lines, the jobs and the repeated ranges are gone; a tip shows while it is current, and a line
+   * that is a danger now (a scan cordon, the chase) stays. The Navigation screen (M) is where she picks the course.
+   */
+  private minimal(world: World, board: Board | null, lines: string[]): void {
+    const bk = world.bk!, s = world.ship;
+    // the chapter label: in a hub, the dark gate and a pip for each thing it needs; elsewhere, where she is
+    const k = $('obj-k');
+    const pips = board ? Array.from({ length: board.of }, (_, i) => `<i class="pip${i < board.met ? ' on' : ''}"></i>`).join('') : '';
+    const label = board ? t(board.open ? 'Jump Gate open' : 'Jump Gate dark') : t(bk.def.name);
+    const kh = `<span>${esc(label)}</span>${pips ? `<span class="pips">${pips}</span>` : ''}`;
+    if (k.innerHTML !== kh) k.innerHTML = kh;
+    // the way there
+    const g = guideTarget(world);
+    const go = $('obj-go');
+    go.hidden = !g;
+    if (g) {
+      const f = fix(s.x, s.z, s.heading, g.x, g.z);
+      const sym = symOf(g);
+      const cls = `sym ${sym} on`;
+      if ($('obj-go-s').className !== cls) $('obj-go-s').className = cls;
+      text($('obj-go-d'), range(f.dist));
+      $('obj-dial-n').setAttribute('transform', `rotate(${(-f.rel * 180 / Math.PI).toFixed(0)})`);
+    }
+    // a course she set on the Navigation screen is the headline; the story's objective waits under it
+    const c = coursePlace(world);
+    if (c && g && Math.abs(g.x - c.x) < 0.5 && Math.abs(g.z - c.z) < 0.5) {
+      text($('obj-t'), t(c.name));
+      const st = storyTarget(world);
+      text($('obj-s'), st ? t('{name} stays your objective', { name: t(st.name) }) : '');
+    }
+    // a range on the title's right is the course's, now said below it: only a clock or a charge stays there
+    if (/\d (k?m)$/.test($('obj-left').textContent ?? '')) text($('obj-left'), '');
+    // the sub-line only while it is urgent or under way (the chase, the recovery, a charge, a gate's clock)
+    const sub = c ? '' : $('obj-s').textContent ?? '';
+    if (/^(Jump Gate dark|Sprungtor dunkel)/.test(sub) || /^(Jump Gate shut|Sprungtor zu)/.test(sub)) text($('obj-s'), '');
+    // the list: a tip while it is current, and a danger now; nothing else
+    const keep = lines.filter((l) => /class="(hint|threat|caution)"/.test(l)).slice(0, 2).map((l) => `<li>${l}</li>`).join('');
+    const list = $('obj-list');
+    if (list.innerHTML !== keep) list.innerHTML = keep;
+    $('objective').classList.add('minimal');
+  }
+
   /** A jump arrival: the new system's name, like a film's title, while the camera sweeps over it (render/sector.ts). */
   private titleCard(d: { name: string; kind: SystemKind; netted?: boolean; escaped?: string | null; log?: string | null }): void {
     text($('tc-k'), t(d.netted ? 'Netted · Custody control' : KIND_NAME[d.kind]));
@@ -1066,18 +1117,3 @@ export class Hud {
   }
 }
 
-/**
- * A hub system's list (sim/hubboard.ts): the gate's needs, ticked once done, each with the range and a pointer to where it is
- * done, then the places on the scan not yet visited, nearest first. The pointer turns with her: up is dead ahead.
- */
-function boardLines(w: World, b: Board): string[] {
-  const s = w.ship;
-  const where = (at: { name: string; x: number; z: number }) => `<b>${range(Math.hypot(at.x - s.x, at.z - s.z))}</b><svg class="brg" viewBox="-6 -6 12 12" aria-hidden="true"><path d="M0,-6 L5,5 L0,2.5 L-5,5 Z" transform="rotate(${Math.round(bearing(w, at.x, at.z))})"/></svg>`;
-  const out: string[] = [];
-  for (const st of b.steps) {
-    if (st.done) out.push(`<span class="st done">${esc(t(st.text))}</span>`);
-    else out.push(`<span class="st${st === b.now ? ' now' : ''}">${esc(t(st.text))}${st.at ? `<span class="at"> · ${esc(t(st.at.name))}</span>` : ''}</span>${st.at ? ` ${where(st.at)}` : ''}`);
-  }
-  for (const p of b.places.slice(0, 3)) out.push(`<span class="pl">${esc(t(p.name))}</span> ${where(p)}`);
-  return out;
-}
