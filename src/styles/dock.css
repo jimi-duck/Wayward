@@ -171,9 +171,9 @@
 #rd-call:not(.job) .rd-c.first kbd { color: var(--dk-info); border-color: var(--dk-info); }
 
 /* the onboarding cards (opening, Heat) take the bay's quiet outlined button too */
-#op-go, #hn-go, #jd-go, #bt-go { --c: 0px; position: static; border: 1px solid var(--hud-mid); background: var(--hud-ghost); color: var(--hud-hi); padding: 9px 22px; cursor: pointer;
+#op-go, #hn-go, #jd-go, #bt-go, #cc-go { --c: 0px; position: static; border: 1px solid var(--hud-mid); background: var(--hud-ghost); color: var(--hud-hi); padding: 9px 22px; cursor: pointer;
   font: 600 calc(var(--fs) * 1.2 * 1.18)/1 var(--font-rail); letter-spacing: .14em; text-transform: uppercase; transition: background var(--dk-ez), color var(--dk-ez); }
-#op-go::before, #op-go::after, #hn-go::before, #hn-go::after, #jd-go::before, #jd-go::after, #bt-go::before, #bt-go::after { content: none; }
+#op-go::before, #op-go::after, #hn-go::before, #hn-go::after, #jd-go::before, #jd-go::after, #bt-go::before, #bt-go::after, #cc-go::before, #cc-go::after { content: none; }
 #op-go:hover, #hn-go:hover, #op-go:focus-visible, #hn-go:focus-visible { background: var(--hud-dim); color: var(--ink-hi); }
 #op-go:focus-visible, #hn-go:focus-visible { outline: 2px solid var(--hud); outline-offset: 2px; }
 
@@ -194,7 +194,7 @@
   .op-l { gap: 8px; }
   .op-l p { font-size: 14px; line-height: 1.42; }
   .op-l b { font-size: 16px; }
-  #op-go, #hn-go, #jd-go, #bt-go { min-height: 40px; }
+  #op-go, #hn-go, #jd-go, #bt-go, #cc-go { min-height: 40px; }
   #port .pf { display: none; }
   #comms .pf { display: none; }
   #port .port-l.bay { min-height: 132px; padding: 10px 16px; gap: 8px 16px; }
@@ -302,7 +302,7 @@
   #port .port-stock { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  #port .port-l, #comms .cm-c, #port .pl-go, #port-x, #op-go, #hn-go, #jd-go, #bt-go { transition: none; }
+  #port .port-l, #comms .cm-c, #port .pl-go, #port-x, #op-go, #hn-go, #jd-go, #bt-go, #cc-go { transition: none; }
 }
 
 /* the glance line: what is happening, before any of the detail */

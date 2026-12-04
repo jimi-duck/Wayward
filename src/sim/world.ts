@@ -33,6 +33,7 @@ import { GATHERING } from '../content/script/threshold';
 import { ADA, CERRO_BEATS, CORE_MET, OPENING_AT, SAM_BEAT, STORY_AT, WAKE_BEAT } from '../content/story';
 import { askLine } from './ask';
 import { BERTHS, berthFlag, type BerthDef } from '../content/berths';
+import { CHAPTERS, chapterFlag, chapterView, CHAPTER_CALM, type ChapterView } from '../content/chapters';
 import { wallView } from './wall';
 import type { RegionSet } from '../content/regions';
 import { ledgerFor, type LedgerRow } from './contract';
@@ -2634,6 +2635,7 @@ export class World implements EncounterHost {
   /** The floor (sim/floor.ts): this step's radio lines and notices join the queue, and one may go out. */
   private speak(): void {
     this.floor.fight = !!this.bk && this.phase === 'play' && this.busy() === 'fight';
+    if (this.floor.fight || this.phase !== 'play') this.stillAt = this.runTime;
     // the stored message follows Ned's line: no radio chatter slips in between them
     this.floor.cardDue = this.wakeHerald && !this.cardsSeen.has(WAKE_BEAT);
     this.floor.take(this.events, this.runTime);
@@ -2720,6 +2722,38 @@ export class World implements EncounterHost {
   private berthAt(stop: string): BerthDef | null {
     const f = this.flags;
     return BERTHS.find((b) => b.stop === stop && !f.has(berthFlag(b.id)) && (b.if.has ?? []).every((x) => f.has(x)) && !(b.if.not ?? []).some((x) => f.has(x))) ?? null;
+  }
+
+  /** When the sky was last not calm (a fight, a card): the chapter close waits CHAPTER_CALM seconds past it. */
+  private stillAt = 0;
+
+  /**
+   * A hub's chapter close (content/chapters.ts), due once its dark Jump Gate is awake and the sky has been calm a while, with no
+   * line still to be said and no card or call up: what she told the relay, who stood with her, and what comes next.
+   */
+  chapterDue(): ChapterView | null {
+    const b = this.bk, hub = b?.def.hub;
+    if (!b || !hub || this.phase !== 'play' || this.call || this.comms || b.jumpT >= 0) return null;
+    const def = CHAPTERS.find((c) => c.stop === hub.stop);
+    if (!def || this.flags.has(chapterFlag(def.stop))) return null;
+    if (hub.needs.some((n) => !n.flags.some((f) => this.flags.has(f)))) return null;
+    if (this.runTime - this.stillAt < CHAPTER_CALM || this.floor.holding || !this.floor.mayMoment(this.runTime, 0)) return null;
+    return chapterView(def, this.flags);
+  }
+
+  /** A close she flew past (through the gate before the sky was calm): shown between the systems instead, so no region ends unsaid. */
+  chapterPending(): ChapterView | null {
+    const hub = this.bk?.def.hub;
+    const def = hub && CHAPTERS.find((c) => c.stop === hub.stop);
+    if (!hub || !def || this.flags.has(chapterFlag(def.stop)) || hub.needs.some((n) => !n.flags.some((f) => this.flags.has(f)))) return null;
+    return chapterView(def, this.flags);
+  }
+
+  /** The chapter close has been read: it never shows again, and the floor keeps its quiet after it, as after a card. */
+  chapterSeen(stop: string): void {
+    this.flags.add(chapterFlag(stop));
+    this.floor.opened(this.runTime, chapterFlag(stop));
+    this.floor.closed(this.runTime);
   }
 
   /** The berth has been played: it leaves its flags, and never plays again. */

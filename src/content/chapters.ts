@@ -1,0 +1,74 @@
+import { BOARD_CARDS, BOARDS, boardFlag, boardPick } from './board';
+import { HUBS } from './hubs';
+
+// ── a region's close: the episode's last page ─────────────────────────────
+// Story delivery plan, pillar 6 (owner, 4 December 2026). When a hub's dark
+// Jump Gate is awake and the sky is calm, a close card holds the world for a
+// moment: what Juno told the relay (her own answers on the Board, and how it
+// took them), who stood with her, and where the road goes next with the
+// question waiting there. Nothing on it is new story: it is what she did.
+
+export interface ChapterDef {
+  /** The hub stop (content/hubs.ts) it closes. */
+  stop: string;
+  /** English, for t(): the region's name. */
+  region: string;
+  /** Who stood with her: shown when the flag is set, the person's name and what they did. */
+  stood: Array<{ flag: string; who: string; did: string }>;
+  /** English, for t(): the line when nobody did. */
+  alone: string;
+  /** Where the road goes next, and the hub there whose question waits (content/hubs.ts). */
+  next: { line: string; hub: string };
+}
+
+/** Seconds of calm sky (no fight, no card) before the close shows: the gate's own lines go first. */
+export const CHAPTER_CALM = 6;
+
+/** The flag a close leaves: it shows once. */
+export const chapterFlag = (stop: string): string => `chapter_${stop}`;
+
+export const CHAPTERS: ChapterDef[] = [
+  {
+    stop: 'halden',
+    region: 'Halden’s Reach',
+    stood: [
+      { flag: 'ilse_met', who: 'Ilse Marrow', did: 'kept the paper seventy years, and gave it to you' },
+      { flag: 'brook_met', who: 'Adam Brook', did: 'brought Kellern’s books out, and will pay for it' },
+      { flag: 'job_pirate_toll_won', who: 'Hester', did: 'put her crews on the relay when Custody came' },
+    ],
+    alone: 'Nobody, this time. You flew it on your own.',
+    next: { line: 'The Narrows, then the Marches', hub: 'm_kessel' },
+  },
+];
+
+/** What the close card shows, read off the flags. */
+export interface ChapterView {
+  stop: string;
+  region: string;
+  question: string;
+  /** Each blank of the Board she answered: what she said, and whether the relay believed it. */
+  told: Array<{ said: string; right: boolean }>;
+  stood: Array<{ who: string; did: string }>;
+  alone: string;
+  next: string;
+  nextQuestion: string;
+}
+
+export function chapterView(def: ChapterDef, flags: ReadonlySet<string>): ChapterView {
+  const board = BOARDS.find((b) => b.stop === def.stop);
+  const told = (board?.cards ?? []).flatMap((id) => {
+    const c = BOARD_CARDS.find((x) => x.id === id);
+    const pick = c?.choices.find((ch) => flags.has(boardPick(id, ch.id)));
+    return pick ? [{ said: pick.label, right: flags.has(boardFlag(id, true)) }] : [];
+  });
+  return {
+    stop: def.stop,
+    region: def.region,
+    question: HUBS[def.stop]?.question ?? '',
+    told,
+    stood: def.stood.filter((s) => flags.has(s.flag)).map(({ who, did }) => ({ who, did })),
+    alone: def.alone,
+    next: def.next.line,
+    nextQuestion: HUBS[def.next.hub]?.question ?? '',
+  };
+}

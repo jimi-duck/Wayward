@@ -45,6 +45,7 @@
   <link rel="stylesheet" href="./src/styles/pause.css">
   <link rel="stylesheet" href="./src/styles/nav.css">
   <link rel="stylesheet" href="./src/styles/berth.css">
+  <link rel="stylesheet" href="./src/styles/close.css">
     <link rel="stylesheet" href="./src/styles/wreck.css">
     <link rel="stylesheet" href="./src/styles/runend.css">
 </head>
@@ -145,7 +146,7 @@
     <div id="hud">
       <div id="vignette" aria-hidden="true"></div>
       <!-- a jump arrival's title, like a film's (ui/hud.ts titleCard): low in the middle, under the ship, no box -->
-      <div id="title-card" role="status" aria-live="polite"><span id="tc-k"></span><b id="tc-t"></b><span id="tc-s"></span><i id="tc-l"></i></div>
+      <div id="title-card" role="status" aria-live="polite"><span id="tc-k"></span><b id="tc-t"></b><span id="tc-s"></span><i id="tc-l"></i><span id="tc-q"></span></div>
 
       <div id="world" aria-hidden="true">
         <div id="reticle"><i></i></div>
@@ -536,6 +537,14 @@
     </div>
 
     <!-- A berth: the cast face to face at a hub's port (ui/berth.ts, content/berths.ts) -->
+    <div id="close" class="sheet close" role="dialog" aria-labelledby="cc-q" hidden>
+      <div class="panel cc-panel">
+        <header class="ph"><span class="kick" id="cc-k">Chapter close</span><h2 id="cc-q"></h2></header>
+        <section class="cc-sec" id="cc-told-s"><h3>You told the relay</h3><ul class="cc-told" id="cc-told"></ul></section>
+        <section class="cc-sec"><h3>Who stood with you</h3><ul class="cc-stood" id="cc-stood"></ul></section>
+        <footer class="pf cc-next"><p><span class="cc-nk">Next</span> <span id="cc-n"></span><b id="cc-nq"></b></p><button type="button" id="cc-go">Fly on</button></footer>
+      </div>
+    </div>
     <div id="berth" class="sheet berth" role="dialog" aria-labelledby="bt-t" hidden>
       <div class="panel bt-panel">
         <div class="bt-back" id="bt-back" aria-hidden="true"></div>

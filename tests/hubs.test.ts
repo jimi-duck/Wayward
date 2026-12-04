@@ -200,6 +200,35 @@ describe('the Reach as a hub system', () => {
     }
   });
 
+  it('closes the chapter once the gate is awake and the sky is calm: her own answers, who stood with her, and what comes next', () => {
+    const w = halden();
+    w.flags.add('frag_order'); w.flags.add('order_aboard'); w.flags.add('ilse_met');
+    w.step(STEP, NO);
+    // not before the gate is awake
+    for (let i = 0; i < 10 / STEP; i++) w.step(STEP, NO);
+    expect(w.chapterDue()).toBeNull();
+    expect(w.chapterPending()).toBeNull();
+    const rl = w.gateRelay!;
+    let shown = null as ReturnType<World['chapterDue']>;
+    for (let i = 0; i < 300 / STEP && !shown; i++) {
+      const open = w.comms ?? w.call;
+      if (open) w.answer(open.def.id === 'board_halden_2' ? 'ilse' : open.def.id.startsWith('board_') ? RIGHT[open.def.id]! : open.def.choices[0]!.id);
+      if (!w.flags.has('relay_halden')) { w.ship.x = rl.x + 3; w.ship.z = rl.z; w.ship.vx = w.ship.vz = 0; }
+      w.ship.invuln = 99;
+      w.step(STEP, NO);
+      shown = w.chapterDue();
+    }
+    expect(shown).not.toBeNull();
+    expect(shown!.question).toBe(HUBS.halden!.question);
+    expect(shown!.told).toEqual([{ said: 'An order, signed and given', right: true }, { said: 'Ilse Marrow', right: false }]);
+    expect(shown!.stood.map((s) => s.who)).toEqual(['Ilse Marrow']);
+    expect(shown!.nextQuestion).toBe(HUBS.m_kessel!.question);
+    expect(w.chapterPending()?.stop).toBe('halden');
+    w.chapterSeen('halden');
+    expect(w.chapterDue()).toBeNull();
+    expect(w.chapterPending()).toBeNull();
+  });
+
   it('has Ilse wait at the fuel dock once the order is aboard, once', () => {
     const w = halden();
     w.flags.add('frag_order');

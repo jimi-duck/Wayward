@@ -135,6 +135,8 @@ const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.max(0, Mat
 
 /** Seconds a jump arrival's title card stays up, fade in and out included. */
 const TITLE_SECS = 4.5;
+/** A hub's cold open holds the title card this much longer, for the region's question. */
+const COLD_OPEN_SECS = 2.5;
 
 /** The pay under a finished job's headline: "+34 Cyrite · +3 supplies", or the job's name when it paid nothing. */
 function payLine(cyrite: number, supplies: number, name: string, partial = false, quick = false): string {
@@ -1070,7 +1072,7 @@ export class Hud {
   }
 
   /** A jump arrival: the new system's name, like a film's title, while the camera sweeps over it (render/sector.ts). */
-  private titleCard(d: { name: string; kind: SystemKind; netted?: boolean; escaped?: string | null; log?: string | null }): void {
+  private titleCard(d: { name: string; kind: SystemKind; netted?: boolean; escaped?: string | null; log?: string | null; hub?: { question: string } }): void {
     text($('tc-k'), t(d.netted ? 'Netted · Custody control' : KIND_NAME[d.kind]));
     delete $('tc-k').dataset.tone;
     this.kicker = null;
@@ -1079,11 +1081,13 @@ export class Hud {
     text($('tc-s'), d.escaped ? t(d.escaped) : '');
     // Juno's own line for the place, on the road (content/log.ts)
     text($('tc-l'), d.log ? `“${t(d.log)}”` : '');
+    // a hub system's cold open: the region's question under her line, the episode's first words (content/hubs.ts)
+    text($('tc-q'), d.hub ? t(d.hub.question) : '');
     const el = $('title-card');
     el.classList.remove('on', 'name');
     void el.offsetWidth;
-    // a line of hers takes a little longer to read
-    const secs = d.log ? TITLE_SECS + 2 : TITLE_SECS;
+    // a line of hers takes a little longer to read, and the question longer again
+    const secs = TITLE_SECS + (d.log ? 2 : 0) + (d.hub ? COLD_OPEN_SECS : 0);
     el.style.setProperty('--tc-secs', `${secs}s`);
     el.classList.add('on');
     this.titleT = secs;
@@ -1096,6 +1100,8 @@ export class Hud {
     text($('tc-k'), t('Ned’s yard · work done'));
     text($('tc-t'), 'WAYWARD');
     text($('tc-s'), t('Reprogrammed · Repainted · Renamed'));
+    text($('tc-l'), '');
+    text($('tc-q'), '');
     const el = $('title-card');
     el.classList.remove('on');
     el.classList.add('name');
