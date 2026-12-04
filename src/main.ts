@@ -1172,9 +1172,9 @@ function boot(review: typeof import('./review') | null): void {
     saveJourney(journey);
     launch('breakout', true);
   }
-  // `?hubs=halden` (review): a hub journey standing in Halden's Reach, the opening behind it (content/hubs.ts)
-  else if (params.get('hubs') === 'halden') {
-    journey = journeyAtHub(Math.floor(Math.random() * 1e9), profile.survival);
+  // `?hubs=halden` or `?hubs=kessel` (review): a hub journey flying into Halden's Reach or Kessel Hold (content/hubs.ts)
+  else if (params.get('hubs') === 'halden' || params.get('hubs') === 'kessel') {
+    journey = journeyAtHub(Math.floor(Math.random() * 1e9), profile.survival, params.get('hubs') as 'halden' | 'kessel');
     saveJourney(journey);
     launch('breakout', true);
   }

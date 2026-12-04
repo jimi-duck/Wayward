@@ -74,6 +74,26 @@ export const HUBS: Record<string, HubDef> = {
     chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.2 },
     field: { density: 0.6, bulwarks: 2 },
   },
+  // the Marches (owner, 4 December 2026: the next region as a hub): Kessel Hold's moot, with Wake, Tamsin Field, the Long Walk, Gannet
+  // Reach and Sallow Port folded in; the Rift is the region's gate system, as the Narrows is the Reach's
+  m_kessel: {
+    stop: 'm_kessel',
+    lane: 4200,
+    question: 'Who will stand with you?',
+    areas: [
+      { script: 'm_sallow', name: 'The Claim Hall', word: 'Dock', line: 'Kessel’s claim hall · trade, stores, refit', lineSeen: 'Kessel’s claim hall · trade, stores, refit', sym: 'dock', along: 0, off: 0, at: 'port', r: 380 },
+      { script: 'm_tamsin', name: 'Tamsin Field', word: 'Raiders', line: 'Gutter hulls round an old field', lineSeen: 'Gutter ground · an offer on your debt', sym: 'hostile', along: 0.3, off: 1600, r: 420 },
+      { script: 'm_walk', name: 'The Long Walk', word: 'Fleet', line: 'A slow fleet that never stops', lineSeen: 'Ma Saffi’s Drift fleet · the names they kept', sym: 'signal', along: 0.5, off: -1700, r: 460 },
+      { script: 'm_gannet', name: 'Gannet Reach', word: 'Rigs', line: 'Mining rigs, and armed hulls boarding them', lineSeen: 'Holdfast rigs · Kellern boarding parties', sym: 'hostile', along: 0.78, off: 1500, r: 420 },
+    ],
+    absorbed: ['Wake', 'Tamsin Field', 'The Long Walk', 'Gannet Reach', 'Sallow Port'],
+    needs: [
+      { flags: ['moot_heard'], why: 'be heard at the moot first', step: 'Be heard at the moot', at: 'story' },
+      { flags: [lit('m_kessel')], why: 'wake the relay', step: 'Wake the relay', at: 'relay' },
+    ],
+    chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.15 },
+    field: { density: 0.5, bulwarks: 1 },
+  },
 };
 
 /** The hub a stop becomes on a `?hubs` journey, if any. */

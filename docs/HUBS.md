@@ -53,9 +53,22 @@ only while it is current. The arrival's "Scanning for transmissions" notice is n
 Without `?hubs` the road plays exactly as before. A journey keeps the `hubs` flag in its carry, so a saved hub
 journey stays one.
 
+## The Marches as a hub (`?hubs`, `?hubs=kessel`)
+
+The same shape one region on (owner, 4 December 2026: carry on with the regions). Through the Narrows, a hub journey goes
+straight to **Kessel Hold**, 4,200 units to the gate. Wake, Tamsin Field, the Long Walk, Gannet Reach and Sallow Port are folded
+in: the Claim Hall is the system's dock and plays Sallow Port's script; Tamsin Field (Gutter raiders, the offer on her debt) and
+Gannet Reach (Kellern boarding the Holdfast rigs) are hostile places; the Long Walk (Ma Saffi's fleet) is a signal. Wake has no
+place, as Northfold has none. The question on top is "Who will stand with you?". **The Jump Gate is dark** until the moot has
+heard her (`moot_heard`, whatever she answers) and Kessel's relay is awake (`relay_m_kessel`, its `given` twist: the Holdfast crews
+wake it if the moot stood with her). Then the Rift, the region's gate system, as before.
+
+The hub code is no longer the Reach's alone: `sim/journey.ts` lays the lane past the folded stops in any region with a hub
+(`hubRegions`, from the gate behind), never offers a folded stop, and the Course leaves them out (`sim/course.ts`).
+
 ## Not built yet
 
-- The other five regions, the merge from eight regions to six, and dark gates past the Reach.
+- The regions past the Marches, the merge from eight regions to six, and dark gates there.
 - A region map (the doc's H4).
 - Northfold's job (Nothing to declare) and its ghost: Northfold has no place in the hub yet.
 - Jobs given face to face (a contact at the place, not a call); for now the call rings as she arrives.

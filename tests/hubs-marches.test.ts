@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import { STEP } from '../src/core/loop';
+import { HUBS, poiFlag } from '../src/content/hubs';
+import { gateOf } from '../src/sim/chart';
+import { options, plot, sortieDef, type Journey } from '../src/sim/journey';
+import { journeyAtHub } from '../src/sim/skip';
+import { World } from '../src/sim/world';
+import { navPlaces } from '../src/sim/nav';
+
+// The Marches as a hub (content/hubs.ts, `?hubs=kessel`, owner 4 December 2026): through the Narrows straight to Kessel Hold, which
+// folds in Wake, Tamsin Field, the Long Walk, Gannet Reach and Sallow Port; its gate is dark until the moot has heard her and the
+// relay is awake; then the Rift.
+
+const NO = { turn: 0, thrust: 0, aim: null, fire: false, torpedo: false, roll: false, brk: false, device: 'keyboard' } as const;
+
+/** The journey flying into Kessel Hold, and the world there with a quiet sky. */
+function kessel(): { j: Journey; w: World } {
+  const j = journeyAtHub(7, undefined, 'kessel');
+  j.status = 'sortie';
+  const def = sortieDef(j);
+  const w = new World(11, { mode: 'breakout', sortie: { ...def, pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, blockade: false, place: null, thren: 0, calloway: Infinity }, carry: j.carry });
+  return { j, w };
+}
+
+function run(w: World, secs: number, done: () => boolean, fly = true): void {
+  for (let i = 0; i < secs / STEP && !done(); i++) {
+    const open = w.comms ?? w.call;
+    if (open) w.answer(open.def.choices[0]!.id);
+    const sp = w.storyPlace;
+    if (fly && sp) { w.ship.x = sp.x + 3; w.ship.z = sp.z; w.ship.vx = w.ship.vz = 0; }
+    w.ship.invuln = 99;
+    w.step(STEP, NO);
+  }
+}
+
+describe('the Marches as a hub system', () => {
+  it('goes from the Narrows straight to Kessel Hold, and on from there to the Rift', () => {
+    const j = journeyAtHub(7, undefined, 'kessel');
+    expect(j.chart.systems.find((s) => s.id === j.at)!.name).toBe('Kessel Hold');
+    expect(j.dest).toBe(gateOf(j.chart, 1).id);
+    j.dest = null;
+    j.status = 'chart';
+    expect(options(j).map((o) => o.to.id)).toEqual([gateOf(j.chart, 1).id]);
+    expect(plot(j, gateOf(j.chart, 1).id)).toBe(true);
+  });
+
+  it('makes Kessel Hold wide, with its old stops as places off the line', () => {
+    const { w } = kessel();
+    expect(w.bk!.def.hub).toBe(HUBS.m_kessel);
+    expect(w.storyGoal().main).toBe('Who will stand with you?');
+    const syms = Object.fromEntries(navPlaces(w).filter((p) => p.id.startsWith('poi:')).map((p) => [p.id, p.sym]));
+    expect(syms).toEqual({ 'poi:m_tamsin': 'hostile', 'poi:m_walk': 'signal', 'poi:m_gannet': 'hostile' });
+    expect(navPlaces(w).find((p) => p.id === 'port')!.name).toBe('The Claim Hall');
+  });
+
+  it('keeps the Jump Gate dark until the moot has heard her and the relay is awake', () => {
+    const { w } = kessel();
+    w.step(STEP, NO);
+    expect(w.gateWhy).toBe('be heard at the moot first');
+    run(w, 300, () => w.flags.has('moot_heard'));
+    expect(w.flags.has('moot_heard')).toBe(true);
+    run(w, 2, () => false, false);
+    expect(w.gateWhy).toBe('wake the relay');
+    w.flags.add('relay_m_kessel');
+    const g = w.bk!.lane;
+    w.ship.x = g.x; w.ship.z = g.z;
+    run(w, 3, () => w.bk!.jumpT >= 0, false);
+    expect(w.bk!.jumpT).toBeGreaterThanOrEqual(0);
+  });
+
+  it('plays a place’s old script when she flies into it', () => {
+    const { w } = kessel();
+    const walk = w.bk!.areas!.find((a) => a.script === 'm_walk')!;
+    w.ship.x = walk.x; w.ship.z = walk.z;
+    run(w, 2, () => false, false);
+    expect(w.flags.has(poiFlag('m_walk'))).toBe(true);
+    w.ship.x = 0; w.ship.z = 0;
+    run(w, 1, () => false, false);
+    expect(w.seenPlaces().some((p) => p.kind === 'poi' && p.name === 'The Long Walk')).toBe(true);
+  });
+});
