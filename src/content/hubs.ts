@@ -1,0 +1,85 @@
+// ── hub systems: places to stay, not stops to pass ────────────────────────
+// The core redesign (owner, 4 December 2026; docs/HUBS.md): six regions, two
+// systems each, far fewer gates, and a gate that is down when Juno finds it.
+// A hub system folds several of the road's old stops into one wide system:
+// each old stop becomes a point of interest off her line, with its own script,
+// played when she flies into it. The Jump Gate out is dark until she has what
+// it needs. Behind `?hubs` (the flag below) while the Reach is the slice.
+
+/** The flag a journey started with `?hubs` carries: the Reach plays as a hub system. */
+export const HUBS_FLAG = 'hubs';
+
+/** A point of interest in a hub system: one of the road's old stops, flown to. */
+export interface HubArea {
+  /** The old stop's script key (content/script/): its rows play here. */
+  script: string;
+  /** English, for t(): its name once she has been there. */
+  name: string;
+  /** English, for t(): the one word ADA-1's scan gives it before that. */
+  word: string;
+  /** Where: a share of the way to the Jump Gate, and units off the line (+ starboard). `port`: at the system's port. */
+  along: number;
+  off: number;
+  at?: 'port';
+  /** Inside this, she is there (units). */
+  r: number;
+}
+
+/** What the dark Jump Gate needs, in order: the first missing flag is the reason the HUD gives (English, for t()). */
+export interface HubNeed { flags: string[]; why: string }
+
+export interface HubDef {
+  /** The road stop that becomes the hub (its script plays everywhere outside the areas). */
+  stop: string;
+  /** Units from the arrival to the Jump Gate: wide enough to look around in. */
+  lane: number;
+  /** The region's question, the top line while she is here (English, for t()). */
+  question: string;
+  areas: HubArea[];
+  /** The old stops of the leg folded into the hub (by name): the road skips them. */
+  absorbed: string[];
+  needs: HubNeed[];
+  /** The chase grows with time in the system: the first hull, the calm between, who comes. Never inside the port's reach. */
+  chase: { first: number; calm: number; who: string[]; heatRate: number };
+  /** The rock: a share of a normal system's, and the most bulwarks at once. The flights are long, so the open space is thinner. */
+  field: { density: number; bulwarks: number };
+}
+
+/** The flag a stop's woken relay leaves (as sim/evidence.ts relayFlag). */
+const lit = (stop: string): string => `relay_${stop}`;
+
+export const HUBS: Record<string, HubDef> = {
+  halden: {
+    stop: 'halden',
+    lane: 4000,
+    question: 'Who signed the order that shut the gates?',
+    areas: [
+      { script: 'copperline', name: 'Kellern Fuel Dock', word: 'Dock', along: 0, off: 0, at: 'port', r: 380 },
+      { script: 'marlow', name: 'Tallyhouse', word: 'Shuttle', along: 0.38, off: -1500, r: 420 },
+      { script: 'branford', name: 'Miners’ Gap', word: 'Beacon', along: 0.66, off: 1550, r: 420 },
+    ],
+    absorbed: ['Northfold', 'Tallyhouse', 'Miners’ Gap', 'Copperline'],
+    needs: [
+      { flags: ['frag_order', 'order_aboard'], why: 'find the order first' },
+      { flags: [lit('halden')], why: 'wake the relay' },
+    ],
+    chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.2 },
+    field: { density: 0.6, bulwarks: 2 },
+  },
+};
+
+/** The hub a stop becomes on a `?hubs` journey, if any. */
+export const hubOf = (script: string | undefined, flags: Iterable<string>): HubDef | undefined => {
+  if (!script || !HUBS[script]) return undefined;
+  for (const f of flags) if (f === HUBS_FLAG) return HUBS[script];
+  return undefined;
+};
+
+/** Every stop name a `?hubs` journey skips. */
+export const ABSORBED: ReadonlySet<string> = new Set(Object.values(HUBS).flatMap((h) => h.absorbed));
+
+/** The flag a point of interest leaves once she has been there. */
+export const poiFlag = (script: string): string => `poi_${script}`;
+
+/** Inside this of a hub system's port, nothing comes for her: respite (as the Expanse's HUB_REACH). */
+export const HUB_PORT_REACH = 380;

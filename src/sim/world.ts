@@ -16,6 +16,7 @@ import { ALLIES, COVER, COVER_DMG, COVER_EVERY, COVER_R, HUNT_PULL, HUNT_SIT, PU
 import { Script, type Output } from './script';
 import { derive, SIG_CLUES, relaysLit, relayFlag, wardenRelays } from './evidence';
 import { GATES, ON_ROAD, REACH_RELAYS } from '../content/road';
+import { HUB_PORT_REACH, poiFlag, type HubDef } from '../content/hubs';
 import { debtLeft } from './threads';
 import { GHOST_AFTER, GHOST_STOP, spawnGhost, stepGhost, type Ghost } from './ghost';
 import { DAY_SECONDS, halfDays } from './hunt';
@@ -82,6 +83,7 @@ import { BASE, flightHull, type Stats } from './stats';
 import {
   BREACH_GRACE, CHAIN_WINDOW, DYING, PX, BOOST_FIRST, BOOST_CHANCE, ARCADE_BOUNTY, ARCADE_ROCK, BOOST_GAP, REPAIR_CHANCE,
   REPAIR_CHANCE_ELITE, REPAIR_GAP, BULWARK_POINTS, MINE_HP, MINE_KRAIL, ROCK_BUMP, ROCK_POINTS, ROCK_PUSH, SCORE_PER_CRYSTAL, SCORE_PER_SECOND, SHIELD_GRACE, SHIP_R, TORP_FUSE, chainMult, CHAIN, DEFLECT, SURGE, WELL,
+  BULWARK_COUNT,
 } from './tuning';
 import { SCRAP_PRICE, type Prices } from '../content/systems';
 import { ARCADE_PRICE } from '../content/web';
@@ -544,6 +546,8 @@ export class World implements EncounterHost {
     const b = this.bk, s = this.ship;
     for (const w of places(b)) { w.x += s.x; w.z += s.z; }
     this.field.density = def.density;
+    this.field.bulwarkCap = def.hub?.field.bulwarks ?? BULWARK_COUNT;
+    if (this.field.bulwarks.length > this.field.bulwarkCap) this.field.bulwarks.length = this.field.bulwarkCap;
     this.raids = def.expanse ? new Raids(def.expanse.seed, def.expanse.sector, def.expanse.found) : null;
     this.cyrite = 0;
     this.fuel = this.survival.voyage.start.cyrite;
@@ -590,7 +594,10 @@ export class World implements EncounterHost {
       }
     }
     if (this.carryIn) this.bringAboard(this.carryIn);
-    this.script = def.script ? new Script(SCRIPT, def.script, this.heard, this.carryIn?.pending ?? []) : null;
+    this.scriptTimes = new Map();
+    this.area = null;
+    this.areaAt = -1;
+    this.script = def.script ? new Script(SCRIPT, def.script, this.heard, this.carryIn?.pending ?? [], this.scriptTimes) : null;
     if (def.script === 'l_wane' && this.bk) this.gathering = new Gathering(GATHERING);
     this.holdAt = Infinity;
     this.gateLet = false;
@@ -818,6 +825,8 @@ export class World implements EncounterHost {
     // the stop's story place, while it waits for her (sim/places.ts)
     const sp = this.storyPlace;
     if (sp) all.push({ kind: 'story', name: sp.def.name, x: sp.x, z: sp.z, r: sp.def.r });
+    // a hub system's points of interest (content/hubs.ts): ADA-1's scan word until she has been there, then the name; the port has its own mark
+    for (const a of b.areas ?? []) if (!(a.x === b.port?.x && a.z === b.port?.z) && this.area !== a.script) all.push({ kind: 'poi', name: this.flags.has(poiFlag(a.script)) ? a.name : a.word, x: a.x, z: a.z, r: a.r });
     if (this.navNoise <= 0) return all;
     const t = this.runTime, n = this.navNoise * 60;
     return all.map((w) => (w.kind === 'lane' ? { ...w, x: w.x + Math.sin(t * 1.3) * n, z: w.z + Math.cos(t * 0.9) * n } : w));
@@ -1228,6 +1237,8 @@ export class World implements EncounterHost {
     if (b.def.first && !this.stolen(t)) return;
     const cs = this.command.state;
     if (b.def.quiet || cs === 'fight' || cs === 'inbound' || cs === 'hailing' || t < b.nextPursuit) return;
+    // a hub system's port is respite: nothing comes for her inside its reach (content/hubs.ts)
+    if (b.def.hub && b.port && Math.hypot(b.port.x - s.x, b.port.z - s.z) < HUB_PORT_REACH) { b.nextPursuit = t + 12; return; }
     if (b.chase) return this.chaseWave(t);
     const regular = this.aliens.filter((a) => !a.escort && !a.extra).length;
     const cap = Math.max(1, Math.round(pursuitCap(b.heat) * this.survival.pursuit.cap));
@@ -1988,7 +1999,7 @@ export class World implements EncounterHost {
       // with the Warden key in, the gate is resetting: say so, so a gate that will not take her yet is never a mystery (the owner, 31 October 2026)
       this.events.push(h.resetting
         ? { type: 'storyNotice', tone: 'amber', headline: 'Jump Gate resetting', reason: 'Warden key accepted · opens in a moment' }
-        : { type: 'storyNotice', tone: 'amber', headline: 'Jump Gate holding', reason: tr(h.why, { who: this.gateWho }) });
+        : { type: 'storyNotice', tone: 'amber', headline: b.def.hub ? 'Jump Gate dark' : 'Jump Gate holding', reason: tr(h.why, { who: this.gateWho }) });
     }
     this.gateWhy = h.why;
     if (h.paint || h.handshake) return true;
@@ -2010,6 +2021,11 @@ export class World implements EncounterHost {
     // ...but only once the old letter has said so: until it is read, the gate waits on Ned's yard
     if (b?.def.first && this.letterDue) return { why: 'Ned’s yard first', paint: false, handshake: true, slow: false, resetting: false };
     if (b?.def.first && painted(this.flags) && !this.flags.has(relayKey(b.def))) return { why: 'wake the relay', paint: false, handshake: true, slow: false, resetting: false };
+    // a hub system's gate is dark until she has what it needs (content/hubs.ts): no clock lets it go
+    if (b?.def.hub) {
+      const need = b.def.hub.needs.find((n) => !n.flags.some((f) => this.flags.has(f)));
+      return need ? { why: need.why, paint: false, handshake: true, slow: false, resetting: false } : null;
+    }
     if (!sc || !b || this.gateLet) return null;
     // the Narrows: locked by Custody until Ada's key is in, then down while it reboots under her key (sim/narrows.ts)
     if (b.def.script === 'narrows' && this.narrows !== 'done') {
@@ -2069,7 +2085,7 @@ export class World implements EncounterHost {
     const b = this.bk;
     if (!b || !this.script) return null;
     const sc = this.script;
-    const def = livePlace(STORY_PLACES, b.def.script, this.flags, (row) => this.rowHeard(row), (id) => sc.placeSpent(id));
+    const def = livePlace(STORY_PLACES, this.stopKey, this.flags, (row) => this.rowHeard(row), (id) => sc.placeSpent(id));
     if (!def) return null;
     const held = 'hold' in def.act && this.placeHoldOf === def.id ? Math.min(1, this.placeHold / def.act.hold) : 0;
     const m = this.mover;
@@ -2083,6 +2099,9 @@ export class World implements EncounterHost {
   private placeStart(def: StoryPlaceDef, b: Breakout): { x: number; z: number } {
     const s = this.ship, e = this.escort;
     if (handed(def)) return e ? { x: e.x, z: e.z } : { x: s.x - Math.sin(s.heading) * ALONGSIDE, z: s.z - Math.cos(s.heading) * ALONGSIDE };
+    // in a hub system's point of interest, its people come out from the place itself, and what stands there stands by it
+    const ar = this.hereArea;
+    if (ar) return meets(def) ? { x: ar.x, z: ar.z } : { x: ar.x + def.off, z: ar.z + def.along * 0.5 };
     const at = placeAt(def, b);
     const d = Math.hypot(b.lane.x, b.lane.z) || 1, fx = b.lane.x / d, fz = b.lane.z / d;
     const her = s.x * fx + s.z * fz, its = at.x * fx + at.z * fz;
@@ -2236,6 +2255,8 @@ export class World implements EncounterHost {
    * the stop has no beat of its own (it says what the place is). The Slow Door counts down.
    */
   storyGoal(): { main?: string; quiet: string[]; out?: boolean } {
+    const hub = this.bk?.def.hub;
+    if (hub) return this.hubGoal(hub);
     const sc = this.script;
     // before the stop's line has played (a delayed one), it is shown already; a stop with none has the way out
     const first = sc && !this.storyObjective ? sc.arrivalLine() : undefined;
@@ -2254,6 +2275,55 @@ export class World implements EncounterHost {
       out = true;
     }
     return { main, quiet, out };
+  }
+
+  // ── a hub system (content/hubs.ts, `?hubs`) ──────────────────────────────
+  /** The point of interest she is in (its old stop's script key), or null: out in the system, where the hub's own script plays. */
+  private area: string | null = null;
+  /** When she came into it (-1: not since the sortie began). */
+  private areaAt = -1;
+  /** When each script row played this sortie, shared by the scripts she passes between. */
+  private scriptTimes = new Map<string, number>();
+
+  /** The script key whose rows and places play now: the point of interest she is in, else the stop's own. */
+  private get stopKey(): string | undefined { return this.area ?? this.bk?.def.script; }
+  /** The point of interest she is in, where it stands. */
+  private get hereArea(): { x: number; z: number; r: number; name: string } | null {
+    return (this.area && this.bk?.areas?.find((a) => a.script === this.area)) || null;
+  }
+
+  /**
+   * In a hub system: flying into a point of interest hands the story to its old stop's script (its arrival rows play as if she had
+   * jumped in), and leaving hands it back to the hub's. Rows still waiting are carried across, as at a jump. Never with a card out.
+   */
+  private stepArea(t: number): void {
+    const b = this.bk;
+    if (!b?.areas || !b.def.script || this.phase !== 'play' || this.script?.holdingCard) return;
+    const s = this.ship;
+    const cur = this.hereArea;
+    // a little give on the way out, so she does not flicker between two scripts on the edge
+    if (cur && Math.hypot(cur.x - s.x, cur.z - s.z) < cur.r * 1.25) return;
+    const into = b.areas.find((a) => Math.hypot(a.x - s.x, a.z - s.z) < a.r);
+    const key = into?.script ?? null;
+    if (key === this.area) return;
+    this.area = key;
+    this.areaAt = t;
+    if (key) this.flags.add(poiFlag(key));
+    this.script = new Script(SCRIPT, key ?? b.def.script, this.heard, this.script?.pending() ?? [], this.scriptTimes);
+    this.storyObjective = null;
+  }
+
+  /**
+   * A hub system's line: the region's question on top (under a story place's own line while one waits for her); under it, how many
+   * places on the scan are still unvisited. What the dark gate needs is the HUD's gate line (gateWhy).
+   */
+  private hubGoal(hub: HubDef): { main?: string; quiet: string[]; out?: boolean } {
+    const b = this.bk!;
+    const open = !hub.needs.some((n) => !n.flags.some((f) => this.flags.has(f)));
+    const left = (b.areas ?? []).filter((a) => !this.flags.has(poiFlag(a.script))).length;
+    const quiet = left ? [tr(left === 1 ? '1 place on the scan not visited' : '{n} places on the scan not visited', { n: left })] : [];
+    if (this.storyPlace && !b.chase) quiet.unshift(tr(hub.question));
+    return { main: open ? tr('Jump Gate open · fly through') : tr(hub.question), quiet, out: open };
   }
 
   /** When the gate first held her (Infinity: not yet), whether it has let go, and whether she was told. */
@@ -2339,10 +2409,11 @@ export class World implements EncounterHost {
     const b = this.bk!, s = this.ship;
     // a relay she wakes herself is reached when it is awake (sim/uplink.ts); the Narrows' when she comes near
     // (a woken relay is told wherever she is: a given one wakes while she holds further off, an adrift one tumbles away)
-    const sites: Record<string, { x: number; z: number } | null> = { gate: b.lane, port: b.port, audit: b.audit, mast: relayOf(b), relay: b.def.script === 'narrows' ? relayOf(b) : this.uplink >= 1 ? { x: this.ship.x, z: this.ship.z } : null };
-    for (const p of stopPlaces(STORY_PLACES, b.def.script, this.flags)) sites[p.id] = placeAt(p, b);
+    const sites: Record<string, { x: number; z: number } | null> = { gate: b.lane, port: b.port, audit: b.audit, mast: relayOf(b), relay: b.def.script === 'narrows' ? relayOf(b) : this.uplink >= 1 && !this.area ? { x: this.ship.x, z: this.ship.z } : null };
+    const ar = this.hereArea;
+    for (const p of stopPlaces(STORY_PLACES, this.stopKey, this.flags)) sites[p.id] = ar ? { x: ar.x, z: ar.z } : placeAt(p, b);
     return {
-      t, arrived: this.desk.arrived, busy, free: this.scriptFree(busy, t), slow: this.stageSlow(), tank: this.tankCap ? this.fuel / this.tankCap : 0, flags: this.flags,
+      t, arrived: this.areaAt >= 0 ? this.areaAt : this.desk.arrived, busy, free: this.scriptFree(busy, t), slow: this.stageSlow(), tank: this.tankCap ? this.fuel / this.tankCap : 0, flags: this.flags,
       // the first system past Cerro has its own word on the pursuit (stolen): the days count from the next stop
       pursuit: b.def.first ? Infinity : Math.max(0, halfDays((this.sortie.calloway ?? Infinity) / DAY_SECONDS - t / DAY_SECONDS)),
       dist: (site: string) => { const p = sites[site]; return p ? Math.hypot(p.x - s.x, p.z - s.z) : Infinity; },
@@ -2439,6 +2510,7 @@ export class World implements EncounterHost {
     // what the flags add up to (relays lit, thread steps, the proofs), kept as flags for the script and the cards (sim/evidence.ts)
     if (this.flags.has(ON_ROAD)) derive(this.flags);
     else for (const [clue, sig] of SIG_CLUES) if (this.flags.has(clue)) this.flags.add(sig);
+    this.stepArea(t);
     if (this.script) for (const o of this.script.step(this.scriptCtx(busy, t))) this.playOutput(o);
     if (b.def.script === 'narrows' && this.flags.has(ON_ROAD)) this.stepNarrows(t);
     // the first system's docks always call when you come up on them, the depot once and the audit dock while its lock holds

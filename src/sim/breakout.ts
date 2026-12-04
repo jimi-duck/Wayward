@@ -2,6 +2,7 @@ import { TANK_MAX } from './purse';
 import { clamp, lerp } from '../core/math';
 import { BASE_PRICES, type Holder, type Prices, type SystemKind } from '../content/systems';
 import type { RelayTwist } from '../content/road';
+import type { HubDef } from '../content/hubs';
 import { SPLIT_MASTS } from './uplink';
 import type { Levels } from './build';
 import type { JobDef, Standing } from './comms';
@@ -48,7 +49,7 @@ import type { Rng } from './rng';
 export type Mode = 'breakout' | 'arcade';
 
 export interface Waypoint {
-  kind: 'port' | 'lane' | 'audit' | 'yard' | 'relay' | 'story';
+  kind: 'port' | 'lane' | 'audit' | 'yard' | 'relay' | 'story' | 'poi';
   name: string;
   x: number;
   z: number;
@@ -257,6 +258,8 @@ export interface SortieDef {
   twist?: RelayTwist;
   /** The situation playing here (content/situations.ts), as the chart has it now: its tightened variant where the Net holds the system. */
   situation?: string | null;
+  /** A hub system (content/hubs.ts, `?hubs`): old stops as points of interest off the line, a dark Jump Gate until it has what it needs. */
+  hub?: HubDef;
 }
 
 export const HOME: SortieDef = {
@@ -470,6 +473,8 @@ export interface Breakout {
   port: Waypoint | null;
   /** The Expanse's hubs (`port` is whichever is nearest the ship). */
   hubs?: Waypoint[];
+  /** A hub system's points of interest (content/hubs.ts), where each stands. */
+  areas?: Array<{ script: string; name: string; word: string; x: number; z: number; r: number }>;
   /** The company's audit dock (the first system past Cerro only): a mark to fly to, never a berth. */
   audit: Waypoint | null;
   /** Ned's yard (the first system past Cerro only): where the hull is reprogrammed, repainted and renamed. A mark to fly to, never a berth. */
@@ -508,8 +513,13 @@ export interface Breakout {
 export function newBreakout(heading: number, def: SortieDef = HOME): Breakout {
   const c = course(heading, 0, 0, def);
   const hubs = def.expanse ? hubsAt(def, 0, 0, Math.cos(heading), -Math.sin(heading), Math.sin(heading), Math.cos(heading)) : undefined;
+  const fx = Math.cos(heading), fz = -Math.sin(heading), rx = Math.sin(heading), rz = Math.cos(heading);
+  const areas = def.hub?.areas.map((a) => {
+    const at = a.at === 'port' && c.port ? c.port : { x: fx * def.lane * a.along + rx * a.off, z: fz * def.lane * a.along + rz * a.off };
+    return { script: a.script, name: a.name, word: a.word, x: at.x, z: at.z, r: a.r };
+  });
   return {
-    def, lane: c.lane, port: hubs ? hubs[0]! : c.port, ...(hubs ? { hubs } : {}), audit: c.audit, yard: c.yard, jumpCost: def.jumpCost, prices: def.port?.prices ?? BASE_PRICES, heat: def.heat, nextPursuit: def.pace?.first ?? PURSUIT_FIRST, chase: null, nextSwarm: (def.thren ?? 0) > 0.05 ? SWARM_FIRST : Infinity, spool: 0, spoolNeed: def.spool ?? SPOOL, dockT: 0, castOff: false, portCooled: false, docks: 0,
+    def, lane: c.lane, port: hubs ? hubs[0]! : c.port, ...(hubs ? { hubs } : {}), ...(areas ? { areas } : {}), audit: c.audit, yard: c.yard, jumpCost: def.jumpCost, prices: def.port?.prices ?? BASE_PRICES, heat: def.heat, nextPursuit: def.pace?.first ?? PURSUIT_FIRST, chase: null, nextSwarm: (def.thren ?? 0) > 0.05 ? SWARM_FIRST : Infinity, spool: 0, spoolNeed: def.spool ?? SPOOL, dockT: 0, castOff: false, portCooled: false, docks: 0,
     blockade: 'none', jumpT: -1, nagT: 0,
   };
 }

@@ -116,6 +116,8 @@ export class Field {
   richBoost = 0;
   /** Extra field density, as a multiplier (events). */
   density = 1;
+  /** The most bulwarks about at once: fewer in a hub system's long open flights (content/hubs.ts). */
+  bulwarkCap = BULWARK_COUNT;
   /** The place's multiplier on rock (sim/space.ts), 1 in open space. */
   zone = 1;
   /** Seconds until a new bulwark drifts in, counted down while one is missing (0 when none is owed). */
@@ -126,7 +128,7 @@ export class Field {
   /** Fill the band around (cx, cz), keeping the first moments clear around the ship. */
   seed(cx: number, cz: number, target = CALM.fieldTarget): void {
     let tries = 0;
-    while (this.bulwarks.length < BULWARK_COUNT && tries++ < 400) {
+    while (this.bulwarks.length < this.bulwarkCap && tries++ < 400) {
       const x = cx + this.rng.range(-FIELD_BAND / 2, FIELD_BAND / 2);
       const z = cz + this.rng.range(-FIELD_BAND / 2, FIELD_BAND / 2);
       this.addBulwark(x, z, 34, cx, cz).age = 10;
@@ -304,13 +306,13 @@ export class Field {
     }
     // A new bulwark drifts in out in the fog once the last one's debris has had its time.
     if (this.restockT > 0 && (this.restockT -= dt) <= 0) {
-      for (let tries = 0; tries < 12 && this.bulwarks.length < BULWARK_COUNT; tries++) {
+      for (let tries = 0; tries < 12 && this.bulwarks.length < this.bulwarkCap; tries++) {
         const a = this.rng.range(0, Math.PI * 2), d = this.rng.range(95, 115);
         const n = this.bulwarks.length;
         this.addBulwark(cx + Math.cos(a) * d, cz + Math.sin(a) * d, 60, cx, cz);
         if (this.bulwarks.length > n) break;
       }
-      this.restockT = this.bulwarks.length < BULWARK_COUNT ? BULWARK_RESTOCK : 0;
+      this.restockT = this.bulwarks.length < this.bulwarkCap ? BULWARK_RESTOCK : 0;
     }
     // Top up out in the fog, never in front of the player.
     if (this.weight() < p.fieldTarget * this.density * this.zone) this.topUp(cx, cz, p);

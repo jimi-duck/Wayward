@@ -11,7 +11,7 @@ import { weightFuel } from './budgets';
 import { cy, refine } from './purse';
 import { SUPPLIES_MAX, HOME, JUMP_COST, SPOOL, SPOOL_HUNTED, holdMax, type Carry, type SortieDef, type SortieResult } from './breakout';
 import {
-  arrive, colsOf, jumps, lanesFrom, makeChart, netted, openShortcut, placeAt, pricesAt, pushNet, regionDef, regionOf, regionsOf, routeBetween, SIGHT, sightPlaces, spreadNet, sysById,
+  arrive, colsOf, gateOf, jumps, lanesFrom, makeChart, netted, openShortcut, placeAt, pricesAt, pushNet, regionDef, regionOf, regionsOf, routeBetween, SIGHT, sightPlaces, spreadNet, sysById,
   tierOf, viewOf, type Chart, type StarSystem,
 } from './chart';
 import { fleetAt, presence, raided, stepScatter, threnAt, THREN_ABOUT } from './scatter';
@@ -34,6 +34,7 @@ import { actLine, dueBeat } from './story';
 import { postJump } from './postjump';
 import { endExpanse, expanseDef, type ExpanseState } from './expanse';
 import { ON_ROAD } from '../content/road';
+import { ABSORBED, HUBS_FLAG, hubOf } from '../content/hubs';
 import { legOf, roadRegion, scriptKey } from './road';
 import { LEG_CHASES, REACH_RELAYS, LEG_RELAYS, type LegChase } from '../content/road';
 
@@ -183,7 +184,7 @@ function startCarry(survival: SurvivalId = DEFAULT_SURVIVAL): Carry {
 }
 
 /** A new journey: the region laid out, the Breakout first. The old lane out of Cerro leads to one system of the next column. */
-export function newJourney(seed: number, hardcore = false, set: RegionSet = 'three', survival: SurvivalId = DEFAULT_SURVIVAL): Journey {
+export function newJourney(seed: number, hardcore = false, set: RegionSet = 'three', survival: SurvivalId = DEFAULT_SURVIVAL, hubs = false): Journey {
   const V = survivalOf(survival).voyage;
   const chart = makeChart(seed, set, V.breathers);
   // the mode's fuel economy is written into the lanes once, so everything that reads a lane's Cyrite (the chart, the planner, the save) agrees
@@ -195,6 +196,7 @@ export function newJourney(seed: number, hardcore = false, set: RegionSet = 'thr
   composeChart(chart, seed);
   const carry = startCarry(survival);
   if (set === 'road') carry.flags.push(ON_ROAD);
+  if (set === 'road' && hubs) { carry.flags.push(HUBS_FLAG); linkHubs(chart); }
   const j: Journey = {
     version: VERSION, seed, hardcore, survival: survivalOf(survival).id, day: 0, chart, at: chart.home, dest: null, trail: [chart.home], hunt: newHunt(), calloway: newDossier(), notice: newNotice(), carry,
     wrecks: 0, lost: 0, hungry: 0, status: 'sortie', end: null, score: 0, legs: [], log: [], rolls: 0,
@@ -204,6 +206,27 @@ export function newJourney(seed: number, hardcore = false, set: RegionSet = 'thr
   note(j, t('Breakout · the Kellern yards are locked down'));
   return j;
 }
+
+/**
+ * A `?hubs` journey (content/hubs.ts): the stops a hub folds in are skipped, so the road needs a lane past them: from the stop before
+ * the first one skipped to the next one kept (the same days and Cyrite as the lane it replaces).
+ */
+function linkHubs(c: Chart): void {
+  const reach = c.systems.filter((s) => regionOf(s) === 0 && s.kind !== 'home' && s.kind !== 'gate' && s.kind !== 'edge').sort((a, b) => a.col - b.col);
+  const line = [...reach, gateOf(c, 0)];
+  let from: StarSystem | null = null;
+  for (const s of line) {
+    if (ABSORBED.has(s.name)) continue;
+    if (from && !routeBetween(c, from.id, s.id)) {
+      const like = c.routes.find((r) => r.a === from!.id || r.b === from!.id);
+      c.routes.push({ a: from.id, b: s.id, cyrite: like?.cyrite ?? JUMP_COST, days: like?.days ?? 1 });
+    }
+    from = s;
+  }
+}
+
+/** Whether a journey plays the hub systems (`?hubs`). */
+export const hubsOn = (j: Pick<Journey, 'carry'>): boolean => j.carry.flags.includes(HUBS_FLAG);
 
 const note = (j: Journey, text: string) => { j.log.push({ day: Math.round(j.day * 10) / 10, text }); };
 
@@ -285,6 +308,16 @@ export function sortieDef(j: Journey): SortieDef {
     // a cordon (sim/cordon.ts): the chase waits until it sees her
     if (chase.cordon) { def.cordon = { ...chase.cordon }; def.pace = { first: 1e9, calm: chase.calm }; }
   }
+  // a hub system (content/hubs.ts): wide, its old stops as places off the line, a chase that grows the longer she stays
+  const hub = leg >= 0 ? hubOf(def.script, j.carry.flags) : undefined;
+  if (hub) {
+    def.hub = hub;
+    def.lane = hub.lane;
+    def.pace = { first: hub.chase.first, calm: hub.chase.calm };
+    def.ahead = [...hub.chase.who];
+    def.heatRate = hub.chase.heatRate;
+    def.density = def.density * hub.field.density;
+  }
   // her own line for the place, for the title card (content/log.ts)
   def.log = leg >= 0 ? JUNO_LOG[def.script ?? ''] ?? null : null;
   // what she got away from on the last jump, for the title card
@@ -360,6 +393,8 @@ export function autoCourse(j: Journey): boolean {
 function onward(j: Journey, to: StarSystem): boolean {
   if (to.kind === 'home') return false;
   const s = here(j);
+  // a hub journey skips the stops its hubs fold in, and takes the lane past them (linkHubs)
+  if (hubsOn(j) && regionOf(to) === 0) return !ABSORBED.has(to.name) && to.col > s.col;
   // on the road, never past a stop: a lane that skips one (an old save's shortcut) is not taken
   if (roadRegion(j.chart, regionOf(s)) && regionOf(to) === regionOf(s) && to.col > s.col + 1) return false;
   // and never back along the chart: the way is on

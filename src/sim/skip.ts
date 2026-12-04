@@ -1,6 +1,6 @@
 import { gateOf, regionCount, regionDef, sysById } from './chart';
 import { openChapter } from './chapters';
-import { newJourney, type Journey } from './journey';
+import { newJourney, options, plot, type Journey } from './journey';
 import type { SurvivalId } from '../content/survival';
 
 // ── skipping to a chapter ─────────────────────────────────────────────────
@@ -39,3 +39,17 @@ export function chapterName(j: Journey, chapter: number): string {
 }
 
 export { sysById };
+
+/** A hub journey (content/hubs.ts, `?hubs=halden`) standing in Halden's Reach, the opening behind it, as if flown there from Ringhold. */
+export function journeyAtHub(seed: number, survival?: SurvivalId): Journey {
+  const j = newJourney(seed, false, 'road', survival, true);
+  for (const f of [...OPENING_FLAGS, 'archive_woke']) if (!j.carry.flags.includes(f)) j.carry.flags.push(f);
+  const at = (name: string) => j.chart.systems.find((s) => s.name === name)!;
+  j.trail = [j.chart.home, at('Ringhold').id, at('Halden’s Reach').id];
+  j.at = at('Halden’s Reach').id;
+  j.dest = null;
+  j.day = 2;
+  j.status = 'chart';
+  plot(j, options(j)[0]!.to.id);
+  return j;
+}

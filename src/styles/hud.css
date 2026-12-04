@@ -616,6 +616,8 @@ html.breakout .plates i.on:not(.sh) { background: linear-gradient(180deg, var(--
 .ptr span { position: absolute; left: 0; top: 14px; translate: var(--lx, -50%) 0; white-space: nowrap; text-shadow: 0 1px 5px var(--black), 0 0 2px var(--black);
   font: 600 calc(var(--fs) * 1.2)/1 var(--font-rail); letter-spacing: .1em; text-transform: uppercase; color: var(--pc); }
 #ptr-obj, #ptr-lane, #ptr-audit, #ptr-port, #ptr-yard, #ptr-relay, #ptr-story { --pc: var(--hud-hi); }
+/* a hub system's points of interest (content/hubs.ts): small quiet arrows in the information teal */
+#ptr-poi-0, #ptr-poi-1, #ptr-poi-2 { --pc: var(--cy); opacity: .8; }
 #ptr-unk { --pc: rgba(var(--ink-body-rgb), .62); }
 .ptr.pri { --pc: var(--goal); }
 /* one target (owner, 22 November 2026): a place that is not the lead is a small, quiet arrow with no words, and a small quiet mark */

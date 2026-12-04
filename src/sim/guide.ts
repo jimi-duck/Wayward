@@ -34,7 +34,7 @@ export interface Guide {
 }
 
 export interface Place {
-  kind: 'lane' | 'port' | 'audit' | 'yard' | 'relay' | 'story';
+  kind: 'lane' | 'port' | 'audit' | 'yard' | 'relay' | 'story' | 'poi';
   name: string;
   x: number;
   z: number;

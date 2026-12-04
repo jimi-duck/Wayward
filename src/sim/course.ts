@@ -1,3 +1,4 @@
+import { ABSORBED, HUBS_FLAG } from '../content/hubs';
 import { GATES, LEGS, NARROWS, ROAD, type RoadStop } from '../content/road';
 import type { SystemKind } from '../content/systems';
 import { gateOf, netted, regionDef, regionsOf, viewOf, type StarSystem } from './chart';
@@ -70,6 +71,8 @@ function legPlace(j: Journey): { leg: number; pos: number; rows: RoadStop[] } | 
   if (leg < 0) return null;
   const gate = s.kind === 'gate' || s.kind === 'edge';
   if (gate) { const next = leg + 1; return LEGS[next] && legOf(c, gateOf(c, next)) === next ? { leg: next, pos: -1, rows: LEGS[next]! } : null; }
+  // a hub journey's Reach (content/hubs.ts): the stops the hub folds in are not on the road
+  if (leg === 0 && j.carry.flags.includes(HUBS_FLAG)) { const rows = ROAD.slice(1).filter((r) => !ABSORBED.has(r.name ?? '')); return { leg, pos: rows.findIndex((r) => r.name === s.name), rows }; }
   if (leg === 0) return { leg, pos: roadIndex(j, s) - 1, rows: ROAD.slice(1) };
   return { leg, pos: stopIndex(c, s), rows: LEGS[leg]! };
 }
