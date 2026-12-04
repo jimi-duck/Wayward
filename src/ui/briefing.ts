@@ -4,24 +4,21 @@ import type { Best } from '../meta/profile';
 import { $, h } from './dom';
 import { num, t } from '../i18n';
 import { goalOf } from '../sim/goal';
-import { voiceText } from '../sim/voice';
 
 // ── the briefing, on the ship's console ───────────────────────────────────
 // The pause card's Objective plate: the goal, then a little more than the HUD
-// says (owner, 18 November 2026): the stop's brief, where she is, where the
-// road goes next and who is behind her, the jobs, and the ship's one line of
-// voice (sim/voice.ts). The Arcade's plate is a run sheet instead (owner,
+// says (owner, 18 November 2026): the stop's brief and the jobs. Here, Next,
+// Behind you and the ship's voice line went on 4 December 2026. The Arcade's plate is a run sheet instead (owner,
 // 18 November): difficulty and time, a line on what is happening, then this
 // run, the best on this difficulty and the next refit; before the first launch
-// it teaches the loop. The opening shows only the goal, the jobs and the voice.
+// it teaches the loop. The opening shows only the goal and the jobs.
 
 /** The Arcade's best on this difficulty, and its score curve, to set this run against. */
 export interface ArcadeBest { best: Best; curve: Array<{ t: number; score: number }> }
 
 export function showConsole(w: World, c: Course | null = null, arcade: ArcadeBest | null = null): void {
-  // the stock-ship line is the bay's joke, not the pause card's
-  const v = w.voice();
-  $('pause-voice').textContent = v === voiceText('obedience') ? '' : t(v);
+  // no ship's voice line here: the owner found it wasted room (4 December 2026)
+  $('pause-voice').textContent = '';
   const g = goalOf(w);
   const goal = t(g.goal);
   $('pause-goal').textContent = goal;
@@ -34,14 +31,10 @@ export function showConsole(w: World, c: Course | null = null, arcade: ArcadeBes
   const bEl = $('pause-brief');
   bEl.textContent = brief && !same(brief, goal) ? brief : '';
   bEl.hidden = !bEl.textContent;
-  // the facts: here, next, who is behind her; then the jobs and a job on the scope
+  // the facts: the jobs and a job on the scope. Here, Next and Behind you went (owner, 4 December 2026): the HUD and
+  // the Navigation screen say where she is and where she goes, the Wanted bar who is behind her
   const row = (k: string, v: string, cls = '') => h('li', cls, '', h('span', 'k', k), h('span', 'v', v));
   const rows: HTMLElement[] = [];
-  if (c) {
-    rows.push(row(t('Here'), t(c.here.name)));
-    rows.push(row(t('Next'), c.next.purpose ? `${t(c.next.name)} · ${t(c.next.purpose)}` : t(c.next.name)));
-    if (!c.pursuit.hidden) rows.push(row(t('Behind you'), `${t(c.pursuit.who === 'calloway' ? 'Calloway' : 'Custody')} · ${behind(c.pursuit.days)}`, c.pursuit.tone === 'red' ? 'threat' : c.pursuit.tone === 'amber' ? 'caution' : ''));
-  }
   if (w.mode === 'arcade' && arcade) {
     $('pause-where').textContent = `${t(w.survival.name)} · ${clock(w.runTime)}`;
     // the run's first card begins it; every one after resumes it
@@ -116,13 +109,6 @@ function scoreAt(curve: Array<{ t: number; score: number }>, at: number): number
 function clock(s: number): string {
   const v = Math.max(0, Math.floor(s));
   return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`;
-}
-
-/** How far behind, as the Course says it: in half days, never in jumps. */
-function behind(days: number): string {
-  if (days <= 0.5) return t('half a day behind');
-  const n = Math.round(days);
-  return n === 1 ? t('1 day behind') : t('{n} days behind', { n });
 }
 
 /** A line as a sentence: a capital and a full stop. */
