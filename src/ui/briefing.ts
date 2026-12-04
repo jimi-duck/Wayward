@@ -5,6 +5,8 @@ import { $, h } from './dom';
 import { num, t } from '../i18n';
 import { goalOf } from '../sim/goal';
 import { voiceText } from '../sim/voice';
+import { hubMap } from '../sim/hubmap';
+import { drawHubMap } from './hubmap';
 
 // ── the briefing, on the ship's console ───────────────────────────────────
 // The pause card's Objective plate: the goal, then a little more than the HUD
@@ -57,6 +59,8 @@ export function showConsole(w: World, c: Course | null = null, arcade: ArcadeBes
   const list = $('pause-jobs');
   list.replaceChildren(...rows);
   list.hidden = !rows.length;
+  // a hub system: the map, from above (ui/hubmap.ts)
+  drawHubMap($('pause-map'), w.mode === 'breakout' ? hubMap(w) : null);
 }
 
 type Row = (k: string, v: string, cls?: string) => HTMLElement;

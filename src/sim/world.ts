@@ -41,6 +41,7 @@ import { computeStats, identity, type Levels } from './build';
 import { flightControls, type FlightControls } from './controls';
 import { ARCADE_EDGE, STORY_EDGE, EVENT_FIRST, eventGap, NO_MODS, pressure, threatened, type Mods, type Pressure } from './director';
 import { Stage, makeStage, type StageResult } from './stage';
+import { TRACK_EVERY, TRACK_MAX } from './hubmap';
 import { DEPOT_LINE, lockLifted, painted, paintDue, PAINT_LINE, YARD_ZAP, YARD_REBOOT, YARD_OUT_AT, YARD_AUTO_END, YARD_DARK, YARD_BOOT, YARD_TITLE_AT, PAINTED, RENAMED, PAINTER, STOLEN, STOLEN_NOTICE, SAM_RELAY, NED_AT, NED_FOUND, PARTITION } from './postjump';
 import { HOLD_R, RECOVERY_CONTROLS, RECOVERY_T, SAM_CALL_R, recovering, recoveryStep } from './recovery';
 import { Traffic, trafficPlan } from './traffic';
@@ -224,6 +225,9 @@ export class World implements EncounterHost {
   /** A hub system's places' jobs already met this sortie (the one on now is `stage`), and the places whose job has been dealt. */
   private stagesMet: StageResult[] = [];
   private areaJobsDealt = new Set<string>();
+  /** A hub system: where she came in, and her track since (sim/hubmap.ts, the pause card's map). */
+  hubFrom = { x: 0, z: 0 };
+  hubTrack: Array<[number, number]> = [];
   /** A cordon across the lane, for a silent run (sim/cordon.ts). */
   cordon: Cordon | null = null;
   /** Everyone she helped, come to the Threshold (sim/gathering.ts). */
@@ -531,6 +535,7 @@ export class World implements EncounterHost {
     this.stage = null;
     this.stagesMet = [];
     this.areaJobsDealt.clear();
+    this.hubTrack = [];
     this.cordon = null;
     this.gathering = null;
     this.traffic = null;
@@ -2302,10 +2307,20 @@ export class World implements EncounterHost {
    * In a hub system: flying into a point of interest hands the story to its old stop's script (its arrival rows play as if she had
    * jumped in), and leaving hands it back to the hub's. Rows still waiting are carried across, as at a jump. Never with a card out.
    */
+  private trackAt = 0;
   private stepArea(t: number): void {
     const b = this.bk;
-    if (!b?.areas || !b.def.script || this.phase !== 'play' || this.script?.holdingCard) return;
+    if (!b?.areas || !b.def.script || this.phase !== 'play') return;
     const s = this.ship;
+    // her track, for the map: the first point is where she came in
+    const tr0 = this.hubTrack;
+    if (!tr0.length) this.hubFrom = { x: s.x, z: s.z };
+    if (!tr0.length || t - this.trackAt >= TRACK_EVERY) {
+      this.trackAt = t;
+      tr0.push([Math.round(s.x), Math.round(s.z)]);
+      if (tr0.length > TRACK_MAX) tr0.splice(1, 1);
+    }
+    if (this.script?.holdingCard) return;
     const cur = this.hereArea;
     // a little give on the way out, so she does not flicker between two scripts on the edge
     if (cur && Math.hypot(cur.x - s.x, cur.z - s.z) < cur.r * 1.25) return;

@@ -4,6 +4,7 @@ import { HUBS, poiFlag } from '../src/content/hubs';
 import { gateOf, sysById } from '../src/sim/chart';
 import { newJourney, options, sortieDef, type Journey } from '../src/sim/journey';
 import { World } from '../src/sim/world';
+import { hubMap } from '../src/sim/hubmap';
 
 // The Reach as a hub system (content/hubs.ts, `?hubs`, owner 4 December 2026): Ringhold jumps straight to Halden's Reach, which folds
 // in Northfold, Tallyhouse, Miners' Gap and Copperline as places off the line; its Jump Gate is dark until she has the order and has
@@ -116,6 +117,21 @@ describe('the Reach as a hub system', () => {
     w.ship.x = gap.x; w.ship.z = gap.z;
     run(w, 2, () => false, false);
     expect(w.stage?.def.id).toBe('brook_transport');
+  });
+
+  it('maps the hub from above: the places, the dark gate, her track', () => {
+    const w = halden();
+    run(w, 20, () => false, false);
+    const m = hubMap(w)!;
+    expect(m.marks.find((k) => k.kind === 'gate')?.done).toBe(false);
+    expect(m.marks.filter((k) => k.kind === 'poi').map((k) => k.name)).toEqual(['Shuttle', 'Beacon']);
+    expect(m.marks.some((k) => k.kind === 'port')).toBe(true);
+    expect(m.track.length).toBeGreaterThan(3);
+    w.flags.add('order_aboard'); w.flags.add('relay_halden');
+    expect(hubMap(w)!.marks.find((k) => k.kind === 'gate')?.done).toBe(true);
+    // outside a hub there is no map
+    const plain = new World(3, { mode: 'breakout' });
+    expect(hubMap(plain)).toBeNull();
   });
 
   it('names the next system after Halden as the Narrows', () => {

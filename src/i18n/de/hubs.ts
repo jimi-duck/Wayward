@@ -9,4 +9,6 @@ export const HUBS_DE: Record<string, string> = {
   Shuttle: 'Shuttle',
   Beacon: 'Bake',
   Dock: 'Dock',
+  'System map': 'Systemkarte',
+  dark: 'dunkel',
 };

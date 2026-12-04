@@ -38,13 +38,19 @@ pirate toll at Miners' Gap. One job runs at a time: a job she has taken and not 
 waiting for her next visit; one she never took gives way, as if she had flown past it. Every job met goes back to
 the journey (`SortieResult.situations`).
 
+**The system map** sits on the pause card's Objective face in a hub (`sim/hubmap.ts`, drawn by `ui/hubmap.ts`): from
+above, turned so she came in on the left and the Jump Gate is on the right. Her track and ship in steel blue, the
+places in teal (hollow until she has been there, each named as the scan names it), the port, the relay while it
+sleeps, a story place or a taken job's site in gold, and the gate dim while it is dark. A plan, not a chart: the long
+axis fills the width and the short one the height.
+
 Without `?hubs` the road plays exactly as before. A journey keeps the `hubs` flag in its carry, so a saved hub
 journey stays one.
 
 ## Not built yet
 
 - The other five regions, the merge from eight regions to six, and dark gates past the Reach.
-- The system and region maps (the doc's H4); places are marks, arrows and scope diamonds for now.
+- The region map (the doc's H4, its second half); the system map is built.
 - Northfold's job (Nothing to declare) and its ghost: Northfold has no place in the hub yet.
 - Jobs given face to face (a contact at the place, not a call); for now the call rings as she arrives.
 - A save version bump: nothing about the shape of a save changed.

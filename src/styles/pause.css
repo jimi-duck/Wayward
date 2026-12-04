@@ -181,3 +181,22 @@
 @media (prefers-reduced-motion: reduce) { .paused .pz-state i, .paused #pause .pz-bars i { animation: none; } #pause .pz-bars i { opacity: .7; } }
 /* the HUD and the world's labels step away while the menu is up: the menu has the corners, the world keeps the middle */
 html.paused :is(#hud, #touch, #pause-b, #rv-labels, #rv-btn, #rv) { visibility: hidden; }
+
+/* a hub system's map (ui/hubmap.ts): from above, the way in on the left and the Jump Gate on the right */
+#pause .p-map { margin: 10px 0 2px; border-top: 1px solid var(--pz-rule); padding-top: 8px; }
+#pause .p-map[hidden] { display: none; }
+#pause .hm { display: block; width: 100%; max-width: 560px; height: auto; overflow: visible; }
+#pause .hm-line { stroke: rgba(var(--white-rgb), .14); stroke-width: 1; stroke-dasharray: 3 5; }
+#pause .hm-track { fill: none; stroke: var(--blue); stroke-width: 1.5; stroke-linejoin: round; opacity: .7; }
+#pause .hm-from { fill: var(--blue); }
+#pause .hm-ship { fill: var(--blue); stroke: var(--ink); stroke-width: .8; }
+#pause .hm-t { font: 500 11px var(--font-rail); letter-spacing: .06em; fill: var(--ink-2); }
+#pause .hm-sym, #pause .hm-ring { fill: none; stroke: var(--cy); stroke-width: 1.5; }
+#pause .hm-m.done .hm-sym { fill: var(--cy-dim); }
+#pause .hm-m.poi:not(.done) .hm-t, #pause .hm-m.port .hm-t { fill: var(--cy); }
+#pause .hm-m.gate .hm-ring { stroke: var(--ink-3); stroke-dasharray: 2 3; }
+#pause .hm-m.gate.done .hm-ring { stroke: var(--cy); stroke-dasharray: none; }
+#pause .hm-m.gate.done .hm-t { fill: var(--cy); }
+#pause .hm-m.job .hm-sym, #pause .hm-m.story .hm-sym { stroke: var(--caution); }
+#pause .hm-m.relay .hm-sym { stroke: var(--cy); stroke-dasharray: 2 2; }
+/* phones: the map keeps its full width and the panel scrolls to it, so its names stay at 10px or more */
