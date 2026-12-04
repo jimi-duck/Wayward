@@ -793,13 +793,8 @@ function boot(review: typeof import('./review') | null): void {
       const dt = loop.paused ? 0 : frameDt;
       const events = world.drain();
       if (world.tutor?.done && !profile.trained) { profile.trained = true; persist(profile); hud.note(world, t(world.tutor.skipped ? 'Training skipped' : 'Training complete · you are ready to fly')); }
-      // the Story explains the Wanted bar once, as a hint line under the objective (no pop-up, owner 2026-10-31): when training is
-      // over and the opening chase is behind her, flying free; past Cerro, not before the hull is reported stolen
-      if (started && world.bk && !profile.heatTold && (!world.tutor || world.tutor.done) && !world.bk.chase && !world.beforeReport && world.phase === 'play' && !world.safe && world.alive) {
-        profile.heatTold = true;
-        persist(profile);
-        hud.hint(world, t('Wanted rises while you fight or linger · bottom right'), 25);
-      }
+      // the Wanted bar is explained by a tip on the pause screen and the start-up screen (content/tips.ts), not under the objective
+      // (owner, 4 December 2026: it made no sense there)
       // a kill lands harder for a beat of stillness (never with reduced motion)
       const hold = sector.react(events);
       // and never on a slow frame, where a held beat is a whole frame the helm does nothing

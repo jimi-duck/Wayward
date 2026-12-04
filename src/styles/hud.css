@@ -929,6 +929,7 @@ html.breakout .plates i.on:not(.sh) { background: linear-gradient(180deg, var(--
 #plate::after { right: 0; bottom: 0; border-width: 0 1px 1px 0; }
 #plate:not(:has(> :not([hidden]))) { display: none; }
 #plate .sys-row { display: contents; }
+#plate .sys-row[hidden] { display: none; }
 #plate .sys-row > .lbl { min-width: 0; text-align: left; font-weight: 600; font-family: var(--font-rail); font-size: 12px; letter-spacing: .14em; color: var(--ink); }
 #plate .val { font-size: 11px; }
 #plate .val.word { font: 400 10px/1 var(--font-mono); letter-spacing: .16em; color: var(--ink-2); }
@@ -1078,3 +1079,17 @@ html.compact-hud #log-lines, html.compact-hud #heading, html.compact-hud .sens-s
 :root.breakout:not(.touch-ui) #centre { top: calc(var(--top) + 44px); }
 :root.breakout #tgt-card.unk { display: none; }
 :root.breakout .sens-side .range { display: none; }
+
+/* the HUD & Navigation brief, top right and bottom right (Story): thin segmented bars with small labels; the arms small and quiet,
+   on the corner's dark pool (#hud::before) rather than a plate */
+:root.breakout:not(.touch-ui) #systems { width: clamp(200px, 15vw, 240px); row-gap: 8px; }
+:root.breakout #systems .sys-row > .lbl { font-size: 9px; letter-spacing: .26em; color: var(--ink-2); }
+:root.breakout #sys-ph .bar, :root.breakout #sys-fuel .bar {
+  -webkit-mask: repeating-linear-gradient(90deg, var(--black) 0 calc(10% - 3px), transparent 0 10%);
+          mask: repeating-linear-gradient(90deg, var(--black) 0 calc(10% - 3px), transparent 0 10%); }
+:root.breakout #plate { background: none; padding: 4px 0 0; min-width: 160px; gap: 7px 10px; }
+:root.breakout #plate::before, :root.breakout #plate::after { display: none; }
+:root.breakout #plate .sys-row > .lbl { font: 500 9px/1 var(--font-rail); letter-spacing: .26em; color: var(--ink-2); }
+:root.breakout #arms .sys-foot .lbl { font-size: 9px; letter-spacing: .26em; }
+:root.breakout #arms { opacity: .85; }
+:root.breakout #sys-mn.idle { display: none; }
