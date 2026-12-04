@@ -61,7 +61,7 @@ code carries it.
   played (`World.gateHeld`), with one amber notice saying why. A beat that
   waits on the relay handshake holds the gate for good; anything else lets go
   after `GATE_HOLD` (90 s, counted down on the HUD from the moment she is within 900 units) and is carried to play first at the next stop.
-  The Slow Door also holds for `SLOW_DOOR` (180 s) from arrival.
+  The Slow Door has no timed hold any more (owner, 28 November 2026; the `SLOW_DOOR` constant remains only as the HUD timer's total).
 - A shut gate shows it from any distance (`World.holdOf`, `gateWhy`): the
   ring's strips go a low caution gold and the throat stays dark; the HUD
   sub-line reads "Jump Gate shut · <reason>" (the Slow Door counts down, a key
@@ -338,11 +338,11 @@ scene (owner, 13 November 2026; `sim/narrows.ts`, run by `World.stepNarrows`):
    radio); the objective is Ada's relay (`RELAY_OFF` in `sim/breakout.ts`).
    There is no checkpoint card here: Ashgrove's first card is at the Rift.
 2. **The key.** At the mast, "Warden key accepted" and Ada's first note.
-3. **Gate down.** As the note closes the gate reboots under her key for
-   `REBOOT` (90 s): the ring is dark, its damping field is off
-   (`World.fieldDown`: no safe ring, hostile hulls come in), and the Kind
-   Regard and two pickets come for her. The HUD counts it down.
-4. **The Patience.** 25 s in, Calloway's card: their first meeting
+3. **Gate open, field down.** As the note closes, her key opens the gate at
+   once (`GATE_OPEN`, owner 28 November 2026: there is no reboot timer to wait out). The damping field stays off
+   while the scene runs (`World.fieldDown`: no safe ring, hostile hulls come in), and the Kind
+   Regard and two pickets come for her. (Before 28 November this was a 90 s reboot.)
+4. **The Patience.** About 2.5 s after the key (`PATIENCE_AT` 1 s, card 1.5 s later), Calloway's card: their first meeting
    (owner, 14 November 2026). She asks who Juno is; Juno can give her
    name, ask what she wants with Ada, or cut the channel. Nothing is
    bargained and the fight plays out whatever she answers: Calloway tells

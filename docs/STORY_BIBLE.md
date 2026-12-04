@@ -333,7 +333,7 @@ Calloway, Sam, Wren, Kesh, Echo or Sable, and surviving clients.
 
 ## 14. Save and migration
 
-`VERSION` in `sim/journey.ts`. **v17** was current at the start of this work.
+`VERSION` in `sim/journey.ts`. **v17** was current at the start of this work (the save is v29 now; see `IMPLEMENTATION_VS_DESIGN.md`). Hollis, Vesta and the Oren and Draper-reveal beats named below are cut or not wired on the road; the code is the truth.
 **v18** adds `carry.civic`. **v19** adds the optional `carry.contract` (the Cyrite the outlying mine gave, for the opening's settlement) and moves the archive wake beyond the gate.
 
 - New journeys start at 412.
