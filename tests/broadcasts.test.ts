@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BROADCAST_ROWS, CPS } from '../src/content/script/broadcasts';
 import { LEGS } from '../src/content/road';
-import { DE } from '../src/i18n/de';
 
 // The Continuance's broadcasts (docs/STORY_DIRECTION.md §6): flavour, one a stop at most, never at a breather.
 describe('Continuance Public Service', () => {
@@ -28,10 +27,5 @@ describe('Continuance Public Service', () => {
     const per = new Map<string, number>();
     for (const r of BROADCAST_ROWS) if (r.on.on === 'free' && !r.if) per.set(r.stop, (per.get(r.stop) ?? 0) + 1);
     for (const [stop, n] of per) expect(n, stop).toBe(1);
-  });
-
-  it('has German for every line', () => {
-    expect(DE[CPS]).toBeTruthy();
-    for (const r of BROADCAST_ROWS) if ('radio' in r.do) expect(DE[r.do.radio.text], r.id).toBeTruthy();
   });
 });

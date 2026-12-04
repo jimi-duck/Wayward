@@ -55,7 +55,7 @@ import { installCrashCard, onCrashKeep } from './ui/crash';
 import { TapGuard } from './ui/tapguard';
 import { Haptics } from './ui/haptics';
 import { DevicePrefs } from './ui/prefs';
-import { detect, loadDe, localize, num, onLang, plural, setLang, t } from './i18n';
+import { num, plural, t } from './i18n';
 
 /** Seconds the quality governor ignores after a new system or a closed panel. */
 const GRACE = 2;
@@ -91,9 +91,6 @@ function el<T extends HTMLElement = HTMLElement>(id: string): T {
 }
 
 function boot(review: typeof import('./review') | null): void {
-  // the language first: everything after draws its text in it
-  setLang(detect(), false);
-  localize();
   const canvas = el<HTMLCanvasElement>('view');
   if (!WebGL.isWebGL2Available()) {
     el('app').replaceChildren(WebGL.getWebGL2ErrorMessage());
@@ -266,7 +263,7 @@ function boot(review: typeof import('./review') | null): void {
   let step: Step = 'menu';
   const liveJourney = () => (journey && (journey.status !== 'over' || pending(journey)) ? journey : null);
   /** The rows on screen now, top to bottom: the list, or the step's own. */
-  const rows = () => [...document.querySelectorAll<HTMLElement>(step === 'menu' ? '#st-menu .st-row:not([hidden])' : step === 'diff' ? '#st-diff .st-row:not([hidden])' : '#st-set .st-row:not([hidden]), #lang button')].filter((b) => !b.closest('[hidden]'));
+  const rows = () => [...document.querySelectorAll<HTMLElement>(step === 'menu' ? '#st-menu .st-row:not([hidden])' : step === 'diff' ? '#st-diff .st-row:not([hidden])' : '#st-set .st-row:not([hidden])')].filter((b) => !b.closest('[hidden]'));
   const paintStep = () => {
     el('st-menu').hidden = step !== 'menu';
     el('st-diff').hidden = step !== 'diff';
@@ -505,8 +502,6 @@ function boot(review: typeof import('./review') | null): void {
     showBrief();
     showResume();
   }, () => launch(pick));
-  // a new language: the page, then whatever the start card drew itself
-  onLang(() => { localize(); showResume(); startOpts.render(); hud.relabel(); });
   // Docking from flight: the port's screen waits a beat while the view settles into the station's floodlights (render/sector.ts);
   // not when coming back from the refit bay, and not with reduced motion
   let dockAt = -1, lastPhase = world.phase;
@@ -949,7 +944,6 @@ function boot(review: typeof import('./review') | null): void {
   // the player's device settings: touch layout, auto-fire, the stick, the compact HUD, the camera view (ui/prefs.ts)
   const prefs = new DevicePrefs(coarse, haptics, sector.rig);
   prefs.paint();
-  onLang(() => prefs.paint());
   const paintSaver = () => {
     for (const id of ['s-saver', 'p-saver']) {
       el(id).classList.toggle('on', saver);
@@ -1176,8 +1170,7 @@ function boot(review: typeof import('./review') | null): void {
   loop.start();
 }
 
-// German players wait for their dictionary; everyone else starts at once.
 // The review world's code is fetched only for ?dev.
 const reviewing = new URLSearchParams(location.search).has('dev');
-Promise.all([detect() === 'de' ? loadDe() : Promise.resolve(), reviewing ? import('./review') : null]).then(([, review]) => boot(review));
+(reviewing ? import('./review') : Promise.resolve(null)).then((review) => boot(review));
 installCrashCard();

@@ -13,7 +13,7 @@ import { UNLOCK_SPEC, type SlotId } from '../content/art';
 import { $, GUARD, guarded, h, keys, type PadEdges } from './dom';
 import { VARIANTS } from '../sim/enemies';
 import type { RunStats } from '../sim/run';
-import { LANG_NAME, LANGS, current, num, plural, setLang, t } from '../i18n';
+import { num, plural, t } from '../i18n';
 
 // ── the panels ────────────────────────────────────────────────────────────
 // The run report (the refit cards are ui/refit.ts, comms cards and the hail
@@ -223,16 +223,6 @@ export class StartOptions {
     }));
     mods.onpointerleave = () => this.preview(cur());
     this.preview(cur());
-    // the language: English or German, remembered
-    $('lang').replaceChildren(...LANGS.map((l) => {
-      const b = h('button', '', LANG_NAME[l]) as HTMLButtonElement;
-      b.type = 'button';
-      b.lang = l;
-      b.setAttribute('aria-pressed', String(current() === l));
-      b.addEventListener('pointerdown', (e) => e.stopPropagation());
-      b.addEventListener('click', (e) => { e.stopPropagation(); if (current() !== l) setLang(l); });
-      return b;
-    }));
     const paint = $('paint');
     paint.replaceChildren();
     const owned = ['engine-stock', ...grants(p).filter((g) => COSMETICS[g])];

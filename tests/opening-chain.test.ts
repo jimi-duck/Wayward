@@ -31,7 +31,7 @@ describe('no Civic Score (the owner, 2026-10-20)', () => {
     expect(choiceView(show, def, ctx({ flags: new Set(['codes_passed']) }), 0).ok).toBe(true);
   });
   it('names it nowhere a player reads', () => {
-    for (const f of ['src/content/story.ts', 'src/content/cards.ts', 'src/i18n/de/rewrite.ts']) {
+    for (const f of ['src/content/story.ts', 'src/content/cards.ts']) {
       const src = readFileSync(f, 'utf8').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
       expect(src, f).not.toMatch(/civic/i);
     }
