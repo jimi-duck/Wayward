@@ -23,6 +23,7 @@ import { cy } from './sim/purse';
 import { ARCADE_SURVIVAL } from './content/survival';
 import { autoCourse, bankAnswer, checkpoint, debrief, endSortie, hearNews, here, newJourney, options, plot, sortieDef, tally, type Journey, type Outcome, type Tally } from './sim/journey';
 import { routeBetween, sysById, viewOf } from './sim/chart';
+import { BerthPanel } from './ui/berth';
 import { wallRegion } from './sim/wall';
 import { journeyRecord, pending } from './sim/endings';
 import { startExpanse } from './sim/expanse';
@@ -219,6 +220,7 @@ function boot(review: typeof import('./review') | null): void {
   let shown: object | null = null;
   const summary = new SummaryPanel();
   const port = new PortPanel();
+  const berth = new BerthPanel();
   const chart = new ChartPanel();
   const course = new CoursePanel();
   // `?debug=1` also leaves the chart and the journey on window, for the screenshot scripts
@@ -535,7 +537,16 @@ function boot(review: typeof import('./review') | null): void {
         if (journey && world.mode === 'breakout' && journey.status === 'sortie') { bankAnswer(journey, before, world.carry()); saveJourney(journey); }
         input.reset();
       });
-    } else if (world.phase === 'dock' && !port.open && dockReady) {
+    } else if (world.phase === 'dock' && !port.open && !berth.open && dockReady && world.berthDue()) {
+      // a berth first (content/berths.ts): the people here, face to face, then the port
+      input.reset();
+      const b = world.berthDue()!;
+      berth.show(b, world.bk?.port?.name ?? '', () => {
+        world.berthSeen(b.id);
+        if (journey && world.mode === 'breakout') { checkpoint(journey, world.carry()); saveJourney(journey); }
+        input.reset();
+      });
+    } else if (world.phase === 'dock' && !port.open && !berth.open && dockReady) {
       // docked at the port, or back from its refit bay
       input.reset();
       port.show(world, () => {
@@ -569,10 +580,11 @@ function boot(review: typeof import('./review') | null): void {
       else if (shown !== world.command.pending || world.phase !== 'hail') { comms.close(); shown = null; }
     }
     // a gamepad answers the open panel
-    if (cut.open || wreck.open || bay.open || comms.open || port.open || jobDone.open || chart.open || course.open || ending.open || !el('summary').hidden) {
+    if (cut.open || wreck.open || bay.open || comms.open || port.open || berth.open || jobDone.open || chart.open || course.open || ending.open || !el('summary').hidden) {
       const p = padNav.poll();
       if (cut.open) cut.padInput(p);
       else if (wreck.open) wreck.padInput(p);
+      else if (berth.open) berth.padInput(p);
       else if (bay.open) bay.padInput(p);
       else if (comms.open) comms.padInput(p);
       else if (port.open) port.padInput(p);
@@ -1159,7 +1171,7 @@ function boot(review: typeof import('./review') | null): void {
 
   // Development only: lets an automated check step the loop while the tab is
   // hidden (no animation frames) and read the state back. Stripped from builds.
-  if (import.meta.env.DEV) Object.assign(window, { __ab: { world, loop, sector, renderer, input, launch, hud, profile, journey: () => journey, clearJourney, setPaused, showNav } });
+  if (import.meta.env.DEV) Object.assign(window, { __ab: { world, loop, sector, renderer, input, launch, hud, profile, journey: () => journey, clearJourney, setPaused, showNav, berth } });
 
   // the review world has no title: it opens in the gallery, flying
   if (dev) { launch('arcade'); setPaused(false); }

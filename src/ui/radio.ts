@@ -7,6 +7,7 @@ import type { GameEvent } from '../sim/events';
 import { artOf, oddsWord } from './comms';
 import { artImg, artUrl } from './art';
 import { CALLOWAY_ID } from '../content/art';
+import { FACE_OF } from '../content/faces';
 import { paint } from './icons';
 import { NEON_CSS } from './colors';
 import { $, h } from './dom';
@@ -38,13 +39,6 @@ const CALLER_CSS: Record<Caller, string> = {
 };
 const KIND_WORD: Record<string, string> = {
   trade: 'Trade', plea: 'Plea', job: 'Job offer', warning: 'Warning', distress: 'Distress call', rumour: 'Rumour',
-};
-/** The people of the road whose faces the cards already carry (src/art/contacts): their radio lines show the same face, small. */
-const FACE_OF: Record<string, string> = {
-  'Sam Okoro': 'story_sam', 'Ilse Marrow': 'story_warden', 'Adam Brook': 'story_ledger', 'Councillor Oduya': 'story_moot', 'Marit Voss': 'story_crew',
-  'Ma Saffi': 'story_drift', 'Val': 'story_broker', 'Noor Haddad': 'story_aide', 'Ossie Raine': 'story_ferry', 'Ines Duarte': 'story_harbour',
-  'Kesh': 'story_kesh', 'Dov Kessler': 'story_salvor', 'Oren Lisle': 'story_toll', 'Tarik Silva': 'story_charts', 'Old Mirren': 'story_witnesses',
-  'Ben Anand': 'story_workorder', 'Foreman Draper': 'foreman',
 };
 
 /** The keys of a call's answers: the first, a middle one, the last. */

@@ -44,6 +44,7 @@
   <link rel="stylesheet" href="./src/styles/neon.css">
   <link rel="stylesheet" href="./src/styles/pause.css">
   <link rel="stylesheet" href="./src/styles/nav.css">
+  <link rel="stylesheet" href="./src/styles/berth.css">
     <link rel="stylesheet" href="./src/styles/wreck.css">
     <link rel="stylesheet" href="./src/styles/runend.css">
 </head>
@@ -531,6 +532,16 @@
         <header class="ph"><span class="kick" id="jd-k">Job complete</span><h2 id="jd-t"></h2></header>
         <div id="jd-l" class="op-l"></div>
         <footer class="pf"><button type="button" id="jd-go">Continue</button></footer>
+      </div>
+    </div>
+
+    <!-- A berth: the cast face to face at a hub's port (ui/berth.ts, content/berths.ts) -->
+    <div id="berth" class="sheet berth" role="dialog" aria-labelledby="bt-t" hidden>
+      <div class="panel bt-panel">
+        <div class="bt-back" id="bt-back" aria-hidden="true"></div>
+        <header class="ph"><span class="kick" id="bt-k">Berth</span><h2 id="bt-t"></h2></header>
+        <ol class="bt-lines" id="bt-lines" aria-live="polite"></ol>
+        <footer class="pf"><button type="button" id="bt-go">Continue</button></footer>
       </div>
     </div>
 

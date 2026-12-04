@@ -32,6 +32,7 @@ const HEARD = 2;
 import { GATHERING } from '../content/script/threshold';
 import { ADA, CERRO_BEATS, CORE_MET, OPENING_AT, SAM_BEAT, STORY_AT, WAKE_BEAT } from '../content/story';
 import { askLine } from './ask';
+import { BERTHS, berthFlag, type BerthDef } from '../content/berths';
 import { wallView } from './wall';
 import type { RegionSet } from '../content/regions';
 import { ledgerFor, type LedgerRow } from './contract';
@@ -2351,6 +2352,9 @@ export class World implements EncounterHost {
     const left = (b.areas ?? []).filter((a) => !this.flags.has(poiFlag(a.script))).length;
     const quiet = left ? [tr(left === 1 ? '1 place on the scan not visited' : '{n} places on the scan not visited', { n: left })] : [];
     if (this.storyPlace && !b.chase) quiet.unshift(tr(hub.question));
+    // a berth waiting at the port (content/berths.ts): who is there, as a quiet line; it never holds the gate
+    const berth = this.berthAt(hub.stop);
+    if (berth && b.port) quiet.unshift(tr('{who} waits at {port}', { who: tr(berth.cast[0] ?? ''), port: tr(b.port.name) }));
     return { main: open ? tr('Jump Gate open · fly through') : tr(hub.question), quiet, out: open };
   }
 
@@ -2707,6 +2711,25 @@ export class World implements EncounterHost {
   }
 
   /** Answer the card on the table with choice `id` (or its index). False if it cannot be taken. `timedOut`: the slowed card ran out of time. */
+  /** A berth scene due at this port (content/berths.ts): docked at a hub's port, its flags met, not played yet. */
+  berthDue(): BerthDef | null {
+    const stop = this.bk?.def.hub?.stop;
+    return stop && this.phase === 'dock' ? this.berthAt(stop) : null;
+  }
+
+  /** The berth waiting at a hub's port, if its flags are met and it has not played. */
+  private berthAt(stop: string): BerthDef | null {
+    const f = this.flags;
+    return BERTHS.find((b) => b.stop === stop && !f.has(berthFlag(b.id)) && (b.if.has ?? []).every((x) => f.has(x)) && !(b.if.not ?? []).some((x) => f.has(x))) ?? null;
+  }
+
+  /** The berth has been played: it leaves its flags, and never plays again. */
+  berthSeen(id: string): void {
+    const b = BERTHS.find((x) => x.id === id);
+    if (!b) return;
+    for (const f of [berthFlag(id), ...(b.sets ?? [])]) this.flags.add(f);
+  }
+
   /**
    * The player asks ADA-1 where things stand (Q in flight, a tap on the objective): she answers at once with the objective and what the
    * Wall still lacks (sim/ask.ts). Only once she is awake, in flight, with no card up. `at` and `set` place the journey on the Wall.
@@ -2714,7 +2737,12 @@ export class World implements EncounterHost {
   askAda(at: number, set: RegionSet): boolean {
     if (!this.bk || this.phase !== 'play' || this.call || !this.flags.has(CORE_MET)) return false;
     const v = wallView(this.flags, at, set);
-    const text = askLine({ goal: this.storyGoal().main, question: this.bk.def.hub?.question, open: v.open, latest: v.latest });
+    // in a hub the objective is the question itself: she names the next thing the gate needs instead, and who waits at the port
+    const hub = this.bk.def.hub;
+    const need = hub?.needs.find((n) => !n.flags.some((f) => this.flags.has(f)));
+    const waits = hub && this.bk.port ? this.berthAt(hub.stop) : null;
+    const goal = hub ? [need ? tr(need.step) : tr('Jump Gate open · fly through'), ...(waits ? [tr('{who} waits at {port}', { who: tr(waits.cast[0] ?? ''), port: tr(this.bk.port!.name) })] : [])].join('. ') : this.storyGoal().main;
+    const text = askLine({ goal, question: hub?.question, open: v.open, latest: v.latest });
     this.events.push({ type: 'ping', id: `ask_${this.runTime.toFixed(2)}`, from: tr(ADA), caller: 'core', text, moment: 'calm', system: this.bk.def.name });
     return true;
   }
