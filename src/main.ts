@@ -426,6 +426,7 @@ function boot(review: typeof import('./review') | null): void {
     if (j.status === 'over') recordJourney(profile, journeyRecord(j));
     // a wreck she flies on from: the wreck screen, no chart
     if (out.kind === 'adrift') return wreck.show(j, { ...out, kind: 'adrift' }, input.device, () => startSortie());
+    if (out.kind === 'held') return wreck.show(j, { ...out, kind: 'held' }, input.device, () => startSortie());
     chart.notice(j, out, () => {
       if (j.status === 'over') {
         journey = newJourney(Math.floor(Math.random() * 1e9), false, NEW_SET, profile.survival, HUBS);

@@ -13,7 +13,7 @@ import { paintTip, pickTip, tipsFor } from './tipcard';
 // wrecks the region has left, and the way on (Fly on, or Save & exit), and a tip along the foot. No chart: there is
 // nothing to choose here. Adrift is caution (dull gold); a total loss is threat (red).
 
-export type WreckKind = 'adrift' | 'lost';
+export type WreckKind = 'adrift' | 'lost' | 'held';
 
 export class WreckScreen {
   private off: (() => void) | null = null;
@@ -33,21 +33,24 @@ export class WreckScreen {
     box.classList.toggle('lost', lost);
     const rn = regionName(j.chart, j.at);
     const V = survivalOf(j.survival).voyage;
-    $('wk-k').textContent = (lost ? [rn] : [t('Wreck {n} of {of}', { n: j.lost, of: V.wrecks }), rn]).filter(Boolean).join(' · ');
-    $('wk-t').textContent = t(lost ? 'Total loss' : 'Adrift');
-    $('wk-s').textContent = lost ? t('Too many wrecks in this region · restart the region') : `${here(j).name} · ${t('She flies again from here, a day later. A share of the stores gone.')}`;
+    // held: Calloway took her aboard and let her go (content/capture.ts); it is not a wreck the region counts
+    const held = out.kind === 'held';
+    box.classList.toggle('held', held);
+    $('wk-k').textContent = (lost || held ? [rn] : [t('Wreck {n} of {of}', { n: j.lost, of: V.wrecks }), rn]).filter(Boolean).join(' · ');
+    $('wk-t').textContent = t(lost ? 'Total loss' : held ? 'Held aboard the Patience' : 'Adrift');
+    $('wk-s').textContent = lost ? t('Too many wrecks in this region · restart the region') : held ? `${here(j).name} · ${t('Let go a day later, back where she was taken.')}` : `${here(j).name} · ${t('She flies again from here, a day later. A share of the stores gone.')}`;
     // what happened, as the journey told it; the wrecks-left line becomes the rule under it
     const left = V.wrecks - j.lost;
     const leftLine = t('Wrecks left in this region · {n}', { n: left });
     $('wk-l').replaceChildren(...out.lines.filter((l) => l !== leftLine).map((l) => h('li', '', l)));
     const rule = $('wk-rule');
-    rule.hidden = lost;
+    rule.hidden = lost || held;
     rule.classList.toggle('last', left <= 1);
     rule.textContent = left > 1 ? leftLine : t('The next wreck in this region will end the journey · restart the region to continue');
     // Cyrite, supplies and hull: jump fluid is the chart's business, not the wreck's (owner, 29 November 2026)
     $('wk-res').replaceChildren(...storeCells(j, false).slice(1));
     $('wk-go-t').textContent = t(lost ? 'Restart this region' : 'Fly on');
-    const url = artUrl('debrief', out.kind);
+    const url = held ? null : artUrl('debrief', out.kind);
     const art = $('wk-art');
     art.style.backgroundImage = url ? `url("${url}")` : '';
     box.classList.toggle('pic', !!url);

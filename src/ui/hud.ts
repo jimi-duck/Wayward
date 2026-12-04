@@ -335,7 +335,7 @@ export class Hud {
         // no words for heat: the Wanted bar itself pulses, red when ships are on their way (the owner, 31 October 2026)
         case 'wanted': case 'pursuitUp': case 'eliteSeen': this.heatPulse(e.type === 'wanted' ? e.inbound : true); break;
         case 'dockDenied':
-          this.notify(world, { type: 'denied', headline: 'Docking denied', reason: 'Hostiles engaged · clear the fight to dock', key: 'dock' });
+          this.notify(world, { type: 'denied', headline: 'Docking denied', reason: e.reason ?? 'Hostiles engaged · clear the fight to dock', key: 'dock' });
           break;
         case 'dockCleared':
           this.notify(world, { type: 'arrival', headline: 'Docking cleared', key: 'cleared' });

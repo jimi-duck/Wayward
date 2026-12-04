@@ -16,7 +16,7 @@ import { ALLIES, COVER, COVER_DMG, COVER_EVERY, COVER_R, HUNT_PULL, HUNT_SIT, PU
 import { Script, type Output } from './script';
 import { derive, SIG_CLUES, relaysLit, relayFlag, wardenRelays } from './evidence';
 import { GATES, ON_ROAD, REACH_RELAYS } from '../content/road';
-import { HUB_PORT_REACH, poiFlag, type HubDef } from '../content/hubs';
+import { ASK_CLOCK_HEAT, CUTTER_SECS, HUB_PORT_REACH, PORT_OPENS, poiFlag, type HubDef } from '../content/hubs';
 import { debtLeft } from './threads';
 import { GHOST_AFTER, GHOST_STOP, spawnGhost, stepGhost, type Ghost } from './ghost';
 import { DAY_SECONDS, halfDays } from './hunt';
@@ -34,6 +34,7 @@ import { ADA, CERRO_BEATS, CORE_MET, OPENING_AT, SAM_BEAT, STORY_AT, WAKE_BEAT }
 import { askLine } from './ask';
 import { BERTHS, berthFlag, type BerthDef } from '../content/berths';
 import { ECHOES, echoFlag } from '../content/echoes';
+import { HELD_FLAG } from '../content/capture';
 import { echoPoses, type EchoPlay, type EchoPose } from './echo';
 import { CHAPTERS, chapterFlag, chapterView, CHAPTER_CALM, type ChapterView } from '../content/chapters';
 import { wallView } from './wall';
@@ -534,6 +535,7 @@ export class World implements EncounterHost {
     this.floor = new Floor();
     this.ghost = null; this.ghostMade = false; this.ghostWait = 0; this.ghostAge = 0;
     this.seamT = 0;
+    this.echo = null; this.stillAt = 0; this.clocksHit = 0; this.portShut = false;
     this.callowayMet = false; this.callowayBeaten = false; this.callowayShip = false; this.offerMade = false; this.storyMade = false; this.scanned = false; this.huntDelay = 0; this.stall = 0;
     this.captainMet = false; this.captainFighting = false; this.captainEnd = null; this.noticeDelta = {}; this.captainAt = Infinity;
     this.placeDue = this.mode === 'breakout' && !!this.sortie.place; this.placeWon = null;
@@ -619,6 +621,8 @@ export class World implements EncounterHost {
     this.holdNoted = '';
     this.arrivalLine = null;
     this.nowCard = null;
+    // back from the Patience (content/capture.ts): Calloway's questions come first
+    if (this.flags.has(HELD_FLAG) && this.bk?.def.hub) this.nowCard = CARD_BY_ID.calloway_held ?? null;
     this.storyObjective = null;
     this.stock();
     this.fitAboard();
@@ -1091,14 +1095,16 @@ export class World implements EncounterHost {
     this.stepSite(dt);
     this.stepYard(dt, speed);
     const nearDepot = !!b.port && dp < SAFE_R + SHIELD_NEAR;
-    const held = (ready && this.inDanger()) || (this.shield && nearDepot);
+    const held = (ready && (this.inDanger() || this.portShut)) || (this.shield && nearDepot);
     if (this.dockHeld && !held && (ready || nearDepot)) this.events.push({ type: 'dockCleared' });
     this.dockHeld = held;
     this.deniedT = Math.max(0, this.deniedT - dt);
-    if (this.dockHeld && this.deniedT === 0) { this.deniedT = DENIED_EVERY; this.events.push({ type: 'dockDenied' }); }
+    if (this.dockHeld && this.deniedT === 0) { this.deniedT = DENIED_EVERY; this.events.push(this.portShut ? { type: 'dockDenied', reason: 'Port shut to you · lie low to open it' } : { type: 'dockDenied' }); }
     if (ready && !this.dockHeld) {
       if ((b.dockT += dt) >= DOCK_TIME) this.dock();
     } else b.dockT = Math.max(0, b.dockT - dt * 2);
+
+    this.stepClocks(b);
 
     // Calloway: once she reaches the system, she opens a channel, and the rest is up to you
     if (!this.callowayMet && this.runTime >= this.callowayAt && this.command.state === 'idle' && this.phase === 'play' && b.blockade !== 'checkpoint') {
@@ -1254,7 +1260,7 @@ export class World implements EncounterHost {
     const cs = this.command.state;
     if (b.def.quiet || cs === 'fight' || cs === 'inbound' || cs === 'hailing' || t < b.nextPursuit) return;
     // a hub system's port is respite: nothing comes for her inside its reach (content/hubs.ts)
-    if (b.def.hub && b.port && Math.hypot(b.port.x - s.x, b.port.z - s.z) < HUB_PORT_REACH) { b.nextPursuit = t + 12; return; }
+    if (b.def.hub && b.port && !this.portShut && Math.hypot(b.port.x - s.x, b.port.z - s.z) < HUB_PORT_REACH) { b.nextPursuit = t + 12; return; }
     if (b.chase) return this.chaseWave(t);
     const regular = this.aliens.filter((a) => !a.escort && !a.extra).length;
     const cap = Math.max(1, Math.round(pursuitCap(b.heat) * this.survival.pursuit.cap));
@@ -2727,6 +2733,34 @@ export class World implements EncounterHost {
     return BERTHS.find((b) => b.stop === stop && !f.has(berthFlag(b.id)) && (b.if.has ?? []).every((x) => f.has(x)) && !(b.if.not ?? []).some((x) => f.has(x))) ?? null;
   }
 
+  // ── a hub's named clocks (content/hubs.ts HubClock) ──
+  /** How many of the hub's clocks Wanted has run through this sortie. */
+  clocksHit = 0;
+  /** The hub's port is shut to her (its last clock): no docking, no respite, until Wanted falls under PORT_OPENS. */
+  portShut = false;
+
+  /** Wanted crossing a named clock: told by its name with the next as its reason; the cutter sets out, or the port shuts. */
+  private stepClocks(b: Breakout): void {
+    const hub = b.def.hub;
+    if (!hub || this.phase !== 'play') return;
+    if (this.portShut && b.heat < PORT_OPENS) {
+      this.portShut = false;
+      this.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Port open again', reason: b.port?.name ?? '' });
+    }
+    const c = hub.clocks[this.clocksHit];
+    if (!c || b.heat < c.at) return;
+    this.clocksHit++;
+    const next = hub.clocks[this.clocksHit];
+    if (c.does === 'calloway' && !this.callowayMet) this.callowayAt = Math.min(this.callowayAt, this.runTime + CUTTER_SECS);
+    if (c.does === 'port') this.portShut = true;
+    this.events.push({ type: 'storyNotice', tone: c.does ? 'amber' : 'teal', headline: c.name, reason: next ? tr('Next: {name}', { name: tr(next.name) }) : 'lie low to open it again', main: true });
+  }
+
+  /** The hub's next named clock, for ADA-1 when asked (English, for t()), or null. */
+  get nextClock(): string | null {
+    return this.bk?.def.hub?.clocks[this.clocksHit]?.name ?? null;
+  }
+
   // ── an echo (content/echoes.ts): the hub's relay plays back the night the gates closed ──
   /** The echo playing now, if any. */
   echo: EchoPlay | null = null;
@@ -2801,7 +2835,7 @@ export class World implements EncounterHost {
     const need = hub?.needs.find((n) => !n.flags.some((f) => this.flags.has(f)));
     const waits = hub && this.bk.port ? this.berthAt(hub.stop) : null;
     const goal = hub ? [need ? tr(need.step) : tr('Jump Gate open · fly through'), ...(waits ? [tr('{who} waits at {port}', { who: tr(waits.cast[0] ?? ''), port: tr(this.bk.port!.name) })] : [])].join('. ') : this.storyGoal().main;
-    const text = askLine({ goal, question: hub?.question, open: v.open, latest: v.latest });
+    const text = askLine({ goal, question: hub?.question, open: v.open, latest: v.latest, clock: hub && this.bk.heat >= ASK_CLOCK_HEAT ? this.nextClock : null });
     this.events.push({ type: 'ping', id: `ask_${this.runTime.toFixed(2)}`, from: tr(ADA), caller: 'core', text, moment: 'calm', system: this.bk.def.name });
     return true;
   }

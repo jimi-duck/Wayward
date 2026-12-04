@@ -83,5 +83,7 @@ pilot through Halden's Reach. Nobody has played it by hand, and nothing was meas
 
 - **Berth** (`content/berths.ts`): docking at the port once its flags are met opens a paused scene with the people there; the radio's long lines are said there word for word. Halden: Ilse, once the order is aboard. The objective names who waits.
 - **Board** (`content/board.ts`): coming into the gate relay's ring, ADA-1 asks the region's question as the relay's handshake, one card a blank. Right answers wake it clean; a wrong one still wakes it and raises Wanted. Halden: what shut the gates, and who signed it.
+- **Chase clocks** (`HubDef.clocks`): Halden: Custody alerted (0.5), Calloway's cutter launches (0.75, she arrives within 40 s), Kellern shuts its fuel dock (1, until Wanted < 0.5).
+- **Capture** (`content/capture.ts`): wrecked with Calloway there, she is held aboard the Patience and let go back into the same system (a day lost, not a wreck the region counts), then answers Calloway's card.
 - **Echo** (`content/echoes.ts`): as the relay wakes, Halden's plays Ada's tender and Ilse's skiff running for the gate, and Custody turning them back, as ghost hulls round the relay. Once.
 - **Cold open and close** (`content/chapters.ts`): the arrival title card carries the region's question. When the gate is awake and the sky is calm, the chapter close reads back her answers, who stood with her (Ilse, Brook, Hester's crews, by flag) and the next region's question.

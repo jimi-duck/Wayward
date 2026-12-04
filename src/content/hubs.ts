@@ -36,6 +36,13 @@ export interface HubArea {
  */
 export interface HubNeed { flags: string[]; why: string; step: string; at?: 'story' | 'relay' }
 
+/**
+ * A named clock on the chase (story delivery plan, pillar 5): Wanted crossing `at` is told by its name, with the next one as its
+ * reason, so she sees what is coming before it comes. `does`: Calloway's cutter sets out for the system, or the port shuts on her
+ * (no docking, no respite) until Wanted falls back under half.
+ */
+export interface HubClock { at: number; name: string; does?: 'calloway' | 'port' }
+
 export interface HubDef {
   /** The road stop that becomes the hub (its script plays everywhere outside the areas). */
   stop: string;
@@ -47,6 +54,8 @@ export interface HubDef {
   /** The old stops of the leg folded into the hub (by name): the road skips them. */
   absorbed: string[];
   needs: HubNeed[];
+  /** The chase's named clocks, in order of Wanted. */
+  clocks: HubClock[];
   /** The chase grows with time in the system: the first hull, the calm between, who comes. Never inside the port's reach. */
   chase: { first: number; calm: number; who: string[]; heatRate: number };
   /** The rock: a share of a normal system's, and the most bulwarks at once. The flights are long, so the open space is thinner. */
@@ -71,6 +80,11 @@ export const HUBS: Record<string, HubDef> = {
       { flags: ['frag_order', 'order_aboard'], why: 'find the order first', step: 'Find the order', at: 'story' },
       { flags: [lit('halden')], why: 'wake the relay', step: 'Wake the relay', at: 'relay' },
     ],
+    clocks: [
+      { at: 0.5, name: 'Custody alerted' },
+      { at: 0.75, name: 'Calloway’s cutter launches', does: 'calloway' },
+      { at: 1, name: 'Kellern shuts its fuel dock', does: 'port' },
+    ],
     chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.2 },
     field: { density: 0.6, bulwarks: 2 },
   },
@@ -91,6 +105,11 @@ export const HUBS: Record<string, HubDef> = {
       { flags: ['moot_heard'], why: 'be heard at the moot first', step: 'Be heard at the moot', at: 'story' },
       { flags: [lit('m_kessel')], why: 'wake the relay', step: 'Wake the relay', at: 'relay' },
     ],
+    clocks: [
+      { at: 0.5, name: 'Kellern hears of you' },
+      { at: 0.75, name: 'Calloway’s cutter launches', does: 'calloway' },
+      { at: 1, name: 'Kessel shuts the claim hall', does: 'port' },
+    ],
     chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.15 },
     field: { density: 0.5, bulwarks: 1 },
   },
@@ -108,6 +127,13 @@ export const ABSORBED: ReadonlySet<string> = new Set(Object.values(HUBS).flatMap
 
 /** The flag a point of interest leaves once she has been there. */
 export const poiFlag = (script: string): string => `poi_${script}`;
+
+/** Wanted at which ADA-1, asked, names the next clock instead of the region's question. */
+export const ASK_CLOCK_HEAT = 0.25;
+/** Seconds from the cutter's clock to Calloway in the system. */
+export const CUTTER_SECS = 40;
+/** A shut port opens again once Wanted falls under this. */
+export const PORT_OPENS = 0.5;
 
 /** Inside this of a hub system's port, nothing comes for her: respite (as the Expanse's HUB_REACH). */
 export const HUB_PORT_REACH = 380;
