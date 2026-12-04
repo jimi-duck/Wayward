@@ -16,7 +16,7 @@ import {
   SPLIT_MASTS, STARVED, stepUplink, uplinkWave, UPLINK_R,
 } from './uplink';
 import {
-  ALLIES, COVER, COVER_DMG, COVER_EVERY, COVER_R, HUNT_PULL, HUNT_SIT, PULSE_CROWD, PULSE_PUSH, PULSE_R, PULSE_SNARE, THRESHOLD_COVER, WAVE_CROWD, waveTier,
+  ALLIES, ALLY_LINES, COVER, COVER_DMG, COVER_EVERY, COVER_R, HUNT_PULL, HUNT_SIT, PULSE_CROWD, PULSE_PUSH, PULSE_R, PULSE_SNARE, THRESHOLD_COVER, WAVE_CROWD, waveTier,
   type CoverRow,
 } from '../content/waves';
 
@@ -117,7 +117,11 @@ export class RelayWake {
       // (at the Threshold, everyone who came: their guns fire the faster for each)
       this.allies = last ? ALLIES.filter((f) => this.w.flags.has(f)).length : 1;
       const c = last ? (this.allies ? THRESHOLD_COVER : undefined) : COVER.find((x) => x.stop === b.def.script && this.w.flags.has(x.flag));
-      if (c) { this.cover = c; this.w.radioLines(`cover_${c.stop}`, tr(c.from), c.caller, [tr(c.line)], 2); }
+      if (c) {
+        this.cover = c;
+        const named = last ? ALLIES.filter((f) => this.w.flags.has(f)).map((f) => tr(ALLY_LINES[f]!)) : [];
+        this.w.radioLines(`cover_${c.stop}`, tr(c.from), c.caller, [tr(c.line), ...named], 2);
+      }
     }
   }
 

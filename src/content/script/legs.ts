@@ -70,8 +70,8 @@ const MARCHES_ROWS: Row[] = [
   // the count, said once the walk is over: a hull lost stays lost
   radio('walk_cost', 'm_walk', flag('drift_walk_cost'), 'Wren Saffi', 'miners', '“Not all of us made it to the gate. Kellern’s guns saw to that. Ma will read more names this year.”'),
   radio('walk_lost', 'm_walk', flag('drift_scattered'), 'Wren Saffi', 'miners', '“Kellern broke the fleet up. We’ll find each other again. We’ve been finding each other since the gates closed. We always do.”'),
-  radio('walk_hester', 'm_walk', flag('drift_walked'), HESTER[0], HESTER[1], '“Hester again, Juno. A shift went quiet on the rigs at Gannet Reach. Nine people, and Kellern security won’t say why. I’ve got no ships. You’ve got one.”'),
-  radio('walk_hester_lost', 'm_walk', flag('drift_scattered'), HESTER[0], HESTER[1], '“Hester again, Juno. A shift went quiet on the rigs at Gannet Reach. Nine people, and Kellern security won’t say why. I’ve got no ships. You’ve got one.”'),
+  radio('walk_hester', 'm_walk', flag('drift_walked'), HESTER[0], HESTER[1], '“Hester again, Juno. The Walk made it, I hear. Good work. Now a shift’s gone quiet at Gannet Reach, nine people, and Kellern won’t say why. You’ve got a ship.”'),
+  radio('walk_hester_lost', 'm_walk', flag('drift_scattered'), HESTER[0], HESTER[1], '“Hester again. I heard the Walk scattered. Rough day. Now a shift’s gone quiet at Gannet Reach, nine people, and Kellern won’t say why. You’ve got a ship.”'),
   objective('walk_gate', 'm_walk', leave(), 'Jump to Gannet Reach'),
 
   // 6 · Gannet Reach (pressure): Oduya's rigs (if the moot stands with her), then Hester's missing shift
