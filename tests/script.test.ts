@@ -173,3 +173,25 @@ describe('Northfold plays from data', () => {
     expect(regionOf(j.chart.systems[1]!)).toBe(0);
   });
 });
+
+describe('Kessel Hold relay call after the moot', () => {
+  const play = (answer: 'read' | 'no') => {
+    const flags = new Set<string>();
+    const s = new Script(SCRIPT, 'm_kessel', new Set());
+    let answered = false;
+    const said: string[] = [];
+    for (let t = 10; t < 200; t += 0.5) {
+      const c = { t, arrived: 0, busy: 'free' as Busy, free: true, slow: true, tank: 0, pursuit: Infinity, dist: () => 1e9, flags, cardDone: (id: string) => id !== 'story_moot' || answered, placeDone: (p: string) => p === 'mk_moot' } as Ctx;
+      for (const o of s.step(c)) if ('radio' in o) said.push(o.radio.text);
+      if (t >= 40 && !answered) { answered = true; flags.add('moot_heard'); if (answer === 'read') flags.add('pact_holdfast'); }
+    }
+    return said.join(' | ');
+  };
+  it('says the given line when she read it to them', () => {
+    expect(play('read')).toContain('Kessel Hold keeps its word');
+    expect(play('read')).not.toContain('won’t send crews');
+  });
+  it('says the own-hands line when she did not', () => {
+    expect(play('no')).toContain('won’t send crews');
+  });
+});

@@ -102,7 +102,7 @@ const YARDS: RoadStop[] = [
   stop('work', 'Anvil Slip', 'mining', 'kellern', 'y_anvil', { purpose: 'a cargo train broke up here', brief: 'A cargo train broke up here and its cargo is drifting loose. A Guild salvage desk has an open claim, but the cargo belongs to the Drift.', job: 'drift_cache' }),
   stop('turn', 'Keelberth', 'contested', 'kellern', 'y_keel', { purpose: 'Sam, through the relays', brief: 'Sam, silent since the Narrows, reaches you through three relays. The hulls coming into the yards are scarred, and his brother Eben works there.', job: 'voice_wire' }),
   stop('pressure', 'Torchwall', 'contested', 'gutter', 'y_torch', { purpose: 'the crews may strike', brief: 'The yard crews are ready to strike. Marit Voss asks you to stand with them, and Draper’s yard security is coming for you either way.', job: 'kill_zone' }),
-  stop('reckoning', 'Davit Dock', 'port', 'frontier', 'y_davit', { port: 'Free Dock', purpose: 'who has been paying you', brief: 'Director Draper has run Kellern’s accounts desk all along. He heads the Offices’ asset recovery, and he is about to show himself. He wants the file.', scene: 'yard_hulk' }),
+  stop('reckoning', 'Davit Dock', 'port', 'frontier', 'y_davit', { port: 'Free Dock', purpose: 'something on the cradle', brief: 'A Custody yard, and something on the cradle that is not a ship. Free Dock sells you what you need before the Breaker.', scene: 'yard_hulk' }),
 ];
 
 /** The Free Ports: who was in the room. */
@@ -133,7 +133,7 @@ const LAST: RoadStop[] = [
   stop('turn', 'Dimrim', 'mining', 'none', 'l_dimrim', { purpose: 'the second question', brief: 'Oren’s second question: what has carrying the file cost other people? Your answer is logged, and the epilogue reads it back.' }),
   stop('breather', 'Lone Step', 'transit', 'none', 'l_step', { purpose: 'the third question', brief: 'Oren’s third question: what is the file for? Truth, mercy or freedom. The Voice asks too, and wants to know who you trust with it.' }),
   stop('pressure', 'Dusk Mark', 'contested', 'voice', 'l_dusk', { purpose: 'instruments disagree', brief: 'Instruments disagree here. Ashgrove, the Custody inspector, signals you through or flies with Draper, depending on how you treated him.', scene: 'unknown_pulse' }),
-  stop('reckoning', 'Wane Rest', 'transit', 'none', 'l_wane', { purpose: 'the Threshold is ahead', brief: 'The last quiet before the Threshold. Draper’s fleet has gathered ahead, and the relays you lit may carry Sam’s voice again.' }),
+  stop('reckoning', 'Wane Rest', 'transit', 'none', 'l_wane', { purpose: 'the Threshold is ahead', brief: 'The last quiet before the Threshold. Draper’s tugs are waiting ahead, and the relays you lit may carry Sam’s voice again.' }),
 ];
 
 /** Every leg of the road, the Reach first (its audit dock included). */

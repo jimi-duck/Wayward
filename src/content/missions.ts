@@ -753,7 +753,7 @@ export const MISSION_CARDS: CardDef[] = [
   }),
   mission({
     id: 'sc_recovery', kind: 'warning', caller: 'kellern', tier: 'important',
-    thread: { chip: 'The Account', line: '“Director Draper’s order. The registry comes home, with or without the hull.”' },
+    thread: { chip: 'The Account', line: '“Foreman Draper’s order. The registry comes home, with or without the hull.”' },
     from: 'Kellern Recovery · tug KR-9', title: 'Recovery Order',
     text: '“Recovery order on the Wayward’s registry. Heave to and hand over the key, or we take it from the hull.”',
     cargo: 'A tug · two escorts, grapples out',

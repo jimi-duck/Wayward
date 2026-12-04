@@ -225,7 +225,7 @@ const times = (n: number) => (n === 1 ? t('once') : n === 2 ? t('twice') : t('{n
 /** The last meeting: at the Jump Gate to the Threshold, built from everything between you. */
 export function finaleCard(d: Dossier, hunt: { caught: number; beaten: number; hunch?: Hunch }, flags: readonly string[] = []): CardDef {
   const has = (f: string) => flags.includes(f);
-  const turned = has('calloway_turned'), hostile = has('calloway_hostile'), fleet = has('draper_director');
+  const turned = has('calloway_turned'), hostile = has('calloway_hostile'), fleet = has('ashgrove_fleet');
   const trusted = trust(d), lied = lies(d), runs = uses(d, 'run');
   const wing = Math.min(3, Math.floor(runs / WING_RUNS));
   const said: string[] = [t(hunt.caught === 0
@@ -242,12 +242,11 @@ export function finaleCard(d: Dossier, hunt: { caught: number; beaten: number; h
   if (wing) said.push(t('An interdictor flies with her. You ran too often.'));
   if (turned) said.push(t('“I read my father’s hand twice. My guns are cold.”'));
   else if (hostile) said.push(t('“You fired on my cutter. I haven’t forgotten.”'));
-  if (fleet) said.push(t('Draper’s tender holds behind her, with the Offices’ fleet.'));
+  if (fleet) said.push(t('A Custody tender holds behind her, with the Offices’ fleet.'));
   // the road's last lines (docs/overhaul/SCRIPT_EN_DE.md §11): after your history with her, before the last word
   if (has('sig_used') && has('field_dropped')) said.push(t('“Ten years. He asked for ten years. I have spent mine making sure nobody needed them.”'));
   if (has('thread_survey_3') || has('noor_met')) said.push(t('“You have seen them now. Open the gates and they follow every full hold home.”'));
   if (has('seam_key_given')) said.push(t('“And you gave the keys to a machine that can’t say no.”'));
-  if (has('draper_recorded')) said.push(t('“You recorded him. Good. He will still try to sell you.”'));
   said.push(t('“The Threshold is behind me. Power down.”'));
 
   const fight = { text: 'Weapons hot on the Patience, one last time', calloway: 'fight' as const, blockade: 'pass' as const };
@@ -264,7 +263,7 @@ export function finaleCard(d: Dossier, hunt: { caught: number; beaten: number; h
   ];
   if (turned) {
     choices.push({
-      id: 'stand', label: 'Thank her and go', tone: 'help', hint: 'She has stood her guns down. Draper’s fleet has not.',
+      id: 'stand', label: 'Thank her and go', tone: 'help', hint: 'She has stood her guns down. The Offices’ fleet has not.',
       win: { text: 'The Patience stands aside · you spool out', blockade: 'pass', score: 4000 },
     });
   }

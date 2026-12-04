@@ -165,7 +165,6 @@ export const ENDINGS: EndingDef[] = [
         { slot: 'thread', if: { flags: ['key_taken', 'account_paid'] }, text: 'The registry is yours, so the buyer gets a clean hull, and pays for it.' },
         { slot: 'person', if: { flags: ['sable_sold'] }, text: 'Somewhere in the Hollows, the Offices go looking for a swarm-raised pilot. You told them where.' },
         { slot: 'person', if: { flags: ['ring_sold'] }, text: 'Calloway already has the ring’s centre. You sold it to her, and she uses it first.' },
-        { slot: 'person', if: { flags: ['draper_revealed', 'broker'] }, text: 'Three days later the file turns up in Draper’s hands. It turns out Val has a buyer too.' },
         { slot: 'cost', text: 'The truth is an asset now. It comes out when it is useful, and stays in when it isn’t.' },
         { slot: 'charter', text: 'You fly through the gates you opened, alone and rich. Behind you, the Continuance shuts them again, one by one.' },
         { slot: 'core', if: { flags: ['implant_kept'] }, text: 'Val’s buyers pulled ADA-1 from the decking. Somewhere, someone opens and shuts gates with Ada’s keys.' },
@@ -194,7 +193,6 @@ export const ENDINGS: EndingDef[] = [
     road: {
       open: 'Calloway publishes a version. It is shorter than yours, and more honest than anything before it.',
       lines: [
-        { slot: 'thread', if: { flags: ['draper_recorded', 'stalled'] }, text: 'Director Draper is reassigned to a desk with no accounts on it.' },
         { slot: 'thread', if: { flags: ['key_taken', 'account_paid'] }, text: 'The registry is yours and clean. Kellern has nothing left to recover.' },
         { slot: 'person', if: { flags: ['ring_sold'] }, text: 'She already has the ring’s centre. You sold it to her. She reads it before your file.' },
         { slot: 'person', if: { flags: ['sig_used'] }, text: 'It says her father asked for ten years. It does not say how many he got.' },
@@ -208,7 +206,6 @@ export const ENDINGS: EndingDef[] = [
     },
     epilogue: [
       { text: 'Calloway meets you at the Threshold with a pardon already signed. She does not look at the file.' },
-      { if: { flags: ['draper_director'] }, text: 'Director Draper signs the pardon too, through his teeth. He did say it twice.' },
       { if: { flags: ['stalled'] }, text: 'Foreman Draper writes that you were coerced, as he said he would. It is almost true.' },
       { if: { beaten: 1 }, text: 'Her ship still carries the scars you gave it. She mentions them once.' },
       { if: { flags: ['passengers', 'pod'] }, text: 'You get your helpers on the amnesty too. They agree.' },

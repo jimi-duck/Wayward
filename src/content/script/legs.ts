@@ -16,7 +16,7 @@ const quill = (id: string, stop: string, f: string, text: string) => radio(id, s
 const analyst = (id: string, stop: string, f: string, text: string, extra: Partial<Row> = {}) => radio(id, stop, flag(f), ANALYST[0], ANALYST[1], text, extra);
 /** The Account answers each job won with what is left of the debt. */
 const accounts = (id: string, stop: string, job: string) =>
-  radio(id, stop, flag(`job_${job}_won`), ACCOUNTS[0], ACCOUNTS[1], '“{debt} outstanding. Thank you for your business.”', { if: { not: ['draper_revealed', `job_${job}_warn`] } });
+  radio(id, stop, flag(`job_${job}_won`), ACCOUNTS[0], ACCOUNTS[1], '“{debt} outstanding. Thank you for your business.”', { if: { not: [`job_${job}_warn`] } });
 const rest = (id: string, stop: string, name: string, jumps: string): Row[] => [
   notice(`${id}_notice`, stop, arrive(0), 'teal', name, 'quiet crossing · no pursuit'),
   objective(`${id}_objective`, stop, arrive(0), 'Rest here, or keep moving', jumps),
@@ -44,8 +44,8 @@ const MARCHES_ROWS: Row[] = [
   pike('mk_pike_won', 'm_kessel', 'job_keep_distance_won', '“Clean copy of the patrol timings. Somebody walks home past a checkpoint tonight instead of into a cell. That’s on you, Wayward.”', { if: { not: ['job_keep_distance_sell'] } }),
   pike('mk_pike_sold', 'm_kessel', 'job_keep_distance_sell', '“You sold the patrol timings. People will be stopped at checkpoints because of that. The Line will hear who you sold them to.”'),
   // Kessel's relay (spaceways plan, step 6): given, if the moot stood with her (content/road.ts LEG_RELAYS)
-  radio('mk_relay_given', 'm_kessel', flag('story_moot'), 'Councillor Oduya', 'miners', '“Kessel Hold keeps its word. Our crews are on the dead relay by your gate. Keep Custody off them while they wake it, and the Marches open again.”', { if: { has: ['pact_holdfast'] }, main: true }),
-  radio('mk_relay_own', 'm_kessel', flag('story_moot'), 'Councillor Oduya', 'miners', '“There’s a dead relay by your gate. The moot won’t send crews for a file it hasn’t heard. Wake it yourself. Kessel won’t stand in your way.”', { if: { not: ['pact_holdfast'] }, main: true }),
+  radio('mk_relay_given', 'm_kessel', flag('moot_heard'), 'Councillor Oduya', 'miners', '“Kessel Hold keeps its word. Our crews are on the dead relay by your gate. Keep Custody off them while they wake it, and the Marches open again.”', { if: { has: ['pact_holdfast'] }, main: true }),
+  radio('mk_relay_own', 'm_kessel', flag('moot_heard'), 'Councillor Oduya', 'miners', '“There’s a dead relay by your gate. The moot won’t send crews for a file it hasn’t heard. Wake it yourself. Kessel won’t stand in your way.”', { if: { not: ['pact_holdfast'] }, main: true }),
   { id: 'mk_relay', stop: 'm_kessel', on: relay(), wall: 'relay_m_kessel', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'Kessel’s gate is open' } }, main: true, urgent: true },
   objective('mk_gate', 'm_kessel', leave(), 'Jump to Tamsin Field'),
 
@@ -242,9 +242,9 @@ const YARDS_ROWS: Row[] = [
   // the cradle's echo, and Hester's rig
   objective('yt_gate', 'y_torch', leave(), 'Jump to Davit Dock'),
 
-  // 7 · Davit Dock (reckoning): Draper shows himself; Accounts was his desk
+  // 7 · Davit Dock (reckoning): the hulk in the yard; Draper has no scene on the road
   notice('yd_notice', 'y_davit', arrive(), 'teal', 'Davit Dock', 'Frontier dock · before the Breaker'),
-  objective('yd_objective', 'y_davit', arrive(), 'Davit Dock · who has been paying you'),
+  objective('yd_objective', 'y_davit', arrive(), 'Davit Dock · something on the cradle'),
   objective('yd_gate', 'y_davit', leave(), 'Jump to the Breaker'),
 ];
 
@@ -319,9 +319,9 @@ const HOLLOWS_ROWS: Row[] = [
   // 3 · Coldvault (work): Kellern's tug comes for the registry (the Account's last step)
   notice('hv_notice', 'h_vault', arrive(), 'teal', 'Coldvault', 'a foundry’s spoil field'),
   objective('hv_objective', 'h_vault', arrive(), 'Coldvault · the ring’s centre is near'),
-  radio('hv_key', 'h_vault', flag('job_recovery_order_won'), 'Director Draper', 'office', '“You took my key. Keep it. I still have the file.”', { if: { not: ['job_recovery_order_pay'] } }),
+  radio('hv_key', 'h_vault', flag('job_recovery_order_won'), 'Foreman Draper', 'kellern', '“You took my key. Keep it. I still have the file.”', { if: { not: ['job_recovery_order_pay'] } }),
   radio('hv_paid', 'h_vault', flag('job_recovery_order_pay'), ACCOUNTS[0], ACCOUNTS[1], '“Balance settled. Kellern Recovery thanks you for your business.”'),
-  radio('hv_lost', 'h_vault', flag('job_recovery_order_lost'), 'Director Draper', 'office', '“The order stands, Juno. Next time I send a bigger tug.”'),
+  radio('hv_lost', 'h_vault', flag('job_recovery_order_lost'), 'Foreman Draper', 'kellern', '“The order stands, Juno. Next time I send a bigger tug.”'),
   objective('hv_gate', 'h_vault', leave(), 'Jump to Palecairn'),
 
   // 4 · Palecairn (turn): Echo or Sable
@@ -365,18 +365,18 @@ const LAST_ROWS: Row[] = [
   ...rest('ls', 'l_step', 'Lone Step', 'The Threshold · 3 jumps'),
   objective('ls_gate', 'l_step', leave(), 'Jump to Dusk Mark'),
 
-  // 6 · Dusk Mark (pressure): instruments disagree; Ashgrove signals through, or flies with Draper; her last offer
+  // 6 · Dusk Mark (pressure): instruments disagree; Ashgrove signals through, or flies with the Offices' fleet; her last offer
   notice('lk_notice', 'l_dusk', arrive(), 'amber', 'Dusk Mark', 'one system from the end'),
   objective('lk_objective', 'l_dusk', arrive(), 'Dusk Mark · instruments disagree'),
   radio('lk_ash', 'l_dusk', free(12), 'Inspector Ashgrove', 'custody', '“Good afternoon. You never once shot at my people. I’ve put that in writing. Go on through.”', { if: { has: ['ashgrove_met'], not: ['ashgrove_crossed'] }, wall: 'ashgrove_clean' }),
-  radio('lk_ash_fleet', 'l_dusk', free(12), 'Inspector Ashgrove', 'custody', '“Ashgrove, with the Director’s fleet. Nothing personal. I did say I’d remember the hull.”', { if: { has: ['ashgrove_crossed'] }, wall: 'draper_director' }),
+  radio('lk_ash_fleet', 'l_dusk', free(12), 'Inspector Ashgrove', 'custody', '“Ashgrove, with the Offices’ fleet. Nothing personal. I did say I’d remember the hull.”', { if: { has: ['ashgrove_crossed'] }, wall: 'ashgrove_fleet' }),
   card('lk_stop', 'l_dusk', free(45), 'offer_stop'),
   objective('lk_gate', 'l_dusk', leave(), 'Jump to Wane Rest'),
 
-  // 7 · Wane Rest (reckoning): Draper's fleet hails; beyond the ring they are gathering; Sam on the line, if the relays carry him
+  // 7 · Wane Rest (reckoning): Draper hails for Kellern; beyond the ring they are gathering; Sam on the line, if the relays carry him
   notice('lw_notice', 'l_wane', arrive(), 'teal', 'Wane Rest', 'the last stop · the Threshold beyond'),
   objective('lw_objective', 'l_wane', arrive(), 'Wane Rest · the Threshold is ahead'),
-  radio('lw_draper', 'l_wane', free(8), 'Director Draper', 'office', '“Last chance to sell, Juno. Past that gate it’s a recovery, and I recover everything.”'),
+  radio('lw_draper', 'l_wane', free(8), 'Foreman Draper', 'kellern', '“Last chance to sell, Juno. Past that gate it’s a recovery, and I recover everything.”'),
   // the gathering is the Threshold scene's now (content/script/threshold.ts)
   radio('lw_sam', 'l_wane', after('th_gather', 36), SAM[0], SAM[1], '“{relays} relays. I can hear you, Juno. Whatever you pick, I’m on the line.”', { if: { has: ['relays_4'] } }),
 ];

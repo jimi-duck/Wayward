@@ -70,6 +70,6 @@ export const JUNO_LOG: Readonly<Record<string, string>> = {
   l_dimrim: 'What has it cost other people? I know some of the names.',
   l_step: 'What is it for? Everyone wants to hear my answer.',
   l_dusk: 'The instruments disagree here. So might Ashgrove.',
-  l_wane: 'The last quiet. Draper’s fleet is waiting ahead.',
+  l_wane: 'The last quiet. Draper’s tugs are waiting ahead.',
   threshold: 'The last relay. My grandmother never got this far.',
 };
