@@ -60,6 +60,16 @@ is one of four kinds.
   (additive, no lamps, never written to depth, drawn 1.8x so they read). They
   are not hulls of the fight: nothing hits them. ADA-1 says one line. The
   chapter close waits for it.
+- **Named clocks** (`content/hubs.ts` `clocks`): in a hub, Wanted crossing
+  a clock is a notice with the clock's name and the next one as its reason
+  ("Custody alerted · Next: Calloway's cutter launches"). No text sits by the
+  bar (owner, 31 October 2026); ADA-1 names the next clock when asked while
+  Wanted climbs. The cutter's clock brings Calloway within 40 s; the last
+  shuts the port (no docking, no respite) until Wanted falls under half.
+- **Capture** (`content/capture.ts`): a capture in a hub is not the end. The
+  wreck screen says she was held; the system starts again from its arrival
+  with Calloway's questions first: give up the Cyrite and go quietly, or say
+  nothing and fly back in with the cutter's clock already run.
 - **Episodes** (`content/chapters.ts`): a hub's arrival title card holds a
   little longer and shows the region's question under Juno's line (the cold
   open). Once the hub's gate is awake and the sky has been calm for

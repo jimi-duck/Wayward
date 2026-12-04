@@ -35,6 +35,7 @@ import { postJump } from './postjump';
 import { endExpanse, expanseDef, type ExpanseState } from './expanse';
 import { ON_ROAD } from '../content/road';
 import { ABSORBED, HUBS, HUBS_FLAG, hubOf } from '../content/hubs';
+import { HELD_FLAG } from '../content/capture';
 import { legOf, roadRegion, scriptKey } from './road';
 import { LEG_CHASES, REACH_RELAYS, LEG_RELAYS, type LegChase } from '../content/road';
 
@@ -526,7 +527,7 @@ function claim(j: Journey, s: StarSystem, c: Carry, from: string): string[] {
 
 export interface Outcome {
   /** 'lost' is made by the app from a 'wrecked' that can be flown again: the region from its gate. */
-  kind: 'jumped' | 'adrift' | 'lost' | JourneyEnd;
+  kind: 'jumped' | 'adrift' | 'lost' | 'held' | JourneyEnd;
   /** What happened, in lines for the panel. */
   lines: string[];
 }
@@ -550,6 +551,9 @@ function driftTo(j: Journey, from: StarSystem): StarSystem {
   j.dest = out[rng(j).int(out.length)]!.to.id;
   return to;
 }
+
+/** Days a capture costs: questions aboard the Patience. */
+const HELD_DAYS = 1;
 
 /** A wreck with Calloway in the system: a capture, or on the long chart with the region's chance. */
 function captureRoll(j: Journey, s: StarSystem): boolean {
@@ -620,6 +624,16 @@ export function endSortie(j: Journey, res: SortieResult): Outcome {
     // a wreck with her in the system is a capture (on the long chart, with the region's risk)
     const V = survivalOf(j.survival).voyage;
     const taken = res.calloway && captureRoll(j, s);
+    // in a hub system a capture is a scene, not the end (content/capture.ts): she is let go back into the same system
+    if (taken && !j.hardcore && hubOf(scriptKey(j.chart, s), res.carry.flags)) {
+      j.lost = Math.max(0, j.lost - 1);
+      const c = res.carry;
+      j.carry = { ...c, plates: 2, stock: { shield: 0, yield: 0 }, flags: [...c.flags.filter((f) => f !== HELD_FLAG), HELD_FLAG] };
+      pass(j, HELD_DAYS);
+      note(j, t('Held aboard the Patience in {name} · let go', { name: s.name }));
+      j.status = 'sortie';
+      return { kind: 'held', lines: [t('Calloway’s boarders cut through the airlock.'), t('She doesn’t take you in. She wants to see where you go.')] };
+    }
     if (j.hardcore || j.lost >= V.wrecks || taken) {
       j.status = 'over';
       j.end = taken ? 'captured' : 'wrecked';

@@ -13,6 +13,7 @@
   animation: wk-in .5s ease both; }
 #wreck[hidden] { display: none; }
 #wreck.lost { --wk-mark: var(--alert); --wk-mark-rgb: var(--alert-red-rgb); }
+#wreck.held { --wk-mark: var(--alert); --wk-mark-rgb: var(--alert-red-rgb); }
 @keyframes wk-in { from { opacity: 0; } }
 
 /* the picture: right-weighted, under a shade so the panel always reads */

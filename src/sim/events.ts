@@ -33,7 +33,7 @@ export type GameEvent =
   /** A story place is done (sim/places.ts): held at, or taken aboard. */
   | { type: 'placeDone'; x: number; z: number; look: string; pickup: boolean }
   /** The port will not take the ship while a fight is on. */
-  | { type: 'dockDenied' }
+  | { type: 'dockDenied'; reason?: string }
   /** The fight is over and the clamps take the ship. */
   | { type: 'dockCleared' }
   /** The ship has flown into a place that changes it: what it does, by report kind (sim/space.ts). */

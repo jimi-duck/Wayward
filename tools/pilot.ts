@@ -140,6 +140,11 @@ export interface PilotResult {
  */
 export function pickAnswer(w: World, policy: Policy): string {
   const o = (w.comms ?? w.call)!;
+  // the Board (content/board.ts): the pilot has read the Wall, as a player who found the clues has; BOARD=wrong answers it blind
+  if (o.def.id.startsWith('board_') && process.env.BOARD !== 'wrong') {
+    const right = o.def.choices.find((ch) => [ch.win.flag ?? []].flat().includes(`${o.def.id}_right`));
+    if (right) return right.id;
+  }
   for (const tone of PREFER[policy]) {
     const c = o.choices.find((ch) => ch.ok && ch.tone === tone && (tone !== 'bluff' || ch.odds === null || ch.odds >= 0.4));
     if (c) return c.id;
