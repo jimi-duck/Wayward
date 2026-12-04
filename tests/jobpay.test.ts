@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { SITUATION_BY_ID } from '../src/content/situations';
 import { jobReward } from '../src/sim/jobpay';
+import { jobRate } from '../src/sim/stage';
 
 const num = (n: number) => String(n);
 
 describe('what a job offer says it pays', () => {
+  it('shows what is paid: depth and the job rate, then the quick bonus', () => {
+    const win = SITUATION_BY_ID.missing_shift!.win!;
+    const base = Number(/\d+/.exec(jobReward('missing_shift', win, 1, num).find((x) => /Cyrite/.test(x))!)![0]);
+    const k = Number(/\d+/.exec(jobReward('missing_shift', win, jobRate('missing_shift'), num).find((x) => /Cyrite/.test(x))!)![0]);
+    expect(jobRate('missing_shift')).toBe(2.5);
+    expect(k).toBeGreaterThan(base * 2);
+  });
   it('names the Cyrite, the supplies and the standing the win brings', () => {
     const r = jobReward('missing_shift', SITUATION_BY_ID.missing_shift!.win!, 1, num);
     expect(r.some((x) => /Cyrite/.test(x))).toBe(true);

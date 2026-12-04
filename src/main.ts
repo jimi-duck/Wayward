@@ -17,6 +17,7 @@ import { chapterSave, clearJourney, hasBackup, loadJourney, onSaveFailed, restar
 import { recap } from './sim/chapters';
 import { courseView } from './sim/course';
 import { jobReward } from './sim/jobpay';
+import { jobRate } from './sim/stage';
 import { cy } from './sim/purse';
 import { ARCADE_SURVIVAL } from './content/survival';
 import { autoCourse, bankAnswer, checkpoint, debrief, endSortie, hearNews, here, newJourney, options, plot, sortieDef, tally, type Journey, type Outcome, type Tally } from './sim/journey';
@@ -206,7 +207,7 @@ function boot(review: typeof import('./review') | null): void {
   const jobTerms = (o: Open): JobTerms | null => {
     const st = world.stage, win = st?.def.win;
     if (!st || st.def.card !== o.def.id || !win) return null;
-    return { reward: jobReward(st.def.id, win, world.pay, num), limit: st.def.goal.limit ?? 0 };
+    return { reward: jobReward(st.def.id, win, world.pay * jobRate(st.def.id), num), limit: st.def.goal.limit ?? 0 };
   };
   const radio = new Radio((id) => radioAnswer(id), () => radioBlocked(), jobTerms);
   /** The card the comms panel is showing, so a slowed card that timed out can be taken down. */
