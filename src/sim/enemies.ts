@@ -399,6 +399,8 @@ export interface Alien {
   hunted?: boolean;
   /** A civilian that ran when traffic near it was shot: it left the ward but is still nobody's enemy. */
   bystander?: boolean;
+  /** A civilian hull that fights back (sim/traffic.ts): it has a gun now, circles the ship and fires until it gives up. */
+  gun?: boolean;
 }
 
 export interface Shot {
@@ -810,6 +812,15 @@ function commit(al: Alien, events: GameEvent[]): void {
 }
 
 /** Somebody else's fight, noticed by the ship: a fighter turns on it, a hauler runs. */
+/** A civilian hull turns on the ship: guns hot, no longer a ward, quicker than its trade pace. */
+export function arm(al: Alien, events: GameEvent[]): void {
+  if (al.ward) delete al.ward;
+  al.gun = true; al.fleeing = false; al.ttl = 0; al.mode = 'run'; al.modeT = 999;
+  al.spK = Math.max(al.spK, 1) * 1.7;
+  al.nextShot = 0;
+  events.push({ type: 'noticed', id: al.id, x: al.x, y: al.y, z: al.z });
+}
+
 export function provoke(al: Alien, events: GameEvent[]): void {
   if (al.ward) delete al.ward;
   if (ALIEN_TYPES[al.kind].tactic === 'cross') leave(al);
@@ -840,7 +851,7 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
   if (al.peelT > 0) al.peelT = Math.max(0, al.peelT - dt);
   if (al.burst) al.burst = Math.max(0, al.burst - dt);
   if (al.roll >= 0 && (al.roll += dt) >= JINK_ROLL) al.roll = -1;
-  if (T.ttl > 0 && !al.fleeing && !al.ward && (al.ttl -= dt) <= 0) leave(al);
+  if (T.ttl > 0 && !al.fleeing && !al.ward && !al.gun && (al.ttl -= dt) <= 0) leave(al);
   // a coward runs from a fight it is losing, and calls for help
   if (al.style.coward && !al.fleeing && !al.escort && !al.extra && !al.ward && !al.job && !al.help && al.hp <= al.maxHp * 0.4 && al.mode !== 'cross') { al.help = true; leave(al); }
   const regen = al.elite ? ELITES[al.elite].regen : 0;
@@ -955,7 +966,12 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
       break;
     }
     case 'run':
-      if (T.tactic === 'dogfight') {
+      if (al.gun) {
+        // an armed civilian: closes to a standoff and circles it, nose on the ship
+        if (d > 42) steer(al, s.x, cy, s.z, dash * 1.6, acc * 1.5, dt, 6);
+        else steer(al, al.x - uz * al.slide * 30 - ux * (d < 26 ? 20 : 0), cy, al.z + ux * al.slide * 30 - uz * (d < 26 ? 20 : 0), dash * 1.4, acc * 1.5, dt, 6);
+        faceTo = aim;
+      } else if (T.tactic === 'dogfight') {
         // a strafing pass: aimed just past you and a little above, so it shoots on the way in and never rams
         const lead = clamp(d / dash, 0, 1.2);
         const px = -uz * al.slide * al.pass.off + wx * 0.6, pz = ux * al.slide * al.pass.off + wz * 0.6;
@@ -1113,9 +1129,24 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
   al.bank += (clamp((-turn / dt) * 0.3, -0.9, 0.9) - al.bank) * Math.min(1, 5 * dt);
 }
 
+/** An armed civilian's gun: a single aimed bolt, slowly, when it faces the ship inside range. */
+function civilFire(al: Alien, s: ShipState, t: number, shots: Shot[], bulwarks: readonly Bulwark[], rng: Rng, events: GameEvent[], p: Pressure): void {
+  const dx = s.x - al.x, dz = s.z - al.z, d = Math.hypot(dx, dz);
+  const aim = Math.atan2(-dz, dx);
+  if (d > FIRE_RANGE * 0.8 || Math.abs(angleDelta(al.face, aim)) > 0.45 || blocked(al.x, al.y, al.z, s, bulwarks)) { al.nextShot = t + 0.2; return; }
+  al.nextShot = t + 1.5 * rng.range(0.85, 1.15);
+  const sp = p.shotSpeed * 0.85, a = aim + (rng.next() - 0.5) * 2 * Math.max(0.08, p.spread);
+  shots.push({
+    id: newId(), x: al.x, y: al.y, z: al.z, vx: Math.cos(a) * sp, vy: 0, vz: -Math.sin(a) * sp,
+    life: 3.4, r: 0.45, faction: al.faction, hp: 0, seek: 0, split: 0, from: al.variant,
+  });
+  events.push({ type: 'enemyFire', x: al.x, y: al.y, z: al.z, faction: al.faction });
+}
+
 /** Fire when the type's way of fighting says so and the cooldown is up. */
 export function alienFire(al: Alien, s: ShipState, t: number, shots: Shot[], bulwarks: readonly Bulwark[], rng: Rng, events: GameEvent[], p: Pressure = pressure(t)): void {
   const T = ALIEN_TYPES[al.kind];
+  if (al.gun && !al.fleeing && t >= al.nextShot) { civilFire(al, s, t, shots, bulwarks, rng, events, p); return; }
   if (T.fire === 'none' || al.fleeing || al.mode === 'approach' || al.mode === 'patrol' || al.mode === 'watch' || al.mode === 'brawl' || al.mode === 'drift' || al.ward || t < al.nextShot) return;
   // a cloaked hull decloaks before it fires: the shimmer is the warning
   if (al.cloak > 0.25) { al.nextShot = t + 0.1; return; }

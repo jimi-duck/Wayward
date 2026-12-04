@@ -4,7 +4,7 @@ import { COLLISIONS, ON_ROAD } from '../content/road';
 import { cast, SITUATION_BY_ID, type ActorSpec, type SitResult, type SituationDef } from '../content/situations';
 import { CARD_BY_ID, weightOf, type Outcome, type Tone } from './comms';
 import { leave, provoke, type Alien } from './enemies';
-import { bounty, depthExtra, HOLD_KNOCK, JOB_PAY, Run, scaleOut, type Pt } from './mission';
+import { bounty, depthExtra, HOLD_KNOCK, JOB_PAY, QUICK_BONUS, Run, scaleOut, type Pt } from './mission';
 import { stageAnchor } from './sites';
 import type { Encounter } from './encounters';
 import type { Rng } from './rng';
@@ -42,11 +42,12 @@ const LOST_AFTER = 14;
 const GONE = 520;
 /** Done inside this share of the time allowed, a job pays this much more. */
 const QUICK = 0.5;
-const QUICK_BONUS = 0.25;
 
 const JOB_IDS = new Set(MISSIONS.map((m) => m.id));
 /** The optional jobs pay the job rate; plain scenes keep their rows. */
 const JOB_PAY_IDS = JOB_IDS;
+/** The pay multiplier a scene's win carries on top of the depth: the job rate for a job, 1 for a plain scene. */
+export const jobRate = (id: string): number => (JOB_PAY_IDS.has(id) ? JOB_PAY : 1);
 
 const hash = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 
@@ -450,7 +451,7 @@ export class Stage {
     let paid = out;
     // done in under half the time allowed: a quarter more
     const quick = !!out && r === 'won' && d.goal.limit > 0 && this.clock <= d.goal.limit * QUICK;
-    if (out && r === 'won') paid = bounty(this.run ? scaleOut(out, this.run.scale) : this.share < 1 ? scaleOut(out, this.share) : out, w.pay * (JOB_PAY_IDS.has(d.id) ? JOB_PAY : 1));
+    if (out && r === 'won') paid = bounty(this.run ? scaleOut(out, this.run.scale) : this.share < 1 ? scaleOut(out, this.share) : out, w.pay * jobRate(d.id));
     if (paid && quick) paid = bounty(paid, 1 + QUICK_BONUS);
     // a job that ends in the sky says so, and what it paid (a green notice; hud.ts)
     if (this.taken && JOB_IDS.has(d.id) && (r === 'won' || r === 'lost')) {

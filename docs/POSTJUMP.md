@@ -124,8 +124,11 @@ mine or buy); then "Head for the Jump Gate".
 
 ## When you fire on the traffic
 
-1. A first hit: the hull runs, the ones within 170 units scatter, "Dock control" warns
-   over the radio (once in 12 s). Nobody is sent.
+1. A first hit: the hull and up to two neighbours within 170 units turn their guns on
+   the ship (`gun`, sim/enemies.ts `arm`): they close to a standoff, circle and fire a
+   slow bolt every ~1.5 s for 45 s. The rest of the lane scatters. Wanted jumps by
+   0.5 (to the top in the first yard, or on a kill) and the chase comes sooner.
+   "Dock control" warns over the radio (once in 12 s).
 2. A second hit inside 60 s, or a kill: "Dock security" calls, and 3.5 s later two
    Patrol fighters (three after a second kill) come out of the nearer dock's side of
    the sky. Never nearer than 130 units, never beyond 180 (the sky's cull). They use the
