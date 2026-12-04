@@ -63,6 +63,26 @@ describe('the Threshold', () => {
     expect(open(toThreshold({ levels: { md_hardpoints: 3 } }))).toContain('seal');
   });
 
+  it('opens each ending by a road history, and keeps it shut one step short', () => {
+    // Trade: Custody standing (the Wanted job's tow) with the Offices calm, or Calloway turned at the Tollgate
+    expect(open(toThreshold({ standing: { custody: 1 } }))).toContain('trade');
+    expect(open(toThreshold({ flags: ['calloway_turned'] }))).toContain('trade');
+    expect(open(toThreshold({ flags: ['field_dropped', 'ashgrove_fleet'] }))).not.toContain('trade');
+    // Seal: the Voice's keys, or the ring's centre mapped with the Survey's whole thread
+    expect(open(toThreshold({ flags: ['lane_keys'] }))).toContain('seal');
+    expect(open(toThreshold({ flags: ['ring_mapped', 'thread_survey_3'] }))).toContain('seal');
+    expect(open(toThreshold({ flags: ['ring_mapped'] }))).not.toContain('seal');
+    // Unite: Kessel Hold and the Long Walk both, not one alone
+    expect(open(toThreshold({ flags: ['pact_holdfast', 'pact_drift'] }))).toContain('unite');
+    expect(open(toThreshold({ flags: ['pact_holdfast'] }))).not.toContain('unite');
+    // Sell: standing 2 with the Guild, not 1
+    expect(open(toThreshold({ standing: { guild: 2 } }))).toContain('sell');
+    expect(open(toThreshold({ standing: { guild: 1 } }))).not.toContain('sell');
+    // Broadcast: the Voice read, or the long-range array
+    expect(open(toThreshold({ flags: ['voice_read'] }))).toContain('broadcast');
+    expect(open(toThreshold({ flags: ['oren_truth'] }))).not.toContain('broadcast');
+  });
+
   it('shuts Trade while the Office of Peace is hunting you', () => {
     const j = toThreshold({ flags: ['calloway_told'] });
     expect(open(j)).toContain('trade');

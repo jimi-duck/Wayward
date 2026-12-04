@@ -42,6 +42,14 @@ export const COVER: readonly CoverRow[] = [
 
 /** The flags that bring an ally to the Threshold (content/script/threshold.ts, who came): each one that came flies cover at its relay. */
 export const ALLIES: readonly string[] = ['thread_line_2', 'thread_crews_3', 'job_long_walk_won', 'drift_walked', 'thread_survey_2'];
+/** Who came, said by name after the cover line, so the help matches what she did on the road. */
+export const ALLY_LINES: Readonly<Record<string, string>> = {
+  thread_line_2: '“The Quiet Line came. Pike says you kept your word.”',
+  thread_crews_3: '“Hester’s crews are here. Every rig that could still fly.”',
+  job_long_walk_won: '“Dunne’s hauler made it. One drive, still flying.”',
+  drift_walked: '“Ma Saffi sent the Long Walk’s boats.”',
+  thread_survey_2: '“The Survey’s ships are on the ring. They want to see this.”',
+};
 /** Who says so at the Threshold's relay, once the first stage lights (its guns fire the faster for each ally there). */
 export const THRESHOLD_COVER: CoverRow = { stop: 'l_wane', flag: '', from: 'Sam Okoro', caller: 'miners', line: '“Everyone who came is on your mast, Juno. Hold the key. We hold the ring.”' };
 
