@@ -52,7 +52,7 @@ export const CAPTAIN_REST = 2;
 /** Times a captain is beaten before she is gone for good. */
 export const CAPTAIN_LIVES = 2;
 /** A captain's hull against an arcade run's first capital ship, before personality and memory (sim/captains.ts form). */
-export const CAPTAIN_HP = 2.4;
+export const CAPTAIN_HP = 6.5;
 /** Notice tops out at this much of the captain tier, so a long war can still be cooled. */
 export const NOTICE_CAP = 1.5;
 /** Kills alone never drive standing below this (a card can). */

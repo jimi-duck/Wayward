@@ -50,7 +50,7 @@ export const HABIT = 0.5;
 export const STRAIGHT = 0.8;
 
 /** Her ship against an arcade run's first capital ship, and what each beating adds: she refits for you. */
-export const CALLOWAY_HP = 4;
+export const CALLOWAY_HP = 11;
 export const HP_BEATEN = 0.35;
 /** Her wing grows by one hull for every this many times you ran from her (up to three). */
 export const WING_RUNS = 2;
