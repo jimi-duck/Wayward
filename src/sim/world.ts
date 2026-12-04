@@ -54,7 +54,7 @@ import { ThrenSeed, seedBerth, seedLine, SEED_CYRITE, SEED_PARTS } from './thrse
 import { livingOf } from './living';
 import { GATE_OPEN, NOTE, PATIENCE, PATIENCE_AT, PATIENCE_CARD, REBOOT, REBOOTING, type NarrowsState } from './narrows';
 import { BUMP_QUIET, BUMP_SPEED, solidsOf } from './solids';
-import { Den, denBerth, DEN_BOUNTY, DEN_CYRITE, DEN_HP, DEN_PARTS, DEN_R } from './den';
+import { Den, denBerth, DEN_BOUNTY, DEN_CYRITE, DEN_HP, DEN_ID, DEN_PARTS, DEN_R } from './den';
 import { Market, marketBerth } from './market';
 import { calmWeights, live, pickEncounter, startEncounter, stepEncounter, wakeEncounter, wellPull, type Encounter, type EncounterHost, type EncounterId } from './encounters';
 import { FEATURES, metFlag } from '../content/features';
@@ -98,7 +98,7 @@ import { scarsOf, type Scars } from './scars';
 import { ALONGSIDE, alongside, handed, STATION, livePlace, meets, placeAt, placeDone, PLACE_CLEAR, stepHanded, stepMeet, stepPlace, stopPlaces, ESCORT_STAY, stepLeave, type Mover, type PlaceLook, type StoryPlaceDef } from './places';
 import { STORY_PLACES } from '../content/script/places';
 import {
-  acquire, fireWeapons, launchTorpedo, moveBolts, moveTorpedoes, newArms, type Arms, type Bolt, type FireMods, type Targets, type Torpedo,
+  acquire, fireWeapons, launchTorpedo, moveBolts, moveTorpedoes, newArms, type Arms, type Bolt, type FireMods, type Target, type Targets, type Torpedo,
 } from './weapons';
 
 // The simulation's root. It never touches Three.js, so it can run headless.
@@ -726,8 +726,17 @@ export class World implements EncounterHost {
   /** What the seeker can see this step. A capital ship still dropping in is not yet in reach; a cloaked hull never is. */
   targets(): Targets {
     const boss = this.command.targetable();
-    // a ward is nobody's target: homing and aim help leave traffic and visitors alone
-    return { ships: this.aliens.filter((a) => !cloaked(a) && !a.ward), boss: boss && !boss.arriving ? boss : null, rocks: this.field.rocks };
+    // a friendly hull (traffic, visitors, a job's fleet) is nobody's target: homing and aim help leave it alone. A strike job's cargo ship, or one she is firing on, is not friendly
+    const ships: Target[] = this.aliens.filter((a) => !cloaked(a) && !this.friendly(a));
+    // the raider den is a hull too: the seeker locks it and the lances lift onto it
+    const dn = this.den;
+    if (dn && dn.seen && dn.state !== 'moving') ships.push({ id: DEN_ID, x: dn.x, y: 0, z: dn.z, vx: 0, vz: 0, r: DEN_R });
+    return { ships, boss: boss && !boss.arriving ? boss : null, rocks: this.field.rocks };
+  }
+
+  /** A hull that is nobody's enemy and that her weapons leave alone: a ward or a runner from traffic, until a strike job names it or she fires on it. */
+  friendly(a: Alien): boolean {
+    return (!!a.ward || !!a.bystander) && !a.prey && !a.hunted;
   }
 
   /** Seconds the Arcade's hulls are ahead in how they close: they commit from the start instead of looking the ship over first (sim/pacing.ts APPROACHES). */
@@ -3116,7 +3125,7 @@ export class World implements EncounterHost {
   // ── our systems ───────────────────────────────────────────────────────
 
   private reachableHulls(): Array<Reachable & { al: Alien | null }> {
-    const out: Array<Reachable & { al: Alien | null }> = this.aliens.filter((a) => !cloaked(a)).map((a) => ({ id: a.id, x: a.x, y: a.y, z: a.z, r: a.r, al: a }));
+    const out: Array<Reachable & { al: Alien | null }> = this.aliens.filter((a) => !cloaked(a) && !this.friendly(a)).map((a) => ({ id: a.id, x: a.x, y: a.y, z: a.z, r: a.r, al: a }));
     const b = this.command.targetable();
     if (b && !b.arriving) out.push({ id: b.id, x: b.x, y: b.y, z: b.z, r: b.r * 0.85, al: null });
     return out;
@@ -3545,7 +3554,7 @@ export class World implements EncounterHost {
       if (sd && sd.state !== 'dead' && near(sd.x, 0, sd.z, sd.r)) { this.torps.splice(i, 1); this.torpBlast(tp); this.hurtSeed(sd, 30, tp.x, tp.y, tp.z); continue; }
       const dn = this.den;
       if (dn && dn.state !== 'dead' && dn.state !== 'moving' && near(dn.x, 0, dn.z, DEN_R)) { this.torps.splice(i, 1); this.torpBlast(tp); this.hurtDen(dn, 30, tp.x, tp.y, tp.z); continue; }
-      if (this.aliens.some((a) => !cloaked(a) && near(a.x, a.y, a.z, a.r)) || (boss && !boss.arriving && near(boss.x, boss.y, boss.z, boss.r))
+      if (this.aliens.some((a) => !cloaked(a) && !this.friendly(a) && near(a.x, a.y, a.z, a.r)) || (boss && !boss.arriving && near(boss.x, boss.y, boss.z, boss.r))
         || rocks.some((r) => near(r.x, 0, r.z, r.r)) || inBulwark(tp.x, tp.y, tp.z, TORP_FUSE)) {
         this.torps.splice(i, 1);
         this.torpBlast(tp);
@@ -3771,6 +3780,8 @@ export class World implements EncounterHost {
     // Voice hulls adapt: past a share of their hull soaked (the original's 6 of 16), half damage
     if (FACTION_TRAITS[al.faction].adapt && al.soaked >= al.maxHp * (BORG_ADAPT / 16)) dmg *= 0.5;
     if (src === 'torpedo' && al.mark > 0) dmg *= this.stats.markBonus;
+    // she is firing on it: a cargo ship in a strike job, or a hull of traffic, is hers to lock from now on (a job's own fleet is not)
+    if ((al.ward || al.bystander) && !al.job && (src === 'laser' || src === 'torpedo' || src === 'mine' || src === 'arc' || src === 'ram')) al.hunted = true;
     if (al.ward && src !== 'hazard' && src !== 'plasma') { this.stage?.shot(this, al); this.cordon?.shot(this, al); }
     if (this.traffic && src !== 'hazard' && src !== 'plasma') this.traffic.hit(this, al, al.hp - dmg <= 0);
     al.soaked += dmg;

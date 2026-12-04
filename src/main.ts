@@ -12,6 +12,7 @@ import { DOCK_SETTLE_MS, Sector } from './render/sector';
 import { setLeanGeometry } from './render/lean';
 import { lockLifted } from './sim/postjump';
 import { World } from './sim/world';
+import { DEN_ID } from './sim/den';
 import { bestsOf, grants, loadProfile, recordJourney, recordRun, saveProfile } from './meta/profile';
 import { chapterSave, clearJourney, hasBackup, loadJourney, onSaveFailed, restartChapter, restoreJourney, saveJourney, saveUnreadable } from './meta/save';
 import { recap } from './sim/chapters';
@@ -753,7 +754,7 @@ function boot(review: typeof import('./review') | null): void {
     step(dt) {
       const frame = input.sample();
       // auto-fire (Settings, touch only): the lasers fire while a ship (never rock or traffic) sits in the torpedo's sights
-      if (prefs.autoFire && world.lock !== null && (world.aliens.some((a) => a.id === world.lock) || world.command.targetable()?.id === world.lock)) frame.fire = true;
+      if (prefs.autoFire && world.lock !== null && (world.aliens.some((a) => a.id === world.lock) || world.lock === DEN_ID || world.command.targetable()?.id === world.lock)) frame.fire = true;
       world.step(dt, frame);
       debug.step();
     },

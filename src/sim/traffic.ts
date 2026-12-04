@@ -450,7 +450,7 @@ export class Traffic {
     // it runs, and so do the ones near it
     for (const o of this.hulls) {
       if (!o.al.ward || o.al.fleeing) continue;
-      if (o.al === al || Math.hypot(o.al.x - al.x, o.al.z - al.z) < SCATTER_R) { leave(o.al); delete o.al.ward; }
+      if (o.al === al || Math.hypot(o.al.x - al.x, o.al.z - al.z) < SCATTER_R) { leave(o.al); delete o.al.ward; if (o.al !== al) o.al.bystander = true; }
     }
     this.strikes.push(now);
     if (dies) this.kills++;

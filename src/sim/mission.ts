@@ -215,6 +215,7 @@ export class Run {
           // a run for the gate: it comes in ahead of her, off to one side, and makes for the Jump Gate
           const s = w.ship, gate = w.bk!.lane;
           this.target = this.adopted[0] ?? this.ship(w, ta, { x: s.x + ux * 260 + uz * side * 110, z: s.z + uz * 260 - ux * side * 110 }, 'pass');
+          this.target.prey = true;
           this.target.ward!.act = 'pass';
           this.target.ward!.hx = gate.x; this.target.ward!.hz = gate.z;
           this.startHp = this.target.maxHp;
@@ -223,6 +224,7 @@ export class Run {
         }
         // out to the side of the course, heading for the far edge
         this.target = this.adopted[0] ?? this.ship(w, ta, { x, z }, 'pass');
+        this.target.prey = true;
         this.target.ward!.act = 'pass';
         this.target.ward!.hx = x - uz * side * 520 + ux * 180; this.target.ward!.hz = z + ux * side * 520 + uz * 180;
         this.startHp = this.target.maxHp;
