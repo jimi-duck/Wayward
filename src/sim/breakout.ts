@@ -97,7 +97,7 @@ export const SPOOL_KNOCK = 1.5;
 /** Within this distance of the Jump Gate, the blockade's checkpoint calls. */
 export const BLOCKADE_AT = 420;
 /** The blockade's hull against an arcade run's first capital ship: she is the system's picket flagship, not an introduction. */
-export const BLOCKADE_HP = 3;
+export const BLOCKADE_HP = 8;
 /** Cyrite and supplies a capital ship's wreck leaves in a sortie: a top-up, not a jump, so a blockade or a captain is never a payday. */
 export const CAPITAL_CYRITE = 6;
 /** Krail in the Story mode, for the refit bay: a share of a wreck's worth, a share of what rock gives in the arcade (a cut gives it surely, a break by chance), and a capital ship's salvage. */

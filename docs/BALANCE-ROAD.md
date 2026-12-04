@@ -33,3 +33,7 @@ Whole leg, those that arrived (36): 21:40 on average, against a target of about 
 | Miners’ Gap | 38 | 2:02 | 20.7 → 31.4 | 0.0 → 0.1 | 0.7 → — | 7.9 | 0.0 | 5% |
 | Copperline | 37 | 2:41 | 31.8 → 31.5 | 0.2 → 0.4 | 0.6 → — | 7.8 | 0.0 | 3% |
 | The Narrows | 36 | 2:37 | 30.9 → 19.8 | 0.0 → 0.0 | 0.6 → — | 14.0 | 0.0 | 0% |
+
+## Story capital ships (2026-12-04)
+
+The Story's capital ships (the blockade, Calloway's Patience, a named captain) were too light: the scripted pilot (`npm run pilot:capital`, 2 seeds, fight and run policies) broke 27 of them in about 25 s each, 92% killed. Their hull multipliers on an arcade first ship went up: `BLOCKADE_HP` 3 → 8, `CALLOWAY_HP` 4 → 11, `CAPTAIN_HP` 2.4 → 6.5. Same pilot after: 29 fights, about 56 s on the fight policy (41 s on run), 4 of 16 escape before they break, 3 of 29 end in a wreck. Wings, attacks and the Arcade are unchanged. Pilot numbers, not a playtest.
