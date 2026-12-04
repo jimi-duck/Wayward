@@ -34,7 +34,7 @@ import { actLine, dueBeat } from './story';
 import { postJump } from './postjump';
 import { endExpanse, expanseDef, type ExpanseState } from './expanse';
 import { ON_ROAD } from '../content/road';
-import { ABSORBED, HUBS_FLAG, hubOf } from '../content/hubs';
+import { ABSORBED, HUBS, HUBS_FLAG, hubOf } from '../content/hubs';
 import { legOf, roadRegion, scriptKey } from './road';
 import { LEG_CHASES, REACH_RELAYS, LEG_RELAYS, type LegChase } from '../content/road';
 
@@ -208,21 +208,31 @@ export function newJourney(seed: number, hardcore = false, set: RegionSet = 'thr
 }
 
 /**
- * A `?hubs` journey (content/hubs.ts): the stops a hub folds in are skipped, so the road needs a lane past them: from the stop before
- * the first one skipped to the next one kept (the same days and Cyrite as the lane it replaces).
+ * A `?hubs` journey (content/hubs.ts): the stops a hub folds in are skipped, so the road needs a lane past them: in each region with
+ * a hub, from the stop before the first one skipped (the gate behind, past the Reach) to the next one kept (the same days and
+ * Cyrite as the lane it replaces).
  */
 function linkHubs(c: Chart): void {
-  const reach = c.systems.filter((s) => regionOf(s) === 0 && s.kind !== 'home' && s.kind !== 'gate' && s.kind !== 'edge').sort((a, b) => a.col - b.col);
-  const line = [...reach, gateOf(c, 0)];
-  let from: StarSystem | null = null;
-  for (const s of line) {
-    if (ABSORBED.has(s.name)) continue;
-    if (from && !routeBetween(c, from.id, s.id)) {
-      const like = c.routes.find((r) => r.a === from!.id || r.b === from!.id);
-      c.routes.push({ a: from.id, b: s.id, cyrite: like?.cyrite ?? JUMP_COST, days: like?.days ?? 1 });
+  for (const region of hubRegions(c)) {
+    const stops = c.systems.filter((s) => regionOf(s) === region && s.kind !== 'home' && s.kind !== 'gate' && s.kind !== 'edge').sort((a, b) => a.col - b.col);
+    const line = [...(region > 0 ? [gateOf(c, region - 1)] : []), ...stops, gateOf(c, region)];
+    let from: StarSystem | null = null;
+    for (const s of line) {
+      if (ABSORBED.has(s.name)) continue;
+      if (from && !routeBetween(c, from.id, s.id)) {
+        const like = c.routes.find((r) => r.a === from!.id || r.b === from!.id);
+        c.routes.push({ a: from.id, b: s.id, cyrite: like?.cyrite ?? JUMP_COST, days: like?.days ?? 1 });
+      }
+      from = s;
     }
-    from = s;
   }
+}
+
+/** The regions of the road that have a hub system (content/hubs.ts). */
+export function hubRegions(c: Chart): Set<number> {
+  const out = new Set<number>();
+  for (const s of c.systems) { const k = scriptKey(c, s); if (k && HUBS[k] && s.kind !== 'gate' && s.kind !== 'edge') out.add(regionOf(s)); }
+  return out;
 }
 
 /** Whether a journey plays the hub systems (`?hubs`). */
@@ -402,7 +412,10 @@ function onward(j: Journey, to: StarSystem): boolean {
   if (to.kind === 'home') return false;
   const s = here(j);
   // a hub journey skips the stops its hubs fold in, and takes the lane past them (linkHubs)
-  if (hubsOn(j) && regionOf(to) === 0) return !ABSORBED.has(to.name) && to.col > s.col;
+  if (hubsOn(j)) {
+    if (ABSORBED.has(to.name)) return false;
+    if (regionOf(to) === regionOf(s) && s.kind !== 'gate' && hubRegions(j.chart).has(regionOf(s))) return to.col > s.col;
+  }
   // on the road, never past a stop: a lane that skips one (an old save's shortcut) is not taken
   if (roadRegion(j.chart, regionOf(s)) && regionOf(to) === regionOf(s) && to.col > s.col + 1) return false;
   // and never back along the chart: the way is on

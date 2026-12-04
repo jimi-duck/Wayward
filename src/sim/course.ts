@@ -70,9 +70,12 @@ function legPlace(j: Journey): { leg: number; pos: number; rows: RoadStop[] } | 
   const s = here(j), c = j.chart, leg = legOf(c, s);
   if (leg < 0) return null;
   const gate = s.kind === 'gate' || s.kind === 'edge';
-  if (gate) { const next = leg + 1; return LEGS[next] && legOf(c, gateOf(c, next)) === next ? { leg: next, pos: -1, rows: LEGS[next]! } : null; }
-  // a hub journey's Reach (content/hubs.ts): the stops the hub folds in are not on the road
-  if (leg === 0 && j.carry.flags.includes(HUBS_FLAG)) { const rows = ROAD.slice(1).filter((r) => !ABSORBED.has(r.name ?? '')); return { leg, pos: rows.findIndex((r) => r.name === s.name), rows }; }
+  // a hub journey (content/hubs.ts): the stops a hub folds in are not on the road
+  const hubs = j.carry.flags.includes(HUBS_FLAG);
+  const kept = (rows: RoadStop[]) => (hubs ? rows.filter((r) => !ABSORBED.has(r.name ?? '')) : rows);
+  if (gate) { const next = leg + 1; return LEGS[next] && legOf(c, gateOf(c, next)) === next ? { leg: next, pos: -1, rows: kept(LEGS[next]!) } : null; }
+  if (leg === 0 && hubs) { const rows = kept(ROAD.slice(1)); return { leg, pos: rows.findIndex((r) => r.name === s.name), rows }; }
+  if (hubs && leg > 0) { const rows = kept(LEGS[leg]!); return { leg, pos: rows.findIndex((r) => r.name === s.name), rows }; }
   if (leg === 0) return { leg, pos: roadIndex(j, s) - 1, rows: ROAD.slice(1) };
   return { leg, pos: stopIndex(c, s), rows: LEGS[leg]! };
 }

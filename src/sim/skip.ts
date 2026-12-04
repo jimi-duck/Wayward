@@ -16,8 +16,8 @@ const OPENING_FLAGS = ['ship_stolen', 'codes_passed'];
 export const CHAPTERS = 8;
 
 /** A Story journey on the road standing at the start of a chapter (0 is the Reach: the plain new journey). */
-export function journeyAtChapter(seed: number, chapter: number, survival?: SurvivalId): Journey {
-  const j = newJourney(seed, false, 'road', survival);
+export function journeyAtChapter(seed: number, chapter: number, survival?: SurvivalId, hubs = false): Journey {
+  const j = newJourney(seed, false, 'road', survival, hubs);
   const n = Math.max(0, Math.min(chapter, regionCount(j.chart) - 1));
   if (n === 0) return j;
   for (const f of OPENING_FLAGS) if (!j.carry.flags.includes(f)) j.carry.flags.push(f);
@@ -40,8 +40,23 @@ export function chapterName(j: Journey, chapter: number): string {
 
 export { sysById };
 
-/** A hub journey (content/hubs.ts, `?hubs=halden`) standing in Halden's Reach, the opening behind it, as if flown there from Ringhold. */
-export function journeyAtHub(seed: number, survival?: SurvivalId): Journey {
+/**
+ * A hub journey (content/hubs.ts) standing in a hub system, as if flown there: `?hubs=halden` (the opening behind it, from Ringhold)
+ * or `?hubs=kessel` (Kessel Hold, flown into from the Narrows; nothing of the Reach played, as journeyAtChapter). The next jump is plotted.
+ */
+export function journeyAtHub(seed: number, survival?: SurvivalId, which: 'halden' | 'kessel' = 'halden'): Journey {
+  if (which === 'kessel') {
+    const j = journeyAtChapter(seed, 1, survival, true);
+    if (!j.carry.flags.includes('archive_woke')) j.carry.flags.push('archive_woke');
+    const k = j.chart.systems.find((s) => s.name === 'Kessel Hold')!;
+    if (!plot(j, k.id)) throw new Error('no lane from the Narrows to Kessel Hold');
+    j.at = k.id;
+    j.trail.push(k.id);
+    j.dest = null;
+    j.status = 'chart';
+    plot(j, options(j)[0]!.to.id);
+    return j;
+  }
   const j = newJourney(seed, false, 'road', survival, true);
   for (const f of [...OPENING_FLAGS, 'archive_woke']) if (!j.carry.flags.includes(f)) j.carry.flags.push(f);
   const at = (name: string) => j.chart.systems.find((s) => s.name === name)!;
