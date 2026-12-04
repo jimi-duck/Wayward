@@ -685,7 +685,7 @@
           <div class="nav-l" id="nav-l">
             <header class="pz-head"><div class="pause-t">Navigation</div><span class="pz-sub" id="nav-sub"></span></header>
             <ol class="nav-list" id="nav-list"></ol>
-            <span class="p-any only-keys">↑ ↓ Choose</span>
+            <div class="nav-goal" id="nav-goal"><span class="nav-gk">Objective</span><b id="nav-goal-t"></b><span class="nav-gc" id="nav-goal-c"></span></div>
           </div>
         </nav>
         <section class="pz-panel">
@@ -727,8 +727,8 @@
           <div class="pz-face nav-only" id="navmap">
             <div class="nav-map" id="nav-map">
               <div class="nav-mh"><span class="nav-mt">System map</span><span class="nav-ms" id="nav-sys"></span></div>
-              <ul class="nav-key" aria-label="Key">
-                <li><i class="sym story"></i><span>Story</span></li><li><i class="sym dock"></i><span>Dock</span></li><li><i class="sym hostile"></i><span>Hostile</span></li><li><i class="sym signal"></i><span>Signal</span></li>
+              <ul class="nav-key" id="nav-key" aria-label="Key">
+                <li data-sym="story"><i class="sym story on"></i><span>Story</span></li><li data-sym="dock"><i class="sym dock"></i><span>Dock</span></li><li data-sym="hostile"><i class="sym hostile"></i><span>Hostile</span></li><li data-sym="signal"><i class="sym signal"></i><span>Signal</span></li>
               </ul>
               <svg class="nav-svg" id="nav-svg" viewBox="0 0 640 400" aria-hidden="true"></svg>
             </div>
@@ -769,7 +769,7 @@
         </section>
         <div class="pz-foot">
           <span class="cb-motto pz-motto"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0 -11C.6 -3 3 -.6 11 0C3 .6 .6 3 0 11C-.6 3 -3 .6 -11 0C-3 -.6 -.6 -3 0 -11Z"/></svg><span>Explore · Survive · Discover</span></span>
-          <div class="nav-keys only-keys" id="nav-keys"><span><kbd>Enter</kbd>Set course</span><span><kbd>Esc</kbd>Back to pause</span><span><kbd>M</kbd>Close navigation</span></div>
+          <div class="nav-keys only-keys" id="nav-keys"><span><kbd>↑</kbd><kbd>↓</kbd>Choose</span><span><kbd>Enter</kbd><i id="nav-k-enter">Set course</i></span><span><kbd>Esc</kbd>Back to pause</span><span><kbd>M</kbd>Close navigation</span></div>
           <div class="cb-tipc pz-tip" id="pz-tip"><kbd class="tip-key" id="pz-key" data-kind="info"></kbd><span class="cb-tipt"><b class="tip-cat" id="pz-cat"></b><span class="tip-line" id="pz-line"></span></span></div>
           <span class="cb-bars pz-bars" aria-hidden="true"><i></i><i></i><i></i></span>
         </div>

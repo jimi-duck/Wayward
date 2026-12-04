@@ -11,21 +11,21 @@
 .ns { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
 .ns.story { stroke: rgba(var(--goal-rgb), .6); }
 .ns.story.on { fill: var(--goal); stroke: var(--goal); filter: drop-shadow(0 0 5px rgba(var(--goal-rgb), .55)); }
-.ns.dock { stroke: var(--teal-hi); }
+.ns.dock { stroke: var(--teal-bright); }
 .ns.hostile { stroke: var(--alert-text); }
 .ns.signal { stroke: var(--ink-hi); }
 
 /* ── the Navigation screen: a face of the pause menu (ui/nav.ts) ───────────────────────────────────────────────────── */
 .nav-l { display: none; flex-direction: column; gap: clamp(12px, 2vh, 22px); min-width: 0; }
 #pause.nav-on .pz-nav > :not(.nav-l) { display: none; }
-#pause.nav-on .nav-l { display: flex; }
+#pause.nav-on .nav-l { display: flex; flex: 1; }
 #pause.nav-on .pz-face { display: none; }
 #pause.nav-on .pz-face.nav-only { display: flex; }
 #pause .nav-l .pause-t { letter-spacing: .24em; }
 .nav-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; max-height: calc(100vh - 300px); overflow-y: auto; scrollbar-width: none; }
 .nav-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "s n d" ". l l"; align-items: center; column-gap: 14px; row-gap: 5px;
-  width: 100%; padding: 13px 18px 13px 16px; border: 1px solid var(--pz-faint); border-radius: 8px; background: var(--pz-chip); color: var(--ink); cursor: pointer; text-align: left;
-  transition: border-color .16s ease, background-color .16s ease; }
+  width: 100%; padding: 13px 18px 13px 16px; border: 1px solid var(--pz-faint); border-radius: 8px; background: rgba(var(--void-rgb), .82); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  color: var(--ink); cursor: pointer; text-align: left; transition: border-color .16s ease, background-color .16s ease, outline-color .16s ease; }
 .nav-row .sym { grid-area: s; justify-self: center; --sz: 13px; }
 .nav-row .nr-n { grid-area: n; display: flex; align-items: center; gap: 12px; min-width: 0; }
 .nav-row .nr-n b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 clamp(15px, .3vw + 12px, 18px)/1.15 var(--font-display); color: var(--ink-hi); }
@@ -35,26 +35,33 @@
 .nav-row .tag.course { background: var(--goal); color: var(--void); }
 .nav-row .tag.hostile { border: 1px solid var(--alert-text); color: var(--alert-text); }
 .nav-row .tag.later { color: var(--ink-3); border: 1px solid rgba(var(--white-rgb), .14); }
-.nav-row.later .nr-n b, .nav-row.later .nr-d { color: var(--ink-3); }
+.nav-row.later .nr-n b, .nav-row.later .nr-d, .nav-row.later .nr-l { color: var(--ink-3); }
+.nav-row.later .sym { opacity: .45; }
 .nav-row:hover, .nav-row:focus-visible { border-color: var(--pz-line); outline: none; }
-.nav-row.sel { border-color: var(--teal-hi); background: rgba(var(--teal-rgb), .1); box-shadow: inset 3px 0 0 var(--teal-hi); }
-.pz-kbd { justify-self: end; padding: 3px 6px; border: 1px solid rgba(var(--white-rgb), .3); border-radius: 4px; font: 500 11px/1 var(--font-mono); letter-spacing: 0; color: var(--ink-2); }
+/* the cursor and the course are two things (owner's review): the cursor is a cyan outline, the course a gold edge and its pill */
+.nav-row.course { box-shadow: inset 3px 0 0 var(--goal); }
+.nav-row.sel { border-color: var(--teal-hi); outline: 1px solid var(--teal-hi); outline-offset: 2px; }
+.nav-row.sel:focus-visible { outline: 1px solid var(--teal-hi); }
+.pz-kbd { justify-self: end; display: inline-grid; place-items: center; height: 20px; box-sizing: border-box; padding: 0 6px; border: 1px solid rgba(var(--white-rgb), .3); border-radius: 4px; font: 500 11px/1 var(--font-mono); letter-spacing: 0; color: var(--ink-2); }
 
 /* the map: the painted backdrop is the artwork; a fine ring with degree ticks, a few bold markers, very little else */
-#pause .pz-face.nav-only { gap: 12px; }
+#pause .pz-face.nav-only { gap: 12px; background: rgba(var(--void-rgb), .78); border-radius: 12px; }
 #pause.nav-on .pz-panel { padding: 0; overflow: hidden; }
 #pause.nav-on .pz { grid-template-columns: minmax(260px, 380px) minmax(0, 720px); }
-.nav-map { position: relative; aspect-ratio: 16 / 10; min-height: 0; border-radius: 12px 12px 0 0; overflow: hidden;
-  background: radial-gradient(ellipse 60% 55% at 50% 50%, transparent 40%, rgba(var(--void-rgb), .55) 100%), url("../assets/course-nebula.webp") center / cover; }
+.nav-map { position: relative; height: clamp(240px, calc(100vh - 440px), 450px); min-height: 0; border-radius: 12px 12px 0 0; overflow: hidden;
+  background: linear-gradient(rgba(var(--void-rgb), .45), rgba(var(--void-rgb), .45)), url("../assets/course-nebula.webp") center / cover; }
 .nav-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .nav-mh { position: absolute; left: 22px; top: 18px; display: grid; gap: 6px; z-index: 1; }
 .nav-mt { font: 600 12px/1 var(--font-rail); letter-spacing: .3em; text-transform: uppercase; color: var(--teal-bright); }
 .nav-ms { font: 500 10px/1 var(--font-rail); letter-spacing: .24em; text-transform: uppercase; color: var(--ink-2); }
 .nav-key { position: absolute; right: 18px; top: 16px; z-index: 1; display: flex; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.nav-key li[hidden] { display: none; }
 .nav-key li { display: flex; align-items: center; gap: 6px; font: 500 11px/1 var(--font-rail); letter-spacing: .06em; color: var(--ink-2); }
 .nav-key .sym { --sz: 9px; }
+.nv-calm { fill: rgba(var(--void-rgb), .62); }
+.nv-scale { font: 400 9px var(--font-mono); fill: rgba(var(--white-rgb), .42); letter-spacing: .04em; }
 .nv-ring { fill: none; stroke: rgba(var(--white-rgb), .26); stroke-width: 1; }
-.nv-ring.in { stroke: rgba(var(--white-rgb), .1); stroke-dasharray: 2 5; }
+.nv-ring.in { stroke: rgba(var(--white-rgb), .14); stroke-dasharray: 2 5; }
 .nv-tick { stroke: rgba(var(--white-rgb), .28); stroke-width: 1; }
 .nv-tick.long { stroke: rgba(var(--white-rgb), .5); }
 .nv-deg { font: 400 9px var(--font-mono); fill: rgba(var(--white-rgb), .5); letter-spacing: .06em; }
@@ -87,9 +94,19 @@
 /* the foot: the keys, in place of the tip */
 .nav-keys { display: none; align-items: center; gap: 28px; padding: 12px 22px; border: 1px solid var(--pz-faint); border-radius: 8px; background: var(--pz-chip); font: 500 13px/1 var(--font-rail); color: var(--ink); }
 .nav-keys span { display: flex; align-items: center; gap: 10px; }
-.nav-keys kbd { padding: 4px 7px; border: 1px solid rgba(var(--white-rgb), .3); border-radius: 4px; font: 500 11px/1 var(--font-mono); color: var(--ink-2); }
-#pause.nav-on .nav-keys { display: flex; }
-#pause.nav-on .pz-tip { display: none; }
+.nav-keys kbd + kbd { margin-left: -6px; }
+.nav-keys i { font-style: normal; }
+.nav-keys kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; box-sizing: border-box; padding: 0 7px; border: 1px solid rgba(var(--white-rgb), .3); border-radius: 4px; font: 500 11px/1 var(--font-mono); color: var(--ink-2); }
+#pause.nav-on .nav-keys { display: flex; grid-column: 2; white-space: nowrap; }
+#pause.nav-on .pz-tip, #pause.nav-on .pz-motto { display: none; }
+/* the left column's foot: the objective and the course, level with the map panel's bottom */
+.nav-goal { display: grid; gap: 6px; margin-top: auto; padding: 14px 18px 14px 16px; border-left: 2px solid rgba(var(--goal-rgb), .7); background: rgba(var(--void-rgb), .6); border-radius: 0 8px 8px 0; }
+.nav-goal[hidden] { display: none; }
+.nav-gk { font: 600 10px/1 var(--font-rail); letter-spacing: .24em; text-transform: uppercase; color: var(--ink-2); }
+.nav-goal b { font: 500 clamp(15px, .3vw + 12px, 18px)/1.2 var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-hi); }
+.nav-gc { font: 400 13px/1.2 var(--font-mono); color: var(--goal); }
+.nav-gc:empty { display: none; }
+#pause.nav-on .pz-nav { align-self: stretch; }
 /* the pause card's way in: a small Set course link on the objective */
 #pause .p-gl { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; }
 .p-course { flex: none; padding: 4px 0; border: 0; background: none; cursor: pointer; font: 600 11px/1 var(--font-rail); letter-spacing: .2em; text-transform: uppercase; color: var(--ochre); }
@@ -99,10 +116,13 @@
   .nav-row .nr-l { display: none; }
   .nav-list { max-height: calc(100vh - 150px); gap: 6px; }
   /* the map takes what the card and Set course leave; its words grow with it shrinking, to stay readable */
-  .nav-map { aspect-ratio: auto; height: calc(100vh - 212px); min-height: 130px; }
+  .nav-map { height: calc(100vh - 212px); min-height: 130px; }
+  .nav-goal { display: none; }
+  .nv-scale { font-size: 17px; }
   .nav-mh .nav-ms { display: none; }
   .nav-mh { left: 14px; top: 12px; }
-  .nav-key { top: auto; bottom: 8px; right: 12px; gap: 10px; }
+  /* the list beside the map shows each symbol with its tag; on a phone the key would sit on the ring */
+  .nav-key { display: none; }
   .nv-name { font-size: 21px; }
   .nv-deg, .nv-youl { font-size: 18px; }
   .nav-card p { display: none; }
