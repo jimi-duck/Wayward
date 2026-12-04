@@ -1,8 +1,7 @@
 # Copy
 
-Rules for every line the player reads. German twins follow the English
-(`src/i18n/de/`), short and informal (du). The game starts in English unless
-the player picks German (or `?lang=de`); it no longer follows the browser.
+Rules for every line the player reads. The game is English only (German was
+dropped on 4 December 2026): human, British and informal.
 
 - **Clarity first.** In the HUD, chart, menus, tutorials and choice hints, say
   what is happening or what to do before adding atmosphere.
@@ -31,7 +30,7 @@ the player picks German (or `?lang=de`); it no longer follows the browser.
 - **Respect the player's time.** Short sentences, active voice, familiar words.
   No filler, repeated warnings or unexplained abbreviations.
 - **Consistent terms.** Cyrite, jump fluid, supplies, work bay, Custody, the Offices of
-  Peace, the Net, the Voice, the Thren, jump lane, Jump Gate (always these two words, capital G: never "lane entrance" or "lane mouth"; German Sprungtor; Lane Control and the shipping lanes keep their names). Cyrite is what is found and
+  Peace, the Net, the Voice, the Thren, jump lane, Jump Gate (always these two words, capital G: never "lane entrance" or "lane mouth"; Lane Control and the shipping lanes keep their names). Cyrite is what is found and
   the money; jump fluid is what the jump burns, refined from Cyrite (see
   [ECONOMY.md](ECONOMY.md)). Never call the fuel Cyrite or the money fluid. There are no
   chits; Krail is a word of the story (what the Continuance said ran short), never a price.
@@ -71,6 +70,6 @@ not count. Short is still fine where the moment is short.
 Plain and dry, kind underneath. "I", sentence case, contractions; never capitals (those are the Voice's). "Juno",
 never "pilot". 32 words a line, two a stop at most, never in a fight and never before the stop's own card; she never
 names a button. Her habit changes over the road: "Ada used to say…", then "I used to think…", then "I don't think Ada
-would agree with me." German: she says du; "Warden core" is "Warden-Kern". Ada is "grandmother" ("Großmutter"), never
+would agree with me." Ada is "grandmother", never
 "Gran". `tests/core.test.ts` holds the rules.
 

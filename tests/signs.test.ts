@@ -1,8 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { SIGNS } from '../src/content/gatesigns';
 import { mixAt, pickSign, ripe, signCtx, signHold, signRuns, SIGN_HOLD, type SignCtx } from '../src/sim/signs';
-import { SIGNS_DE } from '../src/i18n/de/signs';
-import { PLACES_DE } from '../src/i18n/de/places';
 import { LEGS } from '../src/content/road';
 
 // The signs by the Jump Gates (content/gatesigns.ts, sim/signs.ts): a library of lines in categories, a weighted pick that
@@ -38,10 +36,6 @@ describe('the gate signs: library', () => {
     expect(SIGNS.filter((d) => d.cat === 'civilian')).toHaveLength(10);
     expect(SIGNS.filter((d) => d.cat === 'rare')).toHaveLength(8);
     expect(n('resistance')).toBeGreaterThanOrEqual(15);
-  });
-  it('says every line in German too', () => {
-    for (const d of SIGNS) for (const run of [d.text]) expect(SIGNS_DE[run] ?? PLACES_DE[run], run).toBeTruthy();
-    for (const tag of ['Unregistered signal', 'Recovered record', 'Open channel · unverified', 'Warden relay · automatic']) expect(SIGNS_DE[tag]).toBeTruthy();
   });
 });
 

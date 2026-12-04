@@ -4,7 +4,7 @@
 // tells the player where they are in the story without a card: what this place
 // is to her, and why she came (living-world plan, 21 November 2026). Keyed by
 // the stop's script (content/road.ts); a stop with no line shows none. German
-// twins in i18n/de/log.ts.
+// (English only since 4 December 2026.)
 
 export const JUNO_LOG: Readonly<Record<string, string>> = {
   // the Reach

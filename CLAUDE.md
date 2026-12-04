@@ -19,9 +19,9 @@ things) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
   `tests/caps.test.ts` holds the word caps. See [docs/DESIGN-GUIDELINES.md](docs/DESIGN-GUIDELINES.md).
 - **Playable without reading.** Goals sit on screen, choices read as a verb
   and chips; no mechanic lives only in prose.
-- **English and German.** Every line the player sees goes through `t()` and
-  has a German twin in `src/i18n/de/`, short and informal (German says du).
-  The i18n test fails on any line without one.
+- **English only.** German was dropped on 4 December 2026. Every line the
+  player sees still goes through `t()` (it fills placeholders). Copy is human,
+  British and informal: people talk like people (docs/COPY.md).
 - **Saves are versioned.** A change to the journey's shape bumps `VERSION`
   in `sim/journey.ts` and adds a migration in `meta/save.ts`.
 - **Balance from numbers.** Balance changes come from the pilot reports

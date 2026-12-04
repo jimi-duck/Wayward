@@ -1,7 +1,6 @@
 // The Course bench: shows the Course screen alone (see course.html).
-// ?stop=3 (column to stand at)  ?seed=3  ?net=2 (the Net holds the first n stops behind)  ?de (German)
+// ?stop=3 (column to stand at)  ?seed=3  ?net=2 (the Net holds the first n stops behind)
 import { newJourney } from '../src/sim/journey';
-import { loadDe, setLang, localize } from '../src/i18n';
 import { CoursePanel } from '../src/ui/course';
 
 const q = new URLSearchParams(location.search);
@@ -17,5 +16,4 @@ if (s) {
   j.day = line.length * 1.4;
   for (const x of line.slice(1, 1 + Number(q.get('net') ?? 0))) j.chart.net[x.id] = 1;
 }
-if (q.has('de')) { await loadDe(); setLang('de', false); localize(); }
 new CoursePanel().show(j, () => {});
