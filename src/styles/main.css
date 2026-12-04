@@ -739,6 +739,7 @@ html.perf-nohud #hud { visibility: hidden; }
 .bw-n { font: 700 calc(var(--fs) * 1.8)/1 var(--font-head); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
 .bw-s { font: 600 calc(var(--fs) * .95 * 1.18)/1 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
 .bay-legend { position: absolute; top: 12px; right: 14px; display: flex; gap: 12px; }
+.bay-legend .lg { width: auto; height: auto; white-space: nowrap; }
 .lg { display: flex; align-items: center; gap: 5px; font: 600 calc(var(--fs) * .85 * 1.18)/1 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
 .lg::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); }
 .lg.owned::before { background: var(--hud); } .lg.open::before { background: var(--cy); }
@@ -981,9 +982,10 @@ html.perf-nohud #hud { visibility: hidden; }
 .bb-l { display: flex; align-items: baseline; gap: 8px; }
 .bb-w { display: inline-flex; align-items: center; gap: 4px; font-size: calc(var(--fs) * .8 * 1.18); letter-spacing: .12em; color: var(--hud); }
 .bb-w i { font-style: normal; font-size: 9px; }
-.bb.over .bb-w { color: var(--caution); animation: hud-blink 1s ease-in-out infinite; }
+.bb.over .bb-w { color: var(--caution); }
 .bb.over .bb-v { color: var(--caution); }
-@media (max-width: 900px), (max-height: 520px) { .bb-wt { display: none; } }
+/* the warning word stays on every screen: on a phone it drops under the stat's name instead of vanishing */
+@media (max-width: 900px), (max-height: 520px) { .bb-l { flex-wrap: wrap; row-gap: 3px; } .bb-w { flex-basis: 100%; order: 3; font-size: 10px; letter-spacing: .08em; } .bb-v { order: 2; } }
 /* the install line: from the module to the ship part it belongs to */
 @media (prefers-reduced-motion: reduce) { .bb.over .bb-w { animation: none; } }
 
