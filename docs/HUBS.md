@@ -83,3 +83,4 @@ pilot through Halden's Reach. Nobody has played it by hand, and nothing was meas
 
 - **Berth** (`content/berths.ts`): docking at the port once its flags are met opens a paused scene with the people there; the radio's long lines are said there word for word. Halden: Ilse, once the order is aboard. The objective names who waits.
 - **Board** (`content/board.ts`): coming into the gate relay's ring, ADA-1 asks the region's question as the relay's handshake, one card a blank. Right answers wake it clean; a wrong one still wakes it and raises Wanted. Halden: what shut the gates, and who signed it.
+- **Cold open and close** (`content/chapters.ts`): the arrival title card carries the region's question. When the gate is awake and the sky is calm, the chapter close reads back her answers, who stood with her (Ilse, Brook, Hester's crews, by flag) and the next region's question.

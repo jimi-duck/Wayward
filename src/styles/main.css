@@ -356,14 +356,14 @@ html.btn-small #touch { --sw: clamp(90px, 26vh, 116px); --fw: clamp(68px, 20vh, 
 .cm-side .need { color: var(--ink-3); white-space: normal; text-align: right; max-width: 18ch; }
 
 /* buttons: cut like everything else */
-#launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, #bt-go, .ghost { --c: 10px; --edge: var(--hud); --fill: var(--hud-fill); position: relative; isolation: isolate; border: 0; background: none; cursor: pointer;
+#launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, #bt-go, #cc-go, .ghost { --c: 10px; --edge: var(--hud); --fill: var(--hud-fill); position: relative; isolation: isolate; border: 0; background: none; cursor: pointer;
   height: 44px; padding: 0 44px; font: 700 14px/1 var(--font-head); letter-spacing: .28em; text-transform: uppercase; color: var(--ink); }
-:is(#launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, #bt-go, #jd-go, #bt-go, .ghost)::before, :is(#launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, #bt-go, #jd-go, #bt-go, .ghost)::after { content: ""; position: absolute; pointer-events: none; }
-:is(#launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, #bt-go, #jd-go, #bt-go, .ghost)::before { inset: 0; z-index: -2; background: var(--edge);
+:is(#launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, #bt-go, #jd-go, #bt-go, #cc-go, .ghost)::before, :is(#launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, #bt-go, #jd-go, #bt-go, #cc-go, .ghost)::after { content: ""; position: absolute; pointer-events: none; }
+:is(#launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, #bt-go, #jd-go, #bt-go, #cc-go, .ghost)::before { inset: 0; z-index: -2; background: var(--edge);
   clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c)); }
-:is(#launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, #bt-go, #jd-go, #bt-go, .ghost)::after { inset: 1px; z-index: -1; background: var(--fill); transition: background .14s var(--ez);
+:is(#launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, #bt-go, #jd-go, #bt-go, #cc-go, .ghost)::after { inset: 1px; z-index: -1; background: var(--fill); transition: background .14s var(--ez);
   clip-path: polygon(calc(var(--c) - .4px) 0, 100% 0, 100% calc(100% - var(--c) + .4px), calc(100% - var(--c) + .4px) 100%, 0 100%, 0 calc(var(--c) - .4px)); }
-:is(#launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, #bt-go):hover, :is(#launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, #bt-go):focus-visible { --fill: rgba(var(--blue-rgb), .3); }
+:is(#launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, #bt-go, #cc-go):hover, :is(#launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, #bt-go, #cc-go):focus-visible { --fill: rgba(var(--blue-rgb), .3); }
 #launch:focus-visible, #ch-go:focus-visible, #en-go:focus-visible, #op-go, #hn-go:focus-visible, .ghost:focus-visible, .mods button:focus-visible, .dif:focus-visible { outline: 2px solid var(--hud-hi); outline-offset: 3px; }
 .ghost { --c: 7px; --edge: var(--line); --fill: var(--glass); height: 30px; padding: 0 16px; font: 600 calc(var(--fs) * .9 * 1.18)/1 var(--font-rail); letter-spacing: .12em; }
 .ghost:hover { --edge: var(--hud); }

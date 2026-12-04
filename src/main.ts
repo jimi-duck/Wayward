@@ -24,6 +24,8 @@ import { ARCADE_SURVIVAL } from './content/survival';
 import { autoCourse, bankAnswer, checkpoint, debrief, endSortie, hearNews, here, newJourney, options, plot, sortieDef, tally, type Journey, type Outcome, type Tally } from './sim/journey';
 import { routeBetween, sysById, viewOf } from './sim/chart';
 import { BerthPanel } from './ui/berth';
+import { ClosePanel } from './ui/close';
+import { chapterFlag } from './content/chapters';
 import { wallRegion } from './sim/wall';
 import { journeyRecord, pending } from './sim/endings';
 import { startExpanse } from './sim/expanse';
@@ -221,6 +223,7 @@ function boot(review: typeof import('./review') | null): void {
   const summary = new SummaryPanel();
   const port = new PortPanel();
   const berth = new BerthPanel();
+  const chapterClose = new ClosePanel();
   const chart = new ChartPanel();
   const course = new CoursePanel();
   // `?debug=1` also leaves the chart and the journey on window, for the screenshot scripts
@@ -239,7 +242,7 @@ function boot(review: typeof import('./review') | null): void {
   /** Vibration on phones that have it (ui/haptics.ts). */
   const haptics = new Haptics();
   let wasOpen = false, rollWas = 0;
-  const panelOpen = () => cut.open || wreck.open || bay.open || comms.open || port.open || chart.open || course.open || ending.open || jobDone.open || world.phase === 'dock' || !el('summary').hidden || startOpts.logbookOpen;
+  const panelOpen = () => cut.open || chapterClose.open || wreck.open || bay.open || comms.open || port.open || chart.open || course.open || ending.open || jobDone.open || world.phase === 'dock' || !el('summary').hidden || startOpts.logbookOpen;
   // the radio's calls ride along while the ship flies: answered by key or tap, banked in the journey like any card
   /** A call that asks for an answer holds the world still, like every other pop-up; it lets go when it is answered or lapses. */
   let callHold = false;
@@ -474,7 +477,15 @@ function boot(review: typeof import('./review') | null): void {
     const lines = [...out.lines, ...rec.unlocked.map((u) => `${t('Unlocked')} · ${t(u.name)}`)];
     // the first jump has one lane and nowhere to look: no chart, straight on
     if (out.kind === 'jumped' && j.expanse) { saveJourney(j); hud.note(world, out.lines[0] ?? '', 'ok'); return startSortie(); }
-    if (out.kind === 'jumped') { if (autoCourse(j)) { saveJourney(j); return startSortie(); } return openChart(lines); }
+    if (out.kind === 'jumped') {
+      const on = () => { if (autoCourse(j)) { saveJourney(j); return startSortie(); } return openChart(lines); };
+      // a region's close she flew past is read between the systems (content/chapters.ts)
+      const missed = world.chapterPending();
+      if (!missed) return on();
+      loop.paused = true;
+      input.reset();
+      return chapterClose.show(missed, () => { if (!j.carry.flags.includes(chapterFlag(missed.stop))) j.carry.flags.push(chapterFlag(missed.stop)); saveJourney(j); on(); });
+    }
     if (pending(j)) return threshold(j, lines);
     if (out.kind === 'adrift') {
       loop.paused = true;
@@ -580,11 +591,12 @@ function boot(review: typeof import('./review') | null): void {
       else if (shown !== world.command.pending || world.phase !== 'hail') { comms.close(); shown = null; }
     }
     // a gamepad answers the open panel
-    if (cut.open || wreck.open || bay.open || comms.open || port.open || berth.open || jobDone.open || chart.open || course.open || ending.open || !el('summary').hidden) {
+    if (cut.open || wreck.open || bay.open || comms.open || port.open || berth.open || chapterClose.open || jobDone.open || chart.open || course.open || ending.open || !el('summary').hidden) {
       const p = padNav.poll();
       if (cut.open) cut.padInput(p);
       else if (wreck.open) wreck.padInput(p);
       else if (berth.open) berth.padInput(p);
+      else if (chapterClose.open) chapterClose.padInput(p);
       else if (bay.open) bay.padInput(p);
       else if (comms.open) comms.padInput(p);
       else if (port.open) port.padInput(p);
@@ -820,6 +832,13 @@ function boot(review: typeof import('./review') | null): void {
         loop.paused = true;
         input.reset();
         jobDone.show(e, () => { loop.paused = was; input.reset(); });
+      }
+      // a hub's gate is awake and the sky is calm: the region's close holds the world for a moment (content/chapters.ts)
+      const closing = started && !loop.paused && !panelOpen() && !world.call ? world.chapterDue() : null;
+      if (closing) {
+        loop.paused = true;
+        input.reset();
+        chapterClose.show(closing, () => { world.chapterSeen(closing.stop); loop.paused = false; input.reset(); });
       }
       radio.events(events);
       if (input.device === 'touch') {
@@ -1171,7 +1190,7 @@ function boot(review: typeof import('./review') | null): void {
 
   // Development only: lets an automated check step the loop while the tab is
   // hidden (no animation frames) and read the state back. Stripped from builds.
-  if (import.meta.env.DEV) Object.assign(window, { __ab: { world, loop, sector, renderer, input, launch, hud, profile, journey: () => journey, clearJourney, setPaused, showNav, berth } });
+  if (import.meta.env.DEV) Object.assign(window, { __ab: { world, loop, sector, renderer, input, launch, hud, profile, journey: () => journey, clearJourney, setPaused, showNav, berth, chapterClose } });
 
   // the review world has no title: it opens in the gallery, flying
   if (dev) { launch('arcade'); setPaused(false); }
