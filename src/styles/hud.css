@@ -1096,3 +1096,5 @@ html.compact-hud #log-lines, html.compact-hud #heading, html.compact-hud .sens-s
 :root.breakout #arms .sys-foot .lbl { font-size: 9px; letter-spacing: .26em; }
 :root.breakout #arms { opacity: .85; }
 :root.breakout #sys-mn.idle { display: none; }
+/* a tap on the objective asks ADA-1 where things stand (sim/ask.ts); on a mouse, Q does */
+@media (pointer: coarse) { #objective.on { pointer-events: auto; } }

@@ -3,7 +3,7 @@ import { BREACH_BEAT } from '../src/content/story';
 import { CHATTER } from '../src/content/chatter';
 import type { SortieResult } from '../src/sim/breakout';
 import type { GameEvent } from '../src/sim/events';
-import { FLOOR, Floor, lineSecs } from '../src/sim/floor';
+import { FLOOR, Floor, lineSecs, weightOf } from '../src/sim/floor';
 import { autoCourse, endSortie, newJourney, sortieDef } from '../src/sim/journey';
 import { newRun } from '../src/sim/run';
 import { World } from '../src/sim/world';
@@ -193,19 +193,53 @@ describe('a job\u2019s call', () => {
 });
 
 describe('a fight', () => {
-  it('holds a story line made before it, up to FLOOR.fight; a line made in it goes', () => {
+  it('holds a story line made before it until FLOOR.calm seconds after the fight; a line made in it goes', () => {
     const f = new Floor();
     f.take([voice('story_calm')], 0);
     f.fight = true;
     f.take([voice('story_hot')], 0);
-    const out = play(f, 0, 40);
+    const out: Array<[number, string]> = [];
+    for (let i = 0; i <= 40 * 60; i++) {
+      const t = i / 60;
+      f.fight = t < 10;
+      const e = f.step(t, true);
+      if (e) out.push([t, e.type === 'ping' ? e.id : e.headline]);
+    }
     expect(out[0]![1]).toBe('story_hot');
     expect(out[1]![1]).toBe('story_calm');
-    expect(out[1]![0]).toBeGreaterThanOrEqual(FLOOR.fight - 0.1);
+    expect(out[1]![0]).toBeGreaterThanOrEqual(10 + FLOOR.calm - 0.1);
   });
 
-  it('keeps a radio line on screen 3 s and 0.35 s a word', () => {
-    expect(lineSecs('one two three four five six seven eight nine ten')).toBeCloseTo(6.5);
+  it('says a story line after FLOOR.fight even if the fight never ends', () => {
+    const f = new Floor();
+    f.take([voice('story_calm')], 0);
+    f.fight = true;
+    const out = play(f, 0, FLOOR.fight + 5);
+    expect(out[0]![1]).toBe('story_calm');
+    expect(out[0]![0]).toBeGreaterThanOrEqual(FLOOR.fight - 0.1);
+  });
+
+  it('keeps a radio line on screen 3.5 s and 0.4 s a word', () => {
+    expect(lineSecs('one two three four five six seven eight nine ten')).toBeCloseTo(7.5);
+  });
+
+  it("lets the player's question to ADA-1 out at once, over a line on screen", () => {
+    const f = new Floor();
+    f.take([voice('story_a')], 0);
+    expect(f.step(0, true)).toBeTruthy();
+    f.take([{ type: 'ping', id: 'ask_1', from: 'ADA-1', caller: 'core', text: 'x', moment: 'calm', system: '' }], 1);
+    const e = f.step(1, true);
+    expect(e && e.type === 'ping' && e.id).toBe('ask_1');
+  });
+});
+
+describe('weights', () => {
+  it("ADA-1 is core, the story's people are story, the band is chatter, the rest is minor", () => {
+    expect(weightOf({ id: 'story_hr_ilse', caller: 'miners' })).toBe('story');
+    expect(weightOf({ id: 'ask_3', caller: 'core' })).toBe('core');
+    expect(weightOf({ id: CHATTER[0]!.id, caller: CHATTER[0]!.caller })).toBe('chatter');
+    expect(weightOf({ id: 'patrol_2', caller: 'custody' })).toBe('minor');
+    expect(weightOf({ id: 'mis_x_down', caller: 'unknown' })).toBe('minor');
   });
 });
 

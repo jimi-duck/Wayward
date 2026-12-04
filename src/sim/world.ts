@@ -30,7 +30,10 @@ const LISTEN_MAIN = 40;
 /** Seconds into a line before it counts as heard (World.rowHeard). */
 const HEARD = 2;
 import { GATHERING } from '../content/script/threshold';
-import { CERRO_BEATS, OPENING_AT, SAM_BEAT, STORY_AT, WAKE_BEAT } from '../content/story';
+import { ADA, CERRO_BEATS, CORE_MET, OPENING_AT, SAM_BEAT, STORY_AT, WAKE_BEAT } from '../content/story';
+import { askLine } from './ask';
+import { wallView } from './wall';
+import type { RegionSet } from '../content/regions';
 import { ledgerFor, type LedgerRow } from './contract';
 import { APPROACH, JUMP_T, BLOCKADE_AT, BLOCKADE_HP, CAPITAL_CYRITE, CAPITAL_KRAIL, CAPITAL_SUPPLIES, ROCK_KRAIL, WRECK_KRAIL, DOCK_COOL, DOCK_TIME, HEAT_CLOCK, HEAT_MINE, MINE_WORK, rockTake, TORP_YIELD, HEAT_KILL, HEAT_KILL_CUSTODY, HEAT_RATE, QUIET_COOL, JUMP_COST, PATCH_COST, PATCH_QUIET, PATCH_TIME, SPOOL, SPOOL_RUN, SPOOL_KNOCK, JAM_SPOOL, SWARM_WEAVER, SWARM_DRAWN, THREN_JAM, swarmGap, swarmSize, type Waypoint, TANK_MAX, newBreakout, pickPursuer, pursuitCap, CHASE_LANE, CHASE_FIRST, chaseCap, chaseGap, chaseHull, chaseLabel, pursuitElite, pursuitInterval, rockYield, DOCK_SPEED, YARD_CLEAR, relayOf, relayKey, laneBack, RELAY_MARK_R, SAFE_R, SAFE_HOLD, HOLD_MAX, holdMax, ROLL_SECRET, SUPPLIES_MAX, LOW_SUPPLIES, EMPTY_STORES, HOME, places, type Breakout, type Carry, type Mode, type SortieDef, type SortieResult } from './breakout';
 import {
@@ -2454,7 +2457,7 @@ export class World implements EncounterHost {
     // a line may carry what the flags add up to: the debt left, the relays lit
     const vars = { debt: debtLeft(this.flags), relays: relaysLit(this.flags) };
     if ('radio' in o && o.radio.main && o.radio.row) this.mainLines.add(o.radio.row);
-    if ('radio' in o) this.events.push({ type: 'ping', id: `${o.radio.live ? 'say' : o.radio.cue ? 'cue' : o.radio.scene ? 'scene' : 'story'}_${o.radio.row ?? this.runTime.toFixed(1)}`, from: tr(o.radio.from), caller: o.radio.caller, text: tr(o.radio.text, vars), moment: 'calm', system: name });
+    if ('radio' in o) this.events.push({ type: 'ping', id: `${o.radio.live ? 'say' : o.radio.cue ? 'cue' : o.radio.scene ? 'scene' : 'story'}_${o.radio.row ?? this.runTime.toFixed(1)}`, from: tr(o.radio.from), caller: o.radio.caller, text: tr(o.radio.text, vars), moment: 'calm', system: name, ...(o.radio.gist ? { gist: tr(o.radio.gist, vars) } : {}) });
     // a stop's arrival notice names the system: the jump's title card names it already, so its reason becomes the card's kicker (23 November 2026)
     else if ('notice' in o && this.bk && o.notice.headline === this.bk.def.name && o.notice.reason && this.runTime - this.desk.arrived < 3) this.arrivalLine = { tone: o.notice.tone, reason: o.notice.reason };
     else if ('notice' in o) this.events.push({ type: 'storyNotice', tone: o.notice.tone, headline: o.notice.headline, reason: o.notice.reason && (o.notice.reason.includes('{') ? tr(o.notice.reason, vars) : o.notice.reason), ...(o.notice.near ? {} : { main: true }) });
@@ -2704,6 +2707,18 @@ export class World implements EncounterHost {
   }
 
   /** Answer the card on the table with choice `id` (or its index). False if it cannot be taken. `timedOut`: the slowed card ran out of time. */
+  /**
+   * The player asks ADA-1 where things stand (Q in flight, a tap on the objective): she answers at once with the objective and what the
+   * Wall still lacks (sim/ask.ts). Only once she is awake, in flight, with no card up. `at` and `set` place the journey on the Wall.
+   */
+  askAda(at: number, set: RegionSet): boolean {
+    if (!this.bk || this.phase !== 'play' || this.call || !this.flags.has(CORE_MET)) return false;
+    const v = wallView(this.flags, at, set);
+    const text = askLine({ goal: this.storyGoal().main, question: this.bk.def.hub?.question, open: v.open, latest: v.latest });
+    this.events.push({ type: 'ping', id: `ask_${this.runTime.toFixed(2)}`, from: tr(ADA), caller: 'core', text, moment: 'calm', system: this.bk.def.name });
+    return true;
+  }
+
   answer(id: string | number, timedOut = false): boolean {
     useIds(this.ids);
     const o = this.phase === 'comms' ? this.comms : this.call;

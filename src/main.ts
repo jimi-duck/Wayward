@@ -22,7 +22,8 @@ import { jobRate } from './sim/stage';
 import { cy } from './sim/purse';
 import { ARCADE_SURVIVAL } from './content/survival';
 import { autoCourse, bankAnswer, checkpoint, debrief, endSortie, hearNews, here, newJourney, options, plot, sortieDef, tally, type Journey, type Outcome, type Tally } from './sim/journey';
-import { routeBetween, sysById } from './sim/chart';
+import { routeBetween, sysById, viewOf } from './sim/chart';
+import { wallRegion } from './sim/wall';
 import { journeyRecord, pending } from './sim/endings';
 import { startExpanse } from './sim/expanse';
 import { HUBS_FLAG } from './content/hubs';
@@ -1056,6 +1057,8 @@ function boot(review: typeof import('./review') | null): void {
     // the log face: L or Backspace goes back to the card; L in flight, or on the card, opens it
     if (logOpen()) { if (e.code === 'Backspace' || e.code === 'KeyL') showLog(false); return; }
     if (e.code === 'KeyL' && world.mode === 'breakout' && !callHold) { if (!loop.paused) setPaused(true); showLog(true); return; }
+    // Q asks ADA-1 where things stand (sim/ask.ts): in flight only
+    if (e.code === 'KeyQ' && !loop.paused && !callHold && !e.repeat) { askAda(); return; }
     // a call holds the world itself: its own keys (and any held key) must not lift that hold from under the card
     // Tab (Shift+Tab back) switches the camera view in flight; while paused it only resumes, as any key does
     if (e.code === 'Tab' && !loop.paused) prefs.nextView(e.shiftKey ? -1 : 1);
@@ -1069,6 +1072,15 @@ function boot(review: typeof import('./review') | null): void {
 
   // Leaving the tab or the window pauses, as in the original. Coming back
   // waits for the player: a key or a tap resumes.
+  /** Ask ADA-1 where things stand: the journey places her on the Wall. A tap on the objective asks too. */
+  function askAda(): void {
+    const j = journey;
+    if (!j || world.mode !== 'breakout') return;
+    const set = j.chart.regionSet ?? 'three';
+    world.askAda(wallRegion(j.trail.length, viewOf(j.chart, j.at), set), set);
+  }
+  document.getElementById('objective')!.addEventListener('pointerdown', (e) => { if (loop.paused || callHold) return; e.stopPropagation(); askAda(); });
+
   const away = () => { if (started) setPaused(true); };
   // A phone can take the GPU back while the page sleeps. Without preventDefault
   // the canvas stays black for good; with it, three.js rebuilds on restore, and
