@@ -104,7 +104,7 @@ describe('the Marches as a hub system', () => {
     expect(shown!.question).toBe(HUBS.m_kessel!.question);
     expect(shown!.told).toEqual([{ said: 'Turned away on purpose', right: true }, { said: 'Kessel’s own council', right: false }]);
     expect(shown!.stood.map((s) => s.who)).toEqual(['Councillor Oduya', 'Ma Saffi']);
-    expect(shown!.nextQuestion).toBe('Where did the ships go after they were turned away?');
+    expect(shown!.nextQuestion).toBe(HUBS.b_kessler!.question);
   });
 
   it('has Oduya at the claim hall once the moot has sat, as the moot left it', () => {

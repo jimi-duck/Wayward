@@ -38,4 +38,14 @@ export const GISTS: Record<string, string> = {
   walk_hester_lost: '“The fleet was scattered. Now nine people are missing at Gannet.”',
   mg_hester_won: '“All nine are home. Your name’s on my list.”',
   ms_hester: '“That tanker had our air filters. I know who sent you.”',
+  // ── the Salvage Belt ──
+  bb_steward_won: '“That filter is another month of air for all of us.”',
+  bb_steward_no: '“Then we’ll breathe shallow until someone else comes.”',
+  bx_boy: '“The boy’s home. Your berth at the Exchange is yours, any time.”',
+  bx_boy_wake: '“The boy’s home. But that crew learned that ransom pays.”',
+  bx_boy_sold: '“You gave the Offices that crew, with the boy still aboard.”',
+  bk_after: '“Ada Aster’s granddaughter. She cut wrecks with me for years.”',
+  bk_relay_say: '“That relay by the gate was your grandmother’s. Wake it, Juno.”',
+  bt_dunne_won: '“We limped home on one drive. My crew will drink to you.”',
+  bt_hester_lost: '“Not your fault, Juno. The Belt eats slow ships.”',
 };

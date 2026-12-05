@@ -65,11 +65,20 @@ export const BOARD_CARDS: CardDef[] = [
     '“Who ordered it?”',
     [['moot', 'Kessel’s own council'], ['lc', 'The order L. C. signed'], ['ada', 'Ada Aster’s']], 'lc',
     { ok: '“It recognises the order. Stay here while it wakes.”', no: '“It sent out a loud signal. Stay here and watch the scope.”' }),
+  // the Salvage Belt: Ada's own recording, cut free of her cutter, says where the order was signed and who helped
+  blank('board_belt_1', '1 of 2',
+    '“The Belt’s relay wants an answer too, Juno. Where was the order to close the gates signed?”',
+    [['narrows', 'At the Narrows'], ['core', 'In the core'], ['kellern', 'In Kellern’s offices']], 'core', { follow: 'board_belt_2' }),
+  blank('board_belt_2', '2 of 2',
+    '“And who helped them do it?”',
+    [['custody', 'Custody, on its own'], ['kellern', 'Kellern’s crews'], ['ada', 'Ada Aster, in her own words']], 'ada',
+    { ok: '“It believes us. I wish it hadn’t. Stay here while it wakes.”', no: '“It sent out a loud signal. Stay here and watch the scope.”' }),
 ];
 
 export const BOARDS: BoardDef[] = [
   { stop: 'halden', cards: ['board_halden_1', 'board_halden_2'] },
   { stop: 'm_kessel', cards: ['board_kessel_1', 'board_kessel_2'] },
+  { stop: 'b_kessler', cards: ['board_belt_1', 'board_belt_2'] },
 ];
 
 /** Whether every blank of a board was answered right. */

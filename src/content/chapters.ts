@@ -48,7 +48,18 @@ export const CHAPTERS: ChapterDef[] = [
       { flag: 'job_missing_shift_won', who: 'Hester', did: 'helped bring nine people home, and put you on her list' },
     ],
     alone: 'No one stood with you this time. The Marches watched you leave.',
-    next: { line: 'The Rift, then the Salvage Belt', question: 'Where did the ships go after they were turned away?' },
+    next: { line: 'The Rift, then the Salvage Belt', hub: 'b_kessler' },
+  },
+  {
+    stop: 'b_kessler',
+    region: 'The Salvage Belt',
+    stood: [
+      { flag: 'kessler_met', who: 'Dov Kessler', did: 'cut Ada’s recorder free with you' },
+      { flag: 'job_ransom_crew_won', who: 'The Dust Traders', did: 'got their boy back, and kept a berth for you' },
+      { flag: 'job_long_walk_won', who: 'Hauler Dunne', did: 'got home on one drive, with you beside him' },
+    ],
+    alone: 'No one stood with you this time. The Belt let you go.',
+    next: { line: 'The Scrapgate, then the Drift Deep', question: 'What shape do the closed gates make?' },
   },
 ];
 
