@@ -36,20 +36,20 @@ const SIGNATURES: Signature[] = [
   // the Marches: farmed rock and raids. Smoke banks, warm convoy lights chasing down their lanes
   { ...BASE, glitter: 0.8, flakes: 0.2, dark: 0.5, bio: [1.0, 0.58, 0.16], life: 0.7 },
   // the Hollows: nothing human. Gas that glows faintly from within, little ice, no lights at all (phenomena has no traffic here)
-  { ...BASE, glitter: 0.4, streams: 0.7, dark: 0.2, inner: 0.35, bio: [0.42, 1.0, 0.38], life: 1 },
+  { ...BASE, glitter: 0.4, streams: 0.7, dark: 0.2, inner: 0.35, bio: [0.38, 0.82, 0.42], life: 0.55 },
   // arcade extras
   BASE,
   { ...BASE, bio: [0.5, 0.55, 1.0] },
   // the Salvage Belt: wreck fields. Metal flakes glinting in the dust, more rubble
   { ...BASE, glitter: 1.4, flakes: 1, streams: 1.35, bio: [1.0, 0.62, 0.2], life: 0.6 },
   // the Drift Deep: dark and sparse. Thin cold dust, few streams, the little ice there is
-  { ...BASE, glitter: 0.5, streams: 0.5, banks: 0.6, bio: [0.25, 0.65, 1.0], life: 0.85 },
+  { ...BASE, glitter: 0.5, streams: 0.5, banks: 0.6, bio: [0.25, 0.65, 1.0], life: 0.6 },
   // the Breaker Yards: cutting smoke and loose plate glinting
   { ...BASE, glitter: 1.1, flakes: 0.8, dark: 0.55, bio: [0.72, 0.95, 0.2], life: 0.35 },
   // the Free Ports: the busiest lanes, port lamps teal and amber in turn
   { ...BASE, glitter: 0.8, flakes: 0.3, banks: 1.1, laneAlt: true, life: 0.45 },
   // the Last Lanes: torn space. Rubble pulled in long streams one way, toward the Threshold; gas lit faintly from inside
-  { ...BASE, glitter: 0.6, streams: 1.4, pull: true, banks: 0.8, dark: 0.4, inner: 0.15, bio: [0.55, 0.6, 1.0], life: 0.9 },
+  { ...BASE, glitter: 0.6, streams: 1.4, pull: true, banks: 0.8, dark: 0.4, inner: 0.15, bio: [0.55, 0.6, 1.0], life: 0.65 },
 ];
 
 /** The signature for a sky's palette (the arcade's and unknown ones get the plain look). */

@@ -283,7 +283,7 @@ is in the thread's plan doc.
 - **Life on the rock** (`rocks.ts` `ROCK_BIO`, `signature.ts` `bio`, `life`). Dark lichen mats creep out of the crevices,
   threaded with coral veins (a trunk, twigs only where they fork off it, a soft halo) and dotted with polyps, lit from
   within in the region's one accent colour: teal-blue in the Reach, amber in the Marches and the Salvage Belt, green in the
-  Hollows, blue in the Drift Deep, yellow-green in the Breaker Yards, teal in the Free Ports, blue-violet in the Last Lanes.
+  Hollows (less since the owner found it too much), blue in the Drift Deep, yellow-green in the Breaker Yards, teal in the Free Ports, blue-violet in the Last Lanes.
   Never red. Past chase distance the threads are under a pixel and the grown-over stone keeps a faint glow instead. Slow
   breathing pulse. Three to four more noise reads a pixel, only where the mat is.
 - **The photographic curve** (`post.ts` `FilmEffect`, after the tone map). A filmic toe in a gamma 2.2 space sinks the

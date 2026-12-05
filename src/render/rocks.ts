@@ -133,7 +133,7 @@ const ROCK_EDGE = '0.0';
 /** On the face turned from the sun, how much of the other directional light (the cool rim) and the sky's fill stone keeps. */
 const ROCK_NIGHT = 0.03;
 /** The sky's light on a rock's limb, near and far (times WORLD_RIM, the nebula's colour). */
-const SKY_LIMB_NEAR = 0.05, SKY_LIMB_FAR = 1.0;
+const SKY_LIMB_NEAR = 0.05, SKY_LIMB_FAR = 0.5;
 /**
  * The lights chunk with one change for stone: every directional light after the sun (index 0, the key) is dimmed on the
  * side of the rock turned away from the sun, judged on the smooth shape rather than the bumped surface, so the night side
@@ -282,7 +282,7 @@ export function lavaRock(detail: number, lava: number, bump: number, look: RockL
           rockH += bioMat * (0.12 * bioGrain + 0.2 * bioVein);
         }
         float bioPulse = 0.82 + 0.18 * sin(uTime * 0.55 + rn * 7.0 + bioN * 5.0);
-        vec3 bioGlow = uBio * (bioVein * 0.5 + bioDot * 0.6 + bioMat * 0.008) * bioMat * bioPulse;
+        vec3 bioGlow = uBio * (bioVein * 0.38 + bioDot * 0.45 + bioMat * 0.004) * bioMat * bioPulse;
         lavaGlow += bioGlow;
         // a hit, or damage taken, wakes the seams in the rock's own colour
         vec3 kindC = uGlow / max(uGlow.r, max(uGlow.g, uGlow.b));
@@ -301,7 +301,7 @@ export function lavaRock(detail: number, lava: number, bump: number, look: RockL
         float farK = smoothstep(18.0, 70.0, length(vViewPosition));
         totalEmissiveRadiance += kindC * farK * 0.06 * (uEmber * (1.0 - uCool) * 0.4 + uViolet + uCool * 0.6) * uLava;
         // past chase distance the threads are under a pixel: the grown-over stone keeps a faint glow of its own instead
-        totalEmissiveRadiance += uBio * bioMat * farK * 0.025 * bioPulse;
+        totalEmissiveRadiance += uBio * bioMat * farK * 0.015 * bioPulse;
         float rimK = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
         totalEmissiveRadiance += lavaGlow + uGlow * rimK * (0.012 * uViolet + 0.01 * uCool) * uLava;`)
       .replace('#include <lights_fragment_begin>', ROCK_LIGHTS)

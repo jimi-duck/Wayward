@@ -276,7 +276,7 @@ export class Environment {
     this.field.setSky(sky);
     this.phenomena.setSky(sky);
     // the ambient bounce is the nebula's own colour, kept low, so the shadow sides stay dark but never a dead grey
-    this.hemi.color.copy(HEMI_SKY).lerp(sky.neb[0], 0.55).lerp(sky.accent, 0.08);
+    this.hemi.color.copy(HEMI_SKY).lerp(sky.neb[0], 0.3).lerp(sky.accent, 0.05);
     // distant rock fades into the sky's own colour, not into black
     this.haze.copy(sky.neb[0]).lerp(sky.neb[1], 0.3).multiplyScalar(0.16);
     // warm sun on one side, the sky's cool second colour on the rim behind
