@@ -345,3 +345,15 @@ collides as). Reach grey basalt, blocky, a little rime; Marches warm sandstone i
 stone; Belt rust iron with a metal sheen; Deep blue-grey ice rock, rimed; Yards charcoal slag; Free Ports soot-brown;
 Last Lanes near-black shards. The kind's tint (basalt, iron, rich, volatile) still sits on top. Bench:
 `tools/rocks.html?palette=N` (`&only=basalt&v=0&orbit=40&d=11` for one rock).
+
+## Fungus and coral on the rock (owner 2026-12-05)
+
+Life now stands off the stone as well as lying on it (`render/growth.ts`): two shared instanced meshes, glowing-gilled
+fungus colonies and branching tube coral, seated down in each shape's crevices (its baked occlusion) and leaning out.
+How many field rocks carry it follows the region's `life`; which kind follows its `coral` share (`signature.ts`):
+the Marches and the Belt are mostly fungus, the Reach and the Drift Deep mostly coral. Bulwarks carry the most, both
+kinds. Rich rock keeps its crystals and grows nothing. The light is the region's one bio colour: fungus glows at its cap
+rims and gills, coral at its mouths and toward its tips; the flesh is dark and coral's tubes pale like bone, lit by the
+scene. Clamp every glow weight to 0..1: a stray NaN in `aGlow` blanked the bloom into white tiles.
+Bench: `tools/rocks.html?view=bulwark&palette=1&life=0.7&coral=0.15` (`?life`, `?coral` override the region).
+Not measured: real-GPU cost (at most 360 clusters, about 730 triangles a fungus colony and 680 a coral one; about 70 clusters in a hub field).
