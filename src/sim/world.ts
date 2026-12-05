@@ -27,6 +27,8 @@ const SCRIPT_BY_ID = new Map(SCRIPT.map((r) => [r.id, r]));
 const LISTEN = 12;
 /** ...and for a main beat's line still to be said. */
 const LISTEN_MAIN = 40;
+/** Seconds after a "Warden key accepted" notice in which the gate's own "Jump Gate open" is not said again. */
+const KEY_TOLD = 20;
 /** Seconds into a line before it counts as heard (World.rowHeard). */
 const HEARD = 2;
 import { GATHERING } from '../content/script/threshold';
@@ -1189,7 +1191,8 @@ export class World implements EncounterHost {
     // a gate that held her and now lets her go says so
     if (atGate && !gateHeld && this.holdNoted && this.holdNoted !== 'open') {
       this.holdNoted = 'open';
-      this.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Jump Gate open', reason: 'fly through' });
+      // (a stop's own "Warden key accepted" a moment ago already said the gate is open: one notice, not two)
+      if (!this.floor.log.some((l) => l.kind === 'signal' && l.id === 'Warden key accepted' && this.runTime - l.t < KEY_TOLD)) this.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Jump Gate open', reason: 'fly through' });
     }
     // an open gate takes her as she flies through the ring: no fluid, no charge, no wait for the radio (owner, 28 November 2026)
     if (inReach && !gateHeld && this.phase === 'play' && dl < b.lane.r) this.jump();
@@ -2008,7 +2011,8 @@ export class World implements EncounterHost {
     if (!h) return false;
     // (the Narrows' reboot has its own notice, as the gate goes down)
     // (a call's changing blocker, a hostile then calm, is the HUD line's to follow, not a new notice each time)
-    const kind = /^(wait for the call|clear the hostiles|hold still)/.test(h.why) ? 'a call is due' : h.why;
+    // (the relay's ring and its mast are one hold: told once, not again as she reaches the mast)
+    const kind = /^(wait for the call|clear the hostiles|hold still)/.test(h.why) ? 'a call is due' : h.why === 'reach the relay mast' ? 'wake the relay' : h.why;
     // a gate that waits on a story place says so once she makes for it, not while she is at the place itself (the HUD shows it from afar)
     const b = this.bk!, dl = Math.hypot(b.lane.x - this.ship.x, b.lane.z - this.ship.z);
     const early = h.why === '{who} first' && dl > APPROACH * 1.5;
@@ -2150,8 +2154,8 @@ export class World implements EncounterHost {
     if (this.flags.has(DEAD_GATE_SEEN) || this.phase !== 'play') return;
     const dead = this.severance.dead;
     if (!dead || Math.hypot(this.ship.x - dead.x, this.ship.z - dead.z) > DEAD_GATE_SEEN_R) return;
+    // (named on the scope only: the notice channel is kept for what she has to do, owner 5 December 2026)
     this.flags.add(DEAD_GATE_SEEN);
-    this.events.push({ type: 'storyNotice', tone: 'white', headline: 'Dead gate', reason: 'shut on Severance night, seventy years ago' });
   }
 
   /** The live story place: hold at it or take it aboard; done, its flag is set and the stop's script goes on (sim/places.ts). */
