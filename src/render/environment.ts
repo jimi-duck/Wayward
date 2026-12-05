@@ -306,6 +306,7 @@ export class Environment {
     const sig = signatureOf(sky.palette);
     ROCK_BIO.colour.value.setRGB(...sig.bio);
     ROCK_BIO.life.value = sig.life;
+    ROCK_BIO.coral = sig.coral;
     // the region's stone; its stretch is held to 1.15 on the long axis, so a rock never reaches far past what it collides as
     const st = sig.stone;
     ROCK_REGION.dark.value.setRGB(...st.dark);

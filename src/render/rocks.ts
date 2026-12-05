@@ -11,6 +11,7 @@ import { fbm } from '../core/noise';
 import { BULWARK_VARIANTS, ROCK_VARIANTS, type Bulwark, type Rock, type RockKind } from '../sim/field';
 import { PERTURB, seeded, WORLD_RIM } from './kit';
 import { detail } from './lean';
+import { BULWARK_SEATS, Growth, growthSeats, ROCK_SEATS } from './growth';
 
 // ── rock ──────────────────────────────────────────────────────────────────
 // Dark, dusty stone, split by fissures; basalt keeps a dull ember in its thinnest cracks. The shapes are built once
@@ -98,7 +99,7 @@ export const ROCK_REGION = {
   dark: { value: new Color(0.04, 0.038, 0.036) }, light: { value: new Color(0.14, 0.127, 0.113) },
   strata: { value: 1 }, frost: { value: 0 }, sheen: { value: 0 }, stretch: new Vector3(1, 1, 1),
 };
-export const ROCK_BIO = { colour: { value: new Color(0.2, 0.9, 0.85) }, life: { value: 0.6 } };
+export const ROCK_BIO = { colour: { value: new Color(0.2, 0.9, 0.85) }, life: { value: 0.6 }, coral: 0.5 };
 /**
  * The stone's finest grain, on (1) or off (0), for every rock at once. Low turns it off: the fine noise, the pores and the top
  * octaves of the base noise are skipped, about two and a half times less work a pixel. Low draws at a reduced size where
@@ -645,6 +646,10 @@ export class RockView {
   private readonly hits: InstancedBufferAttribute[] = [];
   private readonly chunks: Chunks;
   private readonly seats: Matrix4[][];
+  /** Fungus and coral standing off the stone (render/growth.ts), and where it sits on each field and bulwark shape. */
+  private readonly growth: Growth;
+  private readonly growSeats: Matrix4[][];
+  private readonly bulwarkSeats: Matrix4[][] = [];
   private readonly sm = new Matrix4();
   private time = 0;
   /** True while the jump's tunnel has closed round the ship: the field is not drawn (render/warp.ts). */
@@ -652,7 +657,7 @@ export class RockView {
 
   /** Every rock mesh, for the phone readout's switch (ui/perf.ts). */
   probe(): Object3D[] {
-    return [...this.meshes, ...this.backdrop, this.shards, ...this.bulwarks.values()];
+    return [...this.meshes, ...this.backdrop, this.shards, this.growth.fungus, this.growth.coral, ...this.bulwarks.values()];
   }
 
   constructor(private readonly scene: Scene) {
@@ -675,6 +680,8 @@ export class RockView {
     });
     this.chunks = new Chunks(scene);
     this.seats = geodes.map((g, k) => shardSeats(g, 40 + k));
+    this.growth = new Growth(scene, ROCK_BIO, lavaTime);
+    this.growSeats = shapes.map((g, k) => growthSeats(g, ROCK_SEATS, 0.55, 60 + k));
     // the crystals of the rich rock: one shared mesh, seated in each geode, and a few loose ones drifting near.
     // Glassy violet that throws hard highlights; the light it gives of its own stays faint
     const crystal = new MeshStandardMaterial({ color: new Color(0.24, 0.08, 0.5), emissive: new Color(0.34, 0.1, 0.95), emissiveIntensity: 0.42, roughness: 0.08, metalness: 0.35, flatShading: true, envMapIntensity: 1.6 });
@@ -702,7 +709,10 @@ export class RockView {
       }
     }
     this.counts = this.meshes.map(() => 0);
-    for (let k = 0; k < BULWARK_VARIANTS; k++) this.bulwarkGeo.push(rockGeometry(k * 5.3 + 20, detail(BULWARK_DETAIL, BULWARK_LEAN), 3 + k, 0.36, 7 + k, BULWARK_STRETCH[k]));
+    for (let k = 0; k < BULWARK_VARIANTS; k++) {
+      this.bulwarkGeo.push(rockGeometry(k * 5.3 + 20, detail(BULWARK_DETAIL, BULWARK_LEAN), 3 + k, 0.36, 7 + k, BULWARK_STRETCH[k]));
+      this.bulwarkSeats.push(growthSeats(this.bulwarkGeo[k]!, BULWARK_SEATS, 0.16, 80 + k));
+    }
     // a bulwark is a plain mesh, not an instance: hidden here so the warm-up compiles its program too
     const proxy = new Mesh(this.bulwarkGeo[0]!, this.bulwarkMat);
     proxy.visible = false;
@@ -758,6 +768,8 @@ export class RockView {
     const counts = this.counts.fill(0);
     const back = (1 - alpha) * STEP;
     let ns = 0;
+    const life = ROCK_BIO.life.value;
+    this.growth.begin();
     for (const r of rocks) {
       const slot = KINDS.indexOf(r.kind) * ROCK_VARIANTS + r.variant;
       const mesh = this.meshes[slot]!;
@@ -774,6 +786,11 @@ export class RockView {
       const st = ROCK_REGION.stretch;
       this.m.compose(this.pos, this.q, this.sc.set(s * (0.88 + 0.24 * h1) * st.x, s * (0.9 + 0.2 * h2) * st.y, s * (0.88 + 0.24 * h3) * st.z));
       mesh.setMatrixAt(i, this.m);
+      // life grown on it: some rocks of the field, as many as the region's life says, more clusters on a bigger rock
+      if (r.kind !== 'rich' && hash(r.id + 73) < life * 0.9) {
+        const seats = this.growSeats[r.variant]!, n = Math.min(seats.length, r.r > 1.6 ? 3 : 2), coral = hash(r.id + 91) < ROCK_BIO.coral;
+        for (let j = 0; j < n; j++) this.growth.add(coral, this.m, seats[j]!);
+      }
       if (r.kind === 'rich') {
         // crystals riding the rock, fewer on a small one, and a couple of loose fragments circling it
         const seats = this.seats[r.variant]!, n = Math.min(seats.length, (r.r > 2 ? 4 : r.r > 1.2 ? 3 : 2) * CLUSTER);
@@ -818,7 +835,12 @@ export class RockView {
       mesh.quaternion.setFromAxisAngle(this.axis.set(b.ax, b.ay, b.az), b.spin * b.age + b.id);
       mesh.scale.copy(ROCK_REGION.stretch).multiplyScalar(b.r);
       mesh.visible = !this.hidden;
+      // a bulwark is old and big: it carries the most life, both kinds, seat by seat
+      mesh.updateMatrix();
+      const seats = this.bulwarkSeats[b.variant % this.bulwarkSeats.length]!, n = Math.round(seats.length * Math.min(1, life * 1.4));
+      for (let j = 0; j < n; j++) this.growth.add(hash(b.id * 7 + j) < ROCK_BIO.coral, mesh.matrix, seats[j]!);
     }
+    this.growth.end(this.hidden);
     for (const [id, mesh] of this.bulwarks) {
       if (seen.has(id)) continue;
       mesh.removeFromParent();
