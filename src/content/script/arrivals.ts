@@ -20,7 +20,7 @@ export const ARRIVAL_ROWS: Row[] = [
   radio('ri_wren_1', 'rift', free(4), 'Wren Saffi', 'miners', '“Juno, it’s Wren. Ma says you’re ours now. Follow my beacons, and don’t argue with the third one.”', { if: { has: ['wren_trust'] } }),
   radio('ri_wren_2', 'rift', after('ri_wren_1', 12), 'Wren Saffi', 'miners', '“Left of the big hull. That was the Ninefold. My parents flew her. Keep going.”'),
   radio('ri_wren_3', 'rift', after('ri_wren_2', 12), 'Wren Saffi', 'miners', '“Last one. Now you know the way, so you’re one of us. Sorry.”'),
-  radio('ri_oduya', 'rift', free(8), 'Councillor Oduya', 'miners', '“Kessel Hold lit its rig lamps along the Rift. All of them. The moot voted. It was close.”', { if: { has: ['oduya_rigs'] } }),
+  radio('ri_oduya', 'rift', free(8), 'Councillor Oduya', 'miners', '“Kessel Hold lit its rig lamps along the Rift. All of them. The council voted. It was close.”', { if: { has: ['oduya_rigs'] } }),
   notice('ri_blind', 'rift', free(4), 'amber', 'No guidance', 'fly the debris by eye', { if: { not: ['wren_trust', 'oduya_rigs'] } }),
   ...handshake('ri_hand', 'rift', 'the far relay still answers'),
   main('ri_note', 'rift', after('ri_hand_lit', 2), 'warden_note_2', { wall: 'rec_turnaway' }),
