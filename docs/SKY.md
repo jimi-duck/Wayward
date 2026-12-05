@@ -296,3 +296,12 @@ is in the thread's plan doc.
 
 Not measured: real-GPU cost (the cloud has software WebGL only). The black hole march is the one new cost of note, and it
 runs only in the rare skies that have one.
+
+## Clear vacuum near the ship (owner 2026-12-05)
+
+The flat lilac (or green) wash on rocks round the ship was the aerial haze, not the lights: with the haze off, the same
+rocks were warm sunlit stone with dark sides. So the haze now starts past the field (`aerial.ts` `AERIAL_CLEAR`, 160
+units; the exp2 curve shifted out) and takes at most 45% of a far thing (was 60%). Far rock and the backdrop still fade
+into the sky's colour. On the shadow side of a rock, the back light (the second light, always behind the rock from the
+camera) puts back a thin line on the silhouette (`rocks.ts` `ROCK_BACK`), so a rock front-lit by a sun behind the camera
+still has an outline.

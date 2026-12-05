@@ -11,15 +11,20 @@ import { dirOf, SUN_AZ, SUN_EL } from './sky';
 //   - the haze takes contrast first and never quite all of a thing: a lit face
 //     keeps more of itself than a shadowed one, so far rock reads as lit stone
 //     in a coloured haze, not as a hole;
-//   - the near bubble stays as clear as before (the exp2 curve is unchanged);
+//   - the near bubble is clear: no haze for AERIAL_CLEAR units, then the exp2 curve, shifted out;
 //   - held back (owner 2026-11-21): a rock between the ship and the star took nearly all the bright haze and read as a
-//     flat pale lilac cut-out, so the haze takes at most 60% and brightens only a little toward the star.
+//     flat pale lilac cut-out, so the haze takes at most 45% (60% until 2026-12-05) and brightens only a little toward the star.
 //
 // The sun's direction is fixed in the world, so it is baked into the chunk; the
 // view direction comes from mvPosition, which every shader with fog has.
 
 /** How much of a far thing the haze may take at most: the unlit side. */
-const AERIAL_MAX = 0.6;
+const AERIAL_MAX = 0.45;
+/**
+ * World units round the camera with no haze at all (owner 2026-12-05, "NASA photography"): the rock field at chase
+ * distance took a flat lilac wash that hid its lit and dark sides. Past it the curve is the old one, shifted out.
+ */
+const AERIAL_CLEAR = 160;
 /** How much more a lit face keeps of itself through the haze. */
 const AERIAL_LIT = 0.2;
 
@@ -59,7 +64,10 @@ export function installAerial(): void {
   ShaderChunk.fog_fragment = `
 #ifdef USE_FOG
   #ifdef FOG_EXP2
-    float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
+    // vacuum is clear: the haze starts past the field round the ship (AERIAL_CLEAR), so near rock keeps its own colour and
+    // its lit and dark sides, and only the distance fades into the sky's colour
+    float fogD = max( vFogDepth - ${AERIAL_CLEAR.toFixed(1)}, 0.0 );
+    float fogFactor = 1.0 - exp( - fogDensity * fogDensity * fogD * fogD );
   #else
     float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );
   #endif
