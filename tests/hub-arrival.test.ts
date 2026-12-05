@@ -89,3 +89,24 @@ describe('flying into a hub system', () => {
     }
   });
 });
+
+describe('how far a hub system makes her fly', () => {
+  // owner, 5 December 2026: "I don't think someone should ever need to fly over 20 km for an objective"
+  it('keeps every place within 20 km of every other, and of the arrival', () => {
+    for (const which of ['halden', 'kessel', 'belt'] as const) {
+      const j = journeyAtHub(7, undefined, which);
+      j.status = 'sortie';
+      const w = new World(11, { mode: 'breakout', sortie: sortieDef(j), carry: j.carry });
+      const b = w.bk!, hub = b.def.hub!;
+      const pts: Array<{ x: number; z: number }> = [{ x: 0, z: 0 }, b.lane, meetAt(hub, b), ...(b.port ? [b.port] : []), ...(b.areas ?? []), ...w.seenPlaces()];
+      let far = 0;
+      for (const p of pts) for (const q of pts) far = Math.max(far, Math.hypot(p.x - q.x, p.z - q.z));
+      expect(far, which).toBeLessThanOrEqual(2000);
+      // and no place sits inside another's reach
+      const areas = b.areas ?? [];
+      for (const a of areas) for (const c of areas) if (a !== c) expect(Math.hypot(a.x - c.x, a.z - c.z), `${which} ${a.name}/${c.name}`).toBeGreaterThan(a.r + c.r);
+      const m = meetAt(hub, b);
+      for (const a of areas) expect(Math.hypot(a.x - m.x, a.z - m.z), `${which} meet/${a.name}`).toBeGreaterThan(a.r);
+    }
+  });
+});
