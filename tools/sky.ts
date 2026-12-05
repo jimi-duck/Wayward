@@ -1,7 +1,7 @@
 // The sky bench: a baked sky round the camera, with its stars, aimed at the sky's great nebula, straight through the
 // post chain, for judging the bake (sky.ts BAKE) without flying anywhere.
-import { PerspectiveCamera, Scene } from 'three';
-import { bakeSky, dirOf, skyIn } from '../src/render/sky';
+import { PerspectiveCamera, Scene, Vector3 } from 'three';
+import { bakeSky, dirOf, FarBodies, skyIn } from '../src/render/sky';
 import { Starfield } from '../src/render/starfield';
 import { Post } from '../src/render/post';
 import { TIERS } from '../src/render/quality';
@@ -29,6 +29,15 @@ if (params.has('hole')) {
   const hole = singularity(Number(params.get('size') ?? '80'), sky.accent.clone().lerp(sky.neb[2], 0.3).multiplyScalar(1.2), Number(params.get('tilt') ?? '0.28'));
   hole.position.copy(dirOf(h.az + Number(params.get('off') ?? '0'), h.el).multiplyScalar(1500));
   scene.add(hole);
+}
+// ?planet=1: the sky's planet and its moon (&ring=1|0 forces the ring, &kind=0|1|2 giant, rock, ice; &fov to frame it)
+if (params.has('planet') && sky.planet) {
+  if (params.has('ring')) sky.planet.ring = params.get('ring') === '1';
+  if (params.has('kind')) sky.planet.kind = Number(params.get('kind')) as 0 | 1 | 2;
+  sky.extra = [];
+  const far = new FarBodies(sky, new Vector3(-44, 22, -10));
+  scene.add(far.group);
+  camera.lookAt(dirOf(sky.planet.az + Number(params.get('off') ?? '0'), sky.planet.el));
 }
 document.title = `sky bench: palette ${sky.palette} hero ${h.kind}`;
 

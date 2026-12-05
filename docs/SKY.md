@@ -313,3 +313,14 @@ the violet kept to its crystals, which are larger and stand clear of the geode (
 colossi have their own finer shapes (GIANT_DETAIL 16, lean 7) and sit clear of the flight plane; backdrop stone takes a
 grain sized to each rock (`lavaRock` `grain`, scale^0.5) with its finest crumble faded early, so a mountain is not a pebble
 stretched up. Bulwarks run a finer grain (4.4) with deeper relief (0.22). Bench: `tools/rocks.html?only=rich&v=0&orbit=40&d=11&stream=0`.
+## Planets like the probe pictures (owner 2026-12-05)
+
+- **Phase from the view.** The light is set by the phase angle at the world (camera to light), swung toward the sun's side:
+  a fifth nearly full, half gibbous or half lit, three in ten a crescent. Before, most worlds were lit from behind the camera
+  and read as flat discs.
+- **A crisp terminator** (softer with air) and a Lambert fall-off across the day side, so a world is a ball. The air's rim
+  glows on the lit side only, with a trace elsewhere (it read as an outline all round).
+- **Giants' bands** run straight round with turbulence at their edges, each band its own shade.
+- **Rings after Saturn's** (`RING_DENS`): faint C, dense B, the Cassini division, A with a thin gap, a lone F thread, and
+  ringlets at three scales faded by pixel size. The planet's shadow on the ring has a hard edge; the ring's shadow on the
+  planet uses the same density. Bench: `tools/sky.html?planet=1&ring=1&sky=7&palette=7&fov=34` (&kind=0|1|2).
