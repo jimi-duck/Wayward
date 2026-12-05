@@ -14,7 +14,7 @@ import { CARD_BY_ID } from './comms';
 import { t as tr } from '../i18n';
 import {
   ADRIFT_A, ADRIFT_B, ADRIFT_LOOP, ADRIFT_OUT, ADRIFT_TELL, BURIED_HP, BURIED_R, chorusRate, GIVEN_FLAG, GIVEN_R, GUARD_HOLD, GUARD_WAKE, GUARDS,
-  HUNGRY_FEED, HUNTED_RATE, JAM_CYCLE, JAM_QUIET, JAM_STRIKE, LANE_LINES, LOUD_FILL, LOUD_KNOT, LOUD_MAX, LOUD_QUIET_RATE, LOUD_STILL,
+  HUNGRY_FEED, HUNTED_RATE, JAM_CYCLE, JAM_QUIET, JAM_STRIKE, LANE_LINES, HUB_LANE_LINE, LOUD_FILL, LOUD_KNOT, LOUD_MAX, LOUD_QUIET_RATE, LOUD_STILL,
   SPLIT_MASTS, STARVED, stepUplink, uplinkWave, UPLINK_R,
 } from './uplink';
 import {
@@ -333,7 +333,7 @@ export class RelayWake {
     if (!this.w.traffic) this.w.traffic = new Traffic(this.w, { n: 0, patrols: false, routes: [], busy: false });
     this.w.traffic.openLane(this.w);
     if (!voice) return;
-    const line = LANE_LINES[(GATES.findIndex((g) => g.script === this.w.bk?.def.script) + 1) % LANE_LINES.length]!;
+    const line = this.w.bk?.def.hub ? HUB_LANE_LINE : LANE_LINES[(GATES.findIndex((g) => g.script === this.w.bk?.def.script) + 1) % LANE_LINES.length]!;
     this.w.radioLines('lane_open', tr('Hauler captain'), 'frontier', [tr(line)], 15);
   }
 }

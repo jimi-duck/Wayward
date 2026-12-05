@@ -572,7 +572,7 @@ export const CARDS: CardDef[] = [
   {
     id: 'calloway_here', kind: 'warning', caller: 'calloway', trigger: 'hunt', repeat: true, face: CALLOWAY_FACE,
     from: 'Governor Idris Calloway · CCV Patience', title: 'There you are',
-    text: '“Juno. I’ve been one system behind you for days. I’m tired. Power down and nobody else gets hurt.”',
+    text: '“Juno. I’ve been one system behind you for days. My warrant opens every gate you have to break. I’m tired. Power down and nobody else gets hurt.”',
     lines: [
       { if: { flag: 'calloway_beaten' }, text: 'Her ship still carries the scars of the last time.' },
       { if: { flag: 'calloway_told' }, text: '“I read what you sent me. I want to hear it from you, in person.”' },

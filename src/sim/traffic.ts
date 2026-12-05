@@ -41,6 +41,10 @@ export const HIT_HEAT = 0.5;
 /** An opened lane: seconds between hulls through the gate, and how many beyond the system's own traffic. */
 export const LANE_GAP = 28;
 const LANE_EXTRA = 3;
+/** A hub's gate, once open: the first local hull leaves this long after (s), the next ones this far apart, from this far back (units). */
+const LEAVE_FIRST = 6;
+const LEAVE_GAP = 7;
+const LEAVE_BACK = 320;
 /** Traffic within this of a shot hull scatters (units). */
 const SCATTER_R = 170;
 
@@ -125,7 +129,7 @@ export const RELAY_JAMMED = 120;
 const RELAY_LOCK_T = 3;
 const RELAY_GAP = 45;
 
-interface Hull { al: Alien; route: Route; leg: number; }
+interface Hull { al: Alien; route: Route; leg: number; /** It flies into the Jump Gate and jumps at the end of its route. */ jump?: boolean }
 interface Patrol { al: Alien[]; phase: 'in' | 'look' | 'out'; since: number; side: number }
 
 const now_ = (w: World): number => w.runTime;
@@ -161,6 +165,10 @@ export class Traffic {
   private nextArrival = Infinity;
   /** Hulls that have come through the opened gate. */
   arrived = 0;
+  /** Hulls that have jumped out through the gate. */
+  jumped = 0;
+  /** Locals leaving through a hub's newly opened gate, when each is due (owner, 5 December 2026: the gate opens for everyone). */
+  private leaving: number[] = [];
 
   constructor(w: World, plan: TrafficPlan) {
     const b = w.bk!, h = w.ship.heading;
@@ -245,6 +253,29 @@ export class Traffic {
     this.laneOpen = true;
     this.arrive(w, 1); this.arrive(w, -1);
     this.nextArrival = w.runTime + LANE_GAP;
+    if (w.bk?.def.hub) this.leaving = [w.runTime + LEAVE_FIRST, w.runTime + LEAVE_FIRST + LEAVE_GAP, w.runTime + LEAVE_FIRST + LEAVE_GAP * 2];
+  }
+
+  /**
+   * A hull flies into the Jump Gate from the system's side and jumps: `back` units short of the gate and `off` to one side, in.
+   * The gates were locked after the Severance to all but government ships (owner, 5 December 2026), so while the gate is locked to
+   * her this is a government hull with its pass; once she opens it, the locals leave.
+   */
+  passGate(w: World, v: string, tag: string, back: number, off: number, pace: number): Alien {
+    const G = w.bk!.lane, len = this.len, dx = G.x - this.x0, dz = G.z - this.z0;
+    const gf = (dx * this.fx + dz * this.fz) / len, go = dx * this.rx + dz * this.rz;
+    const p = (u: number, o: number): [number, number] => [gf - u / len, go + o];
+    const route: Route = { id: 'jump', pts: [p(back, off), p(back * 0.4, off * 0.25), p(0, 0)], ships: [v], pace: [pace, pace] };
+    const a = this.at(route.pts[0]!), g = this.at(route.pts[1]!);
+    const al = w.spawnHostile(v, { x: a.x, y: this.rng.range(-0.5, 0.5), z: a.z }, null, true);
+    al.canCloak = false; al.cloak = 0; al.mode = 'drift'; al.escort = false; al.ttl = 0;
+    al.hp = al.maxHp = Math.max(4, Math.round(al.maxHp * 0.35));
+    al.spK *= pace;
+    al.ax = g.x; al.az = g.z;
+    al.face = Math.atan2(-(g.z - a.z), g.x - a.x);
+    al.ward = { act: 'pass', temper: 'meek', hx: g.x, hz: g.z, ring: 0, warned: 0, tag };
+    this.hulls.push({ al, route, leg: 1, jump: true });
+    return al;
   }
 
   private arrive(w: World, side: number): void {
@@ -308,7 +339,10 @@ export class Traffic {
       if (Math.hypot(g.x - al.x, g.z - al.z) < 30) {
         if (h.leg >= h.route.pts.length - 1) {
           if (h.route.loop) h.leg = 0;
-          else { w.aliens.splice(w.aliens.indexOf(al), 1); this.drop(h); continue; }
+          else {
+            if (h.jump) { w.events.push({ type: 'hullJumped', x: al.x, z: al.z }); this.jumped++; }
+            w.aliens.splice(w.aliens.indexOf(al), 1); this.drop(h); continue;
+          }
         } else h.leg++;
       }
       const n = this.at(h.route.pts[h.leg]!);
@@ -323,6 +357,12 @@ export class Traffic {
     if ((this.respawn -= dt) <= 0) {
       this.respawn = 5;
       if (this.hulls.length < this.n) this.launch(w, false);
+    }
+    // a hub's locals leave through the gate she opened
+    while (this.leaving.length && w.runTime >= this.leaving[0]!) {
+      const k = 3 - this.leaving.length;
+      this.leaving.shift();
+      this.passGate(w, (['hauler', 'barge', 'liner'] as const)[k % 3]!, k === 1 ? 'Mining barge · leaving' : 'Hauler · leaving', LEAVE_BACK + k * 60, (k % 2 ? -1 : 1) * (160 + k * 40), 1.6);
     }
     // the lane, once a relay has opened it
     if (this.laneOpen && w.runTime >= this.nextArrival) {

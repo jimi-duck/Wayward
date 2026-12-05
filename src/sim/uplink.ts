@@ -78,3 +78,7 @@ export const LANE_LINES = [
   '“Gate’s open! Haulers, form up. We’re going through.”',
   '“Warden signal on the gate. I haven’t seen that since I was a boy.”',
 ] as const;
+/** A hub's gate opened (owner, 5 December 2026): the gates were locked to everyone without a government pass, and the locals leave. */
+export const HUB_LANE_LINE = '“No pass, no papers, and the gate still opened. Haulers, form up. We’re leaving while we can.”';
+/** ADA-1, as a government ship goes through the gate that is locked to her. */
+export const GOV_PASS_LINE = '“Government pass. The gate let them straight through. It knows this ship too, and it won’t let us.”';

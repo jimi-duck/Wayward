@@ -11,7 +11,7 @@ import { OFFER_AT } from '../content/calloway';
 import { CHATTER, type Moment } from '../content/chatter';
 import { Desk, DESK, HUSH, type Busy } from './desk';
 import { Floor, FLOOR, SCAN_LINE } from './floor';
-import { HUNGRY_FEED, chorusRate, LOUD_FILL, LOUD_KNOT, LOUD_MAX, LOUD_QUIET_RATE, LOUD_STILL, STARVED, JAM_CYCLE, JAM_QUIET, JAM_STRIKE, HUNTED_RATE, SPLIT_MASTS, ADRIFT_A, ADRIFT_B, ADRIFT_LOOP, ADRIFT_OUT, ADRIFT_TELL, BURIED_HP, BURIED_R, GIVEN_FLAG, GIVEN_R, GUARD_HOLD, GUARD_WAKE, GUARDS, LANE_LINES, stepUplink, uplinkWave, UPLINK_R } from './uplink';
+import { HUNGRY_FEED, chorusRate, LOUD_FILL, LOUD_KNOT, LOUD_MAX, LOUD_QUIET_RATE, LOUD_STILL, STARVED, JAM_CYCLE, JAM_QUIET, JAM_STRIKE, HUNTED_RATE, SPLIT_MASTS, ADRIFT_A, ADRIFT_B, ADRIFT_LOOP, ADRIFT_OUT, ADRIFT_TELL, BURIED_HP, BURIED_R, GIVEN_FLAG, GIVEN_R, GUARD_HOLD, GUARD_WAKE, GUARDS, LANE_LINES, GOV_PASS_LINE, stepUplink, uplinkWave, UPLINK_R } from './uplink';
 import { ALLIES, COVER, COVER_DMG, COVER_EVERY, COVER_R, HUNT_PULL, HUNT_SIT, PULSE_CROWD, PULSE_PUSH, PULSE_R, PULSE_SNARE, THRESHOLD_COVER, WAVE_CROWD, waveTier, type CoverRow } from '../content/waves';
 import { Script, type Output } from './script';
 import { derive, SIG_CLUES, relaysLit, relayFlag, wardenRelays } from './evidence';
@@ -197,6 +197,10 @@ const CALL_QUIET = 20;
 /** Units from the gate at which a hold is told and its clock starts: she is waiting at the gate, not only in the ring. */
 const HOLD_NEAR = 900; // or 0.6 of a short lane, so the hold's clock never runs from the arrival
 /** Seconds after arriving on the road that the scan is said. */
+/** A hub's gate locked to her: within this of it (units), a government ship goes through it, from this far short of the ring; ADA-1 says what it means once a journey. */
+const GOV_PASS_NEAR = 460;
+const GOV_PASS_BACK = 230;
+export const GOV_PASS_FLAG = 'gov_pass_seen';
 const SCAN_AT = 0.8;
 /** The Slow Door takes this long to open after arrival (content/script/arrivals.ts). */
 const SLOW_DOOR = 180;
@@ -459,6 +463,8 @@ export class World implements EncounterHost {
   /** Seconds the HUD still says the drive was knocked back by a hit. */
   spoolKnockT = 0;
   callowayMet = false;
+  /** A hub's gate, locked to her: a government ship has been seen going through it this sortie (stepGovPass). */
+  govPassed = false;
   callowayBeaten = false;
   private callowayShip = false;
   /** Her offer (sim/calloway.ts): made this sortie. */
@@ -1111,6 +1117,7 @@ export class World implements EncounterHost {
     } else b.dockT = Math.max(0, b.dockT - dt * 2);
 
     this.stepClocks(b);
+    this.stepGovPass(b);
 
     // Calloway: once she reaches the system, she opens a channel, and the rest is up to you
     if (!this.callowayMet && this.runTime >= this.callowayAt && this.command.state === 'idle' && this.phase === 'play' && b.blockade !== 'checkpoint') {
@@ -2035,7 +2042,7 @@ export class World implements EncounterHost {
       // with the Warden key in, the gate is resetting: say so, so a gate that will not take her yet is never a mystery (the owner, 31 October 2026)
       this.events.push(h.resetting
         ? { type: 'storyNotice', tone: 'amber', headline: 'Jump Gate resetting', reason: 'Warden key accepted · opens in a moment' }
-        : { type: 'storyNotice', tone: 'amber', headline: b.def.hub ? 'Jump Gate dark' : 'Jump Gate holding', reason: tr(h.why, { who: this.gateWho }) });
+        : { type: 'storyNotice', tone: 'amber', headline: b.def.hub ? 'Jump Gate locked' : 'Jump Gate holding', reason: tr(h.why, { who: this.gateWho }) });
     }
     this.gateWhy = h.why;
     if (h.paint || h.handshake) return true;
@@ -2641,6 +2648,26 @@ export class World implements EncounterHost {
    * A voice's lines on the radio one after another, as subtitle beats: the first after `delay` seconds of play, then one
    * every `gap`. They wait out a pause, and a new sortie drops any still waiting.
    */
+  /**
+   * The gates were locked after the Severance to all but government ships and the people who work for them, to keep jumps to a
+   * minimum, the Continuance said, as the Krail ran short (owner, 5 December 2026). So a hub's gate is locked to her, not dead: the
+   * first time she comes near it while it is, a government freighter and its Custody escort go through it in front of her.
+   */
+  private stepGovPass(b: Breakout): void {
+    const hub = b.def.hub;
+    if (!hub || this.govPassed || this.phase !== 'play' || b.jumpT >= 0) return;
+    if (!hub.needs.some((n) => !n.flags.some((f) => this.flags.has(f)))) return;
+    if (Math.hypot(b.lane.x - this.ship.x, b.lane.z - this.ship.z) > GOV_PASS_NEAR) return;
+    this.govPassed = true;
+    if (!this.traffic) this.traffic = new Traffic(this, { n: 0, patrols: false, routes: [], busy: false });
+    // from the side away from her, so they cross her view into the ring
+    const dx = this.ship.x - b.lane.x, dz = this.ship.z - b.lane.z, d = Math.hypot(b.lane.x, b.lane.z) || 1;
+    const side = (dx * (-b.lane.z / d) + dz * (b.lane.x / d)) > 0 ? -1 : 1;
+    this.traffic.passGate(this, 'freighter', 'Government freighter · gate pass', GOV_PASS_BACK, side * 140, 3);
+    this.traffic.passGate(this, 'enforcer', 'Custody escort · gate pass', GOV_PASS_BACK + 60, side * 190, 0.8);
+    if (!this.flags.has(GOV_PASS_FLAG)) { this.flags.add(GOV_PASS_FLAG); this.radioLines('gov_pass', tr(ADA), 'core', [tr(GOV_PASS_LINE)], 6); }
+  }
+
   radioLines(id: string, from: string, caller: string, texts: readonly string[], delay = 0, gap = RADIO_GAP): void {
     const at = this.runTime + delay;
     texts.forEach((text, i) => this.radioQ.push({ at: at + i * gap, id: i ? `${id}_${i}` : id, from, caller, text }));
