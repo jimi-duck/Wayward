@@ -336,6 +336,11 @@ export function sortieDef(j: Journey): SortieDef {
       if (old && sit) jobs[a.script] = { at: old.id, sit: sit.id };
     }
     def.areaJobs = jobs;
+    // a hub whose own stop has no port takes the port of the place it folds in as its dock (the Belt: the Scrap Exchange)
+    const dock = hub.areas.find((a) => a.at === 'port');
+    const from = !def.port && dock ? j.chart.systems.find((x) => scriptKey(j.chart, x) === dock.script && x.port) : undefined;
+    const fp = from && pricesAt(j.chart, from.id);
+    if (from && fp) def.port = { name: dock!.name, prices: { ...fp } };
   }
   // her own line for the place, for the title card (content/log.ts)
   def.log = leg >= 0 ? JUNO_LOG[def.script ?? ''] ?? null : null;

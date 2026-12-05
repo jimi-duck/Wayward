@@ -66,9 +66,20 @@ wake it if the moot stood with her). Then the Rift, the region's gate system, as
 The hub code is no longer the Reach's alone: `sim/journey.ts` lays the lane past the folded stops in any region with a hub
 (`hubRegions`, from the gate behind), never offers a folded stop, and the Course leaves them out (`sim/course.ts`).
 
+## The Salvage Belt as a hub (`?hubs`, `?hubs=belt`)
+
+One region further (owner, 5 December 2026). Through the Rift, a hub journey goes straight to **Kessler's Wreck**, 4,200 units to
+the gate, where Ada's cutter lies. Breakwater, the Scrap Exchange, the Graveyard, Kiln and Tarik's Lamps are folded in: the Scrap
+Exchange is the system's dock (Kessler's Wreck has no port of its own, so the hub takes the Exchange's prices and plays its script
+there); the Graveyard (a wreck that kept its log) and Tarik's Lamps (Dunne's slow hauler) are signals; Kiln (Gutter ships and
+pickets, someone selling routes) is hostile. Breakwater has no place. The question on top is "Who helped close the gates?".
+**The Jump Gate is dark** until Dov Kessler has cut Ada's recorder free with her (`frag_blackbox`, at the Aster's wreck on the
+line) and the relay by the gate is awake (`relay_b_kessler`). Then the Scrapgate, the region's gate system, as before. The chase
+is gentler than the Marches' (heat rate 0.15, rock 55%, one bulwark).
+
 ## Not built yet
 
-- The regions past the Marches, the merge from eight regions to six, and dark gates there.
+- The regions past the Belt, the merge from eight regions to six, and dark gates there.
 - A region map (the doc's H4).
 - Northfold's job (Nothing to declare) and its ghost: Northfold has no place in the hub yet.
 - Jobs given face to face (a contact at the place, not a call); for now the call rings as she arrives.
@@ -77,7 +88,8 @@ The hub code is no longer the Reach's alone: `sim/journey.ts` lays the lane past
 ## Measuring it
 
 `npm run pilot:hubs` writes [BALANCE-HUBS.md](BALANCE-HUBS.md): the story-only pilot and the visit-everything
-pilot through Halden's Reach. Nobody has played it by hand, and nothing was measured on a phone.
+pilot through Halden's Reach; `HUB=kessel` and `HUB=belt` write [BALANCE-HUBS-MARCHES.md](BALANCE-HUBS-MARCHES.md) and
+[BALANCE-HUBS-BELT.md](BALANCE-HUBS-BELT.md). Nobody has played it by hand, and nothing was measured on a phone.
 
 ## Story at the hub (story delivery plan, 4 December 2026)
 
@@ -87,4 +99,5 @@ pilot through Halden's Reach. Nobody has played it by hand, and nothing was meas
 - **Capture** (`content/capture.ts`): wrecked with Calloway there, she is held aboard the Patience and let go back into the same system (a day lost, not a wreck the region counts), then answers Calloway's card.
 - **Echo** (`content/echoes.ts`): as the relay wakes, Halden's plays Ada's tender and Ilse's skiff running for the gate, and Custody turning them back, as ghost hulls round the relay. Once.
 - **Cold open and close** (`content/chapters.ts`): the arrival title card carries the region's question. When the gate is awake and the sky is calm, the chapter close reads back her answers, who stood with her (Ilse, Brook, Hester's crews, by flag) and the next region's question.
-- **The Marches** (Kessel Hold) carry all of it: the Board asks what happened to the ships the Marches lost that night (turned away on purpose) and on whose word (L. C.'s order); Oduya's berth at the Claim Hall once the moot has sat (one of two, by `pact_holdfast`), with her mother's ship, "lost in service"; the echo plays two Kessel ore hulls turned back by a Custody picket; the close names Oduya, Ma Saffi and Hester by flag and asks the Rift's question, "Where did the turned-away ships go?"; the Marches' people speak in flight in their short versions (`content/script/gists.ts`). Its clocks were already in.
+- **The Marches** (Kessel Hold) carry all of it: the Board asks what happened to the ships the Marches lost that night (turned away on purpose) and on whose word (L. C.'s order); Oduya's berth at the Claim Hall once the moot has sat (one of two, by `pact_holdfast`), with her mother's ship, "lost in service"; the echo plays two Kessel ore hulls turned back by a Custody picket; the close names Oduya, Ma Saffi and Hester by flag and asks the Belt's question; the Marches' people speak in flight in their short versions (`content/script/gists.ts`). Its clocks were already in.
+- **The Belt** (Kessler's Wreck) too: the Board asks where the order was signed (in the core) and who helped (Ada Aster, in her own words, from the recorder); Kessler's berth at the Scrap Exchange once the recorder is cut free (what Ada was to him, ADA-1 on her cutter, the relay that was hers); the echo plays two turned-away ships meeting something in the dark and turning back, as the Graveyard's log says, without naming it; the close names Kessler, the Dust Traders and Hauler Dunne by flag and asks the Drift Deep's question, "What shape do the closed gates make?".

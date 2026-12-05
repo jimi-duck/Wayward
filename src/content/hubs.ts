@@ -113,6 +113,31 @@ export const HUBS: Record<string, HubDef> = {
     chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.15 },
     field: { density: 0.5, bulwarks: 1 },
   },
+  // the Salvage Belt (owner, 5 December 2026: the next region as a hub): Kessler's Wreck, where Ada's cutter lies, with Breakwater,
+  // the Scrap Exchange, the Graveyard, Kiln and Tarik's Lamps folded in; the Scrapgate is the region's gate system
+  b_kessler: {
+    stop: 'b_kessler',
+    lane: 4200,
+    question: 'Who helped close the gates?',
+    areas: [
+      { script: 'b_exchange', name: 'The Scrap Exchange', word: 'Dock', line: 'The Dust Traders’ market · trade, stores, refit', lineSeen: 'The Dust Traders’ market · trade, stores, refit', sym: 'dock', along: 0, off: 0, at: 'port', r: 380 },
+      { script: 'b_graveyard', name: 'The Graveyard', word: 'Wrecks', line: 'A field of old ships, one still sending', lineSeen: 'The Graveyard · a wreck that kept its log', sym: 'signal', along: 0.32, off: 1600, r: 460 },
+      { script: 'b_kiln', name: 'Kiln', word: 'Pickets', line: 'Gutter ships, and pickets watching them', lineSeen: 'Kiln · someone is selling routes', sym: 'hostile', along: 0.55, off: -1650, r: 420 },
+      { script: 'b_tarik', name: 'Tarik’s Lamps', word: 'Lamps', line: 'Lamps drifting in a line, far off the lanes', lineSeen: 'Tarik’s Lamps · a slow hauler needs an escort', sym: 'signal', along: 0.8, off: 1500, r: 420 },
+    ],
+    absorbed: ['Breakwater', 'Scrap Exchange', 'The Graveyard', 'Kiln', 'Tarik’s Lamps'],
+    needs: [
+      { flags: ['frag_blackbox'], why: 'free the Aster’s recorder first', step: 'Free the Aster’s recorder', at: 'story' },
+      { flags: [lit('b_kessler')], why: 'wake the relay', step: 'Wake the relay', at: 'relay' },
+    ],
+    clocks: [
+      { at: 0.5, name: 'The Offices of Peace hear of you' },
+      { at: 0.75, name: 'Calloway’s cutter launches', does: 'calloway' },
+      { at: 1, name: 'The Exchange shuts its berths', does: 'port' },
+    ],
+    chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.15 },
+    field: { density: 0.55, bulwarks: 1 },
+  },
 };
 
 /** The hub a stop becomes on a `?hubs` journey, if any. */

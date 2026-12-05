@@ -74,4 +74,19 @@ export const ECHOES: EchoDef[] = [
         path: [[0, 120, -40], [5, 60, -40], [9, 4, -44], [12, 0, -46], [16, 8, -44]] },
     ],
   },
+  {
+    // the Belt: two ships that were turned away come out toward the Belt's gate; something crosses their bows in the dark and they
+    // turn back (the Graveyard's log says as much: a ship met something out here and turned back). What it was stays unsaid
+    stop: 'b_kessler',
+    secs: 16,
+    line: '“The Belt’s relay kept that night too. Two ships met something out here, and turned back.”',
+    actors: [
+      { kind: 'freighter', faction: 'gutter', who: 'A ship turned away at the Narrows',
+        path: [[0, -120, -20], [6, -50, -18], [9, -30, -16], [12, -55, -55], [16, -125, -95]] },
+      { kind: 'scout', faction: 'gutter', who: 'Its escort',
+        path: [[0, -112, 14], [6, -44, 12], [9, -26, 16], [12, -48, 50], [16, -118, 92]] },
+      { kind: 'weaver', faction: 'thren', who: 'Something in the dark',
+        path: [[0, -10, -120], [5, -12, -60], [9, -16, 0], [12, -18, 55], [16, -20, 120]] },
+    ],
+  },
 ];

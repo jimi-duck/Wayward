@@ -30,7 +30,7 @@ import { wallRegion } from './sim/wall';
 import { journeyRecord, pending } from './sim/endings';
 import { startExpanse } from './sim/expanse';
 import { HUBS_FLAG } from './content/hubs';
-import { journeyAtHub } from './sim/skip';
+import { HUB_PICKS, journeyAtHub, type HubPick } from './sim/skip';
 import { EndingPanel } from './ui/ending';
 import { JobDone } from './ui/jobdone';
 import type { GameEvent } from './sim/events';
@@ -1205,9 +1205,9 @@ function boot(review: typeof import('./review') | null): void {
     saveJourney(journey);
     launch('breakout', true);
   }
-  // `?hubs=halden` or `?hubs=kessel` (review): a hub journey flying into Halden's Reach or Kessel Hold (content/hubs.ts)
-  else if (params.get('hubs') === 'halden' || params.get('hubs') === 'kessel') {
-    journey = journeyAtHub(Math.floor(Math.random() * 1e9), profile.survival, params.get('hubs') as 'halden' | 'kessel');
+  // `?hubs=halden`, `?hubs=kessel` or `?hubs=belt` (review): a hub journey flying into Halden's Reach, Kessel Hold or Kessler's Wreck (content/hubs.ts)
+  else if (HUB_PICKS.includes(params.get('hubs') as HubPick)) {
+    journey = journeyAtHub(Math.floor(Math.random() * 1e9), profile.survival, params.get('hubs') as HubPick);
     saveJourney(journey);
     launch('breakout', true);
   }

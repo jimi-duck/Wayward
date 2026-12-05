@@ -73,4 +73,18 @@ export const BERTHS: BerthDef[] = [
       { who: 'Councillor Oduya', text: '“There’s a broken relay by your gate. The council won’t send a crew until they’ve heard your evidence. You’ll have to wake it yourself. Kessel won’t stop you.”' },
     ],
   },
+  // the Salvage Belt: Kessler comes over to the Scrap Exchange once Ada's recorder is cut free. Who she was to him, ADA-1 on her
+  // cutter, what the recording said, and the relay by the gate (the radio's lines, whole)
+  {
+    id: 'belt_kessler',
+    stop: 'b_kessler',
+    cast: ['Dov Kessler'],
+    if: { has: ['frag_blackbox'] },
+    lines: [
+      { who: 'Dov Kessler', text: '“Ada Aster’s granddaughter. Hm. She cut wrecks with me for years and never said a word about family. I’ll paint her name on the gate.”' },
+      { who: 'ADA-1', text: '“This was her cutter. She died out here. I kept thinking she’d come back for the ship.”' },
+      { who: 'Juno', text: 'She said she helped them close the gates.' },
+      { who: 'Dov Kessler', text: '“That dead relay by the gate was the Aster’s, Juno. Your grandmother kept it running till the end. Wake it before you go. She’d want that.”' },
+    ],
+  },
 ];
