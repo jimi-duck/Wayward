@@ -1,3 +1,4 @@
+import { SHORT } from '../content/script/short';
 import { CHATTER } from '../content/chatter';
 import type { GameEvent } from './events';
 
@@ -74,6 +75,8 @@ const REACTIVE = /^(relay_|patrol|traffic_|say_|warn_|mis_|gantry_|den_|claim_|s
 const LESSON = /^train_.*[^\d]$/;
 /** Lines of colour tied to no moment (a hauler through a lane just opened): said when there is room, dropped like chatter when there is none. */
 const COLOUR = /^lane_open/;
+/** The Continuance's public broadcasts (content/script/broadcasts.ts `cps_`). */
+const BROADCAST = /^(story_|say_)?cps_/;
 /** A turn in a conversation (sim/script.ts `scene`): it follows the line before it once that is read, without the gap. */
 const SCENE = /^scene_/;
 /** A line the scene she is in waits on (sim/script.ts CUES): next on the floor, ahead of the queue, the gap and a card's quiet. */
@@ -89,7 +92,8 @@ const CHATTER_IDS = new Set(CHATTER.map((c) => c.id));
 /** A radio line's weight (see `Weight`). */
 export function weightOf(e: { id: string; caller: string }): Weight {
   if (e.caller === 'core') return 'core';
-  if (CHATTER_IDS.has(e.id) || COLOUR.test(e.id)) return 'chatter';
+  // (and the Continuance's public broadcasts: the band's talk, in the log; owner 5 December 2026, too much radio to follow)
+  if (CHATTER_IDS.has(e.id) || COLOUR.test(e.id) || BROADCAST.test(e.id)) return 'chatter';
   // the story's people: the script's rows, a card's answer lines, the opening's lessons, and Calloway wherever she speaks
   if (e.caller === 'calloway' || (e.caller !== 'unknown' && /^(story|scene|cue|say|radio|train)_/.test(e.id))) return 'story';
   return 'minor';
@@ -125,6 +129,8 @@ export class Floor {
       const e = events[i]!, kind = kindOf(e);
       if (!kind || this.out.has(e)) continue;
       const ev = e as Held;
+      // a long line said in flight has a short version (content/script/short.ts): shown, the whole kept for the log
+      if (ev.type === 'ping' && !ev.gist && SHORT[ev.text]) ev.gist = SHORT[ev.text];
       // a card's own answer lines (World.radioLines `radio_`, from Outcome.radio) are replies whatever their delay: they keep the time the card set
       const reply = kind === 'voice' && !this.momentOpen && (now - this.momentClosed < FLOOR.reply || (ev.type === 'ping' && ev.id.startsWith('radio_')));
       // a notice replaces one of its own kind still waiting ("Jump Gate holding", then "Jump Gate open"): only the news is told

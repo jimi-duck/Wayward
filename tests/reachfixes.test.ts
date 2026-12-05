@@ -122,11 +122,11 @@ describe('a road gate after the Warden key', () => {
       if (w.bk!.jumpT >= 0) break;
     }
     expect(notices).toContain('Warden key accepted');
-    const open = notices.indexOf('Jump Gate open');
-    expect(open).toBeGreaterThan(notices.indexOf('Warden key accepted'));
+    // the key's own notice says the gate is open: the gate does not say it again a moment later (owner, 5 December 2026)
+    const after = notices.slice(notices.indexOf('Warden key accepted') + 1);
+    expect(after).not.toContain('Jump Gate open');
     // "resetting" is told only if it is still true: once the gate is open, the waiting notice is replaced by the news
-    const reset = notices.indexOf('Jump Gate resetting');
-    if (reset >= 0) expect(reset).toBeLessThan(open);
+    expect(after).not.toContain('Jump Gate resetting');
   });
 
   it('says nothing but the scan, and opens nothing, while the arrival sweep plays', () => {

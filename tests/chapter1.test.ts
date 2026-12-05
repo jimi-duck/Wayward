@@ -150,7 +150,10 @@ describe('a shut Jump Gate says why, from afar', () => {
     }
     expect(w.flags.has('relay_first')).toBe(true);
     expect(most).toBeGreaterThanOrEqual(2);
-    expect(notices).toEqual(expect.arrayContaining(['Relay waking', 'Relay dish turning', 'Warden key accepted']));
+    // one notice as the wake begins, one as the key is in: the stages between are the uplink bar's (owner, 5 December 2026)
+    expect(notices).toEqual(expect.arrayContaining(['Relay waking', 'Warden key accepted']));
+    expect(notices).not.toContain('Relay dish turning');
+    expect(notices).not.toContain('Relay pulse');
     // ADA-1 hears an old report the moment she connects: the 94%, then the ships; Sam follows the key (owner, 28 November 2026)
     expect(w.flags.has('clue_reserves')).toBe(true);
     for (let i = 0; i < Math.round(45 / STEP); i++) { w.ship.invuln = 1; w.step(STEP, input()); for (const e of w.events) if (e.type === 'ping') pings.push(e.id); w.events.length = 0; }

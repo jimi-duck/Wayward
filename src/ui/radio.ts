@@ -188,14 +188,14 @@ export class Radio {
     box.classList.toggle('core', w === 'core');
     const colour = CALLER_CSS[e.caller as Caller] ?? INK.white2;
     const [name, ...role] = t(e.from).split(' · ');
-    const gist = w === 'story' && e.gist ? e.gist : null;
+    const gist = w !== 'chatter' && e.gist ? e.gist : null;
     // a person's message reads as one: who left it, then what it says; the band's talk is a call sign
     $('rdl-from').textContent = w === 'story' ? name! : w === 'chatter' ? [name, ...role].join(' · ') : t(e.from);
     $('rdl-from').style.color = colour;
     $('rdl-text').textContent = w === 'chatter' ? '' : gist ?? t(e.text);
     $('rdl-text').hidden = w === 'chatter';
     const more = $('rdl-more');
-    more.textContent = w === 'chatter' ? t('On the band · in the log') : gist ? t('Message · full text in the log') : '';
+    more.textContent = w === 'chatter' ? t('On the band · in the log') : gist ? t(w === 'story' ? 'Message · full text in the log' : 'Full text in the log') : '';
     more.hidden = !more.textContent;
     // the line arrives: it rises in, its bar in the speaker's colour, with their face when the cards know it; it stays as long as it reads
     const secs = w === 'chatter' ? CHATTER_SECS : lineSecs(gist ?? e.text);
