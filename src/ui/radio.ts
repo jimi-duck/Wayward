@@ -173,7 +173,7 @@ export class Radio {
 
   /**
    * A radio line, drawn by its weight (sim/floor.ts `Weight`): ADA-1 aboard, in her ochre with the core's lamps; a person of the story
-   * as a message, their face and name, the gist when it has one (the whole message is in the log, L); a line said because something just
+   * as a message, their face and name, the gist when it has one; a line said because something just
    * happened, small and plain; talk on the band as its call sign only. Every line goes to the log whole.
    */
   private line(e: Extract<GameEvent, { type: 'ping' }> | null): void {
@@ -194,9 +194,8 @@ export class Radio {
     $('rdl-from').style.color = colour;
     $('rdl-text').textContent = w === 'chatter' ? '' : gist ?? t(e.text);
     $('rdl-text').hidden = w === 'chatter';
-    const more = $('rdl-more');
-    more.textContent = w === 'chatter' ? t('On the band · in the log') : gist ? t(w === 'story' ? 'Message · full text in the log' : 'Full text in the log') : '';
-    more.hidden = !more.textContent;
+    // no hint line under it (owner, 5 December 2026: it took up too much room); the log (L) keeps every line whole
+    $('rdl-more').hidden = true;
     // the line arrives: it rises in, its bar in the speaker's colour, with their face when the cards know it; it stays as long as it reads
     const secs = w === 'chatter' ? CHATTER_SECS : lineSecs(gist ?? e.text);
     box.style.setProperty('--rdl-c', colour);
