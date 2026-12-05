@@ -88,6 +88,9 @@ export function storyTarget(world: World): Guide | null {
     if (audit && !lockLifted(world.flags)) return { kind: 'audit', name: audit.name, x: audit.x, z: audit.z, r: audit.r };
     // Ned's yard: the autopilot is overridden, the hull is still the company's, the yard is the course
     if (yard && paintAt(world)) return { kind: 'yard', name: yard.name, x: yard.x, z: yard.z, r: yard.r };
+    // a hub whose next step is at its dock (Halden's Reach opens at Kellern's fuel dock): the dock is the course until it is done
+    const need = bk.def.hub?.needs.find((n) => !n.flags.some((f) => world.flags.has(f)));
+    if (need?.at === 'port' && port) return { kind: 'port', name: port.name, x: port.x, z: port.z, r: port.r };
     // a gate that waits on its relay mast: the mast is the course until it answers
     const relay = places.find((p) => p.kind === 'relay');
     if (relay && world.gateRelay) return { kind: 'relay', name: relay.name, x: relay.x, z: relay.z, r: relay.r };
