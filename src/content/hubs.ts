@@ -102,7 +102,7 @@ export const HUBS: Record<string, HubDef> = {
     ],
     absorbed: ['Wake', 'Tamsin Field', 'The Long Walk', 'Gannet Reach', 'Sallow Port'],
     needs: [
-      { flags: ['moot_heard'], why: 'be heard at the moot first', step: 'Be heard at the moot', at: 'story' },
+      { flags: ['moot_heard'], why: 'be heard by the council first', step: 'Be heard by the council', at: 'story' },
       { flags: [lit('m_kessel')], why: 'wake the relay', step: 'Wake the relay', at: 'relay' },
     ],
     clocks: [

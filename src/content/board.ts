@@ -63,7 +63,7 @@ export const BOARD_CARDS: CardDef[] = [
     [['lost', 'Lost in the dark'], ['turned', 'Turned away on purpose'], ['raiders', 'Taken by raiders']], 'turned', { follow: 'board_kessel_2' }),
   blank('board_kessel_2', '2 of 2',
     '“Who ordered it?”',
-    [['moot', 'Kessel’s own moot'], ['lc', 'The order L. C. signed'], ['ada', 'Ada Aster’s']], 'lc',
+    [['moot', 'Kessel’s own council'], ['lc', 'The order L. C. signed'], ['ada', 'Ada Aster’s']], 'lc',
     { ok: '“It recognises the order. Stay here while it wakes.”', no: '“It sent out a loud signal. Stay here and watch the scope.”' }),
 ];
 

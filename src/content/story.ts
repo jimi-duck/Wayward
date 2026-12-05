@@ -501,7 +501,7 @@ export const STORY_CARDS: CardDef[] = [
   story({
     id: 'story_oduya_rigs', kind: 'plea', caller: 'miners',
     from: 'Councillor Oduya · Kessel Hold', title: 'The rigs are under attack',
-    text: '“Juno, it’s Oduya. Kellern security is boarding our rigs at Gannet Reach. Since the gates closed, those claims are all Kessel Hold has. You stood with us in the moot. Stand with us now, or we lose them.”',
+    text: '“Juno, it’s Oduya. Kellern security is boarding our rigs at Gannet Reach. Since the gates closed, those claims are all Kessel Hold has. You stood with us before the council. Stand with us now, or we lose them.”',
     cargo: 'Kessel Hold · twelve claims, two raiders',
     choices: [
       { id: 'defend', label: 'Defend the rigs', tone: 'fight', hint: 'Fight the raiders. Kessel Hold will not forget it.', win: { text: 'The raiders break off · the claims hold', flag: 'oduya_rigs', spawn: [{ variant: 'raptor', n: 2, from: 'ahead' }], standing: { miners: 1, kellern: -1 } } },
