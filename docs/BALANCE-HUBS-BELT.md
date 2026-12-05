@@ -22,3 +22,5 @@ and a Jump Gate dark until Ada's recorder is cut free and the relay is awake. Ea
 - The pilot starts here with a bare ship: three plates, no refits. A player arrives with two regions of refits, and
   the pilot takes every job and fights every one. Left as it is for now, behind `?hubs`. The real measure comes once
   hubs are the default and the journey pilot flies through the Reach and the Marches first. Not played by hand.
+- Hub pulled in to 1,800 units (owner, 5 December 2026: no objective over 20 km), 6 runs a row: story only 6/6 in about
+  4:25 (was about 8:15); everything 4/6, two wrecks, about 10 minutes (was 6/16). Shorter flights mean less Wanted.

@@ -706,6 +706,8 @@ export function* flySteps(w: World, seed: number, strategy: Strategy, o: PilotOp
       while (w.supplies < 12 && spare('supplies') && w.buy('supplies'));
       while (w.plates < w.stats.maxPlates && spare('plate') && w.buy('plate'));
       if (!o.noShop) shop(w, strategy, rngPick, o.modules);
+      // a berth scene at the dock (content/berths.ts): heard, as a player taps through it
+      for (let b = w.berthDue(); b; b = w.berthDue()) w.berthSeen(b.id);
       w.undock();
       continue;
     }

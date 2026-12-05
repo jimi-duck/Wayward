@@ -65,7 +65,7 @@ describe('the Reach as a hub system', () => {
   it('makes Halden’s Reach wide, with its old stops as places off the line', () => {
     const w = halden();
     expect(w.bk!.def.hub).toBe(HUBS.halden);
-    expect(Math.hypot(w.bk!.lane.x, w.bk!.lane.z)).toBeCloseTo(4000, 0);
+    expect(Math.hypot(w.bk!.lane.x, w.bk!.lane.z)).toBeCloseTo(HUBS.halden!.lane, 0);
     const pois = w.seenPlaces().filter((p) => p.kind === 'poi').map((p) => p.name);
     expect(pois).toEqual(['Shuttle', 'Beacon']);
     expect(w.storyGoal().main).toBe('Who ordered the gates to be shut?');

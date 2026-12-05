@@ -46,7 +46,7 @@ export interface HubClock { at: number; name: string; does?: 'calloway' | 'port'
 export interface HubDef {
   /** The road stop that becomes the hub (its script plays everywhere outside the areas). */
   stop: string;
-  /** Units from the arrival to the Jump Gate: wide enough to look around in. */
+  /** Units from the arrival to the Jump Gate: wide enough to look around in, but no flight to anything is over 20 km (owner, 5 December 2026: "too much flying"). tests/hubs.test.ts holds it. */
   lane: number;
   /** The region's question, the top line while she is here (English, for t()). */
   question: string;
@@ -74,12 +74,12 @@ const lit = (stop: string): string => `relay_${stop}`;
 export const HUBS: Record<string, HubDef> = {
   halden: {
     stop: 'halden',
-    lane: 4000,
+    lane: 1800,
     question: 'Who ordered the gates to be shut?',
     areas: [
       { script: 'copperline', name: 'Kellern Fuel Dock', word: 'Dock', line: 'Kellern’s fuel dock · trade, stores, refit', lineSeen: 'Kellern’s fuel dock · trade, stores, refit', sym: 'dock', along: 0, off: 0, at: 'port', r: 380 },
-      { script: 'marlow', name: 'Tallyhouse', word: 'Shuttle', line: 'A shuttle waiting off the main lanes', lineSeen: 'Kellern’s accounts office', sym: 'signal', along: 0.38, off: -1500, r: 420 },
-      { script: 'branford', name: 'Miners’ Gap', word: 'Beacon', line: 'A beacon guarded by armed ships', lineSeen: 'Hester’s gate, blocked by a pirate toll', sym: 'hostile', along: 0.66, off: 1550, r: 420 },
+      { script: 'marlow', name: 'Tallyhouse', word: 'Shuttle', line: 'A shuttle waiting off the main lanes', lineSeen: 'Kellern’s accounts office', sym: 'signal', along: 0.3, off: -720, r: 320 },
+      { script: 'branford', name: 'Miners’ Gap', word: 'Beacon', line: 'A beacon guarded by armed ships', lineSeen: 'Hester’s gate, blocked by a pirate toll', sym: 'hostile', along: 0.74, off: 720, r: 320 },
     ],
     absorbed: ['Northfold', 'Tallyhouse', 'Miners’ Gap', 'Copperline'],
     needs: [
@@ -94,20 +94,20 @@ export const HUBS: Record<string, HubDef> = {
     ],
     chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.2 },
     // (past the fuel dock, where she goes first: owner, 5 December 2026)
-    meet: { along: 0.55, off: -600 },
+    meet: { along: 0.6, off: -380 },
     field: { density: 0.6, bulwarks: 2 },
   },
   // the Marches (owner, 4 December 2026: the next region as a hub): Kessel Hold's moot, with Wake, Tamsin Field, the Long Walk, Gannet
   // Reach and Sallow Port folded in; the Rift is the region's gate system, as the Narrows is the Reach's
   m_kessel: {
     stop: 'm_kessel',
-    lane: 4200,
+    lane: 1800,
     question: 'Who will stand by you?',
     areas: [
       { script: 'm_sallow', name: 'The Claim Hall', word: 'Dock', line: 'Kessel’s claim hall · trade, stores, refit', lineSeen: 'Kessel’s claim hall · trade, stores, refit', sym: 'dock', along: 0, off: 0, at: 'port', r: 380 },
-      { script: 'm_tamsin', name: 'Tamsin Field', word: 'Raiders', line: 'Gutter ships around an old mining field', lineSeen: 'Gutter territory · an offer to clear your debt', sym: 'hostile', along: 0.3, off: 1600, r: 420 },
-      { script: 'm_walk', name: 'The Long Walk', word: 'Fleet', line: 'A fleet that never stops moving', lineSeen: 'Ma Saffi’s Drift fleet · the names they remember', sym: 'signal', along: 0.5, off: -1700, r: 460 },
-      { script: 'm_gannet', name: 'Gannet Reach', word: 'Rigs', line: 'Mining rigs under attack', lineSeen: 'Holdfast rigs · Kellern troops on board', sym: 'hostile', along: 0.78, off: 1500, r: 420 },
+      { script: 'm_tamsin', name: 'Tamsin Field', word: 'Raiders', line: 'Gutter ships around an old mining field', lineSeen: 'Gutter territory · an offer to clear your debt', sym: 'hostile', along: 0.22, off: -760, r: 320 },
+      { script: 'm_walk', name: 'The Long Walk', word: 'Fleet', line: 'A fleet that never stops moving', lineSeen: 'Ma Saffi’s Drift fleet · the names they remember', sym: 'signal', along: 0.62, off: 860, r: 320 },
+      { script: 'm_gannet', name: 'Gannet Reach', word: 'Rigs', line: 'Mining rigs under attack', lineSeen: 'Holdfast rigs · Kellern troops on board', sym: 'hostile', along: 0.86, off: -600, r: 320 },
     ],
     absorbed: ['Wake', 'Tamsin Field', 'The Long Walk', 'Gannet Reach', 'Sallow Port'],
     needs: [
@@ -120,20 +120,20 @@ export const HUBS: Record<string, HubDef> = {
       { at: 1, name: 'Kessel shuts the claim hall', does: 'port' },
     ],
     chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.15 },
-    meet: { along: 0.2, off: -560 },
+    meet: { along: 0.5, off: -260 },
     field: { density: 0.5, bulwarks: 1 },
   },
   // the Salvage Belt (owner, 5 December 2026: the next region as a hub): Kessler's Wreck, where Ada's cutter lies, with Breakwater,
   // the Scrap Exchange, the Graveyard, Kiln and Tarik's Lamps folded in; the Scrapgate is the region's gate system
   b_kessler: {
     stop: 'b_kessler',
-    lane: 4200,
+    lane: 1800,
     question: 'Who helped close the gates?',
     areas: [
       { script: 'b_exchange', name: 'The Scrap Exchange', word: 'Dock', line: 'The Dust Traders’ market · trade, stores, refit', lineSeen: 'The Dust Traders’ market · trade, stores, refit', sym: 'dock', along: 0, off: 0, at: 'port', r: 380 },
-      { script: 'b_graveyard', name: 'The Graveyard', word: 'Wrecks', line: 'A field of old ships, one still sending', lineSeen: 'The Graveyard · a wreck that kept its log', sym: 'signal', along: 0.32, off: 1600, r: 460 },
-      { script: 'b_kiln', name: 'Kiln', word: 'Pickets', line: 'Gutter ships, and pickets watching them', lineSeen: 'Kiln · someone is selling routes', sym: 'hostile', along: 0.55, off: -1650, r: 420 },
-      { script: 'b_tarik', name: 'Tarik’s Lamps', word: 'Lamps', line: 'Lamps drifting in a line, far off the lanes', lineSeen: 'Tarik’s Lamps · a slow hauler needs an escort', sym: 'signal', along: 0.8, off: 1500, r: 420 },
+      { script: 'b_graveyard', name: 'The Graveyard', word: 'Wrecks', line: 'A field of old ships, one still sending', lineSeen: 'The Graveyard · a wreck that kept its log', sym: 'signal', along: 0.22, off: -760, r: 320 },
+      { script: 'b_kiln', name: 'Kiln', word: 'Pickets', line: 'Gutter ships, and pickets watching them', lineSeen: 'Kiln · someone is selling routes', sym: 'hostile', along: 0.62, off: 860, r: 320 },
+      { script: 'b_tarik', name: 'Tarik’s Lamps', word: 'Lamps', line: 'Lamps drifting in a line, far off the lanes', lineSeen: 'Tarik’s Lamps · a slow hauler needs an escort', sym: 'signal', along: 0.86, off: -600, r: 320 },
     ],
     absorbed: ['Breakwater', 'Scrap Exchange', 'The Graveyard', 'Kiln', 'Tarik’s Lamps'],
     needs: [
@@ -146,7 +146,7 @@ export const HUBS: Record<string, HubDef> = {
       { at: 1, name: 'The Exchange shuts its berths', does: 'port' },
     ],
     chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.15 },
-    meet: { along: 0.18, off: -540 },
+    meet: { along: 0.5, off: -260 },
     field: { density: 0.55, bulwarks: 1 },
   },
 };
