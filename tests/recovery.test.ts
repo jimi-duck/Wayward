@@ -113,7 +113,7 @@ describe('the forced recovery', () => {
       w.events.length = 0;
     });
     expect(w.comms?.def.id).toBe(SAM_BEAT);
-    expect(heard.map(([, x]) => x)).toEqual(['“They’re calling it a breach. They want the hauler back, and you with it. Let the autopilot fly for now.”', '“Hang in there, Juno. I’m not letting them have you. Give me a minute.”']);
+    expect(heard.map(([, x]) => x)).toEqual(['“They’re calling it a breach of contract. They want the ship back, and they want you too. Let the autopilot take you for now.”', '“Hang on, Juno. I’m not letting them take you. Give me a minute.”']);
     // spread over the run in, the last a few seconds before his channel opens
     expect(heard[1]![0] - heard[0]![0]).toBeGreaterThanOrEqual(10);
     expect(heard[1]![0]).toBeLessThan(t - 3);
@@ -300,8 +300,8 @@ describe('the autopilot just works for the story (owner, 23 October 2026)', () =
       expect(w.comms?.def.id, `seed ${seed}`).toBe(SAM_BEAT);
       expect(fromDock(w), `seed ${seed}`).toBeLessThanOrEqual(SAM_CALL_R);
       expect(hits, `seed ${seed}`).toBe(0);
-      // close to the straight line, and never a full turn
-      expect(path, `seed ${seed}`).toBeLessThan((d0 - SAM_CALL_R) * 1.4 + 40);
+      // close to the straight line, and never a full turn (the slack covers how long Sam's breach lines take to read)
+      expect(path, `seed ${seed}`).toBeLessThan((d0 - SAM_CALL_R) * 1.4 + 50);
       expect(turned, `seed ${seed}`).toBeLessThan(first + 2 * Math.PI);
     }
   });

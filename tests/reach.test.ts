@@ -68,16 +68,16 @@ describe('Halden’s Reach, and Ilse’s buoy at Tallyhouse', () => {
     // one card: Ilse names Ada on the radio after it
     expect(p.cards).toEqual(['story_order']);
     expect(j.carry.flags).toEqual(expect.arrayContaining(['frag_order', 'clue_order_sig', 'ada_named']));
-    expect(p.notices).toContain('The Wall · the closing order, signed L. C.');
-    expect(p.pings.some((t) => t.includes('Is her old core still in there'))).toBe(true);
+    expect(p.notices).toContain('The Wall · the gate order, signed L. C.');
+    expect(p.pings.some((t) => t.includes('Is her old core still aboard'))).toBe(true);
     expect(j.carry.pending).toEqual([]);
   });
 
   it('is the model scene: Ilse speaks first, and Sam once, at the end', () => {
     const p = fly(at(2), { story_handwriting: 'grandmother' });
-    expect(p.pings[0]).toContain('Ilse Marrow, off the hospice ring');
-    const sam = p.pings.filter((t) => t.includes('Tallyhouse keeps Kellern’s books') || t.includes('Old Warden families'));
-    expect(sam).toEqual(['“A signed order to shut the gates, Juno. Not a failure. Someone chose this, and signed it L. C. Tallyhouse keeps Kellern’s books. Someone there will know the hand.”']);
+    expect(p.pings[0]).toContain('Ilse Marrow here, near the hospice ring');
+    const sam = p.pings.filter((t) => t.includes('Tallyhouse keeps Kellern’s accounts') || t.includes('Old Warden families'));
+    expect(sam).toEqual(['“Someone ordered the gates shut, Juno. It wasn’t an accident. The order is signed L. C. Tallyhouse keeps Kellern’s accounts. Someone there may know who L. C. is.”']);
   });
 
   it('a player who somehow reaches Tallyhouse without the order hears her recording there, and gets the same flags', () => {
@@ -101,13 +101,13 @@ describe('Tallyhouse and Copperline', () => {
     withOrder.carry.flags.push('frag_order', 'clue_order_sig', 'ada_named');
     const a = fly(withOrder, { story_ledger: 'take' }, 320);
     expect(a.cards).toEqual(['story_ledger']);
-    expect(a.pings).toContain('“L. C. again, Juno. On the order that shut the gates, and on the money that paid for it. Whoever that is, they signed both.”');
+    expect(a.pings).toContain('“L. C. again, Juno. The same initials are on the order and the payments. Whoever L. C. is, they signed the order and received the money.”');
     // without the order: Sam reads the initials by what she has when the books are read. If Ilse's buoy came first
     // (the stop is short), the initials match at once; if not, L. C. means nothing until the buoy brings the order
     const without = at(3);
     const b = fly(without, { story_ledger: 'take' }, 320);
     const nothing = b.pings.indexOf('“The transfers are all signed L. C. That means nothing to me yet. Remember it anyway. Somebody was paid well the night the gates went dark.”');
-    const again = b.pings.indexOf('“L. C. again, Juno. On the order that shut the gates, and on the money that paid for it. Whoever that is, they signed both.”');
+    const again = b.pings.indexOf('“L. C. again, Juno. The same initials are on the order and the payments. Whoever L. C. is, they signed the order and received the money.”');
     expect(nothing >= 0 || again >= 0).toBe(true);
     if (nothing >= 0 && again >= 0) expect(again).toBeGreaterThan(nothing);
     expect(b.cards.slice(0, 2)).toEqual(['story_ledger', 'ilse_recording']);

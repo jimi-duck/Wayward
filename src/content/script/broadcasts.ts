@@ -22,16 +22,16 @@ const when = (id: string, stop: string, f: string, text: string, extra: Partial<
 export const BROADCAST_ROWS: Row[] = [
   // ── the Reach: the core's own band ──
   say('cps_northfold', 'northfold', '“Citizens: the outer Jump Gates stay closed while Krail reserves recover. The Continuance thanks you for your patience.”'),
-  say('cps_halden', 'halden', '“A stolen ore hauler, OB-7731-A, is at large. Its pilot is a contract resident. Report unlicensed hulls.”'),
-  say('cps_marlow', 'marlow', '“Kellern Mining reports record output. The Krail shortage is easing. The outer gates will reopen when it is safe.”'),
-  say('cps_branford', 'branford', '“Warning: an unlicensed hull is tampering with closed Jump Gates. An opened gate is unsafe. Do not cross it.”'),
-  when('cps_brook_taken', 'copperline', 'brook_taken', '“Kellern clerk Adam Brook is detained for fraud. His family is under review.”'),
-  when('cps_brook_free', 'copperline', 'brook_free', '“A Custody transport was attacked near Copperline. The contract resident Juno Aster is sought for questioning.”'),
-  say('cps_ledger', 'copperline', '“Reports of falsified Kellern accounts are being investigated. Do not share unverified documents.”', { if: { has: ['frag_ledger'] } }),
+  say('cps_halden', 'halden', '“A stolen ore hauler is on the run. Its pilot is wanted under a company contract. Report any unregistered ships.”'),
+  say('cps_marlow', 'marlow', '“Kellern Mining reports record output. The Krail shortage is easing. The outer gates will reopen when it’s safe.”'),
+  say('cps_branford', 'branford', '“Warning: an unregistered ship is interfering with closed Jump Gates. These gates are unsafe. Do not use them.”'),
+  when('cps_brook_taken', 'copperline', 'brook_taken', '“Kellern clerk Adam Brook has been arrested for fraud. His family is also being investigated.”'),
+  when('cps_brook_free', 'copperline', 'brook_free', '“A Custody transport was attacked near Copperline. Juno Aster is wanted for questioning.”'),
+  say('cps_ledger', 'copperline', '“We are investigating claims that Kellern’s accounts have been falsified. Do not share unverified documents.”', { if: { has: ['frag_ledger'] } }),
 
   // ── the Marches: the relays she woke carry the core's band out ──
   say('cps_wake', 'm_wake', '“This is Commissioner Aurel Thane, Office of Public Record. Juno Aster is armed and dangerous. Do not assist her.”'),
-  say('cps_kessel', 'm_kessel', '“The outer worlds failed through their own neglect. The Continuance grieves them. The gates stay closed for your safety.”'),
+  say('cps_kessel', 'm_kessel', '“The outer worlds were lost because they failed to look after themselves. The Continuance mourns them. The gates remain closed for your safety.”'),
   say('cps_tamsin', 'm_tamsin', '“A bounty stands on the stolen hauler OB-7731-A. Bring her in alive. The gates she opens are not safe.”'),
 
   // ── the Salvage Belt ──

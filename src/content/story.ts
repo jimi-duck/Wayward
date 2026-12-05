@@ -151,28 +151,28 @@ export const STORY_PEOPLE: Array<{ flags: string[]; name: string }> = [
 
 /** One line for a glance at the pop-up: what is happening, before any of the detail. */
 const GIST: Record<string, string> = {
-  "story_bay": "The company will finance a launcher",
-  "story_raiders": "Two unknown ships · pay or refuse",
-  "story_seized": "The raiders took everything",
+  "story_bay": "The company will pay for a launcher",
+  "story_raiders": "Two unknown ships · surrender or fight",
+  "story_seized": "The raiders take your ship and cargo",
   "story_breach": "Contract in breach · recovery ordered",
-  "story_sam": "Sam has a code for the owner lock",
+  "story_sam": "Sam has a code to override the owner lock",
   "story_wake": "ADA-1 wakes · Ada’s key in her core",
   "story_core_catchup": "ADA-1 · the ship’s Warden core",
   "story_registry": "Lane checkpoint · your registry decides",
   "story_warden": "A retired Warden heard the shutdown order",
-  "story_ledger": "A Kellern clerk sells the real books",
-  "story_brook_arrest": "Brook is in a Custody transport",
-  "story_order": "The signed order to shut the relays",
+  "story_ledger": "A Kellern clerk offers the real accounts",
+  "story_brook_arrest": "Brook has been taken by Custody",
+  "story_order": "The order to shut the relays",
   "story_handwriting": "Ilse knows Ada’s old ship",
-  "ilse_recording": "Ilse sends the order anyway",
-  "story_brook_road": "Brook is in a Custody transport",
-  "story_brook_declined": "Brook is in a Custody transport anyway",
+  "ilse_recording": "Ilse sends another copy of the order",
+  "story_brook_road": "Brook has been taken by Custody",
+  "story_brook_declined": "Brook has been taken by Custody anyway",
   "story_calloway_narrows": "The Governor wants to know who you are",
   "narrows_checkpoint": "Ashgrove holds the gate at the Narrows",
-  "warden_note_1": "Ada’s first note · the Narrows watch",
+  "warden_note_1": "Ada’s first note · on watch at the Narrows",
   "story_oduya_rigs": "Kessel Hold’s rigs are under attack",
-  "story_moot": "Kessel Hold wants the file read aloud",
-  "story_drift": "The Drift offer their lost-ship manifests",
+  "story_moot": "Kessel Hold wants to hear your evidence",
+  "story_drift": "The Drift share their list of lost ships",
   "story_broker": "Val offers an advance for the file",
   "story_kesh": "Kesh warns Val is selling your heading",
   "story_vell_betray": "Val sold your heading to the Offices",
@@ -260,9 +260,9 @@ function BROOK_CHOICES(): CardDef['choices'] {
   const brook = (text: string) => ({ from: 'Adam Brook', caller: 'kellern' as const, delay: 0.8, text });
   return [
     // a chase (content/situations.ts brook_transport): the transport runs for the Jump Gate with two escorts, and she has to cripple it first
-    { id: 'rescue', label: 'Run it down', tone: 'fight', hint: 'Cripple the transport before it makes the Jump Gate. Do not sink it.', win: { text: 'The transport is running for the Jump Gate' } },
-    { id: 'divert', label: 'Divert the transport', tone: 'bluff', hint: 'Spoof a priority order. A gamble.', odds: { base: 0.45 }, win: { text: 'The transport turns aside · Brook walks free', flag: 'brook_free', radio: brook('“I owe you a clean ledger. I’ll send it on ahead.”') }, lose: { text: 'The order fails · the transport runs on', flag: 'brook_taken' } },
-    { id: 'leave', label: 'Leave him', tone: 'refuse', hint: 'His account is already in your file.', win: { text: 'The channel closes · he is taken', flag: 'brook_taken' } },
+    { id: 'rescue', label: 'Run it down', tone: 'fight', hint: 'Disable the transport before it reaches the Jump Gate. Don’t destroy it.', win: { text: 'The transport is running for the Jump Gate' } },
+    { id: 'divert', label: 'Divert the transport', tone: 'bluff', hint: 'Send a fake priority order. It might work.', odds: { base: 0.45 }, win: { text: 'The transport changes course · Brook is free', flag: 'brook_free', radio: brook('“I owe you a clean ledger. I’ll send it on ahead.”') }, lose: { text: 'The order fails · the transport keeps going', flag: 'brook_taken' } },
+    { id: 'leave', label: 'Leave him', tone: 'refuse', hint: 'You already have his accounts.', win: { text: 'The channel closes · Brook is taken', flag: 'brook_taken' } },
   ];
 }
 
@@ -281,26 +281,26 @@ export const STORY_CARDS: CardDef[] = [
       lines: ['There’s raiders working out your way, Juno. Get torpedoes fitted before you head back. I mean it.', 'The company will finance the launcher. Twenty credits off your pay, I know, but I want you coming home.'] },
     cargo: 'Cerro work bay · Contract 08-441',
     choices: [
-      { id: 'install', label: 'Torpedo launcher', tone: 'pay', hint: 'Company-financed · 20 CR (deducted from your payout)',
-        win: { text: 'Launcher fitted · financed against the contract', fit: 'tp_bay' } },
+      { id: 'install', label: 'Torpedo launcher', tone: 'pay', hint: 'Paid by the company · 20 CR taken from your payout',
+        win: { text: 'Launcher fitted · cost taken from the contract', fit: 'tp_bay' } },
     ],
   }),
   story({
     id: 'story_raiders', kind: 'warning', caller: 'unknown', glass: 'red', status: 'Hostile hail', facts: 'raid',
     from: 'Unregistered raider · 2 ships closing', title: 'Cut your main drive and open the hold.',
-    text: 'That ore isn’t going to any company port. It’s ours now. Cut your drive and let us aboard, or we open the hold ourselves.',
+    text: 'That ore isn’t going to any company port. It belongs to us now. Cut your drive and let us aboard, or we’ll open the hold ourselves.',
     cargo: 'Two unknown ships · closing',
     choices: [
       { id: 'refuse', label: 'Refuse and fight', tone: 'fight', hint: 'They attack. You keep the ore if you win.', tag: 'Combat',
         win: { text: 'Weapons hot · the raiders turn on you', hostile: true, radio: { from: 'Unknown', text: '“Then we do it the hard way.”' } } },
-      { id: 'pay', label: 'Surrender', tone: 'pay', hint: 'They take you and sell you into slavery.', tag: 'Ends the run', end: true,
+      { id: 'pay', label: 'Surrender', tone: 'pay', hint: 'They take you and sell you into forced labour.', tag: 'Ends the run', end: true,
         win: { text: 'You surrender · the raiders take everything', follow: { card: 'story_seized', after: 0.5, quick: true } } },
     ],
   }),
   story({
     id: 'story_seized', kind: 'warning', caller: 'unknown', glass: 'red', status: 'Run ended', ledger: 'seized',
     from: 'Unknown raider · boarding', title: 'Captured',
-    text: 'They take the cargo and the ship. You’re sold into forced labour.',
+    text: 'They take your ship and cargo. You’re sold into forced labour.',
     choices: [
       { id: 'again', label: 'Start the contract again', tone: 'run', hint: 'The opening begins from the top.',
         win: { text: 'The contract starts again', redo: true } },
@@ -309,28 +309,28 @@ export const STORY_CARDS: CardDef[] = [
   story({
     id: 'story_breach', kind: 'warning', caller: 'office', glass: 'red', status: 'Breach', ledger: 'breach',
     from: 'Contract notice', title: 'Contract 08-441 · Breach',
-    text: 'The delivery was not received. All outstanding charges are due now.\nThe vessel will be recovered and impounded.',
+    text: 'The delivery was not received. You must now pay all outstanding charges.\nYour ship will be seized.',
     doc: { kind: 'invoice', open: 'View breach invoice', kick: 'Document · breach invoice', title: 'Contract 08-441 · Outstanding charges', sub: 'Delivery not received.', note: 'Vessel recovery initiated.' },
     cargo: 'Contract 08-441 · short delivery',
     choices: [
       // the recovery (sim/recovery.ts): Lane Control flies her in and says so in an alert (ui/hud.ts), then Sam on the
       // radio, whose channel opens 2 km out from the dock. One plain acknowledgement (the owner, 23 October 2026).
       { id: 'proceed', label: 'Acknowledge', tone: 'run', hint: '',
-        win: { text: 'Controls locked · recovery autopilot active', flag: RECOVERY_FLAG,
-          radio: { from: 'Sam Okoro', caller: 'miners', delay: 2.5, gap: 10, text: ['“They’re calling it a breach. They want the hauler back, and you with it. Let the autopilot fly for now.”', '“Hang in there, Juno. I’m not letting them have you. Give me a minute.”'] } } },
+        win: { text: 'Controls locked · recovery autopilot engaged', flag: RECOVERY_FLAG,
+          radio: { from: 'Sam Okoro', caller: 'miners', delay: 2.5, gap: 10, text: ['“They’re calling it a breach of contract. They want the ship back, and they want you too. Let the autopilot take you for now.”', '“Hang on, Juno. I’m not letting them take you. Give me a minute.”'] } } },
     ],
   }),
   story({
     id: 'story_sam', kind: 'warning', caller: 'miners', glass: 'ochre', status: 'Private', rx: SAM_BEARING, quote: true,
     from: 'Sam Okoro · private channel', title: 'A way out',
-    text: 'Juno, it’s me. Keep this off the open channel.\nThis code overrides the autopilot. The debt’s still there, and they’ll be looking for you, but this is your chance to get out.\nHead to Ned’s yard, he owes me one. He’ll reprogram her and mask your code, at least for now. It isn’t much, but it’s a start.',
+    text: 'Juno, it’s me. Don’t use the open channel.\nThis code will stop the autopilot. You’ll still owe the debt, and they’ll still be looking for you, but you can get away.\nGo to Ned’s yard. He owes me a favour. He’ll reprogram the ship and hide your ID for now. It’s not much, but it’s a start.',
     cargo: 'Ned’s yard · off the route',
     choices: [
       { id: 'code', label: 'Input the code', tone: 'run', hint: '',
         // the code overrides the autopilot and nothing more (owner 2026-11-05): she is still the company's grey hull; Ned's yard makes her hers (sim/postjump.ts PAINT_DUE)
-        win: { text: 'Autopilot overridden · the helm is yours', flag: ['ship_stolen', 'paint_due', 'lease_broken', 'codes', 'tam_codes', 'tam_favour'], heat: 0.12,
+        win: { text: 'Autopilot stopped · you’re back in control', flag: ['ship_stolen', 'paint_due', 'lease_broken', 'codes', 'tam_codes', 'tam_favour'], heat: 0.12,
           signal: { tone: 'teal', headline: 'Autopilot overridden', reason: 'Gate Control shut out' },
-          radio: { from: 'Sam Okoro', caller: 'miners', delay: 0.4, text: '“At least you’ll have your freedom. Don’t dock. Ned’s yard first. Go, Juno.”' } } },
+          radio: { from: 'Sam Okoro', caller: 'miners', delay: 0.4, text: '“At least you’re free for now. Don’t dock anywhere else. Go straight to Ned’s yard. Go, Juno.”' } } },
     ],
   }),
   story({
@@ -343,10 +343,10 @@ export const STORY_CARDS: CardDef[] = [
     herald: { headline: 'Warden core online', reason: 'it woke with the lights' },
     from: 'ADA-1 · Warden core', title: 'I can feel the ship again',
     letter: { head: [], sign: '' },
-    text: 'Systems returning. I can feel the ship again… Is that you, Ada?\nNo. Of course not. I’m ADA-1. I flew this ship with Ada Aster, your grandmother. We worked together for a very long time. I’ve been sealed away for decades, Juno.\nSeventy years ago, in a single night, the outer Jump Gates went dark. The Continuance announced that Krail reserves had been exhausted and declared an emergency closure until supplies could be restored and the network made safe again. Millions were left trapped, isolated from the Core Worlds.\nBut the gates never reopened. The emergency never ended. While the outer systems were left to fend for themselves, the Continuance consolidated its power and tightened its control over the inner worlds.\nAda never believed their story. She spent years investigating what really happened. Together, we were developing a way to reopen the Jump Gates. I think the time has finally come.',
+    text: 'Systems coming back online. I can feel the ship again… Ada? Is that you?\nNo. Of course not. I’m ADA-1. I flew this ship with Ada Aster, your grandmother. We worked together for a very long time. I’ve been sealed away for decades, Juno.\nSeventy years ago, all the outer Jump Gates went dark in a single night. The Continuance said the Krail had run out and closed the gates until supplies could be restored and the routes made safe. Millions of people were cut off from the Core Worlds.\nBut the gates never reopened. The emergency never ended. The outer systems were left to fend for themselves while the Continuance took more control of the inner worlds.\nAda never believed them. She spent years trying to find out what really happened. We were working on a way to reopen the Jump Gates. I think we can finally do it.',
     cargo: 'The Wayward · a Warden core under her decking',
     choices: [
-      { id: 'lead', label: 'Let’s do it. How?', tone: 'help', hint: 'She shows you the relay by the gate.',
+      { id: 'lead', label: 'Let’s do it. How?', tone: 'help', hint: 'She points you to the relay by the gate.',
         win: { text: 'ADA-1 is awake · the relay by the gate first', flag: ['archive_woke', 'clue_archive_log', CORE_MET],
           signal: { tone: 'amber', headline: 'Registry: unregistered', reason: 'Paint won’t pass a scan' },
           radio: [
@@ -361,10 +361,10 @@ export const STORY_CARDS: CardDef[] = [
     id: 'story_core_catchup', kind: 'warning', caller: 'core', glass: 'ochre', status: 'Warden core online', quote: true, notitle: true, handover: true,
     from: 'ADA-1 · Warden core', title: 'I’m the one who kept it',
     letter: { head: [], sign: '' },
-    text: 'That letter you read was Ada’s.\nI’m the one who kept it.\nI’m ADA-1. I flew this ship with her, a long time ago.',
+    text: 'The message you read belonged to Ada.\nI’m the one who kept it safe.\nI’m ADA-1. I flew this ship with her, a long time ago.',
     cargo: 'The Wayward · her Warden core',
     choices: [
-      { id: 'hear', label: 'Go on', tone: 'help', hint: 'She talks to the relays from now on.', win: { text: 'ADA-1 is awake', flag: [CORE_MET] } },
+      { id: 'hear', label: 'Go on', tone: 'help', hint: 'She can now speak to the relays.', win: { text: 'ADA-1 is awake', flag: [CORE_MET] } },
     ],
   }),
   // ── Act II, the Reach ───────────────────────────────────────────────────
@@ -372,7 +372,7 @@ export const STORY_CARDS: CardDef[] = [
     id: 'story_warden', handover: true, kind: 'rumour', caller: 'miners',
     from: 'Ilse Marrow · retired Gate Warden', title: 'I was on the relay that night',
     text: '“So you’re the one carrying Ada’s file. I ran the Narrows relay seventy years ago. The gates never failed, whatever the Continuance says. We were told to switch them off, and we did.”',
-    cargo: 'An old Warden’s skiff · no guns',
+    cargo: 'An old Warden ship · no weapons',
     // a key piece of the story is handed over, not haggled for: one answer (the owner, 31 October 2026)
     choices: [
       { id: 'hear', label: 'Hear her out', tone: 'help', hint: 'Her account goes in the file.', win: { text: 'The order, in her words · it goes in the file', flag: ['frag_order', 'copy_warden'], standing: { miners: 1 }, hunt: -0.5 } },
@@ -381,8 +381,8 @@ export const STORY_CARDS: CardDef[] = [
   story({
     id: 'story_ledger', handover: true, kind: 'rumour', caller: 'kellern',
     from: 'Adam Brook · Kellern Mining, accounts', title: 'The real books',
-    text: '“I keep Kellern’s real books, Wayward. Not the ones they show the auditors. Every unit of Krail the outer systems were promised and never got is in here, and who was paid to keep it. Take them. Someone should.”',
-    cargo: 'A clerk’s shuttle · a data spike',
+    text: '“I keep Kellern’s real accounts, Wayward. Not the ones they show the auditors. They show how much Krail the outer systems were promised, how much they actually got, and who was paid to keep the rest. Take them. People need to know.”',
+    cargo: 'A clerk’s shuttle · a data drive',
     choices: [
       { id: 'take', label: 'Take the ledger', tone: 'help', hint: 'It goes in the file.', win: { text: '“For my father.” · the ledger goes in the file', flag: ['frag_ledger', 'brook_met', 'clue_sig_reach'], standing: { kellern: -1 } } },
     ],
@@ -394,22 +394,22 @@ export const STORY_CARDS: CardDef[] = [
     id: 'story_order', kind: 'rumour', caller: 'miners', glass: 'cyan', status: 'Read only', quote: true, notitle: true,
     from: 'Ilse Marrow · The order', title: 'The order',
     letter: { head: [['From', 'Continuance Emergency Authority'], ['Order', 'Order of Continuity 1']], sign: '— Authorised: L. C.' },
-    text: 'Effective at once.\nThe outer relays at the Narrows and beyond are to be powered down.\nWardens on watch will surrender their keys to the attending officer.\nThe closure is to be recorded as a failure from neglect.',
+    text: 'Effective at once.\nSwitch off the outer relays, starting at the Narrows.\nWardens on watch must hand their keys to the officer in charge.\nRecord the closure as a failure caused by neglect.',
     side: { from: 'Ilse Marrow', lines: ['“The gates didn’t fail, Juno. They blamed the Krail, and neglect. We were told to switch them off. This is the order. I kept it seventy years. Take it.”'] },
-    cargo: 'An old Warden’s skiff · no guns',
+    cargo: 'An old Warden ship · no weapons',
     choices: [
-      { id: 'take', label: 'Take the paper', tone: 'help', hint: '', win: { text: 'The signed order · in the file', flag: ['frag_order', 'clue_order_sig', 'copy_warden'], standing: { miners: 1 }, hunt: -0.5 } },
+      { id: 'take', label: 'Take the order', tone: 'help', hint: '', win: { text: 'The order is in the file', flag: ['frag_order', 'clue_order_sig', 'copy_warden'], standing: { miners: 1 }, hunt: -0.5 } },
     ],
   }),
   story({
     id: 'story_handwriting', kind: 'rumour', caller: 'miners', glass: 'cyan',
     from: 'Ilse Marrow · Ada Aster', title: 'Ada Aster',
-    text: '“Those are Ada Aster’s lamps. She stood watch with me at the Narrows, the night we switched it all off. They told her family she was lost in service. Is her old core still in there? It used to argue with her.”',
-    cargo: 'An old Warden’s skiff · no guns',
+    text: '“Those are Ada Aster’s lights. She was on watch with me at the Narrows the night the gates closed. They told her family she was lost in service. Is her old core still aboard? It used to argue with her.”',
+    cargo: 'An old Warden ship · no weapons',
     choices: [
-      { id: 'grandmother', label: 'She was my grandmother', tone: 'help', hint: 'Your family only said she was lost in service.',
+      { id: 'grandmother', label: 'She was my grandmother', tone: 'help', hint: 'Your family was only told that she was lost in service.',
         win: { text: 'Ada Aster · Ilse knew her', flag: 'ada_named',
-          radio: { from: 'Ilse Marrow', caller: 'miners', delay: 0.8, text: '“Lost in service. That’s all they ever told anyone, and it was a lie. She didn’t die that night, Juno. Go to the Narrows. Ada left it listening for you.”' } } },
+          radio: { from: 'Ilse Marrow', caller: 'miners', delay: 0.8, text: '“They said she was lost in service. That was a lie. She didn’t die that night, Juno. Go to the Narrows. Ada left something there for you.”' } } },
     ],
   }),
   story({
@@ -417,25 +417,25 @@ export const STORY_CARDS: CardDef[] = [
     id: 'ilse_recording', kind: 'rumour', caller: 'miners', glass: 'cyan', status: 'Read only', quote: true, notitle: true,
     from: 'Ilse Marrow · recorded', title: 'The order',
     letter: { head: [['From', 'Continuance Emergency Authority'], ['Order', 'Order of Continuity 1']], sign: '— Authorised: L. C.' },
-    text: 'Effective at once.\nThe outer relays at the Narrows and beyond are to be powered down.\nWardens on watch will surrender their keys to the attending officer.\nThe closure is to be recorded as a failure from neglect.',
+    text: 'Effective at once.\nSwitch off the outer relays, starting at the Narrows.\nWardens on watch must hand their keys to the officer in charge.\nRecord the closure as a failure caused by neglect.',
     side: { from: 'Ilse Marrow · recorded', lines: ['“You cut me off. Fair enough, you’ve no reason to trust anyone. I’m sending it anyway: the order they made us sign the night the gates went dark. The key in your hull is Ada Aster’s. Go to the Narrows.”'] },
     cargo: 'A recorded message · no reply',
     choices: [
-      { id: 'take', label: 'Take the paper', tone: 'help', hint: '', win: { text: 'The signed order · in the file · Ada Aster · the archive has a name', flag: ['frag_order', 'clue_order_sig', 'ada_named'] } },
+      { id: 'take', label: 'Take the order', tone: 'help', hint: '', win: { text: 'The signed order is in the file · Ada Aster’s name is on it', flag: ['frag_order', 'clue_order_sig', 'ada_named'] } },
     ],
   }),
   story({
     // Brook's arrest at Copperline, as the road plays it: one card for the player who bought or won the ledger, one for the player who did not
     id: 'story_brook_road', kind: 'warning', caller: 'custody',
     from: 'Adam Brook · in Custody transport', title: 'They took the clerk',
-    text: '“Wayward, it’s Adam Brook. They traced the ledger back to me. I’m in a Custody transport, ten minutes from a cell, and people who go in there don’t come out. Please. You’ve got the only copy.”',
+    text: '“Wayward, it’s Adam Brook. They traced the accounts back to me. I’m in a Custody transport, on my way to a cell. People don’t come back from there. Please help. You’ve got the only copy.”',
     cargo: 'A Custody transport · two escorts',
     choices: BROOK_CHOICES(),
   }),
   story({
     id: 'story_brook_declined', kind: 'warning', caller: 'custody',
     from: 'Adam Brook · in Custody transport', title: 'They took the clerk',
-    text: '“It’s Adam Brook. You turned my books down, and they came for me anyway. Someone saw us talking. I’m in a Custody transport, heading for a cell. Please. I’ve got nobody else.”',
+    text: '“It’s Adam Brook. You turned down my books, but they came for me anyway. Someone saw us talking. I’m in a Custody transport, on my way to a cell. Please help. I’ve got nobody else.”',
     cargo: 'A Custody transport · two escorts',
     choices: BROOK_CHOICES(),
   }),
@@ -463,10 +463,10 @@ export const STORY_CARDS: CardDef[] = [
     id: 'warden_note_1', herald: { headline: 'Memory restored', reason: 'The Narrows relay' }, kind: 'warning', caller: 'unknown', glass: 'cyan', status: 'Read only', quote: true, notitle: true,
     from: 'Recovered by ADA-1 · Ada’s memory 1 of 8', title: 'Ada’s memory 1 of 8',
     letter: { head: [['To', 'Whoever the relays let through'], ['From', 'A. Aster, Narrows watch'], ['Kept in', 'Narrows relay, Warden channel']], sign: '— A.' },
-    text: 'The Narrows was mine the night they closed it. They told me to switch it off and forget the key. I switched it off. I never forgot.\nEight relays on this road still know my key. Each one keeps a piece of what I saw.\nEach will say my name out loud when you pass, and they’ll hear it.\nThey told everyone the Krail ran out. It never did. Hold on to that, and keep moving.\nFind the Drift. They never stopped moving.',
+    text: 'I was in charge of the Narrows the night the gates closed. They ordered me to switch off the relay and hand over my key. I did it. But I never forgot.\nEight relays along this route still recognise my key. Each one holds part of what I saw.\nWhen you wake each one, it will send my name out. They’ll hear it.\nThey told everyone the Krail had run out. It hadn’t. Remember that, and keep going.\nFind the Drift fleet. They’ve kept moving all these years.',
     cargo: 'The Wayward · a note kept in the relay',
     choices: [
-      { id: 'close', label: 'Close the note', tone: 'help', hint: '', win: { text: 'Ada’s memory 1 of 8 · on the Wall', flag: 'warden_note_1' } },
+      { id: 'close', label: 'Close the note', tone: 'help', hint: '', win: { text: 'Ada’s memory 1 of 8 · saved to the Wall', flag: 'warden_note_1' } },
     ],
   }),
 
@@ -475,27 +475,27 @@ export const STORY_CARDS: CardDef[] = [
     // their first encounter (owner, 14 November 2026): she studies Juno; nothing is bargained, and nothing she says changes the fight
     id: 'story_calloway_narrows', kind: 'warning', caller: 'calloway',
     from: 'Governor Idris Calloway · CCV Patience', title: 'The Narrows',
-    text: '“This is Governor Idris Calloway. You’ve opened a gate the Continuance closed seventy years ago, with Ada Aster’s key, in a hull that isn’t yours. I’d like to know why. I’m not asking you to stop. Not yet.”',
+    text: '“This is Governor Idris Calloway. You’ve opened a gate the Continuance shut seventy years ago. You used Ada Aster’s key, and you’re flying a ship that isn’t yours. I’d like to know why. I’m not asking you to stop. Keep it for now.”',
     cargo: 'The Patience · watching',
     lines: [
-      { if: { flag: 'relay_broadcast' }, text: '“Her relay just told the whole Reach a name. Say it to me.”' },
-      { if: { flag: 'brook_free' }, text: '“Your clerk is making copies. That was unkind to him.”' },
+      { if: { flag: 'relay_broadcast' }, text: '“Her relay just sent a name across the Reach. Tell me whose name it was.”' },
+      { if: { flag: 'brook_free' }, text: '“Your clerk is making copies of the accounts. That won’t make his life easy.”' },
     ],
     choices: [
-      { id: 'name', label: 'Tell her who you are', tone: 'help', hint: 'Your name, nothing more. She will remember it.', win: { text: '“Juno Aster. Good. Now I know who I’m looking for.”', flag: ['calloway_asked', 'calloway_named'] } },
+      { id: 'name', label: 'Tell her who you are', tone: 'help', hint: 'Give her your name and nothing else. She’ll remember it.', win: { text: '“Juno Aster. Good. Now I know who I’m looking for.”', flag: ['calloway_asked', 'calloway_named'] } },
       { id: 'ask', label: 'Ask what she wants with Ada', tone: 'bluff', hint: 'A question for a question. She may not answer.', win: { text: '“What everyone wants from the dead. The rest of the story.”', flag: ['calloway_asked', 'calloway_ada'] } },
-      { id: 'cut', label: 'Cut the channel', tone: 'refuse', hint: 'She learns nothing. That tells her something too.', win: { text: 'The channel goes dead · the Patience keeps station', flag: ['calloway_asked', 'calloway_silent'] } },
+      { id: 'cut', label: 'Cut the channel', tone: 'refuse', hint: 'She learns nothing, but she’ll draw her own conclusions.', win: { text: 'The channel closes · the Patience stays nearby', flag: ['calloway_asked', 'calloway_silent'] } },
     ],
   }),
   story({
     id: 'story_brook_arrest', kind: 'warning', caller: 'custody',
     from: 'Adam Brook · in Custody transport', title: 'They took the clerk',
-    text: '“Wayward, it’s Adam Brook. They traced the ledger back to me. I’m in a Custody transport, ten minutes from a cell, and people who go in there don’t come out. Please. You’ve got the only copy.”',
+    text: '“Wayward, it’s Adam Brook. They traced the accounts back to me. I’m in a Custody transport, on my way to a cell. People don’t come back from there. Please help. You’ve got the only copy.”',
     cargo: 'A Custody transport · one escort',
     choices: [
       { id: 'rescue', label: 'Break him out', tone: 'fight', hint: 'Fight the escort. Custody hears of it.', win: { text: 'Brook is aboard the shuttle · Custody marks you', flag: 'brook_free', spawn: [{ variant: 'raptor', n: 1, from: 'ahead' }], standing: { custody: -1 } } },
-      { id: 'divert', label: 'Divert the transport', tone: 'bluff', hint: 'Spoof a priority order. A gamble.', odds: { base: 0.45 }, win: { text: 'The transport turns aside · Brook walks free', flag: 'brook_free' }, lose: { text: 'The order fails · the transport runs on', flag: 'brook_taken' } },
-      { id: 'leave', label: 'Leave him', tone: 'refuse', hint: 'His account is already in your file.', win: { text: 'The channel closes · he is taken', flag: 'brook_taken' } },
+      { id: 'divert', label: 'Divert the transport', tone: 'bluff', hint: 'Send a fake priority order. It might work.', odds: { base: 0.45 }, win: { text: 'The transport changes course · Brook is free', flag: 'brook_free' }, lose: { text: 'The order fails · the transport keeps going', flag: 'brook_taken' } },
+      { id: 'leave', label: 'Leave him', tone: 'refuse', hint: 'You already have his accounts.', win: { text: 'The channel closes · Brook is taken', flag: 'brook_taken' } },
     ],
   }),
   story({
@@ -511,23 +511,23 @@ export const STORY_CARDS: CardDef[] = [
   }),
   story({
     id: 'story_moot', kind: 'plea', caller: 'miners',
-    from: 'Councillor Oduya · Kessel Hold', title: 'Read it to the moot',
-    text: '“I’m Councillor Oduya, Kessel Hold. We lost kin the night the gates closed, and nobody ever told us why. The moot wants to hear your file, all of it, out loud. Read it, and Kessel Hold stands with you. Everyone on the channel hears too.”',
+    from: 'Councillor Oduya · Kessel Hold', title: 'Read it to the council',
+    text: '“I’m Councillor Oduya of Kessel Hold. Many of us lost family when the gates closed. No one ever told us why. Our council wants to hear the evidence you’ve collected. Read it to us and we’ll stand with you. Everyone on this channel will hear it too.”',
     cargo: 'Kessel Hold · twelve claims, one council',
     choices: [
-      { id: 'read', label: 'Read it to them', tone: 'help', hint: 'An ally. Everyone on the channel hears it too.', win: { text: 'Kessel Hold will stand with you', flag: ['pact_holdfast', 'oduya_name', 'moot_heard'], standing: { miners: 1, frontier: 1 }, heat: 0.06, hunt: -0.5 } },
-      { id: 'stores', label: 'Ask for stores', tone: 'trade', hint: 'Supplies, and no promises.', win: { text: 'Stores across · no promises', supplies: 5, flag: 'moot_heard' } },
-      { id: 'no', label: 'Not yet', tone: 'refuse', hint: 'The file stays aboard.', win: { text: 'Oduya closes the moot', flag: 'moot_heard' } },
+      { id: 'read', label: 'Read the evidence', tone: 'help', hint: 'You gain an ally · everyone on the channel hears the evidence', win: { text: 'Kessel Hold will support you', flag: ['pact_holdfast', 'oduya_name', 'moot_heard'], standing: { miners: 1, frontier: 1 }, heat: 0.06, hunt: -0.5 } },
+      { id: 'stores', label: 'Ask for stores', tone: 'trade', hint: 'Supplies, and no promises.', win: { text: 'Supplies received · no promise of support', supplies: 5, flag: 'moot_heard' } },
+      { id: 'no', label: 'Keep it for now', tone: 'refuse', hint: 'You keep the evidence aboard.', win: { text: 'Oduya ends the meeting', flag: 'moot_heard' } },
     ],
   }),
   story({
     id: 'story_drift', handover: true, kind: 'trade', caller: 'miners',
     from: 'Ma Saffi · the Long Walk', title: 'The ships we lost',
-    text: '“I’m Ma Saffi. When the gates closed, twenty-three ships were turned away and left to die out here. We kept their manifests, every name. Our dead belong in your file. Kellern wants us out of this system. Walk with us to the gate.”',
+    text: '“I’m Ma Saffi. When the gates closed, twenty-three ships were turned away. None of them made it home. We kept the names of everyone aboard. They belong in your file. Kellern wants us out of this system. Help us reach the gate.”',
     cargo: 'Drift fleet · five hulls, walking to the gate',
     choices: [
       // the Long Walk's set piece (content/situations.ts drift_walk): taking them walks the fleet to the Jump Gate
-      { id: 'swap', label: 'Take them, walk with us', tone: 'help', hint: 'They go in the file. Then see the Drift to the Jump Gate.', win: { text: 'Manifests in the file · the Drift move off', flag: ['frag_manifests', 'pact_drift', 'wren_trust'], hunt: -0.5 } },
+      { id: 'swap', label: 'Take them, walk with us', tone: 'help', hint: 'Add the names to your file, then escort the Drift to the Jump Gate.', win: { text: 'Names added to the file · the Drift set off', flag: ['frag_manifests', 'pact_drift', 'wren_trust'], hunt: -0.5 } },
     ],
   }),
   story({

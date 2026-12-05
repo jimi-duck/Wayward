@@ -3,7 +3,7 @@
     {
       "id": "pirate_toll",
       "name": "Break the Pirate Toll",
-      "blurb": "A toll beacon is blocking the gate, and the Gutter denies placing it.",
+      "blurb": "A pirate toll beacon is blocking the gate. The Gutter says it had nothing to do with it.",
       "group": "frontier",
       "kinds": [
         "transit",
@@ -57,11 +57,11 @@
         "kind": "destroy",
         "hold": 0,
         "limit": 150,
-        "line": "Break the toll crew",
+        "line": "Take out the toll crew",
         "spoil": 0.7
       },
       "win": {
-        "text": "Toll beacon destroyed · the gate is open",
+        "text": "Toll beacon destroyed · the gate is clear",
         "chits": 110,
         "standing": {
           "frontier": 1,
@@ -72,11 +72,11 @@
         }
       },
       "lose": {
-        "text": "The toll remains · its crew now recognise your ship",
+        "text": "The toll remains · the crew know your ship",
         "heat": 0.05
       },
       "ignore": {
-        "text": "You take another route and leave the toll in place"
+        "text": "You take another route · the toll stays in place"
       },
       "after": {
         "won": {
@@ -143,7 +143,7 @@
         }
       },
       "lose": {
-        "text": "The patrol detects you and turns to intercept",
+        "text": "The patrol spots you and moves in",
         "standing": {
           "gutter": -1
         },
@@ -241,13 +241,13 @@
       "tier": "important",
       "from": "Dispatch · mining guild",
       "title": "Break the Pirate Toll",
-      "text": "“Mining guild dispatch. Pirates have put a toll beacon on our gate, Wayward: four ships, one captain. Every hauler pays or turns back, and our crews can’t afford either. Drop the captain and the rest may scatter.”",
+      "text": "“Mining Guild here. Pirates have blocked our gate with a toll beacon. Four ships, one captain. Every haulier has to pay or turn back, and our crews can’t afford either. Take out the captain and the others may run.”",
       "lines": [
         {
           "if": {
             "flag": "gutter_cold"
           },
-          "text": "Two Gutter scouts sit with them. They heard who sold their drop."
+          "text": "Two Gutter scouts are with them. They may know who gave the pirates the location."
         }
       ],
       "cargo": "A toll beacon · four hulls at the gate",
@@ -256,7 +256,7 @@
           "id": "break",
           "label": "Attack the toll crew",
           "tone": "fight",
-          "hint": "Four ships are guarding the beacon. Defeat their captain to weaken the rest.",
+          "hint": "Four ships are guarding the beacon. Take out their captain and the others may scatter.",
           "win": {
             "text": "Heading to the beacon"
           }
@@ -265,12 +265,12 @@
           "id": "jam",
           "label": "Jam their communications",
           "tone": "bluff",
-          "hint": "Requires a jammer. Disable their comms and slip past without being detected.",
+          "hint": "You’ll need a jammer. Block their calls and slip past unseen.",
           "needs": {
             "fitted": "md_jammer"
           },
           "win": {
-            "text": "The beacon goes to static · you slip by",
+            "text": "Their beacon goes quiet · you slip past",
             "standing": {
               "gutter": -1
             }

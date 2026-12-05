@@ -43,12 +43,12 @@ export const CHAPTERS: ChapterDef[] = [
     stop: 'm_kessel',
     region: 'The Marches',
     stood: [
-      { flag: 'pact_holdfast', who: 'Councillor Oduya', did: 'heard your file out loud, and sent Kessel’s crews to the relay' },
-      { flag: 'drift_walked', who: 'Ma Saffi', did: 'gave you the Drift’s dead, every name, and walked to the gate' },
-      { flag: 'job_missing_shift_won', who: 'Hester', did: 'got nine people back, and put you on her list' },
+      { flag: 'pact_holdfast', who: 'Councillor Oduya', did: 'heard your evidence, and sent crews to the relay' },
+      { flag: 'drift_walked', who: 'Ma Saffi', did: 'gave you the names of the lost ships, and helped the fleet reach the gate' },
+      { flag: 'job_missing_shift_won', who: 'Hester', did: 'helped bring nine people home, and put you on her list' },
     ],
-    alone: 'Nobody stood up, this time. The Marches watched you go.',
-    next: { line: 'The Rift, then the Salvage Belt', question: 'Where did the turned-away ships go?' },
+    alone: 'No one stood with you this time. The Marches watched you leave.',
+    next: { line: 'The Rift, then the Salvage Belt', question: 'Where did the ships go after they were turned away?' },
   },
 ];
 

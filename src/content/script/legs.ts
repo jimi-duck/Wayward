@@ -37,58 +37,58 @@ const MARCHES_ROWS: Row[] = [
   objective('mw_gate', 'm_wake', leave(), 'Jump to Kessel Hold'),
 
   // 2 · Kessel Hold (hub): Oduya and the moot; then Quiet Line 2, the patrol codes
-  notice('mk_notice', 'm_kessel', arrive(), 'teal', 'Kessel Hold', 'Holdfast port · the moot sits'),
-  objective('mk_objective', 'm_kessel', arrive(), 'Kessel Hold · the moot wants your file', 'Holdfast port · refit bay open'),
+  notice('mk_notice', 'm_kessel', arrive(), 'teal', 'Kessel Hold', 'Holdfast port · the council is meeting'),
+  objective('mk_objective', 'm_kessel', arrive(), 'Kessel Hold · the council wants your evidence', 'Holdfast port · refit bay open'),
   // the moot argues first (content/script/resistance.ts), then Oduya asks
   main('mk_moot', 'm_kessel', { on: 'place', place: 'mk_moot' }, 'story_moot'),
   // what Kessel was told: the berth at the claim hall says it whole (content/berths.ts)
-  radio('mk_kin', 'm_kessel', after('mk_moot', 1), 'Councillor Oduya', 'miners', '“My mother crewed an ore hull out of Kessel the night the gates closed. Lost in service, they told us. Three words, and seventy years of nothing.”'),
-  pike('mk_pike_won', 'm_kessel', 'job_keep_distance_won', '“Clean copy of the patrol timings. Somebody walks home past a checkpoint tonight instead of into a cell. That’s on you, Wayward.”', { if: { not: ['job_keep_distance_sell'] } }),
-  pike('mk_pike_sold', 'm_kessel', 'job_keep_distance_sell', '“You sold the patrol timings. People will be stopped at checkpoints because of that. The Line will hear who you sold them to.”'),
+  radio('mk_kin', 'm_kessel', after('mk_moot', 1), 'Councillor Oduya', 'miners', '“My mother was working on an ore ship from Kessel when the gates closed. They told us she was lost in service. Three words, and seventy years without an answer.”'),
+  pike('mk_pike_won', 'm_kessel', 'job_keep_distance_won', '“I’ve got the patrol timings. Because of you, someone can get home tonight instead of being taken at a checkpoint. That’s down to you, Wayward.”', { if: { not: ['job_keep_distance_sell'] } }),
+  pike('mk_pike_sold', 'm_kessel', 'job_keep_distance_sell', '“You sold the patrol timings. People will be stopped at checkpoints because of you. The Line will find out who you sold them to.”'),
   // Kessel's relay (spaceways plan, step 6): given, if the moot stood with her (content/road.ts LEG_RELAYS)
-  radio('mk_relay_given', 'm_kessel', flag('moot_heard'), 'Councillor Oduya', 'miners', '“Kessel Hold keeps its word. Our crews are on the dead relay by your gate. Keep Custody off them while they wake it, and the Marches open again.”', { if: { has: ['pact_holdfast'] }, main: true }),
-  radio('mk_relay_own', 'm_kessel', flag('moot_heard'), 'Councillor Oduya', 'miners', '“There’s a dead relay by your gate. The moot won’t send crews for a file it hasn’t heard. Wake it yourself. Kessel won’t stand in your way.”', { if: { not: ['pact_holdfast'] }, main: true }),
-  { id: 'mk_relay', stop: 'm_kessel', on: relay(), wall: 'relay_m_kessel', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'Kessel’s gate is open' } }, main: true, urgent: true },
+  radio('mk_relay_given', 'm_kessel', flag('moot_heard'), 'Councillor Oduya', 'miners', '“Kessel Hold keeps its word. Our crews are working on the relay by your gate. Keep Custody away while they get it running, and the Marches will open again.”', { if: { has: ['pact_holdfast'] }, main: true }),
+  radio('mk_relay_own', 'm_kessel', flag('moot_heard'), 'Councillor Oduya', 'miners', '“There’s a broken relay by your gate. The council won’t send a crew until they’ve heard your evidence. You’ll have to wake it yourself. Kessel won’t stop you.”', { if: { not: ['pact_holdfast'] }, main: true }),
+  { id: 'mk_relay', stop: 'm_kessel', on: relay(), wall: 'relay_m_kessel', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'The gate is open' } }, main: true, urgent: true },
   objective('mk_gate', 'm_kessel', leave(), 'Jump to Tamsin Field'),
 
   // 3 · Tamsin Field (work): the Account's first call (Wanted: Alive); Calloway only watches here (content/script/arc.ts)
-  notice('mt_notice', 'm_tamsin', arrive(), 'teal', 'Tamsin Field', 'contested claim'),
-  objective('mt_objective', 'm_tamsin', arrive(), 'Tamsin Field · someone offers to settle your debt'),
+  notice('mt_notice', 'm_tamsin', arrive(), 'teal', 'Tamsin Field', 'contested territory'),
+  objective('mt_objective', 'm_tamsin', arrive(), 'Tamsin Field · Kellern offers to clear your debt'),
   accounts('mt_acc', 'm_tamsin', 'wanted'),
   objective('mt_gate', 'm_tamsin', leave(), 'Jump to the Long Walk'),
 
   // 4 · the Long Walk (turn, the Marches' set piece): Ma Saffi's card hands over the manifests, then she walks the Drift to the
   // Jump Gate under Kellern guns (content/situations.ts drift_walk). Wren talks on the way; the count comes back after
-  notice('walk_notice', 'm_walk', arrive(), 'teal', 'The Long Walk', 'Drift fleet · five hulls, waiting'),
-  objective('walk_objective', 'm_walk', arrive(), 'The Long Walk · the Drift kept the names'),
+  notice('walk_notice', 'm_walk', arrive(), 'teal', 'The Long Walk', 'Drift fleet · five ships waiting'),
+  objective('walk_objective', 'm_walk', arrive(), 'The Long Walk · the Drift remember the lost ships'),
   main('walk_saffi', 'm_walk', { on: 'place', place: 'mw_saffi' }, 'story_drift'),
-  radio('walk_wren', 'm_walk', after('walk_saffi', 2), 'Wren Saffi', 'miners', '“Ninefold, line nine on Ma’s list. My parents. Their ship was turned away the night the gates closed. Ma reads the list every year. I just fly.”'),
+  radio('walk_wren', 'm_walk', after('walk_saffi', 2), 'Wren Saffi', 'miners', '“My parents are number nine on Ma’s list. Their ship was turned away when the gates closed. Ma reads all the names every year. I just fly.”'),
   // the lifeboat's echo
-  radio('walk_boat', 'm_walk', after('walk_wren', 4), 'Ma Saffi', 'miners', '“Anka’s boat came through the Rift. Forty-one names that won’t go on Ma’s list. You kept them, Juno.”', { if: { has: ['lifeboat_saved'] } }),
+  radio('walk_boat', 'm_walk', after('walk_wren', 4), 'Ma Saffi', 'miners', '“Anka’s ship made it through the Rift. Forty-one people who won’t be added to Ma’s list. You saved them, Juno.”', { if: { has: ['lifeboat_saved'] } }),
   // what was Low Harrow's (cut 22 November 2026): a scored hull in the fleet, Wren's rule about full tanks, Hester's call for Gannet
   notice('walk_hull', 'm_walk', after('walk_saffi', 30), 'white', 'Drift hull', 'scored in long parallel lines', { wall: 'saw_scored' }),
-  radio('walk_rule', 'm_walk', after('walk_hull', 2), 'Wren Saffi', 'miners', '“Don’t cross a gate full of Cyrite. Something out here follows the full ones. Nobody says what. Everybody knows it.”', { if: { full: false } }),
-  radio('walk_rule_full', 'm_walk', after('walk_hull', 2), 'Wren Saffi', 'miners', '“You’re running heavy with Cyrite. Something out here follows full holds. I’d vent some, if I were you. Ma would just stare.”', { if: { full: true } }),
+  radio('walk_rule', 'm_walk', after('walk_hull', 2), 'Wren Saffi', 'miners', '“Don’t jump with a full hold of Cyrite. Something out here follows ships carrying a lot of it. No one knows what it is, but everyone knows the risk.”', { if: { full: false } }),
+  radio('walk_rule_full', 'm_walk', after('walk_hull', 2), 'Wren Saffi', 'miners', '“You’re carrying a lot of Cyrite. Something out here follows ships with full holds. I’d dump some before you jump, if I were you. Ma would just give me a look.”', { if: { full: true } }),
   // the count, said once the walk is over: a hull lost stays lost
-  radio('walk_cost', 'm_walk', flag('drift_walk_cost'), 'Wren Saffi', 'miners', '“Not all of us made it to the gate. Kellern’s guns saw to that. Ma will read more names this year.”'),
-  radio('walk_lost', 'm_walk', flag('drift_scattered'), 'Wren Saffi', 'miners', '“Kellern broke the fleet up. We’ll find each other again. We’ve been finding each other since the gates closed. We always do.”'),
-  radio('walk_hester', 'm_walk', flag('drift_walked'), HESTER[0], HESTER[1], '“Hester again, Juno. The Walk made it, I hear. Good work. Now a shift’s gone quiet at Gannet Reach, nine people, and Kellern won’t say why. You’ve got a ship.”'),
-  radio('walk_hester_lost', 'm_walk', flag('drift_scattered'), HESTER[0], HESTER[1], '“Hester again. I heard the Walk scattered. Rough day. Now a shift’s gone quiet at Gannet Reach, nine people, and Kellern won’t say why. You’ve got a ship.”'),
+  radio('walk_cost', 'm_walk', flag('drift_walk_cost'), 'Wren Saffi', 'miners', '“Not all of us reached the gate. Kellern’s guns saw to that. Ma will have more names to read this year.”'),
+  radio('walk_lost', 'm_walk', flag('drift_scattered'), 'Wren Saffi', 'miners', '“Kellern scattered the fleet. We’ll find each other again. We’ve been doing it since the gates closed. We always do.”'),
+  radio('walk_hester', 'm_walk', flag('drift_walked'), HESTER[0], HESTER[1], '“It’s Hester again, Juno. I hear the fleet made it. Good work. Now nine people have gone missing at Gannet Reach, and Kellern won’t say why. Can you look into it?”'),
+  radio('walk_hester_lost', 'm_walk', flag('drift_scattered'), HESTER[0], HESTER[1], '“It’s Hester again. I heard the fleet was scattered. I’m sorry. Now nine people have gone missing at Gannet Reach, and Kellern won’t say why. Can you look into it?”'),
   objective('walk_gate', 'm_walk', leave(), 'Jump to Gannet Reach'),
 
   // 6 · Gannet Reach (pressure): Oduya's rigs (if the moot stands with her), then Hester's missing shift
-  notice('mg_notice', 'm_gannet', arrive(), 'amber', 'Gannet Reach', 'Holdfast rigs · Kellern security aboard'),
-  objective('mg_objective', 'm_gannet', arrive(), 'Gannet Reach · the rigs are boarded'),
-  hester('mg_hester_won', 'm_gannet', 'job_missing_shift_won', '“All nine home, Juno. Kellern meant to make an example of them. I keep a list of who stood up for us, and you’re on it.”', { if: { not: ['job_missing_shift_tell'] } }),
-  hester('mg_hester_lost', 'm_gannet', 'job_missing_shift_lost', '“You looked for them, when nobody else would. That counts with me.”'),
-  hester('mg_hester_no', 'm_gannet', 'job_missing_shift_declined', '“Then I’ll go myself. Nine people don’t stay lost because the rest of us were busy.”'),
+  notice('mg_notice', 'm_gannet', arrive(), 'amber', 'Gannet Reach', 'Holdfast rigs · Kellern troops on board'),
+  objective('mg_objective', 'm_gannet', arrive(), 'Gannet Reach · Kellern has boarded the rigs'),
+  hester('mg_hester_won', 'm_gannet', 'job_missing_shift_won', '“All nine are home, Juno. Kellern wanted to make an example of them. I keep a list of everyone who’s stood up for us. Your name’s on it.”', { if: { not: ['job_missing_shift_tell'] } }),
+  hester('mg_hester_lost', 'm_gannet', 'job_missing_shift_lost', '“You went looking for them when no one else would. I won’t forget that.”'),
+  hester('mg_hester_no', 'm_gannet', 'job_missing_shift_declined', '“Then I’ll go myself. We can’t leave nine people missing just because everyone else is busy.”'),
   objective('mg_gate', 'm_gannet', leave(), 'Jump to Sallow Port'),
 
   // 7 · Sallow Port (reckoning): the Account's heavy tanker, which carries the crews' filters
   notice('ms_notice', 'm_sallow', arrive(), 'teal', 'Sallow Port', 'Guild port · before the Rift'),
   objective('ms_objective', 'm_sallow', arrive(), 'Sallow Port · refit before the Rift'),
   accounts('ms_acc', 'm_sallow', 'heavy_tanker'),
-  hester('ms_hester', 'm_sallow', 'job_heavy_tanker_won', '“That tanker you hit carried our air filters, not Kellern ore. I know whose name was on the job, Juno.”', { if: { not: ['job_heavy_tanker_warn'] } }),
+  hester('ms_hester', 'm_sallow', 'job_heavy_tanker_won', '“The tanker you attacked was carrying our air filters, not Kellern ore. I know who gave you that job, Juno.”', { if: { not: ['job_heavy_tanker_warn'] } }),
   objective('ms_gate', 'm_sallow', leave(), 'Jump to the Rift'),
 ];
 

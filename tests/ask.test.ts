@@ -7,11 +7,11 @@ import { WALL } from '../src/content/wall';
 describe('Ask ADA', () => {
   it('says the objective, then what is still open', () => {
     const open = WALL.find((w) => w.ask === 'Who signed the closing order?')!;
-    expect(askLine({ goal: 'Ilse’s skiff · coming alongside', open })).toBe('“Ilse’s skiff, coming alongside. Still open: who signed the closing order?”');
+    expect(askLine({ goal: 'Ilse’s skiff · coming alongside', open })).toBe('“Ilse’s skiff, coming alongside. We still need: who signed the closing order?”');
   });
 
   it('in a hub, asks the region’s question', () => {
-    expect(askLine({ goal: 'Jump to Tallyhouse', question: 'Who signed the order that shut the gates?' })).toBe('“Jump to Tallyhouse. What we’re here to learn: who signed the order that shut the gates?”');
+    expect(askLine({ goal: 'Jump to Tallyhouse', question: 'Who signed the order that shut the gates?' })).toBe('“Jump to Tallyhouse. We need to find out: who signed the order that shut the gates?”');
   });
 
   it('never says nothing', () => {

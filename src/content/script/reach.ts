@@ -22,10 +22,10 @@ const card = (id: string, stop: string, on: Row['on'], def: string, extra: Parti
 export const REACH: Row[] = [
   // the pursuit, counted in days, is a HUD readout under the objective now, not a notice (ui/hud.ts; one voice at a time)
   // the Wall's first line about the order, wherever it was taken
-  notice('wall_order', '*', { on: 'flag', flag: 'clue_order_sig' }, 'teal', 'The Wall', 'the closing order, signed L. C.'),
+  notice('wall_order', '*', { on: 'flag', flag: 'clue_order_sig' }, 'teal', 'The Wall', 'the gate order, signed L. C.'),
 
   // ── The audit dock's system: the first jump is Northfold, the quiet lane the archive points to (Halden's Reach is the one after) ──
-  objective('au_gate', 'audit', { on: 'leave' }, 'Jump to Northfold', 'Then Halden’s Reach · meet Ilse Marrow'),
+  objective('au_gate', 'audit', { on: 'leave' }, 'Jump to Northfold', 'Then head to Halden’s Reach · meet Ilse Marrow'),
 
   // ── Stop 1 · Northfold (landfall) ──
   notice('nf_notice', 'northfold', { on: 'arrive' }, 'teal', 'Northfold', 'Kellern space, quiet crossing'),
@@ -46,62 +46,62 @@ export const REACH: Row[] = [
   notice('hr_notice', 'halden', { on: 'arrive' }, 'teal', 'Halden’s Reach', 'Kellern port, hospice ring'),
   // the model scene (owner, 22 November 2026, "Make every stop readable"): the arrival looks at the skiff, Ilse speaks first and
   // alone, the card, the paper, and Sam once, at the end
-  objective('hr_objective', 'halden', { on: 'arrive' }, 'Ilse’s skiff · coming alongside', 'Frontier port · refit bay open'),
-  { id: 'hr_ilse', stop: 'halden', on: { on: 'arrive' }, do: { radio: { from: ILSE, caller: 'miners', text: '“Wayward, this is Ilse Marrow, off the hospice ring. Keep flying, I’ll come to you. Kellern listens on the open band.”' } } },
+  objective('hr_objective', 'halden', { on: 'arrive' }, 'Ilse’s skiff · coming alongside', 'Frontier port · refit available'),
+  { id: 'hr_ilse', stop: 'halden', on: { on: 'arrive' }, do: { radio: { from: ILSE, caller: 'miners', text: '“Wayward, Ilse Marrow here, near the hospice ring. Keep moving. I’ll come to you. Kellern may be listening.”' } } },
   // Ilse's skiff off the hospice ring (content/script/places.ts): she reads the order once Juno holds alongside (no choice: the owner,
   // 31 October 2026), then puts the paper out in a canister to be taken aboard. The gate waits for both, and names the place.
   // The name follows the order wherever it is taken (it can be carried on)
   card('hr_warden', 'halden', { on: 'place', place: 'hr_skiff' }, 'story_order', { holdsJob: true, main: true }),
-  { id: 'hr_canister', stop: 'halden', on: { on: 'flag', flag: 'frag_order' }, do: { radio: { from: ILSE, caller: 'miners', text: '“I’m passing it across in a canister. Seventy years I’ve kept that paper. They can wipe a record, Juno, but they can’t wipe paper.”' } } },
-  sam('hr_paper', 'halden', { on: 'place', place: 'hr_paper' }, '“A signed order to shut the gates, Juno. Not a failure. Someone chose this, and signed it L. C. Tallyhouse keeps Kellern’s books. Someone there will know the hand.”', { main: true }),
+  { id: 'hr_canister', stop: 'halden', on: { on: 'flag', flag: 'frag_order' }, do: { radio: { from: ILSE, caller: 'miners', text: '“I’m sending the paper across in a canister. I’ve kept it safe for seventy years. They can erase a record, Juno. They can’t erase this.”' } } },
+  sam('hr_paper', 'halden', { on: 'place', place: 'hr_paper' }, '“Someone ordered the gates shut, Juno. It wasn’t an accident. The order is signed L. C. Tallyhouse keeps Kellern’s accounts. Someone there may know who L. C. is.”', { main: true }),
   card('hr_order', '*', { on: 'flag', flag: 'frag_order' }, 'story_order', { if: { not: ['clue_order_sig'] }, holdsJob: true }),
   // at Halden, Ilse names Ada on the radio after the order: one card a stop (owner, 23 November 2026); the card is for an order found elsewhere
-  { id: 'hr_ada', stop: 'halden', on: { on: 'flag', flag: 'frag_order' }, if: { has: ['ilse_met'], not: ['ada_named'] }, wall: 'ada_named', do: { radio: { from: ILSE, caller: 'miners', text: '“That’s Ada Aster’s tender. I’d know her lamps anywhere. We stood watch together the night it went dark. Is her old core still in there?”' } } },
+  { id: 'hr_ada', stop: 'halden', on: { on: 'flag', flag: 'frag_order' }, if: { has: ['ilse_met'], not: ['ada_named'] }, wall: 'ada_named', do: { radio: { from: ILSE, caller: 'miners', text: '“That’s Ada Aster’s ship. I’d know those lights anywhere. We stood watch together the night the gates went dark. Is her old core still aboard?”' } } },
   card('hr_hand', '*', { on: 'flag', flag: 'clue_order_sig' }, 'story_handwriting', { if: { not: ['ada_named', 'ilse_met'] }, holdsJob: true }),
   // her relay: Ilse points to it as the paper crosses, so it is said before a pilot already at the mast wakes it (the lines
   // are longer since 28 November 2026); the gate waits for it (spaceways plan, step 4)
-  { id: 'hr_relay_say', stop: 'halden', on: { on: 'after', row: 'hr_canister', delay: 2 }, do: { radio: { from: ILSE, caller: 'miners', text: '“The relay by your gate was ours, once. Let Ada’s core talk to it, and Halden can trade with the outer systems again.”' } } },
-  lit('hr_relay', 'halden', 'Halden’s gate is open'),
+  { id: 'hr_relay_say', stop: 'halden', on: { on: 'after', row: 'hr_canister', delay: 2 }, do: { radio: { from: ILSE, caller: 'miners', text: '“We used to run the relay by your gate. If Ada’s core can wake it, ships may be able to trade with the outer systems again.”' } } },
+  lit('hr_relay', 'halden', 'The gate is open'),
   objective('hr_gate', 'halden', { on: 'leave' }, 'Jump to Tallyhouse'),
 
   // ── Stop 3 · Tallyhouse (turn) ──
   notice('ml_notice', 'marlow', { on: 'arrive', delay: 2 }, 'teal', 'Tallyhouse', 'Kellern accounts station'),
   objective('ml_objective', 'marlow', { on: 'arrive', delay: 2 }, 'Brook’s shuttle · coming alongside'),
-  { id: 'ml_hail', stop: 'marlow', on: { on: 'arrive' }, if: { not: ['brook_met'] }, do: { radio: { from: 'Adam Brook', caller: 'kellern', text: '“This is Adam Brook, Kellern accounts. I’m coming out to you, so keep your heading. My shift ends soon, and after that someone will ask where I went.”' } } },
+  { id: 'ml_hail', stop: 'marlow', on: { on: 'arrive' }, if: { not: ['brook_met'] }, do: { radio: { from: 'Adam Brook', caller: 'kellern', text: '“Adam Brook here, from Kellern accounts. I’m coming over, so keep your ship steady. My shift ends soon. After that, people will start asking questions.”' } } },
   // Brook's shuttle idles off the station (content/script/places.ts): alongside, he offers the books; the spike he leaves is taken aboard
   card('ml_ledger', 'marlow', { on: 'place', place: 'ml_shuttle' }, 'story_ledger', { main: true }),
-  { id: 'ml_brook', stop: 'marlow', on: { on: 'flag', flag: 'frag_ledger' }, do: { radio: { from: 'Adam Brook', caller: 'kellern', text: '“The data spike’s coming across now. Every payment Kellern made the night the gates closed is on it. If anyone asks, I was never here. They’ll ask.”' } } },
-  notice('ml_wall', 'marlow', { on: 'place', place: 'ml_spike' }, 'teal', 'The Wall', 'same initials on the transfers', { main: true }),
-  sam('ml_sam_1', 'marlow', { on: 'after', row: 'ml_wall' }, '“L. C. again, Juno. On the order that shut the gates, and on the money that paid for it. Whoever that is, they signed both.”', { if: { has: ['clue_order_sig'] } }),
-  sam('ml_sam_alt', 'marlow', { on: 'after', row: 'ml_wall' }, '“The transfers are all signed L. C. That means nothing to me yet. Remember it anyway. Somebody was paid well the night the gates went dark.”', { if: { not: ['clue_order_sig'] } }),
+  { id: 'ml_brook', stop: 'marlow', on: { on: 'flag', flag: 'frag_ledger' }, do: { radio: { from: 'Adam Brook', caller: 'kellern', text: '“I’m sending the data drive now. It lists the payments Kellern made the night the gates closed. If anyone asks, I was never here. They will ask.”' } } },
+  notice('ml_wall', 'marlow', { on: 'place', place: 'ml_spike' }, 'teal', 'The Wall', 'the same initials on the payments', { main: true }),
+  sam('ml_sam_1', 'marlow', { on: 'after', row: 'ml_wall' }, '“L. C. again, Juno. The same initials are on the order and the payments. Whoever L. C. is, they signed the order and received the money.”', { if: { has: ['clue_order_sig'] } }),
+  sam('ml_sam_alt', 'marlow', { on: 'after', row: 'ml_wall' }, '“Every payment is signed L. C. I don’t know who that is yet, but remember the initials. Someone was paid a lot of money the night the gates closed.”', { if: { not: ['clue_order_sig'] } }),
   // Juno never heard Ilse at Halden: her recording waits on a message buoy off the station, with the order and Ada's name
   card('ml_ilse', 'marlow', { on: 'place', place: 'ml_buoy' }, 'ilse_recording', { if: { not: ['frag_order'] }, main: true }),
-  { id: 'ml_relay_say', stop: 'marlow', on: { on: 'after', row: 'ml_wall', delay: 8 }, if: { has: ['brook_met'] }, do: { radio: { from: 'Adam Brook', caller: 'kellern', text: '“That relay by the gate carried Kellern’s books out-system, back when the gates were open. Wake it, and the truth travels with you instead.”' } } },
-  lit('ml_relay', 'marlow', 'the books can travel now'),
+  { id: 'ml_relay_say', stop: 'marlow', on: { on: 'after', row: 'ml_wall', delay: 8 }, if: { has: ['brook_met'] }, do: { radio: { from: 'Adam Brook', caller: 'kellern', text: '“That relay used to send Kellern’s accounts to the other systems. Wake it, and we can send the truth out the same way.”' } } },
+  lit('ml_relay', 'marlow', 'the accounts can be sent now'),
   objective('ml_gate', 'marlow', { on: 'leave' }, 'Jump to Miners’ Gap'),
 
   // ── Stop 4 · Miners’ Gap (work under pressure) ──
-  notice('bf_notice', 'branford', { on: 'arrive', delay: 2 }, 'teal', 'Miners’ Gap', 'contested gate · Hester’s crews'),
-  objective('bf_objective', 'branford', { on: 'arrive', delay: 2 }, 'Miners’ Gap · the gate to Copperline', 'Toll beacon · on the scope'),
+  notice('bf_notice', 'branford', { on: 'arrive', delay: 2 }, 'teal', 'Miners’ Gap', 'Hester’s gate · under attack'),
+  objective('bf_objective', 'branford', { on: 'arrive', delay: 2 }, 'Miners’ Gap · gate to Copperline', 'Toll beacon · on the scope'),
   // Hester's opener: the beacon is on her crews' lane, and the job's call follows
-  { id: 'bf_hester', stop: 'branford', on: { on: 'arrive', delay: 6 }, do: { radio: { from: 'Hester', caller: 'miners', text: '“Hester, rig boss, Miners’ Gap. Our gate’s shut twice over. Pirates have a toll beacon on it, and the relay’s buried under our spoil rock. Clear either and my crews eat.”' } } },
+  { id: 'bf_hester', stop: 'branford', on: { on: 'arrive', delay: 6 }, do: { radio: { from: 'Hester', caller: 'miners', text: '“Hester here, from the Miners’ Gap rigs. Pirates have blocked our gate with a toll beacon, and our relay’s buried under waste rock. Clear either one and my crews can work again.”' } } },
   // Hester's crews, step 1: her three results (flags from sim/stage.ts)
-  hester('bf_hester_won', 'job_pirate_toll_won', '“The beacon’s gone and my crews can haul again. I owe you one, Juno. Out here we write those names down, and we remember them.”'),
-  hester('bf_hester_lost', 'job_pirate_toll_lost', '“You tried, and that’s more than most would. The beacon’s still there, but my crews saw who stood up for them.”'),
-  hester('bf_hester_no', 'job_pirate_toll_declined', '“Understood. You’ve got your own trouble. We’ll find another way. Since the gates closed, we always do.”'),
-  sam('bf_sam', 'branford', { on: 'free' }, '“The Net’s spreading behind you, Juno. Custody checkpoints, scanners, the lot. Every hour you stay, they get closer. Don’t stop long.”'),
+  hester('bf_hester_won', 'job_pirate_toll_won', '“The beacon’s gone. My crews can get back to work. I owe you one, Juno. We remember who helps us out here.”'),
+  hester('bf_hester_lost', 'job_pirate_toll_lost', '“You gave it a go. That’s more than most would do. The beacon’s still there, but my crews know you tried to help.”'),
+  hester('bf_hester_no', 'job_pirate_toll_declined', '“Fair enough. You’ve got your own problems. We’ll find another way. We always do.”'),
+  sam('bf_sam', 'branford', { on: 'free' }, '“Custody is tightening its grip behind you, Juno. More checkpoints, more scanners. The longer you stay, the closer they get. Keep moving.”'),
   // the buried relay: a spoil rock sits on the mast (sim/world.ts stepTwist); Hester's opener says so
   lit('bf_relay', 'branford', 'Hester’s gate is open'),
   objective('bf_gate', 'branford', { on: 'leave' }, 'Jump to Copperline'),
 
   // ── Stop 5 · Copperline (reckoning) ──
   notice('cl_notice', 'copperline', { on: 'arrive', delay: 2 }, 'teal', 'Copperline', 'Kellern port · before the Narrows'),
-  objective('cl_objective', 'copperline', { on: 'arrive', delay: 2 }, 'Copperline · refit before the Narrows'),
-  sam('cl_sam', 'copperline', { on: 'free', after: 5 }, '“This is the last port before the Narrows, Juno. My signal won’t reach past it, so fit what you can now. After the Narrows, you’re in the outer systems.”'),
+  objective('cl_objective', 'copperline', { on: 'arrive', delay: 2 }, 'Copperline · last refit before the Narrows'),
+  sam('cl_sam', 'copperline', { on: 'free', after: 5 }, '“This is the last port before the Narrows, Juno. My signal won’t reach any further, so make your repairs now. Beyond the Narrows, you’ll be on your own.”'),
   // a Custody transport crosses the system: Brook, whichever way the ledger went
   card('cl_brook', 'copperline', { on: 'after', row: 'cl_sam', delay: 6 }, 'story_brook_road', { if: { has: ['brook_met'] }, main: true }),
   card('cl_brook_no', 'copperline', { on: 'after', row: 'cl_sam', delay: 6 }, 'story_brook_declined', { if: { not: ['brook_met'] }, main: true }),
   // the guarded relay: two patrol fighters sit on the mast (sim/world.ts stepTwist)
-  lit('cl_relay', 'copperline', 'the last gate before the Narrows'),
+  lit('cl_relay', 'copperline', 'last gate before the Narrows'),
   objective('cl_gate', 'copperline', { on: 'leave' }, 'Jump to the Narrows'),
 ];

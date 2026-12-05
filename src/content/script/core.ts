@@ -41,12 +41,12 @@ export const CORE_ROWS: Row[] = [
   core('nf_core_ilse', 'northfold', free(8), '“Ada had a watch partner the night the gates went dark. Ilse Marrow. If she’s still alive, Juno, she’ll be at Halden’s Reach. She’ll know what really happened.”'),
   core('nf_core_ghost', 'northfold', after('nf_sam_g1', 3), '“That isn’t a relay echo, Juno. I know what those look like. Something is out there, and it’s keeping its distance.”', { stale: CORE_STALE }),
   // Halden's Reach: Ilse half remembered, then the engine
-  core('hr_core_ilse', 'halden', after('hr_paper', 3), '“Ilse. She cheated at cards on the long watches. I remember her voice. I don’t remember her face. Kellern’s lock took more of me than I thought.”'),
+  core('hr_core_ilse', 'halden', after('hr_paper', 3), '“Ilse. She used to cheat at cards on the long watches. I remember her voice, but not her face. Kellern’s lock took more of my memory than I thought.”'),
   // Tallyhouse: the initials, then the logs
-  core('ml_core_lc', 'marlow', after('ml_sam_1', 4), '“Ada used to say L. C. had steady hands. I don’t know who L. C. is. That memory must be in a relay further out.”', { if: { has: ['clue_order_sig'] }, stale: CORE_STALE }),
+  core('ml_core_lc', 'marlow', after('ml_sam_1', 4), '“Ada used to say L. C. was good at their job. I still don’t know who L. C. is. There may be another clue in a relay further out.”', { if: { has: ['clue_order_sig'] }, stale: CORE_STALE }),
 
   // ── the Narrows: her old watch. The key line plays in the fight (as Ada's note does); the tea after it ──
-  core('nr_core_key', 'narrows', after('nr_key', 1), '“This was her watch, Juno. I was here that night. I remember the lights going out, one gate after another, and Ada not saying a word.”'),
+  core('nr_core_key', 'narrows', after('nr_key', 1), '“This was her post, Juno. I was here that night. I remember the gates going dark, one after another. Ada didn’t say a word.”'),
 
   // ── Act II · the Marches and the Belt: remembering. Sam is gone, so she is the voice aboard; the Belt holds Ada's death ──
   core('mw_core', 'm_wake', after('mw_edge', 4), '“No Sam past the Narrows, Juno. Just me. Seventy years these systems have been on their own, and so have I. I’m out of practice at company.”', { stale: CORE_STALE }),

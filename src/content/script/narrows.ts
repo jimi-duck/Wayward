@@ -15,24 +15,24 @@ const ASHGROVE = 'Inspector Ashgrove';
 export const NARROWS_ROWS: Row[] = [
   // ── 1 · Locked ──
   notice('nr_notice', { on: 'arrive', delay: 2 }, 'amber', 'The Narrows', 'Custody has locked the Jump Gate'),
-  { id: 'nr_objective', stop: STOP, on: { on: 'arrive', delay: 2 }, do: { objective: { main: 'Reach Ada’s relay', quiet: 'The Jump Gate is locked by Custody' } } },
-  radio('nr_lock', ASHGROVE, 'custody', { on: 'arrive', delay: 6 }, '“This is Inspector Ashgrove, Offices of Peace. The Narrows gate has been closed by order of the Continuance for seventy years. Turn back, whoever you are.”'),
-  radio('nr_sam_1', 'Sam Okoro', 'miners', { on: 'after', row: 'nr_lock', delay: 4 }, '“Juno, that’s the relay your grandmother watched the night they closed it. Ada’s ship can still talk to that gate. If anyone can open it, it’s you two.”'),
+  { id: 'nr_objective', stop: STOP, on: { on: 'arrive', delay: 2 }, do: { objective: { main: 'Reach Ada’s relay', quiet: 'Custody has locked the Jump Gate' } } },
+  radio('nr_lock', ASHGROVE, 'custody', { on: 'arrive', delay: 6 }, '“Inspector Ashgrove, Offices of Peace. The Continuance closed the Narrows gate seventy years ago. Turn back.”'),
+  radio('nr_sam_1', 'Sam Okoro', 'miners', { on: 'after', row: 'nr_lock', delay: 4 }, '“Juno, your grandmother was on watch at this relay when the gates closed. Ada’s ship can still connect to it. You may be able to open the gate.”'),
 
   // ── 2 · The key: 2 km from the mast ──
   { id: 'nr_answer', stop: STOP, on: { on: 'near', site: 'relay', within: 200 }, wall: 'relay_broadcast', do: { wall: 'clue_relay_answered' }, main: true },
   { id: 'nr_lit', stop: STOP, on: { on: 'near', site: 'relay', within: 200 }, do: { wall: 'relay_narrows' } },
-  { ...notice('nr_key', { on: 'near', site: 'relay', within: 200 }, 'teal', 'Warden key accepted', 'the relay is waking'), urgent: true },
+  { ...notice('nr_key', { on: 'near', site: 'relay', within: 200 }, 'teal', 'Warden key accepted', 'the relay is starting up'), urgent: true },
   // urgent, with the key's notice: if the pursuit has caught her here, the note still comes, or the gate would never start its reboot (road pilot, 22 November 2026)
   { id: 'nr_note', stop: STOP, on: { on: 'after', row: 'nr_key', delay: 2 }, wall: 'rec_closing', do: { card: 'warden_note_1' }, main: true, urgent: true },
 
   // ── 3 · Gate open: the world opens it as the note closes (`narrows_reboot`, `narrows_gate_open`) ──
-  radio('nr_ashgrove', ASHGROVE, 'custody', { on: 'flag', flag: 'narrows_reboot' }, '“That gate was sealed by order, and you’ve just opened it. I’ll remember that hull, whoever you are. So will the Continuance.”', { urgent: true }),
+  radio('nr_ashgrove', ASHGROVE, 'custody', { on: 'flag', flag: 'narrows_reboot' }, '“That gate was closed by order, and you’ve just opened it. I’ll remember your ship. So will the Continuance.”', { urgent: true }),
 
   // ── 4 · The Patience: her card comes a moment later (sim/narrows.ts) ──
 
   // ── 5 · The way out ──
-  { id: 'nr_gate', stop: STOP, on: { on: 'flag', flag: 'narrows_gate_open' }, do: { objective: { main: 'Jump to Wake', quiet: 'Find the Drift. They never stopped moving.' } } },
-  radio('nr_sam_last', 'Sam Okoro', 'miners', { on: 'flag', flag: 'narrows_gate_open' }, '“This is where my signal ends, Juno. Past the Narrows, the outer systems have been on their own for seventy years. You’re not alone in there now. Listen to her. Go.”', { urgent: true }),
+  { id: 'nr_gate', stop: STOP, on: { on: 'flag', flag: 'narrows_gate_open' }, do: { objective: { main: 'Jump to Wake', quiet: 'Find the Drift fleet. They’ve kept moving all these years.' } } },
+  radio('nr_sam_last', 'Sam Okoro', 'miners', { on: 'flag', flag: 'narrows_gate_open' }, '“My signal ends here, Juno. The outer systems have been cut off for seventy years. But you’re not alone now. You’ve got Ada. Listen to her. Go.”', { urgent: true }),
   { id: 'nr_lost', stop: STOP, on: { on: 'after', row: 'nr_sam_last', delay: 3 }, wall: 'sam_silent', do: { notice: { tone: 'white', headline: 'Signal lost', reason: 'Sam Okoro' } }, urgent: true },
 ];

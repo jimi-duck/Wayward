@@ -48,7 +48,7 @@ describe('the Marches as a hub system', () => {
   it('makes Kessel Hold wide, with its old stops as places off the line', () => {
     const { w } = kessel();
     expect(w.bk!.def.hub).toBe(HUBS.m_kessel);
-    expect(w.storyGoal().main).toBe('Who will stand with you?');
+    expect(w.storyGoal().main).toBe('Who will stand by you?');
     const syms = Object.fromEntries(navPlaces(w).filter((p) => p.id.startsWith('poi:')).map((p) => [p.id, p.sym]));
     expect(syms).toEqual({ 'poi:m_tamsin': 'hostile', 'poi:m_walk': 'signal', 'poi:m_gannet': 'hostile' });
     expect(navPlaces(w).find((p) => p.id === 'port')!.name).toBe('The Claim Hall');
@@ -104,7 +104,7 @@ describe('the Marches as a hub system', () => {
     expect(shown!.question).toBe(HUBS.m_kessel!.question);
     expect(shown!.told).toEqual([{ said: 'Turned away on purpose', right: true }, { said: 'Kessel’s own moot', right: false }]);
     expect(shown!.stood.map((s) => s.who)).toEqual(['Councillor Oduya', 'Ma Saffi']);
-    expect(shown!.nextQuestion).toBe('Where did the turned-away ships go?');
+    expect(shown!.nextQuestion).toBe('Where did the ships go after they were turned away?');
   });
 
   it('has Oduya at the claim hall once the moot has sat, as the moot left it', () => {

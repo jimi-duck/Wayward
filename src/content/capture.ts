@@ -19,16 +19,16 @@ export const CAPTURE_CARDS: CardDef[] = [
   {
     id: 'calloway_held', kind: 'warning', caller: 'calloway', trigger: 'story', face: CALLOWAY_FACE, glass: 'red', status: 'Held',
     from: 'Governor Idris Calloway · CCV Patience', title: 'Aboard the Patience',
-    text: '“You’ve told me more than you meant to, Juno. I’m not taking you in today. I want to see where you go.”',
+    text: '“You’ve told me more than you meant to, Juno. I’m not arresting you today. I want to see where you go next.”',
     lines: ['port', 'mining', 'transit', 'contested', 'straight'].filter((k) => HUNCH_LINES[k]).map(hunch),
     choices: [
       {
-        id: 'pay', label: 'Let her take the hold', tone: 'pay', hint: 'All your Cyrite. She lets you go quietly.',
+        id: 'pay', label: 'Let her take the hold', tone: 'pay', hint: 'You give her all your Cyrite. She lets you go.',
         win: { text: 'She takes the Cyrite and opens the airlock', cyrite: '-all', heat: -1, unflag: HELD_FLAG },
       },
       {
-        id: 'silent', label: 'Say nothing', tone: 'refuse', hint: 'Keep the Cyrite. She lets you go, then sends the cutter after you.',
-        win: { text: '“Then run, and I’ll watch where.”', heat: HELD_SILENT_HEAT, unflag: HELD_FLAG },
+        id: 'silent', label: 'Say nothing', tone: 'refuse', hint: 'Keep your Cyrite. She lets you go, then sends a cutter after you.',
+        win: { text: '“Then run. I’ll be watching.”', heat: HELD_SILENT_HEAT, unflag: HELD_FLAG },
       },
     ],
   },

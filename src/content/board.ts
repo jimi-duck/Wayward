@@ -38,7 +38,7 @@ function blank(id: string, step: string, text: string, answers: Array<[id: strin
       return {
         id: aid, label, tone: 'help' as const, hint: '',
         win: {
-          text: ok ? 'The relay takes it' : 'The relay wakes loud · the Net heard',
+          text: ok ? 'The relay accepts the answer' : 'The relay wakes with a loud signal · Custody hears it',
           flag: [boardFlag(id, ok), boardPick(id, aid)],
           ...(ok ? {} : { heat: BOARD_WRONG_HEAT }),
           ...(after.follow ? { follow: { card: after.follow, after: 0.4, quick: true } } : {}),
@@ -51,20 +51,20 @@ function blank(id: string, step: string, text: string, answers: Array<[id: strin
 
 export const BOARD_CARDS: CardDef[] = [
   blank('board_halden_1', '1 of 2',
-    '“The relay wants a reason before it wakes, Juno. What shut the gates? Tell it what we know. Get it wrong and it still wakes, but loud enough for the Net to hear.”',
+    '“The relay needs an answer before it wakes, Juno. What shut the gates? Tell it what we know. Get it wrong and it will still wake, but Custody will hear it.”',
     [['neglect', 'Neglect, as the record says'], ['order', 'An order, signed and given'], ['krail', 'The Krail ran out']], 'order', { follow: 'board_halden_2' }),
   blank('board_halden_2', '2 of 2',
     '“And who signed it?”',
     [['ada', 'Ada Aster'], ['ilse', 'Ilse Marrow'], ['lc', 'L. C.']], 'lc',
-    { ok: '“It believes us, Juno. Hold here while it wakes.”', no: '“It took that, but it shouted. Hold here while it wakes.”' }),
+    { ok: '“It believes us, Juno. Stay here while it wakes.”', no: '“It accepted the answer, but sent out a loud signal. Stay here while it wakes.”' }),
   // the Marches: Kessel lost kin that night and was told nothing. Ilse's lie, Ma Saffi's count and the order already say it
   blank('board_kessel_1', '1 of 2',
-    '“Kessel’s relay wants a reason too. The ships the Marches lost that night, Juno. What happened to them?”',
+    '“Kessel’s relay needs an answer too, Juno. What happened to the ships that were turned away when the gates closed?”',
     [['lost', 'Lost in the dark'], ['turned', 'Turned away on purpose'], ['raiders', 'Taken by raiders']], 'turned', { follow: 'board_kessel_2' }),
   blank('board_kessel_2', '2 of 2',
-    '“On whose word?”',
+    '“Who ordered it?”',
     [['moot', 'Kessel’s own moot'], ['lc', 'The order L. C. signed'], ['ada', 'Ada Aster’s']], 'lc',
-    { ok: '“It knows that hand. Hold here while it wakes.”', no: '“It woke shouting. Hold here, and watch the scope.”' }),
+    { ok: '“It recognises the order. Stay here while it wakes.”', no: '“It sent out a loud signal. Stay here and watch the scope.”' }),
 ];
 
 export const BOARDS: BoardDef[] = [

@@ -43,7 +43,7 @@ export const ECHOES: EchoDef[] = [
     // cutter lays alongside the tender as she goes (the order, carried out). The Wall already holds all of it; now she sees it.
     stop: 'halden',
     secs: 18,
-    line: '“The relay kept that night. Ada’s tender, and Ilse’s skiff beside her.”',
+    line: '“The relay kept a record of that night. Ada’s ship was there, with Ilse’s skiff beside it.”',
     actors: [
       { kind: 'freighter', faction: 'custody', who: 'Ada Aster’s tender',
         path: [[0, -110, -16], [7, -40, -14], [10, -18, -12], [13, -26, -30], [18, -95, -70]] },
@@ -60,7 +60,7 @@ export const ECHOES: EchoDef[] = [
     // turn back into the dark, one of them Oduya's mother's (the moot already holds it; Ma Saffi counted twenty-three)
     stop: 'm_kessel',
     secs: 16,
-    line: '“Kessel’s relay kept it too. Two ore hulls, and Custody across the gate.”',
+    line: '“Kessel’s relay kept that night too. Two ore ships, with Custody waiting at the gate.”',
     actors: [
       { kind: 'freighter', faction: 'office', who: 'A Kessel ore hull',
         path: [[0, -115, -22], [6, -45, -20], [9, -30, -24], [12, -50, -60], [16, -120, -100]] },
