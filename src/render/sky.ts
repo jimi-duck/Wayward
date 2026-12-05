@@ -278,12 +278,16 @@ const NOISE = /* glsl */ `
   }
 `;
 
+/** A plate's half-height in units of the hero's size, and how bright it is painted (times the sky's glow). */
+const PLATE_H = 1.7, PLATE_K = 0.8;
+
 const BAKE = /* glsl */ `
   precision highp float;
   varying vec2 vUv;
   uniform float uSeed, uGlow, uClouds, uStars, uMode;
   uniform vec3 uNebA, uNebB, uNebC, uNebD, uBand, uBandN;
   uniform vec4 uKnot, uHero, uHeroP;
+  uniform sampler2D uPlate; uniform float uPlateOn;
   uniform vec4 uC[5];
   ${NOISE}
   float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -454,6 +458,25 @@ const BAKE = /* glsl */ `
     return mix(uNebB, uNebC, 0.35) * glow * 0.45 * inside + fil * web * inside * (0.4 + 0.6 * edgeK) + edge * exp(-sq((r - R) / 0.12)) * 0.18;
   }
 
+  // a painted plate (render/plates.ts) in place of the drawn great nebula: 3:2, centred on the hero's place, tilted a
+  // little. It is added as light; where the plate is darker than its own surroundings (dust across bright gas) it hides
+  // what lies behind, stars included. Its edge is feathered in an ellipse, so a painted frame's corners never show.
+  vec3 plate(vec2 p, out float dark) {
+    float r = uHeroP.y * 0.3, cr = cos(r), sr = sin(r);
+    p = vec2(cr * p.x - sr * p.y, sr * p.x + cr * p.y);
+    vec2 q = vec2(-p.x / ${PLATE_H.toFixed(2)} / 1.5, p.y / ${PLATE_H.toFixed(2)});
+    float mask = smoothstep(1.0, 0.85, max(abs(q.x), abs(q.y))) * smoothstep(1.12, 0.62, length(q));
+    dark = 0.0;
+    if (mask <= 0.0) return vec3(0.0);
+    vec2 uv = q * 0.5 + 0.5;
+    vec3 c = texture2D(uPlate, uv).rgb;
+    vec3 a = texture2D(uPlate, uv, 4.5).rgb;
+    float l = dot(c, vec3(0.3, 0.55, 0.15)), la = dot(a, vec3(0.3, 0.55, 0.15));
+    // the drawn clouds behind it step back, so the painting is the sky's one great nebula
+    dark = max(clamp((la - l) * 2.4, 0.0, 0.85), 0.45) * mask;
+    return c * mask * uHeroP.w * ${PLATE_K.toFixed(2)};
+  }
+
   vec3 hero(vec3 d, out float dark) {
     dark = 0.0;
     if (uHero.w < 0.0) return vec3(0.0);
@@ -462,6 +485,7 @@ const BAKE = /* glsl */ `
     if (cd < 0.5) return vec3(0.0);
     vec3 t1 = normalize(cross(vec3(0.0, 1.0, 0.0), c)), t2 = cross(c, t1);
     vec2 p = vec2(dot(d, t1), dot(d, t2)) / (cd * uHeroP.x);
+    if (uPlateOn > 0.5) return plate(p, dark);
     float cr = cos(uHeroP.y), sr = sin(uHeroP.y);
     p = vec2(cr * p.x - sr * p.y, sr * p.x + cr * p.y);
     float fade = smoothstep(1.6, 0.9, length(p * vec2(0.85, 1.0)));
@@ -545,7 +569,7 @@ function bakePass() {
       uSeed: { value: 0 }, uGlow: { value: 0 }, uClouds: { value: 0 }, uStars: { value: 0 }, uMode: { value: 0 },
       uNebA: { value: new Color() }, uNebB: { value: new Color() }, uNebC: { value: new Color() }, uNebD: { value: new Color() },
       uBand: { value: new Color() }, uBandN: { value: new Vector3() },
-      uC: { value: [0, 1, 2, 3, 4].map(() => new Vector4()) }, uKnot: { value: new Vector4() }, uHero: { value: new Vector4(0, 1, 0, -1) }, uHeroP: { value: new Vector4() },
+      uC: { value: [0, 1, 2, 3, 4].map(() => new Vector4()) }, uKnot: { value: new Vector4() }, uHero: { value: new Vector4(0, 1, 0, -1) }, uHeroP: { value: new Vector4() }, uPlate: { value: null }, uPlateOn: { value: 0 },
     },
     depthTest: false, depthWrite: false,
   });
@@ -569,8 +593,8 @@ export function skyLayout(sky: Sky): { clouds: Vector4[]; bandN: Vector3; seed: 
   return { clouds, bandN, seed: sky.seed % 97 + r() * 10 };
 }
 
-/** Paint a sky into an equirectangular texture, on the GPU. The caller owns (and disposes) the target. */
-export function bakeSky(renderer: WebGLRenderer, sky: Sky, width = 4096): WebGLRenderTarget {
+/** Paint a sky into an equirectangular texture, on the GPU; `plate` (render/plates.ts) replaces the drawn great nebula. The caller owns (and disposes) the target. */
+export function bakeSky(renderer: WebGLRenderer, sky: Sky, width = 4096, plate: Texture | null = null): WebGLRenderTarget {
   const target = new WebGLRenderTarget(width, width / 2, { colorSpace: SRGBColorSpace, magFilter: LinearFilter, minFilter: LinearFilter, generateMipmaps: false, depthBuffer: false });
   target.texture.mapping = EquirectangularReflectionMapping;
   const lay = skyLayout(sky);
@@ -592,6 +616,8 @@ export function bakeSky(renderer: WebGLRenderer, sky: Sky, width = 4096): WebGLR
     hv.set(hd.x, hd.y, hd.z, h.kind);
     (u.uHeroP!.value as Vector4).set(h.size, h.rot, h.seed, h.k);
   } else hv.set(0, 1, 0, -1);
+  u.uPlate!.value = plate;
+  u.uPlateOn!.value = plate && h ? 1 : 0;
   (u.uNebA!.value as Color).copy(sky.neb[0]); (u.uNebB!.value as Color).copy(sky.neb[1]); (u.uNebC!.value as Color).copy(sky.neb[2]);
   (u.uNebD!.value as Color).copy(sky.accent);
   (u.uBand!.value as Color).copy(sky.band);

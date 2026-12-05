@@ -7,6 +7,7 @@ import { Post } from '../src/render/post';
 import { TIERS } from '../src/render/quality';
 import { createRenderer, fitRenderer } from '../src/render/renderer';
 import { singularity, SKY_MAP } from '../src/render/singularity';
+import { loadPlate } from '../src/render/plates';
 
 const params = new URLSearchParams(location.search);
 const tier = TIERS[TIERS.length - 1]!;
@@ -16,7 +17,9 @@ const scene = new Scene();
 const camera = new PerspectiveCamera(Number(params.get('fov') ?? '70'), 1, 1, 6000);
 const post = new Post(renderer, scene, camera, tier);
 const sky = skyIn(Number(params.get('sky') ?? '31337'), Number(params.get('palette') ?? '0'));
-const baked = bakeSky(renderer, sky);
+// the region's painted plate, if it has one (?noplate=1 shows the drawn great nebula instead)
+const plate = params.has('noplate') ? null : await loadPlate(sky.palette);
+const baked = bakeSky(renderer, sky, 4096, plate);
 scene.background = baked.texture;
 const stars = new Starfield();
 stars.setSky(sky);

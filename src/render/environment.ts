@@ -6,6 +6,7 @@ import {
 import { setGasLight } from './gas';
 import { MidGas } from './midgas';
 import { Belt } from './belt';
+import { loadPlate, plateNow, plateUrl } from './plates';
 import { bakeSky, detailTile, repaintDetailTile, dirOf, FarBodies, Parallax, skyFor, SUN_AZ, SUN_EL, type Sky } from './sky';
 import { Starfield } from './starfield';
 import { Phenomena } from './phenomena';
@@ -246,7 +247,7 @@ export class Environment {
   private rebakeSky(lost = false): void {
     if (!this.sky) return;
     const old = this.baked;
-    this.baked = bakeSky(this.renderer, this.sky);
+    this.baked = bakeSky(this.renderer, this.sky, 4096, plateNow(this.sky.palette));
     this.dome.uniforms.uMap!.value = this.baked.texture;
     SKY_MAP.value = this.baked.texture;
     this.scene.environment = this.reflect.update(this.baked.texture, this.sunCol);
@@ -264,7 +265,11 @@ export class Environment {
   setSky(sky: Sky): void {
     this.sky = sky;
     const old = this.baked;
-    this.baked = bakeSky(this.renderer, sky);
+    this.baked = bakeSky(this.renderer, sky, 4096, plateNow(sky.palette));
+    // the region's painted nebula (render/plates.ts): on its first visit it is fetched, and the sky baked again once it is in
+    if (plateUrl(sky.palette) && !plateNow(sky.palette)) {
+      void loadPlate(sky.palette).then((t) => { if (t && this.sky === sky) this.rebakeSky(); });
+    }
     this.dome.uniforms.uMap!.value = this.baked.texture;
     SKY_MAP.value = this.baked.texture;
     old?.dispose();
