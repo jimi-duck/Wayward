@@ -305,3 +305,15 @@ units; the exp2 curve shifted out) and takes at most 45% of a far thing (was 60%
 into the sky's colour. On the shadow side of a rock, the back light (the second light, always behind the rock from the
 camera) puts back a thin line on the silhouette (`rocks.ts` `ROCK_BACK`), so a rock front-lit by a sun behind the camera
 still has an outline.
+
+## Planets like the probe pictures (owner 2026-12-05)
+
+- **Phase from the view.** The light is set by the phase angle at the world (camera to light), swung toward the sun's side:
+  a fifth nearly full, half gibbous or half lit, three in ten a crescent. Before, most worlds were lit from behind the camera
+  and read as flat discs.
+- **A crisp terminator** (softer with air) and a Lambert fall-off across the day side, so a world is a ball. The air's rim
+  glows on the lit side only, with a trace elsewhere (it read as an outline all round).
+- **Giants' bands** run straight round with turbulence at their edges, each band its own shade.
+- **Rings after Saturn's** (`RING_DENS`): faint C, dense B, the Cassini division, A with a thin gap, a lone F thread, and
+  ringlets at three scales faded by pixel size. The planet's shadow on the ring has a hard edge; the ring's shadow on the
+  planet uses the same density. Bench: `tools/sky.html?planet=1&ring=1&sky=7&palette=7&fov=34` (&kind=0|1|2).

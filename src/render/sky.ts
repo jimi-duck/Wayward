@@ -644,10 +644,39 @@ const PLANET_V = /* glsl */ `
     gl_Position = projectionMatrix * viewMatrix * wp;
   }`;
 
+/**
+ * How much a ring stops the light at `r` (0 its inner edge, 1 its outer), after Saturn's: a faint inner C ring, the dense
+ * bright B ring, the dark Cassini division, the A ring with a thin gap near its edge, and a lone thread outside. Hundreds
+ * of ringlets run through each part; `fw` (the change in r across a pixel) fades the finest before they shimmer.
+ */
+const RING_DENS = /* glsl */ `
+  float ringH(float x) { return fract(sin(x * 127.1 + uSeed * 3.7) * 43758.5453); }
+  float ringN(float x) { float i = floor(x), f = fract(x); return mix(ringH(i), ringH(i + 1.0), f * f * (3.0 - 2.0 * f)); }
+  float ringDensity(float r, float fw) {
+    if (r < 0.0 || r > 1.0) return 0.0;
+    float j = (ringH(1.0) - 0.5) * 0.06;
+    float cR = smoothstep(0.0, 0.04, r) * (1.0 - smoothstep(0.2 + j, 0.24 + j, r)) * 0.22;
+    float bR = smoothstep(0.2 + j, 0.25 + j, r) * (1.0 - smoothstep(0.575 + j, 0.585 + j, r)) * (0.75 + 0.2 * smoothstep(0.3, 0.5, r));
+    float aR = smoothstep(0.645 + j, 0.655 + j, r) * (1.0 - smoothstep(0.915, 0.925, r)) * 0.58;
+    aR *= smoothstep(0.004, 0.009, abs(r - 0.86 - j * 0.5));
+    float fd = (r - 0.975) / 0.004;
+    float fR = exp(-fd * fd) * 0.5;
+    float d = cR + bR + aR + fR;
+    // ringlets: broad swells, then fine sharp ones, faded by how much ring one pixel covers
+    float mid = ringN(r * 60.0);
+    float fine = ringN(r * 260.0 + 9.0) * (1.0 - smoothstep(0.002, 0.006, fw));
+    float hair = step(0.5, ringH(floor(r * 900.0) + 17.0)) * (1.0 - smoothstep(0.0006, 0.0018, fw));
+    d *= 0.6 + 0.4 * mid;
+    d *= 0.75 + 0.25 * mix(0.6, fine, 1.0 - smoothstep(0.002, 0.006, fw));
+    d *= 0.9 + 0.1 * mix(0.5, hair, 1.0 - smoothstep(0.0006, 0.0018, fw));
+    return clamp(d, 0.0, 1.0);
+  }`;
+
 const PLANET_F = /* glsl */ `
   varying vec3 vN; varying vec3 vP; varying vec3 vV; varying vec3 vW;
   uniform vec3 uA, uB, uAtmo, uL, uLo, uNight, uCentre, uRingN; uniform float uKind, uSeed, uDim, uAir, uRingIn, uRingOut, uTime;
   ${NOISE}
+  ${RING_DENS}
   // the weather layer: streaked cloud that drifts (west to east, faster near the equator), 0 to 1
   float cloud(vec3 p, vec3 s, int oct) {
     float spin = uTime * (0.004 + 0.003 * (1.0 - p.y * p.y));
@@ -667,12 +696,17 @@ const PLANET_F = /* glsl */ `
       float flow = uTime * 0.006 * sin(lat * 21.0);
       vec3 q = vec3(p.x * cos(flow) - p.z * sin(flow), lat, p.x * sin(flow) + p.z * cos(flow));
       float w = fbm(q * vec3(2.0, 7.0, 2.0) + s, 5);
-      float t = lat * 7.0 + w * 2.6;
+      // zones and belts run straight round the world, as in the probe pictures: only a little warp, the turbulence kept to
+      // their edges
+      float t = lat * 10.0 + (w - 0.5) * 1.1;
       // eddies where the bands shear: a finer warp only near the band edges
       float edge = abs(cos(t * 2.0));
       t += (fbm(q * vec3(6.0, 18.0, 6.0) + s * 2.0, 3) - 0.5) * 0.9 * edge;
       float bands = 0.5 + 0.5 * sin(t * 2.0) * (0.6 + 0.4 * sin(t * 0.7 + 1.0));
-      col = mix(uA, uB, bands);
+      float bandId = floor(t / 3.14159 + 0.5);
+      float shade = fract(sin(bandId * 78.233 + uSeed) * 43758.5453);
+      col = mix(uA, uB, clamp(bands * 0.8 + shade * 0.35 - 0.1, 0.0, 1.0));
+      col *= 0.88 + 0.24 * shade;
       col *= 0.8 + 0.4 * fbm(q * vec3(4.0, 22.0, 4.0) + s, 4);
       // a storm: an oval eye with a pale ring, stirred inside, on a band
       vec3 eye = normalize(vec3(cos(uSeed), 0.28 * sin(uSeed * 3.0) - 0.12, sin(uSeed)));
@@ -713,14 +747,17 @@ const PLANET_F = /* glsl */ `
       spec *= 1.0 - cl;
     }
     // a soft terminator: day fades into night over a wide band, not a cut
-    float day = smoothstep(-0.28, 0.62, l);
+    // a crisp terminator, a little softer where there is air to scatter the light; across the day side the light falls off
+    // toward the terminator (Lambert), so the world is a ball, not a lit disc
+    float day = smoothstep(-0.04 - 0.08 * uAir, 0.1 + 0.16 * uAir, l);
+    float lam = 0.3 + 0.7 * sqrt(clamp(l, 0.0, 1.0));
     // the ring's shadow on the day side: follow the sunlight back from this point to the ring's plane
     if (uRingOut > 0.0) {
       float dn = dot(uL, uRingN);
       float t = abs(dn) > 1e-3 ? dot(uCentre - vW, uRingN) / dn : -1.0;
       float rr = length(vW + uL * t - uCentre);
-      float inRing = t > 0.0 ? smoothstep(uRingIn, uRingIn * 1.04, rr) * smoothstep(uRingOut, uRingOut * 0.96, rr) : 0.0;
-      day *= 1.0 - inRing * (0.4 + 0.25 * sin(rr / uRingOut * 90.0));
+      float inRing = t > 0.0 ? ringDensity((rr - uRingIn) / (uRingOut - uRingIn), 0.0) : 0.0;
+      day *= 1.0 - inRing * 0.8;
     }
     float mu = max(dot(n, vV), 0.0);
     float fres = pow(max(1.0 - mu, 0.0), 2.5);
@@ -735,11 +772,11 @@ const PLANET_F = /* glsl */ `
     // twilight: a warm band where day becomes night, and a faint glow of the dark side, with a few city lights on a rock world
     float dusk = smoothstep(-0.18, 0.0, l) * smoothstep(0.34, 0.04, l);
     float city = uKind > 0.5 && uKind < 1.5 ? smoothstep(0.78, 0.84, fbm(p * 38.0 + s, 3)) * smoothstep(0.6, 0.35, fbm(p * 2.6 + s, 4)) * (1.0 - day) : 0.0;
-    // the night side is never pure black: the nebula's light lies on it faintly, and a thin rim of air glows all round
+    // the night side is never pure black: the nebula's light lies on it faintly; the air's rim glows on the lit side, a trace elsewhere
     float rim = pow(max(1.0 - mu, 0.0), 7.0);
-    vec3 ground = col * day * 0.95 * limb + col * 0.018;
+    vec3 ground = col * day * lam * 1.05 * limb + col * 0.014;
     vec3 c = mix(ground, uAtmo * 0.55 * smoothstep(-0.2, 0.5, l), haze * 0.85) + uNight * (1.0 - day) * (0.6 + 0.4 * fres)
-      + uAtmo * rim * uAir * (0.12 + 0.5 * smoothstep(-0.4, 0.4, l))
+      + uAtmo * rim * uAir * (0.025 + 0.5 * smoothstep(-0.3, 0.4, l))
       + vec3(0.55, 0.26, 0.12) * dusk * fres * uAir * 0.5 + vec3(0.7, 0.5, 0.25) * city * 0.22 + vec3(1.0, 0.97, 0.92) * glint;
     gl_FragColor = vec4(c * uDim, 1.0);
   }`;
@@ -770,26 +807,25 @@ const RING_V = /* glsl */ `
 const RING_F = /* glsl */ `
   varying vec2 vR; varying vec3 vW;
   uniform vec3 uA, uB, uCentre, uL, uRingN; uniform float uIn, uOut, uSeed, uDim, uRad;
-  float h(float x) { return fract(sin(x * 127.1 + uSeed) * 43758.5453); }
+  ${RING_DENS}
   void main() {
     float r = (length(vR) - uIn) / (uOut - uIn);
-    float k = r * 14.0, i = floor(k), f = fract(k);
-    float wide = mix(h(i), h(i + 1.0), smoothstep(0.0, 1.0, f));
-    float k2 = r * 70.0, i2 = floor(k2), f2 = fract(k2);
-    float fine = mix(h(i2 + 40.0), h(i2 + 41.0), smoothstep(0.0, 1.0, f2));
-    float band = wide * 0.7 + fine * 0.3;
-    float gaps = smoothstep(0.015, 0.05, abs(r - 0.62)) * smoothstep(0.0, 0.1, r) * smoothstep(1.0, 0.8, r);
-    float a = (0.35 + 0.65 * band) * gaps * 0.6;
-    // the planet's shadow across the far side of the ring
+    float fw = fwidth(r);
+    float dens = ringDensity(r, fw);
+    // colour by part: the dense middle brighter and paler, the thin parts darker and warmer
+    float tone = ringN(r * 9.0 + 3.0);
+    vec3 base = mix(uA, uB, clamp(dens * 0.9 + tone * 0.3, 0.0, 1.0));
+    // the planet's shadow across the far side of the ring: a hard edge (the sun is a point this far out)
     vec3 rel = vW - uCentre;
     float along = dot(rel, uL);
     float off = length(rel - uL * along);
-    float shadow = along < 0.0 ? smoothstep(uRad * 0.92, uRad * 1.02, off) : 1.0;
+    float shadow = along < 0.0 ? smoothstep(uRad * 0.985, uRad * 1.005, off) : 1.0;
     // seen from the sunlit face the ring is lit; seen from its dark face only the thin parts glow, the sun shining through
     float sl = dot(uL, uRingN), sv = dot(normalize(cameraPosition - vW), uRingN);
-    float face = sl * sv > 0.0 ? 0.55 + 0.45 * sqrt(abs(sl)) : 0.15 + 0.5 * (1.0 - band);
-    vec3 c = mix(uA, uB, band) * 0.5 * shadow * face;
-    gl_FragColor = vec4(c * a * uDim, a);
+    float face = sl * sv > 0.0 ? 0.6 + 0.5 * sqrt(abs(sl)) : 0.12 + 0.6 * (1.0 - dens) * step(0.02, dens);
+    float a = dens * 0.92;
+    vec3 c = base * 0.95 * shadow * face;
+    gl_FragColor = vec4(c * uDim, a * uDim);
   }`;
 
 const UP = new Vector3(0, 1, 0);
@@ -868,10 +904,16 @@ export class FarBodies {
       body.position.copy(at);
       // a tilt, so bands and rings sit at an angle
       body.rotation.set((r() - 0.5) * 0.9, r() * Math.PI * 2, (r() - 0.5) * 0.9);
-      // each world has its own phase: most lit from the sun's side, some a half, a few a thin crescent with the air lit round
+      // each world has its own phase: a few nearly full, most a half or gibbous so the terminator shapes them, some a thin crescent with the air lit round
       // the dark limb (the sun nearly behind them)
-      const ph = r(), turn = ph < 0.55 ? 0 : ph < 0.8 ? 1.2 + r() * 0.5 : 2.3 + r() * 0.5;
-      const lit = this.sun.clone().applyAxisAngle(UP, turn * (r() < 0.5 ? -1 : 1));
+      // The phase is the angle at the world between the camera and the light, so it is set from the view: the light swings
+      // off the line to the camera toward the sun's side of the sky, by that angle
+      const ph = r(), turn = ph < 0.2 ? 0.4 + r() * 0.3 : ph < 0.7 ? 1.05 + r() * 0.5 : 2.15 + r() * 0.45;
+      r();
+      const toCam = at.clone().normalize().negate();
+      const axis = toCam.clone().cross(this.sun);
+      if (axis.lengthSq() < 1e-4) axis.copy(UP);
+      const lit = toCam.clone().applyAxisAngle(axis.normalize(), turn);
       // the nebula's light on the night side: the sky's two colours, faint
       const night = sky.neb[0].clone().lerp(sky.neb[1], 0.4).multiplyScalar(0.07);
       // the sun in the body's own frame, for the cloud shadows
@@ -891,7 +933,7 @@ export class FarBodies {
       body.add(sphere, shell);
       this.mats.push(planetMat, halo);
       if (pl.ring) {
-        const inner = rad * 1.35, outer = rad * (2 + r() * 0.5);
+        const inner = rad * 1.25, outer = rad * (2.05 + r() * 0.35);
         const ringMat = new ShaderMaterial({
           vertexShader: RING_V, fragmentShader: RING_F, side: DoubleSide, transparent: true, depthWrite: false,
           uniforms: { ...common, uA: { value: pl.colA }, uB: { value: pl.colB }, uCentre: { value: at }, uIn: { value: inner }, uOut: { value: outer }, uSeed: { value: sky.seed % 31 }, uRad: { value: rad } },
@@ -909,7 +951,7 @@ export class FarBodies {
       if (pl.moon) {
         const moonMat = new ShaderMaterial({
           vertexShader: PLANET_V, fragmentShader: PLANET_F,
-          uniforms: { ...common, uRingOut: { value: 0 }, uAir: { value: 0 }, uA: { value: new Color(0.16, 0.16, 0.17) }, uB: { value: new Color(0.42, 0.41, 0.4) }, uAtmo: { value: new Color(0, 0, 0) }, uKind: { value: 1 }, uSeed: { value: sky.seed % 23 + 7 } },
+          uniforms: { ...common, uRingOut: { value: 0 }, uAir: { value: 0 }, uA: { value: new Color(0.2, 0.2, 0.21) }, uB: { value: new Color(0.34, 0.33, 0.32) }, uAtmo: { value: new Color(0, 0, 0) }, uKind: { value: 1 }, uSeed: { value: sky.seed % 23 + 7 } },
         });
         const moon = new Mesh(new SphereGeometry(rad * (0.06 + r() * 0.05), 32, 16), moonMat);
         moon.position.copy(dirOf(pl.az + (r() < 0.5 ? -1 : 1) * pl.size * (1.6 + r() * 0.8), pl.el + (r() - 0.3) * pl.size).multiplyScalar(Dp * 0.96));
