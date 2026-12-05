@@ -33,6 +33,8 @@ const FIELD_LEAN = 8, BULWARK_LEAN = 14, BACKDROP_LEAN = 3;
 /** Bulwarks are lumpy potatoes, not spheres: each shape stretched its own way. */
 const BULWARK_STRETCH: ReadonlyArray<[number, number, number]> = [[1.12, 0.9, 0.94], [0.94, 1, 1.1], [1.18, 0.86, 1]];
 const BACKDROP = 150;
+/** A colossus of the backdrop: a fine shape, since it can fill a quarter of the screen (fewer than twenty of them). */
+const GIANT_DETAIL = 16, GIANT_LEAN = 7;
 const BACK_BOX = 760;
 
 /** GLSL 3D simplex noise (after Ashima Arts / Stefan Gustavson, MIT). */
@@ -115,7 +117,7 @@ interface RockLook {
 const LOOKS: Record<RockKind, RockLook> = {
   basalt:   { id: 'basalt',   glow: [3.2, 0.45, 0.06], tint: [0.95, 0.82, 0.72], zone: -0.1,  pulse: 1.2, metal: 0.06, mineral: 0,    strata: 0.65, rim: 0 },
   iron:     { id: 'iron',     glow: [1.2, 0.25, 0.06], tint: [0.58, 0.62, 0.7], zone: -0.25, pulse: 0.5, metal: 0.45, mineral: 0.2,  strata: 0.85, rim: 0 },
-  rich:     { id: 'rich',     glow: [2.2, 0.7, 3.8],   tint: [0.82, 0.55, 1.25], zone: 0.15,  pulse: 1.8, metal: 0.15, mineral: 0.85, strata: 0.5,  rim: 0.2 },
+  rich:     { id: 'rich',     glow: [2.2, 0.7, 3.8],   tint: [0.8, 0.76, 0.9], zone: 0.15,  pulse: 1.8, metal: 0.15, mineral: 0.85, strata: 0.5,  rim: 0.2 },
   volatile: { id: 'volatile', glow: [0.8, 1.8, 3.2],   tint: [0.7, 0.95, 1.15],  zone: 0.25,  pulse: 6,   metal: 0.06, mineral: 0,    strata: 0.35, rim: 0.5 },
 };
 const KINDS = Object.keys(LOOKS) as RockKind[];
@@ -153,7 +155,12 @@ const ROCK_LIGHTS = `
   'getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= UNROLLED_LOOP_INDEX == 0 ? rockDay : rockNight;',
 );
 
-export function lavaRock(detail: number, lava: number, bump: number, look: RockLook = LOOKS.basalt, ember = true): MeshStandardMaterial {
+/**
+ * `grain` ties the stone's grain to each instance's size (instanced meshes only): the noise runs at detail times scale to
+ * that power, so one material serves a boulder and a mountain, and a big rock is not a small one blown up with
+ * fist-sized cracks. 0 keeps one grain per unit of model.
+ */
+export function lavaRock(detail: number, lava: number, bump: number, look: RockLook = LOOKS.basalt, ember = true, grain = 0): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: look.metal, envMapIntensity: 0.3, vertexColors: true });
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = lavaTime;
@@ -176,7 +183,7 @@ export function lavaRock(detail: number, lava: number, bump: number, look: RockL
     shader.uniforms.uEmber = { value: ember && (look.id === 'basalt' || look.id === 'volatile') ? 1 : 0 };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vRockP;\nattribute float aHit;\nvarying float vHit;\nattribute float aGeode;\nvarying float vGeode;\nvarying float vRockAO;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRockP = position;\nvHit = aHit;\nvGeode = aGeode;\nvRockAO = color.r;');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRockP = position' + (grain > 0 ? ` * pow(length(instanceMatrix[0].xyz), ${grain.toFixed(2)})` : '') + ';\nvHit = aHit;\nvGeode = aGeode;\nvRockAO = color.r;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vRockP; varying float vHit; varying float vGeode; varying float vRockAO; uniform float uTime; uniform float uFine; uniform float uDetail; uniform float uLava; uniform float uBump;
@@ -187,7 +194,8 @@ export function lavaRock(detail: number, lava: number, bump: number, look: RockL
       .replace('#include <map_fragment>', `
         vec3 rp = vRockP * uDetail;
         // how much stone one pixel covers: each fine term fades out before it is small enough to shimmer
-        float lod = length(fwidth(rp));
+        // (a sized grain, on the backdrop, keeps only the stone's larger forms: its crumble would read as sandpaper on a mountain)
+        float lod = length(fwidth(rp))${grain > 0 ? ' * 2.6' : ''};
         float lodK = (1.0 - smoothstep(0.06, 0.16, lod)) * uFine, lodF = (1.0 - smoothstep(0.025, 0.07, lod)) * uFine;
         float rn = rockFbm(rp * 0.9);
         // a term faded to nothing is not worked out at all (same picture): far stone skips its fine noise, which is most of the
@@ -334,7 +342,7 @@ export function lavaRock(detail: number, lava: number, bump: number, look: RockL
         #endif
         #include <aomap_fragment>`);
   };
-  m.customProgramCacheKey = () => `stone-rock23-${detail}-${lava}-${bump}-${look.id}-${ember ? 1 : 0}`;
+  m.customProgramCacheKey = () => `stone-rock24-${detail}-${lava}-${bump}-${look.id}-${ember ? 1 : 0}-${grain}`;
   return m;
 }
 
@@ -484,7 +492,7 @@ function shardGeometry(): BufferGeometry {
   return g;
 }
 
-const SEATS = 6, CLUSTER = 3;
+const SEATS = 7, CLUSTER = 4;
 const MAX_SHARDS = 640;
 
 /** Where crystals sit on a rock shape: down in its geode (or, with none, its hollows), spread apart, each leaning out along the surface. */
@@ -509,7 +517,7 @@ function shardSeats(g: BufferGeometry, seed: number): Matrix4[] {
     // a little off the normal, and twisted: no two crystals lean alike
     q.premultiply(tw.setFromAxisAngle(new Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(), (rnd() - 0.5) * 0.8));
     // a cluster: a main crystal and two smaller ones beside it, leaning away
-    const w = 0.045 + rnd() * 0.04, len = 0.1 + rnd() * 0.13;
+    const w = 0.07 + rnd() * 0.05, len = 0.24 + rnd() * 0.22;
     for (let c = 0; c < CLUSTER; c++) {
       const k = c ? 0.45 + rnd() * 0.35 : 1, qc = q.clone();
       if (c) qc.premultiply(tw.setFromAxisAngle(new Vector3(rnd() - 0.5, 0, rnd() - 0.5).normalize().cross(n).normalize(), 0.25 + rnd() * 0.55));
@@ -601,9 +609,10 @@ export class RockView {
   private counts: number[] = [];
   private readonly bulwarks = new Map<number, Mesh>();
   private readonly bulwarkGeo: BufferGeometry[] = [];
-  private readonly bulwarkMat = lavaRock(3, 1, 0.1);
+  private readonly bulwarkMat = lavaRock(4.4, 1, 0.22);
   private readonly backdrop: InstancedMesh[] = [];
-  private readonly backBase: Float32Array;
+  /** Each backdrop mesh's rocks: x, y, z, size, spin axis (3), spin rate. */
+  private readonly backBase: Float32Array[];
   private readonly m = new Matrix4();
   private readonly q = new Quaternion();
   private readonly pos = new Vector3();
@@ -647,7 +656,7 @@ export class RockView {
     this.seats = geodes.map((g, k) => shardSeats(g, 40 + k));
     // the crystals of the rich rock: one shared mesh, seated in each geode, and a few loose ones drifting near.
     // Glassy violet that throws hard highlights; the light it gives of its own stays faint
-    const crystal = new MeshStandardMaterial({ color: new Color(0.22, 0.07, 0.42), emissive: new Color(0.2, 0.05, 0.4), emissiveIntensity: 0.45, roughness: 0.1, metalness: 0.45, flatShading: true, envMapIntensity: 1.4 });
+    const crystal = new MeshStandardMaterial({ color: new Color(0.24, 0.08, 0.5), emissive: new Color(0.34, 0.1, 0.95), emissiveIntensity: 0.42, roughness: 0.08, metalness: 0.35, flatShading: true, envMapIntensity: 1.6 });
     this.shards = new InstancedMesh(shardGeometry(), crystal, MAX_SHARDS);
     this.shards.count = 0;
     this.shards.frustumCulled = false;
@@ -679,27 +688,41 @@ export class RockView {
     proxy.castShadow = true; // so the warm frame links the sun's depth program for it as well
     scene.add(proxy);
 
-    // the backdrop: far asteroids above, below and all around
-    const backMat = lavaRock(1.6, 0.8, 0.2);
-    const per = Math.ceil(BACKDROP / 3);
-    this.backBase = new Float32Array(per * 3 * 8);
+    // the backdrop: far asteroids above, below and all around. Boulders and hills share three cheap shapes; the colossi
+    // (one in nine, 30 to 66 across) get their own finer shapes, since a mountain fills a quarter of the screen and its
+    // outline must not show facets. The grain follows each rock's size (lavaRock's `grain`), so a colossus has cliffs and
+    // crack networks at its own scale, not a pebble's texture stretched over it.
+    const backMat = lavaRock(1.3, 0.8, 0.3, LOOKS.basalt, true, 0.5);
+    const giantMat = lavaRock(1.3, 0.5, 0.45, LOOKS.basalt, true, 0.5);
     const rnd = seeded(99);
-    for (let k = 0; k < 3; k++) {
-      // full detail: through the haze a far rock shows its lit faces and broken edges, so its outline must hold up too
-      const mesh = new InstancedMesh(rockGeometry(k * 2.9 + 40, detail(4, BACKDROP_LEAN), 2, 0.4, 7, k === 1 ? [1.35, 0.8, 0.85] : [1, 0.92, 1]), backMat, per);
-      mesh.frustumCulled = false;
-      this.backdrop.push(mesh);
-      scene.add(mesh);
-      for (let i = 0; i < per; i++) {
-        const j = (k * per + i) * 8;
-        const x = rnd() * BACK_BOX, z = rnd() * BACK_BOX;
-        const y = (rnd() < 0.5 ? -1 : 1) * (35 + Math.pow(rnd(), 1.5) * 140);
-        // mostly boulders and hills, and one in nine a colossal anchor of the field, far out where it frames the sky
-        const s = rnd() < 0.11 ? 30 + rnd() * 36 : 1.5 + Math.pow(rnd(), 3) * 18;
-        const ax = rnd() * 2 - 1, ay = rnd() * 2 - 1, az = rnd() * 2 - 1, n = Math.hypot(ax, ay, az) || 1;
-        this.backBase.set([x, y, z, s, ax / n, ay / n, az / n, (rnd() - 0.5) * 0.2], j);
+    const small: number[][] = [], giant: number[][] = [];
+    for (let i = 0; i < BACKDROP; i++) {
+      const x = rnd() * BACK_BOX, z = rnd() * BACK_BOX;
+      // mostly boulders and hills, and one in nine a colossal anchor of the field, far out where it frames the sky
+      const big = rnd() < 0.11;
+      const s = big ? 30 + rnd() * 36 : 1.5 + Math.pow(rnd(), 3) * 18;
+      // a colossus sits well clear of the plane the ship flies in: none of it reaches up beside her
+      const y = (rnd() < 0.5 ? -1 : 1) * ((big ? s * 0.75 : 0) + 35 + Math.pow(rnd(), 1.5) * 140);
+      const ax = rnd() * 2 - 1, ay = rnd() * 2 - 1, az = rnd() * 2 - 1, n = Math.hypot(ax, ay, az) || 1;
+      (big ? giant : small).push([x, y, z, s, ax / n, ay / n, az / n, (rnd() - 0.5) * 0.2]);
+    }
+    const groups: Array<{ list: number[][]; geo: () => BufferGeometry; mat: MeshStandardMaterial; parts: number }> = [
+      { list: small, parts: 3, mat: backMat, geo: () => rockGeometry(this.backdrop.length * 2.9 + 40, detail(4, BACKDROP_LEAN), 2, 0.4, 7, this.backdrop.length === 1 ? [1.35, 0.8, 0.85] : [1, 0.92, 1]) },
+      { list: giant, parts: 2, mat: giantMat, geo: () => { const k = this.backdrop.length; return rockGeometry(k * 4.1 + 70, detail(GIANT_DETAIL, GIANT_LEAN), 3 + k, 0.4, 9 + k, k % 2 ? [1.3, 0.82, 0.95] : [1.05, 0.9, 1.15]); } },
+    ];
+    const bases: Float32Array[] = [];
+    for (const g of groups) {
+      for (let k = 0; k < g.parts; k++) {
+        const mine = g.list.filter((_, i) => i % g.parts === k);
+        const mesh = new InstancedMesh(g.geo(), g.mat, Math.max(1, mine.length));
+        mesh.count = mine.length;
+        mesh.frustumCulled = false;
+        this.backdrop.push(mesh);
+        scene.add(mesh);
+        bases.push(Float32Array.from(mine.flat()));
       }
     }
+    this.backBase = bases;
   }
 
   /** Draw the field, `alpha` of a step past the simulated positions' previous step. */
@@ -781,10 +804,11 @@ export class RockView {
     }
 
     // the backdrop wraps around the camera, far out in the fog
-    const per = this.backdrop[0]!.count, B = this.backBase, h = BACK_BOX / 2;
+    const h = BACK_BOX / 2;
     this.backdrop.forEach((mesh, k) => {
-      for (let i = 0; i < per; i++) {
-        const j = (k * per + i) * 8;
+      const B = this.backBase[k]!;
+      for (let i = 0; i < mesh.count; i++) {
+        const j = i * 8;
         const x = cx + wrap(B[j]! - cx, BACK_BOX) - h, z = cz + wrap(B[j + 2]! - cz, BACK_BOX) - h;
         this.q.setFromAxisAngle(this.axis.set(B[j + 4]!, B[j + 5]!, B[j + 6]!), B[j + 7]! * this.time + i);
         const s = B[j + 3]!;
