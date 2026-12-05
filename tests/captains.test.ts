@@ -57,13 +57,16 @@ describe('named captains: how they come', () => {
   it('announce or ambush by personality, and bargain only if they deal', () => {
     const kade = captainCard(CAPTAIN_BY_ID.kade!, mem('kade'), 5, 5);
     expect(kade.slow).toBeUndefined();
-    expect(kade.choices.map((c) => c.id)).toEqual(['fight', 'run', 'pay', 'stare']);
+    expect(kade.choices.map((c) => c.id)).toEqual(['fight', 'run', 'talk']);
+    expect(kade.choices[2]!.cost).toEqual({ chits: 'fee' });
     expect(kade.text).toContain(CAPTAIN_BY_ID.kade!.lines.hail);
     const vex = captainCard(CAPTAIN_BY_ID.vex!, mem('vex'), 5, 5);
     expect(vex.slow?.default).toBe('fight');
-    expect(vex.choices.map((c) => c.id)).toEqual(['fight', 'run']);
+    expect(vex.choices.map((c) => c.id)).toEqual(['fight', 'run', 'talk']);
     const sorensen = captainCard(CAPTAIN_BY_ID.sorensen!, mem('sorensen'), 50, 5);
-    expect(sorensen.choices.some((c) => c.id === 'pay' || c.id === 'stare')).toBe(false);
+    // a zealot hardly listens, however you outgun them
+    expect(sorensen.choices.map((c) => c.id)).toEqual(['fight', 'run', 'talk']);
+    expect(sorensen.choices[2]!.odds!.base).toBe(0.1);
   });
 
   it('may turn away from a ship that outguns them, if they have little nerve', () => {
@@ -139,7 +142,7 @@ describe('named captains in a sortie', () => {
     run(w, 3.2);
     const fee = w.comms!.fee;
     expect(fee).toBe(cy(PERSONALITIES.broker.fee!));
-    w.answer('pay');
+    w.answer('talk');
     expect(w.chits).toBe(200 - fee);
     run(w, 4);
     expect(w.command.state).toBe('idle');

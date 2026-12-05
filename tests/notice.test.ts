@@ -283,7 +283,7 @@ describe('a captain in the world', () => {
     const v = sortie(j, 20);
     v.captainAt = 1;
     run(v, 1.2);
-    expect(v.answer('pay')).toBe(true);
+    expect(v.answer('talk')).toBe(true);
     expect(v.chits).toBeLessThan(500);
     expect(v.result().captain).toEqual({ id: 'kade', report: 'bargained' });
     // a scarred captain ambushes, whatever they were

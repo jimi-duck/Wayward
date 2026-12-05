@@ -66,9 +66,9 @@ describe('Calloway learns your tricks', () => {
 
   it('counts every trick in her file, won or lost, and the truths you told her', () => {
     const d = newDossier();
-    study(d, [answer('calloway_word', 'lie', false), answer('calloway_here', 'decoy'), answer('calloway_word', 'ask'), answer('false_trail', 'pay')], false, 3);
+    study(d, [answer('calloway_word', 'lie', false), answer('calloway_here', 'run'), answer('calloway_word', 'ask'), answer('false_trail', 'pay')], false, 3);
     study(d, [answer('calloway_word', 'lie')], false, 5);
-    expect(d.tricks).toEqual({ lie: 2, decoy: 1, plan: 1 });
+    expect(d.tricks).toEqual({ lie: 2, run: 1, plan: 1 });
     expect(d.told).toBe(1);
     expect(lies(d)).toBe(2);
     expect(trust(d)).toBe(-1);
@@ -78,12 +78,12 @@ describe('Calloway learns your tricks', () => {
     const j = newJourney(7);
     endSortie(j, result(j));
     plot(j, options(j)[0]!.to.id);
-    endSortie(j, result(j, {}, [answer('calloway_here', 'decoy'), answer('calloway_here', 'run')]));
+    endSortie(j, result(j, {}, [answer('calloway_here', 'talk'), answer('calloway_here', 'run')]));
     const def = sortieDef(j);
-    expect(def.nemesis.wise).toEqual({ decoy: 1, run: 1 });
+    expect(def.nemesis.wise).toEqual({ bluff: 1, run: 1 });
     const o = openCard(CARD_BY_ID.calloway_here!, ctx(def.nemesis.wise), new Rng(1));
-    expect([o.text, ...o.more].join(' ')).toContain('stores');
-    expect(o.choices.find((c) => c.id === 'decoy')!.odds).toBeCloseTo(oddsFor(CARD_BY_ID.calloway_here!.choices.find((c) => c.id === 'decoy')!.odds!, ctx()) - LEARN, 5);
+    expect([o.text, ...o.more].join(' ')).toContain('file’s out');
+    expect(o.choices.find((c) => c.id === 'talk')!.odds).toBeCloseTo(oddsFor(CARD_BY_ID.calloway_here!.choices.find((c) => c.id === 'talk')!.odds!, ctx()) - LEARN, 5);
   });
 
   it('refits her ship for every beating, and brings a bigger wing for a ship that keeps running', () => {
