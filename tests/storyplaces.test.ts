@@ -91,7 +91,7 @@ function halden(): Journey {
   j.at = line[line.length - 1]!.id;
   j.status = 'sortie';
   j.dest = null;
-  j.carry.flags.push('archive_woke');
+  j.carry.flags.push('archive_woke', 'ilse_lead');
   return j;
 }
 

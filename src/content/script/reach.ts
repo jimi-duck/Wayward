@@ -46,8 +46,9 @@ export const REACH: Row[] = [
   notice('hr_notice', 'halden', { on: 'arrive' }, 'teal', 'Halden’s Reach', 'Kellern port, hospice ring'),
   // the model scene (owner, 22 November 2026, "Make every stop readable"): the arrival looks at the skiff, Ilse speaks first and
   // alone, the card, the paper, and Sam once, at the end
-  objective('hr_objective', 'halden', { on: 'arrive' }, 'Meet Ilse off the hospice ring', 'Kellern Fuel Dock · refit available'),
-  { id: 'hr_ilse', stop: 'halden', on: { on: 'arrive' }, do: { radio: { from: ILSE, caller: 'miners', text: '“Wayward, Ilse Marrow here. I’m holding off the hospice ring, out of Kellern’s sight. Come to me, nice and slow. They may be listening.”' } } },
+  objective('hr_objective', 'halden', { on: 'arrive' }, 'Restock at Kellern Fuel Dock', 'Ask about the gates'),
+  // she restocks at the fuel dock first, and its stores clerk sends her to Ilse (content/berths.ts halden_dock); then Ilse calls
+  { id: 'hr_ilse', stop: 'halden', on: { on: 'flag', flag: 'ilse_lead' }, do: { radio: { from: ILSE, caller: 'miners', text: '“Wayward, Ilse Marrow here. Tobin says you’re asking about the gates. I’m off the hospice ring, out of Kellern’s sight. Come to me, nice and slow.”' } } },
   // Ilse's skiff off the hospice ring (content/script/places.ts): she reads the order once Juno holds alongside (no choice: the owner,
   // 31 October 2026), then puts the paper out in a canister to be taken aboard. The gate waits for both, and names the place.
   // The name follows the order wherever it is taken (it can be carried on)

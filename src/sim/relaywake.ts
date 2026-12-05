@@ -38,6 +38,9 @@ export class RelayWake {
     if (!b || b.def.script === 'narrows' || this.w.uplink >= 1 || this.w.flags.has(relayKey(b.def)) || (b.def.first && !painted(this.w.flags))) return null;
     // a refused relay she agreed to leave dark (content/road.ts LEG_RELAYS)
     if (b.def.twist === 'refused' && this.w.flags.has(`relay_dark_${b.def.script}`)) return null;
+    // in a hub system the relay wakes only once what comes before it is done: its handshake asks about what she has found
+    const hub = b.def.hub, at = hub ? hub.needs.findIndex((n) => n.at === 'relay') : -1;
+    if (hub && at > 0 && hub.needs.slice(0, at).some((n) => !n.flags.some((f) => this.w.flags.has(f)))) return null;
     return relayOf(b);
   }
 

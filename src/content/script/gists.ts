@@ -11,7 +11,7 @@ export const GISTS: Record<string, string> = {
   hr_pike_won: '“The medicine reached the hospice. People will live. I’ll call again.”',
   hr_pike_sold: '“Custody paid you thirty-five for my medicine. The hospice paid more.”',
   hr_pike_no: '“No offence taken. The Quiet Line can wait for you.”',
-  hr_ilse: '“Ilse Marrow. I’m off the hospice ring. Come to me, slowly.”',
+  hr_ilse: '“Ilse Marrow. Tobin sent you? I’m off the hospice ring. Come slowly.”',
   hr_canister: '“I’m sending the paper across. I’ve kept it for seventy years.”',
   hr_paper: '“It’s a signed order, Juno. Tallyhouse may know who L. C. is.”',
   hr_ada: '“Ada Aster’s ship. We were on watch together that night.”',

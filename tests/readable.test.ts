@@ -23,7 +23,7 @@ function at(i: number): Journey {
   j.dest = null;
   j.carry.flags.push('archive_woke', 'ship_stolen', 'on_road', 'lock_lifted');
   // the first dead gate is named once a journey: past the first stop she has seen one
-  if (i > 1) j.carry.flags.push('dead_gate_seen');
+  if (i > 1) j.carry.flags.push('dead_gate_seen', 'ilse_lead');
   if (i > 2) j.carry.flags.push('frag_order', 'clue_order_sig', 'ada_named', 'ilse_met');
   j.carry.cyrite = 60;
   j.carry.fuel = 40;

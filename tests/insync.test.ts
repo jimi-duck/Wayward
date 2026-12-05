@@ -11,7 +11,7 @@ describe('the voices stay in step', () => {
     const j = newJourney(5, false, 'road');
     const line = j.chart.systems.filter((s) => s.col >= 1 && s.col <= 3).sort((a, b) => a.col - b.col);
     j.trail = [j.chart.home, ...line.map((s) => s.id)]; j.at = line[line.length - 1]!.id; j.status = 'sortie'; j.dest = null;
-    j.carry.flags.push('archive_woke'); j.carry.fuel = 40;
+    j.carry.flags.push('archive_woke', 'ilse_lead'); j.carry.fuel = 40;
     const w = new World(7, { mode: 'breakout', sortie: { ...sortieDef(j), pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, situation: null, place: null, thren: 0, calloway: Infinity }, carry: j.carry });
     const b = w.bk!, log: string[] = [];
     for (let i = 0; i < 160 / STEP && b.jumpT < 0; i++) {

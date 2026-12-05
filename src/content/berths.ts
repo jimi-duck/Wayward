@@ -31,6 +31,22 @@ export const berthFlag = (id: string): string => `berth_${id}`;
 
 export const BERTHS: BerthDef[] = [
   {
+    // Halden's Reach opens at the fuel dock (owner, 5 December 2026): she restocks first, and the dock's stores clerk, asked about
+    // the gates, sends her to Ilse. Played before the order is found, so a save already past it never sees it
+    id: 'halden_dock',
+    stop: 'halden',
+    cast: ['Tobin Hale'],
+    if: { not: ['ilse_lead', 'frag_order', 'ilse_met'] },
+    lines: [
+      { who: 'Tobin Hale', text: '“Fuel, rations, plating. Cyrite only, and I don’t ask whose ship it used to be. Nobody out here does.”' },
+      { who: 'Juno', text: 'I’m trying to find out why the gates went dark.' },
+      { who: 'Tobin Hale', text: '“Keep your voice down. Kellern owns this dock, and they don’t like that question.”' },
+      { who: 'Tobin Hale', text: '“Ask Ilse Marrow. She was on watch at the gates the night they closed. She keeps a skiff off the hospice ring now.”' },
+      { who: 'Tobin Hale', text: '“I’ll tell her you’re coming. Fly slowly, and don’t give anyone a reason to look at you.”' },
+    ],
+    sets: ['ilse_lead'],
+  },
+  {
     // Halden's Reach: Ilse comes across to the fuel dock once the paper is aboard. Her lines are the radio's, whole: Ada's tender,
     // ADA-1 half remembering her, the lie the families were told, the paper, and the relay
     id: 'halden_ilse',

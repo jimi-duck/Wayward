@@ -10,7 +10,7 @@ import type { StoryPlaceDef } from '../../sim/places';
 
 export const STORY_PLACES: StoryPlaceDef[] = [
   // Halden's Reach: Ilse's skiff off the hospice ring; she reads the order to her, then puts the paper out in a canister
-  { id: 'hr_skiff', stop: 'halden', name: 'Ilse’s skiff', look: 'skiff', along: 60, off: -32, act: { hold: 3 }, r: 16, done: 'ilse_met', hail: 'hr_ilse', skip: ['frag_order'], verb: 'Meet Ilse off the hospice ring' },
+  { id: 'hr_skiff', stop: 'halden', name: 'Ilse’s skiff', look: 'skiff', along: 60, off: -32, act: { hold: 3 }, r: 16, done: 'ilse_met', hail: 'hr_ilse', skip: ['frag_order'], show: 'ilse_lead', verb: 'Meet Ilse off the hospice ring' },
   { id: 'hr_paper', stop: 'halden', name: 'The order, on paper', look: 'canister', along: 80, off: -22, act: { pickup: true }, r: 3, done: 'order_aboard', show: 'frag_order', after: 'hr_canister', verb: 'The order is coming across' },
   // Tallyhouse: Brook's shuttle, idling off the accounts station; then the spike he leaves behind
   { id: 'ml_shuttle', stop: 'marlow', name: 'Brook’s shuttle', look: 'skiff', along: 60, off: -32, act: { hold: 3 }, r: 16, done: 'brook_alongside', hail: 'ml_hail', skip: ['frag_ledger'], verb: 'Brook’s shuttle is coming alongside' },
