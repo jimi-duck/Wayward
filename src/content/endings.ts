@@ -124,9 +124,9 @@ export const ENDINGS: EndingDef[] = [
     id: 'unite', name: 'Unite', pitch: 'A confederation: councils, crews and fleets as equals, with no governor.',
     needs: 'Needs: friends (standing 2) with two of miners, Frontier, Guild, Gutter. Or one, plus Contacts 2 or an ally. Or Kessel Hold and the Long Walk.',
     ways: [{ friends: 2 }, { friends: 1, marks: { contacts: 2 } }, { allFlags: ['pact_holdfast', 'pact_drift'] }, { friends: 1, flags: ['pact_holdfast', 'pact_drift'] }],
-    file: 'SEVERANCE · the copy read at the Threshold moot',
+    file: 'SEVERANCE · the copy read at the Threshold council',
     road: {
-      open: 'Kessel Hold calls a moot of every Holdfast, crew and fleet that will come. Nobody chairs it.',
+      open: 'Kessel Hold calls a council of every Holdfast, crew and fleet that will come. Nobody chairs it.',
       lines: [
         { slot: 'thread', if: { flags: ['thread_crews_3'] }, text: 'Hester’s crews come with their strike fund and their own list. Your name is on it.' },
         { slot: 'person', if: { flags: ['pact_drift', 'wren_trust'] }, text: 'The Long Walk turns its fleet toward the meeting. Wren flies point. Ma Saffi reads the list first.' },
@@ -145,7 +145,7 @@ export const ENDINGS: EndingDef[] = [
       { if: { standing: { miners: 2 } }, text: 'The miners bring their cutters. Kellern’s yards go quiet for the first time in seventy years.' },
       { if: { standing: { gutter: 2 } }, text: 'The Gutter sends ships, and an invoice. Both arrive.' },
       { if: { standing: { guild: 2 } }, text: 'The Guild keeps the books. Nobody starves that winter.' },
-      { if: { flags: ['passengers'] }, text: 'The Okafor family speak first at the moot. They were there; they say so.' },
+      { if: { flags: ['passengers'] }, text: 'The Okafor family speak first at the council. They were there; they say so.' },
       { if: { flags: ['oduya_rigs'] }, text: 'The rigs you defended send their crews. Oduya counts them aloud.' },
       { if: { flags: ['wren_trust'] }, text: 'Wren Saffi navigates the Drift in. She knows every ship on the list.' },
       { if: { flags: ['tam_brother'] }, text: 'Sam Okoro and his brother bring the Breaker crews. The yards go quiet.' },
