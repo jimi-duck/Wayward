@@ -88,6 +88,16 @@ const lavaTime = { value: 0 };
  * Life on the stone: lichen mats and coral threads grown over the rock, lit from within in the region's one accent colour
  * (render/signature.ts `bio`). `life` 0 to 1 is how much of the field is grown over. Environment.setSky sets both per sky.
  */
+/**
+ * The region's stone (render/signature.ts `stone`), set with each sky (environment.ts): its dark and light shades, how
+ * strongly it is layered, rime on its open crests, a glassy or metal sheen, and the stretch its rocks lean to (applied
+ * to each rock's instance in RockView.update). Every material made by lavaRock reads it, so ports' rock and far debris
+ * match the field.
+ */
+export const ROCK_REGION = {
+  dark: { value: new Color(0.04, 0.038, 0.036) }, light: { value: new Color(0.14, 0.127, 0.113) },
+  strata: { value: 1 }, frost: { value: 0 }, sheen: { value: 0 }, stretch: new Vector3(1, 1, 1),
+};
 export const ROCK_BIO = { colour: { value: new Color(0.2, 0.9, 0.85) }, life: { value: 0.6 } };
 /**
  * The stone's finest grain, on (1) or off (0), for every rock at once. Low turns it off: the fine noise, the pores and the top
@@ -166,6 +176,11 @@ export function lavaRock(detail: number, lava: number, bump: number, look: RockL
     shader.uniforms.uTime = lavaTime;
     shader.uniforms.uFine = ROCK_FINE;
     shader.uniforms.uSkyRim = WORLD_RIM;
+    shader.uniforms.uStoneD = ROCK_REGION.dark;
+    shader.uniforms.uStoneL = ROCK_REGION.light;
+    shader.uniforms.uStrataR = ROCK_REGION.strata;
+    shader.uniforms.uFrost = ROCK_REGION.frost;
+    shader.uniforms.uSheen = ROCK_REGION.sheen;
     shader.uniforms.uBio = ROCK_BIO.colour;
     shader.uniforms.uBioLife = ROCK_BIO.life;
     shader.uniforms.uDetail = { value: detail };
@@ -187,7 +202,7 @@ export function lavaRock(detail: number, lava: number, bump: number, look: RockL
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vRockP; varying float vHit; varying float vGeode; varying float vRockAO; uniform float uTime; uniform float uFine; uniform float uDetail; uniform float uLava; uniform float uBump;
-        uniform vec3 uGlow; uniform vec3 uTint; uniform float uZone; uniform float uPulse; uniform float uMineral; uniform float uStrata; uniform float uRim; uniform float uEmber; uniform float uViolet; uniform float uCool; uniform vec3 uSkyRim; uniform vec3 uBio; uniform float uBioLife;
+        uniform vec3 uGlow; uniform vec3 uTint; uniform float uZone; uniform float uPulse; uniform float uMineral; uniform float uStrata; uniform float uRim; uniform float uEmber; uniform float uViolet; uniform float uCool; uniform vec3 uSkyRim; uniform vec3 uBio; uniform float uBioLife; uniform vec3 uStoneD; uniform vec3 uStoneL; uniform float uStrataR; uniform float uFrost; uniform float uSheen;
         ${SIMPLEX}
         ${PERTURB}
         float rockFbm(vec3 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { if (i >= 2 && uFine < 0.5) break; s += a * snoise(p); p = p * 2.07 + 11.3; a *= 0.5; } return s; }`)
@@ -215,10 +230,11 @@ export function lavaRock(detail: number, lava: number, bump: number, look: RockL
         float bed = sin(bedPos * 5.0) * 0.5 + 0.5;
         float ribbon = sin(bedPos * 13.0 + fine * 1.5) * 0.5 + 0.5;
         float bedTone = fract(sin(floor(bedPos * 0.8) * 12.9898) * 43758.5453);
-        float strataK = uStrata * smoothstep(-0.35, 0.25, snoise(rp * 0.35 + 6.0));
+        float strataK = uStrata * uStrataR * smoothstep(-0.35, 0.25, snoise(rp * 0.35 + 6.0));
         // regolith: charcoal and grey-brown dust over the stone, paler where bare rock shows
-        vec3 stone = mix(vec3(0.04, 0.038, 0.036), vec3(0.14, 0.127, 0.113), smoothstep(-0.6, 0.6, rn + fine * 0.3));
-        stone = mix(stone, vec3(0.3, 0.27, 0.22) * (0.7 + 0.5 * bedTone), strataK * smoothstep(0.55, 0.95, ribbon) * 0.5);
+        // (the region's own stone: ROCK_REGION)
+        vec3 stone = mix(uStoneD, uStoneL, smoothstep(-0.6, 0.6, rn + fine * 0.3));
+        stone = mix(stone, uStoneL * 2.1 * (0.7 + 0.5 * bedTone), min(strataK, 1.0) * smoothstep(0.55, 0.95, ribbon) * 0.5);
         stone *= 1.0 + strataK * ((bed - 0.5) * 0.4 + (bedTone - 0.5) * 0.45);
         // inclusions: grains of metal and mineral set in the stone
         float inclK = uMineral * (1.0 - uViolet);
@@ -253,6 +269,9 @@ export function lavaRock(detail: number, lava: number, bump: number, look: RockL
         rockH = mix(rockH, facet * 0.9, geo);
         diffuseColor.rgb *= (1.0 - bowl * 0.3) * (1.0 - pore * 0.45) * (0.8 + 0.5 * gran);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.9 + 0.006, clamp(lipC * 0.3 + crest * 0.15 + exfol * 0.25, 0.0, 0.5));
+        // rime: frost on the open crests and rims, where the stone stands proud of its hollows (cold regions)
+        float rime = uFrost * smoothstep(0.3, 0.7, crest + lipC * 0.6 + gran * 0.2) * smoothstep(0.72, 0.93, vRockAO) * (1.0 - geo);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.15, 0.19, 0.25), rime * 0.6);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.05, 0.3) * (0.6 + 0.6 * facet), geo);
         float pulse = 0.85 + 0.15 * sin(uTime * uPulse + rn * 9.0);
         vec3 lavaGlow = vec3(0.0);
@@ -300,10 +319,12 @@ export function lavaRock(detail: number, lava: number, bump: number, look: RockL
         lavaGlow += kindC * vHit * seamK * 0.3 * uLava * min(uEmber + uViolet, 1.0);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = clamp(0.86 + fine * 0.12 - incl * 0.15 - (bed - 0.5) * strataK * 0.12 - metalness * 0.45 * (1.0 - bowl), 0.3, 1.0);
+        // the region's sheen: glassy or metal stone throws a tighter highlight off its open faces, and rime glints
+        roughnessFactor = clamp(roughnessFactor - uSheen * 0.42 * (1.0 - bowl) - rime * 0.3, 0.22, 1.0);
         roughnessFactor = mix(roughnessFactor, 0.14 + 0.1 * facet, geo);`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
         // the crystal's highlights take its violet; iron's cleavage faces flash, its dust and craters do not
-        metalnessFactor = mix(metalnessFactor * (1.0 - bowl * 0.5) * (1.0 - pore * 0.4), 0.6, geo);`)
+        metalnessFactor = mix(max(metalnessFactor, uSheen * 0.35 * (1.0 - bowl)) * (1.0 - bowl * 0.5) * (1.0 - pore * 0.4), 0.6, geo);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         normal = kitPerturb(-vViewPosition, normal, rockH * uBump, faceDirection);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -342,7 +363,7 @@ export function lavaRock(detail: number, lava: number, bump: number, look: RockL
         #endif
         #include <aomap_fragment>`);
   };
-  m.customProgramCacheKey = () => `stone-rock24-${detail}-${lava}-${bump}-${look.id}-${ember ? 1 : 0}-${grain}`;
+  m.customProgramCacheKey = () => `stone-rock25-${detail}-${lava}-${bump}-${look.id}-${ember ? 1 : 0}-${grain}`;
   return m;
 }
 
@@ -750,7 +771,8 @@ export class RockView {
       const s = r.r * pose.scale;
       this.q.setFromAxisAngle(this.axis.set(r.ax, r.ay, r.az), r.rot);
       this.pos.set(r.x - r.vx * back + r.ox * pose.slide, -0.3, r.z - r.vz * back + r.oz * pose.slide);
-      this.m.compose(this.pos, this.q, this.sc.set(s * (0.88 + 0.24 * h1), s * (0.9 + 0.2 * h2), s * (0.88 + 0.24 * h3)));
+      const st = ROCK_REGION.stretch;
+      this.m.compose(this.pos, this.q, this.sc.set(s * (0.88 + 0.24 * h1) * st.x, s * (0.9 + 0.2 * h2) * st.y, s * (0.88 + 0.24 * h3) * st.z));
       mesh.setMatrixAt(i, this.m);
       if (r.kind === 'rich') {
         // crystals riding the rock, fewer on a small one, and a couple of loose fragments circling it
@@ -794,7 +816,7 @@ export class RockView {
       }
       mesh.position.set(b.x - b.vx * back, -0.5, b.z - b.vz * back);
       mesh.quaternion.setFromAxisAngle(this.axis.set(b.ax, b.ay, b.az), b.spin * b.age + b.id);
-      mesh.scale.setScalar(b.r);
+      mesh.scale.copy(ROCK_REGION.stretch).multiplyScalar(b.r);
       mesh.visible = !this.hidden;
     }
     for (const [id, mesh] of this.bulwarks) {

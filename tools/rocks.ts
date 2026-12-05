@@ -32,7 +32,7 @@ env.setShadow(params.get("noshadow") ? 0 : tier.shadow);
 const camera = new PerspectiveCamera(52, 1, 0.1, 4000);
 const post = new Post(renderer, scene, camera, tier);
 const glow = glowTexture();
-env.setSky(skyFor(Number(params.get('sky') ?? '31337'), null));
+env.setSky(skyFor(Number(params.get('sky') ?? '31337'), params.has('palette') ? Number(params.get('palette')) : null));
 env.setPixelRatio(1);
 
 const rocks = new RockView(scene);
