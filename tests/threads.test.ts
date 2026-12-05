@@ -66,7 +66,7 @@ describe('the replies', () => {
 
   it('hester answers a refusal at Miners’ Gap', () => {
     const no = fly(4, 'sc_toll', 'no');
-    expect(no.pings).toContain('“Understood. You’ve got your own trouble. We’ll find another way. Since the gates closed, we always do.”');
+    expect(no.pings).toContain('“Fair enough. You’ve got your own problems. We’ll find another way. We always do.”');
   });
 
   it('say nothing off the road', () => {

@@ -48,7 +48,7 @@ describe('the Marches as a hub system', () => {
   it('makes Kessel Hold wide, with its old stops as places off the line', () => {
     const { w } = kessel();
     expect(w.bk!.def.hub).toBe(HUBS.m_kessel);
-    expect(w.storyGoal().main).toBe('Who will stand with you?');
+    expect(w.storyGoal().main).toBe('Who will stand by you?');
     const syms = Object.fromEntries(navPlaces(w).filter((p) => p.id.startsWith('poi:')).map((p) => [p.id, p.sym]));
     expect(syms).toEqual({ 'poi:m_tamsin': 'hostile', 'poi:m_walk': 'signal', 'poi:m_gannet': 'hostile' });
     expect(navPlaces(w).find((p) => p.id === 'port')!.name).toBe('The Claim Hall');
@@ -57,7 +57,7 @@ describe('the Marches as a hub system', () => {
   it('keeps the Jump Gate dark until the moot has heard her and the relay is awake', () => {
     const { w } = kessel();
     w.step(STEP, NO);
-    expect(w.gateWhy).toBe('be heard at the moot first');
+    expect(w.gateWhy).toBe('be heard by the council first');
     run(w, 300, () => w.flags.has('moot_heard'));
     expect(w.flags.has('moot_heard')).toBe(true);
     run(w, 2, () => false, false);
@@ -102,9 +102,9 @@ describe('the Marches as a hub system', () => {
     expect(w.flags.has('echo_m_kessel')).toBe(true);
     expect(shown).not.toBeNull();
     expect(shown!.question).toBe(HUBS.m_kessel!.question);
-    expect(shown!.told).toEqual([{ said: 'Turned away on purpose', right: true }, { said: 'Kessel’s own moot', right: false }]);
+    expect(shown!.told).toEqual([{ said: 'Turned away on purpose', right: true }, { said: 'Kessel’s own council', right: false }]);
     expect(shown!.stood.map((s) => s.who)).toEqual(['Councillor Oduya', 'Ma Saffi']);
-    expect(shown!.nextQuestion).toBe('Where did the turned-away ships go?');
+    expect(shown!.nextQuestion).toBe('Where did the ships go after they were turned away?');
   });
 
   it('has Oduya at the claim hall once the moot has sat, as the moot left it', () => {

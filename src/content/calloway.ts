@@ -74,11 +74,11 @@ export const CALLOWAY_FACE: Face = { skin: '#d9b59c', hair: 'swept', hairColour:
 
 /** What she says about what she has learned (the last meeting, and her file on the chart). */
 export const HUNCH_LINES: Record<string, string> = {
-  port: '“You always stop at a dock, Juno. So I just watch the docks.”',
-  mining: '“You never pass up a rock field. Neither do I, now.”',
-  transit: '“You like the quiet systems. They’re quiet for me too.”',
-  contested: '“You fly into every fight. That makes you easy to find.”',
-  straight: '“You never turn aside, Juno. I knew where you were going.”',
+  port: '“You always stop at a dock, Juno. So I watch the docks.”',
+  mining: '“You never pass up a wreck field. Neither do I, now.”',
+  transit: '“You like the quiet systems. I know where to find you there.”',
+  contested: '“You never stay out of a fight. That makes you easy to track.”',
+  straight: '“You never change course, Juno. I knew where you’d be going.”',
 };
 
 export const offer = (o: Omit<CardDef, 'kind' | 'caller' | 'trigger' | 'repeat' | 'face' | 'cargo'>): CardDef => ({

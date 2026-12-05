@@ -30,10 +30,10 @@ const sentence = (s: string): string => { const x = s.replace(/\s+·\s+/g, ', ')
 export function askLine(a: AskFrom): string {
   const parts: string[] = [];
   if (a.goal) parts.push(sentence(a.goal));
-  if (a.clock) parts.push(t('Wanted’s climbing. Next: {c}.', { c: t(a.clock) }));
-  else if (a.question) parts.push(t('What we’re here to learn: {q}', { q: low(t(a.question)) }));
-  else if (a.open) parts.push(t('Still open: {q}', { q: low(t(a.open.ask)) }));
+  if (a.clock) parts.push(t('Your wanted level is rising. Next: {c}.', { c: t(a.clock) }));
+  else if (a.question) parts.push(t('We need to find out: {q}', { q: low(t(a.question)) }));
+  else if (a.open) parts.push(t('We still need: {q}', { q: low(t(a.open.ask)) }));
   else if (a.latest && a.latest.lead !== 'None yet.') parts.push(sentence(t(a.latest.lead)));
-  if (!parts.length) parts.push(t('Nothing new, Juno. Fly on, I’m listening.'));
+  if (!parts.length) parts.push(t('Nothing new, Juno. Keep flying. I’m listening.'));
   return `“${parts.join(' ')}”`;
 }

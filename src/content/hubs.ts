@@ -69,11 +69,11 @@ export const HUBS: Record<string, HubDef> = {
   halden: {
     stop: 'halden',
     lane: 4000,
-    question: 'Who signed the order that shut the gates?',
+    question: 'Who ordered the gates to be shut?',
     areas: [
       { script: 'copperline', name: 'Kellern Fuel Dock', word: 'Dock', line: 'Kellern’s fuel dock · trade, stores, refit', lineSeen: 'Kellern’s fuel dock · trade, stores, refit', sym: 'dock', along: 0, off: 0, at: 'port', r: 380 },
-      { script: 'marlow', name: 'Tallyhouse', word: 'Shuttle', line: 'A small shuttle, holding still off the lanes', lineSeen: 'Kellern’s accounts station', sym: 'signal', along: 0.38, off: -1500, r: 420 },
-      { script: 'branford', name: 'Miners’ Gap', word: 'Beacon', line: 'A beacon with armed hulls round it', lineSeen: 'Hester’s gate, and the pirates’ toll beacon', sym: 'hostile', along: 0.66, off: 1550, r: 420 },
+      { script: 'marlow', name: 'Tallyhouse', word: 'Shuttle', line: 'A shuttle waiting off the main lanes', lineSeen: 'Kellern’s accounts office', sym: 'signal', along: 0.38, off: -1500, r: 420 },
+      { script: 'branford', name: 'Miners’ Gap', word: 'Beacon', line: 'A beacon guarded by armed ships', lineSeen: 'Hester’s gate, blocked by a pirate toll', sym: 'hostile', along: 0.66, off: 1550, r: 420 },
     ],
     absorbed: ['Northfold', 'Tallyhouse', 'Miners’ Gap', 'Copperline'],
     needs: [
@@ -93,16 +93,16 @@ export const HUBS: Record<string, HubDef> = {
   m_kessel: {
     stop: 'm_kessel',
     lane: 4200,
-    question: 'Who will stand with you?',
+    question: 'Who will stand by you?',
     areas: [
       { script: 'm_sallow', name: 'The Claim Hall', word: 'Dock', line: 'Kessel’s claim hall · trade, stores, refit', lineSeen: 'Kessel’s claim hall · trade, stores, refit', sym: 'dock', along: 0, off: 0, at: 'port', r: 380 },
-      { script: 'm_tamsin', name: 'Tamsin Field', word: 'Raiders', line: 'Gutter hulls round an old field', lineSeen: 'Gutter ground · an offer on your debt', sym: 'hostile', along: 0.3, off: 1600, r: 420 },
-      { script: 'm_walk', name: 'The Long Walk', word: 'Fleet', line: 'A slow fleet that never stops', lineSeen: 'Ma Saffi’s Drift fleet · the names they kept', sym: 'signal', along: 0.5, off: -1700, r: 460 },
-      { script: 'm_gannet', name: 'Gannet Reach', word: 'Rigs', line: 'Mining rigs, and armed hulls boarding them', lineSeen: 'Holdfast rigs · Kellern boarding parties', sym: 'hostile', along: 0.78, off: 1500, r: 420 },
+      { script: 'm_tamsin', name: 'Tamsin Field', word: 'Raiders', line: 'Gutter ships around an old mining field', lineSeen: 'Gutter territory · an offer to clear your debt', sym: 'hostile', along: 0.3, off: 1600, r: 420 },
+      { script: 'm_walk', name: 'The Long Walk', word: 'Fleet', line: 'A fleet that never stops moving', lineSeen: 'Ma Saffi’s Drift fleet · the names they remember', sym: 'signal', along: 0.5, off: -1700, r: 460 },
+      { script: 'm_gannet', name: 'Gannet Reach', word: 'Rigs', line: 'Mining rigs under attack', lineSeen: 'Holdfast rigs · Kellern troops on board', sym: 'hostile', along: 0.78, off: 1500, r: 420 },
     ],
     absorbed: ['Wake', 'Tamsin Field', 'The Long Walk', 'Gannet Reach', 'Sallow Port'],
     needs: [
-      { flags: ['moot_heard'], why: 'be heard at the moot first', step: 'Be heard at the moot', at: 'story' },
+      { flags: ['moot_heard'], why: 'be heard by the council first', step: 'Be heard by the council', at: 'story' },
       { flags: [lit('m_kessel')], why: 'wake the relay', step: 'Wake the relay', at: 'relay' },
     ],
     clocks: [

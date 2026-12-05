@@ -67,7 +67,7 @@ describe('the Reach as a hub system', () => {
     expect(Math.hypot(w.bk!.lane.x, w.bk!.lane.z)).toBeCloseTo(4000, 0);
     const pois = w.seenPlaces().filter((p) => p.kind === 'poi').map((p) => p.name);
     expect(pois).toEqual(['Shuttle', 'Beacon']);
-    expect(w.storyGoal().main).toBe('Who signed the order that shut the gates?');
+    expect(w.storyGoal().main).toBe('Who ordered the gates to be shut?');
     expect(w.storyGoal().quiet).toContain('3 places on the scan not visited');
   });
 
