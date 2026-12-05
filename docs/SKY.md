@@ -324,3 +324,14 @@ stretched up. Bulwarks run a finer grain (4.4) with deeper relief (0.22). Bench:
 - **Rings after Saturn's** (`RING_DENS`): faint C, dense B, the Cassini division, A with a thin gap, a lone F thread, and
   ringlets at three scales faded by pixel size. The planet's shadow on the ring has a hard edge; the ring's shadow on the
   planet uses the same density. Bench: `tools/sky.html?planet=1&ring=1&sky=7&palette=7&fov=34` (&kind=0|1|2).
+
+## Painted nebula plates (owner 2026-12-05)
+
+Each story region's great nebula is now a painting (brief: "Wayward art brief: painted nebula plates", a Claude Doc). Files
+are `src/assets/nebulae/<id>.webp` (ids in `render/plates.ts` `PLATE_IDS`: reach, marches, hollows, belt, deep, yards,
+freeports, lastlanes; arcade-peach and arcade-indigo are optional and not made yet). A plate loads on its region's first
+visit and the sky is baked again once it is in (`environment.ts`). The bake (`sky.ts` `plate()`) paints it 3:2 where the
+drawn hero sits (`PLATE_H` 1.7 hero sizes tall, `PLATE_K` 0.8 glow), tilted a third of the hero's tilt, feathered in an
+ellipse so a painted frame never shows. It is added as light; where the plate is darker than its mip-blurred surroundings
+(dust over bright gas) it hides the sky and stars behind, and the drawn clouds behind it step back to 55%. A palette
+with no plate keeps the drawn great nebula. Bench: `tools/sky.html?palette=0..9&fov=80` (`&noplate=1` for the drawn one).
