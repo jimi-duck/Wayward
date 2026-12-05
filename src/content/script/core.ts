@@ -41,7 +41,7 @@ export const CORE_ROWS: Row[] = [
   core('nf_core_ilse', 'northfold', free(8), '“Ada had a watch partner the night the gates went dark. Ilse Marrow. If she’s still alive, Juno, she’ll be at Halden’s Reach. She’ll know what really happened.”'),
   core('nf_core_ghost', 'northfold', after('nf_sam_g1', 3), '“That isn’t a relay echo, Juno. I know what those look like. Something is out there, and it’s keeping its distance.”', { stale: CORE_STALE }),
   // Halden's Reach: Ilse half remembered, then the engine
-  core('hr_core_ilse', 'halden', after('hr_paper', 3), '“Ilse. She used to cheat at cards on the long watches. I remember her voice, but not her face. Kellern’s lock took more of my memory than I thought.”'),
+  core('hr_core_ilse', 'halden', after('hr_ada', 3), '“Ilse. She used to cheat at cards on the long watches. I remember her voice, but not her face. Kellern’s lock took more of my memory than I thought.”'),
   // Tallyhouse: the initials, then the logs
   core('ml_core_lc', 'marlow', after('ml_sam_1', 4), '“Ada used to say L. C. was good at their job. I still don’t know who L. C. is. There may be another clue in a relay further out.”', { if: { has: ['clue_order_sig'] }, stale: CORE_STALE }),
 

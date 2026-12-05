@@ -58,6 +58,12 @@ export interface HubDef {
   clocks: HubClock[];
   /** The chase grows with time in the system: the first hull, the calm between, who comes. Never inside the port's reach. */
   chase: { first: number; calm: number; who: string[]; heatRate: number };
+  /**
+   * Where the hub's own story place waits for her: a share of the way to the Jump Gate and units off the line (+ starboard). Far
+   * enough that she has flown in, looked round and heard one hail before the story starts (owner, 5 December 2026: "bombarded with
+   * messages… makes 0 sense directly after flying in"). A hull that meets her waits here until she is near.
+   */
+  meet: { along: number; off: number };
   /** The rock: a share of a normal system's, and the most bulwarks at once. The flights are long, so the open space is thinner. */
   field: { density: number; bulwarks: number };
 }
@@ -86,6 +92,7 @@ export const HUBS: Record<string, HubDef> = {
       { at: 1, name: 'Kellern shuts its fuel dock', does: 'port' },
     ],
     chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.2 },
+    meet: { along: 0.2, off: -520 },
     field: { density: 0.6, bulwarks: 2 },
   },
   // the Marches (owner, 4 December 2026: the next region as a hub): Kessel Hold's moot, with Wake, Tamsin Field, the Long Walk, Gannet
@@ -111,6 +118,7 @@ export const HUBS: Record<string, HubDef> = {
       { at: 1, name: 'Kessel shuts the claim hall', does: 'port' },
     ],
     chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.15 },
+    meet: { along: 0.2, off: -560 },
     field: { density: 0.5, bulwarks: 1 },
   },
   // the Salvage Belt (owner, 5 December 2026: the next region as a hub): Kessler's Wreck, where Ada's cutter lies, with Breakwater,
@@ -136,6 +144,7 @@ export const HUBS: Record<string, HubDef> = {
       { at: 1, name: 'The Exchange shuts its berths', does: 'port' },
     ],
     chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.15 },
+    meet: { along: 0.18, off: -540 },
     field: { density: 0.55, bulwarks: 1 },
   },
 };
@@ -159,6 +168,15 @@ export const ASK_CLOCK_HEAT = 0.25;
 export const CUTTER_SECS = 40;
 /** A shut port opens again once Wanted falls under this. */
 export const PORT_OPENS = 0.5;
+
+/** Where a hub's own story place waits: its meeting point, along the line to the Jump Gate (`lane`). */
+export const meetAt = (hub: HubDef, b: { lane: { x: number; z: number } }): { x: number; z: number } => {
+  const d = Math.hypot(b.lane.x, b.lane.z) || 1, fx = b.lane.x / d, fz = b.lane.z / d;
+  return { x: fx * d * hub.meet.along - fz * hub.meet.off, z: fz * d * hub.meet.along + fx * hub.meet.off };
+};
+
+/** Units from a hub's meeting point inside which a hull waiting there comes out to her. */
+export const MEET_NEAR = 260;
 
 /** Inside this of a hub system's port, nothing comes for her: respite (as the Expanse's HUB_REACH). */
 export const HUB_PORT_REACH = 380;

@@ -23,6 +23,9 @@ import type { GameEvent } from './events';
 export const FLOOR = {
   /** Seconds between the starts of two radio lines, at least. */
   gap: 6,
+  /** In a hub system, seconds between the starts of two lines that are not a reply, a hand-over cue or tied to an event: the
+   *  story is told as she flies it, not in one breath (owner, 5 December 2026: "bombarded with messages… all compressed together"). */
+  spaced: 20,
   /** Seconds a radio line holds the radio past its time on screen (`lineSecs`): a breath before the next; a Signal holds the notice channel for `signal`, its time on screen (ui/notify.ts SECS). */
   hold: 1.5,
   signal: 5,
@@ -118,6 +121,8 @@ export class Floor {
   fight = false;
   /** A card is due next (set by the world each step): only a story line may go out ahead of it, never chatter or a line said because something happened. */
   cardDue = false;
+  /** In a hub system: lines are spread out (FLOOR.spaced). */
+  spaced = false;
   /** Lines already let out, so a later take does not hold them again. */
   private out = new WeakSet<object>();
   /** Every line let out, in order, with its time: what the budget test reads. */
@@ -159,7 +164,7 @@ export class Floor {
     const reply = this.hush ? undefined : q.find((l) => l.reply);
     const pick = cue ?? reply ?? hot ?? (this.hush ? q.find((l) => l.ev.type === 'storyNotice' && l.ev.headline === SCAN_LINE) : q.find((l) => !waits(l)));
     if (!pick) return null;
-    if (pick.kind === 'voice' && !pick.reply && pick !== cue && ((now < this.quietUntil && !pick.hot) || (!pick.hot && !pick.scene && now - this.lastVoice < FLOOR.gap))) return null;
+    if (pick.kind === 'voice' && !pick.reply && pick !== cue && ((now < this.quietUntil && !pick.hot) || (!pick.hot && (this.spaced ? now - this.lastVoice < FLOOR.spaced : !pick.scene && now - this.lastVoice < FLOOR.gap)))) return null;
     this.q.splice(this.q.indexOf(pick), 1);
     if (pick.kind === 'voice') { const p = pick.ev as Extract<Held, { type: 'ping' }>; this.lastVoice = now; this.floorUntil = now + (weightOf(p) === 'chatter' ? CHATTER_SECS : lineSecs(p.gist ?? p.text)) + FLOOR.hold; }
     else this.signalUntil = now + FLOOR.signal;
