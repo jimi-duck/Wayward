@@ -23,3 +23,5 @@ Narrows (nothing of the Reach played) and ends at the jump to the Rift, a wreck,
 - The pilot starts here with a bare ship: `journeyAtHub('kessel')` skips the Reach, so it has none of the upgrades a
   player would bring. Above the target of one wreck in six; left as it is until a run that carries the Reach's upgrades
   says otherwise. Not played by hand.
+- Hub pulled in to 1,800 units (owner, 5 December 2026: no objective over 20 km), 6 runs a row: story only 6/6 in about
+  2:45 (was about 8:50); everything 5/6, one wreck, about 9:45.

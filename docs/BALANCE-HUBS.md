@@ -31,3 +31,8 @@ or place's fight). The pilot is not a person: it flies straight to each place an
   would; `BOARD=wrong` answers it blind): story only 15/16, everything 14/16, the same wrecks as before the flight
   voice, the Board, the echo and the chase clocks (16 runs on the commit before them: 15/16 and 14/16). The clocks ran
   0.5 and 1.3 of 3 on average, and Calloway's cutter came in 2 runs of 16. Six-run rows swing by a wreck either way.
+- Hubs pulled in (owner, 5 December 2026: "too much flying… never over 20 km for an objective"): the gate 1,800 units out
+  (was 4,000), places 720 off the line, every place within 2,000 of every other. The pilot now hears a dock's berth
+  scene (it never had, so since the fuel dock opened Halden it stalled at the dock: story only 0/6 on main). 6 runs a
+  row: story only 6/6 in about 3 minutes (was about 8); everything 4/6, two wrecks, about 15 minutes. Quicker than the
+  slice targets, which predate the owner's ask; the targets give way to it.
