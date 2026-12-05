@@ -578,8 +578,7 @@ export const CARDS: CardDef[] = [
       { if: { flag: 'calloway_told' }, text: '“I read what you sent me. I want to hear it from you, in person.”' },
       { if: { flag: 'calloway_lied' }, text: '“You sent me the wrong way once. Not again.”' },
       { if: { netted: true }, text: 'The Net holds this system. Every buoy is hers.' },
-      { if: { wise: ['decoy', 1] }, text: '“And don’t dump your stores at me again. I know what crates look like.”' },
-      { if: { wise: ['dark', 1] }, text: 'Her sweep is tuned for a cold reactor this time.' },
+      { if: { wise: ['bluff', 1] }, text: '“And don’t tell me the file’s out. I checked last time.”' },
       { if: { wise: ['run', 2] }, text: 'An interdictor flies with her. She has watched you run too often.' },
       { if: { hunch: 'straight' }, text: '“You never turn aside. So I stopped following and started waiting.”' },
     ],
@@ -589,31 +588,20 @@ export const CARDS: CardDef[] = [
       { id: 'tired', weight: 1, read: 'Her drive is running hot · she has pushed hard to get here', boost: { if: { flag: 'calloway_beaten' }, mult: 2 } },
     ],
     choices: [
+      // three answers, always: fight, outrun her, or talk your way past (the owner, 5 December 2026)
       {
-        id: 'run', label: 'Run for the lane', tone: 'run', hint: 'She chases you and her field slows your drive. Get through and she’s still a system behind.',
+        id: 'fight', label: 'Fight', tone: 'fight', hint: 'Break her ship and she loses days to repairs. She knows it.',
+        win: { text: 'Weapons hot on the Patience', calloway: 'fight' },
+      },
+      {
+        id: 'run', label: 'Outrun her', tone: 'run', hint: 'She chases and her field slows your drive. Make the lane and she’s a system behind again.',
         win: { text: 'Running · the Patience is on your tail', calloway: 'run' },
       },
       {
-        id: 'decoy', label: 'Jettison stores as a decoy', tone: 'pay', hint: 'Crates look like a ship. If she chases them, you gain a day.',
-        cost: { supplies: 'half' }, needs: { supplies: 6 }, odds: { base: 0.6, flags: { calloway_lied: -0.2 }, fitted: { ut_scanner: 0.15 }, learn: 'decoy' },
-        win: { text: 'She takes the crates · a day’s start', hunt: 1.5, heat: -0.2 },
-        lose: { text: 'She ignores the pods and opens fire', calloway: 'fight' },
-      },
-      {
-        id: 'talk', label: 'Tell her the file is already out', tone: 'bluff', hint: 'If she buys it, she has to stop and check. If not, she knows you’re bluffing.',
+        id: 'talk', label: 'Talk your way past', tone: 'bluff', hint: 'Tell her the file’s already out. If she buys it, she has to stop and check.',
         loseIf: ['patient'], odds: { base: 0.5, flags: { calloway_told: 0.2 }, learn: 'bluff' },
         win: { text: '“If that’s true…” · she breaks off to check', hunt: 2, flag: 'calloway_lied' },
         lose: { text: '“No, Juno. You still have it.” · she opens fire', calloway: 'fight', flag: 'calloway_lied' },
-      },
-      {
-        id: 'dark', label: 'Go dark', tone: 'bluff', hint: 'Kill drive and transponder. Drift and let her lose you.',
-        needs: { fitted: ['ut_scanner', 'tech_office', 'md_baffles'] }, odds: { base: 0.7, heat: -0.3, fitted: { md_baffles: 0.1 }, learn: 'dark' },
-        win: { text: 'Dark · she sweeps past you', hunt: 1, heat: -0.3 },
-        lose: { text: 'Her sweep finds the heat of your reactor', calloway: 'fight' },
-      },
-      {
-        id: 'fight', label: 'Turn and fight', tone: 'fight', hint: 'Break her ship and she loses days to repairs. She knows it.',
-        win: { text: 'Weapons hot on the Patience', calloway: 'fight' },
       },
     ],
   },

@@ -186,7 +186,7 @@ describe('what each system opens', () => {
     for (const [card, choice, id] of [
       ['picket_fine', 'mounts', 'md_hardpoints'], ['office_ambush', 'plate', 'md_plate'], ['office_ambush', 'jam', 'md_jammer'], ['picket_fine', 'licence', 'md_spoofer'],
       ['claim_jumpers', 'racks', 'md_racks'], ['distress_tug', 'tow', 'md_tractor'], ['hungry_crew', 'shop', 'md_shop'],
-      ['port_scan', 'friends', 'md_dock'], ['lane_toll', 'account', 'md_ledger'], ['calloway_here', 'dark', 'md_baffles'],
+      ['port_scan', 'friends', 'md_dock'], ['lane_toll', 'account', 'md_ledger'],
     ] as const) {
       const shut = view(card, choice, {});
       expect(shut.ok, `${card}.${choice}`).toBe(false);

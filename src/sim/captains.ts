@@ -14,7 +14,7 @@ import type { Rng } from './rng';
 // last meeting). They come the way their personality says:
 //
 //   announce · they open a channel first: a comms card with their face, and
-//              choices to fight, to run past, to pay them off (if they deal)
+//              three answers: fight, outrun it, or talk your way past (Cyrite if they deal)
 //              or to stare them down (if they can be made to leave).
 //   ambush   · they come out of the rock: the same card, slowed, and if you
 //              do nothing the guns decide.
@@ -199,27 +199,29 @@ export function captainCard(def: CaptainDef, m: CaptainMemory, you: number, them
       win: { text: t('Weapons hot on the {ship}', { ship: f.ship }), captain: 'fight' },
     },
     {
-      id: 'run', label: f.approach === 'ambush' ? 'Break out of the trap' : 'Run for it', tone: 'run',
+      id: 'run', label: 'Outrun it', tone: 'run',
       hint: m.evaded ? t('{name} has seen this before.', { name: def.name }) : t('Lose the {ship} in the rock before it closes.', { ship: f.ship }),
       odds: { base: f.run, heat: -0.15 },
       win: { text: t('You lose the {ship} in the rock', { ship: f.ship }), captain: 'run', heat: 0.05 },
       lose: { text: t('The {ship} cuts you off · weapons hot', { ship: f.ship }), captain: 'fight', heat: 0.05 },
     },
   ];
+  // three answers, always: fight, outrun it, or talk your way past (the owner, 5 December 2026).
+  // A captain who deals is talked round with Cyrite; one with little nerve is talked round by your guns; the rest hardly listen.
   if (f.fee !== null) {
     choices.push({
-      id: 'pay', label: 'Pay them off', tone: 'pay', hint: m.bargained ? 'The price went up. It will again.' : t('Cyrite, and {name} goes away.', { name: def.name }),
+      id: 'talk', label: 'Talk your way past', tone: 'pay', hint: m.bargained ? t('{name} will deal. The price went up.', { name: def.name }) : t('{name} will deal: Cyrite, and the {ship} stands off.', { name: def.name, ship: f.ship }),
       cost: { chits: 'fee' }, win: { text: t('{name} takes the Cyrite and stands off', { name: def.name }), captain: 'pay' },
     });
-  }
-  if (f.nerve < Infinity) {
+  } else {
     // the stronger you are against the ship, the likelier the captain turns away
-    const base = Math.min(0.85, Math.max(0.1, 0.25 + 0.3 * (you / Math.max(1, them) - f.nerve)));
+    const base = f.nerve < Infinity ? Math.min(0.85, Math.max(0.1, 0.25 + 0.3 * (you / Math.max(1, them) - f.nerve))) : 0.1;
     choices.push({
-      id: 'stare', label: 'Run out the guns', tone: 'bluff', hint: t('Let {name} count them and think again.', { name: def.name }),
+      id: 'talk', label: 'Talk your way past', tone: 'bluff',
+      hint: f.nerve < Infinity ? t('Point at your guns and let {name} think again.', { name: def.name }) : t('{name} isn’t in a talking mood. A long shot.', { name: def.name }),
       odds: { base },
       win: { text: t('{name} thinks better of it', { name: def.name }), captain: 'leave' },
-      lose: { text: t('{name} isn’t impressed · weapons hot', { name: def.name }), captain: 'fight' },
+      lose: { text: t('{name} isn’t having it · weapons hot', { name: def.name }), captain: 'fight' },
     });
   }
   return {
