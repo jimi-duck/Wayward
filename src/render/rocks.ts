@@ -83,6 +83,11 @@ const SIMPLEX = /* glsl */ `
 
 const lavaTime = { value: 0 };
 /**
+ * Life on the stone: lichen mats and coral threads grown over the rock, lit from within in the region's one accent colour
+ * (render/signature.ts `bio`). `life` 0 to 1 is how much of the field is grown over. Environment.setSky sets both per sky.
+ */
+export const ROCK_BIO = { colour: { value: new Color(0.2, 0.9, 0.85) }, life: { value: 0.6 } };
+/**
  * The stone's finest grain, on (1) or off (0), for every rock at once. Low turns it off: the fine noise, the pores and the top
  * octaves of the base noise are skipped, about two and a half times less work a pixel. Low draws at a reduced size where
  * that grain is under a pixel anyway, and a browser that runs this shader slowly (Chrome on an M1: docs/PERF.md pass 24)
@@ -152,6 +157,8 @@ export function lavaRock(detail: number, lava: number, bump: number, look: RockL
     shader.uniforms.uTime = lavaTime;
     shader.uniforms.uFine = ROCK_FINE;
     shader.uniforms.uSkyRim = WORLD_RIM;
+    shader.uniforms.uBio = ROCK_BIO.colour;
+    shader.uniforms.uBioLife = ROCK_BIO.life;
     shader.uniforms.uDetail = { value: detail };
     shader.uniforms.uLava = { value: lava };
     shader.uniforms.uBump = { value: bump };
@@ -171,7 +178,7 @@ export function lavaRock(detail: number, lava: number, bump: number, look: RockL
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vRockP; varying float vHit; varying float vGeode; varying float vRockAO; uniform float uTime; uniform float uFine; uniform float uDetail; uniform float uLava; uniform float uBump;
-        uniform vec3 uGlow; uniform vec3 uTint; uniform float uZone; uniform float uPulse; uniform float uMineral; uniform float uStrata; uniform float uRim; uniform float uEmber; uniform float uViolet; uniform float uCool; uniform vec3 uSkyRim;
+        uniform vec3 uGlow; uniform vec3 uTint; uniform float uZone; uniform float uPulse; uniform float uMineral; uniform float uStrata; uniform float uRim; uniform float uEmber; uniform float uViolet; uniform float uCool; uniform vec3 uSkyRim; uniform vec3 uBio; uniform float uBioLife;
         ${SIMPLEX}
         ${PERTURB}
         float rockFbm(vec3 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { if (i >= 2 && uFine < 0.5) break; s += a * snoise(p); p = p * 2.07 + 11.3; a *= 0.5; } return s; }`)
@@ -251,6 +258,32 @@ export function lavaRock(detail: number, lava: number, bump: number, look: RockL
         // rich: thin violet veins down in the crevices, and the geode's faint inner light
         float vein = smoothstep(0.965, 0.995, ridge) * deep * (0.3 + 0.7 * zone);
         lavaGlow += (vec3(0.3, 0.08, 0.6) * vein * 0.2 + vec3(0.2, 0.05, 0.42) * geo * (0.25 + 0.35 * smoothstep(0.7, 1.0, facet)) * (0.5 + 0.5 * smoothstep(0.3, 0.9, vGeode))) * uViolet * uLava;
+        // life (NASA meets biotech): lichen mats creep out of the crevices and over the shaded stone, threaded with coral veins
+        // and dotted with polyps, all lit from within in the region's one accent colour (uBio). It grows where water and
+        // shelter would be: down in the folds first, then out over the open face where the field is thick with it (uBioLife).
+        // The mat itself is dark (it eats the light), so the glow is a thread on near-black, never a painted stripe.
+        float bioN = snoise(rp * 0.33 + 17.0) * 0.5 + 0.5;
+        float bioLo = 0.98 - uBioLife * 0.36;
+        float bioMat = smoothstep(bioLo, bioLo + 0.22, bioN + (1.0 - vRockAO) * 0.5 + rn * 0.15) * step(0.01, uBioLife) * (1.0 - geo);
+        float bioVein = 0.0, bioDot = 0.0;
+        if (bioMat > 0.0) {
+          vec3 bq = rp * 0.9 + vec3(rn * 1.3, rn * 0.7, -rn);
+          float va = 1.0 - abs(snoise(bq));
+          float vb = 1.0 - abs(snoise(bq * 2.2 + vec3(5.1, 1.7, 3.3) + va * 0.4));
+          // branching threads like mycelium: a trunk where the mat is deepest, twigs only where they fork off a trunk (so it
+          // reads as a grown network, not marble), each with a soft halo of light round it
+          float twig = smoothstep(0.93, 0.99, vb) * smoothstep(0.6, 0.9, va) * lodK;
+          bioVein = smoothstep(0.92, 0.985, va) * smoothstep(0.2, 0.7, bioMat) + twig * 0.8 + smoothstep(0.7, 0.95, va) * 0.06 * bioMat;
+          // polyps: small round lights set in the mat
+          bioDot = lodK > 0.0 ? smoothstep(0.74, 0.9, snoise(rp * 7.0 + 31.0)) * lodK * smoothstep(0.4, 0.9, bioMat) : 0.0;
+          // the mat: darker than the stone, a breath of its colour, a soft rough grain of its own
+          float bioGrain = lodF > 0.0 ? (snoise(rp * 13.0 + 5.0) * 0.5 + 0.5) * lodF : 0.5;
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.45 + 0.3 * bioGrain) + uBio * 0.008, bioMat * 0.8);
+          rockH += bioMat * (0.12 * bioGrain + 0.2 * bioVein);
+        }
+        float bioPulse = 0.82 + 0.18 * sin(uTime * 0.55 + rn * 7.0 + bioN * 5.0);
+        vec3 bioGlow = uBio * (bioVein * 0.5 + bioDot * 0.6 + bioMat * 0.008) * bioMat * bioPulse;
+        lavaGlow += bioGlow;
         // a hit, or damage taken, wakes the seams in the rock's own colour
         vec3 kindC = uGlow / max(uGlow.r, max(uGlow.g, uGlow.b));
         float seamK = fis * uEmber * (1.0 - uCool) * 1.5 + (vein + geo * 0.4) * uViolet * 1.4 + hair * uCool * 1.3 + smoothstep(0.95, 0.99, ridge) * zone * 0.4;
@@ -267,6 +300,8 @@ export function lavaRock(detail: number, lava: number, bump: number, look: RockL
         // at chase distance the seams are sub-pixel: the kind shows as a faint cast of its own colour instead, under the bloom line
         float farK = smoothstep(18.0, 70.0, length(vViewPosition));
         totalEmissiveRadiance += kindC * farK * 0.06 * (uEmber * (1.0 - uCool) * 0.4 + uViolet + uCool * 0.6) * uLava;
+        // past chase distance the threads are under a pixel: the grown-over stone keeps a faint glow of its own instead
+        totalEmissiveRadiance += uBio * bioMat * farK * 0.025 * bioPulse;
         float rimK = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
         totalEmissiveRadiance += lavaGlow + uGlow * rimK * (0.012 * uViolet + 0.01 * uCool) * uLava;`)
       .replace('#include <lights_fragment_begin>', ROCK_LIGHTS)
@@ -290,7 +325,7 @@ export function lavaRock(detail: number, lava: number, bump: number, look: RockL
         #endif
         #include <aomap_fragment>`);
   };
-  m.customProgramCacheKey = () => `stone-rock21-${detail}-${lava}-${bump}-${look.id}-${ember ? 1 : 0}`;
+  m.customProgramCacheKey = () => `stone-rock22-${detail}-${lava}-${bump}-${look.id}-${ember ? 1 : 0}`;
   return m;
 }
 

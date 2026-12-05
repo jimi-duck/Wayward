@@ -267,3 +267,32 @@ frame and hold still under reduced motion.
 - Every port now follows Frontier Supply's standard (`shaded` livery): bare worked metal, its own dim windows, lamps and
   quiet teal edge lights under the bloom line, a painted name board. Kellern's white-blue window rows, the Gutter's and
   the holdfast's sodium, and the Dust Traders' lanterns were all well over the bloom line and read as arcade neon.
+
+## NASA meets biotech, first pass (owner 2026-12-05)
+
+The owner's target: photo-real space like the JWST, Hubble and Cassini pictures, with a living, glowing layer grown through
+it. Concept art in the project files (`uploads`). This pass takes the biggest wins for the least work; the plan for the rest
+is in the thread's plan doc.
+
+- **The black hole** (`singularity.ts`). Every pixel of its quad now traces its ray past the hole (Schwarzschild bending,
+  48 steps; 28 on Phone and Low via `HOLE_STEPS`), so the disc is what the renders show: the near half in front, the far
+  half lifted over the shadow and folded under it, the approaching side brighter and whiter (Doppler beaming). The inner
+  disc is white-gold whatever the region (hot gas is), the outer edge takes the region's tint. Rays that get away read the
+  sky's own bake (`SKY_MAP`) at the bent place, so the nebula is pulled into an Einstein ring; the shadow is exact (a ray
+  under the critical impact parameter falls in). Still one quad, no scene grab. Bench: `tools/sky.html?hole=1&size=220&tilt=0.28`.
+- **Life on the rock** (`rocks.ts` `ROCK_BIO`, `signature.ts` `bio`, `life`). Dark lichen mats creep out of the crevices,
+  threaded with coral veins (a trunk, twigs only where they fork off it, a soft halo) and dotted with polyps, lit from
+  within in the region's one accent colour: teal-blue in the Reach, amber in the Marches and the Salvage Belt, green in the
+  Hollows, blue in the Drift Deep, yellow-green in the Breaker Yards, teal in the Free Ports, blue-violet in the Last Lanes.
+  Never red. Past chase distance the threads are under a pixel and the grown-over stone keeps a faint glow instead. Slow
+  breathing pulse. Three to four more noise reads a pixel, only where the mat is.
+- **The photographic curve** (`post.ts` `FilmEffect`, after the tone map). A filmic toe in a gamma 2.2 space sinks the
+  shadows toward black and keeps the mid tones; the neutral tone map stays. Medium and High (Low has no post chain).
+- **Nebulae** (`sky.ts` bake `nebula()`). Less swirl (the gas read as marbled oil): a billow octave set gives puffy,
+  creased clumps; colour changes over large zones, not fine bands; dust lanes have crisp edges with finer dark threads off
+  them; ionisation fronts light the face of a dense clump turned toward its cloud's heart. Bake time only.
+- **Star spikes** (`starfield.ts`). A dozen of the brightest stars a sky (glow 2) carry the telescope's six thin
+  diffraction spikes and a short fainter pair across them. Added last, so every other star stays where it was.
+
+Not measured: real-GPU cost (the cloud has software WebGL only). The black hole march is the one new cost of note, and it
+runs only in the rare skies that have one.

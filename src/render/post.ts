@@ -41,6 +41,25 @@ class MoodEffect extends Effect {
 }
 
 /**
+ * The photographic curve, after the tone map: a filmic toe that sinks the shadows toward true black and a gentle shoulder,
+ * worked in a perceptual (gamma 2.2) space so the mid tones hold. The neutral tone map keeps colour but is flat on its
+ * own; this is the contrast of a long exposure on a dark sky (JWST, Cassini), where a lit face is lit and the night side
+ * is black. `FILM` is how much of the S-curve is mixed in.
+ */
+const FILM = 0.42;
+class FilmEffect extends Effect {
+  constructor() {
+    super('Film', /* glsl */ `
+      void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
+        vec3 g = pow(max(inputColor.rgb, 0.0), vec3(1.0 / 2.2));
+        vec3 s = g * g * (3.0 - 2.0 * g);
+        g = mix(g, clamp(s, 0.0, 1.0), ${FILM.toFixed(2)} * (1.0 - smoothstep(0.85, 1.0, g)));
+        outputColor = vec4(pow(g, vec3(2.2)), inputColor.a);
+      }`);
+  }
+}
+
+/**
  * Light that travels (space plan step 3): shafts from the sun across the picture. A short march from each pixel toward
  * the sun's place on screen gathers what is bright on the way (the star, its glare, gas lit behind it); whatever dark
  * stands in between (rock, a hull) breaks the march, so a rock against the sun throws a shadow shaft through the haze.
@@ -120,7 +139,7 @@ export class Post {
       this.shaftsPass = new EffectPass(camera, this.shafts);
       this.composer.addPass(this.shaftsPass);
     }
-    this.composer.addPass(new EffectPass(camera, bloom, this.mood, vignette, grain, grade, contrast, tone));
+    this.composer.addPass(new EffectPass(camera, bloom, this.mood, vignette, grain, grade, contrast, tone, new FilmEffect()));
     if (fxaa) this.composer.addPass(new EffectPass(camera, new FXAAEffect()));
   }
 
