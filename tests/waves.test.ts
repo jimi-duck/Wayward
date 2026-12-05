@@ -32,7 +32,7 @@ function sit(w: World, secs: number, x: number, z: number, notices: string[] = [
   for (let i = 0; i < Math.round(secs / STEP); i++) {
     w.ship.invuln = 99; w.ship.x = x; w.ship.z = z; w.ship.vx = w.ship.vz = 0;
     w.step(STEP, NO);
-    for (const e of w.events) if (e.type === 'storyNotice') notices.push(e.headline);
+    for (const e of w.events) if (e.type === 'storyNotice') notices.push(e.headline); else if (e.type === 'relayPulse') notices.push('(pulse)');
     w.events.length = 0;
     const open = w.comms ?? w.call;
     if (open) w.answer(open.def.choices[0]!.id);
@@ -96,7 +96,9 @@ describe('waves that grow', () => {
     expect(w.uplinkBlock).toBe('');
     // told once, and once a wake: it does not pulse again
     sit(w, 25, rl!.x - 20, rl!.z, notices);
-    expect(w.floor.log.filter((l) => l.kind === 'signal' && l.id === 'Relay pulse').length).toBe(1);
+    // (the pulse is seen, not told: no notice, owner 5 December 2026)
+    expect(notices.filter((n) => n === '(pulse)').length).toBe(1);
+    expect(notices).not.toContain('Relay pulse');
   });
 
   it('Hester’s crews fly cover at Miners’ Gap once she broke the toll beacon, and not otherwise', () => {

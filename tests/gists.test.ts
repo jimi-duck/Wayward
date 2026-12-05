@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GISTS } from '../src/content/script/gists';
 import { SCRIPT } from '../src/content/script';
+import { SHORT } from '../src/content/script/short';
 
 // A person's message in flight is its short version (content/script/gists.ts): twelve words at the most, on a person's radio row.
 
@@ -21,5 +22,12 @@ describe('gists', () => {
 
   it('are twelve words at the most', () => {
     for (const [id, gist] of Object.entries(GISTS)) expect(words(gist), id).toBeLessThanOrEqual(12);
+  });
+
+  it('short versions of lines off the script are twelve words at the most, and shorter than the line', () => {
+    for (const [line, short] of Object.entries(SHORT)) {
+      expect(words(short), short).toBeLessThanOrEqual(12);
+      expect(words(short), short).toBeLessThan(words(line));
+    }
   });
 });
