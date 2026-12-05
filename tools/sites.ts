@@ -27,7 +27,7 @@ const env = new Environment(scene, renderer);
 env.setShadow(tier.shadow);
 const camera = new PerspectiveCamera(52, 1, 0.1, 4000);
 const post = new Post(renderer, scene, camera, tier);
-env.setSky(skyFor(Number(params.get('sky') ?? '31337'), null));
+env.setSky(skyFor(Number(params.get('sky') ?? '31337'), params.has('palette') ? Number(params.get('palette')) : null));
 env.setPixelRatio(1);
 
 const t0 = performance.now();
