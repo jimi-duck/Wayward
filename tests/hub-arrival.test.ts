@@ -5,6 +5,7 @@ import { sortieDef } from '../src/sim/journey';
 import { journeyAtHub } from '../src/sim/skip';
 import { World } from '../src/sim/world';
 import { FLOOR, weightOf } from '../src/sim/floor';
+import { storyTarget } from '../src/sim/guide';
 
 // Flying into a hub system (owner, 5 December 2026: "bombarded with messages… makes 0 sense directly after flying in"): its story
 // waits at a meeting point well out from the arrival, no job call rings before she has met it, and its lines come spread out.
@@ -39,6 +40,10 @@ describe('flying into a hub system', () => {
     for (let i = 0; i < 20 / STEP; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
     expect(w.storyPlace).toBeNull();
     expect(w.gateWhy).toBe('restock at the fuel dock first');
+    // the objective leads to the dock, not the gate
+    const lead = storyTarget(w)!;
+    expect(lead.kind).toBe('port');
+    expect(lead.name).toBe('Kellern Fuel Dock');
     restock(w);
     expect(w.flags.has('ilse_lead')).toBe(true);
     let heard = false;
