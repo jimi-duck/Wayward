@@ -664,6 +664,11 @@ export class Sector {
           this.fx.ring(e.x, 0.2, e.z, 30, [0.4, 2.4, 3.2], 1);
           this.rig.shake(0.25);
           break;
+        case 'hullJumped':
+          // another hull through the gate: a smaller flash and ring than her own
+          this.fx.flash(e.x, 0.4, e.z, 8, [0.4, 2.4, 3.2], 0.35);
+          this.fx.ring(e.x, 0.2, e.z, 22, [0.4, 2.4, 3.2], 0.8);
+          break;
         case 'breach':
           this.dyingT = DEATH_HOLD;
           this.hullGone = false; this.deathAge = 0;

@@ -29,7 +29,7 @@ Flying into a place hands the story to its old stop's script (`World.stepArea`):
 she had jumped in, its story places come out to her from the place, and rows still waiting are carried across,
 as at a jump. Out in the system, Halden's own script plays: Ilse's skiff meets her on the way, as now.
 
-**The Jump Gate is dark** until she has the order (`frag_order` or `order_aboard`) and has woken Halden's
+**The Jump Gate is locked** (to her ship: the lockdown, docs/STORY_BIBLE.md) until she has the order (`frag_order` or `order_aboard`) and has woken Halden's
 relay. No clock lets it go. The HUD says `Jump Gate dark · find the order first`, then `· wake the relay`.
 
 **The line on top** is the region's question, "Who signed the order that shut the gates?", with how many places

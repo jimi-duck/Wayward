@@ -853,8 +853,8 @@ export class Hud {
           : world.gateWhy === 'resetting after the key' ? t('Jump Gate resetting')
           : world.gateWhy === 'the gate is rebooting' ? `${t('Jump Gate rebooting')} · ${t('opens in {t}', { t: clock(world.gateEta) })} · ${range(dl)}`
           : world.gateWhy === 'the gate is opening' ? `${t('Jump Gate opens')} · ${t('opens in {t}', { t: clock(world.gateEta) })} · ${range(dl)}`
-          : board && !board.open ? `${t('Jump Gate dark')} · ${t('{n} of {m} done', { n: board.met, m: board.of })}`
-          : world.gateWhy ? `${t(bk.def.hub ? 'Jump Gate dark' : 'Jump Gate shut')} · ${t(world.gateWhy, { who: world.gateWho })}${world.gateEta > 0 ? ` · ${t('opens in {t}', { t: clock(world.gateEta) })}` : ''}` : '');
+          : board && !board.open ? `${t('Jump Gate locked')} · ${t('{n} of {m} done', { n: board.met, m: board.of })}`
+          : world.gateWhy ? `${t(bk.def.hub ? 'Jump Gate locked' : 'Jump Gate shut')} · ${t(world.gateWhy, { who: world.gateWho })}${world.gateEta > 0 ? ` · ${t('opens in {t}', { t: clock(world.gateEta) })}` : ''}` : '');
         const lines: string[] = [];
         if (paintAt(world)) {
           lines.push(`${t('Make her yours')} · ${t('free')}`);
@@ -1037,7 +1037,7 @@ export class Hud {
     // the chapter label: in a hub, the dark gate and a pip for each thing it needs; elsewhere, where she is
     const k = $('obj-k');
     const pips = board ? Array.from({ length: board.of }, (_, i) => `<i class="pip${i < board.met ? ' on' : ''}"></i>`).join('') : '';
-    const label = board ? t(board.open ? 'Jump Gate open' : 'Jump Gate dark') : t(bk.def.name);
+    const label = board ? t(board.open ? 'Jump Gate open' : 'Jump Gate locked') : t(bk.def.name);
     const kh = `<span>${esc(label)}</span>${pips ? `<span class="pips">${pips}</span>` : ''}`;
     if (k.innerHTML !== kh) k.innerHTML = kh;
     // the way there
@@ -1063,7 +1063,7 @@ export class Hud {
     if (/\d (k?m)$/.test($('obj-left').textContent ?? '')) text($('obj-left'), '');
     // the sub-line only while it is urgent or under way (the chase, the recovery, a charge, a gate's clock)
     const sub = c ? '' : $('obj-s').textContent ?? '';
-    if (/^(Jump Gate dark|Sprungtor dunkel)/.test(sub) || /^(Jump Gate shut|Sprungtor zu)/.test(sub)) text($('obj-s'), '');
+    if (/^(Jump Gate locked|Jump Gate dark)/.test(sub) || /^(Jump Gate shut|Sprungtor zu)/.test(sub)) text($('obj-s'), '');
     // the list: a tip while it is current, and a danger now; nothing else
     const keep = lines.filter((l) => /class="(hint|threat|caution)"/.test(l)).slice(0, 2).map((l) => `<li>${l}</li>`).join('');
     const list = $('obj-list');

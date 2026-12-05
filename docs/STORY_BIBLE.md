@@ -68,6 +68,24 @@ and `sim/purse.ts` have them:
 No line of text, UI or ending may call Krail the player's money or Cyrite a
 cheaper Krail.
 
+### The lockdown: locked, not dead (owner, 5 December 2026)
+
+The Severance did not switch the outer gates off. It **locked** them. The
+Continuance said the Krail was running out, so gate use had to be kept to a
+minimum: from that night only government ships, and the people who work for
+the government, could pass. Everyone else stays where they were born. So:
+
+- Custody, the Offices of Peace, Calloway and Kellern's contracted hulls jump
+  freely on a government pass (Calloway: "My warrant opens every gate you have
+  to break"). That is how they follow her.
+- The people in each outer system have lived there, cut off, for seventy years.
+- Juno flew on a company pass. It died the night she took the ship, so every
+  gate she reaches is **locked to her ship**, not dead (HUD: "Jump Gate locked").
+  Tobin says it at Kellern Fuel Dock; ADA-1 says it as a government freighter
+  goes through Halden's gate in front of her (`stepGovPass`).
+- Waking a gate's relay is Ada's Warden override: it opens the gate for
+  everyone, and the locals leave through it behind her (`Traffic.passGate`).
+
 ## 3. The society (what play must show)
 
 Two classes, set by the Charter, the right of passage (full rules in

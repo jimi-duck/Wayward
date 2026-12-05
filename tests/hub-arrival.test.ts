@@ -6,6 +6,7 @@ import { journeyAtHub } from '../src/sim/skip';
 import { World } from '../src/sim/world';
 import { FLOOR, weightOf } from '../src/sim/floor';
 import { storyTarget } from '../src/sim/guide';
+import { relayKey } from '../src/sim/breakout';
 
 // Flying into a hub system (owner, 5 December 2026: "bombarded with messages… makes 0 sense directly after flying in"): its story
 // waits at a meeting point well out from the arrival, no job call rings before she has met it, and its lines come spread out.
@@ -108,5 +109,36 @@ describe('how far a hub system makes her fly', () => {
       const m = meetAt(hub, b);
       for (const a of areas) expect(Math.hypot(a.x - m.x, a.z - m.z), `${which} meet/${a.name}`).toBeGreaterThan(a.r);
     }
+  });
+});
+
+describe('a gate locked to her, not dead', () => {
+  // owner, 5 December 2026: after the lockdown only government ships, and those who work for them, could pass
+  it('lets a government ship through in front of her, and ADA-1 says what it means', () => {
+    const w = halden();
+    const L = w.bk!.lane, d = Math.hypot(L.x, L.z);
+    w.ship.x = L.x - (L.x / d) * 400; w.ship.z = L.z - (L.z / d) * 400; w.ship.vx = w.ship.vz = 0;
+    let jumped = 0;
+    for (let i = 0; i < 60 / STEP; i++) {
+      w.ship.invuln = 99; w.ship.vx = w.ship.vz = 0; w.step(STEP, NO);
+      jumped += w.events.filter((e) => e.type === 'hullJumped').length; w.events.length = 0;
+    }
+    expect(w.govPassed).toBe(true);
+    expect(jumped).toBe(2);
+    expect(w.flags.has('gov_pass_seen')).toBe(true);
+    // the gate itself is still locked to her
+    expect(w.gateWhy).not.toBe('');
+  });
+
+  it('opens for everyone once she wakes it: the locals leave through it', () => {
+    const w = halden();
+    w.govPassed = true;
+    w.flags.add(relayKey(w.bk!.def));
+    let jumped = 0;
+    for (let i = 0; i < 120 / STEP; i++) {
+      w.ship.invuln = 99; w.step(STEP, NO);
+      jumped += w.events.filter((e) => e.type === 'hullJumped').length; w.events.length = 0;
+    }
+    expect(jumped).toBe(3);
   });
 });

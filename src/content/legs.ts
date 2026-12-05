@@ -83,7 +83,7 @@ export const NOTE_CARDS: CardDef[] = [
     // Ashgrove's checkpoint, at the Rift: he locked the Narrows gate and watched it go dark; this time he asks first
     id: 'rift_checkpoint', gist: 'Ashgrove holds the gate', kind: 'checkpoint', caller: 'custody',
     from: 'Inspector Ashgrove · Offices of Peace · Kind Regard', title: 'Checkpoint, again',
-    text: '“Good afternoon. Ashgrove, Kind Regard. You left the Narrows in a hurry. Send your registry, please.”',
+    text: '“Good afternoon. Ashgrove, Kind Regard. You left the Narrows in a hurry, and without a gate pass. Send your registry, please.”',
     ships: [{ variant: 'lancer', n: 1 }, { variant: 'picket', n: 2 }], cargo: 'Custody blockade · the Kind Regard',
     choices: [
       { id: 'codes', label: 'Transmit Sam’s codes', tone: 'bluff', hint: 'A Kellern code on a Kellern hull. He saw the Narrows, though.', odds: { base: 0.6, heat: -0.25 },
