@@ -41,6 +41,9 @@ const list: Rock[] = kinds.map((kind, i) => ({
   id: 11 + i * 7, kind: params.get('shapes') ? 'basalt' : kind, x: 14, z: (i - 1.5) * size * 2.6, vx: 0, vz: 0, size: 0, r: size, hp: 9, maxHp: 9, variant: params.get('shapes') ? i : i % 3,
   ax: 0.3, ay: 1, az: 0.2, spin: 0.12, age: 9, hitT: 0, ox: 0, oz: 0, rot: 0,
 }));
+// ?only=<kind>: one rock of that kind, alone in the row's middle (?v its shape)
+const only = params.get('only') as RockKind | null;
+if (only) list.splice(0, list.length, { ...list[0]!, kind: only, z: 0, variant: Number(params.get('v') ?? '0') });
 
 // ?view=bulwark: one bulwark (?v=0..2 its shape, ?r its radius), seen as the chase camera passes it
 const bulwarks: Bulwark[] = [];

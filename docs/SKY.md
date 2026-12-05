@@ -306,6 +306,13 @@ into the sky's colour. On the shadow side of a rock, the back light (the second 
 camera) puts back a thin line on the silhouette (`rocks.ts` `ROCK_BACK`), so a rock front-lit by a sun behind the camera
 still has an outline.
 
+## Cyrite and the big rocks (owner 2026-12-05)
+
+The owner found the Cyrite rocks and the big rocks let the field down. Cyrite (`rich`) is now dark stone like the rest, with
+the violet kept to its crystals, which are larger and stand clear of the geode (SEATS 7, CLUSTER 4). The backdrop's
+colossi have their own finer shapes (GIANT_DETAIL 16, lean 7) and sit clear of the flight plane; backdrop stone takes a
+grain sized to each rock (`lavaRock` `grain`, scale^0.5) with its finest crumble faded early, so a mountain is not a pebble
+stretched up. Bulwarks run a finer grain (4.4) with deeper relief (0.22). Bench: `tools/rocks.html?only=rich&v=0&orbit=40&d=11&stream=0`.
 ## Planets like the probe pictures (owner 2026-12-05)
 
 - **Phase from the view.** The light is set by the phase angle at the world (camera to light), swung toward the sun's side:
