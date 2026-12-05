@@ -5,10 +5,17 @@ different; far fewer gates; explore a little more; and a gate that is down when 
 journey is about unlocking gates, not jumping from one stop to the next. The design doc is
 "WAYWARD: from a road of jumps to a journey through places" (Claude Doc); this page is what is built.
 
-## What is built: the Reach as a hub, behind `?hubs`
+## The hubs are the story (owner, 5 December 2026)
 
-A new Story journey started with `?hubs` (or `?hubs=halden` to stand in Halden's Reach at once) plays the
-Reach as two systems instead of six:
+"Rather than doing hubs can this all go directly into the main story/game, no weird alternative." Every new Story
+journey plays the hubs (`main.ts` HUBS), and a saved road journey from before takes them up when it loads
+(`sim/journey.ts` joinHubs, from `meta/save.ts` migrate): the stops a hub folds in are skipped from there on, and
+where she is now stays as it is. Regions without a hub yet (from the Drift Deep on) play their stops as before.
+`?hubs=halden`, `?hubs=kessel` and `?hubs=belt` stay as review jumps.
+
+## What is built: the Reach as a hub
+
+A Story journey plays the Reach as two systems instead of six (`?hubs=halden` stands in Halden's Reach at once):
 
 - **Ringhold**, the audit dock's system, as before; its gate goes straight to Halden's Reach.
 - **Halden's Reach**, a hub system (`content/hubs.ts`): 4,000 units to the gate instead of about 2,400.

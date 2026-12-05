@@ -86,7 +86,8 @@ const NEW_SET: RegionSet = 'road';
 /** `?train` plays the training whether or not it has been played (to look at it). */
 const TRAIN = new URLSearchParams(location.search).has('train');
 /** `?hubs` starts a new Story journey whose Reach plays as one hub system with a dark Jump Gate (content/hubs.ts; the core redesign's slice). */
-const HUBS = new URLSearchParams(location.search).has('hubs');
+/** The hub systems are the story (owner, 5 December 2026: one story, no alternative): every new road journey plays them. */
+const HUBS = true;
 
 function el<T extends HTMLElement = HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -1023,7 +1024,7 @@ function boot(review: typeof import('./review') | null): void {
     startOpts.render();
     showStep('diff');
     // while the difficulty is chosen, paint the new journey's first sky (the same whatever the seed)
-    setTimeout(() => { if (!started && step === 'diff') sector.stageSortieSky(sortieDef(newJourney(1, false, NEW_SET, profile.survival))); }, 120);
+    setTimeout(() => { if (!started && step === 'diff') sector.stageSortieSky(sortieDef(newJourney(1, false, NEW_SET, profile.survival, HUBS))); }, 120);
   });
   // Arcade's difficulty step opens on the last one chosen, so a returning player begins with one more tap
   press('m-arcade', () => {
@@ -1199,7 +1200,7 @@ function boot(review: typeof import('./review') | null): void {
   else if (params.has('chapter') && journey) launch('breakout', true);
   // `?expanse` (review): a finished journey flown on into the Expanse, `?expanse=3` from the third sector
   else if (params.has('expanse')) {
-    journey = newJourney(Math.floor(Math.random() * 1e9), false, NEW_SET, profile.survival);
+    journey = newJourney(Math.floor(Math.random() * 1e9), false, NEW_SET, profile.survival, HUBS);
     startExpanse(journey);
     journey.expanse!.sector = Math.max(1, Number(params.get('expanse')) || 1);
     saveJourney(journey);

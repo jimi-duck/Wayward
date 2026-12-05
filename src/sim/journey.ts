@@ -229,6 +229,16 @@ function linkHubs(c: Chart): void {
   }
 }
 
+/**
+ * A road journey from before the hubs were the story (owner, 5 December 2026: one story, no alternative) takes them up from here:
+ * the stops a hub folds in are skipped from now on, and the hubs ahead play as hubs. Where she is now stays as it is.
+ */
+export function joinHubs(j: Journey): void {
+  if (j.chart.regionSet !== 'road' || hubsOn(j)) return;
+  j.carry.flags.push(HUBS_FLAG);
+  linkHubs(j.chart);
+}
+
 /** The regions of the road that have a hub system (content/hubs.ts). */
 export function hubRegions(c: Chart): Set<number> {
   const out = new Set<number>();
