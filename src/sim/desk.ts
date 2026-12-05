@@ -128,9 +128,12 @@ export class Desk {
     if (m !== 'calm' && rng.next() < (m === 'arrive' ? DESK.ping.arrive : DESK.ping.moment)) this.wish.push([m, now]);
   }
 
+  /** In a hub system, while its own story still waits for her at the meeting point: no call rings before the story has been met (set by the world). */
+  waitStory = false;
+
   /** Whether a card of this weight may open now. */
   may(tier: Weight, busy: Busy, now: number, eager = false, chain = false): boolean {
-    if (busy === 'transit' || busy === 'fight') return false;
+    if (busy === 'transit' || busy === 'fight' || (this.waitStory && tier !== 'ambient')) return false;
     if (tier === 'ambient') return true;
     // a scene's call is the point of the system: it rings over mining and tight flying too (the world is paused while it is up), never over a fight
     if ((busy !== 'free' && !(eager && (busy === 'mining' || busy === 'tight'))) || (tier !== 'major' && now - this.arrived < (eager ? DESK.arriveCall : DESK.arrive))) return false;

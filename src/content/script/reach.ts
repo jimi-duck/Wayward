@@ -46,8 +46,8 @@ export const REACH: Row[] = [
   notice('hr_notice', 'halden', { on: 'arrive' }, 'teal', 'Halden’s Reach', 'Kellern port, hospice ring'),
   // the model scene (owner, 22 November 2026, "Make every stop readable"): the arrival looks at the skiff, Ilse speaks first and
   // alone, the card, the paper, and Sam once, at the end
-  objective('hr_objective', 'halden', { on: 'arrive' }, 'Ilse’s skiff · coming alongside', 'Frontier port · refit available'),
-  { id: 'hr_ilse', stop: 'halden', on: { on: 'arrive' }, do: { radio: { from: ILSE, caller: 'miners', text: '“Wayward, Ilse Marrow here, near the hospice ring. Keep moving. I’ll come to you. Kellern may be listening.”' } } },
+  objective('hr_objective', 'halden', { on: 'arrive' }, 'Meet Ilse off the hospice ring', 'Kellern Fuel Dock · refit available'),
+  { id: 'hr_ilse', stop: 'halden', on: { on: 'arrive' }, do: { radio: { from: ILSE, caller: 'miners', text: '“Wayward, Ilse Marrow here. I’m holding off the hospice ring, out of Kellern’s sight. Come to me, nice and slow. They may be listening.”' } } },
   // Ilse's skiff off the hospice ring (content/script/places.ts): she reads the order once Juno holds alongside (no choice: the owner,
   // 31 October 2026), then puts the paper out in a canister to be taken aboard. The gate waits for both, and names the place.
   // The name follows the order wherever it is taken (it can be carried on)
@@ -95,12 +95,15 @@ export const REACH: Row[] = [
   objective('bf_gate', 'branford', { on: 'leave' }, 'Jump to Copperline'),
 
   // ── Stop 5 · Copperline (reckoning) ──
-  notice('cl_notice', 'copperline', { on: 'arrive', delay: 2 }, 'teal', 'Copperline', 'Kellern port · before the Narrows'),
+  // (in Halden's Reach, Copperline is Kellern's fuel dock: the map and the HUD name it, so it has no arrival notice of its own)
+  notice('cl_notice', 'copperline', { on: 'arrive', delay: 2 }, 'teal', 'Copperline', 'Kellern port · before the Narrows', { if: { not: ['hubs'] } }),
   objective('cl_objective', 'copperline', { on: 'arrive', delay: 2 }, 'Copperline · last refit before the Narrows'),
   sam('cl_sam', 'copperline', { on: 'free', after: 5 }, '“This is the last port before the Narrows, Juno. My signal won’t reach any further, so make your repairs now. Beyond the Narrows, you’ll be on your own.”'),
   // a Custody transport crosses the system: Brook, whichever way the ledger went
   card('cl_brook', 'copperline', { on: 'after', row: 'cl_sam', delay: 6 }, 'story_brook_road', { if: { has: ['brook_met'] }, main: true }),
-  card('cl_brook_no', 'copperline', { on: 'after', row: 'cl_sam', delay: 6 }, 'story_brook_declined', { if: { not: ['brook_met'] }, main: true }),
+  card('cl_brook_no', 'copperline', { on: 'after', row: 'cl_sam', delay: 6 }, 'story_brook_declined', { if: { not: ['brook_met', 'hubs'] }, main: true }),
+  // in Halden's Reach, only once she has been to Tallyhouse and turned him down: a clerk she never met cannot say she did
+  card('cl_brook_no_hub', 'copperline', { on: 'after', row: 'cl_sam', delay: 6 }, 'story_brook_declined', { if: { has: ['hubs', 'poi_marlow'], not: ['brook_met'] }, main: true }),
   // the guarded relay: two patrol fighters sit on the mast (sim/world.ts stepTwist)
   lit('cl_relay', 'copperline', 'last gate before the Narrows'),
   objective('cl_gate', 'copperline', { on: 'leave' }, 'Jump to the Narrows'),

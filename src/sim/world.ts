@@ -16,7 +16,7 @@ import { ALLIES, COVER, COVER_DMG, COVER_EVERY, COVER_R, HUNT_PULL, HUNT_SIT, PU
 import { Script, type Output } from './script';
 import { derive, SIG_CLUES, relaysLit, relayFlag, wardenRelays } from './evidence';
 import { GATES, ON_ROAD, REACH_RELAYS } from '../content/road';
-import { ASK_CLOCK_HEAT, CUTTER_SECS, HUB_PORT_REACH, PORT_OPENS, poiFlag, type HubDef } from '../content/hubs';
+import { ASK_CLOCK_HEAT, CUTTER_SECS, HUB_PORT_REACH, MEET_NEAR, meetAt, PORT_OPENS, poiFlag, type HubDef } from '../content/hubs';
 import { debtLeft } from './threads';
 import { GHOST_AFTER, GHOST_STOP, spawnGhost, stepGhost, type Ghost } from './ghost';
 import { DAY_SECONDS, halfDays } from './hunt';
@@ -188,6 +188,10 @@ export const PLACE_AT = 30;
 const GATE_HOLD = 90;
 /** How long a gate whose relay is awake waits for a beat still owed (Ada's note on the wake), at most, before it opens. */
 const LIT_HOLD = 10;
+/** Seconds at most a hub system's job calls wait for her to meet its story. */
+const HUB_CALL_WAIT = 120;
+/** Seconds after she has met a hub's story before its job calls may ring. */
+const HUB_CALL_AFTER = 30;
 /** Seconds from her coming near a gate that waits on a call only waiting its turn, before it says it is holding (the HUD gate line says so all along). */
 const CALL_QUIET = 20;
 /** Units from the gate at which a hold is told and its clock starts: she is waiting at the gate, not only in the ring. */
@@ -1122,6 +1126,12 @@ export class World implements EncounterHost {
     // ...and nothing else is said, and no card or call opens, until the camera's arrival sweep and the system's title are done
     const arriving = !!this.script && !opening && !recovering(this.flags) && !this.tutor;
     this.floor.hush = (arriving && this.runTime < FLOOR.arrival);
+    this.floor.spaced = !!this.bk?.def.hub;
+    // a hub's own job calls wait until she has met its story (at most HUB_CALL_WAIT s): she flies in, looks round, meets the story, then the work
+    // (and HUB_CALL_AFTER s past it, so the story's own card and lines go first)
+    const hubWaits = !!this.bk?.def.hub && !this.area && !!this.storyPlace;
+    if (hubWaits) this.hubMetAt = Infinity; else if (this.hubMetAt === Infinity) this.hubMetAt = this.runTime;
+    this.desk.waitStory = !!this.bk?.def.hub && this.runTime - this.desk.arrived < HUB_CALL_WAIT && (hubWaits || this.runTime - this.hubMetAt < HUB_CALL_AFTER);
     if (!this.scanned && arriving && this.runTime >= SCAN_AT && this.phase === 'play' && b.jumpT < 0) {
       this.scanned = true;
       this.events.push({ type: 'storyNotice', tone: 'teal', headline: SCAN_LINE, reason: this.sortie.name });
@@ -2128,6 +2138,9 @@ export class World implements EncounterHost {
     // in a hub system's point of interest, its people come out from the place itself, and what stands there stands by it
     const ar = this.hereArea;
     if (ar) return meets(def) ? { x: ar.x, z: ar.z } : { x: ar.x + def.off, z: ar.z + def.along * 0.5 };
+    // in a hub system its own story waits at the meeting point, well out from where she arrives: a hull holds there, a fixed place stands there
+    const hub = b.def.hub;
+    if (hub) { const m = meetAt(hub, b); return meets(def) ? m : { x: m.x + Math.sign(def.off) * def.r * 0.5, z: m.z }; }
     const at = placeAt(def, b);
     const d = Math.hypot(b.lane.x, b.lane.z) || 1, fx = b.lane.x / d, fz = b.lane.z / d;
     const her = s.x * fx + s.z * fz, its = at.x * fx + at.z * fz;
@@ -2168,7 +2181,12 @@ export class World implements EncounterHost {
     const moving = meets(sp.def) || handed(sp.def);
     if (moving) {
       // the story comes to her: the hull flies out and keeps pace off her port side; what it hands across flies to her
-      if (this.mover?.id !== sp.def.id) this.mover = { id: sp.def.id, x: sp.x, z: sp.z, vx: 0, vz: 0 };
+      if (this.mover?.id !== sp.def.id) {
+        // in a hub system a hull waits at the meeting point until she comes near it
+        const hub = this.bk?.def.hub;
+        if (hub && meets(sp.def) && Math.hypot(sp.x - this.ship.x, sp.z - this.ship.z) > MEET_NEAR) return;
+        this.mover = { id: sp.def.id, x: sp.x, z: sp.z, vx: 0, vz: 0 };
+      }
       // a hull keeps station ahead of her, in sight, until its hail is heard; then it comes alongside
       if (meets(sp.def)) stepMeet(this.mover, this.ship, topSpeed(this.hull), dt, alongside(sp.def), this.hailed(sp.def) ? 0 : STATION);
       else stepHanded(this.mover, this.ship, dt);
@@ -2223,6 +2241,9 @@ export class World implements EncounterHost {
   }
 
   /** A hull's hail has been heard, or is not coming (its row never triggered once the arrival was over and a little more). */
+  /** When she met a hub system's own story (Infinity while it still waits for her). */
+  private hubMetAt = Infinity;
+
   private hailed(def: StoryPlaceDef): boolean {
     if (!def.hail) return true;
     if (this.rowHeard(def.hail)) return true;
@@ -2456,7 +2477,7 @@ export class World implements EncounterHost {
     // (a woken relay is told wherever she is: a given one wakes while she holds further off, an adrift one tumbles away)
     const sites: Record<string, { x: number; z: number } | null> = { gate: b.lane, port: b.port, audit: b.audit, mast: relayOf(b), relay: b.def.script === 'narrows' ? relayOf(b) : this.uplink >= 1 && !this.area ? { x: this.ship.x, z: this.ship.z } : null };
     const ar = this.hereArea;
-    for (const p of stopPlaces(STORY_PLACES, this.stopKey, this.flags)) sites[p.id] = ar ? { x: ar.x, z: ar.z } : placeAt(p, b);
+    for (const p of stopPlaces(STORY_PLACES, this.stopKey, this.flags)) sites[p.id] = ar ? { x: ar.x, z: ar.z } : b.def.hub ? meetAt(b.def.hub, b) : placeAt(p, b);
     return {
       t, arrived: this.areaAt >= 0 ? this.areaAt : this.desk.arrived, busy, free: this.scriptFree(busy, t), slow: this.stageSlow(), tank: this.tankCap ? this.fuel / this.tankCap : 0, flags: this.flags,
       // the first system past Cerro has its own word on the pursuit (stolen): the days count from the next stop

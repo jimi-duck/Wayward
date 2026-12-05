@@ -103,7 +103,7 @@ describe('Halden’s Reach, in its places', () => {
     const sp = w.storyPlace!;
     expect(sp.def.id).toBe('hr_skiff');
     expect(guideTarget(w)).toMatchObject({ kind: 'story', name: 'Ilse’s skiff' });
-    expect(goalOf(w).goal).toBe('Ilse’s skiff is coming alongside');
+    expect(goalOf(w).goal).toBe('Meet Ilse off the hospice ring');
     expect(w.seenPlaces().some((p) => p.kind === 'story')).toBe(true);
     // short of the gate before the skiff reaches her: it is shut, and says for what
     const b = w.bk!;

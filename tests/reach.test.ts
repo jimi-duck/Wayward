@@ -75,7 +75,7 @@ describe('Halden’s Reach, and Ilse’s buoy at Tallyhouse', () => {
 
   it('is the model scene: Ilse speaks first, and Sam once, at the end', () => {
     const p = fly(at(2), { story_handwriting: 'grandmother' });
-    expect(p.pings[0]).toContain('Ilse Marrow here, near the hospice ring');
+    expect(p.pings[0]).toContain('Ilse Marrow here. I’m holding off the hospice ring');
     const sam = p.pings.filter((t) => t.includes('Tallyhouse keeps Kellern’s accounts') || t.includes('Old Warden families'));
     expect(sam).toEqual(['“Someone ordered the gates shut, Juno. It wasn’t an accident. The order is signed L. C. Tallyhouse keeps Kellern’s accounts. Someone there may know who L. C. is.”']);
   });
