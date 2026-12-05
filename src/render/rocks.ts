@@ -134,6 +134,8 @@ const ROCK_EDGE = '0.0';
 const ROCK_NIGHT = 0.03;
 /** The sky's light on a rock's limb, near and far (times WORLD_RIM, the nebula's colour). */
 const SKY_LIMB_NEAR = 0.05, SKY_LIMB_FAR = 0.5;
+/** The back light's thin line on a rock's shadow-side silhouette (times the rim light, about 1.5 to 2.6 in a fight). */
+const ROCK_BACK = 1.6;
 /**
  * The lights chunk with one change for stone: every directional light after the sun (index 0, the key) is dimmed on the
  * side of the rock turned away from the sun, judged on the smooth shape rather than the bumped surface, so the night side
@@ -322,10 +324,17 @@ export function lavaRock(detail: number, lava: number, bump: number, look: RockL
           // so a far rock is outlined in the sky's colour instead of standing as a flat cut-out
           float skyLimb = pow(1.0 - clamp(dot(normalize(nonPerturbedNormal), viewV), 0.0, 1.0), 3.5);
           totalEmissiveRadiance += uSkyRim * skyLimb * (${SKY_LIMB_NEAR.toFixed(2)} + ${SKY_LIMB_FAR.toFixed(2)} * smoothstep(25.0, 160.0, length(vViewPosition)));
+          // the back light: the second light sits behind the rock from the camera wherever it looks, but on the night side it
+          // is cut (ROCK_LIGHTS) and at the limb a light from behind lights almost nothing. So its edge is put back as a thin
+          // line on the shadow side's silhouette: with the sun behind the camera, a rock still has a lit outline, not a flat face
+          #if NUM_DIR_LIGHTS > 1
+            float backLimb = pow(1.0 - clamp(dot(normalize(nonPerturbedNormal), viewV), 0.0, 1.0), 4.0);
+            totalEmissiveRadiance += directionalLights[1].color * max(diffuseColor.rgb, vec3(0.02)) * backLimb * (1.0 - rockDay) * ${ROCK_BACK.toFixed(2)};
+          #endif
         #endif
         #include <aomap_fragment>`);
   };
-  m.customProgramCacheKey = () => `stone-rock22-${detail}-${lava}-${bump}-${look.id}-${ember ? 1 : 0}`;
+  m.customProgramCacheKey = () => `stone-rock23-${detail}-${lava}-${bump}-${look.id}-${ember ? 1 : 0}`;
   return m;
 }
 
