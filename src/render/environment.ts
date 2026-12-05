@@ -9,8 +9,11 @@ import { Belt } from './belt';
 import { bakeSky, detailTile, repaintDetailTile, dirOf, FarBodies, Parallax, skyFor, SUN_AZ, SUN_EL, type Sky } from './sky';
 import { Starfield } from './starfield';
 import { Phenomena } from './phenomena';
+import { HOLE_STEPS, SKY_LEVEL, SKY_MAP } from './singularity';
 import { Depth } from './depth';
 import { WORLD_RIM } from './kit';
+import { ROCK_BIO } from './rocks';
+import { signatureOf } from './signature';
 import { SkyReflections } from './reflect';
 
 // ── deep space ────────────────────────────────────────────────────────────
@@ -110,7 +113,7 @@ export class Environment {
     // The sky is drawn on a dome with one material for the page's life. As scene.background three
     // would turn each new sky into a cube map through a throwaway program, linked again every system.
     this.dome = new ShaderMaterial({
-      uniforms: { uMap: { value: null as Texture | null }, uDetail: { value: null as Texture | null }, uLevel: { value: 1 }, uTime: { value: 0 }, uShift: { value: new Vector3() }, uFocus: { value: new Vector3(0.5, 0.4, 1) }, uRes: { value: new Vector2(1, 1) }, uSunD: { value: dirOf(SUN_AZ, SUN_EL) }, uSunC: { value: new Color(1, 0.9, 0.8) } },
+      uniforms: { uMap: { value: null as Texture | null }, uDetail: { value: null as Texture | null }, uLevel: SKY_LEVEL, uTime: { value: 0 }, uShift: { value: new Vector3() }, uFocus: { value: new Vector3(0.5, 0.4, 1) }, uRes: { value: new Vector2(1, 1) }, uSunD: { value: dirOf(SUN_AZ, SUN_EL) }, uSunC: { value: new Color(1, 0.9, 0.8) } },
       vertexShader: /* glsl */ `
         varying vec3 vDir;
         void main() {
@@ -245,6 +248,7 @@ export class Environment {
     const old = this.baked;
     this.baked = bakeSky(this.renderer, this.sky);
     this.dome.uniforms.uMap!.value = this.baked.texture;
+    SKY_MAP.value = this.baked.texture;
     this.scene.environment = this.reflect.update(this.baked.texture, this.sunCol);
     this.field.setSkyMap(this.baked.texture);
     if (!lost) old?.dispose();
@@ -262,6 +266,7 @@ export class Environment {
     const old = this.baked;
     this.baked = bakeSky(this.renderer, sky);
     this.dome.uniforms.uMap!.value = this.baked.texture;
+    SKY_MAP.value = this.baked.texture;
     old?.dispose();
     if (this.far) { this.far.group.removeFromParent(); this.far.dispose(); }
     // the planet takes its light from the key's quarter of the sky
@@ -271,7 +276,7 @@ export class Environment {
     this.field.setSky(sky);
     this.phenomena.setSky(sky);
     // the ambient bounce is the nebula's own colour, kept low, so the shadow sides stay dark but never a dead grey
-    this.hemi.color.copy(HEMI_SKY).lerp(sky.neb[0], 0.55).lerp(sky.accent, 0.08);
+    this.hemi.color.copy(HEMI_SKY).lerp(sky.neb[0], 0.3).lerp(sky.accent, 0.05);
     // distant rock fades into the sky's own colour, not into black
     this.haze.copy(sky.neb[0]).lerp(sky.neb[1], 0.3).multiplyScalar(0.16);
     // warm sun on one side, the sky's cool second colour on the rim behind
@@ -292,6 +297,10 @@ export class Environment {
     setGasLight(this.sunCol, GAS_SKY);
     this.mid.setSky(sky);
     this.belt.setSky(sky);
+    // life on the rock: the region's one accent glow and how much of the field is grown over
+    const sig = signatureOf(sky.palette);
+    ROCK_BIO.colour.value.setRGB(...sig.bio);
+    ROCK_BIO.life.value = sig.life;
   }
 
   /**
@@ -339,6 +348,7 @@ export class Environment {
     this.depth.setThin(low);
     this.mid.setLean(low || !detail);
     this.belt.setLean(low || !detail);
+    HOLE_STEPS.value = low || !detail ? 28 : 48;
     const mat = this.dome;
     if (mat.defines.DETAIL === (detail ? '' : undefined)) return;
     if (!detail) delete mat.defines.DETAIL; else { mat.defines.DETAIL = ''; mat.uniforms.uDetail!.value = detailTile(this.renderer); }

@@ -26,7 +26,7 @@ interface Layer {
   bright: number;
   /** 0 smooth scatter, 1 follows the band and the clumps. */
   clump: number;
-  /** 0 plain point, 1 halo and cross. */
+  /** 0 plain point, 1 halo and cross, 2 a hard core with six diffraction spikes. */
   glow: number;
   /** Twinkle depth, 0 to 1. */
   twinkle: number;
@@ -41,6 +41,9 @@ const LAYERS: readonly Layer[] = [
   { count: 1300, size: [1.4, 2.3], bright: 0.62, clump: 0.7, glow: 0, twinkle: 0.12, rate: 2.5e-5, sky: true },
   { count: 110, size: [3.6, 6.4], bright: 1.15, clump: 0.2, glow: 1, twinkle: 0.4, rate: 5e-5, sky: true },
   { count: 0, size: [2.4, 3.6], bright: 0.55, clump: 0, glow: 0.5, twinkle: 0.85, rate: 4e-5, sky: false },
+  // a dozen of the nearest, brightest stars with the telescope's six-point diffraction spikes (glow 2), as in the JWST
+  // fields; last, so the stars of the layers above are where they were
+  { count: 14, size: [40, 76], bright: 1.05, clump: 0.3, glow: 2, twinkle: 0.12, rate: 5e-5, sky: true },
 ];
 
 function rand(seed: number) {
@@ -94,7 +97,7 @@ export class Starfield {
           float through = mix(1.0, a * a, uSkyOn);
           vCol = color * through;
           vFx = vec2(fx.x, tw);
-          gl_PointSize = size * uDpr * mix(1.0, 0.88 + 0.12 * tw, fx.x);
+          gl_PointSize = size * uDpr * mix(1.0, 0.88 + 0.12 * tw, min(fx.x, 1.0));
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
           gl_Position.z = gl_Position.w; // at infinity
         }`,
@@ -103,6 +106,23 @@ export class Starfield {
         void main() {
           vec2 p = gl_PointCoord - 0.5;
           float r = length(p) * 2.0;
+          if (vFx.x > 1.5) {
+            // the telescope's star: a small hard core, a tight glow, and six thin spikes (the hexagonal mirror's three
+            // struts: vertical and two at 60 degrees) with a fainter short pair across them; each spike thins and fades out
+            float core = exp(-r * r * 260.0) * 1.4 + exp(-r * r * 40.0) * 0.22;
+            float fade = pow(max(1.0 - r, 0.0), 2.2);
+            float sp = 0.0;
+            for (int i = 0; i < 3; i++) {
+              float an = 1.5708 + float(i) * 1.0472;
+              vec2 nn = vec2(-sin(an), cos(an));
+              float dd = dot(p, nn) * 2.0;
+              sp += exp(-dd * dd / 0.00012);
+            }
+            float strut = exp(-p.y * p.y * 4.0 / 0.00008) * pow(max(1.0 - r * 1.8, 0.0), 2.0) * 0.45;
+            float a = (core + (sp * 0.85 + strut) * fade) * vFx.y;
+            gl_FragColor = vec4(vCol * a, 1.0);
+            return;
+          }
           float core = smoothstep(1.0, 0.0, r * mix(1.1, 3.2, vFx.x));
           core *= core;
           float halo = vFx.x * exp(-r * r * 7.0) * 0.38;

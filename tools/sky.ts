@@ -6,6 +6,7 @@ import { Starfield } from '../src/render/starfield';
 import { Post } from '../src/render/post';
 import { TIERS } from '../src/render/quality';
 import { createRenderer, fitRenderer } from '../src/render/renderer';
+import { singularity, SKY_MAP } from '../src/render/singularity';
 
 const params = new URLSearchParams(location.search);
 const tier = TIERS[TIERS.length - 1]!;
@@ -22,6 +23,13 @@ stars.setSky(sky);
 scene.add(stars.group);
 const h = sky.hero!;
 camera.lookAt(dirOf(h.az + Number(params.get('off') ?? '0'), h.el));
+// ?hole=1: a black hole where the camera looks (&tilt=0.3, the sine of the view over its disc), lensing this bake
+if (params.has('hole')) {
+  SKY_MAP.value = baked.texture;
+  const hole = singularity(Number(params.get('size') ?? '80'), sky.accent.clone().lerp(sky.neb[2], 0.3).multiplyScalar(1.2), Number(params.get('tilt') ?? '0.28'));
+  hole.position.copy(dirOf(h.az + Number(params.get('off') ?? '0'), h.el).multiplyScalar(1500));
+  scene.add(hole);
+}
 document.title = `sky bench: palette ${sky.palette} hero ${h.kind}`;
 
 function frame(): void {

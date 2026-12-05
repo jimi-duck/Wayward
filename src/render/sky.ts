@@ -294,23 +294,37 @@ const BAKE = /* glsl */ `
     if (m < 0.004) return vec3(0.0);
     vec3 q = d * 2.2 + s;
     vec3 w = vec3(fbm(q, 4), fbm(q + 5.2, 4), fbm(q + 9.7, 4));
-    vec3 q2 = d * 3.4 + w * 2.2 + s;
+    // less swirl than before (the warp was 2.2 and the gas read as marbled oil): the photographs show billowing clumps,
+    // so a billow octave set (|noise|, puffy, sharp-creased) is folded into the body
+    vec3 q2 = d * 3.4 + w * 1.5 + s;
     float n = fbm(q2, 6);
+    float bil = 0.0, ba = 0.5; vec3 bq = q2 * 1.3 + 4.0;
+    for (int i = 0; i < 4; i++) { bil += ba * abs(snoise(bq)); bq = bq * 2.1 + 3.7; ba *= 0.5; }
+    n = mix(n, 0.25 + bil * 0.9, 0.45);
     float body = smoothstep(0.4, 0.85, n * (0.55 + m * 0.75)) * m;
-    float hue = fbm(q2 * 1.6 + 3.0, 4);
+    // colour changes over large zones (as the gas's elements and its distance from the hot stars do), not in fine bands:
+    // a fine hue read as marbled stone
+    float hue = mix(fbm(d * 1.5 + s + 3.0, 3), fbm(q2 * 0.8 + 3.0, 3), 0.3);
     float core = pow(smoothstep(0.55, 0.95, n), 3.0) * m * m;
     // thin bright ridges inside the gas: where it is folded, it catches the light
     float ridge = 1.0 - abs(snoise(q2 * 2.3 + w * 1.4));
     ridge = pow(ridge, 3.0) * (0.6 + 0.4 * (1.0 - abs(snoise(q2 * 5.1 + 2.0))));
-    // dark filaments torn through it
-    float lane = smoothstep(0.55, 0.78, fbm(d * 7.0 + w * 3.0 + s, 5));
-    shade = max(shade, lane * m * 0.75);
+    // dark dust torn through it: crisp-edged lanes (dust is opaque, its edge is sharp in the telescope pictures), with
+    // finer dark threads combed off them
+    float laneN = fbm(d * 7.0 + w * 3.0 + s, 5);
+    float lane = smoothstep(0.56, 0.66, laneN) + smoothstep(0.58, 0.62, fbm(d * 15.0 + w * 4.0 + s * 1.3, 4)) * 0.35 * smoothstep(0.45, 0.56, laneN);
+    shade = max(shade, min(lane, 1.0) * m * 0.82);
     vec3 tint = mix(uNebA, uNebB, smoothstep(0.3, 0.7, hue));
     tint = mix(tint, vec3(dot(tint, vec3(0.3, 0.5, 0.2))), 0.15);
     // a few knots lean to the accent (magenta in the blue and violet skies)
     tint = mix(tint, uNebD, smoothstep(0.6, 0.85, hue) * 0.75);
     float wisp = ridge * smoothstep(0.35, 0.7, n) * m;
-    return tint * body * 1.0 + tint * wisp * 0.3 + uNebC * (core * 0.4 + wisp * wisp * 0.12);
+    // ionisation fronts: the hot stars sit in the cloud's heart, so a dense clump's face turned toward it glows (the bright
+    // rims of the Carina and Eagle pictures). The density a step toward the heart: where it falls, this is the lit face.
+    float nIn = fbm(q2 + normalize(c - d * dot(d, c) + 1e-4) * 0.05, 6);
+    float front = smoothstep(0.01, 0.06, n - nIn) * smoothstep(0.5, 0.7, n) * m;
+    vec3 hot = mix(uNebC, tint, 0.35);
+    return tint * body * 1.0 + tint * wisp * 0.16 + uNebC * (core * 0.4 + wisp * wisp * 0.08) + hot * front * 0.3;
   }
 
   // the detail tile: three fields of fine wisps, seamless round the sky (u runs on a circle), mirrored over the poles (v).
