@@ -335,3 +335,13 @@ drawn hero sits (`PLATE_H` 1.7 hero sizes tall, `PLATE_K` 0.8 glow), tilted a th
 ellipse so a painted frame never shows. It is added as light; where the plate is darker than its mip-blurred surroundings
 (dust over bright gas) it hides the sky and stars behind, and the drawn clouds behind it step back to 55%. A palette
 with no plate keeps the drawn great nebula. Bench: `tools/sky.html?palette=0..9&fov=80` (`&noplate=1` for the drawn one).
+
+## Stone by region (owner 2026-12-05)
+
+Each region's rock is its own stone (`signature.ts` `stone`, read by every `lavaRock` material through `rocks.ts`
+`ROCK_REGION`): its dark and light shades, how strongly it is bedded, rime on its open crests, a glassy or metal sheen,
+and a stretch on each rock (long, flat, deep; held to 1.15 on the long axis so a rock never reaches far past what it
+collides as). Reach grey basalt, blocky, a little rime; Marches warm sandstone in thick beds, slabs; Hollows black glassy
+stone; Belt rust iron with a metal sheen; Deep blue-grey ice rock, rimed; Yards charcoal slag; Free Ports soot-brown;
+Last Lanes near-black shards. The kind's tint (basalt, iron, rich, volatile) still sits on top. Bench:
+`tools/rocks.html?palette=N` (`&only=basalt&v=0&orbit=40&d=11` for one rock).

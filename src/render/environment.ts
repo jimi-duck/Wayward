@@ -13,7 +13,7 @@ import { Phenomena } from './phenomena';
 import { HOLE_STEPS, SKY_LEVEL, SKY_MAP } from './singularity';
 import { Depth } from './depth';
 import { WORLD_RIM } from './kit';
-import { ROCK_BIO } from './rocks';
+import { ROCK_BIO, ROCK_REGION } from './rocks';
 import { signatureOf } from './signature';
 import { SkyReflections } from './reflect';
 
@@ -306,6 +306,14 @@ export class Environment {
     const sig = signatureOf(sky.palette);
     ROCK_BIO.colour.value.setRGB(...sig.bio);
     ROCK_BIO.life.value = sig.life;
+    // the region's stone; its stretch is held to 1.15 on the long axis, so a rock never reaches far past what it collides as
+    const st = sig.stone;
+    ROCK_REGION.dark.value.setRGB(...st.dark);
+    ROCK_REGION.light.value.setRGB(...st.light);
+    ROCK_REGION.strata.value = st.strata;
+    ROCK_REGION.frost.value = st.frost;
+    ROCK_REGION.sheen.value = st.sheen;
+    ROCK_REGION.stretch.set(...st.stretch).divideScalar(Math.max(1, Math.max(...st.stretch) / 1.15));
   }
 
   /**
