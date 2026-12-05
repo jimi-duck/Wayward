@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { STEP } from '../src/core/loop';
 import { HUBS, poiFlag } from '../src/content/hubs';
 import { gateOf, sysById } from '../src/sim/chart';
-import { newJourney, options, sortieDef, type Journey } from '../src/sim/journey';
+import { hubsOn, joinHubs, newJourney, options, sortieDef, type Journey } from '../src/sim/journey';
+import { migrate } from '../src/meta/save';
 import { World } from '../src/sim/world';
 import { bearing, hubBoard } from '../src/sim/hubboard';
 import { courseGuide, navPlaces, setCourse } from '../src/sim/nav';
@@ -264,5 +265,18 @@ describe('the Reach as a hub system', () => {
     w.berthSeen('halden_ilse');
     expect(w.berthDue()).toBeNull();
     expect(w.flags.has('ada_named')).toBe(true);
+  });
+});
+
+describe('the hubs are the story (owner, 5 December 2026)', () => {
+  it('a saved road journey from before takes them up when it loads', () => {
+    const j = newJourney(7, false, 'road');
+    expect(hubsOn(j)).toBe(false);
+    const back = migrate(JSON.parse(JSON.stringify(j)))!;
+    expect(hubsOn(back)).toBe(true);
+    // and once more changes nothing
+    const lanes = back.chart.routes.length;
+    joinHubs(back);
+    expect(back.chart.routes.length).toBe(lanes);
   });
 });
