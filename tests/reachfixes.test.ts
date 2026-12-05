@@ -20,7 +20,7 @@ function at(col: number, seed = 5): Journey {
   j.at = line[line.length - 1]!.id;
   j.status = 'sortie';
   j.dest = null;
-  j.carry.flags.push('archive_woke', 'brook_free');
+  j.carry.flags.push('archive_woke', 'brook_free', 'ilse_lead');
   j.carry.cyrite = 60;
   return j;
 }

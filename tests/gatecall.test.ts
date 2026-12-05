@@ -19,6 +19,8 @@ function at(name: string, seed = 5) {
   j.at = s.id;
   j.status = 'sortie';
   j.dest = null;
+  // (Halden's fuel dock has sent her to Ilse: content/berths.ts halden_dock)
+  j.carry.flags.push('ilse_lead');
   return j;
 }
 

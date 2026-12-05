@@ -34,7 +34,7 @@ export interface HubArea {
  * What the dark Jump Gate needs, in order: the first missing flag is the reason the HUD gives (English, for t()). `step` is the
  * need as a line on the HUD's list, and `at` where it is done: the story place waiting for her, or the gate's relay.
  */
-export interface HubNeed { flags: string[]; why: string; step: string; at?: 'story' | 'relay' }
+export interface HubNeed { flags: string[]; why: string; step: string; at?: 'story' | 'relay' | 'port' }
 
 /**
  * A named clock on the chase (story delivery plan, pillar 5): Wanted crossing `at` is told by its name, with the next one as its
@@ -83,6 +83,7 @@ export const HUBS: Record<string, HubDef> = {
     ],
     absorbed: ['Northfold', 'Tallyhouse', 'Miners’ Gap', 'Copperline'],
     needs: [
+      { flags: ['ilse_lead', 'ilse_met', 'frag_order', 'order_aboard'], why: 'restock at the fuel dock first', step: 'Restock at Kellern Fuel Dock', at: 'port' },
       { flags: ['frag_order', 'order_aboard'], why: 'find the order first', step: 'Find the order', at: 'story' },
       { flags: [lit('halden')], why: 'wake the relay', step: 'Wake the relay', at: 'relay' },
     ],
@@ -92,7 +93,8 @@ export const HUBS: Record<string, HubDef> = {
       { at: 1, name: 'Kellern shuts its fuel dock', does: 'port' },
     ],
     chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.2 },
-    meet: { along: 0.2, off: -520 },
+    // (past the fuel dock, where she goes first: owner, 5 December 2026)
+    meet: { along: 0.55, off: -600 },
     field: { density: 0.6, bulwarks: 2 },
   },
   // the Marches (owner, 4 December 2026: the next region as a hub): Kessel Hold's moot, with Wake, Tamsin Field, the Long Walk, Gannet

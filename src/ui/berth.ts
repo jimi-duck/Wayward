@@ -75,7 +75,8 @@ export class BerthPanel {
     const prev = $('bt-lines').lastElementChild as HTMLElement | null;
     if (prev?.dataset.who === who) { const li = h('li', `bt-l ${who === 'Juno' ? 'juno' : who === 'ADA-1' ? 'core' : 'cast'} cont`, '', h('div', 'bt-say', '', h('p', '', t(text)))); li.dataset.who = who; return li; }
     const kind = who === 'Juno' ? 'juno' : who === 'ADA-1' ? 'core' : 'cast';
-    const face = kind === 'cast' && FACE_OF[who] ? artImg('contact', FACE_OF[who]!, 'bt-face') : null;
+    // someone not yet drawn keeps the face's place with their initial, so the words stay in their column
+    const face = kind !== 'cast' ? null : FACE_OF[who] ? artImg('contact', FACE_OF[who]!, 'bt-face') : h('i', 'bt-face bt-blank', t(who).slice(0, 1));
     const mark = kind === 'core' ? h('i', 'core-pulse') : null;
     const li = h('li', `bt-l ${kind}`, '', face, h('div', 'bt-say', '', h('b', 'bt-who', '', mark, document.createTextNode(t(who))), h('p', '', t(text))));
     li.dataset.who = who;

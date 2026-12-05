@@ -17,9 +17,40 @@ function halden(): World {
   return new World(11, { mode: 'breakout', sortie: { ...sortieDef(j), pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, blockade: false, place: null, thren: 0, calloway: Infinity }, carry: j.carry });
 }
 
+/** Dock at the fuel dock, hear Tobin, cast off. */
+function restock(w: World): void {
+  const p = w.bk!.port!;
+  w.ship.x = p.x; w.ship.z = p.z; w.ship.vx = w.ship.vz = 0;
+  for (let i = 0; i < 3 / STEP && w.phase !== 'dock'; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
+  expect(w.phase).toBe('dock');
+  const b = w.berthDue()!;
+  expect(b.id).toBe('halden_dock');
+  w.berthSeen(b.id);
+  w.undock();
+  // she flies back out of the dock's reach
+  w.ship.x = 0; w.ship.z = 0;
+  for (let i = 0; i < 1 / STEP; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
+  expect(Math.hypot(w.bk!.port!.x, w.bk!.port!.z)).toBeGreaterThan(500);
+}
+
 describe('flying into a hub system', () => {
+  it('opens Halden’s Reach at the fuel dock: Ilse is not on the scope until the dock has sent her there', () => {
+    const w = halden();
+    for (let i = 0; i < 20 / STEP; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
+    expect(w.storyPlace).toBeNull();
+    expect(w.gateWhy).toBe('restock at the fuel dock first');
+    restock(w);
+    expect(w.flags.has('ilse_lead')).toBe(true);
+    let heard = false;
+    for (let i = 0; i < 40 / STEP && !heard; i++) { w.ship.invuln = 99; w.step(STEP, NO); heard = w.floor.log.some((l) => l.id === 'cue_hr_ilse'); }
+    expect(heard).toBe(true);
+    expect(w.storyPlace!.def.id).toBe('hr_skiff');
+    expect(w.gateWhy).toBe('find the order first');
+  });
+
   it('has Ilse wait at the meeting point, well out, until she comes near', () => {
     const w = halden();
+    restock(w);
     for (let i = 0; i < 30 / STEP; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
     const sp = w.storyPlace!, m = meetAt(HUBS.halden!, w.bk!);
     expect(sp.def.id).toBe('hr_skiff');
@@ -29,6 +60,8 @@ describe('flying into a hub system', () => {
 
   it('tells the story as she flies it: no call before she has met it, and its lines spread out', () => {
     const w = halden();
+    restock(w);
+    const from = w.runTime;
     const cards: Array<[number, string]> = [], voices: number[] = [];
     let met = Infinity;
     for (let i = 0; i < 160 / STEP; i++) {
@@ -42,7 +75,7 @@ describe('flying into a hub system', () => {
       w.step(STEP, NO);
       for (const e of w.floor.log.slice(-1)) if (e.kind === 'voice' && !e.reply && !voices.includes(e.t)) voices.push(e.t);
     }
-    expect(met).toBeGreaterThan(25);
+    expect(met - from).toBeGreaterThan(20);
     expect(cards[0]?.[1]).toBe('story_order');
     for (let k = 1; k < voices.length; k++) if (voices[k]! - voices[k - 1]! < FLOOR.spaced - 0.1) {
       // only a hand-over's cue may follow closely

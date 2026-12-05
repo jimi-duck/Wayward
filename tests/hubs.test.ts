@@ -28,7 +28,7 @@ function at(col: number, hubs = true): Journey {
   j.at = line[line.length - 1]!.id;
   j.status = 'chart';
   j.dest = null;
-  j.carry.flags.push('archive_woke', 'ship_stolen', 'codes_passed');
+  j.carry.flags.push('archive_woke', 'ship_stolen', 'codes_passed', 'ilse_lead');
   return j;
 }
 
@@ -128,9 +128,10 @@ describe('the Reach as a hub system', () => {
   it('lists what the dark gate needs, and where, with the places not yet visited', () => {
     const w = halden();
     const b = hubBoard(w)!;
-    expect(b.steps.map((x) => x.text)).toEqual(['Find the order', 'Wake the relay']);
+    expect(b.steps.map((x) => x.text)).toEqual(['Restock at Kellern Fuel Dock', 'Find the order', 'Wake the relay']);
+    expect(b.steps[0]!.done).toBe(true);
     expect(b.now?.text).toBe('Find the order');
-    expect(b.steps[1]!.at?.name).toBe('Warden relay');
+    expect(b.steps[2]!.at?.name).toBe('Warden relay');
     expect(b.places.map((p) => p.name)).toEqual(['Kellern Fuel Dock', 'Shuttle', 'Beacon']);
     // the shuttle lies to port of her line, the beacon to starboard
     const sh = w.bk!.areas!.find((a) => a.script === 'marlow')!, be = w.bk!.areas!.find((a) => a.script === 'branford')!;

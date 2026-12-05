@@ -19,7 +19,7 @@ function at(i: number, seed = 5): Journey {
   j.at = line[line.length - 1]!.id;
   j.status = 'sortie';
   j.dest = null;
-  j.carry.flags.push('archive_woke');
+  j.carry.flags.push('archive_woke', 'ilse_lead');
   j.carry.cyrite = 60;
   return j;
 }
@@ -75,7 +75,7 @@ describe('Halden’s Reach, and Ilse’s buoy at Tallyhouse', () => {
 
   it('is the model scene: Ilse speaks first, and Sam once, at the end', () => {
     const p = fly(at(2), { story_handwriting: 'grandmother' });
-    expect(p.pings[0]).toContain('Ilse Marrow here. I’m holding off the hospice ring');
+    expect(p.pings[0]).toContain('Ilse Marrow here. Tobin says you’re asking about the gates');
     const sam = p.pings.filter((t) => t.includes('Tallyhouse keeps Kellern’s accounts') || t.includes('Old Warden families'));
     expect(sam).toEqual(['“Someone ordered the gates shut, Juno. It wasn’t an accident. The order is signed L. C. Tallyhouse keeps Kellern’s accounts. Someone there may know who L. C. is.”']);
   });

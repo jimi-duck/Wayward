@@ -34,6 +34,7 @@ export function hubBoard(w: World): Board | null {
     let at: BoardAt | null = null;
     if (!done && n.at === 'story' && sp) at = { name: sp.def.name, x: sp.x, z: sp.z };
     if (!done && n.at === 'relay') { const r = relayOf(b); if (r) at = { name: 'Warden relay', ...r }; }
+    if (!done && n.at === 'port' && b.port) at = { name: b.port.name, x: b.port.x, z: b.port.z };
     return { text: n.step, done, at };
   });
   const met = steps.filter((x) => x.done).length;
