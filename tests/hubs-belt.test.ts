@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { STEP } from '../src/core/loop';
-import { HUBS } from '../src/content/hubs';
+import { HUBS, poiFlag } from '../src/content/hubs';
 import { gateOf } from '../src/sim/chart';
-import { sortieDef, type Journey } from '../src/sim/journey';
+import { options, sortieDef, type Journey } from '../src/sim/journey';
 import { journeyAtHub } from '../src/sim/skip';
 import { World } from '../src/sim/world';
 import { navPlaces } from '../src/sim/nav';
 import { boardAsked } from '../src/content/board';
 
-// The Salvage Belt as a hub (content/hubs.ts, `?hubs=belt`, owner 5 December 2026): through the Rift straight to Kessler's Wreck,
-// which folds in Breakwater, the Scrap Exchange, the Graveyard, Kiln and Tarik's Lamps; its gate is dark until Ada's recorder is cut
-// free and the relay is awake; then the Scrapgate.
+// The Drift Belt as a hub (content/hubs.ts, `?hubs=belt`, owner 5 December 2026: the Salvage Belt and the Drift Deep as one region):
+// through the Rift straight to Kessler's Wreck, which folds in the Belt's stops, the Scrapgate and the Deep's; its gate is dark until
+// Ada's recorder is cut free and the relay is awake; then the Slow Door.
 
 const NO = { turn: 0, thrust: 0, aim: null, fire: false, torpedo: false, roll: false, brk: false, device: 'keyboard' } as const;
 
@@ -34,10 +34,14 @@ function run(w: World, secs: number, done: () => boolean, fly = true): void {
 }
 
 describe('the Salvage Belt as a hub system', () => {
-  it('goes from the Rift straight to Kessler’s Wreck, and on from there to the Scrapgate', () => {
+  it('goes from the Rift straight to Kessler’s Wreck, and on from there to the Slow Door', () => {
     const j = journeyAtHub(7, undefined, 'belt');
     expect(j.chart.systems.find((s) => s.id === j.at)!.name).toBe('Kessler’s Wreck');
-    expect(j.dest).toBe(gateOf(j.chart, 2).id);
+    expect(j.dest).toBe(gateOf(j.chart, 3).id);
+    expect(gateOf(j.chart, 3).name).toBe('The Slow Door');
+    j.dest = null;
+    j.status = 'chart';
+    expect(options(j).map((o) => o.to.name)).toEqual(['The Slow Door']);
   });
 
   it('makes Kessler’s Wreck wide, with the Scrap Exchange as its dock and its old stops as places off the line', () => {
@@ -45,7 +49,7 @@ describe('the Salvage Belt as a hub system', () => {
     expect(w.bk!.def.hub).toBe(HUBS.b_kessler);
     expect(w.storyGoal().main).toBe(HUBS.b_kessler!.question);
     const syms = Object.fromEntries(navPlaces(w).filter((p) => p.id.startsWith('poi:')).map((p) => [p.id, p.sym]));
-    expect(syms).toEqual({ 'poi:b_graveyard': 'signal', 'poi:b_kiln': 'hostile', 'poi:b_tarik': 'signal' });
+    expect(syms).toEqual({ 'poi:b_graveyard': 'signal', 'poi:d_lantern': 'signal', 'poi:b_tarik': 'signal', 'poi:d_still': 'hostile' });
     expect(navPlaces(w).find((p) => p.id === 'port')!.name).toBe('The Scrap Exchange');
     // she starts out in the open, not inside the dock's ring
     const port = w.bk!.port!;
@@ -88,7 +92,17 @@ describe('the Salvage Belt as a hub system', () => {
     expect(shown!.question).toBe('Who helped close the gates?');
     expect(shown!.told).toEqual([{ said: 'In the core', right: true }, { said: 'Ada Aster, in her own words', right: true }]);
     expect(shown!.stood.map((s) => s.who)).toEqual(['Dov Kessler']);
-    expect(shown!.nextQuestion).toBe('What shape do the closed gates make?');
+    expect(shown!.nextQuestion).toBe('Who were the gate breakers built for?');
+  });
+
+  it('plays Lantern Mile and Hester’s rig from the old Drift Deep when she flies into them', () => {
+    for (const script of ['d_lantern', 'd_still']) {
+      const { w } = belt();
+      const a = w.bk!.areas!.find((x) => x.script === script)!;
+      w.ship.x = a.x; w.ship.z = a.z;
+      run(w, 2, () => false, false);
+      expect(w.flags.has(poiFlag(script))).toBe(true);
+    }
   });
 
   it('has Kessler at the Scrap Exchange once the recorder is cut free', () => {

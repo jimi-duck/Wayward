@@ -113,19 +113,22 @@ export const HUBS: Record<string, HubDef> = {
     chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.15 },
     field: { density: 0.5, bulwarks: 1 },
   },
-  // the Salvage Belt (owner, 5 December 2026: the next region as a hub): Kessler's Wreck, where Ada's cutter lies, with Breakwater,
-  // the Scrap Exchange, the Graveyard, Kiln and Tarik's Lamps folded in; the Scrapgate is the region's gate system
+  // the Drift Belt (owner, 5 December 2026: the Salvage Belt as a hub, then "one hub, best of both" for the Belt and the Drift Deep
+  // as one region): Kessler's Wreck, where Ada's cutter lies. The Belt's Scrap Exchange, Graveyard and Tarik's Lamps and the Deep's
+  // Lantern Mile and Stillwater are its places; Breakwater, Kiln, the Scrapgate, Longwater, the Quiet Ferry, Ninth Fold, Hushlight and
+  // Kindmere are cut. The Slow Door is the region's gate system
   b_kessler: {
     stop: 'b_kessler',
-    lane: 4200,
+    lane: 4400,
     question: 'Who helped close the gates?',
     areas: [
       { script: 'b_exchange', name: 'The Scrap Exchange', word: 'Dock', line: 'The Dust Traders’ market · trade, stores, refit', lineSeen: 'The Dust Traders’ market · trade, stores, refit', sym: 'dock', along: 0, off: 0, at: 'port', r: 380 },
-      { script: 'b_graveyard', name: 'The Graveyard', word: 'Wrecks', line: 'A field of old ships, one still sending', lineSeen: 'The Graveyard · a wreck that kept its log', sym: 'signal', along: 0.32, off: 1600, r: 460 },
-      { script: 'b_kiln', name: 'Kiln', word: 'Pickets', line: 'Gutter ships, and pickets watching them', lineSeen: 'Kiln · someone is selling routes', sym: 'hostile', along: 0.55, off: -1650, r: 420 },
-      { script: 'b_tarik', name: 'Tarik’s Lamps', word: 'Lamps', line: 'Lamps drifting in a line, far off the lanes', lineSeen: 'Tarik’s Lamps · a slow hauler needs an escort', sym: 'signal', along: 0.8, off: 1500, r: 420 },
+      { script: 'b_graveyard', name: 'The Graveyard', word: 'Wrecks', line: 'A field of old ships, one still sending', lineSeen: 'The Graveyard · a wreck that kept its log', sym: 'signal', along: 0.25, off: 1600, r: 460 },
+      { script: 'd_lantern', name: 'Lantern Mile', word: 'Lamps', line: 'A mining claim with lamps on it', lineSeen: 'Lantern Mile · something warm, moving', sym: 'signal', along: 0.45, off: -1650, r: 440 },
+      { script: 'b_tarik', name: 'Tarik’s Lamps', word: 'Charts', line: 'A chart room adrift, far off the lanes', lineSeen: 'Tarik’s Lamps · a slow hauler needs an escort', sym: 'signal', along: 0.65, off: 1500, r: 420 },
+      { script: 'd_still', name: 'Stillwater', word: 'Rig', line: 'A Holdfast rig, raiders closing', lineSeen: 'Stillwater · Hester’s own rig', sym: 'hostile', along: 0.82, off: -1450, r: 420 },
     ],
-    absorbed: ['Breakwater', 'Scrap Exchange', 'The Graveyard', 'Kiln', 'Tarik’s Lamps'],
+    absorbed: ['Breakwater', 'Scrap Exchange', 'The Graveyard', 'Kiln', 'Tarik’s Lamps', 'The Scrapgate', 'Longwater', 'The Quiet Ferry', 'Lantern Mile', 'Ninth Fold', 'Hushlight', 'Stillwater', 'Kindmere'],
     needs: [
       { flags: ['frag_blackbox'], why: 'free the Aster’s recorder first', step: 'Free the Aster’s recorder', at: 'story' },
       { flags: [lit('b_kessler')], why: 'wake the relay', step: 'Wake the relay', at: 'relay' },

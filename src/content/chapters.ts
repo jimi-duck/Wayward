@@ -57,9 +57,10 @@ export const CHAPTERS: ChapterDef[] = [
       { flag: 'kessler_met', who: 'Dov Kessler', did: 'cut Ada’s recorder free with you' },
       { flag: 'job_ransom_crew_won', who: 'The Dust Traders', did: 'got their boy back, and kept a berth for you' },
       { flag: 'job_long_walk_won', who: 'Hauler Dunne', did: 'got home on one drive, with you beside him' },
+      { flag: 'job_last_shift_won', who: 'Hester', did: 'held her mother’s rig at Stillwater, with you there' },
     ],
     alone: 'No one stood with you this time. The Belt let you go.',
-    next: { line: 'The Scrapgate, then the Drift Deep', question: 'What shape do the closed gates make?' },
+    next: { line: 'The Slow Door, then the Breaker Yards', question: 'Who were the gate breakers built for?' },
   },
 ];
 

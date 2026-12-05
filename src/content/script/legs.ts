@@ -164,7 +164,7 @@ const DEEP_ROWS: Row[] = [
   objective('dm_objective', 'd_lantern', arrive(), 'Lantern Mile · a warm object, moving'),
   analyst('dm_survey', 'd_lantern', 'job_something_dark_won', '“Survey Office here. Your warm object has moved four hundred metres since yesterday, toward the gate. Things out here aren’t supposed to move. I’d like you to look again.”'),
   // the claim's relay (spaceways plan, step 6): jammed by the warm thing's static, woken between the bursts
-  radio('dm_relay_say', 'd_lantern', after('dm_objective', 8), ANALYST[0], ANALYST[1], '“There’s a Warden relay on this claim, Wayward. Whatever’s warm out there jams it in bursts. Wait out each burst, then push the connection between them.”', { main: true }),
+  radio('dm_relay_say', 'd_lantern', after('dm_objective', 8), ANALYST[0], ANALYST[1], '“There’s a Warden relay on this claim, Wayward. Whatever’s warm out there jams it in bursts. Wait out each burst, then push the connection between them.”', { main: true, if: { not: ['hubs'] } }),
   { id: 'dm_relay', stop: 'd_lantern', on: relay(), wall: 'relay_d_lantern', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'Lantern Mile’s gate is open' } }, main: true, urgent: true },
   objective('dm_gate', 'd_lantern', leave(), 'Jump to Ninth Fold'),
 

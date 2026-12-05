@@ -214,18 +214,18 @@ export function newJourney(seed: number, hardcore = false, set: RegionSet = 'thr
  * Cyrite as the lane it replaces).
  */
 function linkHubs(c: Chart): void {
-  for (const region of hubRegions(c)) {
-    const stops = c.systems.filter((s) => regionOf(s) === region && s.kind !== 'home' && s.kind !== 'gate' && s.kind !== 'edge').sort((a, b) => a.col - b.col);
-    const line = [...(region > 0 ? [gateOf(c, region - 1)] : []), ...stops, gateOf(c, region)];
-    let from: StarSystem | null = null;
-    for (const s of line) {
-      if (ABSORBED.has(s.name)) continue;
-      if (from && !routeBetween(c, from.id, s.id)) {
-        const like = c.routes.find((r) => r.a === from!.id || r.b === from!.id);
-        c.routes.push({ a: from.id, b: s.id, cyrite: like?.cyrite ?? JUMP_COST, days: like?.days ?? 1 });
-      }
-      from = s;
+  // the road is one line by column, gates included (a hub can fold in a whole region and its gate: the Drift Belt): wherever stops are
+  // skipped, the last one kept takes a lane to the next one kept
+  const line = c.systems.filter((s) => s.kind !== 'home' && s.kind !== 'edge').sort((a, b) => a.col - b.col);
+  let from: StarSystem | null = null, skipped = false;
+  for (const s of line) {
+    if (ABSORBED.has(s.name)) { skipped = true; continue; }
+    if (from && skipped && !routeBetween(c, from.id, s.id)) {
+      const like = c.routes.find((r) => r.a === from!.id || r.b === from!.id);
+      c.routes.push({ a: from.id, b: s.id, cyrite: like?.cyrite ?? JUMP_COST, days: like?.days ?? 1 });
     }
+    from = s;
+    skipped = false;
   }
 }
 

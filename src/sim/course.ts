@@ -97,9 +97,12 @@ export function courseView(j: Journey): Course | null {
   if (!p || !onRoad(j)) return null;
   const s = here(j), c = j.chart, { leg, pos, rows } = p;
   const R = rows.length;
-  const gate = gateOf(c, leg);
+  // (a hub that folds in a gate takes her on to the next one: the Drift Belt's way out is the Slow Door, not the Scrapgate)
+  let gl = leg;
+  while (j.carry.flags.includes(HUBS_FLAG) && ABSORBED.has(gateOf(c, gl).name) && gateOf(c, gl + 1)) gl++;
+  const gate = gateOf(c, gl);
   const ada = leg === 0 && j.carry.flags.includes('ada_named');
-  const gateLayer: Layer = { name: gate.name, purpose: ada ? NARROWS.ada : GATES[leg]?.purpose ?? '', kind: gate.kind };
+  const gateLayer: Layer = { name: gate.name, purpose: ada ? NARROWS.ada : GATES[gl]?.purpose ?? '', kind: gate.kind };
   const stop = (i: number): Layer => (i >= R ? gateLayer : layer(rows[i])!);
   const o = options(j)[0];
   if (!o) return null;
