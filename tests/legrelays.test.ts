@@ -4,7 +4,7 @@ import { newJourney, sortieDef } from '../src/sim/journey';
 import { World } from '../src/sim/world';
 import { relayOf, splitMasts } from '../src/sim/breakout';
 import { FLOOR } from '../src/sim/floor';
-import { CHORUS_MAX, GIVEN_R, HUNGRY_FEED, STARVED, UPLINK_R } from '../src/sim/uplink';
+import { CHORUS_MAX, GIVEN_R, HUNGRY_FEED, STARVED, UPLINK_R, HUB_FORCED, HUB_TRUSTED } from '../src/sim/uplink';
 
 // The legs' relays (spaceways plan, step 6): the Marches. Kessel Hold gains a relay that the moot's crews wake if it stood with her
 // (given); the Rift's stands still (its adrift twist was retired 6 December 2026).
@@ -250,4 +250,23 @@ describe('the Threshold’s Sentinel', () => {
     hold(w, 40, -15, 0);
     expect(w.flags.has('relay_l_wane')).toBe(true);
   });
+});
+
+// a gate system's Sentinel goes by what the last hub Sentinel made of her (owner, 6 December 2026; sim/relaywake.ts)
+describe('the region’s word travels on', () => {
+  for (const trusted of [true, false]) {
+    it(trusted ? 'a believed hub: the Rift opens itself, no card, no wave' : 'a refused hub: the Rift calls Custody too', () => {
+      const w = stop('rift');
+      w.flags.add(trusted ? HUB_TRUSTED : HUB_FORCED);
+      const rl = w.wakeRelay!;
+      const cards: string[] = [];
+      for (let i = 0; i < Math.round((FLOOR.arrival + 10) / STEP); i++) {
+        w.ship.invuln = 99; w.ship.x = rl.x - 20; w.ship.z = rl.z; w.ship.vx = w.ship.vz = 0;
+        w.step(STEP, NO); w.events.length = 0;
+        const o = w.comms ?? w.call; if (o) { cards.push(o.def.id); w.answer(o.def.choices[0]!.id); }
+      }
+      expect(cards).not.toContain('sentinel_hear');
+      expect(w.flags.has(trusted ? 'relay_rift_trusted' : 'relay_rift_forced')).toBe(true);
+    });
+  }
 });

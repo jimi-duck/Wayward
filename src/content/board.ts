@@ -1,15 +1,16 @@
 import type { CardDef } from '../sim/comms';
-import { ADA } from './story';
 
-// ── the Board: what Juno has worked out wakes the gate ────────────────────
-// Story delivery plan, pillar 2 (owner, 4 December 2026: "try it out but yes"). A hub's dark Jump Gate has a relay, and the
-// relay asks the Warden key for its reason before it wakes: the region's question, as two or three blanks. The answers are
-// what the Wall already holds. Wrong costs Wanted, and the Wall marks the blank; she is never locked out. Since 6 December 2026
-// (owner: connect, convince, unlock) the Board is the first half of the Sentinel's hearing: it opens once her link is made, and
-// each right answer is one more record the Sentinel weighs before it decides to open the gate or refuse her (sim/hearing.ts).
+// ── the Board: the Sentinel questions her ──────────────────────────────────
+// Story delivery plan, pillar 2 (owner, 4 December 2026), reworked as the Sentinel's hearing (owner, 6 December 2026: "more like
+// the earlier parts which question you about who did what… you have to remember, or the Sentinel isn't going to believe you…
+// three options"). Once her key's link is made, a hub's Sentinel asks her three things in its own voice, each with three answers.
+// Each answer is something the story has already told her by then (the Wall's rows up to this hub: content/wall.ts), so a player
+// who listened can answer without reading every item. Two right of three and it believes her: it opens the gate itself. Fewer,
+// and it refuses and calls Custody: she forces the override (sim/relaywake.ts stepHearing). She is never locked out. The right
+// answer is never first (the first is marked when the card opens, so a mashed key is a guess).
 
-/** Wanted added by a wrong answer. */
-export const BOARD_WRONG_HEAT = 0.2;
+/** Right answers out of a hub's three it needs to believe her. */
+export const BOARD_TRUST = 2;
 
 export interface BoardDef {
   /** The hub stop (content/hubs.ts) whose relay asks it. */
@@ -25,25 +26,24 @@ export const boardPick = (card: string, answer: string): string => `${card}_${an
 /** Set when the relay has asked: it asks once. */
 export const boardAsked = (stop: string): string => `board_asked_${stop}`;
 
-const HANDSHAKE = 'Sentinel handshake';
+const TITLE = 'The Sentinel wants answers';
+const SENTINEL = 'Gate Sentinel';
 
-/** A blank of the board, as a card from ADA-1: three answers, `right` the true one (never first: the first is marked when the card opens). */
-function blank(id: string, step: string, text: string, answers: Array<[id: string, label: string]>, right: string, after: { follow?: string; ok?: string; no?: string }): CardDef {
+/** One of a Sentinel's questions: three answers, `right` the true one (never first). The last one has no `next`. */
+function blank(id: string, step: string, text: string, answers: Array<[id: string, label: string]>, right: string, next?: string): CardDef {
   return {
-    id, kind: 'warning', caller: 'core', trigger: 'story', glass: 'ochre', status: step, quote: true,
-    from: ADA, title: HANDSHAKE,
+    id, kind: 'warning', caller: 'sentinel', trigger: 'story', glass: 'cyan', status: step, quote: true,
+    from: SENTINEL, title: TITLE,
     text,
-    cargo: 'The Wayward · her Warden key in the Sentinel',
+    cargo: 'Gate Sentinel · checking her account against its records',
     choices: answers.map(([aid, label]) => {
       const ok = aid === right;
       return {
         id: aid, label, tone: 'help' as const, hint: '',
         win: {
-          text: ok ? 'The Sentinel accepts the answer' : 'The Sentinel gives way with a loud signal · Custody hears it',
+          text: ok ? 'It matches the Sentinel’s records' : 'The Sentinel’s records say otherwise',
           flag: [boardFlag(id, ok), boardPick(id, aid)],
-          ...(ok ? {} : { heat: BOARD_WRONG_HEAT }),
-          ...(after.follow ? { follow: { card: after.follow, after: 0.4, quick: true } } : {}),
-          ...(!after.follow ? { radio: { from: ADA, caller: 'core' as const, delay: 1, text: ok ? after.ok! : after.no! } } : {}),
+          ...(next ? { follow: { card: next, after: 0.4, quick: true } } : {}),
         },
       };
     }),
@@ -51,36 +51,46 @@ function blank(id: string, step: string, text: string, answers: Array<[id: strin
 }
 
 export const BOARD_CARDS: CardDef[] = [
-  blank('board_halden_1', '1 of 2',
-    '“The Sentinel won’t lift its rule until it believes us, Juno. It wants to know what shut the gates. Tell it what we know. Get it wrong and it still gives way, but Custody will hear it.”',
-    [['neglect', 'Neglect, as the record says'], ['order', 'An order, signed and given'], ['krail', 'The Krail ran out']], 'order', { follow: 'board_halden_2' }),
-  blank('board_halden_2', '2 of 2',
-    '“And who signed it?”',
-    [['ada', 'Ada Aster'], ['ilse', 'Ilse Marrow'], ['lc', 'L. C.']], 'lc',
-    { ok: '“It believes that much, Juno. Now it wants to hear it from you.”', no: '“It took the answer, but sent out a loud signal. Now it wants to hear it from you.”' }),
-  // the Marches: Kessel lost kin that night and was told nothing. Ilse's lie, Ma Saffi's count and the order already say it
-  blank('board_kessel_1', '1 of 2',
-    '“Kessel’s Sentinel needs an answer too, Juno. What happened to the ships that were turned away when the gates closed?”',
-    [['lost', 'Lost in the dark'], ['turned', 'Turned away on purpose'], ['raiders', 'Taken by raiders']], 'turned', { follow: 'board_kessel_2' }),
-  blank('board_kessel_2', '2 of 2',
-    '“Who ordered it?”',
-    [['moot', 'Kessel’s own council'], ['lc', 'The order L. C. signed'], ['ada', 'Ada Aster’s']], 'lc',
-    { ok: '“It recognises the order. Now it wants to hear it from you.”', no: '“It sent out a loud signal. Now it wants to hear it from you.”' }),
-  // the Salvage Belt: Ada's own recording, cut free of her cutter, says where the order was signed and who helped
-  blank('board_belt_1', '1 of 2',
-    '“The Belt’s Sentinel wants an answer too, Juno. Where was the order to close the gates signed?”',
-    [['narrows', 'At the Narrows'], ['core', 'In the core'], ['kellern', 'In Kellern’s offices']], 'core', { follow: 'board_belt_2' }),
-  blank('board_belt_2', '2 of 2',
-    '“And who helped them do it?”',
-    [['custody', 'Custody, on its own'], ['kellern', 'Kellern’s crews'], ['ada', 'Ada Aster, in her own words']], 'ada',
-    { ok: '“It believes us. I wish it hadn’t. Now it wants to hear it from you.”', no: '“It sent out a loud signal. Now it wants to hear it from you.”' }),
+  // the Reach: what Ilse's order, its signature and the first Sentinel's stock report already told her
+  blank('board_halden_1', 'Question 1 of 3',
+    '“Warden authority recognised. Government restrictions removed. Public traffic stays blocked until I understand. The record says this network failed through neglect. What shut these gates?”',
+    [['neglect', 'Neglect, as the record says'], ['order', 'An order, signed and sealed'], ['krail', 'The Krail ran out']], 'order', 'board_halden_2'),
+  blank('board_halden_2', 'Question 2 of 3',
+    '“Whose name is on that order?”',
+    [['ada', 'Ada Aster’s'], ['ilse', 'Ilse Marrow’s'], ['lc', 'Initials only: L. C.']], 'lc', 'board_halden_3'),
+  blank('board_halden_3', 'Question 3 of 3',
+    '“The order cites a Krail shortage. Was there one?”',
+    [['empty', 'Yes, the stores were empty'], ['full', 'No, reserves stood at 94%'], ['unknown', 'Nobody kept count']], 'full'),
+  // the Marches: the manifests, Kellern's books and Ada's own memory at the Narrows
+  blank('board_kessel_1', 'Question 1 of 3',
+    '“Warden authority recognised. Government restrictions removed. Before I open this gate: ships were turned away the night it closed. What happened to them?”',
+    [['lost', 'They were lost in the dark'], ['routed', 'They were sent to closed gates on purpose'], ['raiders', 'Raiders took them']], 'routed', 'board_kessel_2'),
+  blank('board_kessel_2', 'Question 2 of 3',
+    '“My records show the Krail leaving the outer systems. Where did it go?”',
+    [['used', 'It was used up'], ['core', 'Into core stores and private accounts'], ['kessel', 'Kessel hoarded it']], 'core', 'board_kessel_3'),
+  blank('board_kessel_3', 'Question 3 of 3',
+    '“Who powered down the Narrows Sentinel that night?”',
+    [['custody', 'Custody, from outside'], ['ada', 'Its own watch officer, Ada Aster'], ['fault', 'Nobody. It failed']], 'ada'),
+  // the Salvage Belt: Ada's last call from her wreck, and the Rift Sentinel's turn-away log
+  blank('board_belt_1', 'Question 1 of 3',
+    '“Warden authority recognised. Government restrictions removed. Answer me first. Where was the order to close the gates sealed?”',
+    [['narrows', 'At the Narrows'], ['core', 'In the core'], ['kellern', 'In Kellern’s offices']], 'core', 'board_belt_2'),
+  blank('board_belt_2', 'Question 2 of 3',
+    '“A Warden helped carry it out. Who?”',
+    [['custody', 'No Warden. Custody did it alone'], ['ada', 'Ada Aster, in her own words'], ['kellern', 'Kellern’s crews']], 'ada', 'board_belt_3'),
+  blank('board_belt_3', 'Question 3 of 3',
+    '“How many ships did the Narrows turn back that night?”',
+    [['none', 'None. It was already dark'], ['many', 'Hundreds'], ['23', 'Twenty-three']], '23'),
 ];
 
 export const BOARDS: BoardDef[] = [
-  { stop: 'halden', cards: ['board_halden_1', 'board_halden_2'] },
-  { stop: 'm_kessel', cards: ['board_kessel_1', 'board_kessel_2'] },
-  { stop: 'b_kessler', cards: ['board_belt_1', 'board_belt_2'] },
+  { stop: 'halden', cards: ['board_halden_1', 'board_halden_2', 'board_halden_3'] },
+  { stop: 'm_kessel', cards: ['board_kessel_1', 'board_kessel_2', 'board_kessel_3'] },
+  { stop: 'b_kessler', cards: ['board_belt_1', 'board_belt_2', 'board_belt_3'] },
 ];
 
 /** Whether every blank of a board was answered right. */
 export const boardClean = (b: BoardDef, flags: ReadonlySet<string>): boolean => b.cards.every((c) => flags.has(boardFlag(c, true)));
+
+/** How many of a board's questions she got right. */
+export const boardScore = (b: BoardDef, flags: ReadonlySet<string>): number => b.cards.filter((c) => flags.has(boardFlag(c, true))).length;

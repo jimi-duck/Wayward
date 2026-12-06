@@ -10,7 +10,7 @@ import { courseGuide, navPlaces, setCourse } from '../src/sim/nav';
 import { guideTarget, storyTarget } from '../src/sim/guide';
 import { boardAsked } from '../src/content/board';
 
-const RIGHT: Record<string, string> = { board_halden_1: 'order', board_halden_2: 'lc' };
+const RIGHT: Record<string, string> = { board_halden_1: 'order', board_halden_2: 'lc', board_halden_3: 'full' };
 
 // The Reach as a hub system (content/hubs.ts, `?hubs`, owner 4 December 2026): Ringhold jumps straight to Halden's Reach, which folds
 // in Northfold, Tallyhouse, Miners' Gap and Copperline as places off the line; its Jump Gate is dark until she has the order and has
@@ -180,7 +180,7 @@ describe('the Reach as a hub system', () => {
     expect(sysById(j.chart, options(j)[0]!.to.id).kind).toBe('gate');
   });
 
-  it("asks the relay's handshake as she reaches its ring: a right answer wakes it clean, a wrong one raises Wanted, and it wakes either way", () => {
+  it('has the Sentinel question her once the link is made: right, it opens the gate itself; wrong, it calls Custody and she forces it', () => {
     for (const wrong of [false, true]) {
       const w = halden();
       w.flags.add('frag_order'); w.flags.add('order_aboard');
@@ -195,10 +195,11 @@ describe('the Reach as a hub system', () => {
         w.step(STEP, NO);
       }
       expect(w.flags.has(boardAsked('halden'))).toBe(true);
-      expect(seen.slice(0, 2)).toEqual(['board_halden_1', 'board_halden_2']);
+      expect(seen.slice(0, 3)).toEqual(['board_halden_1', 'board_halden_2', 'board_halden_3']);
       expect(w.flags.has('relay_halden')).toBe(true);
       expect(w.flags.has(wrong ? 'board_halden_1_wrong' : 'board_halden_1_right')).toBe(true);
-      if (wrong) expect(w.bk!.heat).toBeGreaterThan(heat);
+      expect(w.flags.has(wrong ? 'relay_halden_forced' : 'relay_halden_trusted')).toBe(true);
+      if (wrong) expect(w.bk!.heat).toBeGreaterThan(heat); else expect(w.bk!.heat).toBeCloseTo(heat, 5);
     }
   });
 
@@ -248,7 +249,7 @@ describe('the Reach as a hub system', () => {
     }
     expect(shown).not.toBeNull();
     expect(shown!.question).toBe(HUBS.halden!.question);
-    expect(shown!.told).toEqual([{ said: 'An order, signed and given', right: true }, { said: 'Ilse Marrow', right: false }]);
+    expect(shown!.told).toEqual([{ said: 'An order, signed and sealed', right: true }, { said: 'Ilse Marrow’s', right: false }, { said: 'No, reserves stood at 94%', right: true }]);
     expect(shown!.stood.map((s) => s.who)).toEqual(['Ilse Marrow']);
     expect(shown!.nextQuestion).toBe(HUBS.m_kessel!.question);
     expect(w.chapterPending()?.stop).toBe('halden');
