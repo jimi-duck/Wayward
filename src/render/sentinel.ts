@@ -6,7 +6,7 @@
 // its teal bands light from the bottom up; open, it breathes teal. While it speaks the scanner band pulses teal.
 // Y up, origin at the tip of the base spike. The sim's mast (sim/solids.ts SOLID_R.mast) is the core's radius.
 import {
-  CanvasTexture, Color, CylinderGeometry, Group, LatheGeometry, Material, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  BufferGeometry, CanvasTexture, Color, CylinderGeometry, Group, LatheGeometry, Material, Mesh, MeshBasicMaterial, MeshStandardMaterial,
   RepeatWrapping, SRGBColorSpace, Vector2,
 } from 'three';
 import { Kit, metal, seeded } from './kit';
@@ -36,6 +36,15 @@ const SPIN = [3, -2, 1.4, -1].map((d) => (d * Math.PI) / 180);
 const BAND_STEP = 0.6;
 /** Shutters slide this long (s), eased. */
 const SHUTTER_T = 0.8;
+/**
+ * Detail levels (spec section 5, the HUD's 10 m a unit): full within 60 (600 m, at most 12k triangles), plain within 200
+ * (2 km, at most 3k: no pipes, rivets, straps, rails or down-lights), and past that a silhouette of discs on a needle with
+ * its lit bands kept (at most 600). A little slack each way so it does not flick at the edge.
+ */
+export const SENTINEL_LOD = [60, 200] as const;
+const LOD_SLACK = 6;
+/** The lit bands' sides at each level. */
+const BAND_SEG = [48, 24, 10] as const;
 
 let shared: { hull: Material; core: Material; stripe: Material; down: MeshBasicMaterial; tip: MeshBasicMaterial; dash: CanvasTexture; sweep: CanvasTexture } | null = null;
 
@@ -93,6 +102,54 @@ function band(r: number, y: number, h: number, mat: MeshBasicMaterial, seg = 48)
   return m;
 }
 
+type Mats = Record<string, Material>;
+
+/**
+ * The column's body at a lower level: 1 is plain (the same stack without pipes, straps, rails or down-lights), 2 the
+ * silhouette (a needle through drums, a few sides each). The rings and lit bands are their own.
+ */
+function plainBody(mats: Mats, level: 1 | 2): Group {
+  const P = SENTINEL_PARTS, k = new Kit(), far = level === 2, n = far ? 6 : 12;
+  if (far) k.cyl('hull', 3.0, 0.3, 7, [0, 3.5, 0], 'y', n);
+  else for (const [y0, y1, rt, rb] of [[5.5, 7, 3.0, 2.5], [4.0, 5.5, 2.3, 1.85], [2.7, 4.0, 1.6, 1.15], [0.6, 2.7, 0.9, 0.2]] as const) k.cyl('hull', rt, rb, y1 - y0, [0, (y0 + y1) / 2, 0], 'y', n);
+  k.cyl('core', 2.5, 2.5, 28.5, [0, 7 + 28.5 / 2, 0], 'y', far ? 6 : 10, true);
+  // the two octagonal drums (always eight sides: their faces are the look), stripes on the near level only
+  for (const key of ['drumLower', 'drumMain'] as const) {
+    const [y0, y1, r] = P[key];
+    k.cyl('hull', r, r, y1 - y0, [0, (y0 + y1) / 2, 0], 'y', 8);
+    if (far) continue;
+    const ap = r * Math.cos(Math.PI / 8), w = 2 * r * Math.sin(Math.PI / 8);
+    for (const i of key === 'drumLower' ? [0, 2, 4, 6] : [1, 5]) { const a = face(i); k.box('stripe', [w * 0.75, (y1 - y0) * 0.6, 0.1], [Math.sin(a) * (ap + 0.06), (y0 + y1) / 2, Math.cos(a) * (ap + 0.06)], [0, a, 0]); }
+  }
+  for (const key of ['coreMid', 'coreUpper'] as const) { const [y0, y1, r] = P[key]; k.cyl('core', r, r, y1 - y0, [0, (y0 + y1) / 2, 0], 'y', far ? 6 : 12, far); }
+  const [s0, s1, sr] = P.scannerCollar;
+  k.cyl('hull', sr, sr, s1 - s0, [0, (s0 + s1) / 2, 0], 'y', far ? 10 : 16);
+  const [c0, c1, cr] = P.crown;
+  k.cyl('hull', cr, cr + 0.3, c1 - c0, [0, (c0 + c1) / 2, 0], 'y', far ? 6 : 12);
+  // the needle, and on the plain level the eight round it with their warm tips
+  k.cyl('core', 0.05, 0.14, 10, [0, c1 + 5, 0], 'y', far ? 3 : 4, true);
+  k.add('tip', new CylinderGeometry(0.2, 0.2, 0.35, far ? 3 : 4), [0, c1 + 10, 0]);
+  if (!far) for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + 0.2, h = 4 + ((i * 5) % 7) * 0.5, r = P.antennas[2];
+    k.cyl('core', 0.03, 0.09, h, [Math.sin(a) * r, c1 + h / 2, Math.cos(a) * r], 'y', 3, true);
+    if (i % 2 === 0) k.add('tip', new CylinderGeometry(0.12, 0.12, 0.22, 3), [Math.sin(a) * r, c1 + h, Math.cos(a) * r]);
+  }
+  return k.build(mats, 0);
+}
+
+/** A ring at a lower level: 1 is the collar and its skirt with fewer sides, 2 a flat disc (ring 4 stays open, sky through it). */
+function plainRing(row: { y0: number; y1: number; r: number; ri: number; open?: boolean }, mats: Mats, level: 1 | 2): Group {
+  const k = new Kit(), far = level === 2;
+  if (far && !row.open) k.cyl('hull', row.r, row.r, row.y1 - row.y0, [0, (row.y0 + row.y1) / 2, 0], 'y', 10);
+  else if (far) k.add('hull', new LatheGeometry([new Vector2(row.ri, row.y0), new Vector2(row.r, row.y0), new Vector2(row.r, row.y1), new Vector2(row.ri, row.y1), new Vector2(row.ri, row.y0)], 10));
+  else {
+    collar(k, 'hull', row.ri, row.r, row.y0, row.y1, 20);
+    if (!row.open) collar(k, 'core', row.ri, row.r - 1.1, row.y0 - 0.55, row.y0, 12);
+  }
+  if (row.open && !far) for (let j = 0; j < 4; j++) { const a = (j * Math.PI) / 2; k.box('hull', [0.6, 0.5, row.ri - 2.6], [Math.sin(a) * (2.6 + row.ri) / 2, (row.y0 + row.y1) / 2, Math.cos(a) * (2.6 + row.ri) / 2], [0, a, 0]); }
+  return k.build(mats, 0);
+}
+
 /**
  * The Gate Sentinel. `root` goes in the scene; `update(dt)` each frame; the state code drives it with `setState`,
  * `setOverrideProgress` and `setSpeaking`. Rings are their own groups (`ring1`..`ring4`) so they turn; each teal band is its own
@@ -120,6 +177,10 @@ export class Sentinel {
   private amber = 1;
   /** The next band may light after this (s): one every BAND_STEP. */
   private bandWait = 0;
+  /** What each detail level shows (only one level is visible), the bands' geometry at each level, and the level shown. */
+  private readonly levels: Group[][] = [[], [], []];
+  private readonly bandGeos: Array<{ m: Mesh; g: BufferGeometry[] }> = [];
+  private level = 0;
 
   constructor() {
     const M = sentinelMaterials(), P = SENTINEL_PARTS;
@@ -184,7 +245,10 @@ export class Sentinel {
     }
     const body = k.build(mats, 0.4);
     body.name = 'body';
-    this.root.add(body);
+    const plain = plainBody(mats, 1), sil = plainBody(mats, 2);
+    plain.name = 'body_lod1'; sil.name = 'body_lod2';
+    this.root.add(body, plain, sil);
+    this.levels[0]!.push(body); this.levels[1]!.push(plain); this.levels[2]!.push(sil);
     this.top.position.set(0, P.antennas[1], 0);
     this.root.add(this.top);
 
@@ -210,8 +274,13 @@ export class Sentinel {
       if (row.open) for (let j = 0; j < 4; j++) { const a = (j * Math.PI) / 2; rk.box('hull', [0.6, 0.5, row.ri - 2.6], [Math.sin(a) * (2.6 + row.ri) / 2, (row.y0 + row.y1) / 2, Math.cos(a) * (2.6 + row.ri) / 2], [0, a, 0]); }
       // down-lights under the collar
       for (let j = 0; j < 8; j++) { const a = (j / 8) * Math.PI * 2 + Math.PI / 8; rk.box('down', [0.5, 0.06, 0.25], [Math.sin(a) * (row.r - 0.9), row.y0 - 0.04, Math.cos(a) * (row.r - 0.9)], [0, a, 0]); }
-      const g = rk.build(mats, 0.3);
+      const fine = rk.build(mats, 0.3);
+      fine.name = `${row.name}_lod0`;
+      const g = new Group();
       g.name = row.name;
+      const plain = plainRing(row, mats, 1), sil = plainRing(row, mats, 2);
+      g.add(fine, plain, sil);
+      this.levels[0]!.push(fine); this.levels[1]!.push(plain); this.levels[2]!.push(sil);
       const bm = newBand();
       ringMats.push(bm);
       const bandMesh = band(row.r + 0.03, (row.y0 + row.y1) / 2, 0.3, bm);
@@ -249,6 +318,8 @@ export class Sentinel {
     }
     this.root.add(slots);
     this.bands[1] = slots as unknown as Mesh;
+    // past 2 km the shutters and their slots are a few pixels: the silhouette level leaves them out
+    this.levels[0]!.push(...this.shutters); this.levels[1]!.push(...this.shutters);
     const crownMat = newBand();
     const crownBand = band(P.crown[2] + 0.32, P.crown[0] + 1.4, 0.26, crownMat, 32);
     crownBand.name = 'band_crown';
@@ -263,8 +334,34 @@ export class Sentinel {
     // the bands' materials in the bands' order, bottom to top
     this.bandMats.push(ringMats[0]!, slotMat, ringMats[1]!, ringMats[2]!, ringMats[3]!, crownMat);
     this.lit = this.bands.map(() => 0);
+    // every round band keeps a lighter cylinder for the far levels
+    for (const m of [...this.bands.filter((b) => b.geometry instanceof CylinderGeometry), this.scanner]) {
+      const { radiusTop: r, height: h } = (m.geometry as CylinderGeometry).parameters;
+      this.bandGeos.push({ m, g: BAND_SEG.map((n, i) => (i === 0 ? m.geometry : new CylinderGeometry(r, r, h, n, 1, true))) });
+    }
+    this.setLevel(0, true);
     this.apply();
   }
+
+  /** The detail level for a view from `d` away (units), with slack so it holds at the edges. */
+  detailFor(d: number): void {
+    const [a, b] = SENTINEL_LOD, l = this.level;
+    const next = d < a - (l === 0 ? -LOD_SLACK : LOD_SLACK) ? 0 : d < b - (l <= 1 ? -LOD_SLACK : LOD_SLACK) ? 1 : 2;
+    this.setLevel(next);
+  }
+
+  /** Shows one detail level (0 full, 1 plain, 2 silhouette). */
+  setLevel(n: number, force = false): void {
+    n = Math.max(0, Math.min(2, Math.round(n)));
+    if (n === this.level && !force) return;
+    this.level = n;
+    const shown = new Set(this.levels[n]);
+    for (const list of this.levels) for (const o of list) o.visible = shown.has(o);
+    this.slotsHidden = n === 2;
+    for (const { m, g } of this.bandGeos) m.geometry = g[n]!;
+  }
+  get detail(): number { return this.level; }
+  private slotsHidden = false;
 
   setState(s: SentinelState): void { this.state = s; }
   /** The override's progress, 0 to 1: lights the bands bottom to top, and the amber is gone by halfway. */
@@ -313,7 +410,7 @@ export class Sentinel {
     });
     // (the slot material is the drum's band: index 1)
     const slotK = this.lit[1] ?? 0;
-    this.bands[1]!.visible = slotK > 0.01;
+    this.bands[1]!.visible = slotK > 0.01 && !this.slotsHidden;
     for (const g of this.shutters) {
       const e = this.shut < 0.5 ? 2 * this.shut * this.shut : 1 - (-2 * this.shut + 2) ** 2 / 2;
       g.children[0]!.position.y = e * 3.2;

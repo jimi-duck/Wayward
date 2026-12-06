@@ -35,13 +35,15 @@ const t0 = performance.now();
 // ?prop=mast: the Gate Sentinel, ?state=locked|overriding|open&progress=0..1&speak=1
 const sentinel = params.get('prop') === 'mast' ? sentinelAt((params.get('state') ?? 'locked') as SentinelState, Number(params.get('progress') ?? '0')) : null;
 if (sentinel && params.has('speak')) sentinel.speak(1e6);
+// &lod=0|1|2 shows one of its detail levels (otherwise the full one)
+if (sentinel && params.has('lod')) sentinel.setLevel(Number(params.get('lod')));
 const prop = (params.get('prop') ?? 'wreck') as Prop;
 // ?hulk=0..4 shows one of the space layer's dead hulls at the size it is drawn (26 to 56 long)
 const hulk = params.get('hulk');
 const body = hulk !== null ? hulkModel(Number(hulk)) : (params.get('prop') === 'port' ? buildPort((params.get('style') ?? 'frontier') as PortStyle, undefined, params.get('name') ?? 'Frontier Supply') : params.get('prop') === 'den' ? buildDen(new MeshBasicMaterial({ color: new C3(1.9, 0.28, 0.2).multiplyScalar(0.5), toneMapped: false })) : params.get('prop') === 'seed' ? buildSeed(new MeshBasicMaterial({ color: new C3(1.1, 0.7, 2.6).multiplyScalar(0.6), toneMapped: false })) : params.get('prop') === 'market' ? buildMarket(new MeshBasicMaterial({ color: new C3(3.2, 2.4, 1.5), toneMapped: false })) : params.get('prop') === 'gantry' ? buildGantry(new MeshBasicMaterial({ color: new C3(0.4, 2.4, 3.2), toneMapped: false })) : params.get('prop') === 'barge' ? buildBarge(new MeshBasicMaterial({ color: new C3(3.2, 2.4, 1.5), toneMapped: false })) : params.get('prop') === 'relay' ? buildRelayPost(new MeshBasicMaterial({ color: new C3(3.6, 2, 0.45), toneMapped: false })) : params.get('prop') === 'mast' ? sentinel!.root : params.get('prop') === 'relic' ? relicModel() : params.get('prop') === 'slipway' ? slipwayModel() : params.get('prop') === 'buoy' ? buoyModel() : params.get('prop') === 'derelict' ? derelict() : params.get('prop') === 'convoy' ? (() => { const g = new Group(); for (let i = 0; i < 5; i++) { const h = haulerModel(); h.scale.setScalar(26); h.position.set((i - 2) * 60, 0, (i % 2) * 14); g.add(h); } return g; })() : params.get('prop') === 'singularity' ? (() => { const g = new Group(); g.add(singularity(Number(params.get('size') ?? '4'))); return g; })() : BUILD[prop]());
 if (hulk !== null) body.scale.setScalar(Number(params.get('size') ?? '18'));
 let tris = 0;
-body.traverse((o) => { const g = (o as { geometry?: { attributes: { position: { count: number } } } }).geometry; if (g) tris += g.attributes.position.count / 3; });
+body.traverseVisible((o) => { const g = (o as { geometry?: { attributes: { position: { count: number } } } }).geometry; if (g) tris += g.attributes.position.count / 3; });
 console.log(JSON.stringify({ prop, buildMs: +(performance.now() - t0).toFixed(0), triangles: tris }));
 body.rotation.y = Number(params.get('yaw') ?? '0.6');
 scene.add(body);
