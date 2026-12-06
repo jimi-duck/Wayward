@@ -491,7 +491,7 @@ export function buildPort(style: PortStyle = 'frontier', own?: { lamp: Material;
  */
 /** A split relay's Sentinels are small (content/road.ts LEG_RELAYS). */
 const SPLIT_SCALE = 0.62;
-/** The Sentinel stands this far down, so the ship's plane meets its piped core between the lower ring and the main drum (render/sentinel.ts). */
+/** The Sentinel stands this far down, so the ship's plane meets its spine between the lowest arms and the scanner housing (render/sentinel.ts). */
 const SENTINEL_Y = -16;
 
 function buildAudit(): Group {
@@ -612,8 +612,6 @@ export class BreakoutView {
   private readonly mast = new Group();
   private readonly sentinel = new Sentinel();
   private mastLit = 0;
-  /** How far an adrift relay is tumbling (0 still, 1 tumbling). */
-  private mastTumble = 0;
   /** A split relay's masts other than the one she wakes now. */
   private splitOthers: Array<{ g: Group; s: Sentinel }> = [];
   private auditFaced: unknown = null;
@@ -929,13 +927,8 @@ export class BreakoutView {
     for (const o of this.splitOthers) o.g.visible = false;
     if (relay) {
       this.mast.position.set(relay.x, SENTINEL_Y, relay.z);
-      // its stencils face the way she comes in (face 0 of its drums, render/sentinel.ts)
-      this.sentinel.root.rotation.y = Math.atan2(-relay.x, -relay.z) - Math.PI / 8;
-      // an adrift relay (content/road.ts LEG_RELAYS) tumbles slowly until it is awake, then rights itself
-      const tumble = b.def.twist === 'adrift' && !world.flags.has(relayKey(b.def)) ? 1 : 0;
-      this.mastTumble += (tumble - this.mastTumble) * Math.min(1, dt * 0.8);
-      this.mast.rotation.x = this.mastTumble * 0.35 * Math.sin(this.time * 0.31);
-      this.mast.rotation.z = this.mastTumble * 0.28 * Math.sin(this.time * 0.23 + 1.3);
+      // its scanner aperture faces the way she comes in (+z, render/sentinel.ts)
+      this.sentinel.root.rotation.y = Math.atan2(-relay.x, -relay.z);
       const lit = world.flags.has(relayKey(b.def)) || (b.def.script === 'narrows' && world.flags.has('relay_broadcast'));
       // a relay she wakes herself lights as the uplink charges (sim/uplink.ts): a section at a time, the top at the core
       const split = b.def.twist === 'split';
