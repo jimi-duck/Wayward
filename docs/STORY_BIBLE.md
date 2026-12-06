@@ -1,5 +1,7 @@
 # Story bible
 
+> **The Sentinels' story, 6 December 2026 (owner).** [SENTINELS.md](SENTINELS.md) sets the premise: the Sentinels kept the gates free under the Gate Covenant; the Continuance had the Wardens overwrite them to rule by force; Ada helped and regretted it; the Thren are a persistent threat, never the reason the gates were locked. It wins over everything below, including the Direction note.
+
 > **Direction, 14 November 2026.** [STORY_DIRECTION.md](STORY_DIRECTION.md) sets the three themes (genocide, authoritarianism, the pursuit of freedom), the two classes (Chartered and Bonded), the central revelation and the decisions on the keys and Unite. Where it differs from this bible, it wins.
 
 The one source of truth for the Story's canon. The owner's brief is
@@ -60,10 +62,12 @@ and `sim/purse.ts` have them:
 - The archive: Krail reserves were never exhausted (**94%** at the shutdown
   date). The shortage was staged as a pretext for permanent rule and asset
   consolidation.
-- Separately: industrial Cyrite extraction and transport woke or drew the
-  Thren. The danger was real, and the lanes were closed partly to contain it.
-- The Continuance used that danger to run a political purge, abandon
-  disfavoured worlds, seize assets and hide who chose.
+- The real reason (SENTINELS.md): the Sentinels' Gate Covenant stopped any
+  government moving warships through the gates, so the Continuance had the
+  Wardens overwrite it and used the gates to crush every resistance.
+- Separately: Cyrite extraction and transport draw the Thren, a persistent
+  threat. They were never the reason the gates were locked; the Continuance
+  uses them as its excuse for armed escorts.
 
 No line of text, UI or ending may call Krail the player's money or Cyrite a
 cheaper Krail.
@@ -88,8 +92,8 @@ the government, could pass. Everyone else stays where they were born. So:
   lockdown its rule is government ships only. It refuses her and waves a
   government freighter through (`SENTINEL_REFUSE`, `SENTINEL_CLEAR`). Ada's
   Warden key overrides its controller lock ("Who is holding it now?"), the
-  Board is the Sentinel hearing her out, and it lifts the rule: "This gate is
-  open to all traffic." The locals leave through it behind her
+  Board is the Sentinel hearing her out. It wakes still believing the official
+  story (SENTINELS.md) and she has to convince it; then it lifts the rule. The locals leave through it behind her
   (`Traffic.passGate`). Custody's relay posts and survey relays are other
   machines and keep the word relay.
 - **Connect, convince, unlock** (owner, 6 December 2026; `sim/relaywake.ts`
@@ -98,10 +102,10 @@ the government, could pass. Everyone else stays where they were born. So:
   1. *Connect.* She holds close with the key for about 7 s: "Warden key
      recognised / Local connection established / Government restrictions
      removed / Sentinel active". The gate stays shut.
-  2. *Convince.* A hub's Sentinel questions her itself: two questions,
+  2. *Convince.* The Sentinel wakes believing the Continuance's story. A hub's Sentinel questions her itself: two questions,
      two answers each plus "Force the override", all things the story has told her by then
-     (`content/board.ts`). Both right and it believes her. It decides
-     whether her account fits its records, not whether it likes her. The
+     (`content/board.ts`). Both right and it sees the lie. It is never
+     hostile, only mistaken; a refusal is it doing what it thinks is its duty. The
      gate system's Sentinel after a hub goes by that hub's verdict. Anywhere
      else she shows it the Wall's records she holds (`sim/hearing.ts`).
   3. *Trusted:* it opens the gate itself in about 5 s, no fight, and stays
