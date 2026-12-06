@@ -307,11 +307,12 @@ describe('comms in the Breakout', () => {
 });
 
 describe('free basic answers', () => {
-  it('gives every hostile stop a way to fight, run or talk (room permitting)', () => {
+  it('gives every hostile stop a way to fight, run or talk ', () => {
     for (const c of CARDS.filter((x) => ['checkpoint', 'shakedown'].includes(x.kind) && x.id !== 'narrows_checkpoint' && !x.handover && x.choices.length >= 2)) {
       const tones = new Set(c.choices.map((x) => x.tone));
       expect(tones.has('fight'), `${c.id} fight`).toBe(true);
-      if (c.choices.length < 6) { expect(tones.has('run'), `${c.id} run`).toBe(true); expect(tones.has('bluff'), `${c.id} talk`).toBe(true); }
+      expect(tones.has('run') || c.choices.length === 6, `${c.id} run`).toBe(true);
+      expect(tones.has('bluff'), `${c.id} talk`).toBe(true);
     }
   });
 });

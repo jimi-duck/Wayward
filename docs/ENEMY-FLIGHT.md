@@ -153,4 +153,4 @@ come out between her and that goal, 110-170 units along the line and 12-45 to on
 ## Free answers on hostile stops
 
 Every checkpoint and shakedown card offers Fight, Run and Talk your way through. `withBasics` in `content/cards.ts` adds the ones a
-card lacks (up to six answers). The Narrows scene is left alone.
+card lacks (up to six; a plain refusal makes room). The Narrows scene is left alone.

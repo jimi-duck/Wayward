@@ -986,9 +986,15 @@ function withBasics(c: CardDef): CardDef {
     win: gate ? { text: '“Mind how you go.” · cleared', blockade: 'pass' } : { text: '“Go on, then.” · they let you through' },
     lose: gate ? { text: '“Not today.” · weapons warm', blockade: 'fight', heat: 0.1 } : { text: '“Not likely.” · weapons warm', spawn: crew, heat: 0.05 },
   });
-  // six answers at most (tests/comms.test.ts)
-  const room = add.slice(0, Math.max(0, 6 - c.choices.length));
-  return room.length ? { ...c, choices: [...c.choices, ...room] } : c;
+  // six answers at most (tests/comms.test.ts): a plain refusal is only a run by another name, so it makes room
+  let own = c.choices;
+  for (let over = own.length + add.length - 6; over > 0; over--) {
+    const i = own.findIndex((x) => x.tone === 'refuse' && !x.needs);
+    if (i < 0) break;
+    own = own.filter((_, k) => k !== i);
+  }
+  const room = add.slice(0, Math.max(0, 6 - own.length));
+  return room.length ? { ...c, choices: [...own, ...room] } : c;
 }
 
 export const CARDS: CardDef[] = CARDS_RAW.map(withBasics);
