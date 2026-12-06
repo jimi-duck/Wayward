@@ -112,7 +112,7 @@ describe('the objective follows the owner lock', () => {
     w.flags.add('archive_woke');
     play(w, 0.1);
     // her gate is locked to Kellern's ID: the Warden relay by it is the course until she wakes it
-    expect(guideTarget(w)).toMatchObject({ kind: 'relay', name: 'Warden relay' });
+    expect(guideTarget(w)).toMatchObject({ kind: 'relay', name: 'Gate Sentinel' });
     w.flags.add('relay_first');
     play(w, 0.1);
     expect(guideTarget(w)).toMatchObject({ kind: 'lane', name: 'Jump Gate' });

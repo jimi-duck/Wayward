@@ -135,7 +135,7 @@ describe('the Narrows', () => {
     expect(sortieDef(j).story).toBeNull();
   });
 
-  it('opens Ada’s note at the relay even in a fight, so the gate still reboots', () => {
+  it('opens Ada’s note at the Sentinel even in a fight, so the gate still reboots', () => {
     // the road pilot (22 November 2026): the pursuit caught her at the Narrows, the note waited for a calm that never came
     const j = narrows();
     const def = { ...sortieDef(j), pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, situation: null, place: null, thren: 0, calloway: Infinity };

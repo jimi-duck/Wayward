@@ -11,7 +11,7 @@ import { OFFER_AT } from '../content/calloway';
 import { CHATTER, type Moment } from '../content/chatter';
 import { Desk, DESK, HUSH, type Busy } from './desk';
 import { Floor, FLOOR, SCAN_LINE } from './floor';
-import { HUNGRY_FEED, chorusRate, LOUD_FILL, LOUD_KNOT, LOUD_MAX, LOUD_QUIET_RATE, LOUD_STILL, STARVED, JAM_CYCLE, JAM_QUIET, JAM_STRIKE, HUNTED_RATE, SPLIT_MASTS, ADRIFT_A, ADRIFT_B, ADRIFT_LOOP, ADRIFT_OUT, ADRIFT_TELL, BURIED_HP, BURIED_R, GIVEN_FLAG, GIVEN_R, GUARD_HOLD, GUARD_WAKE, GUARDS, LANE_LINES, GOV_PASS_LINE, stepUplink, uplinkWave, UPLINK_R } from './uplink';
+import { HUNGRY_FEED, chorusRate, LOUD_FILL, LOUD_KNOT, LOUD_MAX, LOUD_QUIET_RATE, LOUD_STILL, STARVED, JAM_CYCLE, JAM_QUIET, JAM_STRIKE, HUNTED_RATE, SPLIT_MASTS, ADRIFT_A, ADRIFT_B, ADRIFT_LOOP, ADRIFT_OUT, ADRIFT_TELL, BURIED_HP, BURIED_R, GIVEN_FLAG, GIVEN_R, GUARD_HOLD, GUARD_WAKE, GUARDS, LANE_LINES, GOV_PASS_LINE, SENTINEL, SENTINEL_CLEAR, SENTINEL_REFUSE, stepUplink, uplinkWave, UPLINK_R } from './uplink';
 import { ALLIES, COVER, COVER_DMG, COVER_EVERY, COVER_R, HUNT_PULL, HUNT_SIT, PULSE_CROWD, PULSE_PUSH, PULSE_R, PULSE_SNARE, THRESHOLD_COVER, WAVE_CROWD, waveTier, type CoverRow } from '../content/waves';
 import { Script, type Output } from './script';
 import { derive, SIG_CLUES, relaysLit, relayFlag, wardenRelays } from './evidence';
@@ -853,7 +853,7 @@ export class World implements EncounterHost {
     // a Warden relay not yet answered (and the Narrows' mast): a place on the scope and the HUD, so it is clear where to go
     const rl = relayOf(b);
     // (the first system's relay shows once the hull is hers: it is the archive's to point at)
-    if (rl && !this.flags.has(relayKey(b.def)) && (!b.def.first || painted(this.flags))) all.push({ kind: 'relay', name: b.def.script === 'narrows' ? 'Relay mast' : 'Warden relay', x: rl.x, z: rl.z, r: RELAY_MARK_R });
+    if (rl && !this.flags.has(relayKey(b.def)) && (!b.def.first || painted(this.flags))) all.push({ kind: 'relay', name: 'Gate Sentinel', x: rl.x, z: rl.z, r: RELAY_MARK_R });
     // the stop's story place, while it waits for her (sim/places.ts)
     const sp = this.storyPlace;
     if (sp) all.push({ kind: 'story', name: sp.def.name, x: sp.x, z: sp.z, r: sp.def.r });
@@ -2029,7 +2029,7 @@ export class World implements EncounterHost {
     // (the Narrows' reboot has its own notice, as the gate goes down)
     // (a call's changing blocker, a hostile then calm, is the HUD line's to follow, not a new notice each time)
     // (the relay's ring and its mast are one hold: told once, not again as she reaches the mast)
-    const kind = /^(wait for the call|clear the hostiles|hold still)/.test(h.why) ? 'a call is due' : h.why === 'reach the relay mast' ? 'wake the relay' : h.why;
+    const kind = /^(wait for the call|clear the hostiles|hold still)/.test(h.why) ? 'a call is due' : h.why === 'reach the Sentinel' ? 'override the Sentinel' : h.why;
     // a gate that waits on a story place says so once she makes for it, not while she is at the place itself (the HUD shows it from afar)
     const b = this.bk!, dl = Math.hypot(b.lane.x - this.ship.x, b.lane.z - this.ship.z);
     const early = h.why === '{who} first' && dl > APPROACH * 1.5;
@@ -2063,7 +2063,7 @@ export class World implements EncounterHost {
     // the first system past Cerro: her gate is locked to Kellern's ID; the Warden relay by it opens it on her own key (the archive says so)
     // ...but only once the old letter has said so: until it is read, the gate waits on Ned's yard
     if (b?.def.first && this.letterDue) return { why: 'Ned’s yard first', paint: false, handshake: true, slow: false, resetting: false };
-    if (b?.def.first && painted(this.flags) && !this.flags.has(relayKey(b.def))) return { why: 'wake the relay', paint: false, handshake: true, slow: false, resetting: false };
+    if (b?.def.first && painted(this.flags) && !this.flags.has(relayKey(b.def))) return { why: 'override the Sentinel', paint: false, handshake: true, slow: false, resetting: false };
     // a hub system's gate is dark until she has what it needs (content/hubs.ts): no clock lets it go
     if (b?.def.hub) {
       const need = b.def.hub.needs.find((n) => !n.flags.some((f) => this.flags.has(f)));
@@ -2088,7 +2088,7 @@ export class World implements EncounterHost {
     const at = o.handshake ? sc.owedPlace(this.flags, this.tankCap ? this.fuel / this.tankCap : 0) : null;
     const place = at ? STORY_PLACES.find((p) => p.id === at) : undefined;
     if (place) { this.gateWho = tr(place.name); return { why: '{who} first', paint: false, handshake: true, slow: false, resetting: false }; }
-    return { why: o.handshake ? (this.wakeRelay ? 'wake the relay' : 'reach the relay mast') : 'the gate is opening', paint: false, handshake: o.handshake, slow, resetting: false };
+    return { why: o.handshake ? (this.wakeRelay ? 'override the Sentinel' : 'reach the Sentinel') : 'the gate is opening', paint: false, handshake: o.handshake, slow, resetting: false };
   }
 
   /**
@@ -2297,7 +2297,7 @@ export class World implements EncounterHost {
   /** Where the relay mast stands that the gate waits on, while it waits on it (the HUD names its range). */
   get gateRelay(): { x: number; z: number } | null {
     const b = this.bk;
-    return b && (this.gateWhy === 'reach the relay mast' || this.gateWhy === 'wake the relay' || this.gateWhy === 'locked by Custody') ? relayOf(b) : null;
+    return b && (this.gateWhy === 'reach the Sentinel' || this.gateWhy === 'override the Sentinel' || this.gateWhy === 'locked by Custody') ? relayOf(b) : null;
   }
 
   /** Why the Jump Gate is holding her now, in English for t() ('' when it is not): the HUD's sub-line. */
@@ -2665,6 +2665,8 @@ export class World implements EncounterHost {
     const side = (dx * (-b.lane.z / d) + dz * (b.lane.x / d)) > 0 ? -1 : 1;
     this.traffic.passGate(this, 'freighter', 'Government freighter · gate pass', GOV_PASS_BACK, side * 140, 3);
     this.traffic.passGate(this, 'enforcer', 'Custody escort · gate pass', GOV_PASS_BACK + 60, side * 190, 0.8);
+    // the gate's Sentinel turns her away and waves them through; ADA-1 says what it means, once a journey
+    this.radioLines('sentinel_refuse', tr(SENTINEL), 'sentinel', [tr(SENTINEL_REFUSE), tr(SENTINEL_CLEAR)], 0);
     if (!this.flags.has(GOV_PASS_FLAG)) { this.flags.add(GOV_PASS_FLAG); this.radioLines('gov_pass', tr(ADA), 'core', [tr(GOV_PASS_LINE)], 6); }
   }
 

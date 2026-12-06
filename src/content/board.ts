@@ -24,7 +24,7 @@ export const boardPick = (card: string, answer: string): string => `${card}_${an
 /** Set when the relay has asked: it asks once. */
 export const boardAsked = (stop: string): string => `board_asked_${stop}`;
 
-const HANDSHAKE = 'Relay handshake';
+const HANDSHAKE = 'Sentinel handshake';
 
 /** A blank of the board, as a card from ADA-1: three answers, `right` the true one (never first: the first is marked when the card opens). */
 function blank(id: string, step: string, text: string, answers: Array<[id: string, label: string]>, right: string, after: { follow?: string; ok?: string; no?: string }): CardDef {
@@ -32,13 +32,13 @@ function blank(id: string, step: string, text: string, answers: Array<[id: strin
     id, kind: 'warning', caller: 'core', trigger: 'story', glass: 'ochre', status: step, quote: true,
     from: ADA, title: HANDSHAKE,
     text,
-    cargo: 'The Wayward · her Warden key in the relay',
+    cargo: 'The Wayward · her Warden key in the Sentinel',
     choices: answers.map(([aid, label]) => {
       const ok = aid === right;
       return {
         id: aid, label, tone: 'help' as const, hint: '',
         win: {
-          text: ok ? 'The relay accepts the answer' : 'The relay wakes with a loud signal · Custody hears it',
+          text: ok ? 'The Sentinel accepts the answer' : 'The Sentinel gives way with a loud signal · Custody hears it',
           flag: [boardFlag(id, ok), boardPick(id, aid)],
           ...(ok ? {} : { heat: BOARD_WRONG_HEAT }),
           ...(after.follow ? { follow: { card: after.follow, after: 0.4, quick: true } } : {}),
@@ -51,28 +51,28 @@ function blank(id: string, step: string, text: string, answers: Array<[id: strin
 
 export const BOARD_CARDS: CardDef[] = [
   blank('board_halden_1', '1 of 2',
-    '“The relay needs an answer before it wakes, Juno. What shut the gates? Tell it what we know. Get it wrong and it will still wake, but Custody will hear it.”',
+    '“The Sentinel won’t lift its rule until it believes us, Juno. It wants to know what shut the gates. Tell it what we know. Get it wrong and it still gives way, but Custody will hear it.”',
     [['neglect', 'Neglect, as the record says'], ['order', 'An order, signed and given'], ['krail', 'The Krail ran out']], 'order', { follow: 'board_halden_2' }),
   blank('board_halden_2', '2 of 2',
     '“And who signed it?”',
     [['ada', 'Ada Aster'], ['ilse', 'Ilse Marrow'], ['lc', 'L. C.']], 'lc',
-    { ok: '“It believes us, Juno. Stay here while it wakes.”', no: '“It accepted the answer, but sent out a loud signal. Stay here while it wakes.”' }),
+    { ok: '“It believes us, Juno. Stay here while it lifts the lock.”', no: '“It accepted the answer, but sent out a loud signal. Stay here while it lifts the lock.”' }),
   // the Marches: Kessel lost kin that night and was told nothing. Ilse's lie, Ma Saffi's count and the order already say it
   blank('board_kessel_1', '1 of 2',
-    '“Kessel’s relay needs an answer too, Juno. What happened to the ships that were turned away when the gates closed?”',
+    '“Kessel’s Sentinel needs an answer too, Juno. What happened to the ships that were turned away when the gates closed?”',
     [['lost', 'Lost in the dark'], ['turned', 'Turned away on purpose'], ['raiders', 'Taken by raiders']], 'turned', { follow: 'board_kessel_2' }),
   blank('board_kessel_2', '2 of 2',
     '“Who ordered it?”',
     [['moot', 'Kessel’s own council'], ['lc', 'The order L. C. signed'], ['ada', 'Ada Aster’s']], 'lc',
-    { ok: '“It recognises the order. Stay here while it wakes.”', no: '“It sent out a loud signal. Stay here and watch the scope.”' }),
+    { ok: '“It recognises the order. Stay here while it lifts the lock.”', no: '“It sent out a loud signal. Stay here and watch the scope.”' }),
   // the Salvage Belt: Ada's own recording, cut free of her cutter, says where the order was signed and who helped
   blank('board_belt_1', '1 of 2',
-    '“The Belt’s relay wants an answer too, Juno. Where was the order to close the gates signed?”',
+    '“The Belt’s Sentinel wants an answer too, Juno. Where was the order to close the gates signed?”',
     [['narrows', 'At the Narrows'], ['core', 'In the core'], ['kellern', 'In Kellern’s offices']], 'core', { follow: 'board_belt_2' }),
   blank('board_belt_2', '2 of 2',
     '“And who helped them do it?”',
     [['custody', 'Custody, on its own'], ['kellern', 'Kellern’s crews'], ['ada', 'Ada Aster, in her own words']], 'ada',
-    { ok: '“It believes us. I wish it hadn’t. Stay here while it wakes.”', no: '“It sent out a loud signal. Stay here and watch the scope.”' }),
+    { ok: '“It believes us. I wish it hadn’t. Stay here while it lifts the lock.”', no: '“It sent out a loud signal. Stay here and watch the scope.”' }),
 ];
 
 export const BOARDS: BoardDef[] = [

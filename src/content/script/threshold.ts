@@ -39,7 +39,7 @@ export const THRESHOLD_ROWS: Row[] = [
 
   // 4 · Calloway: the gate is hers
   { ...notice('th_ready', STOP, after('th_gather', 40), 'teal', 'The Threshold', 'Calloway holds the gate'), main: true },
-  objective('th_go', STOP, after('th_ready', 0), 'Fly to the Threshold', 'Wake the last relay · Calloway holds the gate'),
+  objective('th_go', STOP, after('th_ready', 0), 'Fly to the Threshold', 'Wake the last Sentinel · Calloway holds the gate'),
   // 5 · the last relay (spaceways plan, step 7): woken under her guns, whoever came on the ring; the gate opens on it
   { id: 'th_relay', stop: STOP, on: relay(), wall: 'relay_l_wane', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'the Threshold is open' } }, main: true, urgent: true },
 ];

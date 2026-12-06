@@ -839,7 +839,7 @@ export class Hud {
           const gt = world.gateTimer;
           // a relay she wakes herself (sim/uplink.ts): the uplink is the objective, ahead of the stop's own line, and its charge the bar
           const wake = mast && world.wakeRelay ? world.uplink : -1;
-          text($('obj-t'), wake >= 0 ? t(world.uplinkBlock || (world.uplinking ? world.uplinkLine : 'Wake the relay')) : mast ? named ?? t('Reach the relay mast') : named ?? t(bk.chase ? 'Escape to the Jump Gate' : 'Head for the Jump Gate'));
+          text($('obj-t'), wake >= 0 ? t(world.uplinkBlock || (world.uplinking ? world.uplinkLine : 'Override the Sentinel')) : mast ? named ?? t('Reach the Sentinel') : named ?? t(bk.chase ? 'Escape to the Jump Gate' : 'Head for the Jump Gate'));
           // the gate's range only beside a line about the gate: a story line ("find the Warden's record") never borrows it (the owner read 25 km as a story place's)
           const gateLine = !named || goal.out;
           const hbAt = !bk.chase ? hbNow?.at : null;
@@ -848,8 +848,8 @@ export class Hud {
         }
         text($('obj-s'), world.letterDue ? '' : recovering(world.flags) ? t('Controls locked · Recovery autopilot active') : bk.chase ? t('Reinforcements inbound · break contact')
           // the charge is running: ADA-1 is the one talking to it, unless she has been let rest (sentient-ship plan)
-          : world.uplinkBlock === 'Break the rock off the relay' ? t('Shoot the rock · then hold in the ring')
-          : world.uplinking ? t(world.flags.has('implant_burned') ? 'Warden key · by hand' : 'ADA-1 · talking to the relay')
+          : world.uplinkBlock === 'Break the rock off the Sentinel' ? t('Shoot the rock · then hold in the ring')
+          : world.uplinking ? t(world.flags.has('implant_burned') ? 'Warden key · by hand' : 'ADA-1 · talking to the Sentinel')
           : world.gateWhy === 'resetting after the key' ? t('Jump Gate resetting')
           : world.gateWhy === 'the gate is rebooting' ? `${t('Jump Gate rebooting')} · ${t('opens in {t}', { t: clock(world.gateEta) })} · ${range(dl)}`
           : world.gateWhy === 'the gate is opening' ? `${t('Jump Gate opens')} · ${t('opens in {t}', { t: clock(world.gateEta) })} · ${range(dl)}`

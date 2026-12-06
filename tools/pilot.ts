@@ -619,7 +619,7 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
   f.fire = targets.ships.some((a) => inFront(a.x, a.z, a.r, reach)) || (!!targets.boss && inFront(targets.boss.x, targets.boss.z, targets.boss.r, reach))
     || w.field.rocks.some((r) => inFront(r.x, r.z, r.r, bk ? 9 : reach * 0.7));
   // a buried relay's rock: fire on it from the ring
-  if (rl && w.uplinkBlock === 'Mine the relay clear' && inFront(rl.x, rl.z, 10, reach)) f.fire = true;
+  if (rl && w.uplinkBlock === 'Mine the Sentinel clear' && inFront(rl.x, rl.z, 10, reach)) f.fire = true;
   // the lasers mine: fire on the rock it is working once in reach
   if (bk && mining && inFront(mining.x, mining.z, mining.r, reach * 0.8)) f.fire = true;
   if (w.arms.bank < st.bankShot * 2 && !f.fire) f.fire = false;

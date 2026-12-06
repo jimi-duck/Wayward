@@ -43,7 +43,7 @@ export const ECHOES: EchoDef[] = [
     // cutter lays alongside the tender as she goes (the order, carried out). The Wall already holds all of it; now she sees it.
     stop: 'halden',
     secs: 18,
-    line: '“The relay kept a record of that night. Ada’s ship was there, with Ilse’s skiff beside it.”',
+    line: '“The Sentinel kept a record of that night. Ada’s ship was there, with Ilse’s skiff beside it.”',
     actors: [
       { kind: 'freighter', faction: 'custody', who: 'Ada Aster’s tender',
         path: [[0, -110, -16], [7, -40, -14], [10, -18, -12], [13, -26, -30], [18, -95, -70]] },
@@ -60,7 +60,7 @@ export const ECHOES: EchoDef[] = [
     // turn back into the dark, one of them Oduya's mother's (the moot already holds it; Ma Saffi counted twenty-three)
     stop: 'm_kessel',
     secs: 16,
-    line: '“Kessel’s relay kept that night too. Two ore ships, with Custody waiting at the gate.”',
+    line: '“Kessel’s Sentinel kept that night too. Two ore ships, with Custody waiting at the gate.”',
     actors: [
       { kind: 'freighter', faction: 'office', who: 'A Kessel ore hull',
         path: [[0, -115, -22], [6, -45, -20], [9, -30, -24], [12, -50, -60], [16, -120, -100]] },
@@ -79,7 +79,7 @@ export const ECHOES: EchoDef[] = [
     // turn back (the Graveyard's log says as much: a ship met something out here and turned back). What it was stays unsaid
     stop: 'b_kessler',
     secs: 16,
-    line: '“The Belt’s relay kept that night too. Two ships met something out here, and turned back.”',
+    line: '“The Belt’s Sentinel kept that night too. Two ships met something out here, and turned back.”',
     actors: [
       { kind: 'freighter', faction: 'gutter', who: 'A ship turned away at the Narrows',
         path: [[0, -120, -20], [6, -50, -18], [9, -30, -16], [12, -55, -55], [16, -125, -95]] },

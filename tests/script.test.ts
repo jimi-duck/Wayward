@@ -174,7 +174,7 @@ describe('Northfold plays from data', () => {
   });
 });
 
-describe('Kessel Hold relay call after the moot', () => {
+describe('Kessel Hold Sentinel call after the moot', () => {
   const play = (answer: 'read' | 'no') => {
     const flags = new Set<string>();
     const s = new Script(SCRIPT, 'm_kessel', new Set());

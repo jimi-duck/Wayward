@@ -124,17 +124,17 @@ describe('a shut Jump Gate says why, from afar', () => {
     w.flags.add('hull_repainted');
     fly(w, 1);
     // then her Warden relay (the archive points at it)
-    expect(w.gateWhy).toBe('wake the relay');
+    expect(w.gateWhy).toBe('override the Sentinel');
     w.flags.add('relay_first');
     fly(w, 1);
     expect(w.gateWhy).toBe('');
   });
 
-  it('the first system’s Warden relay: two patrol fighters a stage, then the gate opens on her key and Sam says so', () => {
+  it('the first system’s Gate Sentinel: two patrol fighters a stage, then the gate opens on her key and Sam says so', () => {
     const w = level(past(3, ['ship_stolen', 'hull_repainted', 'archive_woke']));
     fly(w, 1);
-    expect(w.gateWhy).toBe('wake the relay');
-    expect(goalOf(w).goal).toBe('Wake the Warden relay by the Jump Gate');
+    expect(w.gateWhy).toBe('override the Sentinel');
+    expect(goalOf(w).goal).toBe('Wake the Gate Sentinel by the Jump Gate');
     expect(guideTarget(w)?.kind).toBe('relay');
     const rl = w.wakeRelay!;
     const notices: string[] = [], pings: string[] = [];
@@ -151,9 +151,9 @@ describe('a shut Jump Gate says why, from afar', () => {
     expect(w.flags.has('relay_first')).toBe(true);
     expect(most).toBeGreaterThanOrEqual(2);
     // one notice as the wake begins, one as the key is in: the stages between are the uplink bar's (owner, 5 December 2026)
-    expect(notices).toEqual(expect.arrayContaining(['Relay waking', 'Warden key accepted']));
-    expect(notices).not.toContain('Relay dish turning');
-    expect(notices).not.toContain('Relay pulse');
+    expect(notices).toEqual(expect.arrayContaining(['Sentinel override', 'Warden key accepted']));
+    expect(notices).not.toContain('Sentinel dish turning');
+    expect(notices).not.toContain('Sentinel pulse');
     // ADA-1 hears an old report the moment she connects: the 94%, then the ships; Sam follows the key (owner, 28 November 2026)
     expect(w.flags.has('clue_reserves')).toBe(true);
     for (let i = 0; i < Math.round(45 / STEP); i++) { w.ship.invuln = 1; w.step(STEP, input()); for (const e of w.events) if (e.type === 'ping') pings.push(e.id); w.events.length = 0; }

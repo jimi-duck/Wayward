@@ -54,14 +54,14 @@ describe('the Marches as a hub system', () => {
     expect(navPlaces(w).find((p) => p.id === 'port')!.name).toBe('The Claim Hall');
   });
 
-  it('keeps the Jump Gate dark until the moot has heard her and the relay is awake', () => {
+  it('keeps the Jump Gate dark until the moot has heard her and the Sentinel is awake', () => {
     const { w } = kessel();
     w.step(STEP, NO);
     expect(w.gateWhy).toBe('be heard by the council first');
     run(w, 300, () => w.flags.has('moot_heard'));
     expect(w.flags.has('moot_heard')).toBe(true);
     run(w, 2, () => false, false);
-    expect(w.gateWhy).toBe('wake the relay');
+    expect(w.gateWhy).toBe('override the Sentinel');
     w.flags.add('relay_m_kessel');
     const g = w.bk!.lane;
     w.ship.x = g.x; w.ship.z = g.z;
@@ -80,7 +80,7 @@ describe('the Marches as a hub system', () => {
     expect(w.seenPlaces().some((p) => p.kind === 'poi' && p.name === 'The Long Walk')).toBe(true);
   });
 
-  it('asks the relay its handshake, plays the night back, then closes the chapter with who stood with her', () => {
+  it('asks the Sentinel its handshake, plays the night back, then closes the chapter with who stood with her', () => {
     const { w } = kessel();
     w.flags.add('moot_heard'); w.flags.add('pact_holdfast'); w.flags.add('drift_walked');
     w.step(STEP, NO);

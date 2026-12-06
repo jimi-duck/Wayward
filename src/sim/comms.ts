@@ -49,7 +49,8 @@ export const RADIO_GAP = 4.5;
 export interface RadioOut { from: string; text: string | string[]; caller?: Caller; delay?: number; gap?: number }
 
 /** Who is on the channel. `core` is ADA-1, the ship's own Warden core: she is aboard, not on a channel (sentient-ship plan, 27 November 2026). */
-export type Caller = Standing | 'office' | 'calloway' | 'captain' | 'unknown' | 'core';
+/** `sentinel`: a Jump Gate's Sentinel, the machine that keeps its traffic (owner, 6 December 2026). */
+export type Caller = Standing | 'office' | 'calloway' | 'captain' | 'unknown' | 'core' | 'sentinel';
 /** How a card comes: by chance, only as a follow-up, on the port's approach, at a blockaded Jump Gate, at an open one, with Calloway, as her offer (from her file), or as a story beat (sim/story.ts). */
 export type Trigger = 'chance' | 'follow' | 'port' | 'lane' | 'toll' | 'hunt' | 'offer' | 'story' | 'scene';
 /** How much a transmission weighs (sim/desk.ts): what it may interrupt, and how it is shown. */

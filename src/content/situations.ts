@@ -262,7 +262,7 @@ export const SITUATIONS: SituationDef[] = [
     kinds: ['mining', 'transit', 'contested'], regions: [1, 5], weight: 0.9, holders: ['holdfast', 'none', 'gutter'],
     prop: 'settlement', card: 'sc_resistance', at: 30, hail: 480, accept: ['supply'],
     goal: { kind: 'reach', hold: 4, limit: 190, line: 'Take supplies to the cell', give: { supplies: 4 } },
-    win: { text: 'The cell is working · the relay in the next lane goes dark', standing: { miners: 1, frontier: 1 }, stall: 4, flag: 'supplied_cell' },
+    win: { text: 'The cell is working · the Sentinel in the next lane goes dark', standing: { miners: 1, frontier: 1 }, stall: 4, flag: 'supplied_cell' },
     lose: { text: 'The cell went to ground', standing: { frontier: -1 } },
     after: { won: { stallNear: 3, text: 'A resistance cell holds the Net off' } },
   },
@@ -288,9 +288,9 @@ export const SITUATIONS: SituationDef[] = [
     prop: 'relay', actors: [act('picket', 1, 'hold', 'wary', 'Survey picket', { from: 'site', ring: 60 })],
     card: 'sc_survey', at: 25, hail: 480, accept: ['cut', 'jam'], seen: ['relay_post'],
     goal: { kind: 'reach', hold: 8, limit: 170, line: 'Cut the survey relay', give: { supplies: 2 } },
-    win: { text: 'The relay goes dark · the Net slows round here', stall: 4, notice: { custody: 1 } },
-    lose: { text: 'The relay finished its survey', stall: -3 },
-    ignore: { text: 'The relay finishes its survey', stall: -2 },
+    win: { text: 'The Sentinel goes dark · the Net slows round here', stall: 4, notice: { custody: 1 } },
+    lose: { text: 'The Sentinel finished its survey', stall: -3 },
+    ignore: { text: 'The Sentinel finishes its survey', stall: -2 },
     after: { won: { stallNear: 3 }, lost: { pushNear: 1, text: 'The survey is complete · the Net has the route' }, ignored: { pushNear: 1 } },
   },
   {
@@ -392,12 +392,12 @@ export const SITUATIONS: SituationDef[] = [
 
   // ══ unknown: the Voice ═══════════════════════════════════════════════════
   {
-    id: 'voice_relay', name: 'The Relay Wakes', blurb: 'An old relay is transmitting, though no one should be powering it.', group: 'unknown',
+    id: 'voice_relay', name: 'The Sentinel Wakes', blurb: 'An old Sentinel is transmitting, though no one should be powering it.', group: 'unknown',
     kinds: ['transit', 'mining', 'contested', 'port'], regions: [0, 7], weight: 0.5,
     prop: 'relay', card: 'sc_voice_relay', at: 30, hail: 260, goal: CALL, seen: ['saw_voice', 'voice_heard'],
   },
   {
-    id: 'voice_repair', name: 'A Request from the Relay', blurb: 'A relay requests a part for an unknown repair.', group: 'unknown',
+    id: 'voice_repair', name: 'A Request from the Sentinel', blurb: 'A Sentinel requests a part for an unknown repair.', group: 'unknown',
     kinds: ['mining', 'transit', 'contested'], regions: [1, 7], weight: 0.5,
     prop: 'foundry', card: 'sc_voice_repair', at: 30, hail: 240, goal: CALL, seen: ['saw_voice', 'voice_mended'],
   },
@@ -412,7 +412,7 @@ export const SITUATIONS: SituationDef[] = [
     prop: 'relay', card: 'sc_voice_request', at: 30, hail: 260, goal: CALL, seen: ['saw_voice', 'voice_asked'],
   },
   {
-    id: 'voice_guide', name: 'An Unmarked Route', blurb: 'An old relay transmits a route that does not appear on your chart.', group: 'unknown',
+    id: 'voice_guide', name: 'An Unmarked Route', blurb: 'An old Sentinel transmits a route that does not appear on your chart.', group: 'unknown',
     kinds: ['transit', 'mining', 'contested'], regions: [2, 7], weight: 0.5,
     actors: [act('probe', 1, 'lead', 'meek', 'Unknown ship', { from: 'ahead', pace: 1.1 })],
     card: 'sc_voice_guide', at: 25, hail: 9999, accept: ['follow'],
@@ -579,7 +579,7 @@ export const OBSERVATIONS: Observation[] = [
   { flag: 'thren_hurt', name: 'The wounded', line: 'A Thren object, broken and adrift.', theory: 'They are not invulnerable. Somebody has been breaking them for a long time.' },
   { flag: 'thren_lane', name: 'The shadow', line: 'the Jump Gate drifted while something steered it.', theory: 'The old lanes were never ours. We borrowed them.' },
   { flag: 'thren_watch', name: 'The line', line: 'The Thren, in a straight line, facing the way you were going.', theory: 'A border. A welcome. A warning.' },
-  { flag: 'saw_voice', name: 'The relay', line: 'A relay that should be dead answered, and used the Wayward’s name.', theory: 'A fault in the old network, say the Dust Traders. A person, say the Drift.' },
+  { flag: 'saw_voice', name: 'The Sentinel', line: 'A Sentinel that should be dead answered, and used the Wayward’s name.', theory: 'A fault in the old network, say the Dust Traders. A person, say the Drift.' },
   { flag: 'voice_mended', name: 'The mending', line: 'A factory hull repaired the Wayward and asked for nothing.', theory: 'It was practising on you. Or it was being kind. The Voice does not say.' },
   { flag: 'voice_knows', name: 'The knowing', line: 'The Voice told you something nobody but the Governor should know.', theory: 'It listens to every channel. It always has.' },
   { flag: 'voice_asked', name: 'The request', line: 'The Voice asked you to carry something.', theory: 'Why would a machine need a courier?' },

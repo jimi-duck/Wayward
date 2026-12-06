@@ -61,7 +61,7 @@ export const BERTHS: BerthDef[] = [
       { who: 'Juno', text: 'She was my grandmother.' },
       { who: 'Ilse Marrow', text: '“They said she was lost in service. That was a lie. She didn’t die that night, Juno. Go to the Narrows. Ada left something there for you.”' },
       { who: 'Ilse Marrow', text: '“I’ve kept that paper for seventy years. They can erase a record, Juno, but they can’t erase this.”' },
-      { who: 'Ilse Marrow', text: '“We used to run the relay by your gate. If Ada’s core can wake it, ships may be able to trade with the outer systems again.”' },
+      { who: 'Ilse Marrow', text: '“We used to run the Sentinel by your gate. If Ada’s core can wake it, ships may be able to trade with the outer systems again.”' },
     ],
     sets: ['ada_named'],
   },
@@ -76,7 +76,7 @@ export const BERTHS: BerthDef[] = [
       { who: 'Councillor Oduya', text: '“My mother was working on an ore ship from Kessel when the gates closed. They told us she was lost in service. Three words, and seventy years without an answer.”' },
       { who: 'ADA-1', text: '“Lost in service. That’s what they told Ilse about Ada too. The same lie for everyone they turned away.”' },
       { who: 'Juno', text: 'They were turned away. Someone signed the order. L. C.' },
-      { who: 'Councillor Oduya', text: '“Kessel Hold keeps its word. Our crews are working on the relay by your gate. Keep Custody away while they get it running, and the Marches will open again.”' },
+      { who: 'Councillor Oduya', text: '“Kessel Hold keeps its word. Our crews are working on the Sentinel by your gate. Keep Custody away while they get it running, and the Marches will open again.”' },
     ],
   },
   {
@@ -88,7 +88,7 @@ export const BERTHS: BerthDef[] = [
       { who: 'Councillor Oduya', text: '“My mother was working on an ore ship from Kessel when the gates closed. They told us she was lost in service. Three words, and seventy years without an answer.”' },
       { who: 'ADA-1', text: '“Lost in service. That’s what they told Ilse about Ada too. The same lie for everyone they turned away.”' },
       { who: 'Juno', text: 'They were turned away. Someone signed the order. L. C.' },
-      { who: 'Councillor Oduya', text: '“There’s a broken relay by your gate. The council won’t send a crew until they’ve heard your evidence. You’ll have to wake it yourself. Kessel won’t stop you.”' },
+      { who: 'Councillor Oduya', text: '“There’s a broken Sentinel by your gate. The council won’t send a crew until they’ve heard your evidence. You’ll have to wake it yourself. Kessel won’t stop you.”' },
     ],
   },
   // the Salvage Belt: Kessler comes over to the Scrap Exchange once Ada's recorder is cut free. Who she was to him, ADA-1 on her
@@ -102,7 +102,7 @@ export const BERTHS: BerthDef[] = [
       { who: 'Dov Kessler', text: '“Ada Aster’s granddaughter. Hm. She cut wrecks with me for years and never said a word about family. I’ll paint her name on the gate.”' },
       { who: 'ADA-1', text: '“This was her cutter. She died out here. I kept thinking she’d come back for the ship.”' },
       { who: 'Juno', text: 'She said she helped them close the gates.' },
-      { who: 'Dov Kessler', text: '“That dead relay by the gate was the Aster’s, Juno. Your grandmother kept it running till the end. Wake it before you go. She’d want that.”' },
+      { who: 'Dov Kessler', text: '“That dead Sentinel by the gate was the Aster’s, Juno. Your grandmother kept it running till the end. Wake it before you go. She’d want that.”' },
     ],
   },
 ];

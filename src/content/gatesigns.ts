@@ -128,7 +128,7 @@ add('civilian', [
 // F. Automated Warden messages: a gate still running its first protocol
 add('warden', [
   'Warden authority required.',
-  'Relay network offline.',
+  'Sentinel network offline.',
   'Transit permission denied.',
   'Network closure protocol active.',
   'No valid Warden response.',
@@ -141,7 +141,7 @@ add('warden', [
   // true only while this gate's own relay sleeps
   1: { gate: 'dark' }, 2: { gate: 'dark' }, 4: { gate: 'dark' }, 7: { gate: 'dark' }, 8: { gate: 'dark' }, 9: { gate: 'dark' },
 });
-add('warden', ['Warden key accepted. Relay online.', 'Relay online. Awaiting network.'], { gate: 'lit' });
+add('warden', ['Warden key accepted. Sentinel online.', 'Sentinel online. Awaiting network.'], { gate: 'lit' });
 
 // G. Rare transmissions: found, not met. A removed message may come back, much later
 add('rare', [

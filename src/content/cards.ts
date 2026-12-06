@@ -306,7 +306,7 @@ export const CARDS: CardDef[] = [
     cargo: 'A private channel',
     truths: [
       { id: 'true', weight: 3, read: 'Sol’s channel is secure.' },
-      { id: 'plant', weight: 1, read: 'Sol’s signal is routed through an Offices of Peace relay.' },
+      { id: 'plant', weight: 1, read: 'Sol’s signal is routed through an Offices of Peace Sentinel.' },
     ],
     choices: [
       {
@@ -819,13 +819,13 @@ export const CARDS: CardDef[] = [
   {
     id: 'relay', kind: 'warning', caller: 'custody', when: { after: 50, netted: false, kind: ['mining', 'transit', 'contested', 'port'] }, repeat: true,
     from: 'Your own sensors', title: 'A survey relay',
-    text: 'A Custody relay is mapping this system for the Net. Two pickets guard it. When it’s done, the Net comes.',
+    text: 'A Custody Sentinel is mapping this system for the Net. Two pickets guard it. When it’s done, the Net comes.',
     ships: [{ variant: 'picket', n: 2 }], cargo: 'Survey relay · two pickets',
     choices: [
-      { id: 'break', label: 'Break the relay', tone: 'fight', hint: 'The Net stalls here, and every patrol in the system hears it.', win: { text: 'Relay broken · the pickets come for you', stall: 2.5, heat: 0.18, spawn: [{ variant: 'picket', n: 2, from: 'ahead' }] } },
-      { id: 'jam', label: 'Jam it', tone: 'bluff', hint: 'Garble its survey. Quieter, and shorter.', needs: { fitted: ['ut_scanner', 'tech_office', 'tech_custody'] }, odds: { base: 0.75 }, win: { text: 'The survey reads garbage · the Net will wait', stall: 1.5 }, lose: { text: 'The relay flags the jamming', heat: 0.12 } },
-      { id: 'gutter', label: 'Point the Gutter at it', tone: 'trade', hint: 'Four Cyrite and a Gutter crew strips it. Slower than doing it yourself.', cost: { chits: 20 }, win: { text: 'A Gutter crew takes the relay apart · the Net will wait', stall: 1.5, standing: { gutter: 1 } } },
-      { id: 'leave', label: 'Leave it', tone: 'refuse', hint: 'Not your fight. When it’s done, the Net comes here.', win: { text: 'You leave the relay to its work · the Net is coming', stall: -4 } },
+      { id: 'break', label: 'Break the Sentinel', tone: 'fight', hint: 'The Net stalls here, and every patrol in the system hears it.', win: { text: 'Sentinel broken · the pickets come for you', stall: 2.5, heat: 0.18, spawn: [{ variant: 'picket', n: 2, from: 'ahead' }] } },
+      { id: 'jam', label: 'Jam it', tone: 'bluff', hint: 'Garble its survey. Quieter, and shorter.', needs: { fitted: ['ut_scanner', 'tech_office', 'tech_custody'] }, odds: { base: 0.75 }, win: { text: 'The survey reads garbage · the Net will wait', stall: 1.5 }, lose: { text: 'The Sentinel flags the jamming', heat: 0.12 } },
+      { id: 'gutter', label: 'Point the Gutter at it', tone: 'trade', hint: 'Four Cyrite and a Gutter crew strips it. Slower than doing it yourself.', cost: { chits: 20 }, win: { text: 'A Gutter crew takes the Sentinel apart · the Net will wait', stall: 1.5, standing: { gutter: 1 } } },
+      { id: 'leave', label: 'Leave it', tone: 'refuse', hint: 'Not your fight. When it’s done, the Net comes here.', win: { text: 'You leave the Sentinel to its work · the Net is coming', stall: -4 } },
     ],
   },
   {
@@ -924,7 +924,7 @@ export const CARDS: CardDef[] = [
     cargo: 'A broadcast · every receiver in the system',
     choices: [
       { id: 'quiet', label: 'Go quiet', tone: 'refuse', hint: 'Kill the chatter and let it pass.', win: { text: 'Running quiet', heat: -0.05 } },
-      { id: 'jam', label: 'Garble the bulletin', tone: 'bluff', hint: 'Scramble the relay so the next system hears less.', needs: { fitted: ['ut_scanner', 'tech_office'] }, win: { text: 'The bulletin goes out as noise', notice: { custody: -3 } } },
+      { id: 'jam', label: 'Garble the bulletin', tone: 'bluff', hint: 'Scramble the Sentinel so the next system hears less.', needs: { fitted: ['ut_scanner', 'tech_office'] }, win: { text: 'The bulletin goes out as noise', notice: { custody: -3 } } },
       { id: 'answer', label: 'Answer it', tone: 'help', hint: 'Tell everyone what Kellern did. The miners will hear. So will the Custody.', win: { text: 'Your answer goes out on every channel', standing: { miners: 1 }, notice: { custody: 2 }, heat: 0.08 } },
     ],
   },

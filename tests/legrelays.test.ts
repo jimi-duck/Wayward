@@ -37,8 +37,8 @@ function hold(w: World, secs: number, dx: number, dz: number): void {
   }
 }
 
-describe('the Marches’ relays', () => {
-  it('Kessel Hold has a given relay, the Rift an adrift one', () => {
+describe('the Marches’ Sentinels', () => {
+  it('Kessel Hold has a given Sentinel, the Rift an adrift one', () => {
     expect(stop('m_kessel').bk!.def.twist).toBe('given');
     expect(stop('m_kessel').bk!.def.relay).toBe(true);
     expect(stop('rift').bk!.def.twist).toBe('adrift');
@@ -51,7 +51,7 @@ describe('the Marches’ relays', () => {
     hold(w, 20, -20, 0);
     const b = relayOf(w.bk!)!;
     expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(30);
-    expect(w.floor.log.some((l) => l.kind === 'signal' && l.id === 'Relay adrift')).toBe(true);
+    expect(w.floor.log.some((l) => l.kind === 'signal' && l.id === 'Sentinel adrift')).toBe(true);
     // it never drifts behind its gate: always nearer the way in than the gate is
     const lane = w.bk!.lane;
     expect(Math.hypot(b.x, b.z)).toBeLessThan(Math.hypot(lane.x, lane.z) + 120);
@@ -75,8 +75,8 @@ describe('the Marches’ relays', () => {
   });
 });
 
-describe('the Belt’s relays', () => {
-  it('Kessler’s Wreck has a relay, the Scrapgate a split one', () => {
+describe('the Belt’s Sentinels', () => {
+  it('Kessler’s Wreck has a Sentinel, the Scrapgate a split one', () => {
     expect(stop('b_kessler').bk!.def.relay).toBe(true);
     expect(stop('scrapgate').bk!.def.twist).toBe('split');
   });
@@ -102,7 +102,7 @@ describe('the Belt’s relays', () => {
   });
 });
 
-describe('the Drift Deep’s relay', () => {
+describe('the Drift Deep’s Sentinel', () => {
   it('Lantern Mile: static bursts on a cycle hold the charge, and it runs between them', () => {
     const w = stop('d_lantern');
     expect(w.bk!.def.twist).toBe('jammed');
@@ -123,11 +123,11 @@ describe('the Drift Deep’s relay', () => {
     expect(held).toBeGreaterThan(60);
     expect(ran).toBeGreaterThan(60);
     expect(arcs).toBeGreaterThan(3);
-    expect(w.floor.log.some((l) => l.kind === 'signal' && l.id === 'Relay jammed')).toBe(true);
+    expect(w.floor.log.some((l) => l.kind === 'signal' && l.id === 'Sentinel jammed')).toBe(true);
   });
 });
 
-describe('the Breaker Yards’ relay', () => {
+describe('the Breaker Yards’ Sentinel', () => {
   it('Keelberth: the core drinks her Cyrite as it charges, and starves when she has none', () => {
     const w = stop('y_keel');
     expect(w.bk!.def.twist).toBe('hungry');
@@ -150,7 +150,7 @@ describe('the Breaker Yards’ relay', () => {
   });
 });
 
-describe('the Free Ports’ relay', () => {
+describe('the Free Ports’ Sentinel', () => {
   /** Hold her near the mast, answering the pier's card with `pick`; other cards with their first answer. */
   function near(w: World, secs: number, pick: string): boolean {
     let asked = false;
@@ -174,7 +174,7 @@ describe('the Free Ports’ relay', () => {
     expect(w.flags.has('relay_f_mirren')).toBe(true);
   });
 
-  it('Mirren’s Pier: left dark, no relay to wake, the long way costs jump fluid, and the gate does not wait on it', () => {
+  it('Mirren’s Pier: left dark, no Sentinel to wake, the long way costs jump fluid, and the gate does not wait on it', () => {
     const w = stop('f_mirren', ['frag_witnesses', 'forty_held']);
     hold(w, FLOOR.arrival + 0.5, -400, 0);
     w.fuel = 30;
@@ -183,11 +183,11 @@ describe('the Free Ports’ relay', () => {
     expect(w.wakeRelay).toBeNull();
     hold(w, 20, -15, 0);
     expect(w.flags.has('relay_f_mirren')).toBe(false);
-    expect(w.gateWhy).not.toBe('wake the relay');
+    expect(w.gateWhy).not.toBe('override the Sentinel');
   });
 });
 
-describe('the Hollows’ relay', () => {
+describe('the Hollows’ Sentinel', () => {
   it('Hollowforge: drifting, it wakes quiet at half rate; flying, it wakes fast and draws Thren knots', () => {
     const w = stop('h_forge');
     expect(w.bk!.def.twist).toBe('loud');
@@ -217,8 +217,8 @@ describe('the Hollows’ relay', () => {
   });
 });
 
-describe('the Last Lanes’ relay', () => {
-  it('Lastlight: every relay she woke answers, and the charge runs the faster for each', () => {
+describe('the Last Lanes’ Sentinel', () => {
+  it('Lastlight: every Sentinel she woke answers, and the charge runs the faster for each', () => {
     const none = stop('l_lastlight');
     const many = stop('l_lastlight', ['relay_first', 'relay_halden', 'relay_branford', 'relay_narrows', 'relay_rift', 'relay_m_kessel', 'relay_h_forge']);
     expect(many.bk!.def.twist).toBe('chorus');
@@ -227,11 +227,11 @@ describe('the Last Lanes’ relay', () => {
     expect(many.chorus).toBeLessThanOrEqual(CHORUS_MAX);
     for (const w of [none, many]) { hold(w, FLOOR.arrival + 0.5, -300, 0); hold(w, 6, -15, 0); }
     expect(many.uplink / none.uplink).toBeCloseTo(many.chorus, 1);
-    expect(many.uplinkLine).toBe('Waking it · your relays answer');
+    expect(many.uplinkLine).toBe('Waking it · your Sentinels answer');
   });
 });
 
-describe('the Threshold’s relay', () => {
+describe('the Threshold’s Sentinel', () => {
   it('Wane Rest: no Custody waves; whoever came flies cover, the faster for each; the gate opens on it', () => {
     const w = stop('l_wane', ['drift_walked', 'job_long_walk_won']);
     expect(w.bk!.def.twist).toBe('threshold');

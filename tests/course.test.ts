@@ -78,7 +78,7 @@ describe('the Course', () => {
     expect(Number.isInteger(c.pursuit.days * 2)).toBe(true);
   });
 
-  it('names Calloway only once the relay has broadcast, and says so from one helper', () => {
+  it('names Calloway only once the Sentinel has broadcast, and says so from one helper', () => {
     expect(pursuerOf([])).toBe('custody');
     expect(pursuerOf(['archive_woke'])).toBe('custody');
     expect(pursuerOf([RELAY_BROADCAST])).toBe('calloway');

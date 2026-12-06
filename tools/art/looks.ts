@@ -4,7 +4,7 @@
 
 /** Brand v1.1, section 16, per faction: how their graphics, clothes and kit look. */
 export const FACTION_LOOK: Record<string, string> = {
-  core: 'ADA-1, the ship’s own Warden core: the old mind of a Warden tender, woken after seventy years. Ochre, worn, patient; a relay’s plain stencil, nothing decorative.',
+  core: 'ADA-1, the ship’s own Warden core: the old mind of a Warden tender, woken after seventy years. Ochre, worn, patient; a Sentinel’s plain stencil, nothing decorative.',
   custody: 'the Continuance’s Custody: institutional, governmental, strict. Black, white and red. Mass-produced and stamped; uniforms identical, regulation grey-black with a white collar tab and thin red piping, rank bars, serial numbers.',
   office: 'the Continuance’s Office of Peace: the civil arm. Pale grey and off-white, cut like a clerk’s coat rather than a soldier’s; quiet, tidy, a single red rule as the only colour. Paper, stamps, forms.',
   kellern: 'Kellern Mining, a heavy-industry company: amber, cream and dark grey. Hi-vis stripes, barcode strips, hazard triangles, company logos on everything, a name tag with a number.',
@@ -13,7 +13,7 @@ export const FACTION_LOOK: Record<string, string> = {
   miners: 'Scatter miners and Holdfast settlers: dust-stained work overalls, headlamps pushed up, patched knees, respirator marks on the face, hands that have worked.',
   gutter: 'the Gutter, pirates and scavengers beyond the law: scrap armour in coppery orange (#C9845A), plates bolted over plates, painted tallies, tools worn as ornaments. Hard, not cartoonish.',
   drift: 'Drift fleet families, who live aboard ships that never stop: layered, patched textiles, worn rope and webbing, utilitarian and warm, sewn marks for each ship lost.',
-  voice: 'the Voice, the old fabrication systems that began deciding for themselves: no people. Clean, too-perfect geometry on old industrial hardware; pale blue-grey (#8FB4C9) light; speaks through terminals and relays.',
+  voice: 'the Voice, the old fabrication systems that began deciding for themselves: no people. Clean, too-perfect geometry on old industrial hardware; pale blue-grey (#8FB4C9) light; speaks through terminals and Sentinels.',
   thren: 'the Thren: not a human faction and not "an alien spaceship". Geometry, asymmetry, biological shapes, unfamiliar repetition, strange light (a cool green-teal, #5CC3A2). The viewer should think: what am I looking at?',
 };
 
@@ -36,7 +36,7 @@ export const CONTACT_LOOK: Record<string, string> = {
   krail_seller: 'Old Hesketh, independent prospector: sixties, sun-and-dust skin, white stubble, patched mining suit, a lamp on his forehead. The cockpit of a small tug behind him, a few crates.',
   fuel_runner: 'Tallow, a fuel runner: thirties, wiry, cheerful and not to be trusted; oil-stained jacket with a hand-painted call sign, a siphon hose over one shoulder. Fuel cans in a cramped cab.',
   story_sam: 'Sam Okoro, yard foreman at a gate: forties, broad, careful; yard-crew jacket, a clipboard, looks past the camera as if someone is listening. The yard’s gantry lights behind.',
-  story_warden: 'Ilse Marrow, retired Lane Warden: eighties, upright, sharp-eyed; a faded Warden coat without insignia, a cane. A small kitchen or a relay station’s old console behind.',
+  story_warden: 'Ilse Marrow, retired Lane Warden: eighties, upright, sharp-eyed; a faded Warden coat without insignia, a cane. A small kitchen or a Sentinel station’s old console behind.',
   story_ledger: 'Adam Brook, Kellern accounts clerk with a conscience: thirties, thin, ink-stained cuffs, nervous; Kellern amber lanyard, glasses. A grey office cubicle, ledgers.',
   story_moot: 'Councillor Oduya of Kessel Hold: fifties, dignified, carries the weight of a council; a long coat of patched cloth with a speaker’s sash. A hall of rough steel with lamps.',
   story_drift: 'Ma Saffi of the Long Walk fleet: seventies, warm and hard; layered worn textiles, sewn marks for lost ships, a child’s drawing pinned to her sleeve. The interior of a fleet ship.',
@@ -57,7 +57,7 @@ export const CONTACT_LOOK: Record<string, string> = {
 
 /** Hand notes per emblem: the shape, so the set reads as one family and each as itself. */
 export const EMBLEM_IDEA: Record<string, string> = {
-  core: 'a small solid circle (an eye or a lamp) inside a ring that is open on one side, like a gate opening, with one short vertical bar below like a relay mast; bold, geometric, slightly worn like a stencil',
+  core: 'a small solid circle (an eye or a lamp) inside a ring that is open on one side, like a gate opening, with one short vertical bar below like a Sentinel; bold, geometric, slightly worn like a stencil',
   custody: 'a circular seal: a thick ring with a vertical bar locked across it like a hasp; perfectly symmetrical, stencil-cut, official, a little menacing',
   office: 'a squared document mark: a rectangle with one clipped corner, three ruled lines inside; the look of a form stamp; symmetrical and calm',
   kellern: 'a hexagonal company mark: a hex nut outline holding three stacked chevrons, a short barcode strip beneath',
@@ -258,18 +258,18 @@ export const JOB_SCENE: Record<string, string> = {
   sc_long_walk: 'a damaged hauler limping toward a lane gate, the Wayward alongside as escort, one engine of the hauler dark',
   sc_finders: 'a wreck half-lit in a marker field, the Wayward and a rival salvage crew racing for the same claim',
   sc_dark: 'an uncharted dark object with no clear edge, faintly warm, drifting toward a lane; the Wayward’s sensor arc sweeping across it, readings flickering',
-  sc_wire: 'an abandoned relay broadcasting in the dark, a pale blue-teal glow on its dish, the Wayward’s hull lit by it',
+  sc_wire: 'an abandoned Sentinel broadcasting in the dark, a pale blue-teal glow on its dish, the Wayward’s hull lit by it',
   sc_payroll: 'a small courier running fast through rocks, the Wayward matching its speed to disable it, a cargo cage on its back',
   sc_filter: 'a settlement’s failing air filter glowing weakly on a rock station, the Wayward arriving with a crate of replacement parts',
   sc_witness: 'a back-dock at night, a hooded figure with a data case hurrying toward the Wayward’s open lock, Custody lamps sweeping behind',
-  sc_prefect: 'a relay mast inside a patrol route, the Wayward drifting dark to erase a trace, a Custody cutter passing close',
+  sc_prefect: 'a Sentinel inside a patrol route, the Wayward drifting dark to erase a trace, a Custody cutter passing close',
   sc_lifeboat: 'a small Drift lifeboat with its lamps low and faces at the viewports, two raider ships circling it, the Wayward arriving between them',
   sc_ransom: 'a raider ship with a badly spoofed Guild transponder light, two escorts, the Wayward closing on its engines; a busy salvage exchange glittering behind',
   sc_bend: 'an old patched skiff leading the Wayward round a hidden bend in an asteroid lane, faint hand-drawn chart lines glowing on the cockpit glass',
   sc_cradle: 'a huge Custody ship cradle in a breaker yard, its frame closing, lit windows with workers sealed inside, the Wayward flying in to cut it open',
   sc_recovery: 'a heavy Kellern recovery tug with grapples out and amber hazard stripes, two escorts, closing on the Wayward in a foundry spoil field',
   sc_sable: 'a lone small scout leading the Wayward into a lane full of drifting Thren motes, foundry drones at the edge of the swarm',
-  sc_ring: 'a dead relay mast at the edge of a vast faint ring of other dead relays, the Wayward taking readings, a Continuance cutter watching from afar',
+  sc_ring: 'a dead Sentinel at the edge of a vast faint ring of other dead Sentinels, the Wayward taking readings, a Continuance cutter watching from afar',
 };
 
 /** The same hull for a different owner: what a card shows when its caller is not the hull's own faction. `cards` names the comms cards it stands in for. */
@@ -284,12 +284,12 @@ export const OWNED_LOOK: Record<string, { hull: string; owner: string; cards: st
 
 /** Ada's eight memories: stills the ship rebuilds from old sensor logs, shown on the letter cards. People are never seen clearly. */
 export const MEMORY_LOOK: Record<string, string> = {
-  '1': 'the Narrows relay: Ada alone at a gate relay console at night, her hand on a big physical switch, a heavy key on a cord at her neck; behind the glass the dark ring of the Narrows gate, dim teal going out',
+  '1': 'the Narrows Sentinel: Ada alone at a gate Sentinel console at night, her hand on a big physical switch, a heavy key on a cord at her neck; behind the glass the dark ring of the Narrows gate, dim teal going out',
   '2': 'the lost ships: from a tender’s cockpit, a line of twenty-three small ship lights turning away from a closed gate into the dark, Ada’s reflection faint in the window, a logbook open',
   '3': 'the keys: a bare steel table in a tender’s galley, eight heavy Warden keys on cords laid out in a row, one lamp, a cutter’s hatch behind; no faces',
   '4': 'the ring: a Drift galley, a ration card pinned to the wall with a hand-drawn circle of marks on the back, Ada’s hand with a pencil, warm lamp, a Drift fleet’s lights through a porthole',
   '5': 'the breakers: Yard Nine, a long row of half-built breaker hulls and rescue ships being cut up for plate, sparks and torches in the dark, tiny workers, seen from an approaching tender',
   '6': 'the room: a long council hall with a ring of forty seats seen from the back, a pale light on the central table where one man signs a paper, two Wardens in grey coats standing apart; cold, no faces',
   '7': 'what the gates are: the Seam, a vast dark gate-ring seen from very close, a tiny tender before it, beyond it a hint of something enormous and alien moving in the haze, faint violet; awe, not horror',
-  '8': 'the last note: an old Warden tender (the Wayward’s real shape, long and low, in original grey Warden paint with ochre showing where it has worn) docked alone at a relay, one lamp lit in the cockpit; quiet and warm',
+  '8': 'the last note: an old Warden tender (the Wayward’s real shape, long and low, in original grey Warden paint with ochre showing where it has worn) docked alone at a Sentinel, one lamp lit in the cockpit; quiet and warm',
 };

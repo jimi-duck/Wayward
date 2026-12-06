@@ -27,7 +27,7 @@ const MARCHES_ROWS: Row[] = [
   // 1 · Wake (landfall): note 1's lead becomes the goal; the edge relay (Calloway's file on her: content/script/arc.ts)
   notice('mw_notice', 'm_wake', arrive(), 'teal', 'Wake', 'the Marches · past the charts'),
   objective('mw_objective', 'm_wake', arrive(), 'Next: Kessel Hold', 'The Rift · 6 jumps'),
-  radio('mw_edge', 'm_wake', free(6), 'Edge relay', 'unknown', '“Automated warning. You are leaving charted space. No Continuance chart past this point has been updated in seventy years. Fly carefully.”'),
+  radio('mw_edge', 'm_wake', free(6), 'Edge Sentinel', 'unknown', '“Automated warning. You are leaving charted space. No Continuance chart past this point has been updated in seventy years. Fly carefully.”'),
   // the ledger's second route: Brook freed without it, his own copy finds her here
   radio('mw_brook', 'm_wake', after('mw_edge', 2), 'Adam Brook', 'kellern', '“It’s Adam Brook. I’m free, thanks to you, and still counting. My copy of Kellern’s books is in your file now. Make them read it.”', { if: { has: ['brook_free'], not: ['frag_ledger'] }, wall: 'frag_ledger' }),
   wall('mw_brook_sig', 'm_wake', after('mw_brook'), 'clue_sig_reach'),
@@ -46,8 +46,8 @@ const MARCHES_ROWS: Row[] = [
   pike('mk_pike_won', 'm_kessel', 'job_keep_distance_won', '“I’ve got the patrol timings. Because of you, someone can get home tonight instead of being taken at a checkpoint. That’s down to you, Wayward.”', { if: { not: ['job_keep_distance_sell'] } }),
   pike('mk_pike_sold', 'm_kessel', 'job_keep_distance_sell', '“You sold the patrol timings. People will be stopped at checkpoints because of you. The Line will find out who you sold them to.”'),
   // Kessel's relay (spaceways plan, step 6): given, if the moot stood with her (content/road.ts LEG_RELAYS)
-  radio('mk_relay_given', 'm_kessel', flag('moot_heard'), 'Councillor Oduya', 'miners', '“Kessel Hold keeps its word. Our crews are working on the relay by your gate. Keep Custody away while they get it running, and the Marches will open again.”', { if: { has: ['pact_holdfast'] }, main: true }),
-  radio('mk_relay_own', 'm_kessel', flag('moot_heard'), 'Councillor Oduya', 'miners', '“There’s a broken relay by your gate. The council won’t send a crew until they’ve heard your evidence. You’ll have to wake it yourself. Kessel won’t stop you.”', { if: { not: ['pact_holdfast'] }, main: true }),
+  radio('mk_relay_given', 'm_kessel', flag('moot_heard'), 'Councillor Oduya', 'miners', '“Kessel Hold keeps its word. Our crews are working on the Sentinel by your gate. Keep Custody away while they get it running, and the Marches will open again.”', { if: { has: ['pact_holdfast'] }, main: true }),
+  radio('mk_relay_own', 'm_kessel', flag('moot_heard'), 'Councillor Oduya', 'miners', '“There’s a broken Sentinel by your gate. The council won’t send a crew until they’ve heard your evidence. You’ll have to wake it yourself. Kessel won’t stop you.”', { if: { not: ['pact_holdfast'] }, main: true }),
   { id: 'mk_relay', stop: 'm_kessel', on: relay(), wall: 'relay_m_kessel', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'The gate is open' } }, main: true, urgent: true },
   objective('mk_gate', 'm_kessel', leave(), 'Jump to Tamsin Field'),
 
@@ -96,7 +96,7 @@ const MARCHES_ROWS: Row[] = [
 const BELT_ROWS: Row[] = [
   // 1 · Breakwater (landfall): the quiet at the Rift lands one jump late; Hester's last filter
   notice('bb_notice', 'b_breakwater', arrive(), 'teal', 'Breakwater', 'the Salvage Belt · wrecks and claims'),
-  notice('bb_after', 'b_breakwater', arrive(5), 'red', 'Rift relay lit', 'they know your next gate', { if: { has: ['relay_rift'] } }),
+  notice('bb_after', 'b_breakwater', arrive(5), 'red', 'Rift Sentinel lit', 'they know your next gate', { if: { has: ['relay_rift'] } }),
   objective('bb_objective', 'b_breakwater', arrive(), 'Next: Scrap Exchange', 'The Scrapgate · 6 jumps'),
   radio('bb_steward_won', 'b_breakwater', flag('job_one_filter_won'), 'Settlement steward', 'miners', '“That filter is air for another month, for all of us. Since the gates closed, nobody brings us parts. I won’t forget it.”'),
   radio('bb_steward_lost', 'b_breakwater', flag('job_one_filter_lost'), 'Settlement steward', 'miners', '“You came, and that matters. Others heard the call and didn’t.”'),
@@ -126,7 +126,7 @@ const BELT_ROWS: Row[] = [
   notice('bk_wall', 'b_kessler', after('bk_box'), 'teal', 'The Wall', 'Ada Aster · died 25 years ago', { wall: 'ada_died' }),
   radio('bk_after', 'b_kessler', after('bk_wall', 2), 'Dov Kessler', 'miners', '“Ada Aster’s granddaughter. Hm. She cut wrecks with me for years and never said a word about family. I’ll paint her name on the gate.”'),
   // Aster's relay in Kessler's yard (spaceways plan, step 6): Dov points to it once the wreck has spoken
-  radio('bk_relay_say', 'b_kessler', flag('aster_reached'), 'Dov Kessler', 'miners', '“That dead relay by the gate was the Aster’s, Juno. Your grandmother kept it running till the end. Wake it before you go. She’d want that.”'),
+  radio('bk_relay_say', 'b_kessler', flag('aster_reached'), 'Dov Kessler', 'miners', '“That dead Sentinel by the gate was the Aster’s, Juno. Your grandmother kept it running till the end. Wake it before you go. She’d want that.”'),
   { id: 'bk_relay', stop: 'b_kessler', on: relay(), wall: 'relay_b_kessler', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'the Aster’s gate is open' } }, main: true, urgent: true },
   objective('bk_gate', 'b_kessler', leave(), 'Jump to Kiln'),
 
@@ -164,7 +164,7 @@ const DEEP_ROWS: Row[] = [
   objective('dm_objective', 'd_lantern', arrive(), 'Lantern Mile · a warm object, moving'),
   analyst('dm_survey', 'd_lantern', 'job_something_dark_won', '“Survey Office here. Your warm object has moved four hundred metres since yesterday, toward the gate. Things out here aren’t supposed to move. I’d like you to look again.”'),
   // the claim's relay (spaceways plan, step 6): jammed by the warm thing's static, woken between the bursts
-  radio('dm_relay_say', 'd_lantern', after('dm_objective', 8), ANALYST[0], ANALYST[1], '“There’s a Warden relay on this claim, Wayward. Whatever’s warm out there jams it in bursts. Wait out each burst, then push the connection between them.”', { main: true }),
+  radio('dm_relay_say', 'd_lantern', after('dm_objective', 8), ANALYST[0], ANALYST[1], '“There’s a Gate Sentinel on this claim, Wayward. Whatever’s warm out there jams it in bursts. Wait out each burst, then push the connection between them.”', { main: true }),
   { id: 'dm_relay', stop: 'd_lantern', on: relay(), wall: 'relay_d_lantern', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'Lantern Mile’s gate is open' } }, main: true, urgent: true },
   objective('dm_gate', 'd_lantern', leave(), 'Jump to Ninth Fold'),
 
@@ -227,9 +227,9 @@ const YARDS_ROWS: Row[] = [
 
   // 4 · Keelberth (turn): Sam, patched through the relays: Eben and the scarred hulls; the Survey's voice on the wire
   notice('yk_notice', 'y_keel', arrive(), 'teal', 'Keelberth', 'Kellern breaking yard'),
-  objective('yk_objective', 'y_keel', arrive(), 'Keelberth · Sam, through the relays'),
+  objective('yk_objective', 'y_keel', arrive(), 'Keelberth · Sam, through the Sentinels'),
   // Keelberth's relay (spaceways plan, step 6): Sam calls through it; hungry, it drinks her jump fluid as it wakes
-  radio('yk_relay_say', 'y_keel', after('yk_objective', 6), SAM[0], SAM[1], '“Juno? It’s Sam, on the relay by your gate. The lit relays are carrying my voice. This one’s thirsty. Feed it Cyrite and I’ll hear you properly.”', { main: true }),
+  radio('yk_relay_say', 'y_keel', after('yk_objective', 6), SAM[0], SAM[1], '“Juno? It’s Sam, on the Sentinel by your gate. The lit Sentinels are carrying my voice. This one’s thirsty. Feed it Cyrite and I’ll hear you properly.”', { main: true }),
   { id: 'yk_relay', stop: 'y_keel', on: relay(), wall: 'relay_y_keel', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'Sam’s line is clear' } }, main: true, urgent: true },
   objective('yk_gate', 'y_keel', leave(), 'Jump to Torchwall'),
 
@@ -294,7 +294,7 @@ const PORTS_ROWS: Row[] = [
   // 7 · Ninehaven (reckoning): the Voice on the approach: Ada's note 1, back in static; then "We kept the keys"
   notice('fn_notice', 'f_nine', arrive(), 'teal', 'Ninehaven', 'free port · before the Tollgate'),
   objective('fn_objective', 'f_nine', arrive(), 'Ninehaven · refit before the Tollgate'),
-  radio('fn_static', 'f_nine', free(8), 'Static', 'unknown', '“…if the relays still know my name…”'),
+  radio('fn_static', 'f_nine', free(8), 'Static', 'unknown', '“…if the Sentinels still know my name…”'),
   main('fn_voice', 'f_nine', { on: 'place', place: 'fn_relay' }, 'story_voice'),
   objective('fn_gate', 'f_nine', leave(), 'Jump to the Tollgate'),
 ];
@@ -314,7 +314,7 @@ const HOLLOWS_ROWS: Row[] = [
   notice('hf_scope', 'h_forge', free(6), 'white', 'Scope pattern', 'it repeats when you move', { wall: 'saw_thren' }),
   main('hf_thren', 'h_forge', { on: 'place', place: 'hf_pattern' }, 'story_thren'),
   // the foundry's relay (spaceways plan, step 6): loud, the Thren follow its noise; woken fast and fought, or drifting and quiet
-  radio('hf_relay_say', 'h_forge', after('hf_objective', 8), ADA, 'core', '“This relay sings when it wakes, Juno, and the Thren will hear it. Drift slow and I’ll keep it quiet.”', { main: true }),
+  radio('hf_relay_say', 'h_forge', after('hf_objective', 8), ADA, 'core', '“This Sentinel sings when it wakes, Juno, and the Thren will hear it. Drift slow and I’ll keep it quiet.”', { main: true }),
   { id: 'hf_relay', stop: 'h_forge', on: relay(), wall: 'relay_h_forge', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'the foundry’s gate is open' } }, main: true, urgent: true },
   objective('hf_gate', 'h_forge', leave(), 'Jump to Coldvault'),
 
@@ -327,7 +327,7 @@ const HOLLOWS_ROWS: Row[] = [
   objective('hv_gate', 'h_vault', leave(), 'Jump to Palecairn'),
 
   // 4 · Palecairn (turn): Echo or Sable
-  notice('hc_notice', 'h_cairn', arrive(), 'teal', 'Palecairn', 'dead relay · one lone scout'),
+  notice('hc_notice', 'h_cairn', arrive(), 'teal', 'Palecairn', 'dead Sentinel · one lone scout'),
   objective('hc_objective', 'h_cairn', arrive(), 'Palecairn · two voices want something'),
   main('hc_echo', 'h_cairn', free(12), 'story_echo_sable'),
   objective('hc_gate', 'h_cairn', leave(), 'Jump to Ghostcinder'),
@@ -350,7 +350,7 @@ const LAST_ROWS: Row[] = [
   notice('ll_notice', 'l_lastlight', arrive(), 'teal', 'Lastlight', 'the Last Lanes · the Threshold ahead'),
   objective('ll_objective', 'l_lastlight', arrive(), 'Next: The Last Toll', 'The Threshold · 7 jumps'),
   // the last relay before the Threshold (spaceways plan, step 6): every relay she woke answers it, and it wakes the faster for each
-  radio('ll_relay_say', 'l_lastlight', after('ll_objective', 8), SAM[0], SAM[1], '“Every relay you’ve lit is listening, Juno, all the way back to Cerro. Wake this one and they’ll all push with you.”', { main: true }),
+  radio('ll_relay_say', 'l_lastlight', after('ll_objective', 8), SAM[0], SAM[1], '“Every Sentinel you’ve lit is listening, Juno, all the way back to Cerro. Wake this one and they’ll all push with you.”', { main: true }),
   { id: 'll_relay', stop: 'l_lastlight', on: relay(), wall: 'relay_l_lastlight', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'the last gate is open' } }, main: true, urgent: true },
   objective('ll_gate', 'l_lastlight', leave(), 'Jump to the Last Toll'),
 
@@ -387,7 +387,7 @@ const LAST_ROWS: Row[] = [
   objective('lw_objective', 'l_wane', arrive(), 'Wane Rest · the Threshold is ahead'),
   radio('lw_draper', 'l_wane', free(8), 'Foreman Draper', 'kellern', '“Draper, Kellern Recovery. You never did answer my invoices. Last chance to settle, Juno. Past that gate it’s a recovery, and I recover everything.”'),
   // the gathering is the Threshold scene's now (content/script/threshold.ts)
-  radio('lw_sam', 'l_wane', after('th_gather', 36), SAM[0], SAM[1], '“{relays} relays. I can hear you, Juno. Whatever you pick, I’m on the line.”', { if: { has: ['relays_4'] } }),
+  radio('lw_sam', 'l_wane', after('th_gather', 36), SAM[0], SAM[1], '“{Sentinels} Sentinels. I can hear you, Juno. Whatever you pick, I’m on the line.”', { if: { has: ['relays_4'] } }),
 ];
 
 export const LEG_ROWS: Row[] = [...MARCHES_ROWS, ...BELT_ROWS, ...DEEP_ROWS, ...YARDS_ROWS, ...PORTS_ROWS, ...HOLLOWS_ROWS, ...LAST_ROWS];
