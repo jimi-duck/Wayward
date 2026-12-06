@@ -570,6 +570,10 @@ export class Sector {
           this.fx.ring(e.x, 0.3, e.z, 7, AMBER, 0.5);
           this.fx.burst(e.x, 0.3, e.z, 30, AMBER, 9, 0.3, 0.7);
           break;
+        case 'ping':
+          // the gate's Sentinel speaking: its scanner band pulses teal while the line is up
+          if (e.caller === 'sentinel') this.breakout.speak(3.5 + 0.35 * e.text.split(' ').length);
+          break;
         case 'mineLaid':
           this.fx.flash(e.x, 0.2, e.z, 0.8, AMBER, 0.08);
           break;

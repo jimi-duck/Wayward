@@ -6,8 +6,9 @@ import { skyFor } from '../src/render/sky';
 import { BUILD } from '../src/render/site';
 import { hulkModel } from '../src/render/space';
 import { animateStation } from '../src/render/stations';
-import { buildMast, buildPort, buildBarge, buildGantry, buildMarket, buildRelayPost, buildDen, buildSeed } from '../src/render/breakout';
+import { buildPort, buildBarge, buildGantry, buildMarket, buildRelayPost, buildDen, buildSeed } from '../src/render/breakout';
 import { MeshBasicMaterial, Color as C3 } from 'three';
+import { sentinelAt, type SentinelState } from '../src/render/sentinel';
 import type { PortStyle } from '../src/sim/site';
 import { singularity } from '../src/render/singularity';
 import { wreck as derelict } from '../src/render/enemies';
@@ -31,10 +32,13 @@ env.setSky(skyFor(Number(params.get('sky') ?? '31337'), params.has('palette') ? 
 env.setPixelRatio(1);
 
 const t0 = performance.now();
+// ?prop=mast: the Gate Sentinel, ?state=locked|overriding|open&progress=0..1&speak=1
+const sentinel = params.get('prop') === 'mast' ? sentinelAt((params.get('state') ?? 'locked') as SentinelState, Number(params.get('progress') ?? '0')) : null;
+if (sentinel && params.has('speak')) sentinel.speak(1e6);
 const prop = (params.get('prop') ?? 'wreck') as Prop;
 // ?hulk=0..4 shows one of the space layer's dead hulls at the size it is drawn (26 to 56 long)
 const hulk = params.get('hulk');
-const body = hulk !== null ? hulkModel(Number(hulk)) : (params.get('prop') === 'port' ? buildPort((params.get('style') ?? 'frontier') as PortStyle, undefined, params.get('name') ?? 'Frontier Supply') : params.get('prop') === 'den' ? buildDen(new MeshBasicMaterial({ color: new C3(1.9, 0.28, 0.2).multiplyScalar(0.5), toneMapped: false })) : params.get('prop') === 'seed' ? buildSeed(new MeshBasicMaterial({ color: new C3(1.1, 0.7, 2.6).multiplyScalar(0.6), toneMapped: false })) : params.get('prop') === 'market' ? buildMarket(new MeshBasicMaterial({ color: new C3(3.2, 2.4, 1.5), toneMapped: false })) : params.get('prop') === 'gantry' ? buildGantry(new MeshBasicMaterial({ color: new C3(0.4, 2.4, 3.2), toneMapped: false })) : params.get('prop') === 'barge' ? buildBarge(new MeshBasicMaterial({ color: new C3(3.2, 2.4, 1.5), toneMapped: false })) : params.get('prop') === 'relay' ? buildRelayPost(new MeshBasicMaterial({ color: new C3(3.6, 2, 0.45), toneMapped: false })) : params.get('prop') === 'mast' ? (() => { const m = buildMast(), lit = Number(params.get('lit') ?? '0'); m.lamps.forEach((l, i) => { l.visible = lit * m.lamps.length > i; }); return m.body; })() : params.get('prop') === 'relic' ? relicModel() : params.get('prop') === 'slipway' ? slipwayModel() : params.get('prop') === 'buoy' ? buoyModel() : params.get('prop') === 'derelict' ? derelict() : params.get('prop') === 'convoy' ? (() => { const g = new Group(); for (let i = 0; i < 5; i++) { const h = haulerModel(); h.scale.setScalar(26); h.position.set((i - 2) * 60, 0, (i % 2) * 14); g.add(h); } return g; })() : params.get('prop') === 'singularity' ? (() => { const g = new Group(); g.add(singularity(Number(params.get('size') ?? '4'))); return g; })() : BUILD[prop]());
+const body = hulk !== null ? hulkModel(Number(hulk)) : (params.get('prop') === 'port' ? buildPort((params.get('style') ?? 'frontier') as PortStyle, undefined, params.get('name') ?? 'Frontier Supply') : params.get('prop') === 'den' ? buildDen(new MeshBasicMaterial({ color: new C3(1.9, 0.28, 0.2).multiplyScalar(0.5), toneMapped: false })) : params.get('prop') === 'seed' ? buildSeed(new MeshBasicMaterial({ color: new C3(1.1, 0.7, 2.6).multiplyScalar(0.6), toneMapped: false })) : params.get('prop') === 'market' ? buildMarket(new MeshBasicMaterial({ color: new C3(3.2, 2.4, 1.5), toneMapped: false })) : params.get('prop') === 'gantry' ? buildGantry(new MeshBasicMaterial({ color: new C3(0.4, 2.4, 3.2), toneMapped: false })) : params.get('prop') === 'barge' ? buildBarge(new MeshBasicMaterial({ color: new C3(3.2, 2.4, 1.5), toneMapped: false })) : params.get('prop') === 'relay' ? buildRelayPost(new MeshBasicMaterial({ color: new C3(3.6, 2, 0.45), toneMapped: false })) : params.get('prop') === 'mast' ? sentinel!.root : params.get('prop') === 'relic' ? relicModel() : params.get('prop') === 'slipway' ? slipwayModel() : params.get('prop') === 'buoy' ? buoyModel() : params.get('prop') === 'derelict' ? derelict() : params.get('prop') === 'convoy' ? (() => { const g = new Group(); for (let i = 0; i < 5; i++) { const h = haulerModel(); h.scale.setScalar(26); h.position.set((i - 2) * 60, 0, (i % 2) * 14); g.add(h); } return g; })() : params.get('prop') === 'singularity' ? (() => { const g = new Group(); g.add(singularity(Number(params.get('size') ?? '4'))); return g; })() : BUILD[prop]());
 if (hulk !== null) body.scale.setScalar(Number(params.get('size') ?? '18'));
 let tris = 0;
 body.traverse((o) => { const g = (o as { geometry?: { attributes: { position: { count: number } } } }).geometry; if (g) tris += g.attributes.position.count / 3; });
@@ -61,6 +65,7 @@ const frame = (now: number) => {
   const dt = Math.min(0.05, (now - last) / 1000);
   benchT += dt;
   animateStation(body, benchT + Number(params.get('t') ?? '0'), dt);
+  sentinel?.update(dt);
   last = now;
   env.update(camera, 0, 0, 0, 0, dt);
   if (!post.render(dt)) renderer.render(scene, camera);
