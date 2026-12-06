@@ -28,6 +28,8 @@ export const GISTS: Record<string, string> = {
   bf_sam: '“Custody is closing in behind you. Keep moving.”',
   cl_sam: '“Last port before the Narrows. Repair here. I can’t reach past it.”',
   // ── the Marches ──
+  dm_voice: '“We remember the Accord too. From the other side.”',
+  yk_voice: '“We built their minds. They built the guns.”',
   mk_kin: '“My mother was lost that night. Three words, and no answers since.”',
   mk_reprisal: '“Kessel said no. Custody’s warships came through the gate and burned us.”',
   mk_relay_given: '“Our crews are working on your Sentinel. Keep Custody away.”',

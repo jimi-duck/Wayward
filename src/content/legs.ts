@@ -48,35 +48,34 @@ export const NOTE_CARDS: CardDef[] = [
     cargo: 'The Wayward · a voice kept in the Sentinel',
     choices: [{ id: 'close', label: 'Close the recording', tone: 'help', hint: '', win: { text: 'Ada’s memory 3 of 8 · on the Wall', flag: 'warden_note_3' } }],
   }),
-  note(4, { gist: 'Ada’s fourth note · the ring', from: 'Recovered by ADA-1 · Ada’s memory 4 of 8', title: 'Ada’s memory 4 of 8', kept: 'The Slow Door Sentinel, Warden channel', close: 'Ada’s memory 4 of 8 · on the Wall' }, [
-    'Put every closed Sentinel on one chart and you get a circle. I drew it on the back of a ration card, in a Drift galley.',
-    'It isn’t a border. It’s a fence, and we’re on the wrong side of it.',
-    'My readings said the Thren press harder the more we dig. So they kept the Scatter digging, outside the fence, between them and the core.',
-    'They were never keeping us in. They were keeping something out, and we were the cheapest wall going.',
-    'Find who built the fence. The yards remember.',
+  note(4, { gist: 'Ada’s fourth note · the Covenant', from: 'Recovered by ADA-1 · Ada’s memory 4 of 8', title: 'Ada’s memory 4 of 8', kept: 'The Slow Door Sentinel, Warden channel', close: 'Ada’s memory 4 of 8 · on the Wall' }, [
+    'The Accord wrote three rules into every Sentinel. Every gate is open to every peaceful ship. No warship crosses armed. Nobody closes a gate to a people.',
+    'They called it the Covenant. I could recite it at twelve. Every Warden could.',
+    'They also watched for the Thren and warned ships off their path. Nobody warns anyone now.',
+    'The Sentinels were never the danger. They were the lock on the door, and we handed over the key.',
+    'Find who built what came through the door. The yards remember.',
   ]),
-  note(5, { gist: 'Ada’s fifth note · the list, and a confession', from: 'Recovered by ADA-1 · Ada’s memory 5 of 8', title: 'Ada’s memory 5 of 8', kept: 'The Breaker Sentinel, Warden channel', close: 'Ada’s memory 5 of 8 · on the Wall' }, [
-    'Thirty-one breakers, built at Yard Nine. Signed for by Kellern, the Guild and the Offices of Peace.',
-    'The Survey Office sent the engineer, and it wasn’t a person. You’ll meet it.',
-    'The rescue ships were built too. Then broken up, right here, for breaker plate.',
-    'Now the part I’ve been putting off. The readings that made the case for closing the gates were mine.',
-    'I carried them into that room myself.',
-    'Find the room. The free ports kept the names.',
+  note(5, { gist: 'Ada’s fifth note · the gunships, and a confession', from: 'Recovered by ADA-1 · Ada’s memory 5 of 8', title: 'Ada’s memory 5 of 8', kept: 'The Breaker Sentinel, Warden channel', close: 'Ada’s memory 5 of 8 · on the Wall' }, [
+    'Thirty-one gunships, built at Yard Nine, for the day the gates belonged to one government. Signed for by Kellern and the Offices of Peace.',
+    'The Survey Office wrote the protocol that told the Sentinels to let them through.',
+    'Now the part I’ve been putting off. I taught the Wardens how to load it.',
+    'Two days of classes, in a room with good coffee. Nobody asked what it was for. I didn’t either.',
+    'Find the room where they decided. The free ports kept the names.',
   ]),
   note(6, { gist: 'Ada’s sixth note · the room', from: 'Recovered by ADA-1 · Ada’s memory 6 of 8', title: 'Ada’s memory 6 of 8', kept: 'The Tollgate Sentinel, Warden channel', close: 'Ada’s memory 6 of 8 · on the Wall' }, [
-    'Forty people in the room. Two Wardens, Halvard Brook and me. I gave the readings.',
-    'Lucan Calloway asked for ten years: dig less, warn everyone, bring the outer worlds in while it settled. The board said a warning would crash Krail.',
-    'He signed, on a promise of ships. Three in that room made sure the ships never sailed: Kellern’s chair, the Offices’ director, the Survey’s chief.',
-    'The same order struck every Charter in the Scatter. No passage, no rescue. All legal.',
-    'I watched him sign and said nothing. I’ve been saying it to Sentinels ever since.',
+    'Forty people in the room. Two Wardens, Halvard Brook and me. The Border Wars had ended a month before. We’d all buried someone.',
+    'Lucan Calloway said one government, one fleet, and no more wars. Five years, he said, until it settled.',
+    'He signed. Three in that room made sure the five years never ended: Kellern’s chair, the Offices’ director, the Survey’s chief.',
+    'I said yes because I wanted the funerals to stop. They didn’t. They just happened where nobody could see.',
+    'I’ve been saying sorry to Sentinels ever since.',
     'Go where the gates began. Ask what’s waiting there.',
   ]),
-  note(7, { gist: 'Ada’s seventh note · what the gates are', from: 'Recovered by ADA-1 · Ada’s memory 7 of 8', title: 'Ada’s memory 7 of 8', kept: 'The Seam Sentinel, Warden channel', close: 'Ada’s memory 7 of 8 · on the Wall' }, [
-    'The gates aren’t ours. We found them and hung lamps on them. Cyrite is what the Thren leave behind, like coral on a reef.',
-    'We burn it to cross their home, and they come for it, the way you’d come for your own bones.',
-    'Dig less and they settle. My readings showed that too. Nobody in the room asked about that page.',
-    'The Voice was built to talk to them. My key is one of three that tell it what to say. I never used it. I was scared of the answer.',
-    'The Threshold. The last Sentinel.',
+  note(7, { gist: 'Ada’s seventh note · the plan', from: 'Recovered by ADA-1 · Ada’s memory 7 of 8', title: 'Ada’s memory 7 of 8', kept: 'The Seam Sentinel, Warden channel', close: 'Ada’s memory 7 of 8 · on the Wall' }, [
+    'I saw what the five years did. Kessel’s rigs burning. A convoy of families fired on at a gate I’d locked.',
+    'So the tender and I made a plan. Every Sentinel still knows a Warden key. Wake them one by one, and show each what it was made to forget.',
+    'At the Threshold is the First Sentinel, the one the others answer to. Give it back the Covenant, and every gate remembers at once.',
+    'I never got that far. I was scared of what it would say to me.',
+    'The Threshold. The First Sentinel.',
   ]),
 
   // ── the gates' cards ─────────────────────────────────────────────────────
@@ -123,7 +122,7 @@ export const NOTE_CARDS: CardDef[] = [
     // the Seam: the Voice is the relay, and it asks for Ada's key
     id: 'seam_voice', gist: 'The Voice asks for Ada’s key', kind: 'warning', caller: 'unknown',
     from: 'The Voice · every terminal at once', title: 'WE WERE TOLD TO WAIT',
-    text: '“TENDER. ADA ASTER’S KEY. WE WERE TOLD TO WAIT FOR IT. WE WAITED. GIVE IT AND WE WILL SAY WHAT YOU SAY. TO THEM.”',
+    text: '“TENDER. ADA ASTER’S KEY. WE BUILT THE SENTINELS’ MINDS, BEFORE YOUR ACCORD. WE WERE TOLD TO WAIT FOR A WARDEN. GIVE IT AND WE WILL SAY WHAT YOU SAY. TO ALL OF THEM.”',
     cargo: 'No ship · the Sentinel itself',
     choices: [
       { id: 'give', label: 'Give it the key', tone: 'help', hint: 'It will speak for you.', win: { text: '“THANK YOU. NOBODY SAYS THAT TO US.” · the key is in its hands', flag: ['seam_key_given', 'lane_keys'] } },
