@@ -29,6 +29,7 @@ export const GISTS: Record<string, string> = {
   cl_sam: '“Last port before the Narrows. Repair here. I can’t reach past it.”',
   // ── the Marches ──
   mk_kin: '“My mother was lost that night. Three words, and no answers since.”',
+  mk_reprisal: '“Kessel said no. Custody’s warships came through the gate and burned us.”',
   mk_relay_given: '“Our crews are working on your Sentinel. Keep Custody away.”',
   mk_relay_own: '“You’ll have to override the Sentinel yourself. Kessel won’t stop you.”',
   mk_pike_won: '“I’ve got the patrol timings. Someone gets to go home tonight.”',

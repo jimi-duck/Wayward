@@ -338,6 +338,7 @@ export function sortieDef(j: Journey): SortieDef {
     def.ahead = [...hub.chase.who];
     def.heatRate = hub.chase.heatRate;
     def.density = def.density * hub.field.density;
+    if (hub.thren) def.thren = Math.max(def.thren ?? 0, hub.thren);
     // each place's old stop keeps its job, met in person when she flies into the place (owner, 4 December 2026)
     const jobs: Record<string, { at: string; sit: string }> = {};
     for (const a of hub.areas) {

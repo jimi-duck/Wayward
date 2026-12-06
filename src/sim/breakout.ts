@@ -365,6 +365,8 @@ export function pickPursuer(heat: number, rng: Rng, gutter = 0.22, ahead: readon
 
 /** Seconds to the first swarm, and between swarms, with an empty tank in thin Thren and a full one in thick; the fluid aboard divides it. */
 const SWARM_FIRST = 50;
+/** A hub's first swarm waits for the calm arrival and the first place (owner, 5 December 2026: no bombardment on arrival). */
+export const HUB_SWARM_FIRST = 150;
 export const swarmGap = (thren: number, fuel: number) => lerp(110, 40, clamp(thren, 0, 1)) / (0.5 + clamp(fuel / TANK_MAX, 0, 1));
 /** Motes in a swarm, and the Thren at which a web layer leads it. */
 export const swarmSize = (thren: number) => 3 + Math.round(clamp(thren, 0, 1) * 3);
@@ -528,7 +530,7 @@ export function newBreakout(heading: number, def: SortieDef = HOME): Breakout {
     return { script: a.script, name: a.name, word: a.word, line: a.line, lineSeen: a.lineSeen, sym: a.sym, x: at.x, z: at.z, r: a.r };
   });
   return {
-    def, lane: c.lane, port: hubs ? hubs[0]! : c.port, ...(hubs ? { hubs } : {}), ...(areas ? { areas } : {}), audit: c.audit, yard: c.yard, jumpCost: def.jumpCost, prices: def.port?.prices ?? BASE_PRICES, heat: def.heat, nextPursuit: def.pace?.first ?? PURSUIT_FIRST, chase: null, nextSwarm: (def.thren ?? 0) > 0.05 ? SWARM_FIRST : Infinity, spool: 0, spoolNeed: def.spool ?? SPOOL, dockT: 0, castOff: false, portCooled: false, docks: 0,
+    def, lane: c.lane, port: hubs ? hubs[0]! : c.port, ...(hubs ? { hubs } : {}), ...(areas ? { areas } : {}), audit: c.audit, yard: c.yard, jumpCost: def.jumpCost, prices: def.port?.prices ?? BASE_PRICES, heat: def.heat, nextPursuit: def.pace?.first ?? PURSUIT_FIRST, chase: null, nextSwarm: (def.thren ?? 0) > 0.05 ? (def.hub ? HUB_SWARM_FIRST : SWARM_FIRST) : Infinity, spool: 0, spoolNeed: def.spool ?? SPOOL, dockT: 0, castOff: false, portCooled: false, docks: 0,
     blockade: 'none', jumpT: -1, nagT: 0,
   };
 }
