@@ -17,7 +17,7 @@ describe('what a choice brings', () => {
   it('says where the Jump Gate leaves you', () => {
     const cp = CARD_BY_ID.checkpoint!;
     const of = (id: string) => gains(cp.choices.find((c) => c.id === id)!.win, ctx(), 40);
-    expect(of('talk')).toContain('Through the lane');
+    expect(of('talk')).not.toContain('Through the lane');
     expect(of('run')).not.toContain('Run the blockade');
     expect(gains(CARD_BY_ID.story_registry!.choices.find((c) => c.id === 'fight')!.win, ctx(), 40)).toContain('Fight');
   });

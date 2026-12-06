@@ -1,3 +1,4 @@
+import { angleDelta } from '../core/math';
 import type { Pressure } from './director';
 import type { Role } from './enemies';
 import type { Rng } from './rng';
@@ -98,6 +99,19 @@ export function arrival(ship: ShipState, approach: Approach, rng: Rng, d: number
   const off = rng.range(from, to) * (rng.next() < 0.5 ? 1 : -1);
   const a = ship.heading + off;
   return { x: ship.x + Math.cos(a) * d, z: ship.z - Math.sin(a) * d, off };
+}
+
+/**
+ * A point between the ship and its goal, `d` units out along the line (never past 70% of the way), a little off to one side.
+ * Null when the goal is too close for anyone to appear between (owner, 6 December 2026: hulls come out between her and where she is going).
+ */
+export function between(ship: ShipState, goal: { x: number; z: number }, rng: Rng, d: number): { x: number; z: number; off: number } | null {
+  const dx = goal.x - ship.x, dz = goal.z - ship.z, len = Math.hypot(dx, dz);
+  if (len < 140) return null;
+  const k = Math.min(d, len * 0.7), ux = dx / len, uz = dz / len;
+  const side = rng.next() < 0.5 ? 1 : -1, w = rng.range(12, 45) * side;
+  const x = ship.x + ux * k - uz * w, z = ship.z + uz * k + ux * w;
+  return { x, z, off: angleDelta(ship.heading, Math.atan2(-(z - ship.z), x - ship.x)) };
 }
 
 /** A patrol's first waypoint: across the space ahead of the ship, toward the far side, so it crosses your view rather than your path. */

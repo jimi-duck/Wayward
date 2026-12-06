@@ -100,7 +100,8 @@ import { ARCADE_PRICE } from '../content/web';
 import { blockOf, install as bayInstall, quickPicks, stockLevels, type BayCtx, type Block } from './bay';
 import { feelBudgets, overRatings, weightFuel } from './budgets';
 import { PressureWatch } from './pressure';
-import { arrival, newPace, PACING, patrolStart, pickApproach, waveSize, type Approach, type Pace } from './pacing';
+import { guideTarget } from './guide';
+import { arrival, between, newPace, PACING, patrolStart, pickApproach, waveSize, type Approach, type Pace } from './pacing';
 import { planStop, type Stop } from './stop';
 import { reasonOf, type Advice } from './advice';
 import { voiceId, voiceText } from './voice';
@@ -2971,10 +2972,15 @@ export class World implements EncounterHost {
           const a = this.rng.range(0, Math.PI * 2), d = this.rng.range(26, 34);
           at = { x: s.x + Math.cos(a) * d, y: this.rng.range(2, 9), z: s.z + Math.sin(a) * d };
         } else if (b) {
-          // ahead: from the lane's side; behind: from home
-          const toward = Math.atan2(-(b.lane.z - s.z), b.lane.x - s.x) + (sp.from === 'behind' ? Math.PI : 0) + this.rng.range(-0.5, 0.5);
-          const d = this.rng.range(80, 100);
-          at = { x: s.x + Math.cos(toward) * d, y: this.rng.range(-2, 10), z: s.z - Math.sin(toward) * d };
+          // ahead: between her and where she is going (the course, else the lane), spread across the line; behind: from home
+          const goal = sp.from === 'behind' ? null : guideTarget(this) ?? b.lane;
+          const mid = goal ? between(s, goal, this.rng, this.rng.range(110, 170)) : null;
+          if (mid) at = { x: mid.x, y: this.rng.range(-2, 10), z: mid.z };
+          else {
+            const toward = Math.atan2(-(b.lane.z - s.z), b.lane.x - s.x) + (sp.from === 'behind' ? Math.PI : 0) + this.rng.range(-0.5, 0.5);
+            const d = this.rng.range(80, 100);
+            at = { x: s.x + Math.cos(toward) * d, y: this.rng.range(-2, 10), z: s.z - Math.sin(toward) * d };
+          }
         }
         ids.push(this.spawnHostile(sp.variant, at, null, true).id);
       }
@@ -3161,7 +3167,11 @@ export class World implements EncounterHost {
   /** A hostile from far out, clear of the nose, closing its own way (sim/pacing.ts). */
   private sendHostile(variant: string, approach: Approach, elite: EliteId | null = null, opening = false): Alien {
     const v = VARIANTS[variant] ?? VARIANTS.scout!, s = this.ship;
-    const at = arrival(s, approach, this.rng, opening ? this.rng.range(ARCADE_OPENING.near, ARCADE_OPENING.far) : this.rng.range(SPAWN_NEAR, SPAWN_FAR));
+    const d = opening ? this.rng.range(ARCADE_OPENING.near, ARCADE_OPENING.far) : this.rng.range(SPAWN_NEAR, SPAWN_FAR);
+    // often between her and where she is going, not only off her nose
+    const goal = approach === 'patrol' ? null : guideTarget(this);
+    const mid = goal && this.rng.next() < 0.65 ? between(s, goal, this.rng, d) : null;
+    const at = mid ?? arrival(s, approach, this.rng, d);
     const al = this.spawnHostile(v.id, { x: at.x, y: 0, z: at.z }, elite);
     al.approach = approach;
     // it flanks on the side it came in, and patrols cross from that side to the other

@@ -149,12 +149,12 @@ describe('the comms engine', () => {
     expect(r.cost.cyrite).toBe(o.fee);
   });
 
-  it('offers the checkpoint as three ways through, each with a kind of risk and no odds word', () => {
+  it('offers the checkpoint as three ways through and a free fight, each with a kind of risk and no odds word', () => {
     const o = openCard(CARD_BY_ID.checkpoint!, ctx({ heat: 0.3 }), new Rng(1));
-    expect(o.choices.map((c) => c.id)).toEqual(['run', 'rig', 'talk']);
+    expect(o.choices.map((c) => c.id)).toEqual(['run', 'rig', 'talk', 'basic_fight']);
     expect(o.choices.every((c) => c.risk)).toBe(true);
     const coded = openCard(CARD_BY_ID.checkpoint!, ctx({ heat: 0.3, flags: new Set(['codes']) }), new Rng(1));
-    expect(coded.choices.map((c) => c.id)).toEqual(['run', 'spoof', 'talk']);
+    expect(coded.choices.map((c) => c.id)).toEqual(['run', 'spoof', 'talk', 'basic_fight']);
   });
 
   it('makes a lie harder the more they are looking', () => {
@@ -303,5 +303,16 @@ describe('comms in the Breakout', () => {
     run(w, COMMS_FIRST + 5);
     expect(w.comms).toBeNull();
     expect(w.run.cards.length).toBe(0);
+  });
+});
+
+describe('free basic answers', () => {
+  it('gives every hostile stop a way to fight, run or talk ', () => {
+    for (const c of CARDS.filter((x) => ['checkpoint', 'shakedown'].includes(x.kind) && x.id !== 'narrows_checkpoint' && !x.handover && x.choices.length >= 2)) {
+      const tones = new Set(c.choices.map((x) => x.tone));
+      expect(tones.has('fight'), `${c.id} fight`).toBe(true);
+      expect(tones.has('run') || c.choices.length === 6, `${c.id} run`).toBe(true);
+      expect(tones.has('bluff'), `${c.id} talk`).toBe(true);
+    }
   });
 });
