@@ -1,5 +1,6 @@
 import { $, GUARD, guarded, h, keys, type PadEdges } from './dom';
 import { artImg } from './art';
+import { HUB_REGION } from '../content/art';
 import { FACE_OF } from '../content/faces';
 import type { ChapterView } from '../content/chapters';
 import { t } from '../i18n';
@@ -34,6 +35,10 @@ export class ClosePanel {
     const go = $('cc-go');
     go.onclick = guarded(this.opened, () => this.done());
     go.onpointerdown = (e) => e.stopPropagation();
+    // the region's plate behind the card, dim (art delivery of 6 December 2026)
+    $('close').querySelector('.cc-plate')?.remove();
+    const plate = HUB_REGION[v.stop] ? artImg('opener', HUB_REGION[v.stop]!, 'cc-plate') : null;
+    if (plate) $('close').prepend(plate);
     $('close').hidden = false;
     this.off = keys((e) => {
       if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') return this.done(), true;

@@ -3,6 +3,8 @@
    runs down the left, each line kept on the page under the last. The newest line is bright; the ones above it step back
    to --ink-2, never dimmer. Juno's lines sit to the right, in the player's steel blue; ADA-1's carry her core mark. */
 #berth { z-index: 40; }
+.bt-dock { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55; filter: blur(2px) saturate(.9); pointer-events: none; z-index: 0; }
+#berth > .panel { position: relative; z-index: 1; }
 .bt-panel { width: min(860px, 100%); display: grid; gap: var(--ng-gap); overflow: hidden; }
 .bt-back { position: absolute; inset: 0 0 0 auto; width: 46%; z-index: 0; pointer-events: none;
   -webkit-mask: linear-gradient(90deg, transparent, #000 55%); mask: linear-gradient(90deg, transparent, #000 55%); opacity: .42; }

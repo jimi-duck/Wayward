@@ -1,5 +1,6 @@
 import { $, GUARD, guarded, h, keys, type PadEdges } from './dom';
 import { artImg } from './art';
+import { HUB_BERTH } from '../content/art';
 import { FACE_OF } from '../content/faces';
 import type { BerthDef } from '../content/berths';
 import { t } from '../i18n';
@@ -29,6 +30,10 @@ export class BerthPanel {
     $('bt-t').textContent = def.cast.map((c) => t(c)).join(' · ');
     const face = def.cast[0] && FACE_OF[def.cast[0]] ? artImg('contact', FACE_OF[def.cast[0]]!, 'bt-host') : null;
     $('bt-back').replaceChildren(...(face ? [face] : []));
+    // the dock behind the panel, dim and soft (art delivery of 6 December 2026)
+    const dock = HUB_BERTH[def.stop] ? artImg('berth', HUB_BERTH[def.stop]!, 'bt-dock') : null;
+    $('berth').querySelector('.bt-dock')?.remove();
+    if (dock) $('berth').prepend(dock);
     $('bt-lines').replaceChildren();
     const go = $('bt-go');
     go.onclick = guarded(this.opened, () => this.next());

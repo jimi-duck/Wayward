@@ -3,6 +3,7 @@ import { navPlaces, setCourse, type NavPlace, type NavSym } from '../sim/nav';
 import { guideTarget, storyTarget } from '../sim/guide';
 import { topSpeed } from '../sim/ship';
 import { svg } from './chart';
+import { artImg } from './art';
 import { t } from '../i18n';
 import { range } from './targeting';
 import { metres } from '../sim/world';
@@ -190,6 +191,10 @@ export class NavScreen {
     const d = dist(sp), secs = d / Math.max(1, topSpeed(w.hull) * 0.8);
     $('nav-c-d').textContent = `${km(d)} · ~${secs < 90 ? `${Math.ceil(secs / 5) * 5} s` : `${Math.round(secs / 60)} min`}`;
     $('nav-c-line').textContent = lineOf(sp, w);
+    // its picture, once it is known (content/art.ts; the build has none for some)
+    const pic = sp.pic ? artImg(sp.pic.slot, sp.pic.id, 'nav-pic-img') : null;
+    $('nav-c-pic').hidden = !pic;
+    $('nav-c-pic').replaceChildren(...(pic ? [pic] : []));
     // the cursor and the course are two things: Enter on the course says so, on another place it changes the course
     const here = onCourse(sp), verb = here ? 'Already on course' : lead ? 'Change course' : 'Set course';
     go.disabled = here;

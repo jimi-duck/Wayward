@@ -1,4 +1,6 @@
 import { hubBoard, type Board } from '../sim/hubboard';
+import { artImg } from './art';
+import { HUB_REGION } from '../content/art';
 import { guideTarget, fix, storyTarget } from '../sim/guide';
 import { coursePlace, symOf } from '../sim/nav';
 import { SCAN_LINE } from '../sim/floor';
@@ -1072,7 +1074,7 @@ export class Hud {
   }
 
   /** A jump arrival: the new system's name, like a film's title, while the camera sweeps over it (render/sector.ts). */
-  private titleCard(d: { name: string; kind: SystemKind; netted?: boolean; escaped?: string | null; log?: string | null; hub?: { question: string } }): void {
+  private titleCard(d: { name: string; kind: SystemKind; netted?: boolean; escaped?: string | null; log?: string | null; hub?: { question: string; stop?: string } }): void {
     text($('tc-k'), t(d.netted ? 'Netted · Custody control' : KIND_NAME[d.kind]));
     delete $('tc-k').dataset.tone;
     this.kicker = null;
@@ -1084,6 +1086,10 @@ export class Hud {
     // a hub system's cold open: the region's question under her line, the episode's first words (content/hubs.ts)
     text($('tc-q'), d.hub ? t(d.hub.question) : '');
     const el = $('title-card');
+    // a hub's cold open: the region's plate, soft behind the name (art delivery of 6 December 2026)
+    el.querySelector('.tc-plate')?.remove();
+    const plate = d.hub?.stop && HUB_REGION[d.hub.stop] ? artImg('opener', HUB_REGION[d.hub.stop]!, 'tc-plate') : null;
+    if (plate) el.prepend(plate);
     el.classList.remove('on', 'name');
     void el.offsetWidth;
     // a line of hers takes a little longer to read, and the question longer again

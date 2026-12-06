@@ -9,7 +9,7 @@ import { PORT_NAMES } from './systems';
 // prompt for every one. docs/ART-SLOTS.md says what each is for and how to
 // brief it; src/art/README.md says how to drop the files in.
 
-export type SlotId = 'captain' | 'contact' | 'emblem' | 'ship' | 'place' | 'ending' | 'sighting' | 'file' | 'region' | 'fleet' | 'job' | 'phenomenon' | 'gate' | 'planet' | 'debrief' | 'baybanner' | 'spec' | 'unlock' | 'survival' | 'kind' | 'memory';
+export type SlotId = 'captain' | 'contact' | 'emblem' | 'ship' | 'place' | 'ending' | 'sighting' | 'file' | 'region' | 'fleet' | 'job' | 'phenomenon' | 'gate' | 'planet' | 'debrief' | 'baybanner' | 'spec' | 'unlock' | 'survival' | 'kind' | 'memory' | 'opener' | 'relay' | 'echo' | 'berth' | 'poi' | 'chase' | 'map' | 'key';
 
 export interface SlotDef {
   id: SlotId;
@@ -45,6 +45,14 @@ export const SLOTS: Record<SlotId, SlotDef> = {
   unlock:   { id: 'unlock',   dir: 'unlocks',   w: 1280, h: 720,  alpha: false, shownIn: 'Archive, beside an earned unlock' },
   survival: { id: 'survival', dir: 'survivals', w: 1280, h: 720,  alpha: false, shownIn: 'start menu, under the difficulty choice' },
   memory:   { id: 'memory',   dir: 'memories',  w: 1280, h: 720,  alpha: false, shownIn: 'the letter card of one of Ada’s memories, desktop' },
+  opener:   { id: 'opener',   dir: 'openers',   w: 1920, h: 810,  alpha: false, shownIn: 'a hub system\u2019s cold open, and the chapter close' },
+  relay:    { id: 'relay',    dir: 'relays',    w: 1280, h: 720,  alpha: false, shownIn: 'the Sentinel handshake card' },
+  echo:     { id: 'echo',     dir: 'echoes',    w: 1280, h: 720,  alpha: false, shownIn: '' },
+  berth:    { id: 'berth',    dir: 'berths',    w: 1280, h: 720,  alpha: false, shownIn: 'behind a berth scene' },
+  poi:      { id: 'poi',      dir: 'pois',      w: 1280, h: 720,  alpha: false, shownIn: 'Navigation, the selected place' },
+  chase:    { id: 'chase',    dir: 'chase',     w: 1280, h: 720,  alpha: false, shownIn: '' },
+  map:      { id: 'map',      dir: 'map',       w: 1920, h: 1080, alpha: false, shownIn: '' },
+  key:      { id: 'key',      dir: 'key',       w: 1920, h: 820,  alpha: false, shownIn: '' },
   kind:     { id: 'kind',     dir: 'kinds',     w: 1280, h: 720,  alpha: false, shownIn: 'jump chart, beside each system' },
 };
 
@@ -91,6 +99,7 @@ export const CALLOWAY_ID = 'calloway';
 /** The ports' holders, for the banner: the id of a port's place art from its name (null: no art for it). */
 export function placeOfPort(name: string, netted: boolean): string {
   if (netted) return 'netted';
+  if (HUB_DOCKS[name]) return HUB_DOCKS[name]!;
   for (const [holder, names] of Object.entries(PORT_NAMES)) if (names.includes(name)) return holder === 'none' ? 'free' : holder;
   return 'frontier';
 }
@@ -132,3 +141,35 @@ export const UNLOCK_PICS = ['u_derelict', 'u_anomaly', 'u_ion', 'u_gold', 'u_ram
 export const UNLOCK_SPEC: Record<string, string> = { u_swarm: 'tp_swarm', u_graviton: 'mn_gravity', u_regenerative: 'df_regenerative', u_juggernaut: 'cl_juggernaut' };
 /** The kinds of system the chart draws a picture for. */
 export const KINDS = ['port', 'mining', 'contested', 'transit'] as const;
+
+// ── the hub regions' pictures (art delivery of 6 December 2026) ───────────
+// A hub is keyed by its stop (content/hubs.ts). Files that belong to regions or hubs that are not built yet (Yards and Ports,
+// Hollows, Last Lanes) are already in src/art: they show when those hubs arrive.
+
+/** The region a hub stop belongs to, as its pictures are named (`openers/`, `relays/`, `echoes/`, `gates/<region>-dark`). */
+export const HUB_REGION: Record<string, string> = { halden: 'reach', m_kessel: 'marches', b_kessler: 'drift-belt' };
+/** The dock's berth backdrop (`berths/`). */
+export const HUB_BERTH: Record<string, string> = { halden: 'halden', m_kessel: 'kessel', b_kessler: 'belt' };
+/** The relay's own place picture (`pois/`). */
+export const HUB_RELAY_POI: Record<string, string> = { halden: 'relay-halden', m_kessel: 'relay-kessel', b_kessler: 'relay-belt' };
+/** The hub's story place picture (`pois/`): Ilse's skiff, the moot, the Aster. */
+export const HUB_STORY_POI: Record<string, string> = { halden: 'hr_skiff', m_kessel: 'mk_moot', b_kessler: 'bk_aster' };
+/** Each hub dock's own port banner (`places/`), by the port's name. */
+export const HUB_DOCKS: Record<string, string> = { 'Kellern Fuel Dock': 'kellern-fuel-dock', 'The Claim Hall': 'claim-hall', 'The Scrap Exchange': 'scrap-exchange' };
+
+const REGIONS_NEW = ['reach', 'marches', 'hollows', 'drift-belt', 'yards-ports', 'last-lanes'];
+/** Names a slot takes beyond the ids the briefs list (the delivery's pictures, drawn by the hub screens). */
+export const DELIVERED: Partial<Record<SlotId, string[]>> = {
+  contact: ['story_hester', 'story_tobin', 'story_pike', 'story_dunne'],
+  place: Object.values(HUB_DOCKS),
+  gate: REGIONS_NEW.map((r) => `${r}-dark`),
+  debrief: ['held'],
+  opener: REGIONS_NEW,
+  relay: REGIONS_NEW,
+  echo: REGIONS_NEW,
+  berth: ['halden', 'kessel', 'belt'],
+  poi: ['hr_skiff', 'marlow', 'branford', 'copperline', 'mk_moot', 'm_tamsin', 'm_walk', 'm_gannet', 'm_sallow', 'bk_aster', 'b_exchange', 'b_graveyard', 'b_tarik', 'd_lantern', 'd_still', 'relay-halden', 'relay-kessel', 'relay-belt'],
+  chase: ['custody-alerted', 'cutter-launch', 'port-shut'],
+  map: ['frontier'],
+  key: ['severance'],
+};
