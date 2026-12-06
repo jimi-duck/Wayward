@@ -83,8 +83,15 @@ the government, could pass. Everyone else stays where they were born. So:
   gate she reaches is **locked to her ship**, not dead (HUD: "Jump Gate locked").
   Tobin says it at Kellern Fuel Dock; ADA-1 says it as a government freighter
   goes through Halden's gate in front of her (`stepGovPass`).
-- Waking a gate's relay is Ada's Warden override: it opens the gate for
-  everyone, and the locals leave through it behind her (`Traffic.passGate`).
+- Each gate has a **Gate Sentinel** (owner, 6 December 2026; the code still
+  says relay): an old Warden mind that keeps the gate's traffic. Since the
+  lockdown its rule is government ships only. It refuses her and waves a
+  government freighter through (`SENTINEL_REFUSE`, `SENTINEL_CLEAR`). Ada's
+  Warden key overrides its controller lock ("Who is holding it now?"), the
+  Board is the Sentinel hearing her out, and it lifts the rule: "This gate is
+  open to all traffic." The locals leave through it behind her
+  (`Traffic.passGate`). Custody's relay posts and survey relays are other
+  machines and keep the word relay.
 
 ## 3. The society (what play must show)
 

@@ -141,7 +141,7 @@ describe('dealing them', () => {
 });
 
 describe('settling', () => {
-  it('turns a lost shortage into dearer food, and holds the Net off after a cut relay', () => {
+  it('turns a lost shortage into dearer food, and holds the Net off after a cut Sentinel', () => {
     const j = newJourney(3, false, 'eight');
     const id = j.chart.home;
     const ctx = { at: id, day: 4, flag: () => {}, hunt: () => {} };

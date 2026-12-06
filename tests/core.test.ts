@@ -35,7 +35,7 @@ describe('ADA-1, the Warden core', () => {
     for (const r of CORE_ROWS) if ('radio' in r.do) expect(r.do.radio.from, r.id).toBe(ADA);
   });
 
-  it('wakes with one short card at Ringhold: hers, ochre, one answer, and the 94% left for the first relay', () => {
+  it('wakes with one short card at Ringhold: hers, ochre, one answer, and the 94% left for the first Sentinel', () => {
     const wake = STORY_CARDS.find((c) => c.id === WAKE_BEAT)!;
     expect(wake.caller).toBe('core');
     expect(wake.from).toBe(ADA);

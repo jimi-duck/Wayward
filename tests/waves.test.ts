@@ -78,12 +78,12 @@ describe('waves that grow', () => {
     const id = [...hunters(w)][0]!;
     // it closes on the mast (the pulse is spent first, so it may sit)
     relay(w).pulsed = true;
-    for (let i = 0; i < 40 && w.uplinkBlock !== 'Drive the hunter off the relay'; i++) sit(w, 0.5, rl!.x - 20, rl!.z, notices);
-    expect(w.uplinkBlock).toBe('Drive the hunter off the relay');
+    for (let i = 0; i < 40 && w.uplinkBlock !== 'Drive the hunter off the Sentinel'; i++) sit(w, 0.5, rl!.x - 20, rl!.z, notices);
+    expect(w.uplinkBlock).toBe('Drive the hunter off the Sentinel');
     // it drags the charge to a third, it does not stop it
     const held = w.uplink;
     sit(w, 3, rl!.x - 20, rl!.z, notices);
-    if (w.uplinkBlock === 'Drive the hunter off the relay') {
+    if (w.uplinkBlock === 'Drive the hunter off the Sentinel') {
       expect(w.uplink).toBeGreaterThan(held);
       expect(w.uplink - held).toBeLessThan((3 / UPLINK_TIME) * HUNTED_RATE + 1e-6);
     }
@@ -98,7 +98,7 @@ describe('waves that grow', () => {
     sit(w, 25, rl!.x - 20, rl!.z, notices);
     // (the pulse is seen, not told: no notice, owner 5 December 2026)
     expect(notices.filter((n) => n === '(pulse)').length).toBe(1);
-    expect(notices).not.toContain('Relay pulse');
+    expect(notices).not.toContain('Sentinel pulse');
   });
 
   it('Hester’s crews fly cover at Miners’ Gap once she broke the toll beacon, and not otherwise', () => {

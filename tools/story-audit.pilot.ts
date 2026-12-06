@@ -109,9 +109,9 @@ it('story audit', () => {
     for (const a of s.actors ?? []) if (a.when) add(reads, a.when, `${w} actor when`);
   }
   // flags built by code: relays (sim/relaywake.ts, breakout.ts relayKey), counts (sim/evidence.ts)
-  for (const g of GATES) add(sets, `relay_${g.script}`, 'sim: relay woken (relayKey)');
-  for (const k of [...Object.keys(REACH_RELAYS), ...Object.keys(LEG_RELAYS)]) add(sets, `relay_${k}`, 'sim: relay woken (relayKey)');
-  add(sets, 'relay_first', 'sim: first relay (relayKey)'); add(sets, 'relay_broadcast', 'sim: Narrows relay (evidence.ts)');
+  for (const g of GATES) add(sets, `relay_${g.script}`, 'sim: Sentinel woken (relayKey)');
+  for (const k of [...Object.keys(REACH_RELAYS), ...Object.keys(LEG_RELAYS)]) add(sets, `relay_${k}`, 'sim: Sentinel woken (relayKey)');
+  add(sets, 'relay_first', 'sim: first Sentinel (relayKey)'); add(sets, 'relay_broadcast', 'sim: Narrows Sentinel (evidence.ts)');
   for (let n = 1; n <= GATES.length; n++) add(sets, `relays_${n}`, 'sim/evidence.ts derive');
   for (const t of THREADS) for (let n = 1; n <= t.jobs.length; n++) add(sets, `thread_${t.id}_${n}`, 'sim/evidence.ts derive');
   // endings

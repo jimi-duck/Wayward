@@ -72,14 +72,14 @@ describe('the Reach as a hub system', () => {
     expect(w.storyGoal().quiet).toContain('3 places on the scan not visited');
   });
 
-  it('keeps the Jump Gate dark until the order is in and the relay is awake', () => {
+  it('keeps the Jump Gate dark until the order is in and the Sentinel is awake', () => {
     const w = halden();
     w.step(STEP, NO);
     expect(w.gateWhy).toBe('find the order first');
     run(w, 240, () => w.flags.has('frag_order') || w.flags.has('order_aboard'));
     expect(w.flags.has('frag_order') || w.flags.has('order_aboard')).toBe(true);
     run(w, 2, () => false, false);
-    expect(w.gateWhy).toBe('wake the relay');
+    expect(w.gateWhy).toBe('override the Sentinel');
     // at the gate it will not take her
     const g = w.bk!.lane;
     w.ship.x = g.x; w.ship.z = g.z;
@@ -128,17 +128,17 @@ describe('the Reach as a hub system', () => {
   it('lists what the dark gate needs, and where, with the places not yet visited', () => {
     const w = halden();
     const b = hubBoard(w)!;
-    expect(b.steps.map((x) => x.text)).toEqual(['Restock at Kellern Fuel Dock', 'Find the order', 'Wake the relay']);
+    expect(b.steps.map((x) => x.text)).toEqual(['Restock at Kellern Fuel Dock', 'Find the order', 'Override the Sentinel']);
     expect(b.steps[0]!.done).toBe(true);
     expect(b.now?.text).toBe('Find the order');
-    expect(b.steps[2]!.at?.name).toBe('Warden relay');
+    expect(b.steps[2]!.at?.name).toBe('Gate Sentinel');
     expect(b.places.map((p) => p.name)).toEqual(['Kellern Fuel Dock', 'Shuttle', 'Beacon']);
     // the shuttle lies to port of her line, the beacon to starboard
     const sh = w.bk!.areas!.find((a) => a.script === 'marlow')!, be = w.bk!.areas!.find((a) => a.script === 'branford')!;
     expect(bearing(w, sh.x, sh.z)).toBeLessThan(0);
     expect(bearing(w, be.x, be.z)).toBeGreaterThan(0);
     w.flags.add('order_aboard');
-    expect(hubBoard(w)!.now?.text).toBe('Wake the relay');
+    expect(hubBoard(w)!.now?.text).toBe('Override the Sentinel');
     w.flags.add('relay_halden');
     const open = hubBoard(w)!;
     expect(open.open).toBe(true);
@@ -202,7 +202,7 @@ describe('the Reach as a hub system', () => {
     }
   });
 
-  it('plays the relay’s echo of the night once as it wakes, out of reach of the fight, and holds the close until it has played', () => {
+  it('plays the Sentinel’s echo of the night once as it wakes, out of reach of the fight, and holds the close until it has played', () => {
     const w = halden();
     w.flags.add('frag_order'); w.flags.add('order_aboard');
     w.step(STEP, NO);

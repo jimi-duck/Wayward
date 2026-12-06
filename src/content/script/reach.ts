@@ -38,7 +38,7 @@ export const REACH: Row[] = [
   // the ghost (sim/ghost.ts): the quiet lane is not quite empty. The flag comes with the contact; the Wall is set the moment it triggers,
   // so a jump before Sam speaks still logs it
   notice('nf_ghost', 'northfold', { on: 'flag', flag: 'ghost_here' }, 'white', 'UNKNOWN CONTACT', '4.2 km · holding', { wall: 'clue_ghost' }),
-  sam('nf_sam_g1', 'northfold', { on: 'after', row: 'nf_ghost' }, '“Something’s on your scope, Juno. Old relays throw ghosts sometimes, echoes from before the gates went dark. Probably that. Keep an eye on it anyway.”'),
+  sam('nf_sam_g1', 'northfold', { on: 'after', row: 'nf_ghost' }, '“Something’s on your scope, Juno. Old Sentinels throw ghosts sometimes, echoes from before the gates went dark. Probably that. Keep an eye on it anyway.”'),
   notice('nf_ghost_2', 'northfold', { on: 'flag', flag: 'ghost_close' }, 'white', 'UNKNOWN CONTACT', '3.1 km'),
   objective('nf_gate', 'northfold', { on: 'leave' }, 'Jump to Halden’s Reach'),
 
@@ -61,7 +61,7 @@ export const REACH: Row[] = [
   card('hr_hand', '*', { on: 'flag', flag: 'clue_order_sig' }, 'story_handwriting', { if: { not: ['ada_named', 'ilse_met'] }, holdsJob: true }),
   // her relay: Ilse points to it as the paper crosses, so it is said before a pilot already at the mast wakes it (the lines
   // are longer since 28 November 2026); the gate waits for it (spaceways plan, step 4)
-  { id: 'hr_relay_say', stop: 'halden', on: { on: 'after', row: 'hr_canister', delay: 2 }, do: { radio: { from: ILSE, caller: 'miners', text: '“We used to run the relay by your gate. If Ada’s core can wake it, ships may be able to trade with the outer systems again.”' } } },
+  { id: 'hr_relay_say', stop: 'halden', on: { on: 'after', row: 'hr_canister', delay: 2 }, do: { radio: { from: ILSE, caller: 'miners', text: '“We used to run the Sentinel by your gate. If Ada’s core can wake it, ships may be able to trade with the outer systems again.”' } } },
   lit('hr_relay', 'halden', 'The gate is open'),
   objective('hr_gate', 'halden', { on: 'leave' }, 'Jump to Tallyhouse'),
 
@@ -77,7 +77,7 @@ export const REACH: Row[] = [
   sam('ml_sam_alt', 'marlow', { on: 'after', row: 'ml_wall' }, '“Every payment is signed L. C. I don’t know who that is yet, but remember the initials. Someone was paid a lot of money the night the gates closed.”', { if: { not: ['clue_order_sig'] } }),
   // Juno never heard Ilse at Halden: her recording waits on a message buoy off the station, with the order and Ada's name
   card('ml_ilse', 'marlow', { on: 'place', place: 'ml_buoy' }, 'ilse_recording', { if: { not: ['frag_order'] }, main: true }),
-  { id: 'ml_relay_say', stop: 'marlow', on: { on: 'after', row: 'ml_wall', delay: 8 }, if: { has: ['brook_met'] }, do: { radio: { from: 'Adam Brook', caller: 'kellern', text: '“That relay used to send Kellern’s accounts to the other systems. Wake it, and we can send the truth out the same way.”' } } },
+  { id: 'ml_relay_say', stop: 'marlow', on: { on: 'after', row: 'ml_wall', delay: 8 }, if: { has: ['brook_met'] }, do: { radio: { from: 'Adam Brook', caller: 'kellern', text: '“That Sentinel used to send Kellern’s accounts to the other systems. Wake it, and we can send the truth out the same way.”' } } },
   lit('ml_relay', 'marlow', 'the accounts can be sent now'),
   objective('ml_gate', 'marlow', { on: 'leave' }, 'Jump to Miners’ Gap'),
 
@@ -85,7 +85,7 @@ export const REACH: Row[] = [
   notice('bf_notice', 'branford', { on: 'arrive', delay: 2 }, 'teal', 'Miners’ Gap', 'Hester’s gate · under attack'),
   objective('bf_objective', 'branford', { on: 'arrive', delay: 2 }, 'Miners’ Gap · gate to Copperline', 'Toll beacon · on the scope'),
   // Hester's opener: the beacon is on her crews' lane, and the job's call follows
-  { id: 'bf_hester', stop: 'branford', on: { on: 'arrive', delay: 6 }, do: { radio: { from: 'Hester', caller: 'miners', text: '“Hester here, from the Miners’ Gap rigs. Pirates have blocked our gate with a toll beacon, and our relay’s buried under waste rock. Clear either one and my crews can work again.”' } } },
+  { id: 'bf_hester', stop: 'branford', on: { on: 'arrive', delay: 6 }, do: { radio: { from: 'Hester', caller: 'miners', text: '“Hester here, from the Miners’ Gap rigs. Pirates have blocked our gate with a toll beacon, and our Sentinel’s buried under waste rock. Clear either one and my crews can work again.”' } } },
   // Hester's crews, step 1: her three results (flags from sim/stage.ts)
   hester('bf_hester_won', 'job_pirate_toll_won', '“The beacon’s gone. My crews can get back to work. I owe you one, Juno. We remember who helps us out here.”'),
   hester('bf_hester_lost', 'job_pirate_toll_lost', '“You gave it a go. That’s more than most would do. The beacon’s still there, but my crews know you tried to help.”'),

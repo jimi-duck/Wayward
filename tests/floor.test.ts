@@ -249,23 +249,23 @@ describe('notices stay current', () => {
     const ev: GameEvent[] = [
       { type: 'storyNotice', tone: 'amber', headline: 'Jump Gate holding', reason: 'a call is waiting' },
       { type: 'storyNotice', tone: 'teal', headline: 'Jump Gate open' },
-      { type: 'storyNotice', tone: 'teal', headline: 'Relay found', main: true },
+      { type: 'storyNotice', tone: 'teal', headline: 'Sentinel found', main: true },
     ];
     f.take(ev, 0);
     const told: string[] = [];
     for (let t = 0; t < 60; t += 0.5) { const e = f.step(t, true); if (e?.type === 'storyNotice') told.push(e.headline); }
     expect(told).not.toContain('Jump Gate holding');
     expect(told).toContain('Jump Gate open');
-    expect(told).toContain('Relay found');
+    expect(told).toContain('Sentinel found');
   });
 });
 
 describe('in step with the game (owner, 28 November 2026: "voice messages are out of sync")', () => {
   it('a notice on screen never holds a voice back: the radio and the notices are two channels', () => {
     const f = new Floor();
-    f.take([signal('Relay waking'), voice('story_x')], 0);
+    f.take([signal('Sentinel override'), voice('story_x')], 0);
     const out = play(f, 0, 3);
-    expect(out.map(([, id]) => id)).toEqual(['Relay waking', 'story_x']);
+    expect(out.map(([, id]) => id)).toEqual(['Sentinel override', 'story_x']);
     expect(out[1]![0]).toBeLessThan(0.1);
   });
 

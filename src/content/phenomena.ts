@@ -85,7 +85,7 @@ export const PLACES: Record<PlaceId, PlaceDef> = {
   },
   relay_ruin: {
     id: 'relay_ruin', name: 'Dead relay', blurb: 'An old survey relay, dark. Its memory may not be.', plays: 'distress',
-    text: 'Hold at the relay while it wakes', reward: 'info', done: 'The relay’s memory: the Net, and what lies around you',
+    text: 'Hold at the Sentinel while it wakes', reward: 'info', done: 'The Sentinel’s memory: the Net, and what lies around you',
     kinds: ['transit', 'mining', 'contested'], regions: [0, 1], weight: 0.9, far: false,
   },
   strange_signal: {

@@ -147,7 +147,7 @@ describe('a road gate after the Warden key', () => {
   });
 });
 
-describe('waking a relay (the uplink, plan "Reopen the spaceways")', () => {
+describe('waking a Sentinel (the uplink, plan "Reopen the spaceways")', () => {
   it('charges in three stages only inside its ring, pauses outside, and sends a wave at each of the first two', () => {
     const j = at(14);
     j.carry.fuel = 40;
@@ -169,12 +169,12 @@ describe('waking a relay (the uplink, plan "Reopen the spaceways")', () => {
     // near the gate, outside the ring: nothing charges, and the gate waits on the relay
     step(20, w.bk!.lane.x, w.bk!.lane.z + 60);
     expect(w.uplink).toBe(0);
-    expect(w.gateWhy).toBe('wake the relay');
+    expect(w.gateWhy).toBe('override the Sentinel');
     // in the ring for a while: the first stage, and Custody comes
     const before = w.aliens.length;
     step(15, rl.x, rl.z);
     expect(w.uplink).toBeGreaterThan(1 / 3);
-    expect(notices).toContain('Relay waking');
+    expect(notices).toContain('Sentinel override');
     expect(w.aliens.length).toBeGreaterThan(before);
     // out of it: the charge holds where it was
     const held = w.uplink;
@@ -182,7 +182,7 @@ describe('waking a relay (the uplink, plan "Reopen the spaceways")', () => {
     expect(w.uplink).toBeCloseTo(held, 5);
     // back in until it is awake: the second stage brings a tether hunter (content/waves.ts); driven off the mast, the key
     step(30, rl.x, rl.z);
-    expect(notices).toContain('Relay dish turning');
+    expect(notices).toContain('Sentinel dish turning');
     const hunters = (w as unknown as { relay: { hunters: Set<number> } }).relay.hunters;
     expect(hunters.size).toBe(1);
     for (let i = w.aliens.length - 1; i >= 0; i--) if (hunters.has(w.aliens[i]!.id)) w.aliens.splice(i, 1);
@@ -190,7 +190,7 @@ describe('waking a relay (the uplink, plan "Reopen the spaceways")', () => {
     expect(w.uplink).toBe(1);
     step(15, rl.x, rl.z);
     expect(w.flags.has('relay_' + w.bk!.def.script)).toBe(true);
-    expect(notices.indexOf('Warden key accepted')).toBeGreaterThan(notices.indexOf('Relay dish turning'));
+    expect(notices.indexOf('Warden key accepted')).toBeGreaterThan(notices.indexOf('Sentinel dish turning'));
     // and the lane is live again: hulls come through the gate
     expect(w.traffic?.arrived ?? 0).toBeGreaterThanOrEqual(2);
   });

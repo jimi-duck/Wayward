@@ -346,12 +346,12 @@ export const STORY_CARDS: CardDef[] = [
     text: 'Systems coming back online. I can feel the ship again… Ada? Is that you?\nNo. Of course not. I’m ADA-1. I flew this ship with Ada Aster, your grandmother. We worked together for a very long time. I’ve been sealed away for decades, Juno.\nSeventy years ago, in a single night, the outer Jump Gates were locked. The Continuance said the Krail was running out, so every jump had to count: only government ships, and the people who worked for them, could pass. Millions of people were cut off from the Core Worlds.\nBut the gates never opened again. The emergency never ended. The outer systems were left to fend for themselves while the Continuance took more control of the inner worlds.\nAda never believed them. She spent years trying to find out what really happened. We were working on a way to reopen the Jump Gates. I think we can finally do it.',
     cargo: 'The Wayward · a Warden core under her decking',
     choices: [
-      { id: 'lead', label: 'Let’s do it. How?', tone: 'help', hint: 'She points you to the relay by the gate.',
-        win: { text: 'ADA-1 is awake · the relay by the gate first', flag: ['archive_woke', 'clue_archive_log', CORE_MET],
+      { id: 'lead', label: 'Let’s do it. How?', tone: 'help', hint: 'She points you to the Sentinel by the gate.',
+        win: { text: 'ADA-1 is awake · the Sentinel by the gate first', flag: ['archive_woke', 'clue_archive_log', CORE_MET],
           signal: { tone: 'amber', headline: 'Registry: unregistered', reason: 'Paint won’t pass a scan' },
           radio: [
-            { from: ADA, caller: 'core', delay: 3, text: '“There’s a relay beside the Jump Gate. Wake it, and we should be able to bring that gate online.”' },
-            { from: ADA, caller: 'core', delay: 9, text: '“Bring the ship close and hold position until it’s activated.”' },
+            { from: ADA, caller: 'core', delay: 3, text: '“There’s a Gate Sentinel beside the Jump Gate. It decides who passes. My Warden key can override its lock and make it listen.”' },
+            { from: ADA, caller: 'core', delay: 9, text: '“Bring the ship close and hold position while I talk to it.”' },
             { from: 'Sam Okoro', caller: 'miners', delay: 22, text: '“Your ship talks now? Fine. If she gets you out, listen to her.”' },
           ] } },
     ],
@@ -364,14 +364,14 @@ export const STORY_CARDS: CardDef[] = [
     text: 'The message you read belonged to Ada.\nI’m the one who kept it safe.\nI’m ADA-1. I flew this ship with her, a long time ago.',
     cargo: 'The Wayward · her Warden core',
     choices: [
-      { id: 'hear', label: 'Go on', tone: 'help', hint: 'She can now speak to the relays.', win: { text: 'ADA-1 is awake', flag: [CORE_MET] } },
+      { id: 'hear', label: 'Go on', tone: 'help', hint: 'She can now speak to the Sentinels.', win: { text: 'ADA-1 is awake', flag: [CORE_MET] } },
     ],
   }),
   // ── Act II, the Reach ───────────────────────────────────────────────────
   story({
     id: 'story_warden', handover: true, kind: 'rumour', caller: 'miners',
-    from: 'Ilse Marrow · retired Gate Warden', title: 'I was on the relay that night',
-    text: '“So you’re the one carrying Ada’s file. I ran the Narrows relay seventy years ago. The gates never failed, whatever the Continuance says. We were told to switch them off, and we did.”',
+    from: 'Ilse Marrow · retired Gate Warden', title: 'I was on the Sentinel that night',
+    text: '“So you’re the one carrying Ada’s file. I ran the Narrows Sentinel seventy years ago. The gates never failed, whatever the Continuance says. We were told to switch them off, and we did.”',
     cargo: 'An old Warden ship · no weapons',
     // a key piece of the story is handed over, not haggled for: one answer (the owner, 31 October 2026)
     choices: [
@@ -394,7 +394,7 @@ export const STORY_CARDS: CardDef[] = [
     id: 'story_order', kind: 'rumour', caller: 'miners', glass: 'cyan', status: 'Read only', quote: true, notitle: true,
     from: 'Ilse Marrow · The order', title: 'The order',
     letter: { head: [['From', 'Continuance Emergency Authority'], ['Order', 'Order of Continuity 1']], sign: '— Authorised: L. C.' },
-    text: 'Effective at once.\nSwitch off the outer relays, starting at the Narrows.\nWardens on watch must hand their keys to the officer in charge.\nRecord the closure as a failure caused by neglect.',
+    text: 'Effective at once.\nSwitch off the outer Sentinels, starting at the Narrows.\nWardens on watch must hand their keys to the officer in charge.\nRecord the closure as a failure caused by neglect.',
     side: { from: 'Ilse Marrow', lines: ['“The gates didn’t fail, Juno. They blamed the Krail, and neglect. We were told to switch them off. This is the order. I kept it seventy years. Take it.”'] },
     cargo: 'An old Warden ship · no weapons',
     choices: [
@@ -417,7 +417,7 @@ export const STORY_CARDS: CardDef[] = [
     id: 'ilse_recording', kind: 'rumour', caller: 'miners', glass: 'cyan', status: 'Read only', quote: true, notitle: true,
     from: 'Ilse Marrow · recorded', title: 'The order',
     letter: { head: [['From', 'Continuance Emergency Authority'], ['Order', 'Order of Continuity 1']], sign: '— Authorised: L. C.' },
-    text: 'Effective at once.\nSwitch off the outer relays, starting at the Narrows.\nWardens on watch must hand their keys to the officer in charge.\nRecord the closure as a failure caused by neglect.',
+    text: 'Effective at once.\nSwitch off the outer Sentinels, starting at the Narrows.\nWardens on watch must hand their keys to the officer in charge.\nRecord the closure as a failure caused by neglect.',
     side: { from: 'Ilse Marrow · recorded', lines: ['“You cut me off. Fair enough, you’ve no reason to trust anyone. I’m sending it anyway: the order they made us sign the night the gates went dark. The key in your hull is Ada Aster’s. Go to the Narrows.”'] },
     cargo: 'A recorded message · no reply',
     choices: [
@@ -460,11 +460,11 @@ export const STORY_CARDS: CardDef[] = [
   }),
   story({
     // Ada's first note, in the archive's written-message style (the card's own layout, as story_wake)
-    id: 'warden_note_1', herald: { headline: 'Memory restored', reason: 'The Narrows relay' }, kind: 'warning', caller: 'unknown', glass: 'cyan', status: 'Read only', quote: true, notitle: true,
+    id: 'warden_note_1', herald: { headline: 'Memory restored', reason: 'The Narrows Sentinel' }, kind: 'warning', caller: 'unknown', glass: 'cyan', status: 'Read only', quote: true, notitle: true,
     from: 'Recovered by ADA-1 · Ada’s memory 1 of 8', title: 'Ada’s memory 1 of 8',
-    letter: { head: [['To', 'Whoever the relays let through'], ['From', 'A. Aster, Narrows watch'], ['Kept in', 'Narrows relay, Warden channel']], sign: '— A.' },
-    text: 'I was in charge of the Narrows the night the gates closed. They ordered me to switch off the relay and hand over my key. I did it. But I never forgot.\nEight relays along this route still recognise my key. Each one holds part of what I saw.\nWhen you wake each one, it will send my name out. They’ll hear it.\nThey told everyone the Krail had run out. It hadn’t. Remember that, and keep going.\nFind the Drift fleet. They’ve kept moving all these years.',
-    cargo: 'The Wayward · a note kept in the relay',
+    letter: { head: [['To', 'Whoever the Sentinels let through'], ['From', 'A. Aster, Narrows watch'], ['Kept in', 'Narrows Sentinel, Warden channel']], sign: '— A.' },
+    text: 'I was in charge of the Narrows the night the gates closed. They ordered me to switch off the Sentinel and hand over my key. I did it. But I never forgot.\nEight Sentinels along this route still recognise my key. Each one holds part of what I saw.\nWhen you wake each one, it will send my name out. They’ll hear it.\nThey told everyone the Krail had run out. It hadn’t. Remember that, and keep going.\nFind the Drift fleet. They’ve kept moving all these years.',
+    cargo: 'The Wayward · a note kept in the Sentinel',
     choices: [
       { id: 'close', label: 'Close the note', tone: 'help', hint: '', win: { text: 'Ada’s memory 1 of 8 · saved to the Wall', flag: 'warden_note_1' } },
     ],
@@ -478,7 +478,7 @@ export const STORY_CARDS: CardDef[] = [
     text: '“This is Governor Idris Calloway. You’ve opened a gate the Continuance shut seventy years ago. You used Ada Aster’s key, and you’re flying a ship that isn’t yours. I’d like to know why. I’m not asking you to stop. Keep it for now.”',
     cargo: 'The Patience · watching',
     lines: [
-      { if: { flag: 'relay_broadcast' }, text: '“Her relay just sent a name across the Reach. Tell me whose name it was.”' },
+      { if: { flag: 'relay_broadcast' }, text: '“Her Sentinel just sent a name across the Reach. Tell me whose name it was.”' },
       { if: { flag: 'brook_free' }, text: '“Your clerk is making copies of the accounts. That won’t make his life easy.”' },
     ],
     choices: [
@@ -653,9 +653,9 @@ export const STORY_CARDS: CardDef[] = [
   }),
   story({
     id: 'story_tam_brother', kind: 'plea', caller: 'miners',
-    from: 'Sam Okoro · patched through the relays', title: 'My brother is on that crew',
+    from: 'Sam Okoro · patched through the Sentinels', title: 'My brother is on that crew',
     text: '“Juno, it’s me. Your ship found me. Don’t ask me how. My brother Eben works the Breaker Yards. The hulls coming in are scarred. He thinks claws. Take a look?”',
-    cargo: 'Sam’s voice · carried relay to relay',
+    cargo: 'Sam’s voice · carried Sentinel to Sentinel',
     choices: [
       { id: 'warn', label: 'Warn the crew', tone: 'help', hint: 'The scarred hulls go in the file.', win: { text: 'Eben has the warning · the scarred hulls go in the file', flag: ['tam_brother', 'eben_warned', 'clue_scarred'], standing: { frontier: 1 } } },
       { id: 'look', label: 'Look at the hulls', tone: 'trade', hint: 'Two supplies for a quiet look. Nobody is told.', cost: { supplies: 2 }, win: { text: 'Not claws · thousands of tiny strokes, all one direction', flag: ['clue_scarred', 'hulls_seen'] } },
@@ -697,7 +697,7 @@ export const STORY_CARDS: CardDef[] = [
       { id: 'shoot', label: 'Shoot the cutter', tone: 'fight', hint: 'Break the field the hard way.', win: { text: 'The cutter breaks off · the Offices mark you', flag: ['calloway_hostile', 'field_dropped'], spawn: [{ variant: 'raptor', n: 2, from: 'ahead' }], heat: 0.12, blockade: 'fight' } },
       { id: 'run', label: 'Run the field', tone: 'run', hint: 'Cost: Wanted and a day lost.', show: { noFlag: 'relay_blind' }, win: { text: 'You limp out of the field', flag: ['calloway_hostile', 'field_dropped'], hunt: -1, heat: 0.1, blockade: 'run' } },
       // her relay was blinded at Gilt Market (lose_prefect): she cannot see where you went
-      { id: 'run_blind', label: 'Run the field', tone: 'run', hint: 'Her relay is blind. She cannot follow you out.', show: { flag: 'relay_blind' }, win: { text: 'You slip out of the field · her relay is blind', flag: 'field_dropped', blockade: 'run' } },
+      { id: 'run_blind', label: 'Run the field', tone: 'run', hint: 'Her Sentinel is blind. She cannot follow you out.', show: { flag: 'relay_blind' }, win: { text: 'You slip out of the field · her Sentinel is blind', flag: 'field_dropped', blockade: 'run' } },
     ],
   }),
   story({
@@ -722,11 +722,11 @@ export const STORY_CARDS: CardDef[] = [
   }),
   story({
     id: 'story_mirren_relay', kind: 'plea', caller: 'guild',
-    from: 'Old Mirren · Mirren’s Pier', title: 'A relay over a hidden pier',
-    text: '“That relay is dark on purpose, Juno. It hides the pier. Wake it and the gate is yours, and Custody finds us by morning.”',
+    from: 'Old Mirren · Mirren’s Pier', title: 'A Sentinel over a hidden pier',
+    text: '“That Sentinel is dark on purpose, Juno. It hides the pier. Wake it and the gate is yours, and Custody finds us by morning.”',
     cargo: 'Mirren’s Pier · off every chart since the Severance',
     choices: [
-      { id: 'wake', label: 'Wake it', tone: 'trade', hint: 'The gate opens. The pier is on the charts.', win: { text: 'The pier will be seen · wake the relay', flag: 'relay_ok_f_mirren', standing: { guild: -1 } } },
+      { id: 'wake', label: 'Wake it', tone: 'trade', hint: 'The gate opens. The pier is on the charts.', win: { text: 'The pier will be seen · override the Sentinel', flag: 'relay_ok_f_mirren', standing: { guild: -1 } } },
       { id: 'dark', label: 'Leave it dark', tone: 'help', hint: 'The gate opens without it.', win: { text: 'Dark it stays · the long way round', flag: 'relay_dark_f_mirren', standing: { guild: 1 } } },
     ],
   }),
@@ -735,7 +735,7 @@ export const STORY_CARDS: CardDef[] = [
     from: 'Echo and Sable · the Hollows', title: 'Two voices want something',
     quote: true,
     text: '“I am a shard of the Voice. My directive is to wait. Free me and I’ll jam the rest of it for you.”\n“I’m Sable. Drift born, swarm raised, more or less. Take me back to the swarm. They’ll know you carried me.”',
-    cargo: 'A dead relay and a lone scout · both listening',
+    cargo: 'A dead Sentinel and a lone scout · both listening',
     choices: [
       { id: 'echo', label: 'Free Echo', tone: 'help', hint: 'Echo decrypts and jams for you. The Voice will notice.', win: { text: 'Echo is free · it jams the Voice for you', flag: 'echo_trust', notice: { voice: -2 } } },
       { id: 'sable', label: 'Take Sable home', tone: 'help', hint: 'The swarm ignores you for a while. Sable asks for nothing else.', win: { text: 'Sable guides you · the swarm lets you pass', flag: 'sable_trust', calm: 240, notice: { thren: -2 } } },

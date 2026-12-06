@@ -85,7 +85,7 @@ const SCENE = /^scene_/;
 /** A line the scene she is in waits on (sim/script.ts CUES): next on the floor, ahead of the queue, the gap and a card's quiet. */
 const CUE = /^cue_/;
 /** A notice's kind, for replacing one still waiting: its first two words ("Jump Gate holding" and "Jump Gate open" are one kind). */
-const family = (headline: string): string => (/^(Relay |Mast awake)/.test(headline) ? 'relay stage' : headline.split(/\s+/).slice(0, 2).join(' ').toLowerCase());
+const family = (headline: string): string => (/^(Relay |Mast awake)/.test(headline) ? 'Sentinel stage' : headline.split(/\s+/).slice(0, 2).join(' ').toLowerCase());
 const reactive = (e: Held): boolean => e.type === 'ping' && REACTIVE.test(e.id);
 /** The player asked ADA-1 (World.askAda): she answers at once, over whatever is on the radio. */
 const ASK = /^ask_/;
@@ -98,6 +98,8 @@ export function weightOf(e: { id: string; caller: string }): Weight {
   // (and the Continuance's public broadcasts: the band's talk, in the log; owner 5 December 2026, too much radio to follow)
   if (CHATTER_IDS.has(e.id) || COLOUR.test(e.id) || BROADCAST.test(e.id)) return 'chatter';
   // the story's people: the script's rows, a card's answer lines, the opening's lessons, and Calloway wherever she speaks
+  // (a gate's Sentinel speaks for the gate: a story voice)
+  if (e.caller === 'sentinel') return 'story';
   if (e.caller === 'calloway' || (e.caller !== 'unknown' && /^(story|scene|cue|say|radio|train)_/.test(e.id))) return 'story';
   return 'minor';
 }

@@ -34,7 +34,7 @@ export const CHAPTERS: ChapterDef[] = [
     stood: [
       { flag: 'ilse_met', who: 'Ilse Marrow', did: 'kept the paper seventy years, and gave it to you' },
       { flag: 'brook_met', who: 'Adam Brook', did: 'got Kellern’s books out, and will pay for it' },
-      { flag: 'job_pirate_toll_won', who: 'Hester', did: 'put her crews on the relay when Custody came' },
+      { flag: 'job_pirate_toll_won', who: 'Hester', did: 'put her crews on the Sentinel when Custody came' },
     ],
     alone: 'Nobody, this time. You flew it on your own.',
     next: { line: 'The Narrows, then the Marches', hub: 'm_kessel' },
@@ -43,7 +43,7 @@ export const CHAPTERS: ChapterDef[] = [
     stop: 'm_kessel',
     region: 'The Marches',
     stood: [
-      { flag: 'pact_holdfast', who: 'Councillor Oduya', did: 'heard your evidence, and sent crews to the relay' },
+      { flag: 'pact_holdfast', who: 'Councillor Oduya', did: 'heard your evidence, and sent crews to the Sentinel' },
       { flag: 'drift_walked', who: 'Ma Saffi', did: 'gave you the names of the lost ships, and helped the fleet reach the gate' },
       { flag: 'job_missing_shift_won', who: 'Hester', did: 'helped bring nine people home, and put you on her list' },
     ],

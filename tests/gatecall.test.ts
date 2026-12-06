@@ -42,7 +42,7 @@ describe('a shut Jump Gate', () => {
       // a gate that names a story place: she goes there, as a player would (sim/places.ts)
       if (w.gateWhy === '{who} first') atPlace(w);
       // a relay to wake (sim/uplink.ts): she sits in its ring until it is awake
-      if (w.gateWhy === 'wake the relay' || w.gateWhy === 'reach the relay mast') atRelay(w);
+      if (w.gateWhy === 'override the Sentinel' || w.gateWhy === 'reach the Sentinel') atRelay(w);
       w.step(STEP, NO_INPUT);
       w.events.length = 0;
       if (w.gateWhy) { whys.add(w.gateWhy); shut = true; }
@@ -55,7 +55,7 @@ describe('a shut Jump Gate', () => {
     for (const why of whys) expect(t(why, { who: 'X' })).not.toMatch(/\{who\}/);
   }, 60000);
 
-  it('never holds her for a call, a reset or the radio: only a relay or a place keeps a gate shut (owner, 28 November 2026)', () => {
+  it('never holds her for a call, a reset or the radio: only a Sentinel or a place keeps a gate shut (owner, 28 November 2026)', () => {
     for (const name of ['Stillwater', 'Kessel Hold']) {
       const j = at(name);
       const def = { ...sortieDef(j), pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, situation: null, place: null, thren: 0, calloway: Infinity };

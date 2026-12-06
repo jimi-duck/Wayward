@@ -28,7 +28,7 @@ const LOOKS: Record<SignCat, Look> = {
   resistance: { fill: 'rgba(12, 10, 8, 0.9)', rim: `rgba(${OCHRE}, 0.85)`, rimW: 4, text: 'rgba(244, 236, 218, 0.98)', tag: `rgba(${OCHRE}, 0.85)`, tagText: 'Unregistered signal' },
   krail: { fill: 'rgba(12, 10, 8, 0.9)', rim: `rgba(${OCHRE}, 0.85)`, rimW: 4, text: 'rgba(244, 236, 218, 0.98)', tag: 'rgba(120, 200, 210, 0.8)', tagText: 'Recovered record' },
   civilian: { fill: 'rgba(14, 20, 22, 0.7)', rim: 'rgba(150, 170, 170, 0.35)', rimW: 2, text: 'rgba(208, 218, 214, 0.86)', tag: 'rgba(160, 175, 172, 0.6)', tagText: 'Open channel · unverified' },
-  warden: { fill: 'rgba(4, 14, 16, 0.88)', rim: 'rgba(95, 175, 165, 0.6)', rimW: 2, text: 'rgba(165, 220, 208, 0.96)', tag: 'rgba(110, 175, 165, 0.7)', tagText: 'Warden relay · automatic' },
+  warden: { fill: 'rgba(4, 14, 16, 0.88)', rim: 'rgba(95, 175, 165, 0.6)', rimW: 2, text: 'rgba(165, 220, 208, 0.96)', tag: 'rgba(110, 175, 165, 0.7)', tagText: 'Gate Sentinel · automatic' },
   rare: { fill: 'rgba(6, 18, 22, 0.82)', rim: 'rgba(120, 200, 210, 0.55)', rimW: 3, text: 'rgba(200, 236, 240, 0.95)', tag: 'rgba(150, 200, 205, 0.7)', tagText: 'Continuance Public Service' },
 };
 

@@ -14,7 +14,7 @@ import { CARD_BY_ID } from './comms';
 import { t as tr } from '../i18n';
 import {
   ADRIFT_A, ADRIFT_B, ADRIFT_LOOP, ADRIFT_OUT, ADRIFT_TELL, BURIED_HP, BURIED_R, chorusRate, GIVEN_FLAG, GIVEN_R, GUARD_HOLD, GUARD_WAKE, GUARDS,
-  HUNGRY_FEED, HUNTED_RATE, JAM_CYCLE, JAM_QUIET, JAM_STRIKE, LANE_LINES, HUB_LANE_LINE, LOUD_FILL, LOUD_KNOT, LOUD_MAX, LOUD_QUIET_RATE, LOUD_STILL,
+  HUNGRY_FEED, HUNTED_RATE, JAM_CYCLE, JAM_QUIET, JAM_STRIKE, LANE_LINES, HUB_LANE_LINE, SENTINEL, SENTINEL_OPEN, SENTINEL_OVERRIDE, LOUD_FILL, LOUD_KNOT, LOUD_MAX, LOUD_QUIET_RATE, LOUD_STILL,
   SPLIT_MASTS, STARVED, stepUplink, uplinkWave, UPLINK_R,
 } from './uplink';
 import {
@@ -83,7 +83,7 @@ export class RelayWake {
     const blk = this.uplinkBlock;
     // (a loud relay charges at half rate while she drifts quiet, World.quiet)
     // (a chorus relay charges faster for every relay she woke on the way, World.chorus)
-    const r = stepUplink(this.w.uplink, this.uplinking, (!blk ? 1 : blk === 'Drive the hunter off the relay' ? HUNTED_RATE : 0) * (this.quiet ? LOUD_QUIET_RATE : 1) * this.chorus, dt);
+    const r = stepUplink(this.w.uplink, this.uplinking, (!blk ? 1 : blk === 'Drive the hunter off the Sentinel' ? HUNTED_RATE : 0) * (this.quiet ? LOUD_QUIET_RATE : 1) * this.chorus, dt);
     if (b.def.twist === 'loud' && r.charge > this.w.uplink && !this.quiet) this.stepNoise(dt);
     // a hungry relay's core drinks the jump fluid as it charges (content/road.ts LEG_RELAYS)
     if (b.def.twist === 'hungry' && r.charge > this.w.uplink) this.w.cyrite = Math.max(0, this.w.cyrite - (r.charge - this.w.uplink) * HUNGRY_FEED);
@@ -116,6 +116,9 @@ export class RelayWake {
       this.w.flags.add('clue_reserves');
       this.w.radioLines('core_first', tr(ADA), 'core', [tr(CORE_FIRST), tr(CORE_SHIPS)], 1);
     }
+    // past the first system the gate's Sentinel speaks for itself: the key overrides its lock, and then it lifts its rule
+    if (!b.def.first && (b.def.hub || !reach) && r.stage === 1) this.w.radioLines('sentinel_override', tr(SENTINEL), 'sentinel', [tr(SENTINEL_OVERRIDE)], 1);
+    if (!b.def.first && r.stage === 3) this.w.radioLines('sentinel_open', tr(SENTINEL), 'sentinel', [tr(SENTINEL_OPEN)], 1);
     // (elsewhere the last stage is told by the stop's own row: "Warden key accepted", content/script/arrivals.ts)
     // a split relay: this mast is awake, the next is marked (the core wakes on the third)
     const split = b.def.twist === 'split';
@@ -125,8 +128,8 @@ export class RelayWake {
     }
     if (r.stage < 3 && split) this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Mast awake', reason: hunted ? 'a tether hunter is coming' : 'fly to the next mast' });
     // (one notice for the wake, as it begins: the uplink bar shows the stages, and a hunter says so itself; owner 5 December 2026: too many notices)
-    else if (r.stage === 1) this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Relay waking', reason: loud ? 'its song carries' : last ? 'the last lane stirs' : 'Custody traced the uplink', main: true });
-    else if (r.stage < 3 && hunted) this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Relay dish turning', reason: 'a tether hunter is coming' });
+    else if (r.stage === 1) this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Sentinel override', reason: loud ? 'its song carries' : last ? 'the last lane stirs' : 'Custody traced the uplink', main: true });
+    else if (r.stage < 3 && hunted) this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Sentinel dish turning', reason: 'a tether hunter is coming' });
     const rows = (h: boolean) => sized.filter((w) => !!w.hunter === h).map((w) => ({ variant: w.variant, n: w.n, from: 'ahead' as const }));
     if (rows(false).length) for (const id of this.w.applyOutcome({ text: '', spawn: rows(false) }, 0, [])) this.waveHulls.add(id);
     if (hunted) for (const id of this.w.applyOutcome({ text: '', spawn: rows(true) }, 0, [])) { this.hunters.add(id); this.waveHulls.add(id); }
@@ -234,8 +237,8 @@ export class RelayWake {
 
   /** What the HUD says while the charge runs (English, for t()): a loud relay tells her whether she is being heard; a chorus that the others answer. */
   get uplinkLine(): string {
-    if (this.w.bk?.def.twist === 'chorus' && this.chorus > 1) return 'Waking it · your relays answer';
-    if (this.w.bk?.def.twist !== 'loud') return 'Waking the relay';
+    if (this.w.bk?.def.twist === 'chorus' && this.chorus > 1) return 'Waking it · your Sentinels answer';
+    if (this.w.bk?.def.twist !== 'loud') return 'Overriding the Sentinel';
     return this.quiet ? 'Waking it quietly' : 'Waking it loud · the Thren hear';
   }
 
@@ -244,7 +247,7 @@ export class RelayWake {
     if (this.knots >= LOUD_MAX || (this.noise += dt / LOUD_FILL) < 1) return;
     this.noise = 0; this.knots++;
     for (const id of this.w.applyOutcome({ text: '', spawn: [{ variant: 'mote', n: LOUD_KNOT, from: 'around' }] }, 0, [])) this.waveHulls.add(id);
-    this.w.events.push({ type: 'storyNotice', tone: 'red', headline: 'Thren knot', reason: 'drawn by the relay’s noise', main: true });
+    this.w.events.push({ type: 'storyNotice', tone: 'red', headline: 'Thren knot', reason: 'drawn by the Sentinel’s noise', main: true });
   }
 
   /** A jammed relay's static is bursting now (content/road.ts LEG_RELAYS): on a fixed cycle from the arrival. */
@@ -263,7 +266,7 @@ export class RelayWake {
       // (the rock is pinned: the field never wraps it round the ship, sim/field.ts)
       if (this.burial && !this.w.field.bulwarks.includes(this.burial)) {
         this.burial = null;
-        this.w.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Relay clear', reason: 'hold in its ring', main: true });
+        this.w.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Sentinel clear', reason: 'hold in its ring', main: true });
       }
     }
     if (tw === 'adrift') {
@@ -272,7 +275,7 @@ export class RelayWake {
       this.w.bk!.drift = this.backFrom(ADRIFT_OUT + ADRIFT_A * Math.sin(a), ADRIFT_B * Math.sin(2 * a));
       if (!this.adriftTold && Math.hypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < ADRIFT_TELL) {
         this.adriftTold = true;
-        this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Relay adrift', reason: 'keep in its ring as it tumbles', main: true });
+        this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Sentinel adrift', reason: 'keep in its ring as it tumbles', main: true });
       }
     }
     if (tw === 'jammed' && this.jammed) {
@@ -286,20 +289,20 @@ export class RelayWake {
       }
       if (!this.jamTold && Math.hypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < ADRIFT_TELL) {
         this.jamTold = true;
-        this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Relay jammed', reason: 'wake it between the bursts', main: true });
+        this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Sentinel jammed', reason: 'wake it between the bursts', main: true });
       }
     }
     if (tw === 'hungry' && !this.hungryTold && Math.hypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < UPLINK_R) {
       this.hungryTold = true;
-      this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Relay hungry', reason: 'its core drinks your jump fluid', main: true });
+      this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Sentinel hungry', reason: 'its core drinks your jump fluid', main: true });
     }
     if (tw === 'chorus' && !this.twistTold && this.chorus > 1 && Math.hypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < UPLINK_R) {
       this.twistTold = true;
-      this.w.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Relays answering', reason: 'every one you woke', main: true });
+      this.w.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Sentinels answering', reason: 'every one you woke', main: true });
     }
     if (tw === 'loud' && !this.twistTold && Math.hypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < UPLINK_R) {
       this.twistTold = true;
-      this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Relay loud', reason: 'drift slow to wake it quietly', main: true });
+      this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Sentinel loud', reason: 'drift slow to wake it quietly', main: true });
     }
     if (tw === 'guarded' && !this.guardsSent && Math.hypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < GUARD_WAKE) {
       this.guardsSent = true;
@@ -307,7 +310,7 @@ export class RelayWake {
         const a = (i / GUARDS) * Math.PI * 2;
         this.w.spawnHostile('picket', { x: rl.x + Math.cos(a) * 30, y: 0, z: rl.z + Math.sin(a) * 30 }, null, true);
       }
-      this.w.events.push({ type: 'storyNotice', tone: 'red', headline: 'Relay guarded', reason: 'drive them off the mast', main: true });
+      this.w.events.push({ type: 'storyNotice', tone: 'red', headline: 'Sentinel guarded', reason: 'drive them off the mast', main: true });
     }
   }
 
@@ -315,12 +318,12 @@ export class RelayWake {
   get uplinkBlock(): string {
     const rl = this.wakeRelay;
     if (!rl) return '';
-    if (this.burial) return 'Break the rock off the relay';
+    if (this.burial) return 'Break the rock off the Sentinel';
     if (this.jammed) return 'Wait for the static to pass';
     if (this.w.bk?.def.twist === 'refused' && !this.w.flags.has(`relay_ok_${this.w.bk.def.script}`)) return 'Hear the locals out first';
     if (this.w.bk?.def.twist === 'hungry' && this.w.cyrite <= 0.05) return STARVED;
     const sit = this.onMast(rl);
-    if (sit.length) return this.w.bk?.def.twist === 'guarded' && !sit.some((a) => this.hunters.has(a.id)) ? 'Drive the guards off the relay' : 'Drive the hunter off the relay';
+    if (sit.length) return this.w.bk?.def.twist === 'guarded' && !sit.some((a) => this.hunters.has(a.id)) ? 'Drive the guards off the Sentinel' : 'Drive the hunter off the Sentinel';
     return '';
   }
 

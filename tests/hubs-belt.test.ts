@@ -52,7 +52,7 @@ describe('the Salvage Belt as a hub system', () => {
     expect(Math.hypot(port.x - w.ship.x, port.z - w.ship.z)).toBeGreaterThan(400);
   });
 
-  it('keeps the Jump Gate dark until Ada’s recorder is cut free and the relay is awake', () => {
+  it('keeps the Jump Gate dark until Ada’s recorder is cut free and the Sentinel is awake', () => {
     const { w } = belt();
     w.step(STEP, NO);
     expect(w.gateWhy).toBe('free the Aster’s recorder first');
@@ -61,10 +61,10 @@ describe('the Salvage Belt as a hub system', () => {
     expect(w.flags.has('kessler_met')).toBe(true);
     run(w, 30, () => w.flags.has('ada_heard'), false);
     expect(w.flags.has('ada_heard')).toBe(true);
-    expect(w.gateWhy).toBe('wake the relay');
+    expect(w.gateWhy).toBe('override the Sentinel');
   });
 
-  it('asks the relay its handshake, plays the night back, then closes the chapter with who stood with her', () => {
+  it('asks the Sentinel its handshake, plays the night back, then closes the chapter with who stood with her', () => {
     const { w } = belt();
     w.flags.add('frag_blackbox'); w.flags.add('kessler_met'); w.flags.add('ada_heard');
     w.step(STEP, NO);

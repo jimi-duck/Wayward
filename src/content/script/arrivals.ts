@@ -16,13 +16,13 @@ const handshake = (id: string, stop: string, reason: string): Row[] => [
 
 export const ARRIVAL_ROWS: Row[] = [
   // ── Arrival 2 · the Rift: flown, not read. The relay is broken; someone talks her through, or nobody does ──
-  objective('ri_obj', 'rift', arrive(), 'Cross the Rift', 'Relay adrift · no beacons'),
+  objective('ri_obj', 'rift', arrive(), 'Cross the Rift', 'Sentinel adrift · no beacons'),
   radio('ri_wren_1', 'rift', free(4), 'Wren Saffi', 'miners', '“Juno, it’s Wren. Ma says you’re ours now. Follow my beacons, and don’t argue with the third one.”', { if: { has: ['wren_trust'] } }),
   radio('ri_wren_2', 'rift', after('ri_wren_1', 12), 'Wren Saffi', 'miners', '“Left of the big hull. That was the Ninefold. My parents flew her. Keep going.”'),
   radio('ri_wren_3', 'rift', after('ri_wren_2', 12), 'Wren Saffi', 'miners', '“Last one. Now you know the way, so you’re one of us. Sorry.”'),
   radio('ri_oduya', 'rift', free(8), 'Councillor Oduya', 'miners', '“Kessel Hold lit its rig lamps along the Rift. All of them. The council voted. It was close.”', { if: { has: ['oduya_rigs'] } }),
   notice('ri_blind', 'rift', free(4), 'amber', 'No guidance', 'fly the debris by eye', { if: { not: ['wren_trust', 'oduya_rigs'] } }),
-  ...handshake('ri_hand', 'rift', 'the far relay still answers'),
+  ...handshake('ri_hand', 'rift', 'the far Sentinel still answers'),
   main('ri_note', 'rift', after('ri_hand_lit', 2), 'warden_note_2', { wall: 'rec_turnaway' }),
   objective('ri_gate', 'rift', flag('warden_note_2'), 'Jump to Breakwater', 'Listen to the wrecks. One of them is mine.'),
 
@@ -36,12 +36,12 @@ export const ARRIVAL_ROWS: Row[] = [
   objective('sg_gate', 'scrapgate', flag('warden_note_3'), 'Jump to Longwater', 'Ask the Drift where the closures run.'),
 
   // ── Arrival 4 · the Slow Door: three minutes. The gate takes SLOW_DOOR seconds to open (sim/world.ts) ──
-  objective('sd_obj', 'slowdoor', arrive(), 'Wake the relay', 'the door’s relay still answers'),
+  objective('sd_obj', 'slowdoor', arrive(), 'Override the Sentinel', 'the door’s Sentinel still answers'),
   notice('sd_motes', 'slowdoor', arrive(40), 'white', 'UNKNOWN', 'motes gathering on the gate', { wall: 'slow_motes' }),
   objective('sd_hint', 'slowdoor', after('sd_motes'), undefined, 'Don’t fire. Let them pass.'),
   notice('sd_dense', 'slowdoor', after('sd_motes', 8), 'white', 'They thicken', 'toward your tank', { if: { full: true } }),
-  notice('sd_view', 'slowdoor', after('sd_motes', 30), 'white', 'Dead relays', 'a curve across the whole sky'),
-  ...handshake('sd_hand', 'slowdoor', 'the door’s relay still answers'),
+  notice('sd_view', 'slowdoor', after('sd_motes', 30), 'white', 'Dead Sentinels', 'a curve across the whole sky'),
+  ...handshake('sd_hand', 'slowdoor', 'the door’s Sentinel still answers'),
   main('sd_note', 'slowdoor', after('sd_hand_lit', 2), 'warden_note_4', { wall: 'rec_ring' }),
   // the ring Ada drew is the old charts' answer: on the road they go in the file here
   wall('sd_charts', 'slowdoor', after('sd_note'), 'frag_charts'),
@@ -51,17 +51,17 @@ export const ARRIVAL_ROWS: Row[] = [
   objective('br_obj', 'breaker', arrive(), 'The Breaker', 'A gate breaker, still standing'),
   notice('br_serial', 'breaker', arrive(6), 'white', 'Hull serial', 'BY9-001 · the first one', { wall: 'saw_serial' }),
   notice('br_lock', 'breaker', arrive(4), 'red', 'Yard lockdown', 'Custody cranes armed · fight through', { if: { not: ['strike_held'] } }),
-  ...handshake('br_hand', 'breaker', 'five relays lit'),
+  ...handshake('br_hand', 'breaker', 'five Sentinels lit'),
   // the work order's second route: the serial on this hull, with Sam's scarred hulls seen
   wall('br_serial_sig', 'breaker', flag('relay_breaker'), 'clue_sig_serial', { if: { has: ['hulls_seen'] } }),
-  radio('br_sam_b', 'breaker', after('br_hand_lit', 2), SAM[0], SAM[1], '“Juno. Five relays lit, and they carry voices. My brother Eben works these yards. If you see him, tell him I’m fine.”'),
+  radio('br_sam_b', 'breaker', after('br_hand_lit', 2), SAM[0], SAM[1], '“Juno. Five Sentinels lit, and they carry voices. My brother Eben works these yards. If you see him, tell him I’m fine.”'),
   main('br_note', 'breaker', after('br_hand_lit', 8), 'warden_note_5', { wall: 'rec_readings' }),
   objective('br_gate', 'breaker', flag('warden_note_5'), 'Jump to Saltquay', 'Find the room. The free ports kept the names.'),
 
   // ── Arrival 6 · the Tollgate: Calloway's damping field holds the gate (content/story.ts story_tollgate) ──
   // the relay answers as she arrives; without Mirren's list, Ada's room is the third proof, on the Wall before the field
   objective('tg_obj', 'tollgate', arrive(), 'The Tollgate', 'Calloway’s field · no guns, no jump'),
-  { id: 'tg_hand', stop: 'tollgate', on: arrive(4), wall: 'relay_tollgate', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'the relay is inside her field' } } },
+  { id: 'tg_hand', stop: 'tollgate', on: arrive(4), wall: 'relay_tollgate', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'the Sentinel is inside her field' } } },
   wall('tg_room', 'tollgate', after('tg_hand'), 'forty_known', { if: { not: ['forty_held'] } }),
   main('tg_note', 'tollgate', flag('field_dropped'), 'warden_note_6', { wall: 'rec_minutes' }),
   radio('tg_cal', 'tollgate', flag('warden_note_6'), 'Governor Idris Calloway', 'calloway', '“Ten years. Nobody ever told me he asked.”', { if: { has: ['field_talked'] } }),
@@ -70,13 +70,13 @@ export const ARRIVAL_ROWS: Row[] = [
   objective('tg_gate', 'tollgate', flag('warden_note_6'), 'Jump to Ashdeep', 'Go where the gates began. Ask what’s waiting there.'),
 
   // ── Arrival 7 · the Seam: the Voice is the relay. It asks for the key; then ADA-1 asks what she is to Juno ──
-  objective('se_obj', 'seam', arrive(), 'Open the Seam', 'The relay is awake'),
-  { id: 'se_hand', stop: 'seam', on: relay(), wall: 'relay_seam', do: { notice: { tone: 'white', headline: 'Key received', reason: 'not by a relay' } }, main: true },
+  objective('se_obj', 'seam', arrive(), 'Open the Seam', 'The Sentinel is awake'),
+  { id: 'se_hand', stop: 'seam', on: relay(), wall: 'relay_seam', do: { notice: { tone: 'white', headline: 'Key received', reason: 'not by a Sentinel' } }, main: true },
   main('se_voice', 'seam', after('se_hand', 2), 'seam_voice'),
   notice('se_map', 'seam', after('se_voice', 4), 'teal', 'Your readings fit', 'the ring’s centre is here', { if: { has: ['thread_survey_3'] }, wall: 'survey_map' }),
   main('se_note', 'seam', after('se_voice', 10), 'warden_note_7', { wall: 'rec_sealed' }),
   // her line on note 7 comes first (content/script/core.ts), then her card
   main('se_implant', 'seam', after('se_core_note', 2), 'story_implant'),
-  objective('se_gate', 'seam', flag('warden_note_7'), 'Jump to Lastlight', 'The Threshold. The last relay.'),
+  objective('se_gate', 'seam', flag('warden_note_7'), 'Jump to Lastlight', 'The Threshold. The last Sentinel.'),
 ];
 

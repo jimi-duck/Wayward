@@ -7,7 +7,7 @@
 
 export const GISTS: Record<string, string> = {
   // ── the Reach ──
-  nf_sam_g1: '“Something’s on your scope. Probably a relay ghost. Watch it anyway.”',
+  nf_sam_g1: '“Something’s on your scope. Probably a Sentinel ghost. Watch it anyway.”',
   hr_pike_won: '“The medicine reached the hospice. People will live. I’ll call again.”',
   hr_pike_sold: '“Custody paid you thirty-five for my medicine. The hospice paid more.”',
   hr_pike_no: '“No offence taken. The Quiet Line can wait for you.”',
@@ -15,13 +15,13 @@ export const GISTS: Record<string, string> = {
   hr_canister: '“I’m sending the paper across. I’ve kept it for seventy years.”',
   hr_paper: '“It’s a signed order, Juno. Tallyhouse may know who L. C. is.”',
   hr_ada: '“Ada Aster’s ship. We were on watch together that night.”',
-  hr_relay_say: '“Wake the relay by your gate, and ships can trade again.”',
+  hr_relay_say: '“Override the Sentinel by your gate, and ships can trade again.”',
   ml_hail: '“Adam Brook, Kellern accounts. I’m coming over. Keep your ship steady.”',
   ml_brook: '“Sending the drive now. Every payment from the night the gates closed.”',
   ml_sam_1: '“L. C. again. Same initials on the order and the payments.”',
   ml_sam_alt: '“Every payment is signed L. C. Remember that, Juno.”',
-  ml_relay_say: '“Wake that relay, and we can send the truth out.”',
-  bf_hester: '“A pirate toll beacon is blocking our gate, and our relay’s buried.”',
+  ml_relay_say: '“Wake that Sentinel, and we can send the truth out.”',
+  bf_hester: '“A pirate toll beacon is blocking our gate, and our Sentinel’s buried.”',
   bf_hester_won: '“The beacon’s gone. My crews can work again. I owe you one.”',
   bf_hester_lost: '“The beacon’s still there, but my crews know you tried to help.”',
   bf_hester_no: '“Fair enough. We’ll find another way. We always do.”',
@@ -29,8 +29,8 @@ export const GISTS: Record<string, string> = {
   cl_sam: '“Last port before the Narrows. Repair here. I can’t reach past it.”',
   // ── the Marches ──
   mk_kin: '“My mother was lost that night. Three words, and no answers since.”',
-  mk_relay_given: '“Our crews are working on your relay. Keep Custody away.”',
-  mk_relay_own: '“You’ll have to wake the relay yourself. Kessel won’t stop you.”',
+  mk_relay_given: '“Our crews are working on your Sentinel. Keep Custody away.”',
+  mk_relay_own: '“You’ll have to override the Sentinel yourself. Kessel won’t stop you.”',
   mk_pike_won: '“I’ve got the patrol timings. Someone gets to go home tonight.”',
   mk_pike_sold: '“You sold the patrol timings. The Line will hear who bought them.”',
   walk_wren: '“My parents are number nine on Ma’s list. Turned away that night.”',
@@ -45,7 +45,7 @@ export const GISTS: Record<string, string> = {
   bx_boy_wake: '“The boy’s home. But that crew learned that ransom pays.”',
   bx_boy_sold: '“You gave the Offices that crew, with the boy still aboard.”',
   bk_after: '“Ada Aster’s granddaughter. She cut wrecks with me for years.”',
-  bk_relay_say: '“That relay by the gate was your grandmother’s. Wake it, Juno.”',
+  bk_relay_say: '“That Sentinel by the gate was your grandmother’s. Wake it, Juno.”',
   bt_dunne_won: '“We limped home on one drive. My crew will drink to you.”',
   bt_hester_lost: '“Not your fault, Juno. The Belt eats slow ships.”',
 };

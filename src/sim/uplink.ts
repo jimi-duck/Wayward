@@ -81,4 +81,15 @@ export const LANE_LINES = [
 /** A hub's gate opened (owner, 5 December 2026): the gates were locked to everyone without a government pass, and the locals leave. */
 export const HUB_LANE_LINE = '“No pass, no papers, and the gate still opened. Haulers, form up. We’re leaving while we can.”';
 /** ADA-1, as a government ship goes through the gate that is locked to her. */
-export const GOV_PASS_LINE = '“Government pass. The gate let them straight through. It knows this ship too, and it won’t let us.”';
+export const GOV_PASS_LINE = '“Did you hear it? A government pass, straight through. It knows this ship too, and it won’t let us.”';
+/**
+ * A Jump Gate's Sentinel (owner, 6 December 2026): the old Warden relay, a mind that keeps the gate's traffic. Since the lockdown
+ * its rule is government ships only. Ada's Warden key overrides its controller lock, and then it will hear her out.
+ */
+export const SENTINEL = 'Gate Sentinel';
+/** As she comes near a gate locked to her, and a government ship goes through it in front of her. */
+export const SENTINEL_REFUSE = '“Hauler, your pass is void. Transit refused. This gate serves government traffic only.”';
+export const SENTINEL_CLEAR = '“Government freighter, pass verified. Transit granted. Escort, follow it through.”';
+/** As the override begins (the first stage of the uplink), and as it takes (the last). */
+export const SENTINEL_OVERRIDE = '“Warden override. That key belonged to Lane Warden Aster. Who is holding it now?”';
+export const SENTINEL_OPEN = '“Override accepted. The restriction is lifted. This gate is open to all traffic.”';

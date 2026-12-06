@@ -6,7 +6,7 @@ import { after, flag, notice, radio } from './kit';
 // and carry the truth further. Each of Ada's memories goes out down every
 // relay Juno has woken, and someone she met on the road hears it.
 
-const sent = (p: string, stop: string, n: number, on: Row['on'] = flag(`warden_note_${n}`)): Row => notice(`${p}_sent`, stop, on, 'teal', 'Memory broadcast', 'every woken relay carries it');
+const sent = (p: string, stop: string, n: number, on: Row['on'] = flag(`warden_note_${n}`)): Row => notice(`${p}_sent`, stop, on, 'teal', 'Memory broadcast', 'every woken Sentinel carries it');
 const spread = (p: string, stop: string, n: number, who: string, caller: string, text: string): Row[] => [
   sent(p, stop, n),
   radio(`${p}_heard`, stop, after(`${p}_sent`, 8), who, caller, text),
@@ -20,5 +20,5 @@ export const TRUTH_ROWS: Row[] = [
   ...spread('sd', 'slowdoor', 4, 'Hester Vane', 'miners', '“A fence, and we’re the wall. My rigs are full of people listening to that, Juno. Nobody’s going back to work quietly.”'),
   ...spread('br', 'breaker', 5, 'Ben Anand', 'kellern', '“They broke the rescue ships up here, Juno. My father welded those hulls. The whole yard heard it.”'),
   ...spread('tg', 'tollgate', 6, 'Old Mirren', 'guild', '“Forty names, and now everyone knows who signed. The free ports are reading my list out at every dock, Juno.”'),
-  ...spread('se', 'seam', 7, 'Sam Okoro', 'miners', '“Juno, it’s Sam. Your relays carried that all the way back to Cerro. Everyone here heard it. Nobody believes the shortage any more.”'),
+  ...spread('se', 'seam', 7, 'Sam Okoro', 'miners', '“Juno, it’s Sam. Your Sentinels carried that all the way back to Cerro. Everyone here heard it. Nobody believes the shortage any more.”'),
 ];

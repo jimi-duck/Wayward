@@ -84,7 +84,7 @@ describe('the hunch on the road', () => {
   const line = reach(c);
   const trail = [c.home, ...line.map((s) => s.id)];
 
-  it('is never "straight" before the relay has broadcast, and always after', () => {
+  it('is never "straight" before the Sentinel has broadcast, and always after', () => {
     for (let n = 2; n <= trail.length; n++) {
       expect(hunchOf(c, trail.slice(0, n)).straight).toBe(false);
       expect(hunchOf(c, trail.slice(0, n), [RELAY_BROADCAST]).straight).toBe(true);

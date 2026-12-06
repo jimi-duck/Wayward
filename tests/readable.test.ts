@@ -55,7 +55,7 @@ function fly(i: number) {
   }
   const log = w.floor.log;
   // the payoff: the stop's card, or at a relay stop the relay waking under her (spaceways plan, step 4)
-  const firstCard = log.findIndex((l) => l.kind === 'moment' || (l.kind === 'signal' && l.id === 'Relay waking'));
+  const firstCard = log.findIndex((l) => l.kind === 'moment' || (l.kind === 'signal' && l.id === 'Sentinel override'));
   const before = (firstCard < 0 ? log : log.slice(0, firstCard)).filter((l) => (l.kind === 'voice' || l.kind === 'signal') && l.id !== SCAN_LINE);
   return { place, card, cardGate, before, lane: Math.hypot(w.bk!.lane.x, w.bk!.lane.z) };
 }

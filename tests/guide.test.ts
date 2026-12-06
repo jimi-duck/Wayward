@@ -89,7 +89,7 @@ describe('the guide: where to go', () => {
     expect(guideTarget(w)!.kind).toBe('lane');
   });
 
-  it('leads to the relay mast while the gate waits on it, and marks an unanswered Warden relay', () => {
+  it('leads to the Sentinel while the gate waits on it, and marks an unanswered Gate Sentinel', () => {
     const w = story();
     w.bk!.def.script = 'narrows';
     w.gateWhy = 'locked by Custody';

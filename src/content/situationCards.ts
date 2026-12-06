@@ -109,7 +109,7 @@ export const SCENE_CARDS: CardDef[] = [
   scene({
     id: 'sc_resistance', kind: 'plea', caller: 'frontier', tier: 'important',
     from: 'A cell that has not been counted', title: 'The resistance needs supplies',
-    text: '“A hidden relay. A cargo hold full of people the Net hasn’t counted. Bring four supplies for the antenna, and we can stay hidden.”',
+    text: '“A hidden Sentinel. A cargo hold full of people the Net hasn’t counted. Bring four supplies for the antenna, and we can stay hidden.”',
     cargo: 'A hidden hold · lamps off',
     choices: [
       { id: 'supply', label: 'Deliver 4 supplies', tone: 'help', hint: 'Deliver 4 supplies to the resistance. The Net’s reach will weaken here.', win: { text: 'Heading to the resistance cell' } },
@@ -151,12 +151,12 @@ export const SCENE_CARDS: CardDef[] = [
   scene({
     id: 'sc_survey', kind: 'warning', caller: 'office', tier: 'important',
     from: 'Survey relay · automatic', title: 'Survey in progress',
-    text: '“SURVEY 87% COMPLETE. ALL HULLS KEEP CLEAR.” When a relay like this finishes, the Net takes the system.',
+    text: '“SURVEY 87% COMPLETE. ALL HULLS KEEP CLEAR.” When a Sentinel like this finishes, the Net takes the system.',
     cargo: 'A survey relay · one picket standing off',
     choices: [
-      { id: 'cut', label: 'Cut its power', tone: 'help', hint: 'Two parts and eight seconds at the dish. The Net stays out of here.', win: { text: 'Heading to the relay' } },
+      { id: 'cut', label: 'Cut its power', tone: 'help', hint: 'Two parts and eight seconds at the dish. The Net stays out of here.', win: { text: 'Heading to the Sentinel' } },
       { id: 'jam', label: 'Jam the survey', tone: 'bluff', hint: 'Needs a jammer. It never finishes.', needs: { fitted: 'md_jammer' }, show: { fitted: 'md_jammer' }, win: { text: 'The jammer drowns the survey · it will not finish', stall: 4, notice: { custody: 1 } } },
-      { id: 'shoot', label: 'Shoot it', tone: 'fight', hint: 'Loud. The picket answers.', win: { text: 'The relay dies in a flash · the picket turns', spawn: [{ variant: 'picket', n: 1, from: 'around' }], stall: 3, notice: { custody: 2 }, heat: 0.08 } },
+      { id: 'shoot', label: 'Shoot it', tone: 'fight', hint: 'Loud. The picket answers.', win: { text: 'The Sentinel dies in a flash · the picket turns', spawn: [{ variant: 'picket', n: 1, from: 'around' }], stall: 3, notice: { custody: 2 }, heat: 0.08 } },
     ],
   }),
   scene({
@@ -200,13 +200,13 @@ export const SCENE_CARDS: CardDef[] = [
   }),
   scene({
     id: 'sc_voice_relay', kind: 'warning', caller: 'unknown', tier: 'important',
-    from: 'Relay Seven · dead for sixty years', title: 'WAYWARD',
+    from: 'Sentinel Seven · dead for sixty years', title: 'WAYWARD',
     text: '“WAYWARD. JUNO. THE DOOR YOU CAME THROUGH WAS OPEN BEFORE YOU.”',
-    cargo: 'No ship · a relay with its lamps on',
+    cargo: 'No ship · a Sentinel with its lamps on',
     choices: [
-      { id: 'answer', label: 'Answer it', tone: 'help', hint: 'Say something back. It is listening.', win: { text: 'The relay clicks · a long list of lane names scrolls past', flag: ['voice_answered', 'news'] } },
+      { id: 'answer', label: 'Answer it', tone: 'help', hint: 'Say something back. It is listening.', win: { text: 'The Sentinel clicks · a long list of lane names scrolls past', flag: ['voice_answered', 'news'] } },
       { id: 'record', label: 'Record it', tone: 'trade', hint: 'Keep the recording. Someone will want to hear this.', win: { text: 'You have the recording', flag: 'voice_recorded', score: 400 } },
-      { id: 'cut', label: 'Cut the channel', tone: 'refuse', hint: 'Whatever it is, it is not yours.', win: { text: 'The relay goes quiet', flag: 'voice_cut' } },
+      { id: 'cut', label: 'Cut the channel', tone: 'refuse', hint: 'Whatever it is, it is not yours.', win: { text: 'The Sentinel goes quiet', flag: 'voice_cut' } },
     ],
   }),
   scene({
@@ -222,21 +222,21 @@ export const SCENE_CARDS: CardDef[] = [
   }),
   scene({
     id: 'sc_voice_knows', kind: 'warning', caller: 'unknown', tier: 'important',
-    from: 'The Voice · a relay', title: 'THE PREFECT IS BEHIND YOU',
+    from: 'The Voice · a Sentinel', title: 'THE PREFECT IS BEHIND YOU',
     text: '“THE PREFECT IS BEHIND YOU. SHE IS NOT ALONE. YOU WERE NOT TOLD THIS. WE ARE TELLING YOU. YOUR TENDER HEARS US. IT DOES NOT ANSWER.”',
     lines: [{ if: { flag: 'voice_mended' }, text: '“YOU LET US MEND YOU. WE REMEMBER.”' }, { if: { flag: 'voice_cut' }, text: '“YOU CUT THE CHANNEL AT RELAY SEVEN. WE FORGIVE IT.”' }],
-    cargo: 'No ship · a relay speaking to you alone',
+    cargo: 'No ship · a Sentinel speaking to you alone',
     choices: [
       { id: 'listen', label: 'Ask what it knows', tone: 'help', hint: 'It names the lane she took. You gain time.', win: { text: 'It names the lane she took · you gain time', hunt: 1.5, flag: 'news' } },
       { id: 'how', label: 'Ask how it knows', tone: 'bluff', hint: 'It will not say.', win: { text: '“THE WAYS ARE LONG. WE ARE IN ALL OF THEM. WE HEARD THE NARROWS NAME HER.”', flag: 'voice_asked_how' } },
-      { id: 'cut', label: 'Cut the channel', tone: 'refuse', hint: 'You do not want to be known.', win: { text: 'The relay goes quiet', flag: 'voice_cut' } },
+      { id: 'cut', label: 'Cut the channel', tone: 'refuse', hint: 'You do not want to be known.', win: { text: 'The Sentinel goes quiet', flag: 'voice_cut' } },
     ],
   }),
   scene({
     id: 'sc_voice_request', kind: 'job', caller: 'unknown', tier: 'important',
-    from: 'The Voice · a relay', title: 'CARRY THIS',
+    from: 'The Voice · a Sentinel', title: 'CARRY THIS',
     text: '“WE CANNOT CARRY IT OURSELVES. A CASE, SEALED. LEAVE IT AT THE NEXT DOCK. THEY WILL KNOW WHAT TO DO.”',
-    cargo: 'No ship · a hatch opens in the relay',
+    cargo: 'No ship · a hatch opens in the Sentinel',
     choices: [
       { id: 'take', label: 'Carry the case', tone: 'help', hint: 'A sealed case. Do not open it: it goes to the next port.', win: { text: 'A sealed case is aboard', flag: 'voice_carrying',
         job: { id: 'voice_parts', text: 'Leave the Voice’s sealed case at the next port', at: 'port', pay: { text: 'The dock clerk takes the case without a word · the lamps flicker once', chits: 40, flag: 'voice_delivered', unflag: 'voice_carrying' } } } },

@@ -19,7 +19,7 @@ import { after, card, flag, free } from './kit';
 /** Her first words back on the network, as the first relay wakes (sim/relaywake.ts): the record the old letter used to carry. */
 export const CORE_FIRST = '“I’m receiving an old report. This is from before the Jump Gates went dark. Krail reserves… Ninety-four per cent. There was no shortage, Juno. The Continuance knew.”';
 /** ADA-1 as the first relay's waves come for it (owner's copy, 28 November 2026). */
-export const CORE_SHIPS = '“I’m detecting incoming ships. They’ve noticed the relay coming back online. Juno, hold position. We need to finish the connection before they shut it down!”';
+export const CORE_SHIPS = '“I’m detecting incoming ships. They’ve noticed the Sentinel coming back online. Juno, hold position. We need to finish the connection before they shut it down!”';
 
 /** Set when Juno let her rest at the Seam (the old implant's flag): she says nothing after it. */
 export const RESTING = 'implant_burned';
@@ -39,11 +39,11 @@ export const CORE_ROWS: Row[] = [
   // ── Act II · the Reach: alone, and out of practice. Sam is still the warm voice; she speaks after him, one line a stop ──
   // Northfold: the lead the old letter used to give, then the ghost
   core('nf_core_ilse', 'northfold', free(8), '“Ada had a watch partner the night the gates went dark. Ilse Marrow. If she’s still alive, Juno, she’ll be at Halden’s Reach. She’ll know what really happened.”'),
-  core('nf_core_ghost', 'northfold', after('nf_sam_g1', 3), '“That isn’t a relay echo, Juno. I know what those look like. Something is out there, and it’s keeping its distance.”', { stale: CORE_STALE }),
+  core('nf_core_ghost', 'northfold', after('nf_sam_g1', 3), '“That isn’t a Sentinel echo, Juno. I know what those look like. Something is out there, and it’s keeping its distance.”', { stale: CORE_STALE }),
   // Halden's Reach: Ilse half remembered, then the engine
   core('hr_core_ilse', 'halden', after('hr_ada', 3), '“Ilse. She used to cheat at cards on the long watches. I remember her voice, but not her face. Kellern’s lock took more of my memory than I thought.”'),
   // Tallyhouse: the initials, then the logs
-  core('ml_core_lc', 'marlow', after('ml_sam_1', 4), '“Ada used to say L. C. was good at their job. I still don’t know who L. C. is. There may be another clue in a relay further out.”', { if: { has: ['clue_order_sig'] }, stale: CORE_STALE }),
+  core('ml_core_lc', 'marlow', after('ml_sam_1', 4), '“Ada used to say L. C. was good at their job. I still don’t know who L. C. is. There may be another clue in a Sentinel further out.”', { if: { has: ['clue_order_sig'] }, stale: CORE_STALE }),
 
   // ── the Narrows: her old watch. The key line plays in the fight (as Ada's note does); the tea after it ──
   core('nr_core_key', 'narrows', after('nr_key', 1), '“This was her post, Juno. I was here that night. I remember the gates going dark, one after another. Ada didn’t say a word.”'),
@@ -60,12 +60,12 @@ export const CORE_ROWS: Row[] = [
   core('dm_core_jam', 'd_lantern', after('dm_relay_say', 10), '“That isn’t static. Something’s singing over me.”', { stale: CORE_STALE }),
   core('sd_core_note', 'slowdoor', after('sd_note', 3), '“Ada used to say the fence kept people safe. I used to think she believed it.”'),
   // Keelberth: she carries Sam's voice down the relays she woke (his card follows), then the thirsty relay
-  core('yk_core_voice', 'y_keel', free(2), '“Juno, the relays we woke are talking to each other again. I can carry a voice down them now. Someone’s asking for you.”'),
+  core('yk_core_voice', 'y_keel', free(2), '“Juno, the Sentinels we woke are talking to each other again. I can carry a voice down them now. Someone’s asking for you.”'),
   core('yk_core_tank', 'y_keel', after('yk_relay_say', 4), '“This one drinks Cyrite as it wakes. Keep some aboard.”', { stale: CORE_STALE }),
   core('br_core_note', 'breaker', after('br_note', 3), '“I checked her sums before she carried them in. They were right. That’s the worst part.”'),
 
   // ── the Free Ports: what Ada was afraid of ──
-  core('fm_core_dark', 'f_mirren', flag('relay_dark_f_mirren'), '“I used to think Ada was always right about relays. Leave it dark.”', { stale: CORE_STALE }),
+  core('fm_core_dark', 'f_mirren', flag('relay_dark_f_mirren'), '“I used to think Ada was always right about Sentinels. Leave it dark.”', { stale: CORE_STALE }),
   core('tg_core_note', 'tollgate', after('tg_note', 3), '“She was brave, Juno. But don’t mistake that for never being afraid.”'),
 
   // ── Act III · the Hollows and the Seam: her own ──

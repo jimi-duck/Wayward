@@ -27,7 +27,7 @@ export function goalOf(w: World): Goal {
   if (story) return { goal: story, jobs, scope };
   if (w.bk && !lockLifted(w.flags) && w.seenPlaces().some((p) => p.kind === 'audit')) return { goal: 'Dock at the company port', jobs, scope };
   // the first system's gate waits on its Warden relay (the archive points at it)
-  if (w.bk?.def.first && w.gateWhy === 'wake the relay') return { goal: 'Wake the Warden relay by the Jump Gate', jobs, scope };
+  if (w.bk?.def.first && w.gateWhy === 'override the Sentinel') return { goal: 'Wake the Gate Sentinel by the Jump Gate', jobs, scope };
   if (w.bk?.def.expanse) return { goal: 'Fly free: mine, refit at the hubs, break the raids, jump on when you like', jobs, scope };
   if (w.bk) return { goal: 'Head for the Jump Gate and jump', jobs, scope };
   if (e && !e.done && !e.dormant) return { goal: ENCOUNTERS[e.id].name, jobs };

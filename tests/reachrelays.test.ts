@@ -32,7 +32,7 @@ function sit(w: World, secs: number, x: number, z: number, notices: string[] = [
   }
 }
 
-describe('the Reach’s relays', () => {
+describe('the Reach’s Sentinels', () => {
   it('stand by every Reach gate, with the twists where the plan puts them', () => {
     for (const [name, script, twist] of [['Halden’s Reach', 'halden', undefined], ['Tallyhouse', 'marlow', undefined], ['Miners’ Gap', 'branford', 'buried'], ['Copperline', 'copperline', 'guarded']] as const) {
       const w = stop(name);
@@ -52,7 +52,7 @@ describe('the Reach’s relays', () => {
     expect((w as unknown as { script: { triggered(id: string): boolean } }).script.triggered('ml_relay')).toBe(true);
     // the gate is open on her key
     sit(w, 2, rl.x - 20, rl.z, notices);
-    expect(w.gateWhy).not.toBe('wake the relay');
+    expect(w.gateWhy).not.toBe('override the Sentinel');
     expect(relaysLit(w.flags)).toBe(0);
   });
 
@@ -67,14 +67,14 @@ describe('the Reach’s relays', () => {
     expect(Math.hypot(rock!.x - rl.x, rock!.z - rl.z)).toBeLessThan(1);
     sit(w, 10, rl.x - 20, rl.z);
     expect(w.uplink).toBe(0);
-    expect(w.uplinkBlock).toBe('Break the rock off the relay');
+    expect(w.uplinkBlock).toBe('Break the rock off the Sentinel');
     // mined away (its hull spent): the charge runs
     w.field.bulwarks.splice(w.field.bulwarks.indexOf(rock!), 1);
     sit(w, 10, rl.x - 20, rl.z);
     expect(w.uplink).toBeGreaterThan(0);
     // told, in its turn on the floor
     sit(w, 15, rl.x - 20, rl.z);
-    expect(w.floor.log.some((l) => l.id === 'Relay clear')).toBe(true);
+    expect(w.floor.log.some((l) => l.id === 'Sentinel clear')).toBe(true);
   });
 
   it('Copperline: a picket sits on the mast; the charge holds while one is near it', () => {
@@ -83,7 +83,7 @@ describe('the Reach’s relays', () => {
     sit(w, 2, rl.x - 20, rl.z);
     const guards = () => w.aliens.filter((a) => !a.ward && Math.hypot(a.x - rl.x, a.z - rl.z) < 120);
     expect(guards().length).toBeGreaterThanOrEqual(2);
-    expect(w.uplinkBlock).toBe('Drive the guards off the relay');
+    expect(w.uplinkBlock).toBe('Drive the guards off the Sentinel');
     const held = w.uplink;
     sit(w, 3, rl.x - 20, rl.z);
     expect(w.uplink).toBeCloseTo(held, 5);
@@ -92,6 +92,6 @@ describe('the Reach’s relays', () => {
     sit(w, 5, rl.x - 20, rl.z);
     expect(w.uplink).toBeGreaterThan(held);
     sit(w, 15, rl.x - 20, rl.z);
-    expect(w.floor.log.some((l) => l.id === 'Relay guarded')).toBe(true);
+    expect(w.floor.log.some((l) => l.id === 'Sentinel guarded')).toBe(true);
   });
 });
