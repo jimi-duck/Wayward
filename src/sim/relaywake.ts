@@ -9,7 +9,7 @@ import { topSpeed } from './ship';
 import { Traffic } from './traffic';
 import { wardenRelays } from './evidence';
 import { GATES, REACH_RELAYS } from '../content/road';
-import { BOARDS, BOARD_TRUST, boardAsked, boardFlag, boardScore } from '../content/board';
+import { BOARDS, BOARD_TRUST, boardAsked, boardFlag, boardForced, boardScore } from '../content/board';
 import { CARD_BY_ID, type CardDef } from './comms';
 import { believes, sentinelRecords } from './hearing';
 import { t as tr } from '../i18n';
@@ -256,8 +256,10 @@ export class RelayWake {
         if (this.waitT < HEAR_WAIT && this.w.floor.holding) return false;
       }
       if (this.askBoard()) return false;
-      if (board.cards.some((c) => !this.w.flags.has(boardFlag(c, true)) && !this.w.flags.has(boardFlag(c, false)))) return false;
-      believed = boardScore(board, this.w.flags) >= BOARD_TRUST;
+      // (the override, taken at any question, ends the questions: no answer can make up for it)
+      const gaveUp = boardForced(board, this.w.flags);
+      if (!gaveUp && board.cards.some((c) => !this.w.flags.has(boardFlag(c, true)) && !this.w.flags.has(boardFlag(c, false)))) return false;
+      believed = !gaveUp && boardScore(board, this.w.flags) >= BOARD_TRUST;
     } else if (this.w.flags.has(HUB_TRUSTED) || this.w.flags.has(HUB_FORCED)) {
       // a region's gate system: its Sentinel has the last hub Sentinel's record of her, and goes by it
       believed = this.w.flags.has(HUB_TRUSTED);

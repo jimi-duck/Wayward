@@ -99,7 +99,7 @@ the government, could pass. Everyone else stays where they were born. So:
      recognised / Local connection established / Government restrictions
      removed / Sentinel active". The gate stays shut.
   2. *Convince.* A hub's Sentinel questions her itself: three questions,
-     three answers each, all things the story has told her by then
+     two answers each plus "Force the override", all things the story has told her by then
      (`content/board.ts`). Two right and it believes her. It decides
      whether her account fits its records, not whether it likes her. The
      gate system's Sentinel after a hub goes by that hub's verdict. Anywhere
