@@ -203,6 +203,27 @@ describe('the Reach as a hub system', () => {
     }
   });
 
+  it('always offers the override as the third answer: taken, the questions stop and she forces the gate', () => {
+    const w = halden();
+    w.flags.add('frag_order'); w.flags.add('order_aboard');
+    w.step(STEP, NO);
+    const rl = w.gateRelay!;
+    const seen: string[] = [];
+    for (let i = 0; i < 200 / STEP && !w.flags.has('relay_halden'); i++) {
+      const open = w.comms;
+      if (open) {
+        seen.push(open.def.id);
+        if (open.def.id.startsWith('board_')) expect(open.def.choices.map((c) => c.id)).toContain('force');
+        w.answer(open.def.id.startsWith('board_') ? 'force' : open.def.choices[0]!.id);
+      }
+      w.ship.x = rl.x + 3; w.ship.z = rl.z; w.ship.vx = w.ship.vz = 0; w.ship.invuln = 99;
+      w.step(STEP, NO);
+    }
+    expect(seen.filter((x) => x.startsWith('board_'))).toEqual(['board_halden_1']);
+    expect(w.flags.has('relay_halden_forced')).toBe(true);
+    expect(w.flags.has('relay_halden')).toBe(true);
+  });
+
   it('plays the Sentinel’s echo of the night once as it wakes, out of reach of the fight, and holds the close until it has played', () => {
     const w = halden();
     w.flags.add('frag_order'); w.flags.add('order_aboard');
@@ -241,7 +262,7 @@ describe('the Reach as a hub system', () => {
     let shown = null as ReturnType<World['chapterDue']>;
     for (let i = 0; i < 300 / STEP && !shown; i++) {
       const open = w.comms ?? w.call;
-      if (open) w.answer(open.def.id === 'board_halden_2' ? 'ilse' : open.def.id.startsWith('board_') ? RIGHT[open.def.id]! : open.def.choices[0]!.id);
+      if (open) w.answer(open.def.id === 'board_halden_2' ? 'ada' : open.def.id.startsWith('board_') ? RIGHT[open.def.id]! : open.def.choices[0]!.id);
       if (!w.flags.has('relay_halden')) { w.ship.x = rl.x + 3; w.ship.z = rl.z; w.ship.vx = w.ship.vz = 0; }
       w.ship.invuln = 99;
       w.step(STEP, NO);
@@ -249,7 +270,7 @@ describe('the Reach as a hub system', () => {
     }
     expect(shown).not.toBeNull();
     expect(shown!.question).toBe(HUBS.halden!.question);
-    expect(shown!.told).toEqual([{ said: 'An order, signed and sealed', right: true }, { said: 'Ilse Marrow’s', right: false }, { said: 'No, reserves stood at 94%', right: true }]);
+    expect(shown!.told).toEqual([{ said: 'An order, signed and sealed', right: true }, { said: 'Ada Aster’s', right: false }, { said: 'No, reserves stood at 94%', right: true }]);
     expect(shown!.stood.map((s) => s.who)).toEqual(['Ilse Marrow']);
     expect(shown!.nextQuestion).toBe(HUBS.m_kessel!.question);
     expect(w.chapterPending()?.stop).toBe('halden');
