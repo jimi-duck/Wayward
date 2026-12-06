@@ -1,5 +1,7 @@
 # Story direction (2026-11-14)
 
+> **6 December 2026 (owner): the Sentinels' story.** [SENTINELS.md](SENTINELS.md) wins over this file. §3's central revelation (a fence against the Thren, the Scatter as the buffer) is retired: the gates were locked to rule by force, and the Thren are a persistent threat only.
+
 > **29 November 2026 (owner): the story is about the gates.** Every stop opens a Jump Gate, tells part of why the
 > gates were shut, or carries that truth further. Cut from the road: the Charter and Bonded flavour, the divided
 > resistance (the moot's debate, the Saints, the strike), Thane's hearing, the Gutter plot (Val, Kesh, Orrin), the
