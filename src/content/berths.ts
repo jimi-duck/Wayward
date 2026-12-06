@@ -41,6 +41,7 @@ export const BERTHS: BerthDef[] = [
       { who: 'Tobin Hale', text: '“Fuel, rations, plating. Cyrite only, and I don’t ask whose ship it used to be. Nobody out here does.”' },
       { who: 'Juno', text: 'The Jump Gate won’t take my ship. Why are the gates locked?' },
       { who: 'Tobin Hale', text: '“They’ve been locked for seventy years. Not dead. The Continuance said the Krail was running out, so every jump had to count.”' },
+      { who: 'ADA-1', text: '“It wasn’t running out. That old report at the first Sentinel said ninety-four per cent.”' },
       { who: 'Tobin Hale', text: '“Since then only government ships pass, and anyone who works for them. Everyone else stays where they were born.”' },
       { who: 'Tobin Hale', text: '“You had a company pass, I’d guess. The night you took that ship, every gate stopped knowing you.”' },
       { who: 'Tobin Hale', text: '“Keep your voice down. Kellern owns this dock. Ask Ilse Marrow. She was on watch the night the gates were locked. She keeps a skiff off the hospice ring now.”' },

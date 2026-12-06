@@ -102,7 +102,7 @@ describe('the Marches as a hub system', () => {
     expect(w.flags.has('echo_m_kessel')).toBe(true);
     expect(shown).not.toBeNull();
     expect(shown!.question).toBe(HUBS.m_kessel!.question);
-    expect(shown!.told).toEqual([{ said: 'No. They were sent to closed gates', right: true }, { said: 'Custody, from outside', right: false }]);
+    expect(shown!.told).toEqual([{ said: 'No. They were turned away and lost', right: true }, { said: 'Custody, from outside', right: false }]);
     expect(shown!.stood.map((s) => s.who)).toEqual(['Councillor Oduya', 'Ma Saffi']);
     expect(shown!.nextQuestion).toBe(HUBS.b_kessler!.question);
   });

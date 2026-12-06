@@ -69,7 +69,7 @@ export const BOARD_CARDS: CardDef[] = [
   // the Marches: the manifests, and Ada's own memory at the Narrows
   blank('board_kessel_1', 'Question 1 of 2',
     '“Ada Aster’s key. I turned ships away the night I was locked. I was told they were sent home safe. Were they?”',
-    [['lost', 'Yes. They all got home'], ['routed', 'No. They were sent to closed gates']], 'routed', 'board_kessel_2'),
+    [['lost', 'Yes. They all got home'], ['routed', 'No. They were turned away and lost']], 'routed', 'board_kessel_2'),
   blank('board_kessel_2', 'Question 2 of 2',
     '“The Narrows Sentinel went quiet that night. I was told it failed. Who switched it off?”',
     [['custody', 'Custody, from outside'], ['ada', 'Its own watch officer, Ada Aster']], 'ada'),
