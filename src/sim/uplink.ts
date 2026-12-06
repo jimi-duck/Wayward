@@ -128,4 +128,6 @@ export const SENTINEL_WARNED = '“The Sentinel at your last gate reported you. 
 /** The last hub Sentinel believed her, or refused her: the gate system's Sentinel after it goes by that (one at a time: setting one clears the other). */
 export const HUB_TRUSTED = 'sentinels_hub_trusted';
 export const HUB_FORCED = 'sentinels_hub_forced';
+/** A convinced Sentinel's warning as a Thren swarm closes (sim/world.ts swarm): the Covenant's old courtesy. */
+export const SWARM_WARN = '“Thren swarm closing on you, Wayward. Keep your hold light and keep moving.”';
 export const SENTINEL_LOCKOUT = '“You’ve torn it out of me. I can’t see the lanes any more.”';

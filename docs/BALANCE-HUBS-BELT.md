@@ -24,3 +24,7 @@ and a Jump Gate dark until Ada's recorder is cut free and the relay is awake. Ea
   hubs are the default and the journey pilot flies through the Reach and the Marches first. Not played by hand.
 - Hub pulled in to 1,800 units (owner, 5 December 2026: no objective over 20 km), 6 runs a row: story only 6/6 in about
   4:25 (was about 8:15); everything 4/6, two wrecks, about 10 minutes (was 6/16). Shorter flights mean less Wanted.
+
+- The Thren as a persistent threat (owner, 6 December 2026; docs/SENTINELS.md). 6 runs a row, same seeds:
+  none: story only 5/6, everything 5/6; `thren` 0.35: 3/6 and 1/6; 0.15: 4/6 and 3/6; **0.1** (kept): 4/6 and 5/6.
+  A swarm is three motes, the first after 150 s. The Belt is already the hardest hub for the bare-ship pilot.

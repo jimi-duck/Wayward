@@ -43,6 +43,8 @@ const MARCHES_ROWS: Row[] = [
   main('mk_moot', 'm_kessel', { on: 'place', place: 'mk_moot' }, 'story_moot'),
   // what Kessel was told: the berth at the claim hall says it whole (content/berths.ts)
   radio('mk_kin', 'm_kessel', after('mk_moot', 1), 'Councillor Oduya', 'miners', '“My mother was working on an ore ship from Kessel when the gates closed. They told us she was lost in service. Three words, and seventy years without an answer.”'),
+  // the lockdown's first reprisal (docs/SENTINELS.md): the Sentinel would once have stopped the warships
+  radio('mk_reprisal', 'm_kessel', after('mk_kin', 4), 'Councillor Oduya', 'miners', '“Kessel refused the lockdown. A month later Custody’s warships came through the Rift gate and burned our rigs. The Sentinel should have stopped them. It had been told not to.”'),
   pike('mk_pike_won', 'm_kessel', 'job_keep_distance_won', '“I’ve got the patrol timings. Because of you, someone can get home tonight instead of being taken at a checkpoint. That’s down to you, Wayward.”', { if: { not: ['job_keep_distance_sell'] } }),
   pike('mk_pike_sold', 'm_kessel', 'job_keep_distance_sell', '“You sold the patrol timings. People will be stopped at checkpoints because of you. The Line will find out who you sold them to.”'),
   // Kessel's relay (spaceways plan, step 6): given, if the moot stood with her (content/road.ts LEG_RELAYS)

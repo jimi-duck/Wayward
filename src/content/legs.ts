@@ -28,7 +28,7 @@ function note(n: number, w: { gist: string; from: string; title: string; kept: s
 
 export const NOTE_CARDS: CardDef[] = [
   note(2, { gist: 'Ada’s second note · the lost ships', from: 'Recovered by ADA-1 · Ada’s memory 2 of 8', title: 'Ada’s memory 2 of 8', kept: 'The Rift Sentinel, Warden channel', close: 'Ada’s memory 2 of 8 · on the Wall' }, [
-    'Twenty-three ships were out past the Narrows that night. Control turned every one of them away and never said why.',
+    'Twenty-three ships ran for the core that night. Every one was turned back at a gate I’d helped lock.',
     'I logged them as they went. Hull, master, souls aboard. I never read the names out. I should have.',
     'The Drift did. They kept better books than me, and they kept them out loud.',
     'Listen to the wrecks. One of them is mine.',
@@ -41,6 +41,7 @@ export const NOTE_CARDS: CardDef[] = [
     text: [
       '“This is Ada. I was the attending officer that night. The order said the Wardens surrender their keys to me, so they did.”',
       '“Ilse gave me hers and said, ‘Don’t lose it.’ I didn’t. I didn’t hand any of them in, either.”',
+      '“I told them it was for peace. I believed it, for a while.”',
       '“Eight keys. Copies in my tender, the originals in my cutter. Nobody counting. If you’re hearing this, somebody finally counted.”',
       'Ask the Drift where the closures run.',
     ].join('\n'),

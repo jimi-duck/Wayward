@@ -25,3 +25,7 @@ Narrows (nothing of the Reach played) and ends at the jump to the Rift, a wreck,
   says otherwise. Not played by hand.
 - Hub pulled in to 1,800 units (owner, 5 December 2026: no objective over 20 km), 6 runs a row: story only 6/6 in about
   2:45 (was about 8:50); everything 5/6, one wreck, about 9:45.
+
+- The Thren as a persistent threat (owner, 6 December 2026; docs/SENTINELS.md): Kessel Hold's system has `thren` 0.15
+  (a knot of three motes, the first after 150 s, then every 100 to 200 s). 6 runs a row: story only 6/6, everything
+  5/6 with one wreck. Within the target.

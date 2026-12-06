@@ -66,6 +66,11 @@ export interface HubDef {
   meet: { along: number; off: number };
   /** The rock: a share of a normal system's, and the most bulwarks at once. The flights are long, so the open space is thinner. */
   field: { density: number; bulwarks: number };
+  /**
+   * The Thren here, 0 to 1 (as SortieDef.thren): a persistent threat, met more the further out she goes (owner, 6 December 2026,
+   * docs/SENTINELS.md: "I want to see more of them"). None in the Reach, where there are only signs of them.
+   */
+  thren?: number;
 }
 
 /** The flag a stop's woken relay leaves (as sim/evidence.ts relayFlag). */
@@ -122,6 +127,7 @@ export const HUBS: Record<string, HubDef> = {
     chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.15 },
     meet: { along: 0.5, off: -260 },
     field: { density: 0.5, bulwarks: 1 },
+    thren: 0.15,
   },
   // the Salvage Belt (owner, 5 December 2026: the next region as a hub): Kessler's Wreck, where Ada's cutter lies, with Breakwater,
   // the Scrap Exchange, the Graveyard, Kiln and Tarik's Lamps folded in; the Scrapgate is the region's gate system
@@ -148,6 +154,7 @@ export const HUBS: Record<string, HubDef> = {
     chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.15 },
     meet: { along: 0.5, off: -260 },
     field: { density: 0.55, bulwarks: 1 },
+    thren: 0.1,
   },
 };
 
