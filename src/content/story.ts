@@ -343,7 +343,7 @@ export const STORY_CARDS: CardDef[] = [
     herald: { headline: 'Warden core online', reason: 'it woke with the lights' },
     from: 'ADA-1 · Warden core', title: 'I can feel the ship again',
     letter: { head: [], sign: '' },
-    text: 'Systems coming back online. I can feel the ship again… Ada? Is that you?\nNo. Of course not. I’m ADA-1. I flew this ship with Ada Aster, your grandmother. We worked together for a very long time. I’ve been sealed away for decades, Juno.\nSeventy years ago, in a single night, the outer Jump Gates were locked. The Continuance said the Krail was running out, so every jump had to count: only government ships, and the people who worked for them, could pass. Millions of people were cut off from the Core Worlds.\nBut the gates never opened again. The emergency never ended. The outer systems were left to fend for themselves while the Continuance took more control of the inner worlds.\nAda never believed them. She spent years trying to find out what really happened. We were working on a way to reopen the Jump Gates. I think we can finally do it.',
+    text: 'Systems coming back online. I can feel the ship again… Ada? Is that you?\nNo. Of course not. I’m ADA-1. I flew this ship with Ada Aster, your grandmother. We worked together for a very long time. I’ve been sealed away for decades, Juno.\nSeventy years ago, in a single night, the outer Jump Gates were locked. The Continuance said the Krail was running out, so only government ships could pass. Millions of people were cut off.\nEvery gate has a Sentinel, a mind built to keep it open to everyone and keep warships out. That night the Wardens were ordered to lock their own Sentinels. Ada was a Warden. She did it.\nShe spent the rest of her life sorry. We were working on a way to wake the Sentinels again. I think we can finally do it.',
     cargo: 'The Wayward · a Warden core under her decking',
     choices: [
       { id: 'lead', label: 'Let’s do it. How?', tone: 'help', hint: 'She points you to the Sentinel by the gate.',
@@ -394,7 +394,7 @@ export const STORY_CARDS: CardDef[] = [
     id: 'story_order', kind: 'rumour', caller: 'miners', glass: 'cyan', status: 'Read only', quote: true, notitle: true,
     from: 'Ilse Marrow · The order', title: 'The order',
     letter: { head: [['From', 'Continuance Emergency Authority'], ['Order', 'Order of Continuity 1']], sign: '— Authorised: L. C.' },
-    text: 'Effective at once.\nSwitch off the outer Sentinels, starting at the Narrows.\nWardens on watch must hand their keys to the officer in charge.\nRecord the closure as a failure caused by neglect.',
+    text: 'Effective at once, for five years.\nWardens will load the emergency protocol into every outer Sentinel, starting at the Narrows. Switch off any Sentinel that refuses it.\nWardens on watch must then hand their keys to the officer in charge.\nRecord the lockdown as a Krail measure.',
     side: { from: 'Ilse Marrow', lines: ['“The gates didn’t fail, Juno. They blamed the Krail, and neglect. We were told to switch them off. This is the order. I kept it seventy years. Take it.”'] },
     cargo: 'An old Warden ship · no weapons',
     choices: [
@@ -417,7 +417,7 @@ export const STORY_CARDS: CardDef[] = [
     id: 'ilse_recording', kind: 'rumour', caller: 'miners', glass: 'cyan', status: 'Read only', quote: true, notitle: true,
     from: 'Ilse Marrow · recorded', title: 'The order',
     letter: { head: [['From', 'Continuance Emergency Authority'], ['Order', 'Order of Continuity 1']], sign: '— Authorised: L. C.' },
-    text: 'Effective at once.\nSwitch off the outer Sentinels, starting at the Narrows.\nWardens on watch must hand their keys to the officer in charge.\nRecord the closure as a failure caused by neglect.',
+    text: 'Effective at once, for five years.\nWardens will load the emergency protocol into every outer Sentinel, starting at the Narrows. Switch off any Sentinel that refuses it.\nWardens on watch must then hand their keys to the officer in charge.\nRecord the lockdown as a Krail measure.',
     side: { from: 'Ilse Marrow · recorded', lines: ['“You cut me off. Fair enough, you’ve no reason to trust anyone. I’m sending it anyway: the order they made us sign the night the gates went dark. The key in your hull is Ada Aster’s. Go to the Narrows.”'] },
     cargo: 'A recorded message · no reply',
     choices: [
@@ -463,7 +463,7 @@ export const STORY_CARDS: CardDef[] = [
     id: 'warden_note_1', herald: { headline: 'Memory restored', reason: 'The Narrows Sentinel' }, kind: 'warning', caller: 'unknown', glass: 'cyan', status: 'Read only', quote: true, notitle: true,
     from: 'Recovered by ADA-1 · Ada’s memory 1 of 8', title: 'Ada’s memory 1 of 8',
     letter: { head: [['To', 'Whoever the Sentinels let through'], ['From', 'A. Aster, Narrows watch'], ['Kept in', 'Narrows Sentinel, Warden channel']], sign: '— A.' },
-    text: 'I was in charge of the Narrows the night the gates closed. They ordered me to switch off the Sentinel and hand over my key. I did it. But I never forgot.\nEight Sentinels along this route still recognise my key. Each one holds part of what I saw.\nWhen you wake each one, it will send my name out. They’ll hear it.\nThey told everyone the Krail had run out. It hadn’t. Remember that, and keep going.\nFind the Drift fleet. They’ve kept moving all these years.',
+    text: 'I was in charge of the Narrows the night the gates were locked. I loaded the protocol with my own key, then switched the Sentinel off. It asked me why. I didn’t answer.\nI thought it would bring peace. I’d buried enough friends in the Border Wars.\nEight Sentinels along this route still know my key. Each one holds part of what I saw after.\nThey told everyone the Krail had run out. It hadn’t. Remember that, and keep going.\nFind the Drift fleet. They’ve kept moving all these years.',
     cargo: 'The Wayward · a note kept in the Sentinel',
     choices: [
       { id: 'close', label: 'Close the note', tone: 'help', hint: '', win: { text: 'Ada’s memory 1 of 8 · saved to the Wall', flag: 'warden_note_1' } },

@@ -46,7 +46,7 @@ export const CORE_ROWS: Row[] = [
   core('ml_core_lc', 'marlow', after('ml_sam_1', 4), '“Ada used to say L. C. was good at their job. I still don’t know who L. C. is. There may be another clue in a Sentinel further out.”', { if: { has: ['clue_order_sig'] }, stale: CORE_STALE }),
 
   // ── the Narrows: her old watch. The key line plays in the fight (as Ada's note does); the tea after it ──
-  core('nr_core_key', 'narrows', after('nr_key', 1), '“This was her post, Juno. I was here that night. I remember the gates going dark, one after another. Ada didn’t say a word.”'),
+  core('nr_core_key', 'narrows', after('nr_key', 1), '“This was her post, Juno. I was here that night. The Sentinel asked her why, and she didn’t answer. Then the gates went dark, one after another.”'),
 
   // ── Act II · the Marches and the Belt: remembering. Sam is gone, so she is the voice aboard; the Belt holds Ada's death ──
   core('mw_core', 'm_wake', after('mw_edge', 4), '“No Sam past the Narrows, Juno. Just me. Seventy years these systems have been on their own, and so have I. I’m out of practice at company.”', { stale: CORE_STALE }),
