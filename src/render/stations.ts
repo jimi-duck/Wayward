@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, BufferAttribute, CanvasTexture, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Matrix4, PlaneGeometry, Quaternion, SphereGeometry, Vector3, Sprite, SpriteMaterial, SRGBColorSpace,
+  AdditiveBlending, BufferAttribute, DoubleSide, CanvasTexture, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Matrix4, PlaneGeometry, Quaternion, SphereGeometry, Vector3, Sprite, SpriteMaterial, SRGBColorSpace,
   type BufferGeometry, type Material, type Object3D, type Texture,
 } from 'three';
 import { Kit, metal, seeded, type V3 } from './kit';
@@ -101,6 +101,8 @@ export interface StationAnim {
   neonBase: Color;
   /** Small craft working the depot: each flies a slow loop round it at its own height and pace. */
   craft: Array<{ o: Object3D; r: number; h: number; w: number; ph: number }>;
+  /** The approach guide's chevrons, farthest first: a light runs down them toward the berth. */
+  guide: MeshBasicMaterial[];
 }
 
 // ── shared parts ───────────────────────────────────────────────────────────
@@ -969,6 +971,38 @@ function skiff(m: Record<string, Material>, strobe: MeshBasicMaterial): Group {
   return g;
 }
 
+/** The approach guide's colour (teal is information), and how many chevrons lead in. */
+const GUIDE = new Color(0.22, 1.25, 1.35), GUIDE_N = 7;
+/** The rails' material, shared by every depot (not freed with one). */
+let guideRail: MeshBasicMaterial | null = null;
+
+/**
+ * A holographic approach guide out from the berth (NASA meets biotech, polish): thin teal chevrons hanging on the plane
+ * she flies, pointing in, and two faint rails either side, like the guide lines in the owner's depot concept. A light
+ * runs down the chevrons toward the berth every couple of seconds. Light only: no box, nothing solid, nothing on the HUD.
+ */
+function approach(g: Group, a: StationAnim): void {
+  const rail = (guideRail ??= new MeshBasicMaterial({ color: GUIDE.clone().multiplyScalar(0.18), transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
+  const x0 = BERTH.x - 6, x1 = BERTH.x - 40;
+  for (const s of [-1, 1]) {
+    const r = new Mesh(new PlaneGeometry(x0 - x1, 0.06).rotateX(-Math.PI / 2), rail);
+    r.position.set((x0 + x1) / 2, 0.25, BERTH.z + s * 2.6);
+    g.add(r);
+  }
+  for (let i = 0; i < GUIDE_N; i++) {
+    const m = new MeshBasicMaterial({ color: GUIDE.clone().multiplyScalar(0.3), transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, side: DoubleSide });
+    const x = x1 + 2 + (i * (x0 - x1 - 4)) / (GUIDE_N - 1);
+    for (const s of [-1, 1]) {
+      // one arm of the chevron: from its outer end back to the tip on the berth's line, pointing in (+x)
+      const arm = new Mesh(new PlaneGeometry(2.48, 0.09).rotateX(-Math.PI / 2), m);
+      arm.position.set(x - 0.8, 0.25, BERTH.z + s * 0.95);
+      arm.rotation.y = s * 0.87;
+      g.add(arm);
+    }
+    a.guide.push(m);
+  }
+}
+
 /** A faint warm haze round a lit depot: the lamps' light in the vented gas and dust, so the station sits in its own glow. */
 function haze(g: Group, color: Color): void {
   if (typeof document === 'undefined') return;
@@ -985,7 +1019,7 @@ function haze(g: Group, color: Color): void {
  */
 export function buildStation(style: PortStyle, name: string, own?: { lamp: Material; win: Material }): Group {
   const L = LIVERY[style], g = new Group(), k = new Kit(), rnd = seeded(9 + style.length * 13);
-  const anim: StationAnim = { spin: [], strobe: new MeshBasicMaterial({ color: new Color(2.4, 2.4, 2.4), toneMapped: false, fog: false }), neon: null, neonBase: new Color(), craft: [] };
+  const anim: StationAnim = { spin: [], strobe: new MeshBasicMaterial({ color: new Color(2.4, 2.4, 2.4), toneMapped: false, fog: false }), neon: null, neonBase: new Color(), craft: [], guide: [] };
   const signAt = BODY[style](k, g, rnd, L, anim);
   // a shaded depot keeps its own dim lamps and windows; the others take the port's mood-tinted ones
   const m = matsOf(style), lamp = (L.shaded ? m.lamp : own?.lamp) ?? m.lamp!;
@@ -996,6 +1030,7 @@ export function buildStation(style: PortStyle, name: string, own?: { lamp: Mater
     anim.craft.push({ o, r, h, w: w * TAU, ph });
   }
   if ('color' in lamp) haze(g, (lamp as MeshBasicMaterial).color);
+  approach(g, anim);
   // the board faces the berth and leans back, so the ship coming in reads it from above
   const board = nameBoard(name, L, style === 'kellern' ? 8 : 9);
   board.g.position.set(...signAt);
@@ -1015,7 +1050,7 @@ export function buildStation(style: PortStyle, name: string, own?: { lamp: Mater
 export function disposeStation(g: Group): void {
   const own = new Set<Material>();
   const a = g.userData.anim as StationAnim | undefined, board = g.userData.board as Material | undefined;
-  if (a) own.add(a.strobe);
+  if (a) { own.add(a.strobe); for (const m of a.guide) own.add(m); }
   if (board) own.add(board);
   g.traverse((o) => {
     const m = o as Mesh | Sprite;
@@ -1045,6 +1080,9 @@ export function animateStation(g: Group, time: number, dt: number): void {
     c.o.rotation.set(0, Math.atan2(-tz, tx), 0);
     c.o.rotateX(-0.18 * Math.sign(c.w));
   }
+  // the approach guide: dim chevrons, and a light running down them toward the berth every 2.4 s
+  const run = ((time % 2.4) / 2.4) * (GUIDE_N + 2) - 1;
+  a.guide.forEach((m, i) => { const d = i - run; m.color.copy(GUIDE).multiplyScalar(0.22 + 0.9 * Math.exp(-d * d * 1.5)); });
   const ph = time % 1.6;
   a.strobe.color.setScalar(ph < 0.07 || (ph > 0.22 && ph < 0.27) ? 2.4 : 0.06);
   if (a.neon) {

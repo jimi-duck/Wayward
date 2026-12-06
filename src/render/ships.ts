@@ -189,6 +189,81 @@ class Trail {
   }
 }
 
+// ── the ion wake ──────────────────────────────────────────────────────────
+// Long-exposure photographs of a craft in flight show a soft ribbon where its drives have been. Behind the short hot
+// trails, one wide faint ribbon lies along her path for a couple of seconds, spreading and cooling as it ages, in the
+// drive's own colour (blue by default, never red). Three vertices across each point: a lit spine and dark edges, so
+// it reads soft without a texture.
+const WAKE_N = 72;
+/** Seconds a point of the wake lasts. */
+const WAKE_LIFE = 2.4;
+/** World units between points: laid by distance, so a hover leaves nothing and a sprint a long ribbon. */
+const WAKE_STEP = 0.35;
+
+class Wake {
+  readonly mesh: Mesh;
+  width = 0.5;
+  gain = 1;
+  readonly colour = new Color(0.1, 0.5, 1.9);
+  private readonly pts = new Float32Array(WAKE_N * 3);
+  private readonly born = new Float32Array(WAKE_N).fill(-1e9);
+  private readonly heat = new Float32Array(WAKE_N);
+  private readonly pos: BufferAttribute;
+  private readonly col: BufferAttribute;
+  private n = 0;
+
+  constructor() {
+    const g = new BufferGeometry();
+    this.pos = new BufferAttribute(new Float32Array(WAKE_N * 9), 3);
+    this.col = new BufferAttribute(new Float32Array(WAKE_N * 9), 3);
+    g.setAttribute('position', this.pos);
+    g.setAttribute('color', this.col);
+    const idx: number[] = [];
+    for (let i = 0; i < WAKE_N - 1; i++) {
+      const a = i * 3, b = a + 3;
+      idx.push(a, a + 1, b, a + 1, b + 1, b, a + 1, a + 2, b + 1, a + 2, b + 2, b + 1);
+    }
+    g.setIndex(idx);
+    this.mesh = new Mesh(g, new MeshBasicMaterial({ vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }));
+    this.mesh.frustumCulled = false;
+  }
+
+  /** Where the drives are now, how hard they burn (0 to 1) and the clock: a point is laid once she has moved far enough. */
+  update(x: number, y: number, z: number, heat: number, time: number): void {
+    const p = this.pts;
+    if (this.n === 0 || Math.hypot(x - p[3]!, z - p[5]!) >= WAKE_STEP) {
+      // shift: slot 0 is the live head, slot 1 the newest laid point
+      p.copyWithin(3, 0, (WAKE_N - 1) * 3);
+      this.born.copyWithin(1, 0, WAKE_N - 1);
+      this.heat.copyWithin(1, 0, WAKE_N - 1);
+      this.n = Math.min(WAKE_N, this.n + 1);
+    }
+    p[0] = x; p[1] = y; p[2] = z; this.born[0] = time; this.heat[0] = heat;
+    if (this.n === 1) { p.copyWithin(3, 0, 3); this.born[1] = time; this.heat[1] = heat; this.n = 2; }
+    const P = this.pos.array as Float32Array, C = this.col.array as Float32Array, c = this.colour;
+    for (let i = 0; i < WAKE_N; i++) {
+      const o = i * 9;
+      if (i >= this.n) { C.fill(0, o, o + 9); P.set([x, y, z, x, y, z, x, y, z], o); continue; }
+      const age = Math.min(1, (time - this.born[i]!) / WAKE_LIFE);
+      const j = Math.min(i + 1, this.n - 1), k = Math.max(i - 1, 0);
+      let dx = p[k * 3]! - p[j * 3]!, dz = p[k * 3 + 2]! - p[j * 3 + 2]!;
+      const len = Math.hypot(dx, dz) || 1; dx /= len; dz /= len;
+      // spreads as it ages; tight where it leaves the drives
+      const w = this.width * (0.35 + 1.6 * Math.sqrt(age)) * 0.5, ox = -dz * w, oz = dx * w;
+      const px = p[i * 3]!, py = p[i * 3 + 1]! - age * 0.15, pz = p[i * 3 + 2]!;
+      P[o] = px + ox; P[o + 1] = py; P[o + 2] = pz + oz;
+      P[o + 3] = px; P[o + 4] = py; P[o + 5] = pz;
+      P[o + 6] = px - ox; P[o + 7] = py; P[o + 8] = pz - oz;
+      // eases in over the first few points (the hot trail is there), then cools away; the spine lit, the edges dark
+      const inK = Math.min(1, i / 4), a = this.heat[i]! * inK * (1 - age) * (1 - age) * 0.09 * this.gain;
+      C.fill(0, o, o + 3); C.fill(0, o + 6, o + 9);
+      C[o + 3] = c.r * a; C[o + 4] = c.g * a; C[o + 5] = c.b * a;
+    }
+    this.pos.needsUpdate = true;
+    this.col.needsUpdate = true;
+  }
+}
+
 // ── the shield ────────────────────────────────────────────────────────────
 // Unseen until it takes a hit. A hit a shield charge absorbs is a conformal
 // ripple: a hex ring runs out over the field from where it landed, in blue,
@@ -340,6 +415,8 @@ export class ShipView {
   private heat = 0;
   private hit = 0;
   private trailClock = 0;
+  /** The long soft ribbon behind her (Wake). */
+  private readonly wake = new Wake();
   private time = 0;
   private surge = 0;
   private steer = 0;
@@ -374,6 +451,7 @@ export class ShipView {
       this.root.add(e.trail.mesh);
       this.engines.push(e);
     }
+    this.root.add(this.wake.mesh);
     for (const c of STROBE_COLOR) {
       const s = new Sprite(new SpriteMaterial({ map: glow, color: c, blending: AdditiveBlending, depthWrite: false }));
       s.scale.setScalar(0.17);
@@ -544,12 +622,15 @@ export class ShipView {
       e.trail.head.setRGB(bell[0] * 0.78, bell[1] * 0.9, bell[2] * 0.9);
       e.trail.tail.setRGB(bell[0] * 0.18, bell[1] * 0.14, bell[2] * 0.14);
     }
+    this.wake.colour.setRGB(bell[0] * 0.6, bell[1] * 0.6, bell[2] * 0.6);
   }
 
   /** How fast she is going against her top speed (0 to 1), set by the sector: the lean scales with it. */
   speedFrac = 0.5;
   /** The jump's speed build, 0 to 1 (render/warp.ts rush): the trails go out as she outruns them. */
   rush = 0;
+  /** The long wake behind her shows (false hides it). */
+  trailsOn = true;
 
   /** The visible state the build adds: shield charges up, rapid fire, cloaked. */
   status = { charged: 0, rapid: false, cloaked: false };
@@ -666,12 +747,18 @@ export class ShipView {
     this.trailClock += dt;
     const lay = this.trailClock >= TRAIL_EVERY;
     if (lay) this.trailClock %= TRAIL_EVERY;
+    let wx = 0, wy = 0, wz = 0;
     for (const e of this.engines) {
       const v = tipWorld(this.rollG, e.nozzle.p);
       if (lay) e.trail.push(v[0], v[1], v[2], 0.15 + 0.85 * h);
       e.trail.gain = 1 - Math.min(1, this.rush * 2.5);
       e.trail.draw(v[0], v[1], v[2]);
+      wx += v[0]; wy += v[1]; wz += v[2];
     }
+    const ne = Math.max(1, this.engines.length);
+    this.wake.width = this.engines.length ? Math.abs(this.engines[0]!.nozzle.p[2]) * 2 + 0.5 : 0.8;
+    this.wake.gain = this.trailsOn ? 1 - Math.min(1, this.rush * 2.5) : 0;
+    this.wake.update(wx / ne, wy / ne, wz / ne, 0.25 + 0.75 * h, this.time);
   }
 }
 

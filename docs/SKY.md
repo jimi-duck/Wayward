@@ -365,3 +365,11 @@ on them and sag along its chords, beaded with light every couple of metres; tend
 keel with ribbed seed pods at their ends; creepers run along the habitat ring and up the hub; the ball tanks' cages are
 wound round and coral sits on the tank tops. One mesh (`growth.ts` `vine`, `pod`, `overgrowth`), in the region's bio
 colour, clear of the berth and the name board. Bench: `tools/sites.html?prop=port&style=frontier&dist=40&palette=6`.
+
+## Polish: the ion wake and the approach guide (owner 2026-12-06)
+
+The ship lays a long soft ion wake (`ships.ts` `Wake`): one ribbon behind the drives, laid by distance (a point each
+0.35 units), lasting 2.4 s, spreading and cooling as it ages, lit along its spine and dark at its edges, in the drive's
+colour. Every depot has a holographic approach guide (`stations.ts` `approach`): seven thin teal chevrons and two rails
+on the plane out from the berth, a light running down them toward it every 2.4 s. Depth of field was tried and set
+aside: the chase camera sits about 10 units behind her, so almost nothing is nearer than she is.
