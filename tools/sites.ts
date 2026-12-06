@@ -32,9 +32,10 @@ env.setSky(skyFor(Number(params.get('sky') ?? '31337'), params.has('palette') ? 
 env.setPixelRatio(1);
 
 const t0 = performance.now();
-// ?prop=mast: the Gate Sentinel, ?state=locked|overriding|open&progress=0..1&speak=1
+// ?prop=mast: the Gate Sentinel, ?state=locked|overriding|open|lockdown&progress=0..1&speak=1&refuse=1 (amber: it refuses her)
 const sentinel = params.get('prop') === 'mast' ? sentinelAt((params.get('state') ?? 'locked') as SentinelState, Number(params.get('progress') ?? '0')) : null;
 if (sentinel && params.has('speak')) sentinel.speak(1e6);
+if (sentinel && params.has('refuse')) sentinel.setRefusing(true);
 // &lod=0|1|2 shows one of its detail levels (otherwise the full one)
 if (sentinel && params.has('lod')) sentinel.setLevel(Number(params.get('lod')));
 const prop = (params.get('prop') ?? 'wreck') as Prop;

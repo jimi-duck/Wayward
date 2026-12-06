@@ -116,7 +116,7 @@ describe('the Drift Deep’s Sentinel', () => {
 
 describe('the Breaker Yards’ Sentinel', () => {
   it('Keelberth: the core drinks her Cyrite as it charges, and starves when she has none', () => {
-    const w = stop('y_keel');
+    const w = stop('y_keel', ['relay_y_keel_forced']);
     expect(w.bk!.def.twist).toBe('hungry');
     hold(w, FLOOR.arrival + 0.5, -300, 0);
     w.cyrite = 30;
@@ -176,7 +176,7 @@ describe('the Free Ports’ Sentinel', () => {
 
 describe('the Hollows’ Sentinel', () => {
   it('Hollowforge: drifting, it wakes quiet at half rate; flying, it wakes fast and draws Thren knots', () => {
-    const w = stop('h_forge');
+    const w = stop('h_forge', ['relay_h_forge_forced']);
     expect(w.bk!.def.twist).toBe('loud');
     hold(w, FLOOR.arrival + 0.5, -300, 0);
     // quiet: still in the ring, no knots and half the rate
@@ -206,8 +206,8 @@ describe('the Hollows’ Sentinel', () => {
 
 describe('the Last Lanes’ Sentinel', () => {
   it('Lastlight: every Sentinel she woke answers, and the charge runs the faster for each', () => {
-    const none = stop('l_lastlight');
-    const many = stop('l_lastlight', ['relay_first', 'relay_halden', 'relay_branford', 'relay_narrows', 'relay_rift', 'relay_m_kessel', 'relay_h_forge']);
+    const none = stop('l_lastlight', ['relay_l_lastlight_forced']);
+    const many = stop('l_lastlight', ['relay_l_lastlight_forced', 'relay_first', 'relay_halden', 'relay_branford', 'relay_narrows', 'relay_rift', 'relay_m_kessel', 'relay_h_forge']);
     expect(many.bk!.def.twist).toBe('chorus');
     expect(none.chorus).toBe(1);
     expect(many.chorus).toBeGreaterThan(1.5);

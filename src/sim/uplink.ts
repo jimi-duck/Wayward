@@ -93,3 +93,32 @@ export const SENTINEL_CLEAR = '“Government freighter, pass verified. Transit g
 /** As the override begins (the first stage of the uplink), and as it takes (the last). */
 export const SENTINEL_OVERRIDE = '“Warden override. That key belonged to Lane Warden Aster. Who is holding it now?”';
 export const SENTINEL_OPEN = '“Override accepted. The restriction is lifted. This gate is open to all traffic.”';
+
+// ── the Sentinel's hearing (owner, 6 December 2026): connect, convince, unlock ──
+// Past the first system a Sentinel she wakes herself is not a lock to charge but an old mind to talk round. She holds close
+// with the Warden key while the link comes up (CONNECT_T): the government's restrictions come off it, and it can decide for
+// itself again. It asks her why it should reopen the gate, and weighs her answer against the records it still holds and the
+// ones she has found (sim/hearing.ts). Convinced, it opens the gate itself (TRUST_T). Not, it locks down and calls Custody, and
+// she forces the override by hand (FORCE_T) while one defined wave comes for her (FORCE_WAVE_AT in). Both ways the gate opens.
+
+/** Seconds holding close with the key while the link comes up. */
+export const CONNECT_T = 7;
+/** Seconds a convinced Sentinel takes to open the gate. */
+export const TRUST_T = 5;
+/** Seconds of forced override, and when into it the Custody wave arrives. Progress never drains. */
+export const FORCE_T = 27;
+export const FORCE_WAVE_AT = 7;
+/** Wanted added when a Sentinel calls Custody on her: the government knows her now. */
+/** The longest a Sentinel's question waits for the story's lines to finish. */
+export const HEAR_WAIT = 20;
+export const FORCED_HEAT = 0.25;
+/** What the HUD says as the link comes up, a step at a time (English, for t()). */
+export const CONNECT_STEPS = ['Warden key recognised', 'Local connection established', 'Government restrictions removed', 'Sentinel active'] as const;
+/** The Sentinel, once the link is up: it can think again, and it wants to know. */
+export const SENTINEL_ASK = '“Warden authority recognised. Government restrictions removed. Public traffic remains blocked. Explain the current situation. Why should I reopen this gate?”';
+/** Juno's answer, the same everywhere: what she knows, plainly. */
+export const JUNO_ACCOUNT = '“The network was shut down. Ships were stranded, people cut off for decades. We’re finding out why, and reconnecting the systems.”';
+/** Its verdicts, and what it says as each ends. */
+export const SENTINEL_TRUST = '“Your account is consistent with the records I retain. The government restriction is no longer justified. I will restore public access.”';
+export const SENTINEL_DOUBT = '“Your explanation cannot be verified. Public access will remain restricted. Emergency response has been requested.”';
+export const SENTINEL_LOCKOUT = '“Gate control lost. This unit is locked out. Emergency response remains active.”';

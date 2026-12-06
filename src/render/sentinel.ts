@@ -15,7 +15,8 @@ import {
 import { Kit, type V3 } from './kit';
 import { materials } from './breakout';
 
-export type SentinelState = 'locked' | 'overriding' | 'open';
+/** Locked (government rule), overriding (the key's link and the gate opening), open (convinced), lockdown (forced: it lost the gate). */
+export type SentinelState = 'locked' | 'overriding' | 'open' | 'lockdown';
 
 /** Teal (#2FD6C9: information, its voice, transit allowed) and amber (#FFAB2E: refusal only), pushed past 1 for the bloom. Never red. */
 const TEAL = new Color('#2FD6C9').multiplyScalar(2.1);
@@ -352,6 +353,8 @@ export class Sentinel {
   private amber = 1;
   private flood = 0.35;
   private level = 0;
+  /** It refuses: the amber sweep stays on whatever the override has lit (a forced override). */
+  private refusing = false;
 
   constructor() {
     const gate = materials();
@@ -386,6 +389,8 @@ export class Sentinel {
   }
 
   setState(s: SentinelState): void { this.state = s; }
+  /** It refuses her (sim/relaywake.ts, a forced override): amber sweeps while the teal climbs. */
+  setRefusing(on: boolean): void { this.refusing = on; }
   /** The override's progress, 0 to 1: lights the runs bottom to top, and the amber is gone by halfway. */
   setOverrideProgress(p: number): void { this.progress = Math.max(0, Math.min(1, p)); }
   /** While it speaks, its scanner core swells and falls with the words. */
@@ -412,6 +417,7 @@ export class Sentinel {
     this.time += dt;
     this.speaking = Math.max(0, this.speaking - dt);
     const s = this.state, p = s === 'open' ? 1 : s === 'overriding' ? this.progress : 0;
+    const down = s === 'lockdown';
     // the runs follow the progress, bottom to top, each easing in rather than snapping
     for (let i = 0; i < RUNS; i++) {
       const goal = Math.max(0, Math.min(1, p * RUNS - i));
@@ -423,9 +429,9 @@ export class Sentinel {
     const dl = dt / LOUVER_T;
     this.louver = louverGoal > this.louver ? Math.min(louverGoal, this.louver + dl) : Math.max(louverGoal, this.louver - dl);
     this.lift += ((s === 'open' ? 1 : s === 'overriding' ? p : 0) - this.lift) * Math.min(1, dt * 0.8);
-    this.flood += ((s === 'locked' ? 0.35 : 0.35 + 0.65 * p) - this.flood) * Math.min(1, dt * 2);
+    this.flood += ((down ? 0.2 : s === 'locked' ? 0.35 : 0.35 + 0.65 * p) - this.flood) * Math.min(1, dt * 2);
     // amber: on while locked; flickers, then gone by halfway through the override
-    const amberGoal = s === 'locked' ? 1 : s === 'overriding' ? Math.max(0, 1 - p * 2) : 0;
+    const amberGoal = this.refusing && !down ? 1 : s === 'locked' ? 1 : s === 'overriding' ? Math.max(0, 1 - p * 2) : 0;
     this.amber += (amberGoal - this.amber) * Math.min(1, dt * 3);
     this.apply();
   }
@@ -449,11 +455,11 @@ export class Sentinel {
     const talk = this.speaking > 0 ? 0.5 + 0.5 * Math.abs(Math.sin(t * 7.3) * Math.sin(t * 3.1 + 0.6)) : 0;
     const map = this.amberMat.map!;
     map.offset.x = -(t / 4);
-    const flicker = this.state === 'overriding' && this.amber > 0.05 ? 0.55 + 0.45 * Math.sin(t * 37) * Math.sin(t * 11) : 1;
+    const flicker = this.state === 'overriding' && !this.refusing && this.amber > 0.05 ? 0.55 + 0.45 * Math.sin(t * 37) * Math.sin(t * 11) : 1;
     const a = Math.max(0, this.amber * flicker) * (this.amber > 0.5 ? 1 + 0.8 * talk : 1);
     this.amberMat.color.copy(AMBER).multiplyScalar(a);
     this.scanner.visible = a > 0.02;
-    const voice = (1 - this.amber) * (this.state === 'locked' ? 0 : 0.45 * breath) + (this.amber < 0.5 ? talk * 0.9 : 0);
+    const voice = (1 - this.amber) * (this.state === 'locked' || this.state === 'lockdown' ? 0 : 0.45 * breath) + (this.amber < 0.5 ? talk * 0.9 : 0);
     this.tealMat.color.copy(TEAL).multiplyScalar(voice);
     this.tealCore.visible = voice > 0.02;
   }

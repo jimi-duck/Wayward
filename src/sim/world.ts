@@ -2288,6 +2288,12 @@ export class World implements EncounterHost {
   get chorus(): number { return this.relay.chorus; }
   /** What the HUD says while the charge runs (English, for t()). */
   get uplinkLine(): string { return this.relay.uplinkLine; }
+  /** Where a Sentinel's hearing stands (sim/relaywake.ts): '' when this relay has none. */
+  get sentinelPhase(): '' | 'connect' | 'ask' | 'trust' | 'force' { return this.relay.phase; }
+  /** What the wake's bar shows: the link as it comes up, then the opening or the override (0 to 1). */
+  get uplinkShown(): number { return this.relay.shown; }
+  /** Whether a Sentinel was forced (it called Custody and lost the gate) rather than convinced. */
+  get sentinelForced(): boolean { return this.relay.hearing && this.relay.forced; }
   /** A jammed relay's static is bursting now. */
   get jammed(): boolean { return this.relay.jammed; }
   /** Why the uplink cannot run now ('' when it can), for the HUD (English, for t()). */
