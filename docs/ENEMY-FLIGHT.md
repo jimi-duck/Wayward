@@ -143,3 +143,14 @@ and were eased back.
 Feel on a real device, and how it reads through the chase camera, is the
 owner's to judge. The cloud has software WebGL only. The pilots stand in for a
 playtest.
+
+## Where hulls appear (6 December 2026)
+
+When the ship has a course (the Navigation course, else the story's goal), about two in three arrivals and every card's "ahead" spawn
+come out between her and that goal, 110-170 units along the line and 12-45 to one side (`between` in `sim/pacing.ts`), never past
+70% of the way. Nearer than 140 units to the goal, or with no goal, the old nose-relative arrival is used.
+
+## Free answers on hostile stops
+
+Every checkpoint and shakedown card offers Fight, Run and Talk your way through. `withBasics` in `content/cards.ts` adds the ones a
+card lacks (up to six answers). The Narrows scene is left alone.

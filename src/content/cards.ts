@@ -1,4 +1,4 @@
-import type { CardDef } from '../sim/comms';
+import type { CardDef, ChoiceDef } from '../sim/comms';
 import { CALLOWAY_FACE, OFFERS } from './calloway';
 import { REGISTRY_CARD, STORY_CARDS } from './story';
 import { NOTE_CARDS, ROAD_OFFERS } from './legs';
@@ -35,7 +35,7 @@ export const FLAGS: Record<string, string> = {
   sig_room: 'the Forty, or Ada’s room',
 };
 
-export const CARDS: CardDef[] = [
+const CARDS_RAW: CardDef[] = [
   // ── the checkpoint: the Jump Gate ──────────────────────────────────────
   {
     id: 'checkpoint', kind: 'checkpoint', caller: 'custody', trigger: 'lane',
@@ -959,3 +959,36 @@ export const CARDS: CardDef[] = [
   ...SCENE_CARDS,
   ...BOARD_CARDS, ...CAPTURE_CARDS,
 ];
+
+/** The Narrows' scene has its own hulls and no basic answers (sim/narrows.ts). */
+const NO_BASICS = new Set(['narrows_checkpoint']);
+
+/**
+ * Every hostile stop (a checkpoint or a shakedown) offers the three free answers: fight, run, or talk your way through
+ * (owner, 6 December 2026). A card's own answers stay as they are; only a missing one is added, at the end.
+ */
+function withBasics(c: CardDef): CardDef {
+  if (!['checkpoint', 'shakedown'].includes(c.kind) || NO_BASICS.has(c.id) || c.handover || c.choices.length < 2) return c;
+  const has = (tone: string) => c.choices.some((x) => x.tone === tone);
+  const gate = c.choices.some((x) => x.win.blockade || x.lose?.blockade);
+  const crew = (c.ships?.length ? c.ships : [{ variant: 'scout', n: 2 }]).map((x) => ({ variant: x.variant, n: x.n, from: 'ahead' as const }));
+  const add: ChoiceDef[] = [];
+  if (!has('fight')) add.push({
+    id: 'basic_fight', label: 'Fight', tone: 'fight', hint: 'Weapons hot. They are between you and the way on.', risk: 'Combat',
+    win: gate ? { text: 'Weapons hot · you fight through', blockade: 'fight' } : { text: 'Weapons hot', spawn: crew },
+  });
+  if (!has('run')) add.push({
+    id: 'basic_run', label: 'Run', tone: 'run', hint: 'Burn past them. They will call it in.', risk: 'Pursuit likely',
+    win: gate ? { text: 'You break for the gate · the system is alerted', blockade: 'run' } : { text: 'Burning hard · they are calling it in', heat: 0.1 },
+  });
+  if (!has('bluff')) add.push({
+    id: 'basic_talk', label: 'Talk your way through', tone: 'bluff', hint: 'No cost, and no promise. They may not buy it.', risk: 'Bluff · may fail', odds: { base: 0.3, heat: -0.25 },
+    win: gate ? { text: '“Mind how you go.” · cleared', blockade: 'pass' } : { text: '“Go on, then.” · they let you through' },
+    lose: gate ? { text: '“Not today.” · weapons warm', blockade: 'fight', heat: 0.1 } : { text: '“Not likely.” · weapons warm', spawn: crew, heat: 0.05 },
+  });
+  // six answers at most (tests/comms.test.ts)
+  const room = add.slice(0, Math.max(0, 6 - c.choices.length));
+  return room.length ? { ...c, choices: [...c.choices, ...room] } : c;
+}
+
+export const CARDS: CardDef[] = CARDS_RAW.map(withBasics);
