@@ -59,6 +59,7 @@ export const BERTHS: BerthDef[] = [
       { who: 'Ilse Marrow', text: '“That’s Ada Aster’s ship. I’d know those lights anywhere. We stood watch together the night the gates went dark. Is her old core still aboard?”' },
       { who: 'ADA-1', text: '“Ilse. She used to cheat at cards on the long watches. I remember her voice, but not her face. Kellern’s lock took more of my memory than I thought.”' },
       { who: 'Juno', text: 'She was my grandmother.' },
+      { who: 'Ilse Marrow', text: '“Before that night the Sentinels kept every gate open to anyone, and kept warships out. Ada and I were Wardens. We looked after them. Then we locked them.”' },
       { who: 'Ilse Marrow', text: '“They said she was lost in service. That was a lie. She didn’t die that night, Juno. Go to the Narrows. Ada left something there for you.”' },
       { who: 'Ilse Marrow', text: '“I’ve kept that paper for seventy years. They can erase a record, Juno, but they can’t erase this.”' },
       { who: 'Ilse Marrow', text: '“We used to run the Sentinel by your gate. If Ada’s core can wake it, ships may be able to trade with the outer systems again.”' },
