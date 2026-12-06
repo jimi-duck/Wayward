@@ -10,7 +10,7 @@ import { courseGuide, navPlaces, setCourse } from '../src/sim/nav';
 import { guideTarget, storyTarget } from '../src/sim/guide';
 import { boardAsked } from '../src/content/board';
 
-const RIGHT: Record<string, string> = { board_halden_1: 'order', board_halden_2: 'lc', board_halden_3: 'full' };
+const RIGHT: Record<string, string> = { board_halden_1: 'order', board_halden_2: 'lc' };
 
 // The Reach as a hub system (content/hubs.ts, `?hubs`, owner 4 December 2026): Ringhold jumps straight to Halden's Reach, which folds
 // in Northfold, Tallyhouse, Miners' Gap and Copperline as places off the line; its Jump Gate is dark until she has the order and has
@@ -195,7 +195,7 @@ describe('the Reach as a hub system', () => {
         w.step(STEP, NO);
       }
       expect(w.flags.has(boardAsked('halden'))).toBe(true);
-      expect(seen.slice(0, 3)).toEqual(['board_halden_1', 'board_halden_2', 'board_halden_3']);
+      expect(seen.slice(0, 2)).toEqual(['board_halden_1', 'board_halden_2']);
       expect(w.flags.has('relay_halden')).toBe(true);
       expect(w.flags.has(wrong ? 'board_halden_1_wrong' : 'board_halden_1_right')).toBe(true);
       expect(w.flags.has(wrong ? 'relay_halden_forced' : 'relay_halden_trusted')).toBe(true);
@@ -270,7 +270,7 @@ describe('the Reach as a hub system', () => {
     }
     expect(shown).not.toBeNull();
     expect(shown!.question).toBe(HUBS.halden!.question);
-    expect(shown!.told).toEqual([{ said: 'An order, signed and sealed', right: true }, { said: 'Ada Aster’s', right: false }, { said: 'No, reserves stood at 94%', right: true }]);
+    expect(shown!.told).toEqual([{ said: 'No. Someone ordered them shut', right: true }, { said: 'Ada Aster', right: false }]);
     expect(shown!.stood.map((s) => s.who)).toEqual(['Ilse Marrow']);
     expect(shown!.nextQuestion).toBe(HUBS.m_kessel!.question);
     expect(w.chapterPending()?.stop).toBe('halden');
