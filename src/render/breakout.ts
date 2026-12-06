@@ -3,6 +3,7 @@ import {
   type Material, type Scene, type Texture,
 } from 'three';
 import type { World } from '../sim/world';
+import { Sentinel, SENTINEL_LINK_Y } from './sentinel';
 import { AUDIT_R, SAFE_R, relayOf, relayKey, splitMasts, type Breakout } from '../sim/breakout';
 import { RELAY_JAM_R, RELAY_R } from '../sim/traffic';
 import { setBuoyMood } from './monuments';
@@ -488,36 +489,10 @@ export function buildPort(style: PortStyle = 'frontier', own?: { lamp: Material;
  * a quay of crates, and a mast with the company's amber light. Squarer and plainer than the depot: a checkpoint, not a harbour.
  * It faces -x, where the ship comes from.
  */
-/** Lit sections up the Narrows' relay mast, bottom to top. */
-const MAST_SECTIONS = 6;
-
-/** The Narrows' relay mast: a dark lattice stood off the gate's ring, a band of lamp for each section, lit from the bottom when the key is answered (content/script/narrows.ts). Metres. */
-/** A split relay's masts are small (content/road.ts LEG_RELAYS). */
+/** A split relay's Sentinels are small (content/road.ts LEG_RELAYS). */
 const SPLIT_SCALE = 0.62;
-
-export function buildMast(): { body: Group; lamps: Mesh[] } {
-  const k = new Kit(), rnd = seeded(71);
-  k.cyl('dark', 3.4, 4.2, 2.2, [0, 1, 0], 'y', 12);
-  for (const [x, z] of [[-1.4, -1.4], [1.4, -1.4], [1.4, 1.4], [-1.4, 1.4]] as const) strut(k, 'hull', [x * 1.6, 2, z * 1.6], [x * 0.5, 44, z * 0.5], 0.28, 5);
-  for (let i = 0; i < MAST_SECTIONS; i++) {
-    const y = 6 + i * 6.4, w = 2.6 - i * 0.28;
-    k.box('dark', [w * 2, 0.5, w * 2], [0, y, 0]);
-    k.ring('hull', w * 1.2, 0.14, [0, y + 3, 0], 'y', 10);
-  }
-  strut(k, 'dark', [0, 44, 0], [0, 52, 0], 0.12, 4);
-  k.greebles('dark', rnd, -2.6, 2.6, -2.6, 2.6, 2.2, 6, 0.6);
-  const body = k.build(materials(), 0.4);
-  const lamps: Mesh[] = [];
-  for (let i = 0; i <= MAST_SECTIONS; i++) {
-    const y = 6 + i * 6.4, w = Math.max(0.6, 2.6 - i * 0.28);
-    const m = new Mesh(new BoxGeometry(w * 2.12, 0.34, w * 2.12), new MeshBasicMaterial({ color: new Color(0.1, 0.5, 0.62), toneMapped: false, fog: false }));
-    m.position.y = y + 0.5;
-    m.visible = false;
-    lamps.push(m);
-    body.add(m);
-  }
-  return { body, lamps };
-}
+/** The Sentinel stands this far down, so the ship's plane meets its piped core between the lower ring and the main drum (render/sentinel.ts). */
+const SENTINEL_Y = -16;
 
 function buildAudit(): Group {
   const k = new Kit(), rnd = seeded(31);
@@ -574,6 +549,8 @@ const HUB_STYLES: PortStyle[] = ['frontier', 'holdfast', 'gutter'];
 const hubStyle = (b: Breakout, name: string): PortStyle | null => (b.hubs ? HUB_STYLES[Math.max(0, b.hubs.findIndex((h) => h.name === name)) % HUB_STYLES.length]! : null);
 
 export class BreakoutView {
+  /** A line from the gate's Sentinel is on the radio: its scanner band pulses teal for `secs`. */
+  speak(secs: number): void { this.sentinel.speak(secs); }
   private readonly lane = new Group();
   /** Kiln's cordon (sim/cordon.ts): one ring on the plane round each picket, the reach of its sweep. */
   private readonly sweeps = new Group();
@@ -631,14 +608,14 @@ export class BreakoutView {
   /** The company's audit dock, where the system has one. */
   private readonly audit = new Group();
   private readonly auditRing: Mesh;
-  /** The Narrows' relay mast and how far it has lit (0 to 1, eased). */
+  /** The gate's Sentinel (render/sentinel.ts) and how far the override has run (0 to 1, eased). */
   private readonly mast = new Group();
-  private readonly mastLamps: Mesh[];
+  private readonly sentinel = new Sentinel();
   private mastLit = 0;
   /** How far an adrift relay is tumbling (0 still, 1 tumbling). */
   private mastTumble = 0;
   /** A split relay's masts other than the one she wakes now. */
-  private splitOthers: Array<{ g: Group; lamps: Mesh[] }> = [];
+  private splitOthers: Array<{ g: Group; s: Sentinel }> = [];
   private auditFaced: unknown = null;
   private readonly throat: Mesh;
   private readonly laneRing: Mesh;
@@ -708,15 +685,13 @@ export class BreakoutView {
     this.portDome = new Mesh(new SphereGeometry(SAFE_R, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), new MeshBasicMaterial({ color: CYAN, transparent: true, opacity: 0, side: DoubleSide, depthWrite: false }));
     this.portDome.visible = false;
     this.port.add(this.portRing, this.portField, this.portDome);
-    const m = buildMast();
-    this.mast.add(m.body);
-    this.mastLamps = m.lamps;
+    this.mast.add(this.sentinel.root);
     this.mast.visible = false;
     // a split relay's other two masts (content/road.ts LEG_RELAYS): the ones woken stay lit, the ones to come stay dark
     for (let i = 0; i < 2; i++) {
-      const x = buildMast(), g = new Group();
-      g.add(x.body); g.scale.setScalar(SPLIT_SCALE); g.visible = false;
-      this.splitOthers.push({ g, lamps: x.lamps });
+      const x = new Sentinel(), g = new Group();
+      g.add(x.root); g.scale.setScalar(SPLIT_SCALE); g.visible = false;
+      this.splitOthers.push({ g, s: x });
       scene.add(g);
     }
     this.audit.add(buildAudit());
@@ -913,7 +888,7 @@ export class BreakoutView {
     if (this.uplinkLine.visible && wr) {
       const pos = this.uplinkLine.geometry.attributes.position as Float32BufferAttribute;
       pos.setXYZ(0, world.ship.x, 0.3, world.ship.z);
-      pos.setXYZ(1, wr.x, 12 + this.mastLit * 26, wr.z);
+      pos.setXYZ(1, wr.x, SENTINEL_Y + SENTINEL_LINK_Y, wr.z);
       pos.needsUpdate = true;
       (this.uplinkLine.material as LineBasicMaterial).opacity = 0.35 + 0.4 * world.uplink + 0.2 * Math.sin(this.time * 23);
     }
@@ -953,7 +928,9 @@ export class BreakoutView {
     this.mast.visible = !!relay;
     for (const o of this.splitOthers) o.g.visible = false;
     if (relay) {
-      this.mast.position.set(relay.x, -2, relay.z);
+      this.mast.position.set(relay.x, SENTINEL_Y, relay.z);
+      // its stencils face the way she comes in (face 0 of its drums, render/sentinel.ts)
+      this.sentinel.root.rotation.y = Math.atan2(-relay.x, -relay.z) - Math.PI / 8;
       // an adrift relay (content/road.ts LEG_RELAYS) tumbles slowly until it is awake, then rights itself
       const tumble = b.def.twist === 'adrift' && !world.flags.has(relayKey(b.def)) ? 1 : 0;
       this.mastTumble += (tumble - this.mastTumble) * Math.min(1, dt * 0.8);
@@ -974,20 +951,17 @@ export class BreakoutView {
           const o = this.splitOthers[k++];
           if (!o) return;
           o.g.visible = true;
-          o.g.position.set(p.x, -2, p.z);
+          o.g.position.set(p.x, SENTINEL_Y * SPLIT_SCALE, p.z);
           const on = lit || i < at;
-          o.lamps.forEach((l, j) => {
-            l.visible = on;
-            if (on) (l.material as MeshBasicMaterial).color.setRGB(0.1, 0.5, 0.62).multiplyScalar(0.9 + 0.2 * Math.sin(this.time * 2 + j + i));
-          });
+          o.s.setState(on ? 'open' : 'locked');
+          o.s.update(dt);
         });
       }
       this.mastLit = goal > this.mastLit ? Math.min(goal, this.mastLit + dt / 2) : goal;
-      this.mastLamps.forEach((l, i) => {
-        const on = this.mastLit * this.mastLamps.length > i;
-        l.visible = on;
-        if (on) (l.material as MeshBasicMaterial).color.setRGB(0.1, 0.5, 0.62).multiplyScalar(0.9 + 0.2 * Math.sin(this.time * 2 + i));
-      });
+      // locked until the key is in; overriding as the uplink charges; open for all traffic once it has taken
+      this.sentinel.setState(lit ? 'open' : this.mastLit > 0.001 ? 'overriding' : 'locked');
+      this.sentinel.setOverrideProgress(this.mastLit);
+      this.sentinel.update(dt);
     }
     if (b.audit) {
       this.audit.position.set(b.audit.x, -2, b.audit.z);
@@ -1012,7 +986,7 @@ export class BreakoutView {
     const openGoal = shut ? 0 : waking ? (wk < 0.5 ? 0 : smooth01((wk - 0.5) / 0.5)) : 1;
     this.open = waking ? openGoal : this.open + (openGoal - this.open) * Math.min(1, dt * 2);
     // the bolt: from the top of the mast to the heart of the ring; the head flies, the core follows and fades after the strike
-    const top = this.mastLamps.length ? this.mastLamps[this.mastLamps.length - 1]!.getWorldPosition(this.tmpV) : null;
+    const top = this.mast.visible ? this.sentinel.top.getWorldPosition(this.tmpV) : null;
     const boltOn = waking && !!top && this.wakeT < BOLT_T + 1.2;
     this.bolt.visible = this.boltHead.visible = boltOn;
     if (boltOn && top) {
