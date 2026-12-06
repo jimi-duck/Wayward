@@ -3,7 +3,7 @@ import { STEP } from '../src/core/loop';
 import { newJourney, sortieDef } from '../src/sim/journey';
 import { World } from '../src/sim/world';
 import { FLOOR } from '../src/sim/floor';
-import { uplinkWave, GUARD_HOLD, HUNTED_RATE, UPLINK_TIME } from '../src/sim/uplink';
+import { uplinkWave, FORCE_T, FORCE_WAVE_AT, GUARD_HOLD, HUNTED_RATE } from '../src/sim/uplink';
 import { RELAY_WAVES, waveTier } from '../src/content/waves';
 
 // Waves that grow (spaceways plan, step 5): each relay's waves are rows by tier; from the middle legs the second brings a tether hunter
@@ -66,7 +66,7 @@ describe('waves that grow', () => {
   });
 
   it('a tether hunter makes for the mast and drags the charge; the pulse throws it out once', () => {
-    const w = stop('breaker');
+    const w = stop('breaker', ['relay_breaker_forced']);
     const rl = w.wakeRelay;
     expect(rl).toBeTruthy();
     const notices: string[] = [];
@@ -85,7 +85,7 @@ describe('waves that grow', () => {
     sit(w, 3, rl!.x - 20, rl!.z, notices);
     if (w.uplinkBlock === 'Drive the hunter off the Sentinel') {
       expect(w.uplink).toBeGreaterThan(held);
-      expect(w.uplink - held).toBeLessThan((3 / UPLINK_TIME) * HUNTED_RATE + 1e-6);
+      expect(w.uplink - held).toBeLessThan((3 / FORCE_T) * HUNTED_RATE + 1e-6);
     }
     // a fresh pulse throws it past the mast's hold (counted from here: the hunter may have drawn one already on its way in)
     notices.length = 0;
@@ -109,8 +109,10 @@ describe('waves that grow', () => {
       settle(w, rl.x, rl.z);
       // the rock mined away: the charge runs
       for (let i = w.field.bulwarks.length - 1; i >= 0; i--) if (Math.hypot(w.field.bulwarks[i]!.x - rl.x, w.field.bulwarks[i]!.z - rl.z) < 1) w.field.bulwarks.splice(i, 1);
+      // (forced from here: the Custody wave comes FORCE_WAVE_AT into the override, and the cover with it)
+      w.flags.add('relay_branford_forced');
       w.uplink = 0.3;
-      sit(w, 3, rl.x - 20, rl.z);
+      sit(w, FORCE_WAVE_AT + 0.5, rl.x - 20, rl.z);
       const hostile = w.aliens.filter((a) => !a.ward);
       expect(hostile.length).toBeGreaterThan(0);
       const before = hostile.reduce((s, a) => s + a.hp, 0);

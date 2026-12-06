@@ -7,6 +7,7 @@ import { dueBeat } from '../src/sim/story';
 import { regionOf } from '../src/sim/chart';
 import { World } from '../src/sim/world';
 import { FLOOR } from '../src/sim/floor';
+import { WALL } from '../src/content/wall';
 
 // Findings from the logged pilot flights through the Reach: the hub beat before any job, the Narrows scene never skipped,
 // no Calloway offer at the Narrows, no Reach beat coming back later.
@@ -148,51 +149,97 @@ describe('a road gate after the Warden key', () => {
 });
 
 describe('waking a Sentinel (the uplink, plan "Reopen the spaceways")', () => {
-  it('charges in three stages only inside its ring, pauses outside, and sends a wave at each of the first two', () => {
+  // (the owner's design, 6 December 2026: connect, convince, unlock; sim/relaywake.ts stepHearing, sim/hearing.ts)
+  const hearing = (flags: string[]) => {
     const j = at(14);
     j.carry.fuel = 40;
+    j.carry.flags.push(...flags);
     const w = new World(5, { mode: 'breakout', sortie: { ...quiet(j), blockade: false }, carry: j.carry });
     const rl = relayOf(w.bk!)!;
-    const notices: string[] = [];
+    const notices: string[] = [], cards: string[] = [];
     const step = (secs: number, x: number, z: number) => {
       for (let i = 0; i < Math.round(secs / STEP); i++) {
-        // (she keeps her place against the Sentinel, wherever it stands)
-        const m = relayOf(w.bk!)!;
-        w.ship.invuln = 99; w.ship.x = x + m.x - rl.x; w.ship.z = z + m.z - rl.z; w.ship.vx = w.ship.vz = 0;
+        w.ship.invuln = 99; w.ship.x = x; w.ship.z = z; w.ship.vx = w.ship.vz = 0;
         w.step(STEP, NO);
         for (const e of w.events) if (e.type === 'storyNotice') notices.push(e.headline);
         w.events.length = 0;
         const open = w.comms ?? w.call;
-        if (open) w.answer(open.def.choices[0]!.id);
+        if (open) { cards.push(open.def.id); w.answer(open.def.choices[0]!.id); }
       }
     };
-    // near the gate, on its far side from the Sentinel (outside its ring): nothing charges, and the gate waits on it
+    return { w, rl, notices, cards, step };
+  };
+
+  it('connects only in its ring, then hears her out; with nothing to show it calls Custody and she forces it under one wave', () => {
+    const { w, rl, notices, cards, step } = hearing([]);
+    const key = 'relay_' + w.bk!.def.script;
+    // near the gate, on its far side from the Sentinel (outside its ring): nothing links, and the gate waits on it
     const L = w.bk!.lane;
     step(20, L.x + (L.x - rl.x) * 1.8, L.z + (L.z - rl.z) * 1.8);
-    expect(w.uplink).toBe(0);
+    expect(w.sentinelPhase).toBe('connect');
+    expect(w.uplinkShown).toBe(0);
     expect(w.gateWhy).toBe('override the Sentinel');
-    // in the ring for a while: the first stage, and Custody comes
+    // 1. connect: about seven seconds holding close; the restrictions come off, the gate stays shut
+    step(4, rl.x, rl.z);
+    expect(w.uplinkShown).toBeGreaterThan(0.4);
+    expect(w.uplinkShown).toBeLessThan(1);
+    step(2, rl.x + 200, rl.z);
+    const linked = w.uplinkShown;
+    step(1, rl.x + 200, rl.z);
+    expect(w.uplinkShown).toBeCloseTo(linked, 5);
+    step(4, rl.x, rl.z);
+    expect(notices).toContain('Sentinel active');
+    expect(w.uplink).toBeLessThan(0.1);
+    // 2. convince: its question; she shows what she has (nothing), and it doesn't add up
+    expect(cards).toContain('sentinel_hear');
+    expect(w.flags.has(key + '_forced')).toBe(true);
+    expect(w.flags.has(key + '_trusted')).toBe(false);
+    expect(w.bk!.heat).toBeGreaterThan(0.2);
+    // 3B. the forced override: the attack is told before it lands, one wave about seven seconds in
     const before = w.aliens.length;
-    step(15, rl.x, rl.z);
-    expect(w.uplink).toBeGreaterThan(1 / 3);
-    expect(notices).toContain('Sentinel override');
+    step(5, rl.x, rl.z);
+    expect(w.aliens.length).toBe(before);
+    step(4, rl.x, rl.z);
+    expect(notices).toContain('Emergency call sent');
     expect(w.aliens.length).toBeGreaterThan(before);
-    // out of it: the charge holds where it was
+    const wave = w.aliens.length;
+    // out of the ring it holds where it was; it never runs back
     const held = w.uplink;
+    expect(held).toBeGreaterThan(0);
     step(5, rl.x + 200, rl.z);
     expect(w.uplink).toBeCloseTo(held, 5);
-    // back in until it is awake: the second stage brings a tether hunter (content/waves.ts); driven off the mast, the key
-    step(30, rl.x, rl.z);
-    expect(notices).toContain('Sentinel dish turning');
+    // back in (a tether hunter in the wave drags the charge till it is driven off; content/waves.ts): about 27 s in all,
+    // and the gate opens with the Sentinel locked out
     const hunters = (w as unknown as { relay: { hunters: Set<number> } }).relay.hunters;
-    expect(hunters.size).toBe(1);
     for (let i = w.aliens.length - 1; i >= 0; i--) if (hunters.has(w.aliens[i]!.id)) w.aliens.splice(i, 1);
-    step(15, rl.x, rl.z);
+    step(25, rl.x, rl.z);
     expect(w.uplink).toBe(1);
-    step(15, rl.x, rl.z);
-    expect(w.flags.has('relay_' + w.bk!.def.script)).toBe(true);
-    expect(notices.indexOf('Warden key accepted')).toBeGreaterThan(notices.indexOf('Sentinel dish turning'));
+    step(10, rl.x, rl.z);
+    expect(w.flags.has(key)).toBe(true);
+    expect(notices.filter((n) => n === 'Custody arrived').length).toBe(1);
+    expect(w.aliens.length).toBeLessThanOrEqual(wave);
+    expect(w.sentinelForced).toBe(true);
     // and the lane is live again: hulls come through the gate
+    step(10, rl.x, rl.z);
     expect(w.traffic?.arrived ?? 0).toBeGreaterThanOrEqual(2);
+  });
+
+  it('believes her when she has found enough of the records, and opens the gate itself in about five seconds', () => {
+    const { w, rl, notices, step } = hearing(WALL.map((r) => r.flag));
+    const key = 'relay_' + w.bk!.def.script;
+    step(10, rl.x + 300, rl.z);
+    step(8, rl.x, rl.z);
+    expect(w.flags.has(key + '_trusted')).toBe(true);
+    // it opens wherever she is: no wave, no hold under fire
+    step(6, rl.x + 400, rl.z);
+    expect(w.uplink).toBe(1);
+    expect((w as unknown as { relay: { waveHulls: Set<number> } }).relay.waveHulls.size).toBe(0);
+    expect(notices).not.toContain('Custody arrived');
+    expect(w.sentinelForced).toBe(false);
+    // (told in their turn on the floor)
+    step(20, rl.x + 400, rl.z);
+    expect(notices).toContain('Sentinel active');
+    expect(notices).toContain('Sentinel convinced');
+    expect(notices).not.toContain('Emergency call sent');
   });
 });

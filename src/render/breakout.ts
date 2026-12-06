@@ -933,7 +933,10 @@ export class BreakoutView {
       // a relay she wakes herself lights as the uplink charges (sim/uplink.ts): a section at a time, the top at the core
       const split = b.def.twist === 'split';
       // (a split relay's mast lights over its own stage)
-      const goal = lit ? 1 : b.def.script === 'narrows' ? 0 : split ? Math.max(0, Math.min(1, world.uplink * 3 - (b.split ?? 0))) : world.uplink;
+      // a hearing (sim/relaywake.ts): the link lights the lowest runs, a convinced Sentinel climbs the rest as it opens the gate, a
+      // forced one climbs with her override while its amber still sweeps; forced and awake, it sits dark in lockdown
+      const ph = world.sentinelPhase, LINKED = 0.35;
+      const goal = lit ? 1 : b.def.script === 'narrows' ? 0 : ph === 'connect' ? world.uplinkShown * LINKED : ph === 'ask' ? LINKED : ph === 'trust' ? LINKED + (1 - LINKED) * world.uplink : split ? Math.max(0, Math.min(1, world.uplink * 3 - (b.split ?? 0))) : world.uplink;
       this.mast.scale.setScalar(split ? SPLIT_SCALE : 1);
       if (split) {
         const at = Math.min(2, b.split ?? 0), masts = splitMasts(b);
@@ -953,7 +956,8 @@ export class BreakoutView {
       }
       this.mastLit = goal > this.mastLit ? Math.min(goal, this.mastLit + dt / 2) : goal;
       // locked until the key is in; overriding as the uplink charges; open for all traffic once it has taken
-      this.sentinel.setState(lit ? 'open' : this.mastLit > 0.001 ? 'overriding' : 'locked');
+      this.sentinel.setState(lit ? (world.sentinelForced ? 'lockdown' : 'open') : this.mastLit > 0.001 ? 'overriding' : 'locked');
+      this.sentinel.setRefusing(ph === 'force');
       this.sentinel.setOverrideProgress(this.mastLit);
       this.sentinel.update(dt);
       this.sentinel.detailFor(Math.hypot(ship.x - relay.x, ship.z - relay.z));

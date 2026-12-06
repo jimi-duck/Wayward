@@ -92,6 +92,24 @@ the government, could pass. Everyone else stays where they were born. So:
   open to all traffic." The locals leave through it behind her
   (`Traffic.passGate`). Custody's relay posts and survey relays are other
   machines and keep the word relay.
+- **Connect, convince, unlock** (owner, 6 December 2026; `sim/relaywake.ts`
+  `stepHearing`, `sim/hearing.ts`). Past the first system, every Sentinel but
+  the Narrows', the Threshold's and one the locals wake for her:
+  1. *Connect.* She holds close with the key for about 7 s: "Warden key
+     recognised / Local connection established / Government restrictions
+     removed / Sentinel active". The gate stays shut.
+  2. *Convince.* A hub's Board first, then the Sentinel's own question
+     ("Explain the current situation. Why should I reopen this gate?"). It decides whether
+     her account fits its records, not whether it likes her: she must show at
+     least half of the Wall rows from the regions before its own plus the
+     hub's Board blanks. What she found in its own region counts for her too,
+     and so do right Board answers.
+  3. *Trusted:* it opens the gate itself in about 5 s, no fight, and stays
+     talkative. *Refused* (or she chooses to force it): it sends an emergency
+     call (Wanted +0.25), Custody's one wave lands about 7 s into her hold,
+     and the override takes about 27 s in its ring. It never runs back; out of
+     the ring it waits. The Sentinel ends locked out, dark and silent, but
+     never destroyed.
 
 ## 3. The society (what play must show)
 

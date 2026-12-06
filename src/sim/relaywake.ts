@@ -9,13 +9,15 @@ import { topSpeed } from './ship';
 import { Traffic } from './traffic';
 import { wardenRelays } from './evidence';
 import { GATES, REACH_RELAYS } from '../content/road';
-import { BOARDS, boardAsked } from '../content/board';
-import { CARD_BY_ID } from './comms';
+import { BOARDS, boardAsked, boardFlag } from '../content/board';
+import { CARD_BY_ID, type CardDef } from './comms';
+import { believes, sentinelRecords } from './hearing';
 import { t as tr } from '../i18n';
 import {
   ADRIFT_A, ADRIFT_B, ADRIFT_LOOP, ADRIFT_OUT, ADRIFT_TELL, BURIED_HP, BURIED_R, chorusRate, GIVEN_FLAG, GIVEN_R, GUARD_HOLD, GUARD_WAKE, GUARDS,
   HUNGRY_FEED, HUNTED_RATE, JAM_CYCLE, JAM_QUIET, JAM_STRIKE, LANE_LINES, HUB_LANE_LINE, SENTINEL, SENTINEL_OPEN, SENTINEL_OVERRIDE, LOUD_FILL, LOUD_KNOT, LOUD_MAX, LOUD_QUIET_RATE, LOUD_STILL,
-  SPLIT_MASTS, STARVED, stepUplink, uplinkWave, UPLINK_R,
+  SPLIT_MASTS, STARVED, stepUplink, uplinkWave, UPLINK_R, UPLINK_TIME,
+  CONNECT_STEPS, CONNECT_T, FORCE_T, FORCE_WAVE_AT, FORCED_HEAT, HEAR_WAIT, JUNO_ACCOUNT, SENTINEL_ASK, SENTINEL_DOUBT, SENTINEL_LOCKOUT, SENTINEL_TRUST, TRUST_T,
 } from './uplink';
 import {
   ALLIES, ALLY_LINES, COVER, COVER_DMG, COVER_EVERY, COVER_R, HUNT_PULL, HUNT_SIT, PULSE_CROWD, PULSE_PUSH, PULSE_R, PULSE_SNARE, THRESHOLD_COVER, WAVE_CROWD, waveTier,
@@ -58,8 +60,11 @@ export class RelayWake {
   /** She is in the relay's ring and the charge is running. */
   get uplinking(): boolean {
     const rl = this.wakeRelay;
+    if (!rl || this.w.phase !== 'play' || this.w.floor.hush) return false;
+    // (a convinced Sentinel opens the gate itself, wherever she is)
+    if (this.hearing && this.trusted) return true;
     // (a given relay: the locals wake it, and she only has to hold near it)
-    return !!rl && this.w.phase === 'play' && !this.w.floor.hush && Math.hypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < (this.given ? GIVEN_R : UPLINK_R);
+    return Math.hypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < (this.given ? GIVEN_R : UPLINK_R);
   }
 
   /** A given relay (content/road.ts LEG_RELAYS) whose locals stand with her: they wake it while she holds near. */
@@ -77,13 +82,19 @@ export class RelayWake {
     this.stepHunters(rl, dt);
     this.stepPulse(rl);
     this.stepCover(rl, dt);
+    // a Sentinel she talks round (sim/uplink.ts, the hearing): the link, its question and its verdict come before any charge
+    if (this.hearing) { if (!this.stepHearing(dt)) return; }
     // a hub's dark gate asks the Warden key for its reason before the charge (content/board.ts): once, as she comes into the ring
-    if (this.uplinking && this.askBoard()) return;
+    else if (this.uplinking && this.askBoard()) return;
     // a rock or a guard on the mast holds the charge; a tether hunter drags it
     const blk = this.uplinkBlock;
     // (a loud relay charges at half rate while she drifts quiet, World.quiet)
     // (a chorus relay charges faster for every relay she woke on the way, World.chorus)
-    const r = stepUplink(this.w.uplink, this.uplinking, (!blk ? 1 : blk === 'Drive the hunter off the Sentinel' ? HUNTED_RATE : 0) * (this.quiet ? LOUD_QUIET_RATE : 1) * this.chorus, dt);
+    // (a convinced Sentinel opens in TRUST_T whatever sits on it; a forced override takes FORCE_T of her own holding)
+    const trusting = this.hearing && this.trusted;
+    const pace = !this.hearing ? 1 : trusting ? UPLINK_TIME / TRUST_T : UPLINK_TIME / FORCE_T;
+    const rate = trusting ? 1 : (!blk ? 1 : blk === 'Drive the hunter off the Sentinel' ? HUNTED_RATE : 0) * (this.quiet ? LOUD_QUIET_RATE : 1) * this.chorus;
+    const r = stepUplink(this.w.uplink, this.uplinking, rate * pace, dt);
     if (b.def.twist === 'loud' && r.charge > this.w.uplink && !this.quiet) this.stepNoise(dt);
     // a hungry relay's core drinks the jump fluid as it charges (content/road.ts LEG_RELAYS)
     if (b.def.twist === 'hungry' && r.charge > this.w.uplink) this.w.cyrite = Math.max(0, this.w.cyrite - (r.charge - this.w.uplink) * HUNGRY_FEED);
@@ -91,15 +102,10 @@ export class RelayWake {
     if (!r.stage) return;
     // woken, the relay overrides the lock: what Custody sent for it breaks off (a hunter would otherwise circle the gate's field for ever)
     if (r.stage === 3) for (const a of this.w.aliens) if (this.waveHulls.has(a.id)) { a.fleeing = true; a.mode = 'leave'; }
-    const gate = b.def.first ? -1 : Math.max(0, GATES.findIndex((g) => g.script === b.def.script) - 1);
     const reach = !!(b.def.script && REACH_RELAYS[b.def.script]);
-    // (nothing human lives in the Hollows: at a loud relay the Thren its noise draws are the whole fight, World.stepNoise)
-    // (and at the Threshold, Calloway's own guns are the fight: content/script/threshold.ts)
     const loud = b.def.twist === 'loud', last = b.def.twist === 'threshold';
-    const wave = loud || last ? [] : uplinkWave(r.stage, waveTier(!!b.def.first, reach, gate));
-    // (topped up to WAVE_CROWD hostile hulls on her, hunters first: a hot system sends fewer)
-    let room = Math.max(0, WAVE_CROWD - this.w.aliens.filter((a) => !a.ward && !a.fleeing && this.w.committed(a)).length);
-    const sized = [...wave].sort((p, q) => Number(!!q.hunter) - Number(!!p.hunter)).map((w) => { const n = Math.min(w.n, room); room -= n; return { ...w, n }; }).filter((w) => w.n > 0);
+    // (a hearing's one wave comes on its own clock, stepHearing; a staged wake sends one at each of its first two stages)
+    const sized = this.hearing ? [] : this.sized(uplinkWave(r.stage, this.tier));
     const hunted = sized.some((w) => w.hunter);
     // the first system has no stop script: the woken relay is told here, and Sam follows it
     if (r.stage === 3 && b.def.first) {
@@ -117,33 +123,178 @@ export class RelayWake {
       this.w.radioLines('core_first', tr(ADA), 'core', [tr(CORE_FIRST), tr(CORE_SHIPS)], 1);
     }
     // past the first system the gate's Sentinel speaks for itself: the key overrides its lock, and then it lifts its rule
-    if (!b.def.first && (b.def.hub || !reach) && r.stage === 1) this.w.radioLines('sentinel_override', tr(SENTINEL), 'sentinel', [tr(SENTINEL_OVERRIDE)], 1);
-    if (!b.def.first && r.stage === 3) this.w.radioLines('sentinel_open', tr(SENTINEL), 'sentinel', [tr(SENTINEL_OPEN)], 1);
+    if (!this.hearing && !b.def.first && (b.def.hub || !reach) && r.stage === 1) this.w.radioLines('sentinel_override', tr(SENTINEL), 'sentinel', [tr(SENTINEL_OVERRIDE)], 1);
+    // (a convinced Sentinel opens the gate in its own words; a forced one says it has lost the gate)
+    if (!b.def.first && r.stage === 3) this.w.radioLines('sentinel_open', tr(SENTINEL), 'sentinel', [tr(this.hearing && this.forced ? SENTINEL_LOCKOUT : SENTINEL_OPEN)], 1);
     // (elsewhere the last stage is told by the stop's own row: "Warden key accepted", content/script/arrivals.ts)
     // a split relay: this mast is awake, the next is marked (the core wakes on the third)
-    const split = b.def.twist === 'split';
+    // (a convinced Sentinel opens all three masts at once: she never flies between them)
+    const split = b.def.twist === 'split' && !trusting;
     if (split) {
       b.split = r.stage;
       if (r.stage < 3) { const m = SPLIT_MASTS[r.stage]!; b.drift = this.backFrom(m.back, m.across); }
     }
     if (r.stage < 3 && split) this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Mast awake', reason: hunted ? 'a tether hunter is coming' : 'fly to the next mast' });
     // (one notice for the wake, as it begins: the uplink bar shows the stages, and a hunter says so itself; owner 5 December 2026: too many notices)
-    else if (r.stage === 1) this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Sentinel override', reason: loud ? 'its song carries' : last ? 'the last lane stirs' : 'Custody traced the uplink', main: true });
+    else if (r.stage === 1 && !this.hearing) this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Sentinel override', reason: loud ? 'its song carries' : last ? 'the last lane stirs' : 'Custody traced the uplink', main: true });
     else if (r.stage < 3 && hunted) this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Sentinel dish turning', reason: 'a tether hunter is coming' });
+    this.spawn(sized);
+    // the locals she helped come out at the first wave (content/waves.ts COVER)
+    if (r.stage === 1 && !this.hearing) this.callCover();
+  }
+
+  /** The wave tier of this relay (content/waves.ts): bigger down the road. */
+  private get tier(): ReturnType<typeof waveTier> {
+    const b = this.w.bk!;
+    const gate = b.def.first ? -1 : Math.max(0, GATES.findIndex((g) => g.script === b.def.script) - 1);
+    return waveTier(!!b.def.first, !!(b.def.script && REACH_RELAYS[b.def.script]), gate);
+  }
+
+  /** A wave cut to fit: topped up to WAVE_CROWD hostile hulls on her, hunters first (a hot system sends fewer). Nothing human comes to a loud relay or the Threshold. */
+  private sized(wave: ReturnType<typeof uplinkWave>): ReturnType<typeof uplinkWave> {
+    // (nothing human lives in the Hollows: at a loud relay the Thren its noise draws are the whole fight, World.stepNoise)
+    // (and at the Threshold, Calloway's own guns are the fight: content/script/threshold.ts)
+    const tw = this.w.bk?.def.twist;
+    if (tw === 'loud' || tw === 'threshold') return [];
+    let room = Math.max(0, WAVE_CROWD - this.w.aliens.filter((a) => !a.ward && !a.fleeing && this.w.committed(a)).length);
+    return [...wave].sort((p, q) => Number(!!q.hunter) - Number(!!p.hunter)).map((w) => { const n = Math.min(w.n, room); room -= n; return { ...w, n }; }).filter((w) => w.n > 0);
+  }
+
+  /** Sends a sized wave in from ahead: its hulls break off once the relay is awake, and a hunter makes for the mast. */
+  private spawn(sized: ReturnType<typeof uplinkWave>): void {
+    const hunted = sized.some((w) => w.hunter);
     const rows = (h: boolean) => sized.filter((w) => !!w.hunter === h).map((w) => ({ variant: w.variant, n: w.n, from: 'ahead' as const }));
     if (rows(false).length) for (const id of this.w.applyOutcome({ text: '', spawn: rows(false) }, 0, [])) this.waveHulls.add(id);
     if (hunted) for (const id of this.w.applyOutcome({ text: '', spawn: rows(true) }, 0, [])) { this.hunters.add(id); this.waveHulls.add(id); }
-    // the locals she helped come out at the first wave (content/waves.ts COVER)
-    if (r.stage === 1 && !this.cover) {
-      // (at the Threshold, everyone who came: their guns fire the faster for each)
-      this.allies = last ? ALLIES.filter((f) => this.w.flags.has(f)).length : 1;
-      const c = last ? (this.allies ? THRESHOLD_COVER : undefined) : COVER.find((x) => x.stop === b.def.script && this.w.flags.has(x.flag));
-      if (c) {
-        this.cover = c;
-        const named = last ? ALLIES.filter((f) => this.w.flags.has(f)).map((f) => tr(ALLY_LINES[f]!)) : [];
-        this.w.radioLines(`cover_${c.stop}`, tr(c.from), c.caller, [tr(c.line), ...named], 2);
-      }
+  }
+
+  /** The locals she helped come out to fly cover, once a wake (content/waves.ts COVER; at the Threshold everyone who came). */
+  private callCover(): void {
+    const b = this.w.bk!;
+    const last = b.def.twist === 'threshold';
+    if (this.cover) return;
+    // (at the Threshold, everyone who came: their guns fire the faster for each)
+    this.allies = last ? ALLIES.filter((f) => this.w.flags.has(f)).length : 1;
+    const c = last ? (this.allies ? THRESHOLD_COVER : undefined) : COVER.find((x) => x.stop === b.def.script && this.w.flags.has(x.flag));
+    if (c) {
+      this.cover = c;
+      const named = last ? ALLIES.filter((f) => this.w.flags.has(f)).map((f) => tr(ALLY_LINES[f]!)) : [];
+      this.w.radioLines(`cover_${c.stop}`, tr(c.from), c.caller, [tr(c.line), ...named], 2);
     }
+  }
+
+  // ── the hearing: connect, convince, unlock (sim/uplink.ts) ──────────────
+  /** How far the link is up (0 to 1), whether its question has been put this sortie, seconds since it called Custody (-1: not), and whether the wave has come. */
+  private link = 0;
+  private asked = false;
+  private forceT = -1;
+  private waitT = 0;
+  private forceWave = false;
+
+  /** This Sentinel is talked round, not charged: every one past the first system, but the Threshold's and one its locals wake. */
+  get hearing(): boolean {
+    const b = this.w.bk;
+    return !!b && !b.def.first && b.def.script !== 'narrows' && b.def.twist !== 'threshold' && !this.given;
+  }
+  private get key(): string { return relayKey(this.w.bk!.def); }
+  /** It believed her and is opening the gate itself. */
+  get trusted(): boolean { return this.w.flags.has(`${this.key}_trusted`); }
+  /** It refused and called Custody: she forces the override by hand. */
+  get forced(): boolean { return this.w.flags.has(`${this.key}_forced`); }
+  /** Where the hearing stands ('' when this relay has none, or it is awake). */
+  get phase(): '' | 'connect' | 'ask' | 'trust' | 'force' {
+    if (!this.hearing || !this.wakeRelay) return '';
+    return this.trusted ? 'trust' : this.forced ? 'force' : this.link < 1 ? 'connect' : 'ask';
+  }
+  /** What the HUD's bar shows: the link as it comes up, then the gate opening (or the override). */
+  get shown(): number {
+    const p = this.phase;
+    return p === 'connect' ? this.link : p === 'ask' ? 1 : this.w.uplink;
+  }
+  /** The records this Sentinel weighs (sim/hearing.ts): its region's and before, and a hub Board's blanks. */
+  records(): { found: number; of: number } {
+    const b = this.w.bk!, stop = b.def.hub?.stop;
+    return sentinelRecords(this.w.flags, b.def.region ?? 0, (stop && BOARDS.find((x) => x.stop === stop)?.cards) || []);
+  }
+
+  /** The hearing's step: true once the charge may run (it is opening the gate, or she is forcing it). */
+  private stepHearing(dt: number): boolean {
+    const key = this.key;
+    if (this.trusted) return true;
+    if (this.forced) {
+      // the Custody call: one defined wave, FORCE_WAVE_AT into the override (a reload starts the clock again)
+      // (the clock starts as she first holds in the ring, after the arrival's hush)
+      if (this.forceT < 0) this.forceT = 0;
+      if (this.w.phase === 'play' && (this.uplinking || this.forceT > 0)) this.forceT += dt;
+      if (!this.forceWave && this.forceT >= FORCE_WAVE_AT) {
+        this.forceWave = true;
+        const sized = this.sized([...uplinkWave(1, this.tier), ...uplinkWave(2, this.tier)]);
+        if (sized.length) this.w.events.push({ type: 'storyNotice', tone: 'red', headline: 'Custody arrived', reason: 'hold the override', main: true });
+        this.spawn(sized);
+        this.callCover();
+      }
+      return true;
+    }
+    // 1. the link: she holds close with the key, and the government's restrictions come off it
+    if (this.link < 1) {
+      if (this.uplinking && !this.uplinkBlock) {
+        this.link = Math.min(1, this.link + dt / CONNECT_T);
+        if (this.link >= 1) this.w.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Sentinel active', reason: 'restrictions removed · it wants answers', main: true });
+      }
+      return false;
+    }
+    // 2. it wants answers: a hub's Board first (what she has worked out), then its own question
+    if (this.w.phase !== 'play') return false;
+    if (this.askBoard()) return false;
+    const board = this.w.bk!.def.hub?.stop ? BOARDS.find((x) => x.stop === this.w.bk!.def.hub!.stop) : undefined;
+    if (board && board.cards.some((c) => !this.w.flags.has(boardFlag(c, true)) && !this.w.flags.has(boardFlag(c, false)))) return false;
+    const showed = this.w.flags.has(`${key}_show`), force = this.w.flags.has(`${key}_force`);
+    if (!showed && !force) {
+      // (it waits for the story's lines in flight, at most HEAR_WAIT s: its question never cuts a voice off)
+      if (!this.asked) {
+        this.waitT += dt;
+        if (this.waitT < HEAR_WAIT && this.w.floor.holding) return false;
+        this.asked = true; this.w.openComms(this.hearingCard());
+      }
+      return false;
+    }
+    // 3. its verdict: it weighs what she showed it against what it holds
+    if (showed && believes(this.records())) {
+      this.w.flags.add(`${key}_trusted`);
+      this.w.radioLines('sentinel_trust', tr(SENTINEL), 'sentinel', [tr(SENTINEL_TRUST)], 0.5);
+      this.w.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Sentinel convinced', reason: 'it is opening the gate', main: true });
+    } else {
+      this.w.flags.add(`${key}_forced`);
+      this.forceT = 0;
+      const b = this.w.bk!;
+      b.heat = Math.min(1, b.heat + FORCED_HEAT);
+      this.w.radioLines('sentinel_doubt', tr(SENTINEL), 'sentinel', [tr(SENTINEL_DOUBT)], 0.5);
+      this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Emergency call sent', reason: 'Custody inbound · force the override', main: true });
+    }
+    return false;
+  }
+
+  /** The Sentinel's question, with her answer and the records she can show it. */
+  private hearingCard(): CardDef {
+    const key = this.key, r = this.records(), ok = believes(r);
+    return {
+      id: 'sentinel_hear', kind: 'warning', caller: 'sentinel', trigger: 'story', glass: 'cyan', status: 'Hearing', quote: true,
+      from: SENTINEL, title: 'The Sentinel wants answers',
+      text: `${SENTINEL_ASK}\n${JUNO_ACCOUNT}`,
+      cargo: 'The Wayward · her Warden key in the Sentinel',
+      choices: [
+        {
+          id: 'show', label: 'Show it what you’ve found', tone: 'help', tag: ok ? 'Convincing' : 'Thin',
+          hint: tr('{found} of {of} records · it checks them against its own', { found: String(r.found), of: String(r.of) }),
+          win: { text: 'The Sentinel weighs the records', flag: [`${key}_show`] },
+        },
+        {
+          id: 'force', label: 'Force the override', tone: 'fight', tag: 'Combat',
+          hint: 'It calls Custody · a long hold under fire',
+          win: { text: 'You go for the override', flag: [`${key}_force`] },
+        },
+      ],
+    };
   }
 
   /** Tether hunters (content/waves.ts): hulls that make for the mast and hold the charge while they sit by it. */
@@ -237,6 +388,13 @@ export class RelayWake {
 
   /** What the HUD says while the charge runs (English, for t()): a loud relay tells her whether she is being heard; a chorus that the others answer. */
   get uplinkLine(): string {
+    const p = this.phase;
+    if (p === 'connect') return CONNECT_STEPS[Math.min(CONNECT_STEPS.length - 1, Math.floor(this.link * CONNECT_STEPS.length))]!;
+    if (p === 'ask') return 'The Sentinel is listening';
+    if (p === 'trust') return 'The Sentinel is opening the gate';
+    // (a loud or chorus relay keeps its own line through a forced override: nothing human comes to the Hollows)
+    const own = this.w.bk?.def.twist === 'loud' || (this.w.bk?.def.twist === 'chorus' && this.chorus > 1);
+    if (p === 'force' && !own) return this.forceWave ? 'Forcing the override' : 'Forcing the override · Custody inbound';
     if (this.w.bk?.def.twist === 'chorus' && this.chorus > 1) return 'Waking it · your Sentinels answer';
     if (this.w.bk?.def.twist !== 'loud') return 'Overriding the Sentinel';
     return this.quiet ? 'Waking it quietly' : 'Waking it loud · the Thren hear';

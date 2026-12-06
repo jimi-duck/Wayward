@@ -840,8 +840,8 @@ export class Hud {
           // a gate rebooting or opening: its countdown is the number on the right, and the bar fills as it runs
           const gt = world.gateTimer;
           // a relay she wakes herself (sim/uplink.ts): the uplink is the objective, ahead of the stop's own line, and its charge the bar
-          const wake = mast && world.wakeRelay ? world.uplink : -1;
-          text($('obj-t'), wake >= 0 ? t(world.uplinkBlock || (world.uplinking ? world.uplinkLine : 'Override the Sentinel')) : mast ? named ?? t('Reach the Sentinel') : named ?? t(bk.chase ? 'Escape to the Jump Gate' : 'Head for the Jump Gate'));
+          const wake = mast && world.wakeRelay ? world.uplinkShown : -1;
+          text($('obj-t'), wake >= 0 ? t(world.uplinkBlock || (world.uplinking || world.sentinelPhase === 'force' || world.sentinelPhase === 'trust' ? world.uplinkLine : world.sentinelPhase === 'connect' ? 'Connect to the Sentinel' : world.sentinelPhase === 'ask' ? 'Answer the Sentinel' : 'Override the Sentinel')) : mast ? named ?? t('Reach the Sentinel') : named ?? t(bk.chase ? 'Escape to the Jump Gate' : 'Head for the Jump Gate'));
           // the gate's range only beside a line about the gate: a story line ("find the Warden's record") never borrows it (the owner read 25 km as a story place's)
           const gateLine = !named || goal.out;
           const hbAt = !bk.chase ? hbNow?.at : null;

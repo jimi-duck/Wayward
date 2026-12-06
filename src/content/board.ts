@@ -4,8 +4,9 @@ import { ADA } from './story';
 // ── the Board: what Juno has worked out wakes the gate ────────────────────
 // Story delivery plan, pillar 2 (owner, 4 December 2026: "try it out but yes"). A hub's dark Jump Gate has a relay, and the
 // relay asks the Warden key for its reason before it wakes: the region's question, as two or three blanks. The answers are
-// what the Wall already holds. Right, the relay wakes clean. Wrong, it still wakes (she is never locked out), but the Net hears
-// it: Wanted jumps, and the Wall marks the blank. The question opens as she reaches the relay's ring, before the charge.
+// what the Wall already holds. Wrong costs Wanted, and the Wall marks the blank; she is never locked out. Since 6 December 2026
+// (owner: connect, convince, unlock) the Board is the first half of the Sentinel's hearing: it opens once her link is made, and
+// each right answer is one more record the Sentinel weighs before it decides to open the gate or refuse her (sim/hearing.ts).
 
 /** Wanted added by a wrong answer. */
 export const BOARD_WRONG_HEAT = 0.2;
@@ -56,7 +57,7 @@ export const BOARD_CARDS: CardDef[] = [
   blank('board_halden_2', '2 of 2',
     '“And who signed it?”',
     [['ada', 'Ada Aster'], ['ilse', 'Ilse Marrow'], ['lc', 'L. C.']], 'lc',
-    { ok: '“It believes us, Juno. Stay here while it lifts the lock.”', no: '“It accepted the answer, but sent out a loud signal. Stay here while it lifts the lock.”' }),
+    { ok: '“It believes that much, Juno. Now it wants to hear it from you.”', no: '“It took the answer, but sent out a loud signal. Now it wants to hear it from you.”' }),
   // the Marches: Kessel lost kin that night and was told nothing. Ilse's lie, Ma Saffi's count and the order already say it
   blank('board_kessel_1', '1 of 2',
     '“Kessel’s Sentinel needs an answer too, Juno. What happened to the ships that were turned away when the gates closed?”',
@@ -64,7 +65,7 @@ export const BOARD_CARDS: CardDef[] = [
   blank('board_kessel_2', '2 of 2',
     '“Who ordered it?”',
     [['moot', 'Kessel’s own council'], ['lc', 'The order L. C. signed'], ['ada', 'Ada Aster’s']], 'lc',
-    { ok: '“It recognises the order. Stay here while it lifts the lock.”', no: '“It sent out a loud signal. Stay here and watch the scope.”' }),
+    { ok: '“It recognises the order. Now it wants to hear it from you.”', no: '“It sent out a loud signal. Now it wants to hear it from you.”' }),
   // the Salvage Belt: Ada's own recording, cut free of her cutter, says where the order was signed and who helped
   blank('board_belt_1', '1 of 2',
     '“The Belt’s Sentinel wants an answer too, Juno. Where was the order to close the gates signed?”',
@@ -72,7 +73,7 @@ export const BOARD_CARDS: CardDef[] = [
   blank('board_belt_2', '2 of 2',
     '“And who helped them do it?”',
     [['custody', 'Custody, on its own'], ['kellern', 'Kellern’s crews'], ['ada', 'Ada Aster, in her own words']], 'ada',
-    { ok: '“It believes us. I wish it hadn’t. Stay here while it lifts the lock.”', no: '“It sent out a loud signal. Stay here and watch the scope.”' }),
+    { ok: '“It believes us. I wish it hadn’t. Now it wants to hear it from you.”', no: '“It sent out a loud signal. Now it wants to hear it from you.”' }),
 ];
 
 export const BOARDS: BoardDef[] = [
