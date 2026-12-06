@@ -12,7 +12,7 @@ import { starterBrief } from './art/starter';
 // docs/art/briefs.json (to feed a script). Both are made from the game's own
 // rows, so run it again after a captain, a card, an ending or a ship is added.
 
-const TITLES: Record<SlotId, string> = {
+const TITLES: Partial<Record<SlotId, string>> = {
   captain: 'Captains and Calloway', contact: 'Named contacts', emblem: 'Emblems', ship: 'Ships', place: 'Ports',
   ending: 'Endings', sighting: 'Sightings (Archive)', file: 'The file (Archive)', region: 'Regions',
   fleet: 'Fleet (continuation)', job: 'Jobs (continuation)', phenomenon: 'Phenomena (continuation)',

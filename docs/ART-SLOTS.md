@@ -243,3 +243,14 @@ a real phone is for a device look.
 - Phenomena and planets wired (2026-11-06): a run sets `met_<feature>` the first time she flies into a phenomenon (`sim/world.ts`), kept in the Archive like sightings; the Archive has a Phenomena list (all 14, `???` until met) with the picture beside each. A system's planet is picked from its name (`planetOf` in `content/art.ts`) and shows as a small thumbnail in the port banner's corner (desktop). All pictures now have a screen.
 - Third run (2026-11-08, `wayward-art 2.zip`, 27 pictures, brief `docs/art/NEXT-ART-BRIEF-3.md`): seven job scenes (`sc_lifeboat`, `sc_ransom`, `sc_bend`, `sc_cradle`, `sc_recovery`, `sc_sable`, `sc_ring`) on their job offers; eight story-moment scenes beside their cards (`PLACE_SCENES`: Narrows checkpoint, Last Toll, the Voice's foundry, the Thren, the helm, the Long Walk, Kessel Hold, the damping field); five unlock pictures (`unlocks/`, with the four unlocks whose upgrade is drawn already borrowing its inspector picture, `UNLOCK_SPEC`); three mode pictures (`survivals/`) under the difficulty choice; four system-kind pictures (`kinds/`) on the chart rows. New slots `unlock`, `survival`, `kind`. Desktop only for the last two; short phones keep the glyph and no picture.
 - ADA-1 and her memories (2026-11-29, `wayward-art 3.zip`): `emblems/core` is ADA-1's call mark (`core` in `EMBLEMS`; her `caller: 'core'` radio and cards use it). `memories/1..8` are the stills for Ada's eight memory letters: `warden_note_<n>` shows `memories/<n>` as a wide strip above the letter on desktop (`memoryOf` in `content/art.ts`, `.ns-memory` in `neon.css`); phones and short screens go without. The wreck screen's two pictures came with the same zip and went in with the wreck screen's own PR.
+
+## The hub delivery (6 December 2026)
+
+The journey brief's pictures (`art-brief/hubs-2026-12-05`) are in. Drawn today: four contact faces (`story_hester`, `story_tobin`,
+`story_pike`, `story_dunne`: radio, berth, chapter close), the three dock banners, a dim dock behind each berth (`berths/`), the
+region plate behind the cold open and the chapter close (`openers/`), the relay picture on the Sentinel handshake card
+(`relays/`), the place picture on the Navigation card once known (`pois/`, and `gates/<region>-dark` for a dark gate), and the
+capture screen (`debrief/held`). Stored, not drawn yet: `echoes/`, `chase/`, `map/frontier`, `key/severance`. Files for hubs
+not built yet (Hollows, Yards and Ports, Last Lanes) wait in `src/art`. Names the briefs do not list are in `DELIVERED`
+(content/art.ts). Not used: the six sky concepts (foreground clutter, not plates), the second portrait takes and the
+reference sheets. The mapping from hub stop to file is `HUB_*` in `content/art.ts`.

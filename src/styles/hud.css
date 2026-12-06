@@ -773,6 +773,8 @@ html.breakout .plates i.on:not(.sh) { background: linear-gradient(180deg, var(--
 /* a hub's cold open: the region's question, the episode's first words, after her line (ochre: the road's own question) */
 #tc-q { margin-top: 6px; font: 600 calc(var(--fs) * 1.0)/1.2 var(--font-rail); letter-spacing: .16em; text-transform: uppercase; color: var(--ochre); white-space: normal; max-width: min(620px, 70vw); text-wrap: balance; }
 #tc-q:empty { display: none; }
+.tc-plate { position: absolute; left: 50%; top: 50%; width: min(1240px, 98vw); aspect-ratio: 21 / 9; object-fit: cover; translate: -50% -50%; z-index: -1; opacity: .5; pointer-events: none;
+  -webkit-mask-image: radial-gradient(closest-side, #000 35%, transparent); mask-image: radial-gradient(closest-side, #000 35%, transparent); }
 #title-card.name { bottom: 24vh; }
 @media (max-height: 520px) { #title-card.name { bottom: 31vh; } #title-card { bottom: 13vh; padding: 10px 40px; gap: 4px; } #tc-t { font-size: 24px; } #tc-k, #tc-s, #tc-q { font-size: 10px; } #tc-q { margin-top: 2px; max-width: 56vw; } #tc-l { font-size: 12px; max-width: 44vw; order: -1; margin: 0 auto 2px; } }
 @media (prefers-reduced-motion: reduce) {

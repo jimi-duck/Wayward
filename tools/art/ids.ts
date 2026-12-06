@@ -1,5 +1,5 @@
 import { CAPTAINS } from '../../src/content/captains';
-import { CONTACTS, BAYBANNERS, DEBRIEFS, EMBLEMS, FLEET, KINDS, MEMORIES, PLACE_SCENES, PLANETS, UNLOCK_PICS, PLACES, SPECS, regionSlug, SLOTS, type SlotId } from '../../src/content/art';
+import { DELIVERED, CONTACTS, BAYBANNERS, DEBRIEFS, EMBLEMS, FLEET, KINDS, MEMORIES, PLACE_SCENES, PLANETS, UNLOCK_PICS, PLACES, SPECS, regionSlug, SLOTS, type SlotId } from '../../src/content/art';
 import { SURVIVAL_IDS } from '../../src/content/survival';
 import { ENDINGS } from '../../src/content/endings';
 import { REGIONS_LONG } from '../../src/content/regions';
@@ -36,12 +36,13 @@ export function artIds(): Record<SlotId, string[]> {
     debrief: [...DEBRIEFS],
     baybanner: [...BAYBANNERS],
     spec: [...SPECS],
+    opener: [], relay: [], echo: [], berth: [], poi: [], chase: [], map: [], key: [],
   };
 }
 
 /** Extra names a slot accepts besides its ids: a captain's second portrait once you have scarred them. */
 export function artOptional(): Partial<Record<SlotId, string[]>> {
-  return { captain: CAPTAINS.map((c) => `${c.id}-scarred`) };
+  return { ...DELIVERED, captain: CAPTAINS.map((c) => `${c.id}-scarred`) };
 }
 
 export const slotOfDir = (dir: string): SlotId | undefined => (Object.values(SLOTS).find((s) => s.dir === dir))?.id;

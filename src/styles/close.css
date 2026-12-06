@@ -3,6 +3,8 @@
    under it what she told the relay (her own answers, and how it took them), who stood with her, and what comes next.
    Every line is white on the glass; colour is only on the rim and the small marks. */
 #close { z-index: 40; }
+.cc-plate { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .5; filter: blur(1px); pointer-events: none; z-index: 0; }
+#close > .cc-panel { position: relative; z-index: 1; }
 #close > .cc-panel { --rim: var(--rim-ochre); --halo: var(--halo-ochre-rgb); --ng-frame: var(--ngf-panel-ochre); --ng-hair: var(--ngh-panel-ochre);
   width: min(760px, 100%); display: grid; gap: 22px; }
 #close .ph .kick { color: var(--ochre); }

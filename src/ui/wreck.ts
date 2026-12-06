@@ -50,7 +50,7 @@ export class WreckScreen {
     // Cyrite, supplies and hull: jump fluid is the chart's business, not the wreck's (owner, 29 November 2026)
     $('wk-res').replaceChildren(...storeCells(j, false).slice(1));
     $('wk-go-t').textContent = t(lost ? 'Restart this region' : 'Fly on');
-    const url = held ? null : artUrl('debrief', out.kind);
+    const url = artUrl('debrief', out.kind);
     const art = $('wk-art');
     art.style.backgroundImage = url ? `url("${url}")` : '';
     box.classList.toggle('pic', !!url);

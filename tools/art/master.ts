@@ -5,7 +5,7 @@ import { FACTION_LOOK } from './looks';
 // The one file to give an image generator: who the game is, how it looks, how to
 // deliver, and every picture with its own prompt. Written by art-brief.pilot.ts.
 
-const TITLES: Record<SlotId, string> = {
+const TITLES: Partial<Record<SlotId, string>> = {
   captain: 'Captains and Calloway', contact: 'Named contacts', emblem: 'Emblems', ship: 'Ship profiles', place: 'Port banners',
   ending: 'Endings', sighting: 'Sightings', file: 'Pieces of the file', region: 'Regions',
   fleet: 'Fleet', job: 'Jobs', phenomenon: 'Phenomena', gate: 'Gate stations', planet: 'Planets', debrief: 'Debrief scenes', baybanner: 'Bay banners', spec: 'Inspector pictures', unlock: 'Unlock pictures', survival: 'Mode pictures', memory: 'Ada’s memories (letter cards)', kind: 'System-kind pictures',
