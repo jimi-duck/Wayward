@@ -50,7 +50,6 @@ export const CORE_ROWS: Row[] = [
 
   // ── Act II · the Marches and the Belt: remembering. Sam is gone, so she is the voice aboard; the Belt holds Ada's death ──
   core('mw_core', 'm_wake', after('mw_edge', 4), '“No Sam past the Narrows, Juno. Just me. Seventy years these systems have been on their own, and so have I. I’m out of practice at company.”', { stale: CORE_STALE }),
-  core('ri_core_adrift', 'rift', { on: 'near', site: 'mast', within: 300 }, '“It’s tumbling. Keep with it. I’ll keep talking.”', { stale: CORE_STALE }),
   // a gate relay gives back three things: Ada's note, the record (a Wall row, set by the note's row) and her own memory of it
   core('ri_core_note', 'rift', after('ri_note', 3), '“She says she never read the names out. She did. To me.”'),
   core('bk_core_cutter', 'b_kessler', after('bk_after', 4), '“This was her cutter. She died out here. I kept thinking she’d come back for the ship.”'),

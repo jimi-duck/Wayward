@@ -443,10 +443,10 @@ function auditAt(p: { x: number; z: number }, x0: number, z0: number, name: stri
 }
 
 /**
- * Where a gate's Sentinel stands (units; the HUD reads one as 10 m): spec sheet v3 puts it 300 to 400 m from the ring's centre,
- * on the side she comes in from and off to one side of the lane, so she meets it before the gate and never flies into it.
+ * Where a gate's Sentinel stands (units; the HUD reads one as 10 m): about 2 km from the ring's centre (owner, 6 December 2026), on the side she comes in from and off to one side of the lane, so she
+ * meets it before the gate and never flies into it.
  */
-const SENTINEL_BACK = 30, SENTINEL_ACROSS = 18;
+const SENTINEL_BACK = 170, SENTINEL_ACROSS = 100;
 const relayBase = (lane: { x: number; z: number }): { x: number; z: number } => { const o = laneBack(lane, SENTINEL_BACK, SENTINEL_ACROSS); return { x: lane.x + o.x, z: lane.z + o.z }; };
 /** The relay's ring on the scope (the script hears it within 200, content/script/kit.ts relay()). */
 export const RELAY_MARK_R = 30;

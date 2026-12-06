@@ -156,7 +156,7 @@ describe('waking a Sentinel (the uplink, plan "Reopen the spaceways")', () => {
     const notices: string[] = [];
     const step = (secs: number, x: number, z: number) => {
       for (let i = 0; i < Math.round(secs / STEP); i++) {
-        // (the Rift's relay is adrift, content/road.ts LEG_RELAYS: she keeps her place against it as it tumbles)
+        // (she keeps her place against the Sentinel, wherever it stands)
         const m = relayOf(w.bk!)!;
         w.ship.invuln = 99; w.ship.x = x + m.x - rl.x; w.ship.z = z + m.z - rl.z; w.ship.vx = w.ship.vz = 0;
         w.step(STEP, NO);

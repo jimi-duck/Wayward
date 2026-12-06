@@ -7,7 +7,7 @@ import { FLOOR } from '../src/sim/floor';
 import { CHORUS_MAX, GIVEN_R, HUNGRY_FEED, STARVED, UPLINK_R } from '../src/sim/uplink';
 
 // The legs' relays (spaceways plan, step 6): the Marches. Kessel Hold gains a relay that the moot's crews wake if it stood with her
-// (given); the Rift's relay is adrift, tumbling on a slow loop, and she keeps in its ring as it goes.
+// (given); the Rift's stands still (its adrift twist was retired 6 December 2026).
 
 const NO = { turn: 0, thrust: 0, aim: null, fire: false, torpedo: false, roll: false, brk: false, device: 'keyboard' } as const;
 
@@ -38,29 +38,16 @@ function hold(w: World, secs: number, dx: number, dz: number): void {
 }
 
 describe('the Marches’ Sentinels', () => {
-  it('Kessel Hold has a given Sentinel, the Rift an adrift one', () => {
+  it('Kessel Hold has a given Sentinel; the Rift\'s stands still like every other', () => {
     expect(stop('m_kessel').bk!.def.twist).toBe('given');
     expect(stop('m_kessel').bk!.def.relay).toBe(true);
-    expect(stop('rift').bk!.def.twist).toBe('adrift');
-  });
-
-  it('the Rift: the mast tumbles away from where it stood, she keeps in its ring, and woken it steadies', () => {
+    expect(stop('rift').bk!.def.twist).toBeUndefined();
     const w = stop('rift');
     hold(w, FLOOR.arrival + 0.5, -300, 0);
     const a = relayOf(w.bk!)!;
     hold(w, 20, -20, 0);
     const b = relayOf(w.bk!)!;
-    expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(30);
-    expect(w.floor.log.some((l) => l.kind === 'signal' && l.id === 'Sentinel adrift')).toBe(true);
-    // it never drifts behind its gate: always nearer the way in than the gate is
-    const lane = w.bk!.lane;
-    expect(Math.hypot(b.x, b.z)).toBeLessThan(Math.hypot(lane.x, lane.z) + 120);
-    hold(w, 40, -20, 0);
-    expect(w.flags.has('relay_rift')).toBe(true);
-    const c = relayOf(w.bk!)!;
-    hold(w, 10, -20, 0);
-    const d = relayOf(w.bk!)!;
-    expect(Math.hypot(c.x - d.x, c.z - d.z)).toBeLessThan(0.01);
+    expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeLessThan(0.01);
   });
 
   it('Kessel Hold: with the moot behind her, the crews wake it while she holds off; without, it waits for her key', () => {

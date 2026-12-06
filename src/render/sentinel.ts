@@ -1,353 +1,402 @@
-// ── the Gate Sentinel: the interrogation column ───────────────────────────
-// The owner's design (6 December 2026, spec v3 "Interrogation Column", art in /mnt/project-files/gate-sentinel/v3/): an old
-// Warden traffic mind beside every Jump Gate. A vertical stack of flat round collars on one mast, 50 tall, the same family as the
-// gate ring: soot-black riveted plate, worn edges, teal running lights, faded bone hazard stripes. No eye, no face, no guns, no red.
-// Locked, it is dim and an amber scanner band sweeps its collar; Ada's key overrides it, its rings speed up, its shutters open and
-// its teal bands light from the bottom up; open, it breathes teal. While it speaks the scanner band pulses teal.
-// Y up, origin at the tip of the base spike. The sim's mast (sim/solids.ts SOLID_R.mast) is the core's radius.
+// ── the Gate Sentinel: a Warden traffic mind on an open truss ─────────────
+// The owner's brief (6 December 2026, "Refactor Gate Sentinel"): the Sentinel is forged in the same drydock as the Jump Gate, so
+// it is built from the gate's own parts and materials (render/breakout.ts materials(): slate plate, dark steel, warm lamps) and
+// reads as heavy, weathered civil infrastructure. A 50 tall open four-chord truss spine with the sky through it; armoured
+// cowlings only round the power core, the louvered scanner and the crown; four tiers of three gantry arms clamped to the spine
+// (each tier turned 60 degrees on the last); a quad-fin keel with an RCS cluster and probe prongs; a needle mast with offset
+// dishes, a horn and guy lines. Port side a heavy armoured conduit trunk, starboard a radiator bank, so it never reads as a
+// lathe-turned stack. Light is the gate's grammar: thin teal channels recessed in troughs on the arms, hooded utility floods
+// raking the plate, and the voice/scanner core behind heavy louvers. Amber is refusal only; red is never used.
+// Y up, origin at the keel's probe tips, +z faces the way ships come in (render/breakout.ts turns it so).
 import {
-  BufferGeometry, CanvasTexture, Color, CylinderGeometry, Group, LatheGeometry, Material, Mesh, MeshBasicMaterial, MeshStandardMaterial,
-  RepeatWrapping, SRGBColorSpace, Vector2,
+  BoxGeometry, CanvasTexture, Color, CylinderGeometry, Group, LatheGeometry, Material, Matrix4, Mesh, MeshBasicMaterial,
+  Quaternion, RepeatWrapping, Vector2, Vector3,
 } from 'three';
-import { Kit, metal, seeded } from './kit';
+import { Kit, type V3 } from './kit';
+import { materials } from './breakout';
 
 export type SentinelState = 'locked' | 'overriding' | 'open';
 
-/** Teal (information, its voice) and amber (refusing only), as the gate's own lights. Never red. */
-const TEAL = new Color(0.36, 1.9, 1.75);
-const AMBER = new Color(3.0, 1.55, 0.3);
-/** Its faint warm down-lights under the collars, always on. */
-const DOWN = new Color(1.0, 0.82, 0.55).multiplyScalar(0.55);
-/** The antenna tips: tiny warm white, never red. */
-const TIP = new Color(1.6, 1.4, 1.1);
+/** Teal (#2FD6C9: information, its voice, transit allowed) and amber (#FFAB2E: refusal only), pushed past 1 for the bloom. Never red. */
+const TEAL = new Color('#2FD6C9').multiplyScalar(2.1);
+const AMBER = new Color('#FFAB2E').multiplyScalar(2.6);
+/** The hooded floods: a warm utility white, dim while it refuses. */
+const FLOOD = new Color(1.0, 0.86, 0.66);
 
-/** How the parts stand (spec section 2): [y from, y to, radius]. */
-export const SENTINEL_PARTS = {
-  spike: [0, 7, 3.0], drumLower: [7, 11, 5.0], ring1: [12.5, 13.7, 6.5], coreMid: [13.7, 18, 3.2], drumMain: [18, 24, 4.8],
-  ring2: [25, 26.2, 6.8], coreUpper: [26.2, 30, 3.0], ring3: [30, 31, 6.0], scannerCollar: [31.5, 33.5, 5.2], ring4: [34.5, 35.5, 6.0],
-  crown: [35.5, 40, 2.6], antennas: [40, 50, 1.8],
-} as const;
-/** Where an uplink's line meets it (the scanner collar), and its height. */
-export const SENTINEL_LINK_Y = 32.5;
+/** Heights (spec v3 kept: 50 tall). The spine runs SPINE_Y0 to SPINE_Y1; tiers of arms at TIER_Y. */
+const SPINE_Y0 = 7, SPINE_Y1 = 40, CHORD = 1.6;
+const TIERS: ReadonlyArray<{ y: number; len: number }> = [{ y: 12.5, len: 6.4 }, { y: 25, len: 7.0 }, { y: 30.5, len: 6.0 }, { y: 34.6, len: 5.4 }];
+/** The scanner housing (the voice aperture): its height span and half width. */
+const SCAN_Y0 = 17, SCAN_Y1 = 23.2, SCAN_W = 2.4;
+/** Where an uplink's line meets it (the scanner aperture), and its height. */
+export const SENTINEL_LINK_Y = (SCAN_Y0 + SCAN_Y1) / 2;
 export const SENTINEL_HEIGHT = 50;
-/** Ring turns (radians a second) when locked: R1 +3°/s, R2 -2°/s; R3 and R4 drift. */
-const SPIN = [3, -2, 1.4, -1].map((d) => (d * Math.PI) / 180);
-/** The teal bands light one by one this far apart (s), at most. */
-const BAND_STEP = 0.6;
-/** Shutters slide this long (s), eased. */
-const SHUTTER_T = 0.8;
+/** For the bench and the docs: the main parts and their heights. */
+export const SENTINEL_PARTS = { keel: [0, SPINE_Y0], spine: [SPINE_Y0, SPINE_Y1], scanner: [SCAN_Y0, SCAN_Y1], tiers: TIERS.map((t) => t.y), mast: [SPINE_Y1, SENTINEL_HEIGHT] } as const;
 /**
- * Detail levels (spec section 5, the HUD's 10 m a unit): full within 60 (600 m, at most 12k triangles), plain within 200
- * (2 km, at most 3k: no pipes, rivets, straps, rails or down-lights), and past that a silhouette of discs on a needle with
- * its lit bands kept (at most 600). A little slack each way so it does not flick at the edge.
+ * Detail levels (spec v3 section 5, the HUD's 10 m a unit): full within 60 (600 m, at most 12k triangles), plain within 200
+ * (2 km, at most 3k: no bolts, rivets, ribs or floods), and past that a silhouette of chords, arms and fins with the lit
+ * channels kept (at most 600). A little slack each way so it does not flick at the edge.
  */
 export const SENTINEL_LOD = [60, 200] as const;
 const LOD_SLACK = 6;
-/** The lit bands' sides at each level. */
-const BAND_SEG = [48, 24, 10] as const;
+/** The lit runs, bottom to top: the override lights them in this order, one after another as its progress climbs. */
+const RUNS = 7;
+/** Which run a height belongs to. */
+const runAt = (y: number): number => Math.max(0, Math.min(RUNS - 1, Math.floor(((y - SPINE_Y0) / (SPINE_Y1 + 1 - SPINE_Y0)) * RUNS)));
+/** Louvers: closed they sit a little open so the amber sweep leaks between the slats; open, they stand nearly flat. */
+const LOUVER_SHUT = 0.45, LOUVER_OPEN = 1.25;
+/** How far the arms lift as it opens (radians), and how long the louvers take (s). */
+const ARM_LIFT = 0.07;
+const LOUVER_T = 1.1;
 
-let shared: { hull: Material; core: Material; stripe: Material; down: MeshBasicMaterial; tip: MeshBasicMaterial; dash: CanvasTexture; sweep: CanvasTexture } | null = null;
-
-/** The column's materials, made once: Warden hull, the darker core and pipes, worn bone stripes, and the lamp textures. */
-function sentinelMaterials(): NonNullable<typeof shared> {
-  if (shared) return shared;
-  const hull = metal({ tint: 0x3b3f47, roughness: 0.6, metalness: 0.6, scale: 1.2, bump: 0.007, worn: 0.55 });
-  const core = metal({ tint: 0x202328, roughness: 0.48, metalness: 0.75, scale: 1.6, bump: 0.004 });
-  // hazard stripes: faded bone on the hull, 45 degrees, worn through in places (not yellow and black, not red)
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const g = c.getContext('2d')!;
-  g.fillStyle = '#26282e'; g.fillRect(0, 0, 128, 128);
-  g.save(); g.translate(64, 64); g.rotate(Math.PI / 4); g.fillStyle = '#9a8f78';
-  for (let x = -128; x < 128; x += 32) g.fillRect(x, -128, 15, 256);
-  g.restore();
-  const rnd = seeded(17);
-  for (let i = 0; i < 380; i++) { g.fillStyle = `rgba(30,32,38,${0.25 + rnd() * 0.6})`; g.fillRect(rnd() * 128, rnd() * 128, 1 + rnd() * 5, 1 + rnd() * 3); }
-  const map = new CanvasTexture(c);
-  map.colorSpace = SRGBColorSpace;
-  const stripe = new MeshStandardMaterial({ map, roughness: 0.8, metalness: 0.3 });
-  // a rim band's dashes (lit segments with gaps) and the scanner's sweep (one bright segment over a dim band)
-  const d = document.createElement('canvas');
-  d.width = 64; d.height = 1;
-  const dg = d.getContext('2d')!;
-  for (let x = 0; x < 64; x++) { dg.fillStyle = x % 8 < 6 ? '#ffffff' : 'rgba(0,0,0,0)'; dg.fillRect(x, 0, 1, 1); }
-  const dash = new CanvasTexture(d);
-  dash.wrapS = RepeatWrapping; dash.repeat.set(6, 1);
+let sweepTex: CanvasTexture | null = null;
+/** The scanner's sweep: one bright beam across a dim field (its offset scrolls). */
+function sweep(): CanvasTexture {
+  if (sweepTex) return sweepTex;
   const s = document.createElement('canvas');
   s.width = 128; s.height = 1;
-  const sg = s.getContext('2d')!;
-  for (let x = 0; x < 128; x++) { const t = Math.exp(-(((x - 20) / 9) ** 2)); const v = Math.round(255 * (0.16 + 0.84 * t)); sg.fillStyle = `rgb(${v},${v},${v})`; sg.fillRect(x, 0, 1, 1); }
-  const sweep = new CanvasTexture(s);
-  sweep.wrapS = RepeatWrapping;
-  shared = {
-    hull, core, stripe, dash, sweep,
-    down: new MeshBasicMaterial({ color: DOWN, toneMapped: false, fog: false }),
-    tip: new MeshBasicMaterial({ color: TIP, toneMapped: false, fog: false }),
-  };
-  return shared;
+  const g = s.getContext('2d')!;
+  for (let x = 0; x < 128; x++) { const t = Math.exp(-(((x - 20) / 7) ** 2)); const v = Math.round(255 * (0.12 + 0.88 * t)); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, 0, 1, 1); }
+  sweepTex = new CanvasTexture(s);
+  sweepTex.wrapS = RepeatWrapping;
+  return sweepTex;
 }
 
-/** An octagonal drum face: its centre angle (round +y from +z, as three.js lays an 8-sided cylinder) and its apothem. */
-const face = (i: number): number => (Math.PI / 8) + (i * Math.PI) / 4;
+const UP = new Vector3(0, 1, 0), tA = new Vector3(), tB = new Vector3(), tQ = new Quaternion(), tM = new Matrix4(), ONE = new Vector3(1, 1, 1);
 
-/** A flat collar: an annulus with a rim (a lathe of its cross-section), inner radius `ri`. */
-function collar(k: Kit, key: string, ri: number, ro: number, y0: number, y1: number, seg = 32): void {
-  k.add(key, new LatheGeometry([new Vector2(ri, y0), new Vector2(ro - 0.15, y0), new Vector2(ro, y0 + 0.2), new Vector2(ro, y1 - 0.2), new Vector2(ro - 0.15, y1), new Vector2(ri, y1), new Vector2(ri, y0)], seg));
+/** A square steel section between two points (w across): a chord, a brace, a rib. */
+function beam(k: Kit, key: string, a: V3, b: V3, w: number, d = w): void {
+  tA.set(...a); tB.set(...b);
+  const len = tA.distanceTo(tB);
+  if (len < 1e-3) return;
+  tQ.setFromUnitVectors(UP, tB.clone().sub(tA).normalize());
+  tM.compose(tA.clone().add(tB).multiplyScalar(0.5), tQ, ONE);
+  k.addMatrix(key, new BoxGeometry(w, len, d), tM);
+}
+/** A round run between two points: a pipe, a cable, a needle. */
+function pipe(k: Kit, key: string, a: V3, b: V3, r: number, seg: number, rTop = r): void {
+  tA.set(...a); tB.set(...b);
+  const len = tA.distanceTo(tB);
+  if (len < 1e-3) return;
+  tQ.setFromUnitVectors(UP, tB.clone().sub(tA).normalize());
+  tM.compose(tA.clone().add(tB).multiplyScalar(0.5), tQ, ONE);
+  k.addMatrix(key, new CylinderGeometry(rTop, r, len, seg, 1, false), tM);
 }
 
-/** A thin lit band round a radius (an open drum just proud of the rim), its own material so it can be lit on its own. */
-function band(r: number, y: number, h: number, mat: MeshBasicMaterial, seg = 48): Mesh {
-  const m = new Mesh(new CylinderGeometry(r, r, h, seg, 1, true), mat);
-  m.position.y = y;
-  return m;
-}
+/** One detail level's build: its static body, and the parts that move (arms lift, louver slats turn). */
+interface Level { root: Group; arms: Group[]; slats: Group[] }
 
-type Mats = Record<string, Material>;
+/** Builds one level: 0 full, 1 plain, 2 silhouette. */
+function buildLevel(lv: 0 | 1 | 2, mats: Record<string, Material>): Level {
+  const k = new Kit(), full = lv === 0, far = lv === 2, C = CHORD;
+  const root = new Group(), arms: Group[] = [], slats: Group[] = [];
+  const corners: Array<[number, number]> = [[C, C], [-C, C], [-C, -C], [C, -C]];
 
-/**
- * The column's body at a lower level: 1 is plain (the same stack without pipes, straps, rails or down-lights), 2 the
- * silhouette (a needle through drums, a few sides each). The rings and lit bands are their own.
- */
-function plainBody(mats: Mats, level: 1 | 2): Group {
-  const P = SENTINEL_PARTS, k = new Kit(), far = level === 2, n = far ? 6 : 12;
-  if (far) k.cyl('hull', 3.0, 0.3, 7, [0, 3.5, 0], 'y', n);
-  else for (const [y0, y1, rt, rb] of [[5.5, 7, 3.0, 2.5], [4.0, 5.5, 2.3, 1.85], [2.7, 4.0, 1.6, 1.15], [0.6, 2.7, 0.9, 0.2]] as const) k.cyl('hull', rt, rb, y1 - y0, [0, (y0 + y1) / 2, 0], 'y', n);
-  k.cyl('core', 2.5, 2.5, 28.5, [0, 7 + 28.5 / 2, 0], 'y', far ? 6 : 10, true);
-  // the two octagonal drums (always eight sides: their faces are the look), stripes on the near level only
-  for (const key of ['drumLower', 'drumMain'] as const) {
-    const [y0, y1, r] = P[key];
-    k.cyl('hull', r, r, y1 - y0, [0, (y0 + y1) / 2, 0], 'y', 8);
+  // ── the keel: four angled girder fins, an RCS cluster on each, probe prongs underneath ──
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + (i * Math.PI) / 2, sx = Math.sin(a), cz = Math.cos(a);
+    const P = (r: number, y: number): V3 => [sx * r, y, cz * r];
+    const w = far ? 0.45 : 0.36;
+    beam(k, 'slate', P(C * 1.3, SPINE_Y0 + 0.4), P(5.2, 3.2), w, w * 1.6);
     if (far) continue;
-    const ap = r * Math.cos(Math.PI / 8), w = 2 * r * Math.sin(Math.PI / 8);
-    for (const i of key === 'drumLower' ? [0, 2, 4, 6] : [1, 5]) { const a = face(i); k.box('stripe', [w * 0.75, (y1 - y0) * 0.6, 0.1], [Math.sin(a) * (ap + 0.06), (y0 + y1) / 2, Math.cos(a) * (ap + 0.06)], [0, a, 0]); }
+    beam(k, 'slate', P(5.2, 3.2), P(2.3, 1.0), w, w * 1.6);
+    beam(k, 'dark', P(C * 1.2, SPINE_Y0), P(2.3, 1.0), 0.3);
+    if (!full) { k.box('dark', [0.9, 0.9, 0.9], P(5.3, 3.2), [0, a, 0]); continue; }
+    // braces across the fin, and a thin armour web in its upper half
+    for (const t of [0.3, 0.6]) beam(k, 'dark', P(C * 1.2 + t * (5.2 - C * 1.2), SPINE_Y0 + 0.4 - t * (SPINE_Y0 - 2.8)), P(1.25 + t * 0.6, 1.4 + (1 - t) * 3.2), 0.16);
+    k.box('slate', [0.08, 2.0, 2.0], P(3.1, 5.2), [0, a + Math.PI / 2, 0]);
+    // the RCS quad at the fin's tip: four nozzles out, up, down and sideways, on a block
+    k.box('dark', [0.9, 0.9, 0.9], P(5.3, 3.2), [0, a, 0]);
+    for (const [dx, dy, dz] of [[0, 0, 1], [0, 1, 0], [0, -1, 0], [1, 0, 0]] as const) {
+      const o: V3 = [sx * 5.3 + (dx * cz + dz * sx) * 0.55, 3.2 + dy * 0.55, cz * 5.3 + (-dx * sx + dz * cz) * 0.55];
+      const e: V3 = [o[0] + (dx * cz + dz * sx) * 0.45, o[1] + dy * 0.45, o[2] + (-dx * sx + dz * cz) * 0.45];
+      pipe(k, 'dark', o, e, 0.12, 5, 0.24);
+    }
+    // a mooring bracket on two of them
+    if (i % 2 === 0) { k.box('dark', [0.2, 0.8, 0.9], P(4.2, 4.2), [0, a, 0]); k.box('dark', [0.6, 0.18, 0.9], P(4.45, 4.6), [0, a, 0]); }
   }
-  for (const key of ['coreMid', 'coreUpper'] as const) { const [y0, y1, r] = P[key]; k.cyl('core', r, r, y1 - y0, [0, (y0 + y1) / 2, 0], 'y', far ? 6 : 12, far); }
-  const [s0, s1, sr] = P.scannerCollar;
-  k.cyl('hull', sr, sr, s1 - s0, [0, (s0 + s1) / 2, 0], 'y', far ? 10 : 16);
-  const [c0, c1, cr] = P.crown;
-  k.cyl('hull', cr, cr + 0.3, c1 - c0, [0, (c0 + c1) / 2, 0], 'y', far ? 6 : 12);
-  // the needle, and on the plain level the eight round it with their warm tips
-  k.cyl('core', 0.05, 0.14, 10, [0, c1 + 5, 0], 'y', far ? 3 : 4, true);
-  k.add('tip', new CylinderGeometry(0.2, 0.2, 0.35, far ? 3 : 4), [0, c1 + 10, 0]);
-  if (!far) for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2 + 0.2, h = 4 + ((i * 5) % 7) * 0.5, r = P.antennas[2];
-    k.cyl('core', 0.03, 0.09, h, [Math.sin(a) * r, c1 + h / 2, Math.cos(a) * r], 'y', 3, true);
-    if (i % 2 === 0) k.add('tip', new CylinderGeometry(0.12, 0.12, 0.22, 3), [Math.sin(a) * r, c1 + h, Math.cos(a) * r]);
+  // the base frame the fins hang from, and the probe prongs
+  k.box('dark', [C * 2 + 0.8, 0.6, C * 2 + 0.8], [0, SPINE_Y0 - 0.3, 0]);
+  if (full) for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + 0.3, x = Math.sin(a) * 0.7, z = Math.cos(a) * 0.7, h = 2.6 + i * 0.9;
+    pipe(k, 'dark', [x, SPINE_Y0 - 0.6, z], [x * 1.4, SPINE_Y0 - 0.6 - h, z * 1.4], 0.07, 4, 0.12);
+    k.box('lamp', [0.12, 0.12, 0.12], [x * 1.4, SPINE_Y0 - 0.66 - h, z * 1.4]);
   }
-  return k.build(mats, 0);
-}
 
-/** A ring at a lower level: 1 is the collar and its skirt with fewer sides, 2 a flat disc (ring 4 stays open, sky through it). */
-function plainRing(row: { y0: number; y1: number; r: number; ri: number; open?: boolean }, mats: Mats, level: 1 | 2): Group {
-  const k = new Kit(), far = level === 2;
-  if (far && !row.open) k.cyl('hull', row.r, row.r, row.y1 - row.y0, [0, (row.y0 + row.y1) / 2, 0], 'y', 10);
-  else if (far) k.add('hull', new LatheGeometry([new Vector2(row.ri, row.y0), new Vector2(row.r, row.y0), new Vector2(row.r, row.y1), new Vector2(row.ri, row.y1), new Vector2(row.ri, row.y0)], 10));
-  else {
-    collar(k, 'hull', row.ri, row.r, row.y0, row.y1, 20);
-    if (!row.open) collar(k, 'core', row.ri, row.r - 1.1, row.y0 - 0.55, row.y0, 12);
+  // ── the spine: four chords, a tie frame every three, X braces on each face, conduits inside ──
+  const H = SPINE_Y1 - SPINE_Y0, bay = full ? 3 : 6.6;
+  for (const [x, z] of corners) beam(k, 'slate', [x, SPINE_Y0, z], [x, SPINE_Y1, z], far ? 0.5 : 0.44);
+  if (!far) for (let y = SPINE_Y0; y <= SPINE_Y1 + 1e-6; y += bay) {
+    for (let i = 0; i < 4; i++) { const [x0, z0] = corners[i]!, [x1, z1] = corners[(i + 1) % 4]!; beam(k, 'dark', [x0, y, z0], [x1, y, z1], 0.26); }
+    if (y + bay > SPINE_Y1 + 1e-6) continue;
+    // X bracing (one diagonal a bay on the plain level)
+    for (let i = 0; i < 4; i++) {
+      const [x0, z0] = corners[i]!, [x1, z1] = corners[(i + 1) % 4]!;
+      beam(k, 'dark', [x0, y, z0], [x1, y + bay, z1], 0.14);
+      if (full) beam(k, 'dark', [x1, y, z1], [x0, y + bay, z0], 0.14);
+    }
+    // gusset plates where the ties meet the chords
+    if (full && Math.round((y - SPINE_Y0) / bay) % 2 === 0) for (const [x, z] of corners) k.box('slate', [0.7, 0.5, 0.7], [x, y, z]);
   }
-  if (row.open && !far) for (let j = 0; j < 4; j++) { const a = (j * Math.PI) / 2; k.box('hull', [0.6, 0.5, row.ri - 2.6], [Math.sin(a) * (2.6 + row.ri) / 2, (row.y0 + row.y1) / 2, Math.cos(a) * (2.6 + row.ri) / 2], [0, a, 0]); }
-  return k.build(mats, 0);
+  // the conduits inside the truss (umbilicals and a cable tray), each with its lit run
+  if (full) {
+    for (const [x, z] of [[0.55, 0.3], [-0.45, -0.5]] as const) pipe(k, 'dark', [x, SPINE_Y0, z], [x, SPINE_Y1, z], 0.2, 6);
+    k.box('dark', [0.9, H, 0.12], [0, (SPINE_Y0 + SPINE_Y1) / 2, 0.85]);
+  }
+  for (let r = 0; r < RUNS; r++) {
+    const y0 = SPINE_Y0 + (r / RUNS) * H + 0.15, y1 = SPINE_Y0 + ((r + 1) / RUNS) * H - 0.15;
+    if (!far) k.box(`run${r}`, [0.12, y1 - y0, 0.05], [0, (y0 + y1) / 2, 0.93]);
+    // the port trunk's indicator, seen from outside
+    k.box(`run${r}`, [0.06, y1 - y0, 0.14], [-C - 1.42, (y0 + y1) / 2, 0.6]);
+  }
+  // hooded floods along the chords, raking the plate beside them (a hood, a lit lens)
+  if (full) for (let j = 0; j < 7; j++) {
+    const [x, z] = corners[j % 4]!, y = 9.5 + j * 4.3, sx = Math.sign(x), sz = Math.sign(z);
+    k.box('dark', [0.5, 0.32, 0.5], [x + sx * 0.38, y, z + sz * 0.38]);
+    k.box('dark', [0.62, 0.08, 0.62], [x + sx * 0.42, y + 0.2, z + sz * 0.42]);
+    k.box('flood', [0.36, 0.05, 0.36], [x + sx * 0.42, y - 0.17, z + sz * 0.42]);
+  }
+
+  // ── armoured cowlings: the power core low on the spine, the crown housing at the top ──
+  const cowl = (y0: number, y1: number, w: number, d: number): void => {
+    k.box('slate', [w, y1 - y0, d], [0, (y0 + y1) / 2, 0]);
+    if (far) return;
+    // panel seams and lips round the top and bottom
+    for (const y of [y0 + 0.12, y1 - 0.12]) k.box('dark', [w + 0.18, 0.24, d + 0.18], [0, y, 0]);
+    k.box('dark', [w + 0.04, 0.08, d + 0.04], [0, (y0 + y1) / 2, 0]);
+    if (!full) return;
+    // vertical straps at the corners, rivet rows along the lips
+    for (const [sx, sz] of [[1, 1], [-1, 1], [-1, -1], [1, -1]] as const) k.box('dark', [0.3, y1 - y0, 0.3], [sx * w / 2, (y0 + y1) / 2, sz * d / 2]);
+    for (const y of [y0 + 0.38, y1 - 0.38]) for (let i = 0; i < 3; i++) {
+      const t = -0.3 + i * 0.3;
+      k.box('dark', [0.12, 0.12, 0.06], [t * w, y, d / 2 + 0.03]);
+      k.box('dark', [0.12, 0.12, 0.06], [t * w, y, -d / 2 - 0.03]);
+    }
+  };
+  cowl(8.2, 11.6, 4.4, 4.4);
+  // the power core's vents: a slot grille on the approach face, warm behind
+  if (!far) {
+    for (let i = 0; i < 4; i++) k.box('dark', [2.6, 0.12, 0.14], [0, 9.2 + i * 0.5, 2.23]);
+    k.box(`run0`, [2.4, 1.8, 0.04], [0, 9.95, 2.19]);
+  }
+  cowl(36.4, 38.6, 4.0, 4.0);
+  if (!far) cowl(38.6, 40.4, 3.0, 3.0);
+
+  // ── the scanner housing: a heavy box round the spine, louvered apertures front and back, the lit core behind ──
+  const W = SCAN_W, sy = (SCAN_Y0 + SCAN_Y1) / 2, sh = SCAN_Y1 - SCAN_Y0;
+  // side walls and top and bottom: the front and back are frames round the apertures
+  const apW = W * 2 - 1.3, apH = sh - 1.6;
+  if (far) k.box('slate', [W * 2, sh, W * 2 - 1.2], [0, sy, 0]);
+  else {
+    k.box('slate', [0.5, sh, W * 2], [W - 0.25, sy, 0]);
+    k.box('slate', [0.5, sh, W * 2], [-W + 0.25, sy, 0]);
+    k.box('slate', [W * 2 + 0.3, 0.6, W * 2 + 0.3], [0, SCAN_Y0 + 0.3, 0]);
+    k.box('slate', [W * 2 + 0.3, 0.6, W * 2 + 0.3], [0, SCAN_Y1 - 0.3, 0]);
+  }
+  if (!far) for (const s of [1, -1]) {
+    const fz = s * W;
+    // the frame: thick jambs and a hood over the aperture
+    k.box('dark', [0.45, apH + 0.3, 0.5], [apW / 2 + 0.22, sy, fz]);
+    k.box('dark', [0.45, apH + 0.3, 0.5], [-apW / 2 - 0.22, sy, fz]);
+    k.box('dark', [apW + 1.2, 0.35, 0.9], [0, sy + apH / 2 + 0.2, fz + s * 0.2]);
+    k.box('dark', [apW + 0.9, 0.25, 0.6], [0, sy - apH / 2 - 0.15, fz]);
+    // the back of the bay, dark, the core lamps are their own meshes
+    k.box('dark', [apW, apH, 0.1], [0, sy, fz - s * 0.6]);
+    if (full) for (const y of [sy - apH / 2 - 0.15, sy + apH / 2 + 0.2]) for (let i = 0; i < 6; i++) k.box('slate', [0.1, 0.1, 0.06], [-apW / 2 + (i + 0.5) * (apW / 6), y, fz + s * (y > sy ? 0.67 : 0.33)]);
+    // the louver slats: their own groups, each turns on its long axis
+    {
+      const n = full ? 7 : 5, sp = apH / n;
+      for (let i = 0; i < n; i++) {
+        const g = new Group();
+        g.position.set(0, sy - apH / 2 + (i + 0.5) * sp, fz - s * 0.12);
+        g.userData.side = s;
+        const m = new Mesh(new BoxGeometry(apW, sp * 0.94, 0.09), mats.dark);
+        g.add(m);
+        slats.push(g);
+      }
+    }
+  }
+  // the radiator bank on the starboard side (+x): three rows of thin fin plates on pipe headers, sky between
+  {
+    const x0 = W + 0.1, x1 = W + 4.4, rows = full ? 3 : 1, rowH = full ? 2.4 : 7.6;
+    if (!far) k.box('dark', [0.5, sh + 0.6, 1.2], [x0 + 0.2, sy, 0]);
+    for (let r = 0; r < rows; r++) {
+      const ry = !full ? sy : SCAN_Y0 + 0.2 + r * 2.0 + rowH / 2 - 0.5;
+      const ry0 = ry - rowH / 2, ry1 = ry + rowH / 2;
+      for (const fz of far ? [0] : full ? [-0.55, 0, 0.55] : [-0.4, 0.4]) k.box('hull', [x1 - x0, rowH - 0.25, 0.05], [(x0 + x1) / 2 + 0.2, ry, fz]);
+      if (far) continue;
+      for (const y of [ry0, ry1]) pipe(k, 'dark', [x0 + 0.3, y, 0], [x1 + 0.3, y, 0], 0.11, full ? 6 : 3);
+      if (full) for (let i = 1; i < 6; i++) beam(k, 'dark', [x0 + 0.3 + i * ((x1 - x0) / 6), ry0, 0], [x0 + 0.3 + i * ((x1 - x0) / 6), ry1, 0], 0.05, 1.2);
+    }
+    if (full) { beam(k, 'dark', [x0 + 0.2, SCAN_Y0 - 0.2, 0], [x1, SCAN_Y0 + 0.6, 0], 0.18); beam(k, 'dark', [x0 + 0.2, SCAN_Y1 + 0.2, 0], [x1, SCAN_Y1 - 0.6, 0], 0.18); }
+  }
+  // the conduit trunk on the port side (-x): one heavy insulated run, clamped to the chords every few metres
+  {
+    const tx = -C - 1.15, tz = 0.6;
+    pipe(k, 'slate', [tx, SPINE_Y0 + 0.4, tz], [tx, SPINE_Y1 - 1.6, tz], far ? 0.5 : 0.48, far ? 5 : full ? 10 : 6);
+    if (!far) for (let y = SPINE_Y0 + 1.6; y < SPINE_Y1 - 2; y += full ? 2.4 : 4.8) {
+      k.box('dark', [1.2, 0.32, 1.2], [tx, y, tz]);
+      if (full) beam(k, 'dark', [tx + 0.5, y, tz], [-C, y, tz], 0.24);
+    }
+    // where it dives into the power core and comes out at the crown
+    if (full) { pipe(k, 'dark', [tx, SPINE_Y0 + 0.4, tz], [-C, SPINE_Y0 + 1.6, tz], 0.4, 6); pipe(k, 'dark', [tx, SPINE_Y1 - 1.6, tz], [-C, SPINE_Y1 - 3.0, tz], 0.4, 6); }
+  }
+
+  // ── the mast: a tapered needle, offset dishes, a high-gain horn, guy lines to the top arms ──
+  const M0 = 40.4;
+  pipe(k, 'dark', [0, M0, 0], [0, SENTINEL_HEIGHT, 0], far ? 0.32 : 0.36, far ? 4 : 8, 0.05);
+  k.box('lamp', [0.2, 0.2, 0.2], [0, SENTINEL_HEIGHT, 0]);
+  if (!far) {
+    // two dishes on short booms, looking different ways; a horn below them
+    for (const [y, a, r] of [[42.6, 0.5, 1.2], [45.2, 2.6, 0.85]] as const) {
+      const dx = Math.sin(a), dz = Math.cos(a);
+      beam(k, 'dark', [0, y, 0], [dx * 1.3, y, dz * 1.3], 0.14);
+      const dish = new LatheGeometry((full ? [0, 0.3, 0.6, 0.85, 1] : [0, 0.6, 1]).map((t) => new Vector2(t * r, t * t * r * 0.45)), full ? 12 : 6);
+      dish.rotateX(Math.PI / 2);
+      k.add('slate', dish, [dx * 1.5, y, dz * 1.5], [0, a, 0]);
+      pipe(k, 'dark', [dx * 1.5, y, dz * 1.5], [dx * (1.5 + r * 0.7), y, dz * (1.5 + r * 0.7)], 0.03, 3);
+    }
+    const ha = 4.2, hx = Math.sin(ha), hz = Math.cos(ha);
+    pipe(k, 'dark', [hx * 0.4, 41.4, hz * 0.4], [hx * 1.9, 41.7, hz * 1.9], 0.12, full ? 8 : 4, 0.48);
+    // a ring of short whips at the crown, warm tips on two
+    if (full) for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + 0.8, x = Math.sin(a) * 1.2, z = Math.cos(a) * 1.2, h = 2.6 + i * 0.7;
+      pipe(k, 'dark', [x, M0, z], [x, M0 + h, z], 0.06, 3, 0.02);
+      if (i % 2 === 0) k.box('lamp', [0.1, 0.1, 0.1], [x, M0 + h, z]);
+    }
+  }
+
+  // ── the gantry tiers: three arms each, every tier turned 60 degrees on the last ──
+  TIERS.forEach((t, ti) => {
+    for (let j = 0; j < 3; j++) {
+      const a = (j * Math.PI * 2) / 3 + ti * (Math.PI / 3) + Math.PI / 6;
+      const g = new Group();
+      g.position.set(0, t.y, 0);
+      g.rotation.y = a;
+      const ak = new Kit(), L = t.len, R = C + 0.3;
+      const key = `run${runAt(t.y)}`;
+      // the clamp: a flange plate on the chords, two cheek brackets, a pivot pin
+      if (!far) ak.box('dark', [2.0, 1.9, 0.3], [0, 0, R]);
+      if (full) {
+        for (const x of [-0.62, 0.62]) ak.box('slate', [0.16, 1.4, 1.3], [x, 0, R + 0.6]);
+        ak.cyl('dark', 0.3, 0.3, 1.6, [0, 0, R + 0.75], 'x', 6);
+        for (const [bx, by] of [[-0.8, 0.75], [0.8, 0.75], [-0.8, -0.75], [0.8, -0.75]] as const) ak.box('dark', [0.18, 0.18, 0.14], [bx, by, R + 0.2]);
+      }
+      // the arm: segmented armour cowls with seams between, stepping down toward the tip
+      const segs = far ? 1 : full ? 3 : 2, z0 = far ? R : R + 1.2, segL = (L - z0 + 0.4) / segs;
+      for (let s = 0; s < segs; s++) {
+        const sc = far ? 1 : 1 - s * 0.12, zc = z0 + (s + 0.5) * segL;
+        ak.box('slate', [1.25 * sc, 1.0 * sc, segL - (far ? 0 : 0.14)], [0, 0, zc]);
+        if (full) {
+          // a raised panel on top, a hatch, rivets along the seam
+          ak.box('slate', [0.9 * sc, 0.08, segL * 0.6], [0, 0.5 * sc + 0.04, zc]);
+        }
+      }
+      // the lit channel: a thin slot recessed in a trough down each side, the trough's lips standing proud of it
+      const cz0 = z0 + 0.1, cz1 = L - 0.2, sideX = 0.63;
+      // (one slot box right through the arm, its ends showing on both sides; the trough lips only up close)
+      ak.box(key, [sideX * 2 - 0.02, 0.1, cz1 - cz0], [0, -0.02, (cz0 + cz1) / 2]);
+      if (full) for (const sx of [-1, 1]) for (const dy of [-0.14, 0.1]) ak.box('dark', [0.1, 0.05, cz1 - cz0], [sx * (sideX + 0.02), dy, (cz0 + cz1) / 2]);
+      // under the arm: a brace back to the spine and ribs in a truss web
+      if (!far) beam(ak, 'dark', [0, -0.4, L * 0.62], [0, -2.6, R + 0.2], 0.22);
+      if (full) for (let r = 1; r < 3; r++) { const z = z0 + (r / 3) * (L * 0.62 - z0); beam(ak, 'dark', [0, -0.42, z], [0, -0.42 - (2.2 * (L * 0.62 - z)) / (L * 0.62 - R), z], 0.1, 0.06); }
+      // the tip: an end block with the alignment cross recessed in its face
+      if (!far) {
+        ak.box('dark', [1.45, 1.2, 0.45], [0, 0, L]);
+        ak.box(key, [0.7, 0.09, 0.04], [0, 0, L + 0.235]);
+        ak.box(key, [0.09, 0.7, 0.04], [0, 0, L + 0.235]);
+      }
+      // a small warm beacon on top of the tip, as the gate's spires have
+      if (!far) ak.box('lamp', [0.12, 0.12, 0.12], [0, 0.66, L]);
+      g.add(ak.build(mats, 0));
+      arms.push(g);
+      root.add(g);
+      // guy lines from the needle to the top tier's tips (they don't lift with the arms: they are slack cable)
+      if (!far && ti === TIERS.length - 1) {
+        const tx = Math.sin(a) * L, tz = Math.cos(a) * L;
+        pipe(k, 'dark', [0, 47, 0], [tx, t.y + 0.5, tz], 0.025, 3);
+      }
+    }
+  });
+
+  root.add(k.build(mats, full ? 0.9 : 0));
+  for (const s of slats) root.add(s);
+  return { root, arms, slats };
 }
 
 /**
  * The Gate Sentinel. `root` goes in the scene; `update(dt)` each frame; the state code drives it with `setState`,
- * `setOverrideProgress` and `setSpeaking`. Rings are their own groups (`ring1`..`ring4`) so they turn; each teal band is its own
- * mesh, bottom to top (ring 1, the main drum's slots behind its shutters, ring 2, ring 3, ring 4, the crown).
+ * `setOverrideProgress` and `setSpeaking`. Its lit runs are its own materials, bottom to top, so the override lights them in turn.
  */
 export class Sentinel {
   readonly root = new Group();
-  /** The scanner collar's band: where the uplink's line meets it and the gate's bolt leaves from. */
+  /** The scanner core (where the uplink's line meets it and the gate's bolt leaves from). */
   readonly scanner: Mesh;
-  /** The antenna crown's tip (for anything that wants the top). */
+  /** The mast's tip (for anything that wants the top). */
   readonly top = new Group();
-  private readonly rings: Group[] = [];
-  private readonly bands: Mesh[] = [];
-  private readonly bandMats: MeshBasicMaterial[] = [];
-  private readonly shutters: Group[] = [];
-  private readonly scanMat: MeshBasicMaterial;
+  private readonly runMats: MeshBasicMaterial[] = [];
+  private readonly floodMat: MeshBasicMaterial;
+  private readonly amberMat: MeshBasicMaterial;
+  private readonly tealMat: MeshBasicMaterial;
+  private readonly tealCore: Mesh;
+  private readonly levels: Level[] = [];
   private state: SentinelState = 'locked';
   private progress = 0;
   private speaking = 0;
   private time = 0;
-  /** How far each band is lit (0 to 1, eased), how open the shutters are, how fast the rings turn, how strong the amber is. */
+  /** How far each run is lit (0 to 1), how open the louvers are, how high the arms are, how strong the amber is, how bright the floods. */
   private lit: number[] = [];
-  private shut = 0;
-  private spin = 1;
+  private louver = 0;
+  private lift = 0;
   private amber = 1;
-  /** The next band may light after this (s): one every BAND_STEP. */
-  private bandWait = 0;
-  /** What each detail level shows (only one level is visible), the bands' geometry at each level, and the level shown. */
-  private readonly levels: Group[][] = [[], [], []];
-  private readonly bandGeos: Array<{ m: Mesh; g: BufferGeometry[] }> = [];
+  private flood = 0.35;
   private level = 0;
 
   constructor() {
-    const M = sentinelMaterials(), P = SENTINEL_PARTS;
-    const mats = { hull: M.hull, core: M.core, stripe: M.stripe, down: M.down, tip: M.tip } as Record<string, Material>;
-    const k = new Kit(), rnd = seeded(53);
-    // 1. the base spike: four stepped tiers and a tip needle, small fins on the upper two tiers
-    const tiers: Array<[number, number, number, number]> = [[5.5, 7, 3.0, 2.5], [4.0, 5.5, 2.3, 1.85], [2.7, 4.0, 1.6, 1.15], [1.9, 2.7, 0.9, 0.55]];
-    for (const [y0, y1, rt, rb] of tiers) k.cyl('hull', rt, rb, y1 - y0, [0, (y0 + y1) / 2, 0], 'y', 16);
-    k.cyl('core', 0.15, 0.04, 1.9, [0, 0.95, 0], 'y', 6);
-    for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI) / 4;
-      for (const [y, r, h] of [[6.2, 2.75, 1.2], [4.7, 2.05, 1.1]] as const) k.box('core', [0.12, h, 0.8], [Math.sin(a) * r, y, Math.cos(a) * r], [0, a, 0]);
+    const gate = materials();
+    for (let r = 0; r < RUNS; r++) this.runMats.push(new MeshBasicMaterial({ color: new Color(0, 0, 0), toneMapped: false, fog: false }));
+    this.floodMat = new MeshBasicMaterial({ color: FLOOD.clone(), toneMapped: false, fog: false });
+    const mats: Record<string, Material> = { slate: gate.slate!, dark: gate.dark!, hull: gate.hull!, lamp: gate.lamp!, flood: this.floodMat };
+    this.runMats.forEach((m, r) => { mats[`run${r}`] = m; });
+    for (const lv of [0, 1, 2] as const) {
+      const l = buildLevel(lv, mats);
+      l.root.name = `lod${lv}`;
+      this.levels.push(l);
+      this.root.add(l.root);
     }
-    // the mast through the middle, end to end
-    k.cyl('core', 2.5, 2.5, 28.5, [0, 7 + 28.5 / 2, 0], 'y', 10);
-    // 2. the lower drum: eight sides, Keep Clear stripes on four faces, down-lights under it
-    const [l0, l1, lr] = P.drumLower;
-    k.cyl('hull', lr, lr, l1 - l0, [0, (l0 + l1) / 2, 0], 'y', 8);
-    k.cyl('hull', lr + 0.25, lr + 0.25, 0.35, [0, l0 + 0.18, 0], 'y', 8);
-    k.cyl('hull', lr + 0.25, lr + 0.25, 0.35, [0, l1 - 0.18, 0], 'y', 8);
-    const lap = lr * Math.cos(Math.PI / 8), lw = 2 * lr * Math.sin(Math.PI / 8);
-    // vertical straps down the drums' corners
-    const straps = (r: number, y0: number, y1: number): void => { for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; k.box('hull', [0.36, y1 - y0, 0.36], [Math.sin(a) * r, (y0 + y1) / 2, Math.cos(a) * r], [0, a, 0]); } };
-    straps(lr, l0, l1);
-    for (let i = 0; i < 8; i += 2) { const a = face(i); k.box('stripe', [lw * 0.72, (l1 - l0) * 0.6, 0.1], [Math.sin(a) * (lap + 0.06), (l0 + l1) / 2, Math.cos(a) * (lap + 0.06)], [0, a, 0]); }
-    for (let i = 0; i < 8; i++) { const a = face(i); k.box('down', [0.7, 0.08, 0.3], [Math.sin(a) * lr * 0.75, l0 - 0.05, Math.cos(a) * lr * 0.75], [0, a, 0]); }
-    // 4 and 7. the piped core segments: thin pipes wrapped round the mast
-    for (const [y0, y1, r] of [P.coreMid, P.coreUpper]) {
-      k.cyl('core', r, r, y1 - y0, [0, (y0 + y1) / 2, 0], 'y', 16);
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2 + rnd() * 0.15, pr = 0.16 + rnd() * 0.12;
-        k.cyl('core', pr, pr, y1 - y0 + 0.6, [Math.sin(a) * (r + pr), (y0 + y1) / 2, Math.cos(a) * (r + pr)], 'y', 5);
-      }
-      k.cyl('hull', r + 0.45, r + 0.45, 0.3, [0, y0 + 0.2, 0], 'y', 16);
-      k.cyl('hull', r + 0.45, r + 0.45, 0.3, [0, y1 - 0.2, 0], 'y', 16);
-    }
-    // 5. the main collar drum: eight sides, two stripe panels; the four shutters are their own groups below
-    const [m0, m1, mr] = P.drumMain;
-    k.cyl('hull', mr, mr, m1 - m0, [0, (m0 + m1) / 2, 0], 'y', 8);
-    for (const y of [m0 + 0.2, m1 - 0.2]) k.cyl('hull', mr + 0.3, mr + 0.3, 0.4, [0, y, 0], 'y', 8);
-    const map = mr * Math.cos(Math.PI / 8), mw = 2 * mr * Math.sin(Math.PI / 8);
-    straps(mr, m0, m1);
-    for (const i of [1, 5]) { const a = face(i); k.box('stripe', [mw * 0.78, (m1 - m0) * 0.62, 0.1], [Math.sin(a) * (map + 0.06), (m0 + m1) / 2, Math.cos(a) * (map + 0.06)], [0, a, 0]); }
-    for (let i = 0; i < 8; i++) { const a = face(i); k.box('down', [0.6, 0.08, 0.3], [Math.sin(a) * mr * 0.8, m0 - 0.05, Math.cos(a) * mr * 0.8], [0, a, 0]); }
-    // 9. the scanner collar (its amber band is its own mesh)
-    const [s0, s1, sr] = P.scannerCollar;
-    k.cyl('hull', sr, sr, s1 - s0, [0, (s0 + s1) / 2, 0], 'y', 24);
-    k.cyl('hull', sr + 0.25, sr + 0.25, 0.3, [0, s0 + 0.15, 0], 'y', 24);
-    k.cyl('hull', sr + 0.25, sr + 0.25, 0.3, [0, s1 - 0.15, 0], 'y', 24);
-    // 11. the crown housing, with a railing lip
-    const [c0, c1, cr] = P.crown;
-    k.cyl('hull', cr, cr + 0.3, c1 - c0, [0, (c0 + c1) / 2, 0], 'y', 16);
-    k.ring('hull', cr + 0.55, 0.07, [0, c1 + 0.5, 0], 'y', 24);
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; k.cyl('hull', 0.05, 0.05, 0.6, [Math.sin(a) * (cr + 0.55), c1 + 0.2, Math.cos(a) * (cr + 0.55)], 'y', 4); }
-    // 12. the antenna crown: one long needle and eight shorter ones on a circle, warm white tips
-    k.cyl('core', 0.03, 0.12, 10, [0, c1 + 5, 0], 'y', 6);
-    k.add('tip', new CylinderGeometry(0.16, 0.16, 0.3, 6), [0, c1 + 10, 0]);
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2 + 0.2, h = 4 + ((i * 5) % 7) * 0.5, r = P.antennas[2];
-      k.cyl('core', 0.025, 0.08, h, [Math.sin(a) * r, c1 + h / 2, Math.cos(a) * r], 'y', 5);
-      if (i % 2 === 0) k.add('tip', new CylinderGeometry(0.1, 0.1, 0.2, 5), [Math.sin(a) * r, c1 + h, Math.cos(a) * r]);
-    }
-    const body = k.build(mats, 0.4);
-    body.name = 'body';
-    const plain = plainBody(mats, 1), sil = plainBody(mats, 2);
-    plain.name = 'body_lod1'; sil.name = 'body_lod2';
-    this.root.add(body, plain, sil);
-    this.levels[0]!.push(body); this.levels[1]!.push(plain); this.levels[2]!.push(sil);
-    this.top.position.set(0, P.antennas[1], 0);
+    // the scanner core behind the louvers, front and back: an amber sweep (refusal) and a steady teal (its voice, transit allowed)
+    const sy = SENTINEL_LINK_Y, apW = SCAN_W * 2 - 1.3, apH = SCAN_Y1 - SCAN_Y0 - 1.6;
+    this.amberMat = new MeshBasicMaterial({ color: AMBER.clone(), map: sweep().clone(), toneMapped: false, fog: false });
+    (this.amberMat.map as CanvasTexture).wrapS = RepeatWrapping;
+    (this.amberMat.map as CanvasTexture).needsUpdate = true;
+    this.tealMat = new MeshBasicMaterial({ color: new Color(0, 0, 0), toneMapped: false, fog: false });
+    this.scanner = new Mesh(new BoxGeometry(apW - 0.1, apH - 0.1, SCAN_W * 2 - 1.05), this.amberMat);
+    this.scanner.position.y = sy;
+    this.scanner.name = 'scanner';
+    this.tealCore = new Mesh(new BoxGeometry(apW - 0.12, apH - 0.12, SCAN_W * 2 - 1.07), this.tealMat);
+    this.tealCore.position.y = sy;
+    this.tealCore.name = 'scanner_voice';
+    this.root.add(this.scanner, this.tealCore);
+    this.top.position.set(0, SENTINEL_HEIGHT, 0);
     this.root.add(this.top);
-
-    // 3, 6, 8 and 10: the rings, each its own group so it turns. R4 is open, on four spokes.
-    const ringRows: Array<{ name: string; y0: number; y1: number; r: number; ri: number; open?: boolean }> = [
-      { name: 'ring1', y0: P.ring1[0], y1: P.ring1[1], r: P.ring1[2], ri: 3.3 },
-      { name: 'ring2', y0: P.ring2[0], y1: P.ring2[1], r: P.ring2[2], ri: 3.1 },
-      { name: 'ring3', y0: P.ring3[0], y1: P.ring3[1], r: P.ring3[2], ri: 3.1 },
-      { name: 'ring4', y0: P.ring4[0], y1: P.ring4[1], r: P.ring4[2], ri: 5.3, open: true },
-    ];
-    const newBand = (): MeshBasicMaterial => new MeshBasicMaterial({ color: new Color(0, 0, 0), map: M.dash, alphaTest: 0.5, toneMapped: false, fog: false });
-    const ringMats: MeshBasicMaterial[] = [];
-    ringRows.forEach((row, i) => {
-      const rk = new Kit();
-      collar(rk, 'hull', row.ri, row.r, row.y0, row.y1);
-      // a skirt stepped in under the rim, so the collar reads as a heavy plate, not a sheet
-      if (!row.open) collar(rk, 'core', row.ri, row.r - 1.1, row.y0 - 0.55, row.y0, 20);
-      // riveted straps over the rim, every forty-five degrees
-      for (let j = 0; j < 8; j++) { const a = (j / 8) * Math.PI * 2; rk.box('hull', [0.32, row.y1 - row.y0 + 0.1, 0.12], [Math.sin(a) * (row.r + 0.04), (row.y0 + row.y1) / 2, Math.cos(a) * (row.r + 0.04)], [0, a, 0]); }
-      // a railing round the top edge
-      rk.ring('hull', row.r - 0.35, 0.05, [0, row.y1 + 0.55, 0], 'y', 24);
-      for (let j = 0; j < 8; j++) { const a = (j / 8) * Math.PI * 2; rk.cyl('hull', 0.04, 0.04, 0.55, [Math.sin(a) * (row.r - 0.35), row.y1 + 0.28, Math.cos(a) * (row.r - 0.35)], 'y', 4); }
-      if (row.open) for (let j = 0; j < 4; j++) { const a = (j * Math.PI) / 2; rk.box('hull', [0.6, 0.5, row.ri - 2.6], [Math.sin(a) * (2.6 + row.ri) / 2, (row.y0 + row.y1) / 2, Math.cos(a) * (2.6 + row.ri) / 2], [0, a, 0]); }
-      // down-lights under the collar
-      for (let j = 0; j < 8; j++) { const a = (j / 8) * Math.PI * 2 + Math.PI / 8; rk.box('down', [0.5, 0.06, 0.25], [Math.sin(a) * (row.r - 0.9), row.y0 - 0.04, Math.cos(a) * (row.r - 0.9)], [0, a, 0]); }
-      const fine = rk.build(mats, 0.3);
-      fine.name = `${row.name}_lod0`;
-      const g = new Group();
-      g.name = row.name;
-      const plain = plainRing(row, mats, 1), sil = plainRing(row, mats, 2);
-      g.add(fine, plain, sil);
-      this.levels[0]!.push(fine); this.levels[1]!.push(plain); this.levels[2]!.push(sil);
-      const bm = newBand();
-      ringMats.push(bm);
-      const bandMesh = band(row.r + 0.03, (row.y0 + row.y1) / 2, 0.3, bm);
-      bandMesh.name = `band_${row.name}`;
-      g.add(bandMesh);
-      this.rings.push(g);
-      this.root.add(g);
-      // bottom to top: ring 1, then the drum's slots (added below), then rings 2 to 4
-      this.bands.push(bandMesh);
-      if (i === 0) this.bands.push(new Mesh()); // the drum slots' place in the order, filled below
-    });
-    // the main drum's teal slots, behind the shutters, and the four shutters on the even faces (they slide up)
-    const slots = new Group();
-    slots.name = 'band_drumMain';
-    const slotMat = newBand();
-    slotMat.map = null; slotMat.alphaTest = 0;
-    for (let i = 0; i < 8; i += 2) {
-      const a = face(i);
-      for (const dx of [-0.6, 0.6]) {
-        const s = new Mesh(new CylinderGeometry(0.12, 0.12, (m1 - m0) * 0.55, 4), slotMat);
-        s.position.set(Math.sin(a) * (map + 0.02) + Math.cos(a) * dx, (m0 + m1) / 2, Math.cos(a) * (map + 0.02) - Math.sin(a) * dx);
-        slots.add(s);
-      }
-      const sk = new Kit();
-      sk.box('hull', [mw * 0.82, (m1 - m0) * 0.7, 0.18], [0, 0, 0]);
-      sk.box('core', [mw * 0.82, 0.12, 0.22], [0, (m1 - m0) * 0.35 - 0.06, 0]);
-      const sh = sk.build(mats, 0);
-      const g = new Group();
-      g.name = `shutters_${i / 2}`;
-      g.add(sh);
-      g.position.set(Math.sin(a) * (map + 0.14), (m0 + m1) / 2, Math.cos(a) * (map + 0.14));
-      g.rotation.y = a;
-      this.shutters.push(g);
-      this.root.add(g);
-    }
-    this.root.add(slots);
-    this.bands[1] = slots as unknown as Mesh;
-    // past 2 km the shutters and their slots are a few pixels: the silhouette level leaves them out
-    this.levels[0]!.push(...this.shutters); this.levels[1]!.push(...this.shutters);
-    const crownMat = newBand();
-    const crownBand = band(P.crown[2] + 0.32, P.crown[0] + 1.4, 0.26, crownMat, 32);
-    crownBand.name = 'band_crown';
-    this.root.add(crownBand);
-    this.bands.push(crownBand);
-    // the scanner: a dim amber band with one bright segment that sweeps round it (its map scrolls)
-    this.scanMat = new MeshBasicMaterial({ color: AMBER.clone(), map: M.sweep.clone(), toneMapped: false, fog: false });
-    (this.scanMat.map as CanvasTexture).wrapS = RepeatWrapping;
-    this.scanner = band(sr + 0.04, SENTINEL_LINK_Y, 0.5, this.scanMat, 48);
-    this.scanner.name = 'band_scanner';
-    this.root.add(this.scanner);
-    // the bands' materials in the bands' order, bottom to top
-    this.bandMats.push(ringMats[0]!, slotMat, ringMats[1]!, ringMats[2]!, ringMats[3]!, crownMat);
-    this.lit = this.bands.map(() => 0);
-    // every round band keeps a lighter cylinder for the far levels
-    for (const m of [...this.bands.filter((b) => b.geometry instanceof CylinderGeometry), this.scanner]) {
-      const { radiusTop: r, height: h } = (m.geometry as CylinderGeometry).parameters;
-      this.bandGeos.push({ m, g: BAND_SEG.map((n, i) => (i === 0 ? m.geometry : new CylinderGeometry(r, r, h, n, 1, true))) });
-    }
+    this.lit = this.runMats.map(() => 0);
     this.setLevel(0, true);
     this.apply();
   }
 
+  setState(s: SentinelState): void { this.state = s; }
+  /** The override's progress, 0 to 1: lights the runs bottom to top, and the amber is gone by halfway. */
+  setOverrideProgress(p: number): void { this.progress = Math.max(0, Math.min(1, p)); }
+  /** While it speaks, its scanner core swells and falls with the words. */
+  setSpeaking(on: boolean): void { if (on) this.speaking = Math.max(this.speaking, 0.25); else this.speaking = 0; }
+  /** A line on the radio: it speaks for this long (s). */
+  speak(secs: number): void { this.speaking = Math.max(this.speaking, secs); }
+
   /** The detail level for a view from `d` away (units), with slack so it holds at the edges. */
   detailFor(d: number): void {
     const [a, b] = SENTINEL_LOD, l = this.level;
-    const next = d < a - (l === 0 ? -LOD_SLACK : LOD_SLACK) ? 0 : d < b - (l <= 1 ? -LOD_SLACK : LOD_SLACK) ? 1 : 2;
-    this.setLevel(next);
+    this.setLevel(d < a + (l === 0 ? LOD_SLACK : -LOD_SLACK) ? 0 : d < b + (l <= 1 ? LOD_SLACK : -LOD_SLACK) ? 1 : 2);
   }
 
   /** Shows one detail level (0 full, 1 plain, 2 silhouette). */
@@ -355,44 +404,26 @@ export class Sentinel {
     n = Math.max(0, Math.min(2, Math.round(n)));
     if (n === this.level && !force) return;
     this.level = n;
-    const shown = new Set(this.levels[n]);
-    for (const list of this.levels) for (const o of list) o.visible = shown.has(o);
-    this.slotsHidden = n === 2;
-    for (const { m, g } of this.bandGeos) m.geometry = g[n]!;
+    this.levels.forEach((l, i) => { l.root.visible = i === n; });
   }
   get detail(): number { return this.level; }
-  private slotsHidden = false;
-
-  setState(s: SentinelState): void { this.state = s; }
-  /** The override's progress, 0 to 1: lights the bands bottom to top, and the amber is gone by halfway. */
-  setOverrideProgress(p: number): void { this.progress = Math.max(0, Math.min(1, p)); }
-  /** While it speaks, its scanner band pulses teal. */
-  setSpeaking(on: boolean): void { if (on) this.speaking = Math.max(this.speaking, 0.25); else this.speaking = 0; }
-  /** A line on the radio: it speaks for this long (s). */
-  speak(secs: number): void { this.speaking = Math.max(this.speaking, secs); }
 
   update(dt: number): void {
     this.time += dt;
     this.speaking = Math.max(0, this.speaking - dt);
     const s = this.state, p = s === 'open' ? 1 : s === 'overriding' ? this.progress : 0;
-    // rings: slow when locked, faster as the override runs, a steady slow turn when open
-    const spinGoal = s === 'overriding' ? 1 + 2.5 * p : 1;
-    this.spin += (spinGoal - this.spin) * Math.min(1, dt * 1.5);
-    this.rings.forEach((g, i) => { g.rotation.y += SPIN[i]! * this.spin * dt; });
-    // shutters open with the override (fully by two thirds), over SHUTTER_T at most
-    const shutGoal = s === 'open' ? 1 : s === 'overriding' ? Math.min(1, p * 1.5) : 0;
-    const ds = dt / SHUTTER_T;
-    this.shut = shutGoal > this.shut ? Math.min(shutGoal, this.shut + ds) : Math.max(shutGoal, this.shut - ds);
-    // bands: as many lit as the progress says, one at a time, BAND_STEP apart
-    const want = s === 'open' ? this.bands.length : s === 'overriding' ? Math.floor(p * this.bands.length + 1e-6) : 0;
-    this.bandWait = Math.max(0, this.bandWait - dt);
-    for (let i = 0; i < this.lit.length; i++) {
-      if (i < want) {
-        if (this.lit[i]! === 0 && this.bandWait > 0) continue;
-        if (this.lit[i]! === 0) this.bandWait = BAND_STEP;
-        this.lit[i] = Math.min(1, this.lit[i]! + dt * 3);
-      } else this.lit[i] = Math.max(0, this.lit[i]! - dt * 2);
+    // the runs follow the progress, bottom to top, each easing in rather than snapping
+    for (let i = 0; i < RUNS; i++) {
+      const goal = Math.max(0, Math.min(1, p * RUNS - i));
+      const cur = this.lit[i]!;
+      this.lit[i] = goal > cur ? Math.min(goal, cur + dt * 2.5) : Math.max(goal, cur - dt * 2);
     }
+    // louvers open with the override (fully by 70%), arms lift as it opens, floods come up
+    const louverGoal = s === 'open' ? 1 : s === 'overriding' ? Math.min(1, p / 0.7) : 0;
+    const dl = dt / LOUVER_T;
+    this.louver = louverGoal > this.louver ? Math.min(louverGoal, this.louver + dl) : Math.max(louverGoal, this.louver - dl);
+    this.lift += ((s === 'open' ? 1 : s === 'overriding' ? p : 0) - this.lift) * Math.min(1, dt * 0.8);
+    this.flood += ((s === 'locked' ? 0.35 : 0.35 + 0.65 * p) - this.flood) * Math.min(1, dt * 2);
     // amber: on while locked; flickers, then gone by halfway through the override
     const amberGoal = s === 'locked' ? 1 : s === 'overriding' ? Math.max(0, 1 - p * 2) : 0;
     this.amber += (amberGoal - this.amber) * Math.min(1, dt * 3);
@@ -401,28 +432,30 @@ export class Sentinel {
 
   private apply(): void {
     const t = this.time;
-    // the open column breathes at a quarter of a hertz
-    const breath = this.state === 'open' ? 0.82 + 0.18 * Math.sin(t * Math.PI * 0.5) : 1;
-    this.bandMats.forEach((m, i) => {
+    // open, it breathes at a quarter of a hertz
+    const breath = this.state === 'open' ? 0.8 + 0.2 * Math.sin(t * Math.PI * 0.5) : 1;
+    this.runMats.forEach((m, i) => {
       const k = this.lit[i] ?? 0;
       m.color.copy(TEAL).multiplyScalar(k * breath);
-      m.visible = k > 0.01;
     });
-    // (the slot material is the drum's band: index 1)
-    const slotK = this.lit[1] ?? 0;
-    this.bands[1]!.visible = slotK > 0.01 && !this.slotsHidden;
-    for (const g of this.shutters) {
-      const e = this.shut < 0.5 ? 2 * this.shut * this.shut : 1 - (-2 * this.shut + 2) ** 2 / 2;
-      g.children[0]!.position.y = e * 3.2;
+    this.floodMat.color.copy(FLOOD).multiplyScalar(this.flood);
+    const e = this.louver < 0.5 ? 2 * this.louver * this.louver : 1 - (-2 * this.louver + 2) ** 2 / 2;
+    const ang = LOUVER_SHUT + (LOUVER_OPEN - LOUVER_SHUT) * e;
+    for (const l of this.levels) {
+      for (const g of l.slats) g.rotation.x = ang * (g.userData.side as number);
+      for (const g of l.arms) g.rotation.x = -ARM_LIFT * this.lift;
     }
-    // the scanner: amber sweeping (period 4 s) with a flicker as the override takes it; teal pulses while it speaks
-    const map = this.scanMat.map!;
+    // the scanner: amber sweeping (period 4 s) with a flicker as the override takes it; teal swells while it speaks or once open
+    const talk = this.speaking > 0 ? 0.5 + 0.5 * Math.abs(Math.sin(t * 7.3) * Math.sin(t * 3.1 + 0.6)) : 0;
+    const map = this.amberMat.map!;
     map.offset.x = -(t / 4);
-    const flicker = this.state === 'overriding' && this.amber > 0.05 ? 0.6 + 0.4 * Math.sin(t * 37) * Math.sin(t * 11) : 1;
-    const talk = this.speaking > 0 ? 0.55 + 0.45 * Math.sin(t * 9) : 0;
-    if (talk > 0) this.scanMat.color.copy(TEAL).multiplyScalar(0.4 + 0.9 * talk);
-    else this.scanMat.color.copy(AMBER).multiplyScalar(Math.max(0, this.amber * flicker));
-    this.scanner.visible = talk > 0 || this.amber > 0.02;
+    const flicker = this.state === 'overriding' && this.amber > 0.05 ? 0.55 + 0.45 * Math.sin(t * 37) * Math.sin(t * 11) : 1;
+    const a = Math.max(0, this.amber * flicker) * (this.amber > 0.5 ? 1 + 0.8 * talk : 1);
+    this.amberMat.color.copy(AMBER).multiplyScalar(a);
+    this.scanner.visible = a > 0.02;
+    const voice = (1 - this.amber) * (this.state === 'locked' ? 0 : 0.45 * breath) + (this.amber < 0.5 ? talk * 0.9 : 0);
+    this.tealMat.color.copy(TEAL).multiplyScalar(voice);
+    this.tealCore.visible = voice > 0.02;
   }
 }
 
@@ -431,8 +464,7 @@ export function sentinelAt(state: SentinelState, progress = 0): Sentinel {
   const s = new Sentinel();
   s.setState(state);
   s.setOverrideProgress(progress);
-  // run it on until the bands and shutters have caught up
+  // run it on until the runs, louvers and arms have caught up
   for (let i = 0; i < 400; i++) s.update(1 / 30);
   return s;
 }
-
