@@ -21,7 +21,7 @@ export interface Solid { x: number; z: number; r: number }
 export const SOLID_R = {
   relayPost: 3,
   /** The Gate Sentinel: its spine, and the arms and radiator bank round it at the flight plane (render/sentinel.ts). */
-  mast: 7.5, barge: 9, den: 12,
+  mast: 8.2, barge: 9, den: 12,
   /** The Dust Market's stall ring round its mast: the deck outside it is open, out to the 16-unit trading ring. */
   market: 7,
 } as const;
