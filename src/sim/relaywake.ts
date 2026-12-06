@@ -239,7 +239,7 @@ export class RelayWake {
     if (this.link < 1) {
       if (this.uplinking && !this.uplinkBlock) {
         this.link = Math.min(1, this.link + dt / CONNECT_T);
-        if (this.link >= 1) this.w.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Sentinel active', reason: 'restrictions removed · it wants answers', main: true });
+        if (this.link >= 1) this.w.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Sentinel awake', reason: 'it still believes the lockdown · convince it', main: true });
       }
       return false;
     }

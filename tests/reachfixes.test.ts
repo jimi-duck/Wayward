@@ -188,7 +188,7 @@ describe('waking a Sentinel (the uplink, plan "Reopen the spaceways")', () => {
     step(1, rl.x + 200, rl.z);
     expect(w.uplinkShown).toBeCloseTo(linked, 5);
     step(4, rl.x, rl.z);
-    expect(notices).toContain('Sentinel active');
+    expect(notices).toContain('Sentinel awake');
     expect(w.uplink).toBeLessThan(0.1);
     // 2. convince: its question; she shows what she has (nothing), and it doesn't add up
     expect(cards).toContain('sentinel_hear');
@@ -238,7 +238,7 @@ describe('waking a Sentinel (the uplink, plan "Reopen the spaceways")', () => {
     expect(w.sentinelForced).toBe(false);
     // (told in their turn on the floor)
     step(20, rl.x + 400, rl.z);
-    expect(notices).toContain('Sentinel active');
+    expect(notices).toContain('Sentinel awake');
     expect(notices).toContain('Sentinel convinced');
     expect(notices).not.toContain('Emergency call sent');
   });
