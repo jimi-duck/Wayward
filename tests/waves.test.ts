@@ -87,7 +87,8 @@ describe('waves that grow', () => {
       expect(w.uplink).toBeGreaterThan(held);
       expect(w.uplink - held).toBeLessThan((3 / UPLINK_TIME) * HUNTED_RATE + 1e-6);
     }
-    // a fresh pulse throws it past the mast's hold
+    // a fresh pulse throws it past the mast's hold (counted from here: the hunter may have drawn one already on its way in)
+    notices.length = 0;
     relay(w).pulsed = false;
     sit(w, STEP, rl!.x - 20, rl!.z, notices);
     expect(relay(w).pulsed).toBe(true);

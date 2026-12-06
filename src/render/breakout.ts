@@ -955,6 +955,7 @@ export class BreakoutView {
           const on = lit || i < at;
           o.s.setState(on ? 'open' : 'locked');
           o.s.update(dt);
+          o.s.detailFor(Math.hypot(ship.x - p.x, ship.z - p.z) / SPLIT_SCALE);
         });
       }
       this.mastLit = goal > this.mastLit ? Math.min(goal, this.mastLit + dt / 2) : goal;
@@ -962,6 +963,7 @@ export class BreakoutView {
       this.sentinel.setState(lit ? 'open' : this.mastLit > 0.001 ? 'overriding' : 'locked');
       this.sentinel.setOverrideProgress(this.mastLit);
       this.sentinel.update(dt);
+      this.sentinel.detailFor(Math.hypot(ship.x - relay.x, ship.z - relay.z));
     }
     if (b.audit) {
       this.audit.position.set(b.audit.x, -2, b.audit.z);

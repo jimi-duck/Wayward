@@ -166,8 +166,9 @@ describe('waking a Sentinel (the uplink, plan "Reopen the spaceways")', () => {
         if (open) w.answer(open.def.choices[0]!.id);
       }
     };
-    // near the gate, outside the ring: nothing charges, and the gate waits on the relay
-    step(20, w.bk!.lane.x, w.bk!.lane.z + 60);
+    // near the gate, on its far side from the Sentinel (outside its ring): nothing charges, and the gate waits on it
+    const L = w.bk!.lane;
+    step(20, L.x + (L.x - rl.x) * 1.8, L.z + (L.z - rl.z) * 1.8);
     expect(w.uplink).toBe(0);
     expect(w.gateWhy).toBe('override the Sentinel');
     // in the ring for a while: the first stage, and Custody comes

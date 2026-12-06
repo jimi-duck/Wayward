@@ -442,12 +442,16 @@ function auditAt(p: { x: number; z: number }, x0: number, z0: number, name: stri
   return { kind: 'audit', name, ...p, r: AUDIT_R, face: Math.atan2(-(z0 - p.z), x0 - p.x) + Math.PI };
 }
 
-/** Where the Narrows' relay mast stands against its gate (units): off the ring, never in the lane. */
-const RELAY_OFF = { x: 80, z: -70 };
+/**
+ * Where a gate's Sentinel stands (units; the HUD reads one as 10 m): spec sheet v3 puts it 300 to 400 m from the ring's centre,
+ * on the side she comes in from and off to one side of the lane, so she meets it before the gate and never flies into it.
+ */
+const SENTINEL_BACK = 30, SENTINEL_ACROSS = 18;
+const relayBase = (lane: { x: number; z: number }): { x: number; z: number } => { const o = laneBack(lane, SENTINEL_BACK, SENTINEL_ACROSS); return { x: lane.x + o.x, z: lane.z + o.z }; };
 /** The relay's ring on the scope (the script hears it within 200, content/script/kit.ts relay()). */
 export const RELAY_MARK_R = 30;
 /** The relay mast of a road gate (the Narrows and every arrival after it), if this sortie has one. */
-export const relayOf = (b: Breakout): { x: number; z: number } | null => (b.def.script === 'narrows' || b.def.relay || b.def.first ? { x: b.lane.x + RELAY_OFF.x + (b.drift?.x ?? 0), z: b.lane.z + RELAY_OFF.z + (b.drift?.z ?? 0) } : null);
+export const relayOf = (b: Breakout): { x: number; z: number } | null => (b.def.script === 'narrows' || b.def.relay || b.def.first ? (({ x, z }) => ({ x: x + (b.drift?.x ?? 0), z: z + (b.drift?.z ?? 0) }))(relayBase(b.lane)) : null);
 /** An offset from where a road gate's relay stands: `back` from the gate toward where she came in (never behind the gate), `across` square to it. */
 export function laneBack(lane: { x: number; z: number }, back: number, across: number): { x: number; z: number } {
   const d = Math.hypot(lane.x, lane.z);
@@ -457,7 +461,8 @@ export function laneBack(lane: { x: number; z: number }, back: number, across: n
 
 /** A split relay's three masts (sim/uplink.ts SPLIT_MASTS), where they stand. */
 export function splitMasts(b: Breakout): Array<{ x: number; z: number }> {
-  return SPLIT_MASTS.map((m) => { const o = laneBack(b.lane, m.back, m.across); return { x: b.lane.x + RELAY_OFF.x + o.x, z: b.lane.z + RELAY_OFF.z + o.z }; });
+  const base = relayBase(b.lane);
+  return SPLIT_MASTS.map((m) => { const o = laneBack(b.lane, m.back, m.across); return { x: base.x + o.x, z: base.z + o.z }; });
 }
 
 /** The flag a woken relay leaves: the first system past Cerro has its own (it has no stop script), every road gate its script's. */
