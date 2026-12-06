@@ -1,9 +1,10 @@
 import {
-  AdditiveBlending, BufferAttribute, CanvasTexture, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace,
-  type Material, type Object3D, type Texture,
+  AdditiveBlending, BufferAttribute, CanvasTexture, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Matrix4, PlaneGeometry, Quaternion, SphereGeometry, Vector3, Sprite, SpriteMaterial, SRGBColorSpace,
+  type BufferGeometry, type Material, type Object3D, type Texture,
 } from 'three';
 import { Kit, metal, seeded, type V3 } from './kit';
-import { lavaRock, rockGeometry } from './rocks';
+import { lavaRock, rockGeometry, ROCK_BIO } from './rocks';
+import { coralGeometry, fungusGeometry, overgrowth, pod, vine } from './growth';
 import { cable, crate, lump, materials, stoneOf, stripes, strut, tank, truss, windowMaterial } from './breakout';
 import { GUILD_SKIFFS, GUILD_TENTS, HOLDFAST_ROCK, KELLERN_ARCH, PORT_TANKS } from '../sim/solids';
 import type { PortStyle } from '../sim/site';
@@ -570,6 +571,7 @@ function frontier(k: Kit, g: Group, rnd: () => number, L: Livery, a: StationAnim
   dish.position.set(1.4, 4.4, -1.4);
   g.add(dish);
   a.spin.push({ o: dish, w: 0.35 });
+  g.add(overgrown(rnd));
   const [fx, rx] = GANTRY_X, Z = GANTRY_Z, top = GANTRY_TOP;
   // halogen throws on dark grating: small, faint, where a lamp points
   pools(g, L.strip, [
@@ -583,6 +585,93 @@ function frontier(k: Kit, g: Group, rnd: () => number, L: Livery, a: StationAnim
     [BERTH.x - 3.6, 1.0, BERTH.z - 3.2], [BERTH.x - 3.6, 1.0, BERTH.z + 3.2],
   ]);
   return [fx - 1.1, (GANTRY_LOW + top) / 2 + 0.1, 0];
+}
+
+/**
+ * Frontier Supply gone to seed (owner 2026-12-05, "NASA meets biotech"): the life of the rock field has taken the depot.
+ * Vines spiral up three of the arch's legs and sag along its chords, beaded with light; tendrils hang from the lower
+ * chords with ribbed seed pods at their ends; creepers run along the habitat ring and climb the hub; the ball tanks'
+ * cages are wound round; fungus crowds the ring's decks and coral the tank tops. All of it one mesh, in the region's
+ * one bio colour (rocks.ts ROCK_BIO), kept clear of the berth and the name board.
+ */
+function overgrown(rnd: () => number): Mesh {
+  const parts: BufferGeometry[] = [], v = (x: number, y: number, z: number) => new Vector3(x, y, z);
+  const place = (geo: BufferGeometry, at: V3, s: number, up: Vector3 = v(0, 1, 0)) => {
+    const q = new Quaternion().setFromUnitVectors(v(0, 1, 0), up.normalize()).multiply(new Quaternion().setFromAxisAngle(v(0, 1, 0), rnd() * TAU));
+    parts.push(geo.clone().applyMatrix4(new Matrix4().compose(v(...at), q, v(s, s, s))));
+  };
+  const [fx, rx] = GANTRY_X, Z = GANTRY_Z, top = GANTRY_TOP, low = GANTRY_LOW;
+  // up three of the four legs: a spiral round the girder, not quite to the top on the last
+  const legs: Array<[number, number, number]> = [[fx, -Z, 1], [rx, Z, 1], [fx, Z, 0.7]];
+  legs.forEach(([x, z, reach], li) => {
+    for (const ph of [0, Math.PI]) {
+      const pts: Vector3[] = [], turns = 3 + li * 0.5, y1 = 1.9 + (top - 1.9) * reach;
+      for (let i = 0; i <= 40; i++) {
+        const t = i / 40, a = ph + (t * turns + 0.12 * Math.sin(t * 17 + li * 2)) * TAU, r = 0.7 + Math.sin(t * 9 + li) * 0.12 + Math.sin(t * 23 + ph) * 0.08;
+        pts.push(v(x + Math.cos(a) * r, 1.6 + (y1 - 1.6) * t, z + Math.sin(a) * r));
+      }
+      parts.push(vine(pts, ph ? 0.13 : 0.2, li * 2 + (ph ? 1 : 0)));
+    }
+    // shelves of fungus up the grown leg, facing out
+    for (let y = 3; y < 1.9 + (top - 1.9) * reach - 1; y += 2.4 + rnd()) {
+      const a = rnd() * TAU;
+      place(fungusGeometry(60 + li * 7 + Math.round(y)), [x + Math.cos(a) * 0.8, y, z + Math.sin(a) * 0.8], 0.9 + rnd() * 0.4, v(Math.cos(a), 0.4, Math.sin(a)));
+    }
+  });
+  // sagging along the frames' top chords from the grown legs, and over the stringer between them
+  for (const [x, z0, z1] of [[fx, -Z, 0.5], [rx, Z, -1.5], [fx, Z, 2]] as const) {
+    const pts: Vector3[] = [];
+    for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(v(x + 0.62, top - 0.6 - Math.sin(t * Math.PI) * 1.1, z0 + (z1 - z0) * t)); }
+    parts.push(vine(pts, 0.15, 7));
+  }
+  {
+    const pts: Vector3[] = [];
+    for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push(v(fx + (rx - fx) * t, top - 0.55 - Math.sin(t * Math.PI) * 1.4, -Z - 0.55)); }
+    parts.push(vine(pts, 0.15, 8));
+  }
+  // tendrils hanging from the lower chords, each ending in a pod; the longest near the middle
+  const hangs: Array<[number, number, number]> = [];
+  for (const x of GANTRY_X) for (let i = 0; i < 7; i++) {
+    const z = -Z + 0.8 + (i * (2 * Z - 1.6)) / 6 + (rnd() - 0.5) * 0.6;
+    if (rnd() < 0.5) continue;
+    hangs.push([x + 0.35, low - 0.3, z]);
+  }
+  for (const [x, y, z] of hangs) {
+    const len = 1.4 + rnd() * 2.2 * (1 - Math.abs(z) / (Z + 1)), sway = (rnd() - 0.5) * 0.6;
+    const pts = [v(x, y, z), v(x + sway * 0.4, y - len * 0.45, z + sway * 0.3), v(x + sway, y - len, z + sway * 0.5)];
+    parts.push(vine(pts, 0.07, Math.round(z * 3)));
+    place(pod(0.8 + rnd() * 0.5), [x + sway, y - len + 0.05, z + sway * 0.5], 1);
+  }
+  // and from the keel's lower chord: longer, a pod or two at the end
+  for (let x = -5.5; x <= 9.5; x += 1.6 + rnd()) {
+    const y = -8.0, z = (rnd() - 0.5) * 1.4, len = 2 + rnd() * 3.5;
+    parts.push(vine([v(x, y, z), v(x + 0.3, y - len * 0.5, z + 0.2), v(x - 0.2, y - len, z - 0.1)], 0.06, Math.round(x)));
+    place(pod(0.8 + rnd() * 0.5), [x - 0.2, y - len, z - 0.1], 1);
+  }
+  // creepers along the habitat ring's roofs and down over its edge, and up the hub's skirt to the control drum
+  for (const [a0, a1] of [[0.35, 2.4], [3.4, 5.2]] as const) {
+    const pts: Vector3[] = [];
+    for (let i = 0; i <= 30; i++) { const t = i / 30, a = a0 + (a1 - a0) * t, r = 7 + Math.sin(t * 13) * 0.7; pts.push(v(Math.cos(a) * r, 1.22 + Math.abs(Math.sin(t * 7)) * 0.15, Math.sin(a) * r)); }
+    parts.push(vine(pts, 0.2, 3));
+  }
+  for (const a of [0.9, 2.1, 4.0, 5.0]) {
+    const c = Math.cos(a), sn = Math.sin(a);
+    parts.push(vine([v(c * 6.0, -1.1, sn * 6.0), v(c * 5.6, 0.2, sn * 5.6), v(c * 4.9, 1.6, sn * 4.9), v(c * 3.7, 2.4, sn * 3.7), v(c * 3.1, 3.2, sn * 3.1)], 0.17, Math.round(a * 3)));
+  }
+  // fungus crowding the ring's decks, coral on the tank tops; the ball tanks' cages wound round
+  for (let i = 0; i < 12; i++) {
+    const an = (i / 12) * TAU;
+    if (i % 3 === 2 || (Math.cos(an) < -0.6 && Math.abs(Math.sin(an)) < 0.6)) continue; // the berth side stays clear
+    place(fungusGeometry(30 + i), [Math.cos(an) * 7 + (rnd() - 0.5) * 0.6, 1.16, Math.sin(an) * 7 + (rnd() - 0.5) * 0.6], 1.1 + rnd() * 0.5);
+  }
+  PORT_TANKS.forEach(([tx, tz], i) => {
+    if (i % 2) { place(coralGeometry(40 + i), [tx + 0.8, 3.9, tz - 0.3], 1.4); return; }
+    const pts: Vector3[] = [];
+    for (let j = 0; j <= 48; j++) { const t = j / 48, a = t * 4.5 * TAU + i, y = 0.4 + t * 4.6, r = 2.45 * Math.sqrt(Math.max(0.15, 1 - ((y - 2.8) / 2.9) ** 2)) + 0.1; pts.push(v(tx + Math.cos(a) * r, y, tz + Math.sin(a) * r)); }
+    parts.push(vine(pts, 0.14, 5 + i));
+    place(coralGeometry(50 + i), [tx, 5.4, tz], 1.2);
+  });
+  return overgrowth(parts, ROCK_BIO);
 }
 
 // ── Kellern: the company tower and its checkpoint ─────────────────────────

@@ -1,5 +1,5 @@
 import {
-  BufferAttribute, Color, CylinderGeometry, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3,
+  BufferAttribute, CatmullRomCurve3, Color, CylinderGeometry, Mesh, TubeGeometry, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3,
   type BufferGeometry, type Scene,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -44,7 +44,7 @@ function lean(lean: number, turn: number): Quaternion {
  * A fungus cluster, base at the origin, growing up +y to about 1: thin stalks leaning apart, each under a low cap whose
  * gills (the underside) glow, the cap's edge a little and its crown not at all.
  */
-function fungusGeometry(seed: number): BufferGeometry {
+export function fungusGeometry(seed: number): BufferGeometry {
   const rnd = seeded(seed), parts: BufferGeometry[] = [];
   // a tight colony: one tall cap and a crowd of smaller ones round it, the outer ones leaning away from the middle
   const n = 10;
@@ -71,7 +71,7 @@ function fungusGeometry(seed: number): BufferGeometry {
  * Tube coral, base at the origin, growing up +y to about 1: a short trunk forking twice into open tubes, each mouth a
  * ring of lit polyps. Dark at the root, warming toward the tips.
  */
-function coralGeometry(seed: number): BufferGeometry {
+export function coralGeometry(seed: number): BufferGeometry {
   const rnd = seeded(seed), parts: BufferGeometry[] = [];
   const grow = (from: Vector3, q: Quaternion, len: number, r: number, depth: number, h0: number) => {
     const tube = new CylinderGeometry(r * 0.66, r, len, 6, 1, true).translate(0, len / 2, 0);
@@ -129,21 +129,25 @@ export function growthSeats(g: BufferGeometry, count: number, size: number, seed
   return seats;
 }
 
+/** The clock every growth material breathes by (seconds); RockView keeps it. */
+export const GROWTH_TIME = { value: 0 };
+
 /** Dark flesh lit by the scene, with its gills and tips glowing in the region's colour and breathing slowly. */
-function growthMaterial(look: GrowthLook, time: { value: number }, kind: string): MeshStandardMaterial {
+export function growthMaterial(look: GrowthLook, time: { value: number }, kind: string): MeshStandardMaterial {
   // coral's tubes are pale like bone, so the colony reads as grown; fungus flesh stays dark under its lit gills
-  const m = new MeshStandardMaterial({ color: kind === 'coral' ? new Color(0.13, 0.115, 0.1) : new Color(0.04, 0.036, 0.034), roughness: 0.7, metalness: 0, envMapIntensity: 0.2 });
+  const flesh = kind === 'coral' ? new Color(0.13, 0.115, 0.1) : kind === 'vine' ? new Color(0.05, 0.055, 0.04) : new Color(0.04, 0.036, 0.034);
+  const m = new MeshStandardMaterial({ color: flesh, roughness: 0.7, metalness: 0, envMapIntensity: 0.2 });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uBio = look.colour;
     sh.uniforms.uTime = time;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aGlow;\nvarying float vGlow;\nvarying float vBeat;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;\nvBeat = dot(instanceMatrix[3].xyz, vec3(0.37, 0.11, 0.53));');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;\nvBeat = ' + (kind === 'vine' ? 'dot(position, vec3(0.9, 0.6, 0.7));' : 'dot(instanceMatrix[3].xyz, vec3(0.37, 0.11, 0.53));'));
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uBio;\nuniform float uTime;\nvarying float vGlow;\nvarying float vBeat;')
       // the flesh is translucent where it glows: it takes a little of the colour in its body, not just on top
       .replace('#include <color_fragment>', `#include <color_fragment>
-        diffuseColor.rgb = mix(diffuseColor.rgb, uBio * 0.06, min(1.0, ${kind === 'coral' ? '0.0' : '0.45'} + vGlow * 1.5));`)
+        diffuseColor.rgb = mix(diffuseColor.rgb, uBio * 0.06, min(1.0, ${kind === 'fungus' ? '0.45' : kind === 'vine' ? '0.2' : '0.0'} + vGlow * 1.5));`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float beat = 0.78 + 0.22 * sin(uTime * 0.7 + vBeat);
         totalEmissiveRadiance += uBio * (vGlow * vGlow * 1.3 + vGlow * 0.08) * beat;`);
@@ -194,3 +198,54 @@ export class Growth {
 }
 
 export { ROCK_SEATS, BULWARK_SEATS };
+
+// ── overgrowth on built things (the Frontier Supply depot) ────────────────
+
+/**
+ * A vine along `pts`, `r` thick: a dark tube with a lit node ring every metre or so, so light runs along it in beads.
+ * Thins toward its end.
+ */
+export function vine(pts: Vector3[], r: number, seed = 0): BufferGeometry {
+  const curve = new CatmullRomCurve3(pts), len = curve.getLength(), segs = Math.max(6, Math.round(len * 5));
+  const g = new TubeGeometry(curve, segs, r, 5, false);
+  const pos = g.attributes.position!, uv = g.attributes.uv!, n = pos.count, a = new Float32Array(n);
+  const p = new Vector3(), c = new Vector3(), step = 2.2 + (seed % 3) * 0.4;
+  for (let i = 0; i < n; i++) {
+    const u = uv.getX(i), d = u * len;
+    // narrower toward the tip: pull the ring in toward the curve
+    curve.getPointAt(Math.min(1, u), c);
+    p.fromBufferAttribute(pos, i).sub(c).multiplyScalar(1 - u * 0.65).add(c);
+    pos.setXYZ(i, p.x, p.y, p.z);
+    const f = (d / step + seed * 0.37) % 1;
+    a[i] = f < 0.07 ? 0.55 : 0.05;
+  }
+  g.deleteAttribute('uv');
+  g.setAttribute('aGlow', new BufferAttribute(a, 1));
+  g.computeVertexNormals();
+  return g.toNonIndexed();
+}
+
+/** A seed pod: a ribbed egg, `h` tall, base at the origin, hanging down -y; its ribs glow, the skin between them dim. */
+export function pod(h: number): BufferGeometry {
+  const g = new SphereGeometry(0.5, 12, 8).scale(h * 0.62, h, h * 0.62).translate(0, -h, 0).toNonIndexed();
+  g.deleteAttribute('uv');
+  const pos = g.attributes.position!, n = pos.count, a = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const t = (Math.atan2(pos.getZ(i), pos.getX(i)) / (Math.PI * 2) + 1) * 6;
+    a[i] = Math.abs(t - Math.round(t)) < 0.12 ? 0.6 : 0.07;
+  }
+  g.setAttribute('aGlow', new BufferAttribute(a, 1));
+  return g;
+}
+
+/** One mesh of many grown pieces (each already placed and carrying `aGlow`), in the region's bio colour. */
+export function overgrowth(parts: BufferGeometry[], look: GrowthLook): Mesh {
+  const m = new Mesh(mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)))!, vineMaterial(look));
+  m.receiveShadow = true;
+  return m;
+}
+
+let vineMat: MeshStandardMaterial | null = null;
+function vineMaterial(look: GrowthLook): MeshStandardMaterial {
+  return (vineMat ??= growthMaterial(look, GROWTH_TIME, 'vine'));
+}

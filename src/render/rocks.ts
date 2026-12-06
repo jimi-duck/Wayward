@@ -11,7 +11,7 @@ import { fbm } from '../core/noise';
 import { BULWARK_VARIANTS, ROCK_VARIANTS, type Bulwark, type Rock, type RockKind } from '../sim/field';
 import { PERTURB, seeded, WORLD_RIM } from './kit';
 import { detail } from './lean';
-import { BULWARK_SEATS, Growth, growthSeats, ROCK_SEATS } from './growth';
+import { BULWARK_SEATS, Growth, GROWTH_TIME, growthSeats, ROCK_SEATS } from './growth';
 
 // ── rock ──────────────────────────────────────────────────────────────────
 // Dark, dusty stone, split by fissures; basalt keeps a dull ember in its thinnest cracks. The shapes are built once
@@ -765,6 +765,7 @@ export class RockView {
   update(rocks: readonly Rock[], bulwarks: readonly Bulwark[], alpha: number, dt: number, cx: number, cz: number): void {
     this.time += dt;
     lavaTime.value = this.time;
+    GROWTH_TIME.value = this.time;
     const counts = this.counts.fill(0);
     const back = (1 - alpha) * STEP;
     let ns = 0;

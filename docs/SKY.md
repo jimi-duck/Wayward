@@ -357,3 +357,11 @@ rims and gills, coral at its mouths and toward its tips; the flesh is dark and c
 scene. Clamp every glow weight to 0..1: a stray NaN in `aGlow` blanked the bloom into white tiles.
 Bench: `tools/rocks.html?view=bulwark&palette=1&life=0.7&coral=0.15` (`?life`, `?coral` override the region).
 Not measured: real-GPU cost (at most 360 clusters, about 730 triangles a fungus colony and 680 a coral one; about 70 clusters in a hub field).
+
+## The overgrown depot (owner 2026-12-05)
+
+Frontier Supply has gone to seed (`stations.ts` `overgrown`): vines spiral up three of the arch's legs with fungus shelves
+on them and sag along its chords, beaded with light every couple of metres; tendrils hang from the lower chords and the
+keel with ribbed seed pods at their ends; creepers run along the habitat ring and up the hub; the ball tanks' cages are
+wound round and coral sits on the tank tops. One mesh (`growth.ts` `vine`, `pod`, `overgrowth`), in the region's bio
+colour, clear of the berth and the name board. Bench: `tools/sites.html?prop=port&style=frontier&dist=40&palette=6`.
