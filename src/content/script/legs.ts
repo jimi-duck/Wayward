@@ -167,6 +167,8 @@ const DEEP_ROWS: Row[] = [
   analyst('dm_survey', 'd_lantern', 'job_something_dark_won', '“Survey Office here. Your warm object has moved four hundred metres since yesterday, toward the gate. Things out here aren’t supposed to move. I’d like you to look again.”'),
   // the claim's relay (spaceways plan, step 6): jammed by the warm thing's static, woken between the bursts
   radio('dm_relay_say', 'd_lantern', after('dm_objective', 8), ANALYST[0], ANALYST[1], '“There’s a Gate Sentinel on this claim, Wayward. Whatever’s warm out there jams it in bursts. Wait out each burst, then push the connection between them.”', { main: true }),
+  // the Voice, met on the way (owner, 6 December 2026: more of the other aliens; docs/SENTINELS.md)
+  radio('dm_voice', 'd_lantern', flag('relay_d_lantern'), 'The Voice', 'unknown', '“A WARDEN SHIP. WE HEARD THE SENTINEL WAKE. WE REMEMBER THE ACCORD TOO. FROM THE OTHER SIDE.”'),
   { id: 'dm_relay', stop: 'd_lantern', on: relay(), wall: 'relay_d_lantern', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'Lantern Mile’s gate is open' } }, main: true, urgent: true },
   objective('dm_gate', 'd_lantern', leave(), 'Jump to Ninth Fold'),
 
@@ -232,6 +234,7 @@ const YARDS_ROWS: Row[] = [
   objective('yk_objective', 'y_keel', arrive(), 'Keelberth · Sam, through the Sentinels'),
   // Keelberth's relay (spaceways plan, step 6): Sam calls through it; hungry, it drinks her jump fluid as it wakes
   radio('yk_relay_say', 'y_keel', after('yk_objective', 6), SAM[0], SAM[1], '“Juno? It’s Sam, on the Sentinel by your gate. The lit Sentinels are carrying my voice. This one’s thirsty. Feed it Cyrite and I’ll hear you properly.”', { main: true }),
+  radio('yk_voice', 'y_keel', flag('relay_y_keel'), 'The Voice', 'unknown', '“WE BUILT THE SENTINELS’ MINDS. THEY BUILT THE GUNS. NOBODY ASKED US WHICH WAS FOR WHAT.”'),
   { id: 'yk_relay', stop: 'y_keel', on: relay(), wall: 'relay_y_keel', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'Sam’s line is clear' } }, main: true, urgent: true },
   objective('yk_gate', 'y_keel', leave(), 'Jump to Torchwall'),
 
@@ -307,7 +310,7 @@ const HOLLOWS_ROWS: Row[] = [
   notice('ha_act', 'h_ashdeep', arrive(6), 'white', 'Act III', 'what the file is worth'),
   objective('ha_objective', 'h_ashdeep', arrive(), 'Next: Hollowforge', 'The Seam · 6 jumps'),
   // the black-hole job is cut (story direction plan): its reading folds into the Thren story here
-  radio('ha_reading', 'h_ashdeep', free(20), ANALYST[0], ANALYST[1], '“Survey reading from Ashdeep. Thren pressure rises with the mining rate, year on year. They knew it before the gates closed. It’s in the file they buried.”'),
+  radio('ha_reading', 'h_ashdeep', free(20), ANALYST[0], ANALYST[1], '“Survey reading from Ashdeep. Thren attacks on the lanes have risen every year since the Sentinels went quiet. They knew it would happen. It’s in the file they buried.”'),
   objective('ha_gate', 'h_ashdeep', leave(), 'Jump to Hollowforge'),
 
   // 2 · Hollowforge (hub): the Thren speak, the Voice translating

@@ -70,7 +70,7 @@ export const CORE_ROWS: Row[] = [
   // ── Act III · the Hollows and the Seam: her own ──
   // Hollowforge's loud relay is hers to tell now (legs.ts hf_relay_say speaks as ADA-1, a main line)
   // note 7, then her card (arrivals.ts se_implant waits on this line: it never goes stale)
-  core('se_core_note', 'seam', flag('warden_note_7'), '“Ada was scared of what the Thren would answer. I’m not. I don’t think she’d agree with me.”'),
+  core('se_core_note', 'seam', flag('warden_note_7'), '“Ada was scared of what the First Sentinel would say to her. I’m not. I don’t think she’d agree with me.”'),
 
   // ── Act III · the Last Lanes and the Threshold: the network opens ──
   core('ll_core_chorus', 'l_lastlight', after('ll_relay', 4), '“I spent so long watching the universe go by. I’d forgotten what being part of it felt like.”', { if: { not: [RESTING] }, stale: CORE_STALE }),

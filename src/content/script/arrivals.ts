@@ -77,6 +77,6 @@ export const ARRIVAL_ROWS: Row[] = [
   main('se_note', 'seam', after('se_voice', 10), 'warden_note_7', { wall: 'rec_sealed' }),
   // her line on note 7 comes first (content/script/core.ts), then her card
   main('se_implant', 'seam', after('se_core_note', 2), 'story_implant'),
-  objective('se_gate', 'seam', flag('warden_note_7'), 'Jump to Lastlight', 'The Threshold. The last Sentinel.'),
+  objective('se_gate', 'seam', flag('warden_note_7'), 'Jump to Lastlight', 'The Threshold. The First Sentinel.'),
 ];
 
