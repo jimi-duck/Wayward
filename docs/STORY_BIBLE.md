@@ -98,9 +98,9 @@ the government, could pass. Everyone else stays where they were born. So:
   1. *Connect.* She holds close with the key for about 7 s: "Warden key
      recognised / Local connection established / Government restrictions
      removed / Sentinel active". The gate stays shut.
-  2. *Convince.* A hub's Sentinel questions her itself: three questions,
+  2. *Convince.* A hub's Sentinel questions her itself: two questions,
      two answers each plus "Force the override", all things the story has told her by then
-     (`content/board.ts`). Two right and it believes her. It decides
+     (`content/board.ts`). Both right and it believes her. It decides
      whether her account fits its records, not whether it likes her. The
      gate system's Sentinel after a hub goes by that hub's verdict. Anywhere
      else she shows it the Wall's records she holds (`sim/hearing.ts`).

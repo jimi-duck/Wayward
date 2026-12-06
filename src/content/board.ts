@@ -3,14 +3,14 @@ import type { CardDef, ChoiceDef } from '../sim/comms';
 // ── the Board: the Sentinel questions her ──────────────────────────────────
 // Story delivery plan, pillar 2 (owner, 4 December 2026), reworked as the Sentinel's hearing (owner, 6 December 2026: "more like
 // the earlier parts which question you about who did what… you have to remember, or the Sentinel isn't going to believe you…
-// three options"). Once her key's link is made, a hub's Sentinel asks her three things in its own voice: two answers each, and
+// three options"). Once her key's link is made, a hub's Sentinel asks her two things in its own voice (owner: "make it two questions"): two answers each, and
 // the override as the third ("the combat option should always be there"): taking it ends the questions and she forces the gate.
 // Each answer is something the story has already told her by then (the Wall's rows up to this hub: content/wall.ts), so a player
-// who listened can answer without reading every item. Two right of three and it believes her: it opens the gate itself. Fewer,
+// who listened can answer without reading every item. Both right and it believes her: it opens the gate itself. Fewer,
 // and it refuses and calls Custody: she forces the override (sim/relaywake.ts stepHearing). She is never locked out. The right
 // answer is never first (the first is marked when the card opens, so a mashed key is a guess).
 
-/** Right answers out of a hub's three it needs to believe her. */
+/** Right answers out of a hub's two it needs to believe her (both: owner, 6 December 2026, two questions). */
 export const BOARD_TRUST = 2;
 
 export interface BoardDef {
@@ -58,42 +58,33 @@ function blank(id: string, step: string, text: string, answers: Array<[id: strin
 }
 
 export const BOARD_CARDS: CardDef[] = [
-  // the Reach: what Ilse's order, its signature and the first Sentinel's stock report already told her
-  blank('board_halden_1', 'Question 1 of 3',
-    '“Warden authority recognised. Government restrictions removed. Public traffic stays blocked until I understand. The record says this network failed through neglect. What shut these gates?”',
-    [['neglect', 'Neglect, as the record says'], ['order', 'An order, signed and sealed']], 'order', 'board_halden_2'),
-  blank('board_halden_2', 'Question 2 of 3',
-    '“Whose name is on that order?”',
-    [['ada', 'Ada Aster’s'], ['lc', 'Initials only: L. C.']], 'lc', 'board_halden_3'),
-  blank('board_halden_3', 'Question 3 of 3',
-    '“The order cites a Krail shortage. Was there one?”',
-    [['empty', 'Yes, the stores were empty'], ['full', 'No, reserves stood at 94%']], 'full'),
-  // the Marches: the manifests, Kellern's books and Ada's own memory at the Narrows
-  blank('board_kessel_1', 'Question 1 of 3',
+  // the Reach: what Ilse's order and its initials already told her
+  blank('board_halden_1', 'Question 1 of 2',
+    '“Warden authority recognised. Government restrictions removed. Public traffic stays blocked until I understand. The record says these gates failed through neglect. Is that what happened?”',
+    [['neglect', 'Yes. Nobody kept them running'], ['order', 'No. Someone ordered them shut']], 'order', 'board_halden_2'),
+  blank('board_halden_2', 'Question 2 of 2',
+    '“Who gave that order?”',
+    [['ada', 'Ada Aster'], ['lc', 'Someone who signs as L. C.']], 'lc'),
+  // the Marches: the manifests, and Ada's own memory at the Narrows
+  blank('board_kessel_1', 'Question 1 of 2',
     '“Warden authority recognised. Government restrictions removed. Before I open this gate: ships were turned away the night it closed. What happened to them?”',
     [['lost', 'They were lost in the dark'], ['routed', 'They were sent to closed gates on purpose']], 'routed', 'board_kessel_2'),
-  blank('board_kessel_2', 'Question 2 of 3',
-    '“My records show the Krail leaving the outer systems. Where did it go?”',
-    [['kessel', 'Kessel hoarded it'], ['core', 'Into core stores and private accounts']], 'core', 'board_kessel_3'),
-  blank('board_kessel_3', 'Question 3 of 3',
+  blank('board_kessel_2', 'Question 2 of 2',
     '“Who powered down the Narrows Sentinel that night?”',
     [['custody', 'Custody, from outside'], ['ada', 'Its own watch officer, Ada Aster']], 'ada'),
-  // the Salvage Belt: Ada's last call from her wreck, and the Rift Sentinel's turn-away log
-  blank('board_belt_1', 'Question 1 of 3',
-    '“Warden authority recognised. Government restrictions removed. Answer me first. Where was the order to close the gates sealed?”',
-    [['narrows', 'At the Narrows'], ['core', 'In the core']], 'core', 'board_belt_2'),
-  blank('board_belt_2', 'Question 2 of 3',
+  // the Salvage Belt: Ada's last call from her wreck
+  blank('board_belt_1', 'Question 1 of 2',
+    '“Warden authority recognised. Government restrictions removed. Answer me first. Where did the call to close the gates come from?”',
+    [['narrows', 'The Narrows'], ['core', 'The core']], 'core', 'board_belt_2'),
+  blank('board_belt_2', 'Question 2 of 2',
     '“A Warden helped carry it out. Who?”',
-    [['custody', 'No Warden. Custody did it alone'], ['ada', 'Ada Aster, in her own words']], 'ada', 'board_belt_3'),
-  blank('board_belt_3', 'Question 3 of 3',
-    '“How many ships did the Narrows turn back that night?”',
-    [['none', 'None. It was already dark'], ['23', 'Twenty-three']], '23'),
+    [['custody', 'No Warden. Custody did it alone'], ['ada', 'Ada Aster, in her own words']], 'ada'),
 ];
 
 export const BOARDS: BoardDef[] = [
-  { stop: 'halden', cards: ['board_halden_1', 'board_halden_2', 'board_halden_3'] },
-  { stop: 'm_kessel', cards: ['board_kessel_1', 'board_kessel_2', 'board_kessel_3'] },
-  { stop: 'b_kessler', cards: ['board_belt_1', 'board_belt_2', 'board_belt_3'] },
+  { stop: 'halden', cards: ['board_halden_1', 'board_halden_2'] },
+  { stop: 'm_kessel', cards: ['board_kessel_1', 'board_kessel_2'] },
+  { stop: 'b_kessler', cards: ['board_belt_1', 'board_belt_2'] },
 ];
 
 /** Whether every blank of a board was answered right. */
