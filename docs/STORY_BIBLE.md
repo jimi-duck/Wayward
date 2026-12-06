@@ -98,12 +98,12 @@ the government, could pass. Everyone else stays where they were born. So:
   1. *Connect.* She holds close with the key for about 7 s: "Warden key
      recognised / Local connection established / Government restrictions
      removed / Sentinel active". The gate stays shut.
-  2. *Convince.* A hub's Board first, then the Sentinel's own question
-     ("Explain the current situation. Why should I reopen this gate?"). It decides whether
-     her account fits its records, not whether it likes her: she must show at
-     least half of the Wall rows from the regions before its own plus the
-     hub's Board blanks. What she found in its own region counts for her too,
-     and so do right Board answers.
+  2. *Convince.* A hub's Sentinel questions her itself: three questions,
+     three answers each, all things the story has told her by then
+     (`content/board.ts`). Two right and it believes her. It decides
+     whether her account fits its records, not whether it likes her. The
+     gate system's Sentinel after a hub goes by that hub's verdict. Anywhere
+     else she shows it the Wall's records she holds (`sim/hearing.ts`).
   3. *Trusted:* it opens the gate itself in about 5 s, no fight, and stays
      talkative. *Refused* (or she chooses to force it): it sends an emergency
      call (Wanted +0.25), Custody's one wave lands about 7 s into her hold,

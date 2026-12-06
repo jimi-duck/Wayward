@@ -9,7 +9,7 @@ import { topSpeed } from './ship';
 import { Traffic } from './traffic';
 import { wardenRelays } from './evidence';
 import { GATES, REACH_RELAYS } from '../content/road';
-import { BOARDS, boardAsked, boardFlag } from '../content/board';
+import { BOARDS, BOARD_TRUST, boardAsked, boardFlag, boardScore } from '../content/board';
 import { CARD_BY_ID, type CardDef } from './comms';
 import { believes, sentinelRecords } from './hearing';
 import { t as tr } from '../i18n';
@@ -17,7 +17,7 @@ import {
   ADRIFT_A, ADRIFT_B, ADRIFT_LOOP, ADRIFT_OUT, ADRIFT_TELL, BURIED_HP, BURIED_R, chorusRate, GIVEN_FLAG, GIVEN_R, GUARD_HOLD, GUARD_WAKE, GUARDS,
   HUNGRY_FEED, HUNTED_RATE, JAM_CYCLE, JAM_QUIET, JAM_STRIKE, LANE_LINES, HUB_LANE_LINE, SENTINEL, SENTINEL_OPEN, SENTINEL_OVERRIDE, LOUD_FILL, LOUD_KNOT, LOUD_MAX, LOUD_QUIET_RATE, LOUD_STILL,
   SPLIT_MASTS, STARVED, stepUplink, uplinkWave, UPLINK_R, UPLINK_TIME,
-  CONNECT_STEPS, CONNECT_T, FORCE_T, FORCE_WAVE_AT, FORCED_HEAT, HEAR_WAIT, JUNO_ACCOUNT, SENTINEL_ASK, SENTINEL_DOUBT, SENTINEL_LOCKOUT, SENTINEL_TRUST, TRUST_T,
+  CONNECT_STEPS, CONNECT_T, FORCE_T, FORCE_WAVE_AT, FORCED_HEAT, HEAR_WAIT, JUNO_ACCOUNT, SENTINEL_ASK, SENTINEL_DOUBT, SENTINEL_LOCKOUT, SENTINEL_TRUST, SENTINEL_VOUCHED, SENTINEL_WARNED, TRUST_T, HUB_FORCED, HUB_TRUSTED,
 } from './uplink';
 import {
   ALLIES, ALLY_LINES, COVER, COVER_DMG, COVER_EVERY, COVER_R, HUNT_PULL, HUNT_SIT, PULSE_CROWD, PULSE_PUSH, PULSE_R, PULSE_SNARE, THRESHOLD_COVER, WAVE_CROWD, waveTier,
@@ -243,32 +243,50 @@ export class RelayWake {
       }
       return false;
     }
-    // 2. it wants answers: a hub's Board first (what she has worked out), then its own question
+    // 2. it wants answers. A hub's Sentinel questions her: three things the story has told her (content/board.ts)
     if (this.w.phase !== 'play') return false;
-    if (this.askBoard()) return false;
-    const board = this.w.bk!.def.hub?.stop ? BOARDS.find((x) => x.stop === this.w.bk!.def.hub!.stop) : undefined;
-    if (board && board.cards.some((c) => !this.w.flags.has(boardFlag(c, true)) && !this.w.flags.has(boardFlag(c, false)))) return false;
-    const showed = this.w.flags.has(`${key}_show`), force = this.w.flags.has(`${key}_force`);
-    if (!showed && !force) {
-      // (it waits for the story's lines in flight, at most HEAR_WAIT s: its question never cuts a voice off)
-      if (!this.asked) {
+    const b = this.w.bk!;
+    const board = b.def.hub?.stop ? BOARDS.find((x) => x.stop === b.def.hub!.stop) : undefined;
+    let believed: boolean;
+    let vouched = false;
+    if (board) {
+      // (it waits for the story's lines in flight, at most HEAR_WAIT s: its first question never cuts a voice off)
+      if (!this.w.flags.has(boardAsked(board.stop))) {
         this.waitT += dt;
         if (this.waitT < HEAR_WAIT && this.w.floor.holding) return false;
-        this.asked = true; this.w.openComms(this.hearingCard());
       }
-      return false;
+      if (this.askBoard()) return false;
+      if (board.cards.some((c) => !this.w.flags.has(boardFlag(c, true)) && !this.w.flags.has(boardFlag(c, false)))) return false;
+      believed = boardScore(board, this.w.flags) >= BOARD_TRUST;
+    } else if (this.w.flags.has(HUB_TRUSTED) || this.w.flags.has(HUB_FORCED)) {
+      // a region's gate system: its Sentinel has the last hub Sentinel's record of her, and goes by it
+      believed = this.w.flags.has(HUB_TRUSTED);
+      vouched = true;
+    } else {
+      // anywhere else (a Sentinel with no questions of its own): she shows it the records she holds, or forces it
+      const showed = this.w.flags.has(`${key}_show`), force = this.w.flags.has(`${key}_force`);
+      if (!showed && !force) {
+        if (!this.asked) {
+          this.waitT += dt;
+          if (this.waitT < HEAR_WAIT && this.w.floor.holding) return false;
+          this.asked = true; this.w.openComms(this.hearingCard());
+        }
+        return false;
+      }
+      believed = showed && believes(this.records());
     }
-    // 3. its verdict: it weighs what she showed it against what it holds
-    if (showed && believes(this.records())) {
+    // 3. its verdict: does her account fit what it holds? (a hub's verdict travels on to the gate system's Sentinel after it)
+    if (believed) {
       this.w.flags.add(`${key}_trusted`);
-      this.w.radioLines('sentinel_trust', tr(SENTINEL), 'sentinel', [tr(SENTINEL_TRUST)], 0.5);
+      if (board) { this.w.flags.add(HUB_TRUSTED); this.w.flags.delete(HUB_FORCED); }
+      this.w.radioLines('sentinel_trust', tr(SENTINEL), 'sentinel', [tr(vouched ? SENTINEL_VOUCHED : SENTINEL_TRUST)], 0.5);
       this.w.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Sentinel convinced', reason: 'it is opening the gate', main: true });
     } else {
       this.w.flags.add(`${key}_forced`);
+      if (board) { this.w.flags.add(HUB_FORCED); this.w.flags.delete(HUB_TRUSTED); }
       this.forceT = 0;
-      const b = this.w.bk!;
       b.heat = Math.min(1, b.heat + FORCED_HEAT);
-      this.w.radioLines('sentinel_doubt', tr(SENTINEL), 'sentinel', [tr(SENTINEL_DOUBT)], 0.5);
+      this.w.radioLines('sentinel_doubt', tr(SENTINEL), 'sentinel', [tr(vouched ? SENTINEL_WARNED : SENTINEL_DOUBT)], 0.5);
       this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Emergency call sent', reason: 'Custody inbound · force the override', main: true });
     }
     return false;

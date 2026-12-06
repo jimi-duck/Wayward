@@ -121,4 +121,10 @@ export const JUNO_ACCOUNT = '“The network was shut down. Ships were stranded, 
 /** Its verdicts, and what it says as each ends. */
 export const SENTINEL_TRUST = '“Your account is consistent with the records I retain. The government restriction is no longer justified. I will restore public access.”';
 export const SENTINEL_DOUBT = '“Your explanation cannot be verified. Public access will remain restricted. Emergency response has been requested.”';
+/** A gate system's Sentinel, going by what the region's hub Sentinel recorded of her (sim/relaywake.ts). */
+export const SENTINEL_VOUCHED = '“The Sentinel at your last gate shared its record of you. Your account stands. I will restore public access.”';
+export const SENTINEL_WARNED = '“The Sentinel at your last gate flagged your account. Public access stays restricted. Emergency response has been requested.”';
+/** The last hub Sentinel believed her, or refused her: the gate system's Sentinel after it goes by that (one at a time: setting one clears the other). */
+export const HUB_TRUSTED = 'sentinels_hub_trusted';
+export const HUB_FORCED = 'sentinels_hub_forced';
 export const SENTINEL_LOCKOUT = '“Gate control lost. This unit is locked out. Emergency response remains active.”';
