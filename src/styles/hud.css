@@ -870,6 +870,9 @@ html.breakout .plates i.on:not(.sh) { background: linear-gradient(180deg, var(--
 /* a gate counting down: the clock is the big number, so it can be read at a glance (playtest 2026-11-14) */
 #objective.timer #obj-left { font: 600 clamp(18px, 1.6vw, 22px)/1 var(--font-mono); color: var(--hud-hi); }
 #objective.timer #obj-p { width: 100%; height: 3px; }
+/* a Sentinel's link or override: the percentage is the big number and the bar always shows, so how far it has got is never hidden */
+#objective.charge #obj-left { font: 600 clamp(18px, 1.6vw, 22px)/1 var(--font-mono); color: var(--hud-hi); }
+html.breakout #objective.charge #obj-p { display: block; width: 100%; height: 3px; }
 #obj-p { --off: var(--cy-dim); --on: var(--cy); height: 2px; width: 72px; }
 #obj-s, #obj-list { color: var(--ink-2); }
 #obj-s { font: 400 10px/1.2 var(--font-mono); letter-spacing: .14em; }

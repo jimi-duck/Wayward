@@ -741,6 +741,11 @@ export class Hud {
     const course = !!bk && world.alive && (!e || e.done || e.dormant || e.id !== 'scene' || bk.spool > 0 || bk.dockT > 0);
     this.eventNotice(world);
     obj.classList.toggle('timer', course && !!world.gateTimer && bk!.spool === 0 && bk!.jumpT < 0);
+    // a Sentinel's link or override under way: its percentage is the big number, and its bar shows, in the ring or out of it (owner, 6 December 2026)
+    const ph = world.sentinelPhase;
+    const charging = course && !world.gateTimer && !!world.gateRelay && !!world.wakeRelay && bk!.spool === 0 && bk!.jumpT < 0
+      && (world.uplinking || world.uplinkShown > 0 || ph === 'connect' || ph === 'force' || ph === 'trust');
+    obj.classList.toggle('charge', charging);
     const event = !!e && !e.done && !e.dormant;
     obj.classList.toggle('course', (course && bk.spool === 0 && bk.dockT === 0 && bk.jumpT < 0) || (!bk && !event));
     obj.classList.toggle('event', event && !course);
@@ -845,7 +850,7 @@ export class Hud {
           // the gate's range only beside a line about the gate: a story line ("find the Warden's record") never borrows it (the owner read 25 km as a story place's)
           const gateLine = !named || goal.out;
           const hbAt = !bk.chase ? hbNow?.at : null;
-          text($('obj-left'), gt ? clock(gt.left) : wake >= 0 && (world.uplinking || wake > 0) ? `${Math.floor(wake * 100)}%` : mast ? range(Math.hypot(mast.x - s.x, mast.z - s.z)) : hbAt ? range(Math.hypot(hbAt.x - s.x, hbAt.z - s.z)) : board ? '' : gateLine ? range(dl) : '');
+          text($('obj-left'), gt ? clock(gt.left) : wake >= 0 && (world.uplinking || wake > 0 || ['connect', 'force', 'trust'].includes(world.sentinelPhase)) ? `${Math.floor(wake * 100)}%` : mast ? range(Math.hypot(mast.x - s.x, mast.z - s.z)) : hbAt ? range(Math.hypot(hbAt.x - s.x, hbAt.z - s.z)) : board ? '' : gateLine ? range(dl) : '');
           ticks($('obj-p'), gt ? 1 - gt.left / gt.total : wake >= 0 ? wake : 1 - dl / bk.def.lane, 30);
         }
         text($('obj-s'), world.letterDue ? '' : recovering(world.flags) ? t('Controls locked · Recovery autopilot active') : bk.chase ? t('Reinforcements inbound · break contact')
