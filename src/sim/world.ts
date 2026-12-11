@@ -2429,7 +2429,7 @@ export class World implements EncounterHost {
     this.areaAt = t;
     if (key) this.flags.add(poiFlag(key));
     if (key && into) this.dealAreaJob(key, into);
-    this.script = new Script(SCRIPT, key ?? b.def.script, this.heard, this.script?.pending() ?? [], this.scriptTimes);
+    this.script = new Script(SCRIPT, key ?? b.def.script, this.heard, this.script?.pending() ?? [], this.scriptTimes, key ? b.def.script : undefined);
     this.storyObjective = null;
   }
 
@@ -2528,12 +2528,13 @@ export class World implements EncounterHost {
 
   /** A free moment for the story: nothing hostile near or firing, no card or call open or a job's call waiting to ring (it goes first), no job fight, not in a ring or a jump (a road gate's ring is fine). */
   private scriptFree(busy: Busy, t: number): boolean {
+    // (a hub's story goes on in its dock's safe ring once she is out of the dock: Ilse's call came 25 s after Kellern; owner, 11 December 2026)
     // waiting at a shut gate, she is waiting for this: a job she has taken, mining or flying among rocks no longer hold the story back (owner,
     // 14 November 2026: a taken job kept the stop's call from ever coming while the HUD said to wait for it); only a fight does
     // (a gate held for a handshake, a story place's beat, has no clock: being at it, in its ring, is waiting too, or a card she flew
     // away from before it opened would never come there, and the gate would hold her for good: found 23 November 2026)
     const waiting = this.holdAt < Infinity || (this.safe === 'lane' && !!this.gateWhy);
-    return (busy === 'free' || (waiting && (busy === 'mining' || busy === 'tight'))) && !this.call && !this.comms && !this.desk.eagerWaiting() && !this.floor.busy(t) && (!this.safe || this.bk?.def.script === 'narrows' || !!this.bk?.def.relay || waiting) && (!this.stage?.taken || waiting) && t - this.desk.lastThreat >= DESK.settle.major && (waiting || t - this.desk.lastMine >= DESK.mineSettle);
+    return (busy === 'free' || (waiting && (busy === 'mining' || busy === 'tight'))) && !this.call && !this.comms && !this.desk.eagerWaiting() && !this.floor.busy(t) && (!this.safe || (!!this.bk?.def.hub && !this.docked) || this.bk?.def.script === 'narrows' || !!this.bk?.def.relay || waiting) && (!this.stage?.taken || waiting) && t - this.desk.lastThreat >= DESK.settle.major && (waiting || t - this.desk.lastMine >= DESK.mineSettle);
   }
 
   /** Days until Custody's pursuit is here, in half days (Infinity off the road, in the first system past Cerro, at a breather, or with no pursuit): the HUD's readout. */
