@@ -3,9 +3,9 @@ import { INTRO, lineHold, type IntroBeat } from '../content/intro';
 import { t } from '../i18n';
 
 // ── the intro: the cold open before a new Story's first flight (content/intro.ts) ──
-// Full screen over the held Cerro sky, dark enough to read on. Each beat's lines come in one at a time on their own
+// Over the game, on a dark pool down the left, while she flies herself round Cerro (main.ts, World.cruise). Each beat's lines come in one at a time on their own
 // clock; a key, a tap or the pad's A brings the next line at once (or the next beat when all are in), and Skip ends it.
-// Reduced motion shows each beat whole, still. The world stays paused underneath until it is done.
+// Reduced motion shows each beat whole, still. The world is held round her until it is done.
 
 export class IntroPanel {
   private off: (() => void) | null = null;

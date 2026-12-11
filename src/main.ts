@@ -388,7 +388,7 @@ function boot(review: typeof import('./review') | null): void {
     void Promise.race([warmRounds(), new Promise((r) => setTimeout(r, 20000))]).then(done, done);
   };
   /** Fly the journey's current system. */
-  const startSortie = () => {
+  const startSortie = (intro = false) => {
     const j = journey!;
     sortieStart = tally(j);
     world.restart({ unlocked: grants(profile), mode: 'breakout', sortie: sortieDef(j), carry: j.carry });
@@ -398,7 +398,8 @@ function boot(review: typeof import('./review') | null): void {
     reported = false;
     setPaused(false);
     const d = world.sortie;
-    if (d.home) world.train(); // every new Story journey starts with the training
+    // every new Story journey starts with the training (after the intro, when there is one: she is flown in circles under it)
+    if (d.home && !intro) world.train();
     if (!d.home && started) settle();
     if (d.expanse) hud.note(world, `${t(d.name)} · ${t('Free flight · hubs, raids, no end')}`);
     else hud.note(world, d.home ? t('Clear the yards · head for the Jump Gate') : d.first && !lockLifted(j.carry.flags) ? t('Dock at the company port') : d.hub ? `${d.name} · ${t('Jump Gate locked')}` : `${d.name} · ${t('Jump to {name}', { name: t(d.dest) })}`);
@@ -801,10 +802,22 @@ function boot(review: typeof import('./review') | null): void {
       saveJourney(journey);
     } else if (pending(journey)) return threshold(journey, [t('Journey resumed · you have passed the Threshold')]);
     else if (journey.status === 'chart') return openChart([t('Journey resumed · drive cooled; plot your next jump')]);
-    startSortie();
+    startSortie(fresh);
     // a new journey opens on the intro (content/intro.ts: the regime's broadcast, the Lantern, Juno; owner, 11 December
-    // 2026), the Cerro sky held behind it; then she is in flight at Cerro (opening chapter, sheet A), no card first
-    if (fresh) { loop.paused = true; return intro.show(() => { setPaused(false); input.reset(); }); }
+    // 2026) over the game itself: the world held, the HUD away, and she flies herself round Cerro under it (World.cruise; owner,
+    // 11 December 2026). Then the helm is hers and the opening's lesson begins ahead of her (sheet A), no card first
+    if (fresh) {
+      loop.paused = true;
+      world.cruiseClear();
+      el('app').classList.add('intro-on');
+      return intro.show(() => {
+        el('app').classList.remove('intro-on');
+        Object.assign(world.prev, world.ship);
+        if (world.sortie.home && !world.tutor) world.train();
+        setPaused(false);
+        input.reset();
+      });
+    }
     setPaused(true);
   };
 
@@ -873,13 +886,16 @@ function boot(review: typeof import('./review') | null): void {
       radio.sync(world.call, world.callUntil - world.runTime);
       // the title covers the canvas and the HUD: nothing to draw until the first launch
       if (!started) return;
-      sector.console = bay.open ? bay.zone : loop.paused && started ? 'brief' : null;
+      // under the intro she flies herself, the world held round her (World.cruise): drawn live, in no pause card's light
+      const cruising = intro.open && loop.paused;
+      if (cruising) world.cruise(Math.min(frameDt, 0.1));
+      sector.console = bay.open ? bay.zone : loop.paused && started && !cruising ? 'brief' : null;
       sector.covered = bay.covers;
       sector.blind = port.open;
       // a card that stops the world (hail, comms, dock, bay) stops stepping: drawn between two old steps the ship and the hulls would shimmer back and forth, so hold on the latest
       const live = world.phase === 'play' || (world.phase === 'comms' && !!world.comms && world.comms.slow > 0);
       perf?.begin();
-      sector.frame(world, live ? alpha : 1, dt, frameDt);
+      sector.frame(world, live && !cruising ? alpha : 1, cruising ? frameDt : dt, frameDt);
       // the jump: the HUD steps back, and the view goes pale teal at the end of it; once the sortie is over the veil lifts again, off the chart
       el('app').classList.toggle('warping', sector.jumping);
       if (!settling && lift > 0) lift = Math.max(0, lift - frameDt / 0.7);

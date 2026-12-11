@@ -209,6 +209,9 @@ const SCAN_AT = 0.8;
 /** The Slow Door takes this long to open after arrival (content/script/arrivals.ts). */
 const SLOW_DOOR = 180;
 
+/** The intro's autopilot: her speed (units a second, about a third of full) and the circle she flies (units). */
+const CRUISE_V = 13, CRUISE_R = 130;
+
 export class World implements EncounterHost {
   readonly rng: Rng;
   readonly ids = new Ids();
@@ -2922,6 +2925,32 @@ export class World implements EncounterHost {
    * The player asks ADA-1 where things stand (Q in flight, a tap on the objective): she answers at once with the objective and what the
    * Wall still lacks (sim/ask.ts). Only once she is awake, in flight, with no card up. `at` and `set` place the journey on the Wall.
    */
+  /**
+   * The intro's autopilot (owner, 11 December 2026: "the ship is flying on auto pilot while this stuff is going on"): the world
+   * is held under the intro (main.ts) and she alone flies herself, a slow wide circle round where she started. `cruiseClear`
+   * first moves loose rock off the circle; the opening's lesson is begun only once the intro is done, ahead of wherever she is.
+   */
+  cruise(dt: number): void {
+    const s = this.ship, w = CRUISE_V / CRUISE_R;
+    Object.assign(this.prev, s);
+    s.heading += w * dt;
+    s.yawRate = w; s.helm = 0.3; s.thrust = 0.45;
+    s.vx = Math.cos(s.heading) * CRUISE_V; s.vz = -Math.sin(s.heading) * CRUISE_V;
+    s.x += s.vx * dt; s.z += s.vz * dt;
+    s.invuln = Math.max(s.invuln, 1);
+  }
+
+  /** Clear the intro's circle: rock on it is moved just off it, inside or out. */
+  cruiseClear(): void {
+    const s = this.ship, cx = s.x - Math.sin(s.heading) * CRUISE_R, cz = s.z - Math.cos(s.heading) * CRUISE_R;
+    for (const r of this.field.rocks) {
+      const dx = r.x - cx, dz = r.z - cz, d = Math.hypot(dx, dz) || 1, gap = r.r + SHIP_R + 10;
+      if (Math.abs(d - CRUISE_R) >= gap) continue;
+      const to = d > CRUISE_R ? CRUISE_R + gap : CRUISE_R - gap;
+      r.x = cx + (dx / d) * to; r.z = cz + (dz / d) * to;
+    }
+  }
+
   /** Where the autopilot flies: the guide's target (the course she set, else the objective); a gate she flies on through. */
   autoGoal(): AutoGoal | null {
     const g = guideTarget(this);
