@@ -11,6 +11,7 @@ import {
 import { instancedCaster } from './casters';
 import { Kit, metal, seeded, type V3 } from './kit';
 import { GLOW, HULL_LOOK } from './look';
+import { FleshMaterial } from './living';
 import { capitalDesign, designFor, eliteDesign, type Extent } from './hulls';
 import type { Effects } from './fx';
 import { STREAK, type Streaks } from './streaks';
@@ -319,7 +320,7 @@ const FEEL: Record<Faction, { roughness: number; metalness: number; finish: stri
   gutter: { roughness: 0.85, metalness: 0.3, finish: 'matte, gritty salvage' },
   office: { roughness: 0.6, metalness: 0.15, finish: 'radar-absorbent composite' },
   voice: { roughness: 0.5, metalness: 0.75, finish: 'blackened iron and brass' },
-  thren: { roughness: 0.15, metalness: 0.1, finish: 'glassy crystal' },
+  thren: { roughness: 0.15, metalness: 0.1, finish: 'wet grown shell, Cyrite crystal' },
 };
 
 const factionMats = new Map<string, Record<string, Material>>();
@@ -345,11 +346,15 @@ function factionMaterials(f: Faction, grain = 1): Record<string, Material> {
       lamp: lamp(LAMP[f].clone().multiplyScalar(0.9)),
       crystal: crystalMaterial(l.paint, 0x0a6a6e, 0.05),
       violet: crystalMaterial(0x2a1040, 0xd030e0, 0.5, 'thren-violet'),
+      flesh: FLESH,
     };
     factionMats.set(id, m);
   }
   return m;
 }
+
+/** The Thren's grown shell (living.ts): one material for every hull, since nothing in it is per faction. */
+const FLESH = new FleshMaterial();
 
 /** How much finer a capital ship's plating is cut than a fighter's. */
 const CAPITAL_GRAIN = 2.6;

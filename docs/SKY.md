@@ -411,3 +411,14 @@ laid over its region's colours, stone and life (`render/sky.ts` `withSetting`):
 
 Bench: `tools/systems.html?sys=<road name>&palette=N&h=<heading>&wide=1` (`&set=<setting>` forces one, `&set=none` the old
 plain sky). Not measured: real-GPU cost of the comet, pulsar and giant shaders (one quad each, only in their systems).
+
+## Living hulls (the Thren)
+
+The Thren's ships are grown (`render/living.ts`). A body is a shell of overlapping ribs (`ribTube`): each rib
+rises from a seam, crests a dark bone colour and drops sharp into the next seam. The seams glow magenta from
+inside, brighter on the belly, with a slow beat running nose to tail (it shares `GROWTH_TIME` with the rock
+growth). The Web layer flies on membranes stretched over bone spokes (`membrane`); prongs, claws, legs and a
+capital ship's trailing feelers are ribbed tendrils. Cyrite still grows out of their backs, because the Thren
+follow the Cyrite, and it stays their mark at a distance. One `FleshMaterial` serves every Thren hull; it is a
+class so a cloaking hull's clone keeps its shader. Bench: `tools/enemies.html?view=lineup&faction=thren`,
+`?view=capital&kind=weaver&faction=thren`.
