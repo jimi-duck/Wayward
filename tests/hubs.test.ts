@@ -200,11 +200,27 @@ describe('the Reach as a hub system', () => {
       expect(w.flags.has(wrong ? 'board_halden_1_wrong' : 'board_halden_1_right')).toBe(true);
       expect(w.flags.has(wrong ? 'relay_halden_forced' : 'relay_halden_trusted')).toBe(true);
       if (wrong) expect(w.bk!.heat).toBeGreaterThan(heat); else expect(w.bk!.heat).toBeCloseTo(heat, 5);
-      // convinced, it gives back what it saw the night the gates locked; forced, it has nothing left to say (content/sentinels.ts)
-      for (let i = 0; i < 180 / STEP; i++) { const o = w.comms ?? w.call; if (o) w.answer(o.def.choices[0]!.id); w.ship.invuln = 99; w.step(STEP, NO); }
-      expect(w.floor.log.some((l) => l.id === 'sentinel_memory_halden')).toBe(!wrong);
     }
   });
+
+  it('has a convinced Sentinel give back what it saw the night the gates locked; a forced one has nothing to say', () => {
+    for (const wrong of [false, true]) {
+      const w = halden();
+      w.flags.add('frag_order'); w.flags.add('order_aboard');
+      w.step(STEP, NO);
+      const rl = w.gateRelay!;
+      for (let i = 0; i < 200 / STEP && !w.flags.has('relay_halden'); i++) {
+        const open = w.comms;
+        if (open) w.answer(open.def.id.startsWith('board_') ? (wrong ? open.def.choices[0]!.id : RIGHT[open.def.id]!) : open.def.choices[0]!.id);
+        w.ship.x = rl.x + 3; w.ship.z = rl.z; w.ship.vx = w.ship.vz = 0; w.ship.invuln = 99;
+        w.step(STEP, NO);
+      }
+      // (content/sentinels.ts: queued once the gate opens, said when the floor has room)
+      const said = () => w.floor.log.some((l) => l.id === 'sentinel_memory_halden') || (w.floor as unknown as { q: Array<{ ev: { id?: string } }> }).q.some((l) => l.ev.id === 'sentinel_memory_halden');
+      for (let i = 0; i < 30 / STEP && !said(); i++) { const o = w.comms ?? w.call; if (o) w.answer(o.def.choices[0]!.id); w.ship.invuln = 99; w.step(STEP, NO); }
+      expect(said()).toBe(!wrong);
+    }
+  }, 30000);
 
   it('always offers the override as the third answer: taken, the questions stop and she forces the gate', () => {
     const w = halden();
