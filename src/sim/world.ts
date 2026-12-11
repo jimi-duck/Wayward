@@ -51,7 +51,7 @@ import { computeStats, identity, type Levels } from './build';
 import { flightControls, type FlightControls } from './controls';
 import { ARCADE_EDGE, STORY_EDGE, EVENT_FIRST, eventGap, NO_MODS, pressure, threatened, type Mods, type Pressure } from './director';
 import { Stage, makeStage, type StageResult } from './stage';
-import { DEPOT_LINE, lockLifted, painted, paintDue, PAINT_LINE, YARD_ZAP, YARD_REBOOT, YARD_OUT_AT, YARD_AUTO_END, YARD_DARK, YARD_BOOT, YARD_TITLE_AT, PAINTED, RENAMED, PAINTER, STOLEN, STOLEN_NOTICE, SAM_RELAY, NED_AT, NED_FOUND, PARTITION } from './postjump';
+import { DEPOT_LINE, lockLifted, painted, paintDue, PAINT_LINE, YARD_ZAP, YARD_REBOOT, YARD_OUT_AT, YARD_AUTO_END, YARD_DARK, YARD_BOOT, YARD_TITLE_AT, PAINTED, RENAMED, PAINTER, STOLEN, STOLEN_NOTICE, SAM_RELAY, NED_AT, NED_FOUND, PARTITION, WAKE_AFTER_NED } from './postjump';
 import { HOLD_R, RECOVERY_CONTROLS, RECOVERY_T, SAM_CALL_R, recovering, recoveryStep } from './recovery';
 import { Traffic, trafficPlan } from './traffic';
 import { RelayWake } from './relaywake';
@@ -1337,9 +1337,11 @@ export class World implements EncounterHost {
       this.nedSaid = true;
       this.flags.add(PARTITION);
       this.radioLines('cue_ned_core', tr(PAINTER), 'frontier', [tr(NED_FOUND)]);
-      if (!this.flags.has('archive_woke') && !this.cardsSeen.has(WAKE_BEAT)) { this.wakeHerald = true; this.follows.push({ card: WAKE_BEAT, at: t + 0.5 }); }
+      if (!this.flags.has('archive_woke') && !this.cardsSeen.has(WAKE_BEAT)) { this.wakeHerald = true; }
       return;
     }
+    // (the message opens off his line going out, speak(); should the line never go out, it opens all the same)
+    if (this.nedSaid && this.letterDue && this.phase === 'play' && t - this.yardAt >= NED_AT + 20 && !this.follows.some((f) => f.card === WAKE_BEAT)) this.follows.push({ card: WAKE_BEAT, at: t, quick: true });
     // a save made between the paint and the archive: at a free moment, the stored message comes with its herald
     if (this.yardAt === Infinity && painted(this.flags) && !this.flags.has('archive_woke') && !this.cardsSeen.has(WAKE_BEAT) && !this.wakeHerald && !this.follows.some((f) => f.card === WAKE_BEAT)
       && !this.docked && this.phase === 'play' && this.scriptFree(this.busy(), t)) {
@@ -2773,10 +2775,14 @@ export class World implements EncounterHost {
     if (this.floor.fight || this.phase !== 'play') this.stillAt = this.runTime;
     // the stored message follows Ned's line: no radio chatter slips in between them
     this.floor.cardDue = this.wakeHerald && !this.cardsSeen.has(WAKE_BEAT);
+    // a Sentinel listening holds its question for the story's lines: they come one after another, not a hub's twenty seconds apart
+    this.floor.rush = this.relay.phase === 'ask' && this.phase === 'play';
     this.floor.take(this.events, this.runTime);
     const e = this.floor.step(this.runTime, this.phase === 'play' && !this.call && this.alive);
     if (e) {
       this.events.push(e);
+      // the stored message opens over the end of Ned's line, once it is out (WAKE_AFTER_NED)
+      if (e.type === 'ping' && e.id === 'cue_ned_core' && !this.cardsSeen.has(WAKE_BEAT) && !this.flags.has('archive_woke')) this.follows.push({ card: WAKE_BEAT, at: this.runTime + WAKE_AFTER_NED, quick: true });
       // the first stroke of paint waits for her voice to have gone out
     }
   }

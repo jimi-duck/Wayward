@@ -65,6 +65,11 @@ export const YARD_AUTO_END = 8;
  */
 export const NED_AT = 7.6;
 export const NED_FOUND = '“She’s yours, Juno. And I found something: a sealed core under her decking. The reboot woke it.”';
+/**
+ * Seconds from Ned's line to the stored message: it opens over the end of his line, not after its full reading time and the card gap
+ * (owner, 11 December 2026: after Ned's yard "it doesn't say anything while you're waiting for his message"; it took 9 s more).
+ */
+export const WAKE_AFTER_NED = 3.5;
 /** Set when Ned has found the partition: the stores list it until the archive is open. */
 export const PARTITION = 'partition_found';
 

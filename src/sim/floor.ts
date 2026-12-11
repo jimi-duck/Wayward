@@ -89,6 +89,9 @@ const family = (headline: string): string => (/^(Relay |Mast awake)/.test(headli
 const reactive = (e: Held): boolean => e.type === 'ping' && REACTIVE.test(e.id);
 /** The player asked ADA-1 (World.askAda): she answers at once, over whatever is on the radio. */
 const ASK = /^ask_/;
+/** A warning of what is about to happen (`now_`): said over whatever is on the radio, at once, or it comes after the thing it warns of. */
+const NOW = /^now_/;
+const over = (id: string): boolean => ASK.test(id) || NOW.test(id);
 
 const CHATTER_IDS = new Set(CHATTER.map((c) => c.id));
 
@@ -108,6 +111,11 @@ const kindOf = (e: GameEvent): Kind | null => (e.type === 'ping' ? 'voice' : e.t
 
 export class Floor {
   private q: Line[] = [];
+  /** A scene is waiting on the lines in the queue (a Sentinel listening, its question held for them): they follow each other with no gap,
+   * so she is never left with nothing on screen (owner, 11 December 2026). */
+  rush = false;
+  /** When she last did something the story answers (docked, finished a story place, closed a card). */
+  private acted = -Infinity;
   /** The radio is busy until then (a line on screen), and the notice channel until `signalUntil`. */
   private floorUntil = -Infinity;
   private signalUntil = -Infinity;
@@ -128,10 +136,11 @@ export class Floor {
   /** Lines already let out, so a later take does not hold them again. */
   private out = new WeakSet<object>();
   /** Every line let out, in order, with its time: what the budget test reads. */
-  readonly log: Array<{ t: number; kind: Kind | 'moment' | 'close'; id: string; reply?: boolean; wait?: number }> = [];
+  readonly log: Array<{ t: number; kind: Kind | 'moment' | 'close'; id: string; reply?: boolean; wait?: number; /** Said as the answer to what she just did, or while a Sentinel waits on it: no hub spacing. */ close?: boolean }> = [];
 
   /** Take the Voices and Signals out of a step's events (in place) into the queue. */
   take(events: GameEvent[], now: number): void {
+    if (events.some((e) => e.type === 'docked' || e.type === 'placeDone')) this.acted = now;
     for (let i = 0; i < events.length; i++) {
       const e = events[i]!, kind = kindOf(e);
       if (!kind || this.out.has(e)) continue;
@@ -153,7 +162,7 @@ export class Floor {
     this.q = this.q.filter((l) => (l.live ? now - l.at < FLOOR.live : l.keep || now - l.at < (l.kind === 'signal' ? FLOOR.signalStale : FLOOR.stale)));
     if (!free || this.momentOpen || !this.q.length) return null;
     // each channel lets one out at a time: a line waits only for a line of its own kind on screen
-    const open = (l: Line) => (l.ev.type === 'ping' && ASK.test(l.ev.id)) || now >= (l.kind === 'voice' ? this.floorUntil : this.signalUntil);
+    const open = (l: Line) => (l.ev.type === 'ping' && over(l.ev.id)) || now >= (l.kind === 'voice' ? this.floorUntil : this.signalUntil);
     const q = this.q.filter((l) => open(l) && !(this.cardDue && l.kind === 'voice' && (!l.keep || l.live)));
     if (!q.length) return null;
     // a line tied to an event goes ahead of the queue, the gap and a card's quiet: it names what is happening now, so later is wrong
@@ -162,15 +171,18 @@ export class Floor {
     // fire (the script holds its own rows in a fight: sim/script.ts); the lines after it go on. A reply is said at once, and no line
     // waits longer than FLOOR.fight
     const waits = (l: Line) => now - this.lastFight < FLOOR.calm && l.kind === 'voice' && l.keep && l.calm && !l.reply && now - l.at < FLOOR.fight;
-    const cue = this.hush ? undefined : q.find((l) => l.ev.type === 'ping' && (ASK.test(l.ev.id) || CUE.test(l.ev.id)));
+    // a line made as she did something (docked, finished a place, closed a card) answers it: a hub's spacing is for the story told as
+    // she flies, not for the reply to what she just did (owner, 11 December 2026: waits with nothing said after the dock and the paper)
+    const answers = (l: Line) => l.at >= this.acted - 0.5 && l.at - this.acted < 3;
+    const cue = this.hush ? undefined : q.find((l) => l.ev.type === 'ping' && (over(l.ev.id) || CUE.test(l.ev.id)));
     const reply = this.hush ? undefined : q.find((l) => l.reply);
     const pick = cue ?? reply ?? hot ?? (this.hush ? q.find((l) => l.ev.type === 'storyNotice' && l.ev.headline === SCAN_LINE) : q.find((l) => !waits(l)));
     if (!pick) return null;
-    if (pick.kind === 'voice' && !pick.reply && pick !== cue && ((now < this.quietUntil && !pick.hot) || (!pick.hot && (this.spaced ? now - this.lastVoice < FLOOR.spaced : !pick.scene && now - this.lastVoice < FLOOR.gap)))) return null;
+    if (pick.kind === 'voice' && !pick.reply && pick !== cue && ((now < this.quietUntil && !pick.hot) || (!pick.hot && !this.rush && (this.spaced && !answers(pick) ? now - this.lastVoice < FLOOR.spaced : !pick.scene && now - this.lastVoice < FLOOR.gap)))) return null;
     this.q.splice(this.q.indexOf(pick), 1);
     if (pick.kind === 'voice') { const p = pick.ev as Extract<Held, { type: 'ping' }>; this.lastVoice = now; this.floorUntil = now + (weightOf(p) === 'chatter' ? CHATTER_SECS : lineSecs(p.gist ?? p.text)) + FLOOR.hold; }
     else this.signalUntil = now + FLOOR.signal;
-    this.log.push({ t: now, kind: pick.kind, id: pick.ev.type === 'ping' ? pick.ev.id : pick.ev.headline, wait: now - pick.at, ...(pick.reply ? { reply: true } : {}) });
+    this.log.push({ t: now, kind: pick.kind, id: pick.ev.type === 'ping' ? pick.ev.id : pick.ev.headline, wait: now - pick.at, ...(pick.reply ? { reply: true } : {}), ...(pick.kind === 'voice' && (this.rush || answers(pick)) ? { close: true } : {}) });
     this.out.add(pick.ev);
     return pick.ev;
   }
@@ -187,6 +199,7 @@ export class Floor {
     this.momentOpen = false;
     this.momentClosed = now;
     this.log.push({ t: now, kind: 'close', id: '' });
+    this.acted = now;
     this.quietUntil = Math.max(this.quietUntil, now + FLOOR.quiet);
     this.floorUntil = Math.max(this.floorUntil, now + 1);
     this.signalUntil = Math.max(this.signalUntil, now + 1);
