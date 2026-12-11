@@ -273,7 +273,7 @@ function boot(review: typeof import('./review') | null): void {
   // The title offers two ways to play, Arcade picked whenever the game opens (it starts at once, on one fixed difficulty);
   // Story mode carries on a saved journey, with a fresh one a click below.
   let pick: 'arcade' | 'breakout' = 'breakout';
-  /** The title is a plain list; Arcade and New journey lead to one step more (the difficulty, Normal ready), Settings to another. */
+  /** The title is a plain list; Arcade mode and Story mode lead to one step more (the difficulty, Normal ready), Settings to another. */
   type Step = 'menu' | 'diff' | 'set';
   let step: Step = 'menu';
   const liveJourney = () => (journey && (journey.status !== 'over' || pending(journey)) ? journey : null);
