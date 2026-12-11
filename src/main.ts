@@ -27,6 +27,7 @@ import { routeBetween, sysById, viewOf } from './sim/chart';
 import { BerthPanel } from './ui/berth';
 import { ClosePanel } from './ui/close';
 import { IntroPanel } from './ui/intro';
+import { fillSoFar } from './ui/sofar';
 import { chapterFlag } from './content/chapters';
 import { wallRegion } from './sim/wall';
 import { journeyRecord, pending } from './sim/endings';
@@ -665,7 +666,7 @@ function boot(review: typeof import('./review') | null): void {
     loop.paused = on;
     if (!on && photo) setPhoto(false);
     if (on) showSettings(false);
-    else { showLog(false); el('pause').classList.remove('nav-on'); }
+    else { showLog(false); el('pause').classList.remove('nav-on', 'sofar-on'); }
     document.documentElement.classList.toggle('paused', on && started);
     if (on) {
       input.reset();
@@ -687,15 +688,23 @@ function boot(review: typeof import('./review') | null): void {
   const settingsOpen = () => el('pause').classList.contains('settings-on');
   const showSettings = (on: boolean) => {
     el('pause').classList.toggle('settings-on', on);
-    if (on) el('pause').classList.remove('log-on', 'nav-on');
+    if (on) el('pause').classList.remove('log-on', 'nav-on', 'sofar-on');
     showBrief();
     if (on) el('p-back').focus({ preventScroll: true });
   };
   /** The pause card's log face: the last lines said (ui/heard.ts). L in flight opens the card on it. */
+  /** The pause card's Story so far face (ui/sofar.ts): the world, the Sentinels, what she knows, who is after her. */
+  const sofarOpen = () => el('pause').classList.contains('sofar-on');
+  const showSoFar = (on: boolean) => {
+    const can = on && world.mode === 'breakout' && !!journey;
+    el('pause').classList.toggle('sofar-on', can);
+    if (can) { el('pause').classList.remove('nav-on', 'log-on', 'settings-on'); fillSoFar(journey!); el('p-sofarback').focus({ preventScroll: true }); }
+    el('p-sofar').setAttribute('aria-pressed', String(can));
+  };
   const logOpen = () => el('pause').classList.contains('log-on');
   const showLog = (on: boolean) => {
     el('pause').classList.toggle('log-on', on);
-    if (on) { el('pause').classList.remove('nav-on'); showSettings(false); showHeard(); el('p-logback').focus({ preventScroll: true }); }
+    if (on) { el('pause').classList.remove('nav-on', 'sofar-on'); showSettings(false); showHeard(); el('p-logback').focus({ preventScroll: true }); }
     showBrief();
   };
   /** The pause card's Navigation face (ui/nav.ts): the places in the system and the course. M in flight opens the card on it. */
@@ -705,7 +714,7 @@ function boot(review: typeof import('./review') | null): void {
     const can = on && world.mode === 'breakout' && !!world.bk;
     el('pause').classList.toggle('nav-on', can);
     if (can) {
-      el('pause').classList.remove('settings-on', 'log-on');
+      el('pause').classList.remove('settings-on', 'log-on', 'sofar-on');
       nav.open(world);
       (document.querySelector('#nav-list .nav-row.sel') as HTMLElement | null)?.focus({ preventScroll: true });
     } else el('p-go').focus({ preventScroll: true });
@@ -1103,6 +1112,7 @@ function boot(review: typeof import('./review') | null): void {
     if (e.code === 'KeyM' && world.mode === 'breakout' && world.bk && !callHold) { if (!loop.paused) setPaused(true); showNav(true); return; }
     // the log face: L or Backspace goes back to the card; L in flight, or on the card, opens it
     if (logOpen()) { if (e.code === 'Backspace' || e.code === 'KeyL') showLog(false); return; }
+    if (sofarOpen()) { if (e.code === 'Backspace') showSoFar(false); return; }
     if (e.code === 'KeyL' && world.mode === 'breakout' && !callHold) { if (!loop.paused) setPaused(true); showLog(true); return; }
     // Q asks ADA-1 where things stand (sim/ask.ts): in flight only
     if (e.code === 'KeyQ' && !loop.paused && !callHold && !e.repeat) { askAda(); return; }
@@ -1180,6 +1190,8 @@ function boot(review: typeof import('./review') | null): void {
   act('p-course', () => showNav(true));
   act('nav-go', () => nav.go());
   act('p-logback', () => showLog(false));
+  act('p-sofar', () => showSoFar(!sofarOpen()));
+  act('p-sofarback', () => showSoFar(false));
   act('p-saver', () => setSaver(!saver));
   act('p-lefty', () => prefs.setLefty(!prefs.lefty));
   act('p-compact', () => prefs.toggleCompact());
