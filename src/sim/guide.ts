@@ -23,6 +23,8 @@ export const AHEAD = (8 * Math.PI) / 180;
 export const BEHIND = (135 * Math.PI) / 180;
 /** An armed hull this close (units) puts the strip on the fight. */
 export const FIGHT_RANGE = FIRE_RANGE * 1.25;
+/** At a hub place whose job waits, she has arrived inside this of its centre (units). */
+const AREA_ARRIVED = 40;
 
 export interface Guide {
   kind: 'lane' | 'port' | 'audit' | 'event' | 'yard' | 'relay' | 'story';
@@ -88,6 +90,16 @@ export function storyTarget(world: World): Guide | null {
     if (audit && !lockLifted(world.flags)) return { kind: 'audit', name: audit.name, x: audit.x, z: audit.z, r: audit.r };
     // Ned's yard: the autopilot is overridden, the hull is still the company's, the yard is the course
     if (yard && paintAt(world)) return { kind: 'yard', name: yard.name, x: yard.x, z: yard.z, r: yard.r };
+    // inside a hub's point of interest, the story place waiting there is the course: she flew there for it, and the hub's own
+    // next step (the dock, the gate) would point her away from it the moment she arrived (owner, 8 December 2026)
+    // ...and with a job dealt there instead, its call not yet answered, the place itself (once taken, the job's own marker leads, above)
+    const story = places.find((p) => p.kind === 'story');
+    const here = world.here;
+    if (here && !bk.chase) {
+      if (story) return { kind: 'story', name: story.name, x: story.x, z: story.z, r: story.r };
+      const poi = world.areaJobWaits ? places.find((p) => p.kind === 'poi' && p.x === here.x && p.z === here.z) : undefined;
+      if (poi) return { kind: 'story', name: poi.name, x: poi.x, z: poi.z, r: AREA_ARRIVED, sym: here.sym };
+    }
     // a hub whose next step is at its dock (Halden's Reach opens at Kellern's fuel dock): the dock is the course until it is done
     const need = bk.def.hub?.needs.find((n) => !n.flags.some((f) => world.flags.has(f)));
     if (need?.at === 'port' && port) return { kind: 'port', name: port.name, x: port.x, z: port.z, r: port.r };
@@ -95,7 +107,6 @@ export function storyTarget(world: World): Guide | null {
     const relay = places.find((p) => p.kind === 'relay');
     if (relay && world.gateRelay) return { kind: 'relay', name: relay.name, x: relay.x, z: relay.z, r: relay.r };
     // the stop's story place: the beat is there, so it is the course until it is done (sim/places.ts)
-    const story = places.find((p) => p.kind === 'story');
     if (story && !bk.chase) return { kind: 'story', name: story.name, x: story.x, z: story.z, r: story.r };
     if (lane) return { kind: 'lane', name: lane.name, x: lane.x, z: lane.z, r: lane.r };
   }
