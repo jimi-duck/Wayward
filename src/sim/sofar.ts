@@ -63,7 +63,7 @@ export function storySoFar(flags: Iterable<string>, name: (script: string) => st
   const known = wall.rows.filter((r) => r.found).map((r) => r.item.proves).reverse().slice(0, 4);
   const hunters: string[] = [];
   if (have.has('ship_stolen')) hunters.push('Custody, for the stolen hauler');
-  if ([...have].some((f) => f.startsWith('calloway_'))) hunters.push('Idris Calloway, Custody captain. Her father signed the order.');
+  if ([...have].some((f) => f.startsWith('calloway_'))) hunters.push('Governor Idris Calloway. Her father signed the order.');
   if (have.has('lease_broken')) hunters.push('Kellern Recovery, for the debt');
   return { world, sentinels: met ? sentinels : [], awake, of: NETWORK.length, known, lead: wall.lead, hunters };
 }

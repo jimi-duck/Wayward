@@ -169,6 +169,9 @@ interface Patrol { al: Alien[]; phase: 'in' | 'look' | 'out'; since: number; sid
 
 const now_ = (w: World): number => w.runTime;
 
+/** The first local hauler through a gate she woke (owner, 11 December 2026). */
+export const FIRST_THROUGH = '“First ship through this gate in seventy years. My mother was born on the other side of it. Thank you, Wayward.”';
+
 export class Traffic {
   private hulls: Hull[] = [];
   private security: Alien[] = [];
@@ -475,6 +478,8 @@ export class Traffic {
       const k = 3 - this.leaving.length;
       this.leaving.shift();
       this.passGate(w, (['hauler', 'barge', 'liner'] as const)[k % 3]!, k === 1 ? 'Mining barge · leaving' : 'Hauler · leaving', LEAVE_BACK + k * 60, (k % 2 ? -1 : 1) * (160 + k * 40), 1.6);
+      // the first through in seventy years says so, once (docs/LORE.md: the world answers when a Sentinel wakes)
+      if (k === 0) w.radioLines('traffic_first_through', 'Hauler · leaving', 'frontier', [FIRST_THROUGH], 2);
     }
     // the lane, once a relay has opened it
     if (this.laneOpen && w.runTime >= this.nextArrival) {

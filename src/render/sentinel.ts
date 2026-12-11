@@ -6,7 +6,7 @@
 // a mast. Amber is refusal only (the scanner sweep); red is never used.
 // Y up, origin at the keel's probe tips, +z faces the way ships come in (render/breakout.ts turns it so).
 import {
-  BoxGeometry, CanvasTexture, Color, CylinderGeometry, Group, LatheGeometry, Material, Matrix4, Mesh, MeshBasicMaterial, SphereGeometry,
+  BoxGeometry, CanvasTexture, TorusGeometry, Color, CylinderGeometry, Group, LatheGeometry, Material, Matrix4, Mesh, MeshBasicMaterial, SphereGeometry,
   Quaternion, RepeatWrapping, Vector2, Vector3,
 } from 'three';
 import { Kit, type V3 } from './kit';
@@ -239,6 +239,9 @@ export class Sentinel {
   private readonly amberMat: MeshBasicMaterial;
   private readonly tealMat: MeshBasicMaterial;
   private readonly tealCore: Mesh;
+  /** The rebels' mark (docs/LORE.md: three strokes in a ring, the Covenant's three rules in a gate), lit on its face once it is awake. */
+  private readonly markMat = new MeshBasicMaterial({ color: new Color(0, 0, 0), toneMapped: false, fog: false });
+  private mark = 0;
   private readonly levels: Level[] = [];
   private state: SentinelState = 'locked';
   private progress = 0;
@@ -279,6 +282,13 @@ export class Sentinel {
     this.tealCore.position.y = sy;
     this.tealCore.name = 'scanner_voice';
     this.root.add(this.scanner, this.tealCore);
+    // the mark, a hand's breadth off its face over the scanner: a ring and three upright strokes
+    const mark = new Group();
+    mark.name = 'covenant_mark';
+    mark.add(new Mesh(new TorusGeometry(1.15, 0.09, 6, 40), this.markMat));
+    for (const x of [-0.42, 0, 0.42]) { const bar = new Mesh(new BoxGeometry(0.16, 1.2, 0.08), this.markMat); bar.position.x = x; mark.add(bar); }
+    mark.position.set(0, SCAN_Y1 + 1.7, SCAN_R + 0.7);
+    this.root.add(mark);
     this.top.position.set(0, SENTINEL_HEIGHT, 0);
     this.root.add(this.top);
     this.lit = this.runMats.map(() => 0);
@@ -331,6 +341,8 @@ export class Sentinel {
     // amber: on while locked; flickers, then gone by halfway through the override
     const amberGoal = this.refusing && !down ? 1 : s === 'locked' ? 1 : s === 'overriding' ? Math.max(0, 1 - p * 2) : 0;
     this.amber += (amberGoal - this.amber) * Math.min(1, dt * 3);
+    // the mark comes up once it is awake and its own again, after the runs: never on a forced, dark one
+    this.mark += ((s === 'open' && !this.refusing ? 1 : 0) - this.mark) * Math.min(1, dt * 0.6);
     this.apply();
   }
 
@@ -343,6 +355,7 @@ export class Sentinel {
       m.color.copy(TEAL).multiplyScalar(k * breath);
     });
     this.floodMat.color.copy(FLOOD).multiplyScalar(this.flood);
+    this.markMat.color.copy(TEAL).multiplyScalar(0.85 * this.mark * breath);
     const e = this.louver < 0.5 ? 2 * this.louver * this.louver : 1 - (-2 * this.louver + 2) ** 2 / 2;
     const ang = LOUVER_SHUT + (LOUVER_OPEN - LOUVER_SHUT) * e;
     for (const l of this.levels) {

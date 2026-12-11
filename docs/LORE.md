@@ -79,7 +79,7 @@ call them the sleepers.
 - **Juno Aster** hauls Cyrite for Kellern out of Cerro on a contract she'll never
   pay off, in a decommissioned Obedience-class ore hauler, OB-7731-A. She isn't a
   chosen one; she runs out of reasons to stay where she's put.
-- **Idris Calloway**, Custody captain, hunts her. Her father signed the order.
+- **Governor Idris Calloway** hunts her. Her father signed the order.
 
 ## The others out there
 
@@ -103,3 +103,9 @@ the reason the gates were locked.
 - **The network talks** (`content/sentinels.ts`): from her second Sentinel on,
   each one has heard her name from the last (told the truth, or forced it dark),
   and each one convinced gives back its own memory of the Severance.
+- **The world answers** (`content/script/answers.ts`): the Lantern reads her
+  deed at the next stop; Continuance Public Service turns to threats, then cuts
+  off mid-word; Governor Idris Calloway hears the Sentinels read her father's
+  order. The first local hauler through a woken hub gate thanks her
+  (`sim/traffic.ts` FIRST_THROUGH). A woken Sentinel shows the mark on its face
+  (`render/sentinel.ts`); a forced one never does.

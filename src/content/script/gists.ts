@@ -6,6 +6,9 @@
 // at the most (tests/gists.test.ts). Keyed by the script row's id.
 
 export const GISTS: Record<string, string> = {
+  // ── the Governor hears the Sentinels (content/script/answers.ts) ──
+  idris_narrows: '“The Narrows Sentinel reads my father’s order. Stop waking them.”',
+  idris_kessel: '“It says eleven warships. Our records say four. Who’s lying?”',
   // ── the Reach ──
   nf_sam_g1: '“Something’s on your scope. Probably a Sentinel ghost. Watch it anyway.”',
   hr_pike_won: '“The medicine reached the hospice. People will live. I’ll call again.”',
