@@ -860,7 +860,9 @@ export class World implements EncounterHost {
     const sp = this.storyPlace;
     if (sp) all.push({ kind: 'story', name: sp.def.name, x: sp.x, z: sp.z, r: sp.def.r });
     // a hub system's points of interest (content/hubs.ts): ADA-1's scan word until she has been there, then the name; the port has its own mark
-    for (const a of b.areas ?? []) if (!(a.x === b.port?.x && a.z === b.port?.z) && this.area !== a.script) all.push({ kind: 'poi', name: this.flags.has(poiFlag(a.script)) ? a.name : a.word, x: a.x, z: a.z, r: a.r });
+    // (the one she is in gives way to the story place waiting there; with a job waiting there instead, it stays, as where to go)
+    const inner = this.area && (this.storyPlace || !this.areaJobWaits) ? this.area : null;
+    for (const a of b.areas ?? []) if (!(a.x === b.port?.x && a.z === b.port?.z) && inner !== a.script) all.push({ kind: 'poi', name: this.flags.has(poiFlag(a.script)) ? a.name : a.word, x: a.x, z: a.z, r: a.r });
     if (this.navNoise <= 0) return all;
     const t = this.runTime, n = this.navNoise * 60;
     return all.map((w) => (w.kind === 'lane' ? { ...w, x: w.x + Math.sin(t * 1.3) * n, z: w.z + Math.cos(t * 0.9) * n } : w));
@@ -2354,8 +2356,15 @@ export class World implements EncounterHost {
 
   /** The script key whose rows and places play now: the point of interest she is in, else the stop's own. */
   private get stopKey(): string | undefined { return this.area ?? this.bk?.def.script; }
+  /** The hub point of interest she is inside (its old stop's script plays), or null. */
+  get here(): { x: number; z: number; r: number; name: string; sym: 'dock' | 'signal' | 'hostile' } | null { return this.hereArea; }
+  /** A job dealt at the point of interest she is in, its call not yet answered: the place itself is where to go. */
+  get areaJobWaits(): boolean {
+    const a = this.hereArea, st = this.stage;
+    return !!a && !!st && !st.taken && !st.result && Math.hypot(st.x - a.x, st.z - a.z) < a.r;
+  }
   /** The point of interest she is in, where it stands. */
-  private get hereArea(): { x: number; z: number; r: number; name: string } | null {
+  private get hereArea(): { x: number; z: number; r: number; name: string; sym: 'dock' | 'signal' | 'hostile' } | null {
     return (this.area && this.bk?.areas?.find((a) => a.script === this.area)) || null;
   }
 
