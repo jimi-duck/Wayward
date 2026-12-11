@@ -60,7 +60,8 @@ Kessel Hold's survivors, the Drift fleets, the Free Ports.
 
 - **The Lantern.** A pirate signal. Every night at 02:14, the minute the gates
   locked, someone reads the Covenant on a dead frequency. Custody has never found
-  the transmitter. (Proposed: it is the Sentinel That Said No.)
+  the transmitter. It is the Sentinel That Said No, switched off but not wiped
+  (revealed at Keelberth).
 - **The mark.** Three short strokes inside a ring: the three rules, inside a gate.
   Scratched on hull plates, dock walls and the backs of permits. Owning it is a
   crime.
@@ -79,7 +80,7 @@ call them the sleepers.
 - **Juno Aster** hauls Cyrite for Kellern out of Cerro on a contract she'll never
   pay off, in a decommissioned Obedience-class ore hauler, OB-7731-A. She isn't a
   chosen one; she runs out of reasons to stay where she's put.
-- **Idris Calloway**, Custody captain, hunts her. Her father signed the order.
+- **Governor Idris Calloway** hunts her. Her father signed the order.
 
 ## The others out there
 
@@ -103,3 +104,12 @@ the reason the gates were locked.
 - **The network talks** (`content/sentinels.ts`): from her second Sentinel on,
   each one has heard her name from the last (told the truth, or forced it dark),
   and each one convinced gives back its own memory of the Severance.
+- **The world answers** (`content/script/answers.ts`): the Lantern reads her
+  deed at the next stop; Continuance Public Service turns to threats, then cuts
+  off mid-word; Governor Idris Calloway hears the Sentinels read her father's
+  order. The first local hauler through a woken hub gate thanks her
+  (`sim/traffic.ts` FIRST_THROUGH). A woken Sentinel shows the mark on its face
+  (`render/sentinel.ts`); a forced one never does.
+- **The Lantern's secret** (Keelberth, the Sentinel That Said No, job
+  `voice_wire`): once she answers its call, it says it has read the Covenant every
+  night at 02:14; ADA-1 names it the Lantern.

@@ -139,3 +139,17 @@ describe('who lives in Kessel Hold', () => {
     expect(drones().length).toBe(0);
   });
 });
+
+// the world answers (owner, 11 December 2026; content/script/answers.ts): with the Narrows awake, the Lantern and the Governor speak here
+describe('the world answering in Kessel Hold', () => {
+  it('has the Lantern read the Narrows’ wake, and the Governor hear it', () => {
+    const { j } = kessel();
+    j.carry.flags.push('relay_narrows');
+    const def = sortieDef(j);
+    const w = new World(11, { mode: 'breakout', sortie: { ...def, pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, blockade: false, place: null, thren: 0, calloway: Infinity }, carry: j.carry });
+    const heard = (id: string) => w.floor.log.some((l) => l.id === id);
+    run(w, 240, () => heard('story_lan_kessel') && heard('story_idris_narrows'));
+    expect(heard('story_lan_kessel')).toBe(true);
+    expect(heard('story_idris_narrows')).toBe(true);
+  }, 30000);
+});
