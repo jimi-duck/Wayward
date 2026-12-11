@@ -224,7 +224,7 @@ export const ENDINGS: EndingDef[] = [
     road: {
       open: 'You give the First Sentinel one final order. It asks you to confirm, then sends that order to the others.',
       lines: [
-        { slot: 'thread', if: { flags: ['thread_survey_3', 'survey_map', 'ring_mapped'] }, text: 'Beyond the dark gates, the motes stop gathering. For the first time in seventy years, space is quiet.' },
+        { slot: 'thread', if: { flags: ['thread_survey_3', 'survey_map', 'ring_mapped'] }, text: 'Every gate goes dark for good. Nobody can use them as a weapon again, and nobody travels at all.' },
         { slot: 'person', if: { flags: ['sable_home', 'sable_trust'] }, text: 'Sable stays beyond the gate. She sends one pattern back. It might mean goodbye.' },
         { slot: 'cost', text: 'Nobody will cross again. Not the core’s pickets. Not the Ferry. Not anybody’s granddaughter.' },
         { slot: 'charter', text: 'Every Sentinel goes dark at your command. No ships cross. No one leaves. No warship gets through either.' },

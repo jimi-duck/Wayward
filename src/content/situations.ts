@@ -412,7 +412,7 @@ export const SITUATIONS: SituationDef[] = [
     prop: 'relay', card: 'sc_voice_request', at: 30, hail: 260, goal: CALL, seen: ['saw_voice', 'voice_asked'],
   },
   {
-    id: 'voice_guide', name: 'An Unmarked Route', blurb: 'An old Sentinel transmits a route that does not appear on your chart.', group: 'unknown',
+    id: 'voice_guide', name: 'An Unmarked Route', blurb: 'A hull of the Voice shows a route that is not on your chart.', group: 'unknown',
     kinds: ['transit', 'mining', 'contested'], regions: [2, 7], weight: 0.5,
     actors: [act('probe', 1, 'lead', 'meek', 'Unknown ship', { from: 'ahead', pace: 1.1 })],
     card: 'sc_voice_guide', at: 25, hail: 9999, accept: ['follow'],
