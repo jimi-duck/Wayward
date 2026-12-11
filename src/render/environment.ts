@@ -81,6 +81,8 @@ export class Environment {
   private fightK = 0;
   /** The haze's thickness for this system's setting (content/skies.ts). */
   private fogK = 1;
+  /** A pulsar's beam passing (0 most of the time): added to the rim light. */
+  private pulse = 0;
   private readonly key: DirectionalLight;
   private readonly field = new Starfield();
   /** The sky's rare and passing things: a hole, a rift, a storm cell, shooting stars, far flashes, far traffic. */
@@ -237,7 +239,7 @@ export class Environment {
    */
   fight(tint: Color | null, k: number): void {
     this.fightK = k;
-    this.rim.intensity = RIM_BASE + (RIM_FIGHT - RIM_BASE) * k;
+    this.rim.intensity = RIM_BASE + (RIM_FIGHT - RIM_BASE) * k + this.pulse;
     this.rim.color.copy(this.rimCol);
     if (tint) {
       const m = Math.max(tint.r, tint.g, tint.b, 1e-3);
@@ -409,6 +411,9 @@ export class Environment {
       this.rebakeSky();
     }
     this.far?.face(camera.getWorldDirection(this.fwd));
+    // a pulsar's beam sweeping past the eye (sky.ts PULSAR_F, the same beat) lights the rims of everything for an instant
+    this.pulse = this.sky?.look?.pulsar ? Math.pow(Math.max(Math.cos(this.t * 1.3), 0), 40) * 1.6 : 0;
+    this.rim.intensity = RIM_BASE + (RIM_FIGHT - RIM_BASE) * this.fightK + this.pulse;
     this.phenomena.update(dt, this.motion);
     // the key light keeps its angle, wherever the ship goes
     // (the target snaps to a grid so the shadow edges do not crawl as the ship moves)
