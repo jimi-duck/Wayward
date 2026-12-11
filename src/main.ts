@@ -766,6 +766,22 @@ function boot(review: typeof import('./review') | null): void {
     if (started) return;
     launchRun(mode, resume);
     if (started) calibrate();
+    // no start-up screen (the dev build): the intro at once
+    if (introDue && calib < 0 && !calibLeaving) startIntro();
+  };
+  /** A new journey's intro is due: it plays once the start-up screen has gone, while she flies herself (World.cruise). */
+  let introDue = false;
+  const startIntro = () => {
+    introDue = false;
+    loop.paused = true;
+    input.reset();
+    intro.show(() => {
+      el('app').classList.remove('intro-on');
+      Object.assign(world.prev, world.ship);
+      if (world.sortie.home && !world.tutor) world.train();
+      setPaused(false);
+      input.reset();
+    });
   };
   const launchRun = (mode: 'breakout' | 'arcade', resume: boolean) => {
     if (mode !== profile.mode) {
@@ -806,17 +822,13 @@ function boot(review: typeof import('./review') | null): void {
     // a new journey opens on the intro (content/intro.ts: the regime's broadcast, the Lantern, Juno; owner, 11 December
     // 2026) over the game itself: the world held, the HUD away, and she flies herself round Cerro under it (World.cruise; owner,
     // 11 December 2026). Then the helm is hers and the opening's lesson begins ahead of her (sheet A), no card first
+    // ...only once the start-up screen has gone (owner, 11 December 2026: the intro never covers the loading screen)
     if (fresh) {
       loop.paused = true;
       world.cruiseClear();
       el('app').classList.add('intro-on');
-      return intro.show(() => {
-        el('app').classList.remove('intro-on');
-        Object.assign(world.prev, world.ship);
-        if (world.sortie.home && !world.tutor) world.train();
-        setPaused(false);
-        input.reset();
-      });
+      introDue = true;
+      return;
     }
     setPaused(true);
   };
@@ -1008,6 +1020,7 @@ function boot(review: typeof import('./review') | null): void {
     calibLeaving = true;
     calibScreen.ready(() => {
       calibLeaving = false;
+      if (introDue) return startIntro();
       loop.paused = document.documentElement.classList.contains('paused') || panelOpen();
       input.reset();
     });
