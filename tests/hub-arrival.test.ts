@@ -84,9 +84,9 @@ describe('flying into a hub system', () => {
     expect(met - from).toBeGreaterThan(20);
     expect(cards[0]?.[1]).toBe('story_order');
     for (let k = 1; k < voices.length; k++) if (voices[k]! - voices[k - 1]! < FLOOR.spaced - 0.1) {
-      // only a hand-over's cue may follow closely
-      const id = w.floor.log.find((l) => l.t === voices[k])!.id;
-      expect(id.startsWith('cue_') || id.startsWith('radio_') || weightOf({ type: 'ping', id, from: '', text: '' } as never) === 'minor').toBe(true);
+      // only a hand-over's cue, or the answer to what she just did, may follow closely
+      const entry = w.floor.log.find((l) => l.t === voices[k])!, id = entry.id;
+      expect(!!entry.close || id.startsWith('cue_') || id.startsWith('radio_') || weightOf({ type: 'ping', id, from: '', text: '' } as never) === 'minor').toBe(true);
     }
   });
 });

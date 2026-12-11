@@ -143,9 +143,11 @@ export class RelayWake {
     }
     // the moment she connects, ADA-1 hears an old report: the 94% (the Wall has it at once), then the ships the uplink drew
     // (owner's copy and order, 28 November 2026)
+    // ...but the ships first, over whatever is on the radio, as they come (owner, 11 December 2026: she warned of the attack once it had begun)
     if (r.stage === 1 && b.def.first) {
       this.w.flags.add('clue_reserves');
-      this.w.radioLines('core_first', tr(ADA), 'core', [tr(CORE_FIRST), tr(CORE_SHIPS)], 1);
+      this.w.radioLines('now_core_ships', tr(ADA), 'core', [tr(CORE_SHIPS)], 0);
+      this.w.radioLines('core_first', tr(ADA), 'core', [tr(CORE_FIRST)], 6);
     }
     // past the first system the gate's Sentinel speaks for itself: the key overrides its lock, and then it lifts its rule
     if (!this.hearing && !b.def.first && (b.def.hub || !reach) && r.stage === 1) this.w.radioLines('sentinel_override', tr(SENTINEL), 'sentinel', [tr(SENTINEL_OVERRIDE)], 1);
@@ -332,14 +334,14 @@ export class RelayWake {
     if (believed) {
       this.w.flags.add(`${key}_trusted`);
       if (board) { this.w.flags.add(HUB_TRUSTED); this.w.flags.delete(HUB_FORCED); }
-      this.w.radioLines('sentinel_trust', tr(SENTINEL), 'sentinel', [tr(vouched ? SENTINEL_VOUCHED : SENTINEL_TRUST)], 0.5);
+      this.w.radioLines('now_sentinel_trust', tr(SENTINEL), 'sentinel', [tr(vouched ? SENTINEL_VOUCHED : SENTINEL_TRUST)], 0.5);
       this.w.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Sentinel convinced', reason: 'it is opening the gate', main: true });
     } else {
       this.w.flags.add(`${key}_forced`);
       if (board) { this.w.flags.add(HUB_FORCED); this.w.flags.delete(HUB_TRUSTED); }
       this.forceT = 0;
       b.heat = Math.min(1, b.heat + FORCED_HEAT);
-      this.w.radioLines('sentinel_doubt', tr(SENTINEL), 'sentinel', [tr(vouched || flagged ? SENTINEL_WARNED : SENTINEL_DOUBT)], 0.5);
+      this.w.radioLines('now_sentinel_doubt', tr(SENTINEL), 'sentinel', [tr(vouched || flagged ? SENTINEL_WARNED : SENTINEL_DOUBT)], 0.5);
       this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Custody response requested', reason: 'manual override needed', main: true });
     }
     return false;
