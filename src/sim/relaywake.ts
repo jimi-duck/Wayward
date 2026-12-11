@@ -546,5 +546,6 @@ export class RelayWake {
 
 /** A Sentinel's card with a line of its own before the question, in its voice. */
 function said(card: CardDef, line: string): CardDef {
-  return { ...card, text: `“${line}”\n${card.text}` };
+  // (one voice, one quote: its line runs straight into the question)
+  return { ...card, text: card.text.startsWith('“') ? `“${line}\n${card.text.slice(1)}` : `“${line}”\n${card.text}` };
 }

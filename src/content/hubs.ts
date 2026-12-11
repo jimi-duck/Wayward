@@ -71,6 +71,33 @@ export interface HubDef {
    * docs/SENTINELS.md: "I want to see more of them"). None in the Reach, where there are only signs of them.
    */
   thren?: number;
+  /** Who lives here besides the people (docs/SENTINELS.md): the Thren and the Voice, seen, not fought (sim/residents.ts). */
+  residents?: Resident[];
+}
+
+/**
+ * Something that lives in a hub and keeps to itself (owner, 6 December 2026: "I want to see more of them, same with the other aliens"):
+ * Voice drones picking at a dark Sentinel, a Thren weaver nesting in a wreck, a far shimmer in the Reach. It turns only if shot.
+ */
+export interface Resident {
+  /** A variant (sim/enemies.ts VARIANTS). */
+  variant: string;
+  n: number;
+  /** Where it lives: the hub's Sentinel, or one of its areas by script. */
+  at: 'relay' | string;
+  /** Units from there (x across the system, z along it). */
+  dx: number; dz: number;
+  /** Sits where it is, or drifts away off the lanes once she has seen it. */
+  act: 'hold' | 'pass';
+  /** What the scope calls it. */
+  tag: string;
+  /** It goes once this flag is set (Voice drones leave a Sentinel she has woken). */
+  until?: string;
+  /** It goes this many seconds after ADA-1 has named it (Voice drones scatter as she comes to the Sentinel: never in her fight there). */
+  shy?: number;
+  /** ADA-1's one line when she first comes within `sayR` of it. */
+  say: string;
+  sayR: number;
 }
 
 /** The flag a stop's woken relay leaves (as sim/evidence.ts relayFlag). */
@@ -101,6 +128,8 @@ export const HUBS: Record<string, HubDef> = {
     // (past the fuel dock, where she goes first: owner, 5 December 2026)
     meet: { along: 0.6, off: -380 },
     field: { density: 0.6, bulwarks: 2 },
+    // only signs of the Thren here: a far shimmer, crossing off the lanes, away from her (docs/SENTINELS.md)
+    residents: [{ variant: 'mote', n: 3, at: 'relay', dx: -520, dz: -160, act: 'pass', tag: 'A far shimmer', say: '“See that shimmer? Thren. They used to stay far out past the lanes. Not any more.”', sayR: 650 }],
   },
   // the Marches (owner, 4 December 2026: the next region as a hub): Kessel Hold's moot, with Wake, Tamsin Field, the Long Walk, Gannet
   // Reach and Sallow Port folded in; the Rift is the region's gate system, as the Narrows is the Reach's
@@ -128,6 +157,8 @@ export const HUBS: Record<string, HubDef> = {
     meet: { along: 0.5, off: -260 },
     field: { density: 0.5, bulwarks: 1 },
     thren: 0.15,
+    // the Voice's drones pick at the Sentinel's mast while it sleeps, and scatter as she comes to it
+    residents: [{ variant: 'drone', n: 2, at: 'relay', dx: 26, dz: -18, act: 'hold', tag: 'Voice drones', until: 'relay_m_kessel', shy: 6, say: '“Voice drones, picking at the Sentinel’s mast. They strip what nobody guards. Leave them be.”', sayR: 420 }],
   },
   // the Salvage Belt (owner, 5 December 2026: the next region as a hub): Kessler's Wreck, where Ada's cutter lies, with Breakwater,
   // the Scrap Exchange, the Graveyard, Kiln and Tarik's Lamps folded in; the Scrapgate is the region's gate system
@@ -155,6 +186,8 @@ export const HUBS: Record<string, HubDef> = {
     meet: { along: 0.5, off: -260 },
     field: { density: 0.55, bulwarks: 1 },
     thren: 0.1,
+    // a weaver nests in a wreck at the Graveyard (docs/SENTINELS.md); it keeps to its nest unless shot
+    residents: [{ variant: 'weaver', n: 1, at: 'b_graveyard', dx: 150, dz: 90, act: 'hold', tag: 'A weaver, nesting', say: '“Something’s nesting in that wreck. A weaver. Leave it be and it may leave us be.”', sayR: 450 }],
   },
 };
 

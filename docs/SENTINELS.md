@@ -127,6 +127,11 @@ chance. Dark outweighs good.
   "other aliens". Drones pick at dark Sentinels' masts in the Marches; a weaver
   nests in a Belt wreck; from the Drift Deep on the Voice speaks: it remembers the
   Accord from the other side. It is met on the way and is not the finale.
+- **Seen in the hubs** (`content/hubs.ts` residents, `sim/residents.ts`): a far
+  shimmer of three motes off the Reach's Sentinel, drifting away once ADA-1 names
+  it; two Voice drones at Kessel Hold's Sentinel, scattering as she comes; a weaver
+  nesting at the Belt's Graveyard. Each is wary (turns only if shot) and named once
+  by ADA-1. Not built yet: the Reach's scarred rocks and gutted barge.
 
 ## The Threshold
 

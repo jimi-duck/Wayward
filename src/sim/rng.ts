@@ -22,6 +22,10 @@ export class Rng {
     return lo + (hi - lo) * this.next();
   }
 
+  /** Where the sequence stands: put back after a draw that must not move the run's dice (sim/residents.ts). */
+  get state(): number { return this.s; }
+  set state(v: number) { this.s = v >>> 0; }
+
   int(n: number): number {
     return Math.floor(this.next() * n);
   }
