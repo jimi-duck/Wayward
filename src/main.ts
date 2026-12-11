@@ -25,6 +25,7 @@ import { autoCourse, bankAnswer, checkpoint, debrief, endSortie, hearNews, here,
 import { routeBetween, sysById, viewOf } from './sim/chart';
 import { BerthPanel } from './ui/berth';
 import { ClosePanel } from './ui/close';
+import { IntroPanel } from './ui/intro';
 import { chapterFlag } from './content/chapters';
 import { wallRegion } from './sim/wall';
 import { journeyRecord, pending } from './sim/endings';
@@ -225,6 +226,7 @@ function boot(review: typeof import('./review') | null): void {
   const port = new PortPanel();
   const berth = new BerthPanel();
   const chapterClose = new ClosePanel();
+  const intro = new IntroPanel(() => sector.reduceMotion);
   const chart = new ChartPanel();
   const course = new CoursePanel();
   // `?debug=1` also leaves the chart and the journey on window, for the screenshot scripts
@@ -243,7 +245,7 @@ function boot(review: typeof import('./review') | null): void {
   /** Vibration on phones that have it (ui/haptics.ts). */
   const haptics = new Haptics();
   let wasOpen = false, rollWas = 0;
-  const panelOpen = () => cut.open || chapterClose.open || wreck.open || bay.open || comms.open || port.open || chart.open || course.open || ending.open || jobDone.open || world.phase === 'dock' || !el('summary').hidden || startOpts.logbookOpen;
+  const panelOpen = () => intro.open || cut.open || chapterClose.open || wreck.open || bay.open || comms.open || port.open || chart.open || course.open || ending.open || jobDone.open || world.phase === 'dock' || !el('summary').hidden || startOpts.logbookOpen;
   // the radio's calls ride along while the ship flies: answered by key or tap, banked in the journey like any card
   /** A call that asks for an answer holds the world still, like every other pop-up; it lets go when it is answered or lapses. */
   let callHold = false;
@@ -593,9 +595,10 @@ function boot(review: typeof import('./review') | null): void {
       else if (shown !== world.command.pending || world.phase !== 'hail') { comms.close(); shown = null; }
     }
     // a gamepad answers the open panel
-    if (cut.open || wreck.open || bay.open || comms.open || port.open || berth.open || chapterClose.open || jobDone.open || chart.open || course.open || ending.open || !el('summary').hidden) {
+    if (intro.open || cut.open || wreck.open || bay.open || comms.open || port.open || berth.open || chapterClose.open || jobDone.open || chart.open || course.open || ending.open || !el('summary').hidden) {
       const p = padNav.poll();
-      if (cut.open) cut.padInput(p);
+      if (intro.open) intro.padInput(p);
+      else if (cut.open) cut.padInput(p);
       else if (wreck.open) wreck.padInput(p);
       else if (berth.open) berth.padInput(p);
       else if (chapterClose.open) chapterClose.padInput(p);
@@ -785,8 +788,9 @@ function boot(review: typeof import('./review') | null): void {
     } else if (pending(journey)) return threshold(journey, [t('Journey resumed · you have passed the Threshold')]);
     else if (journey.status === 'chart') return openChart([t('Journey resumed · drive cooled; plot your next jump')]);
     startSortie();
-    // a new journey starts in flight at Cerro (opening chapter, sheet A): the HUD and the lessons carry it, no card first
-    if (fresh) return setPaused(false);
+    // a new journey opens on the intro (content/intro.ts: the regime's broadcast, the Lantern, Juno; owner, 11 December
+    // 2026), the Cerro sky held behind it; then she is in flight at Cerro (opening chapter, sheet A), no card first
+    if (fresh) { loop.paused = true; return intro.show(() => { setPaused(false); input.reset(); }); }
     setPaused(true);
   };
 
@@ -1192,7 +1196,7 @@ function boot(review: typeof import('./review') | null): void {
 
   // Development only: lets an automated check step the loop while the tab is
   // hidden (no animation frames) and read the state back. Stripped from builds.
-  if (import.meta.env.DEV) Object.assign(window, { __ab: { world, loop, sector, renderer, input, launch, hud, profile, journey: () => journey, clearJourney, setPaused, showNav, berth, chapterClose } });
+  if (import.meta.env.DEV) Object.assign(window, { __ab: { world, loop, sector, renderer, input, launch, hud, profile, journey: () => journey, clearJourney, setPaused, showNav, berth, chapterClose, intro } });
 
   // the review world has no title: it opens in the gallery, flying
   if (dev) { launch('arcade'); setPaused(false); }

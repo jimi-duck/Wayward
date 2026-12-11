@@ -1,0 +1,19 @@
+import { describe, expect, it } from 'vitest';
+import { INTRO, lineHold } from '../src/content/intro';
+
+// the intro (owner, 11 December 2026; docs/LORE.md): the regime first, then the Lantern, then Juno; short enough to read
+describe('the intro', () => {
+  it('runs broadcast, Lantern, then her, in lines a player can read', () => {
+    expect(INTRO[0]!.voice).toBe('cps');
+    expect(INTRO.at(-1)!.voice).toBe('her');
+    expect(INTRO.slice(1, -1).every((b) => b.voice === 'lantern')).toBe(true);
+    for (const b of INTRO) {
+      expect(b.lines.length).toBeLessThanOrEqual(3);
+      for (const l of b.lines) expect(l.split(/\s+/).length).toBeLessThanOrEqual(25);
+    }
+    // about a minute in all, if nobody taps
+    const secs = INTRO.reduce((s, b) => s + b.lines.reduce((a, l) => a + lineHold(l), 0) + 1.2, 0);
+    expect(secs).toBeGreaterThan(45);
+    expect(secs).toBeLessThan(90);
+  });
+});
