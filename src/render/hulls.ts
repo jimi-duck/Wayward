@@ -1,4 +1,5 @@
 import { Kit, seeded, type V3 } from './kit';
+import { membrane, ribTube, shell } from './living';
 import type { AlienKind, EliteId, Faction } from '../sim/enemies';
 
 // ── the hulls, designed ──────────────────────────────────────────────────
@@ -15,7 +16,7 @@ import type { AlienKind, EliteId, Faction } from '../sim/enemies';
 //   hull   the bare dark structure     paint  the faction's coat
 //   patch  a replacement or old coat   trim   stripes and markings
 //   dark   machinery                   glow   lit slits and panels (light)
-//   crystal, violet   the Thren's own (their ships are grown, not built)
+//   crystal, violet, flesh   the Thren's own (their ships are grown, not built: living.ts)
 
 /** A light on the hull, in model space: position, then length and width (a slit if they differ, a point if not). */
 export type Lamp = [number, number, number, number, number];
@@ -589,100 +590,101 @@ const shard = (s: Ship, key: string, r: number, len: number, pos: V3, rot: V3, t
 };
 
 
-/** Floating carapace: detached arcs of ring that sit round the body with air between them, never touching it. */
-function carapace(s: Ship, stations: Array<[number, number, number]>): void {
-  // each station: x along the body, radius, and the roll its arc starts at
-  for (const [x, r, roll] of stations) {
-    s.k.ring('hull', r, 0.04, [x, 0, 0], 'x', 14, Math.PI * 1.15, [roll, 0, 0]);
-    s.k.ring('violet', r * 0.985, 0.01, [x, 0, 0], 'x', 14, Math.PI * 1.15, [roll, 0, 0]);
-    s.k.ring('crystal', r * 1.1, 0.02, [x - 0.08, 0, 0], 'x', 14, Math.PI * 0.7, [roll + Math.PI * 1.3, 0, 0]);
+/** Cyrite grown out of a living hull: `n` shards along the back from x0 to x1, leaning aft, shrinking toward x1. */
+function cyrite(s: Ship, x0: number, x1: number, y: number, n: number, r: number, len: number, spread = 0.06): void {
+  for (let i = 0; i < n; i++) {
+    const t = i / Math.max(1, n - 1), x = x0 + (x1 - x0) * t, z = (s.rnd() - 0.5) * 2 * spread, k = 1 - 0.5 * t;
+    shard(s, i % 3 === 1 ? 'violet' : 'crystal', r * k, len * k, [x, y + len * k * 0.3, z], [z * 2, 0, 0.55 + s.rnd() * 0.25], 0.5);
   }
 }
 
+/** A ribbed tendril on a path, tapering from `r0` to `r1`: a prong, a mandible, a trailing feeler. */
+function feeler(s: Ship, path: V3[], r0: number, r1: number, ribs: number, glow = 0.7, radial = 7): void {
+  s.k.add('flesh', ribTube(path, (t) => (r0 + (r1 - r0) * t) * Math.min(1, t * 8 + 0.4), { ribs, radial, steps: 3, depth: 0.22, glow }));
+}
+
+/** A grown body segment along x from tail to nose: widest at `peak`, a shell of `ribs` ribs (1 is a smooth capsule). */
+function body(s: Ship, tail: number, nose: number, r: number, ribs: number, o: { peak?: number; squash?: number; ridge?: number; y?: number; z?: number; radial?: number; steps?: number; depth?: number } = {}): void {
+  const peak = o.peak ?? 0.45, y = o.y ?? 0, z = o.z ?? 0;
+  const rad = (t: number): number => r * Math.sin(Math.PI * Math.min(1, t < peak ? (t / peak) * 0.5 : 0.5 + ((t - peak) / (1 - peak)) * 0.5)) ** 0.6;
+  s.k.add('flesh', ribTube([[tail, y, z], [(tail + nose) / 2, y, z], [nose, y, z]], rad, { ribs, squash: o.squash ?? 0.75, ridge: o.ridge ?? 0, radial: o.radial ?? 14, steps: o.steps ?? (ribs > 1 ? 6 : 8), depth: ribs > 1 ? o.depth ?? 0.14 : 0 }));
+}
+
+/** A beaded antenna along a path: `n` segments, thinning to the tip. */
+function antenna(s: Ship, path: V3[], r: number, n: number): void {
+  s.k.add('flesh', ribTube(path, (t) => r * (1 - 0.55 * t), { ribs: n, radial: 5, steps: 3, depth: 0.4, glow: 0.5 }));
+}
+
+/** A drive pod: a ribbed nacelle along x with a violet core at its stern. Pushes the engine. */
+function pod(s: Ship, x0: number, x1: number, y: number, z: number, r: number, ribs: number): void {
+  body(s, x0, x1, r, ribs, { peak: 0.35, squash: 0.9, y, z, radial: 10, steps: 4, depth: 0.16 });
+  shard(s, 'violet', r * 0.4, r * 1.1, [x0 + r * 0.25, y, z], [0, 0, Math.PI / 2]);
+  s.engines.push([x0 - r * 0.2, y, z]);
+}
 
 /**
- * A grown crystal cluster along the axis: one long prism, and smaller ones sprouting from its spine in a spiral, each
- * leaning forward and shrinking toward the tip, the way a geode throws its spears. Every third is a vein of 'violet'.
+ * The Web layer: a slim grown hull, a shell of armour over its back, two plated fins raised like half-open wing cases
+ * with veined sails between them, and two long prongs reaching forward to the point it casts its web from.
  */
-function cluster(s: Ship, x0: number, x1: number, off: number, n: number, r: number, len: number, flip = 1): void {
-  for (let i = 0; i < n; i++) {
-    const t = i / Math.max(1, n - 1), a = i * 2.4 + (flip > 0 ? 0 : 1.1);
-    const x = x0 + (x1 - x0) * t, o = off * (1 - 0.3 * t), rr = r * (1 - 0.55 * t) + 0.03, ll = len * (1 - 0.5 * t) + 0.15;
-    shard(s, i % 3 === 2 ? 'violet' : 'crystal', rr, ll, [x, Math.cos(a) * o, Math.sin(a) * o], [a, 0, -Math.PI / 2 - 0.5], 0.5);
-  }
-}
-
-/** A curving prong: a chain of shards that bows out from the hull and closes toward a focal point ahead of it. */
-function tendril(s: Ship, sd: number, x0: number, z0: number, focus: number, bow: number, n = 6): void {
-  let px = x0, pz = z0 * sd;
-  for (let i = 1; i <= n; i++) {
-    const t = i / n, x = x0 + (focus - x0) * Math.pow(t, 1.1), z = sd * ((z0 + bow * Math.sin(Math.PI * t)) * (1 - 0.85 * t));
-    const ang = Math.atan2(z - pz, x - px), segLen = Math.hypot(x - px, z - pz);
-    shard(s, i % 2 ? 'crystal' : 'violet', 0.055 * (1 - 0.7 * t) + 0.015, segLen * 1.25, [(x + px) / 2, 0.02 * Math.sin(t * 3), (z + pz) / 2], [0, -ang, Math.PI / 2], 0.5);
-    px = x; pz = z;
-  }
-  s.lamp(focus, 0, 0, 0.06);
-}
-
-/** The Web layer: a crystal body with blade wings and a violet core. */
 const threnWeaver: Draw = (s) => {
   const k = s.k;
-  // primary: a long central prism with a lit violet vein through it, and a spiral of spears grown from its spine
-  shard(s, 'crystal', 0.34, 1.8, [0.0, 0, 0], [0, 0, Math.PI / 2], 0.5);
-  shard(s, 'violet', 0.16, 1.2, [0.05, 0.0, 0], [0, 0, Math.PI / 2]);
-  cluster(s, 0.6, -0.55, 0.2, 10, 0.12, 0.75);
-  cluster(s, 0.35, -0.7, 0.26, 6, 0.09, 0.5, -1);
-  // two broad crystal fins swept back, thin, with a vein each
+  body(s, -0.9, 1.0, 0.24, 9, { peak: 0.32, squash: 0.62, ridge: 0.05, depth: 0.1 });
   for (const sd of [-1, 1]) {
-    const L = sd === 1 ? 1.0 : 0.82;
-    k.wedge('crystal', [[0.3, 0.12 * sd], [-0.35, L * sd], [-0.75, 0.88 * L * sd], [-0.55, 0.12 * sd]], 0.06, [0, 0, 0], [sd * 0.12, 0, 0]);
-    k.wedge('violet', [[0.1, 0.14 * sd], [-0.3, 0.8 * L * sd], [-0.34, 0.8 * L * sd], [0.05, 0.14 * sd]], 0.025, [0, 0.04, 0], [sd * 0.12, 0, 0]);
+    k.add('flesh', shell([0.12, 0.02, 0], [0.62, 0.16, 0.24], sd, { s0: -1, s1: 0.98, phi: 1.5, striae: 7, tip: 0.6 }));
+    k.add('flesh', shell([-0.3, 0.04, 0.12 * sd], [0.48, 0.1, 0.36], sd, { s0: -1, s1: 0.9, phi: 1.3, open: 0.5, tip: 0.8, striae: 6 }));
+    const L = sd === 1 ? 1.0 : 0.9;
+    k.add('flesh', membrane([0.05, 0.02, 0.18 * sd], [[0.1, 0.03, 0.4 * sd], [-0.15, 0.05, 0.95 * L * sd], [-0.55, 0.03, 0.9 * L * sd], [-0.82, 0.0, 0.45 * sd], [-0.62, 0.0, 0.18 * sd]], { scallop: 0.16, ridge: 0.012, glow: 0.3 }));
+    // the web-caster prongs, ringed like a feeler, from the shoulders to one focal point ahead
+    antenna(s, [[0.5, 0.0, 0.14 * sd], [0.95, 0.04, 0.36 * sd], [1.32, 0.02, 0.26 * sd], [1.5, 0, 0.04 * sd]], 0.035, 12);
+    pod(s, -0.88, -0.38, -0.04, 0.2 * sd, 0.09, 4);
   }
-  // the web-caster: two arcs of resonator prongs curving forward to one focal point
-  for (const sd of [-1, 1]) tendril(s, sd, 0.3, 0.3, 1.5, 0.55, 7);
-  shard(s, 'violet', 0.07, 0.3, [1.5, 0, 0], [0, 0, Math.PI / 2]);
-  s.lamp(0.6, 0.12, 0.15, 0.08, 0.03);
-  s.lamp(-0.1, -0.15, -0.3, 0.06);
-  s.engines.push([-0.9, 0, 0]);
-  shard(s, 'violet', 0.14, 0.4, [-0.75, 0, 0], [0, 0, Math.PI / 2]);
-  carapace(s, [[0.45, 0.5, 0.2], [0.0, 0.58, 1.9], [-0.4, 0.52, 3.3]]);
+  cyrite(s, 0.25, -0.2, 0.16, 3, 0.04, 0.24);
+  shard(s, 'violet', 0.06, 0.26, [1.5, 0, 0], [0, 0, Math.PI / 2]);
+  s.lamp(1.5, 0, 0, 0.06);
+  s.lamp(0.7, 0.08, 0, 0.1, 0.025);
+  s.engines.push([-0.92, 0, 0]);
 };
 
-/** The Shard cruiser: a heavy blade of crystal over an amber keel. */
+/**
+ * The Shard cruiser: a long armoured hull, the plates of its back overlapping like a beetle's and ridged, a pointed
+ * shield for a prow, two short weapon prongs, ribbed drive pods slung either side, and Cyrite grown along its spine.
+ */
 const threnLancer: Draw = (s) => {
   const k = s.k;
-  shard(s, 'crystal', 0.34, 2.4, [0.0, 0, 0], [0, 0, Math.PI / 2], 0.6);
-  shard(s, 'violet', 0.16, 1.3, [0.0, 0.02, 0], [0, 0, Math.PI / 2]);
-  // spears grown from the keel in two spirals, and the dark struts they grip
-  cluster(s, 0.8, -0.8, 0.3, 11, 0.13, 0.85);
-  cluster(s, 0.6, -0.9, 0.38, 7, 0.1, 0.6, -1);
-  for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) k.box('hull', [0.1, 0.05, 0.4], [0.6 - i * 0.55, 0, sd * 0.2]);
-  shard(s, 'crystal', 0.2, 1.3, [0.95, 0, 0], [0, 0, Math.PI / 2], 0.3);
-  // hull ribs underneath: dark struts holding the grown mass
-  for (let i = 0; i < 4; i++) { k.box('hull', [0.05, 0.26, 0.1], [0.6 - i * 0.45, -0.22, 0]); }
-  k.box('hull', [1.8, 0.05, 0.1], [-0.1, -0.35, 0]);
-  s.lamp(0.2, 0.2, 0, 0.14, 0.03);
-  s.lamp(-0.4, 0.2, 0.12, 0.05);
-  s.lamp(-0.4, 0.2, -0.12, 0.05);
-  for (const z of [-0.14, 0, 0.14]) { shard(s, 'violet', 0.09, 0.35, [-1.1, 0, z], [0, 0, Math.PI / 2]); s.engines.push([-1.2, 0, z]); }
-  carapace(s, [[0.9, 0.45, 0.4], [0.2, 0.62, 2.0], [-0.5, 0.58, 3.5], [-1.0, 0.45, 5.0]]);
+  body(s, -1.1, 1.18, 0.34, 12, { peak: 0.36, squash: 0.52, ridge: 0.05, y: -0.04, depth: 0.1 });
+  for (const sd of [-1, 1]) {
+    // the back: two long ridged plates meeting on the spine, and a pointed shield over the prow
+    k.add('flesh', shell([-0.25, 0.0, 0], [0.8, 0.22, 0.36], sd, { s0: -1, s1: 0.9, phi: 1.7, striae: 10, tip: 0.65 }));
+    k.add('flesh', shell([0.72, -0.01, 0], [0.48, 0.15, 0.25], sd, { s0: -0.85, s1: 1, phi: 1.7, gap: 0.02, striae: 4, tip: 0.5 }));
+    // weapon prongs under the prow, curving in a little
+    feeler(s, [[0.95, -0.08, 0.1 * sd], [1.2, -0.07, 0.17 * sd], [1.38, -0.06, 0.1 * sd]], 0.045, 0.01, 4, 0.4);
+    // sensor spines swept back off the shield
+    antenna(s, [[0.85, 0.08, 0.1 * sd], [0.6, 0.22, 0.22 * sd], [0.3, 0.26, 0.3 * sd]], 0.016, 8);
+    pod(s, -1.0, -0.15, -0.08, 0.42 * sd, 0.13, 6);
+    // a grown strut from the hull to each pod
+    feeler(s, [[-0.45, -0.06, 0.2 * sd], [-0.55, -0.08, 0.34 * sd]], 0.05, 0.04, 2, 0.3);
+    for (let i = 0; i < 3; i++) s.lamp(0.3 - i * 0.3, -0.02, 0.37 * sd, 0.04);
+  }
+  cyrite(s, 0.2, -0.8, 0.22, 6, 0.035, 0.26, 0.01);
+  s.lamp(0.95, 0.1, 0, 0.12, 0.025);
+  shard(s, 'violet', 0.05, 0.18, [-1.08, -0.04, 0], [0, 0, Math.PI / 2]);
+  s.engines.push([-1.14, -0.04, 0]);
 };
 
-/** The Thren mote: three curved crystal petals closing on a lit nexus. */
+/** The Thren mote: a small grown fighter, a ringed hull with two plated wings and a pair of forward prongs. */
 const threnScout: Draw = (s) => {
   const k = s.k;
-  shard(s, 'crystal', 0.12, 1.0, [0.2, 0, 0], [0, 0, Math.PI / 2], 0.5);
-  shard(s, 'violet', 0.09, 0.5, [0.35, 0, 0], [0, 0, Math.PI / 2]);
-  // three petals 120 degrees apart round the axis: each a long blade swept forward and tipped in toward the nexus
-  for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * Math.PI * 2, y = Math.cos(a) * 0.3, z = Math.sin(a) * 0.3;
-    k.shard('crystal', [[0, -0.55], [0.09, -0.4], [0.15, -0.05], [0.12, 0.3], [0.04, 0.5], [0, 0.62]], [-0.15, y, z], [a, 0, -Math.PI / 2 - 0.3]);
-    k.shard('violet', [[0, -0.3], [0.04, -0.2], [0.05, 0.1], [0, 0.4]], [-0.15, y, z], [a, 0, -Math.PI / 2 - 0.3]);
-    s.lamp(-0.55, y * 1.4, z * 1.4, 0.05);
+  body(s, -0.7, 0.9, 0.2, 7, { peak: 0.38, squash: 0.7, radial: 10, steps: 4, depth: 0.12 });
+  for (const sd of [-1, 1]) {
+    k.add('flesh', shell([0.1, 0.01, 0], [0.5, 0.13, 0.2], sd, { s0: -1, s1: 0.95, phi: 1.5, striae: 5, tip: 0.6 }));
+    // the wings: plates swept back and set wide, ridged, a lit seam on the trailing edge
+    k.add('flesh', shell([-0.2, 0.0, 0.1 * sd], [0.42, 0.06, 0.62], sd, { s0: -1, s1: 0.7, phi: 1.2, open: 0.25, tip: 1.2, striae: 4 }));
+    feeler(s, [[0.55, -0.03, 0.1 * sd], [0.82, -0.03, 0.15 * sd], [1.0, -0.02, 0.06 * sd]], 0.035, 0.008, 3, 0.4, 5);
+    s.lamp(0.5, 0.06, 0.12 * sd, 0.04);
   }
-  s.lamp(0.6, 0.02, 0, 0.1, 0.03);
-  s.engines.push([-0.7, 0, 0]);
-  shard(s, 'violet', 0.08, 0.3, [-0.55, 0, 0], [0, 0, Math.PI / 2]);
+  cyrite(s, -0.05, -0.3, 0.13, 2, 0.03, 0.18);
+  s.engines.push([-0.72, 0, 0]);
+  shard(s, 'violet', 0.07, 0.2, [-0.68, 0, 0], [0, 0, Math.PI / 2]);
 };
 
 
@@ -837,12 +839,9 @@ const voiceMark: Draw = (s) => {
   }
 };
 
-/** One long dark crystal spike, grown out of the hull and not built. */
+/** The Thren carry no mark of their own: the Cyrite along their backs is it. A lit spiracle on the flank. */
 const threnMark: Draw = (s) => {
-  const k = s.k;
-  k.shard('crystal', [[0, -0.8], [0.12, -0.7], [0.2, -0.1], [0.2, 0.3], [0.08, 0.6], [0, 1.1]], [-0.3, 0.55, 0.1], [0, 0, 1.05]);
-  k.shard('violet', [[0, -0.4], [0.06, -0.3], [0.08, 0.1], [0, 0.55]], [-0.3, 0.55, 0.1], [0, 0, 1.05]);
-  s.lamp(-0.78, 1.1, 0.1, 0.05);
+  s.lamp(-0.2, 0.05, 0.3, 0.03);
 };
 
 const MARKS: Record<Faction, Draw> = { gutter: gutterMark, custody: custodyMark, office: officeMark, voice: voiceMark, thren: threnMark };
@@ -1010,8 +1009,10 @@ function scale(s: Ship, kind: AlienKind, faction: Faction): void {
   if (!e) return;
   const [nose, tail, w, h] = e, k = s.k, rnd = seeded(kind.length * 11 + faction.length * 3 + 1);
   if (faction === 'thren') {
-    carapace(s, [[nose * 0.7, 0.75, 0.9], [nose * 0.2, 0.85, 2.6], [tail * 0.4, 0.8, 4.2], [tail * 0.8, 0.65, 5.4]]);
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.4; shard(s, 'violet', 0.05, 0.2, [nose * 0.1 - i * 0.15, Math.sin(a) * 0.5, Math.cos(a) * 0.5], [a, 0, Math.PI / 2]); s.lamp(nose * 0.1 - i * 0.15, Math.sin(a) * 0.55, Math.cos(a) * 0.55, 0.05); }
+    // one that size has grown a pair of long cerci astern, and the Cyrite has had years to spread over its back
+    for (const sd of [-1, 1]) antenna(s, [[tail * 0.85, 0, sd * w * 0.15], [tail * 1.3, 0.05, sd * w * 0.45], [tail * 1.8, 0.02, sd * w * 0.55]], 0.03, 12);
+    cyrite(s, nose * 0.3, tail * 0.3, h * 0.7, 4, 0.05, 0.3, w * 0.3);
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.4; s.lamp(nose * 0.1 - i * 0.15, Math.sin(a) * 0.4, Math.cos(a) * 0.45, 0.05); }
     return;
   }
   if (faction !== 'office') {

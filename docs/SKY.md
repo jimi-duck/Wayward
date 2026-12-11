@@ -411,3 +411,16 @@ laid over its region's colours, stone and life (`render/sky.ts` `withSetting`):
 
 Bench: `tools/systems.html?sys=<road name>&palette=N&h=<heading>&wide=1` (`&set=<setting>` forces one, `&set=none` the old
 plain sky). Not measured: real-GPU cost of the comet, pulsar and giant shaders (one quad each, only in their systems).
+
+## Living hulls (the Thren)
+
+The Thren's ships are grown (`render/living.ts`): ships first, with the finish of a bug, not bugs (owner, 2026-12-11:
+no legs, heads or waists). A hull is a long ringed body (`ribTube`) tapering to a pointed prow; the plates of its back
+overlap and are ridged like a beetle's wing cases (`shell`, with real striae and a hinge to raise them as fins or
+wings); its drives sit in ribbed pods; weapon prongs and sensor spines are ringed like feelers; the Web layer flies on
+veined sails (`membrane`). The shell is `FleshMaterial`, a physical material with thin-film iridescence and clearcoat,
+so it shifts green to violet to bronze as it turns; seams between plates glow faint magenta, brighter underneath, with
+a slow beat (it shares `GROWTH_TIME` with the rock growth). Cyrite grows along their spines, because the Thren follow
+the Cyrite: it is their mark at a distance. Bench: `tools/enemies.html?view=lineup&faction=thren`,
+`?view=capital&kind=lancer&faction=thren`.
+
