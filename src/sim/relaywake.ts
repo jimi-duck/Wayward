@@ -9,7 +9,7 @@ import { topSpeed } from './ship';
 import { Traffic } from './traffic';
 import { wardenRelays } from './evidence';
 import { GATES, REACH_RELAYS } from '../content/road';
-import { BOARDS, BOARD_TRUST, boardAsked, boardFlag, boardForced, boardScore } from '../content/board';
+import { BOARDS, BOARD_AGAIN, BOARD_TRUST, boardAgain, boardAsked, boardFlag, boardForced, boardPick, boardScore, seenOf, type BoardDef } from '../content/board';
 import { CARD_BY_ID, type CardDef } from './comms';
 import { believes, sentinelRecords } from './hearing';
 import { t as tr } from '../i18n';
@@ -53,7 +53,28 @@ export class RelayWake {
     const card = CARD_BY_ID[board.cards[0]!];
     if (!card) return false;
     this.w.flags.add(boardAsked(board.stop));
-    this.w.openComms(card);
+    // (it says first what it saw her do in its system's jobs: content/board.ts SEEN)
+    const seen = seenOf(board.stop, this.w.flags);
+    this.w.openComms(seen ? said(card, seen.line) : card);
+    return true;
+  }
+
+  /**
+   * Its one second chance: she did a job in its system well, did none darkly, and got exactly one answer wrong. It asks that
+   * question again, once (owner's jobs review, 11 December 2026). True when it asked.
+   */
+  private askAgain(board: BoardDef): boolean {
+    if (this.w.flags.has(boardAgain(board.stop)) || boardScore(board, this.w.flags) !== BOARD_TRUST - 1) return false;
+    const seen = seenOf(board.stop, this.w.flags);
+    if (!seen || seen.dark) return false;
+    const wrong = board.cards.find((c) => this.w.flags.has(boardFlag(c, false)));
+    const card = wrong ? CARD_BY_ID[wrong] : undefined;
+    if (!wrong || !card) return false;
+    this.w.flags.add(boardAgain(board.stop));
+    this.w.flags.delete(boardFlag(wrong, false));
+    for (const ch of card.choices) this.w.flags.delete(boardPick(wrong, ch.id));
+    // (asked alone: the question after it was already answered)
+    this.w.openComms(said({ ...card, choices: card.choices.map((ch) => (ch.win ? { ...ch, win: { ...ch.win, follow: undefined } } : ch)) }, BOARD_AGAIN));
     return true;
   }
 
@@ -259,6 +280,7 @@ export class RelayWake {
       // (the override, taken at any question, ends the questions: no answer can make up for it)
       const gaveUp = boardForced(board, this.w.flags);
       if (!gaveUp && board.cards.some((c) => !this.w.flags.has(boardFlag(c, true)) && !this.w.flags.has(boardFlag(c, false)))) return false;
+      if (!gaveUp && this.askAgain(board)) return false;
       believed = !gaveUp && boardScore(board, this.w.flags) >= BOARD_TRUST;
     } else if (this.w.flags.has(HUB_TRUSTED)) {
       // a region's gate system: its Sentinel has the last hub Sentinel's record of her, and goes by it
@@ -520,4 +542,9 @@ export class RelayWake {
     const line = this.w.bk?.def.hub ? HUB_LANE_LINE : LANE_LINES[(GATES.findIndex((g) => g.script === this.w.bk?.def.script) + 1) % LANE_LINES.length]!;
     this.w.radioLines('lane_open', tr('Hauler captain'), 'frontier', [tr(line)], 15);
   }
+}
+
+/** A Sentinel's card with a line of its own before the question, in its voice. */
+function said(card: CardDef, line: string): CardDef {
+  return { ...card, text: `“${line}”\n${card.text}` };
 }
