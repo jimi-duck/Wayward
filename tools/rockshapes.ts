@@ -1,4 +1,4 @@
-import { AmbientLight, DirectionalLight, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { Vector3, AmbientLight, DirectionalLight, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { ROCK_SHAPES, rockGeometry } from '../src/render/rocks';
 
 // Every field rock character side by side, in plain stone: two rows of four, the shape's index under it.
@@ -22,6 +22,8 @@ ROCK_SHAPES.forEach((c0, k0) => {
   const m = new Mesh(g, mat);
   m.position.set(((k % 4) - 1.5) * 3.1, k < 4 ? 1.7 : -1.7, 0);
   m.rotation.set(tilt + (one !== null ? (k >> 2) * 1.3 : 0), turn + k * (one !== null ? 1.57 : 1), 0);
+  // ?face=1: turn a rock's great basin to the camera
+  if (params.get('face') && g.userData.hero) m.quaternion.setFromUnitVectors(g.userData.hero, new Vector3(0.3, 0.2, 1).normalize());
   scene.add(m);
 });
 renderer.render(scene, camera);

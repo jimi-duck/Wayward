@@ -411,3 +411,16 @@ laid over its region's colours, stone and life (`render/sky.ts` `withSetting`):
 
 Bench: `tools/systems.html?sys=<road name>&palette=N&h=<heading>&wide=1` (`&set=<setting>` forces one, `&set=none` the old
 plain sky). Not measured: real-GPU cost of the comet, pulsar and giant shaders (one quad each, only in their systems).
+
+## Rock characters and geology by region
+
+A field rock is one of eight characters (`rocks.ts ROCK_SHAPES`): blocky and broken, a long shard, rounded and
+pitted, a flat slab, a contact binary (two bodies that met slowly and stuck, `lobes`), a rubble pile (boulders
+packed loose, `rubble`), one great terraced basin with a rebound peak (`hero`), and a fresh spall split along clean
+planes (`slices`). Clean fracture planes also cut the blocky, shard and slab rocks, so their outlines have hard edges.
+Each region takes four (`signature.ts shapes`): the Reach rounded, cratered and binary; the Marches slabs, blocks,
+spalls and rubble; the Hollows rubble piles and binaries; the Belt and the Yards spalls and shards; the Deep rounded
+and cratered; the Last Lanes torn shards and spalls. The sim's `variant` 0..3 picks one of the region's four, so the
+rocks keep their places and collisions. Bulwarks have a basin, clean splits or two lobes of their own. Bench:
+`tools/rockshapes.html` (plain stone, `?one=N` one shape from eight sides, `?face=1` turns the basin to you),
+`tools/rocks.html?shapes=1&set=4,5,6,7`.

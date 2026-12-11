@@ -33,7 +33,7 @@ const FIELD_DETAIL = 11, BULWARK_DETAIL = 22;
 const FIELD_LEAN = 8, BULWARK_LEAN = 14, BACKDROP_LEAN = 3;
 /** Bulwarks are lumpy potatoes, not spheres: each shape stretched its own way. */
 /** A bulwark's own geology: one with a great basin across its face, one split clean, one two bodies grown together. */
-const BULWARK_BUILD: RockBuild[] = [{ hero: 0.6, slices: 1 }, { slices: 3 }, { lobes: 0.8, slices: 1 }];
+const BULWARK_BUILD: RockBuild[] = [{ hero: 0.75, slices: 1 }, { slices: 3 }, { lobes: 0.8, slices: 1 }];
 const BULWARK_STRETCH: ReadonlyArray<[number, number, number]> = [[1.12, 0.9, 0.94], [0.94, 1, 1.1], [1.18, 0.86, 1]];
 const BACKDROP = 150;
 /** A colossus of the backdrop: a fine shape, since it can fill a quarter of the screen (fewer than twenty of them). */
@@ -112,7 +112,7 @@ export const ROCK_SHAPES: Array<{ craters: number; rough: number; cuts: number; 
   { craters: 2, rough: 0.44, cuts: 9, stretch: [1.18, 0.64, 1.1], build: { slices: 1 } },
   { craters: 2, rough: 0.22, cuts: 2, stretch: [1, 0.95, 1], build: { lobes: 1 } },
   { craters: 1, rough: 0.16, cuts: 0, stretch: [1.05, 0.9, 1], build: { rubble: 1 } },
-  { craters: 2, rough: 0.26, cuts: 3, stretch: [1, 0.94, 1.02], build: { hero: 0.68 } },
+  { craters: 2, rough: 0.26, cuts: 3, stretch: [1, 0.94, 1.02], build: { hero: 0.9 } },
   { craters: 0, rough: 0.3, cuts: 6, stretch: [1.25, 0.78, 0.9], build: { slices: 4 } },
 ];
 export const SHAPE_COUNT = ROCK_SHAPES.length;
@@ -485,7 +485,7 @@ export function rockGeometry(seed: number, detail: number, craters: number, roug
       // bowl), a raised rim, and a small rebound peak at the heart
       const a = Math.acos(Math.min(1, v.dot(hero.d))) / hero.size;
       if (a < 1) {
-        const w = Math.min(1, Math.max(0, (1 - a) / 0.38)), wall = w * w * (3 - 2 * w), terrace = Math.floor(wall * 3) / 3;
+        const w = Math.min(1, Math.max(0, (1 - a) / 0.3)), wall = w * w * (3 - 2 * w), terrace = Math.floor(wall * 3) / 3;
         k -= 0.4 * (wall * 0.8 + terrace * 0.2);
         if (a < 0.18) k += 0.1 * (1 - a / 0.18);
       } else if (a < 1.35) k += 0.07 * Math.sin(((a - 1) / 0.35) * Math.PI) * (1 + crag);
@@ -530,6 +530,7 @@ export function rockGeometry(seed: number, detail: number, craters: number, roug
   bakeOcclusion(g, detail);
   g.setAttribute('aGeode', new Float32BufferAttribute(gw, 1));
   if (geodes.length) g.userData.geode = geodes[0];
+  if (hero) g.userData.hero = hero.d.clone().multiply(st).normalize();
   return g;
 }
 
