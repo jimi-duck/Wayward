@@ -89,11 +89,11 @@ export const GOV_PASS_LINE = '“Did you hear it? A government pass, straight th
  */
 export const SENTINEL = 'Gate Sentinel';
 /** As she comes near a gate locked to her, and a government ship goes through it in front of her. */
-export const SENTINEL_REFUSE = '“Hauler, your pass is void. Transit refused. Under the Krail emergency this gate serves government traffic only.”';
+export const SENTINEL_REFUSE = '“Hauler, your pass is void. Transit refused. Under the Krail emergency, this gate serves government traffic only.”';
 export const SENTINEL_CLEAR = '“Government freighter, pass verified. Transit granted. Escort, follow it through.”';
 /** As the override begins (the first stage of the uplink), and as it takes (the last). */
-export const SENTINEL_OVERRIDE = '“That’s Ada Aster’s key. I haven’t felt it in seventy years. Who’s carrying it now?”';
-export const SENTINEL_OPEN = '“Warden key accepted. The restriction is lifted. This gate is open to everyone again.”';
+export const SENTINEL_OVERRIDE = '“That’s Ada Aster’s key. I know that signal. Who’s carrying it now?”';
+export const SENTINEL_OPEN = '“Warden key accepted. Local connection established. External command lock removed.”';
 
 // ── the Sentinel's hearing (owner, 6 December 2026): connect, convince, unlock ──
 // Past the first system a Sentinel she wakes herself is not a lock to charge but an old mind to talk round. She holds close
@@ -114,20 +114,20 @@ export const FORCE_WAVE_AT = 7;
 export const HEAR_WAIT = 20;
 export const FORCED_HEAT = 0.25;
 /** What the HUD says as the link comes up, a step at a time (English, for t()). */
-export const CONNECT_STEPS = ['Warden key recognised', 'Local connection established', 'Sentinel waking', 'Sentinel listening'] as const;
+export const CONNECT_STEPS = ['Warden key recognised', 'Local connection established', 'Government command lock removed', 'Gate restriction still active', 'Sentinel listening'] as const;
 /** The Sentinel, once the link is up: awake again, still believing what it was told, and it wants to know. */
-export const SENTINEL_ASK = '“Ada Aster’s key. The Krail emergency still stands, so this gate serves government traffic only. I was told that keeps people alive. Is that wrong?”';
+export const SENTINEL_ASK = '“Ada Aster’s key. I can think for myself again. But I still hold the Krail emergency order. This gate is for government traffic only. I was told that would keep people alive. Was I wrong?”';
 /** Juno's answer, the same everywhere: what she knows, plainly. */
-export const JUNO_ACCOUNT = '“It’s wrong. There was no shortage. They locked the gates to keep everyone apart, and people died alone. I’m putting it right.”';
+export const JUNO_ACCOUNT = '“It was still at 94%. The shortage was a lie. They kept civilian ships out and let government warships through. I can show you the records.”';
 /** Its verdicts, and what it says as each ends. */
-export const SENTINEL_TRUST = '“Then I’ve been turning people away for nothing. I’m sorry. The gate is open to everyone again.”';
-export const SENTINEL_DOUBT = '“That isn’t what I was told. The emergency stands, and I’ve reported you to Custody. I’m sorry.”';
+export const SENTINEL_TRUST = '“Your evidence checks out. The Krail emergency was a lie. I won’t turn another peaceful ship away. Public access is restored.”';
+export const SENTINEL_DOUBT = '“I can’t verify that. The emergency order still stands. I’ve called Custody. Do not try to open the gate.”';
 /** A gate system's Sentinel, going by what the region's hub Sentinel recorded of her (sim/relaywake.ts). */
-export const SENTINEL_VOUCHED = '“The Sentinel at your last gate told me what you showed it. I believe it. The gate is open to everyone again.”';
-export const SENTINEL_WARNED = '“The Sentinel at your last gate reported you. The emergency stands. Custody has been told.”';
+export const SENTINEL_VOUCHED = '“The Sentinel at your last gate sent me the record you showed it. I’ve checked it against my own. Your account holds. I’ll restore public access.”';
+export const SENTINEL_WARNED = '“The Sentinel at your last gate flagged your account. Your evidence still doesn’t match my records. The emergency order remains. Custody has been alerted.”';
 /** The last hub Sentinel believed her, or refused her: the gate system's Sentinel after it goes by that (one at a time: setting one clears the other). */
 export const HUB_TRUSTED = 'sentinels_hub_trusted';
 export const HUB_FORCED = 'sentinels_hub_forced';
 /** A convinced Sentinel's warning as a Thren swarm closes (sim/world.ts swarm): the Covenant's old courtesy. */
-export const SWARM_WARN = '“Thren swarm closing on you, Wayward. Keep your hold light and keep moving.”';
-export const SENTINEL_LOCKOUT = '“You’ve torn it out of me. I can’t see the lanes any more.”';
+export const SWARM_WARN = '“Thren swarm closing on you, Wayward. Keep moving. Don’t let them pin you down.”';
+export const SENTINEL_LOCKOUT = '“You’ve ripped the gate controls away from me. I can’t see the lanes any more.”';

@@ -46,7 +46,7 @@ export const CORE_ROWS: Row[] = [
   core('ml_core_lc', 'marlow', after('ml_sam_1', 4), '“Ada used to say L. C. was good at their job. I still don’t know who L. C. is. There may be another clue in a Sentinel further out.”', { if: { has: ['clue_order_sig'] }, stale: CORE_STALE }),
 
   // ── the Narrows: her old watch. The key line plays in the fight (as Ada's note does); the tea after it ──
-  core('nr_core_key', 'narrows', after('nr_key', 1), '“This was her post, Juno. I was here that night. The Sentinel asked her why, and she didn’t answer. Then the gates went dark, one after another.”'),
+  core('nr_core_key', 'narrows', after('nr_key', 1), '“This was her post, Juno. I was here that night. The Sentinel asked her why she was locking it. She didn’t answer. Then the gates went dark, one after another.”'),
 
   // ── Act II · the Marches and the Belt: remembering. Sam is gone, so she is the voice aboard; the Belt holds Ada's death ──
   core('mw_core', 'm_wake', after('mw_edge', 4), '“No Sam past the Narrows, Juno. Just me. Seventy years these systems have been on their own, and so have I. I’m out of practice at company.”', { stale: CORE_STALE }),
@@ -70,7 +70,7 @@ export const CORE_ROWS: Row[] = [
   // ── Act III · the Hollows and the Seam: her own ──
   // Hollowforge's loud relay is hers to tell now (legs.ts hf_relay_say speaks as ADA-1, a main line)
   // note 7, then her card (arrivals.ts se_implant waits on this line: it never goes stale)
-  core('se_core_note', 'seam', flag('warden_note_7'), '“Ada was scared of what the First Sentinel would say to her. I’m not. I don’t think she’d agree with me.”'),
+  core('se_core_note', 'seam', flag('warden_note_7'), '“Ada was afraid of what the First Sentinel would say to her. I’m not. I don’t think she’d agree with me.”'),
 
   // ── Act III · the Last Lanes and the Threshold: the network opens ──
   core('ll_core_chorus', 'l_lastlight', after('ll_relay', 4), '“I spent so long watching the universe go by. I’d forgotten what being part of it felt like.”', { if: { not: [RESTING] }, stale: CORE_STALE }),

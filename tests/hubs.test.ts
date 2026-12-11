@@ -270,7 +270,7 @@ describe('the Reach as a hub system', () => {
     }
     expect(shown).not.toBeNull();
     expect(shown!.question).toBe(HUBS.halden!.question);
-    expect(shown!.told).toEqual([{ said: 'No. Krail stood at 94%', right: true }, { said: 'Ada Aster', right: false }]);
+    expect(shown!.told).toEqual([{ said: 'No. The records show the Krail was still at 94%.', right: true }, { said: 'Ada Aster', right: false }]);
     expect(shown!.stood.map((s) => s.who)).toEqual(['Ilse Marrow']);
     expect(shown!.nextQuestion).toBe(HUBS.m_kessel!.question);
     expect(w.chapterPending()?.stop).toBe('halden');

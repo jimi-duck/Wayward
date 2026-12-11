@@ -10,8 +10,8 @@ import { CARDS } from '../src/content/cards';
 // its row.
 
 const CAP = { title: 7, from: 10, text: 50, line: 15, read: 14, label: 8, hint: 19, win: 16, lose: 13 };
-/** Lines already over their cap, held at today's length, and the owner's own copy (the opening handover, 2026-10-23). */
-const LEGACY: Record<string, number> = { 'title story_raiders': 8 };
+/** Lines already over their cap, held at today's length, and the owner's own copy (the opening handover, 2026-10-23; the Sentinels' answers, 2026-12-07). */
+const LEGACY: Record<string, number> = { 'title story_raiders': 8, 'label board_halden_1:order': 10, 'label board_kessel_1:routed': 10 };
 
 const words = (s: string) => s.trim().split(/\s+/).length;
 
