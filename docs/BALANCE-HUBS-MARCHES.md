@@ -34,3 +34,6 @@ Narrows (nothing of the Reach played) and ends at the jump to the Rift, a wreck,
   Sentinel, which scatter six seconds after ADA-1 names them. Before that fix they sat in her fight at the Sentinel, were
   provoked and wrecked her (9 drone hits in 6 runs). 16 runs a row, same seeds, with and without them: story only
   14/16 and 15/16, everything 11/16 and 11/16. Within the noise.
+
+- The world answers (owner, 11 December 2026; docs/LORE.md): Lantern, CPS and Governor radio lines when a Sentinel
+  wakes. 16 runs a row: story only 14/16, everything 10/16. Within the noise of the residents rows.
