@@ -8,7 +8,7 @@ import {
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { STEP } from '../core/loop';
 import { fbm } from '../core/noise';
-import { BULWARK_VARIANTS, ROCK_VARIANTS, type Bulwark, type Rock, type RockKind } from '../sim/field';
+import { BULWARK_VARIANTS, type Bulwark, type Rock, type RockKind } from '../sim/field';
 import { PERTURB, seeded, WORLD_RIM } from './kit';
 import { detail } from './lean';
 import { BULWARK_SEATS, Growth, GROWTH_TIME, growthSeats, ROCK_SEATS } from './growth';
@@ -32,6 +32,8 @@ const FIELD_DETAIL = 11, BULWARK_DETAIL = 22;
 /** The same on a phone (render/lean.ts): about half the triangles, the outline kept. */
 const FIELD_LEAN = 8, BULWARK_LEAN = 14, BACKDROP_LEAN = 3;
 /** Bulwarks are lumpy potatoes, not spheres: each shape stretched its own way. */
+/** A bulwark's own geology: one with a great basin across its face, one split clean, one two bodies grown together. */
+const BULWARK_BUILD: RockBuild[] = [{ hero: 0.6, slices: 1 }, { slices: 3 }, { lobes: 0.8, slices: 1 }];
 const BULWARK_STRETCH: ReadonlyArray<[number, number, number]> = [[1.12, 0.9, 0.94], [0.94, 1, 1.1], [1.18, 0.86, 1]];
 const BACKDROP = 150;
 /** A colossus of the backdrop: a fine shape, since it can fill a quarter of the screen (fewer than twenty of them). */
@@ -99,6 +101,25 @@ export const ROCK_REGION = {
   dark: { value: new Color(0.04, 0.038, 0.036) }, light: { value: new Color(0.14, 0.127, 0.113) },
   strata: { value: 1 }, frost: { value: 0 }, sheen: { value: 0 }, stretch: new Vector3(1, 1, 1),
 };
+/**
+ * The field rock's characters. A region uses four of them (ROCK_REGION.shapes, from signature.ts): the sim's
+ * `variant` 0..3 picks one of the region's four, so the rocks keep their places and only their geology changes.
+ */
+export const ROCK_SHAPES: Array<{ craters: number; rough: number; cuts: number; stretch: [number, number, number]; build?: RockBuild }> = [
+  { craters: 1, rough: 0.36, cuts: 12, stretch: [1, 0.92, 1], build: { slices: 1 } },
+  { craters: 1, rough: 0.34, cuts: 8, stretch: [1.4, 0.8, 0.78], build: { slices: 2 } },
+  { craters: 3, rough: 0.3, cuts: 3, stretch: [1, 1, 1.05] },
+  { craters: 2, rough: 0.44, cuts: 9, stretch: [1.18, 0.64, 1.1], build: { slices: 1 } },
+  { craters: 2, rough: 0.22, cuts: 2, stretch: [1, 0.95, 1], build: { lobes: 1 } },
+  { craters: 1, rough: 0.16, cuts: 0, stretch: [1.05, 0.9, 1], build: { rubble: 1 } },
+  { craters: 2, rough: 0.26, cuts: 3, stretch: [1, 0.94, 1.02], build: { hero: 0.68 } },
+  { craters: 0, rough: 0.3, cuts: 6, stretch: [1.25, 0.78, 0.9], build: { slices: 4 } },
+];
+export const SHAPE_COUNT = ROCK_SHAPES.length;
+/** Which four of the shapes the region's rocks take (signature.ts `shapes`). */
+export const ROCK_SHAPE_SET: number[] = [0, 1, 2, 3];
+const shapeOf = (variant: number): number => ROCK_SHAPE_SET[variant % ROCK_SHAPE_SET.length]! % SHAPE_COUNT;
+
 export const ROCK_BIO = { colour: { value: new Color(0.2, 0.9, 0.85) }, life: { value: 0.6 }, coral: 0.5 };
 /**
  * The stone's finest grain, on (1) or off (0), for every rock at once. Low turns it off: the fine noise, the pores and the top
@@ -374,7 +395,14 @@ export function lavaRock(detail: number, lava: number, bump: number, look: RockL
  * where one half slid. Smooth normals; the creases are baked in as occlusion (vertex colour). `geode` (radians) opens
  * a deep cavity lined for crystal (rich rock): its weight is the `aGeode` attribute and its axis `userData.geode`.
  */
-export function rockGeometry(seed: number, detail: number, craters: number, rough = 0.42, cuts = 0, stretch: readonly [number, number, number] = [1, 1, 1], geode = 0): BufferGeometry {
+/**
+ * What a rock is made of, beyond its noise: `lobes` two bodies that met slowly and stuck (a contact binary),
+ * `rubble` how much of it is boulders packed loose under their own pull (a rubble pile), `hero` the size of one great
+ * impact basin that dominates a face, `slices` clean fracture planes where it split off something bigger.
+ */
+export interface RockBuild { lobes?: number; rubble?: number; hero?: number; slices?: number }
+
+export function rockGeometry(seed: number, detail: number, craters: number, rough = 0.42, cuts = 0, stretch: readonly [number, number, number] = [1, 1, 1], geode = 0, build: RockBuild = {}): BufferGeometry {
   const g = mergeVertices(new IcosahedronGeometry(1, detail).deleteAttribute('normal').deleteAttribute('uv'), 1e-4);
   const p = g.attributes.position!;
   const v = new Vector3(), u = new Vector3();
@@ -385,6 +413,23 @@ export function rockGeometry(seed: number, detail: number, craters: number, roug
     ...Array.from({ length: craters }, () => { const size = 0.2 + rnd() * 0.3; return pit(size, size * (0.22 + rnd() * 0.16)); }),
     ...(detail >= 8 ? Array.from({ length: 4 + craters * 3 }, () => { const size = 0.07 + rnd() * 0.1; return pit(size, size * (0.2 + rnd() * 0.15)); }) : []),
   ];
+  // the hero basin: one impact nearly big enough to have broken the rock, its floor deep, a peak at its heart
+  const hero = build.hero ? { d: new Vector3(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1).normalize(), size: build.hero } : null;
+  // a contact binary: two bodies along one axis, the outline the union of two spheres, a waist where they meet
+  const lobeAxis = new Vector3(rnd() - 0.5, (rnd() - 0.5) * 0.4, rnd() - 0.5).normalize();
+  const lobes = build.lobes ? [{ c: lobeAxis.clone().multiplyScalar(0.42), r: 0.6 }, { c: lobeAxis.clone().multiplyScalar(-0.45), r: 0.53 }] : [];
+  const lobeOf = (d: Vector3): number => {
+    let t = 0;
+    for (const l of lobes) {
+      const b = d.dot(l.c), disc = b * b - l.c.lengthSq() + l.r * l.r;
+      if (disc >= 0) t = Math.max(t, b + Math.sqrt(disc));
+    }
+    return 1 + (Math.max(0.3, t) - 1) * build.lobes!;
+  };
+  // a rubble pile: boulders of every size packed together, each a bulge, creases where they meet
+  const boulders = Array.from({ length: build.rubble ? 16 : 0 }, () => ({ d: new Vector3(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1).normalize(), size: 0.3 + rnd() * 0.4, lift: 0.5 + rnd() * 0.5 }));
+  // clean fractures: flat faces with hard edges, the newest break on the rock
+  const slices = Array.from({ length: build.slices ?? 0 }, (_, i) => ({ n: new Vector3(rnd() * 2 - 1, (rnd() * 2 - 1) * 0.8, rnd() * 2 - 1).normalize(), d: (i < 2 ? 0.5 : 0.62) + rnd() * 0.2 }));
   // broken faces: where the rock split off something bigger it steps down in ledges (exfoliation), not one flat cut
   const breaks = Array.from({ length: Math.round(cuts * 0.6) }, () => ({
     n: new Vector3(rnd() * 2 - 1, (rnd() * 2 - 1) * 0.7, rnd() * 2 - 1).normalize(), d: 0.5 + rnd() * 0.28, step: 0.05 + rnd() * 0.05,
@@ -410,6 +455,17 @@ export function rockGeometry(seed: number, detail: number, craters: number, roug
     const grit = detail >= 8 ? fbm(v.x * 9 + seed, v.y * 9, v.z * 9, 2, seed + 33) : 0;
     // a fine mesh would turn the crags into spines: it takes less of them and more of the fine crumble
     let k = 1 + big * rough + mid * 0.15 + ridge * 0.08 + crag * (detail >= 8 ? 0.08 : 0.14) + grit * 0.035 - 0.04;
+    if (lobes.length) k += lobeOf(v) - 1;
+    if (boulders.length) {
+      // the nearest two boulders: the surface bulges over the nearer and creases where the two meet
+      let a1 = 9, a2 = 9, lift = 0;
+      for (const b of boulders) {
+        const a = Math.acos(Math.min(1, v.dot(b.d))) / b.size;
+        if (a < a1) { a2 = a1; a1 = a; lift = b.lift; } else if (a < a2) a2 = a;
+      }
+      const dome = Math.sqrt(Math.max(0, 1 - Math.min(1, a1) ** 2)) * lift, crease = Math.min(1, (a2 - a1) * 3);
+      k += build.rubble! * (dome * 0.3 + crease * 0.06 - 0.22);
+    }
     // ledges: a broken bed steps in terraces along the rock's own slant, so the outline has shelves and overhangs
     const bed = (v.x * ledge.x + v.y * ledge.y + v.z * ledge.z) * 3.2 + big * 1.6;
     const fr = bed - Math.floor(bed);
@@ -423,6 +479,16 @@ export function rockGeometry(seed: number, detail: number, craters: number, roug
           if (c.size > 0.28 && a < 0.35) k += c.depth * 0.45 * (1 - a / 0.35);
         } else k += c.depth * 0.4 * Math.sin(((a - 1) / 0.4) * Math.PI); // the raised ejecta lip
       }
+    }
+    if (hero) {
+      // steep terraced walls down to a flat floor well below the rim's chord (a sphere's own curve would hide a mere
+      // bowl), a raised rim, and a small rebound peak at the heart
+      const a = Math.acos(Math.min(1, v.dot(hero.d))) / hero.size;
+      if (a < 1) {
+        const w = Math.min(1, Math.max(0, (1 - a) / 0.38)), wall = w * w * (3 - 2 * w), terrace = Math.floor(wall * 3) / 3;
+        k -= 0.4 * (wall * 0.8 + terrace * 0.2);
+        if (a < 0.18) k += 0.1 * (1 - a / 0.18);
+      } else if (a < 1.35) k += 0.07 * Math.sin(((a - 1) / 0.35) * Math.PI) * (1 + crag);
     }
     let gk = 0;
     geodes.forEach((d, j) => {
@@ -440,6 +506,11 @@ export function rockGeometry(seed: number, detail: number, craters: number, roug
       const t = over / c.step, q = Math.floor(t), f = t - q;
       const kept = (q + Math.min(1, Math.max(0, (f - 0.72) / 0.28)) ** 2) * c.step * 0.45;
       v.addScaledVector(c.n, -(over - kept) * 0.9);
+    }
+    for (const c of slices) {
+      // flat to the plane past it, the plane itself a little warped so the face is stone, not glass
+      const over = v.dot(c.n) - (c.d + grit * 0.01);
+      if (over > 0) v.addScaledVector(c.n, -over);
     }
     for (const f of faults) {
       const side = v.dot(f.n) - f.d;
@@ -625,7 +696,7 @@ class Chunks {
 }
 
 export class RockView {
-  /** One instanced mesh per kind per shape: meshes[kind index * ROCK_VARIANTS + variant]. */
+  /** One instanced mesh per kind per shape: meshes[kind index * SHAPE_COUNT + shape]. */
   private readonly meshes: InstancedMesh[] = [];
   /** Instances per mesh this frame (kept, so the frame allocates nothing). */
   private counts: number[] = [];
@@ -661,22 +732,16 @@ export class RockView {
   }
 
   constructor(private readonly scene: Scene) {
-    // four characters: blocky with many broken faces, long and shard-like, rounded and pitted by weathering, a flat ridged slab
-    const SHAPES: Array<{ craters: number; rough: number; cuts: number; stretch: [number, number, number] }> = [
-      { craters: 1, rough: 0.36, cuts: 12, stretch: [1, 0.92, 1] },
-      { craters: 1, rough: 0.34, cuts: 8, stretch: [1.4, 0.8, 0.78] },
-      { craters: 3, rough: 0.3, cuts: 3, stretch: [1, 1, 1.05] },
-      { craters: 2, rough: 0.44, cuts: 9, stretch: [1.18, 0.64, 1.1] },
-    ];
+    // eight characters, and each region picks four (signature.ts `shapes`): blocky with many broken faces, long and
+    // shard-like, rounded and pitted, a flat ridged slab, a contact binary, a rubble pile, one great basin, a fresh spall
+    const SHAPES: Array<{ craters: number; rough: number; cuts: number; stretch: [number, number, number]; build?: RockBuild }> = ROCK_SHAPES;
     // a field rock carries enough mesh for its basins, ledges and small craters to hold their shape on screen
-    const shapes = Array.from({ length: ROCK_VARIANTS }, (_, k) => {
-      const c = SHAPES[k % SHAPES.length]!;
-      return rockGeometry(k * 3.7 + 1, detail(FIELD_DETAIL, FIELD_LEAN), c.craters, c.rough, c.cuts, c.stretch);
+    const shapes = SHAPES.map((c, k) => {
+      return rockGeometry(k * 3.7 + 1, detail(FIELD_DETAIL, FIELD_LEAN), c.craters, c.rough, c.cuts, c.stretch, 0, c.build);
     });
     // rich rock is the same stone broken open on a geode: its own copy of each shape with the cavity cut in
-    const geodes = Array.from({ length: ROCK_VARIANTS }, (_, k) => {
-      const c = SHAPES[k % SHAPES.length]!;
-      return rockGeometry(k * 3.7 + 1, detail(FIELD_DETAIL, FIELD_LEAN), c.craters, c.rough, c.cuts, c.stretch, 0.62);
+    const geodes = SHAPES.map((c, k) => {
+      return rockGeometry(k * 3.7 + 1, detail(FIELD_DETAIL, FIELD_LEAN), c.craters, c.rough, c.cuts, c.stretch, 0.62, c.build);
     });
     this.chunks = new Chunks(scene);
     this.seats = geodes.map((g, k) => shardSeats(g, 40 + k));
@@ -692,7 +757,7 @@ export class RockView {
     scene.add(this.shards);
     for (const kind of KINDS) {
       const mat = lavaRock(1.35, 1, 0.15, LOOKS[kind]);
-      for (let k = 0; k < ROCK_VARIANTS; k++) {
+      for (let k = 0; k < SHAPE_COUNT; k++) {
         // each kind has its own copy of the shape: the hit light is a per-instance attribute on the geometry
         const geo = (kind === 'rich' ? geodes : shapes)[k]!.clone();
         const hit = new InstancedBufferAttribute(new Float32Array(PER_VARIANT), 1);
@@ -710,7 +775,7 @@ export class RockView {
     }
     this.counts = this.meshes.map(() => 0);
     for (let k = 0; k < BULWARK_VARIANTS; k++) {
-      this.bulwarkGeo.push(rockGeometry(k * 5.3 + 20, detail(BULWARK_DETAIL, BULWARK_LEAN), 3 + k, 0.36, 7 + k, BULWARK_STRETCH[k]));
+      this.bulwarkGeo.push(rockGeometry(k * 5.3 + 20, detail(BULWARK_DETAIL, BULWARK_LEAN), 3 + k, 0.36, 7 + k, BULWARK_STRETCH[k], 0, BULWARK_BUILD[k]));
       this.bulwarkSeats.push(growthSeats(this.bulwarkGeo[k]!, BULWARK_SEATS, 0.16, 80 + k));
     }
     // a bulwark is a plain mesh, not an instance: hidden here so the warm-up compiles its program too
@@ -772,7 +837,7 @@ export class RockView {
     const life = ROCK_BIO.life.value;
     this.growth.begin();
     for (const r of rocks) {
-      const slot = KINDS.indexOf(r.kind) * ROCK_VARIANTS + r.variant;
+      const shape = shapeOf(r.variant), slot = KINDS.indexOf(r.kind) * SHAPE_COUNT + shape;
       const mesh = this.meshes[slot]!;
       const i = counts[slot]!;
       if (i >= PER_VARIANT) continue;
@@ -789,12 +854,12 @@ export class RockView {
       mesh.setMatrixAt(i, this.m);
       // life grown on it: some rocks of the field, as many as the region's life says, more clusters on a bigger rock
       if (r.kind !== 'rich' && hash(r.id + 73) < life * 0.9) {
-        const seats = this.growSeats[r.variant]!, n = Math.min(seats.length, r.r > 1.6 ? 3 : 2), coral = hash(r.id + 91) < ROCK_BIO.coral;
+        const seats = this.growSeats[shape]!, n = Math.min(seats.length, r.r > 1.6 ? 3 : 2), coral = hash(r.id + 91) < ROCK_BIO.coral;
         for (let j = 0; j < n; j++) this.growth.add(coral, this.m, seats[j]!);
       }
       if (r.kind === 'rich') {
         // crystals riding the rock, fewer on a small one, and a couple of loose fragments circling it
-        const seats = this.seats[r.variant]!, n = Math.min(seats.length, (r.r > 2 ? 4 : r.r > 1.2 ? 3 : 2) * CLUSTER);
+        const seats = this.seats[shape]!, n = Math.min(seats.length, (r.r > 2 ? 4 : r.r > 1.2 ? 3 : 2) * CLUSTER);
         for (let j = 0; j < n && ns < MAX_SHARDS; j++) this.shards.setMatrixAt(ns++, this.sm.multiplyMatrices(this.m, seats[j]!));
         for (let j = 0; j < 2 && ns < MAX_SHARDS; j++) {
           const a = this.time * (0.25 + j * 0.1) * (j ? -1 : 1) + r.id * 1.7 + j * 3, f = r.r * (1.5 + 0.25 * j), c = r.r * (0.05 + 0.03 * h3);

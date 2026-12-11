@@ -4,7 +4,7 @@
 import { PerspectiveCamera, Scene } from 'three';
 import { Environment } from '../src/render/environment';
 import { skyFor } from '../src/render/sky';
-import { ROCK_BIO, RockView } from '../src/render/rocks';
+import { ROCK_BIO, ROCK_SHAPE_SET, RockView } from '../src/render/rocks';
 import { RockFx } from '../src/render/rockfx';
 import { Effects } from '../src/render/fx';
 import { Field } from '../src/sim/field';
@@ -37,6 +37,7 @@ env.setPixelRatio(1);
 
 const rocks = new RockView(scene);
 // ?life=0..1: how much of the field is grown over, in place of the region's (?coral= its coral share)
+if (params.has('set')) ROCK_SHAPE_SET.splice(0, 4, ...params.get('set')!.split(',').map(Number));
 if (params.has('life')) ROCK_BIO.life.value = Number(params.get('life'));
 if (params.has('coral')) ROCK_BIO.coral = Number(params.get('coral'));
 const kinds: RockKind[] = ['basalt', 'rich', 'volatile', 'iron'];
