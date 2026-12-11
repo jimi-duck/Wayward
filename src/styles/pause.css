@@ -65,7 +65,7 @@
   padding: clamp(18px, 2.6vh, 28px) clamp(20px, 2vw, 32px); border: 1px solid rgba(var(--teal-rgb), .32); border-radius: 12px;
   background: linear-gradient(rgba(var(--void-rgb), .72), var(--pz-glass)); box-shadow: inset 0 1px 0 rgba(var(--teal-rgb), .12); }
 .pz-face { display: none; flex-direction: column; gap: 14px; }
-#pause:not(.settings-on):not(.log-on):not(.nav-on) .pz-face.main-only, #pause.settings-on .pz-face.set-only, #pause.log-on .pz-face.log-only { display: flex; }
+#pause:not(.settings-on):not(.log-on):not(.nav-on):not(.sofar-on) .pz-face.main-only, #pause.settings-on .pz-face.set-only, #pause.log-on .pz-face.log-only, #pause.sofar-on .pz-face.sofar-only { display: flex; }
 .p-ph { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 22px; }
 :is(#pause, #summary) .th { display: flex; align-items: baseline; gap: 10px; margin: 0; font: 600 11px/1 var(--font-rail); letter-spacing: .26em; text-transform: uppercase; color: var(--teal-bright); }
 :is(#pause, #summary) .th::after { content: none; }
@@ -117,6 +117,18 @@
 :is(#pause, #summary) .swl li { border-bottom-style: solid; border-bottom-color: var(--pz-rule); }
 :is(#pause, #summary) .swl li > button::before { font-family: var(--font-rail); color: var(--teal-hi); }
 :is(#pause, #summary) .swl li > button b { border-radius: 999px; font-family: var(--font-rail); }
+/* the story so far face (ui/sofar.ts) */
+.sf-world { display: grid; gap: 8px; }
+.sf-world p { margin: 0; font: 400 15px/1.5 var(--font-display); color: var(--ink); max-width: 60ch; }
+.sf-sec { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--pz-rule); }
+#pause .sf-sent li.awake .v { color: var(--teal-bright); }
+#pause .sf-sent li.dark .v { color: var(--ink-3); }
+#pause .sf-sent li.asleep .v { color: var(--caution); }
+.sf-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.sf-list li { font: 400 14px/1.4 var(--font-rail); color: var(--ink); padding-left: 14px; position: relative; }
+.sf-list li::before { content: "·"; position: absolute; left: 2px; color: var(--teal-hi); }
+.sf-list li.none { color: var(--ink-2); }
+.sf-lead { margin: 2px 0 0; font: 400 13px/1.4 var(--font-rail); color: var(--ink-2); }
 /* the log face */
 #pause .pz-face.log-only .p-any { margin-left: auto; padding: 0; }
 #pause .heard { max-height: none; overflow: visible; }
@@ -181,3 +193,5 @@
 @media (prefers-reduced-motion: reduce) { .paused .pz-state i, .paused #pause .pz-bars i { animation: none; } #pause .pz-bars i { opacity: .7; } }
 /* the HUD and the world's labels step away while the menu is up: the menu has the corners, the world keeps the middle */
 html.paused :is(#hud, #touch, #pause-b, #rv-labels, #rv-btn, #rv) { visibility: hidden; }
+/* a phone's Story so far scrolls to the foot: the tip would sit over it */
+@media (max-height: 520px) { #pause.sofar-on .pz-tip { display: none; } }

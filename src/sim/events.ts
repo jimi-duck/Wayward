@@ -107,6 +107,8 @@ export type GameEvent =
   | { type: 'docked'; name: string }
   | { type: 'spool' }
   | { type: 'jumped'; x: number; z: number }
+  /** The autopilot went on or off (sim/autopilot.ts). */
+  | { type: 'autopilot'; on: boolean }
   /** Another hull went through a Jump Gate (sim/traffic.ts): a government pass while it is locked to her, or the locals leaving once she opens it. */
   | { type: 'hullJumped'; x: number; z: number }
   | { type: 'comms'; id: string; tier: 'major'; kind: string; from: string; title: string; slow: boolean }

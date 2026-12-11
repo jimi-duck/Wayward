@@ -1,0 +1,47 @@
+/* ── the intro: the cold open before a new Story's first flight (ui/intro.ts, content/intro.ts) ──────────
+   Not a pop-up: words over the game, on a dark pool down the left, while she flies herself round Cerro (World.cruise; owner,
+   11 December 2026: the intro must not cover the game). The HUD steps away until it is done. The regime's broadcast
+   is flat and cyan; the Lantern, cutting in, is ochre (WAYWARD's own colour); her card is the plainest. Every line is
+   white or near it; colour stays on the small kick line, the rule beside the words and the mark. */
+#intro { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center start; padding: 0 max(56px, 9vw);
+  background: linear-gradient(90deg, rgba(2, 4, 7, .9) 0%, rgba(2, 4, 7, .78) 30%, rgba(2, 4, 7, .3) 52%, transparent 66%); cursor: pointer; }
+#app.intro-on #hud, #app.intro-on #touch { opacity: 0; visibility: hidden; transition: opacity .6s var(--ez), visibility 0s .6s; }
+#intro[hidden] { display: none; }
+.in-card { max-width: min(560px, 38vw); display: grid; gap: 18px; padding-left: 22px; border-left: 2px solid var(--cy); }
+.in-card.in-lantern { border-left-color: var(--ochre); }
+.in-card.in-her { border-left-color: transparent; padding-left: 0; }
+.in-k { font: 500 15px/1.2 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--cy); }
+.in-lantern .in-k { color: var(--ochre); }
+.in-her .in-k { color: var(--ink-2); }
+.in-lines { display: grid; gap: 14px; }
+.in-line { margin: 0; font: 400 clamp(19px, 1.9vw, 26px)/1.42 var(--font-display); color: var(--ink-hi); text-wrap: pretty;
+  opacity: 0; transform: translateY(6px); transition: opacity .9s var(--ez), transform .9s var(--ez); }
+.in-line.in { opacity: 1; transform: none; }
+/* the regime reads flat: a touch dimmer, never below the glass floor */
+.in-cps .in-line { color: #d6dde2; }
+.in-her h2.in-line { font: 600 clamp(40px, 5vw, 64px)/1.05 var(--font-head); letter-spacing: .02em; }
+.in-her p.in-line { color: var(--ink-2); font-size: clamp(17px, 1.6vw, 22px); }
+.in-mark { display: none; }
+.in-mark.on { display: block; width: 54px; height: 54px; margin-top: 6px; fill: none; stroke: var(--ochre); stroke-width: 3; stroke-linecap: square; opacity: .9; }
+/* the broadcast breaking up as the Lantern takes the band: one short tear, once */
+.in-break { animation: in-tear .55s steps(4) 1; }
+@keyframes in-tear { 0% { transform: translateX(-6px); filter: blur(1.5px); opacity: .4; } 50% { transform: translateX(5px); } 100% { transform: none; filter: none; opacity: 1; } }
+.in-skip { position: absolute; right: max(40px, env(safe-area-inset-right)); bottom: 40px; min-height: 40px; padding: 0 18px;
+  background: none; border: 1px solid color-mix(in srgb, var(--ink-2) 40%, transparent); color: var(--ink-2); font: 600 13px/1 var(--font-rail);
+  letter-spacing: .2em; text-transform: uppercase; cursor: pointer; }
+.in-skip:hover, .in-skip:focus-visible { color: var(--ink-hi); border-color: var(--ink-2); }
+@media (prefers-reduced-motion: reduce) {
+  .in-line { transition: none; transform: none; }
+  .in-break { animation: none; }
+}
+@media (max-height: 520px) {
+  #intro { padding: 0 max(28px, env(safe-area-inset-left)) 0 max(28px, env(safe-area-inset-left)); }
+  .in-card { gap: 10px; max-width: 42vw; padding-left: 14px; }
+  .in-k { font-size: 11px; }
+  .in-lines { gap: 8px; }
+  .in-line { font-size: 16px; }
+  .in-her h2.in-line { font-size: 34px; }
+  .in-her p.in-line { font-size: 14px; }
+  .in-mark { width: 36px; height: 36px; }
+  .in-skip { right: 16px; bottom: 14px; }
+}

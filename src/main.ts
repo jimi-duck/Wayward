@@ -3,9 +3,10 @@ import { clamp } from './core/math';
 import { FixedStepLoop } from './core/loop';
 import { SlowMo } from './core/slowmo';
 import { Input } from './input/input';
+import { isTablet, touchFirst } from './input/device';
 import { PAUSE_KEYS } from './input/keyboard';
 import { CAMERA_VIEWS, ZOOMS, type CameraView } from './render/camera';
-import { QualityGovernor, keptTier, saveTier, tierIndex } from './render/quality';
+import { QualityGovernor, keptTier, saveTier, tabletRatio, tierIndex } from './render/quality';
 import { CalibScreen, paced } from './ui/calib';
 import { createRenderer, fitRenderer, matchTier } from './render/renderer';
 import { DOCK_SETTLE_MS, Sector } from './render/sector';
@@ -25,6 +26,8 @@ import { autoCourse, bankAnswer, checkpoint, debrief, endSortie, hearNews, here,
 import { routeBetween, sysById, viewOf } from './sim/chart';
 import { BerthPanel } from './ui/berth';
 import { ClosePanel } from './ui/close';
+import { IntroPanel } from './ui/intro';
+import { fillSoFar } from './ui/sofar';
 import { chapterFlag } from './content/chapters';
 import { wallRegion } from './sim/wall';
 import { journeyRecord, pending } from './sim/endings';
@@ -107,7 +110,10 @@ function boot(review: typeof import('./review') | null): void {
   // the governor steps down under load and up when there is room, never above a tier this device found too slow.
   const params = new URLSearchParams(location.search);
   const pinned = tierIndex(params.get('quality'));
-  const coarse = matchMedia('(pointer: coarse)').matches;
+  // a phone or a tablet, an iPad with a keyboard or trackpad too (input/device.ts)
+  const coarse = touchFirst();
+  // a tablet draws its post-chain tiers to a pixel budget, not the screen's full density (docs/PERF.md pass 32)
+  const tablet = isTablet();
   const TIER_KEY = 'wayward.tier';
   // the start-up screen's last verdict (docs/PERF.md pass 31): each launch starts there and tries one step better
   let verdict = pinned >= 0 ? null : keptTier(TIER_KEY);
@@ -115,12 +121,13 @@ function boot(review: typeof import('./review') | null): void {
   const firstTier = () => verdict ? verdict.tier : fresh;
   // a phone's governor breathes: it draws a little smaller before it gives up a tier, and holds an even 30 at the bottom
   // a computer's governor draws smaller before it gives up a tier too, but never below one pixel per CSS pixel
-  const quality = new QualityGovernor(pinned >= 0 ? pinned : firstTier(), pinned >= 0, undefined, coarse, () => window.devicePixelRatio || 1);
+  const quality = new QualityGovernor(pinned >= 0 ? pinned : firstTier(), pinned >= 0, undefined, coarse, () => window.devicePixelRatio || 1,
+    tablet ? () => tabletRatio(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight) : null);
   // and at the drawing size it settled on, so a visit does not open with seconds of slow frames while it is found again
   if (verdict?.dpr) quality.startAt(verdict.dpr);
   // a device that settled on an even 30 starts there, not with twenty seconds of ragged frames first
   if (verdict?.thirty) quality.thirty = true;
-  /** Keep the start-up screen's verdict: only that, never a move made in play (a heavy fight kept a device low for a fortnight). */
+  /** Keep the start-up screen's verdict, and on a phone or tablet where play settled too (a computer never keeps a move made in play: a heavy fight kept a laptop low for a fortnight). */
   const keepTier = () => {
     if (pinned >= 0 || saver || quality.pinned || quality.probing) return;
     verdict = { tier: tierIndex(quality.tier.name), dpr: quality.drawn, ...(quality.thirty ? { thirty: true } : {}) };
@@ -178,7 +185,7 @@ function boot(review: typeof import('./review') | null): void {
     window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => { /* plays without it */ }); });
   }
   const fit = () => {
-    const dpr = fitRenderer(renderer, quality.tier, (sector.off.has('half') ? 0.5 : 1) * quality.scale);
+    const dpr = fitRenderer(renderer, quality.tier, sector.off.has('half') ? 0.5 : 1, quality.drawn);
     const lift = hud.layout();
     sector.resize(canvas.clientWidth, canvas.clientHeight, dpr, lift);
   };
@@ -225,6 +232,7 @@ function boot(review: typeof import('./review') | null): void {
   const port = new PortPanel();
   const berth = new BerthPanel();
   const chapterClose = new ClosePanel();
+  const intro = new IntroPanel(() => sector.reduceMotion);
   const chart = new ChartPanel();
   const course = new CoursePanel();
   // `?debug=1` also leaves the chart and the journey on window, for the screenshot scripts
@@ -243,7 +251,7 @@ function boot(review: typeof import('./review') | null): void {
   /** Vibration on phones that have it (ui/haptics.ts). */
   const haptics = new Haptics();
   let wasOpen = false, rollWas = 0;
-  const panelOpen = () => cut.open || chapterClose.open || wreck.open || bay.open || comms.open || port.open || chart.open || course.open || ending.open || jobDone.open || world.phase === 'dock' || !el('summary').hidden || startOpts.logbookOpen;
+  const panelOpen = () => intro.open || cut.open || chapterClose.open || wreck.open || bay.open || comms.open || port.open || chart.open || course.open || ending.open || jobDone.open || world.phase === 'dock' || !el('summary').hidden || startOpts.logbookOpen;
   // the radio's calls ride along while the ship flies: answered by key or tap, banked in the journey like any card
   /** A call that asks for an answer holds the world still, like every other pop-up; it lets go when it is answered or lapses. */
   let callHold = false;
@@ -380,7 +388,7 @@ function boot(review: typeof import('./review') | null): void {
     void Promise.race([warmRounds(), new Promise((r) => setTimeout(r, 20000))]).then(done, done);
   };
   /** Fly the journey's current system. */
-  const startSortie = () => {
+  const startSortie = (intro = false) => {
     const j = journey!;
     sortieStart = tally(j);
     world.restart({ unlocked: grants(profile), mode: 'breakout', sortie: sortieDef(j), carry: j.carry });
@@ -390,7 +398,8 @@ function boot(review: typeof import('./review') | null): void {
     reported = false;
     setPaused(false);
     const d = world.sortie;
-    if (d.home) world.train(); // every new Story journey starts with the training
+    // every new Story journey starts with the training (after the intro, when there is one: she is flown in circles under it)
+    if (d.home && !intro) world.train();
     if (!d.home && started) settle();
     if (d.expanse) hud.note(world, `${t(d.name)} · ${t('Free flight · hubs, raids, no end')}`);
     else hud.note(world, d.home ? t('Clear the yards · head for the Jump Gate') : d.first && !lockLifted(j.carry.flags) ? t('Dock at the company port') : d.hub ? `${d.name} · ${t('Jump Gate locked')}` : `${d.name} · ${t('Jump to {name}', { name: t(d.dest) })}`);
@@ -593,9 +602,10 @@ function boot(review: typeof import('./review') | null): void {
       else if (shown !== world.command.pending || world.phase !== 'hail') { comms.close(); shown = null; }
     }
     // a gamepad answers the open panel
-    if (cut.open || wreck.open || bay.open || comms.open || port.open || berth.open || chapterClose.open || jobDone.open || chart.open || course.open || ending.open || !el('summary').hidden) {
+    if (intro.open || cut.open || wreck.open || bay.open || comms.open || port.open || berth.open || chapterClose.open || jobDone.open || chart.open || course.open || ending.open || !el('summary').hidden) {
       const p = padNav.poll();
-      if (cut.open) cut.padInput(p);
+      if (intro.open) intro.padInput(p);
+      else if (cut.open) cut.padInput(p);
       else if (wreck.open) wreck.padInput(p);
       else if (berth.open) berth.padInput(p);
       else if (chapterClose.open) chapterClose.padInput(p);
@@ -657,7 +667,7 @@ function boot(review: typeof import('./review') | null): void {
     loop.paused = on;
     if (!on && photo) setPhoto(false);
     if (on) showSettings(false);
-    else { showLog(false); el('pause').classList.remove('nav-on'); }
+    else { showLog(false); el('pause').classList.remove('nav-on', 'sofar-on'); }
     document.documentElement.classList.toggle('paused', on && started);
     if (on) {
       input.reset();
@@ -679,15 +689,23 @@ function boot(review: typeof import('./review') | null): void {
   const settingsOpen = () => el('pause').classList.contains('settings-on');
   const showSettings = (on: boolean) => {
     el('pause').classList.toggle('settings-on', on);
-    if (on) el('pause').classList.remove('log-on', 'nav-on');
+    if (on) el('pause').classList.remove('log-on', 'nav-on', 'sofar-on');
     showBrief();
     if (on) el('p-back').focus({ preventScroll: true });
   };
   /** The pause card's log face: the last lines said (ui/heard.ts). L in flight opens the card on it. */
+  /** The pause card's Story so far face (ui/sofar.ts): the world, the Sentinels, what she knows, who is after her. */
+  const sofarOpen = () => el('pause').classList.contains('sofar-on');
+  const showSoFar = (on: boolean) => {
+    const can = on && world.mode === 'breakout' && !!journey;
+    el('pause').classList.toggle('sofar-on', can);
+    if (can) { el('pause').classList.remove('nav-on', 'log-on', 'settings-on'); fillSoFar(journey!); el('p-sofarback').focus({ preventScroll: true }); }
+    el('p-sofar').setAttribute('aria-pressed', String(can));
+  };
   const logOpen = () => el('pause').classList.contains('log-on');
   const showLog = (on: boolean) => {
     el('pause').classList.toggle('log-on', on);
-    if (on) { el('pause').classList.remove('nav-on'); showSettings(false); showHeard(); el('p-logback').focus({ preventScroll: true }); }
+    if (on) { el('pause').classList.remove('nav-on', 'sofar-on'); showSettings(false); showHeard(); el('p-logback').focus({ preventScroll: true }); }
     showBrief();
   };
   /** The pause card's Navigation face (ui/nav.ts): the places in the system and the course. M in flight opens the card on it. */
@@ -697,7 +715,7 @@ function boot(review: typeof import('./review') | null): void {
     const can = on && world.mode === 'breakout' && !!world.bk;
     el('pause').classList.toggle('nav-on', can);
     if (can) {
-      el('pause').classList.remove('settings-on', 'log-on');
+      el('pause').classList.remove('settings-on', 'log-on', 'sofar-on');
       nav.open(world);
       (document.querySelector('#nav-list .nav-row.sel') as HTMLElement | null)?.focus({ preventScroll: true });
     } else el('p-go').focus({ preventScroll: true });
@@ -784,18 +802,32 @@ function boot(review: typeof import('./review') | null): void {
       saveJourney(journey);
     } else if (pending(journey)) return threshold(journey, [t('Journey resumed · you have passed the Threshold')]);
     else if (journey.status === 'chart') return openChart([t('Journey resumed · drive cooled; plot your next jump')]);
-    startSortie();
-    // a new journey starts in flight at Cerro (opening chapter, sheet A): the HUD and the lessons carry it, no card first
-    if (fresh) return setPaused(false);
+    startSortie(fresh);
+    // a new journey opens on the intro (content/intro.ts: the regime's broadcast, the Lantern, Juno; owner, 11 December
+    // 2026) over the game itself: the world held, the HUD away, and she flies herself round Cerro under it (World.cruise; owner,
+    // 11 December 2026). Then the helm is hers and the opening's lesson begins ahead of her (sheet A), no card first
+    if (fresh) {
+      loop.paused = true;
+      world.cruiseClear();
+      el('app').classList.add('intro-on');
+      return intro.show(() => {
+        el('app').classList.remove('intro-on');
+        Object.assign(world.prev, world.ship);
+        if (world.sortie.home && !world.tutor) world.train();
+        setPaused(false);
+        input.reset();
+      });
+    }
     setPaused(true);
   };
 
   const input = new Input(
     {
-      layer: el('touch'), stick: el('stick'), knob: el('knob'), fire: el('fire'), torpedo: el('torp'), brk: el('brk'), roll: el('roll'),
+      layer: el('touch'), stick: el('stick'), knob: el('knob'), fire: el('fire'), torpedo: el('torp'), brk: el('brk'), roll: el('roll'), goal: el('objective'),
     },
     () => (started ? (calib >= 0 || calibLeaving ? undefined : photo ? setPhoto(false) : panelOpen() ? undefined : settingsOpen() ? showSettings(false) : logOpen() ? showLog(false) : navOpen() ? showNav(false) : setPaused(!loop.paused)) : menuEnter()),
     () => openBay(),
+    () => toggleAutopilot(),
   );
 
   let lastRun: unknown = null, lastSystem = '', wasPaused = true, veil = 0;
@@ -854,13 +886,16 @@ function boot(review: typeof import('./review') | null): void {
       radio.sync(world.call, world.callUntil - world.runTime);
       // the title covers the canvas and the HUD: nothing to draw until the first launch
       if (!started) return;
-      sector.console = bay.open ? bay.zone : loop.paused && started ? 'brief' : null;
+      // under the intro she flies herself, the world held round her (World.cruise): drawn live, in no pause card's light
+      const cruising = intro.open && loop.paused;
+      if (cruising) world.cruise(Math.min(frameDt, 0.1));
+      sector.console = bay.open ? bay.zone : loop.paused && started && !cruising ? 'brief' : null;
       sector.covered = bay.covers;
       sector.blind = port.open;
       // a card that stops the world (hail, comms, dock, bay) stops stepping: drawn between two old steps the ship and the hulls would shimmer back and forth, so hold on the latest
       const live = world.phase === 'play' || (world.phase === 'comms' && !!world.comms && world.comms.slow > 0);
       perf?.begin();
-      sector.frame(world, live ? alpha : 1, dt, frameDt);
+      sector.frame(world, live && !cruising ? alpha : 1, cruising ? frameDt : dt, frameDt);
       // the jump: the HUD steps back, and the view goes pale teal at the end of it; once the sortie is over the veil lifts again, off the chart
       el('app').classList.toggle('warping', sector.jumping);
       if (!settling && lift > 0) lift = Math.max(0, lift - frameDt / 0.7);
@@ -895,6 +930,9 @@ function boot(review: typeof import('./review') | null): void {
     }
     fit();
     loop.minInterval = saver || quality.thirty ? 1 / 30 : 0;
+    // a phone or tablet keeps where play settled too, so the next launch does not stutter down the same steps again;
+    // that launch still tries one step better behind the start-up screen, so a heavy fight heals (docs/PERF.md pass 32)
+    if (coarse && calib < 0) keepTier();
   };
   /**
    * The start-up screen, on every launch from the title (owner 2026-11-27: "always shown"; a game opened fresh played its first
@@ -976,7 +1014,9 @@ function boot(review: typeof import('./review') | null): void {
   };
   loop.minInterval = saver || quality.thirty ? 1 / 30 : 0;
   // the player's device settings: touch layout, auto-fire, the stick, the compact HUD, the camera view (ui/prefs.ts)
-  const prefs = new DevicePrefs(coarse, haptics, sector.rig);
+  // a tablet's stick ring is larger and its steering gentler by default (docs/PERF.md pass 32)
+  document.documentElement.classList.toggle('tablet', tablet);
+  const prefs = new DevicePrefs(coarse, haptics, sector.rig, tablet);
   prefs.paint();
   const paintSaver = () => {
     for (const id of ['s-saver', 'p-saver']) {
@@ -1089,9 +1129,12 @@ function boot(review: typeof import('./review') | null): void {
     if (e.code === 'KeyM' && world.mode === 'breakout' && world.bk && !callHold) { if (!loop.paused) setPaused(true); showNav(true); return; }
     // the log face: L or Backspace goes back to the card; L in flight, or on the card, opens it
     if (logOpen()) { if (e.code === 'Backspace' || e.code === 'KeyL') showLog(false); return; }
+    if (sofarOpen()) { if (e.code === 'Backspace') showSoFar(false); return; }
     if (e.code === 'KeyL' && world.mode === 'breakout' && !callHold) { if (!loop.paused) setPaused(true); showLog(true); return; }
     // Q asks ADA-1 where things stand (sim/ask.ts): in flight only
     if (e.code === 'KeyQ' && !loop.paused && !callHold && !e.repeat) { askAda(); return; }
+    // G (or a click on the objective) switches the autopilot on or off (sim/autopilot.ts): in flight only
+    if (e.code === 'KeyG' && !loop.paused && !callHold && !e.repeat) { toggleAutopilot(); return; }
     // a call holds the world itself: its own keys (and any held key) must not lift that hold from under the card
     // Tab (Shift+Tab back) switches the camera view in flight; while paused it only resumes, as any key does
     if (e.code === 'Tab' && !loop.paused) prefs.nextView(e.shiftKey ? -1 : 1);
@@ -1105,14 +1148,20 @@ function boot(review: typeof import('./review') | null): void {
 
   // Leaving the tab or the window pauses, as in the original. Coming back
   // waits for the player: a key or a tap resumes.
-  /** Ask ADA-1 where things stand: the journey places her on the Wall. A tap on the objective asks too. */
+  /** Ask ADA-1 where things stand: the journey places her on the Wall (Q). */
   function askAda(): void {
     const j = journey;
     if (!j || world.mode !== 'breakout') return;
     const set = j.chart.regionSet ?? 'three';
     world.askAda(wallRegion(j.trail.length, viewOf(j.chart, j.at), set), set);
   }
-  document.getElementById('objective')!.addEventListener('pointerdown', (e) => { if (loop.paused || callHold) return; e.stopPropagation(); askAda(); });
+  /** The autopilot (sim/autopilot.ts): a tap or a click on the objective, or G, flies her toward it; again, or any helm, hands it back. */
+  function toggleAutopilot(): void {
+    if (!started || loop.paused || callHold) return;
+    world.setAutopilot(!world.autopilot);
+  }
+  // a tap or a click on the objective; the flight controls never see it (where the touch layer lies over it, it passes the tap on: input/touch.ts)
+  document.getElementById('objective')!.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); toggleAutopilot(); });
 
   const away = () => { if (started) setPaused(true); };
   // A phone can take the GPU back while the page sleeps. Without preventDefault
@@ -1166,6 +1215,8 @@ function boot(review: typeof import('./review') | null): void {
   act('p-course', () => showNav(true));
   act('nav-go', () => nav.go());
   act('p-logback', () => showLog(false));
+  act('p-sofar', () => showSoFar(!sofarOpen()));
+  act('p-sofarback', () => showSoFar(false));
   act('p-saver', () => setSaver(!saver));
   act('p-lefty', () => prefs.setLefty(!prefs.lefty));
   act('p-compact', () => prefs.toggleCompact());
@@ -1174,6 +1225,8 @@ function boot(review: typeof import('./review') | null): void {
   press('s-compact', () => prefs.toggleCompact());
   act('p-stick', () => prefs.toggleStick());
   press('s-stick', () => prefs.toggleStick());
+  act('p-steer', () => prefs.nextSteer());
+  press('s-steer', () => prefs.nextSteer());
   act('p-buzz', () => prefs.toggleBuzz());
   press('s-buzz', () => prefs.toggleBuzz());
   act('p-autofire', () => prefs.toggleAuto());
@@ -1192,7 +1245,7 @@ function boot(review: typeof import('./review') | null): void {
 
   // Development only: lets an automated check step the loop while the tab is
   // hidden (no animation frames) and read the state back. Stripped from builds.
-  if (import.meta.env.DEV) Object.assign(window, { __ab: { world, loop, sector, renderer, input, launch, hud, profile, journey: () => journey, clearJourney, setPaused, showNav, berth, chapterClose } });
+  if (import.meta.env.DEV) Object.assign(window, { __ab: { world, loop, sector, renderer, input, launch, hud, profile, journey: () => journey, clearJourney, setPaused, showNav, berth, chapterClose, intro } });
 
   // the review world has no title: it opens in the gallery, flying
   if (dev) { launch('arcade'); setPaused(false); }

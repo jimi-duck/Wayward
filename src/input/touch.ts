@@ -41,6 +41,21 @@ export interface TouchElements {
   brk: HTMLElement;
   /** The barrel roll, a tap. */
   roll: HTMLElement;
+  /** The HUD's objective, a tap: the autopilot (sim/autopilot.ts). It sits under this layer, so the layer passes the tap on. */
+  goal?: HTMLElement;
+}
+
+/** The Steering setting (ui/prefs.ts): how much helm a push across gives, from the centre out. */
+export type SteerFeel = 'gentle' | 'standard' | 'quick';
+/**
+ * The helm for a push across, 0 to 1 (both ends fixed, so a full push always comes round hard). Gentle is mostly a
+ * cubic: half a push gives a fifth of the helm, so small pushes trim the nose (an iPad felt twitchy: docs/PERF.md
+ * pass 32). Standard gives about a third there, Quick nearly half.
+ */
+export function helmCurve(ax: number, feel: SteerFeel = 'standard'): number {
+  if (feel === 'gentle') return 0.2 * ax + 0.8 * ax * ax * ax;
+  if (feel === 'quick') return ax * (0.7 + 0.3 * ax);
+  return ax * (0.4 + 0.6 * ax);
 }
 
 /**
@@ -49,11 +64,11 @@ export interface TouchElements {
  * comes round hard. Any push opens the throttle (full from 70% out), except
  * one pulled back toward the player, which coasts.
  */
-export function driveStick(x: number, y: number): { turn: number; thrust: number } {
+export function driveStick(x: number, y: number, feel: SteerFeel = 'standard'): { turn: number; thrust: number } {
   const m = Math.min(1, Math.hypot(x, y));
   if (m < STICK_DEAD) return { turn: 0, thrust: 0 };
   const ax = clamp((Math.abs(x) - 0.06) / 0.72, 0, 1);
-  const turn = Math.sign(x) * ax * (0.4 + 0.6 * ax);
+  const turn = Math.sign(x) * helmCurve(ax, feel);
   const back = y < -0.35 * m && y < -0.3;
   const thrust = back ? 0 : clamp((m - 0.25) / 0.45, 0, 1);
   return { turn, thrust };
@@ -67,7 +82,7 @@ export function flickedDown(dx: number, dy: number): boolean {
   return dy >= FLICK && dy > Math.abs(dx) * 1.2;
 }
 
-type Role = 'stick' | 'fire' | 'torpedo' | 'roll' | 'rollb' | 'brk';
+type Role = 'stick' | 'fire' | 'torpedo' | 'roll' | 'rollb' | 'brk' | 'goal';
 
 export class TouchStick {
   /** The helm, -1 to 1, and the throttle, 0 to 1, from the stick. */
@@ -81,6 +96,7 @@ export class TouchStick {
   private readonly seconds = new Map<number, { x: number; y: number; done: boolean }>();
   private stickId: number | null = null;
   private fixed = false;
+  private feel: SteerFeel = 'standard';
   private ox = 0;
   private oy = 0;
   private travel = 50;
@@ -89,6 +105,7 @@ export class TouchStick {
     private readonly el: TouchElements,
     private readonly onPress: (p: Press) => void,
     private readonly onActive: () => void,
+    private readonly onGoal: () => void = () => {},
   ) {
     const { layer } = el;
     layer.addEventListener('pointerdown', this.down);
@@ -112,7 +129,8 @@ export class TouchStick {
   }
 
   private down = (e: PointerEvent): void => {
-    if (e.pointerType === 'mouse') return;
+    // a click on the objective (the layer lies over the HUD): the autopilot; the mouse does nothing else here
+    if (e.pointerType === 'mouse') { if (this.el.goal && inside(this.el.goal, e.clientX, e.clientY, 0)) this.onGoal(); return; }
     e.preventDefault();
     this.onActive();
     const role = this.pick(e.clientX, e.clientY);
@@ -125,6 +143,7 @@ export class TouchStick {
       case 'torpedo': this.onPress('torpedo'); this.blink(this.el.torpedo); break;
       case 'brk': this.onPress('brk'); this.blink(this.el.brk); break;
       case 'rollb': this.onPress('roll'); this.blink(this.el.roll); break;
+      case 'goal': this.onGoal(); break;
     }
   };
 
@@ -156,6 +175,8 @@ export class TouchStick {
 
   /** What a new touch at (x, y) is for. */
   private pick(x: number, y: number): Role {
+    // the objective, top left, is a button of its own (8px of slack: a thumb is wide)
+    if (this.el.goal && inside(this.el.goal, x, y, 8)) return 'goal';
     // left-handed (the `lefty` class on the page, from Settings): the halves swap, the stick on the right
     const stickSide = document.documentElement.classList.contains('lefty') ? x >= window.innerWidth / 2 : x < window.innerWidth / 2;
     if (stickSide) return this.stickId === null ? 'stick' : 'roll';
@@ -174,6 +195,8 @@ export class TouchStick {
     this.travel = (stick.offsetWidth || 120) * TRAVEL;
     // a fixed stick (Settings) stays where it rests and steers from its own centre; the floating one comes to the thumb
     this.fixed = document.documentElement.classList.contains('stick-fixed');
+    const cls = document.documentElement.classList;
+    this.feel = cls.contains('steer-gentle') ? 'gentle' : cls.contains('steer-quick') ? 'quick' : 'standard';
     const rest = stick.getBoundingClientRect();
     this.ox = this.fixed && rest.width ? rest.left + rest.width / 2 : e.clientX;
     this.oy = this.fixed && rest.width ? rest.top + rest.height / 2 : e.clientY;
@@ -195,7 +218,7 @@ export class TouchStick {
       dx = x - this.ox;
       dy = y - this.oy;
     }
-    const drive = driveStick(dx / r, -dy / r);
+    const drive = driveStick(dx / r, -dy / r, this.feel);
     this.turn = drive.turn;
     this.thrust = drive.thrust;
     const { stick, knob } = this.el;

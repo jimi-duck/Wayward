@@ -14,8 +14,8 @@ export const SHORT: Record<string, string> = {
     '“Ned here. Sam sent you. Ease her into the ring. No charge.”',
   '“She’s yours, Juno. And I found something: a sealed core under her decking. The reboot woke it.”':
     '“She’s yours, Juno. And there’s a sealed core under her decking.”',
-  '“There’s a Gate Sentinel beside the Jump Gate. It decides who passes. My Warden key can override its lock and make it listen.”':
-    '“The Gate Sentinel decides who passes. My key can override it.”',
+  '“There’s a Sentinel beside the Jump Gate. It still believes the lockdown is lawful. My Warden key can wake its mind and make it listen.”':
+    '“The Sentinel still believes the lockdown. My key can wake it.”',
   '“Your ship talks now? Fine. If she gets you out, listen to her.”':
     '“Your ship talks now? If she gets you out, listen to her.”',
   '“I’m receiving an old report. This is from before the Jump Gates went dark. Krail reserves… Ninety-four per cent. There was no shortage, Juno. The Continuance knew.”':

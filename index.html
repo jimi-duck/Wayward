@@ -46,6 +46,7 @@
   <link rel="stylesheet" href="./src/styles/nav.css">
   <link rel="stylesheet" href="./src/styles/berth.css">
   <link rel="stylesheet" href="./src/styles/close.css">
+  <link rel="stylesheet" href="./src/styles/intro.css">
     <link rel="stylesheet" href="./src/styles/wreck.css">
     <link rel="stylesheet" href="./src/styles/runend.css">
 </head>
@@ -176,6 +177,8 @@
         <div class="obj-h"><b id="obj-t">Collect Cyrite</b><span id="obj-left"></span></div>
         <!-- the Story's way there (ui/hud.ts minimal): the course's symbol, its range in amber, and a dial that points to it from the nose -->
         <div class="obj-go" id="obj-go" hidden><i class="sym story on" id="obj-go-s"></i><b id="obj-go-d"></b><svg class="obj-dial" viewBox="-10 -10 20 20" aria-hidden="true"><path id="obj-dial-n" d="M-4.5,1.5 L0,-4 L4.5,1.5"/></svg></div>
+        <!-- the autopilot (sim/autopilot.ts): on while a tap or a click on this panel has it flying her there -->
+        <span class="obj-auto" id="obj-auto" hidden><i></i><b></b><small></small></span>
         <i class="ticks" id="obj-p"></i>
         <span id="obj-s"></span>
         <ul id="obj-list"></ul>
@@ -326,6 +329,7 @@
             <button type="button" id="s-lefty" class="st-row st-sw" aria-pressed="false" hidden><span class="st-t">Left-handed</span><b class="st-v" id="s-lefty-v">Off</b></button>
             <button type="button" id="s-autofire" class="st-row st-sw" aria-pressed="false" hidden><span class="st-t">Auto-fire</span><b class="st-v" id="s-autofire-v">Off</b></button>
             <button type="button" id="s-stick" class="st-row st-sw" aria-pressed="false" hidden><span class="st-t">Stick</span><b class="st-v" id="s-stick-v">Floating</b></button>
+            <button type="button" id="s-steer" class="st-row st-sw" aria-pressed="false" hidden><span class="st-t">Steering</span><b class="st-v" id="s-steer-v">Standard</b></button>
             <button type="button" id="s-buzz" class="st-row st-sw" aria-pressed="false" hidden><span class="st-t">Vibration</span><b class="st-v" id="s-buzz-v">On</b></button>
             <button type="button" id="s-btnsize" class="st-row st-sw" aria-pressed="false" hidden><span class="st-t">Button size</span><b class="st-v" id="s-btnsize-v">Normal</b></button>
             <button type="button" id="s-compact" class="st-row st-sw" aria-pressed="false" hidden><span class="st-t">Compact HUD</span><b class="st-v" id="s-compact-v">Off</b></button>
@@ -537,6 +541,14 @@
     </div>
 
     <!-- A berth: the cast face to face at a hub's port (ui/berth.ts, content/berths.ts) -->
+    <div id="intro" class="intro" role="dialog" aria-labelledby="in-k" aria-live="polite" hidden>
+      <div class="in-card" id="in-card">
+        <span class="in-k" id="in-k"></span>
+        <div class="in-lines" id="in-lines"></div>
+        <svg class="in-mark" id="in-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26"/><path d="M23 20v24M32 20v24M41 20v24"/></svg>
+      </div>
+      <button type="button" class="in-skip" id="in-skip">Skip</button>
+    </div>
     <div id="close" class="sheet close" role="dialog" aria-labelledby="cc-q" hidden>
       <div class="panel cc-panel">
         <header class="ph"><span class="kick" id="cc-k">Chapter close</span><h2 id="cc-q"></h2></header>
@@ -697,6 +709,7 @@
           </div>
           <div class="pz-more">
             <button type="button" id="p-photo"><svg class="ico" aria-hidden="true"><use href="#i-photo"/></svg><span>Photo mode</span></button>
+            <button type="button" id="p-sofar" class="story-only" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-log"/></svg><span>Story so far</span></button>
             <button type="button" id="p-log" class="story-only" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-log"/></svg><span>Radio log</span></button>
           </div>
           <span class="p-any only-desktop">Any key resumes</span>
@@ -726,6 +739,7 @@
           <div><dt class="w"><kbd>Tab</kbd></dt><dd>Camera view</dd></div>
           <div class="story-only"><dt><kbd>L</kbd></dt><dd>Radio log</dd></div>
           <div class="story-only"><dt><kbd>Q</kbd></dt><dd>Ask ADA</dd></div>
+          <div><dt><kbd>G</kbd></dt><dd>Autopilot to the objective</dd></div>
         </dl>
         <dl class="keys-l only-touch-l">
           <div><dt>Left thumb</dt><dd>Steer and thrust</dd></div>
@@ -733,7 +747,7 @@
           <div><dt>Torpedo button</dt><dd>Torpedo</dd></div>
           <div><dt>Roll button</dt><dd>Roll</dd></div>
           <div><dt>Reverse button</dt><dd>Brake and reverse</dd></div>
-          <div class="story-only"><dt>Tap the objective</dt><dd>Ask ADA</dd></div>
+          <div><dt>Tap the objective</dt><dd>Autopilot</dd></div>
         </dl>
         <dl class="keys-l only-pad">
           <div><dt><kbd>Stick</kbd></dt><dd>Steer</dd></div>
@@ -776,12 +790,21 @@
             <li id="p-lefty-r" hidden><button type="button" id="p-lefty" aria-pressed="false"><span class="l">Left-handed</span><b id="p-lefty-v">Off</b></button></li>
             <li id="p-autofire-r" hidden><button type="button" id="p-autofire" aria-pressed="false"><span class="l">Auto-fire</span><b id="p-autofire-v">Off</b></button></li>
             <li id="p-stick-r" hidden><button type="button" id="p-stick" aria-pressed="false"><span class="l">Stick</span><b id="p-stick-v">Floating</b></button></li>
+            <li id="p-steer-r" hidden><button type="button" id="p-steer" aria-pressed="false"><span class="l">Steering</span><b id="p-steer-v">Standard</b></button></li>
             <li id="p-buzz-r" hidden><button type="button" id="p-buzz" aria-pressed="false"><span class="l">Vibration</span><b id="p-buzz-v">On</b></button></li>
             <li id="p-btnsize-r" hidden><button type="button" id="p-btnsize" aria-pressed="false"><span class="l">Button size</span><b id="p-btnsize-v">Normal</b></button></li>
             <li id="p-compact-r" hidden><button type="button" id="p-compact" aria-pressed="false"><span class="l">Compact HUD</span><b id="p-compact-v">Off</b></button></li>
             <li><button type="button" id="p-saver" aria-pressed="false"><span class="l">Battery saver</span><b id="p-saver-v">Off</b></button></li>
             <li class="paintrow" id="p-paint-r" aria-label="Engine colour" hidden><span class="l">Engine</span><span id="paint" class="mods"></span></li>
           </ol>
+          </div>
+          <!-- the story so far (ui/sofar.ts): the world, the Sentinels, what she knows, who is after her -->
+          <div class="pz-face sofar-only" id="sofar">
+            <div class="p-ph"><h3 class="th">Story so far</h3><button type="button" class="pz-back" id="p-sofarback">Back</button></div>
+            <div class="sf-world" id="sf-world"></div>
+            <section class="sf-sec" id="sf-sent-s"><h3 class="th">Sentinels <i id="sf-count"></i></h3><ul class="p-facts sf-sent" id="sf-sent"></ul></section>
+            <section class="sf-sec"><h3 class="th">What you know</h3><ul class="sf-list" id="sf-known"></ul><p class="sf-lead" id="sf-lead"></p></section>
+            <section class="sf-sec" id="sf-hunt-s"><h3 class="th">Who’s after you</h3><ul class="sf-list" id="sf-hunt"></ul></section>
           </div>
           <!-- the log face: what was said, newest first (ui/heard.ts); L in flight opens it -->
           <div class="pz-face log-only" id="radiolog">

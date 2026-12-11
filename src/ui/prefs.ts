@@ -20,6 +20,10 @@ type Size = (typeof SIZES)[number];
 // Wide is the cinematic rig; the old Engine level view was folded into it when the card got its three buttons
 const VIEW_NAMES: Record<CameraView, string> = { chase: 'Chase', cinematic: 'Wide', cockpit: 'Cockpit' };
 const LEFTY_KEY = 'wayward.lefty';
+/** How hard a push on the touch stick turns the nose (input/touch.ts STEER). */
+export const STEERS = ['gentle', 'standard', 'quick'] as const;
+export type Steer = (typeof STEERS)[number];
+const STEER_NAMES: Record<Steer, string> = { gentle: 'Gentle', standard: 'Standard', quick: 'Quick' };
 
 /** A row's switch, on both cards: lit when on, its value word beside it. */
 function paintSwitch(ids: readonly string[], on: boolean, label: string): void {
@@ -38,12 +42,15 @@ export class DevicePrefs {
   /** The stick: floating (comes to the thumb, the default) or fixed (stays bottom left). */
   fixedStick = store('wayward.stick') === 'fixed';
   size: Size = SIZES.find((x) => x === store('wayward.btnsize')) ?? 'normal';
+  /** The touch stick's steering: Gentle by default on a tablet (the owner found an iPad twitchy), Standard on a phone. */
+  steer: Steer;
   /** The compact HUD: on by default on a touch screen (2026-11-23), where the HUD needs the room more than the extra lines. */
   compact: boolean;
   /** The pause card's camera buttons. */
   readonly camButtons = [...document.querySelectorAll<HTMLButtonElement>('#p-cam button[data-view]')];
 
-  constructor(private readonly coarse: boolean, private readonly haptics: Haptics, private readonly rig: { view: CameraView }) {
+  constructor(private readonly coarse: boolean, private readonly haptics: Haptics, private readonly rig: { view: CameraView }, tablet = false) {
+    this.steer = STEERS.find((x) => x === store('wayward.steer')) ?? (tablet ? 'gentle' : 'standard');
     this.compact = coarse ? store('wayward.compact') !== '0' : store('wayward.compact') === '1';
     // the camera view: chase by default; an old 'low' (Engine level) is now Wide
     const saved = store('wayward.view') === 'low' ? 'cinematic' : store('wayward.view');
@@ -69,8 +76,10 @@ export class DevicePrefs {
       el(pre + 'stick').setAttribute('aria-pressed', String(this.fixedStick));
       el(`${pre}stick-v`).textContent = t(this.fixedStick ? 'Fixed' : 'Floating');
     }
-    for (const id of ['s-autofire', 's-btnsize', 's-stick']) el(id).hidden = !coarse;
-    el('p-stick-r').hidden = !coarse;
+    for (const x of STEERS) document.documentElement.classList.toggle(`steer-${x}`, this.steer === x && x !== 'standard');
+    paintSwitch(['s-steer', 'p-steer'], this.steer !== 'standard', STEER_NAMES[this.steer]);
+    for (const id of ['s-autofire', 's-btnsize', 's-stick', 's-steer']) el(id).hidden = !coarse;
+    el('p-stick-r').hidden = el('p-steer-r').hidden = !coarse;
     for (const id of ['p-autofire-r', 'p-btnsize-r']) el(id).hidden = !coarse;
     // vibration only where the browser has it (never an iPhone)
     el('s-buzz').hidden = el('p-buzz-r').hidden = !coarse || !haptics.available;
@@ -120,5 +129,6 @@ export class DevicePrefs {
   nextSize(): void { this.size = SIZES[(SIZES.indexOf(this.size) + 1) % SIZES.length]!; keep('wayward.btnsize', this.size); this.paintTouch(); }
   toggleCompact(): void { this.compact = !this.compact; keep('wayward.compact', this.compact ? '1' : '0'); this.paintCompact(); }
   toggleStick(): void { this.fixedStick = !this.fixedStick; keep('wayward.stick', this.fixedStick ? 'fixed' : 'float'); this.paintTouch(); }
+  nextSteer(): void { this.steer = STEERS[(STEERS.indexOf(this.steer) + 1) % STEERS.length]!; keep('wayward.steer', this.steer); this.paintTouch(); }
   toggleBuzz(): void { this.haptics.toggle(); this.paintTouch(); }
 }

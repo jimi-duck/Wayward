@@ -102,6 +102,8 @@ import { blockOf, install as bayInstall, quickPicks, stockLevels, type BayCtx, t
 import { feelBudgets, overRatings, weightFuel } from './budgets';
 import { PressureWatch } from './pressure';
 import { guideTarget } from './guide';
+import { arrived, autoControls, handsOn, type AutoGoal } from './autopilot';
+import type { Obstacle } from './recovery';
 import { arrival, between, newPace, PACING, patrolStart, pickApproach, waveSize, type Approach, type Pace } from './pacing';
 import { planStop, type Stop } from './stop';
 import { reasonOf, type Advice } from './advice';
@@ -207,6 +209,9 @@ const SCAN_AT = 0.8;
 /** The Slow Door takes this long to open after arrival (content/script/arrivals.ts). */
 const SLOW_DOOR = 180;
 
+/** The intro's autopilot: her speed (units a second, about a third of full) and the circle she flies (units). */
+const CRUISE_V = 13, CRUISE_R = 130;
+
 export class World implements EncounterHost {
   readonly rng: Rng;
   readonly ids = new Ids();
@@ -243,6 +248,8 @@ export class World implements EncounterHost {
   stage: Stage | null = null;
   /** The place she set a course for on the Navigation screen (sim/nav.ts), or null: the story's objective. */
   navCourse: string | null = null;
+  /** The autopilot (sim/autopilot.ts): a tap on the objective flies her toward it until she takes the helm or arrives. */
+  autopilot = false;
   /** A hub system's places' jobs already met this sortie (the one on now is `stage`), and the places whose job has been dealt. */
   private stagesMet: StageResult[] = [];
   private areaJobsDealt = new Set<string>();
@@ -556,6 +563,7 @@ export class World implements EncounterHost {
     this.stage = null;
     this.stagesMet = [];
     this.navCourse = null;
+    this.autopilot = false;
     this.areaJobsDealt.clear();
     this.cordon = null;
     this.gathering = null;
@@ -894,6 +902,12 @@ export class World implements EncounterHost {
     // ...and Ned's yard has it from the ring to the way out (sim/postjump.ts YARD_ZAP)
     const yardAuto = !!this.bk && this.yardPhase > 0;
     let c = !this.alive || slowed || (this.bk && this.bk.jumpT >= 0) ? IDLE : held || yardAuto ? RECOVERY_CONTROLS : flightControls(input);
+    // the autopilot: hers until she touches the helm, arrives, or another hand takes the ship
+    if (this.autopilot) {
+      const g = c === IDLE || held || yardAuto || handsOn(input) ? null : this.autoGoal();
+      if (!g || arrived(s, g)) this.setAutopilot(false);
+      else c = autoControls(s, g, this.hull, this.autoObstacles(), c.fire, c.torpedo);
+    }
     if ((held || yardAuto) && this.alive && !slowed) {
       // Lane Control flies her on rails; everyone else keeps clear of a ship under recovery
       // she steers round the bulwarks only; loose rock in her lane drifts aside ahead of her
@@ -2781,6 +2795,11 @@ export class World implements EncounterHost {
     ];
   }
 
+  /** A card to offer once `delay` seconds have passed and the floor is free (the follow-up queue). */
+  follow(card: string, delay: number): void {
+    if (!this.cardsSeen.has(card) && !this.follows.some((f) => f.card === card)) this.follows.push({ card, at: this.runTime + delay });
+  }
+
   /** Put a card on the table: the world waits (or slows), and anyone it brings arrives. */
   openComms(def: CardDef): void {
     useIds(this.ids);
@@ -2906,6 +2925,56 @@ export class World implements EncounterHost {
    * The player asks ADA-1 where things stand (Q in flight, a tap on the objective): she answers at once with the objective and what the
    * Wall still lacks (sim/ask.ts). Only once she is awake, in flight, with no card up. `at` and `set` place the journey on the Wall.
    */
+  /**
+   * The intro's autopilot (owner, 11 December 2026: "the ship is flying on auto pilot while this stuff is going on"): the world
+   * is held under the intro (main.ts) and she alone flies herself, a slow wide circle round where she started. `cruiseClear`
+   * first moves loose rock off the circle; the opening's lesson is begun only once the intro is done, ahead of wherever she is.
+   */
+  cruise(dt: number): void {
+    const s = this.ship, w = CRUISE_V / CRUISE_R;
+    Object.assign(this.prev, s);
+    s.heading += w * dt;
+    s.yawRate = w; s.helm = 0.3; s.thrust = 0.45;
+    s.vx = Math.cos(s.heading) * CRUISE_V; s.vz = -Math.sin(s.heading) * CRUISE_V;
+    s.x += s.vx * dt; s.z += s.vz * dt;
+    s.invuln = Math.max(s.invuln, 1);
+  }
+
+  /** Clear the intro's circle: rock on it is moved just off it, inside or out. */
+  cruiseClear(): void {
+    const s = this.ship, cx = s.x - Math.sin(s.heading) * CRUISE_R, cz = s.z - Math.cos(s.heading) * CRUISE_R;
+    for (const r of this.field.rocks) {
+      const dx = r.x - cx, dz = r.z - cz, d = Math.hypot(dx, dz) || 1, gap = r.r + SHIP_R + 10;
+      if (Math.abs(d - CRUISE_R) >= gap) continue;
+      const to = d > CRUISE_R ? CRUISE_R + gap : CRUISE_R - gap;
+      r.x = cx + (dx / d) * to; r.z = cz + (dz / d) * to;
+    }
+  }
+
+  /** Where the autopilot flies: the guide's target (the course she set, else the objective); a gate she flies on through. */
+  autoGoal(): AutoGoal | null {
+    const g = guideTarget(this);
+    if (!g) return null;
+    return { x: g.x, z: g.z, r: g.r, through: g.kind === 'lane' };
+  }
+
+  /** What the autopilot steers round: rock and bulwarks near her. */
+  private autoObstacles(): Obstacle[] {
+    const s = this.ship, out: Obstacle[] = [];
+    for (const r of this.field.rocks) if (Math.abs(r.x - s.x) < 160 && Math.abs(r.z - s.z) < 160) out.push(r);
+    for (const b of this.field.bulwarks) out.push(b);
+    return out;
+  }
+
+  /** Switch the autopilot on (only with somewhere to go, and her hands free) or off. Returns whether it is on. */
+  setAutopilot(on: boolean): boolean {
+    const free = this.alive && this.phase === 'play' && !(this.bk && (this.bk.jumpT >= 0 || recovering(this.flags) || this.yardPhase > 0));
+    const next = on && free && !!this.autoGoal() && !arrived(this.ship, this.autoGoal()!);
+    if (next !== this.autopilot) this.events.push({ type: 'autopilot', on: next });
+    this.autopilot = next;
+    return next;
+  }
+
   askAda(at: number, set: RegionSet): boolean {
     if (!this.bk || this.phase !== 'play' || this.call || !this.flags.has(CORE_MET)) return false;
     const v = wallView(this.flags, at, set);

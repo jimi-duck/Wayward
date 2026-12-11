@@ -4,6 +4,7 @@ import type { Best } from '../meta/profile';
 import { $, h } from './dom';
 import { num, t } from '../i18n';
 import { goalOf } from '../sim/goal';
+import { CORE_MET } from '../content/story';
 
 // ── the briefing, on the ship's console ───────────────────────────────────
 // The pause card's Objective plate: the goal, then a little more than the HUD
@@ -45,6 +46,8 @@ export function showConsole(w: World, c: Course | null = null, arcade: ArcadeBes
     bEl.hidden = !bEl.textContent;
     rows.push(...arcadeRows(w, arcade, row));
   }
+  // the one standing purpose, once ADA-1 has told her what it is (owner, 11 December 2026): it never leaves the plate
+  if (w.mode === 'breakout' && w.flags.has(CORE_MET)) rows.push(row(t('Why'), t('Wake the Sentinels. Open the gates.'), 'why'));
   for (const j of g.jobs) rows.push(row(t('Job'), t(j)));
   if (g.scope) rows.push(row(t('On the scope'), t(g.scope)));
   const list = $('pause-jobs');

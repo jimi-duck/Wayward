@@ -1,4 +1,5 @@
 import { Gamepads } from './gamepad';
+import { touchFirst } from './device';
 import { Keyboard } from './keyboard';
 import { TouchStick, type TouchElements } from './touch';
 import type { Device, InputFrame, Press } from './types';
@@ -24,13 +25,15 @@ export class Input {
     private readonly onPause: () => void,
     /** The pad's Back: the refit bay. */
     private readonly onBay: () => void = () => {},
+    /** A tap on the HUD's objective: the autopilot. */
+    onGoal: () => void = () => {},
   ) {
-    const coarse = matchMedia('(pointer: coarse)').matches;
+    const coarse = touchFirst();
     this.device = coarse ? 'touch' : 'keyboard';
     if (coarse) document.documentElement.classList.add('touch-ui');
 
     this.keyboard = new Keyboard(window, this.press, () => this.use('keyboard'));
-    this.touch = new TouchStick(touchEls, this.press, () => this.use('touch'));
+    this.touch = new TouchStick(touchEls, this.press, () => this.use('touch'), onGoal);
   }
 
   sample(): InputFrame {
