@@ -60,7 +60,7 @@ export const BERTHS: BerthDef[] = [
       { who: 'Ilse Marrow', text: '“That’s Ada Aster’s ship. I’d know those lights anywhere. We stood watch together the night the gates went dark. Is her old core still aboard?”' },
       { who: 'ADA-1', text: '“Ilse. She used to cheat at cards on the long watches. I remember her voice, but not her face. Kellern’s lock took more of my memory than I thought.”' },
       { who: 'Juno', text: 'She was my grandmother.' },
-      { who: 'Ilse Marrow', text: '“Before that night the Sentinels kept every gate open to anyone, and kept warships out. Ada and I were Wardens. We looked after them. Then we locked them.”' },
+      { who: 'Ilse Marrow', text: '“Before the lockdown, the Sentinels kept every gate open to peaceful ships and kept armed warships out. Ada and I were Wardens. We were meant to protect them. Then we helped lock them down.”' },
       { who: 'Ilse Marrow', text: '“They said she was lost in service. That was a lie. She didn’t die that night, Juno. Go to the Narrows. Ada left something there for you.”' },
       { who: 'Ilse Marrow', text: '“I’ve kept that paper for seventy years. They can erase a record, Juno, but they can’t erase this.”' },
       { who: 'Ilse Marrow', text: '“We used to run the Sentinel by your gate. If Ada’s core can wake it, ships may be able to trade with the outer systems again.”' },
@@ -76,7 +76,7 @@ export const BERTHS: BerthDef[] = [
     if: { has: ['pact_holdfast'] },
     lines: [
       { who: 'Councillor Oduya', text: '“My mother was working on an ore ship from Kessel when the gates closed. They told us she was lost in service. Three words, and seventy years without an answer.”' },
-      { who: 'ADA-1', text: '“Lost in service. That’s what they told Ilse about Ada too. The same lie for everyone they turned away.”' },
+      { who: 'ADA-1', text: '“Lost in service. That’s what they told Ilse about Ada too. Those ships were sent towards gates that were already closed.”' },
       { who: 'Juno', text: 'They were turned away. Someone signed the order. L. C.' },
       { who: 'Councillor Oduya', text: '“Kessel Hold keeps its word. Our crews are working on the Sentinel by your gate. Keep Custody away while they get it running, and the Marches will open again.”' },
     ],
@@ -88,7 +88,7 @@ export const BERTHS: BerthDef[] = [
     if: { has: ['moot_heard'], not: ['pact_holdfast'] },
     lines: [
       { who: 'Councillor Oduya', text: '“My mother was working on an ore ship from Kessel when the gates closed. They told us she was lost in service. Three words, and seventy years without an answer.”' },
-      { who: 'ADA-1', text: '“Lost in service. That’s what they told Ilse about Ada too. The same lie for everyone they turned away.”' },
+      { who: 'ADA-1', text: '“Lost in service. That’s what they told Ilse about Ada too. Those ships were sent towards gates that were already closed.”' },
       { who: 'Juno', text: 'They were turned away. Someone signed the order. L. C.' },
       { who: 'Councillor Oduya', text: '“There’s a broken Sentinel by your gate. The council won’t send a crew until they’ve heard your evidence. You’ll have to wake it yourself. Kessel won’t stop you.”' },
     ],

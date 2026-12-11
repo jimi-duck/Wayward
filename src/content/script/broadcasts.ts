@@ -24,14 +24,14 @@ export const BROADCAST_ROWS: Row[] = [
   say('cps_northfold', 'northfold', '“Citizens: the outer Jump Gates stay closed while Krail reserves recover. The Continuance thanks you for your patience.”'),
   say('cps_halden', 'halden', '“A stolen ore hauler is on the run. Its pilot is wanted under a company contract. Report any unregistered ships.”'),
   say('cps_marlow', 'marlow', '“Kellern Mining reports record output. The Krail shortage is easing. The outer gates will reopen when it’s safe.”'),
-  say('cps_branford', 'branford', '“Warning: an unregistered ship is tampering with Gate Sentinels. Uncontrolled gate minds caused the Border Wars. Do not approach them.”'),
+  say('cps_branford', 'branford', '“Warning: an unregistered ship is tampering with Gate Sentinels. Their independent decisions helped start the Border Wars. Keep clear and report any contact to Custody.”'),
   when('cps_brook_taken', 'copperline', 'brook_taken', '“Kellern clerk Adam Brook has been arrested for fraud. His family is also being investigated.”'),
   when('cps_brook_free', 'copperline', 'brook_free', '“A Custody transport was attacked near Copperline. Juno Aster is wanted for questioning.”'),
   say('cps_ledger', 'copperline', '“We are investigating claims that Kellern’s accounts have been falsified. Do not share unverified documents.”', { if: { has: ['frag_ledger'] } }),
 
   // ── the Marches: the relays she woke carry the core's band out ──
   say('cps_wake', 'm_wake', '“This is Commissioner Aurel Thane, Office of Public Record. Juno Aster is armed and dangerous. Do not assist her.”'),
-  say('cps_kessel', 'm_kessel', '“The unrest at Kessel Hold was ended peacefully. The Continuance mourns its losses. The gates remain closed for your safety.”'),
+  say('cps_kessel', 'm_kessel', '“The Kessel Hold incident is over. Custody acted to restore order. Claims that government ships attacked civilian rigs are false. The gates remain closed for your safety.”'),
   say('cps_tamsin', 'm_tamsin', '“A bounty stands on the stolen hauler OB-7731-A. Bring her in alive. The gates she opens are not safe.”'),
 
   // ── the Salvage Belt ──
@@ -39,15 +39,15 @@ export const BROADCAST_ROWS: Row[] = [
   say('cps_kiln', 'b_kiln', '“No ship was turned away from the Narrows. Every vessel lost that night was lost to the Thren.”'),
 
   // ── the Drift Deep ──
-  say('cps_ferry', 'd_ferry', '“Thren swarms are rising. Armed escorts are your only protection. Lit Sentinels draw them: report any to Custody.”'),
+  say('cps_ferry', 'd_ferry', '“Thren swarms are rising. Active Sentinels draw them in. Travel with an armed escort and report any lit Sentinel to Custody.”'),
   say('cps_still', 'd_still', '“Stillwater management has been evacuated safely. Contract crews are instructed to remain at their posts.”'),
 
   // ── the Breaker Yards ──
-  say('cps_nine', 'y_nine', '“Yard Nine builds the escorts that keep you safe. Every hand here is proud to serve.”'),
+  say('cps_nine', 'y_nine', '“Yard Nine builds the escorts that keep the network safe. Every hand here is proud to serve.”'),
 
   // ── the Free Ports ──
   say('cps_duarte', 'f_duarte', '“Commissioner Thane. Juno Aster’s so-called file is a forgery. I will prove it, on every band.”'),
-  say('cps_gilt', 'f_gilt', '“No convoy was ever fired on at a gate. Yard Nine’s records are complete. The recordings in circulation are forgeries.”'),
+  say('cps_gilt', 'f_gilt', '“No convoy was fired on at a gate. Yard Nine’s records are complete. Any recordings saying otherwise are forgeries.”'),
 
   // ── the Hollows: the band thins out ──
   say('cps_forge', 'h_forge', '“Signal degraded. Public Service cannot be guaranteed beyond this point. Turn back. Turn back.”'),

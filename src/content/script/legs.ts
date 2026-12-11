@@ -44,7 +44,7 @@ const MARCHES_ROWS: Row[] = [
   // what Kessel was told: the berth at the claim hall says it whole (content/berths.ts)
   radio('mk_kin', 'm_kessel', after('mk_moot', 1), 'Councillor Oduya', 'miners', '“My mother was working on an ore ship from Kessel when the gates closed. They told us she was lost in service. Three words, and seventy years without an answer.”'),
   // the lockdown's first reprisal (docs/SENTINELS.md): the Sentinel would once have stopped the warships
-  radio('mk_reprisal', 'm_kessel', after('mk_kin', 4), 'Councillor Oduya', 'miners', '“Kessel refused the lockdown. A month later Custody’s warships came through the Rift gate and burned our rigs. The Sentinel should have stopped them. It had been told not to.”'),
+  radio('mk_reprisal', 'm_kessel', after('mk_kin', 4), 'Councillor Oduya', 'miners', '“Kessel refused the lockdown. A month later, Custody’s warships came through the Rift gate and burned our rigs. The Sentinel should have stopped them. It had been ordered not to.”'),
   pike('mk_pike_won', 'm_kessel', 'job_keep_distance_won', '“I’ve got the patrol timings. Because of you, someone can get home tonight instead of being taken at a checkpoint. That’s down to you, Wayward.”', { if: { not: ['job_keep_distance_sell'] } }),
   pike('mk_pike_sold', 'm_kessel', 'job_keep_distance_sell', '“You sold the patrol timings. People will be stopped at checkpoints because of you. The Line will find out who you sold them to.”'),
   // Kessel's relay (spaceways plan, step 6): given, if the moot stood with her (content/road.ts LEG_RELAYS)
@@ -168,7 +168,7 @@ const DEEP_ROWS: Row[] = [
   // the claim's relay (spaceways plan, step 6): jammed by the warm thing's static, woken between the bursts
   radio('dm_relay_say', 'd_lantern', after('dm_objective', 8), ANALYST[0], ANALYST[1], '“There’s a Gate Sentinel on this claim, Wayward. Whatever’s warm out there jams it in bursts. Wait out each burst, then push the connection between them.”', { main: true }),
   // the Voice, met on the way (owner, 6 December 2026: more of the other aliens; docs/SENTINELS.md)
-  radio('dm_voice', 'd_lantern', flag('relay_d_lantern'), 'The Voice', 'unknown', '“A WARDEN SHIP. WE HEARD THE SENTINEL WAKE. WE REMEMBER THE ACCORD TOO. FROM THE OTHER SIDE.”'),
+  radio('dm_voice', 'd_lantern', flag('relay_d_lantern'), 'The Voice', 'unknown', '“A WARDEN SHIP. WE HEARD A SENTINEL WAKE. WE REMEMBER THE ACCORD TOO. WE REMEMBER WHAT CAME BEFORE IT.”'),
   { id: 'dm_relay', stop: 'd_lantern', on: relay(), wall: 'relay_d_lantern', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'Lantern Mile’s gate is open' } }, main: true, urgent: true },
   objective('dm_gate', 'd_lantern', leave(), 'Jump to Ninth Fold'),
 
@@ -234,7 +234,7 @@ const YARDS_ROWS: Row[] = [
   objective('yk_objective', 'y_keel', arrive(), 'Keelberth · Sam, through the Sentinels'),
   // Keelberth's relay (spaceways plan, step 6): Sam calls through it; hungry, it drinks her jump fluid as it wakes
   radio('yk_relay_say', 'y_keel', after('yk_objective', 6), SAM[0], SAM[1], '“Juno? It’s Sam, on the Sentinel by your gate. The lit Sentinels are carrying my voice. This one’s thirsty. Feed it Cyrite and I’ll hear you properly.”', { main: true }),
-  radio('yk_voice', 'y_keel', flag('relay_y_keel'), 'The Voice', 'unknown', '“WE BUILT THE SENTINELS’ MINDS. THEY BUILT THE GUNS. NOBODY ASKED US WHICH WAS FOR WHAT.”'),
+  radio('yk_voice', 'y_keel', flag('relay_y_keel'), 'The Voice', 'unknown', '“WE BUILT THE SENTINELS’ MINDS. THEY BUILT THE GUNSHIPS. NOBODY ASKED US WHICH WAS FOR WHAT.”'),
   { id: 'yk_relay', stop: 'y_keel', on: relay(), wall: 'relay_y_keel', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'Sam’s line is clear' } }, main: true, urgent: true },
   objective('yk_gate', 'y_keel', leave(), 'Jump to Torchwall'),
 

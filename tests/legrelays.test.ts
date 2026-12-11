@@ -252,10 +252,11 @@ describe('the Threshold’s Sentinel', () => {
   });
 });
 
-// a gate system's Sentinel goes by what the last hub Sentinel made of her (owner, 6 December 2026; sim/relaywake.ts)
+// a gate system's Sentinel goes by what the last hub Sentinel made of her when it believed her; one refusal never
+// condemns her: the next Sentinel hears her out again (owner, 6 and 7 December 2026; sim/relaywake.ts)
 describe('the region’s word travels on', () => {
   for (const trusted of [true, false]) {
-    it(trusted ? 'a believed hub: the Rift opens itself, no card, no wave' : 'a refused hub: the Rift calls Custody too', () => {
+    it(trusted ? 'a believed hub: the Rift opens itself, no card, no wave' : 'a refused hub: the Rift hears her out again', () => {
       const w = stop('rift');
       w.flags.add(trusted ? HUB_TRUSTED : HUB_FORCED);
       const rl = w.wakeRelay!;
@@ -265,8 +266,8 @@ describe('the region’s word travels on', () => {
         w.step(STEP, NO); w.events.length = 0;
         const o = w.comms ?? w.call; if (o) { cards.push(o.def.id); w.answer(o.def.choices[0]!.id); }
       }
-      expect(cards).not.toContain('sentinel_hear');
-      expect(w.flags.has(trusted ? 'relay_rift_trusted' : 'relay_rift_forced')).toBe(true);
+      if (trusted) { expect(cards).not.toContain('sentinel_hear'); expect(w.flags.has('relay_rift_trusted')).toBe(true); }
+      else expect(cards).toContain('sentinel_hear');
     });
   }
 });

@@ -39,13 +39,13 @@ function blank(id: string, step: string, text: string, answers: Array<[id: strin
     id, kind: 'warning', caller: 'sentinel', trigger: 'story', glass: 'cyan', status: step, quote: true,
     from: SENTINEL, title: TITLE,
     text,
-    cargo: 'Gate Sentinel · still believing what it was told',
+    cargo: 'Gate Sentinel · still following the old order',
     choices: answers.map(([aid, label]): ChoiceDef => {
       const ok = aid === right;
       return {
         id: aid, label, tone: 'help' as const, hint: '',
         win: {
-          text: ok ? 'That isn’t what it was told · it’s listening' : 'That’s what it was told · it still believes it',
+          text: ok ? 'Your answer conflicts with what I was told · I’m listening' : 'Your answer matches what I was told · I still believe it',
           flag: [boardFlag(id, ok), boardPick(id, aid)],
           ...(next ? { follow: { card: next, after: 0.4, quick: true } } : {}),
         },
@@ -61,24 +61,24 @@ function blank(id: string, step: string, text: string, answers: Array<[id: strin
 export const BOARD_CARDS: CardDef[] = [
   // the Reach: what Ilse's order and its initials already told her
   blank('board_halden_1', 'Question 1 of 2',
-    '“Ada Aster’s key. I haven’t felt it in seventy years. I was told the Krail ran out, so the gates serve government traffic only. Is that right?”',
-    [['neglect', 'Yes. The Krail ran out'], ['order', 'No. Krail stood at 94%']], 'order', 'board_halden_2'),
+    '“Ada Aster’s key. I know that signal. For seventy years I’ve been told the Krail ran out, so only government ships could pass. Is that true?”',
+    [['neglect', 'Yes. The Krail ran out.'], ['order', 'No. The records show the Krail was still at 94%.']], 'order', 'board_halden_2'),
   blank('board_halden_2', 'Question 2 of 2',
-    '“Then who ordered me locked?”',
+    '“Then who ordered me to lock the gate?”',
     [['ada', 'Ada Aster'], ['lc', 'Someone who signs as L. C.']], 'lc'),
   // the Marches: the manifests, and Ada's own memory at the Narrows
   blank('board_kessel_1', 'Question 1 of 2',
-    '“Ada Aster’s key. I turned ships away the night I was locked. I was told they were sent home safe. Were they?”',
-    [['lost', 'Yes. They all got home'], ['routed', 'No. They were turned away and lost']], 'routed', 'board_kessel_2'),
+    '“Ada Aster’s key. I turned ships away the night this gate closed. I was told they’d reach safety by another route. Did they?”',
+    [['lost', 'Yes. They all got home safely.'], ['routed', 'No. They were sent towards gates that were already closed.']], 'routed', 'board_kessel_2'),
   blank('board_kessel_2', 'Question 2 of 2',
-    '“The Narrows Sentinel went quiet that night. I was told it failed. Who switched it off?”',
+    '“The Narrows Sentinel went quiet that night. I was told it failed. Was it switched off? Who did it?”',
     [['custody', 'Custody, from outside'], ['ada', 'Its own watch officer, Ada Aster']], 'ada'),
   // the Salvage Belt: Ada's last call from her wreck
   blank('board_belt_1', 'Question 1 of 2',
-    '“Ada Aster’s key. I was told the Narrows asked for the lockdown, to keep the Border Wars from spreading. Where did the order really come from?”',
+    '“Ada Aster’s key. I was told the Narrows asked for the lockdown to stop the Border Wars spreading. Was that true? Who really ordered it?”',
     [['narrows', 'The Narrows'], ['core', 'The core']], 'core', 'board_belt_2'),
   blank('board_belt_2', 'Question 2 of 2',
-    '“I was told no Warden would ever lock a Sentinel. Who did?”',
+    '“I was told no Warden would lock a Sentinel. But someone did. Who was it?”',
     [['custody', 'No Warden. Custody did it alone'], ['ada', 'Ada Aster, in her own words']], 'ada'),
 ];
 

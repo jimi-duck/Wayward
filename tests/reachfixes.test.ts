@@ -122,9 +122,11 @@ describe('a road gate after the Warden key', () => {
       if (open) w.answer(open.def.choices[0]!.id);
       if (w.bk!.jumpT >= 0) break;
     }
-    expect(notices).toContain('Warden key accepted');
+    // (a Sentinel she forced: the key's notice says she bypassed it; owner, 7 December 2026)
+    const key = notices.findIndex((n) => n === 'Warden key accepted' || n === 'Gate controls bypassed');
+    expect(key).toBeGreaterThanOrEqual(0);
     // the key's own notice says the gate is open: the gate does not say it again a moment later (owner, 5 December 2026)
-    const after = notices.slice(notices.indexOf('Warden key accepted') + 1);
+    const after = notices.slice(key + 1);
     expect(after).not.toContain('Jump Gate open');
     // "resetting" is told only if it is still true: once the gate is open, the waiting notice is replaced by the news
     expect(after).not.toContain('Jump Gate resetting');
@@ -200,7 +202,7 @@ describe('waking a Sentinel (the uplink, plan "Reopen the spaceways")', () => {
     step(5, rl.x, rl.z);
     expect(w.aliens.length).toBe(before);
     step(4, rl.x, rl.z);
-    expect(notices).toContain('Emergency call sent');
+    expect(notices).toContain('Custody response requested');
     expect(w.aliens.length).toBeGreaterThan(before);
     const wave = w.aliens.length;
     // out of the ring it holds where it was; it never runs back
@@ -240,6 +242,6 @@ describe('waking a Sentinel (the uplink, plan "Reopen the spaceways")', () => {
     step(20, rl.x + 400, rl.z);
     expect(notices).toContain('Sentinel awake');
     expect(notices).toContain('Sentinel convinced');
-    expect(notices).not.toContain('Emergency call sent');
+    expect(notices).not.toContain('Custody response requested');
   });
 });

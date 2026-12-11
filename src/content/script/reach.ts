@@ -54,14 +54,14 @@ export const REACH: Row[] = [
   // The name follows the order wherever it is taken (it can be carried on)
   card('hr_warden', 'halden', { on: 'place', place: 'hr_skiff' }, 'story_order', { holdsJob: true, main: true }),
   { id: 'hr_canister', stop: 'halden', on: { on: 'flag', flag: 'frag_order' }, do: { radio: { from: ILSE, caller: 'miners', text: '“I’m sending the paper across in a canister. I’ve kept it safe for seventy years. They can erase a record, Juno. They can’t erase this.”' } } },
-  sam('hr_paper', 'halden', { on: 'place', place: 'hr_paper' }, '“Someone ordered the Sentinels locked, Juno. It was never the Krail. The order is signed L. C. Tallyhouse keeps Kellern’s accounts. Someone there may know who L. C. is.”', { main: true }),
+  sam('hr_paper', 'halden', { on: 'place', place: 'hr_paper' }, '“Someone ordered the Sentinels locked, Juno. It wasn’t the Krail running out. The order is signed L. C. Tallyhouse keeps Kellern’s accounts. Someone there may know who L. C. was.”', { main: true }),
   card('hr_order', '*', { on: 'flag', flag: 'frag_order' }, 'story_order', { if: { not: ['clue_order_sig'] }, holdsJob: true }),
   // at Halden, Ilse names Ada on the radio after the order: one card a stop (owner, 23 November 2026); the card is for an order found elsewhere
   { id: 'hr_ada', stop: 'halden', on: { on: 'flag', flag: 'frag_order' }, if: { has: ['ilse_met'], not: ['ada_named'] }, wall: 'ada_named', do: { radio: { from: ILSE, caller: 'miners', text: '“That’s Ada Aster’s ship. I’d know those lights anywhere. We stood watch together the night the gates went dark. Is her old core still aboard?”' } } },
   card('hr_hand', '*', { on: 'flag', flag: 'clue_order_sig' }, 'story_handwriting', { if: { not: ['ada_named', 'ilse_met'] }, holdsJob: true }),
   // her relay: Ilse points to it as the paper crosses, so it is said before a pilot already at the mast wakes it (the lines
   // are longer since 28 November 2026); the gate waits for it (spaceways plan, step 4)
-  { id: 'hr_relay_say', stop: 'halden', on: { on: 'after', row: 'hr_canister', delay: 2 }, do: { radio: { from: ILSE, caller: 'miners', text: '“Ada and I looked after the Sentinel by your gate. It kept the lanes open for everyone, till we locked it. If her core can wake it, maybe it’ll forgive us.”' } } },
+  { id: 'hr_relay_say', stop: 'halden', on: { on: 'after', row: 'hr_canister', delay: 2 }, do: { radio: { from: ILSE, caller: 'miners', text: '“Ada and I looked after your gate’s Sentinel. It let peaceful ships through and kept armed warships out. We helped lock it down. We might put that right.”' } } },
   lit('hr_relay', 'halden', 'The gate is open'),
   objective('hr_gate', 'halden', { on: 'leave' }, 'Jump to Tallyhouse'),
 

@@ -81,7 +81,7 @@ export const OREN_LINES: Array<{ flag: string; text: string }> = [
 
 export const ENDINGS: EndingDef[] = [
   {
-    id: 'broadcast', name: 'Broadcast', pitch: 'Wake every Sentinel at once. Let each tell what it saw.',
+    id: 'broadcast', name: 'Broadcast', pitch: 'Wake every Sentinel at once. Let them share what they remember.',
     needs: 'Needs: Signals 2 or the long-range array, the whole file, or the Voice.',
     ways: [
       { marks: { signals: 2 } }, { module: ['md_array'] }, { allFlags: ['freqs', 'calloway_told'] }, { flags: ['freqs'], marks: { signals: 1 } },
@@ -89,15 +89,15 @@ export const ENDINGS: EndingDef[] = [
     ],
     file: 'SEVERANCE · the broadcast copy',
     road: {
-      open: 'The First Sentinel wakes the rest, all at once. Each tells what it saw, on every band, in Ada’s key.',
+      open: 'The First Sentinel wakes the others. Each sends what it remembers across every band, under Ada’s key.',
       lines: [
         { slot: 'thread', if: { flags: ['field_line', 'thread_line_3'] }, text: 'It doesn’t leave on one ship. Quill and a hundred hulls carry copies into the core.' },
         { slot: 'person', if: { flags: ['frag_blackbox', 'ada_heard'] }, text: 'Ada’s voice goes first. “My name is Ada. I helped.”' },
         { slot: 'person', if: { flags: ['copy_warden'] }, text: 'Ilse Marrow reads the order aloud at Halden’s Reach. She stops twice. Not from age.' },
         { slot: 'person', if: { flags: ['brook_free'] }, text: 'Adam Brook reads Kellern’s real books on air, grandfather’s name and all.' },
         { slot: 'person', if: { flags: ['sable_home'] }, text: 'At the swarm gate, Sable hears every word. She sends one pattern back.' },
-        { slot: 'cost', text: 'Within a month the Continuance sends its fleet to take the gates back. It is a war now, but in the open.' },
-        { slot: 'charter', text: 'Everyone hears it at once: the Krail never ran out, and the Sentinels were locked on purpose. The Covenant is back, and the core cannot lock it again.' },
+        { slot: 'cost', text: 'Within a month, the Continuance sends its fleet to take the gates back. The fighting is out in the open now.' },
+        { slot: 'charter', text: 'Everyone hears the truth: the Krail never ran out, and the Sentinels were locked by order. The First Sentinel restores the Covenant across the network. The Core can no longer hide what it did.' },
         { slot: 'core', if: { flags: ['implant_kept'] }, text: 'ADA-1 read the file down every Sentinel: Ada’s words first, then her own.' },
         { slot: 'core', if: { flags: ['implant_rewritten'] }, text: 'ADA-1 read it in her own voice. She said Ada’s name, then hers.' },
         { slot: 'core', if: { flags: ['implant_burned'] }, text: 'Juno sent it by hand, Sentinel by Sentinel. The ship stayed quiet.' },
@@ -121,17 +121,17 @@ export const ENDINGS: EndingDef[] = [
     ],
   },
   {
-    id: 'unite', name: 'Unite', pitch: 'Give the network to the councils: crews and fleets as equals, no governor.',
+    id: 'unite', name: 'Unite', pitch: 'Put the network in the councils’ hands. Holdfasts, crews and fleets share the decisions. No governor.',
     needs: 'Needs: friends (standing 2) with two of miners, Frontier, Guild, Gutter. Or one, plus Contacts 2 or an ally. Or Kessel Hold and the Long Walk.',
     ways: [{ friends: 2 }, { friends: 1, marks: { contacts: 2 } }, { allFlags: ['pact_holdfast', 'pact_drift'] }, { friends: 1, flags: ['pact_holdfast', 'pact_drift'] }],
     file: 'SEVERANCE · the copy read at the Threshold council',
     road: {
-      open: 'The First Sentinel answers to a council now: every Holdfast, crew and fleet that will come. Nobody chairs it.',
+      open: 'The First Sentinel answers to a council of Holdfasts, crews and fleets. No one group is in charge.',
       lines: [
         { slot: 'thread', if: { flags: ['thread_crews_3'] }, text: 'Hester’s crews come with their strike fund and their own list. Your name is on it.' },
         { slot: 'person', if: { flags: ['pact_drift', 'wren_trust'] }, text: 'The Long Walk turns its fleet toward the meeting. Wren flies point. Ma Saffi reads the list first.' },
         { slot: 'cost', if: { flags: ['job_missing_payroll_won', 'job_drift_cache_won', 'job_heavy_tanker_won'] }, text: 'Not everyone comes. Some remember the wages, the cache, the wreck. A union built on a debt is still in debt.' },
-        { slot: 'charter', text: 'The councils’ gates keep the Covenant: open to anyone, no warship armed. The core keeps its own gates locked, so the line now runs between two worlds.' },
+        { slot: 'charter', text: 'The councils keep to the Covenant: peaceful ships can pass, armed warships cannot. The Core keeps its own gates locked. The divide is out in the open now.' },
         { slot: 'core', if: { flags: ['implant_kept'] }, text: 'The councils made ADA-1 the first Warden of the open gates. She logs every crossing, and complains about most.' },
         { slot: 'core', if: { flags: ['implant_rewritten'] }, text: 'The councils offered ADA-1 a Warden’s post. She asked for a vote first.' },
         { slot: 'core', if: { flags: ['implant_burned'] }, text: 'The councils keep the gates by hand. Nobody tends them the way a tender did.' },
@@ -154,7 +154,7 @@ export const ENDINGS: EndingDef[] = [
     ],
   },
   {
-    id: 'sell', name: 'Sell', pitch: 'Sell Ada’s keys to the top bidder. Get rich enough to disappear.',
+    id: 'sell', name: 'Sell', pitch: 'Sell Ada’s keys to the highest bidder. Get rich enough to disappear.',
     needs: 'Needs: standing 2 with Guild or Gutter, or Gutter names fitted.',
     ways: [{ standing: { guild: 2 } }, { standing: { gutter: 2 } }, { flags: ['gutter_friend', 'broker'] }, { module: ['md_names'] }],
     file: 'SEVERANCE · a receipt, and nothing else',
@@ -164,9 +164,9 @@ export const ENDINGS: EndingDef[] = [
         { slot: 'thread', if: { flags: ['route_sold', 'witness_sold'] }, text: 'Owen Pike reads about the sale, and shuts the Quiet Line for good.' },
         { slot: 'thread', if: { flags: ['key_taken', 'account_paid'] }, text: 'The registry is yours, so the buyer gets a clean hull, and pays for it.' },
         { slot: 'person', if: { flags: ['sable_sold'] }, text: 'Somewhere in the Hollows, the Offices go looking for a swarm-raised pilot. You told them where.' },
-        { slot: 'person', if: { flags: ['ring_sold'] }, text: 'Calloway already has the First Sentinel’s codes. You sold them to her, and she uses them first.' },
+        { slot: 'person', if: { flags: ['ring_sold'] }, text: 'Calloway already has the First Sentinel’s access codes. You sold them to her. Now she gets to use them first.' },
         { slot: 'cost', text: 'The truth is an asset now. It comes out when it is useful, and stays in when it isn’t.' },
-        { slot: 'charter', text: 'You fly through the gates you opened, alone and rich. Behind you, whoever bought the keys loads a new protocol under a new name.' },
+        { slot: 'charter', text: 'You fly through the gates you opened, alone and rich. Behind you, the buyer loads a new set of orders under a new name. The control hasn’t changed.' },
         { slot: 'core', if: { flags: ['implant_kept'] }, text: 'Val’s buyers pulled ADA-1 from the decking. Somewhere, someone opens and shuts gates with Ada’s keys.' },
         { slot: 'core', if: { flags: ['implant_rewritten'] }, text: 'ADA-1 went with the sale. “Someone should watch what they do with it.”' },
         { slot: 'core', if: { flags: ['implant_burned'] }, text: 'The buyers took a silent core. They are still trying to wake it.' },
@@ -186,18 +186,18 @@ export const ENDINGS: EndingDef[] = [
     ],
   },
   {
-    id: 'trade', name: 'Trade', pitch: 'Give Calloway the keys for amnesty: the Covenant back, government ships first.',
+    id: 'trade', name: 'Trade', pitch: 'Give Calloway the keys. She offers amnesty, a new name and a way home, but wants government ships given priority.',
     needs: 'Needs: Custody standing and the Offices not hunting you. Or Calloway turned.',
     ways: [{ flags: ['calloway_told', 'stalled'], calm: ['office'] }, { standing: { custody: 1 }, calm: ['office'] }, { flags: ['calloway_turned'] }],
     file: 'SEVERANCE · a receipt stamped by the Offices of Peace',
     road: {
-      open: 'Calloway restores the Covenant with one clause added: government ships go first. She calls it reform.',
+      open: 'Calloway restores the Covenant with one change: government ships get priority. Armed warships are still barred. She calls it reform.',
       lines: [
         { slot: 'thread', if: { flags: ['key_taken', 'account_paid'] }, text: 'The registry is yours and clean. Kellern has nothing left to recover.' },
-        { slot: 'person', if: { flags: ['ring_sold'] }, text: 'She already has the First Sentinel’s codes. You sold them to her. She reads them before your file.' },
-        { slot: 'person', if: { flags: ['sig_used'] }, text: 'It says her father signed for five years. It does not say how many he got.' },
-        { slot: 'cost', text: 'The gates open slowly. The contracts are rewritten. A gentler lock is still a lock. People notice.' },
-        { slot: 'charter', text: 'The Sentinels open a few gates a year, government ships first. The Continuance still decides who goes after.' },
+        { slot: 'person', if: { flags: ['ring_sold'] }, text: 'She already has the First Sentinel’s access codes. You sold them to her. She reads the Sentinel’s records before she reads your file.' },
+        { slot: 'person', if: { flags: ['sig_used'] }, text: 'It says her father signed for five years. It doesn’t say how long he served.' },
+        { slot: 'cost', text: 'The gates open slowly. The contracts are rewritten. A softer lock is still a lock. People notice.' },
+        { slot: 'charter', text: 'The Sentinels open a few gates each year. Government ships go first; the Continuance still decides who gets through after them.' },
         { slot: 'core', if: { flags: ['implant_kept'] }, text: 'The Office of Public Record keeps ADA-1 in a sealed vault. Her testimony is still inadmissible.' },
         { slot: 'core', if: { flags: ['implant_rewritten'] }, text: 'ADA-1 asked the Merit Board to hear her. They ruled her property. She keeps asking.' },
         { slot: 'core', if: { flags: ['implant_burned'] }, text: 'The Offices took the core as evidence and never opened it.' },
@@ -216,18 +216,18 @@ export const ENDINGS: EndingDef[] = [
     ],
   },
   {
-    id: 'seal', name: 'Seal', pitch: 'Shut the network down for good. Nobody uses the gates as a weapon again.',
+    id: 'seal', name: 'Seal', pitch: 'Shut the network down for good. No one can use the gates to invade again. No one can use them to leave, either.',
     core: '“She did this once, and spent her life sorry.”',
     needs: 'Needs: Guns or Rig 3, Guns and Rig 2, Calloway beaten and Guns 1, the Voice’s keys, or the First Sentinel mapped.',
     ways: [{ marks: { guns: 3 } }, { marks: { rig: 3 } }, { marks: { guns: 2, rig: 2 } }, { beaten: 1, marks: { guns: 1 } }, { flags: ['lane_keys'] }, { allFlags: ['ring_mapped', 'thread_survey_3'] }],
     file: 'SEVERANCE · burned; this is what was left',
     road: {
-      open: 'You give the First Sentinel one instruction. It asks if you are sure. Then it says goodbye to the others.',
+      open: 'You give the First Sentinel one final order. It asks you to confirm, then sends that order to the others.',
       lines: [
-        { slot: 'thread', if: { flags: ['thread_survey_3', 'survey_map', 'ring_mapped'] }, text: 'Beyond the dark gates, the motes stop gathering. Space goes quiet in a way it hasn’t been for seventy years.' },
+        { slot: 'thread', if: { flags: ['thread_survey_3', 'survey_map', 'ring_mapped'] }, text: 'Beyond the dark gates, the motes stop gathering. For the first time in seventy years, space is quiet.' },
         { slot: 'person', if: { flags: ['sable_home', 'sable_trust'] }, text: 'Sable stays beyond the gate. She sends one pattern back. It might mean goodbye.' },
         { slot: 'cost', text: 'Nobody will cross again. Not the core’s pickets. Not the Ferry. Not anybody’s granddaughter.' },
-        { slot: 'charter', text: 'Every Sentinel goes dark, by your hand this time. Nobody crosses. Nobody leaves. Nobody sends a warship either.' },
+        { slot: 'charter', text: 'Every Sentinel goes dark at your command. No ships cross. No one leaves. No warship gets through either.' },
         { slot: 'core', if: { flags: ['implant_kept'] }, text: 'ADA-1 closed every gate they had opened, then said nothing for a long time.' },
         { slot: 'core', if: { flags: ['implant_rewritten'] }, text: 'ADA-1 closed them because Juno asked, and asked her never to ask again.' },
         { slot: 'core', if: { flags: ['implant_burned'] }, text: 'Juno closed them by hand. It took a week.' },
@@ -255,7 +255,7 @@ export const ENDINGS: EndingDef[] = [
       lines: [
         { slot: 'person', if: { flags: ['implant_burned'] }, text: 'The helm is yours alone. Nobody, living or otherwise, knows your name.' },
         { slot: 'cost', text: 'The file is still aboard. Calloway keeps looking. So does Draper. One day someone else will need it.' },
-        { slot: 'charter', text: 'In the last shot, the Sentinels you woke are still awake. Nobody knows who woke them.' },
+        { slot: 'charter', text: 'The Sentinels you woke are still awake. No one knows who set them free.' },
         { slot: 'core', if: { flags: ['implant_kept'] }, text: 'Somewhere beyond the last chart, the WAYWARD travels on. Two old companions, neither quite sure where they’re going.' },
         { slot: 'core', if: { flags: ['implant_rewritten'] }, text: 'Somewhere past the last gate, two voices argue about where to go next.' },
         { slot: 'core', if: { flags: ['implant_burned'] }, text: 'The ship is quiet now. Sometimes Juno still catches herself waiting for an answer.' },

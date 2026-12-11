@@ -248,7 +248,7 @@ export class RelayWake {
     const b = this.w.bk!;
     const board = b.def.hub?.stop ? BOARDS.find((x) => x.stop === b.def.hub!.stop) : undefined;
     let believed: boolean;
-    let vouched = false;
+    let vouched = false, flagged = false;
     if (board) {
       // (it waits for the story's lines in flight, at most HEAR_WAIT s: its first question never cuts a voice off)
       if (!this.w.flags.has(boardAsked(board.stop))) {
@@ -260,11 +260,14 @@ export class RelayWake {
       const gaveUp = boardForced(board, this.w.flags);
       if (!gaveUp && board.cards.some((c) => !this.w.flags.has(boardFlag(c, true)) && !this.w.flags.has(boardFlag(c, false)))) return false;
       believed = !gaveUp && boardScore(board, this.w.flags) >= BOARD_TRUST;
-    } else if (this.w.flags.has(HUB_TRUSTED) || this.w.flags.has(HUB_FORCED)) {
+    } else if (this.w.flags.has(HUB_TRUSTED)) {
       // a region's gate system: its Sentinel has the last hub Sentinel's record of her, and goes by it
-      believed = this.w.flags.has(HUB_TRUSTED);
+      believed = true;
       vouched = true;
     } else {
+      // (a hub Sentinel that refused her flags her, but one failed exchange never condemns her: this one still hears her out,
+      // owner's notes, 7 December 2026)
+      flagged = this.w.flags.has(HUB_FORCED);
       // anywhere else (a Sentinel with no questions of its own): she shows it the records she holds, or forces it
       const showed = this.w.flags.has(`${key}_show`), force = this.w.flags.has(`${key}_force`);
       if (!showed && !force) {
@@ -288,8 +291,8 @@ export class RelayWake {
       if (board) { this.w.flags.add(HUB_FORCED); this.w.flags.delete(HUB_TRUSTED); }
       this.forceT = 0;
       b.heat = Math.min(1, b.heat + FORCED_HEAT);
-      this.w.radioLines('sentinel_doubt', tr(SENTINEL), 'sentinel', [tr(vouched ? SENTINEL_WARNED : SENTINEL_DOUBT)], 0.5);
-      this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Emergency call sent', reason: 'Custody inbound · force the override', main: true });
+      this.w.radioLines('sentinel_doubt', tr(SENTINEL), 'sentinel', [tr(vouched || flagged ? SENTINEL_WARNED : SENTINEL_DOUBT)], 0.5);
+      this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Custody response requested', reason: 'manual override needed', main: true });
     }
     return false;
   }
@@ -414,7 +417,7 @@ export class RelayWake {
     if (p === 'trust') return 'The Sentinel is opening the gate';
     // (a loud or chorus relay keeps its own line through a forced override: nothing human comes to the Hollows)
     const own = this.w.bk?.def.twist === 'loud' || (this.w.bk?.def.twist === 'chorus' && this.chorus > 1);
-    if (p === 'force' && !own) return this.forceWave ? 'Forcing the override' : 'Forcing the override · Custody inbound';
+    if (p === 'force' && !own) return this.forceWave ? 'Custody ships inbound' : 'Manual override in progress';
     if (this.w.bk?.def.twist === 'chorus' && this.chorus > 1) return 'Waking it · your Sentinels answer';
     if (this.w.bk?.def.twist !== 'loud') return 'Overriding the Sentinel';
     return this.quiet ? 'Waking it quietly' : 'Waking it loud · the Thren hear';
