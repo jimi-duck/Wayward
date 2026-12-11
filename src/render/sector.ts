@@ -36,7 +36,8 @@ import { RockFx } from './rockfx';
 import { EnemyView, NEON, wreck } from './enemies';
 import { EchoView } from './echo';
 import { ShipView } from './ships';
-import { hashSeed, industrial, skyFor, type Sky } from './sky';
+import { hashSeed, industrial, systemSky, type Sky } from './sky';
+import { SETTINGS, settingOf, type Setting } from '../content/skies';
 import { cloudTexture, glowTexture } from './textures';
 import { Streaks } from './streaks';
 import { flare, launchFrom, lens, pose, rush, stretch, TUNNEL_SHUT, whiteout, WarpView, type Launch } from './warp';
@@ -149,6 +150,7 @@ export class Sector {
   private weld = 0;
   /** The run or system the sky was painted for. */
   private skyFor: unknown = null;
+  private lastSetting: Setting | null = null;
   /** The warm-up's throwaway hulls, kept to draw once behind the title. */
   private warmSet: Group | null = null;
   /** The review world pins a sky of its own; the run's is left alone while it holds. */
@@ -908,15 +910,21 @@ export class Sector {
    */
   stageSortieSky(def: SortieDef): void {
     if (this.pinned || def.first) return;
-    this.setBreakoutSky(def);
+    // a resumed system starts a fresh ship, heading as newShip sets it (sim/ship.ts): the Jump Gate lies that way
+    this.setBreakoutSky(def, Math.PI / 2 + (def.off ?? 0));
   }
 
-  /** Paint a Breakout system's sky unless it is the one already up (the same one each visit, in its region's colours). */
+  /**
+   * Paint a Breakout system's sky unless it is the one already up (the same one each visit, in its region's colours).
+   * `heading`: the way to the Jump Gate, which the setting's great things are set round (content/skies.ts).
+   */
   private setBreakoutSky(def: SortieDef, heading = 0): void {
-    const key = `${def.system}:${def.region ?? 0}${def.first ? ':first' : ''}`;
+    const forward = Math.round(-(heading * 180) / Math.PI / 5) * 5;
+    const key = `${def.system}:${def.region ?? 0}${def.first ? ':first' : `:${forward}`}`;
     if (key === this.skyFor) return;
     this.skyFor = key;
-    const sky = skyFor(hashSeed(def.system), def.sky ?? def.region ?? 0);
+    // each system is its own kind of place (content/skies.ts), on its region's colours
+    const sky = systemSky(hashSeed(def.system), def.sky ?? def.region ?? 0, settingOf(def), def.name, forward);
     this.env.setSky(def.first ? industrial(sky, heading) : sky);
     this.post?.setMood(this.env.mood);
   }
@@ -926,10 +934,17 @@ export class Sector {
    */
   private paintSky(world: World): void {
     if (this.pinned) return;
-    if (world.mode === 'breakout') return this.setBreakoutSky(world.sortie, world.ship.heading);
+    if (world.mode === 'breakout') {
+      // the Jump Gate's bearing from the arrival (sim/breakout.ts course): the system's sky is laid round it
+      const lane = world.bk?.lane;
+      return this.setBreakoutSky(world.sortie, lane ? Math.atan2(-lane.z, lane.x) : world.ship.heading);
+    }
     if (world.run === this.skyFor) return;
     this.skyFor = world.run;
-    this.env.setSky(skyFor(Math.floor(Math.random() * 1e9), null));
+    // the arcade's run is a new place each time: any setting but the last run's
+    const seed = Math.floor(Math.random() * 1e9), pool = SETTINGS.filter((k) => k !== this.lastSetting);
+    this.lastSetting = pool[seed % pool.length]!;
+    this.env.setSky(systemSky(seed, null, this.lastSetting));
     this.post?.setMood(this.env.mood);
   }
 

@@ -365,3 +365,49 @@ on them and sag along its chords, beaded with light every couple of metres; tend
 keel with ribbed seed pods at their ends; creepers run along the habitat ring and up the hub; the ball tanks' cages are
 wound round and coral sits on the tank tops. One mesh (`growth.ts` `vine`, `pod`, `overgrowth`), in the region's bio
 colour, clear of the berth and the name board. Bench: `tools/sites.html?prop=port&style=frontier&dist=40&palette=6`.
+
+## Every system its own place (owner 2026-12-10)
+
+The owner: "after each jump the look and feel of the space should be different … like there is always something new to
+explore". A region's systems used to share one palette, one painted nebula, one sun and one leaning of the near layers, so
+six jumps in the Drift Deep looked like one place. Now each system is a kind of place, a **setting** (`content/skies.ts`),
+laid over its region's colours, stone and life (`render/sky.ts` `withSetting`):
+
+| Setting | What you see |
+|---|---|
+| `open` | Clear and starry, thin gas, the world the thing to look at |
+| `nebula` | Lit gas all round, stars dimmed, more banks close in, storm cells likely |
+| `dark` | Dust banks over most of the sky (`uDust` in the bake), an orange sun, smoke banks, thicker haze |
+| `rings` | A ringed giant a third of the sky across, its ring almost in the ship's plane; ice glitter and rime on the rock |
+| `cluster` | A great globular cluster (a sixth of the resolved stars and a core in the bake), a hot blue sun |
+| `binary` | A second sun of another colour; the rim light takes its colour, so hulls carry two |
+| `comet` | A great comet: nucleus, straight ion tail with streamers, curved dust tail away from the sun; rime on rock |
+| `giant` | The sun is a swollen amber disc 8 to 12 degrees across (boiling face, spots, corona); amber light on everything |
+| `world` | Close over a world 27 to 34 degrees across, mostly lit |
+| `pulsar` | A remnant with a pulsar at its heart: a flaring point, two sweeping beams, a tilted wind ring and jets |
+| `hole` | A black hole (only here now: the region's random holes and rifts are off in setting skies) |
+| `rift` | Torn space: a rift ahead |
+
+- **By name on the road.** Every road system has its setting in `SYSTEM_SETTINGS`, chosen to fit what happens there
+  (Lantern Mile's "warm object, moving" is a comet, the Slow Door a black hole, Ninehaven's static a pulsar).
+  `tests/skies.test.ts` holds that no two systems she flies in a row share one, with the hubs folded in or not, and that
+  every setting is used. The Expanse steps through all twelve; the Arcade draws one that is not the last run's. Cerro is
+  unchanged.
+- **Its own colours.** Each system turns its region's two colours up to 22 degrees of hue and one in three swaps which
+  leads; the world turns further. A hue turned into red is pushed back out (`turnHue`); the test checks every palette.
+- **Its own sun.** Yellow, white, blue, orange or amber (`SUNS`), with size; the key light takes three quarters of its
+  colour (was two fifths of the region's), so an orange star warms every hull and rock and a blue one cools them.
+- **Ahead of you.** The world, the great nebula, a comet, a cluster, a twin sun, a hole or a rift are set either side of
+  the way to the Jump Gate (`forward`, from the lane's bearing), so the arrival's sweep and the flight in show the place.
+- **The painted nebula** shows in the region's hub (`PLATE_SYSTEMS`) and in open, nebula, binary and comet systems,
+  mirrored in half of them (`uPlateFlip`); elsewhere the drawn great nebula, leaning to the setting (dark pillars in a dark
+  cloud, the remnant round a pulsar).
+- **The near layers** lean too (`signatureFor`): glitter, rubble streams, middle-distance banks (up to half as many again)
+  and their dark share, and the haze's thickness.
+- **Worlds stand behind.** Planets, their air and rings write a depth just in front of the dome (`FAR_DEPTH`), ordered by
+  distance among themselves, so a big world never swallows a ship or a station nearer than 3 km.
+- **Said on screen.** The sector readout and the arrival's kicker (until the stop's own line takes it) name the place:
+  "Mining system · Twin suns".
+
+Bench: `tools/systems.html?sys=<road name>&palette=N&h=<heading>&wide=1` (`&set=<setting>` forces one, `&set=none` the old
+plain sky). Not measured: real-GPU cost of the comet, pulsar and giant shaders (one quad each, only in their systems).

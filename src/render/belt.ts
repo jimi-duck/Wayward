@@ -4,7 +4,7 @@ import {
 import { Gas, type GasLump } from './gas';
 import { seeded } from './kit';
 import { rockGeometry } from './rocks';
-import { signatureOf } from './signature';
+import { signatureFor } from './signature';
 import type { Sky } from './sky';
 
 // ── fuller belts (space plan step 4) ──────────────────────────────────────
@@ -95,7 +95,7 @@ export class Belt {
     // the rock takes a breath of the sky's main colour, the ice its star
     this.rockMat.color.setHex(0x2c2826).lerp(sky.neb[0], 0.08);
     // the region's signature: clean ice or warm metal flakes, more or fewer streams, and in torn space all pulled one way
-    const sig = signatureOf(sky.palette);
+    const sig = signatureFor(sky);
     this.gk = sig.glitter;
     (this.glitterMat.uniforms.uColour!.value as Color).copy(sky.star).lerp(new Color(0.75, 0.9, 1.1), 0.5).lerp(new Color(1.15, 0.92, 0.66), sig.flakes).multiplyScalar(1.3);
     const r = seeded(sky.seed * 17 + 3);

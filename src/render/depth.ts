@@ -55,6 +55,11 @@ export class Depth {
     const stars = new Points(g, new PointsMaterial({ size: 1.8, sizeAttenuation: false, vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false }));
     stars.frustumCulled = false;
     stars.renderOrder = -1;
+    // drawn at the far worlds' depth, just behind them (sky.ts FAR_DEPTH): a world in the sky hides the stars behind it,
+    // as everything nearer than about 3 km still hides them; at their true depth they shone through a big planet
+    (stars.material as PointsMaterial).onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  gl_Position.z = gl_Position.w * 0.999989;');
+    };
 
     this.rockMat = new MeshStandardMaterial({ color: 0x2a2724, roughness: 0.95, metalness: 0.05, flatShading: true, transparent: true, opacity: 0, depthWrite: false, fog: false });
     this.rock = new Mesh(rockGeometry(4242, 8, 1, 0.45, 3), this.rockMat);

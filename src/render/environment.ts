@@ -14,7 +14,7 @@ import { HOLE_STEPS, SKY_LEVEL, SKY_MAP } from './singularity';
 import { Depth } from './depth';
 import { WORLD_RIM } from './kit';
 import { ROCK_BIO, ROCK_REGION } from './rocks';
-import { signatureOf } from './signature';
+import { signatureFor } from './signature';
 import { SkyReflections } from './reflect';
 
 // ── deep space ────────────────────────────────────────────────────────────
@@ -79,6 +79,10 @@ export class Environment {
   private readonly dustMat: LineBasicMaterial;
   private readonly rim: DirectionalLight;
   private fightK = 0;
+  /** The haze's thickness for this system's setting (content/skies.ts). */
+  private fogK = 1;
+  /** A pulsar's beam passing (0 most of the time): added to the rim light. */
+  private pulse = 0;
   private readonly key: DirectionalLight;
   private readonly field = new Starfield();
   /** The sky's rare and passing things: a hole, a rift, a storm cell, shooting stars, far flashes, far traffic. */
@@ -235,7 +239,7 @@ export class Environment {
    */
   fight(tint: Color | null, k: number): void {
     this.fightK = k;
-    this.rim.intensity = RIM_BASE + (RIM_FIGHT - RIM_BASE) * k;
+    this.rim.intensity = RIM_BASE + (RIM_FIGHT - RIM_BASE) * k + this.pulse;
     this.rim.color.copy(this.rimCol);
     if (tint) {
       const m = Math.max(tint.r, tint.g, tint.b, 1e-3);
@@ -247,12 +251,17 @@ export class Environment {
   private rebakeSky(lost = false): void {
     if (!this.sky) return;
     const old = this.baked;
-    this.baked = bakeSky(this.renderer, this.sky, 4096, plateNow(this.sky.palette));
+    this.baked = bakeSky(this.renderer, this.sky, 4096, this.plateOf(this.sky));
     this.dome.uniforms.uMap!.value = this.baked.texture;
     SKY_MAP.value = this.baked.texture;
     this.scene.environment = this.reflect.update(this.baked.texture, this.sunCol);
     this.field.setSkyMap(this.baked.texture);
     if (!lost) old?.dispose();
+  }
+
+  /** The region's painted nebula, where the system's setting shows it (content/skies.ts). */
+  private plateOf(sky: Sky): Texture | null {
+    return sky.look?.plate === false ? null : plateNow(sky.palette);
   }
 
   /** The GPU context was lost and came back: whatever was baked once into a render target is empty, so bake it again. */
@@ -265,9 +274,9 @@ export class Environment {
   setSky(sky: Sky): void {
     this.sky = sky;
     const old = this.baked;
-    this.baked = bakeSky(this.renderer, sky, 4096, plateNow(sky.palette));
+    this.baked = bakeSky(this.renderer, sky, 4096, this.plateOf(sky));
     // the region's painted nebula (render/plates.ts): on its first visit it is fetched, and the sky baked again once it is in
-    if (plateUrl(sky.palette) && !plateNow(sky.palette)) {
+    if (sky.look?.plate !== false && plateUrl(sky.palette) && !plateNow(sky.palette)) {
       void loadPlate(sky.palette).then((t) => { if (t && this.sky === sky) this.rebakeSky(); });
     }
     this.dome.uniforms.uMap!.value = this.baked.texture;
@@ -285,12 +294,17 @@ export class Environment {
     // distant rock fades into the sky's own colour, not into black
     this.haze.copy(sky.neb[0]).lerp(sky.neb[1], 0.3).multiplyScalar(0.16);
     // warm sun on one side, the sky's cool second colour on the rim behind
-    this.sunCol.copy(SUN_WARM).lerp(sky.star, 0.4);
+    // a system with its own sun (content/skies.ts) takes more of that sun's colour: an orange star warms everything, a blue one cools it
+    this.sunCol.copy(SUN_WARM).lerp(sky.star, sky.look ? 0.75 : 0.4);
+    this.fogK = sky.look?.near.fog ?? 1;
     this.scene.environment = this.reflect.update(this.baked.texture, this.sunCol);
     this.field.setSkyMap(this.baked.texture);
     this.dome.uniforms.uSunC!.value.copy(sky.star);
     const c2 = sky.neb[1], m = Math.max(c2.r, c2.g, c2.b, 1e-3);
     this.rimCol.setRGB(c2.r / m, c2.g / m, c2.b / m).lerp(COOL, 0.5);
+    // twin suns: the second one is the rim's light, so hulls and rock carry two colours of sun
+    const tw = sky.look?.twin;
+    if (tw) { const tm = Math.max(tw.colour.r, tw.colour.g, tw.colour.b, 1e-3); this.rimCol.lerp(new Color(tw.colour.r / tm, tw.colour.g / tm, tw.colour.b / tm), 0.7); }
     this.rim.color.copy(this.rimCol);
     this.skyRim.copy(sky.neb[0]).lerp(sky.neb[2], 0.35).multiplyScalar(0.5);
     this.mood.shadow.copy(sky.neb[0]).lerp(sky.neb[1], 0.25).multiplyScalar(0.022);
@@ -303,7 +317,7 @@ export class Environment {
     this.mid.setSky(sky);
     this.belt.setSky(sky);
     // life on the rock: the region's one accent glow and how much of the field is grown over
-    const sig = signatureOf(sky.palette);
+    const sig = signatureFor(sky);
     ROCK_BIO.colour.value.setRGB(...sig.bio);
     ROCK_BIO.life.value = sig.life;
     ROCK_BIO.coral = sig.coral;
@@ -312,7 +326,8 @@ export class Environment {
     ROCK_REGION.dark.value.setRGB(...st.dark);
     ROCK_REGION.light.value.setRGB(...st.light);
     ROCK_REGION.strata.value = st.strata;
-    ROCK_REGION.frost.value = st.frost;
+    // a giant's rings or a comet's wake rime the rock whatever the region's stone (content/skies.ts)
+    ROCK_REGION.frost.value = Math.max(st.frost, sky.look?.near.frost ?? 0);
     ROCK_REGION.sheen.value = st.sheen;
     ROCK_REGION.stretch.set(...st.stretch).divideScalar(Math.max(1, Math.max(...st.stretch) / 1.15));
   }
@@ -324,7 +339,7 @@ export class Environment {
   weather(nebula: number, flash: number, mood?: { fog: number; dim: number; tint: readonly [number, number, number] }): void {
     // the place the ship is in (sim/space.ts): its murk, its dimming of the sky, and its light on everything
     const fog = mood?.fog ?? 0, dim = mood?.dim ?? 0, t = mood?.tint;
-    this.fog.density = FOG_BASE + nebula * 0.016 + fog * 0.012;
+    this.fog.density = FOG_BASE * this.fogK + nebula * 0.016 + fog * 0.012;
     this.fog.color.copy(HAZE).lerp(this.haze, 0.6).lerp(NEBULA, nebula);
     if (t) this.fog.color.r += t[0] * 0.3, this.fog.color.g += t[1] * 0.3, this.fog.color.b += t[2] * 0.3;
     this.dome.uniforms.uLevel!.value = (1 - nebula * 0.55) * (1 - dim * 0.5) + flash * 0.6;
@@ -396,6 +411,9 @@ export class Environment {
       this.rebakeSky();
     }
     this.far?.face(camera.getWorldDirection(this.fwd));
+    // a pulsar's beam sweeping past the eye (sky.ts PULSAR_F, the same beat) lights the rims of everything for an instant
+    this.pulse = this.sky?.look?.pulsar ? Math.pow(Math.max(Math.cos(this.t * 1.3), 0), 40) * 1.6 : 0;
+    this.rim.intensity = RIM_BASE + (RIM_FIGHT - RIM_BASE) * this.fightK + this.pulse;
     this.phenomena.update(dt, this.motion);
     // the key light keeps its angle, wherever the ship goes
     // (the target snaps to a grid so the shadow edges do not crawl as the ship moves)
