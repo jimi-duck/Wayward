@@ -91,3 +91,9 @@ the reason the gates were locked.
 
 - **The intro** (`content/intro.ts`, `ui/intro.ts`): before a new Story's first
   flight, Continuance Public Service, then the Lantern cutting in, then Juno.
+- **The first hour**: ADA-1's wake letter tells Ada's part (the rumours are
+  true; she switched off the Narrows Sentinel herself); her lead-in says the
+  Sentinel still believes the lockdown is lawful; the first Sentinel, awake,
+  gives the Covenant back to her once (`sentinel_covenant`, flag
+  `covenant_heard`); the pause card's plate keeps one line, *Why: Wake the
+  Sentinels. Open the gates.*, from ADA-1 on.

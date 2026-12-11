@@ -4,9 +4,9 @@ import { newRun } from '../src/sim/run';
 import type { SortieResult } from '../src/sim/breakout';
 import { World } from '../src/sim/world';
 import { guideTarget, sidePlaces } from '../src/sim/guide';
-import { places } from '../src/sim/breakout';
+import { places, relayOf } from '../src/sim/breakout';
 import { paintHull, toBreach } from './paint';
-import { lockLifted, painted, paintAt, STOLEN, STOLEN_NOTICE, SUPPLY_DEPOT, AUDIT_DOCK, YARD_ZAP, YARD_REBOOT, YARD_AUTO_END, PARTITION } from '../src/sim/postjump';
+import { PAINTED, lockLifted, painted, paintAt, STOLEN, STOLEN_NOTICE, SUPPLY_DEPOT, AUDIT_DOCK, YARD_ZAP, YARD_REBOOT, YARD_AUTO_END, PARTITION } from '../src/sim/postjump';
 import { WAKE_BEAT } from '../src/content/story';
 import { FIRST_SECURITY_MAX, SECURITY_FROM, SECURITY_TO, SECURITY_GAP, SECURITY_DELAY, TRAFFIC_CLEAR, TRAFFIC_N } from '../src/sim/traffic';
 import { goalOf } from '../src/sim/goal';
@@ -454,5 +454,32 @@ describe('the paint bay (owner 2026-11-05)', () => {
     }
     // the cut scene's last seconds were already behind her when the helper returned
     expect(first).toBeGreaterThanOrEqual(STOLEN.pursuit - 0.1);
+  });
+});
+
+// the first Sentinel, awake, gives the Covenant back to her: once (owner, 11 December 2026; docs/LORE.md)
+describe('the first Sentinel’s Covenant', () => {
+  it('follows the first wake, once', () => {
+    const j = past();
+    j.carry.flags.push('archive_woke', 'core_met', 'ship_stolen', 'codes_passed', PAINTED);
+    const w = level(j);
+    const rl = relayOf(w.bk!)!;
+    let seen = 0;
+    for (let i = 0; i < 240 / STEP && !w.flags.has('covenant_heard'); i++) {
+      const o = w.comms ?? w.call;
+      if (o) { if (o.def.id === 'sentinel_covenant') seen++; w.answer(o.def.choices[0]!.id); }
+      if (!w.flags.has('relay_first')) { w.ship.x = rl.x + 20; w.ship.z = rl.z; w.ship.vx = w.ship.vz = 0; }
+      w.ship.invuln = 1;
+      w.step(STEP, input());
+    }
+    expect(w.flags.has('relay_first')).toBe(true);
+    expect(w.flags.has('covenant_heard')).toBe(true);
+    for (let i = 0; i < 60 / STEP; i++) {
+      const o = w.comms ?? w.call;
+      if (o) { if (o.def.id === 'sentinel_covenant') seen++; w.answer(o.def.choices[0]!.id); }
+      w.ship.invuln = 1;
+      w.step(STEP, input());
+    }
+    expect(seen).toBe(1);
   });
 });

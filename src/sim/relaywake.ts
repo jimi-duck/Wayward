@@ -136,6 +136,8 @@ export class RelayWake {
       this.w.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Warden key accepted', reason: 'Jump Gate open', main: true });
       // (queued before the hauler's line: Sam's word follows the key)
       this.w.radioLines('sam_relay', tr('Sam Okoro'), 'miners', [tr(SAM_RELAY)], 5);
+      // the Sentinel, awake, says the Covenant back to her: once in the whole game (docs/LORE.md)
+      if (!this.w.flags.has('covenant_heard')) this.w.follow('sentinel_covenant', 12);
     }
     // the moment she connects, ADA-1 hears an old report: the 94% (the Wall has it at once), then the ships the uplink drew
     // (owner's copy and order, 28 November 2026)

@@ -2781,6 +2781,11 @@ export class World implements EncounterHost {
     ];
   }
 
+  /** A card to offer once `delay` seconds have passed and the floor is free (the follow-up queue). */
+  follow(card: string, delay: number): void {
+    if (!this.cardsSeen.has(card) && !this.follows.some((f) => f.card === card)) this.follows.push({ card, at: this.runTime + delay });
+  }
+
   /** Put a card on the table: the world waits (or slows), and anyone it brings arrives. */
   openComms(def: CardDef): void {
     useIds(this.ids);
