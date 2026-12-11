@@ -60,7 +60,8 @@ Kessel Hold's survivors, the Drift fleets, the Free Ports.
 
 - **The Lantern.** A pirate signal. Every night at 02:14, the minute the gates
   locked, someone reads the Covenant on a dead frequency. Custody has never found
-  the transmitter. (Proposed: it is the Sentinel That Said No.)
+  the transmitter. It is the Sentinel That Said No, switched off but not wiped
+  (revealed at Keelberth).
 - **The mark.** Three short strokes inside a ring: the three rules, inside a gate.
   Scratched on hull plates, dock walls and the backs of permits. Owning it is a
   crime.
@@ -109,3 +110,6 @@ the reason the gates were locked.
   order. The first local hauler through a woken hub gate thanks her
   (`sim/traffic.ts` FIRST_THROUGH). A woken Sentinel shows the mark on its face
   (`render/sentinel.ts`); a forced one never does.
+- **The Lantern's secret** (Keelberth, the Sentinel That Said No, job
+  `voice_wire`): once she answers its call, it says it has read the Covenant every
+  night at 02:14; ADA-1 names it the Lantern.

@@ -1,6 +1,7 @@
 import type { Row } from '../../sim/script';
-import { flag, radio } from './kit';
+import { after, flag, radio } from './kit';
 import { CPS } from './broadcasts';
+import { ADA } from '../story';
 
 // ── the world answers when a Sentinel wakes (docs/LORE.md, owner 11 December 2026) ──
 // The Lantern, the pirate signal that reads the Covenant every night at 02:14, reads her deed at the next stop; the
@@ -25,4 +26,7 @@ export const ANSWER_ROWS: Row[] = [
   // the Governor hears the Sentinels read her father's order back
   idris('idris_narrows', 'm_kessel', 'relay_narrows', '“The Narrows Sentinel reads my father’s order to anyone who asks. I’ve heard it three times now. Stop waking them, Aster.”'),
   idris('idris_kessel', 'b_kessler', 'relay_m_kessel', '“Kessel’s Sentinel says eleven warships. Our records say four. One of them is lying, and it isn’t the machine, is it?”'),
+  // the Lantern's secret, at Keelberth (the Sentinel That Said No, missions.ts voice_wire): the voice that kept hope alive was a Sentinel
+  radio('lan_secret', 'y_keel', flag('voice_asked'), 'The Sentinel That Said No', 'sentinel', '“Every night at 02:14 I read the Covenant on the last frequency they left me. They called me the Lantern. I never knew if anyone heard.”'),
+  radio('lan_secret_ada', 'y_keel', after('lan_secret', 1), ADA, 'core', '“It’s the Lantern, Juno. It was a Sentinel all along. Seventy years switched off, and it never stopped reading.”'),
 ];
