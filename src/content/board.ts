@@ -95,3 +95,59 @@ export const boardClean = (b: BoardDef, flags: ReadonlySet<string>): boolean => 
 export const boardScore = (b: BoardDef, flags: ReadonlySet<string>): number => b.cards.filter((c) => flags.has(boardFlag(c, true))).length;
 /** She gave up on talking at one of a board's questions. */
 export const boardForced = (b: BoardDef, flags: ReadonlySet<string>): boolean => b.cards.some((c) => flags.has(boardPick(c, BOARD_FORCE)));
+
+// ── what the Sentinel saw ──────────────────────────────────────────────────
+// A Sentinel remembers every ship (docs/SENTINELS.md), so a hub's Sentinel knows what she did in its system's jobs (owner's jobs
+// review, 11 December 2026: "the jobs feel off and unconnected"). Before its first question it says what it saw, in one line. A job
+// done well earns her one second chance: if one answer is wrong it asks that question again. A dark answer (sold, reported,
+// handed over) it logged: it says so, and there is no second chance. Dark outweighs good.
+
+export interface SeenDef {
+  /** The job (content/missions.ts), as its `job_<id>_<answer>` flags name it. */
+  job: string;
+  /** Any of these flags: she did it well. */
+  good: string[];
+  /** Any of these: she settled it darkly. */
+  dark: string[];
+  /** What the Sentinel says it saw. */
+  saw: string;
+  /** What it says it logged. */
+  logged?: string;
+}
+
+const done = (job: string, ...answers: string[]): string[] => answers.length ? answers.map((a) => `job_${job}_${a}`) : [`job_${job}_won`];
+
+export const SEEN: Record<string, SeenDef[]> = {
+  halden: [
+    { job: 'pirate_toll', good: done('pirate_toll'), dark: [], saw: 'I watched you break the toll at Miners’ Gap. Those crews can reach my gate again.' },
+    { job: 'brook_transport', good: done('brook_transport'), dark: [], saw: 'I watched you stop a Custody transport. The clerk aboard is free.' },
+  ],
+  m_kessel: [
+    { job: 'keep_distance', good: done('keep_distance', 'record'), dark: done('keep_distance', 'sell'), saw: 'You recorded the patrol’s loop. Families will get past that checkpoint.', logged: 'You sold the patrol’s timing. Families paid for that. I logged it.' },
+    { job: 'drift_walk', good: done('drift_walk'), dark: [], saw: 'You walked the Drift fleet to my gate. I counted every ship.' },
+    { job: 'missing_shift', good: done('missing_shift', 'search'), dark: done('missing_shift', 'tell'), saw: 'You found the missing shift in the wrecks. Nine people came home.', logged: 'You reported the missing miners to Custody. I logged it.' },
+    { job: 'wanted', good: done('wanted', 'warn'), dark: done('wanted', 'bring'), saw: 'You warned Brannock instead of taking the bounty. I saw that.', logged: 'You hunted Brannock for Kellern’s bounty. I logged it.' },
+    { job: 'heavy_tanker', good: done('heavy_tanker', 'warn'), dark: done('heavy_tanker', 'strike'), saw: 'You warned the tanker instead of robbing it for Kellern.', logged: 'You went after a tanker for Kellern. I logged it.' },
+  ],
+  b_kessler: [
+    { job: 'ransom_crew', good: done('ransom_crew', 'take'), dark: done('ransom_crew', 'sell'), saw: 'You brought the dockhand’s boy back alive. I saw it.', logged: 'You sold that crew to the Offices with the boy still aboard. I logged it.' },
+    { job: 'wreck_remembered', good: done('wreck_remembered', 'read'), dark: [], saw: 'You recovered the wreck’s log before anyone could erase it.' },
+    { job: 'the_witness', good: done('the_witness', 'guard'), dark: done('the_witness', 'tell'), saw: 'You kept Brother Orrin alive. He saw what I saw.', logged: 'You handed Brother Orrin to Custody. I logged it.' },
+    { job: 'long_walk', good: done('long_walk'), dark: [], saw: 'You brought Dunne’s hauler to the gate. Slowly, but safely.' },
+  ],
+};
+
+/** What a hub's Sentinel makes of her jobs in its system: a dark deed first, then a good one; null if it saw neither. */
+export function seenOf(stop: string, flags: ReadonlySet<string>): { dark: boolean; line: string } | null {
+  const rows = SEEN[stop] ?? [];
+  // (a job won by a dark answer also carries its `_won` flag: the dark test comes first)
+  const bad = rows.find((r) => r.dark.some((f) => flags.has(f)));
+  if (bad) return { dark: true, line: bad.logged ?? bad.saw };
+  const good = rows.find((r) => r.good.some((f) => flags.has(f)) && !r.dark.some((f) => flags.has(f)));
+  return good ? { dark: false, line: good.saw } : null;
+}
+
+/** Set when a hub's Sentinel has given her its one second chance. */
+export const boardAgain = (stop: string): string => `board_again_${stop}`;
+/** What it says as it asks again. */
+export const BOARD_AGAIN = 'That doesn’t fit what I saw you do. I’ll ask once more.';

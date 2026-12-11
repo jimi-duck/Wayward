@@ -8,7 +8,7 @@ import { World } from '../src/sim/world';
 import { bearing, hubBoard } from '../src/sim/hubboard';
 import { courseGuide, navPlaces, setCourse } from '../src/sim/nav';
 import { guideTarget, storyTarget } from '../src/sim/guide';
-import { boardAsked } from '../src/content/board';
+import { boardAsked, SEEN, seenOf } from '../src/content/board';
 
 const RIGHT: Record<string, string> = { board_halden_1: 'order', board_halden_2: 'lc' };
 
@@ -301,5 +301,54 @@ describe('the hubs are the story (owner, 5 December 2026)', () => {
     const lanes = back.chart.routes.length;
     joinHubs(back);
     expect(back.chart.routes.length).toBe(lanes);
+  });
+});
+
+// a hub's Sentinel remembers what she did in its system's jobs (owner's jobs review, 11 December 2026; content/board.ts SEEN)
+describe('what the Sentinel saw', () => {
+  /** Halden's hearing: answers by card id (a missing one is the first answer); returns the cards in the order they opened. */
+  function hear(flags: string[], pick: (id: string, n: number) => string): { w: World; cards: Array<{ id: string; text: string }> } {
+    const w = halden();
+    for (const f of ['frag_order', 'order_aboard', 'ilse_met', ...flags]) w.flags.add(f);
+    const cards: Array<{ id: string; text: string }> = [];
+    const seen = new Map<string, number>();
+    for (let i = 0; i < 200 / STEP && !w.flags.has('relay_halden_trusted') && !w.flags.has('relay_halden_forced'); i++) {
+      const open = w.comms ?? w.call;
+      if (open) {
+        const n = (seen.get(open.def.id) ?? 0) + 1; seen.set(open.def.id, n);
+        cards.push({ id: open.def.id, text: open.def.text });
+        w.answer(open.def.id.startsWith('board_') ? pick(open.def.id, n) : open.def.choices[0]!.id);
+      }
+      const rl = w.gateRelay;
+      if (rl) { w.ship.x = rl.x + 3; w.ship.z = rl.z; w.ship.vx = w.ship.vz = 0; }
+      w.ship.invuln = 99;
+      w.step(STEP, NO);
+    }
+    return { w, cards: cards.filter((c) => c.id.startsWith('board_')) };
+  }
+
+  it('says what it saw before its first question, and asks a wrong answer again once', () => {
+    // the second answer wrong the first time, right the second
+    const { w, cards } = hear(['job_pirate_toll_won'], (id, n) => (id === 'board_halden_1' ? RIGHT[id]! : n === 1 ? 'ada' : RIGHT[id]!));
+    expect(cards.map((c) => c.id)).toEqual(['board_halden_1', 'board_halden_2', 'board_halden_2']);
+    expect(cards[0]!.text).toContain('Miners’ Gap');
+    expect(cards[2]!.text).toContain('I’ll ask once more');
+    expect(w.flags.has('relay_halden_trusted')).toBe(true);
+  });
+
+  it('gives no second chance with nothing seen, nor after two wrong answers', () => {
+    const none = hear([], (id) => (id === 'board_halden_1' ? RIGHT[id]! : 'ada'));
+    expect(none.cards.map((c) => c.id)).toEqual(['board_halden_1', 'board_halden_2']);
+    expect(none.w.flags.has('relay_halden_forced')).toBe(true);
+    const both = hear(['job_pirate_toll_won'], (id) => (id === 'board_halden_1' ? 'neglect' : 'ada'));
+    expect(both.cards.length).toBe(2);
+    expect(both.w.flags.has('relay_halden_forced')).toBe(true);
+  });
+
+  it('logs a dark answer over a good one, and keeps every line short', () => {
+    expect(seenOf('m_kessel', new Set(['job_drift_walk_won', 'job_missing_shift_tell', 'job_missing_shift_won']))).toEqual({ dark: true, line: SEEN.m_kessel!.find((r) => r.job === 'missing_shift')!.logged });
+    expect(seenOf('m_kessel', new Set(['job_drift_walk_won']))!.dark).toBe(false);
+    expect(seenOf('m_kessel', new Set())).toBeNull();
+    for (const rows of Object.values(SEEN)) for (const r of rows) for (const l of [r.saw, r.logged ?? '']) expect(l.split(/\s+/).length).toBeLessThanOrEqual(16);
   });
 });

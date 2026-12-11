@@ -106,6 +106,15 @@ not "readings that made the case".
   - *Forced*: she rips the protocol out by hand. The gate opens, but the Sentinel
     is hurt and goes dark and silent. Not destroyed. A dark Sentinel warns nobody.
 
+## What the Sentinel saw (jobs, 11 December 2026)
+
+A Sentinel remembers every ship, so a hub's Sentinel knows what she did in its
+system's jobs (`content/board.ts` SEEN). Before its first question it says what
+it saw, in one line. A job done well earns one second chance: with exactly one
+answer wrong it asks that question again, once. A dark answer (sold, reported,
+handed over, hunted for a bounty) it logged: it says so, and there is no second
+chance. Dark outweighs good.
+
 ## The Thren and the Voice
 
 - **The Thren** are a persistent threat, seen much more often, never the reason
