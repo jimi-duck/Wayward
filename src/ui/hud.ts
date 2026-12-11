@@ -843,6 +843,12 @@ export class Hud {
           text($('obj-t'), t(sp.def.verb));
           text($('obj-left'), hold && dsp <= sp.def.r ? `${Math.ceil(hold * (1 - sp.held))} s` : range(dsp));
           ticks($('obj-p'), hold && dsp <= sp.def.r ? sp.held : Math.max(0, 1 - dsp / bk.def.lane), 30);
+        } else if (world.here && world.areaJobWaits && !bk.chase) {
+          // a hub place whose job waits on its call: the place is where the marker points, so it is the line too (owner, 8 December 2026)
+          const h = world.here, dh = Math.hypot(h.x - s.x, h.z - s.z);
+          text($('obj-t'), t(h.name));
+          text($('obj-left'), range(dh));
+          ticks($('obj-p'), Math.max(0, 1 - dh / h.r), 30);
         } else {
           // a stop's script names the next place (sim/script.ts); the chase still comes first
           // ...in a hub system, the gate's first need not met is the line, with the range to where it is done (sim/hubboard.ts)
