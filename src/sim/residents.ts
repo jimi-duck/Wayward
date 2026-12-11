@@ -32,8 +32,17 @@ export class Residents {
   }
 
   step(): void {
-    const b = this.w.bk, hub = b?.def.hub, list = hub?.residents;
-    if (!b || !hub || !list?.length) return;
+    const b = this.w.bk, hub = b?.def.hub;
+    if (!b || !hub) return;
+    // the system's sights (content/hubs.ts): ADA-1 names each once, when she first comes near
+    for (const g of hub.sights ?? []) {
+      const at = b.sights?.find((x) => x.id === g.id), key = `sight_${g.id}`;
+      if (!at || this.w.flags.has(key) || this.w.phase !== 'play' || Math.hypot(at.x - this.w.ship.x, at.z - this.w.ship.z) > g.sayR) continue;
+      this.w.flags.add(key);
+      this.w.radioLines(key, tr(ADA), 'core', [tr(g.say)], 0);
+    }
+    const list = hub.residents;
+    if (!list?.length) return;
     if (!this.spawned) {
       this.spawned = true;
       this.hulls = list.map((r) => (r.until && this.w.flags.has(r.until) ? [] : this.spawn(r)));

@@ -352,3 +352,17 @@ describe('what the Sentinel saw', () => {
     for (const rows of Object.values(SEEN)) for (const r of rows) for (const l of [r.saw, r.logged ?? '']) expect(l.split(/\s+/).length).toBeLessThanOrEqual(16);
   });
 });
+
+// the Reach's sign of the Thren (docs/SENTINELS.md): a gutted barge off the line, named once by ADA-1 when she comes near
+describe('the gutted barge in the Reach', () => {
+  it('lies off the line and is named once', () => {
+    const w = halden();
+    w.step(STEP, NO);
+    const s = w.bk!.sights!.find((x) => x.id === 'hr_barge')!;
+    expect(Math.hypot(s.x, s.z)).toBeGreaterThan(400);
+    expect(w.flags.has('sight_hr_barge')).toBe(false);
+    w.ship.x = s.x + 80; w.ship.z = s.z; w.ship.vx = w.ship.vz = 0;
+    for (let i = 0; i < 2 / STEP; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
+    expect(w.flags.has('sight_hr_barge')).toBe(true);
+  });
+});

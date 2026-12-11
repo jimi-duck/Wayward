@@ -131,7 +131,9 @@ chance. Dark outweighs good.
   shimmer of three motes off the Reach's Sentinel, drifting away once ADA-1 names
   it; two Voice drones at Kessel Hold's Sentinel, scattering as she comes; a weaver
   nesting at the Belt's Graveyard. Each is wary (turns only if shot) and named once
-  by ADA-1. Not built yet: the Reach's scarred rocks and gutted barge.
+  by ADA-1. The Reach also has a sight (`HubDef.sights`, `render/places.ts` SightView): a
+  gutted barge off the line, its flanks cut in long straight gouges with a faint violet
+  in them, and the field's rock round it scored the same way; ADA-1 names it once.
 
 ## The Threshold
 
