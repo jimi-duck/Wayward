@@ -1,5 +1,6 @@
 import type { Row } from '../../sim/script';
 import { relay } from './kit';
+import { HUBS_FLAG } from '../hubs';
 
 // ── The Reach: chapter script ──────────────────────────────────────────────
 // One row per beat, stop by stop, word for word from "The Reach: Chapter
@@ -25,7 +26,10 @@ export const REACH: Row[] = [
   notice('wall_order', '*', { on: 'flag', flag: 'clue_order_sig' }, 'teal', 'The Wall', 'the gate order, signed L. C.'),
 
   // ── The audit dock's system: the first jump is Northfold, the quiet lane the archive points to (Halden's Reach is the one after) ──
-  objective('au_gate', 'audit', { on: 'leave' }, 'Jump to Northfold', 'Then head to Halden’s Reach · meet Ilse Marrow'),
+  { ...objective('au_gate', 'audit', { on: 'leave' }, 'Jump to Northfold', 'Then head to Halden’s Reach · meet Ilse Marrow'), if: { not: [HUBS_FLAG] } },
+  // ...with the hubs (every new journey since 5 December 2026) Northfold is part of Halden’s Reach, and the gate goes straight there
+  // (owner, 11 December 2026: the objective named a system she never reaches)
+  { ...objective('au_gate_hub', 'audit', { on: 'leave' }, 'Jump to Halden’s Reach', 'Tobin Hale waits at Kellern Fuel Dock'), if: { has: [HUBS_FLAG] } },
 
   // ── Stop 1 · Northfold (landfall) ──
   notice('nf_notice', 'northfold', { on: 'arrive' }, 'teal', 'Northfold', 'Kellern space, quiet crossing'),

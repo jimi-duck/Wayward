@@ -16,7 +16,7 @@ import { ALLIES, COVER, COVER_DMG, COVER_EVERY, COVER_R, HUNT_PULL, HUNT_SIT, PU
 import { Script, type Output } from './script';
 import { derive, SIG_CLUES, relaysLit, relayFlag, wardenRelays } from './evidence';
 import { GATES, ON_ROAD, REACH_RELAYS } from '../content/road';
-import { ASK_CLOCK_HEAT, CUTTER_SECS, HUB_PORT_REACH, MEET_NEAR, meetAt, PORT_OPENS, poiFlag, type HubDef } from '../content/hubs';
+import { ASK_CLOCK_HEAT, HUBS_FLAG, CUTTER_SECS, HUB_PORT_REACH, MEET_NEAR, meetAt, PORT_OPENS, poiFlag, type HubDef } from '../content/hubs';
 import { debtLeft } from './threads';
 import { GHOST_AFTER, GHOST_STOP, spawnGhost, stepGhost, type Ghost } from './ghost';
 import { DAY_SECONDS, halfDays } from './hunt';
@@ -551,7 +551,7 @@ export class World implements EncounterHost {
     this.auditCalled = false;
     this.paintCalled = false; this.yardT = 0; this.yardAt = Infinity; this.yardBeat = 0; this.yardPhase = 0; this.wakeHerald = false; this.nedSaid = false;
     this.recoverT = 0;
-    this.placeHold = 0; this.placeHoldOf = ''; this.mover = null; this.escort = null; this.anchor = null; this.uplink = 0; this.relay = new RelayWake(this); this.residents = new Residents(this); this.mainLines = new Set(); this.listenAt = Infinity;
+    this.placeHold = 0; this.placeHoldOf = ''; this.mover = null; this.escort = null; this.anchor = null; this.placeLast = null; this.uplink = 0; this.relay = new RelayWake(this); this.residents = new Residents(this); this.mainLines = new Set(); this.listenAt = Infinity;
     this.radioQ = [];
     this.floor = new Floor();
     this.ghost = null; this.ghostMade = false; this.ghostWait = 0; this.ghostAge = 0;
@@ -2053,7 +2053,9 @@ export class World implements EncounterHost {
     const kind = /^(wait for the call|clear the hostiles|hold still)/.test(h.why) ? 'a call is due' : h.why === 'reach the Sentinel' ? 'override the Sentinel' : h.why;
     // a gate that waits on a story place says so once she makes for it, not while she is at the place itself (the HUD shows it from afar)
     const b = this.bk!, dl = Math.hypot(b.lane.x - this.ship.x, b.lane.z - this.ship.z);
-    const early = h.why === '{who} first' && dl > APPROACH * 1.5;
+    const early = (h.why === '{who} first' && dl > APPROACH * 1.5)
+      // a hub's story place just done, its card on the way: no "locked" notice over the beat she has just played
+      || (!!b.def.hub && !!this.placeLast && b.def.hub.needs.some((n) => n.at === 'story' && n.why === h.why) && dl > APPROACH * 1.5);
     // a call that is only waiting its turn is told on the HUD's gate line; the notice comes only if it keeps her waiting, so a card due at
     // the gate opens on its own and not after "holding", then "open" (23 November 2026: every place-less stop said both round its card)
     if (this.holdAt === Infinity && !h.paint && !h.handshake) this.holdAt = this.runTime;
@@ -2145,6 +2147,9 @@ export class World implements EncounterHost {
   }
 
   /** The stop's story place waiting for her now, where it stands, and how far through its hold she is (0 to 1). Null where none waits. */
+  /** The story place she last finished this sortie: a hub's need still waiting on its card points here, not at the locked gate. */
+  placeLast: { name: string; x: number; z: number } | null = null;
+
   get storyPlace(): { def: StoryPlaceDef; x: number; z: number; held: number; heading?: number } | null {
     const b = this.bk;
     if (!b || !this.script) return null;
@@ -2239,6 +2244,7 @@ export class World implements EncounterHost {
     if (meets(sp.def) && this.mover) this.escort = { ...this.mover, look: sp.def.look, t: 0, leaving: false };
     this.mover = null;
     const pickup = 'pickup' in sp.def.act;
+    this.placeLast = { name: sp.def.name, x: sp.x, z: sp.z };
     this.events.push({ type: 'placeDone', x: sp.x, z: sp.z, look: sp.def.look, pickup });
     if (pickup) this.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Taken aboard', reason: sp.def.name });
   }
@@ -2343,7 +2349,7 @@ export class World implements EncounterHost {
     const sc = this.script;
     // before the stop's line has played (a delayed one), it is shown already; a stop with none has the way out
     const first = sc && !this.storyObjective ? sc.arrivalLine() : undefined;
-    const way = sc && !this.storyObjective && !first ? sc.leaveLine() : undefined;
+    const way = sc && !this.storyObjective && !first ? sc.leaveLine(this.flags) : undefined;
     const o = this.storyObjective ?? (first ? { main: first.main && tr(first.main), quiet: first.quiet && tr(first.quiet), from: 'arrive' } : way ? { main: tr(way) } : null);
     if (!o) return { quiet: [] };
     let main = o.main;
@@ -2351,13 +2357,34 @@ export class World implements EncounterHost {
     // whether the line is the way out (the Jump Gate), so the HUD may put the gate's range beside it
     let out = this.storyObjective ? this.storyObjective.from === 'leave' : !first && !!way;
     if (o.from === 'arrive' && sc && main && main !== tr('Rest here, or keep moving') && !sc.mainsLeft(this.flags, this.tankCap ? this.fuel / this.tankCap : 0)) {
-      const leave = sc.leaveLine();
+      const leave = sc.leaveLine(this.flags);
       // a stop with no beat keeps what it is, without its "Next:"
       if (!sc.hasMains()) quiet = [main.replace(/^[^·:]+:\s*/, ''), ...quiet];
       main = leave ? tr(leave) : undefined;
       out = true;
     }
-    return { main, quiet, out };
+    // her relay woken and the gate open, the stop's arrival line ("The Scrapgate", "Override the Sentinel") is done with: the marker is on
+    // the gate, so the line names the way out, not a beat still to come over the radio (owner, 11 December 2026: objective vs what she sees)
+    const b = this.bk;
+    if (!out && o.from === 'arrive' && sc && b && relayOf(b) && this.flags.has(relayKey(b.def)) && !this.holdOf()) {
+      const leave = sc.leaveLine(this.flags);
+      if (main && !sc.hasMains()) quiet = [main.replace(/^[^·:]+:\s*/, ''), ...quiet];
+      main = leave ? tr(leave) : this.sortie.dest ? tr('Jump to {name}', { name: tr(this.sortie.dest).replace(/^The /, 'the ') }) : main;
+      out = true;
+    }
+    return { main: main && this.jumpName(main), quiet, out };
+  }
+
+  /**
+   * A stop's "Jump to …" names the system its script was written for; with the hubs (every journey since 5 December 2026) some of
+   * those are part of a hub now, and the gate goes on to another. The line names where the jump really goes (owner, 11 December 2026:
+   * "Jump to Northfold", a system she never reached).
+   */
+  private jumpName(main: string): string {
+    const m = /^Jump to (.+)$/.exec(main), dest = this.sortie.dest;
+    if (!m || !dest || !this.flags.has(HUBS_FLAG)) return main;
+    const norm = (x: string) => x.toLowerCase().replace(/^the /, '');
+    return norm(m[1]!) === norm(tr(dest)) ? main : tr('Jump to {name}', { name: tr(dest).replace(/^The /, 'the ') });
   }
 
   // ── a hub system (content/hubs.ts, `?hubs`) ──────────────────────────────
@@ -2723,6 +2750,12 @@ export class World implements EncounterHost {
   dropLessonLines(): void {
     this.radioQ = this.radioQ.filter((r) => !r.id.startsWith('train_'));
     this.floor.drop((e) => e.type === 'ping' && e.id.startsWith('train_'));
+  }
+
+  /** Drop radio lines still to be said, by id: they speak of a moment that has passed. */
+  dropRadio(test: (id: string) => boolean): void {
+    this.radioQ = this.radioQ.filter((r) => !test(r.id));
+    this.floor.drop((e) => e.type === 'ping' && test(e.id));
   }
 
   private flushRadio(): void {

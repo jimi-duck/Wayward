@@ -1,5 +1,5 @@
 import { t } from '../i18n';
-import { AHEAD, BEHIND, fix, guideTarget, inFight, sayBearing } from '../sim/guide';
+import { AHEAD, BEHIND, fix, hudLead, inFight, sayBearing } from '../sim/guide';
 import type { World } from '../sim/world';
 import { navPlaces, symOf } from '../sim/nav';
 
@@ -43,7 +43,7 @@ export class Heading {
   /** The Story's other places on the tape: a symbol each where its bearing is on the tape, none where it is not. */
   private places(world: World, heading: number, live: boolean): void {
     const list = live && world.mode === 'breakout' && world.bk ? navPlaces(world) : [];
-    const lead = live ? guideTarget(world) : null;
+    const lead = live ? hudLead(world) : null;
     const s = world.ship;
     const kids: HTMLElement[] = [];
     for (const p of list) {
@@ -80,7 +80,7 @@ export class Heading {
     // the Story's places on the tape at their bearing, each its symbol (sim/nav.ts); the course is the amber one below
     if (this.tick % 6 === 0) this.places(world, heading, live);
     // the objective on the tape, a few times a second is plenty for the words
-    const lead = live ? guideTarget(world) : null;
+    const lead = live ? hudLead(world) : null;
     if (this.obj.hidden !== !lead) this.obj.hidden = !lead;
     if (!lead) { text($('hdg-rel'), ''); return; }
     const s = world.ship, f = fix(s.x, s.z, heading, lead.x, lead.z);

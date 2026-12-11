@@ -2,7 +2,7 @@ import { angleDelta } from '../core/math';
 import type { Sector } from '../render/sector';
 import { ALIEN_TYPES, cloaked, FIRE_RANGE } from '../sim/enemies';
 import { LOOSE } from '../sim/pickups';
-import { guideTarget, IDENT_RANGE, sidePlaces } from '../sim/guide';
+import { hudLead, IDENT_RANGE, sidePlaces } from '../sim/guide';
 import { navPlaces, type NavSym } from '../sim/nav';
 import type { World } from '../sim/world';
 import { FONT, INK, RGB, rgba } from './palette';
@@ -129,7 +129,7 @@ export class Radar {
     }
     // where to go: a yellow arrowhead on the ring along its bearing, larger than the rest; the other places are small blue diamonds
     const bk = world.bk;
-    const lead = world.alive ? guideTarget(world) : null;
+    const lead = world.alive ? hudLead(world) : null;
     // in the Story the places carry the Navigation screen's symbols (sim/nav.ts), small, on the ring
     const story = bk && world.mode === 'breakout';
     const isLead = (x: number, z: number) => !!lead && Math.abs(lead.x - x) < 0.5 && Math.abs(lead.z - z) < 0.5;

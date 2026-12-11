@@ -1,4 +1,5 @@
 import { ENCOUNTERS } from './encounters';
+import { hubBoard } from './hubboard';
 import { lessonOf } from './tutor';
 import { lockLifted, paintAt } from './postjump';
 import type { World } from './world';
@@ -18,16 +19,23 @@ export function goalOf(w: World): Goal {
   const scope = w.stage?.onScope ? w.stage.def.name : undefined;
   // the paint bay comes before everything (owner, 5 November 2026): Sam's code leaves the hull grey and Ned does it free at the depot
   if (paintAt(w)) return { goal: 'Fly to Ned’s yard: free reprogram, repaint and rename', jobs, scope };
+  // the first system past Cerro: the audit dock, until Sam's code has lifted the owner lock (the HUD's title says the same)
+  if (w.bk && !lockLifted(w.flags) && w.seenPlaces().some((p) => p.kind === 'audit')) return { goal: 'Dock at the company port', jobs, scope };
   // after Ned's work, until the old letter is read: Ned has the word
   if (w.letterDue) return { goal: 'Stand by for Ned', jobs };
   // a story place waits for her: what to do there (sim/places.ts)
   const sp = w.storyPlace;
   if (sp && !w.bk?.chase) return { goal: sp.def.verb, jobs, scope };
-  const story = w.storyGoal().main;
+  // a hub system: the gate's first need not met, as the HUD's title has it (sim/hubboard.ts), not the region's question
+  const board = w.bk?.def.hub && !w.bk.chase ? hubBoard(w) : null;
+  if (board?.now) return { goal: board.now.text, jobs, scope };
+  const sg = w.storyGoal(), story = sg.main;
+  // a gate waiting on its Sentinel: the Sentinel first, not the way out it holds shut (sim/objective.ts says the same)
+  // (the Rift's "Cross the Rift" and the Scrapgate's name are what the place is; the marker is on the Sentinel, so the card names it)
+  if (w.gateRelay && w.gateWhy === 'override the Sentinel' && !w.bk?.def.hub) return { goal: 'Override the Sentinel', jobs, scope };
   if (story) return { goal: story, jobs, scope };
-  if (w.bk && !lockLifted(w.flags) && w.seenPlaces().some((p) => p.kind === 'audit')) return { goal: 'Dock at the company port', jobs, scope };
   // the first system's gate waits on its Warden relay (the archive points at it)
-  if (w.bk?.def.first && w.gateWhy === 'override the Sentinel') return { goal: 'Wake the Gate Sentinel by the Jump Gate', jobs, scope };
+  if (w.bk?.def.first && w.gateWhy === 'override the Sentinel') return { goal: 'Override the Sentinel', jobs, scope };
   if (w.bk?.def.expanse) return { goal: 'Fly free: mine, refit at the hubs, break the raids, jump on when you like', jobs, scope };
   if (w.bk) return { goal: 'Head for the Jump Gate and jump', jobs, scope };
   if (e && !e.done && !e.dormant) return { goal: ENCOUNTERS[e.id].name, jobs };

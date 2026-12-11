@@ -244,8 +244,8 @@ export class Script {
   }
 
   /** This stop's line for the way out (its `leave` objective), whether or not she is near the gate yet. */
-  leaveLine(): string | undefined {
-    for (const r of this.all.values()) if (r.stop === this.stop && r.on.on === 'leave' && 'objective' in r.do && r.do.objective.main) return r.do.objective.main;
+  leaveLine(flags?: ReadonlySet<string>): string | undefined {
+    for (const r of this.all.values()) if (r.stop === this.stop && r.on.on === 'leave' && 'objective' in r.do && r.do.objective.main && (!flags || this.cond(r, flags))) return r.do.objective.main;
     return undefined;
   }
 

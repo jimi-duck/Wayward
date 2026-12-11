@@ -134,7 +134,7 @@ describe('a shut Jump Gate says why, from afar', () => {
     const w = level(past(3, ['ship_stolen', 'hull_repainted', 'archive_woke']));
     fly(w, 1);
     expect(w.gateWhy).toBe('override the Sentinel');
-    expect(goalOf(w).goal).toBe('Wake the Gate Sentinel by the Jump Gate');
+    expect(goalOf(w).goal).toBe('Override the Sentinel');
     expect(guideTarget(w)?.kind).toBe('relay');
     const rl = w.wakeRelay!;
     const notices: string[] = [], pings: string[] = [];

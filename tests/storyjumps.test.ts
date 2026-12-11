@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CARD_BY_ID } from '../src/sim/comms';
 import { GATES, LEGS } from '../src/content/road';
 import { SCRIPT } from '../src/content/script';
+import { HUBS_FLAG } from '../src/content/hubs';
 import { courseView } from '../src/sim/course';
 import { autoCourse, endSortie, newJourney, options, plot, here, sortieDef, type Journey } from '../src/sim/journey';
 import { newRun } from '../src/sim/run';
@@ -31,7 +32,8 @@ const named = (main: string): string | undefined => {
 const bare = (n: string) => n.replace(/^the /i, '');
 
 const lines = (key: string): Array<{ id: string; main: string }> =>
-  SCRIPT.filter((r: Row) => r.stop === key && 'objective' in r.do && !!r.do.objective.main && (r.do.objective.main.startsWith('Jump to') || r.do.objective.main.startsWith('Next:')))
+  // (a row only a hub journey plays names the hub: this road has none)
+  SCRIPT.filter((r: Row) => r.stop === key && !r.if?.has?.includes(HUBS_FLAG) && 'objective' in r.do && !!r.do.objective.main && (r.do.objective.main.startsWith('Jump to') || r.do.objective.main.startsWith('Next:')))
     .map((r) => ({ id: r.id, main: (r.do as { objective: { main: string } }).objective.main }));
 
 describe('story jumps follow the chart', () => {
