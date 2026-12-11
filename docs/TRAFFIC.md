@@ -85,3 +85,10 @@ The target card reads a patrol "Custody · Routine check".
 Patrols are the only part that can cost hull, and only for a ship already at
 Wanted 0.6 or more, where a pursuit is due anyway. Not re-piloted at length;
 `pilot:road` after the change: 36/36 journeys reached the Narrows, 0 stuck, 0.0-0.5 wrecks a journey ([BALANCE-ROAD.md](BALANCE-ROAD.md)). Not measured on a phone.
+
+The ship-like flight, convoys and berths (2026-12-11) were checked against main
+with the same pilots: in 24 stops flown on each (Cerro, Ringhold, Northfold, 4
+seeds, run and fight) the pilot never hit a traffic hull on either, and the
+time, Wanted and wrecks moved by no more than seed noise. `pilot:road` itself is
+stuck at Halden's Reach on main too since the hubs came in (0/12 reach the
+Narrows on both), so it can't speak for anything past Northfold.
