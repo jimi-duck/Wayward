@@ -1108,3 +1108,16 @@ html.compact-hud #log-lines, html.compact-hud #heading, html.compact-hud .sens-s
 :root.breakout #sys-mn.idle { display: none; }
 /* a tap on the objective asks ADA-1 where things stand (sim/ask.ts); on a mouse, Q does */
 @media (pointer: coarse) { #objective.on { pointer-events: auto; } }
+
+/* ── the autopilot (sim/autopilot.ts; owner, 11 December 2026) ──────────────────────────────────────────────────
+   The objective is its switch: a tap or a click flies her there, any helm hands it back. While it flies, one calm line
+   in steel blue (the player's hand) under the title: a pulsing dot, AUTOPILOT, and how to take over. */
+#objective.on { pointer-events: auto; cursor: pointer; touch-action: manipulation; }
+.obj-auto { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--blue); }
+.obj-auto[hidden] { display: none; }
+.obj-auto i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 6px rgba(var(--blue-rgb), .7); animation: ap-pulse 1.6s ease-in-out infinite; }
+.obj-auto b { font: 600 11px/1 var(--font-mono); letter-spacing: .22em; text-transform: uppercase; text-shadow: 0 1px 4px rgba(var(--black-rgb), .9); }
+.obj-auto small { font: 400 11px/1.2 var(--font-mono); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 4px rgba(var(--black-rgb), .9); }
+#objective.minimal.auto { border-left-color: rgba(var(--blue-rgb), .8); }
+@keyframes ap-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .obj-auto i { animation: none; } }

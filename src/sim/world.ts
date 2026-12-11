@@ -102,6 +102,8 @@ import { blockOf, install as bayInstall, quickPicks, stockLevels, type BayCtx, t
 import { feelBudgets, overRatings, weightFuel } from './budgets';
 import { PressureWatch } from './pressure';
 import { guideTarget } from './guide';
+import { arrived, autoControls, handsOn, type AutoGoal } from './autopilot';
+import type { Obstacle } from './recovery';
 import { arrival, between, newPace, PACING, patrolStart, pickApproach, waveSize, type Approach, type Pace } from './pacing';
 import { planStop, type Stop } from './stop';
 import { reasonOf, type Advice } from './advice';
@@ -243,6 +245,8 @@ export class World implements EncounterHost {
   stage: Stage | null = null;
   /** The place she set a course for on the Navigation screen (sim/nav.ts), or null: the story's objective. */
   navCourse: string | null = null;
+  /** The autopilot (sim/autopilot.ts): a tap on the objective flies her toward it until she takes the helm or arrives. */
+  autopilot = false;
   /** A hub system's places' jobs already met this sortie (the one on now is `stage`), and the places whose job has been dealt. */
   private stagesMet: StageResult[] = [];
   private areaJobsDealt = new Set<string>();
@@ -556,6 +560,7 @@ export class World implements EncounterHost {
     this.stage = null;
     this.stagesMet = [];
     this.navCourse = null;
+    this.autopilot = false;
     this.areaJobsDealt.clear();
     this.cordon = null;
     this.gathering = null;
@@ -894,6 +899,12 @@ export class World implements EncounterHost {
     // ...and Ned's yard has it from the ring to the way out (sim/postjump.ts YARD_ZAP)
     const yardAuto = !!this.bk && this.yardPhase > 0;
     let c = !this.alive || slowed || (this.bk && this.bk.jumpT >= 0) ? IDLE : held || yardAuto ? RECOVERY_CONTROLS : flightControls(input);
+    // the autopilot: hers until she touches the helm, arrives, or another hand takes the ship
+    if (this.autopilot) {
+      const g = c === IDLE || held || yardAuto || handsOn(input) ? null : this.autoGoal();
+      if (!g || arrived(s, g)) this.setAutopilot(false);
+      else c = autoControls(s, g, this.hull, this.autoObstacles(), c.fire, c.torpedo);
+    }
     if ((held || yardAuto) && this.alive && !slowed) {
       // Lane Control flies her on rails; everyone else keeps clear of a ship under recovery
       // she steers round the bulwarks only; loose rock in her lane drifts aside ahead of her
@@ -2906,6 +2917,30 @@ export class World implements EncounterHost {
    * The player asks ADA-1 where things stand (Q in flight, a tap on the objective): she answers at once with the objective and what the
    * Wall still lacks (sim/ask.ts). Only once she is awake, in flight, with no card up. `at` and `set` place the journey on the Wall.
    */
+  /** Where the autopilot flies: the guide's target (the course she set, else the objective); a gate she flies on through. */
+  autoGoal(): AutoGoal | null {
+    const g = guideTarget(this);
+    if (!g) return null;
+    return { x: g.x, z: g.z, r: g.r, through: g.kind === 'lane' };
+  }
+
+  /** What the autopilot steers round: rock and bulwarks near her. */
+  private autoObstacles(): Obstacle[] {
+    const s = this.ship, out: Obstacle[] = [];
+    for (const r of this.field.rocks) if (Math.abs(r.x - s.x) < 160 && Math.abs(r.z - s.z) < 160) out.push(r);
+    for (const b of this.field.bulwarks) out.push(b);
+    return out;
+  }
+
+  /** Switch the autopilot on (only with somewhere to go, and her hands free) or off. Returns whether it is on. */
+  setAutopilot(on: boolean): boolean {
+    const free = this.alive && this.phase === 'play' && !(this.bk && (this.bk.jumpT >= 0 || recovering(this.flags) || this.yardPhase > 0));
+    const next = on && free && !!this.autoGoal() && !arrived(this.ship, this.autoGoal()!);
+    if (next !== this.autopilot) this.events.push({ type: 'autopilot', on: next });
+    this.autopilot = next;
+    return next;
+  }
+
   askAda(at: number, set: RegionSet): boolean {
     if (!this.bk || this.phase !== 'play' || this.call || !this.flags.has(CORE_MET)) return false;
     const v = wallView(this.flags, at, set);

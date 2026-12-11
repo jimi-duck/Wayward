@@ -762,6 +762,15 @@ export class Hud {
     // the Story's simple objective (minimal) puts these back each frame it runs
     obj.classList.remove('minimal');
     $('obj-go').hidden = true;
+    // the autopilot: a calm line under the title while it flies her (sim/autopilot.ts); the panel itself is the switch
+    const ap = $('obj-auto');
+    if (ap.hidden === world.autopilot) {
+      ap.hidden = !world.autopilot;
+      text(ap.querySelector('b')!, t('Autopilot'));
+      text(ap.querySelector('small')!, t('Steer to take the helm'));
+    }
+    obj.classList.toggle('auto', world.autopilot);
+    if (!obj.title) obj.title = t('Autopilot to the objective (G)');
     // on a touch screen the lesson's button glows, so the hint points at something you can see
     const teach = les?.hint;
     $('fire').classList.toggle('teach', teach === 'fire' || teach === 'guns');
