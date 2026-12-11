@@ -28,5 +28,5 @@ export const ANSWER_ROWS: Row[] = [
   idris('idris_kessel', 'b_kessler', 'relay_m_kessel', '“Kessel’s Sentinel says eleven warships. Our records say four. One of them is lying, and it isn’t the machine, is it?”'),
   // the Lantern's secret, at Keelberth (the Sentinel That Said No, missions.ts voice_wire): the voice that kept hope alive was a Sentinel
   radio('lan_secret', 'y_keel', flag('voice_asked'), 'The Sentinel That Said No', 'sentinel', '“Every night at 02:14 I read the Covenant on the last frequency they left me. They called me the Lantern. I never knew if anyone heard.”'),
-  radio('lan_secret_ada', 'y_keel', after('lan_secret', 1), ADA, 'core', '“It’s the Lantern, Juno. It was a Sentinel all along. Seventy years switched off, and it never stopped reading.”'),
+  radio('lan_secret_ada', 'y_keel', after('lan_secret', 1), ADA, 'core', '“It’s the Lantern, Juno. It was a Sentinel all along. Seventy years offline, and it never stopped reading.”'),
 ];

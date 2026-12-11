@@ -48,8 +48,9 @@ switched off. The five years never ended.
 - **Told.** Continuance Public Service is on every band, signed by Commissioner
   Aurel Thane. Every broadcast opens with the day count: *Day 25,571 of the
   Emergency.*
-- **Punished together.** Kessel Hold refused; Custody burned its rigs. Twenty-three
-  ships ran for the Narrows and the gate turned them away.
+- **Punished together.** Kessel stood up to them; the Continuance erased its
+  memory and its system (Custody burned its rigs). Twenty-three ships took flight,
+  ran for the Narrows, and the gate turned them away.
 - **Left to the swarms.** With no Sentinel warning anyone, the Thren hit the lanes
   harder every year; the Continuance blames "rogue gate minds" and sells escorts.
 
@@ -74,8 +75,9 @@ call them the sleepers.
 
 ## Ada, ADA-1, Juno and the hunters
 
-- **Ada Aster**, the Warden on duty at the Narrows that night, switched its
-  Sentinel off herself. It asked her why. She spent forty-five years hiding eight
+- **Ada Aster**, the Warden on duty at the Narrows that night, overrode its
+  Sentinel herself (it asked her why: its own memory says so). She spent the rest
+  of her life trying to repent for it: forty-five years hiding eight
   keys in her ship's mind, ADA-1, and her memories in the Sentinels.
 - **Juno Aster** hauls Cyrite for Kellern out of Cerro on a contract she'll never
   pay off, in a decommissioned Obedience-class ore hauler, OB-7731-A. She isn't a
@@ -113,3 +115,7 @@ the reason the gates were locked.
 - **The Lantern's secret** (Keelberth, the Sentinel That Said No, job
   `voice_wire`): once she answers its call, it says it has read the Covenant every
   night at 02:14; ADA-1 names it the Lantern.
+
+- Owner's copy pass (11 December 2026): the intro's Lantern lines, Juno's title line ("Jump ID: Kellern → ringworld"),
+  ADA-1's wake letter and the Covenant card are the owner's words. The Sentinels were "overridden and locked down", not
+  switched off; they are "offline".

@@ -117,7 +117,7 @@ export const ENDINGS: EndingDef[] = [
       { if: { flags: ['sig_used'] }, text: 'Lucan Calloway’s signature is on the first page. His daughter does not deny it.' },
       { if: { flags: ['brook_free'] }, text: 'Adam Brook walks free and reads Kellern’s real books on air.' },
       { if: { flags: ['oren_truth'] }, text: 'You said you wanted the truth heard. It is, on every band at once.' },
-      { text: 'The gates stay dark. But now everyone knows who turned them off.' },
+      { text: 'The gates stay dark. But now everyone knows who locked them down.' },
     ],
   },
   {

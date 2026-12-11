@@ -21,19 +21,19 @@ export const INTRO: IntroBeat[] = [
   ] },
   { voice: 'lantern', kick: 'Lantern · 02:14 · unlicensed transmission', lines: [
     'They’re lying to you. They’ve been lying for seventy years.',
-    'The Krail never ran out. Every gate had a Sentinel, a mind built to keep the lanes open to everyone and warships out.',
+    'The Krail never ran out. Every gate has a Sentinel, a mind built to keep the gates open to everyone and maintain the peace.',
   ] },
   { voice: 'lantern', kick: 'Lantern · 02:14 · unlicensed transmission', lines: [
-    'So they made the Wardens switch them off. Then they sent the warships through, one system at a time.',
-    'Kessel Hold said no. They burned it. Twenty-three ships ran for the Narrows, and the gate turned them away.',
+    'The Continuance got the Wardens to override and lock down the Sentinels. Then they sent their ships through, and took control one system at a time.',
+    'Kessel stood up to them. They erased their memory and their system, leaving twenty-three ships, which took flight.',
   ] },
   { voice: 'lantern', kick: 'Lantern · 02:14 · unlicensed transmission', lines: [
-    'The Sentinels aren’t dead. They’re asleep, and they still believe the lie.',
-    'Every gate open to every peaceful ship. Remember it. Someone’s going to wake them.',
+    'The Sentinels aren’t dead. They’re offline, and they still believe the Continuance lie.',
+    'The gates used to connect and liberate the people, with only peaceful ships allowed passage. Remember it.',
   ] },
   { voice: 'her', kick: 'Cerro system', lines: [
     'Juno Aster',
-    'Contract hauler, Kellern Mining. Born in Cerro. Not allowed to leave.',
+    'Contract hauler, Kellern Mining. Born in Cerro. Jump ID: Kellern → ringworld',
   ] },
 ];
 

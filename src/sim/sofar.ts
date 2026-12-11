@@ -48,7 +48,7 @@ export function storySoFar(flags: Iterable<string>, name: (script: string) => st
   const met = have.has('core_met');
   const world = [
     'Seventy years ago the Continuance locked the outer Jump Gates. It said the Krail had run out. It hadn’t.',
-    'Every gate has a Sentinel, built to keep the lanes open to every peaceful ship. The Wardens switched them to the Continuance’s orders.',
+    'Every gate has a Sentinel, built to keep the gates open to everyone and maintain the peace. The Continuance got the Wardens to override and lock them down.',
     met ? 'Your grandmother was one of those Wardens. Her ship, and her keys, are yours now. Wake the Sentinels.'
       : 'You haul Cyrite for Kellern. You were born in Cerro, and you’re not allowed to leave.',
   ];

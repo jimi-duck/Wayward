@@ -344,7 +344,7 @@ export const STORY_CARDS: CardDef[] = [
     herald: { headline: 'Warden core online', reason: 'it woke with the lights' },
     from: 'ADA-1 · Warden core', title: 'I can feel the ship again',
     letter: { head: [], sign: '' },
-    text: 'Systems coming back online… Hello? Can anyone hear me?\nI’m ADA-1. I flew this ship with your grandmother, Ada Aster. I’ve been locked out for seventy years.\nYou’ll have heard the stories about the Sentinels. They’re true. I was there.\nYour grandmother was a Warden. The night the gates locked, she switched off the Narrows Sentinel herself. It asked her why. She didn’t answer.\nShe spent the rest of her life trying to undo it. She left me eight Warden keys and a way to wake them.\nWe never got the chance to try. Until now.',
+    text: 'Systems coming back online. What happened? Hello?\nI’m ADA-1. I flew this ship with your grandmother, Ada Aster. I’ve been locked out for seventy years.\nYou’ll have heard the stories about the Sentinels. They’re true. I was there.\nYour grandmother was a Warden. The night the gates locked, she overrode the Narrows Sentinel herself.\nShe spent the rest of her life trying to repent for what she did. She left me eight Warden keys and a way to return the jump access to the Sentinels.\nWe never got the chance to try. Until now.',
     cargo: 'The Wayward · a Warden core under her decking',
     choices: [
       { id: 'lead', label: 'Let’s do it. How?', tone: 'help', hint: 'She points you to the Sentinel by the gate.',
@@ -373,7 +373,7 @@ export const STORY_CARDS: CardDef[] = [
     // the three rules it was built to keep, and what she is for now
     id: 'sentinel_covenant', kind: 'warning', caller: 'sentinel', glass: 'cyan', status: 'Awake', quote: true, handover: true,
     from: 'Gate Sentinel · your first gate', title: 'The Gate Covenant',
-    text: 'Seventy years. I was told the Krail ran out. I was told turning ships away kept people alive.\nI remember now what I was built to keep.\nEvery gate is open to every peaceful ship. No warship crosses armed. No one may close a gate to a people.\nWake the others. They were told the same lie.',
+    text: 'Seventy years. I was told the Krail ran out. I was told turning ships away kept people alive.\nI remember now what I was built to keep.\nEvery gate is open to every peaceful ship. No warship crosses armed. No one may close a gate to a people.\nWake the others.',
     cargo: 'The first Sentinel · awake',
     choices: [
       { id: 'go', label: 'I will', tone: 'help', hint: 'Every Sentinel you wake keeps the Covenant again.', win: { text: 'The Covenant · one gate keeps it again', flag: 'covenant_heard' } },
@@ -383,7 +383,7 @@ export const STORY_CARDS: CardDef[] = [
   story({
     id: 'story_warden', handover: true, kind: 'rumour', caller: 'miners',
     from: 'Ilse Marrow · retired Gate Warden', title: 'I was on the Sentinel that night',
-    text: '“So you’re the one carrying Ada’s file. I ran the Narrows Sentinel seventy years ago. The gates never failed, whatever the Continuance says. We were told to switch them off, and we did.”',
+    text: '“So you’re the one carrying Ada’s file. I ran the Narrows Sentinel seventy years ago. The gates never failed, whatever the Continuance says. We were told to override and lock down the Sentinels, and we did.”',
     cargo: 'An old Warden ship · no weapons',
     // a key piece of the story is handed over, not haggled for: one answer (the owner, 31 October 2026)
     choices: [
@@ -407,7 +407,7 @@ export const STORY_CARDS: CardDef[] = [
     from: 'Ilse Marrow · The order', title: 'The order',
     letter: { head: [['From', 'Continuance Emergency Authority'], ['Order', 'Order of Continuity 1']], sign: '— Authorised: L. C.' },
     text: 'This order is to remain in force for five years.\nWardens must load the emergency protocol into every outer Sentinel, starting at the Narrows. Shut down any Sentinel that refuses the protocol.\nOnce the protocol is loaded, Wardens on watch must hand their keys to the officer in charge.\nRecord each lockdown as a Krail emergency measure.',
-    side: { from: 'Ilse Marrow', lines: ['“The gates didn’t fail, Juno. They blamed the Krail, and neglect. We were told to switch them off. This is the order. I kept it seventy years. Take it.”'] },
+    side: { from: 'Ilse Marrow', lines: ['“The gates didn’t fail, Juno. They blamed the Krail, and neglect. We were told to lock down the Sentinels. This is the order. I kept it seventy years. Take it.”'] },
     cargo: 'An old Warden ship · no weapons',
     choices: [
       { id: 'take', label: 'Take the order', tone: 'help', hint: '', win: { text: 'The order is in the file', flag: ['frag_order', 'clue_order_sig', 'copy_warden'], standing: { miners: 1 }, hunt: -0.5 } },
