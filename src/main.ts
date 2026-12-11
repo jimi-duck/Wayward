@@ -801,10 +801,11 @@ function boot(review: typeof import('./review') | null): void {
 
   const input = new Input(
     {
-      layer: el('touch'), stick: el('stick'), knob: el('knob'), fire: el('fire'), torpedo: el('torp'), brk: el('brk'), roll: el('roll'),
+      layer: el('touch'), stick: el('stick'), knob: el('knob'), fire: el('fire'), torpedo: el('torp'), brk: el('brk'), roll: el('roll'), goal: el('objective'),
     },
     () => (started ? (calib >= 0 || calibLeaving ? undefined : photo ? setPhoto(false) : panelOpen() ? undefined : settingsOpen() ? showSettings(false) : logOpen() ? showLog(false) : navOpen() ? showNav(false) : setPaused(!loop.paused)) : menuEnter()),
     () => openBay(),
+    () => toggleAutopilot(),
   );
 
   let lastRun: unknown = null, lastSystem = '', wasPaused = true, veil = 0;
@@ -1106,6 +1107,8 @@ function boot(review: typeof import('./review') | null): void {
     if (e.code === 'KeyL' && world.mode === 'breakout' && !callHold) { if (!loop.paused) setPaused(true); showLog(true); return; }
     // Q asks ADA-1 where things stand (sim/ask.ts): in flight only
     if (e.code === 'KeyQ' && !loop.paused && !callHold && !e.repeat) { askAda(); return; }
+    // G (or a click on the objective) switches the autopilot on or off (sim/autopilot.ts): in flight only
+    if (e.code === 'KeyG' && !loop.paused && !callHold && !e.repeat) { toggleAutopilot(); return; }
     // a call holds the world itself: its own keys (and any held key) must not lift that hold from under the card
     // Tab (Shift+Tab back) switches the camera view in flight; while paused it only resumes, as any key does
     if (e.code === 'Tab' && !loop.paused) prefs.nextView(e.shiftKey ? -1 : 1);
@@ -1119,14 +1122,20 @@ function boot(review: typeof import('./review') | null): void {
 
   // Leaving the tab or the window pauses, as in the original. Coming back
   // waits for the player: a key or a tap resumes.
-  /** Ask ADA-1 where things stand: the journey places her on the Wall. A tap on the objective asks too. */
+  /** Ask ADA-1 where things stand: the journey places her on the Wall (Q). */
   function askAda(): void {
     const j = journey;
     if (!j || world.mode !== 'breakout') return;
     const set = j.chart.regionSet ?? 'three';
     world.askAda(wallRegion(j.trail.length, viewOf(j.chart, j.at), set), set);
   }
-  document.getElementById('objective')!.addEventListener('pointerdown', (e) => { if (loop.paused || callHold) return; e.stopPropagation(); askAda(); });
+  /** The autopilot (sim/autopilot.ts): a tap or a click on the objective, or G, flies her toward it; again, or any helm, hands it back. */
+  function toggleAutopilot(): void {
+    if (!started || loop.paused || callHold) return;
+    world.setAutopilot(!world.autopilot);
+  }
+  // a tap or a click on the objective; the flight controls never see it (where the touch layer lies over it, it passes the tap on: input/touch.ts)
+  document.getElementById('objective')!.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); toggleAutopilot(); });
 
   const away = () => { if (started) setPaused(true); };
   // A phone can take the GPU back while the page sleeps. Without preventDefault

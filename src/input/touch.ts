@@ -41,6 +41,8 @@ export interface TouchElements {
   brk: HTMLElement;
   /** The barrel roll, a tap. */
   roll: HTMLElement;
+  /** The HUD's objective, a tap: the autopilot (sim/autopilot.ts). It sits under this layer, so the layer passes the tap on. */
+  goal?: HTMLElement;
 }
 
 /** The Steering setting (ui/prefs.ts): how much helm a push across gives, from the centre out. */
@@ -80,7 +82,7 @@ export function flickedDown(dx: number, dy: number): boolean {
   return dy >= FLICK && dy > Math.abs(dx) * 1.2;
 }
 
-type Role = 'stick' | 'fire' | 'torpedo' | 'roll' | 'rollb' | 'brk';
+type Role = 'stick' | 'fire' | 'torpedo' | 'roll' | 'rollb' | 'brk' | 'goal';
 
 export class TouchStick {
   /** The helm, -1 to 1, and the throttle, 0 to 1, from the stick. */
@@ -103,6 +105,7 @@ export class TouchStick {
     private readonly el: TouchElements,
     private readonly onPress: (p: Press) => void,
     private readonly onActive: () => void,
+    private readonly onGoal: () => void = () => {},
   ) {
     const { layer } = el;
     layer.addEventListener('pointerdown', this.down);
@@ -126,7 +129,8 @@ export class TouchStick {
   }
 
   private down = (e: PointerEvent): void => {
-    if (e.pointerType === 'mouse') return;
+    // a click on the objective (the layer lies over the HUD): the autopilot; the mouse does nothing else here
+    if (e.pointerType === 'mouse') { if (this.el.goal && inside(this.el.goal, e.clientX, e.clientY, 0)) this.onGoal(); return; }
     e.preventDefault();
     this.onActive();
     const role = this.pick(e.clientX, e.clientY);
@@ -139,6 +143,7 @@ export class TouchStick {
       case 'torpedo': this.onPress('torpedo'); this.blink(this.el.torpedo); break;
       case 'brk': this.onPress('brk'); this.blink(this.el.brk); break;
       case 'rollb': this.onPress('roll'); this.blink(this.el.roll); break;
+      case 'goal': this.onGoal(); break;
     }
   };
 
@@ -170,6 +175,8 @@ export class TouchStick {
 
   /** What a new touch at (x, y) is for. */
   private pick(x: number, y: number): Role {
+    // the objective, top left, is a button of its own (8px of slack: a thumb is wide)
+    if (this.el.goal && inside(this.el.goal, x, y, 8)) return 'goal';
     // left-handed (the `lefty` class on the page, from Settings): the halves swap, the stick on the right
     const stickSide = document.documentElement.classList.contains('lefty') ? x >= window.innerWidth / 2 : x < window.innerWidth / 2;
     if (stickSide) return this.stickId === null ? 'stick' : 'roll';
