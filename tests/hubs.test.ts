@@ -200,6 +200,9 @@ describe('the Reach as a hub system', () => {
       expect(w.flags.has(wrong ? 'board_halden_1_wrong' : 'board_halden_1_right')).toBe(true);
       expect(w.flags.has(wrong ? 'relay_halden_forced' : 'relay_halden_trusted')).toBe(true);
       if (wrong) expect(w.bk!.heat).toBeGreaterThan(heat); else expect(w.bk!.heat).toBeCloseTo(heat, 5);
+      // convinced, it gives back what it saw the night the gates locked; forced, it has nothing left to say (content/sentinels.ts)
+      for (let i = 0; i < 180 / STEP; i++) { const o = w.comms ?? w.call; if (o) w.answer(o.def.choices[0]!.id); w.ship.invuln = 99; w.step(STEP, NO); }
+      expect(w.floor.log.some((l) => l.id === 'sentinel_memory_halden')).toBe(!wrong);
     }
   });
 

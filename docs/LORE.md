@@ -97,3 +97,9 @@ the reason the gates were locked.
   gives the Covenant back to her once (`sentinel_covenant`, flag
   `covenant_heard`); the pause card's plate keeps one line, *Why: Wake the
   Sentinels. Open the gates.*, from ADA-1 on.
+- **Story so far** (`sim/sofar.ts`, `ui/sofar.ts`): the pause card's page: the
+  world in three lines, the network (N of 12 awake), what she knows, who's after
+  her.
+- **The network talks** (`content/sentinels.ts`): from her second Sentinel on,
+  each one has heard her name from the last (told the truth, or forced it dark),
+  and each one convinced gives back its own memory of the Severance.

@@ -5,6 +5,8 @@ import { laneBack, relayKey, relayOf } from './breakout';
 import { painted, SAM_RELAY } from './postjump';
 import { ADA } from '../content/story';
 import { CORE_FIRST, CORE_SHIPS } from '../content/script/core';
+import { MEMORY, MEMORY_AT, WORD_FORCED, WORD_TRUSTED } from '../content/sentinels';
+import { passedWord } from './sofar';
 import { topSpeed } from './ship';
 import { Traffic } from './traffic';
 import { wardenRelays } from './evidence';
@@ -149,6 +151,15 @@ export class RelayWake {
     if (!this.hearing && !b.def.first && (b.def.hub || !reach) && r.stage === 1) this.w.radioLines('sentinel_override', tr(SENTINEL), 'sentinel', [tr(SENTINEL_OVERRIDE)], 1);
     // (a convinced Sentinel opens the gate in its own words; a forced one says it has lost the gate)
     if (!b.def.first && r.stage === 3) this.w.radioLines('sentinel_open', tr(SENTINEL), 'sentinel', [tr(this.hearing && this.forced ? SENTINEL_LOCKOUT : SENTINEL_OPEN)], 1);
+    // ...and, convinced, it gives back what it saw the night the gates locked (content/sentinels.ts; docs/LORE.md)
+    const memory = b.def.script ? MEMORY[b.def.script] : undefined;
+    if (!b.def.first && r.stage === 3 && memory && !this.forced) this.w.radioLines(`sentinel_memory_${b.def.script}`, tr(SENTINEL), 'sentinel', [tr(memory)], MEMORY_AT);
+    // the network passes word down the line: the next Sentinel has heard her name from the last (once it has one to pass)
+    if (!b.def.first && r.stage === 1 && b.def.script) {
+      const passed = passedWord(b.def.script, this.w.flags);
+      const word = passed === 'forced' ? WORD_FORCED : passed === 'trusted' ? WORD_TRUSTED : null;
+      if (word) this.w.radioLines('sentinel_word', tr(SENTINEL), 'sentinel', [tr(word)], 4);
+    }
     // (elsewhere the last stage is told by the stop's own row: "Warden key accepted", content/script/arrivals.ts)
     // a split relay: this mast is awake, the next is marked (the core wakes on the third)
     // (a convinced Sentinel opens all three masts at once: she never flies between them)
@@ -224,6 +235,7 @@ export class RelayWake {
   get trusted(): boolean { return this.w.flags.has(`${this.key}_trusted`); }
   /** It refused and called Custody: she forces the override by hand. */
   get forced(): boolean { return this.w.flags.has(`${this.key}_forced`); }
+
   /** Where the hearing stands ('' when this relay has none, or it is awake). */
   get phase(): '' | 'connect' | 'ask' | 'trust' | 'force' {
     if (!this.hearing || !this.wakeRelay) return '';

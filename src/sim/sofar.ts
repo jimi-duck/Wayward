@@ -29,6 +29,20 @@ export function sentinelState(script: string, flags: ReadonlySet<string>): Senti
   return 'asleep';
 }
 
+/**
+ * What the last Sentinel she reached passed down the line about her, before `here`: she told it the truth, or forced it dark.
+ * Null when the only one behind her is the first gate (its Covenant said it already) or none.
+ */
+export function passedWord(here: string, flags: ReadonlySet<string>): 'trusted' | 'forced' | null {
+  const at = NETWORK.indexOf(here);
+  for (let i = (at < 0 ? NETWORK.length : at) - 1; i >= 0; i--) {
+    const st = sentinelState(NETWORK[i]!, flags);
+    if (st === 'dark') return 'forced';
+    if (st === 'awake') return NETWORK[i] === 'first' ? null : 'trusted';
+  }
+  return null;
+}
+
 export function storySoFar(flags: Iterable<string>, name: (script: string) => string, at: number, set: RegionSet = 'eight'): SoFar {
   const have = new Set(flags);
   const met = have.has('core_met');
