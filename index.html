@@ -709,6 +709,7 @@
           </div>
           <div class="pz-more">
             <button type="button" id="p-photo"><svg class="ico" aria-hidden="true"><use href="#i-photo"/></svg><span>Photo mode</span></button>
+            <button type="button" id="p-sofar" class="story-only" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-log"/></svg><span>Story so far</span></button>
             <button type="button" id="p-log" class="story-only" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-log"/></svg><span>Radio log</span></button>
           </div>
           <span class="p-any only-desktop">Any key resumes</span>
@@ -796,6 +797,14 @@
             <li><button type="button" id="p-saver" aria-pressed="false"><span class="l">Battery saver</span><b id="p-saver-v">Off</b></button></li>
             <li class="paintrow" id="p-paint-r" aria-label="Engine colour" hidden><span class="l">Engine</span><span id="paint" class="mods"></span></li>
           </ol>
+          </div>
+          <!-- the story so far (ui/sofar.ts): the world, the Sentinels, what she knows, who is after her -->
+          <div class="pz-face sofar-only" id="sofar">
+            <div class="p-ph"><h3 class="th">Story so far</h3><button type="button" class="pz-back" id="p-sofarback">Back</button></div>
+            <div class="sf-world" id="sf-world"></div>
+            <section class="sf-sec" id="sf-sent-s"><h3 class="th">Sentinels <i id="sf-count"></i></h3><ul class="p-facts sf-sent" id="sf-sent"></ul></section>
+            <section class="sf-sec"><h3 class="th">What you know</h3><ul class="sf-list" id="sf-known"></ul><p class="sf-lead" id="sf-lead"></p></section>
+            <section class="sf-sec" id="sf-hunt-s"><h3 class="th">Who’s after you</h3><ul class="sf-list" id="sf-hunt"></ul></section>
           </div>
           <!-- the log face: what was said, newest first (ui/heard.ts); L in flight opens it -->
           <div class="pz-face log-only" id="radiolog">
