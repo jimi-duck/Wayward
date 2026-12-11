@@ -13,7 +13,7 @@ import { Phenomena } from './phenomena';
 import { HOLE_STEPS, SKY_LEVEL, SKY_MAP } from './singularity';
 import { Depth } from './depth';
 import { WORLD_RIM } from './kit';
-import { ROCK_BIO, ROCK_REGION } from './rocks';
+import { ROCK_BIO, ROCK_REGION, ROCK_SHAPE_SET } from './rocks';
 import { signatureFor } from './signature';
 import { SkyReflections } from './reflect';
 
@@ -330,6 +330,7 @@ export class Environment {
     ROCK_REGION.frost.value = Math.max(st.frost, sky.look?.near.frost ?? 0);
     ROCK_REGION.sheen.value = st.sheen;
     ROCK_REGION.stretch.set(...st.stretch).divideScalar(Math.max(1, Math.max(...st.stretch) / 1.15));
+    ROCK_SHAPE_SET.splice(0, ROCK_SHAPE_SET.length, ...sig.shapes);
   }
 
   /**

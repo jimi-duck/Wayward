@@ -424,3 +424,16 @@ a slow beat (it shares `GROWTH_TIME` with the rock growth). Cyrite grows along t
 the Cyrite: it is their mark at a distance. Bench: `tools/enemies.html?view=lineup&faction=thren`,
 `?view=capital&kind=lancer&faction=thren`.
 
+
+## Rock characters and geology by region
+
+A field rock is one of eight characters (`rocks.ts ROCK_SHAPES`): blocky and broken, a long shard, rounded and
+pitted, a flat slab, a contact binary (two bodies that met slowly and stuck, `lobes`), a rubble pile (boulders
+packed loose, `rubble`), one great terraced basin with a rebound peak (`hero`), and a fresh spall split along clean
+planes (`slices`). Clean fracture planes also cut the blocky, shard and slab rocks, so their outlines have hard edges.
+Each region takes four (`signature.ts shapes`): the Reach rounded, cratered and binary; the Marches slabs, blocks,
+spalls and rubble; the Hollows rubble piles and binaries; the Belt and the Yards spalls and shards; the Deep rounded
+and cratered; the Last Lanes torn shards and spalls. The sim's `variant` 0..3 picks one of the region's four, so the
+rocks keep their places and collisions. Bulwarks have a basin, clean splits or two lobes of their own. Bench:
+`tools/rockshapes.html` (plain stone, `?one=N` one shape from eight sides, `?face=1` turns the basin to you),
+`tools/rocks.html?shapes=1&set=4,5,6,7`.
