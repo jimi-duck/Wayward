@@ -134,12 +134,14 @@ export class Script {
    * @param pending the ids carried over a jump (`carry.pending`)
    * @param times when each row played, shared between the scripts of one sortie (a hub system switches script as she flies from place
    *   to place, content/hubs.ts), so a row `after` another still follows it
+   * @param hub in a hub system's point of interest, the hub's own script key: its rows set off by a flag or a story place play here too, as they answer
+   *   what she just did there (owner, 11 December 2026: Ilse's call waited until she had flown out of Kellern's dock)
    */
-  constructor(rows: readonly Row[], private readonly stop: string, private readonly seen: Set<string>, pending: readonly string[] = [], times = new Map<string, number>()) {
+  constructor(rows: readonly Row[], private readonly stop: string, private readonly seen: Set<string>, pending: readonly string[] = [], times = new Map<string, number>(), hub?: string) {
     this.playedAt = times;
     this.all = new Map(rows.map((r) => [r.id, r]));
     this.atPlace = rows.filter((r) => r.on.on === 'place' && r.stop === stop);
-    this.mine = rows.filter((r) => (r.stop === stop || r.stop === '*') && !seen.has(r.id));
+    this.mine = rows.filter((r) => (r.stop === stop || r.stop === '*' || (!!hub && hub !== stop && r.stop === hub && (r.on.on === 'flag' || r.on.on === 'place'))) && !seen.has(r.id));
     for (const id of pending) if (this.all.has(id) && !seen.has(id) && !this.fired.has(id)) { this.fired.add(id); this.queue.push({ id, at: -Infinity, carried: true }); }
   }
 

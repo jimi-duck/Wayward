@@ -91,6 +91,29 @@ describe('flying into a hub system', () => {
   });
 });
 
+describe('a hub answers what she did where she did it', () => {
+  // owner, 11 December 2026: Ilse's call came about 25 s after Kellern's dock, only once she had flown out of its area
+  it('Ilse calls soon after Tobin, while she is still at the fuel dock', () => {
+    const w = halden();
+    const p = w.bk!.port!;
+    // (past the arrival's quiet first)
+    for (let i = 0; i < 12 / STEP; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
+    w.ship.x = p.x; w.ship.z = p.z; w.ship.vx = w.ship.vz = 0;
+    for (let i = 0; i < 3 / STEP && w.phase !== 'dock'; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
+    w.berthSeen(w.berthDue()!.id);
+    w.undock();
+    const from = w.runTime;
+    let heard = Infinity;
+    for (let i = 0; i < 20 / STEP && heard === Infinity; i++) {
+      w.ship.invuln = 99; w.ship.x = p.x + 30; w.ship.z = p.z; w.ship.vx = w.ship.vz = 0;
+      w.step(STEP, NO);
+      if (w.events.some((e) => e.type === 'ping' && e.id === 'cue_hr_ilse')) heard = w.runTime;
+      w.events.length = 0;
+    }
+    expect(heard - from).toBeLessThan(8);
+  });
+});
+
 describe('how far a hub system makes her fly', () => {
   // owner, 5 December 2026: "I don't think someone should ever need to fly over 20 km for an objective"
   it('keeps every place within 20 km of every other, and of the arrival', () => {
