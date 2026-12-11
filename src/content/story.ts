@@ -157,6 +157,7 @@ const GIST: Record<string, string> = {
   "story_breach": "Contract in breach · recovery ordered",
   "story_sam": "Sam has a code to override the owner lock",
   "story_wake": "ADA-1 wakes · Ada’s key in her core",
+  "sentinel_covenant": "The first Sentinel wakes · it gives back the Covenant",
   "story_core_catchup": "ADA-1 · the ship’s Warden core",
   "story_registry": "Lane checkpoint · your registry decides",
   "story_warden": "A retired Warden heard the shutdown order",
@@ -343,14 +344,14 @@ export const STORY_CARDS: CardDef[] = [
     herald: { headline: 'Warden core online', reason: 'it woke with the lights' },
     from: 'ADA-1 · Warden core', title: 'I can feel the ship again',
     letter: { head: [], sign: '' },
-    text: 'Systems coming back online… Hello? Can anyone hear me?\nI’m ADA-1. I flew this ship with your grandmother, Ada Aster. I’ve been locked out for seventy years. It’s good to be back.\nA lot has changed. Seventy years ago, the outer Jump Gates were shut overnight. The Continuance blamed a shortage of Krail and said only government ships could pass.\nBut that wasn’t the whole story. They took control of the network and left millions of people cut off from the Core Worlds.\nEvery gate had a Sentinel. Their job was simple: let peaceful ships through and keep warships out. But the Continuance wanted control, so they ordered the Wardens to shut them down.\nYour grandmother was one of them. She followed the order. And she spent the rest of her life trying to undo what she’d done.\nWe found a way to wake the Sentinels. We never got the chance to try it. Until now.',
+    text: 'Systems coming back online… Hello? Can anyone hear me?\nI’m ADA-1. I flew this ship with your grandmother, Ada Aster. I’ve been locked out for seventy years.\nYou’ll have heard the stories about the Sentinels. They’re true. I was there.\nYour grandmother was a Warden. The night the gates locked, she switched off the Narrows Sentinel herself. It asked her why. She didn’t answer.\nShe spent the rest of her life trying to undo it. She left me eight Warden keys and a way to wake them.\nWe never got the chance to try. Until now.',
     cargo: 'The Wayward · a Warden core under her decking',
     choices: [
       { id: 'lead', label: 'Let’s do it. How?', tone: 'help', hint: 'She points you to the Sentinel by the gate.',
         win: { text: 'ADA-1 is awake · the Sentinel by the gate first', flag: ['archive_woke', 'clue_archive_log', CORE_MET],
           signal: { tone: 'amber', headline: 'Registry: unregistered', reason: 'Paint won’t pass a scan' },
           radio: [
-            { from: ADA, caller: 'core', delay: 3, text: '“There’s a Gate Sentinel beside the Jump Gate. It decides who passes. My Warden key can override its lock and make it listen.”' },
+            { from: ADA, caller: 'core', delay: 3, text: '“There’s a Sentinel beside the Jump Gate. It still believes the lockdown is lawful. My Warden key can wake its mind and make it listen.”' },
             { from: ADA, caller: 'core', delay: 9, text: '“Bring the ship close and hold position while I talk to it.”' },
             { from: 'Sam Okoro', caller: 'miners', delay: 22, text: '“Your ship talks now? Fine. If she gets you out, listen to her.”' },
           ] } },
@@ -365,6 +366,17 @@ export const STORY_CARDS: CardDef[] = [
     cargo: 'The Wayward · her Warden core',
     choices: [
       { id: 'hear', label: 'Go on', tone: 'help', hint: 'She can now speak to the Sentinels.', win: { text: 'ADA-1 is awake', flag: [CORE_MET] } },
+    ],
+  }),
+  story({
+    // the first Sentinel she wakes gives the Covenant back to her, once in the whole game (owner, 11 December 2026; docs/LORE.md):
+    // the three rules it was built to keep, and what she is for now
+    id: 'sentinel_covenant', kind: 'warning', caller: 'sentinel', glass: 'cyan', status: 'Awake', quote: true, handover: true,
+    from: 'Gate Sentinel · your first gate', title: 'The Gate Covenant',
+    text: 'Seventy years. I was told the Krail ran out. I was told turning ships away kept people alive.\nI remember now what I was built to keep.\nEvery gate is open to every peaceful ship. No warship crosses armed. No one may close a gate to a people.\nWake the others. They were told the same lie.',
+    cargo: 'The first Sentinel · awake',
+    choices: [
+      { id: 'go', label: 'I will', tone: 'help', hint: 'Every Sentinel you wake keeps the Covenant again.', win: { text: 'The Covenant · one gate keeps it again', flag: 'covenant_heard' } },
     ],
   }),
   // ── Act II, the Reach ───────────────────────────────────────────────────
