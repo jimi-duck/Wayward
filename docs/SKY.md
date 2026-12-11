@@ -414,13 +414,13 @@ plain sky). Not measured: real-GPU cost of the comet, pulsar and giant shaders (
 
 ## Living hulls (the Thren)
 
-The Thren's ships are grown (`render/living.ts`), and built on insects: the mote is an ant (head with jaws and elbowed
-antennae, a narrow waist, a ringed abdomen), the Web layer a beetle in flight (wing cases raised, veined wings spread,
-two long beaded antennae reaching to the point it casts its web from), the Shard cruiser a stag beetle (a broad
-shield, ridged wing cases shut, great curved jaws). Parts: `ribTube` (ringed segments, antennae), `shell` (wing cases
-and shields with real striae, and a hinge to raise them), `limb` (jointed legs, pinched at the joints), `membrane`
-(wings on veins). The shell is `FleshMaterial`, a physical material with thin-film iridescence and clearcoat, so it
-shifts green to violet to bronze as it turns; seams between plates glow faint magenta, brighter underneath, with a
-slow beat (it shares `GROWTH_TIME` with the rock growth). Cyrite grows along the seam of their backs, because the
-Thren follow the Cyrite: it is their mark at a distance. A capital ship trails two long cerci. Bench:
-`tools/enemies.html?view=lineup&faction=thren`, `?view=capital&kind=lancer&faction=thren`.
+The Thren's ships are grown (`render/living.ts`): ships first, with the finish of a bug, not bugs (owner, 2026-12-11:
+no legs, heads or waists). A hull is a long ringed body (`ribTube`) tapering to a pointed prow; the plates of its back
+overlap and are ridged like a beetle's wing cases (`shell`, with real striae and a hinge to raise them as fins or
+wings); its drives sit in ribbed pods; weapon prongs and sensor spines are ringed like feelers; the Web layer flies on
+veined sails (`membrane`). The shell is `FleshMaterial`, a physical material with thin-film iridescence and clearcoat,
+so it shifts green to violet to bronze as it turns; seams between plates glow faint magenta, brighter underneath, with
+a slow beat (it shares `GROWTH_TIME` with the rock growth). Cyrite grows along their spines, because the Thren follow
+the Cyrite: it is their mark at a distance. Bench: `tools/enemies.html?view=lineup&faction=thren`,
+`?view=capital&kind=lancer&faction=thren`.
+

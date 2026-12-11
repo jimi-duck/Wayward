@@ -1,5 +1,5 @@
 import { Kit, seeded, type V3 } from './kit';
-import { limb, membrane, ribTube, shell } from './living';
+import { membrane, ribTube, shell } from './living';
 import type { AlienKind, EliteId, Faction } from '../sim/enemies';
 
 // ── the hulls, designed ──────────────────────────────────────────────────
@@ -615,79 +615,76 @@ function antenna(s: Ship, path: V3[], r: number, n: number): void {
   s.k.add('flesh', ribTube(path, (t) => r * (1 - 0.55 * t), { ribs: n, radial: 5, steps: 3, depth: 0.4, glow: 0.5 }));
 }
 
-/**
- * Six legs from the thorax, at `xs` (fore, mid, hind), folded for flight: a hip, a femur out and up, a tibia down and
- * back, a short foot. The fore pair reach forward and the hind pair back, as an insect's do.
- */
-function legs(s: Ship, xs: [number, number, number], y: number, z0: number, span: number, drop: number, r: number): void {
-  for (const sd of [-1, 1]) xs.forEach((x, i) => {
-    const lean = (1 - i) * 0.35;
-    const hip: V3 = [x, y, sd * z0], knee: V3 = [x + lean * span * 0.4, y + drop * 0.35, sd * (z0 + span * 0.55)];
-    const ankle: V3 = [x + lean * span - span * 0.25, y - drop, sd * (z0 + span * 0.8)], foot: V3 = [x + lean * span * 1.2 - span * 0.45, y - drop * 1.2, sd * (z0 + span * 0.75)];
-    s.k.add('flesh', limb([hip, knee, ankle, foot], r, r * 0.45));
-  });
+/** A drive pod: a ribbed nacelle along x with a violet core at its stern. Pushes the engine. */
+function pod(s: Ship, x0: number, x1: number, y: number, z: number, r: number, ribs: number): void {
+  body(s, x0, x1, r, ribs, { peak: 0.35, squash: 0.9, y, z, radial: 10, steps: 4, depth: 0.16 });
+  shard(s, 'violet', r * 0.4, r * 1.1, [x0 + r * 0.25, y, z], [0, 0, Math.PI / 2]);
+  s.engines.push([x0 - r * 0.2, y, z]);
 }
 
-/** The Web layer: a beetle in flight, its wing cases raised and veined wings spread, two long antennae reaching forward to the point it casts its web from. */
+/**
+ * The Web layer: a slim grown hull, a shell of armour over its back, two plated fins raised like half-open wing cases
+ * with veined sails between them, and two long prongs reaching forward to the point it casts its web from.
+ */
 const threnWeaver: Draw = (s) => {
   const k = s.k;
-  body(s, -0.86, 0.1, 0.27, 6, { peak: 0.4, squash: 0.62, y: -0.03, depth: 0.12 });
-  body(s, 0.04, 0.52, 0.22, 1, { squash: 0.66, y: 0.0 });
-  body(s, 0.48, 0.76, 0.12, 1, { squash: 0.8, y: -0.01 });
+  body(s, -0.9, 1.0, 0.24, 9, { peak: 0.32, squash: 0.62, ridge: 0.05, depth: 0.1 });
   for (const sd of [-1, 1]) {
-    k.add('flesh', shell([0.28, 0.01, 0], [0.26, 0.17, 0.25], sd, { s0: -0.95, s1: 1, phi: 1.6, gap: 0, striae: 0 }));
-    k.add('flesh', shell([-0.33, 0.03, 0], [0.56, 0.2, 0.3], sd, { s0: -1, s1: 0.92, phi: 1.6, open: 0.85, tip: 0.8 }));
+    k.add('flesh', shell([0.12, 0.02, 0], [0.62, 0.16, 0.24], sd, { s0: -1, s1: 0.98, phi: 1.5, striae: 7, tip: 0.6 }));
+    k.add('flesh', shell([-0.3, 0.04, 0.12 * sd], [0.48, 0.1, 0.36], sd, { s0: -1, s1: 0.9, phi: 1.3, open: 0.5, tip: 0.8, striae: 6 }));
     const L = sd === 1 ? 1.0 : 0.9;
-    k.add('flesh', membrane([0.02, 0.1, 0.12 * sd], [[0.14, 0.14, 0.42 * sd], [-0.08, 0.18, 1.0 * L * sd], [-0.46, 0.15, 0.96 * L * sd], [-0.8, 0.09, 0.56 * sd], [-0.62, 0.07, 0.16 * sd]], { scallop: 0.18, ridge: 0.012, glow: 0.3 }));
-    antenna(s, [[0.72, 0.06, 0.05 * sd], [1.0, 0.15, 0.33 * sd], [1.34, 0.07, 0.3 * sd], [1.5, 0, 0.05 * sd]], 0.03, 14);
-    s.lamp(0.7, 0.06, 0.1 * sd, 0.04);
+    k.add('flesh', membrane([0.05, 0.02, 0.18 * sd], [[0.1, 0.03, 0.4 * sd], [-0.15, 0.05, 0.95 * L * sd], [-0.55, 0.03, 0.9 * L * sd], [-0.82, 0.0, 0.45 * sd], [-0.62, 0.0, 0.18 * sd]], { scallop: 0.16, ridge: 0.012, glow: 0.3 }));
+    // the web-caster prongs, ringed like a feeler, from the shoulders to one focal point ahead
+    antenna(s, [[0.5, 0.0, 0.14 * sd], [0.95, 0.04, 0.36 * sd], [1.32, 0.02, 0.26 * sd], [1.5, 0, 0.04 * sd]], 0.035, 12);
+    pod(s, -0.88, -0.38, -0.04, 0.2 * sd, 0.09, 4);
   }
-  legs(s, [0.38, 0.22, 0.06], -0.1, 0.1, 0.3, 0.12, 0.028);
-  cyrite(s, 0.3, 0.12, 0.17, 2, 0.05, 0.26);
+  cyrite(s, 0.25, -0.2, 0.16, 3, 0.04, 0.24);
   shard(s, 'violet', 0.06, 0.26, [1.5, 0, 0], [0, 0, Math.PI / 2]);
   s.lamp(1.5, 0, 0, 0.06);
-  s.engines.push([-0.88, -0.03, 0]);
-  shard(s, 'violet', 0.09, 0.24, [-0.84, -0.03, 0], [0, 0, Math.PI / 2]);
+  s.lamp(0.7, 0.08, 0, 0.1, 0.025);
+  s.engines.push([-0.92, 0, 0]);
 };
 
-/** The Shard cruiser: a heavy stag beetle, its wing cases shut and ridged, a broad shield, great curved jaws, and Cyrite grown along the seam of its back. */
+/**
+ * The Shard cruiser: a long armoured hull, the plates of its back overlapping like a beetle's and ridged, a pointed
+ * shield for a prow, two short weapon prongs, ribbed drive pods slung either side, and Cyrite grown along its spine.
+ */
 const threnLancer: Draw = (s) => {
   const k = s.k;
-  body(s, -1.08, 0.05, 0.36, 6, { peak: 0.45, squash: 0.55, y: -0.06, depth: 0.1 });
-  body(s, 0.05, 0.72, 0.3, 1, { squash: 0.6, y: -0.02 });
-  body(s, 0.66, 0.98, 0.18, 1, { squash: 0.62, y: -0.02 });
+  body(s, -1.1, 1.18, 0.34, 12, { peak: 0.36, squash: 0.52, ridge: 0.05, y: -0.04, depth: 0.1 });
   for (const sd of [-1, 1]) {
-    k.add('flesh', shell([-0.44, -0.01, 0], [0.66, 0.3, 0.4], sd, { s0: -1, s1: 0.96, phi: 1.85, striae: 11, tip: 0.75 }));
-    k.add('flesh', shell([0.4, 0.0, 0], [0.34, 0.25, 0.38], sd, { s0: -0.98, s1: 1, phi: 1.85, gap: 0, striae: 0 }));
-    // the jaws: long, curved in, a tooth on the inner edge
-    feeler(s, [[0.9, 0.0, 0.1 * sd], [1.16, 0.06, 0.3 * sd], [1.4, 0.05, 0.22 * sd], [1.48, 0.03, 0.05 * sd]], 0.07, 0.014, 4, 0.3);
-    feeler(s, [[1.2, 0.05, 0.27 * sd], [1.26, 0.05, 0.18 * sd]], 0.03, 0.008, 1, 0.2);
-    antenna(s, [[0.9, 0.08, 0.13 * sd], [0.98, 0.2, 0.24 * sd], [1.1, 0.24, 0.34 * sd]], 0.02, 7);
-    s.lamp(0.9, 0.06, 0.15 * sd, 0.05);
+    // the back: two long ridged plates meeting on the spine, and a pointed shield over the prow
+    k.add('flesh', shell([-0.25, 0.0, 0], [0.8, 0.22, 0.36], sd, { s0: -1, s1: 0.9, phi: 1.7, striae: 10, tip: 0.65 }));
+    k.add('flesh', shell([0.72, -0.01, 0], [0.48, 0.15, 0.25], sd, { s0: -0.85, s1: 1, phi: 1.7, gap: 0.02, striae: 4, tip: 0.5 }));
+    // weapon prongs under the prow, curving in a little
+    feeler(s, [[0.95, -0.08, 0.1 * sd], [1.2, -0.07, 0.17 * sd], [1.38, -0.06, 0.1 * sd]], 0.045, 0.01, 4, 0.4);
+    // sensor spines swept back off the shield
+    antenna(s, [[0.85, 0.08, 0.1 * sd], [0.6, 0.22, 0.22 * sd], [0.3, 0.26, 0.3 * sd]], 0.016, 8);
+    pod(s, -1.0, -0.15, -0.08, 0.42 * sd, 0.13, 6);
+    // a grown strut from the hull to each pod
+    feeler(s, [[-0.45, -0.06, 0.2 * sd], [-0.55, -0.08, 0.34 * sd]], 0.05, 0.04, 2, 0.3);
+    for (let i = 0; i < 3; i++) s.lamp(0.3 - i * 0.3, -0.02, 0.37 * sd, 0.04);
   }
-  legs(s, [0.5, 0.2, -0.15], -0.16, 0.18, 0.45, 0.2, 0.04);
-  // the shard ridge: Cyrite along the seam where the cases meet
-  cyrite(s, -0.05, -0.75, 0.27, 5, 0.035, 0.24, 0.01);
-  s.lamp(0.2, 0.3, 0, 0.12, 0.03);
-  for (const z of [-0.16, 0, 0.16]) { shard(s, 'violet', 0.045, 0.16, [-1.04, -0.06, z], [0, 0, Math.PI / 2]); s.engines.push([-1.1, -0.06, z]); }
+  cyrite(s, 0.2, -0.8, 0.22, 6, 0.035, 0.26, 0.01);
+  s.lamp(0.95, 0.1, 0, 0.12, 0.025);
+  shard(s, 'violet', 0.05, 0.18, [-1.08, -0.04, 0], [0, 0, Math.PI / 2]);
+  s.engines.push([-1.14, -0.04, 0]);
 };
 
-/** The Thren mote: an ant on the wing. Head with jaws and elbowed antennae, a narrow waist, a ringed abdomen, six folded legs. */
+/** The Thren mote: a small grown fighter, a ringed hull with two plated wings and a pair of forward prongs. */
 const threnScout: Draw = (s) => {
-  body(s, -0.76, -0.12, 0.26, 5, { peak: 0.45, squash: 0.82, y: 0.02, radial: 10, steps: 4, depth: 0.12 });
-  body(s, -0.17, -0.02, 0.075, 1, { squash: 1.1, radial: 8, steps: 5 });
-  body(s, -0.05, 0.42, 0.13, 2, { peak: 0.5, squash: 0.95, y: 0.03, radial: 10, steps: 4, depth: 0.12 });
-  body(s, 0.4, 0.78, 0.16, 1, { squash: 0.82, y: 0.05, radial: 10, steps: 5 });
+  const k = s.k;
+  body(s, -0.7, 0.9, 0.2, 7, { peak: 0.38, squash: 0.7, radial: 10, steps: 4, depth: 0.12 });
   for (const sd of [-1, 1]) {
-    feeler(s, [[0.72, 0.0, 0.08 * sd], [0.92, -0.01, 0.15 * sd], [1.02, -0.02, 0.04 * sd]], 0.03, 0.008, 3, 0.3, 5);
-    s.k.add('flesh', limb([[0.68, 0.14, 0.06 * sd], [0.6, 0.32, 0.17 * sd]], 0.018, 0.015));
-    antenna(s, [[0.6, 0.32, 0.17 * sd], [0.86, 0.36, 0.27 * sd], [1.06, 0.26, 0.31 * sd]], 0.016, 8);
-    s.lamp(0.66, 0.08, 0.12 * sd, 0.04);
+    k.add('flesh', shell([0.1, 0.01, 0], [0.5, 0.13, 0.2], sd, { s0: -1, s1: 0.95, phi: 1.5, striae: 5, tip: 0.6 }));
+    // the wings: plates swept back and set wide, ridged, a lit seam on the trailing edge
+    k.add('flesh', shell([-0.2, 0.0, 0.1 * sd], [0.42, 0.06, 0.62], sd, { s0: -1, s1: 0.7, phi: 1.2, open: 0.25, tip: 1.2, striae: 4 }));
+    feeler(s, [[0.55, -0.03, 0.1 * sd], [0.82, -0.03, 0.15 * sd], [1.0, -0.02, 0.06 * sd]], 0.035, 0.008, 3, 0.4, 5);
+    s.lamp(0.5, 0.06, 0.12 * sd, 0.04);
   }
-  legs(s, [0.32, 0.18, 0.04], -0.05, 0.07, 0.36, 0.17, 0.022);
-  cyrite(s, -0.3, -0.45, 0.22, 2, 0.04, 0.2);
-  s.engines.push([-0.78, 0.02, 0]);
-  shard(s, 'violet', 0.07, 0.2, [-0.74, 0.02, 0], [0, 0, Math.PI / 2]);
+  cyrite(s, -0.05, -0.3, 0.13, 2, 0.03, 0.18);
+  s.engines.push([-0.72, 0, 0]);
+  shard(s, 'violet', 0.07, 0.2, [-0.68, 0, 0], [0, 0, Math.PI / 2]);
 };
 
 
