@@ -29,3 +29,8 @@ Narrows (nothing of the Reach played) and ends at the jump to the Rift, a wreck,
 - The Thren as a persistent threat (owner, 6 December 2026; docs/SENTINELS.md): Kessel Hold's system has `thren` 0.15
   (a knot of three motes, the first after 150 s, then every 100 to 200 s). 6 runs a row: story only 6/6, everything
   5/6 with one wreck. Within the target.
+
+- Residents (owner, 6 December 2026: "see more of them… the other aliens"; sim/residents.ts): two Voice drones at the
+  Sentinel, which scatter six seconds after ADA-1 names them. Before that fix they sat in her fight at the Sentinel, were
+  provoked and wrecked her (9 drone hits in 6 runs). 16 runs a row, same seeds, with and without them: story only
+  14/16 and 15/16, everything 11/16 and 11/16. Within the noise.

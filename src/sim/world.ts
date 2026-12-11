@@ -55,6 +55,7 @@ import { DEPOT_LINE, lockLifted, painted, paintDue, PAINT_LINE, YARD_ZAP, YARD_R
 import { HOLD_R, RECOVERY_CONTROLS, RECOVERY_T, SAM_CALL_R, recovering, recoveryStep } from './recovery';
 import { Traffic, trafficPlan } from './traffic';
 import { RelayWake } from './relaywake';
+import { Residents } from './residents';
 import { HUB_SIGHT, Raids, layExpanse } from './expanse';
 import { Cordon } from './cordon';
 import { Gathering } from './gathering';
@@ -543,7 +544,7 @@ export class World implements EncounterHost {
     this.auditCalled = false;
     this.paintCalled = false; this.yardT = 0; this.yardAt = Infinity; this.yardBeat = 0; this.yardPhase = 0; this.wakeHerald = false; this.nedSaid = false;
     this.recoverT = 0;
-    this.placeHold = 0; this.placeHoldOf = ''; this.mover = null; this.escort = null; this.anchor = null; this.uplink = 0; this.relay = new RelayWake(this); this.mainLines = new Set(); this.listenAt = Infinity;
+    this.placeHold = 0; this.placeHoldOf = ''; this.mover = null; this.escort = null; this.anchor = null; this.uplink = 0; this.relay = new RelayWake(this); this.residents = new Residents(this); this.mainLines = new Set(); this.listenAt = Infinity;
     this.radioQ = [];
     this.floor = new Floor();
     this.ghost = null; this.ghostMade = false; this.ghostWait = 0; this.ghostAge = 0;
@@ -1479,7 +1480,8 @@ export class World implements EncounterHost {
   private gunfireDraws(t: number): void {
     const b = this.bk!, s = this.ship;
     if (b.def.quiet || (b.def.thren ?? 0) <= 0.05) return;
-    const thren = this.aliens.filter((a) => a.faction === 'thren');
+    // (a hub's resident is scenery: it neither draws a knot nor holds the next one back; sim/residents.ts)
+    const thren = this.aliens.filter((a) => a.faction === 'thren' && !this.residents.owns(a));
     // one drawn knot at a time: a fight with them must be one a pilot can finish
     if (!thren.length) { b.drawn = false; return; }
     if (b.drawn || !thren.some((a) => Math.hypot(a.x - s.x, a.z - s.z) < THREN_JAM)) return;
@@ -2276,6 +2278,8 @@ export class World implements EncounterHost {
 
   /** The stop's Warden relay, woken by her (sim/relaywake.ts): its state lives there, and these say what it is now. */
   private relay = new RelayWake(this);
+  /** Who lives in a hub besides the people: the Thren and the Voice, seen, not fought (sim/residents.ts). */
+  private residents = new Residents(this);
   /** The Expanse's raids and hubs (sim/expanse.ts); null elsewhere. */
   raids: Raids | null = null;
   /** A road gate's relay that she wakes herself (sim/relaywake.ts). */
@@ -2595,6 +2599,7 @@ export class World implements EncounterHost {
     if (this.flags.has(ON_ROAD)) derive(this.flags);
     else for (const [clue, sig] of SIG_CLUES) if (this.flags.has(clue)) this.flags.add(sig);
     this.stepArea(t);
+    this.residents.step();
     this.stepEcho();
     if (this.script) for (const o of this.script.step(this.scriptCtx(busy, t))) this.playOutput(o);
     if (b.def.script === 'narrows' && this.flags.has(ON_ROAD)) this.stepNarrows(t);
@@ -2956,7 +2961,7 @@ export class World implements EncounterHost {
     if (out.stock) for (const k of ['shield', 'yield'] as const) { const n = out.stock[k]; if (n) this.powers[k] = Math.min(POWER_STOCK_MAX[k]!, this.powers[k] + n); }
     if (out.score) this.addScore(out.score, 'events');
     if (b && out.heat) b.heat = Math.min(1, Math.max(0, b.heat + out.heat));
-    if (out.hostile) for (const al of this.aliens) if (al.ward) provoke(al, this.events);
+    if (out.hostile) for (const al of this.aliens) if (al.ward && !this.residents.owns(al)) provoke(al, this.events);
     if (out.redo) { this.redo = true; this.events.push({ type: 'redo' }); }
     if (out.fit && !this.levels[out.fit]) { this.setLevels({ ...this.levels, [out.fit]: 1 }); this.events.push({ type: 'fitted', id: out.fit }); }
     for (const f of [out.flag ?? []].flat()) this.flags.add(f);
@@ -4104,7 +4109,7 @@ export class World implements EncounterHost {
     if (src === 'torpedo' && al.mark > 0) dmg *= this.stats.markBonus;
     // she is firing on it: a cargo ship in a strike job, or a hull of traffic, is hers to lock from now on (a job's own fleet is not)
     if ((al.ward || al.bystander) && !al.job && (src === 'laser' || src === 'torpedo' || src === 'mine' || src === 'arc' || src === 'ram')) al.hunted = true;
-    if (al.ward && src !== 'hazard' && src !== 'plasma') { this.stage?.shot(this, al); this.cordon?.shot(this, al); }
+    if (al.ward && src !== 'hazard' && src !== 'plasma') { if (this.residents.owns(al)) this.residents.shot(al); else { this.stage?.shot(this, al); this.cordon?.shot(this, al); } }
     if (this.traffic && src !== 'hazard' && src !== 'plasma') this.traffic.hit(this, al, al.hp - dmg <= 0);
     al.soaked += dmg;
     al.hp -= dmg;

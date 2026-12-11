@@ -1,0 +1,92 @@
+import type { World } from './world';
+import type { Alien } from './enemies';
+import { leave, provoke } from './enemies';
+import { relayOf } from './breakout';
+import { ADA } from '../content/story';
+import type { Resident } from '../content/hubs';
+import { t as tr } from '../i18n';
+
+// ── who lives in a hub ─────────────────────────────────────────────────────
+// The Thren and the Voice, seen more (owner, 6 December 2026; docs/SENTINELS.md): Voice drones at the Marches' Sentinel, a weaver
+// in a Belt wreck, a far shimmer in the Reach (content/hubs.ts residents). They are there when she arrives, keep to themselves
+// (wary: they turn only if shot) and ADA-1 names each once, when she first comes near. Voice drones scatter a few seconds after,
+// so they are never in her fight at the Sentinel.
+
+/** The flag that says ADA-1 has named a hub's resident: once a journey. */
+export const residentSaid = (stop: string, i: number): string => `resident_${stop}_${i}`;
+
+export class Residents {
+  private spawned = false;
+  private hulls: Alien[][] = [];
+  /** When each was named (run seconds), for the shy ones. */
+  private namedAt: number[] = [];
+
+  constructor(private readonly w: World) {}
+
+  /** Where a resident lives in this system, or null if the system has no such place. */
+  private anchor(r: Resident): { x: number; z: number } | null {
+    const b = this.w.bk;
+    if (!b) return null;
+    const base = r.at === 'relay' ? relayOf(b) : b.areas?.find((a) => a.script === r.at) ?? null;
+    return base ? { x: base.x + r.dx, z: base.z + r.dz } : null;
+  }
+
+  step(): void {
+    const b = this.w.bk, hub = b?.def.hub, list = hub?.residents;
+    if (!b || !hub || !list?.length) return;
+    if (!this.spawned) {
+      this.spawned = true;
+      this.hulls = list.map((r) => (r.until && this.w.flags.has(r.until) ? [] : this.spawn(r)));
+    }
+    const s = this.w.ship;
+    list.forEach((r, i) => {
+      const alive = (this.hulls[i] = (this.hulls[i] ?? []).filter((a) => this.w.aliens.includes(a)));
+      if (!alive.length) return;
+      // gone once she has done what drives them off: the Voice does not pick at a Sentinel that is awake
+      const named = this.namedAt[i];
+      if ((r.until && this.w.flags.has(r.until)) || (r.shy !== undefined && named !== undefined && this.w.runTime - named > r.shy)) { for (const a of alive) if (a.ward) { leave(a); delete a.ward; } this.hulls[i] = []; return; }
+      const key = residentSaid(hub.stop, i);
+      if (named !== undefined || this.w.phase !== 'play') return;
+      if (alive.some((a) => Math.hypot(a.x - s.x, a.z - s.z) < r.sayR)) {
+        this.namedAt[i] = this.w.runTime;
+        // (a crossing waits where it is until she has seen it, then drifts away off the lanes)
+        if (r.act === 'pass') for (const a of alive) if (a.ward) { a.ward.act = 'pass'; a.ax = a.ward.hx = a.x + Math.sign(r.dx || 1) * 1400; a.az = a.ward.hz = a.z + r.dz * 2; }
+        // (ADA-1 names each once a journey; seen again on a later visit, it is only seen)
+        if (this.w.flags.has(key)) return;
+        this.w.flags.add(key);
+        this.w.radioLines(key, tr(ADA), 'core', [tr(r.say)], 0);
+      }
+    });
+  }
+
+  /** One of a hub's residents: no job's and no card's business (sim/world.ts leaves it out of theirs). */
+  owns(al: Alien): boolean { return this.hulls.some((g) => g.includes(al)); }
+
+  /** She shot one: it and its kind turn on her (wary: only if shot). */
+  shot(al: Alien): void {
+    const g = this.hulls.find((x) => x.includes(al));
+    for (const a of g ?? []) if (a.ward && this.w.aliens.includes(a)) provoke(a, this.w.events);
+  }
+
+  private spawn(r: Resident): Alien[] {
+    const at = this.anchor(r);
+    if (!at) return [];
+    // (scenery: the run's dice are put back afterwards, so the rest of the system plays as it would without it)
+    const dice = this.w.rng.state;
+    const out: Alien[] = [];
+    for (let i = 0; i < r.n; i++) {
+      const k = (i / r.n) * Math.PI * 2;
+      const x = at.x + Math.cos(k) * (r.n > 1 ? 9 : 0), z = at.z + Math.sin(k) * (r.n > 1 ? 9 : 0);
+      const al = this.w.spawnHostile(r.variant, { x, y: this.w.rng.range(-1.5, 1.5), z }, null, true);
+      al.canCloak = false; al.cloak = 0;
+      al.mode = 'drift'; al.escort = false;
+      // it holds where it lives; a crossing sets off once she has seen it (step)
+      al.ax = x; al.az = z;
+      al.ward = { act: 'hold', temper: 'wary', hx: x, hz: z, ring: 30, warned: 0, tag: r.tag };
+      if (r.act === 'pass') al.spK *= 0.6;
+      out.push(al);
+    }
+    this.w.rng.state = dice;
+    return out;
+  }
+}

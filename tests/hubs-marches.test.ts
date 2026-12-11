@@ -7,6 +7,7 @@ import { journeyAtHub } from '../src/sim/skip';
 import { World } from '../src/sim/world';
 import { navPlaces } from '../src/sim/nav';
 import { boardAsked } from '../src/content/board';
+import { residentSaid } from '../src/sim/residents';
 
 // The Marches as a hub (content/hubs.ts, `?hubs=kessel`, owner 4 December 2026): through the Narrows straight to Kessel Hold, which
 // folds in Wake, Tamsin Field, the Long Walk, Gannet Reach and Sallow Port; its gate is dark until the moot has heard her and the
@@ -118,5 +119,23 @@ describe('the Marches as a hub system', () => {
       w.berthSeen(b.id);
       expect(w.berthDue()).toBeNull();
     }
+  });
+});
+
+// the Voice, seen (owner, 6 December 2026; sim/residents.ts): drones pick at the Sentinel's mast, ADA-1 names them once, they go when it wakes
+describe('who lives in Kessel Hold', () => {
+  it('has Voice drones at the Sentinel that keep to themselves, named once, gone once it is awake', () => {
+    const { w } = kessel();
+    w.step(STEP, NO);
+    const drones = () => w.aliens.filter((a) => a.ward?.tag === 'Voice drones');
+    expect(drones().length).toBe(2);
+    expect(drones().every((a) => a.ward!.temper === 'wary')).toBe(true);
+    const d = drones()[0]!;
+    w.ship.x = d.x + 60; w.ship.z = d.z; w.ship.vx = w.ship.vz = 0;
+    for (let i = 0; i < 2 / STEP; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
+    expect(w.flags.has(residentSaid('m_kessel', 0))).toBe(true);
+    w.flags.add('relay_m_kessel');
+    w.step(STEP, NO);
+    expect(drones().length).toBe(0);
   });
 });

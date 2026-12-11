@@ -28,3 +28,8 @@ and a Jump Gate dark until Ada's recorder is cut free and the relay is awake. Ea
 - The Thren as a persistent threat (owner, 6 December 2026; docs/SENTINELS.md). 6 runs a row, same seeds:
   none: story only 5/6, everything 5/6; `thren` 0.35: 3/6 and 1/6; 0.15: 4/6 and 3/6; **0.1** (kept): 4/6 and 5/6.
   A swarm is three motes, the first after 150 s. The Belt is already the hardest hub for the bare-ship pilot.
+
+- Residents (sim/residents.ts): a weaver nesting at the Graveyard, wary, left out of the gunfire that draws a knot.
+  16 runs a row, same seeds, with and without it: story only 10/16 and 13/16, everything 13/16 and 12/16. No wreck came
+  from the weaver itself (one web hit in six debug runs); the story-only runs that differ die to mote knots after the
+  Sentinel. Watch this one: the Belt is the hardest hub for the bare-ship pilot.
