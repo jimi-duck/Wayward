@@ -150,16 +150,14 @@ export class RelayWake {
     // past the first system the gate's Sentinel speaks for itself: the key overrides its lock, and then it lifts its rule
     if (!this.hearing && !b.def.first && (b.def.hub || !reach) && r.stage === 1) this.w.radioLines('sentinel_override', tr(SENTINEL), 'sentinel', [tr(SENTINEL_OVERRIDE)], 1);
     // (a convinced Sentinel opens the gate in its own words; a forced one says it has lost the gate)
-    if (!b.def.first && r.stage === 3) this.w.radioLines('sentinel_open', tr(SENTINEL), 'sentinel', [tr(this.hearing && this.forced ? SENTINEL_LOCKOUT : SENTINEL_OPEN)], 1);
+    // (a Sentinel that heard her out has said so in its verdict: its stage-one words would come after it, out of order; owner, 11 December 2026)
+    if (!b.def.first && r.stage === 3 && !(this.hearing && !this.forced)) this.w.radioLines('sentinel_open', tr(SENTINEL), 'sentinel', [tr(this.hearing && this.forced ? SENTINEL_LOCKOUT : SENTINEL_OPEN)], 1);
     // ...and, convinced, it gives back what it saw the night the gates locked (content/sentinels.ts; docs/LORE.md)
     const memory = b.def.script ? MEMORY[b.def.script] : undefined;
     if (!b.def.first && r.stage === 3 && memory && !this.forced) this.w.radioLines(`sentinel_memory_${b.def.script}`, tr(SENTINEL), 'sentinel', [tr(memory)], MEMORY_AT);
     // the network passes word down the line: the next Sentinel has heard her name from the last (once it has one to pass)
-    if (!b.def.first && r.stage === 1 && b.def.script) {
-      const passed = passedWord(b.def.script, this.w.flags);
-      const word = passed === 'forced' ? WORD_FORCED : passed === 'trusted' ? WORD_TRUSTED : null;
-      if (word) this.w.radioLines('sentinel_word', tr(SENTINEL), 'sentinel', [tr(word)], 4);
-    }
+    // (a Sentinel that hears her out says it as it wakes, before its verdict: stepHearing)
+    if (!b.def.first && r.stage === 1 && !this.hearing) this.passWord(4);
     // (elsewhere the last stage is told by the stop's own row: "Warden key accepted", content/script/arrivals.ts)
     // a split relay: this mast is awake, the next is marked (the core wakes on the third)
     // (a convinced Sentinel opens all three masts at once: she never flies between them)
@@ -252,6 +250,15 @@ export class RelayWake {
     return sentinelRecords(this.w.flags, b.def.region ?? 0, (stop && BOARDS.find((x) => x.stop === stop)?.cards) || []);
   }
 
+  /** The network's word down the line: the Sentinel has heard her name from the last one (once there is one to pass). */
+  private passWord(delay: number): void {
+    const script = this.w.bk?.def.script;
+    if (!script) return;
+    const passed = passedWord(script, this.w.flags);
+    const word = passed === 'forced' ? WORD_FORCED : passed === 'trusted' ? WORD_TRUSTED : null;
+    if (word) this.w.radioLines('sentinel_word', tr(SENTINEL), 'sentinel', [tr(word)], delay);
+  }
+
   /** The hearing's step: true once the charge may run (it is opening the gate, or she is forcing it). */
   private stepHearing(dt: number): boolean {
     const key = this.key;
@@ -274,7 +281,10 @@ export class RelayWake {
     if (this.link < 1) {
       if (this.uplinking && !this.uplinkBlock) {
         this.link = Math.min(1, this.link + dt / CONNECT_T);
-        if (this.link >= 1) this.w.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Sentinel awake', reason: 'it still believes the lockdown · convince it', main: true });
+        if (this.link >= 1) {
+          this.w.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Sentinel awake', reason: 'it still believes the lockdown · convince it', main: true });
+          this.passWord(1);
+        }
       }
       return false;
     }
@@ -317,6 +327,8 @@ export class RelayWake {
       believed = showed && believes(this.records());
     }
     // 3. its verdict: does her account fit what it holds? (a hub's verdict travels on to the gate system's Sentinel after it)
+    // (its first words, still waiting behind a card, are past now: the verdict would come before them)
+    this.w.dropRadio((id) => id === 'sentinel_word' || id === 'sentinel_override');
     if (believed) {
       this.w.flags.add(`${key}_trusted`);
       if (board) { this.w.flags.add(HUB_TRUSTED); this.w.flags.delete(HUB_FORCED); }

@@ -5,6 +5,7 @@ import { topSpeed } from './ship';
 import { lockLifted, paintAt } from './postjump';
 import type { World } from './world';
 import { courseGuide } from './nav';
+import { lessonOf } from './tutor';
 
 // ── the guide ─────────────────────────────────────────────────────────────
 // What the navigation strip reads: where to go, and who is where, as a bearing
@@ -76,6 +77,17 @@ export function guideTarget(world: World): Guide | null {
   return storyTarget(world);
 }
 
+/**
+ * The lead the HUD's compass tape and radar show: in a lesson, what the lesson points at (the rock, the Work Bay, the raider), else
+ * guideTarget. (Cerro's lessons said "Laser the Cyrite rock" with the tape and radar on the Jump Gate; owner, 11 December 2026.)
+ * The sim's own uses (spawns, the autopilot) keep guideTarget.
+ */
+export function hudLead(world: World): Guide | null {
+  const les = world.alive && world.phase !== 'over' ? lessonOf(world) : null;
+  if (les) return les.mark ? { kind: 'story', name: les.mark.name, x: les.mark.x, z: les.mark.z, r: les.mark.r } : null;
+  return guideTarget(world);
+}
+
 /** The story's objective: an event's marker, else the audit dock until the owner lock is lifted, then the Jump Gate (the port while the clamps close). Null in the arcade between events. */
 export function storyTarget(world: World): Guide | null {
   if (!world.alive || world.phase === 'over') return null;
@@ -90,6 +102,8 @@ export function storyTarget(world: World): Guide | null {
     if (audit && !lockLifted(world.flags)) return { kind: 'audit', name: audit.name, x: audit.x, z: audit.z, r: audit.r };
     // Ned's yard: the autopilot is overridden, the hull is still the company's, the yard is the course
     if (yard && paintAt(world)) return { kind: 'yard', name: yard.name, x: yard.x, z: yard.z, r: yard.r };
+    // ...and after the work, until her letter is read, she stands by there: the marker stays on the yard, not the gate that waits for it
+    if (world.letterDue) return yard ? { kind: 'yard', name: yard.name, x: yard.x, z: yard.z, r: yard.r } : null;
     // inside a hub's point of interest, the story place waiting there is the course: she flew there for it, and the hub's own
     // next step (the dock, the gate) would point her away from it the moment she arrived (owner, 8 December 2026)
     // ...and with a job dealt there instead, its call not yet answered, the place itself (once taken, the job's own marker leads, above)
@@ -99,10 +113,14 @@ export function storyTarget(world: World): Guide | null {
       if (story) return { kind: 'story', name: story.name, x: story.x, z: story.z, r: story.r };
       const poi = world.areaJobWaits ? places.find((p) => p.kind === 'poi' && p.x === here.x && p.z === here.z) : undefined;
       if (poi) return { kind: 'story', name: poi.name, x: poi.x, z: poi.z, r: AREA_ARRIVED, sym: here.sym };
+      // a dock that is the place itself (Kellern's fuel dock): the title names it, so the marker stays on it, not on the gate behind (owner, 11 December 2026)
+      if (world.areaJobWaits && port && Math.hypot(port.x - here.x, port.z - here.z) < here.r) return { kind: 'port', name: port.name, x: port.x, z: port.z, r: port.r };
     }
     // a hub whose next step is at its dock (Halden's Reach opens at Kellern's fuel dock): the dock is the course until it is done
     const need = bk.def.hub?.needs.find((n) => !n.flags.some((f) => world.flags.has(f)));
     if (need?.at === 'port' && port) return { kind: 'port', name: port.name, x: port.x, z: port.z, r: port.r };
+    // ...and one whose story place is done, its card still to come: the marker stays at the place, not on the gate it keeps shut
+    if (need?.at === 'story' && !story && !bk.chase && world.placeLast) return { kind: 'story', name: world.placeLast.name, x: world.placeLast.x, z: world.placeLast.z, r: AREA_ARRIVED };
     // a gate that waits on its relay mast: the mast is the course until it answers
     const relay = places.find((p) => p.kind === 'relay');
     if (relay && world.gateRelay) return { kind: 'relay', name: relay.name, x: relay.x, z: relay.z, r: relay.r };

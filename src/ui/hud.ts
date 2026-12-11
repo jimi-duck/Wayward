@@ -20,6 +20,7 @@ import { POWER_HINT, POWER_LABEL, STOCKED } from '../sim/pickups';
 import { NAMED } from '../content/features';
 import { REPORT_GOOD, REPORT_TEXT, type ReportKind } from '../sim/space';
 import { cargoOf, lessonOf } from '../sim/tutor';
+import { courseTitle } from '../sim/objective';
 import type { World } from '../sim/world';
 import { Radar } from './radar';
 import { Heading } from './guide';
@@ -821,7 +822,8 @@ export class Hud {
         const list = $('obj-list');
         if (list.innerHTML !== html) list.innerHTML = html;
       } else {
-        // the one thing to do now, and at most two quiet lines under it
+        // the one thing to do now, and at most two quiet lines under it; the title itself is sim/objective.ts's
+        const title = () => { const ti = courseTitle(world); return ti ? t(ti.text, ti.vars) : ''; };
         // what the stop asks now (sim/world.ts storyGoal): its line while its beat is to come, then the way out
         const goal = world.storyGoal();
         // a hub system: the gate's needs and the places on the scan, each with where it is (sim/hubboard.ts)
@@ -831,31 +833,31 @@ export class Hud {
         const da = aud ? Math.hypot(aud.x - s.x, aud.z - s.z) : 0;
         if (aud) {
           // Lane Control has the helm (sim/recovery.ts): the objective says so, instead of a notice
-          text($('obj-t'), t(recovering(world.flags) ? 'Vessel flagged for recovery' : 'Dock at the company port'));
+          text($('obj-t'), title());
           text($('obj-left'), range(da));
           ticks($('obj-p'), Math.max(0, 1 - da / (bk.def.lane * 0.65)), 30);
         } else if (paintAt(world)) {
           // the autopilot is overridden and the hull is still the company's: Ned's yard, free, is the course
           const pt = bk.yard!, dpt = Math.hypot(pt.x - s.x, pt.z - s.z);
           // in the ring the work is on: say so, so she holds still
-          text($('obj-t'), t(world.yardPhase >= 2 ? 'Ship systems failing' : world.yardPhase > 0 ? 'Autopilot · Ned is working' : 'Reach Ned’s yard'));
+          text($('obj-t'), title());
           text($('obj-left'), world.yardPhase > 0 ? '' : range(dpt));
           ticks($('obj-p'), Math.max(0, 1 - dpt / (bk.def.lane * 0.65)), 30);
         } else if (world.letterDue) {
           // after the work, until the old letter is read: Ned has the helm and the word, and the relay waits for the letter that names it
-          text($('obj-t'), t(world.yardPhase > 0 ? 'Autopilot · Ned is working' : 'Stand by for Ned'));
+          text($('obj-t'), title());
           text($('obj-left'), '');
           ticks($('obj-p'), 0, 30);
         } else if (world.storyPlace && !bk.chase) {
           // the stop's story place (sim/places.ts): what to do there, and how far, or how much of the hold is done
           const sp = world.storyPlace, dsp = Math.hypot(sp.x - s.x, sp.z - s.z), hold = 'hold' in sp.def.act ? sp.def.act.hold : 0;
-          text($('obj-t'), t(sp.def.verb));
+          text($('obj-t'), title());
           text($('obj-left'), hold && dsp <= sp.def.r ? `${Math.ceil(hold * (1 - sp.held))} s` : range(dsp));
           ticks($('obj-p'), hold && dsp <= sp.def.r ? sp.held : Math.max(0, 1 - dsp / bk.def.lane), 30);
         } else if (world.here && world.areaJobWaits && !bk.chase) {
           // a hub place whose job waits on its call: the place is where the marker points, so it is the line too (owner, 8 December 2026)
           const h = world.here, dh = Math.hypot(h.x - s.x, h.z - s.z);
-          text($('obj-t'), t(h.name));
+          text($('obj-t'), title());
           text($('obj-left'), range(dh));
           ticks($('obj-p'), Math.max(0, 1 - dh / h.r), 30);
         } else {
@@ -869,7 +871,7 @@ export class Hud {
           const gt = world.gateTimer;
           // a relay she wakes herself (sim/uplink.ts): the uplink is the objective, ahead of the stop's own line, and its charge the bar
           const wake = mast && world.wakeRelay ? world.uplinkShown : -1;
-          text($('obj-t'), wake >= 0 ? t(world.uplinkBlock || (world.uplinking || world.sentinelPhase === 'force' || world.sentinelPhase === 'trust' ? world.uplinkLine : world.sentinelPhase === 'connect' ? 'Connect to the Sentinel' : world.sentinelPhase === 'ask' ? 'Answer the Sentinel' : 'Override the Sentinel')) : mast ? named ?? t('Reach the Sentinel') : named ?? t(bk.chase ? 'Escape to the Jump Gate' : 'Head for the Jump Gate'));
+          text($('obj-t'), title());
           // the gate's range only beside a line about the gate: a story line ("find the Warden's record") never borrows it (the owner read 25 km as a story place's)
           const gateLine = !named || goal.out;
           const hbAt = !bk.chase ? hbNow?.at : null;
