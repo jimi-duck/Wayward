@@ -46,6 +46,7 @@
   <link rel="stylesheet" href="./src/styles/nav.css">
   <link rel="stylesheet" href="./src/styles/berth.css">
   <link rel="stylesheet" href="./src/styles/close.css">
+  <link rel="stylesheet" href="./src/styles/intro.css">
     <link rel="stylesheet" href="./src/styles/wreck.css">
     <link rel="stylesheet" href="./src/styles/runend.css">
 </head>
@@ -538,6 +539,14 @@
     </div>
 
     <!-- A berth: the cast face to face at a hub's port (ui/berth.ts, content/berths.ts) -->
+    <div id="intro" class="intro" role="dialog" aria-labelledby="in-k" aria-live="polite" hidden>
+      <div class="in-card" id="in-card">
+        <span class="in-k" id="in-k"></span>
+        <div class="in-lines" id="in-lines"></div>
+        <svg class="in-mark" id="in-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26"/><path d="M23 20v24M32 20v24M41 20v24"/></svg>
+      </div>
+      <button type="button" class="in-skip" id="in-skip">Skip</button>
+    </div>
     <div id="close" class="sheet close" role="dialog" aria-labelledby="cc-q" hidden>
       <div class="panel cc-panel">
         <header class="ph"><span class="kick" id="cc-k">Chapter close</span><h2 id="cc-q"></h2></header>

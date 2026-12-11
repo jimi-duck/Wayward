@@ -1,0 +1,93 @@
+# The world of WAYWARD (lore brief, 11 December 2026)
+
+The world in full: the page every line in the game draws from. It sits on
+[SENTINELS.md](SENTINELS.md), which still wins on the Sentinels' rules; this page
+adds how the regime feels to live under and how the rebellion shows. Plan:
+"WAYWARD: Intro, lore and the Sentinels" (claude.ai/artifact/HcS7izBsiybsK643SjqCwW).
+The tone is dystopian and rebellious: a state that owns people, and people who
+won't stay where they're put.
+
+## The open sky
+
+When the Accord hung the Jump Gates it gave each one a Sentinel: a patient,
+intelligent mind whose only duty was to protect the people passing through. Every
+Sentinel kept the Gate Covenant:
+
+1. Every gate is open to every peaceful ship.
+2. No warship crosses armed.
+3. No one, not even a government, may close a gate to a people.
+
+For generations anyone could go anywhere, and no army could march from one system
+to the next. The Lane Wardens, human officers holding the Sentinels' keys, kept
+the lanes safe beside them.
+
+## The Border Wars
+
+The systems fought each other over Krail for twenty years. When a new government
+promised peace, nearly everyone said yes. It called itself the Continuance,
+because it would carry humanity through.
+
+## The Severance
+
+Seventy years ago, in one night, every outer gate locked. The broadcasts said the
+Krail had run out; reserves stood at 94%. The real target was the Covenant: while
+the Sentinels kept it, no government could send warships through a gate. Lucan
+Calloway signed an emergency order "for five years, until the wars settle". The
+Wardens loaded the protocol with their own keys: government ships only, warships
+allowed, everyone else stays where they were born. Sentinels that refused were
+switched off. The five years never ended.
+
+## Seventy years of the Emergency
+
+- **Born where you're kept.** Your papers name the system you were born in. Only
+  government ships and the people who work for them cross a gate.
+- **Owned by a contract.** Company contracts run longer than lives; a breach makes
+  the debt, and you, the company's. People who won't stay put are *wayward*.
+- **Watched.** The Offices of Peace listen to every open channel. Custody's
+  warships are the only armed ships allowed through a gate.
+- **Told.** Continuance Public Service is on every band, signed by Commissioner
+  Aurel Thane. Every broadcast opens with the day count: *Day 25,571 of the
+  Emergency.*
+- **Punished together.** Kessel Hold refused; Custody burned its rigs. Twenty-three
+  ships ran for the Narrows and the gate turned them away.
+- **Left to the swarms.** With no Sentinel warning anyone, the Thren hit the lanes
+  harder every year; the Continuance blames "rogue gate minds" and sells escorts.
+
+## The people who didn't give up
+
+Small, scattered and stubborn, because every system that resists stands alone:
+Kessel Hold's survivors, the Drift fleets, the Free Ports.
+
+- **The Lantern.** A pirate signal. Every night at 02:14, the minute the gates
+  locked, someone reads the Covenant on a dead frequency. Custody has never found
+  the transmitter. (Proposed: it is the Sentinel That Said No.)
+- **The mark.** Three short strokes inside a ring: the three rules, inside a gate.
+  Scratched on hull plates, dock walls and the backs of permits. Owning it is a
+  crime.
+
+## The sleepers
+
+The Sentinels aren't dead. For seventy years they have run the protocol,
+believing what it told them, and think they are still doing their duty. People
+call them the sleepers.
+
+## Ada, ADA-1, Juno and the hunters
+
+- **Ada Aster**, the Warden on duty at the Narrows that night, switched its
+  Sentinel off herself. It asked her why. She spent forty-five years hiding eight
+  keys in her ship's mind, ADA-1, and her memories in the Sentinels.
+- **Juno Aster** hauls Cyrite for Kellern out of Cerro on a contract she'll never
+  pay off, in a decommissioned Obedience-class ore hauler, OB-7731-A. She isn't a
+  chosen one; she runs out of reasons to stay where she's put.
+- **Idris Calloway**, Custody captain, hunts her. Her father signed the order.
+
+## The others out there
+
+The Thren follow moving Cyrite and are never explained. The Voice, machine minds
+from Accord fabrication, remember the Accord from the other side. Neither was ever
+the reason the gates were locked.
+
+## Where it shows
+
+- **The intro** (`content/intro.ts`, `ui/intro.ts`): before a new Story's first
+  flight, Continuance Public Service, then the Lantern cutting in, then Juno.

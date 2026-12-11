@@ -1,6 +1,6 @@
 # The Sentinels' story (owner, 6 December 2026)
 
-The story's premise since 6 December 2026. Where this page and
+The story's premise since 6 December 2026. The world around it (the regime, the rebellion, the intro) is [LORE.md](LORE.md). Where this page and
 [STORY_BIBLE.md](STORY_BIBLE.md), [STORY_DIRECTION.md](STORY_DIRECTION.md) or the
 brief differ, this page wins. Plan: "WAYWARD: The Sentinels' story"
 (claude.ai/artifact/4ryJbwj1hk1wnR4r6bXkmL); the owner said yes to every
