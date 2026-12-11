@@ -1,5 +1,5 @@
 import { Kit, seeded, type V3 } from './kit';
-import { membrane, ribTube } from './living';
+import { limb, membrane, ribTube, shell } from './living';
 import type { AlienKind, EliteId, Faction } from '../sim/enemies';
 
 // ── the hulls, designed ──────────────────────────────────────────────────
@@ -603,66 +603,91 @@ function feeler(s: Ship, path: V3[], r0: number, r1: number, ribs: number, glow 
   s.k.add('flesh', ribTube(path, (t) => (r0 + (r1 - r0) * t) * Math.min(1, t * 8 + 0.4), { ribs, radial, steps: 3, depth: 0.22, glow }));
 }
 
-/** A grown body along x from tail to nose: widest at `peak`, a shell of `ribs` ribs. */
-function body(s: Ship, tail: number, nose: number, r: number, ribs: number, o: { peak?: number; squash?: number; ridge?: number; y?: number; z?: number; radial?: number; steps?: number } = {}): void {
+/** A grown body segment along x from tail to nose: widest at `peak`, a shell of `ribs` ribs (1 is a smooth capsule). */
+function body(s: Ship, tail: number, nose: number, r: number, ribs: number, o: { peak?: number; squash?: number; ridge?: number; y?: number; z?: number; radial?: number; steps?: number; depth?: number } = {}): void {
   const peak = o.peak ?? 0.45, y = o.y ?? 0, z = o.z ?? 0;
   const rad = (t: number): number => r * Math.sin(Math.PI * Math.min(1, t < peak ? (t / peak) * 0.5 : 0.5 + ((t - peak) / (1 - peak)) * 0.5)) ** 0.6;
-  s.k.add('flesh', ribTube([[tail, y, z], [(tail + nose) / 2, y, z], [nose, y, z]], rad, { ribs, squash: o.squash ?? 0.75, ridge: o.ridge ?? 0, radial: o.radial ?? 14, steps: o.steps ?? 6 }));
+  s.k.add('flesh', ribTube([[tail, y, z], [(tail + nose) / 2, y, z], [nose, y, z]], rad, { ribs, squash: o.squash ?? 0.75, ridge: o.ridge ?? 0, radial: o.radial ?? 14, steps: o.steps ?? (ribs > 1 ? 6 : 8), depth: ribs > 1 ? o.depth ?? 0.14 : 0 }));
 }
 
-/** The Web layer: a ribbed body on two membrane fins, and two prongs curving forward to the point it casts its web from. */
+/** A beaded antenna along a path: `n` segments, thinning to the tip. */
+function antenna(s: Ship, path: V3[], r: number, n: number): void {
+  s.k.add('flesh', ribTube(path, (t) => r * (1 - 0.55 * t), { ribs: n, radial: 5, steps: 3, depth: 0.4, glow: 0.5 }));
+}
+
+/**
+ * Six legs from the thorax, at `xs` (fore, mid, hind), folded for flight: a hip, a femur out and up, a tibia down and
+ * back, a short foot. The fore pair reach forward and the hind pair back, as an insect's do.
+ */
+function legs(s: Ship, xs: [number, number, number], y: number, z0: number, span: number, drop: number, r: number): void {
+  for (const sd of [-1, 1]) xs.forEach((x, i) => {
+    const lean = (1 - i) * 0.35;
+    const hip: V3 = [x, y, sd * z0], knee: V3 = [x + lean * span * 0.4, y + drop * 0.35, sd * (z0 + span * 0.55)];
+    const ankle: V3 = [x + lean * span - span * 0.25, y - drop, sd * (z0 + span * 0.8)], foot: V3 = [x + lean * span * 1.2 - span * 0.45, y - drop * 1.2, sd * (z0 + span * 0.75)];
+    s.k.add('flesh', limb([hip, knee, ankle, foot], r, r * 0.45));
+  });
+}
+
+/** The Web layer: a beetle in flight, its wing cases raised and veined wings spread, two long antennae reaching forward to the point it casts its web from. */
 const threnWeaver: Draw = (s) => {
   const k = s.k;
-  body(s, -0.88, 0.72, 0.3, 9, { peak: 0.4, squash: 0.7, ridge: 0.07 });
+  body(s, -0.86, 0.1, 0.27, 6, { peak: 0.4, squash: 0.62, y: -0.03, depth: 0.12 });
+  body(s, 0.04, 0.52, 0.22, 1, { squash: 0.66, y: 0.0 });
+  body(s, 0.48, 0.76, 0.12, 1, { squash: 0.8, y: -0.01 });
   for (const sd of [-1, 1]) {
-    const L = sd === 1 ? 1.0 : 0.86;
-    k.add('flesh', membrane([0.05, 0, 0.16 * sd], [[0.32, 0.03, 0.42 * sd], [-0.1, 0.06, 0.95 * L * sd], [-0.5, 0.04, 0.88 * L * sd], [-0.78, 0.0, 0.42 * sd], [-0.62, 0, 0.14 * sd]], { scallop: 0.26 }));
-    // the web-caster prongs
-    feeler(s, [[0.3, 0, 0.18 * sd], [0.8, 0.03, 0.6 * sd], [1.25, 0.01, 0.36 * sd], [1.5, 0, 0.04 * sd]], 0.07, 0.016, 8);
+    k.add('flesh', shell([0.28, 0.01, 0], [0.26, 0.17, 0.25], sd, { s0: -0.95, s1: 1, phi: 1.6, gap: 0, striae: 0 }));
+    k.add('flesh', shell([-0.33, 0.03, 0], [0.56, 0.2, 0.3], sd, { s0: -1, s1: 0.92, phi: 1.6, open: 0.85, tip: 0.8 }));
+    const L = sd === 1 ? 1.0 : 0.9;
+    k.add('flesh', membrane([0.02, 0.1, 0.12 * sd], [[0.14, 0.14, 0.42 * sd], [-0.08, 0.18, 1.0 * L * sd], [-0.46, 0.15, 0.96 * L * sd], [-0.8, 0.09, 0.56 * sd], [-0.62, 0.07, 0.16 * sd]], { scallop: 0.18, ridge: 0.012, glow: 0.3 }));
+    antenna(s, [[0.72, 0.06, 0.05 * sd], [1.0, 0.15, 0.33 * sd], [1.34, 0.07, 0.3 * sd], [1.5, 0, 0.05 * sd]], 0.03, 14);
+    s.lamp(0.7, 0.06, 0.1 * sd, 0.04);
   }
-  cyrite(s, 0.25, -0.5, 0.17, 5, 0.08, 0.42);
-  shard(s, 'violet', 0.07, 0.3, [1.5, 0, 0], [0, 0, Math.PI / 2]);
+  legs(s, [0.38, 0.22, 0.06], -0.1, 0.1, 0.3, 0.12, 0.028);
+  cyrite(s, 0.3, 0.12, 0.17, 2, 0.05, 0.26);
+  shard(s, 'violet', 0.06, 0.26, [1.5, 0, 0], [0, 0, Math.PI / 2]);
   s.lamp(1.5, 0, 0, 0.06);
-  s.lamp(0.6, 0.12, 0.15, 0.08, 0.03);
-  s.lamp(-0.1, -0.15, -0.3, 0.06);
-  s.engines.push([-0.9, 0, 0]);
-  shard(s, 'violet', 0.12, 0.34, [-0.82, 0, 0], [0, 0, Math.PI / 2]);
+  s.engines.push([-0.88, -0.03, 0]);
+  shard(s, 'violet', 0.09, 0.24, [-0.84, -0.03, 0], [0, 0, Math.PI / 2]);
 };
 
-/** The Shard cruiser: a long ribbed carapace with grown side lobes, and a sail of Cyrite shards rising from its back. */
+/** The Shard cruiser: a heavy stag beetle, its wing cases shut and ridged, a broad shield, great curved jaws, and Cyrite grown along the seam of its back. */
 const threnLancer: Draw = (s) => {
-  body(s, -1.12, 1.16, 0.36, 13, { peak: 0.38, squash: 0.62, ridge: 0.12 });
+  const k = s.k;
+  body(s, -1.08, 0.05, 0.36, 6, { peak: 0.45, squash: 0.55, y: -0.06, depth: 0.1 });
+  body(s, 0.05, 0.72, 0.3, 1, { squash: 0.6, y: -0.02 });
+  body(s, 0.66, 0.98, 0.18, 1, { squash: 0.62, y: -0.02 });
   for (const sd of [-1, 1]) {
-    body(s, -0.95, 0.42, 0.17, 8, { peak: 0.3, squash: 0.8, y: -0.06, z: sd * 0.36 });
-    // mandibles at the bow, and short legs folded under the belly
-    feeler(s, [[0.85, -0.04, 0.12 * sd], [1.12, -0.02, 0.3 * sd], [1.32, 0, 0.14 * sd]], 0.06, 0.014, 6);
-    for (let i = 0; i < 3; i++) {
-      const x = 0.45 - i * 0.42;
-      feeler(s, [[x, -0.12, 0.14 * sd], [x - 0.12, -0.3, 0.3 * sd], [x - 0.34, -0.36, 0.26 * sd]], 0.04, 0.012, 5, 0.4);
-    }
+    k.add('flesh', shell([-0.44, -0.01, 0], [0.66, 0.3, 0.4], sd, { s0: -1, s1: 0.96, phi: 1.85, striae: 11, tip: 0.75 }));
+    k.add('flesh', shell([0.4, 0.0, 0], [0.34, 0.25, 0.38], sd, { s0: -0.98, s1: 1, phi: 1.85, gap: 0, striae: 0 }));
+    // the jaws: long, curved in, a tooth on the inner edge
+    feeler(s, [[0.9, 0.0, 0.1 * sd], [1.16, 0.06, 0.3 * sd], [1.4, 0.05, 0.22 * sd], [1.48, 0.03, 0.05 * sd]], 0.07, 0.014, 4, 0.3);
+    feeler(s, [[1.2, 0.05, 0.27 * sd], [1.26, 0.05, 0.18 * sd]], 0.03, 0.008, 1, 0.2);
+    antenna(s, [[0.9, 0.08, 0.13 * sd], [0.98, 0.2, 0.24 * sd], [1.1, 0.24, 0.34 * sd]], 0.02, 7);
+    s.lamp(0.9, 0.06, 0.15 * sd, 0.05);
   }
-  // the shard sail: the name's own
-  cyrite(s, 0.5, -0.7, 0.16, 7, 0.07, 0.5, 0.04);
-    s.lamp(0.2, 0.25, 0, 0.14, 0.03);
-  s.lamp(-0.4, 0.2, 0.12, 0.05);
-  s.lamp(-0.4, 0.2, -0.12, 0.05);
-  for (const z of [-0.36, 0, 0.36]) { shard(s, 'violet', 0.08, 0.3, [z === 0 ? -1.1 : -0.95, z === 0 ? 0 : -0.06, z], [0, 0, Math.PI / 2]); s.engines.push([z === 0 ? -1.2 : -1.02, z === 0 ? 0 : -0.06, z]); }
+  legs(s, [0.5, 0.2, -0.15], -0.16, 0.18, 0.45, 0.2, 0.04);
+  // the shard ridge: Cyrite along the seam where the cases meet
+  cyrite(s, -0.05, -0.75, 0.27, 5, 0.035, 0.24, 0.01);
+  s.lamp(0.2, 0.3, 0, 0.12, 0.03);
+  for (const z of [-0.16, 0, 0.16]) { shard(s, 'violet', 0.045, 0.16, [-1.04, -0.06, z], [0, 0, Math.PI / 2]); s.engines.push([-1.1, -0.06, z]); }
 };
 
-/** The Thren mote: a ribbed seed with three curved claws closing on a lit nexus ahead of it. */
+/** The Thren mote: an ant on the wing. Head with jaws and elbowed antennae, a narrow waist, a ringed abdomen, six folded legs. */
 const threnScout: Draw = (s) => {
-  body(s, -0.62, 0.72, 0.25, 6, { peak: 0.45, squash: 0.85, radial: 10, steps: 4 });
-  for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * Math.PI * 2 + Math.PI / 2, c = Math.cos(a), sn = Math.sin(a);
-    const at = (x: number, r: number): V3 => [x, sn * r, c * r];
-    feeler(s, [at(-0.05, 0.18), at(0.4, 0.44), at(0.78, 0.34), at(1.0, 0.08)], 0.08, 0.016, 6, 0.7, 5);
-    s.lamp(-0.4, sn * 0.24, c * 0.24, 0.05);
+  body(s, -0.76, -0.12, 0.26, 5, { peak: 0.45, squash: 0.82, y: 0.02, radial: 10, steps: 4, depth: 0.12 });
+  body(s, -0.17, -0.02, 0.075, 1, { squash: 1.1, radial: 8, steps: 5 });
+  body(s, -0.05, 0.42, 0.13, 2, { peak: 0.5, squash: 0.95, y: 0.03, radial: 10, steps: 4, depth: 0.12 });
+  body(s, 0.4, 0.78, 0.16, 1, { squash: 0.82, y: 0.05, radial: 10, steps: 5 });
+  for (const sd of [-1, 1]) {
+    feeler(s, [[0.72, 0.0, 0.08 * sd], [0.92, -0.01, 0.15 * sd], [1.02, -0.02, 0.04 * sd]], 0.03, 0.008, 3, 0.3, 5);
+    s.k.add('flesh', limb([[0.68, 0.14, 0.06 * sd], [0.6, 0.32, 0.17 * sd]], 0.018, 0.015));
+    antenna(s, [[0.6, 0.32, 0.17 * sd], [0.86, 0.36, 0.27 * sd], [1.06, 0.26, 0.31 * sd]], 0.016, 8);
+    s.lamp(0.66, 0.08, 0.12 * sd, 0.04);
   }
-  cyrite(s, 0.1, -0.3, 0.14, 2, 0.06, 0.3);
-  shard(s, 'violet', 0.07, 0.22, [0.95, 0, 0], [0, 0, Math.PI / 2]);
-  s.lamp(0.95, 0.02, 0, 0.1, 0.03);
-  s.engines.push([-0.7, 0, 0]);
-  shard(s, 'violet', 0.08, 0.26, [-0.6, 0, 0], [0, 0, Math.PI / 2]);
+  legs(s, [0.32, 0.18, 0.04], -0.05, 0.07, 0.36, 0.17, 0.022);
+  cyrite(s, -0.3, -0.45, 0.22, 2, 0.04, 0.2);
+  s.engines.push([-0.78, 0.02, 0]);
+  shard(s, 'violet', 0.07, 0.2, [-0.74, 0.02, 0], [0, 0, Math.PI / 2]);
 };
 
 
@@ -817,12 +842,9 @@ const voiceMark: Draw = (s) => {
   }
 };
 
-/** A Cyrite spike, grown up out of the back. */
+/** The Thren carry no mark of their own: the Cyrite along their backs is it. A lit spiracle on the flank. */
 const threnMark: Draw = (s) => {
-  const k = s.k;
-  k.shard('crystal', [[0, -0.25], [0.05, -0.2], [0.07, -0.02], [0.065, 0.12], [0.025, 0.25], [0, 0.4]], [-0.3, 0.3, 0.05], [0, 0, 1.0]);
-  k.shard('violet', [[0, -0.15], [0.025, -0.1], [0.03, 0.05], [0, 0.21]], [-0.3, 0.3, 0.05], [0, 0, 1.0]);
-  s.lamp(-0.5, 0.5, 0.05, 0.04);
+  s.lamp(-0.2, 0.05, 0.3, 0.03);
 };
 
 const MARKS: Record<Faction, Draw> = { gutter: gutterMark, custody: custodyMark, office: officeMark, voice: voiceMark, thren: threnMark };
@@ -990,11 +1012,8 @@ function scale(s: Ship, kind: AlienKind, faction: Faction): void {
   if (!e) return;
   const [nose, tail, w, h] = e, k = s.k, rnd = seeded(kind.length * 11 + faction.length * 3 + 1);
   if (faction === 'thren') {
-    // a grown thing that size trails long feelers astern, and the Cyrite has had years to spread over its back
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * Math.PI * 2 + 0.6, y = Math.sin(a) * w * 0.3, z = Math.cos(a) * w * 0.35;
-      feeler(s, [[tail * 0.8, y, z], [tail * 1.3, y * 1.6, z * 1.8], [tail * 1.9, y * 1.2 + 0.1, z * 1.4], [tail * 2.4, y * 1.8, z * 0.9]], 0.05, 0.008, 10, 0.8);
-    }
+    // one that size has grown a pair of long cerci astern, and the Cyrite has had years to spread over its back
+    for (const sd of [-1, 1]) antenna(s, [[tail * 0.85, 0, sd * w * 0.15], [tail * 1.3, 0.05, sd * w * 0.45], [tail * 1.8, 0.02, sd * w * 0.55]], 0.03, 12);
     cyrite(s, nose * 0.3, tail * 0.3, h * 0.7, 4, 0.05, 0.3, w * 0.3);
     for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.4; s.lamp(nose * 0.1 - i * 0.15, Math.sin(a) * 0.4, Math.cos(a) * 0.45, 0.05); }
     return;

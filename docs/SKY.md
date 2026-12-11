@@ -414,11 +414,13 @@ plain sky). Not measured: real-GPU cost of the comet, pulsar and giant shaders (
 
 ## Living hulls (the Thren)
 
-The Thren's ships are grown (`render/living.ts`). A body is a shell of overlapping ribs (`ribTube`): each rib
-rises from a seam, crests a dark bone colour and drops sharp into the next seam. The seams glow magenta from
-inside, brighter on the belly, with a slow beat running nose to tail (it shares `GROWTH_TIME` with the rock
-growth). The Web layer flies on membranes stretched over bone spokes (`membrane`); prongs, claws, legs and a
-capital ship's trailing feelers are ribbed tendrils. Cyrite still grows out of their backs, because the Thren
-follow the Cyrite, and it stays their mark at a distance. One `FleshMaterial` serves every Thren hull; it is a
-class so a cloaking hull's clone keeps its shader. Bench: `tools/enemies.html?view=lineup&faction=thren`,
-`?view=capital&kind=weaver&faction=thren`.
+The Thren's ships are grown (`render/living.ts`), and built on insects: the mote is an ant (head with jaws and elbowed
+antennae, a narrow waist, a ringed abdomen), the Web layer a beetle in flight (wing cases raised, veined wings spread,
+two long beaded antennae reaching to the point it casts its web from), the Shard cruiser a stag beetle (a broad
+shield, ridged wing cases shut, great curved jaws). Parts: `ribTube` (ringed segments, antennae), `shell` (wing cases
+and shields with real striae, and a hinge to raise them), `limb` (jointed legs, pinched at the joints), `membrane`
+(wings on veins). The shell is `FleshMaterial`, a physical material with thin-film iridescence and clearcoat, so it
+shifts green to violet to bronze as it turns; seams between plates glow faint magenta, brighter underneath, with a
+slow beat (it shares `GROWTH_TIME` with the rock growth). Cyrite grows along the seam of their backs, because the
+Thren follow the Cyrite: it is their mark at a distance. A capital ship trails two long cerci. Bench:
+`tools/enemies.html?view=lineup&faction=thren`, `?view=capital&kind=lancer&faction=thren`.
