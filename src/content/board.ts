@@ -71,7 +71,7 @@ export const BOARD_CARDS: CardDef[] = [
     '“Ada Aster’s key. I turned ships away the night this gate closed. I was told they’d reach safety by another route. Did they?”',
     [['lost', 'Yes. They all got home safely.'], ['routed', 'No. They were sent towards gates that were already closed.']], 'routed', 'board_kessel_2'),
   blank('board_kessel_2', 'Question 2 of 2',
-    '“The Narrows Sentinel went quiet that night. I was told it failed. Was it switched off? Who did it?”',
+    '“The Narrows Sentinel went quiet that night. I was told it failed. Was it overridden? Who did it?”',
     [['custody', 'Custody, from outside'], ['ada', 'Its own watch officer, Ada Aster']], 'ada'),
   // the Salvage Belt: Ada's last call from her wreck
   blank('board_belt_1', 'Question 1 of 2',

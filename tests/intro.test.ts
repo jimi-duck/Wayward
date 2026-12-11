@@ -9,7 +9,7 @@ describe('the intro', () => {
     expect(INTRO.slice(1, -1).every((b) => b.voice === 'lantern')).toBe(true);
     for (const b of INTRO) {
       expect(b.lines.length).toBeLessThanOrEqual(3);
-      for (const l of b.lines) expect(l.split(/\s+/).length).toBeLessThanOrEqual(25);
+      for (const l of b.lines) expect(l.split(/\s+/).length).toBeLessThanOrEqual(28); // the owner's own lines run to 26
     }
     // about a minute in all, if nobody taps
     const secs = INTRO.reduce((s, b) => s + b.lines.reduce((a, l) => a + lineHold(l), 0) + 1.2, 0);

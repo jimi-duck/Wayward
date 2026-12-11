@@ -10,7 +10,7 @@ import { scriptKey } from '../sim/road';
 // What the game is about, for a player back after a week: the world in three lines, the Sentinels, what she knows, who
 // is after her. Read only; Back or Backspace returns to the plate.
 
-const STATE: Record<string, string> = { awake: 'Awake', dark: 'Forced · dark', asleep: 'Asleep' };
+const STATE: Record<string, string> = { awake: 'Awake', dark: 'Forced · dark', asleep: 'Offline' };
 
 export function fillSoFar(j: Journey): void {
   const c = j.chart;
