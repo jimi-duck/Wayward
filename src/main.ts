@@ -3,9 +3,10 @@ import { clamp } from './core/math';
 import { FixedStepLoop } from './core/loop';
 import { SlowMo } from './core/slowmo';
 import { Input } from './input/input';
+import { isTablet, touchFirst } from './input/device';
 import { PAUSE_KEYS } from './input/keyboard';
 import { CAMERA_VIEWS, ZOOMS, type CameraView } from './render/camera';
-import { QualityGovernor, keptTier, saveTier, tierIndex } from './render/quality';
+import { QualityGovernor, keptTier, saveTier, tabletRatio, tierIndex } from './render/quality';
 import { CalibScreen, paced } from './ui/calib';
 import { createRenderer, fitRenderer, matchTier } from './render/renderer';
 import { DOCK_SETTLE_MS, Sector } from './render/sector';
@@ -107,7 +108,10 @@ function boot(review: typeof import('./review') | null): void {
   // the governor steps down under load and up when there is room, never above a tier this device found too slow.
   const params = new URLSearchParams(location.search);
   const pinned = tierIndex(params.get('quality'));
-  const coarse = matchMedia('(pointer: coarse)').matches;
+  // a phone or a tablet, an iPad with a keyboard or trackpad too (input/device.ts)
+  const coarse = touchFirst();
+  // a tablet draws its post-chain tiers to a pixel budget, not the screen's full density (docs/PERF.md pass 32)
+  const tablet = isTablet();
   const TIER_KEY = 'wayward.tier';
   // the start-up screen's last verdict (docs/PERF.md pass 31): each launch starts there and tries one step better
   let verdict = pinned >= 0 ? null : keptTier(TIER_KEY);
@@ -115,12 +119,13 @@ function boot(review: typeof import('./review') | null): void {
   const firstTier = () => verdict ? verdict.tier : fresh;
   // a phone's governor breathes: it draws a little smaller before it gives up a tier, and holds an even 30 at the bottom
   // a computer's governor draws smaller before it gives up a tier too, but never below one pixel per CSS pixel
-  const quality = new QualityGovernor(pinned >= 0 ? pinned : firstTier(), pinned >= 0, undefined, coarse, () => window.devicePixelRatio || 1);
+  const quality = new QualityGovernor(pinned >= 0 ? pinned : firstTier(), pinned >= 0, undefined, coarse, () => window.devicePixelRatio || 1,
+    tablet ? () => tabletRatio(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight) : null);
   // and at the drawing size it settled on, so a visit does not open with seconds of slow frames while it is found again
   if (verdict?.dpr) quality.startAt(verdict.dpr);
   // a device that settled on an even 30 starts there, not with twenty seconds of ragged frames first
   if (verdict?.thirty) quality.thirty = true;
-  /** Keep the start-up screen's verdict: only that, never a move made in play (a heavy fight kept a device low for a fortnight). */
+  /** Keep the start-up screen's verdict, and on a phone or tablet where play settled too (a computer never keeps a move made in play: a heavy fight kept a laptop low for a fortnight). */
   const keepTier = () => {
     if (pinned >= 0 || saver || quality.pinned || quality.probing) return;
     verdict = { tier: tierIndex(quality.tier.name), dpr: quality.drawn, ...(quality.thirty ? { thirty: true } : {}) };
@@ -178,7 +183,7 @@ function boot(review: typeof import('./review') | null): void {
     window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => { /* plays without it */ }); });
   }
   const fit = () => {
-    const dpr = fitRenderer(renderer, quality.tier, (sector.off.has('half') ? 0.5 : 1) * quality.scale);
+    const dpr = fitRenderer(renderer, quality.tier, sector.off.has('half') ? 0.5 : 1, quality.drawn);
     const lift = hud.layout();
     sector.resize(canvas.clientWidth, canvas.clientHeight, dpr, lift);
   };
@@ -895,6 +900,9 @@ function boot(review: typeof import('./review') | null): void {
     }
     fit();
     loop.minInterval = saver || quality.thirty ? 1 / 30 : 0;
+    // a phone or tablet keeps where play settled too, so the next launch does not stutter down the same steps again;
+    // that launch still tries one step better behind the start-up screen, so a heavy fight heals (docs/PERF.md pass 32)
+    if (coarse && calib < 0) keepTier();
   };
   /**
    * The start-up screen, on every launch from the title (owner 2026-11-27: "always shown"; a game opened fresh played its first
@@ -976,7 +984,9 @@ function boot(review: typeof import('./review') | null): void {
   };
   loop.minInterval = saver || quality.thirty ? 1 / 30 : 0;
   // the player's device settings: touch layout, auto-fire, the stick, the compact HUD, the camera view (ui/prefs.ts)
-  const prefs = new DevicePrefs(coarse, haptics, sector.rig);
+  // a tablet's stick ring is larger and its steering gentler by default (docs/PERF.md pass 32)
+  document.documentElement.classList.toggle('tablet', tablet);
+  const prefs = new DevicePrefs(coarse, haptics, sector.rig, tablet);
   prefs.paint();
   const paintSaver = () => {
     for (const id of ['s-saver', 'p-saver']) {
@@ -1174,6 +1184,8 @@ function boot(review: typeof import('./review') | null): void {
   press('s-compact', () => prefs.toggleCompact());
   act('p-stick', () => prefs.toggleStick());
   press('s-stick', () => prefs.toggleStick());
+  act('p-steer', () => prefs.nextSteer());
+  press('s-steer', () => prefs.nextSteer());
   act('p-buzz', () => prefs.toggleBuzz());
   press('s-buzz', () => prefs.toggleBuzz());
   act('p-autofire', () => prefs.toggleAuto());

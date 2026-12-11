@@ -43,17 +43,30 @@ export interface TouchElements {
   roll: HTMLElement;
 }
 
+/** The Steering setting (ui/prefs.ts): how much helm a push across gives, from the centre out. */
+export type SteerFeel = 'gentle' | 'standard' | 'quick';
+/**
+ * The helm for a push across, 0 to 1 (both ends fixed, so a full push always comes round hard). Gentle is mostly a
+ * cubic: half a push gives a fifth of the helm, so small pushes trim the nose (an iPad felt twitchy: docs/PERF.md
+ * pass 32). Standard gives about a third there, Quick nearly half.
+ */
+export function helmCurve(ax: number, feel: SteerFeel = 'standard'): number {
+  if (feel === 'gentle') return 0.2 * ax + 0.8 * ax * ax * ax;
+  if (feel === 'quick') return ax * (0.7 + 0.3 * ax);
+  return ax * (0.4 + 0.6 * ax);
+}
+
 /**
  * A stick deflection (x right, y up, each -1 to 1) as a helm and a throttle.
  * Across is the helm, eased so a small push trims the nose and a full one
  * comes round hard. Any push opens the throttle (full from 70% out), except
  * one pulled back toward the player, which coasts.
  */
-export function driveStick(x: number, y: number): { turn: number; thrust: number } {
+export function driveStick(x: number, y: number, feel: SteerFeel = 'standard'): { turn: number; thrust: number } {
   const m = Math.min(1, Math.hypot(x, y));
   if (m < STICK_DEAD) return { turn: 0, thrust: 0 };
   const ax = clamp((Math.abs(x) - 0.06) / 0.72, 0, 1);
-  const turn = Math.sign(x) * ax * (0.4 + 0.6 * ax);
+  const turn = Math.sign(x) * helmCurve(ax, feel);
   const back = y < -0.35 * m && y < -0.3;
   const thrust = back ? 0 : clamp((m - 0.25) / 0.45, 0, 1);
   return { turn, thrust };
@@ -81,6 +94,7 @@ export class TouchStick {
   private readonly seconds = new Map<number, { x: number; y: number; done: boolean }>();
   private stickId: number | null = null;
   private fixed = false;
+  private feel: SteerFeel = 'standard';
   private ox = 0;
   private oy = 0;
   private travel = 50;
@@ -174,6 +188,8 @@ export class TouchStick {
     this.travel = (stick.offsetWidth || 120) * TRAVEL;
     // a fixed stick (Settings) stays where it rests and steers from its own centre; the floating one comes to the thumb
     this.fixed = document.documentElement.classList.contains('stick-fixed');
+    const cls = document.documentElement.classList;
+    this.feel = cls.contains('steer-gentle') ? 'gentle' : cls.contains('steer-quick') ? 'quick' : 'standard';
     const rest = stick.getBoundingClientRect();
     this.ox = this.fixed && rest.width ? rest.left + rest.width / 2 : e.clientX;
     this.oy = this.fixed && rest.width ? rest.top + rest.height / 2 : e.clientY;
@@ -195,7 +211,7 @@ export class TouchStick {
       dx = x - this.ox;
       dy = y - this.oy;
     }
-    const drive = driveStick(dx / r, -dy / r);
+    const drive = driveStick(dx / r, -dy / r, this.feel);
     this.turn = drive.turn;
     this.thrust = drive.thrust;
     const { stick, knob } = this.el;

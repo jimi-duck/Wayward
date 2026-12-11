@@ -6,6 +6,7 @@ import { Color, HalfFloatType, Uniform, Vector2, Vector3, type Camera, type Scen
 import { dirOf, SUN_AZ, SUN_EL } from './sky';
 import type { QualityTier } from './quality';
 import { postTone } from './tone';
+import { touchFirst } from '../input/device';
 
 // Bloom is what turns HDR colour into light: engines, lava, lances,
 // explosions. Only colours well above white bloom (a high threshold), so
@@ -14,7 +15,7 @@ import { postTone } from './tone';
 // stay in HDR. All in one pass.
 //
 // Anti-aliasing is SMAA on Medium (light) and High (full), not multisampling; a phone on Medium takes FXAA instead,
-// one pass after the tone map where SMAA takes three over the whole picture (docs/PERF.md pass 13): a multisampled
+// folded into the glow pass where SMAA takes three over the whole picture (docs/PERF.md pass 13): a multisampled
 // half-float chain drew nothing but black on some GPUs and canvas sizes.
 // (A chromatic split on hits was tried and dropped for the same reason:
 // postprocessing's effect blacks out the frame while its offset is zero.)
@@ -131,7 +132,7 @@ export class Post {
     const grade = new HueSaturationEffect({ saturation: 0.04 });
     const contrast = new BrightnessContrastEffect({ contrast: 0.06 });
     const tone = new ToneMappingEffect({ mode: postTone() });
-    const fxaa = tier.smaa === 'low' && matchMedia('(pointer: coarse)').matches;
+    const fxaa = tier.smaa === 'low' && touchFirst();
     if (tier.smaa && !fxaa) this.composer.addPass(new EffectPass(camera, new SMAAEffect({ preset: tier.smaa === 'high' ? SMAAPreset.HIGH : SMAAPreset.LOW })));
     // the sun's shafts on Medium and High, before the bloom, so the brightest of them glow like the rest of the light
     if (tier.name === 'medium' || tier.name === 'high') {
@@ -139,8 +140,12 @@ export class Post {
       this.shaftsPass = new EffectPass(camera, this.shafts);
       this.composer.addPass(this.shaftsPass);
     }
-    this.composer.addPass(new EffectPass(camera, bloom, this.mood, vignette, grain, grade, contrast, tone, new FilmEffect()));
-    if (fxaa) this.composer.addPass(new EffectPass(camera, new FXAAEffect()));
+    // a touch screen's FXAA rides first in the same pass, on the picture as the scene drew it, so this pass draws straight to
+    // the screen: one full-screen pass fewer, the costliest kind on a phone's or tablet's tile GPU (docs/PERF.md pass 32)
+    const aa = fxaa ? new FXAAEffect() : null;
+    // on the HDR picture a small bright light (a spark, a lamp) is one hot pixel: less sub-pixel blending keeps it whole
+    if (aa) aa.subpixelQuality = 0.5;
+    this.composer.addPass(new EffectPass(camera, ...(aa ? [aa] : []), bloom, this.mood, vignette, grain, grade, contrast, tone, new FilmEffect()));
   }
 
   setMood(m: Mood): void {
