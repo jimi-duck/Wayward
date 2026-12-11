@@ -63,7 +63,7 @@ type Tactic = 'dogfight' | 'ram' | 'hunt' | 'broadside' | 'snipe' | 'grind' | 'a
 type Fire = 'fan' | 'burst' | 'plasma' | 'lead' | 'beam' | 'none';
 export type Mode =
   | 'approach' | 'setup' | 'run' | 'extend' | 'line' | 'hold' | 'cover' | 'peek' | 'seek' | 'spin' | 'leave' | 'cross'
-  | 'patrol' | 'watch' | 'brawl' | 'drift' | 'muster';
+  | 'patrol' | 'watch' | 'brawl' | 'drift' | 'muster' | 'lane';
 
 /**
  * A hull that is not here to fight (sim/stage.ts): traffic, visitors, the unknown. It moves on a script
@@ -89,6 +89,8 @@ export interface Ward {
   /** A warning has been given, and when (seconds into the sortie); the actor's name in the scene. */
   warned: number;
   tag: string;
+  /** What a hull of the trade is about (sim/traffic.ts): where it is bound, or what it is doing. */
+  errand?: string;
 }
 
 const V = PX * HZ; // the original's px/frame → units/second
@@ -401,6 +403,13 @@ export interface Alien {
   bystander?: boolean;
   /** A civilian hull that fights back (sim/traffic.ts): it has a gun now, circles the ship and fires until it gives up. */
   gun?: boolean;
+  /**
+   * How a hull of working traffic flies (mode `lane`, sim/traffic.ts sets it every step): the speed it wants now, how fast it may
+   * turn (rad/s) and gain speed (units/s²). It flies like a ship, not a cursor: along its nose, through its waypoints, on an arc.
+   */
+  lane?: { v: number; turn: number; accel: number };
+  /** Seconds left of its running lights flashing in step: a hull giving way, or warning you off (the renderer reads it). */
+  signal?: number;
 }
 
 export interface Shot {
@@ -840,6 +849,7 @@ const HIDDEN: ReadonlySet<Mode> = new Set(['approach', 'setup', 'extend', 'cover
 /** Move one hull a step. */
 export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, webs: Web[], rng: Rng, events: GameEvent[]): void {
   const T = ALIEN_TYPES[al.kind];
+  if (al.signal) al.signal = Math.max(0, al.signal - dt);
   const speed = T.speed * al.spK, dash = T.dash * al.spK, acc = T.accel * Math.sqrt(al.spK), range = T.range * al.rgK;
   al.age += dt;
   al.modeT -= dt;
@@ -951,6 +961,22 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
     case 'drift':
       steer(al, al.ax, cy, al.az, speed * 0.9, acc, dt, 8);
       break;
+
+    // working traffic (sim/traffic.ts): along its nose at the speed it wants, turning no faster than its mass allows,
+    // round whatever stands in the way. A heavy liner swings wide; a moored hull turns on its thrusters, slowly.
+    case 'lane': {
+      const L = al.lane ?? { v: speed * 0.9, turn: 0.5, accel: acc };
+      const [px, pz] = detour(al, al.ax, al.az);
+      const want = Math.atan2(-(pz - al.z), px - al.x);
+      const sp = Math.hypot(al.vx, al.vz);
+      const cur = sp > 1 ? Math.atan2(-al.vz, al.vx) : al.face;
+      const h = cur + clamp(angleDelta(cur, want), -L.turn * dt, L.turn * dt);
+      const v = sp + clamp(L.v - sp, -L.accel * 1.6 * dt, L.accel * dt);
+      al.vx = Math.cos(h) * v; al.vz = -Math.sin(h) * v;
+      al.vy += (cy - al.y) * dt;
+      faceTo = h;
+      break;
+    }
 
     // the convoy: across the sector on its own heading, whatever you do
     case 'cross':
@@ -1108,7 +1134,7 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
   if (al.mode !== 'cross') avoid(al, arena, dt);
   evade(al, T, s, arena, rng, events);
 
-  const sp = Math.hypot(al.vx, al.vy, al.vz), cap = dash * 1.4;
+  const sp = Math.hypot(al.vx, al.vy, al.vz), cap = al.mode === 'lane' ? Infinity : dash * 1.4;
   if (sp > cap) { al.vx *= cap / sp; al.vy *= cap / sp; al.vz *= cap / sp; }
   al.x += al.vx * dt;
   al.y += al.vy * dt;

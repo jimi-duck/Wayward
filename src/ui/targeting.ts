@@ -293,6 +293,7 @@ export class Targeting {
     if (this.cardClock < 0.1) return;
     this.cardClock = 0;
     let name = '', sub = '', intK = tr('Hull'), hp = 1, cls = '';
+    let errand = '';
     this.card.classList.toggle('unk', false);
     if (t.kind === 'hull') {
       const a = t.ref as Alien;
@@ -308,13 +309,16 @@ export class Targeting {
         css($('tgt-hp'), '--v', '1');
         text($('tgt-int-v'), '—');
         this.card.classList.toggle('unk', true);
+        $('tgt-errand').hidden = true;
         for (const k of ['elite', 'friendly', 'boss', 'neutral']) { this.box.classList.toggle(k, k === 'neutral'); this.card.classList.toggle(k, k === 'neutral'); }
         return;
       }
-      name = a.civil && a.ward?.tag ? tr(a.ward.tag) : tr(alienLabel(a));
+      // a scene's civilian hull, or one of the trade (sim/traffic.ts): by the name on its hull
+      name = (a.civil || world.traffic?.owns(a)) && a.ward?.tag ? tr(a.ward.tag) : tr(alienLabel(a));
       // working traffic is nobody's bounty, nor a scene's civilian hull: it reads as a civilian hull, in the friendly colour
       const civil = (!!world.traffic?.owns(a) || !!a.civil) && !!a.ward;
       const patrol = !civil && !!world.traffic?.isPatrol(a);
+      if (civil && a.ward?.errand) errand = a.ward.errand;
       sub = civil ? `<b>${tr('Civilian')}</b> · ${tr('Not hostile')}` : patrol ? `<b>${tr('Custody')}</b> · ${tr('Routine check')}` : `<b>${tr(cap(a.faction))}</b> · +${alienBonus(a)}`;
       hp = a.hp / a.maxHp;
       if (a.elite) cls = 'elite';
@@ -344,6 +348,9 @@ export class Targeting {
     const d = Math.hypot(t.x - world.ship.x, t.y, t.z - world.ship.z);
     sub = `<b>${range(d)}</b> · ${sub}`;
     text($('tgt-name'), name);
+    const errEl = $('tgt-errand');
+    if (errEl.hidden !== !errand) errEl.hidden = !errand;
+    text(errEl, errand);
     const subEl = $('tgt-sub');
     if (subEl.innerHTML !== sub) subEl.innerHTML = sub;
     text($('tgt-int-k'), `${intK}:`);
@@ -456,7 +463,11 @@ export class Targeting {
         const d = Math.hypot(a.x - s.x, a.z - s.z);
         if (d < trD) { trD = d; trader = a; }
       }
-      if (trader) put(trader.x, trader.y, trader.z, 'm tag', story ? tr(trader.ward ? trader.ward.tag : alienLabel(trader)) : `${tr(trader.ward ? trader.ward.tag : alienLabel(trader))}\n${range(trD)}`);
+      if (trader) {
+        // its name, and what it is about (bound in to the port, working the seam, clearing out of a fight)
+        const name = tr(trader.ward ? trader.ward.tag : alienLabel(trader)), errand = trader.ward?.errand ? `\n${trader.ward.errand}` : '';
+        put(trader.x, trader.y, trader.z, 'm tag', story ? `${name}${errand}` : `${name}${errand}\n${range(trD)}`);
+      }
       // every other hull: brackets only, amber for an elite
       for (const a of world.aliens) {
         if (cloaked(a) || a.id === t?.id || a === trader) continue;

@@ -3694,7 +3694,7 @@ export class World implements EncounterHost {
       for (const r of [...this.field.rocks]) if (Math.hypot(r.x - well.x, r.z - well.z) < well.r + r.r * 0.5) this.damageRock(r, 30 * dt, 'hazard', r.x, 0, r.z, true);
     }
     if (!this.alive) return;
-    for (const pk of stepPickups(this.pickups, s, this.stats.tractor, dt)) this.collect(pk);
+    for (const pk of stepPickups(this.pickups, s, this.stats.tractor, dt, this.field.rocks)) this.collect(pk);
   }
 
   /** The Story's secret (owner, 6 November 2026): ten barrel rolls in a row pay 999,999 Cyrite, once per run of rolls, and lift the hold's cap for the journey. */

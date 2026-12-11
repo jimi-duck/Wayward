@@ -23,6 +23,45 @@ with a plan dealt from the course.
   scatter, a second hit within a minute or a kill calls the dock's guards. The
   "busy yard" escalation (Wanted to the top) stays with the first system only.
 
+## How the trade flies
+
+Traffic hulls fly in mode `lane` (`sim/enemies.ts`), steered every step by
+`Traffic.fly`. They fly like ships, not cursors.
+
+- **Under way.** A hull is moving at its cruise from the moment it appears,
+  and flies along its nose. Each class handles differently
+  (`content/traffic.ts` `HANDLING`): a liner is quick (22 u/s) and swings
+  wide, a laden barge is slow (10 u/s) at everything, a hauler sits between.
+- **Corners are arcs.** It turns onto the next leg once inside its turning
+  circle, so it never brakes at a waypoint.
+- **Convoys.** Freight crossings and the far passage run two or three hulls
+  in line astern, 34 units apart and staggered, at the slowest one's pace.
+  If the lead goes, the next takes the line on.
+- **Berths.** A port has three berths, 40 units out on the far side of its
+  hub from the way she comes in. One or two are taken when she arrives. A
+  hull comes in from far off, brakes onto a free berth, ties up for 30-75 s,
+  then casts off slowly along the berth's bearing and leaves the system.
+  Nothing pops in or out next to the port.
+- **Right of way.** Each hull looks six seconds along both courses. If she
+  would pass closer than both hulls and 14 units, it eases off to under half
+  speed and turns away along the miss (dead ahead, to its own right, as at
+  sea) for 2.5 s, its running lights flashing in step.
+- **Clearing out.** A committed hostile within 320 units sends it off away
+  from the fight at 1.4 times its cruise.
+- **Names and errands.** Every hull has a name painted on it, never two alike
+  in one sky (`HULL_NAMES`), and an errand (`ERRAND`): inbound to the port,
+  moored, leaving, working the seam, crossing the system, through traffic,
+  clearing the area. The target card shows the errand in teal under
+  "Civilian · Not hostile"; the quiet name tag beside the nearest hull shows it
+  as a second line.
+
+## Loose finds
+
+Crystals, Cyrite, ore, parts, repairs and cells (`sim/pickups.ts`) drift on
+the way they were thrown when the tractor isn't holding them: light drag in
+open space, the old heavy drag only in the tractor's grip so nothing orbits
+the ship. Drifting free they glance off rock instead of passing through it.
+
 ## Patrols that check you
 
 A pair of Custody pickets (wards, temper `wary`) drops by 75-110 s after
@@ -46,3 +85,10 @@ The target card reads a patrol "Custody · Routine check".
 Patrols are the only part that can cost hull, and only for a ship already at
 Wanted 0.6 or more, where a pursuit is due anyway. Not re-piloted at length;
 `pilot:road` after the change: 36/36 journeys reached the Narrows, 0 stuck, 0.0-0.5 wrecks a journey ([BALANCE-ROAD.md](BALANCE-ROAD.md)). Not measured on a phone.
+
+The ship-like flight, convoys and berths (2026-12-11) were checked against main
+with the same pilots: in 24 stops flown on each (Cerro, Ringhold, Northfold, 4
+seeds, run and fight) the pilot never hit a traffic hull on either, and the
+time, Wanted and wrecks moved by no more than seed noise. `pilot:road` itself is
+stuck at Halden's Reach on main too since the hubs came in (0/12 reach the
+Narrows on both), so it can't speak for anything past Northfold.
