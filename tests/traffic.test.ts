@@ -30,11 +30,11 @@ function base() {
   return sortieDef(j);
 }
 /** An ordinary system of a kind: the first system's level stripped back. */
-function system(kind: 'port' | 'transit' | 'mining' | 'edge', over: object = {}): World {
+function system(kind: 'port' | 'transit' | 'mining' | 'edge', over: object = {}, seed = 5): World {
   const d = { ...base(), first: false, audit: undefined, situation: undefined, here: [], kind, quiet: false, safe: false, calm: false, ...over } as ReturnType<typeof base>;
   if (kind === 'port') d.port = d.port ?? { name: 'Test Port', prices: { cyrite: 5, plate: 30, supplies: 9 } };
   if (kind !== 'port') d.port = null;
-  const w = new World(5, { mode: 'breakout', sortie: d, carry: { ...newJourney(7).carry, flags: ['archive_woke'] } });
+  const w = new World(seed, { mode: 'breakout', sortie: d, carry: { ...newJourney(7).carry, flags: ['archive_woke'] } });
   w.skipTraining();
   return w;
 }
@@ -59,10 +59,89 @@ describe('traffic in an ordinary system', () => {
     expect(places(w.bk!).length).toBeGreaterThan(0);
   });
 
-  it('a port has its own lines: ships coming in, casting off, and a harbour loop', () => {
+  it('a port has its own lines: ships coming in to berths, moored, casting off, and a harbour loop', () => {
     const w = system('port');
     const ids = (w.traffic as unknown as { routes: Array<{ id: string }> }).routes.map((r) => r.id);
-    expect(ids).toEqual(expect.arrayContaining(['dock-in', 'cast-off', 'harbour']));
+    expect(ids).toEqual(expect.arrayContaining(['dock-in', 'harbour']));
+    const t = w.traffic!;
+    expect(t.berths.length).toBe(3);
+    // ships are tied up when she arrives, and in four minutes one comes in and one leaves
+    expect(t.berths.some((b) => b.by)).toBe(true);
+    run(w, 240);
+    expect(t.moorings).toBeGreaterThanOrEqual(1);
+    expect(t.castOffs).toBeGreaterThanOrEqual(1);
+  }, 60000);
+});
+
+const trade = (w: World) => w.aliens.filter((a) => w.traffic!.owns(a));
+
+describe('how the trade flies', () => {
+  it('like ships: under way from the start, at its cruise, through its corners without stopping', () => {
+    const w = system('transit');
+    // she sits still, far from any lane: nothing gives way, nothing clears out
+    const low: number[] = [];
+    for (let i = 0; i < Math.round(60 / STEP); i++) {
+      w.ship.invuln = 1; w.ship.vx = w.ship.vz = 0; w.step(STEP, input());
+      if (w.aliens.some((a) => w.committed(a))) break;
+      for (const a of trade(w)) if (a.lane && a.lane.v > 0 && a.age > 3) low.push(Math.hypot(a.vx, a.vz) / a.lane.v);
+    }
+    expect(low.length).toBeGreaterThan(100);
+    // nobody crawls: the slowest moment is still well over half its cruise (the old drift braked to a stop at every waypoint)
+    expect(Math.min(...low)).toBeGreaterThan(0.6);
+  });
+
+  it('every hull has a name of its own and an errand', () => {
+    const w = system('port');
+    const hulls = trade(w);
+    const names = hulls.map((a) => a.ward!.tag);
+    expect(new Set(names).size).toBe(names.length);
+    for (const a of hulls) { expect(a.ward!.tag).toMatch(/ · /); expect(a.ward!.errand).toBeTruthy(); }
+  });
+
+  it('freight lines run convoys, in line astern', () => {
+    let convoys = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const w = system('transit', {}, seed);
+      convoys += (w.traffic as unknown as { hulls: Array<{ lead?: unknown }> }).hulls.filter((h) => h.lead).length;
+    }
+    expect(convoys).toBeGreaterThan(0);
+  });
+
+  it('gives way to her: a hull she is about to hit eases off and turns away, its lights flashing', () => {
+    const w = system('transit');
+    const t = w.traffic!;
+    const al = trade(w)[0]!;
+    // put her dead ahead of it, coming straight at it
+    const hx = Math.cos(al.face), hz = -Math.sin(al.face);
+    w.ship.x = al.x + hx * 110; w.ship.z = al.z + hz * 110;
+    w.ship.heading = al.face + Math.PI;
+    let min = Infinity, flashed = false;
+    for (let i = 0; i < Math.round(8 / STEP); i++) {
+      w.ship.invuln = 1;
+      w.ship.vx = -hx * 12; w.ship.vz = -hz * 12;
+      w.step(STEP, input());
+      if (!w.aliens.includes(al)) break;
+      min = Math.min(min, Math.hypot(al.x - w.ship.x, al.z - w.ship.z));
+      flashed ||= (al.signal ?? 0) > 0;
+    }
+    expect(t.yields).toBeGreaterThanOrEqual(1);
+    expect(flashed).toBe(true);
+    expect(min).toBeGreaterThan(al.r + 2);
+  });
+
+  it('clears out of a fight close by, and says so', () => {
+    const w = system('transit');
+    const al = trade(w)[0]!;
+    // she is close enough that the fight is in her sky (out of it, the hull would be culled)
+    w.ship.x = al.x - Math.sin(al.face) * 150; w.ship.z = al.z - Math.cos(al.face) * 150; w.ship.vx = w.ship.vz = 0;
+    const raider = w.spawnHostile('scout', { x: al.x + 60, y: 0, z: al.z }, null);
+    let cleared = false;
+    for (let i = 0; i < 60 && !cleared; i++) {
+      raider.x = al.x + 60; raider.z = al.z; raider.mode = 'run'; raider.fleeing = false;
+      w.ship.invuln = 1; w.step(STEP, input());
+      cleared = al.ward?.errand === 'Clearing the area';
+    }
+    expect(cleared).toBe(true);
   });
 });
 

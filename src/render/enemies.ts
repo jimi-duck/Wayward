@@ -727,7 +727,8 @@ export class EnemyView {
       // a hull down to half its armour runs a drive that catches and cuts out
       const left = al.hp / al.maxHp;
       if (left <= 0.5 && al.maxHp > 2 && Math.sin(this.time * 23 + al.id) * Math.sin(this.time * 7.3 + al.id * 2) > 0.45) burn *= 0.15;
-      const sync = al.mode === 'muster' && !al.play?.go;
+      // the pack's tell, or a hull of traffic flashing its lights as it gives way
+      const sync = (al.mode === 'muster' && !al.play?.go) || (al.signal ?? 0) > 0;
       // engines read from far off: the flare keeps a size on screen as the hull shrinks with distance
       const far = Math.min(2.4, Math.sqrt(Math.max(1, dist / 40)));
       if (plain) {

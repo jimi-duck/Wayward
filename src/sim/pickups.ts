@@ -85,11 +85,21 @@ export function dropItem(out: Pickup[], kind: PickupKind, x: number, z: number, 
   return p;
 }
 
+/** Drag on a pickup per 1/60 s: light out in open space, so a find carries on the way it was thrown; heavy in the tractor's grip, so it never orbits. */
+const DRAG_FREE = 0.975;
+const DRAG_PULLED = 0.92;
+/** How much of a rock's own drift a pickup that knocks against it takes up, and how much of its bounce it keeps. */
+const ROCK_CARRY = 0.6;
+const ROCK_BOUNCE = 0.45;
+
+/** Anything a pickup can knock against: a rock, at (x, z), of radius r, drifting. */
+export interface Knock { x: number; z: number; r: number; vx: number; vz: number }
+
 /**
  * Drift, tractor and age every pickup. Returns those collected this step.
- * `tractor` is the pull radius for crystals.
+ * `tractor` is the pull radius for crystals. A pickup drifting free knocks off `rocks` instead of passing through them.
  */
-export function stepPickups(list: Pickup[], s: ShipState, tractor: number, dt: number): Pickup[] {
+export function stepPickups(list: Pickup[], s: ShipState, tractor: number, dt: number, rocks: readonly Knock[] = []): Pickup[] {
   const got: Pickup[] = [];
   for (let i = list.length - 1; i >= 0; i--) {
     const p = list[i]!;
@@ -98,19 +108,38 @@ export function stepPickups(list: Pickup[], s: ShipState, tractor: number, dt: n
     const dx = s.x - p.x, dz = s.z - p.z, d = Math.hypot(dx, dz) || 1;
     const loose = LOOSE.has(p.kind);
     const reach = loose ? tractor : 0;
-    if (d < reach && p.age > 0.25) {
+    const pulled = d < reach && p.age > 0.25;
+    if (pulled) {
       // the pull grows as it closes, and always outruns the ship
       const pull = 40 + 260 * (1 - d / reach) * (1 - d / reach) + Math.hypot(s.vx, s.vz) * 1.5;
       p.vx += (dx / d) * pull * dt;
       p.vz += (dz / d) * pull * dt;
     }
-    const drag = Math.pow(0.92, dt * 60);
+    const drag = Math.pow(pulled ? DRAG_PULLED : DRAG_FREE, dt * 60);
     p.vx *= drag; p.vz *= drag;
     p.x += p.vx * dt; p.z += p.vz * dt;
+    // free in space it is a thing among things: it glances off rock (pulled in, the tractor threads it past)
+    if (!pulled) knock(p, rocks);
     if (d < PICKUP_R + (loose ? 0.4 : 0.6)) {
       list.splice(i, 1);
       got.push(p);
     } else if (p.life <= 0) list.splice(i, 1);
   }
   return got;
+}
+
+/** A pickup inside a rock is put back on its face, with the bounce it had left and some of the rock's drift. */
+function knock(p: Pickup, rocks: readonly Knock[]): void {
+  for (const r of rocks) {
+    const dx = p.x - r.x, dz = p.z - r.z, R = r.r * 0.9 + 0.4;
+    if (dx > R || dx < -R || dz > R || dz < -R) continue;
+    const d = Math.hypot(dx, dz);
+    if (d >= R) continue;
+    const nx = d > 1e-3 ? dx / d : 1, nz = d > 1e-3 ? dz / d : 0;
+    p.x = r.x + nx * R; p.z = r.z + nz * R;
+    const rvx = p.vx - r.vx, rvz = p.vz - r.vz, into = rvx * nx + rvz * nz;
+    if (into < 0) { p.vx -= (1 + ROCK_BOUNCE) * into * nx; p.vz -= (1 + ROCK_BOUNCE) * into * nz; }
+    p.vx += (r.vx - p.vx) * ROCK_CARRY * 0.1; p.vz += (r.vz - p.vz) * ROCK_CARRY * 0.1;
+    return;
+  }
 }

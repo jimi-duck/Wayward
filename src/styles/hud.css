@@ -487,6 +487,8 @@ html.breakout .plates i.on:not(.sh) { background: linear-gradient(180deg, var(--
   font: 600 calc(var(--fs) * 1.35)/1 var(--font-rail); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
 .tc-s { font: 600 calc(var(--fs) * 1.05)/1.1 var(--font-rail); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tc-s b { font-weight: 600; color: var(--ink); }
+/* a civilian hull's errand: where it is bound, or what it is doing (sim/traffic.ts) */
+.tc-e { color: rgba(var(--teal-rgb), .95); margin-top: 2px; }
 .tc-int { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; font: 600 calc(var(--fs) * 1.0)/1 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); white-space: nowrap; }
 #tgt-int-v { font: 600 calc(var(--fs) * 1.1)/1 var(--font-mono); color: var(--cy); }
 #tgt-int { --v: 1; display: block; height: 4px; background: linear-gradient(90deg, var(--cy) 0 calc(var(--v) * 100%), var(--cy-ghost) 0); }
