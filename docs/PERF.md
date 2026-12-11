@@ -868,3 +868,36 @@ room to climb. Now:
 A private window also runs Chrome without extensions, which this cannot change.
 
 **Not measured:** the owner's Chrome with and without a kept record.
+
+## Pass 32: an iPad 10 (2026-12-11)
+
+The owner tried the game on an iPad 10 and found it slow, and the steering twitchy; the look should stay. The iPad 10
+has an iPhone 12's chip (A14) and about three times the pixels: on Phone it drew 1770 x 1230 (2.2 million), where an
+iPhone 13 draws 1266 x 585. Every effect is paid per pixel, so the same look cost it about 3x.
+
+- **Tablets** (`input/device.ts`): a touch screen at least 600 CSS pixels on its short side. An iPad counts even with a
+  keyboard or trackpad (iPadOS says it is a Mac, and a trackpad makes the pointer fine), which would have started it on
+  a computer's High at full size with full-detail rocks.
+- **Pixel budget** (`render/quality.ts`, `TABLET_PIXELS` 1.3 million): a tablet's Phone and Medium draw at most that,
+  never under one pixel per CSS pixel. iPad 10: 1.5 → 1.16 per CSS pixel, 1367 x 950, 40% fewer pixels, every effect kept.
+- **Breathing floor 0.84** on those tiers (was 0.99): an iPad's CSS pixels are larger and it is held further off, so
+  0.85 there is about as fine to the eye as a phone at one. Low keeps one.
+- **An even 30 before Low:** a tablet at its smallest size whose uncapped frames would hold 30 (under 0.9 of a
+  thirtieth) keeps the look at an even 30; if the capped frames then miss 30 by 15%, it drops to Low after all.
+- **Play's verdict is kept on touch screens** (`main.ts` applyQuality): the next launch starts where play settled, and
+  still tries one step better behind the start-up screen. Before, an iPad stepped down from the top every launch
+  (about 3.5 s of stutter a step). Computers still keep only the start-up verdict (pass 31).
+- **FXAA folded into the glow pass** on touch screens (`render/post.ts`): one full-screen half-float pass fewer, the
+  costly kind on a tile GPU. It now smooths the HDR picture before the tone map, sub-pixel blend 0.5 so a spark stays
+  whole; frozen-frame A/B at iPad size: mean difference 0.22/255, edges only.
+
+| iPad 10 size, Story, Phone tier | Drawing size | Software frame (median) |
+|---|---|---|
+| Before | 1770 x 1230 | 1036 ms |
+| After | 1367 x 950 | 705 ms |
+
+`node tools/frame-bench.mjs --size ipad` benches the iPad view. Steering: a tablet's stick ring is 168 px (was 132, so
+27% more thumb travel per turn), and a Steering setting (Gentle, Standard, Quick; `input/touch.ts` helmCurve) defaults to
+Gentle on a tablet: half a push gives a fifth of the helm (Standard a third), a full push still turns hard.
+
+**Not measured:** the iPad's real frame rate, heat and battery, and whether 1.16 pixels per CSS pixel looks softer on its screen.

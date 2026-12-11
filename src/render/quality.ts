@@ -64,6 +64,10 @@ const STALL = 0.1;
 const RUN = 20;
 const SLOW = 0.021; // ~48fps
 const CAP_30 = 1 / 30;
+/** Uncapped frames this much shorter than a thirtieth hold an even 30 steadily (a tablet keeps its look there). */
+const HOLDS_30 = 0.9;
+/** Capped frames this much longer than a thirtieth are missing even 30 (a tablet then gives up the tier). */
+const HOLDS_30_MISS = 1.15;
 /** Seconds this steady, with this much room, before the size or tier above is tried. */
 const ROOM = SLOW * 0.85;
 const CALM = 0.002;
@@ -131,6 +135,24 @@ const LOW_FLOOR = 0.74;
  */
 const PAYS = 1.3;
 
+/**
+ * A tablet's pixel budget on the tiers with the post chain (docs/PERF.md pass 32). An iPad 10 has an iPhone 12's chip
+ * and three times its pixels: on Phone it drew 1770 x 1230 where an iPhone draws 1266 x 585. It now draws at most this
+ * many pixels (about 1.16 per CSS pixel on an iPad 10), never under one per CSS pixel, every effect kept.
+ */
+export const TABLET_PIXELS = 1.3e6;
+/**
+ * The least a tablet draws on Phone and Medium before it gives up the look, in pixels per CSS pixel. A tablet is held
+ * further off than a phone and its CSS pixels are larger, so 0.85 on an iPad is about as fine to the eye as a phone at
+ * one, its own floor (pass 29). Low keeps one.
+ */
+const TABLET_FLOOR = 0.84;
+
+/** A tablet's drawing ratio on its post-chain tiers, for a canvas of this many CSS pixels: the budget, at least one. */
+export function tabletRatio(cssWidth: number, cssHeight: number): number {
+  return Math.max(1, Math.sqrt(TABLET_PIXELS / Math.max(1, cssWidth * cssHeight)));
+}
+
 export class QualityGovernor {
   private index: number;
   /** Where in the drawing scales the size stands (SCALES on a phone, WIDE on a computer). */
@@ -166,9 +188,13 @@ export class QualityGovernor {
 
   /**
    * `breathe`: a phone (its own scales, and an even 30 at the bottom). `screen`: the display's device pixel ratio,
-   * which sets how far a computer's drawing size may step down.
+   * which sets how far a computer's drawing size may step down. `tablet`: a tablet's budget ratio (`tabletRatio`), or
+   * null on any other device.
    */
-  constructor(start: number, locked = false, ceiling = TIERS.length - 1, private readonly breathe = false, private readonly screen: () => number = () => 1) {
+  constructor(
+    start: number, locked = false, ceiling = TIERS.length - 1, private readonly breathe = false, private readonly screen: () => number = () => 1,
+    private readonly tablet: (() => number) | null = null,
+  ) {
     this.ceil = Math.max(0, Math.min(TIERS.length - 1, ceiling));
     this.index = Math.max(0, Math.min(this.ceil, start));
     this.locked = locked;
@@ -306,7 +332,7 @@ export class QualityGovernor {
    */
   startAt(dpr: number): void {
     if (!(dpr > 0)) return;
-    const list = this.scales(), base = Math.min(this.screen() || 1, this.tier.dprCap);
+    const list = this.scales(), base = this.base();
     const i = list.findIndex((s) => base * s <= dpr + 0.01);
     this.step = i < 0 ? list.length - 1 : i;
   }
@@ -376,7 +402,15 @@ export class QualityGovernor {
         return true;
       }
     }
-    if (this.thirty) return false;
+    if (this.thirty) {
+      // a tablet keeping the look at an even 30 that cannot hold even that gives up the tier after all
+      if (this.tablet && this.index > 0 && this.avg > CAP_30 * HOLDS_30_MISS && !this.cappedAt30()) {
+        this.thirty = false;
+        this.dropTier();
+        return true;
+      }
+      return false;
+    }
     if (this.avg <= SLOW || this.cappedAt30()) return false;
     // first draw a little smaller, which is hard to see, before giving up the look of a tier
     const list = this.scales();
@@ -401,6 +435,18 @@ export class QualityGovernor {
       this.thirty = true;
       return true;
     }
+    // a tablet at its smallest size that would hold an even 30 keeps the look there, glow and colour, rather than drop
+    // to Low (the owner liked the look on an iPad and found it slow: docs/PERF.md pass 32)
+    if (this.tablet && this.avg <= CAP_30 * HOLDS_30) {
+      this.thirty = true;
+      return true;
+    }
+    this.dropTier();
+    return true;
+  }
+
+  /** One tier down, never to be tried again on this device this visit. */
+  private dropTier(): void {
     const dpr = this.dpr(), was = { from: this.step, avg: this.avg, tier: this.index, ceil: this.ceil };
     this.index--;
     // too slow here: never try this tier again on this device
@@ -409,16 +455,17 @@ export class QualityGovernor {
     // a computer judges the lower tier as it judges a smaller size: it has to pay
     if (!this.breathe) this.tried = was;
     this.restart(this.quick ? SETTLE_MOVE_QUICK : SETTLE_MOVE);
-    return true;
   }
 
   /** The drawing scales open to this tier on this device. */
   private scales(): readonly number[] {
-    const base = Math.min(this.screen() || 1, this.tier.dprCap);
+    const base = this.base();
     // a phone never draws under one pixel per CSS pixel: Phone (1.5) steps down to 1, Low (1) has no smaller size and holds an
     // even 30 instead. Low at two thirds read as very blocky on an iPhone (docs/PERF.md pass 29)
     if (this.breathe) {
-      const n = SCALES.filter((s) => base * s >= 0.99).length;
+      // a tablet breathes a little further on the tiers with the post chain, so it keeps the look (TABLET_FLOOR)
+      const floor = this.tablet && this.index > 0 ? TABLET_FLOOR : 0.99;
+      const n = SCALES.filter((s) => base * s >= floor).length;
       return SCALES.slice(0, Math.max(1, n));
     }
     // a computer keeps at least one pixel per CSS pixel, except on Low, the last stop, where a slightly soft picture beats
@@ -428,9 +475,15 @@ export class QualityGovernor {
     return WIDE.slice(0, Math.max(1, n));
   }
 
+  /** Pixels per CSS pixel at full size on this tier: the screen's, capped by the tier, and by a tablet's budget off Low. */
+  private base(): number {
+    const b = Math.min(this.screen() || 1, this.tier.dprCap);
+    return this.tablet && this.index > 0 ? Math.min(b, this.tablet()) : b;
+  }
+
   /** Pixels per CSS pixel drawn now. */
   private dpr(): number {
-    return Math.min(this.screen() || 1, this.tier.dprCap) * this.scale;
+    return this.base() * this.scale;
   }
 
   /**
@@ -443,7 +496,7 @@ export class QualityGovernor {
     this.tried = null;
     this.flat = false;
     if (this.breathe) { this.step = 0; return; }
-    const list = this.scales(), base = Math.min(this.screen() || 1, this.tier.dprCap);
+    const list = this.scales(), base = this.base();
     const i = list.findIndex((s) => base * s <= dpr + 0.01);
     this.step = i < 0 ? list.length - 1 : i;
   }

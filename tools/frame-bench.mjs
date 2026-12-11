@@ -33,6 +33,8 @@ const VIEWS = {
   phone: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, tier: 'phone' },
   // the laptop of pass 18: a 1440 x 661 window on a screen of ratio 2
   laptop: { viewport: { width: 1440, height: 661 }, deviceScaleFactor: 2, tier: 'high' },
+  // an iPad 10 in landscape (pass 32): a tablet, so the Phone tier draws to its pixel budget
+  ipad: { viewport: { width: 1180, height: 820 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, tier: 'phone' },
 };
 
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', String(PORT), '--strictPort'], { stdio: ['ignore', 'pipe', 'pipe'] });

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { QualityGovernor, keptTier, saveTier, tierIndex } from '../src/render/quality';
+import { QualityGovernor, TABLET_PIXELS, keptTier, saveTier, tabletRatio, tierIndex } from '../src/render/quality';
 
 const HIGH = tierIndex('high');
 const MEDIUM = tierIndex('medium');
@@ -423,5 +423,53 @@ describe('each launch starts from the last start-up verdict and tries one step b
     q.restore({ tier: PHONE, dpr: 1.5 }, PHONE);
     expect(q.probe(PHONE)).toBe(false);
     expect(q.tier.name).toBe('phone');
+  });
+});
+
+describe('QualityGovernor on a tablet (docs/PERF.md pass 32)', () => {
+  // an iPad 10 in landscape: 1180 x 820 CSS pixels at a pixel ratio of 2
+  const ratio = () => tabletRatio(1180, 820);
+  const ipad = () => new QualityGovernor(PHONE, false, undefined, true, () => 2, ratio);
+
+  it('draws its post-chain tiers to the pixel budget, never under one pixel per CSS pixel', () => {
+    const q = ipad();
+    expect(q.drawn).toBeCloseTo(Math.sqrt(TABLET_PIXELS / (1180 * 820)), 3);
+    expect(1180 * 820 * q.drawn ** 2).toBeLessThanOrEqual(TABLET_PIXELS + 1);
+    // a big tablet (an iPad Pro 12.9) is never drawn under one
+    expect(tabletRatio(1366, 1024)).toBe(1);
+    // Low has no budget: one pixel per CSS pixel, as before
+    expect(new QualityGovernor(0, false, undefined, true, () => 2, ratio).drawn).toBe(1);
+  });
+
+  it('breathes down to about 0.85 before it gives up the look', () => {
+    const q = ipad();
+    secs(q, 1 / 40, 3.2);
+    expect(q.scale).toBe(0.85);
+    secs(q, 1 / 40, 3.6);
+    expect(q.scale).toBe(0.75);
+    expect(q.drawn).toBeGreaterThan(0.84);
+    expect(q.tier.name).toBe('phone');
+  });
+
+  it('keeps the look at an even 30 when it would hold one, instead of dropping to Low', () => {
+    const q = ipad();
+    secs(q, 1 / 40, 3.6 * 4);
+    expect(q.tier.name).toBe('phone');
+    expect(q.thirty).toBe(true);
+    // capped at 30 and holding it: nothing more moves
+    expect(feed(q, 1 / 30, 600)).toBe(0);
+  });
+
+  it('drops to Low when even 30 will not hold', () => {
+    const q = ipad();
+    secs(q, 1 / 25, 3.6 * 3);
+    expect(q.tier.name).toBe('low');
+    const p = ipad();
+    secs(p, 1 / 40, 3.6 * 4);
+    expect(p.thirty).toBe(true);
+    // a heavier stretch later: the even 30 is missed, so the tier goes after all
+    secs(p, 1 / 24, 3.6);
+    expect(p.tier.name).toBe('low');
+    expect(p.thirty).toBe(false);
   });
 });

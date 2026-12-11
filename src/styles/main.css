@@ -212,6 +212,8 @@ kbd { display: inline-grid; place-items: center; min-width: 15px; height: 15px; 
 :is(#fire, #torp, #roll).teach { --edge: var(--hud-hi); animation: teach 1.4s var(--ez) infinite; }
 @keyframes teach { 50% { filter: brightness(1.6); } }
 @media (prefers-reduced-motion: reduce) { :is(#fire, #torp, #roll).teach { animation: none; filter: brightness(1.4); } }
+/* a tablet's stick ring is larger at the normal size: more thumb travel for the same turn (docs/PERF.md pass 32) */
+html.tablet:not(.btn-large):not(.btn-small) #touch { --sw: clamp(132px, 22vh, 168px); }
 /* button size (Settings, touch only): the thumb buttons and the stick ring a step larger or smaller */
 html.btn-large #touch { --sw: clamp(120px, 34vh, 150px); --fw: clamp(96px, 29vh, 124px); --bw: clamp(70px, 20vh, 84px); }
 html.btn-small #touch { --sw: clamp(90px, 26vh, 116px); --fw: clamp(68px, 20vh, 88px); --bw: clamp(52px, 14vh, 62px); }

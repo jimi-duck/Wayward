@@ -41,11 +41,12 @@ export function matchTier(renderer: WebGLRenderer, tier: QualityTier): void {
  * Size the drawing buffer to the canvas's CSS box at the tier's pixel-ratio
  * cap. Returns the ratio used. Fill cost goes with the square of the ratio,
  * so on a 3x phone the cap is the single cheapest protection there is.
- * `scale` below 1 is the phone readout's half-size test (ui/perf.ts).
+ * `scale` below 1 is the phone readout's half-size test (ui/perf.ts); `ratio`, the governor's drawing ratio, replaces the cap.
  */
-export function fitRenderer(renderer: WebGLRenderer, tier: QualityTier, scale = 1): number {
+export function fitRenderer(renderer: WebGLRenderer, tier: QualityTier, scale = 1, ratio?: number): number {
   const canvas = renderer.domElement;
-  const dpr = Math.min(window.devicePixelRatio || 1, tier.dprCap) * scale;
+  // `ratio`: the governor's own (a tablet's pixel budget, a size stepped down); otherwise the tier's cap
+  const dpr = (ratio ?? Math.min(window.devicePixelRatio || 1, tier.dprCap)) * scale;
   renderer.setPixelRatio(dpr);
   renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
   return dpr;
