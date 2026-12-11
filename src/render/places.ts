@@ -1,4 +1,4 @@
-import { AdditiveBlending, BoxGeometry, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, DoubleSide, type Material, type Scene } from 'three';
+import { AdditiveBlending, BoxGeometry, type BufferGeometry, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, DoubleSide, type Material, type Scene } from 'three';
 import type { World } from '../sim/world';
 import type { PlaceLook } from '../sim/places';
 import { windowMaterial, windowRow } from './breakout';
@@ -6,6 +6,7 @@ import { block, bracket, frameRing, hatch, lamp, oct, octFaces, panel, pipeRun, 
 import type { Effects } from './fx';
 import { Kit, metal, seeded } from './kit';
 import { crystalMaterial } from './enemies';
+import { lavaRock, rockGeometry } from './rocks';
 
 // ── the story's places ────────────────────────────────────────────────────
 // What she can see where a beat happens (sim/places.ts): a small hull to hold
@@ -413,6 +414,79 @@ const SHARD = { crystal: crystalMaterial(0x6a4a20, 0xd09040, 0.04, 'place-crysta
 
 /** A look at its size in the world: the skiff about her length, the ferry twice it, a canister she could fit in her hold. */
 function scaled(g: Group, k: number): Group { g.scale.setScalar(k); return g; }
+
+// ── sights: scenery with a story in it (content/hubs.ts sights) ──────────────
+// The Reach has only signs of the Thren (docs/SENTINELS.md): a gutted barge, its hull cut open in long straight gouges with a faint
+// violet still in them, and the rock round it scored the same way. Dim, never a beacon: it is a history, not a threat (brand v1.1).
+
+/** The Thren's cut: a faint violet in the gouge, toned well down from their hulls' trim. */
+const SCAR = new MeshBasicMaterial({ color: new Color(0.16, 0.04, 0.2), toneMapped: false });
+/** The field's own stone (render/rocks.ts), its heat and embers off: these rocks are cold, only cut. */
+let stone: MeshStandardMaterial | undefined;
+const STONE_SHAPES: BufferGeometry[] = [];
+
+/** A rock from the field's own shapes, with two or three straight gouges scored across one face. */
+function scarredRock(rnd: () => number, r: number, k: number): Group {
+  stone ??= lavaRock(1.35, 0, 0.15, undefined, false);
+  STONE_SHAPES[k % 3] ??= rockGeometry(k % 3 * 4.1 + 61, 8, 2, 0.4, 6);
+  const g = new Group(), body = new Mesh(STONE_SHAPES[k % 3]!, stone);
+  body.scale.setScalar(r);
+  g.add(body);
+  const n = 2 + Math.floor(rnd() * 2), tilt = (rnd() - 0.5) * 0.5;
+  for (let i = 0; i < n; i++) {
+    const cut = new Mesh(new BoxGeometry(r * 1.1, r * 0.022, r * 0.3), SCAR);
+    cut.position.set(0, (i - (n - 1) / 2) * r * 0.2, r * 0.72);
+    cut.rotation.z = tilt;
+    g.add(cut);
+  }
+  return g;
+}
+
+/** A gutted barge: the broken hull, cut along its flanks in long parallel gouges, rocks scored the same way drifting round it. */
+function gutted(): Group {
+  const g = new Group(), rnd = seeded(41);
+  const hull = wreck();
+  hull.scale.multiplyScalar(2.2);
+  g.add(hull);
+  // three gouges down each flank, straight and parallel, as no rock or gun leaves them (in the hull's own units, so they lie on it)
+  for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+    const cut = new Mesh(new BoxGeometry(1.5 - i * 0.25, 0.018, 0.02), SCAR);
+    cut.position.set(0.85 - i * 0.12, 0.28 - i * 0.2, side * 0.5);
+    cut.rotation.z = -0.06 * side;
+    hull.add(cut);
+  }
+  // the rock round it, scored the same way
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + rnd() * 0.5, d = 24 + rnd() * 14, r = 1.4 + rnd() * 2.2;
+    const rock = scarredRock(rnd, r, i);
+    rock.position.set(Math.cos(a) * d, (rnd() - 0.5) * 3, Math.sin(a) * d);
+    rock.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
+    g.add(rock);
+  }
+  return g;
+}
+
+const SIGHTS: Record<'gutted', () => Group> = { gutted };
+
+/** A hub system's sights, built once each and placed where the breakout says (render/sector.ts updates it). */
+export class SightView {
+  private readonly built = new Map<string, Group>();
+  private time = 0;
+
+  constructor(private readonly scene: Scene) {}
+
+  update(world: World, dt: number): void {
+    this.time += dt;
+    const list = world.bk?.sights ?? [];
+    for (const [id, g] of this.built) g.visible = list.some((s) => s.id === id);
+    for (const s of list) {
+      let g = this.built.get(s.id);
+      if (!g) { g = SIGHTS[s.look](); this.built.set(s.id, g); this.scene.add(g); }
+      g.position.set(s.x, -1.5 + 0.2 * Math.sin(this.time * 0.3), s.z);
+      g.rotation.y = s.rot + this.time * 0.004;
+    }
+  }
+}
 
 const BUILD: Record<PlaceLook, () => Group> = { skiff, ferry, wreck, canister, buoy, moot, relay, picket, chorus, spiral };
 
