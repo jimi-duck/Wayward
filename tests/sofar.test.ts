@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { NETWORK, sentinelState, storySoFar } from '../src/sim/sofar';
+import { NETWORK, passedWord, sentinelState, storySoFar } from '../src/sim/sofar';
+import { MEMORY, WORD_FORCED, WORD_TRUSTED } from '../src/content/sentinels';
 
 // the Story so far page (owner, 11 December 2026): the world, the Sentinels reached and the next asleep, what she knows, who hunts her
 describe('the story so far', () => {
@@ -21,5 +22,22 @@ describe('the story so far', () => {
   });
   it('reads a Narrows woken by its broadcast as awake', () => {
     expect(sentinelState('narrows', new Set(['relay_broadcast']))).toBe('awake');
+  });
+});
+
+// the network passes word down the line, and each Sentinel gives back its own memory of the night (content/sentinels.ts)
+describe('the Sentinels’ word and memories', () => {
+  it('passes the last one’s word: told the truth, or forced dark; nothing after only the first gate', () => {
+    expect(passedWord('halden', new Set(['relay_first']))).toBeNull();
+    expect(passedWord('narrows', new Set(['relay_first', 'relay_halden']))).toBe('trusted');
+    expect(passedWord('narrows', new Set(['relay_first', 'relay_halden', 'relay_halden_forced']))).toBe('forced');
+    expect(passedWord('rift', new Set(['relay_first', 'relay_halden', 'relay_narrows', 'relay_m_kessel']))).toBe('trusted');
+  });
+  it('keeps every memory and word to a radio line, for a Sentinel on the network', () => {
+    for (const [k, l] of Object.entries(MEMORY)) {
+      expect(NETWORK).toContain(k);
+      expect(l.split(/\s+/).length).toBeLessThanOrEqual(32);
+    }
+    for (const l of [WORD_TRUSTED, WORD_FORCED]) expect(l.split(/\s+/).length).toBeLessThanOrEqual(32);
   });
 });
