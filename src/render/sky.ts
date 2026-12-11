@@ -4,6 +4,7 @@ import { hulkModel } from './space';
 import { lavaRock, rockGeometry as stoneGeometry } from './rocks';
 import { glowTexture } from './textures';
 import { detail } from './lean';
+import { SETTING_DEFS, SUNS, PLATE_SYSTEMS, type Setting } from '../content/skies';
 
 // ── the sky ───────────────────────────────────────────────────────────────
 // What lies beyond the field, back to front:
@@ -51,6 +52,33 @@ export interface Sky {
   palette?: number;
   /** The sky's great nebula, painted into the bake (see HERO in the bake shader). */
   hero?: Hero;
+  /** The kind of place the system is (content/skies.ts) and what it puts in the sky; absent: the region's plain sky. */
+  look?: SkyLook;
+}
+
+/** What a system's setting (content/skies.ts) adds to its sky, and how it leans the layers near the ship. */
+export interface SkyLook {
+  setting: Setting;
+  /** The sun's size against the usual; a giant's sun is a disc (its angular radius in degrees), not a point. */
+  sun: number;
+  disc: number;
+  /** Dark dust laid over the whole sky, 0 to 1. */
+  dust: number;
+  /** A star cluster: where (degrees), and how strong. */
+  cluster: { az: number; el: number; k: number } | null;
+  /** A second sun: its colour, where, and its size against the first. */
+  twin: { colour: Color; az: number; el: number; size: number } | null;
+  /** A great comet: where its head is, and its tail's length in degrees. */
+  comet: { az: number; el: number; len: number } | null;
+  /** A pulsar: where (the heart of its remnant, the great nebula). */
+  pulsar: { az: number; el: number } | null;
+  /** Where a black hole or a rift stands (render/phenomena.ts), when the setting has one: ahead, opposite the world. */
+  great: { az: number; el: number } | null;
+  /** Whether the region's painted nebula shows, and mirrored. */
+  plate: boolean;
+  flip: boolean;
+  /** The layers near the ship, against the region's own: ice glitter, rubble streams, banks, their dark share, the haze. */
+  near: { glitter: number; streams: number; banks: number; dark: number; fog: number; frost: number };
 }
 
 /**
@@ -100,6 +128,10 @@ interface Planet {
   el: number;
   ring: boolean;
   moon: boolean;
+  /** Set near level, so its ring lies almost in the ship's plane and is seen nearly edge on (the `rings` setting). */
+  flat?: boolean;
+  /** Its phase, set: the angle at the world between the camera and the light (radians); absent, drawn. */
+  phase?: number;
   /** How far off it hangs (the sky sphere's radius): nearer reads bigger and brighter, further small and cold. */
   dist?: number;
 }
@@ -170,6 +202,134 @@ export function skyIn(seed: number, palette: number): Sky {
   const i = Math.max(0, Math.min(PALETTES.length - 1, palette));
   const sky: Sky = { ...paint(seed, rand(seed), PALETTES[i]!), palette: i };
   sky.hero = heroFor(sky.seed, i, sky.planet?.az ?? null);
+  return sky;
+}
+
+/**
+ * A system's own sky: its region's palette, turned and lit as the kind of place it is (content/skies.ts). `setting` null
+ * keeps the region's plain sky (Cerro). The draws are its own, after the plain sky's, so nothing else seeded moves.
+ */
+export function systemSky(seed: number, palette: number | null, setting: Setting | null, name?: string, forward?: number): Sky {
+  const sky = skyFor(seed, palette);
+  return setting ? withSetting(sky, setting, name, forward) : sky;
+}
+
+/** No sky is red (red is the threat's): a hue turned into red is pushed back out to the nearer side. */
+const RED_LO = 0.955, RED_HI = 0.045;
+function turnHue(c: Color, dh: number, sat = 1, light = 1): Color {
+  c.getHSL(HSL);
+  let h = (HSL.h + dh + 1) % 1;
+  if (HSL.s > 0.15 && (h > RED_LO || h < RED_HI)) h = h > 0.5 ? RED_LO : RED_HI;
+  return c.setHSL(h, Math.min(1, HSL.s * sat), Math.min(0.6, HSL.l * light));
+}
+
+/**
+ * The setting laid on a region's sky: its colours turned, its sun, its world, its great thing. `forward` (azimuth, degrees):
+ * the way to the Jump Gate from the arrival. The world and the setting's great thing are set either side of it, so the
+ * arrival's sweep and the flight in show the place at once; without it they keep the plain sky's places.
+ */
+export function withSetting(base: Sky, setting: Setting, name?: string, forward?: number): Sky {
+  const def = SETTING_DEFS[setting];
+  const r = rand(base.seed * 41 + 9);
+  // each system turns its region's two colours a little (up to 22 degrees of hue either way) and one in three swaps which leads
+  const dh = (r() - 0.5) * 0.12, swap = r() < 0.35;
+  const sat = setting === 'nebula' ? 1.15 : setting === 'dark' ? 0.75 : setting === 'cluster' ? 0.85 : 1;
+  const light = setting === 'dark' ? 0.7 : 1;
+  const neb = base.neb.map((c) => turnHue(c.clone(), dh, sat, light)) as [Color, Color, Color];
+  if (swap) [neb[0], neb[1]] = [neb[1], neb[0]];
+  const sunClass = def.suns[Math.floor(r() * def.suns.length)]!;
+  const star = new Color(SUNS[sunClass].colour);
+  const sky: Sky = {
+    ...base, neb, band: turnHue(base.band.clone(), dh), accent: accentOf(neb[1].clone()), star,
+    glow: base.glow * def.glow, clouds: base.clouds * def.clouds, stars: base.stars * def.stars,
+    planet: base.planet ? { ...base.planet } : null,
+    hero: base.hero ? { ...base.hero } : undefined,
+  };
+  const look: SkyLook = {
+    setting, sun: SUNS[sunClass].size, disc: 0, dust: def.dust, cluster: null, twin: null, comet: null, pulsar: null, great: null,
+    plate: def.plate || (!!name && PLATE_SYSTEMS.has(name)), flip: r() < 0.5,
+    near: { glitter: def.glitter, streams: def.streams, banks: def.banks, dark: def.dark, fog: def.fog, frost: def.frost },
+  };
+  const p = sky.planet, h = sky.hero;
+  // ahead: the world on one side of the way in, the great nebula (and a pulsar, a cluster) on the other, a comet across
+  const side = r() < 0.5 ? -1 : 1;
+  if (forward !== undefined) {
+    if (p) p.az = offSun(forward + side * (24 + r() * 26));
+    if (h) h.az = offSun(forward - side * (38 + r() * 34)), h.el = Math.min(h.el, -3);
+  }
+  const fwdOr = (fallback: number) => (forward === undefined ? fallback : forward);
+  // the great nebula leans to the place: dark pillars in a dark cloud, a bubble or two lobes inside a nebula, the remnant round a pulsar
+  if (h) {
+    if (setting === 'dark') h.kind = 0;
+    if (setting === 'nebula') h.kind = r() < 0.5 ? 2 : 1, h.size *= 1.3;
+    if (setting === 'pulsar') { h.kind = 3; h.size *= 1.1; if (forward !== undefined) h.az = offSun(forward - side * (18 + r() * 16)); }
+    if (setting === 'cluster') h.k *= 0.6;
+  }
+  // a ringed world is the rings setting's own; elsewhere only open space may keep one. Its phase is set, so a world ahead of
+  // the arrival is never a black disc (the drawn phase, with the sun behind the camera, could leave it all night side)
+  if (p) {
+    if (setting !== 'open') p.ring = false;
+    p.phase = 0.5 + r() * 1.6;
+    // the world takes its own turn of colour, wider than the sky's, so the systems of one region do not share one planet
+    const ph = (r() - 0.5) * 0.3;
+    p.colA = turnHue(p.colA.clone(), ph); p.colB = turnHue(p.colB.clone(), ph); p.atmo = turnHue(p.atmo.clone(), ph * 0.5);
+    if (setting === 'nebula') p.size *= 0.6;
+  }
+  switch (setting) {
+    case 'rings':
+      // a ringed giant low and huge, its ring nearly in the ship's plane, so the ring is a band across half the sky
+      if (p) Object.assign(p, { kind: 0, size: 30 + r() * 8, el: -16 - r() * 6, ring: true, moon: true, flat: true, phase: 0.6 + r() * 0.6 });
+      break;
+    case 'world':
+      // close over a world: a third of the sky across, mostly lit, its terminator on the far side shaping it
+      if (p) {
+        const size = 27 + r() * 7;
+        const k = r();
+        Object.assign(p, { kind: k < 0.45 ? 1 : k < 0.85 ? 0 : 2, size, el: -size * 0.55 - r() * 6, ring: false, moon: true, phase: 0.55 + r() * 0.6 });
+        if (forward !== undefined) p.az = offSun(forward + side * (18 + r() * 18));
+      }
+      sky.extra = undefined;
+      break;
+    case 'giant':
+      // a swollen amber star a dozen degrees across, the planet small and far
+      look.disc = 8 + r() * 4;
+      if (p) Object.assign(p, { size: p.size * 0.55, ring: false });
+      break;
+    case 'binary': {
+      // a second sun beside the first, of another colour: white with orange, blue with yellow
+      const other = sunClass === 'white' ? 'orange' : sunClass === 'orange' ? 'blue' : 'white';
+      const side = r() < 0.5 ? -1 : 1;
+      // set off ahead on the far side from the world, so the arrival sees it (the key light stays the first sun's)
+      look.twin = { colour: new Color(SUNS[other].colour), az: forward === undefined ? SUN_AZ + side * (26 + r() * 22) : offSun(forward - side * (30 + r() * 25)), el: 4 + r() * 8, size: 0.6 + r() * 0.3 };
+      break;
+    }
+    case 'cluster': {
+      // a great globular cluster, its own landmark, round the far side from the planet
+      const az = forward === undefined ? offSun((p?.az ?? r() * 360) + 140 + r() * 80) : offSun(forward - side * (14 + r() * 26));
+      look.cluster = { az, el: -6 - r() * 14, k: 0.85 + r() * 0.3 };
+      if (p) p.size *= 0.7;
+      break;
+    }
+    case 'comet':
+      // a great comet, its tail laid away from the sun across a quarter of the sky
+      look.comet = { az: offSun(fwdOr((p?.az ?? 0) + 110) - side * (8 + r() * 30)), el: -3 - r() * 9, len: 26 + r() * 14 };
+      break;
+    case 'pulsar':
+      if (h) look.pulsar = { az: h.az, el: h.el };
+      break;
+    case 'dark':
+      if (p) p.size *= 0.8;
+      break;
+    case 'hole':
+    case 'rift':
+      // the great thing ahead, on the far side from the world; the great nebula goes round behind
+      look.great = { az: offSun(fwdOr(r() * 360) - side * (16 + r() * 22)), el: -7 - r() * 9 };
+      if (h) h.az = offSun(h.az + 160);
+      break;
+    default:
+      break;
+  }
+  sky.look = look;
   return sky;
 }
 
@@ -287,7 +447,8 @@ const BAKE = /* glsl */ `
   uniform float uSeed, uGlow, uClouds, uStars, uMode;
   uniform vec3 uNebA, uNebB, uNebC, uNebD, uBand, uBandN;
   uniform vec4 uKnot, uHero, uHeroP;
-  uniform sampler2D uPlate; uniform float uPlateOn;
+  uniform sampler2D uPlate; uniform float uPlateOn, uPlateFlip, uDust;
+  uniform vec4 uCluster;
   uniform vec4 uC[5];
   ${NOISE}
   float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -464,7 +625,7 @@ const BAKE = /* glsl */ `
   vec3 plate(vec2 p, out float dark) {
     float r = uHeroP.y * 0.3, cr = cos(r), sr = sin(r);
     p = vec2(cr * p.x - sr * p.y, sr * p.x + cr * p.y);
-    vec2 q = vec2(-p.x / ${PLATE_H.toFixed(2)} / 1.5, p.y / ${PLATE_H.toFixed(2)});
+    vec2 q = vec2(-p.x * uPlateFlip / ${PLATE_H.toFixed(2)} / 1.5, p.y / ${PLATE_H.toFixed(2)});
     float mask = smoothstep(1.0, 0.85, max(abs(q.x), abs(q.y))) * smoothstep(1.12, 0.62, length(q));
     dark = 0.0;
     if (mask <= 0.0) return vec3(0.0);
@@ -530,7 +691,22 @@ const BAKE = /* glsl */ `
       col += neb * lit * 2.2 + mix(uNebC, uNebD, 0.3) * exp(-kd / 0.0012) * uKnot.w * 0.5;
       shade *= 1.0 - exp(-kd / 0.004) * 0.6;
     }
+    // a dark cloud (the dark setting): dust laid over the whole sky in great torn banks with crisp edges, a few thin gaps
+    if (uDust > 0.0) {
+      float dn = fbm(d * 2.6 + s * 0.7 + 7.0, 5);
+      float bank = smoothstep(0.36, 0.5, dn) + smoothstep(0.5, 0.54, fbm(d * 9.0 + s + 2.0, 4)) * 0.3 * smoothstep(0.3, 0.42, dn);
+      shade = max(shade, min(bank, 1.0) * uDust * 0.96);
+      // the rim of a bank toward the light glows faintly, lit from behind
+      col += uNebA * smoothstep(0.3, 0.36, dn) * smoothstep(0.42, 0.36, dn) * uDust * 0.06;
+    }
     col *= 1.0 - shade;
+    // a great globular cluster (the cluster setting): a soft core of unresolved stars and a swarm thinning out from it
+    float clu = 0.0;
+    if (uCluster.w > 0.0) {
+      float cd = 1.0 - dot(d, uCluster.xyz);
+      clu = exp(-cd / 0.005) * uCluster.w;
+      col += vec3(0.85, 0.9, 1.0) * (exp(-cd / 0.0006) * 0.42 + exp(-cd / 0.0025) * 0.12 + clu * 0.05) * uCluster.w;
+    }
     // the great nebula: its dust hides what lies behind, its gas and rims light over it
     float heroDark;
     vec3 heroC = hero(d, heroDark);
@@ -540,7 +716,7 @@ const BAKE = /* glsl */ `
     // pinprick stars too small for points: thicker in the band
     vec3 cell = floor(d * 900.0);
     float h = hash(cell + s);
-    float dens = (0.012 + band * 0.05) * uStars;
+    float dens = (0.012 + band * 0.05) * uStars + clu * 0.7;
     if (h < dens) {
       float b = pow(hash(cell * 1.7 + 3.0), 3.0);
       col += mix(vec3(0.9, 0.95, 1.0), vec3(1.0, 0.9, 0.8), hash(cell + 9.0)) * (0.02 + b * 0.12) * (1.0 - shade * 0.8);
@@ -569,7 +745,7 @@ function bakePass() {
       uSeed: { value: 0 }, uGlow: { value: 0 }, uClouds: { value: 0 }, uStars: { value: 0 }, uMode: { value: 0 },
       uNebA: { value: new Color() }, uNebB: { value: new Color() }, uNebC: { value: new Color() }, uNebD: { value: new Color() },
       uBand: { value: new Color() }, uBandN: { value: new Vector3() },
-      uC: { value: [0, 1, 2, 3, 4].map(() => new Vector4()) }, uKnot: { value: new Vector4() }, uHero: { value: new Vector4(0, 1, 0, -1) }, uHeroP: { value: new Vector4() }, uPlate: { value: null }, uPlateOn: { value: 0 },
+      uC: { value: [0, 1, 2, 3, 4].map(() => new Vector4()) }, uKnot: { value: new Vector4() }, uHero: { value: new Vector4(0, 1, 0, -1) }, uHeroP: { value: new Vector4() }, uPlate: { value: null }, uPlateOn: { value: 0 }, uPlateFlip: { value: 1 }, uDust: { value: 0 }, uCluster: { value: new Vector4() },
     },
     depthTest: false, depthWrite: false,
   });
@@ -618,6 +794,11 @@ export function bakeSky(renderer: WebGLRenderer, sky: Sky, width = 4096, plate: 
   } else hv.set(0, 1, 0, -1);
   u.uPlate!.value = plate;
   u.uPlateOn!.value = plate && h ? 1 : 0;
+  const look = sky.look;
+  u.uPlateFlip!.value = look?.flip ? -1 : 1;
+  u.uDust!.value = look?.dust ?? 0;
+  const cv = u.uCluster!.value as Vector4;
+  if (look?.cluster) { const cd = dirOf(look.cluster.az, look.cluster.el); cv.set(cd.x, cd.y, cd.z, look.cluster.k); } else cv.set(0, 1, 0, 0);
   (u.uNebA!.value as Color).copy(sky.neb[0]); (u.uNebB!.value as Color).copy(sky.neb[1]); (u.uNebC!.value as Color).copy(sky.neb[2]);
   (u.uNebD!.value as Color).copy(sky.accent);
   (u.uBand!.value as Color).copy(sky.band);
@@ -658,6 +839,13 @@ function paintTile(renderer: WebGLRenderer, tile: WebGLRenderTarget): void {
 }
 
 // ── the far bodies ────────────────────────────────────────────────────────
+
+/**
+ * The far worlds' depth: just in front of the dome and ordered among themselves by distance, so a world (and its ring and
+ * air) stands behind anything nearer than about 3 km whatever its size. A close world (the `world` setting) is a sphere
+ * that reaches a few hundred metres from the camera; at its true depth it would swallow ships and stations.
+ */
+const FAR_DEPTH = 'gl_FragDepth = 0.99999 + 0.000004 * clamp(length(vW - cameraPosition) / 4000.0, 0.0, 1.0);';
 
 const PLANET_V = /* glsl */ `
   varying vec3 vN; varying vec3 vP; varying vec3 vV; varying vec3 vW;
@@ -700,7 +888,7 @@ const RING_DENS = /* glsl */ `
 
 const PLANET_F = /* glsl */ `
   varying vec3 vN; varying vec3 vP; varying vec3 vV; varying vec3 vW;
-  uniform vec3 uA, uB, uAtmo, uL, uLo, uNight, uCentre, uRingN; uniform float uKind, uSeed, uDim, uAir, uRingIn, uRingOut, uTime;
+  uniform vec3 uA, uB, uAtmo, uL, uLo, uNight, uCentre, uRingN; uniform float uKind, uSeed, uDim, uAir, uDusk, uRingIn, uRingOut, uTime;
   ${NOISE}
   ${RING_DENS}
   // the weather layer: streaked cloud that drifts (west to east, faster near the equator), 0 to 1
@@ -803,12 +991,13 @@ const PLANET_F = /* glsl */ `
     vec3 ground = col * day * lam * 1.05 * limb + col * 0.014;
     vec3 c = mix(ground, uAtmo * 0.55 * smoothstep(-0.2, 0.5, l), haze * 0.85) + uNight * (1.0 - day) * (0.6 + 0.4 * fres)
       + uAtmo * rim * uAir * (0.025 + 0.5 * smoothstep(-0.3, 0.4, l))
-      + vec3(0.55, 0.26, 0.12) * dusk * fres * uAir * 0.5 + vec3(0.7, 0.5, 0.25) * city * 0.22 + vec3(1.0, 0.97, 0.92) * glint;
+      + vec3(0.55, 0.26, 0.12) * dusk * fres * uAir * uDusk + vec3(0.7, 0.5, 0.25) * city * 0.22 + vec3(1.0, 0.97, 0.92) * glint;
     gl_FragColor = vec4(c * uDim, 1.0);
+    ${FAR_DEPTH}
   }`;
 
 const HALO_F = /* glsl */ `
-  varying vec3 vN; varying vec3 vP; varying vec3 vV;
+  varying vec3 vN; varying vec3 vP; varying vec3 vV; varying vec3 vW;
   uniform vec3 uAtmo, uL; uniform float uDim, uAir;
   void main() {
     vec3 n = normalize(vN), v = normalize(vV);
@@ -819,6 +1008,7 @@ const HALO_F = /* glsl */ `
     float lit = smoothstep(-0.25, 0.5, dot(n, uL));
     float fwd = pow(max(dot(-v, uL), 0.0), 6.0);
     gl_FragColor = vec4(uAtmo * a * (lit * 0.5 + fwd * 0.6) * uAir * uDim, 1.0);
+    ${FAR_DEPTH}
   }`;
 
 const RING_V = /* glsl */ `
@@ -852,6 +1042,7 @@ const RING_F = /* glsl */ `
     float a = dens * 0.92;
     vec3 c = base * 0.95 * shadow * face;
     gl_FragColor = vec4(c * uDim, a * uDim);
+    ${FAR_DEPTH}
   }`;
 
 const UP = new Vector3(0, 1, 0);
@@ -884,12 +1075,92 @@ const RAYS_F = /* glsl */ `
   }`;
 
 /** The far bodies: a planet (with its halo, maybe rings and a moon) and one bright near star. */
+// a swollen star's face (the giant setting): a limb-darkened disc of slowly boiling cells, darker spots, and a thin corona
+const STAR_F = /* glsl */ `
+  uniform float uTime, uDim; uniform vec3 uC;
+  varying vec2 vUv;
+  ${NOISE}
+  void main() {
+    float r = length(vUv) * 2.0;
+    vec3 col = vec3(0.0);
+    if (r < 1.0) {
+      float mu = sqrt(1.0 - r * r);
+      vec3 p = vec3(vUv * 2.0, mu);
+      float cells = fbm(p * 9.0 + vec3(0.0, 0.0, uTime * 0.01), 4);
+      float spots = smoothstep(0.62, 0.72, fbm(p * 2.2 + vec3(3.0, 1.0, uTime * 0.002), 3));
+      float limb = 0.3 + 0.7 * pow(mu, 0.55);
+      col = uC * limb * (0.75 + 0.45 * cells) * (1.0 - spots * 0.55) * 1.6;
+      col *= smoothstep(1.0, 0.985, r);
+    }
+    // the corona: a soft glow and faint streamers just off the limb
+    float o = max(r - 1.0, 0.0);
+    float a = atan(vUv.y, vUv.x);
+    float stream = 0.6 + 0.4 * snoise(vec3(cos(a) * 3.0, sin(a) * 3.0, uTime * 0.01));
+    col += uC * exp(-o * 9.0) * 0.35 * stream * step(1.0, r);
+    gl_FragColor = vec4(col * uDim, 1.0);
+  }`;
+
+// a great comet (the comet setting): laid in the sky, x from the head (0) down the tail (1), y across
+const COMET_V = /* glsl */ `
+  varying vec2 vQ;
+  void main() {
+    vQ = position.xy;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }`;
+const COMET_F = /* glsl */ `
+  uniform float uTime, uDim, uBend; uniform vec3 uIon, uDust;
+  varying vec2 vQ;
+  ${NOISE}
+  void main() {
+    float x = vQ.x, y = vQ.y;
+    float q2 = x * x + y * y;
+    // the head: a hard nucleus in a small soft coma
+    vec3 col = vec3(1.0, 0.98, 0.94) * (exp(-q2 / 0.000012) * 2.4 + exp(-q2 / 0.00025) * 0.3);
+    float on = smoothstep(-0.004, 0.02, x), fx = max(x, 0.0);
+    // the ion tail: straight away from the sun, a thread that widens a little, combed into streamers drifting outward
+    float wi = 0.0025 + 0.022 * fx;
+    float streak = 0.4 + 0.6 * smoothstep(-0.2, 0.7, snoise(vec3(x * 3.0 - uTime * 0.025, y / wi * 0.9, 1.0)));
+    col += uIon * exp(-y * y / (wi * wi)) * exp(-fx * 2.6) * on * streak * 0.32;
+    // the dust tail: broad and smooth, curving off to one side, brightest along its leading edge, in the sun's colour
+    float yc = uBend * fx * fx * 2.2, wd = 0.006 + 0.14 * fx;
+    float dy = (y - yc) / wd;
+    float edge = exp(-dy * dy) * (0.75 + 0.25 * smoothstep(1.0, -0.6, dy * sign(uBend)));
+    col += uDust * edge * exp(-fx * 1.9) * on * 0.26;
+    gl_FragColor = vec4(col * smoothstep(1.06, 0.7, x) * uDim, 1.0);
+  }`;
+
+// a pulsar in its remnant (the pulsar setting): a flickering point, two beams sweeping round, a tilted ring of wind and two jets
+const PULSAR_F = /* glsl */ `
+  uniform float uTime, uDim, uTilt; uniform vec3 uC, uT;
+  varying vec2 vUv;
+  void main() {
+    vec2 p = vUv;
+    float r = length(p), r2 = r * r;
+    // the beams: opposite each other, turning; the star flares as one swings toward the eye
+    float th = uTime * 1.3;
+    vec2 b = vec2(cos(th), sin(th) * 0.55);
+    float bl = length(b); vec2 bd = b / bl;
+    float along = dot(p, bd), across = abs(p.x * bd.y - p.y * bd.x);
+    float beam = exp(-across * across / (0.0006 + 0.008 * abs(along))) * smoothstep(bl * 1.05, 0.02, abs(along)) * 0.5;
+    float flash = pow(max(cos(th), 0.0), 40.0);
+    // the wind's ring, tilted, and the jets along its axis
+    float ct = cos(uTilt), st = sin(uTilt);
+    vec2 q = vec2(ct * p.x - st * p.y, st * p.x + ct * p.y);
+    float rr = (length(q * vec2(1.0, 2.8)) - 0.24) / 0.05;
+    float ring = exp(-rr * rr) * 0.3;
+    float jet = exp(-q.x * q.x / 0.0012) * exp(-abs(q.y) * 4.0) * 0.32;
+    vec3 col = uC * (beam + exp(-r2 / 0.00006) * (3.0 + flash * 5.0) + exp(-r2 / 0.002) * (0.35 + flash * 0.5) + exp(-r2 / 0.03) * 0.08) + uT * (ring + jet);
+    gl_FragColor = vec4(col * smoothstep(1.0, 0.75, r) * uDim, 1.0);
+  }`;
+
 export class FarBodies {
   readonly group = new Group();
   private readonly mats: ShaderMaterial[] = [];
   private readonly sun: Vector3;
   private dimNow = 1;
   private rays: ShaderMaterial | null = null;
+  /** The setting's things' own clock (a giant's face, a comet's streamers, a pulsar's beams): FarBodies.tick. */
+  private readonly clock = { value: 0 };
 
   private readonly sunDir = new Vector3();
   private readonly ghosts: { s: Sprite; t: number }[] = [];
@@ -913,6 +1184,7 @@ export class FarBodies {
   /** The sun's rays turn, very slowly (`t` seconds; reduced motion holds it). */
   tick(t: number): void {
     if (this.rays) this.rays.uniforms.uTime!.value = t;
+    this.clock.value = t;
     BEACON_CLOCK.value = t;
     PLANET_CLOCK.value = t;
   }
@@ -928,24 +1200,32 @@ export class FarBodies {
       const rad = Dp * Math.sin(pl.size * Math.PI / 180);
       const body = new Group();
       body.position.copy(at);
-      // a tilt, so bands and rings sit at an angle
-      body.rotation.set((r() - 0.5) * 0.9, r() * Math.PI * 2, (r() - 0.5) * 0.9);
+      // a tilt, so bands and rings sit at an angle; a `flat` world sits nearly level, its ring close to the ship's own plane
+      const tilt = pl.flat ? 0.06 : 0.9;
+      body.rotation.set((r() - 0.5) * tilt, r() * Math.PI * 2, (r() - 0.5) * tilt);
       // each world has its own phase: a few nearly full, most a half or gibbous so the terminator shapes them, some a thin crescent with the air lit round
       // the dark limb (the sun nearly behind them)
       // The phase is the angle at the world between the camera and the light, so it is set from the view: the light swings
       // off the line to the camera toward the sun's side of the sky, by that angle
-      const ph = r(), turn = ph < 0.2 ? 0.4 + r() * 0.3 : ph < 0.7 ? 1.05 + r() * 0.5 : 2.15 + r() * 0.45;
+      const ph = r(), drawn = ph < 0.2 ? 0.4 + r() * 0.3 : ph < 0.7 ? 1.05 + r() * 0.5 : 2.15 + r() * 0.45;
+      const turn = pl.phase ?? drawn;
       r();
       const toCam = at.clone().normalize().negate();
       const axis = toCam.clone().cross(this.sun);
       if (axis.lengthSq() < 1e-4) axis.copy(UP);
-      const lit = toCam.clone().applyAxisAngle(axis.normalize(), turn);
+      let lit = toCam.clone().applyAxisAngle(axis.normalize(), turn);
+      if (pl.phase !== undefined) {
+        // a set phase: the light swung off the line to the camera by that angle, toward the sun's side of the picture
+        const u = this.sun.clone().addScaledVector(toCam, -this.sun.dot(toCam));
+        if (u.lengthSq() < 1e-4) u.copy(UP).addScaledVector(toCam, -toCam.y);
+        lit = toCam.clone().multiplyScalar(Math.cos(pl.phase)).addScaledVector(u.normalize(), Math.sin(pl.phase));
+      }
       // the nebula's light on the night side: the sky's two colours, faint
       const night = sky.neb[0].clone().lerp(sky.neb[1], 0.4).multiplyScalar(0.07);
       // the sun in the body's own frame, for the cloud shadows
       body.updateMatrix();
       const litLocal = lit.clone().applyQuaternion(body.quaternion.clone().invert());
-      const common = { uL: { value: lit }, uLo: { value: litLocal }, uTime: PLANET_CLOCK, uDim: { value: 1 }, uAir: { value: pl.kind === 1 ? 0.35 : 1 }, uNight: { value: night }, uCentre: { value: at }, uRingN: { value: new Vector3(0, 1, 0) }, uRingIn: { value: 0 }, uRingOut: { value: 0 } };
+      const common = { uL: { value: lit }, uLo: { value: litLocal }, uTime: PLANET_CLOCK, uDim: { value: 1 }, uAir: { value: pl.kind === 1 ? 0.35 : 1 }, uDusk: { value: pl.size > 24 ? 0.12 : 0.5 }, uNight: { value: night }, uCentre: { value: at }, uRingN: { value: new Vector3(0, 1, 0) }, uRingIn: { value: 0 }, uRingOut: { value: 0 } };
       const planetMat = new ShaderMaterial({
         vertexShader: PLANET_V, fragmentShader: PLANET_F,
         uniforms: { ...common, uA: { value: pl.colA }, uB: { value: pl.colB }, uAtmo: { value: pl.atmo }, uKind: { value: pl.kind }, uSeed: { value: sky.seed % 50 } },
@@ -964,8 +1244,8 @@ export class FarBodies {
           vertexShader: RING_V, fragmentShader: RING_F, side: DoubleSide, transparent: true, depthWrite: false,
           uniforms: { ...common, uA: { value: pl.colA }, uB: { value: pl.colB }, uCentre: { value: at }, uIn: { value: inner }, uOut: { value: outer }, uSeed: { value: sky.seed % 31 }, uRad: { value: rad } },
         });
-        const ring = new Mesh(new RingGeometry(inner, outer, 128, 1), ringMat);
-        ring.rotation.x = -Math.PI / 2 + 0.25;
+        const ring = new Mesh(new RingGeometry(inner, outer, pl.flat ? 256 : 128, 1), ringMat);
+        ring.rotation.x = -Math.PI / 2 + (pl.flat ? 0.02 : 0.25);
         body.add(ring);
         // the ring's plane in the world, for its shadow on the planet
         ring.updateMatrix(); body.updateMatrix();
@@ -988,14 +1268,17 @@ export class FarBodies {
     // the sun: low on the horizon on the key light's bearing, the light every shot is built round. A hot core that blooms,
     // a wide soft glare, slow rays and a faint spike.
     const at = dirOf(SUN_AZ, SUN_EL).multiplyScalar(D);
+    // the system's own sun (content/skies.ts): a blue star smaller and harder, an orange one larger; a giant is a disc
+    const look = sky.look, sz = look?.sun ?? 1, disc = look?.disc ?? 0;
     const core = new Sprite(new SpriteMaterial({ map: glowTexture(), color: sky.star.clone().multiplyScalar(5), blending: AdditiveBlending, depthWrite: false, fog: false, transparent: true }));
-    core.scale.setScalar(D * 0.045);
-    const glare = new Sprite(new SpriteMaterial({ map: glowTexture(), color: sky.star.clone().multiplyScalar(0.32), blending: AdditiveBlending, depthWrite: false, fog: false, transparent: true }));
-    glare.scale.setScalar(D * 0.5);
+    core.scale.setScalar(D * 0.045 * sz);
+    const glare = new Sprite(new SpriteMaterial({ map: glowTexture(), color: sky.star.clone().multiplyScalar(disc ? 0.42 : 0.32), blending: AdditiveBlending, depthWrite: false, fog: false, transparent: true }));
+    glare.scale.setScalar(D * 0.5 * (disc ? 1.9 : sz));
     const spike = new Sprite(new SpriteMaterial({ map: spikeTexture(), color: sky.star.clone().multiplyScalar(0.9), blending: AdditiveBlending, depthWrite: false, fog: false, transparent: true }));
-    spike.scale.setScalar(D * 0.16);
+    spike.scale.setScalar(D * 0.16 * sz);
+    if (disc) { core.visible = false; spike.visible = false; }
     this.rays = new ShaderMaterial({
-      vertexShader: RAYS_V, fragmentShader: RAYS_F, uniforms: { uSize: { value: D * 0.22 }, uTime: { value: 0 }, uC: { value: sky.star.clone().multiplyScalar(0.5) }, uDim: { value: 1 } },
+      vertexShader: RAYS_V, fragmentShader: RAYS_F, uniforms: { uSize: { value: D * 0.22 * (disc ? 2.4 : sz) }, uTime: { value: 0 }, uC: { value: sky.star.clone().multiplyScalar(0.5) }, uDim: { value: 1 } },
       transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false,
     });
     this.mats.push(this.rays);
@@ -1013,7 +1296,61 @@ export class FarBodies {
       this.group.add(g);
     }
     this.group.add(glare, rays, flare, spike, farWorks(sky, D));
+    if (look) this.addSetting(sky, look, D, at);
     this.group.traverse((o) => { o.renderOrder = -3; o.frustumCulled = false; });
+  }
+
+  /** The setting's own great things (content/skies.ts): a giant's disc, a second sun, a comet, a pulsar. */
+  private addSetting(sky: Sky, look: SkyLook, D: number, sunAt: Vector3): void {
+    const billboard = (frag: string, size: number, u: Record<string, { value: unknown }>, at: Vector3): ShaderMaterial => {
+      const m = new ShaderMaterial({
+        vertexShader: RAYS_V, fragmentShader: frag, uniforms: { uSize: { value: size }, uTime: this.clock, uDim: { value: 1 }, ...u },
+        transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false,
+      });
+      const q = new Mesh(new PlaneGeometry(2, 2), m);
+      q.position.copy(at);
+      this.group.add(q);
+      this.mats.push(m);
+      return m;
+    };
+    if (look.disc) {
+      // a swollen star: limb-darkened, its face boiling slowly, a thin corona
+      billboard(STAR_F, 2 * D * Math.tan((look.disc * Math.PI) / 180), { uC: { value: sky.star.clone() } }, sunAt);
+    }
+    const tw = look.twin;
+    if (tw) {
+      const at = dirOf(tw.az, tw.el).multiplyScalar(D);
+      const add = (map: Texture, k: number, size: number) => {
+        const sp = new Sprite(new SpriteMaterial({ map, color: tw.colour.clone().multiplyScalar(k), blending: AdditiveBlending, depthWrite: false, fog: false, transparent: true }));
+        sp.scale.setScalar(D * size * tw.size);
+        sp.position.copy(at);
+        this.group.add(sp);
+      };
+      add(glowTexture(), 5, 0.045);
+      add(glowTexture(), 0.3, 0.42);
+      add(spikeTexture(), 0.8, 0.14);
+    }
+    const co = look.comet;
+    if (co) {
+      // laid in the sky's own plane at its head, its tail turned away from the sun
+      const c = dirOf(co.az, co.el), sd = sunAt.clone().normalize();
+      const tx = c.clone().multiplyScalar(c.dot(sd)).sub(sd).normalize(), ty = c.clone().cross(tx).normalize();
+      const L = D * Math.tan((co.len * Math.PI) / 180);
+      const m = new ShaderMaterial({
+        vertexShader: COMET_V, fragmentShader: COMET_F,
+        uniforms: { uTime: this.clock, uDim: { value: 1 }, uIon: { value: new Color(0.42, 0.72, 1.0) }, uDust: { value: sky.star.clone().lerp(new Color(1, 0.95, 0.85), 0.5) }, uBend: { value: (sky.seed % 2 ? 1 : -1) * 0.16 } },
+        transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false, side: DoubleSide,
+      });
+      const g = new PlaneGeometry(1.08, 0.9, 1, 1);
+      g.translate(0.48, 0, 0);
+      const q = new Mesh(g, m);
+      q.matrixAutoUpdate = false;
+      q.matrix.makeBasis(tx.multiplyScalar(L), ty.multiplyScalar(L), c.clone().negate()).setPosition(c.clone().multiplyScalar(D));
+      this.group.add(q);
+      this.mats.push(m);
+    }
+    const pu = look.pulsar;
+    if (pu) billboard(PULSAR_F, D * 0.22, { uC: { value: new Color(0.72, 0.86, 1.0) }, uT: { value: sky.accent.clone().lerp(sky.neb[2], 0.4) }, uTilt: { value: (sky.seed % 7) / 7 * 3.1 } }, dirOf(pu.az, pu.el).multiplyScalar(D * 0.98));
   }
 
   /** Dim the far bodies (a nebula closing in), 0 to 1. */

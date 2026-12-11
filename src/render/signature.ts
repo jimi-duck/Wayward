@@ -70,6 +70,13 @@ const SIGNATURES: Signature[] = [
     stone: { dark: [0.014, 0.014, 0.02], light: [0.065, 0.065, 0.085], strata: 0.3, frost: 0.4, sheen: 0.3, stretch: [1.42, 0.74, 0.8] } },
 ];
 
+/** The signature for a sky: its region's, leaned by the system's setting (content/skies.ts SettingDef: glitter, streams, banks, dark share). */
+export function signatureFor(sky: { palette?: number; look?: { near: { glitter: number; streams: number; banks: number; dark: number } } }): Signature {
+  const sig = signatureOf(sky.palette), n = sky.look?.near;
+  if (!n) return sig;
+  return { ...sig, glitter: sig.glitter * n.glitter, streams: sig.streams * n.streams, banks: sig.banks * n.banks, dark: Math.min(0.92, sig.dark * n.dark) };
+}
+
 /** The signature for a sky's palette (the arcade's and unknown ones get the plain look). */
 export function signatureOf(palette: number | undefined): Signature {
   return SIGNATURES[palette ?? -1] ?? BASE;

@@ -1,3 +1,4 @@
+import { SETTING_DEFS, settingOf } from '../content/skies';
 import { hubBoard, type Board } from '../sim/hubboard';
 import { artImg } from './art';
 import { HUB_REGION } from '../content/art';
@@ -123,6 +124,13 @@ function blocks(host: HTMLElement, n: number): HTMLElement[] {
 interface LogLine { el: HTMLParagraphElement; text: string; at: number; kind: string; n: number; pts: number; }
 
 /** What the top-left label calls the sector while an event is on. */
+/** The system's kind, and the kind of place it is (content/skies.ts): "Mining · Twin suns". Netted space says so instead. */
+function placeLine(d: { kind: SystemKind; name?: string; system?: string; home?: boolean; netted?: boolean }): string {
+  if (d.netted) return t('Netted · Custody control');
+  const set = settingOf(d);
+  return set ? `${t(KIND_NAME[d.kind])} · ${t(SETTING_DEFS[set].line)}` : t(KIND_NAME[d.kind]);
+}
+
 const KIND_NAME: Record<SystemKind, string> = {
   home: 'Kellern yards', mining: 'Mining system', port: 'Port system', transit: 'Transit', contested: 'Contested', gate: 'Gate', edge: 'The last gate',
 };
@@ -486,7 +494,7 @@ export class Hud {
       // a sortie: the system, and who holds it
       const d = world.bk.def;
       this.seed = -1;
-      text($('sec-code'), t(d.netted ? 'Netted · Custody control' : KIND_NAME[d.kind]));
+      text($('sec-code'), placeLine(d));
       text($('sec-name'), d.name);
       return;
     }
@@ -1079,8 +1087,9 @@ export class Hud {
   }
 
   /** A jump arrival: the new system's name, like a film's title, while the camera sweeps over it (render/sector.ts). */
-  private titleCard(d: { name: string; kind: SystemKind; netted?: boolean; escaped?: string | null; log?: string | null; hub?: { question: string; stop?: string } }): void {
-    text($('tc-k'), t(d.netted ? 'Netted · Custody control' : KIND_NAME[d.kind]));
+  private titleCard(d: { name: string; kind: SystemKind; system?: string; home?: boolean; netted?: boolean; escaped?: string | null; log?: string | null; hub?: { question: string; stop?: string } }): void {
+    // the kind of system, and the kind of place it is (content/skies.ts), until the stop's own arrival line takes the kicker
+    text($('tc-k'), placeLine(d));
     delete $('tc-k').dataset.tone;
     this.kicker = null;
     text($('tc-t'), d.name);

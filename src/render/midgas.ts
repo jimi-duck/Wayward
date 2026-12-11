@@ -1,7 +1,7 @@
 import { Color, Group, type Camera } from 'three';
 import { Gas, type GasLump } from './gas';
 import { seeded } from './kit';
-import { signatureOf } from './signature';
+import { signatureFor } from './signature';
 import type { Sky } from './sky';
 
 // ── the middle distance ───────────────────────────────────────────────────
@@ -39,9 +39,10 @@ export class MidGas {
     this.banks = [];
     const r = seeded(sky.seed * 13 + 7);
     // the region's signature: how thick, how much of it is dark dust or smoke, and whether the gas glows from within
-    const sig = signatureOf(sky.palette);
-    const n = Math.max(2, Math.round((this.lean ? 5 : 9) * Math.min(1, sig.banks)));
-    const thick = 0.7 + 0.3 * sig.banks;
+    const sig = signatureFor(sky);
+    // a system inside a nebula or a dark cloud (content/skies.ts) has more of them, up to half as many again
+    const n = Math.max(2, Math.round((this.lean ? 5 : 9) * Math.min(1.5, sig.banks)));
+    const thick = 0.7 + 0.3 * Math.min(2, sig.banks);
     for (let i = 0; i < n; i++) {
       // some are dark dust lanes (about a third, by region), the rest gas lit in one of the sky's colours
       const dark = (i * 0.618 + 0.3) % 1 < sig.dark;

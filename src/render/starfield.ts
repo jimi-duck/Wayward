@@ -15,6 +15,8 @@ import { dirOf, skyLayout, type Sky } from './sky';
 // it never runs away however far the ship goes.
 
 const R = 1000;
+/** Of a sky's resolved stars, the share in its globular cluster when it has one. */
+const CLUSTER_SHARE = 0.16;
 /** A layer's shift is a sine of the ship's travel: this many units to the cycle. */
 const REACH = 4000;
 
@@ -171,6 +173,7 @@ export class Starfield {
     // clumps: a dozen soft knots in the density, so the stars gather and thin like a real sky
     const knots = Array.from({ length: 12 }, () => ({ d: dirOf(r() * 360, Math.asin(r() * 2 - 1) * 57.3), w: 0.04 + r() * 0.16, k: 0.4 + r() * 0.8 }));
     const d = new Vector3(), jitter = new Vector3(), c = new Color();
+    const cl = sky.look?.cluster, clu = cl ? dirOf(cl.az, cl.el) : null;
     const density = (v: Vector3, clump: number): number => {
       const bd = v.dot(lay.bandN);
       let n = 0;
@@ -184,7 +187,11 @@ export class Starfield {
       let n = 0, guard = want * 40;
       while (n < want && guard-- > 0) {
         const u = r() * 2 - 1, a = r() * Math.PI * 2, q = Math.sqrt(1 - u * u);
-        if (layer.sky) {
+        if (layer.sky && clu && r() < CLUSTER_SHARE) {
+          // a globular cluster (content/skies.ts): a swarm thick at its heart and thinning out, a few degrees across
+          const g = Math.pow(r(), 2.2) * 0.11;
+          d.copy(clu).addScaledVector(jitter.set(r() - 0.5, r() - 0.5, r() - 0.5).normalize(), g).normalize();
+        } else if (layer.sky) {
           d.set(Math.cos(a) * q, u, Math.sin(a) * q);
           if (r() * 2.1 > density(d, layer.clump)) continue;
         } else {

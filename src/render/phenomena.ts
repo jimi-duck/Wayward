@@ -302,6 +302,10 @@ export class Phenomena {
     const force = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('phenom');
     this.lookBusy = force === 'busy';
     if (force) lean = this.lean = { ...lean, hole: force === 'hole' ? 1 : 0, rift: force === 'rift' ? 1 : 0, storm: force === 'storm' ? 1 : lean.storm, meteors: force === 'busy' ? 3 : lean.meteors, flashes: force === 'busy' ? 4 : lean.flashes, movers: force === 'busy' ? 4 : lean.movers, skirmish: force === 'busy' ? 5 : lean.skirmish };
+    // a system's setting (content/skies.ts) decides the great things: a hole or a rift only where the place is one, and none
+    // elsewhere, so the road's black holes are where the story put them; storms gather inside a nebula
+    const set = sky.look?.setting;
+    if (set && !force) lean = this.lean = { ...lean, hole: set === 'hole' ? 1 : 0, rift: set === 'rift' ? 1 : 0, storm: set === 'nebula' ? 0.7 : set === 'dark' ? 0.35 : lean.storm * 0.6 };
     const lay = skyLayout(sky);
     // the planet's quarter is kept clear
     const pAz = sky.planet?.az ?? r() * 360;
@@ -311,7 +315,8 @@ export class Phenomena {
       const tint = sky.accent.clone().lerp(sky.neb[2], 0.3).multiplyScalar(1.2);
       // big enough to be the sky's landmark, as the great nebulae are
       const hole = singularity(62 + r() * 34, tint, 0.18 + r() * 0.2);
-      hole.position.copy(dirOf(away(0), -10 - r() * 16).multiplyScalar(D));
+      const gt = sky.look?.great;
+      hole.position.copy(gt ? dirOf(gt.az, gt.el) : dirOf(away(0), -10 - r() * 16)).multiplyScalar(D);
       hole.renderOrder = -3;
       this.kept3.add(hole);
       this.kept.push('black hole');
@@ -324,7 +329,8 @@ export class Phenomena {
         transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false, side: DoubleSide,
       });
       const m = new Mesh(QUAD, this.rift);
-      m.position.copy(dirOf(away(1), -8 - r() * 18).multiplyScalar(D));
+      const gt = sky.look?.great;
+      m.position.copy(gt ? dirOf(gt.az, gt.el) : dirOf(away(1), -8 - r() * 18)).multiplyScalar(D);
       m.rotation.z = (r() - 0.5) * 0.8;
       m.frustumCulled = false;
       m.renderOrder = -3;
