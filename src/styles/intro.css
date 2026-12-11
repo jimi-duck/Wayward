@@ -1,11 +1,13 @@
 /* ── the intro: the cold open before a new Story's first flight (ui/intro.ts, content/intro.ts) ──────────
-   Not a pop-up: the whole screen, a deep veil over the held Cerro sky, the words alone on it. The regime's broadcast
+   Not a pop-up: words over the game, on a dark pool down the left, while she flies herself round Cerro (World.cruise; owner,
+   11 December 2026: the intro must not cover the game). The HUD steps away until it is done. The regime's broadcast
    is flat and cyan; the Lantern, cutting in, is ochre (WAYWARD's own colour); her card is the plainest. Every line is
    white or near it; colour stays on the small kick line, the rule beside the words and the mark. */
 #intro { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center start; padding: 0 max(56px, 9vw);
-  background: radial-gradient(ellipse 80% 90% at 30% 50%, rgba(3, 6, 10, .84), rgba(2, 4, 7, .95)); cursor: pointer; }
+  background: linear-gradient(90deg, rgba(2, 4, 7, .9) 0%, rgba(2, 4, 7, .78) 30%, rgba(2, 4, 7, .3) 52%, transparent 66%); cursor: pointer; }
+#app.intro-on #hud, #app.intro-on #touch { opacity: 0; visibility: hidden; transition: opacity .6s var(--ez), visibility 0s .6s; }
 #intro[hidden] { display: none; }
-.in-card { max-width: min(760px, 78vw); display: grid; gap: 18px; padding-left: 22px; border-left: 2px solid var(--cy); }
+.in-card { max-width: min(560px, 38vw); display: grid; gap: 18px; padding-left: 22px; border-left: 2px solid var(--cy); }
 .in-card.in-lantern { border-left-color: var(--ochre); }
 .in-card.in-her { border-left-color: transparent; padding-left: 0; }
 .in-k { font: 500 15px/1.2 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--cy); }
@@ -34,7 +36,7 @@
 }
 @media (max-height: 520px) {
   #intro { padding: 0 max(28px, env(safe-area-inset-left)) 0 max(28px, env(safe-area-inset-left)); }
-  .in-card { gap: 10px; max-width: 82vw; padding-left: 14px; }
+  .in-card { gap: 10px; max-width: 42vw; padding-left: 14px; }
   .in-k { font-size: 11px; }
   .in-lines { gap: 8px; }
   .in-line { font-size: 16px; }
