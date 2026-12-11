@@ -32,7 +32,7 @@ costs nothing) and at least one other way to settle it:
 | The long walk | Marches to Hollows | `follow` a crippled hauler to the lane | a tractor takes her in |
 | Finders keepers | Belt onward | `race` four marks against a rival salvor | a spoofer takes half (300) |
 | The Warm Object | Belt onward | `survey` two rings round an uncharted warm object; sets `saw_object`, `thren_curious` | sell the bearing (330) |
-| The voice on the wire | Belt onward | `reach` a dead relay that says your ship's name | jam the relay |
+| The Sentinel that said no | Belt onward | `reach` a dark Sentinel, powered down for refusing the order, that says your ship's name | jam it |
 | Missing payroll | Marches to Hollows | `strike` a courier with a month of wages | warn the barges |
 | One filter left | Marches to Free Ports | `reach` on a ninety-second clock | sell them the parts |
 | The witness | Belt onward | `defend` a freighter 80 s | hand her over (275, `witness_sold`) |
@@ -66,7 +66,7 @@ stops can answer them.
 |---|---|---|
 | The Quiet Line | Nothing to declare, The witness, Lose the Governor | 1, 2, 3 steps: Line radio; 3 opens Broadcast and the Line answer at Tollgate |
 | Hester's crews | Pirate toll, Missing shift, Last shift, Kill zone | 2, 3, 4 steps: 3+ for Unite and the strike |
-| The survey | The wreck, The voice on the wire, The ring's centre | 3 steps (or `ring_mapped`) for Seal |
+| The survey | The wreck, The Sentinel that said no, The ring's centre (the First Sentinel) | 3 steps (or `ring_mapped`) for Seal |
 | The account | Wanted, The heavy tanker, The recovery order | the debt: the breach bill, 800 CR, less 250 for Wanted, 250 for the tanker and 300 for the recovery order, each when won; stalled = Draper revealed and two steps |
 
 The recovery order's pay answer costs what is left of the debt, flat (300 chits, two
@@ -78,6 +78,13 @@ the boy into the ransom crew; `cradle_freed` or `cradle_fuel` change Marit's lin
 Torchwall. Saves from before this are version 23 and move to 24
 (`meta/save.ts`, `reworkJobs`): retired pins ahead are re-pinned to the road's jobs, and
 `job_two_captains_*` flags become `job_recovery_order_*`.
+
+## Jobs in the Sentinels' story (11 December 2026)
+
+A hub's Sentinel remembers what she did in its system's jobs and says so before its
+first question; a job done well earns one second chance, a dark answer none
+(`content/board.ts` SEEN, docs/SENTINELS.md). Every hub job's call names a local and
+one link to the lockdown: no pass, a gate closed to them, Custody's warships.
 
 ## How often, and how you know
 

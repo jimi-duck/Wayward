@@ -239,9 +239,9 @@
       "kind": "job",
       "caller": "miners",
       "tier": "important",
-      "from": "Dispatch · mining guild",
+      "from": "Hester · Miners’ Gap",
       "title": "Break the Pirate Toll",
-      "text": "“Mining Guild here. Pirates have blocked our gate with a toll beacon. Four ships, one captain. Every haulier has to pay or turn back, and our crews can’t afford either. Take out the captain and the others may run.”",
+      "text": "“Hester, Miners’ Gap. We’ve no government pass, so this route is all our crews have left. Now pirates sit on it with a toll beacon. Four ships, one captain. Pay or turn back, and we can’t afford either. Take out the captain and the rest may run.”",
       "lines": [
         {
           "if": {

@@ -179,7 +179,7 @@ export const MISSIONS: SituationDef[] = [
     card: 'sc_wreck', at: 30, hail: 480, accept: ['read'],
     goal: { kind: 'watch', hold: 6, limit: 150, line: 'Get close and recover the wreck’s flight log' },
     threat: { variant: 'scout', n: 2, after: 7, say: '“A wiper crew is closing. Copy it fast.”' },
-    win: { text: 'Flight log recovered · the Offices pay for an intact copy', chits: 120, flag: 'saw_hulk' },
+    win: { text: 'Flight log copied · the Brenns pay what they can', chits: 120, flag: 'saw_hulk' },
     lose: { text: 'The log erases itself before the copy finishes' },
     ignore: { text: 'You leave the wreck untouched' },
     after: { won: { text: 'A derelict gave up its log · someone tried to destroy the record', hunt: 0.5, flag: 'saw_hulk' } },
@@ -263,16 +263,16 @@ export const MISSIONS: SituationDef[] = [
     after: { won: { text: 'The object was measured · it was warmer than expected', flag: ['saw_object', 'thren_curious'] } },
   },
   {
-    id: 'voice_wire', name: 'The Voice on the Wire', blurb: 'An abandoned Sentinel has started transmitting again—and it knows your ship’s name.', group: 'corporate',
+    id: 'voice_wire', name: 'The Sentinel That Said No', blurb: 'A Sentinel powered down for refusing the lockdown is calling the Wayward by name.', group: 'corporate',
     kinds: ['transit', 'mining', 'contested'], regions: [2, 7], weight: 0.8,
     prop: 'relay',
     card: 'sc_wire', at: 30, hail: 500, accept: ['listen'],
     goal: { kind: 'reach', hold: 4, limit: 150, line: 'Reach the Sentinel and answer its call' },
     threat: { variant: 'scout', n: 2, after: 8, say: '“The Sentinel called more than you. Company.”' },
-    win: { text: 'The Sentinel asks a question · you answer and receive payment', chits: 130, flag: ['saw_voice', 'voice_asked'] },
+    win: { text: 'It asks what became of Ada · you tell it · paid for the recording', chits: 130, flag: ['saw_voice', 'voice_asked'] },
     lose: { text: 'The Sentinel falls silent before you can answer' },
     ignore: { text: 'You leave the Sentinel unanswered' },
-    after: { won: { text: 'A Sentinel thought to be dead answered a ship by name', flag: 'saw_voice' } },
+    after: { won: { text: 'A Sentinel that said no that night answered a ship by name', flag: 'saw_voice' } },
   },
   {
     id: 'missing_payroll', name: 'Stolen Payroll', blurb: 'A lightly armed courier is carrying a month of wages for three mining barges.', group: 'frontier',
@@ -311,7 +311,7 @@ export const MISSIONS: SituationDef[] = [
     after: { won: { text: 'The witness escaped alive · the Offices want answers', hunt: 0.5, flag: 'witness_saved' } },
   },
   {
-    id: 'lose_prefect', name: 'Lose the Governor’s Trail', blurb: 'A patrol is using a Sentinel to report your position to Calloway.', group: 'corporate',
+    id: 'lose_prefect', name: 'Lose the Governor’s Trail', blurb: 'The lockdown protocol on a Sentinel logs your position for Calloway.', group: 'corporate',
     kinds: ['transit', 'contested', 'port'], regions: [1, 6], weight: 0.9,
     prop: 'checkpoint',
     actors: [act('picket', 3, 'patrol', 'wary', 'Governor’s patrol', { from: 'site', ring: 90 })],
@@ -419,16 +419,16 @@ export const MISSIONS: SituationDef[] = [
     after: { won: { text: 'Sable flew home through the swarm gate', flag: 'sable_home' } },
   },
   {
-    id: 'ring_centre', name: 'The Ring’s Centre', blurb: 'Noor wants the centre of the dead Sentinels, from three more readings.', group: 'corporate',
+    id: 'ring_centre', name: 'The Ring’s Centre', blurb: 'Noor wants the network’s root: the point the dead Sentinels circle.', group: 'corporate',
     kinds: ['mining'], regions: [6, 6], weight: 0,
     prop: 'relay',
     card: 'sc_ring', at: 30, hail: 520, accept: ['read'],
     goal: { kind: 'survey', hold: 0, limit: 200, line: 'Take three readings at the dead Sentinel', rings: [230, 160, 100], shares: [0.35, 0.7, 1] },
     threat: { variant: 'picket', n: 2, after: 30, say: '“Calloway’s pickets. She wants the centre too.”' },
-    win: { text: 'Three readings · the ring has a centre', chits: 150, flag: 'ring_mapped' },
+    win: { text: 'Three readings · the First Sentinel is placed', chits: 150, flag: 'ring_mapped' },
     lose: { text: 'You turn back before the last reading' },
     ignore: { text: 'You leave the Sentinel to Noor' },
-    after: { won: { text: 'The ring’s centre is on your chart', flag: 'ring_mapped' } },
+    after: { won: { text: 'The First Sentinel’s place is on your chart', flag: 'ring_mapped' } },
   },
 ];
 
@@ -437,8 +437,8 @@ const mission = (c: Omit<CardDef, 'trigger' | 'repeat'>): CardDef => ({ trigger:
 export const MISSION_CARDS: CardDef[] = [
   mission({
     id: 'sc_toll', kind: 'job', caller: 'miners', tier: 'important',
-    from: 'Dispatch · mining guild', title: 'Break the Pirate Toll',
-    text: '“Mining Guild here. Pirates have blocked our gate with a toll beacon. Four ships, one captain. Every haulier has to pay or turn back, and our crews can’t afford either. Take out the captain and the others may run.”',
+    from: 'Hester · Miners’ Gap', title: 'Break the Pirate Toll',
+    text: '“Hester, Miners’ Gap. We’ve no government pass, so this route is all our crews have left. Now pirates sit on it with a toll beacon. Four ships, one captain. Pay or turn back, and we can’t afford either. Take out the captain and the rest may run.”',
     thread: { chip: 'Hester’s crews', line: '“Break it, and my crews eat this month.”' },
     lines: [{ if: { flag: 'gutter_cold' }, text: 'Two Gutter scouts are with them. They may know who gave the pirates the location.' }],
     cargo: 'A toll beacon · four hulls at the gate',
@@ -452,7 +452,7 @@ export const MISSION_CARDS: CardDef[] = [
     id: 'sc_tanker', kind: 'job', caller: 'gutter', tier: 'important',
     thread: { chip: 'Account · Hester’s crews ↓', line: 'Her filters are for Breakwater.' },
     from: 'A fixer · for Kellern Recovery', title: 'The Heavy Tanker',
-    text: '“I’m calling for Kellern Recovery. I don’t ask questions. They want a full tanker with two escorts. Take out its engines, not the ship, then grab the cargo. Kellern pays well, and no one out here will check.”',
+    text: '“Calling for Kellern Recovery. A tanker, two escorts, carrying the Hold’s air filters. Kellern wants them back to sell to the core. Take out its engines, not the ship, then grab the load. Kellern pays well, and nobody out here checks.”',
     cargo: 'A tanker · slow, heavy, two escorts',
     choices: [
       { id: 'strike', label: 'Attack the tanker', tone: 'trade', hint: 'Take out its engines, then move close to collect the cargo. Destroy the ship and you lose the load.', win: { text: 'Heading to the tanker' } },
@@ -464,7 +464,7 @@ export const MISSION_CARDS: CardDef[] = [
     id: 'sc_wanted', kind: 'job', caller: 'custody', tier: 'important',
     thread: { chip: 'The Account', line: '“Ms Aster. Your breach balance stands at 800 CR. This bounty takes 250 off it. Alive, please.”' },
     from: 'Kellern Recovery · through a Custody broker', title: 'Wanted: Alive',
-    text: '“Brannock escaped from a Kellern debt camp. She owes the same kind of debt they’re holding over you. Kellern will pay double if you bring her back alive. Disable her engines without destroying the ship.”',
+    text: '“Brannock ran from a Kellern debt camp. She’s looking for any ship that can still cross a gate. Same kind of debt they hold over you. Kellern pays double alive: disable her engines, don’t destroy her.”',
     cargo: 'A runner · fast for her size, one drive',
     choices: [
       { id: 'bring', label: 'Capture Brannock', tone: 'trade', hint: 'Disable her engines, then move close and hold position to capture her.', win: { text: 'Heading to the runner' } },
@@ -534,8 +534,8 @@ export const MISSION_CARDS: CardDef[] = [
   mission({
     id: 'sc_missing', kind: 'distress', caller: 'miners', tier: 'important',
     thread: { chip: 'Hester’s crews', line: '“Nine people, gone quiet at Gannet. Bring them home.”' },
-    from: 'Union clerk', title: 'The Missing Shift',
-    text: '“Nine miners have gone missing since yesterday, and Kellern won’t send anyone to look. Their last signal came from the wreck field. Bring a supply in case they’re still alive.”',
+    from: 'Union clerk · Gannet Reach', title: 'The Missing Shift',
+    text: '“Nine of our miners hid in the wreck field when Custody’s warships came through. They haven’t come out, and Kellern won’t look. Their last signal is still there. Bring a supply in case they’re alive.”',
     cargo: 'A wreck · one faint beacon',
     choices: [
       { id: 'search', label: 'Search the wreck field', tone: 'help', hint: 'Bring 1 supply. Find their last signal and stay close. If you’re short on supplies, you’ll get half pay.', win: { text: 'Heading to the wreck' } },
@@ -557,24 +557,24 @@ export const MISSION_CARDS: CardDef[] = [
   mission({
     id: 'sc_wreck', kind: 'job', caller: 'office', tier: 'routine',
     thread: { chip: 'The Survey', line: '“Survey Office. Your scope logs are worth money to us. The wreck at the Graveyard first. Careful questions, good pay.”' },
-    from: 'Salvage broker', title: 'The Wreck That Remembered',
-    text: '“A derelict out here still holds a flight log from the night the gates closed. Recover an intact copy and the Offices will pay. Someone else is trying to erase it.”',
+    from: 'Ilka Brenn · a Drift family', title: 'The Wreck That Remembered',
+    text: '“That derelict was one of the twenty-three ships turned away the night the gates closed. My grandfather was aboard. Its log is still powered, and the Offices have a crew out to erase it. Copy it before they do.”',
     cargo: 'A wreck · its log still powered',
     choices: [
       { id: 'read', label: 'Recover the flight log', tone: 'help', hint: 'Move close and hold steady until the copy finishes.', win: { text: 'Heading to the wreck' } },
       { id: 'strip', label: 'Salvage the wreck instead', tone: 'trade', hint: 'Take 3 supplies, but you will lose the chance to recover the log.', win: { text: '3 supplies salvaged from the hull', supplies: 3, standing: { guild: -1 } } },
-      { id: 'no', label: 'Leave it', tone: 'refuse', hint: 'This wreck is not yours to claim.', win: { text: 'The broker ends the call' } },
+      { id: 'no', label: 'Leave it', tone: 'refuse', hint: 'This wreck is not yours to claim.', win: { text: 'Ilka ends the call' } },
     ],
   }),
   mission({
     id: 'sc_distance', kind: 'job', caller: 'frontier', tier: 'important',
-    from: 'A Quiet Line runner', title: 'Listen to the Loop',
-    text: '“Four Custody ships patrol this checkpoint, Wayward. Families in debt are stopped and sent back. If we record the patrol codes, they may be able to get through. Fly inside both marked rings to record them.”',
+    from: 'Owen Pike · the Quiet Line', title: 'Listen to the Loop',
+    text: '“Pike, Quiet Line. Custody turns families back at this gate: no pass, no crossing. Four patrol ships run one slow loop. Record their codes and our runners can slip people through. Fly inside both marked rings. Don’t fire.”',
     cargo: 'A checkpoint · four hulls, one slow loop',
     choices: [
       { id: 'record', label: 'Record the loop', tone: 'help', hint: 'Stay inside each marked ring until you get a reading. Don’t fire.', win: { text: 'Heading to the checkpoint' } },
       { id: 'sell', label: 'Sell the loop’s timing', tone: 'trade', hint: 'A checkpoint officer will pay 47 Cyrite for the timings. The families will still be stopped.', win: { text: 'Loop timing sold · 47 Cyrite received', chits: 235, flag: 'route_sold' } },
-      { id: 'no', label: 'Avoid the patrol', tone: 'refuse', hint: 'Leave the patrol alone.', win: { text: 'The broker ends the call' } },
+      { id: 'no', label: 'Avoid the patrol', tone: 'refuse', hint: 'Leave the patrol alone.', win: { text: 'Pike ends the call' } },
     ],
   }),
   mission({
@@ -602,7 +602,7 @@ export const MISSION_CARDS: CardDef[] = [
   mission({
     id: 'sc_long_walk', kind: 'plea', caller: 'miners', tier: 'important',
     from: 'Hauler Dunne', title: 'Escort the Hauler',
-    text: '“I’ve got one working drive and half my speed. Get me to the gate and my crew will pay what they can. Raiders will come, though.”',
+    text: '“One working drive, half my speed, and no pass. If you wake that gate, it’s my only way out. Get me to it and my crew will pay what they can. Raiders will come, though.”',
     cargo: 'A hauler · one drive, slow, heavy',
     choices: [
       { id: 'escort', label: 'Escort the hauler', tone: 'help', hint: 'Stay beside the hauler and match its slower pace. Raiders arrive in about 30 seconds.', win: { text: 'She limps ahead, and you fall in beside her' } },
@@ -635,9 +635,9 @@ export const MISSION_CARDS: CardDef[] = [
   mission({
     id: 'sc_wire', kind: 'job', caller: 'unknown', tier: 'important',
     thread: { chip: 'The Survey', line: '“Survey Office. Something on the wire is hailing you. Record it.”' },
-    from: 'An old Sentinel · no callsign', title: 'The Voice on the Wire',
-    text: '“A Sentinel that was cut off years ago is broadcasting your ship’s name. It says it has a question, but nothing more.”',
-    cargo: 'A Sentinel · dead on every chart',
+    from: 'A dark Sentinel · no callsign', title: 'The Sentinel That Said No',
+    text: '“A Sentinel powered down the night it refused the order is broadcasting your ship’s name. It knew Ada’s ship. It says it has one question.”',
+    cargo: 'A Sentinel · dark since the Severance',
     choices: [
       { id: 'listen', label: 'Answer the call', tone: 'help', hint: 'Approach the Sentinel and hold close to hear what it wants.', win: { text: 'Heading to the Sentinel' } },
       { id: 'jam', label: 'Jam the Sentinel', tone: 'bluff', hint: 'Requires a jammer. Silence the Sentinel; the Office will approve.', needs: { fitted: 'md_jammer' }, win: { text: 'The Sentinel goes to static · the Office is pleased', standing: { custody: 1 } } },
@@ -672,7 +672,7 @@ export const MISSION_CARDS: CardDef[] = [
     id: 'sc_witness', kind: 'plea', caller: 'frontier', tier: 'important',
     thread: { chip: 'Quiet Line', line: '“Pike’s witness. Get them out and the Line owes you.”' },
     from: 'Brother Orrin', title: 'Get the Witness Out',
-    text: '“I kept the log of what Custody did at Northfold. They know, and they’re coming to make sure nobody reads it. Keep me alive for a minute.”',
+    text: '“I kept the log of what Custody did at Northfold. Their warships came through a gate nobody else may use. They know I have it, and they’re coming. Keep me alive for a minute.”',
     cargo: 'A freighter · a log nobody should have',
     choices: [
       { id: 'guard', label: 'Protect the witness', tone: 'help', hint: 'Keep the witness alive for 60 seconds. Two waves of pickets.', win: { text: 'Heading to the freighter' } },
@@ -684,7 +684,7 @@ export const MISSION_CARDS: CardDef[] = [
     id: 'sc_prefect', kind: 'job', caller: 'frontier', tier: 'important',
     thread: { chip: 'Quiet Line', line: '“The Line’s last run. Pike says this one is for you.”' },
     from: 'A broker · no name', title: 'Lose the Governor’s Trail',
-    text: '“Your tracking trace is stored on a Sentinel inside that patrol’s route. Erase it without being seen and Calloway loses a day.”',
+    text: '“The protocol on that Sentinel logs every ship for Custody, yours too. Erase your trace without the patrol seeing and Calloway loses a day.”',
     cargo: 'A Sentinel · three hulls sweeping it',
     choices: [
       { id: 'lose', label: 'Erase your trace', tone: 'trade', hint: 'Hold still at the Sentinel for 6 seconds. A spoofer slows the detection meter.', win: { text: 'Heading to the Sentinel' } },
@@ -719,7 +719,7 @@ export const MISSION_CARDS: CardDef[] = [
   mission({
     id: 'sc_ransom', kind: 'job', caller: 'guild', tier: 'important',
     from: 'Dust Traders dispatch · the Exchange', title: 'The Ransom Crew',
-    text: '“A Gutter crew took a Guild dockhand’s son and wants forty Cyrite. Find their ship. Get the boy out alive.”',
+    text: '“A Gutter crew took a Guild dockhand’s son. They want forty Cyrite, and nobody here can leave the Belt to raise it. Find their ship. Get the boy out alive.”',
     lines: [{ if: { flag: 'lifeboat_ransomed' }, text: '“They’re bolder since Wake. Somebody paid them there.”' }],
     cargo: 'A raider · a Guild transponder, badly spoofed',
     choices: [
@@ -780,7 +780,7 @@ export const MISSION_CARDS: CardDef[] = [
     id: 'sc_ring', kind: 'job', caller: 'office', tier: 'important',
     thread: { chip: 'The Survey', line: '“Every reading you sent came to me. One more set, and the ring has a centre.”' },
     from: 'Noor Haddad · the Survey', title: 'The Ring’s Centre',
-    text: '“Draw the dead Sentinels on one chart and they make a ring. Three readings at this Sentinel and I can find its centre.”',
+    text: '“Draw the dead Sentinels on one chart and they make a ring. At its centre is the First Sentinel, the network’s root. Three readings here and I can place it.”',
     cargo: 'A dead Sentinel · the ring’s last point',
     choices: [
       { id: 'read', label: 'Take the readings', tone: 'help', hint: 'Hold inside each marked ring for a reading. Closer pays more.', win: { text: 'Heading to the Sentinel' } },
