@@ -767,7 +767,7 @@ export class Hud {
     if (ap.hidden === world.autopilot) {
       ap.hidden = !world.autopilot;
       text(ap.querySelector('b')!, t('Autopilot'));
-      text(ap.querySelector('small')!, t('Steer to take the helm'));
+      text(ap.querySelector('small')!, t('Steer to take over'));
     }
     obj.classList.toggle('auto', world.autopilot);
     if (!obj.title) obj.title = t('Autopilot to the objective (G)');

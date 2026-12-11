@@ -1111,7 +1111,7 @@ html.compact-hud #log-lines, html.compact-hud #heading, html.compact-hud .sens-s
 
 /* ── the autopilot (sim/autopilot.ts; owner, 11 December 2026) ──────────────────────────────────────────────────
    The objective is its switch: a tap or a click flies her there, any helm hands it back. While it flies, one calm line
-   in steel blue (the player's hand) under the title: a pulsing dot, AUTOPILOT, and how to take over. */
+   in steel blue (the player's hand) under the title: a pulsing dot, AUTOPILOT, and how to take over (a narrow phone drops the how). */
 #objective.on { pointer-events: auto; cursor: pointer; touch-action: manipulation; }
 .obj-auto { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--blue); }
 .obj-auto[hidden] { display: none; }
@@ -1121,3 +1121,4 @@ html.compact-hud #log-lines, html.compact-hud #heading, html.compact-hud .sens-s
 #objective.minimal.auto { border-left-color: rgba(var(--blue-rgb), .8); }
 @keyframes ap-pulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .obj-auto i { animation: none; } }
+@media (max-width: 600px) { .obj-auto small { display: none; } }
