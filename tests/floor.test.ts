@@ -263,9 +263,9 @@ describe('notices stay current', () => {
 describe('in step with the game (owner, 28 November 2026: "voice messages are out of sync")', () => {
   it('a notice on screen never holds a voice back: the radio and the notices are two channels', () => {
     const f = new Floor();
-    f.take([signal('Sentinel override'), voice('story_x')], 0);
+    f.take([signal('Reactivating the Sentinel'), voice('story_x')], 0);
     const out = play(f, 0, 3);
-    expect(out.map(([, id]) => id)).toEqual(['Sentinel override', 'story_x']);
+    expect(out.map(([, id]) => id)).toEqual(['Reactivating the Sentinel', 'story_x']);
     expect(out[1]![0]).toBeLessThan(0.1);
   });
 

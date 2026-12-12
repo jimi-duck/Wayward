@@ -170,7 +170,7 @@ export class RelayWake {
     }
     if (r.stage < 3 && split) this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Mast awake', reason: hunted ? 'a tether hunter is coming' : 'fly to the next mast' });
     // (one notice for the wake, as it begins: the uplink bar shows the stages, and a hunter says so itself; owner 5 December 2026: too many notices)
-    else if (r.stage === 1 && !this.hearing) this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Sentinel override', reason: loud ? 'its song carries' : last ? 'the last lane stirs' : 'Custody traced the uplink', main: true });
+    else if (r.stage === 1 && !this.hearing) this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Reactivating the Sentinel', reason: loud ? 'its song carries' : last ? 'the last lane stirs' : 'Custody traced the uplink', main: true });
     else if (r.stage < 3 && hunted) this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Sentinel dish turning', reason: 'a tether hunter is coming' });
     this.spawn(sized);
     // the locals she helped come out at the first wave (content/waves.ts COVER)
@@ -469,7 +469,7 @@ export class RelayWake {
     const own = this.w.bk?.def.twist === 'loud' || (this.w.bk?.def.twist === 'chorus' && this.chorus > 1);
     if (p === 'force' && !own) return this.forceWave ? 'Custody ships inbound' : 'Manual override in progress';
     if (this.w.bk?.def.twist === 'chorus' && this.chorus > 1) return 'Waking it · your Sentinels answer';
-    if (this.w.bk?.def.twist !== 'loud') return 'Overriding the Sentinel';
+    if (this.w.bk?.def.twist !== 'loud') return 'Reactivating the Sentinel';
     return this.quiet ? 'Waking it quietly' : 'Waking it loud · the Thren hear';
   }
 

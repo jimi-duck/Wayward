@@ -329,7 +329,7 @@ export class Targeting {
       // a breakable rock: how much of it is left, and why it matters
       const b = t.ref as Bulwark;
       name = tr(b.pinned ? 'Sentinel rock' : 'Rock');
-      sub = b.pinned ? tr('Break it to override the Sentinel') : tr('Keep firing to break it');
+      sub = b.pinned ? tr('Break it to reactivate the Sentinel') : tr('Keep firing to break it');
       intK = tr('Rock');
       hp = b.hp / b.maxHp;
     } else if (t.kind === 'den') {

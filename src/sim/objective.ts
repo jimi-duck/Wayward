@@ -35,7 +35,7 @@ export function courseTitle(w: World): Title | null {
   // a Sentinel she wakes herself (sim/uplink.ts): the link is the objective, ahead of the stop's own line
   if (mast && w.wakeRelay && w.uplinkShown >= 0) {
     const ph = w.sentinelPhase;
-    return { text: w.uplinkBlock || (w.uplinking || ph === 'force' || ph === 'trust' ? w.uplinkLine : ph === 'connect' ? 'Connect to the Sentinel' : ph === 'ask' ? 'Answer the Sentinel' : 'Override the Sentinel') };
+    return { text: w.uplinkBlock || (w.uplinking || ph === 'force' || ph === 'trust' ? w.uplinkLine : ph === 'connect' ? 'Connect to the Sentinel' : ph === 'ask' ? 'Answer the Sentinel' : 'Reactivate the Sentinel') };
   }
   // a gate that waits on its Sentinel: the Sentinel is where the marker points, so a line about leaving ("Jump to …") gives
   // way to it until it answers; a stop's own line about the Sentinel ("Reach Ada’s Sentinel") stays

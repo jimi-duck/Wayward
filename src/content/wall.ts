@@ -56,7 +56,7 @@ export const WALL: WallItem[] = [
     not: 'What Ada did, or why.',
     detail: 'ADA-1 flew this hull with Ada for decades, then sat shut in under Kellern’s lock. Ned’s reboot gave her the ship back.',
     ask: 'What does she remember?',
-    lead: 'Override the Sentinels. Each one gives a memory back.',
+    lead: 'Reactivate the Sentinels. Each one gives a memory back.',
   }),
   clue({
     flag: 'clue_archive_log', name: 'The Warden Line log', certainty: 'fact', at: -1, short: true,

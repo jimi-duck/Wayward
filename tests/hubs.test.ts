@@ -79,7 +79,7 @@ describe('the Reach as a hub system', () => {
     run(w, 240, () => w.flags.has('frag_order') || w.flags.has('order_aboard'));
     expect(w.flags.has('frag_order') || w.flags.has('order_aboard')).toBe(true);
     run(w, 2, () => false, false);
-    expect(w.gateWhy).toBe('override the Sentinel');
+    expect(w.gateWhy).toBe('reactivate the Sentinel');
     // at the gate it will not take her
     const g = w.bk!.lane;
     w.ship.x = g.x; w.ship.z = g.z;
@@ -128,7 +128,7 @@ describe('the Reach as a hub system', () => {
   it('lists what the dark gate needs, and where, with the places not yet visited', () => {
     const w = halden();
     const b = hubBoard(w)!;
-    expect(b.steps.map((x) => x.text)).toEqual(['Restock at Kellern Fuel Dock', 'Find the order', 'Override the Sentinel']);
+    expect(b.steps.map((x) => x.text)).toEqual(['Restock at Kellern Fuel Dock', 'Find the order', 'Reactivate the Sentinel']);
     expect(b.steps[0]!.done).toBe(true);
     expect(b.now?.text).toBe('Find the order');
     expect(b.steps[2]!.at?.name).toBe('Gate Sentinel');
@@ -138,7 +138,7 @@ describe('the Reach as a hub system', () => {
     expect(bearing(w, sh.x, sh.z)).toBeLessThan(0);
     expect(bearing(w, be.x, be.z)).toBeGreaterThan(0);
     w.flags.add('order_aboard');
-    expect(hubBoard(w)!.now?.text).toBe('Override the Sentinel');
+    expect(hubBoard(w)!.now?.text).toBe('Reactivate the Sentinel');
     w.flags.add('relay_halden');
     const open = hubBoard(w)!;
     expect(open.open).toBe(true);

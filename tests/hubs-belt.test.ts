@@ -61,7 +61,7 @@ describe('the Salvage Belt as a hub system', () => {
     expect(w.flags.has('kessler_met')).toBe(true);
     run(w, 30, () => w.flags.has('ada_heard'), false);
     expect(w.flags.has('ada_heard')).toBe(true);
-    expect(w.gateWhy).toBe('override the Sentinel');
+    expect(w.gateWhy).toBe('reactivate the Sentinel');
   });
 
   it('asks the Sentinel its handshake, plays the night back, then closes the chapter with who stood with her', () => {
