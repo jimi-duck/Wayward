@@ -3,6 +3,7 @@ import type { SignCat, SignDef } from '../content/gatesigns';
 import { pickSign, signHold, signRuns, type SignCtx } from '../sim/signs';
 import { t } from '../i18n';
 import { seeded } from './kit';
+import { scratchMark } from './covenant';
 
 // ── a sign by a Jump Gate ─────────────────────────────────────────────────
 // One public display: a sprite with its own canvas, drawn again only when its
@@ -123,6 +124,8 @@ export function drawSign(g: CanvasRenderingContext2D, d: SignDef, seed: number):
       g.clearRect(150 + rnd() * 300, 40, 40, 6); g.clearRect(560 + rnd() * 300, 184, 46, 6);
     }
   }
+  // the rebels' mark (docs/LORE.md) scratched by the tag on a panel someone got at, and signed by the resistance
+  if (kind === 'defaced' || kind === 'resistance') scratchMark(g, 970, 164, 16, kind === 'defaced' ? `rgba(${OCHRE}, 0.75)` : 'rgba(244, 236, 218, 0.8)', rnd);
   g.font = `500 24px ${MONO}`;
   g.fillStyle = look.tag;
   g.textAlign = 'center';

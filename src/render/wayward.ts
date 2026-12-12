@@ -1,5 +1,6 @@
 import { AdditiveBlending, CanvasTexture, Color, EdgesGeometry, Group, LineBasicMaterial, LineSegments, Vector3, type Mesh, Vector4, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, type Material, type Texture } from 'three';
 import { Kit, metal, seeded, type V3 } from './kit';
+import { scratchMark } from './covenant';
 import { buildFits, FITTED, fitKey, shown } from './fitted';
 import { bevelGeo, block, setBevelScale, hatch, lamp, octFaces, pipeRun, vent, type Face } from './parts';
 import { facePoint, facetPlate, roundSlab, type Facet } from './smooth';
@@ -325,6 +326,7 @@ let decalCanvas: HTMLCanvasElement | null = null;
 let markDone = 0;
 const MARK_STEPS = 32;
 function drawNames(m: number): void {
+  const covenant = covenantOn;
   if (!decalCanvas) return;
   const g = decalCanvas.getContext('2d')!;
   g.save();
@@ -346,6 +348,8 @@ function drawNames(m: number): void {
     g.save(); g.beginPath(); g.rect(512 - nw / 2 - 10, 384, (nw + 20) * write, 128); g.clip();
     g.fillText('WAYWARD', 512, 450);
     g.restore();
+    // after the first Sentinel's Covenant she scratches the rebels' mark by her name (docs/LORE.md)
+    if (covenant && write >= 1) scratchMark(g, 512 + nw / 2 + 64, 446, 40, ink, seeded(4141));
   }
   // the same wear as the rest of the stencils: chips and scratches through the paint
   g.globalCompositeOperation = 'destination-out';
@@ -363,11 +367,13 @@ function drawNames(m: number): void {
   g.restore();
   if (decals) decals.needsUpdate = true;
 }
-/** 0 the company's registry alone, 1 struck out and the name written. */
-export function setMark(m: number): void {
+let covenantOn = false;
+/** 0 the company's registry alone, 1 struck out and the name written; `covenant` adds the rebels' mark by the name. */
+export function setMark(m: number, covenant = false): void {
   const q = Math.round(Math.min(1, Math.max(0, m)) * MARK_STEPS) / MARK_STEPS;
-  if (q === markDone) return;
+  if (q === markDone && covenant === covenantOn) return;
   markDone = q;
+  covenantOn = covenant;
   drawNames(q);
 }
 
