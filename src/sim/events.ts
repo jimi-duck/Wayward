@@ -103,7 +103,7 @@ export type GameEvent =
   | { type: 'parts'; x: number; z: number; value: number }
   | { type: 'holdFull' }
   | { type: 'rockMined'; id: number; x: number; z: number; r: number; vx: number; vz: number; size: number; kind: string; ore: number; cyrite: number; points: number }
-  | { type: 'patched'; plates: number }
+  | { type: 'patched'; plates: number; used: number; first: boolean }
   | { type: 'docked'; name: string }
   | { type: 'spool' }
   | { type: 'jumped'; x: number; z: number }

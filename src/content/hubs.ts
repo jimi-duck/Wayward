@@ -130,7 +130,8 @@ export const HUBS: Record<string, HubDef> = {
     ],
     absorbed: ['Northfold', 'Tallyhouse', 'Miners’ Gap', 'Copperline'],
     needs: [
-      { flags: ['ilse_lead', 'ilse_met', 'frag_order', 'order_aboard'], why: 'restock at the fuel dock first', step: 'Restock at Kellern Fuel Dock', at: 'port' },
+      // met by casting off from the dock (World.undock), not by Tobin's scene: she restocks and refits there first (owner, 12 December 2026)
+      { flags: ['restocked_halden', 'ilse_met', 'frag_order', 'order_aboard'], why: 'restock at the fuel dock first', step: 'Restock and refit at Kellern Fuel Dock', at: 'port' },
       { flags: ['frag_order', 'order_aboard'], why: 'find the order first', step: 'Find the order', at: 'story' },
       { flags: [lit('halden')], why: 'reactivate the Sentinel', step: 'Reactivate the Sentinel', at: 'relay' },
     ],

@@ -280,7 +280,11 @@ export class Hud {
         case 'ore': this.gain += e.value * world.stats.xpMult; this.gainT = 1.4; break;
         case 'rockMined': this.note(world, `${t('Mined clean')} · ${t('{n} scrap', { n: e.ore })}${e.cyrite ? ` · ${e.cyrite} Cyrite` : ''}`, 'gain'); break;
         case 'holdFull': this.note(world, t('Cargo hold full · sell cargo at a port'), 'hit'); break;
-        case 'patched': this.note(world, `${t('Hull plate repaired')} · ${e.plates}/${world.stats.maxPlates}`, 'gain'); break;
+        case 'patched':
+          this.note(world, `${t('Hull plate repaired')} · ${e.plates}/${world.stats.maxPlates} · ${t('−{n} supplies', { n: e.used })}`, 'gain');
+          // the first in the Story says where the plate came from, once (sim/firstdock.ts)
+          if (e.first) this.notify(world, { type: 'done', headline: 'Plate patched', reason: t('−{n} supplies · they mend the hull in flight', { n: e.used }), key: 'patch:first' });
+          break;
         case 'docked': this.note(world, `${t('Docked')} · ${e.name}`, 'gain'); break;
         case 'comms': this.note(world, `${t(e.slow ? 'Ambush' : 'Channel open')} · ${t(e.from)}`, e.slow ? 'hit' : undefined); break;
         case 'commsAnswer':

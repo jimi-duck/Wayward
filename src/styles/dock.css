@@ -104,6 +104,25 @@
 #port .ps-c.buyc .ps-sub { white-space: normal; color: var(--dk-ink); }
 #port .ps-c.buyc.ok .ps-sub, #port .ps-c.buyc.short .ps-sub { color: var(--dk-ink); }
 #port .port-msg { margin: 0; min-height: 1.3em; font: 600 calc(var(--fs) * 1.1 * 1.18)/1.3 var(--font-rail); letter-spacing: .1em; text-transform: uppercase; color: var(--dk-info); }
+/* the guided first visit (sim/firstdock.ts): three steps, the one in hand in the player's steel blue, one line of what and why */
+#port .port-guide { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 18px; padding: 8px 14px; border: 1px solid var(--dk-hair); border-left: 3px solid var(--hud); background: var(--dk-raised); }
+#port .port-guide[hidden] { display: none; }
+#port .pg-steps { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+#port .pg-steps li { display: flex; align-items: center; gap: 7px; padding: 4px 10px 4px 4px; border: 1px solid var(--dk-hair); font: 600 calc(var(--fs) * 1.05 * 1.18)/1 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; color: var(--dk-ink2); }
+#port .pg-steps li b { display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--dk-line); font: 600 12px/1 var(--font-mono); color: var(--dk-ink2); }
+#port .pg-steps li.now { border-color: var(--hud); background: var(--hud-ghost); color: var(--ink-hi); }
+#port .pg-steps li.now b { border-color: var(--hud); background: var(--hud); color: var(--glass-ink); }
+#port .pg-steps li.done b { border-color: var(--dk-info); color: var(--dk-info); }
+#port .pg-line { display: grid; gap: 3px; margin: 0; min-width: 0; }
+#port .pg-line b { font: 700 calc(var(--fs) * 1.15 * 1.18)/1.15 var(--font-head); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-hi); }
+#port .pg-line span { font: 400 14px/1.3 var(--font-display); color: var(--dk-ink); }
+#port .pg-gift { grid-column: 1 / -1; margin: 0; font: 400 14px/1.3 var(--font-display); color: var(--dk-info); }
+/* the step's own control glows: the Fill button, the bay (its own .lead above), Cast off */
+#port .pl-go.lead:not(:disabled), #port-x.lead { border-color: var(--hud); background: linear-gradient(var(--hud-ghost), var(--hud-dim)); color: var(--ink-hi); box-shadow: 0 0 0 1px var(--hud-mid), 0 0 16px rgba(var(--blue-rgb), .32); }
+@media (prefers-reduced-motion: no-preference) {
+  #port .pl-go.lead:not(:disabled), #port-x.lead { animation: pg-lead 2.4s ease-in-out infinite; }
+}
+@keyframes pg-lead { 50% { box-shadow: 0 0 0 1px var(--hud-mid), 0 0 6px rgba(var(--blue-rgb), .18); } }
 /* the departure: where to, whether the tank gets there, and Cast off */
 #port .port-dep { position: sticky; bottom: -14px; z-index: 2; display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; padding: 10px 14px; border: 1px solid var(--dk-hair); border-left: 3px solid var(--hud); background: var(--glass-ink); }
 #port .pinico { width: 44px; height: 44px; object-fit: contain; }
@@ -234,9 +253,19 @@
   #port .port-art { display: none; }
   #port .panel.port-panel { width: min(100%, 860px); display: grid; grid-template-columns: minmax(0, 1fr) 176px; grid-template-rows: auto auto auto 1fr; align-items: start; column-gap: 10px; overflow-y: auto; }
   #port .port-panel > .dk-h, #port .port-panel > .port-stock, #port .port-panel > .port-warn { grid-column: 1 / -1; }
-  #port .port-panel > .port-sv { grid-column: 1; grid-row: 3 / 5; }
+  #port .port-panel > .port-sv { grid-column: 1; grid-row: 3; }
   #port .port-panel > .port-msg { grid-column: 2; grid-row: 3; }
-  #port .port-panel > .port-dep { grid-column: 2; grid-row: 4; position: static; flex-direction: column; align-items: stretch; gap: 6px; }
+  /* the guide sits under the refit bay, so Cast off keeps its place on the right without a scroll */
+  #port .port-panel > .port-guide { grid-column: 1; grid-row: 4; align-self: start; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; padding: 5px 8px; }
+  #port .pg-steps { gap: 3px; flex-direction: column; }
+  #port .pg-steps li { gap: 3px; padding: 2px 4px 2px 2px; font-size: 10px; letter-spacing: .02em; }
+  #port .pg-steps li span { display: none; }
+  #port .pg-steps li.now span { display: inline; }
+  #port .pg-steps li b { width: 16px; height: 16px; font-size: 10px; }
+  #port .pg-line b { font-size: 12px; letter-spacing: .04em; }
+  #port .pg-line span { font-size: 11px; line-height: 1.25; }
+  #port .pg-gift { display: none; }
+  #port .port-panel > .port-dep { grid-column: 2; grid-row: 3 / 5; align-self: start; position: static; flex-direction: column; align-items: stretch; gap: 6px; }
   #port .port-dep .pd-stat { margin: 0; text-align: left; }
   #port .port-dep .pd-acts { width: 100%; }
   #port .port-dep #port-x { width: 100%; }

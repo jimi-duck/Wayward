@@ -2,6 +2,7 @@ import { artImg } from './art';
 import { placeOfPort, planetOf } from '../content/art';
 import { affordable, cheapest } from '../sim/bay';
 import { needsTorpedoFit } from '../sim/tutor';
+import { GIFT_LINE, guideStep, STEP_COPY, type GuideStep } from '../sim/firstdock';
 import type { World } from '../sim/world';
 import { $, GUARD, guarded, h, keys, type PadEdges } from './dom';
 import { num, plural, t } from '../i18n';
@@ -54,6 +55,9 @@ export interface Course {
   current: () => string | null;
 }
 
+/** The entry each step of the guided first visit selects. */
+const SEL_OF: Record<GuideStep, Entry['key']> = { supplies: 'supplies', refit: 'bay', launch: 'cast' };
+
 /** What a port says of the ship's state, and what to do about it (World.warnings). */
 const PORT_WARN = {
   empty: 'Out of supplies · handling is reduced. Buy more here.',
@@ -87,7 +91,8 @@ export class PortPanel {
     this.onLeave = onLeave;
     this.onBay = onBay;
     this.opened = performance.now();
-    this.sel = 'bay';
+    // the guided first visit starts on its step (sim/firstdock.ts); else on the bay
+    this.sel = SEL_OF[guideStep(world) ?? 'refit'];
     // the yard mends the hull while the ship is docked
     // arriving hurt (half the plates or fewer, before the yard mends them) shows the limping scene in place of the place's banner
     const hurt = world.plates * 2 <= world.stats.maxPlates;
@@ -200,8 +205,9 @@ export class PortPanel {
     if (!this.entries.find((e) => e.key === this.sel)?.ok) this.sel = this.entries.find((e) => e.ok)?.key ?? 'cast';
     // what the ship holds: Cyrite, then the two things bought here, each with its one button
     const cell = (ico: string, k: string, v: string, sub?: string, cls = '', act?: HTMLElement) => h('span', `ps-c ${cls}`, '', pic(ico, 'ps-pic'), h('span', 'ps-t', '', h('span', 'k', k), h('b', '', v), ...(sub ? [h('span', 'ps-sub', sub)] : [])), ...(act ? [act] : []));
+    const gift = w.firstDock?.gift ?? 0;
     $('port-stock').replaceChildren(
-      cell('ico-cyrite', t('Cyrite'), num(Math.floor(w.cyrite))),
+      cell('ico-cyrite', t('Cyrite'), num(Math.floor(w.cyrite)), gift ? t('+{n} from Sam', { n: num(gift) }) : undefined, gift ? 'ok' : ''),
       cell('ico-supplies', t('Supplies'), `${w.supplies}/${w.supplyMax}`, p.sub.supplies, 'buyc', p.act.supplies),
     );
     // the ship's trouble and where it is mended: the stores here, the weight in the bay
@@ -213,7 +219,27 @@ export class PortPanel {
     $('port-bay').replaceChildren(...p.bay);
     $('port-msg').textContent = this.msg;
     this.departure(w);
+    this.guide(w);
     this.mark();
+  }
+
+  /**
+   * The guided first visit (sim/firstdock.ts): three steps in a strip, the one in hand lit, one line on what to do and
+   * why, and Sam's top-up if he sent one. Nothing here locks: the strip only says the order.
+   */
+  private guide(w: World): void {
+    const el = $('port-guide'), step = guideStep(w);
+    el.hidden = !step;
+    // the lead glow moves to the step's own control
+    $('port-x').classList.toggle('lead', step === 'launch');
+    if (!step) { el.replaceChildren(); return; }
+    const order: GuideStep[] = ['supplies', 'refit', 'launch'], at = order.indexOf(step);
+    const steps = h('ol', 'pg-steps', '', ...order.map((k, i) => h('li', i < at ? 'done' : i === at ? 'now' : '', '', h('b', '', i < at ? '✓' : String(i + 1)), h('span', '', t(STEP_COPY[k].name)))));
+    const gift = w.firstDock?.gift ?? 0;
+    el.replaceChildren(steps,
+      h('p', 'pg-line', '', h('b', '', t(STEP_COPY[step].line)), h('span', '', t(STEP_COPY[step].why))),
+      ...(gift ? [h('p', 'pg-gift', t(GIFT_LINE, { n: num(gift) }))] : []));
+    el.setAttribute('aria-label', `${t(STEP_COPY[step].line)}. ${t(STEP_COPY[step].why)}`);
   }
 
   /** The departure block: where the lane goes. */
@@ -242,7 +268,8 @@ export class PortPanel {
     const ctx = w.bayCtx(), can = affordable(ctx), next = can ? null : cheapest(ctx);
     const bayName = t('Refit bay'), bayText = t('Browse weapons, systems and ship upgrades.');
     const bayState = first ? t('Start here · fit your torpedoes') : can ? plural(can, '{n} upgrade you can afford', '{n} upgrades you can afford') : next ? t('Cheapest part: {n} Cyrite', { n: num(next.cost) }) : t('No upgrades you can afford yet');
-    const bay = h('button', `port-l bay${first ? ' lead' : ''}`, '',
+    const step = guideStep(w);
+    const bay = h('button', `port-l bay${first || step === 'refit' ? ' lead' : ''}`, '',
       h('span', 'pl-id', '', pic('act-repair', 'pl-art bayico'), h('span', 'pl-m', '', h('span', 'pl-t', bayName), h('span', 'pl-d', bayText), h('span', `pl-badge ${can || first ? 'ok' : 'none'}`, bayState))),
       pic('bay-hero', 'bay-hero'),
       h('span', 'pl-go', t('Open refit bay')),
@@ -259,7 +286,7 @@ export class PortPanel {
       const ok = !first && w.canBuy(key);
       const need = Math.max(0, Math.ceil(price - w.cyrite));
       sub[key] = first ? t('Locked · use the bay first') : done ? t('Full') : need ? t('Need {n} more Cyrite', { n: num(need) }) : t('{n} for {c} Cyrite', { n: most, c: num(most * price) });
-      const go = h('button', 'pl-go', ok ? `${t('Fill')} +${most}` : t('Fill')) as HTMLButtonElement;
+      const go = h('button', `pl-go${step === key ? ' lead' : ''}`, ok ? `${t('Fill')} +${most}` : t('Fill')) as HTMLButtonElement;
       go.type = 'button';
       go.disabled = !ok;
       go.onclick = guarded(this.opened, () => this.act(key));

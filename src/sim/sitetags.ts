@@ -25,7 +25,7 @@ export const TAG_R = 240;
 
 /** Who runs a depot, by holder: said under its name. */
 const HOLDER_LINE: Record<ReturnType<typeof portStyleOf>, string> = {
-  frontier: 'Frontier Supply · fuel and refits',
+  frontier: 'Frontier Supply · stores and refits',
   kellern: 'Kellern Company · fuel, claims, checks',
   gutter: 'Gutter port · no questions asked',
   holdfast: 'Holdfast hub · guarded by flak',

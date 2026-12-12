@@ -885,6 +885,8 @@ html.perf-nohud #hud { visibility: hidden; }
   /* the ship needs the room: the cards shrink to a glyph, a name and the price */
   #bay.picks .pc-rec, #bay.picks .bay-tab-h, #bay.picks .bi-pips, #bay.picks .pc-stamp, #bay.picks .pc-new { display: none; }
   #bay.picks .pc-shot, #bay.picks .pc-text { display: none; }
+  /* the guided first visit's Start here mark stays: it is the point of the screen (sim/firstdock.ts) */
+  #bay.picks .pc-rec.pc-start { display: inline; }
 
   /* the Arcade has nothing in its tabs to show on a phone: the ship gets the row */
   #bay.arcade .bay-tabs { display: none; }
@@ -1060,6 +1062,8 @@ html.perf-nohud #hud { visibility: hidden; }
 .pc-oct .ico-img { width: 28px; height: 28px; }
 .pc-tab { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 calc(var(--fs) * 1.05)/1 var(--font-rail); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
 .pc-rec { flex: none; font: 600 max(10px, calc(var(--fs) * .95))/1 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; color: var(--cy); white-space: nowrap; }
+/* Start here (the guided first visit): the player's steel blue, not teal, since it is what to do next */
+.pc-rec.pc-start { color: var(--hud-hi); }
 .pc-name { font: 700 clamp(17px, 1.7vw, 22px)/1.1 var(--font-head); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
 .pc-new { font: 600 calc(var(--fs) * 1.05)/1 var(--font-rail); letter-spacing: .14em; text-transform: uppercase; color: var(--cy); }
 .pc-text { font: 400 14px/1.4 var(--font-display); color: var(--ink-2); min-height: 2.8em; }
