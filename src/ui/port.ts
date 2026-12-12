@@ -4,6 +4,7 @@ import { affordable, cheapest } from '../sim/bay';
 import { needsTorpedoFit } from '../sim/tutor';
 import { GIFT_LINE, guideStep, STEP_COPY, type GuideStep } from '../sim/firstdock';
 import type { World } from '../sim/world';
+import { coach, uncoach } from './coach';
 import { $, GUARD, guarded, h, keys, type PadEdges } from './dom';
 import { num, plural, t } from '../i18n';
 import supplyBackdrop from '../assets/wayward-supply-background.webp?url';
@@ -128,6 +129,7 @@ export class PortPanel {
   }
 
   close(): void {
+    uncoach();
     this.off?.();
     this.off = null;
     $('port').hidden = true;
@@ -232,14 +234,15 @@ export class PortPanel {
     el.hidden = !step;
     // the lead glow moves to the step's own control
     $('port-x').classList.toggle('lead', step === 'launch');
-    if (!step) { el.replaceChildren(); return; }
+    if (!step) { el.replaceChildren(); uncoach(); return; }
     const order: GuideStep[] = ['supplies', 'refit', 'launch'], at = order.indexOf(step);
     const steps = h('ol', 'pg-steps', '', ...order.map((k, i) => h('li', i < at ? 'done' : i === at ? 'now' : '', '', h('b', '', i < at ? '✓' : String(i + 1)), h('span', '', t(STEP_COPY[k].name)))));
     const gift = w.firstDock?.gift ?? 0;
-    el.replaceChildren(steps,
-      h('p', 'pg-line', '', h('b', '', t(STEP_COPY[step].line)), h('span', '', t(STEP_COPY[step].why))),
-      ...(gift ? [h('p', 'pg-gift', t(GIFT_LINE, { n: num(gift) }))] : []));
+    el.replaceChildren(steps, ...(gift ? [h('p', 'pg-gift', t(GIFT_LINE, { n: num(gift) }))] : []));
     el.setAttribute('aria-label', `${t(STEP_COPY[step].line)}. ${t(STEP_COPY[step].why)}`);
+    // the step itself is a tooltip that points at the control to press (ui/coach.ts)
+    const target = step === 'supplies' ? $('port-stock').querySelector<HTMLElement>('.pl-go') : step === 'refit' ? $('port-bay').querySelector<HTMLElement>('.port-l.bay .pl-go') : $('port-x');
+    if (target) coach(target, t(STEP_COPY[step].line), t(STEP_COPY[step].why), step === 'launch' ? 'above' : 'below');
   }
 
   /** The departure block: where the lane goes. */

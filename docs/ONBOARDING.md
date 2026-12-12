@@ -84,12 +84,14 @@ The owner: the first stop needs to teach buying supplies and upgrading the ship.
 (Halden's Kellern Fuel Dock, or Ringhold's depot if she calls there first) is a guided visit, with no card of its own
 (`sim/firstdock.ts`):
 
-- The dock screen shows a strip of three steps, **Supplies · Refit · Cast off**, under the stock row. The step in hand
-  is in the player's steel blue with one line of what to do and one of why, and its own control glows (the Fill button,
-  the refit bay, Cast off). Nothing is locked: opening the bay skips the supplies step, and Cast off always works.
+- The dock screen shows a strip of three steps, **Supplies · Refit · Cast off**, under the stock row, the step in hand
+  in the player's steel blue. The step itself is a **tooltip** that points at the control to press (`ui/coach.ts`): a
+  headline of what to do, a line of why, and a ring round the control (the Fill button, Open refit bay, Cast off). The
+  tooltip takes no taps. Nothing is locked: opening the bay skips the supplies step, and Cast off always works (owner,
+  12 December 2026: "more obvious, maybe even using tooltips").
 - The refit bay opens on Suggested with one part marked **Start here**: the first suggestion that defends the ship
-  (a chase is coming), else the first. It is fixed as she docks. After she fits a part the bay reads "Fitted · back
-  to the dock to cast off".
+  (a chase is coming), else the first, with a tooltip on its card. It is fixed as she docks. After she fits a part a tooltip on Back to the dock says
+  "Fitted · back to the dock".
 - **Sam's top-up**: as she docks, if her Cyrite will not cover a full fill of supplies and the Start here part, Sam
   sends the difference, at most `GIFT_MAX` (120). The Cyrite cell reads "+n from Sam" and the strip carries his line.
   Once a journey (`sam_topup`).
@@ -99,8 +101,8 @@ The owner: the first stop needs to teach buying supplies and upgrading the ship.
   hull in flight" (`patch_seen`), and every patch's corner line names the supplies it used. The HUD already shows the
   supplies count beside Cyrite.
 
-On a phone on its side the strip sits at the top of the right-hand column: the step numbers, the current step's name,
-its line and its reason; Sam's line is left to the Cyrite cell.
+On a phone on its side the strip sits under the refit bay, so Cast off keeps its place; Sam's line is left to the
+Cyrite cell, and the tooltips flip above or below their control to stay on screen.
 
 ## The Arcade lesson
 

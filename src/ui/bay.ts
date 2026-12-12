@@ -8,6 +8,7 @@ import { MARK_GLYPH, MARK_WORD, originOf, papersOf, tabMark, worn, type Mark } f
 import { profileOf } from '../sim/profile';
 import { stepOf } from '../sim/tutor';
 import { startHere } from '../sim/firstdock';
+import { coach, uncoach } from './coach';
 import type { World } from '../sim/world';
 import { $, GUARD, h, keys, type PadEdges } from './dom';
 import { icon, nodeIcon, paint } from './icons';
@@ -236,6 +237,7 @@ export class BayPanel {
   }
 
   close(): void {
+    uncoach();
     this.off?.();
     this.off = null;
     $('bay-pts').replaceChildren();
@@ -490,7 +492,7 @@ export class BayPanel {
     $('bay').classList.toggle('arcade', isArcade(w));
     this.tabs(w);
     if (this.view === 'picks') this.suggested(w);
-    else { this.web(w, this.view); this.inspector(w); }
+    else { uncoach(); this.web(w, this.view); this.inspector(w); }
     // after layout: the line from the chosen card to its part of the ship
     requestAnimationFrame(() => this.link());
     this.budgetBar(w);
@@ -659,6 +661,11 @@ export class BayPanel {
     $('bay-web').replaceChildren(h('div', 'pick-row', '', ...(cards.length ? cards : [empty])),
       ...(arcade ? [] : [h('p', 'pick-more', t('Want to plan your own build? Pick a part of the ship on the left.'))]));
     $('bay-insp').replaceChildren();
+    // the guided first dock (sim/firstdock.ts): a tooltip on the Start here part's card (over the ship, or under the card on a phone), then on the way back to the dock
+    const startCard = start ? $('bay-web').querySelector<HTMLElement>('.pick-card.start') : null;
+    if (startCard) coach(startCard, t('Start here · fit this part'), t('A good first upgrade: it helps when the chase comes.'));
+    else if (taught) coach($('bay-x'), t('Fitted · back to the dock'), t('Then cast off. Every dock sells supplies and fits upgrades.'), 'below');
+    else uncoach();
   }
 
   /** A window on the painted ship at the part a card is about: the card shows what it fits. */
