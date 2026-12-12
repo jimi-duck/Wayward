@@ -2728,15 +2728,24 @@ export class World implements EncounterHost {
     if (!hub.needs.some((n) => !n.flags.some((f) => this.flags.has(f)))) return;
     if (Math.hypot(b.lane.x - this.ship.x, b.lane.z - this.ship.z) > GOV_PASS_NEAR) return;
     this.govPassed = true;
-    if (!this.traffic) this.traffic = new Traffic(this, { n: 0, patrols: false, routes: [], busy: false });
-    // from the side away from her, so they cross her view into the ring
-    const dx = this.ship.x - b.lane.x, dz = this.ship.z - b.lane.z, d = Math.hypot(b.lane.x, b.lane.z) || 1;
-    const side = (dx * (-b.lane.z / d) + dz * (b.lane.x / d)) > 0 ? -1 : 1;
-    this.traffic.passGate(this, 'freighter', 'Government freighter · gate pass', GOV_PASS_BACK, side * 140, 3);
-    this.traffic.passGate(this, 'enforcer', 'Custody escort · gate pass', GOV_PASS_BACK + 60, side * 190, 0.8);
+    this.govConvoy(GOV_PASS_BACK);
     // the gate's Sentinel turns her away and waves them through; ADA-1 says what it means, once a journey
     this.radioLines('sentinel_refuse', tr(SENTINEL), 'sentinel', [tr(SENTINEL_REFUSE), tr(SENTINEL_CLEAR)], 0);
     if (!this.flags.has(GOV_PASS_FLAG)) { this.flags.add(GOV_PASS_FLAG); this.radioLines('gov_pass', tr(ADA), 'core', [tr(GOV_PASS_LINE)], 6); }
+  }
+
+  /**
+   * A government freighter and its Custody escort, going through the gate from `back` units short of it, on the side away from her:
+   * at a hub whose gate is locked to her (stepGovPass), and in Cerro's opening as she hauls the last rock (sim/tutor.ts).
+   */
+  govConvoy(back: number, pace = 1, escort = 1): void {
+    const b = this.bk;
+    if (!b) return;
+    if (!this.traffic) this.traffic = new Traffic(this, { n: 0, patrols: false, routes: [], busy: false });
+    const dx = this.ship.x - b.lane.x, dz = this.ship.z - b.lane.z, d = Math.hypot(b.lane.x, b.lane.z) || 1;
+    const side = (dx * (-b.lane.z / d) + dz * (b.lane.x / d)) > 0 ? -1 : 1;
+    this.traffic.passGate(this, 'freighter', 'Government freighter · gate pass', back, side * 140, 3 * pace);
+    this.traffic.passGate(this, 'enforcer', 'Custody escort · gate pass', back + 60, side * 190, 0.8 * pace * escort);
   }
 
   radioLines(id: string, from: string, caller: string, texts: readonly string[], delay = 0, gap = RADIO_GAP): void {

@@ -1,4 +1,4 @@
-import { relayOf } from './breakout';
+import { sentinelOf } from './breakout';
 import { portStyleOf, type PortStyle } from './site';
 import type { World } from './world';
 
@@ -94,7 +94,7 @@ export function solidsOf(w: World): Solid[] {
   for (const a of w.aliens) if (a.ward) out.push({ x: a.x, z: a.z, r: a.r * 0.9 });
   const rp = w.traffic?.relayPost;
   if (rp) out.push({ x: rp.x, z: rp.z, r: SOLID_R.relayPost });
-  const mast = relayOf(b);
+  const mast = sentinelOf(b);
   if (mast) out.push({ x: mast.x, z: mast.z, r: SOLID_R.mast });
   if (w.barge) out.push({ x: w.barge.x, z: w.barge.z, r: SOLID_R.barge });
   if (w.gantry) out.push(...placed(GANTRY, w.gantry.x, w.gantry.z));

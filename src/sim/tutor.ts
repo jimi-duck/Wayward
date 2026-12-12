@@ -93,6 +93,11 @@ export const LESSON_NODE = 'tp_bay';
 const DEPOT_AT = 170;
 /** The training's Jump Gate, this far ahead (units, 10 km): the real one is far off, and the lesson is not the trip. */
 const TRAIN_LANE = 1000;
+/** The opening's government convoy starts this far behind her, off to one side, and Sam names it this long after his launcher line. */
+const CONVOY_BEHIND = 220, CONVOY_SAY = 9;
+/** Quicker than at a hub, so it is through before the raiders come; the escort keeps station with the freighter. */
+const CONVOY_PACE = 1.5, CONVOY_ESCORT = 1.3;
+export const CONVOY_LINE = '“See that convoy? Government pass. The gates open for them and the company now, nobody else. The Sentinels used to wave anyone through.”';
 const DEPOT_SIDE = 90;
 
 /** The Story: mine, upgrade, haul, shoot with it (the work bay for the settlement and the upgrade). The Arcade: roll, shoot, collect and fit, in flight. */
@@ -288,7 +293,13 @@ function begin(w: World, tu: Tutor): void {
     tu.base = stock(w);
     // out past the depot's damping field: the lasers are cold inside it
     layRock(w, tu, HAUL_AT);
-    if (story(w, tu)) sam(w, tu, 'tam', ['“Launcher’s on. Last two hundred and you’re done. If anyone comes for that hold, don’t hesitate.”']);
+    if (story(w, tu)) {
+      sam(w, tu, 'tam', ['“Launcher’s on. Last two hundred and you’re done. If anyone comes for that hold, don’t hesitate.”']);
+      // a government convoy overtakes her and goes through the gate past Cerro's Sentinel: the gates are theirs now (docs/LORE.md)
+      const g = w.bk!.lane;
+      w.govConvoy(Math.hypot(g.x - w.ship.x, g.z - w.ship.z) + CONVOY_BEHIND, CONVOY_PACE, CONVOY_ESCORT);
+      sam(w, tu, 'convoy', [CONVOY_LINE], CONVOY_SAY);
+    }
     else say(w, tu, 'tam', t('Sam Okoro'), 'miners', t('“Juno, I’ve heard raiders are working past the field. Eyes up, and don’t take risks for a contract that would never take one for you.”'));
   } else {
     // the hull waits: it comes once the ship is out past the depot's field
