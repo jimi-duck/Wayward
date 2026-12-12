@@ -38,8 +38,8 @@ function hold(w: World, secs: number, dx: number, dz: number): void {
 }
 
 describe('the Marches’ Sentinels', () => {
-  it('Kessel Hold has a given Sentinel; the Rift\'s stands still like every other', () => {
-    expect(stop('m_kessel').bk!.def.twist).toBe('given');
+  it('Kessel Hold hears her like every hub; the Rift\'s stands still like every other', () => {
+    expect(stop('m_kessel').bk!.def.twist).toBeUndefined();
     expect(stop('m_kessel').bk!.def.relay).toBe(true);
     expect(stop('rift').bk!.def.twist).toBeUndefined();
     const w = stop('rift');
@@ -50,9 +50,9 @@ describe('the Marches’ Sentinels', () => {
     expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeLessThan(0.01);
   });
 
-  it('Kessel Hold: with the moot behind her, the crews wake it while she holds off; without, it waits for her key', () => {
+  it('Kessel Hold: the council behind her or not, nobody wakes it for her: it waits for her key', () => {
     const off = (UPLINK_R + GIVEN_R) / 2;
-    for (const [flags, runs] of [[['pact_holdfast'], true], [[], false]] as const) {
+    for (const [flags, runs] of [[['pact_holdfast'], false], [[], false]] as const) {
       const w = stop('m_kessel', [...flags]);
       hold(w, FLOOR.arrival + 0.5, -400, 0);
       const was = w.uplink;

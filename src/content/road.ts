@@ -165,7 +165,8 @@ export type RelayTwist = 'buried' | 'guarded' | 'adrift' | 'given' | 'split' | '
  * and they are found, or leaves it and the long way round costs jump fluid, and the gate opens without it.
  */
 export const LEG_RELAYS: Record<string, { twist?: RelayTwist }> = {
-  m_kessel: { twist: 'given' },
+  // (its Sentinel was 'given', woken by Kessel's crews, until 12 December 2026: it hears her like every hub's)
+  m_kessel: {},
   // (its Sentinel stood adrift and tumbling until 6 December 2026; owner: Sentinels stand still)
   rift: {},
   // the Belt: Aster's own relay in Kessler's yard, and the Scrapgate's, split across three masts of welded hulls
