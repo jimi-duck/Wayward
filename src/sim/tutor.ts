@@ -283,8 +283,8 @@ function begin(w: World, tu: Tutor): void {
     // a conversation, not a lone line (owner, 12 December 2026: "I don't get what I'm collecting or doing"): what the job is, what
     // the violet rock is and how to take it, and why
     if (story(w, tu)) sam(w, tu, 'dispatch', [
-      '“Morning, Juno. Last run. Two hundred Cyrite to go.”',
-      '“See the violet rock? That’s Cyrite.”',
+      '“Morning, Juno. It’s Sam, down at the yard. Last run on your contract: two hundred Cyrite and you’re done.”',
+      '“See the violet rock ahead? That’s Cyrite.”',
     ]);
     else say(w, tu, 'dispatch', t('Contract desk · 08-441'), 'office', t('“08-441, the Work Bay is open for supplies. Take the upgrade you need and get back to the field. A late return comes out of your allocation.”'));
   } else if (id === 'roll') {
@@ -299,7 +299,7 @@ function begin(w: World, tu: Tutor): void {
     }
     // the money, as she heads for the bay that shows it (one line at a time: owner 2026-10-31)
     if (story(w, tu)) sam(w, tu, 'bay', [
-      '“Nine hundred. Stop at the Work Bay first. Raiders about, and you’ve no launcher.”',
+      '“Nine hundred. Raiders have been seen near the field, and you’ve no launcher. Stop at the Work Bay first.”',
     ]);
   } else if (id === 'haul') {
     tu.base = stock(w);
@@ -307,7 +307,7 @@ function begin(w: World, tu: Tutor): void {
     layRock(w, tu, HAUL_AT);
     if (story(w, tu)) {
       sam(w, tu, 'tam', [
-        '“Nearly there, Juno. Then home, and maybe some sleep for once.”',
+        '“Last hundred. Then through the gate to the company port, and home to sleep for once.”',
       ]);
       // a government convoy overtakes her and goes through the gate past Cerro's Sentinel: the gates are theirs now (docs/LORE.md).
       // No radio line (owner's copy pass, 12 December 2026): it answers the cold open's question by being seen, and a notice names it
@@ -462,7 +462,7 @@ function finish(w: World, tu: Tutor): void {
     loseCargo(w, tu);
     w.events.push({ type: 'inbound' });
     // if the hold went only now, Sam's word on it comes first
-    sam(w, tu, 'reinforce', ['“Forget the ore, Juno. Get to the Jump Gate.”'], fresh ? RADIO_GAP : 0);
+    sam(w, tu, 'reinforce', ['“Forget the ore, Juno. Get to the Jump Gate. Your permit still gets you through, and they can’t follow.”'], fresh ? RADIO_GAP : 0);
   }
   if (tu.skipped) say(w, tu, 'escort', t('Contract desk · 08-441'), 'office', t('“Escort cover is not included in Contract 08-441. Continue at your own risk.”'));
 }

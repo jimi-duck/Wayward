@@ -279,7 +279,7 @@ export const STORY_CARDS: CardDef[] = [
     ledger: 'bay',
     doc: { kind: 'bay', open: 'View account summary', kick: 'Document · account summary', title: 'Contract 08-441', sub: 'Figures projected on delivery of 1,000 Cyrite.', note: 'Delivery is not complete. This is a projection, not money in your account.', at: 3 },
     side: { from: 'Work Bay · docked', status: '800 Cyrite', title: 'Service stop', label: 'Sam Okoro · radio',
-      lines: ['Raiders out your way, Juno. Get torpedoes fitted. I mean it.'] },
+      lines: ['Kellern’s taking the launcher out of your pay. I know. Get it fitted anyway, Juno. I want you home.'] },
     cargo: 'Cerro work bay · Contract 08-441',
     choices: [
       { id: 'install', label: 'Fit the torpedo launcher', tone: 'pay', hint: 'Paid by Kellern. 20 CR taken from your payout',
@@ -319,13 +319,13 @@ export const STORY_CARDS: CardDef[] = [
       // radio, whose channel opens 2 km out from the dock. One plain acknowledgement (the owner, 23 October 2026).
       { id: 'proceed', label: 'Acknowledge', tone: 'run', hint: '',
         win: { text: 'Controls locked · Kellern is taking the ship', flag: RECOVERY_FLAG,
-          radio: { from: 'Sam Okoro', caller: 'miners', delay: 2.5, gap: 10, text: '“They want the ship, Juno, and you. Hang on. I’m not letting them have you.”' } } },
+          radio: { from: 'Sam Okoro', caller: 'miners', delay: 2.5, gap: 10, text: '“Kellern’s calling it a breach. No ore, so they’re taking the ship, and you with it. Hang on, Juno. I’m not letting them.”' } } },
     ],
   }),
   story({
     id: 'story_sam', kind: 'warning', caller: 'miners', glass: 'ochre', status: 'Private', rx: SAM_BEARING, quote: true,
     from: 'Sam Okoro · private channel', title: 'A way out',
-    text: 'Juno, it’s me. Don’t use the open channel.\nThis code stops the autopilot. You’ll still owe the debt and they’ll still be looking for you, but you’ll be free.\nGo to Ned’s yard. He owes me a favour. He’ll reprogram the ship and hide your ID for now. It’s not much, but it’s a start.',
+    text: 'Juno, it’s me. Don’t use the open channel.\nThis is a maintenance code from the yard. It stops the autopilot. You’ll still owe the debt and they’ll still be looking for you, but you’ll be free.\nGo to Ned’s yard. He owes me a favour. He’ll reprogram the ship and hide your ID for now. It’s not much, but it’s a start.',
     cargo: 'Ned’s yard · off the route',
     choices: [
       { id: 'code', label: 'Input the code', tone: 'run', hint: '',

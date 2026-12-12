@@ -114,7 +114,7 @@ describe('the forced recovery', () => {
     });
     expect(w.comms?.def.id).toBe(SAM_BEAT);
     // one line since the owner's copy pass (12 December 2026), a few seconds before his channel opens
-    expect(heard.map(([, x]) => x)).toEqual(['“They want the ship, Juno, and you. Hang on. I’m not letting them have you.”']);
+    expect(heard.map(([, x]) => x)).toEqual(['“Kellern’s calling it a breach. No ore, so they’re taking the ship, and you with it. Hang on, Juno. I’m not letting them.”']);
     expect(heard[0]![0]).toBeLessThan(t - 3);
   });
 
