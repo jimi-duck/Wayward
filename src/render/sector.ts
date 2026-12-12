@@ -811,7 +811,7 @@ export class Sector {
       calm: !inFight(world), reduced: this.reduceMotion,
     }, uiDt);
     // Ned's yard: under the sparks her lights stutter and fail, dark through the reboot; the paint and the name are done in the dark
-    setMark(stolen ? 1 : 0);
+    setMark(stolen ? 1 : 0, stolen && world.flags.has('covenant_heard'));
     const tt = this.time, zap = world.yardPhase === 2 ? Math.min(1, world.yardT / YARD_ZAP) : 0;
     setLightLevel(world.yardPhase === 3 ? 0 : zap > 0 && Math.sin(tt * 37) * Math.sin(tt * 13) < zap * 0.8 - 0.3 ? 0.15 : 1);
     setLiveryBlend(rv.livery);

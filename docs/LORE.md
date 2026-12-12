@@ -112,6 +112,9 @@ the reason the gates were locked.
   order. The first local hauler through a woken hub gate thanks her
   (`sim/traffic.ts` FIRST_THROUGH). A woken Sentinel shows the mark on its face
   (`render/sentinel.ts`); a forced one never does.
+- **The mark in the world** (12 December 2026, `render/covenant.ts`): after the first Sentinel's Covenant, Juno scratches it
+  by WAYWARD's name; it is scratched in the corner of every port's name board but Kellern's, on defaced and resistance
+  signs, and painted on the free haulers (Gutter and Voice freighters), never on Custody's or the Office's hulls.
 - **The Lantern's secret** (Keelberth, the Sentinel That Said No, job
   `voice_wire`): once she answers its call, it says it has read the Covenant every
   night at 02:14; ADA-1 names it the Lantern.

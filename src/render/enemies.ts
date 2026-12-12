@@ -15,6 +15,10 @@ import { FleshMaterial } from './living';
 import { capitalDesign, designFor, eliteDesign, type Extent } from './hulls';
 import type { Effects } from './fx';
 import { STREAK, type Streaks } from './streaks';
+import { markHull } from './covenant';
+
+/** Hulls that carry the rebels' mark: the free haulers, never Custody's or the Office's. */
+const MARKED = new Set(['freighter:gutter', 'freighter:voice']);
 
 // ── the enemy ─────────────────────────────────────────────────────────────
 // Built from the same industrial kit as the player's ships, so the whole sky
@@ -631,7 +635,12 @@ export class EnemyView {
   private model(kind: AlienKind, faction: Faction): Model {
     const key = `${kind}:${faction}`;
     let m = this.models.get(key);
-    if (!m) { m = build(kind, faction); this.models.set(key, m); }
+    if (!m) {
+      m = build(kind, faction);
+      // working hulls outside the government carry the rebels' mark scratched on their plates (docs/LORE.md)
+      if (MARKED.has(key)) markHull(m.root);
+      this.models.set(key, m);
+    }
     return m;
   }
 

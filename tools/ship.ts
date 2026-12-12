@@ -46,7 +46,7 @@ const rcs = params.get('rcs');
 (window as unknown as { ship: ShipView }).ship = ship;
 setLivery(livery);
 // ?mark=0..1: the registry struck out and the name written (Ned's yard); ?lights=<level>: her lights as the scan arch leaves them
-setMark(Number(params.get('mark') ?? '0'));
+setMark(Number(params.get('mark') ?? '0'), params.get('covenant') === '1');
 setLightLevel(Number(params.get('lights') ?? '1'));
 ship.setDamage(plates, maxPlates);
 // ?fit=all (every upgrade at its top level), or ?fit=tp_bay,ph_emitters:3 (ids, optional level): the fittings on the hull

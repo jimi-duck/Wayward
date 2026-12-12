@@ -3,6 +3,7 @@ import {
   type BufferGeometry, type Material, type Object3D, type Texture,
 } from 'three';
 import { Kit, metal, seeded, type V3 } from './kit';
+import { scratchMark } from './covenant';
 import { lavaRock, rockGeometry, ROCK_BIO } from './rocks';
 import { coralGeometry, fungusGeometry, overgrowth, pod, vine } from './growth';
 import { cable, crate, lump, materials, stoneOf, stripes, strut, tank, truss, windowMaterial } from './breakout';
@@ -137,7 +138,7 @@ function strobes(g: Group, m: MeshBasicMaterial, at: V3[]): void {
 }
 
 /** The holder's name on a lit board: two faces back to back, so it reads from either side, leaning back to be read from above. */
-function nameBoard(name: string, L: Livery, w: number): { g: Group; mat: MeshBasicMaterial | MeshStandardMaterial } {
+function nameBoard(name: string, L: Livery, w: number, mark = false): { g: Group; mat: MeshBasicMaterial | MeshStandardMaterial } {
   const g = new Group();
   // a shaded board is a painted plate: the star and the lamps over it light it, with a faint self-light so it reads in shadow
   const mat = L.shaded
@@ -154,11 +155,13 @@ function nameBoard(name: string, L: Livery, w: number): { g: Group; mat: MeshBas
       let size = 124;
       x.font = `600 ${size}px "Barlow Condensed", "Arial Narrow", sans-serif`;
       try { (x as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '6px'; } catch { /* older canvas: no spacing */ }
-      while (x.measureText(text).width > 930 && size > 40) { size -= 6; x.font = `600 ${size}px "Barlow Condensed", "Arial Narrow", sans-serif`; }
+      while (x.measureText(text).width > (mark ? 820 : 930) && size > 40) { size -= 6; x.font = `600 ${size}px "Barlow Condensed", "Arial Narrow", sans-serif`; }
       x.textAlign = 'center'; x.textBaseline = 'middle';
       if (L.neon) { x.shadowColor = L.ink; x.shadowBlur = 22; }
-      x.fillStyle = L.ink; x.fillText(text, 512, 100);
+      x.fillStyle = L.ink; x.fillText(text, mark ? 470 : 512, 100);
       x.shadowBlur = 0;
+      // somebody has scratched the rebels' mark into the plate's corner (docs/LORE.md): not on the company's own docks
+      if (mark) scratchMark(x, 950, 98, 36, L.neon ? 'rgba(244,236,218,0.55)' : 'rgba(20,18,16,0.6)', seeded(name.length * 31 + 7));
       if (mat.map) mat.map.needsUpdate = true;
     };
     draw();
@@ -997,7 +1000,7 @@ export function buildStation(style: PortStyle, name: string, own?: { lamp: Mater
   }
   if ('color' in lamp) haze(g, (lamp as MeshBasicMaterial).color);
   // the board faces the berth and leans back, so the ship coming in reads it from above
-  const board = nameBoard(name, L, style === 'kellern' ? 8 : 9);
+  const board = nameBoard(name, L, style === 'kellern' ? 8 : 9, style !== 'kellern');
   board.g.position.set(...signAt);
   board.g.rotation.set(0, -Math.PI / 2, 0);
   board.g.rotateX(-0.55);
