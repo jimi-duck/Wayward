@@ -2318,6 +2318,11 @@ export class World implements EncounterHost {
     // a main beat still to be said holds her longer than a passing line
     return this.runTime - this.listenAt < (this.mainLines.size ? LISTEN_MAIN : LISTEN);
   }
+  /** A main beat's radio line played but not yet heard: a Sentinel's question waits longer for it (sim/relaywake.ts). */
+  get mainUnheard(): boolean {
+    for (const r of this.mainLines) if (this.rowHeard(r)) this.mainLines.delete(r);
+    return this.mainLines.size > 0;
+  }
   /** Main beats' radio lines played but not yet heard (World.listening). */
   private mainLines = new Set<string>();
   private listenAt = Infinity;
