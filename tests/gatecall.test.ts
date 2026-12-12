@@ -42,7 +42,7 @@ describe('a shut Jump Gate', () => {
       // a gate that names a story place: she goes there, as a player would (sim/places.ts)
       if (w.gateWhy === '{who} first') atPlace(w);
       // a relay to wake (sim/uplink.ts): she sits in its ring until it is awake
-      if (w.gateWhy === 'override the Sentinel' || w.gateWhy === 'reach the Sentinel') atRelay(w);
+      if (w.gateWhy === 'reactivate the Sentinel' || w.gateWhy === 'reach the Sentinel') atRelay(w);
       w.step(STEP, NO_INPUT);
       w.events.length = 0;
       if (w.gateWhy) { whys.add(w.gateWhy); shut = true; }

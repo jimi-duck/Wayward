@@ -132,3 +132,8 @@ Before approving a line, ask:
 3.  Does it explain what matters without giving unnecessary background?
 4.  Does it sound like something this character would naturally say?
 5.  Can any words be removed without losing meaning?
+
+### Sentinel words (owner, 11–12 December 2026)
+
+- What Juno does to a Sentinel is **reactivate** it ("Reactivate the Sentinel"), never "override" it. Forcing one against its will is still "Force the override".
+- What the Continuance did: the Sentinels were "overridden and locked down" (never "switched off"); they are "offline", not asleep.

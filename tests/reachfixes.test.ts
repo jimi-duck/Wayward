@@ -180,7 +180,7 @@ describe('waking a Sentinel (the uplink, plan "Reopen the spaceways")', () => {
     step(20, L.x + (L.x - rl.x) * 1.8, L.z + (L.z - rl.z) * 1.8);
     expect(w.sentinelPhase).toBe('connect');
     expect(w.uplinkShown).toBe(0);
-    expect(w.gateWhy).toBe('override the Sentinel');
+    expect(w.gateWhy).toBe('reactivate the Sentinel');
     // 1. connect: about seven seconds holding close; the restrictions come off, the gate stays shut
     step(4, rl.x, rl.z);
     expect(w.uplinkShown).toBeGreaterThan(0.4);

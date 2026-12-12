@@ -2052,7 +2052,7 @@ export class World implements EncounterHost {
     // (the Narrows' reboot has its own notice, as the gate goes down)
     // (a call's changing blocker, a hostile then calm, is the HUD line's to follow, not a new notice each time)
     // (the relay's ring and its mast are one hold: told once, not again as she reaches the mast)
-    const kind = /^(wait for the call|clear the hostiles|hold still)/.test(h.why) ? 'a call is due' : h.why === 'reach the Sentinel' ? 'override the Sentinel' : h.why;
+    const kind = /^(wait for the call|clear the hostiles|hold still)/.test(h.why) ? 'a call is due' : h.why === 'reach the Sentinel' ? 'reactivate the Sentinel' : h.why;
     // a gate that waits on a story place says so once she makes for it, not while she is at the place itself (the HUD shows it from afar)
     const b = this.bk!, dl = Math.hypot(b.lane.x - this.ship.x, b.lane.z - this.ship.z);
     const early = (h.why === '{who} first' && dl > APPROACH * 1.5)
@@ -2088,7 +2088,7 @@ export class World implements EncounterHost {
     // the first system past Cerro: her gate is locked to Kellern's ID; the Warden relay by it opens it on her own key (the archive says so)
     // ...but only once the old letter has said so: until it is read, the gate waits on Ned's yard
     if (b?.def.first && this.letterDue) return { why: 'Ned’s yard first', paint: false, handshake: true, slow: false, resetting: false };
-    if (b?.def.first && painted(this.flags) && !this.flags.has(relayKey(b.def))) return { why: 'override the Sentinel', paint: false, handshake: true, slow: false, resetting: false };
+    if (b?.def.first && painted(this.flags) && !this.flags.has(relayKey(b.def))) return { why: 'reactivate the Sentinel', paint: false, handshake: true, slow: false, resetting: false };
     // a hub system's gate is dark until she has what it needs (content/hubs.ts): no clock lets it go
     if (b?.def.hub) {
       const need = b.def.hub.needs.find((n) => !n.flags.some((f) => this.flags.has(f)));
@@ -2113,7 +2113,7 @@ export class World implements EncounterHost {
     const at = o.handshake ? sc.owedPlace(this.flags, this.tankCap ? this.fuel / this.tankCap : 0) : null;
     const place = at ? STORY_PLACES.find((p) => p.id === at) : undefined;
     if (place) { this.gateWho = tr(place.name); return { why: '{who} first', paint: false, handshake: true, slow: false, resetting: false }; }
-    return { why: o.handshake ? (this.wakeRelay ? 'override the Sentinel' : 'reach the Sentinel') : 'the gate is opening', paint: false, handshake: o.handshake, slow, resetting: false };
+    return { why: o.handshake ? (this.wakeRelay ? 'reactivate the Sentinel' : 'reach the Sentinel') : 'the gate is opening', paint: false, handshake: o.handshake, slow, resetting: false };
   }
 
   /**
@@ -2334,7 +2334,7 @@ export class World implements EncounterHost {
   /** Where the relay mast stands that the gate waits on, while it waits on it (the HUD names its range). */
   get gateRelay(): { x: number; z: number } | null {
     const b = this.bk;
-    return b && (this.gateWhy === 'reach the Sentinel' || this.gateWhy === 'override the Sentinel' || this.gateWhy === 'locked by Custody') ? relayOf(b) : null;
+    return b && (this.gateWhy === 'reach the Sentinel' || this.gateWhy === 'reactivate the Sentinel' || this.gateWhy === 'locked by Custody') ? relayOf(b) : null;
   }
 
   /** Why the Jump Gate is holding her now, in English for t() ('' when it is not): the HUD's sub-line. */
@@ -2365,7 +2365,7 @@ export class World implements EncounterHost {
       main = leave ? tr(leave) : undefined;
       out = true;
     }
-    // her relay woken and the gate open, the stop's arrival line ("The Scrapgate", "Override the Sentinel") is done with: the marker is on
+    // her relay woken and the gate open, the stop's arrival line ("The Scrapgate", "Reactivate the Sentinel") is done with: the marker is on
     // the gate, so the line names the way out, not a beat still to come over the radio (owner, 11 December 2026: objective vs what she sees)
     const b = this.bk;
     if (!out && o.from === 'arrive' && sc && b && relayOf(b) && this.flags.has(relayKey(b.def)) && !this.holdOf()) {

@@ -32,10 +32,10 @@ export function goalOf(w: World): Goal {
   const sg = w.storyGoal(), story = sg.main;
   // a gate waiting on its Sentinel: the Sentinel first, not the way out it holds shut (sim/objective.ts says the same)
   // (the Rift's "Cross the Rift" and the Scrapgate's name are what the place is; the marker is on the Sentinel, so the card names it)
-  if (w.gateRelay && w.gateWhy === 'override the Sentinel' && !w.bk?.def.hub) return { goal: 'Override the Sentinel', jobs, scope };
+  if (w.gateRelay && w.gateWhy === 'reactivate the Sentinel' && !w.bk?.def.hub) return { goal: 'Reactivate the Sentinel', jobs, scope };
   if (story) return { goal: story, jobs, scope };
   // the first system's gate waits on its Warden relay (the archive points at it)
-  if (w.bk?.def.first && w.gateWhy === 'override the Sentinel') return { goal: 'Override the Sentinel', jobs, scope };
+  if (w.bk?.def.first && w.gateWhy === 'reactivate the Sentinel') return { goal: 'Reactivate the Sentinel', jobs, scope };
   if (w.bk?.def.expanse) return { goal: 'Fly free: mine, refit at the hubs, break the raids, jump on when you like', jobs, scope };
   if (w.bk) return { goal: 'Head for the Jump Gate and jump', jobs, scope };
   if (e && !e.done && !e.dormant) return { goal: ENCOUNTERS[e.id].name, jobs };

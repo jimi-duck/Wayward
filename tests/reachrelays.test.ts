@@ -52,7 +52,7 @@ describe('the Reach’s Sentinels', () => {
     expect((w as unknown as { script: { triggered(id: string): boolean } }).script.triggered('ml_relay')).toBe(true);
     // the gate is open on her key
     sit(w, 2, rl.x - 20, rl.z, notices);
-    expect(w.gateWhy).not.toBe('override the Sentinel');
+    expect(w.gateWhy).not.toBe('reactivate the Sentinel');
     expect(relaysLit(w.flags)).toBe(0);
   });
 

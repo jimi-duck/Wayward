@@ -170,7 +170,7 @@ describe('the Free Ports’ Sentinel', () => {
     expect(w.wakeRelay).toBeNull();
     hold(w, 20, -15, 0);
     expect(w.flags.has('relay_f_mirren')).toBe(false);
-    expect(w.gateWhy).not.toBe('override the Sentinel');
+    expect(w.gateWhy).not.toBe('reactivate the Sentinel');
   });
 });
 

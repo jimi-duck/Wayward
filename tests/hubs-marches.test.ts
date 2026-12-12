@@ -62,7 +62,7 @@ describe('the Marches as a hub system', () => {
     run(w, 300, () => w.flags.has('moot_heard'));
     expect(w.flags.has('moot_heard')).toBe(true);
     run(w, 2, () => false, false);
-    expect(w.gateWhy).toBe('override the Sentinel');
+    expect(w.gateWhy).toBe('reactivate the Sentinel');
     w.flags.add('relay_m_kessel');
     const g = w.bk!.lane;
     w.ship.x = g.x; w.ship.z = g.z;

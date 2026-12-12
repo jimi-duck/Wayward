@@ -738,7 +738,7 @@ export const STORY_CARDS: CardDef[] = [
     text: '“That Sentinel is dark on purpose, Juno. It hides the pier. Wake it and the gate is yours, and Custody finds us by morning.”',
     cargo: 'Mirren’s Pier · off every chart since the Severance',
     choices: [
-      { id: 'wake', label: 'Wake it', tone: 'trade', hint: 'The gate opens. The pier is on the charts.', win: { text: 'The pier will be seen · override the Sentinel', flag: 'relay_ok_f_mirren', standing: { guild: -1 } } },
+      { id: 'wake', label: 'Wake it', tone: 'trade', hint: 'The gate opens. The pier is on the charts.', win: { text: 'The pier will be seen · reactivate the Sentinel', flag: 'relay_ok_f_mirren', standing: { guild: -1 } } },
       { id: 'dark', label: 'Leave it dark', tone: 'help', hint: 'The gate opens without it.', win: { text: 'Dark it stays · the long way round', flag: 'relay_dark_f_mirren', standing: { guild: 1 } } },
     ],
   }),

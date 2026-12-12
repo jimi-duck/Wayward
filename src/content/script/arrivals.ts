@@ -36,7 +36,7 @@ export const ARRIVAL_ROWS: Row[] = [
   objective('sg_gate', 'scrapgate', flag('warden_note_3'), 'Jump to Longwater', 'Ask the Drift where the closures run.'),
 
   // ── Arrival 4 · the Slow Door: three minutes. The gate takes SLOW_DOOR seconds to open (sim/world.ts) ──
-  objective('sd_obj', 'slowdoor', arrive(), 'Override the Sentinel', 'the door’s Sentinel still answers'),
+  objective('sd_obj', 'slowdoor', arrive(), 'Reactivate the Sentinel', 'the door’s Sentinel still answers'),
   notice('sd_motes', 'slowdoor', arrive(40), 'white', 'UNKNOWN', 'motes gathering on the gate', { wall: 'slow_motes' }),
   objective('sd_hint', 'slowdoor', after('sd_motes'), undefined, 'Don’t fire. Let them pass.'),
   notice('sd_dense', 'slowdoor', after('sd_motes', 8), 'white', 'They thicken', 'toward your tank', { if: { full: true } }),

@@ -40,9 +40,9 @@ describe('objective vs marker', () => {
   it('the first system: the Sentinel is the objective while the gate waits on it, then the jump names Halden’s Reach', () => {
     const w = level(first(3, ['ship_stolen', 'hull_repainted', 'archive_woke']));
     fly(w, 1);
-    expect(w.gateWhy).toBe('override the Sentinel');
-    expect(courseTitle(w)?.text).toBe('Override the Sentinel');
-    expect(goalOf(w).goal).toBe('Override the Sentinel');
+    expect(w.gateWhy).toBe('reactivate the Sentinel');
+    expect(courseTitle(w)?.text).toBe('Reactivate the Sentinel');
+    expect(goalOf(w).goal).toBe('Reactivate the Sentinel');
     expect(guideTarget(w)?.kind).toBe('relay');
     w.flags.add('relay_first');
     fly(w, 1);

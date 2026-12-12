@@ -132,7 +132,7 @@ export const HUBS: Record<string, HubDef> = {
     needs: [
       { flags: ['ilse_lead', 'ilse_met', 'frag_order', 'order_aboard'], why: 'restock at the fuel dock first', step: 'Restock at Kellern Fuel Dock', at: 'port' },
       { flags: ['frag_order', 'order_aboard'], why: 'find the order first', step: 'Find the order', at: 'story' },
-      { flags: [lit('halden')], why: 'override the Sentinel', step: 'Override the Sentinel', at: 'relay' },
+      { flags: [lit('halden')], why: 'reactivate the Sentinel', step: 'Reactivate the Sentinel', at: 'relay' },
     ],
     clocks: [
       { at: 0.5, name: 'Custody alerted' },
@@ -162,7 +162,7 @@ export const HUBS: Record<string, HubDef> = {
     absorbed: ['Wake', 'Tamsin Field', 'The Long Walk', 'Gannet Reach', 'Sallow Port'],
     needs: [
       { flags: ['moot_heard'], why: 'be heard by the council first', step: 'Be heard by the council', at: 'story' },
-      { flags: [lit('m_kessel')], why: 'override the Sentinel', step: 'Override the Sentinel', at: 'relay' },
+      { flags: [lit('m_kessel')], why: 'reactivate the Sentinel', step: 'Reactivate the Sentinel', at: 'relay' },
     ],
     clocks: [
       { at: 0.5, name: 'Kellern hears of you' },
@@ -191,7 +191,7 @@ export const HUBS: Record<string, HubDef> = {
     absorbed: ['Breakwater', 'Scrap Exchange', 'The Graveyard', 'Kiln', 'Tarik’s Lamps'],
     needs: [
       { flags: ['frag_blackbox'], why: 'free the Aster’s recorder first', step: 'Free the Aster’s recorder', at: 'story' },
-      { flags: [lit('b_kessler')], why: 'override the Sentinel', step: 'Override the Sentinel', at: 'relay' },
+      { flags: [lit('b_kessler')], why: 'reactivate the Sentinel', step: 'Reactivate the Sentinel', at: 'relay' },
     ],
     clocks: [
       { at: 0.5, name: 'The Offices of Peace hear of you' },

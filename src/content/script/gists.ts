@@ -36,7 +36,7 @@ export const GISTS: Record<string, string> = {
   mk_kin: '“My mother was lost that night. Three words, and no answers since.”',
   mk_reprisal: '“Kessel said no. Custody’s warships came through and burned our rigs.”',
   mk_relay_given: '“Our crews are working on your Sentinel. Keep Custody away.”',
-  mk_relay_own: '“You’ll have to override the Sentinel yourself. Kessel won’t stop you.”',
+  mk_relay_own: '“You’ll have to reactivate the Sentinel yourself. Kessel won’t stop you.”',
   mk_pike_won: '“I’ve got the patrol timings. Someone gets to go home tonight.”',
   mk_pike_sold: '“You sold the patrol timings. The Line will hear who bought them.”',
   walk_wren: '“My parents are number nine on Ma’s list. Turned away that night.”',
