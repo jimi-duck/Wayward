@@ -1270,7 +1270,7 @@ function boot(review: typeof import('./review') | null): void {
 
   // Development only: lets an automated check step the loop while the tab is
   // hidden (no animation frames) and read the state back. Stripped from builds.
-  if (import.meta.env.DEV) Object.assign(window, { __ab: { world, loop, sector, renderer, input, launch, hud, profile, journey: () => journey, clearJourney, setPaused, showNav, berth, chapterClose, intro } });
+  if (import.meta.env.DEV) Object.assign(window, { __ab: { world, loop, sector, renderer, input, launch, hud, profile, journey: () => journey, clearJourney, setPaused, showNav, berth, chapterClose, intro, course } });
 
   // the review world has no title: it opens in the gallery, flying
   if (dev) { launch('arcade'); setPaused(false); }
