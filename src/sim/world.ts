@@ -103,7 +103,7 @@ import { blockOf, install as bayInstall, quickPicks, stockLevels, type BayCtx, t
 import { feelBudgets, overRatings, weightFuel } from './budgets';
 import { PressureWatch } from './pressure';
 import { guideTarget } from './guide';
-import { arrived, autoControls, handsOn, type AutoGoal } from './autopilot';
+import { arrived, autoControls, handsOn, newAutoMemo, type AutoGoal } from './autopilot';
 import type { Obstacle } from './recovery';
 import { arrival, between, newPace, PACING, patrolStart, pickApproach, waveSize, type Approach, type Pace } from './pacing';
 import { planStop, type Stop } from './stop';
@@ -251,6 +251,8 @@ export class World implements EncounterHost {
   navCourse: string | null = null;
   /** The autopilot (sim/autopilot.ts): a tap on the objective flies her toward it until she takes the helm or arrives. */
   autopilot = false;
+  /** What the autopilot keeps between steps (sim/autopilot.ts): the course it chose. */
+  private autoMemo = newAutoMemo();
   /** A hub system's places' jobs already met this sortie (the one on now is `stage`), and the places whose job has been dealt. */
   private stagesMet: StageResult[] = [];
   private areaJobsDealt = new Set<string>();
@@ -909,7 +911,7 @@ export class World implements EncounterHost {
     if (this.autopilot) {
       const g = c === IDLE || held || yardAuto || handsOn(input) ? null : this.autoGoal();
       if (!g || arrived(s, g)) this.setAutopilot(false);
-      else c = autoControls(s, g, this.hull, this.autoObstacles(), c.fire, c.torpedo);
+      else c = autoControls(s, g, this.hull, this.autoObstacles(), c.fire, c.torpedo, this.autoMemo);
     }
     if ((held || yardAuto) && this.alive && !slowed) {
       // Lane Control flies her on rails; everyone else keeps clear of a ship under recovery
@@ -3027,11 +3029,20 @@ export class World implements EncounterHost {
     return { x: g.x, z: g.z, r: g.r, through: g.kind === 'lane' };
   }
 
-  /** What the autopilot steers round: rock and bulwarks near her. */
+  /**
+   * What the autopilot steers round: rock and bulwarks near her, every built thing (sim/solids.ts), and other hulls. Traffic
+   * is read where it is going; a hostile hull only where it is, so one on her tail never blocks the way ahead.
+   */
   private autoObstacles(): Obstacle[] {
-    const s = this.ship, out: Obstacle[] = [];
-    for (const r of this.field.rocks) if (Math.abs(r.x - s.x) < 160 && Math.abs(r.z - s.z) < 160) out.push(r);
+    const s = this.ship, out: Obstacle[] = [], near = (x: number, z: number) => Math.abs(x - s.x) < 200 && Math.abs(z - s.z) < 200;
+    for (const r of this.field.rocks) if (near(r.x, r.z)) out.push(r);
     for (const b of this.field.bulwarks) out.push(b);
+    const wards = this.aliens.filter((a) => a.ward);
+    for (const k of solidsOf(this)) if (near(k.x, k.z) && !wards.some((a) => a.x === k.x && a.z === k.z)) out.push(k);
+    for (const a of this.aliens) {
+      if (!near(a.x, a.z) || cloaked(a)) continue;
+      out.push(a.ward ? { x: a.x, z: a.z, r: a.r * 0.9, vx: a.vx, vz: a.vz } : { x: a.x, z: a.z, r: a.r });
+    }
     return out;
   }
 
@@ -3039,7 +3050,7 @@ export class World implements EncounterHost {
   setAutopilot(on: boolean): boolean {
     const free = this.alive && this.phase === 'play' && !(this.bk && (this.bk.jumpT >= 0 || recovering(this.flags) || this.yardPhase > 0));
     const next = on && free && !!this.autoGoal() && !arrived(this.ship, this.autoGoal()!);
-    if (next !== this.autopilot) this.events.push({ type: 'autopilot', on: next });
+    if (next !== this.autopilot) { this.events.push({ type: 'autopilot', on: next }); this.autoMemo = newAutoMemo(); }
     this.autopilot = next;
     return next;
   }
