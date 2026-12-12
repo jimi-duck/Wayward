@@ -8,7 +8,8 @@ import { fileCount } from './story';
 import { RELAY_BROADCAST } from './calloway';
 import { daysUntil, halfDays, PURSUIT } from './hunt';
 import { here, options, type Journey } from './journey';
-import { legOf, stopIndex } from './road';
+import { legOf, scriptKey, stopIndex } from './road';
+import { NETWORK, sentinelState, type SentinelState } from './sofar';
 import { accountCalled, debtLeft, ACCOUNT_DEBT } from './threads';
 
 // ── the Course screen's view ──────────────────────────────────────────────
@@ -35,7 +36,7 @@ export interface Course {
   /** The stop after: none at the last stop. */
   after: Layer | null;
   /** The road: a pip for each stop, the Narrows last. `day`: the day she arrived, once flown; `net`: the Continuance Net holds it. */
-  road: Array<{ name: string; kind: SystemKind; state: Pip; job: boolean; day?: number; net: boolean }>;
+  road: Array<{ name: string; kind: SystemKind; state: Pip; job: boolean; day?: number; net: boolean; /** The stop's Gate Sentinel, where the network has one (sim/sofar.ts). */ sentinel?: SentinelState }>;
   /** How many stops behind her the Net's edge is (0: it holds where she is), or null when it holds nothing on this leg behind her. */
   net: number | null;
   /** What the next stop offers: a depot, the Bonded rate there (as a markup), and whether the Net holds it. */
@@ -112,7 +113,13 @@ export function courseView(j: Journey): Course | null {
   const sysOf = (name: string) => c.systems.find((x) => x.name === name);
   const dayAt = (name: string) => { const id = sysOf(name)?.id; const l = j.legs.find((x) => x.system === id); return l ? Math.floor(l.day) + 1 : undefined; };
   const road: Course['road'] = [...rows.map((r, i) => ({ name: r.name ?? '', kind: r.kind, state: (i < pos ? 'done' : i === pos ? 'here' : 'ahead') as Pip, job: !!r.job })), { name: gate.name, kind: gate.kind, state: 'ahead' as Pip, job: false }]
-    .map((r) => { const id = sysOf(r.name)?.id; return { ...r, ...(r.state === 'done' ? { day: dayAt(r.name) } : {}), net: !!id && netted(c, id) }; });
+    .map((r) => {
+      const sys = sysOf(r.name), id = sys?.id;
+      // the network on the map (owner's leftover, 12 December 2026): each stop with a Sentinel shows whether it is awake, dark or offline
+      const key0 = sys ? scriptKey(c, sys) : undefined, key = key0 === 'audit' ? 'first' : key0;
+      const sentinel = key && NETWORK.includes(key) ? sentinelState(key, flags) : undefined;
+      return { ...r, ...(r.state === 'done' ? { day: dayAt(r.name) } : {}), net: !!id && netted(c, id), ...(sentinel ? { sentinel } : {}) };
+    });
   let edge = -1;
   for (let i = 0; i <= pos; i++) if (road[i]!.net) edge = i;
   const max = computeStats(j.carry.levels).maxPlates;

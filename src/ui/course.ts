@@ -17,7 +17,7 @@ import { num, plural, t } from '../i18n';
 
 type State = 'done' | 'here' | 'next' | 'route' | 'ahead';
 /** One node of the map: a stop, the state it is in, what it is, the jump it is (J1…) on the route, and whether the Net holds it. */
-interface MapNode { name: string; kind: Course['here']['kind']; state: State; gate: boolean; aim: boolean; jump: number; day?: number; net: boolean }
+interface MapNode { name: string; kind: Course['here']['kind']; state: State; gate: boolean; aim: boolean; jump: number; day?: number; net: boolean; sentinel?: Course['road'][number]['sentinel'] }
 
 /** A number in the mono face. */
 const mono = (text: string, cls = 'mono') => h('span', cls, text);
@@ -161,7 +161,7 @@ export class CoursePanel {
         const k = i - at; // jumps from here (at -1: the first stop is J1)
         // the stop she is jumping to is 'here' (drawn as the destination); the road on from it is the route, J1 the jump after
         const state: State = r.state === 'done' ? 'done' : r.state === 'here' ? 'here' : i <= aimAt || k === 1 ? 'route' : 'ahead';
-        return { name: r.name, kind: r.kind, state, gate: r.kind === 'gate' || r.kind === 'edge', aim: i === aimAt, jump: state === 'route' ? k : 0, day: r.day, net: r.net };
+        return { name: r.name, kind: r.kind, state, gate: r.kind === 'gate' || r.kind === 'edge', aim: i === aimAt, jump: state === 'route' ? k : 0, day: r.day, net: r.net, sentinel: r.sentinel };
       }),
     ];
     const hereI = nodes.findIndex((n) => n.state === 'here');
@@ -249,6 +249,15 @@ export class CoursePanel {
       }
       // the Net holds it: a small red triangle beside it
       if (n.net) g.append(svg('path', { d: `M${x + r + 6} ${y - 3}l4 7h-8z`, class: 'co-tri' }));
+      // its Gate Sentinel, below-left of it: awake, the rebels' mark in teal; forced dark, a dim ring struck through; offline, a dim ring
+      if (n.sentinel) {
+        const sx = x - r - 9 * k, sy = y + r * 0.6, sr = 6 * k;
+        const sg = svg('g', { class: `co-sent ${n.sentinel}` });
+        sg.append(svg('circle', { cx: sx, cy: sy, r: sr }));
+        if (n.sentinel === 'awake') for (const dx of [-0.42, 0, 0.42]) sg.append(svg('line', { x1: sx + dx * sr, y1: sy - sr * 0.55, x2: sx + dx * sr, y2: sy + sr * 0.55 }));
+        if (n.sentinel === 'dark') sg.append(svg('line', { x1: sx - sr * 0.7, y1: sy + sr * 0.7, x2: sx + sr * 0.7, y2: sy - sr * 0.7 }));
+        g.append(sg);
+      }
       solids.push({ x, y, r: r + 4 });
       // the name in wide-tracked capitals, and one line under it: here and what it is, the jump and what it is, or the day flown
       const kind = n.gate ? t('Jump Gate') : t(KIND_WORD[n.kind]);
