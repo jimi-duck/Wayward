@@ -39,6 +39,8 @@
   clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%); }
 .co-chip.goal { border-color: rgba(var(--pick-rgb), .7); color: var(--pick-hi); }
 .co-chip.info { border-color: rgba(var(--teal-rgb), .6); color: var(--cy); }
+.co-q { margin: 2px 0 0; font: italic 400 clamp(16px, 1.5vw, 20px)/1.3 var(--font-display); color: var(--cy); }
+.co-legend li[hidden] { display: none; }
 .co-chip.net { border-color: rgba(var(--alert-red-rgb), .75); color: var(--alert-text); }
 .co-res { display: grid; gap: 8px; min-width: 240px; padding: 8px 0 0; }
 .co-sr { display: grid; grid-template-columns: 74px minmax(90px, 160px) 56px; align-items: center; gap: 12px; }
@@ -119,7 +121,10 @@
 .co-nn { margin: 8px 0 4px; font: 700 clamp(24px, 2.6vw, 38px)/1.05 var(--font-head); letter-spacing: .03em; text-transform: uppercase; color: var(--pick-hi); }
 .co-ns { margin: 0 0 12px; font: 400 15px/1.35 var(--font-display); color: var(--ink); }
 .co-ns:empty { display: none; }
-.co-rows { display: grid; border-top: 1px solid rgba(var(--white-rgb), .1); }
+.co-rows { display: grid; margin-top: 14px; }
+.co-also { margin: 0; padding-top: 12px; border-top: 1px solid rgba(var(--white-rgb), .1); font: 500 12px/1.5 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink); }
+.co-also .k { color: var(--ink-2); letter-spacing: .26em; margin-right: .6em; }
+.co-also .red { color: var(--alert-text); }
 .co-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid rgba(var(--white-rgb), .1); }
 .co-row .k { font: 500 11px/1 var(--font-mono); letter-spacing: .26em; text-transform: uppercase; color: var(--ink-2); }
 .co-row .v { font: 500 13px/1.2 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); text-align: right; }
@@ -139,6 +144,10 @@
 .co-route .next .pip { background: var(--pick-hi); border-color: var(--pick-hi); }
 .co-route .next .nm { color: var(--pick-hi); }
 .co-route .goal.gate .pip { border-radius: 0; transform: rotate(45deg); width: 8px; height: 8px; }
+.co-route li { letter-spacing: .12em; padding: 7px 0; }
+.co-route .done .nm { color: var(--ink-2); }
+.co-route .done .pip { background: var(--ink-3); border-color: var(--ink-3); }
+.co-route .later .nm, .co-route .goal .nm { color: var(--ink); }
 .co-route .j { font: 400 12px/1 var(--font-mono); letter-spacing: .1em; color: var(--ink-2); }
 .co-act { margin-top: auto; padding-top: 16px; display: grid; gap: 8px; }
 /* the one button: amber filled, cut corners */
@@ -150,6 +159,7 @@
 #co-go:hover, #co-go:focus-visible { background: var(--pick-hi); }
 #co-go:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
 .co-hint { margin: 0; font: 500 11px/1 var(--font-mono); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-2); }
+.co-hint .co-wallb { font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--ink-2); }
 .co-hint kbd { font: inherit; color: var(--ink); border: 1px solid rgba(var(--white-rgb), .2); padding: 1px 5px; }
 .touch-ui .co-hint { display: none; }
 
@@ -205,7 +215,9 @@
   .co-sr .v { font-size: 12px; }
   .co-body { grid-template-columns: minmax(0, 1fr) minmax(220px, 36%); gap: 10px; }
   .co-mapw { min-height: 0; grid-template-rows: minmax(0, 1fr); }
-  .co-legend, .co-foot, .co-rk, .co-route, .co-hint { display: none; }
+  .co-legend, .co-foot, .co-rk, .co-rows, .co-hint { display: none; }
+  .co-route li { padding: 3px 0; font-size: 11px; gap: 8px; }
+  .co-q { font-size: 14px; }
   .co-side { padding: 10px 14px; }
   .co-nk { font-size: 10px; }
   .co-nn { font-size: 20px; margin: 4px 0 2px; }
@@ -223,4 +235,4 @@
 }
 /* the smallest phones: the button keeps its whole name in view */
 @media (max-height: 520px) { #co-go b { font-size: 13px; letter-spacing: .1em; } }
-@media (max-height: 360px) { .co-ns { display: none; } .co-nn { font-size: 18px; } .co-row { padding: 3px 0; } .co-act { padding-top: 6px; } #co-go { padding: 7px 12px; } }
+@media (max-height: 360px) { .co-ns, .co-q { display: none; } .co-nn { font-size: 18px; } .co-row { padding: 3px 0; } .co-act { padding-top: 6px; } #co-go { padding: 7px 12px; } }
