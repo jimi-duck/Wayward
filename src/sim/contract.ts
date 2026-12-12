@@ -19,8 +19,9 @@ export const QUOTA = 1000;
 export const HOLD = 1000;
 /** What is already in the hold when the shift is picked up in flight. */
 export const FIRST_LOAD = 800;
-/** What each of the opening's two lesson rocks adds to the hold: nothing. The 800 is what she has, from the first minute to the raiders. */
-export const ROCK_LOAD = 0;
+/** What each of the opening's two lesson rocks adds to the hold: the last two hundred of the contract, so what she mines is what she is
+ *  collecting (owner, 12 December 2026: "I don't get what I'm collecting"; until then the rocks added nothing). */
+export const ROCK_LOAD = 100;
 export const FINAL_LOAD = QUOTA - FIRST_LOAD;
 /** Where the hold's meter starts. */
 export const HOLD_AT_START = FIRST_LOAD;

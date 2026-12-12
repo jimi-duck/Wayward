@@ -2764,6 +2764,12 @@ export class World implements EncounterHost {
     this.floor.drop((e) => e.type === 'ping' && e.id.startsWith('train_'));
   }
 
+  /** Sam is still talking the opening's lesson through: a line of it is queued or waiting on the floor. */
+  get lessonTalking(): boolean {
+    const train = (id: string) => id.startsWith('train_');
+    return this.radioQ.some((r) => train(r.id)) || this.floor.pending(train);
+  }
+
   /** Drop radio lines still to be said, by id: they speak of a moment that has passed. */
   dropRadio(test: (id: string) => boolean): void {
     this.radioQ = this.radioQ.filter((r) => !test(r.id));

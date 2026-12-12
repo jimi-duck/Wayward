@@ -40,10 +40,18 @@ export const SHORT: Record<string, string> = {
     '“Your grandmother kept watch at this Sentinel. Her ship can open it.”',
   '“This was her post, Juno. I was here that night. I remember the gates going dark, one after another. Ada didn’t say a word.”':
     '“This was her post. I was here that night. She said nothing.”',
-  '“Two hundred more and you’re full, Juno. Then home, and maybe a night’s sleep for once.”':
-    '“Two hundred more and you’re full. Then home, Juno.”',
-  '“Launcher’s on. Last two hundred and you’re done. If anyone comes for that hold, don’t hesitate.”':
-    '“Launcher’s on. If anyone comes for that hold, don’t hesitate.”',
+  '“Morning, Juno. Contract 08-441: a thousand Cyrite for Kellern. You’ve got eight hundred in the hold.”':
+    '“Contract 08-441: a thousand Cyrite. Eight hundred aboard.”',
+  '“See the violet rock ahead? That’s Cyrite. Laser it, then fly through the pieces to scoop them into the hold.”':
+    '“Violet rock is Cyrite. Laser it, fly through the pieces.”',
+  '“Two rocks like that and you’re full. Then home, and maybe a night’s sleep for once.”':
+    '“Two rocks like that and you’re full. Then home, Juno.”',
+  '“Nine hundred. Before the last rock, stop at the Work Bay by the depot. Raiders were seen past the field, and you’ve no launcher.”':
+    '“Nine hundred. Stop at the Work Bay: raiders about, no launcher.”',
+  '“Launcher’s on. The last rock is out past the depot’s field: lasers won’t fire inside it.”':
+    '“Launcher’s on. Last rock is past the depot’s field.”',
+  '“Last hundred and you’re done. If anyone comes for that hold, don’t hesitate.”':
+    '“Last hundred. If anyone comes for that hold, don’t hesitate.”',
   '“A thousand Cyrite out of Cerro, and after their charges you clear two credits. Two. That’s the company for you.”':
     '“A thousand Cyrite, and you clear two credits. That’s the company.”',
   '“Juno, the hold’s gone. All of it. There’s nothing left to deliver. I’m so sorry.”':

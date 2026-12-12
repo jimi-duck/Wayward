@@ -64,6 +64,8 @@ export interface Tutor {
   /** The roll lesson: the shot was rolled through, and when (step time) the next shot goes. */
   rolled: boolean;
   next: number;
+  /** Seconds a finished step has waited for Sam's lines about it (TALK_WAIT). */
+  talkT: number;
 }
 
 /** What the HUD reads for the step in hand. */
@@ -93,8 +95,10 @@ export const LESSON_NODE = 'tp_bay';
 const DEPOT_AT = 170;
 /** The training's Jump Gate, this far ahead (units, 10 km): the real one is far off, and the lesson is not the trip. */
 const TRAIN_LANE = 1000;
+/** Seconds a finished lesson step waits at most for Sam's lines about it to be said. */
+const TALK_WAIT = 30;
 /** The opening's government convoy starts this far behind her, off to one side, and Sam names it this long after his launcher line. */
-const CONVOY_BEHIND = 220, CONVOY_SAY = 9;
+const CONVOY_BEHIND = 220, CONVOY_SAY = 20;
 /** Quicker than at a hub, so it is through before the raiders come; the escort keeps station with the freighter. */
 const CONVOY_PACE = 1.5, CONVOY_ESCORT = 1.3;
 export const CONVOY_LINE = '“See that convoy? Government pass. The gates open for them and the company now, nobody else. The Sentinels used to wave anyone through.”';
@@ -102,7 +106,7 @@ const DEPOT_SIDE = 90;
 
 /** The Story: mine, upgrade, haul, shoot with it (the work bay for the settlement and the upgrade). The Arcade: roll, shoot, collect and fit, in flight. */
 export function newTutor(story = true): Tutor {
-  return { steps: story ? ['mine', 'bay', 'haul', 'shoot'] : ['roll', 'shoot', 'bay'], i: 0, begun: false, base: 0, rockId: -1, alienId: -1, t: 0, done: false, skipped: false, linger: 0, pirates: [], said: [], onboard: 0, delivered: 0, lost: false, settled: false, credit: 0, parley: 0, missile: 0, rolled: false, next: 0 };
+  return { steps: story ? ['mine', 'bay', 'haul', 'shoot'] : ['roll', 'shoot', 'bay'], i: 0, begun: false, base: 0, rockId: -1, alienId: -1, t: 0, done: false, skipped: false, linger: 0, pirates: [], said: [], onboard: 0, delivered: 0, lost: false, settled: false, credit: 0, parley: 0, missile: 0, rolled: false, next: 0, talkT: 0 };
 }
 
 // ── the roll lesson (the Arcade) ──────────────────────────────────────────
@@ -275,7 +279,13 @@ function begin(w: World, tu: Tutor): void {
     const port = w.bk?.port;
     if (port) { const p = ahead(w, DEPOT_AT, -DEPOT_SIDE); port.x = p.x; port.z = p.z; }
     if (w.bk) { const p = ahead(w, TRAIN_LANE); w.bk.def = { ...w.bk.def, lane: TRAIN_LANE }; w.bk.lane.x = p.x; w.bk.lane.z = p.z; }
-    if (story(w, tu)) sam(w, tu, 'dispatch', ['“Two hundred more and you’re full, Juno. Then home, and maybe a night’s sleep for once.”']);
+    // a conversation, not a lone line (owner, 12 December 2026: "I don't get what I'm collecting or doing"): what the job is, what
+    // the violet rock is and how to take it, and why
+    if (story(w, tu)) sam(w, tu, 'dispatch', [
+      '“Morning, Juno. Contract 08-441: a thousand Cyrite for Kellern. You’ve got eight hundred in the hold.”',
+      '“See the violet rock ahead? That’s Cyrite. Laser it, then fly through the pieces to scoop them into the hold.”',
+      '“Two rocks like that and you’re full. Then home, and maybe a night’s sleep for once.”',
+    ]);
     else say(w, tu, 'dispatch', t('Contract desk · 08-441'), 'office', t('“08-441, the Work Bay is open for supplies. Take the upgrade you need and get back to the field. A late return comes out of your allocation.”'));
   } else if (id === 'roll') {
     tu.rolled = false;
@@ -288,13 +298,19 @@ function begin(w: World, tu: Tutor): void {
       if (short > 0) { const p = ahead(w, 14); dropCrystals(w.pickups, p.x, p.z, short, w.rng, 5, 0, 0, 'crystal', 3); }
     }
     // the money, as she heads for the bay that shows it (one line at a time: owner 2026-10-31)
-    if (story(w, tu)) sam(w, tu, 'bay', ['“A thousand Cyrite out of Cerro, and after their charges you clear two credits. Two. That’s the company for you.”']);
+    if (story(w, tu)) sam(w, tu, 'bay', [
+      '“Nine hundred. Before the last rock, stop at the Work Bay by the depot. Raiders were seen past the field, and you’ve no launcher.”',
+      '“A thousand Cyrite out of Cerro, and after their charges you clear two credits. Two. That’s the company for you.”',
+    ]);
   } else if (id === 'haul') {
     tu.base = stock(w);
     // out past the depot's damping field: the lasers are cold inside it
     layRock(w, tu, HAUL_AT);
     if (story(w, tu)) {
-      sam(w, tu, 'tam', ['“Launcher’s on. Last two hundred and you’re done. If anyone comes for that hold, don’t hesitate.”']);
+      sam(w, tu, 'tam', [
+        '“Launcher’s on. The last rock is out past the depot’s field: lasers won’t fire inside it.”',
+        '“Last hundred and you’re done. If anyone comes for that hold, don’t hesitate.”',
+      ]);
       // a government convoy overtakes her and goes through the gate past Cerro's Sentinel: the gates are theirs now (docs/LORE.md)
       const g = w.bk!.lane;
       w.govConvoy(Math.hypot(g.x - w.ship.x, g.z - w.ship.z) + CONVOY_BEHIND, CONVOY_PACE, CONVOY_ESCORT);
@@ -393,7 +409,11 @@ export function stepTutor(w: World, dt: number): void {
   if (w.docked && w.phase === 'play' && tu.settled && w.bk) { w.docked = false; w.bk.castOff = true; w.ship.invuln = Math.max(w.ship.invuln, 2); }
   if (tu.linger > 0) {
     tu.linger -= dt;
+    // the next step waits for Sam to finish what he is saying about this one (owner, 12 December 2026: a dialogue, not lines
+    // left behind as she outflies them), for TALK_WAIT seconds at the most
+    if (tu.linger <= 0 && story(w, tu) && tu.steps[tu.i] !== 'shoot' && w.lessonTalking && (tu.talkT += dt) < TALK_WAIT) tu.linger = dt;
     if (tu.linger > 0) return;
+    tu.talkT = 0;
     tu.i++;
     if (tu.i >= tu.steps.length) return finish(w, tu);
     return begin(w, tu);

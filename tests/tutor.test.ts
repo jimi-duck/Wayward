@@ -5,7 +5,7 @@ import { CHASE_LANE, SAFE_R } from '../src/sim/breakout';
 import { goalOf } from '../src/sim/goal';
 import { metres } from '../src/sim/world';
 import { cargoOf, lessonOf, needsTorpedoFit, stepOf, LESSON_NODE } from '../src/sim/tutor';
-import { CREDIT_START, FIRST_LOAD, HOLD_AT_START } from '../src/sim/contract';
+import { CREDIT_START, FIRST_LOAD, HOLD_AT_START, ROCK_LOAD } from '../src/sim/contract';
 import type { InputFrame } from '../src/input/types';
 
 const input = (o: Partial<InputFrame> = {}): InputFrame => ({ turn: 0, thrust: 0, aim: null, fire: false, torpedo: false, roll: false, brk: false, device: 'keyboard', ...o });
@@ -49,9 +49,10 @@ describe('the first minutes', () => {
     w.dropCrystals(w.ship.x, w.ship.z, 5, 0);
     w.field.rocks = [];
     w.fuel = w.jumpCost - 2; // stand in for the pickup
-    for (let i = 0; i < 120; i++) w.step(STEP, input());
+    // (the next step waits for Sam to finish talking the first one through: sim/tutor.ts TALK_WAIT)
+    for (let i = 0; i < 60 * 35 && stepOf(w) !== 'bay'; i++) w.step(STEP, input());
     expect(stepOf(w)).toBe('bay');
-    expect(cargoOf(w)).toMatchObject({ onboard: FIRST_LOAD, delivered: 0 });
+    expect(cargoOf(w)).toMatchObject({ onboard: HOLD_AT_START + ROCK_LOAD, delivered: 0 });
     expect(lessonOf(w)!.line).toBe('Dock at the Work Bay');
     // the depot is a short hop away, and the bay stays shut in flight
     const les = lessonOf(w)!;
@@ -66,7 +67,7 @@ describe('the first minutes', () => {
     expect(w.comms?.def.id).toBe('story_bay');
     expect(w.docked).toBe(true);
     // the bay takes no cargo: the hold stays full, the credit is low, the launcher is on offer
-    expect(cargoOf(w)).toMatchObject({ onboard: FIRST_LOAD, delivered: 0 });
+    expect(cargoOf(w)).toMatchObject({ onboard: HOLD_AT_START + ROCK_LOAD, delivered: 0 });
     expect(w.cyrite).toBe(CREDIT_START);
     expect(w.comms?.ledger?.find((r) => r.k === 'Net profit')?.cr).toBe(2);
     expect(w.comms?.doc?.find((r) => r.k === 'Gross')?.cr).toBe(100);
@@ -76,20 +77,20 @@ describe('the first minutes', () => {
     expect(w.levels[LESSON_NODE]).toBe(1);
     expect(w.stats.torpedoes).toBe(true);
     expect(w.cyrite).toBe(CREDIT_START);
-    for (let i = 0; i < 120; i++) w.step(STEP, input());
+    for (let i = 0; i < 60 * 35 && stepOf(w) !== 'haul'; i++) w.step(STEP, input());
     expect(w.phase).toBe('play');
     expect(w.docked).toBe(false);
     // back out for the last of the contract, clear of the depot's damping field
     expect(stepOf(w)).toBe('haul');
-    expect(cargoOf(w)).toMatchObject({ onboard: FIRST_LOAD, delivered: 0 });
+    expect(cargoOf(w)).toMatchObject({ onboard: HOLD_AT_START + ROCK_LOAD, delivered: 0 });
     const rock2 = w.field.rocks.find((r) => r.id === w.tutor!.rockId)!;
     expect(Math.hypot(rock2.x - p.x, rock2.z - p.z)).toBeGreaterThan(SAFE_R);
     w.field.rocks = [rock2];
     w.dropCrystals(w.ship.x, w.ship.z, 5, 0);
     w.field.rocks = [];
-    for (let i = 0; i < 240; i++) w.step(STEP, input());
-    // the hold still holds the 800: the lesson rocks add nothing to it
-    expect(cargoOf(w)).toMatchObject({ onboard: FIRST_LOAD, delivered: 0 });
+    for (let i = 0; i < 60 * 35 && stepOf(w) !== 'shoot'; i++) w.step(STEP, input());
+    // the two lesson rocks are the last two hundred: the hold is full when the raiders come
+    expect(cargoOf(w)).toMatchObject({ onboard: HOLD_AT_START + 2 * ROCK_LOAD, delivered: 0 });
     // the lesson is the launcher
     expect(stepOf(w)).toBe('shoot');
     expect(lessonOf(w)!.hint).toBe('torpedo');
@@ -123,7 +124,7 @@ describe('the first minutes', () => {
     expect(w.shots.some((s) => s.from === 'tutor-missile')).toBe(false);
     expect(w.tutor!.lost).toBe(true);
     expect(cargoOf(w)!.onboard).toBe(0);
-    expect(w.events.some((e) => e.type === 'cargoLost' && e.n === FIRST_LOAD && Math.hypot(e.fx, e.fz) > 0.9)).toBe(true);
+    expect(w.events.some((e) => e.type === 'cargoLost' && e.n === FIRST_LOAD + 2 * ROCK_LOAD && Math.hypot(e.fx, e.fz) > 0.9)).toBe(true);
     expect(w.events.some((e) => e.type === 'shieldHit')).toBe(true);
     w.aliens = [];
     w.kills++;
