@@ -97,11 +97,12 @@ const DEPOT_AT = 170;
 const TRAIN_LANE = 1000;
 /** Seconds a finished lesson step waits at most for Sam's lines about it to be said. */
 const TALK_WAIT = 30;
-/** The opening's government convoy starts this far behind her, off to one side, and Sam names it this long after his launcher line. */
+/** The opening's government convoy starts this far behind her, off to one side, and a notice names it this long after the haul begins. */
 const CONVOY_BEHIND = 220, CONVOY_SAY = 20;
 /** Quicker than at a hub, so it is through before the raiders come; the escort keeps station with the freighter. */
 const CONVOY_PACE = 1.5, CONVOY_ESCORT = 1.3;
-export const CONVOY_LINE = '“See that convoy? Government pass. The gates open for them and the company now, nobody else. The Sentinels used to wave anyone through.”';
+/** The notice that names the convoy as it passes (owner's design note, 12 December 2026). */
+export const CONVOY_NOTICE = { headline: 'Government convoy', reason: 'cleared to cross' } as const;
 const DEPOT_SIDE = 90;
 
 /** The Story: mine, upgrade, haul, shoot with it (the work bay for the settlement and the upgrade). The Arcade: roll, shoot, collect and fit, in flight. */
@@ -251,7 +252,7 @@ function loseCargo(w: World, tu: Tutor, at?: { x: number; z: number; fx: number;
   tu.onboard = 0;
   w.cyrite = Math.min(w.cyrite, tu.credit);
   w.events.push({ type: 'cargoLost', n, x: at?.x ?? w.ship.x, z: at?.z ?? w.ship.z, fx: at?.fx ?? 0, fz: at?.fz ?? 0 });
-  sam(w, tu, 'hold', ['“Juno, the hold’s gone. All of it. There’s nothing left to deliver. I’m so sorry.”']);
+  sam(w, tu, 'hold', ['“Juno, the hold’s gone. Nothing left to deliver. I’m so sorry.”']);
   // the hit rings on the hull (the shield ripple; the Wayward has no bubble)
   w.events.push({ type: 'shieldHit', x: w.ship.x, z: w.ship.z, left: Math.floor(w.shields), source: 'missile' });
 }
@@ -282,9 +283,8 @@ function begin(w: World, tu: Tutor): void {
     // a conversation, not a lone line (owner, 12 December 2026: "I don't get what I'm collecting or doing"): what the job is, what
     // the violet rock is and how to take it, and why
     if (story(w, tu)) sam(w, tu, 'dispatch', [
-      '“Morning, Juno. Contract 08-441: a thousand Cyrite for Kellern. You’ve got eight hundred in the hold.”',
-      '“See the violet rock ahead? That’s Cyrite. Laser it, then fly through the pieces to scoop them into the hold.”',
-      '“Two rocks like that and you’re full. Then home, and maybe a night’s sleep for once.”',
+      '“Morning, Juno. It’s Sam, down at the yard. Last run on your contract: two hundred Cyrite and you’re done.”',
+      '“See the violet rock ahead? That’s Cyrite.”',
     ]);
     else say(w, tu, 'dispatch', t('Contract desk · 08-441'), 'office', t('“08-441, the Work Bay is open for supplies. Take the upgrade you need and get back to the field. A late return comes out of your allocation.”'));
   } else if (id === 'roll') {
@@ -299,8 +299,7 @@ function begin(w: World, tu: Tutor): void {
     }
     // the money, as she heads for the bay that shows it (one line at a time: owner 2026-10-31)
     if (story(w, tu)) sam(w, tu, 'bay', [
-      '“Nine hundred. Before the last rock, stop at the Work Bay by the depot. Raiders were seen past the field, and you’ve no launcher.”',
-      '“A thousand Cyrite out of Cerro, and after their charges you clear two credits. Two. That’s the company for you.”',
+      '“Nine hundred. Raiders have been seen near the field, and you’ve no launcher. Stop at the Work Bay first.”',
     ]);
   } else if (id === 'haul') {
     tu.base = stock(w);
@@ -308,13 +307,12 @@ function begin(w: World, tu: Tutor): void {
     layRock(w, tu, HAUL_AT);
     if (story(w, tu)) {
       sam(w, tu, 'tam', [
-        '“Launcher’s on. The last rock is out past the depot’s field: lasers won’t fire inside it.”',
-        '“Last hundred and you’re done. If anyone comes for that hold, don’t hesitate.”',
+        '“Last hundred. Then through the gate to the company port, and home to sleep for once.”',
       ]);
-      // a government convoy overtakes her and goes through the gate past Cerro's Sentinel: the gates are theirs now (docs/LORE.md)
+      // a government convoy overtakes her and goes through the gate past Cerro's Sentinel: the gates are theirs now (docs/LORE.md).
+      // No radio line (owner's copy pass, 12 December 2026): it answers the cold open's question by being seen, and a notice names it
       const g = w.bk!.lane;
       w.govConvoy(Math.hypot(g.x - w.ship.x, g.z - w.ship.z) + CONVOY_BEHIND, CONVOY_PACE, CONVOY_ESCORT);
-      sam(w, tu, 'convoy', [CONVOY_LINE], CONVOY_SAY);
     }
     else say(w, tu, 'tam', t('Sam Okoro'), 'miners', t('“Juno, I’ve heard raiders are working past the field. Eyes up, and don’t take risks for a contract that would never take one for you.”'));
   } else {
@@ -349,7 +347,7 @@ export function lessonOf(w: World): Lesson | null {
     const rock = w.field.rocks.find((r) => r.id === tu.rockId);
     const got = stock(w) > tu.base;
     const mark = rock ? { x: rock.x, z: rock.z, r: rock.r + 6, name: 'Cyrite rock' } : null;
-    const line = rock || !got ? (id === 'haul' ? 'Mine the last of the contract' : 'Laser the Cyrite rock') : 'Fly through the drops to collect them';
+    const line = rock || !got ? (id === 'haul' ? 'Mine the last hundred Cyrite' : 'Laser the Cyrite rock') : 'Fly through the pieces to collect them';
     return { ...base, line, hint: 'fire', mark, progress: rockProgress(w, tu) };
   }
   if (id === 'bay') {
@@ -427,11 +425,21 @@ export function stepTutor(w: World, dt: number): void {
     else if (id === 'bay') tu.onboard = HOLD_AT_START + ROCK_LOAD;
     if (met(w, tu)) tu.onboard = id === 'mine' ? HOLD_AT_START + ROCK_LOAD : id === 'haul' ? HOLD_AT_START + 2 * ROCK_LOAD : tu.onboard;
   }
+  // the convoy goes by: a notice names it once (the cold open asked why government ships still cross)
+  if (id === 'haul' && story(w, tu) && tu.t >= CONVOY_SAY && !tu.said.includes('convoy')) {
+    tu.said.push('convoy');
+    w.events.push({ type: 'storyNotice', tone: 'teal', ...CONVOY_NOTICE });
+  }
   // if the rock is gone and nothing fell out, lay another; if the ship slipped away, send another
   if ((id === 'mine' || id === 'haul') && !w.field.rocks.some((r) => r.id === tu.rockId) && stock(w) <= tu.base && !w.pickups.length) layRock(w, tu, id === 'haul' ? HAUL_AT : ROCK_AT);
   if (id === 'shoot' && story(w, tu) && !tu.lost) {
     // the raiders turn hostile when the offer is refused; their first hit on the ship, or the first one down, opens the hold
-    if (tu.parley === 1 && w.phase === 'play' && tu.pirates.every((p) => { const a = w.aliens.find((x) => x.id === p); return !a || !a.ward; })) { tu.parley = 2; missile(w, tu); }
+    if (tu.parley === 1 && w.phase === 'play' && tu.pirates.every((p) => { const a = w.aliens.find((x) => x.id === p); return !a || !a.ward; })) {
+      tu.parley = 2;
+      // their answer at the moment she refuses, before the missile lands (owner's design note, 12 December 2026): `now_` speaks at once
+      w.radioLines('now_raider_hard_way', t('Unknown'), 'unknown', [t('“Then we do it the hard way.”')]);
+      missile(w, tu);
+    }
     if (tu.missile > 0) { missileFly(w, tu, dt); if ((tu.missile -= dt) <= 0) { tu.missile = 0; missileHit(w, tu); } }
   }
   if (id === 'shoot' && story(w, tu) && tu.parley === 0 && tu.pirates.length) parley(w, tu);
@@ -454,9 +462,9 @@ function finish(w: World, tu: Tutor): void {
     loseCargo(w, tu);
     w.events.push({ type: 'inbound' });
     // if the hold went only now, Sam's word on it comes first
-    sam(w, tu, 'reinforce', ['“More ships coming in. Forget the ore, it’s gone. Get to the jump gate, Juno. Just get out of there.”'], fresh ? RADIO_GAP : 0);
+    sam(w, tu, 'reinforce', ['“Forget the ore, Juno. Get to the Jump Gate. Your permit still gets you through, and they can’t follow.”'], fresh ? RADIO_GAP : 0);
   }
-  if (tu.skipped) say(w, tu, 'escort', t('Contract desk · 08-441'), 'office', t('“Escort cover isn’t included in Contract 08-441. Continue at operator discretion.”'));
+  if (tu.skipped) say(w, tu, 'escort', t('Contract desk · 08-441'), 'office', t('“Escort cover is not included in Contract 08-441. Continue at your own risk.”'));
 }
 
 /** The player's skip: the torpedo bay is fitted all the same, so the ship is as the run expects it. */

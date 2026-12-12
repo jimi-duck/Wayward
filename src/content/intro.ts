@@ -1,6 +1,6 @@
 // ── the intro: the cold open before a new Story's first flight (ui/intro.ts) ──
-// The Continuance's broadcast, then the Lantern cutting in over it, then Juno (docs/LORE.md). The world, the lie and the
-// Sentinels in five beats, before the first job. Shown once when a new Story starts; any key or tap moves on.
+// The Continuance's broadcast (three beats), then the Lantern cutting in over it, then Juno (owner's copy, 12 December 2026;
+// docs/LORE.md). The world, the lie and the Sentinels in five beats, before the first job. Shown once when a new Story starts; any key or tap moves on.
 
 /** Whose voice a beat is in: the regime (cyan, flat), the Lantern (ochre), or the title card on her. */
 export type IntroVoice = 'cps' | 'lantern' | 'her';
@@ -15,29 +15,37 @@ export interface IntroBeat {
 
 export const INTRO: IntroBeat[] = [
   { voice: 'cps', kick: 'Continuance Public Service · Day 25,571 of the Emergency', lines: [
-    'Citizens. Seventy years ago the Krail ran out. To keep you alive, the outer Jump Gates were locked to all but government ships.',
-    'Stay in your home system. Work your contract. Report any unregistered ship.',
+    'Attention, citizens. Seventy years ago, the Krail ran out.',
+    'The Continuance acted. The outer Jump Gates were closed to all civilian traffic.',
+    'Because of this, you are alive.',
+  ] },
+  { voice: 'cps', kick: 'Continuance Public Service · Day 25,571 of the Emergency', lines: [
+    'Your home system is your home. Stay in it.',
+    'Your contract is your purpose. Complete it.',
+    'Unregistered ships put us all at risk. Report them.',
+  ] },
+  { voice: 'cps', kick: 'Continuance Public Service · Day 25,571 of the Emergency', lines: [
+    'Some citizens try to leave. Those who do lose their ship, their papers and their freedom.',
+    'When one system defied the Continuance, it was removed. Order was restored.',
     'The Continuance keeps you safe.',
   ] },
-  { voice: 'lantern', kick: 'Lantern · 02:14 · unlicensed transmission', lines: [
-    'They’re lying to you. They’ve been lying for seventy years.',
-    'The Krail never ran out. Every gate has a Sentinel, a mind built to keep the gates open to everyone and maintain the peace.',
-  ] },
-  { voice: 'lantern', kick: 'Lantern · 02:14 · unlicensed transmission', lines: [
-    'The Continuance got the Wardens to override and lock down the Sentinels. Then they sent their ships through, and took control one system at a time.',
-    'Kessel stood up to them. They erased their memory and their system, leaving twenty-three ships, which took flight.',
-  ] },
-  { voice: 'lantern', kick: 'Lantern · 02:14 · unlicensed transmission', lines: [
-    'The Sentinels aren’t dead. They’re offline, and they still believe the Continuance lie.',
-    'The gates used to connect and liberate the people, with only peaceful ships allowed passage. Remember it.',
+  { voice: 'lantern', kick: 'Pirate transmission · unregistered frequency', lines: [
+    'Ask yourself one thing. If the gates are closed, why do their warships and miners still cross?',
+    'They closed the gates to keep you in.',
+    'Every gate has a Sentinel, built to let peaceful ships through. They were overridden and locked down. Not destroyed.',
   ] },
   { voice: 'her', kick: 'Cerro system', lines: [
     'Juno Aster',
-    'Contract hauler, Kellern Mining. Born in Cerro. Jump ID: Kellern → ringworld',
+    'Hauler. Born in Cerro. Owned by Kellern Mining.',
+    'Travel permit: the company port and back. Status: compliant.',
   ] },
 ];
 
-/** Seconds a line stays before the next one comes in: long enough to read twice. */
+/** Seconds a line stays before the next one comes in: long enough to read twice, unhurried (owner, 12 December 2026: "still slightly
+ * fast to read"; was 2.2 + 0.32 a word). */
 export function lineHold(line: string): number {
-  return 2.2 + 0.32 * line.split(/\s+/).length;
+  return 3 + 0.45 * line.split(/\s+/).length;
 }
+
+/** Seconds a beat's last line stays before the next beat, on top of its own hold. */
+export const BEAT_REST = 2;

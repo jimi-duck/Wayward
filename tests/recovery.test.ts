@@ -103,7 +103,7 @@ describe('the forced recovery', () => {
     expect(d1).toBeGreaterThan(Math.min(d0, PORT_CALL));
   });
 
-  it('has Sam on the radio in two beats while Lane Control flies her in', () => {
+  it('has Sam on the radio while Lane Control flies her in', () => {
     const j = beyond();
     const w = breach(j);
     w.events.length = 0;
@@ -113,13 +113,12 @@ describe('the forced recovery', () => {
       w.events.length = 0;
     });
     expect(w.comms?.def.id).toBe(SAM_BEAT);
-    expect(heard.map(([, x]) => x)).toEqual(['“They’re calling it a breach of contract. They want the ship back, and they want you too. Let the autopilot take you for now.”', '“Hang on, Juno. I’m not letting them take you. Give me a minute.”']);
-    // spread over the run in, the last a few seconds before his channel opens
-    expect(heard[1]![0] - heard[0]![0]).toBeGreaterThanOrEqual(10);
-    expect(heard[1]![0]).toBeLessThan(t - 3);
+    // one line since the owner's copy pass (12 December 2026), a few seconds before his channel opens
+    expect(heard.map(([, x]) => x)).toEqual(['“Kellern’s calling it a breach. No ore, so they’re taking the ship, and you with it. Hang on, Juno. I’m not letting them.”']);
+    expect(heard[0]![0]).toBeLessThan(t - 3);
   });
 
-  it('opens Sam’s channel 2 km from the dock, not before, about half a minute in', () => {
+  it('opens Sam’s channel 2 km from the dock, not before, a quarter to half a minute in', () => {
     expect(SAM_CALL_R).toBe(200);
     expect(HOLD_R).toBeLessThan(SAM_CALL_R);
     const j = beyond();
@@ -131,7 +130,7 @@ describe('the forced recovery', () => {
     // his channel waits for his last line to be read, so the hauler may be held off the dock by then
     expect(last).toBeGreaterThan(HOLD_R - 3);
     expect(fromDock(w)).toBeLessThanOrEqual(SAM_CALL_R);
-    expect(t).toBeGreaterThan(20);
+    expect(t).toBeGreaterThan(15);
     expect(t).toBeLessThan(RECOVERY_T);
   });
 

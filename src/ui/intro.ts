@@ -1,5 +1,5 @@
 import { $, GUARD, h, keys, type PadEdges } from './dom';
-import { INTRO, lineHold, type IntroBeat } from '../content/intro';
+import { BEAT_REST, INTRO, lineHold, type IntroBeat } from '../content/intro';
 import { t } from '../i18n';
 
 // ── the intro: the cold open before a new Story's first flight (content/intro.ts) ──
@@ -80,7 +80,7 @@ export class IntroPanel {
     clearTimeout(this.timer);
     // a still beat shows every line at once, so it waits as long as all of them would have
     const all = b.lines.reduce((s, l) => s + lineHold(l), 0);
-    const wait = this.shown < b.lines.length ? lineHold(b.lines[this.shown - 1]!) : (this.still() ? all : lineHold(b.lines[b.lines.length - 1]!)) + 1.2;
+    const wait = this.shown < b.lines.length ? lineHold(b.lines[this.shown - 1]!) : (this.still() ? all : lineHold(b.lines[b.lines.length - 1]!)) + BEAT_REST;
     this.timer = window.setTimeout(() => {
       if (this.shown < b.lines.length) { this.shown++; this.reveal(b); } else this.advance();
     }, wait * 1000);

@@ -17,9 +17,9 @@ import { after, card, flag, free } from './kit';
 // think…", then "I don't think Ada would agree with me."
 
 /** Her first words back on the network, as the first relay wakes (sim/relaywake.ts): the record the old letter used to carry. */
-export const CORE_FIRST = '“I’m receiving an old report. This is from before the Jump Gates went dark. Krail reserves… Ninety-four per cent. There was no shortage, Juno. The Continuance knew.”';
+export const CORE_FIRST = '“I’ve found an old report from before the gates closed. Krail reserves: ninety-four per cent. There was no shortage, Juno. The Continuance knew.”';
 /** ADA-1 as the first relay's waves come for it (owner's copy, 28 November 2026). */
-export const CORE_SHIPS = '“I’m detecting incoming ships. They’ve noticed the Sentinel coming back online. Juno, hold position. We need to finish the connection before they shut it down!”';
+export const CORE_SHIPS = '“Ships incoming. They’ve seen the Sentinel coming back. Hold position, Juno. We need to finish before they shut it down.”';
 
 /** Set when Juno let her rest at the Seam (the old implant's flag): she says nothing after it. */
 export const RESTING = 'implant_burned';
