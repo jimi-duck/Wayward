@@ -196,11 +196,12 @@ class Trail {
 // draws the lattice, only a short red rim (red is damage), so the two never
 // read alike. The ripple stays on the side the hit came from and dies out
 // before it wraps the hull: never a bubble. It shimmers teal through the
-// grace after a hit. With shield charges up it stands faintly blue at the rim.
+// grace after a hit, and one band runs up it as a charge comes back. A charged
+// shield is never drawn standing: the HUD's pips say it is up.
 function shieldMaterial(): ShaderMaterial {
   return new ShaderMaterial({
     transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
-    uniforms: { uHit: { value: 0 }, uAbsorb: { value: 0 }, uGrace: { value: 0 }, uTime: { value: 0 }, uCharge: { value: 0 }, uReady: { value: 0 }, uLocal: { value: 0 }, uImpact: { value: new Vector3(1, 0, 0) }, uColor: { value: new Color(2.6, 0.9, 0.35) } },
+    uniforms: { uHit: { value: 0 }, uAbsorb: { value: 0 }, uGrace: { value: 0 }, uTime: { value: 0 }, uReady: { value: 0 }, uLocal: { value: 0 }, uImpact: { value: new Vector3(1, 0, 0) }, uColor: { value: new Color(2.6, 0.9, 0.35) } },
     vertexShader: /* glsl */ `
       varying vec3 vN; varying vec3 vV; varying vec3 vP;
       void main() {
@@ -209,7 +210,7 @@ function shieldMaterial(): ShaderMaterial {
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uHit; uniform float uGrace; uniform float uTime; uniform float uCharge; uniform float uReady; uniform float uLocal; uniform float uAbsorb; uniform vec3 uImpact; uniform vec3 uColor;
+      uniform float uHit; uniform float uGrace; uniform float uTime; uniform float uReady; uniform float uLocal; uniform float uAbsorb; uniform vec3 uImpact; uniform vec3 uColor;
       varying vec3 vN; varying vec3 vV; varying vec3 vP;
       float hexEdge(vec2 p) {
         vec2 r = vec2(1.0, 1.7320508), h = r * 0.5;
@@ -233,8 +234,6 @@ function shieldMaterial(): ShaderMaterial {
         float hex = hexEdge(uv * 1.6 + vec2(0.0, uTime * 0.6) + vec2(ring * 0.3 * uLocal, 0.0));
         float hitA = mix(uHit, 0.08 * uHit + ring * 1.0 + spot * 1.7, uLocal);
         float pulse = uGrace * (0.12 + 0.08 * sin(uTime * 18.0));
-        // a charged shield stands faintly at the rim, so the player can see it is up
-        float standing = uCharge * (0.08 + 0.025 * sin(uTime * 2.4)) * (fres * 1.5 + hex * 0.45);
         // a charge completing: one bright hex band runs up the field, over about 0.7 s
         float up = 1.0 - uReady;
         float bd = (vP.y - (-1.0 + 2.2 * up)) / 0.2;
@@ -244,7 +243,7 @@ function shieldMaterial(): ShaderMaterial {
         // the shield to the plating never draws the lattice, only a short red rim, so the two never read alike
         float near = mix(1.0, exp(-d * d / 0.45), uAbsorb * uLocal);
         float hitT = (fres * mix(0.55, 0.75, uAbsorb) + hex * (0.2 + ring * 0.45) * uAbsorb) * hitA * near;
-        float a = max(hitT, (fres * 0.75 + hex * 0.26) * pulse) + standing + ready;
+        float a = max(hitT, (fres * 0.75 + hex * 0.26) * pulse) + ready;
         gl_FragColor = vec4(uColor * a, a);
       }`,
   });
@@ -650,7 +649,6 @@ export class ShipView {
     if (this.hit <= 0) u.uLocal!.value = 0;
     u.uGrace!.value = grace;
     u.uTime!.value = this.time;
-    u.uCharge!.value = st.charged;
     // the moment a charge completes (not the first frame, not a refit that starts full): a shimmer
     if (this.lastCharged !== null && this.lastCharged < 1 && st.charged >= 1) this.ready = 1;
     this.lastCharged = st.charged;
@@ -658,9 +656,9 @@ export class ShipView {
     u.uReady!.value = this.ready;
     // a hit that got through flares red (damage); a charge or the grace after a hit stands in teal (the ship's own state)
     const tint: [number, number, number] = st.cloaked ? [0.6, 2.4, 1.3]
-      : this.hit > 0 && !this.absorbed ? [2.6, 0.55, 0.35] : this.absorbed || st.charged > 0 ? [0.7, 1.5, 3.4] : [0.45, 1.6, 1.8];
+      : this.hit > 0 && !this.absorbed ? [2.6, 0.55, 0.35] : this.absorbed || this.ready > 0 ? [0.7, 1.5, 3.4] : [0.45, 1.6, 1.8];
     (u.uColor!.value as Color).setRGB(...tint);
-    this.shield.visible = this.hit > 0 || grace > 0 || st.charged > 0 || this.ready > 0;
+    this.shield.visible = this.hit > 0 || grace > 0 || this.ready > 0;
 
     this.root.updateMatrixWorld(true);
     this.trailClock += dt;
