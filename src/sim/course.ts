@@ -1,4 +1,4 @@
-import { ABSORBED, HUBS_FLAG } from '../content/hubs';
+import { ABSORBED, HUBS, HUBS_FLAG } from '../content/hubs';
 import { GATES, LEGS, NARROWS, ROAD, type RoadStop } from '../content/road';
 import type { SystemKind } from '../content/systems';
 import { gateOf, netted, regionDef, regionsOf, viewOf, type StarSystem } from './chart';
@@ -47,6 +47,13 @@ export interface Course {
   file: { found: number; of: number };
   /** The ship's stores as the header reads them. */
   stores: { plates: number; maxPlates: number; cyrite: number };
+  /**
+   * What she is there to do (owner, 12 December 2026: the map is about the objective): the chapter's question at a hub, and its
+   * steps in order (the hub's needs, or the Sentinel to reactivate), then the jump on. `done`: already behind her.
+   */
+  objective: { question: string; steps: Array<{ text: string; done: boolean }> };
+  /** The Sentinel network: how many are reactivated (or forced), of how many. */
+  network: { awake: number; of: number };
   /** The whole road, leg by leg (the prologue first): where she is in the game, and how far through this leg. */
   legs: { names: string[]; at: number; done: number; of: number; home: string };
   /** Dark lanes off the road: they lead nowhere. */
@@ -123,6 +130,14 @@ export function courseView(j: Journey): Course | null {
   let edge = -1;
   for (let i = 0; i <= pos; i++) if (road[i]!.net) edge = i;
   const max = computeStats(j.carry.levels).maxPlates;
+  // the objective where she arrives: a hub's question and needs, else its Sentinel, then the jump on
+  const key0 = scriptKey(c, s), key = key0 === 'audit' ? 'first' : key0;
+  const hubDef = key ? HUBS[key] : undefined;
+  const steps: Course['objective']['steps'] = hubDef
+    ? hubDef.needs.map((n) => ({ text: n.step, done: n.flags.some((f) => flags.has(f)) }))
+    : key && NETWORK.includes(key) ? [{ text: 'Reactivate the Sentinel', done: sentinelState(key, flags) !== 'asleep' }] : [];
+  const onward = stop(pos + 1);
+  steps.push({ text: `Jump to ${onward.name}`, done: false });
   const legCount = Math.min(LEGS.length, regionsOf(c).length);
   return {
     region: regionDef(c, leg)?.name ?? 'The Reach',
@@ -138,6 +153,8 @@ export function courseView(j: Journey): Course | null {
     hereAt: { depot: !!s.port && s.kind !== 'gate', job: pos >= 0 && !!rows[pos]?.job, bonded: s.port && s.kind !== 'gate' && bonded(flags, s.holder) ? Math.round((BONDED_RATE - 1) * 100) : 0, net: netted(c, s.id) },
     file: fileCount(flags, c.regionSet ?? 'three'),
     stores: { plates: Math.min(j.carry.plates, max), maxPlates: max, cyrite: Math.floor(j.carry.cyrite) },
+    objective: { question: hubDef?.question ?? '', steps },
+    network: { awake: NETWORK.filter((k) => sentinelState(k, flags) !== 'asleep').length, of: NETWORK.length },
     legs: { names: Array.from({ length: legCount }, (_, i) => regionDef(c, i)?.name ?? ''), at: leg, done: pos + 1, of: R + 1, home: c.systems.find((x) => x.kind === 'home')?.name ?? '' },
     lanes: 2 + ((pos + 1) % 2),
     pursuit: { who: pursuerOf(j.carry.flags), days, tone: toneOf(days), hidden: !!s.quiet },

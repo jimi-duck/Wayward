@@ -110,6 +110,12 @@ The goal block ends with one line of quest, per region (`WHYS` in `content/situa
 
 ## The Course map's look (2026-11-14)
 
+**12 December 2026 (owner: too busy, make it about the objective):** the header's Goal and Jumps chips are gone and the
+chapter's question sits under the name instead. The panel's Depot / Continuance / Job / Wall rows and the "Route to goal" list
+are replaced by **Objective**: the hub's needs in order (or "Reactivate the Sentinel"), then "Jump to <next>", with the first
+open step in amber and on the button. What else is there goes on one "Also here" line, and only when it is there. The map has
+no J tags, the legend names only symbols on this map, and the road strip's heading counts the Sentinels reactivated.
+
 The owner's mockup (14 November 2026), built in `ui/course.ts` and `styles/course.css`, with its data from
 `sim/course.ts` (no rules of its own). Since 22 November 2026 it is the map in the jump (owner: "imagine it as being
 opened during the jump; when I close it I land in the system I've just seen"). It comes up after the gate, while she

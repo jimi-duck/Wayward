@@ -72,9 +72,9 @@ export class CoursePanel {
   private head(c: Course): void {
     $('co-k').replaceChildren(h('i', 'co-dia'), h('b', '', t('In the jump')), ` · ${t(c.region)} · ${t('Day {n}', { n: c.day })}`);
     $('co-t').textContent = t(c.here.name);
+    // the chapter's question, not a goal chip: the map and the panel already say where and how far (owner, 12 December 2026)
     $('co-chips').replaceChildren(
-      h('span', 'co-chip goal', `${t('Goal')} · ${t(c.aim.name)}`),
-      h('span', 'co-chip info', plural(c.aim.jumps, '{n} jump', '{n} jumps')),
+      ...(c.objective.question ? [h('p', 'co-q', t(c.objective.question))] : []),
       ...(c.net === null ? [] : [h('span', 'co-chip net', c.net === 0 ? `▲ ${t('Net holds this system')}` : `▲ ${plural(c.net, 'Net {n} system behind', 'Net {n} systems behind')}`)]),
     );
     const s = c.stores;
@@ -95,40 +95,36 @@ export class CoursePanel {
     $('co-nn').textContent = t(c.here.name);
     $('co-ns').textContent = c.here.purpose ? sentence(t(c.here.purpose)) : '';
     const n = c.hereAt;
-    const dl = (k: string, ...v: Array<Node | string>) => h('div', 'co-row', '', h('span', 'k', k), h('span', 'v', '', ...v.map((x) => (typeof x === 'string' ? document.createTextNode(x) : x))));
-    const wallb = h('button', 'co-wallb', '', mono(t('File {n}/{of}', { n: c.file.found, of: c.file.of })), h('span', 'tri', ' ▸')) as HTMLButtonElement;
+    // what she is there to do, in order: the first step not yet behind her is the amber one
+    const steps = c.objective.steps, first = steps.findIndex((x) => !x.done);
+    $('co-rk').textContent = t('Objective');
+    $('co-route').replaceChildren(...steps.map((x, i) => {
+      const cls = x.done ? 'done' : i === first ? 'next' : i === steps.length - 1 ? 'goal' : 'later';
+      return h('li', cls, '', h('i', 'pip'), h('span', 'nm', `${x.done ? '✓ ' : ''}${t(x.text)}`));
+    }));
+    // also there: only what is there, in one quiet line (no "No Net", no "Depot: No")
+    const also: Node[] = [];
+    const tx = (v: string) => document.createTextNode(v);
+    const add = (x: Node | string) => { if (also.length) also.push(tx(' · ')); also.push(typeof x === 'string' ? tx(x) : x); };
+    if (n.depot) add(n.bonded ? `${t('Depot')} (${t('Bonded +{n}%', { n: n.bonded })})` : t('Depot'));
+    if (n.job) add(t('Job on offer'));
+    if (c.debt && !c.debt.settled) add(`${t('Debt')} ${num(c.debt.left)} CR`);
+    if (n.net) add(h('span', 'red', `▲ ${t('Net holds it')}`));
+    $('co-rows').replaceChildren(...(also.length ? [h('p', 'co-also', '', h('span', 'k', t('Also here')), ...also)] : []));
+    // the Wall's door: its key and the file count
+    const wallb = h('button', 'co-wallb', '', h('kbd', '', 'W'), tx(` ${t('Wall')} · `), mono(`${c.file.found}/${c.file.of}`)) as HTMLButtonElement;
     wallb.type = 'button';
     wallb.onclick = () => this.wall();
-    $('co-rows').replaceChildren(
-      dl(t('Depot'), n.depot ? t('Yes') : t('No'), ...(n.depot && n.bonded ? [h('span', 'amb', ` · ${t('Bonded +{n}%', { n: n.bonded })}`)] : [])),
-      dl(t('Continuance'), ...(n.net ? [h('span', 'red', `▲ ${t('Net holds it')}`)] : [h('span', 'dim', t('No Net'))])),
-      ...(n.job ? [dl(t('Job'), t('On offer'))] : []),
-      dl(t('Wall'), wallb),
-      ...(c.debt ? [dl(t('Debt'), c.debt.settled ? t('Settled') : mono(`${num(c.debt.left)} CR`))] : []),
-    );
-    // the route to the goal: here, then each jump with its number
-    const route = c.road.map((r, i) => ({ r, i })).filter(({ r }) => r.state !== 'done');
-    const hereRow = c.road.some((r) => r.state === 'here') ? [] : [{ name: c.here.name, state: 'here' as const, gate: false }];
-    const upto = route.findIndex(({ r }) => r.name === c.aim.name);
-    const list = [...hereRow, ...route.slice(0, upto + 1).map(({ r }) => ({ name: r.name, state: r.state, gate: r.kind === 'gate' || r.kind === 'edge' }))];
-    let k = 0;
-    $('co-route').replaceChildren(...list.map((x, i) => {
-      const here = x.state === 'here', last = i === list.length - 1;
-      // where she is jumping to is the amber one; the rest of the road on is quiet until the goal
-      const cls = here ? 'here next' : last && x.gate ? 'goal gate' : last ? 'goal' : 'later';
-      const tag = here ? t('Arriving') : `J${++k}`;
-      return h('li', cls, '', h('i', 'pip'), h('span', 'nm', t(x.name)), mono(tag, 'j'));
-    }));
-    // the button: out of the jump into the system the panel names, what there is to do in it, and the stop after
-    const what = [c.hereAt.depot ? t('Refuel') : '', c.hereAt.job ? t('Job') : '', t('Wall')].filter(Boolean).join(' · ');
+    $('co-hint').replaceChildren(h('span', 'keys', '', h('kbd', '', 'Enter')), tx(' · '), wallb);
+    // the button: out of the jump into the system, and the first thing to do there
     $('co-go-t').textContent = t('Arrive at {name}', { name: t(c.here.name) });
-    $('co-go-s').textContent = `${what} · ${t('then {name}', { name: t(c.next.name) })}`;
+    $('co-go-s').textContent = first >= 0 ? t(steps[first]!.text) : '';
   }
 
   /** Under the map: the whole road, leg by leg, with the prologue done and this leg in amber. */
   private foot(c: Course): void {
     const L = c.legs;
-    $('co-road-k').textContent = t('The road · leg {n} of {of}', { n: L.at + 1, of: L.names.length });
+    $('co-road-k').textContent = `${t('The road · leg {n} of {of}', { n: L.at + 1, of: L.names.length })} · ${t('Sentinels reactivated {n} of {of}', { n: c.network.awake, of: c.network.of })}`;
     $('co-road').replaceChildren(
       h('div', 'co-seg done', '', h('i', 'fill', '', null), h('span', '', `✓ ${t('Prologue')}`)),
       ...L.names.map((name, i) => {
@@ -211,16 +207,6 @@ export class CoursePanel {
       const n = nodes[i]!, look = n.state === 'done' ? 'done' : n.state === 'here' ? 'next' : n.state === 'route' ? 'route' : 'ahead';
       if (look === 'next') kids.push(svg('path', { d, class: 'co-lane-glow' }));
       kids.push(svg('path', { d, class: `co-lane ${look}` }));
-      if (n.jump && (!small || n.jump === 1)) {
-        // the J tag at the middle of the hop (the cubic at t = 0.5), a little off the line
-        const mx = (p1.x + 3 * c1.x + 3 * c2.x + p2.x) / 8, my = (p1.y + 3 * c1.y + 3 * c2.y + p2.y) / 8;
-        const w = 30, hh = 17, x0 = mx + 8, y0 = my - hh / 2, cut = 4;
-        const tag = svg('g', { class: 'co-jtag' });
-        tag.append(svg('path', { d: `M${f(x0 + cut)} ${f(y0)}H${f(x0 + w)}V${f(y0 + hh - cut)}L${f(x0 + w - cut)} ${f(y0 + hh)}H${f(x0)}V${f(y0 + cut)}Z` }));
-        tag.append(svg('text', { x: f(x0 + w / 2), y: f(y0 + hh / 2 + 4), 'text-anchor': 'middle' }, `J${n.jump}`));
-        tag.append(svg('circle', { cx: f(mx), cy: f(my), r: 2 }));
-        tags.push(tag);
-      }
     }
     const labels: Array<{ g: SVGElement; x: number; y: number; r: number; up: boolean }> = [];
     const solids: Array<{ x: number; y: number; r: number }> = [];
@@ -263,7 +249,7 @@ export class CoursePanel {
       const kind = n.gate ? t('Jump Gate') : t(KIND_WORD[n.kind]);
       const sub = n.state === 'here' ? `${t('Arriving')} · ${kind}`
         : n.state === 'done' ? (n.day ? t('Day {n}', { n: n.day }) : '')
-        : n.jump ? `J${n.jump} · ${n.aim && !n.gate ? t('Goal') : kind}` : n.gate ? kind : '';
+        : n.jump || n.gate ? kind : '';
       const lab = svg('g', { class: `co-lab ${n.state}${n.gate ? ' gate' : ''}` });
       lab.append(svg('text', { x: 0, y: 0, 'text-anchor': 'middle', class: 'co-name' }, t(n.name).toUpperCase()));
       if (sub && (!small || n.state === 'here')) lab.append(svg('text', { x: 0, y: 15, 'text-anchor': 'middle', class: 'co-sub' }, sub.toUpperCase()));
@@ -292,11 +278,13 @@ export class CoursePanel {
       solids.push({ x, y, r: 12 * k });
     }
     for (const tg of tags) { const c0 = tg.querySelector('circle')!; solids.push({ x: Number(c0.getAttribute('cx')) + 23, y: Number(c0.getAttribute('cy')), r: 14 }); }
-    // past the goal: the next leg, faint, fading out
-    if (c.legs.at + 1 < c.legs.names.length && !small) {
-      kids.push(svg('text', { x: W - 16, y: H - 14, 'text-anchor': 'end', class: 'co-legnext' }, `${t('Leg {n} · {name}', { n: c.legs.at + 2, name: t(c.legs.names[c.legs.at + 1]!) }).toUpperCase()} ▸`));
-    }
     map.replaceChildren(...kids);
+    // the key names only what this map shows
+    const has: Record<string, boolean> = {
+      route: nodes.some((n) => n.state === 'route' || n.state === 'here'), flown: nodes.some((n) => n.state === 'done'), known: nodes.some((n) => n.state === 'ahead'),
+      net: c.net !== null, gate: nodes.some((n) => n.gate), awake: nodes.some((n) => n.sentinel === 'awake'), off: nodes.some((n) => n.sentinel === 'asleep' || n.sentinel === 'dark'),
+    };
+    for (const li of Array.from(document.querySelectorAll<HTMLElement>('#course .co-legend li'))) li.hidden = !has[li.dataset.k ?? ''];
     placeLabels(labels.filter((l) => l.g.getAttribute('display') !== 'none'), solids, W, H);
   }
 
