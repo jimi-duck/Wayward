@@ -795,7 +795,7 @@ export class Sector {
     this.ship.stretch(wt >= 0 && !this.reduceMotion ? stretch(wt) : 1);
     this.ship.rush = wt >= 0 ? rush(wt) : 0;
     this.rocks.hidden = wt >= TUNNEL_SHUT;
-    // the shield stands at the rim as it fills, and fully once a charge is up
+    // the shield's charge: only its coming back is drawn (one band up the field), never a standing rim
     this.ship.status.charged = world.powers.shield > 0 ? 1 : Math.min(1, world.shields);
     this.ship.status.cloaked = world.cloakT > 0;
     this.ship.status.rapid = world.powers.rapid > 0;
