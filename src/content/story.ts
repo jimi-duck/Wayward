@@ -524,7 +524,7 @@ export const STORY_CARDS: CardDef[] = [
   story({
     id: 'story_moot', kind: 'plea', caller: 'miners',
     from: 'Councillor Oduya · Kessel Hold', title: 'Read it to the council',
-    text: '“Councillor Oduya. This is the council: twelve claims, and every one lost someone when the gates closed. We were told it was the Krail running short. Read us what you’ve found, and Kessel stands with you.”',
+    text: '“Councillor Oduya. This is the council: twelve claims, every one lost someone when the gates closed. We refused the lockdown, so Custody burned our rigs, and our Sentinel was ordered to let them. Read us what you’ve found, and Kessel stands with you.”',
     cargo: 'Kessel Hold · twelve claims, one council',
     choices: [
       { id: 'read', label: 'Read the evidence', tone: 'help', hint: 'You gain an ally · everyone on the channel hears the evidence', win: { text: 'Kessel Hold will support you', flag: ['pact_holdfast', 'oduya_name', 'moot_heard'], standing: { miners: 1, frontier: 1 }, heat: 0.06, hunt: -0.5 } },
