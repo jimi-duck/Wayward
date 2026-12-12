@@ -45,3 +45,8 @@
   .in-mark { width: 36px; height: 36px; }
   .in-skip { right: 16px; bottom: 14px; }
 }
+
+/* the intro watched again from Story so far: the pause card steps away under it, as in photo mode */
+html.replay #pause, html.replay #pause-b { visibility: hidden; }
+#pause .p-ph .sf-intro { margin-left: auto; }
+#pause .p-ph .sf-intro::before { content: "▸"; }

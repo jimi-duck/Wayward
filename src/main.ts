@@ -1230,6 +1230,18 @@ function boot(review: typeof import('./review') | null): void {
   act('p-logback', () => showLog(false));
   act('p-sofar', () => showSoFar(!sofarOpen()));
   act('p-sofarback', () => showSoFar(false));
+  // the intro again, from Story so far (owner's leftover, 12 December 2026): over the paused world, the card stepping away as in photo mode
+  act('p-intro', () => {
+    if (intro.open) return;
+    document.documentElement.classList.add('replay');
+    el('app').classList.add('intro-on');
+    intro.show(() => {
+      el('app').classList.remove('intro-on');
+      document.documentElement.classList.remove('replay');
+      input.reset();
+      el('p-intro').focus({ preventScroll: true });
+    });
+  });
   act('p-saver', () => setSaver(!saver));
   act('p-lefty', () => prefs.setLefty(!prefs.lefty));
   act('p-compact', () => prefs.toggleCompact());
