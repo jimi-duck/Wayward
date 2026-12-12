@@ -39,17 +39,17 @@ const MARCHES_ROWS: Row[] = [
   // 2 · Kessel Hold (hub): Oduya and the moot; then Quiet Line 2, the patrol codes
   notice('mk_notice', 'm_kessel', arrive(), 'teal', 'Kessel Hold', 'Holdfast port · the council is meeting'),
   objective('mk_objective', 'm_kessel', arrive(), 'Kessel Hold · the council wants your evidence', 'Holdfast port · refit bay open'),
-  // the moot argues first (content/script/resistance.ts), then Oduya asks
+  // why Kessel matters, before she reaches the council (owner, 12 December 2026: "I don't get the Kessel story"): Oduya calls as
+  // she arrives with what Kessel lost and what was done to it, so the council's ask makes sense when she gets there
+  radio('mk_kin', 'm_kessel', arrive(2), 'Councillor Oduya', 'miners', '“Wayward, Councillor Oduya. The council is meeting at our rigs. You should know why: my mother was on an ore ship when the gates closed. ‘Lost in service’, they said.”'),
+  radio('mk_reprisal', 'm_kessel', after('mk_kin', 2), 'Councillor Oduya', 'miners', '“Kessel refused the lockdown. A month later Custody’s warships came through the Rift gate and burned our rigs. Our Sentinel should have stopped them. It had been ordered not to.”'),
+  // then Oduya asks, at the rigs
   main('mk_moot', 'm_kessel', { on: 'place', place: 'mk_moot' }, 'story_moot'),
-  // what Kessel was told: the berth at the claim hall says it whole (content/berths.ts)
-  radio('mk_kin', 'm_kessel', after('mk_moot', 1), 'Councillor Oduya', 'miners', '“My mother was working on an ore ship from Kessel when the gates closed. They told us she was lost in service. Three words, and seventy years without an answer.”'),
-  // the lockdown's first reprisal (docs/SENTINELS.md): the Sentinel would once have stopped the warships
-  radio('mk_reprisal', 'm_kessel', after('mk_kin', 4), 'Councillor Oduya', 'miners', '“Kessel refused the lockdown. A month later, Custody’s warships came through the Rift gate and burned our rigs. The Sentinel should have stopped them. It had been ordered not to.”'),
   pike('mk_pike_won', 'm_kessel', 'job_keep_distance_won', '“I’ve got the patrol timings. Because of you, someone can get home tonight instead of being taken at a checkpoint. That’s down to you, Wayward.”', { if: { not: ['job_keep_distance_sell'] } }),
   pike('mk_pike_sold', 'm_kessel', 'job_keep_distance_sell', '“You sold the patrol timings. People will be stopped at checkpoints because of you. The Line will find out who you sold them to.”'),
   // Kessel's relay (spaceways plan, step 6): given, if the moot stood with her (content/road.ts LEG_RELAYS)
-  radio('mk_relay_given', 'm_kessel', flag('moot_heard'), 'Councillor Oduya', 'miners', '“Kessel Hold keeps its word. Our crews are working on the Sentinel by your gate. Keep Custody away while they get it running, and the Marches will open again.”', { if: { has: ['pact_holdfast'] }, main: true }),
-  radio('mk_relay_own', 'm_kessel', flag('moot_heard'), 'Councillor Oduya', 'miners', '“There’s a broken Sentinel by your gate. The council won’t send a crew until they’ve heard your evidence. You’ll have to wake it yourself. Kessel won’t stop you.”', { if: { not: ['pact_holdfast'] }, main: true }),
+  radio('mk_relay_given', 'm_kessel', flag('moot_heard'), 'Councillor Oduya', 'miners', '“Kessel Hold keeps its word. Every rig here will hear what you read. Now the Sentinel by your gate: it let those warships through. Tell it what you told us.”', { if: { has: ['pact_holdfast'] }, main: true }),
+  radio('mk_relay_own', 'm_kessel', flag('moot_heard'), 'Councillor Oduya', 'miners', '“Keep your evidence, then. Kessel won’t stop you. The Sentinel by your gate will want answers, though, and it won’t take no for one.”', { if: { not: ['pact_holdfast'] }, main: true }),
   { id: 'mk_relay', stop: 'm_kessel', on: relay(), wall: 'relay_m_kessel', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'The gate is open' } }, main: true, urgent: true },
   objective('mk_gate', 'm_kessel', leave(), 'Jump to Tamsin Field'),
 
@@ -87,8 +87,8 @@ const MARCHES_ROWS: Row[] = [
   objective('mg_gate', 'm_gannet', leave(), 'Jump to Sallow Port'),
 
   // 7 · Sallow Port (reckoning): the Account's heavy tanker, which carries the crews' filters
-  notice('ms_notice', 'm_sallow', arrive(), 'teal', 'Sallow Port', 'Guild port · before the Rift'),
-  objective('ms_objective', 'm_sallow', arrive(), 'Sallow Port · refit before the Rift'),
+  notice('ms_notice', 'm_sallow', arrive(), 'teal', 'The Claim Hall', 'Kessel’s trade, stores and refit'),
+  objective('ms_objective', 'm_sallow', arrive(), 'The Claim Hall · refit before the Rift'),
   accounts('ms_acc', 'm_sallow', 'heavy_tanker'),
   hester('ms_hester', 'm_sallow', 'job_heavy_tanker_won', '“The tanker you attacked was carrying our air filters, not Kellern ore. I know who gave you that job, Juno.”', { if: { not: ['job_heavy_tanker_warn'] } }),
   objective('ms_gate', 'm_sallow', leave(), 'Jump to the Rift'),

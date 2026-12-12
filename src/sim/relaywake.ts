@@ -564,6 +564,8 @@ export class RelayWake {
   /** A woken relay's lane: hulls come through the gate (sim/traffic.ts), and one of them says so on the radio a little after the key, if the radio has room. */
   private openLane(voice: boolean): void {
     this.laneOpened = true;
+    // what was said of a shut gate is out of date once it opens: a Sentinel refusing her, a government pass, drones picking at a dead mast
+    this.w.dropRadio((id) => /^(sentinel_refuse|gov_pass|resident_|sentinel_override|sentinel_word)/.test(id));
     if (!this.w.traffic) this.w.traffic = new Traffic(this.w, { n: 0, patrols: false, routes: [], busy: false });
     this.w.traffic.openLane(this.w);
     if (!voice) return;

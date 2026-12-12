@@ -1485,7 +1485,7 @@ export class World implements EncounterHost {
     }
     this.events.push({ type: 'squad', label: 'Thren swarm' });
     // a Sentinel she convinced warns her down the lanes, as the Sentinels used to warn everyone (docs/SENTINELS.md)
-    if ([...this.flags].some((f) => f.startsWith('relay_') && f.endsWith('_trusted'))) this.radioLines(`swarm_warn_${Math.round(t)}`, tr(SENTINEL), 'sentinel', [tr(SWARM_WARN)], 0);
+    if (t - (b.swarmWarned ?? -Infinity) >= 90 && [...this.flags].some((f) => f.startsWith('relay_') && f.endsWith('_trusted')) && (b.swarmWarned = t) >= 0) this.radioLines(`swarm_warn_${Math.round(t)}`, tr(SENTINEL), 'sentinel', [tr(SWARM_WARN)], 0);
     b.nextSwarm = t + swarmGap(thren, 0) * this.rng.range(0.8, 1.2);
   }
 

@@ -75,10 +75,10 @@ export const BERTHS: BerthDef[] = [
     cast: ['Councillor Oduya'],
     if: { has: ['pact_holdfast'] },
     lines: [
-      { who: 'Councillor Oduya', text: '“My mother was working on an ore ship from Kessel when the gates closed. They told us she was lost in service. Three words, and seventy years without an answer.”' },
+      { who: 'Councillor Oduya', text: '“Wayward, Councillor Oduya. The council is meeting at our rigs. You should know why: my mother was on an ore ship when the gates closed. ‘Lost in service’, they said.”' },
       { who: 'ADA-1', text: '“Lost in service. That’s what they told Ilse about Ada too. Those ships were sent towards gates that were already closed.”' },
       { who: 'Juno', text: 'They were turned away. Someone signed the order. L. C.' },
-      { who: 'Councillor Oduya', text: '“Kessel Hold keeps its word. Our crews are working on the Sentinel by your gate. Keep Custody away while they get it running, and the Marches will open again.”' },
+      { who: 'Councillor Oduya', text: '“Kessel Hold keeps its word. Every rig here will hear what you read. Now the Sentinel by your gate: it let those warships through. Tell it what you told us.”' },
     ],
   },
   {
@@ -87,10 +87,10 @@ export const BERTHS: BerthDef[] = [
     cast: ['Councillor Oduya'],
     if: { has: ['moot_heard'], not: ['pact_holdfast'] },
     lines: [
-      { who: 'Councillor Oduya', text: '“My mother was working on an ore ship from Kessel when the gates closed. They told us she was lost in service. Three words, and seventy years without an answer.”' },
+      { who: 'Councillor Oduya', text: '“Wayward, Councillor Oduya. The council is meeting at our rigs. You should know why: my mother was on an ore ship when the gates closed. ‘Lost in service’, they said.”' },
       { who: 'ADA-1', text: '“Lost in service. That’s what they told Ilse about Ada too. Those ships were sent towards gates that were already closed.”' },
       { who: 'Juno', text: 'They were turned away. Someone signed the order. L. C.' },
-      { who: 'Councillor Oduya', text: '“There’s a broken Sentinel by your gate. The council won’t send a crew until they’ve heard your evidence. You’ll have to wake it yourself. Kessel won’t stop you.”' },
+      { who: 'Councillor Oduya', text: '“Keep your evidence, then. Kessel won’t stop you. The Sentinel by your gate will want answers, though, and it won’t take no for one.”' },
     ],
   },
   // the Salvage Belt: Kessler comes over to the Scrap Exchange once Ada's recorder is cut free. Who she was to him, ADA-1 on her

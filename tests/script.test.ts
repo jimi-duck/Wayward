@@ -189,10 +189,10 @@ describe('Kessel Hold Sentinel call after the moot', () => {
   };
   it('says the given line when she read it to them', () => {
     expect(play('read')).toContain('Kessel Hold keeps its word');
-    expect(play('read')).not.toContain('won’t send a crew');
+    expect(play('read')).not.toContain('won’t take no');
   });
   it('says the own-hands line when she did not', () => {
-    expect(play('no')).toContain('won’t send a crew');
+    expect(play('no')).toContain('won’t take no');
   });
 });
 

@@ -504,6 +504,8 @@ export interface Breakout {
   chase: { t0: number; wave: number } | null;
   /** When the next Thren swarm comes (Infinity: no Thren here). */
   nextSwarm: number;
+  /** When a Sentinel last warned her of a swarm this sortie: once a minute and a half at most, not every swarm. */
+  swarmWarned?: number;
   /** Gunfire has already drawn a knot that is still about: one more at a time, never a chain. */
   drawn?: boolean;
   /** Seconds the drive has spooled inside the Jump Gate, and the seconds it needs. */
