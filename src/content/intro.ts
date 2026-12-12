@@ -41,7 +41,11 @@ export const INTRO: IntroBeat[] = [
   ] },
 ];
 
-/** Seconds a line stays before the next one comes in: long enough to read twice. */
+/** Seconds a line stays before the next one comes in: long enough to read twice, unhurried (owner, 12 December 2026: "still slightly
+ * fast to read"; was 2.2 + 0.32 a word). */
 export function lineHold(line: string): number {
-  return 2.2 + 0.32 * line.split(/\s+/).length;
+  return 3 + 0.45 * line.split(/\s+/).length;
 }
+
+/** Seconds a beat's last line stays before the next beat, on top of its own hold. */
+export const BEAT_REST = 2;
