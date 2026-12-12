@@ -454,6 +454,8 @@ const relayBase = (lane: { x: number; z: number }): { x: number; z: number } => 
 export const RELAY_MARK_R = 30;
 /** The relay mast of a road gate (the Narrows and every arrival after it), if this sortie has one. */
 export const relayOf = (b: Breakout): { x: number; z: number } | null => (b.def.script === 'narrows' || b.def.relay || b.def.first ? (({ x, z }) => ({ x: x + (b.drift?.x ?? 0), z: z + (b.drift?.z ?? 0) }))(relayBase(b.lane)) : null);
+/** Where a Gate Sentinel stands to be seen and flown round: a road gate's relay, or Cerro's own, locked down like the rest and never woken in the opening. */
+export const sentinelOf = (b: Breakout): { x: number; z: number } | null => relayOf(b) ?? (b.def.home ? relayBase(b.lane) : null);
 /** An offset from where a road gate's relay stands: `back` from the gate toward where she came in (never behind the gate), `across` square to it. */
 export function laneBack(lane: { x: number; z: number }, back: number, across: number): { x: number; z: number } {
   const d = Math.hypot(lane.x, lane.z);

@@ -4,7 +4,7 @@ import {
 } from 'three';
 import type { World } from '../sim/world';
 import { Sentinel, SENTINEL_LINK_Y } from './sentinel';
-import { AUDIT_R, SAFE_R, relayOf, relayKey, splitMasts, type Breakout } from '../sim/breakout';
+import { AUDIT_R, SAFE_R, relayOf, relayKey, sentinelOf, splitMasts, type Breakout } from '../sim/breakout';
 import { RELAY_JAM_R, RELAY_R } from '../sim/traffic';
 import { setBuoyMood } from './monuments';
 import { GANTRY_R } from '../sim/gantry';
@@ -923,8 +923,20 @@ export class BreakoutView {
     this.stepHubs(b, dt);
     // a road gate's relay (the Narrows and every arrival after it): dark until the key is answered, then lit section by section from the bottom over a few seconds
     const relay = relayOf(b);
-    this.mast.visible = !!relay;
+    // Cerro's Sentinel stands too, locked down like every other: it is never woken in the opening
+    const stand = sentinelOf(b);
+    this.mast.visible = !!stand;
     for (const o of this.splitOthers) o.g.visible = false;
+    if (stand && !relay) {
+      this.mast.position.set(stand.x, SENTINEL_Y, stand.z);
+      this.sentinel.root.rotation.y = Math.atan2(-stand.x, -stand.z);
+      this.mastLit = 0;
+      this.sentinel.setState('locked');
+      this.sentinel.setRefusing(false);
+      this.sentinel.setOverrideProgress(0);
+      this.sentinel.update(dt);
+      this.sentinel.detailFor(Math.hypot(ship.x - stand.x, ship.z - stand.z));
+    }
     if (relay) {
       this.mast.position.set(relay.x, SENTINEL_Y, relay.z);
       // its scanner aperture faces the way she comes in (+z, render/sentinel.ts)

@@ -112,6 +112,10 @@ the reason the gates were locked.
   order. The first local hauler through a woken hub gate thanks her
   (`sim/traffic.ts` FIRST_THROUGH). A woken Sentinel shows the mark on its face
   (`render/sentinel.ts`); a forced one never does.
+- **Cerro's Sentinel and the convoy** (12 December 2026): Cerro's gate has its Sentinel too, standing dark and locked
+  down like every other (`sim/breakout.ts` sentinelOf; it is never woken in the opening). As Juno hauls the last rock a
+  government freighter and its Custody escort overtake her and go through the gate, and Sam names it
+  (`sim/tutor.ts` CONVOY_LINE): the gates are theirs now.
 - **The mark in the world** (12 December 2026, `render/covenant.ts`): after the first Sentinel's Covenant, Juno scratches it
   by WAYWARD's name; it is scratched in the corner of every port's name board but Kellern's, on defaced and resistance
   signs, and painted on the free haulers (Gutter and Voice freighters), never on Custody's or the Office's hulls.
