@@ -49,7 +49,7 @@ describe('ADA-1, the Warden core', () => {
     // she speaks first, then Sam
     const radio = [win.radio ?? []].flat();
     expect(radio.map((r) => r.caller)).toEqual(['core', 'core', 'miners']);
-    expect(CORE_FIRST).toContain('Ninety-four');
+    expect(CORE_FIRST).toContain('ninety-four');
   });
 
   it('a save that read the old letter gets her one-time card, and only that save', () => {

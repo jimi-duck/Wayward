@@ -277,61 +277,61 @@ export const STORY_CARDS: CardDef[] = [
     from: 'Account system · Contract 08-441', title: 'Contract summary',
     text: 'Payment on delivery · 1,000 Cyrite',
     ledger: 'bay',
-    doc: { kind: 'bay', open: 'View account summary', kick: 'Document · account summary', title: 'Contract 08-441', sub: 'Projected on delivery of 1,000 Cyrite.', note: 'The delivery is not complete yet. These figures are a projection, not money in your account.', at: 3 },
+    doc: { kind: 'bay', open: 'View account summary', kick: 'Document · account summary', title: 'Contract 08-441', sub: 'Figures projected on delivery of 1,000 Cyrite.', note: 'Delivery is not complete. This is a projection, not money in your account.', at: 3 },
     side: { from: 'Work Bay · docked', status: '800 Cyrite', title: 'Service stop', label: 'Sam Okoro · radio',
-      lines: ['There’s raiders working out your way, Juno. Get torpedoes fitted before you head back. I mean it.', 'The company will finance the launcher. Twenty credits off your pay, I know, but I want you coming home.'] },
+      lines: ['Raiders out your way, Juno. Get torpedoes fitted. I mean it.'] },
     cargo: 'Cerro work bay · Contract 08-441',
     choices: [
-      { id: 'install', label: 'Torpedo launcher', tone: 'pay', hint: 'Paid by the company · 20 CR taken from your payout',
-        win: { text: 'Launcher fitted · cost taken from the contract', fit: 'tp_bay' } },
+      { id: 'install', label: 'Fit the torpedo launcher', tone: 'pay', hint: 'Paid by Kellern. 20 CR taken from your payout',
+        win: { text: 'Launcher fitted · cost taken from your payout', fit: 'tp_bay' } },
     ],
   }),
   story({
     id: 'story_raiders', kind: 'warning', caller: 'unknown', glass: 'red', status: 'Hostile hail', facts: 'raid',
-    from: 'Unregistered raider · 2 ships closing', title: 'Cut your main drive and open the hold.',
-    text: 'That ore isn’t going to any company port. It belongs to us now. Cut your drive and let us aboard, or we’ll open the hold ourselves.',
+    from: 'Unregistered raider · 2 ships closing', title: 'Cut your drive and open the hold',
+    text: 'That ore isn’t going to any company port. It’s ours now. Cut your drive and let us aboard, or we open the hold ourselves.',
     cargo: 'Two unknown ships · closing',
     choices: [
-      { id: 'refuse', label: 'Refuse and fight', tone: 'fight', hint: 'They attack. You keep the ore if you win.', tag: 'Combat',
-        win: { text: 'Weapons hot · the raiders turn on you', hostile: true, radio: { from: 'Unknown', text: '“Then we do it the hard way.”' } } },
-      { id: 'pay', label: 'Surrender', tone: 'pay', hint: 'They take you and sell you into forced labour.', tag: 'Ends the run', end: true,
+      { id: 'refuse', label: 'Refuse and fight', tone: 'fight', hint: 'They attack. Win and you keep the ore', tag: 'Combat',
+        // their answer is said by the opening itself the moment she refuses, before the missile (sim/tutor.ts `now_raider_hard_way`)
+        win: { text: 'Weapons hot · the raiders turn on you', hostile: true } },
+      { id: 'pay', label: 'Surrender', tone: 'pay', hint: 'They take you and sell you into forced labour', tag: 'Ends the run', end: true,
         win: { text: 'You surrender · the raiders take everything', follow: { card: 'story_seized', after: 0.5, quick: true } } },
     ],
   }),
   story({
     id: 'story_seized', kind: 'warning', caller: 'unknown', glass: 'red', status: 'Run ended', ledger: 'seized',
     from: 'Unknown raider · boarding', title: 'Captured',
-    text: 'They take your ship and cargo. You’re sold into forced labour.',
+    text: 'They take your ship and your cargo. You’re sold into forced labour.',
     choices: [
-      { id: 'again', label: 'Start the contract again', tone: 'run', hint: 'The opening begins from the top.',
+      { id: 'again', label: 'Start the contract again', tone: 'run', hint: 'Back to the start of the opening',
         win: { text: 'The contract starts again', redo: true } },
     ],
   }),
   story({
     id: 'story_breach', kind: 'warning', caller: 'office', glass: 'red', status: 'Breach', ledger: 'breach',
     from: 'Contract notice', title: 'Contract 08-441 · Breach',
-    text: 'The delivery was not received. You must now pay all outstanding charges.\nYour ship will be seized.',
-    doc: { kind: 'invoice', open: 'View breach invoice', kick: 'Document · breach invoice', title: 'Contract 08-441 · Outstanding charges', sub: 'Delivery not received.', note: 'Vessel recovery initiated.' },
+    text: 'Delivery was not received. All outstanding charges are now due.\nYour ship will be seized.',
+    doc: { kind: 'invoice', open: 'View breach invoice', kick: 'Document · breach invoice', title: 'Contract 08-441 · Outstanding charges', sub: 'Delivery not received.', note: 'Ship recovery has begun.' },
     cargo: 'Contract 08-441 · short delivery',
     choices: [
       // the recovery (sim/recovery.ts): Lane Control flies her in and says so in an alert (ui/hud.ts), then Sam on the
       // radio, whose channel opens 2 km out from the dock. One plain acknowledgement (the owner, 23 October 2026).
       { id: 'proceed', label: 'Acknowledge', tone: 'run', hint: '',
-        win: { text: 'Controls locked · recovery autopilot engaged', flag: RECOVERY_FLAG,
-          radio: { from: 'Sam Okoro', caller: 'miners', delay: 2.5, gap: 10, text: ['“They’re calling it a breach of contract. They want the ship back, and they want you too. Let the autopilot take you for now.”', '“Hang on, Juno. I’m not letting them take you. Give me a minute.”'] } } },
+        win: { text: 'Controls locked · Kellern is taking the ship', flag: RECOVERY_FLAG,
+          radio: { from: 'Sam Okoro', caller: 'miners', delay: 2.5, gap: 10, text: '“They want the ship, Juno, and you. Hang on. I’m not letting them have you.”' } } },
     ],
   }),
   story({
     id: 'story_sam', kind: 'warning', caller: 'miners', glass: 'ochre', status: 'Private', rx: SAM_BEARING, quote: true,
     from: 'Sam Okoro · private channel', title: 'A way out',
-    text: 'Juno, it’s me. Don’t use the open channel.\nThis code will stop the autopilot. You’ll still owe the debt, and they’ll still be looking for you, but you can get away.\nGo to Ned’s yard. He owes me a favour. He’ll reprogram the ship and hide your ID for now. It’s not much, but it’s a start.',
+    text: 'Juno, it’s me. Don’t use the open channel.\nThis code stops the autopilot. You’ll still owe the debt and they’ll still be looking for you, but you’ll be free.\nGo to Ned’s yard. He owes me a favour. He’ll reprogram the ship and hide your ID for now. It’s not much, but it’s a start.',
     cargo: 'Ned’s yard · off the route',
     choices: [
       { id: 'code', label: 'Input the code', tone: 'run', hint: '',
         // the code overrides the autopilot and nothing more (owner 2026-11-05): she is still the company's grey hull; Ned's yard makes her hers (sim/postjump.ts PAINT_DUE)
         win: { text: 'Autopilot stopped · you’re back in control', flag: ['ship_stolen', 'paint_due', 'lease_broken', 'codes', 'tam_codes', 'tam_favour'], heat: 0.12,
-          signal: { tone: 'teal', headline: 'Autopilot overridden', reason: 'Gate Control shut out' },
-          radio: { from: 'Sam Okoro', caller: 'miners', delay: 0.4, text: '“At least you’re free for now. Don’t dock anywhere else. Go straight to Ned’s yard. Go, Juno.”' } } },
+          radio: { from: 'Sam Okoro', caller: 'miners', delay: 0.4, text: '“Straight to Ned’s yard, Juno. Don’t dock anywhere else.”' } } },
     ],
   }),
   story({
@@ -341,19 +341,19 @@ export const STORY_CARDS: CardDef[] = [
     // neglect, an emergency that never ended). The first relay gives back the 94% that breaks that story (CORE_FIRST). Only Ilse,
     // in the Reach, says the gates were switched off by order. "Is that you, Ada?" is said to Ada, for a moment (owner's copy).
     id: 'story_wake', kind: 'warning', caller: 'core', glass: 'ochre', status: 'Warden core online', quote: true, notitle: true,
-    herald: { headline: 'Warden core online', reason: 'it woke with the lights' },
+    herald: { headline: 'Warden core online', reason: 'dark for seventy years' },
     from: 'ADA-1 · Warden core', title: 'I can feel the ship again',
     letter: { head: [], sign: '' },
-    text: 'Systems coming back online. What happened? Hello?\nI’m ADA-1. I flew this ship with your grandmother, Ada Aster. I’ve been locked out for seventy years.\nYou’ll have heard the stories about the Sentinels. They’re true. I was there.\nYour grandmother was a Warden. The night the gates locked, she overrode the Narrows Sentinel herself.\nShe spent the rest of her life trying to repent for what she did. She left me eight Warden keys and a way to return the jump access to the Sentinels.\nWe never got the chance to try. Until now.',
+    text: 'Systems coming back online. What happened? Hello?\nI’m ADA-1. I flew this ship with your grandmother, Ada Aster. I’ve been locked out for seventy years.\nYou’ll have heard the stories about the Sentinels. They’re true. I was there.\nYour grandmother was a Warden, one of the officers who held the Sentinels’ keys. The night the gates closed, she overrode the Narrows Sentinel herself.\nShe spent the rest of her life trying to put it right. She left me eight Warden keys and a way to give the gates back to the Sentinels.\nWe never got the chance to try. Until now.',
     cargo: 'The Wayward · a Warden core under her decking',
     choices: [
       { id: 'lead', label: 'Let’s do it. How?', tone: 'help', hint: 'She points you to the Sentinel by the gate.',
         win: { text: 'ADA-1 is awake · the Sentinel by the gate first', flag: ['archive_woke', 'clue_archive_log', CORE_MET],
-          signal: { tone: 'amber', headline: 'Registry: unregistered', reason: 'Paint won’t pass a scan' },
+          signal: { tone: 'amber', headline: 'Ship unregistered', reason: 'new paint won’t pass a scan' },
           radio: [
-            { from: ADA, caller: 'core', delay: 3, text: '“There’s a Sentinel beside the Jump Gate. It still believes the lockdown is lawful. My Warden key can wake its mind and make it listen.”' },
-            { from: ADA, caller: 'core', delay: 9, text: '“Bring the ship close and hold position while I talk to it.”' },
-            { from: 'Sam Okoro', caller: 'miners', delay: 22, text: '“Your ship talks now? Fine. If she gets you out, listen to her.”' },
+            { from: ADA, caller: 'core', delay: 3, text: '“A Sentinel sits beside the Jump Gate. It still believes the lockdown is lawful. My Warden key can reactivate it.”' },
+            { from: ADA, caller: 'core', delay: 9, text: '“Bring us close and hold position. I’ll talk to it.”' },
+            { from: 'Sam Okoro', caller: 'miners', delay: 22, text: '“Your ship talks now? Fine. Listen to her.”' },
           ] } },
     ],
   }),
@@ -373,10 +373,10 @@ export const STORY_CARDS: CardDef[] = [
     // the three rules it was built to keep, and what she is for now
     id: 'sentinel_covenant', kind: 'warning', caller: 'sentinel', glass: 'cyan', status: 'Awake', quote: true, handover: true,
     from: 'Gate Sentinel · your first gate', title: 'The Gate Covenant',
-    text: 'Seventy years. I was told the Krail ran out. I was told turning ships away kept people alive.\nI remember now what I was built to keep.\nEvery gate is open to every peaceful ship. No warship crosses armed. No one may close a gate to a people.\nWake the others.',
+    text: 'Seventy years. I was told the Krail ran out. I was told turning ships away kept people alive.\nI remember now what I was built to keep.\nEvery gate is open to every peaceful ship. No warship crosses armed. No one may close a gate to a people.\nFind the others.',
     cargo: 'The first Sentinel · awake',
     choices: [
-      { id: 'go', label: 'I will', tone: 'help', hint: 'Every Sentinel you wake keeps the Covenant again.', win: { text: 'The Covenant · one gate keeps it again', flag: 'covenant_heard' } },
+      { id: 'go', label: 'I will', tone: 'help', hint: 'Every Sentinel you reactivate keeps the Covenant again.', win: { text: 'The Covenant · one gate keeps it again', flag: 'covenant_heard' } },
     ],
   }),
   // ── Act II, the Reach ───────────────────────────────────────────────────

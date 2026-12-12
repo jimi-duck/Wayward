@@ -4,26 +4,6 @@
 // the whole line: the flight shows it, the radio log (L) keeps the whole. Twelve words at the most (tests/gists.test.ts).
 
 export const SHORT: Record<string, string> = {
-  '“They’re calling it a breach of contract. They want the ship back, and they want you too. Let the autopilot take you for now.”':
-    '“They want the ship back, and you. Let the autopilot take you.”',
-  '“Hang on, Juno. I’m not letting them take you. Give me a minute.”':
-    '“Hang on, Juno. I’m not letting them take you.”',
-  '“At least you’re free for now. Don’t dock anywhere else. Go straight to Ned’s yard. Go, Juno.”':
-    '“You’re free for now. Go straight to Ned’s yard.”',
-  '“You must be Juno. Ned here. Sam said you’d come, and I owe him one. Ease her into the ring and I’ll do the rest. No charge.”':
-    '“Ned here. Sam sent you. Ease her into the ring. No charge.”',
-  '“She’s yours, Juno. And I found something: a sealed core under her decking. The reboot woke it.”':
-    '“She’s yours, Juno. And there’s a sealed core under her decking.”',
-  '“There’s a Sentinel beside the Jump Gate. It still believes the lockdown is lawful. My Warden key can wake its mind and make it listen.”':
-    '“The Sentinel still believes the lockdown. My key can wake it.”',
-  '“Your ship talks now? Fine. If she gets you out, listen to her.”':
-    '“Your ship talks now? If she gets you out, listen to her.”',
-  '“I’m receiving an old report. This is from before the Jump Gates went dark. Krail reserves… Ninety-four per cent. There was no shortage, Juno. The Continuance knew.”':
-    '“Old records: Krail reserves at ninety-four per cent. There was no shortage.”',
-  '“I’m detecting incoming ships. They’ve noticed the Sentinel coming back online. Juno, hold position. We need to finish the connection before they shut it down!”':
-    '“Ships incoming. They saw the Sentinel wake. Hold position, Juno!”',
-  '“The gate’s open. First one anyone’s opened in seventy years. One down, Juno. Go.”':
-    '“The gate’s open. The first in seventy years. Go, Juno.”',
   '“Depot control. Plating and stores at posted prices. Slow into the ring to dock.”':
     '“Depot control. Plating and stores. Slow into the ring to dock.”',
   '“Ada had a watch partner the night the gates went dark. Ilse Marrow. If she’s still alive, Juno, she’ll be at Halden’s Reach. She’ll know what really happened.”':

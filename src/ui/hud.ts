@@ -331,8 +331,8 @@ export class Hud {
           break;
         }
         case 'inbound':
-          this.note(world, `${t('Hostile reinforcements inbound')} · ${t('Escape to the Jump Gate')}`, 'hit');
-          this.notify(world, { type: 'denied', headline: 'Hostile reinforcements inbound', reason: 'Escape to the Jump Gate', key: 'inbound' });
+          this.note(world, `${t('More ships inbound')} · ${t('you can’t win this')}`, 'hit');
+          this.notify(world, { type: 'denied', headline: 'More ships inbound', reason: 'you can’t win this', key: 'inbound' });
           break;
         // the hint has done its job once a torpedo has flown
         case 'torpedo': this.hintLine = null; break;
