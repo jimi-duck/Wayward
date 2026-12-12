@@ -19,7 +19,7 @@ import {
   ADRIFT_A, ADRIFT_B, ADRIFT_LOOP, ADRIFT_OUT, ADRIFT_TELL, BURIED_HP, BURIED_R, chorusRate, GIVEN_FLAG, GIVEN_R, GUARD_HOLD, GUARD_WAKE, GUARDS,
   HUNGRY_FEED, HUNTED_RATE, JAM_CYCLE, JAM_QUIET, JAM_STRIKE, LANE_LINES, HUB_LANE_LINE, SENTINEL, SENTINEL_OPEN, SENTINEL_OVERRIDE, LOUD_FILL, LOUD_KNOT, LOUD_MAX, LOUD_QUIET_RATE, LOUD_STILL,
   SPLIT_MASTS, STARVED, stepUplink, uplinkWave, UPLINK_R, UPLINK_TIME,
-  CONNECT_STEPS, CONNECT_T, FORCE_T, FORCE_WAVE_AT, FORCED_HEAT, HEAR_WAIT, JUNO_ACCOUNT, SENTINEL_ASK, SENTINEL_DOUBT, SENTINEL_LOCKOUT, SENTINEL_TRUST, SENTINEL_VOUCHED, SENTINEL_WARNED, TRUST_T, HUB_FORCED, HUB_TRUSTED,
+  CONNECT_STEPS, CONNECT_T, FORCE_T, FORCE_WAVE_AT, FORCED_HEAT, HEAR_WAIT, HEAR_WAIT_MAIN, JUNO_ACCOUNT, SENTINEL_ASK, SENTINEL_DOUBT, SENTINEL_LOCKOUT, SENTINEL_TRUST, SENTINEL_VOUCHED, SENTINEL_WARNED, TRUST_T, HUB_FORCED, HUB_TRUSTED,
 } from './uplink';
 import {
   ALLIES, ALLY_LINES, COVER, COVER_DMG, COVER_EVERY, COVER_R, HUNT_PULL, HUNT_SIT, PULSE_CROWD, PULSE_PUSH, PULSE_R, PULSE_SNARE, THRESHOLD_COVER, WAVE_CROWD, waveTier,
@@ -261,6 +261,17 @@ export class RelayWake {
     if (word) this.w.radioLines('sentinel_word', tr(SENTINEL), 'sentinel', [tr(word)], delay);
   }
 
+  /**
+   * The Sentinel is awake and its first question is next: it waits for the story's lines still queued (its own word down the line), at
+   * most HEAR_WAIT s (HEAR_WAIT_MAIN for a main beat's line). The gate's earlier talk still queued (the convoy waved through, ADA-1 on it, a resident) is past and goes unsaid: it kept
+   * the question 20 s behind it while the HUD read "listening 100%" (owner, 12 December 2026: "stuck on this screen").
+   */
+  private heldBack(dt: number): boolean {
+    this.waitT += dt;
+    this.w.dropRadio((id) => /^(sentinel_refuse|gov_pass|resident_)/.test(id));
+    return this.waitT < (this.w.mainUnheard ? HEAR_WAIT_MAIN : HEAR_WAIT) && this.w.floor.holding;
+  }
+
   /** The hearing's step: true once the charge may run (it is opening the gate, or she is forcing it). */
   private stepHearing(dt: number): boolean {
     const key = this.key;
@@ -298,10 +309,7 @@ export class RelayWake {
     let vouched = false, flagged = false;
     if (board) {
       // (it waits for the story's lines in flight, at most HEAR_WAIT s: its first question never cuts a voice off)
-      if (!this.w.flags.has(boardAsked(board.stop))) {
-        this.waitT += dt;
-        if (this.waitT < HEAR_WAIT && this.w.floor.holding) return false;
-      }
+      if (!this.w.flags.has(boardAsked(board.stop)) && this.heldBack(dt)) return false;
       if (this.askBoard()) return false;
       // (the override, taken at any question, ends the questions: no answer can make up for it)
       const gaveUp = boardForced(board, this.w.flags);
@@ -320,8 +328,7 @@ export class RelayWake {
       const showed = this.w.flags.has(`${key}_show`), force = this.w.flags.has(`${key}_force`);
       if (!showed && !force) {
         if (!this.asked) {
-          this.waitT += dt;
-          if (this.waitT < HEAR_WAIT && this.w.floor.holding) return false;
+          if (this.heldBack(dt)) return false;
           this.asked = true; this.w.openComms(this.hearingCard());
         }
         return false;
