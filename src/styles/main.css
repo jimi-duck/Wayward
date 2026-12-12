@@ -1445,7 +1445,7 @@ html.photo #hud, html.photo #pause, html.photo #touch, html.photo #pause-b, html
 /* ── a coach mark (ui/coach.ts): a tooltip pointing at the one control to press, for the guided first dock ──
    The player's steel blue (what to do next), dark glass, a tight glow; it takes no taps. */
 .coach { position: fixed; z-index: 9000; max-width: min(320px, calc(100vw - 16px)); display: grid; gap: 4px; padding: 10px 14px 11px; pointer-events: none;
-  border: 1px solid var(--hud); background: rgba(var(--glass-ink-rgb), .96); box-shadow: 0 0 0 1px rgba(var(--blue-rgb), .18), 0 0 18px rgba(var(--blue-rgb), .28), 0 8px 24px rgba(0, 0, 0, .5); }
+  border: 1px solid var(--hud); background: rgba(var(--glass-ink-rgb), .96); box-shadow: 0 0 0 1px rgba(var(--blue-rgb), .18), 0 0 18px rgba(var(--blue-rgb), .28), 0 8px 24px rgba(var(--shade-2-rgb), .5); }
 .coach b { font: 700 15px/1.15 var(--font-head); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-hi); }
 .coach span { font: 400 14px/1.35 var(--font-display); color: var(--ink); }
 .coach::after { content: ""; position: absolute; left: calc(var(--ax, 50%) - 7px); width: 12px; height: 12px; background: rgba(var(--glass-ink-rgb), .96); border: 1px solid var(--hud); transform: rotate(45deg); }
