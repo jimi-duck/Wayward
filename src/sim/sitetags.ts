@@ -2,6 +2,7 @@ import { t } from '../i18n';
 import { lockLifted } from './postjump';
 import { portStyleOf } from './site';
 import type { World } from './world';
+import { MARKET_R } from './market';
 
 // ── what a place is, said where it stands ──────────────────────────────────
 // Every built thing in a system names itself when you come near: what it is on
@@ -55,7 +56,9 @@ export function siteTags(w: World): SiteTag[] {
   }
   const m = w.market;
   if (m && near(m.x, m.z)) {
-    const line = m.state === 'sold' ? t('Sold out') : m.state === 'shut' ? t('Stalls shut · fight near') : t('Slow down on the deck to trade');
+    const on = Math.hypot(w.ship.x - m.x, w.ship.z - m.z) < MARKET_R;
+    const line = m.state === 'sold' ? t('Sold out') : m.state === 'shut' ? t('Stalls shut · fight near')
+      : on && m.asked ? t('Fly off and back to trade again') : on && m.dwell > 0 ? t('Hold still · the stalls are calling') : t('Slow down on the deck to trade');
     out.push({ x: m.x, z: m.z, y: 3, name: t('Dust Market'), line, warn: m.state === 'shut' });
   }
   const bg = w.barge;

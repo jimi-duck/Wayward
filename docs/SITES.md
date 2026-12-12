@@ -93,9 +93,13 @@ or a Thren sky): 30% of the way, 300 units off the line.
 - **Trades on the fly.** Slow (under 14) inside its 16-unit ring for 2 s and
   the stalls call: a card (`market_stall`, the Decision template) with Buy
   warheads (8 high-yield torpedoes, 30 Cyrite), Buy plating (3 charges, 24
-  Cyrite) and Fly on. Stock goes into the racks up to their usual caps
+  Cyrite) and Fly on. The card opens there and then, like a dock: the
+  desk's pacing does not hold it (it used to, for up to 90 s, and the deck
+  seemed dead). While she waits the tag reads "Hold still · the stalls are
+  calling". Stock goes into the racks up to their usual caps
   (`Outcome.stock`). Two sales a system, then it is sold out. One call per
-  visit: it asks again only after you have left and come back.
+  visit: it asks again only after you have left and come back (the tag says
+  "Fly off and back to trade again").
 - **Fights.** A committed hostile within 220 units shuts the stalls and the raft
   moves off from it (never more than 260 units from its berth), then drifts home.
 - **Seen.** A round raft with awnings and lantern posts, a cyan ring, a small
