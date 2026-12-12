@@ -1,10 +1,12 @@
-import { CARD_BY_ID, weightOf } from './comms';
+import { CARD_BY_ID } from './comms';
 import type { World } from './world';
 
 // ── the Dust Market ───────────────────────────────────────────────────────
 // A raft of Dust Traders drifting off the lane in systems the Traders hold.
 // Slow inside its ring for two seconds and the stalls call (a card: buy
-// warheads or plating for Cyrite, or fly on), without docking. It will not
+// warheads or plating for Cyrite, or fly on), without docking. The card
+// opens there and then, like a dock: it is her doing, so the desk's pacing
+// does not hold it (it did, for up to minutes: owner, 12 December 2026). It will not
 // open while a fight is near, it moves off from one (and comes back), and it
 // has stock for two sales a system. Plain data and the desk's own card rule
 // (docs/SITES.md).
@@ -27,8 +29,8 @@ export class Market {
   deals = MARKET_DEALS;
   /** Seconds the ship has waited slow in the ring. */
   dwell = 0;
-  /** A card is out for this visit: no second one until the ship has left. */
-  private asked = false;
+  /** A card was out for this visit: no second one until the ship has left. */
+  asked = false;
   private t = 0;
 
   constructor(x: number, z: number) { this.x = this.x0 = x; this.z = this.z0 = z; }
@@ -64,11 +66,12 @@ export class Market {
     const d = Math.hypot(s.x - this.x, s.z - this.z);
     if (d > MARKET_R * 3) this.asked = false;
     if (d < MARKET_R && Math.hypot(s.vx, s.vz) < MARKET_SPEED && !this.asked) {
-      this.dwell += dt;
-      if (this.dwell >= MARKET_DWELL) {
+      this.dwell = Math.min(MARKET_DWELL, this.dwell + dt);
+      // another card or call on the screen: the stalls wait for it, and call as it closes
+      const def = CARD_BY_ID.market_stall;
+      if (this.dwell >= MARKET_DWELL && def && !w.comms && !w.call) {
         this.dwell = 0; this.asked = true;
-        const def = CARD_BY_ID.market_stall;
-        if (def) w.desk.offer(def, weightOf(def), w.runTime);
+        w.openComms(def);
       }
     } else this.dwell = Math.max(0, this.dwell - dt);
   }

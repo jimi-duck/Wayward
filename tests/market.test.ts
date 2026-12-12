@@ -3,7 +3,9 @@ import { newJourney, sortieDef } from '../src/sim/journey';
 import { World } from '../src/sim/world';
 import { BASE_PRICES } from '../src/content/systems';
 import { STEP } from '../src/core/loop';
-import { MARKET_DEALS } from '../src/sim/market';
+import { Market, MARKET_DEALS } from '../src/sim/market';
+import { journeyAtHub } from '../src/sim/skip';
+import { siteTags } from '../src/sim/sitetags';
 import type { InputFrame } from '../src/input/types';
 
 const input = (): InputFrame => ({ turn: 0, thrust: 0, aim: null, fire: false, torpedo: false, roll: false, brk: false, device: 'keyboard' });
@@ -38,6 +40,25 @@ describe('the Dust Market', () => {
     expect(w.powers.yield).toBe(8);
     expect(w.cyrite).toBe(70);
     expect(w.market!.deals).toBe(MARKET_DEALS - 1);
+  });
+
+  it('calls as soon as she stops on the deck, even where the story is pacing its cards (owner, 12 December 2026)', () => {
+    // Kessel Hold, just arrived: its story waits for her and the desk holds cards back, which kept the stalls quiet for 90 s
+    const j = journeyAtHub(7, undefined, 'kessel');
+    j.status = 'sortie';
+    const w = new World(11, { mode: 'breakout', sortie: { ...sortieDef(j), place: null, calloway: Infinity }, carry: j.carry });
+    const m = (w.market = new Market(w.ship.x + 300, w.ship.z));
+    for (let i = 0; i < 1 / STEP; i++) { w.ship.invuln = 99; w.step(STEP, input()); }
+    expect(w.phase).toBe('play');
+    hold(w, 1);
+    expect(siteTags(w).find((g) => g.name === 'Dust Market')?.line).toBe('Hold still · the stalls are calling');
+    hold(w, 1.2);
+    expect(w.comms?.def.id).toBe('market_stall');
+    w.answer('on');
+    hold(w, 3);
+    expect(w.phase).toBe('play');
+    expect(siteTags(w).find((g) => g.name === 'Dust Market')?.line).toBe('Fly off and back to trade again');
+    expect(m.deals).toBe(MARKET_DEALS);
   });
 
   it('stays quiet through a fight and runs from it', () => {
