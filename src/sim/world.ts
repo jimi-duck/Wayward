@@ -931,7 +931,13 @@ export class World implements EncounterHost {
     if (held) this.recoverT += dt;
     if (this.bk?.def.first && this.alive) this.stepFirst();
     if (this.bk && this.alive) { this.stepStoryPlace(dt); this.stepScars(); this.relay.step(dt); this.raids?.step(this, dt); }
-    if (this.nowCard && !this.comms && !this.call && this.phase === 'play' && this.busy() !== 'fight' && !this.floor.holding && this.floor.mayMoment(this.runTime, 0)) { const d = this.nowCard; this.nowCard = null; this.openComms(d); }
+    // a card earned at a story place opens as soon as the line on screen is read: queued story lines follow it, and one it has overtaken
+    // goes unsaid (owner, 12 December 2026: at Kessel's rigs, "what am I waiting for")
+    if (this.nowCard && !this.comms && !this.call && this.phase === 'play' && this.busy() !== 'fight' && !this.floor.hush && !this.floor.speaking(this.runTime) && this.floor.mayMoment(this.runTime, 0)) {
+      const d = this.nowCard; this.nowCard = null;
+      this.floor.drop((e) => e.type === 'ping' && !!this.script?.outdated(e.id, this.flags));
+      this.openComms(d);
+    }
     this.flushRadio();
     if (this.space) this.stepSpace(dt, s);
     const rolling = s.rollT >= 0;

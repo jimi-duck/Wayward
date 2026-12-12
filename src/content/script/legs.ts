@@ -42,7 +42,7 @@ const MARCHES_ROWS: Row[] = [
   // why Kessel matters, before she reaches the council (owner, 12 December 2026: "I don't get the Kessel story"): Oduya calls as
   // she arrives with what Kessel lost and what was done to it, so the council's ask makes sense when she gets there
   radio('mk_kin', 'm_kessel', arrive(2), 'Councillor Oduya', 'miners', '“Wayward, Councillor Oduya. The council is meeting at our rigs. You should know why: my mother was on an ore ship when the gates closed. ‘Lost in service’, they said.”'),
-  radio('mk_reprisal', 'm_kessel', after('mk_kin', 2), 'Councillor Oduya', 'miners', '“Kessel refused the lockdown. A month later Custody’s warships came through the Rift gate and burned our rigs. Our Sentinel should have stopped them. It had been ordered not to.”'),
+  radio('mk_reprisal', 'm_kessel', after('mk_kin', 2), 'Councillor Oduya', 'miners', '“Kessel refused the lockdown. A month later Custody’s warships came through the Rift gate and burned our rigs. Our Sentinel should have stopped them. It had been ordered not to.”', { until: 'moot_reached' }),
   // then Oduya asks, at the rigs
   main('mk_moot', 'm_kessel', { on: 'place', place: 'mk_moot' }, 'story_moot'),
   pike('mk_pike_won', 'm_kessel', 'job_keep_distance_won', '“I’ve got the patrol timings. Because of you, someone can get home tonight instead of being taken at a checkpoint. That’s down to you, Wayward.”', { if: { not: ['job_keep_distance_sell'] } }),

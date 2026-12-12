@@ -222,6 +222,9 @@ export class Floor {
   /** A card waits while a story line is queued or any line is still on screen: it never cuts a voice off. A job's call (`job`) waits only for the arrival's hush and the line on screen: queued notices and radio lines follow it, so a job never waits behind a chain of notices (owner, 13 November 2026: jobs rang 20 s and more after arrival at stops with a zone notice and a story line). */
   busy(now: number, job = false): boolean { return this.hush || (!job && this.holding) || now < this.floorUntil || now < this.signalUntil; }
 
+  /** A radio line is on screen: a card waits for it to be read, never cuts it off. */
+  speaking(now: number): boolean { return now < this.floorUntil; }
+
   /** Whether a radio line whose id passes `test` is still waiting. */
   pending(test: (id: string) => boolean): boolean { return this.q.some((l) => l.ev.type === 'ping' && test(l.ev.id)); }
 

@@ -74,6 +74,8 @@ export interface Row {
   stale?: number;
   /** A main beat of its stop: the Jump Gate holds until it has played, and a release carries it to the next stop. */
   main?: boolean;
+  /** Dropped unsaid if this flag is set while it waits (queued, or on the floor): a lead-up line the beat it leads to now tells (Kessel's backstory, once the council's card is up). */
+  until?: string;
   /** A line for the fight itself (the Narrows' reboot): it plays while the player fights, not only in a quiet moment. */
   urgent?: boolean;
 }
@@ -264,6 +266,12 @@ export class Script {
     return false;
   }
 
+  /** A row queued or handed to the floor (ping id `story_<row>` and the like) overtaken by its `until` flag: it goes unsaid. */
+  outdated(id: string, flags: ReadonlySet<string>): boolean {
+    const r = this.all.get(id) ?? this.all.get(id.slice(id.indexOf('_') + 1));
+    return !!r?.until && flags.has(r.until);
+  }
+
   private cond(r: Row, flags: ReadonlySet<string>, tank = 0): boolean {
     const full = r.if?.full;
     return (r.if?.has ?? []).every((f) => flags.has(f)) && !(r.if?.not ?? []).some((f) => flags.has(f)) && (full === undefined || full === tank > 0.5);
@@ -301,11 +309,15 @@ export class Script {
     this.queue = this.queue.filter((q) => { const s = this.all.get(q.id)?.stale; return s === undefined || c.t - q.at < s; });
     // the queue, one at a time
     if (this.holding) { if (!c.cardDone(this.holding.card)) return out; this.seen.add(this.holding.row); this.holding = null; this.last = c.t; }
-    // a cue goes first, without the gap
+    // a line overtaken by what she did while it waited (a backstory the council's card now tells) is dropped; a main beat never is
+    this.queue = this.queue.filter((q) => !this.outdated(q.id, c.flags));
+    // a cue goes first, without the gap; a card she has just earned at a story place goes ahead of everything (she is there, waiting for it)
     const cue = this.queue.findIndex((q) => CUES.has(q.id));
     if (cue > 0) this.queue.unshift(...this.queue.splice(cue, 1));
+    const won = this.queue.findIndex((q) => { const r = this.all.get(q.id); return !!r && 'card' in r.do && r.on.on === 'place' && !q.carried; });
+    if (won > 0) this.queue.unshift(...this.queue.splice(won, 1));
     const head = this.queue[0];
-    if (!head || (c.t - this.last < GAP && !CUES.has(head.id))) return out;
+    if (!head || (c.t - this.last < GAP && !CUES.has(head.id) && won < 0)) return out;
     const row = this.all.get(head.id);
     if (!row) { this.queue.shift(); return out; }
     const quiet = c.busy !== 'transit' && (c.busy !== 'fight' || !!row.urgent);

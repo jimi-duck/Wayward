@@ -96,7 +96,8 @@ describe('the Reach as a hub system', () => {
     const w = halden();
     const tally = w.bk!.areas!.find((a) => a.script === 'marlow')!;
     w.ship.x = tally.x; w.ship.z = tally.z;
-    run(w, 120, () => w.flags.has('brook_alongside') || w.flags.has('frag_ledger'), false);
+    // (the ledger's card waits for Brook's line to be read, then opens there)
+    run(w, 120, () => w.flags.has('frag_ledger'), false);
     expect(w.flags.has(poiFlag('marlow'))).toBe(true);
     expect(w.flags.has('brook_alongside') || w.flags.has('frag_ledger')).toBe(true);
     // the place now goes by its name on the scan
