@@ -7,6 +7,8 @@ import { felt, upgradeFigures, type Fig } from '../sim/build';
 import { MARK_GLYPH, MARK_WORD, originOf, papersOf, tabMark, worn, type Mark } from '../sim/papers';
 import { profileOf } from '../sim/profile';
 import { stepOf } from '../sim/tutor';
+import { startHere } from '../sim/firstdock';
+import { coach, uncoach } from './coach';
 import type { World } from '../sim/world';
 import { $, GUARD, h, keys, type PadEdges } from './dom';
 import { icon, nodeIcon, paint } from './icons';
@@ -109,6 +111,13 @@ function fitWord(w: World, id: string, why: Block | null): string {
 /** The plain bay: one view of cards, no prices to read, closes on a pick. The Arcade's, and the training's one upgrade. */
 const isArcade = (w: World) => !w.bk || stepOf(w) === 'bay';
 
+/** The guided first visit's mark (sim/firstdock.ts): the one part to start with, in the Recommended tag's place. */
+function startTag(): HTMLElement {
+  const tag = h('span', 'pc-rec pc-start', '', h('b', '', `◆ ${t('Start here')}`));
+  tag.title = t('A good first upgrade: it helps when the chase comes.');
+  return tag;
+}
+
 /** The Recommended tag, up in the card's top row so the body text starts in the same place on every card; the reason is its tooltip. */
 function recTag(adv: Advice): HTMLElement {
   const tag = h('span', 'pc-rec', '', h('b', '', `◆ ${t('Recommended')}`));
@@ -198,7 +207,9 @@ export class BayPanel {
     this.linked = '';
     // the bay opens on the suggestions; the tabs are a step further in
     this.view = 'picks';
-    this.pick = 0;
+    // the guided first visit opens on its Start here part (sim/firstdock.ts)
+    const start = startHere(world);
+    this.pick = Math.max(0, start ? quickPicks(world.bayCtx()).findIndex((n) => n.id === start) : 0);
     // at a port the bay closes back onto the dock; in flight it launches
     const x = $('bay-x');
     x.replaceChildren(h('kbd', 'only-desktop', 'B'), ` ${t(world.docked ? 'Back to the dock' : world.bk ? 'Launch' : 'Return to flight')}`);
@@ -226,6 +237,7 @@ export class BayPanel {
   }
 
   close(): void {
+    uncoach();
     this.off?.();
     this.off = null;
     $('bay-pts').replaceChildren();
@@ -480,7 +492,7 @@ export class BayPanel {
     $('bay').classList.toggle('arcade', isArcade(w));
     this.tabs(w);
     if (this.view === 'picks') this.suggested(w);
-    else { this.web(w, this.view); this.inspector(w); }
+    else { uncoach(); this.web(w, this.view); this.inspector(w); }
     // after layout: the line from the chosen card to its part of the ship
     requestAnimationFrame(() => this.link());
     this.budgetBar(w);
@@ -618,13 +630,13 @@ export class BayPanel {
 
   /** The suggestions: three cards, what each does in a line, the number that matters, and the price on the button. */
   private suggested(w: World): void {
-    const picks = this.picks();
+    const picks = this.picks(), start = startHere(w), taught = !start && w.firstDock && w.firstDock.fitted > 0;
     this.pick = Math.min(this.pick, Math.max(0, picks.length - 1));
     const ctx = w.bayCtx();
     const cards = picks.map((n, i) => {
       const lv = w.levels[n.id] ?? 0, max = maxLevel(n.id), why = blockOf(n.id, ctx);
-      const why1 = w.advise(n.id);
-      const card = h('div', `pick-card${why ? ' short' : ' ready'}${i === this.pick ? ' sel' : ''}`);
+      const why1 = w.advise(n.id), first = n.id === start;
+      const card = h('div', `pick-card${why ? ' short' : ' ready'}${first ? ' start' : ''}${i === this.pick ? ' sel' : ''}`);
       const go = h('button', 'pc-go', '') as HTMLButtonElement;
       go.type = 'button';
       go.disabled = !!why;
@@ -634,7 +646,7 @@ export class BayPanel {
       card.addEventListener('click', () => this.choose(i));
       card.append(
         this.shot(n.tab),
-        h('span', 'pc-top', '', h('span', 'pc-oct', '', nodeIcon(n.id)), h('span', 'pc-tab', t(isArcade(w) ? ROLE_NAME[roleOf(n.id)] : TABS[n.tab].name)), ...(why1 ? [recTag(why1)] : []), ...this.stamp(n.id, 'pc-stamp'), h('kbd', 'only-desktop', String(i + 1))),
+        h('span', 'pc-top', '', h('span', 'pc-oct', '', nodeIcon(n.id)), h('span', 'pc-tab', t(isArcade(w) ? ROLE_NAME[roleOf(n.id)] : TABS[n.tab].name)), ...(first ? [startTag()] : why1 ? [recTag(why1)] : []), ...this.stamp(n.id, 'pc-stamp'), h('kbd', 'only-desktop', String(i + 1))),
         h('span', 'pc-name', nameOf(n.id)),
         max > 1 ? pips(lv, max, true) : h('span', 'pc-new', t(lv ? 'Fitted' : 'New')),
         h('span', 'pc-text', textOf(n.id, Math.min(max, lv + 1))),
@@ -645,10 +657,15 @@ export class BayPanel {
     });
     const empty = h('p', 'pick-none', t(w.bk ? 'No upgrade available yet · collect salvage to earn Cyrite' : 'Nothing to fit yet · break rock for Cyrite'));
     const arcade = isArcade(w);
-    $('bay-tab-h').replaceChildren(paint('tab_picks'), h('span', 'bw-n', t(arcade ? 'Pick one' : 'Suggested')), h('span', 'bw-s', t(w.bk && arcade ? 'Your first refit' : arcade ? 'Three refits for your ship' : 'Picked for your ship')));
+    $('bay-tab-h').replaceChildren(paint('tab_picks'), h('span', 'bw-n', t(arcade ? 'Pick one' : 'Suggested')), h('span', 'bw-s', t(w.bk && arcade ? 'Your first refit' : arcade ? 'Three refits for your ship' : start ? 'Your first upgrade · start with the marked part' : taught ? 'Fitted · back to the dock to cast off' : 'Picked for your ship')));
     $('bay-web').replaceChildren(h('div', 'pick-row', '', ...(cards.length ? cards : [empty])),
       ...(arcade ? [] : [h('p', 'pick-more', t('Want to plan your own build? Pick a part of the ship on the left.'))]));
     $('bay-insp').replaceChildren();
+    // the guided first dock (sim/firstdock.ts): a tooltip on the Start here part's card (over the ship, or under the card on a phone), then on the way back to the dock
+    const startCard = start ? $('bay-web').querySelector<HTMLElement>('.pick-card.start') : null;
+    if (startCard) coach(startCard, t('Start here · fit this part'), t('A good first upgrade: it helps when the chase comes.'));
+    else if (taught) coach($('bay-x'), t('Fitted · back to the dock'), t('Then cast off. Every dock sells supplies and fits upgrades.'), 'below');
+    else uncoach();
   }
 
   /** A window on the painted ship at the part a card is about: the card shows what it fits. */

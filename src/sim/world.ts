@@ -79,6 +79,7 @@ import {
 import type { BlastKind, GameEvent, PowerKind } from './events';
 import { CHITS_PER_CYRITE, cy, fluidPrice, refine, tankFor } from './purse';
 import { bonded, bondedPrice } from './charter';
+import { beginFirstDock, PATCH_SEEN, TAUGHT, type FirstDock } from './firstdock';
 import { newTutor, settleAtBay, skipTutor, stepOf, stepTutor, LESSON_NODE, type Tutor } from './tutor';
 import { Field, ROCK_KINDS, VOLATILE_BLAST, VOLATILE_DAMAGE, type Bulwark, type Rock } from './field';
 import { Ids, newId, useIds } from './ids';
@@ -400,6 +401,8 @@ export class World implements EncounterHost {
   }
   /** Docked at the port: `phase` is 'dock', or 'bay' while the bay is open there. */
   docked = false;
+  /** The first dock's guided visit (sim/firstdock.ts), while she is docked there. */
+  firstDock: FirstDock | null = null;
   /** What the fitted modules do (sim/modules.ts), worked out with the stats. */
   fx: Effects = effects({});
 
@@ -1084,9 +1087,13 @@ export class World implements EncounterHost {
     if (this.plates < this.stats.maxPlates && this.supplies >= this.patchCost && this.sinceHit >= PATCH_QUIET) {
       if ((this.patchT += dt) >= PATCH_TIME) {
         this.patchT = 0;
-        this.supplies -= this.patchCost;
+        const used = this.patchCost;
+        this.supplies -= used;
         this.repair(1);
-        this.events.push({ type: 'patched', plates: this.plates });
+        // the first patch of the Story says where the plate came from: the supplies (sim/firstdock.ts)
+        const first = !!this.bk && lockLifted(this.flags) && !this.flags.has(PATCH_SEEN);
+        if (first) this.flags.add(PATCH_SEEN);
+        this.events.push({ type: 'patched', plates: this.plates, used, first });
       }
     } else this.patchT = 0;
 
@@ -1552,6 +1559,7 @@ export class World implements EncounterHost {
     // the pickups in the tractor's reach come aboard with you
     for (const pk of [...this.pickups]) if (Math.hypot(pk.x - s.x, pk.z - s.z) < this.stats.tractor) { this.pickups.splice(this.pickups.indexOf(pk), 1); this.collect(pk); }
     this.events.push({ type: 'docked', name: b.port!.name });
+    this.firstDock = beginFirstDock(this);
     this.settleJobs('port');
     // the training's work bay is a settlement, one panel, and then straight back to flight (sim/tutor.ts)
     settleAtBay(this);
@@ -1594,7 +1602,7 @@ export class World implements EncounterHost {
     if (!this.canBuy(item)) return false;
     if (item === 'fuel') { this.cyrite -= this.fluidPrice; this.fuel++; return true; }
     this.cyrite -= this.prices[item];
-    if (item === 'supplies') this.supplies++;
+    if (item === 'supplies') { this.supplies++; if (this.firstDock) this.firstDock.bought++; }
     else this.repair(1);
     return true;
   }
@@ -1635,6 +1643,10 @@ export class World implements EncounterHost {
     this.docked = false;
     this.phase = 'play';
     if (this.bk) this.bk.castOff = true;
+    // the guided first visit is over, whatever she did; a hub's dock step ("Restock") is met by leaving it (content/hubs.ts)
+    if (this.firstDock) this.flags.add(TAUGHT);
+    this.firstDock = null;
+    if (this.bk?.def.hub) this.flags.add(`restocked_${this.bk.def.hub.stop}`);
     this.ship.invuln = Math.max(this.ship.invuln, 2);
   }
 
@@ -1926,6 +1938,7 @@ export class World implements EncounterHost {
   openBay(): boolean {
     if (this.bayClosed()) return false;
     this.phase = 'bay';
+    if (this.firstDock) this.firstDock.bay = true;
     if (!this.bk) { this.bayShown = { ids: quickPicks(this.bayCtx()).map((w) => w.id), at: this.levels }; this.run.bayOpens++; }
     return true;
   }
@@ -1995,6 +2008,7 @@ export class World implements EncounterHost {
     this.fitAboard();
     this.refit++;
     this.run.refit++;
+    if (this.firstDock) this.firstDock.fitted++;
     this.run.krailSpent += r.cost;
     this.events.push({ type: 'fitted', id });
     return null;

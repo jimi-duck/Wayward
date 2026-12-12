@@ -885,6 +885,8 @@ html.perf-nohud #hud { visibility: hidden; }
   /* the ship needs the room: the cards shrink to a glyph, a name and the price */
   #bay.picks .pc-rec, #bay.picks .bay-tab-h, #bay.picks .bi-pips, #bay.picks .pc-stamp, #bay.picks .pc-new { display: none; }
   #bay.picks .pc-shot, #bay.picks .pc-text { display: none; }
+  /* the guided first visit's Start here mark stays: it is the point of the screen (sim/firstdock.ts) */
+  #bay.picks .pc-rec.pc-start { display: inline; }
 
   /* the Arcade has nothing in its tabs to show on a phone: the ship gets the row */
   #bay.arcade .bay-tabs { display: none; }
@@ -1060,6 +1062,8 @@ html.perf-nohud #hud { visibility: hidden; }
 .pc-oct .ico-img { width: 28px; height: 28px; }
 .pc-tab { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 calc(var(--fs) * 1.05)/1 var(--font-rail); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
 .pc-rec { flex: none; font: 600 max(10px, calc(var(--fs) * .95))/1 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; color: var(--cy); white-space: nowrap; }
+/* Start here (the guided first visit): the player's steel blue, not teal, since it is what to do next */
+.pc-rec.pc-start { color: var(--hud-hi); }
 .pc-name { font: 700 clamp(17px, 1.7vw, 22px)/1.1 var(--font-head); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
 .pc-new { font: 600 calc(var(--fs) * 1.05)/1 var(--font-rail); letter-spacing: .14em; text-transform: uppercase; color: var(--cy); }
 .pc-text { font: 400 14px/1.4 var(--font-display); color: var(--ink-2); min-height: 2.8em; }
@@ -1437,3 +1441,25 @@ html.photo #hud, html.photo #pause, html.photo #touch, html.photo #pause-b, html
    line of text (docs/PERF.md, pass 17) */
 #comms:not([hidden]) ~ #pause { display: none; }
 
+
+/* ── a coach mark (ui/coach.ts): a tooltip pointing at the one control to press, for the guided first dock ──
+   The player's steel blue (what to do next), dark glass, a tight glow; it takes no taps. */
+.coach { position: fixed; z-index: 9000; max-width: min(320px, calc(100vw - 16px)); display: grid; gap: 4px; padding: 10px 14px 11px; pointer-events: none;
+  border: 1px solid var(--hud); background: rgba(var(--glass-ink-rgb), .96); box-shadow: 0 0 0 1px rgba(var(--blue-rgb), .18), 0 0 18px rgba(var(--blue-rgb), .28), 0 8px 24px rgba(var(--shade-2-rgb), .5); }
+.coach b { font: 700 15px/1.15 var(--font-head); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-hi); }
+.coach span { font: 400 14px/1.35 var(--font-display); color: var(--ink); }
+.coach::after { content: ""; position: absolute; left: calc(var(--ax, 50%) - 7px); width: 12px; height: 12px; background: rgba(var(--glass-ink-rgb), .96); border: 1px solid var(--hud); transform: rotate(45deg); }
+.coach.up::after { bottom: -7px; border-top: 0; border-left: 0; }
+.coach.down::after { top: -7px; border-bottom: 0; border-right: 0; }
+.coached { outline: 2px solid var(--hud); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .coach { animation: coach-in .25s ease-out both; }
+  .coached { animation: coach-ring 1.8s ease-in-out infinite; }
+}
+@keyframes coach-in { from { opacity: 0; } }
+@keyframes coach-ring { 50% { outline-offset: 6px; outline-color: rgba(var(--blue-rgb), .45); } }
+@media (max-height: 460px) {
+  .coach { max-width: min(250px, calc(100vw - 16px)); padding: 6px 10px 7px; gap: 2px; }
+  .coach b { font-size: 12px; letter-spacing: .06em; }
+  .coach span { font-size: 12px; line-height: 1.3; }
+}

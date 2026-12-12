@@ -36,7 +36,7 @@ stored, so nothing of the contract is saved and no migration was needed.
 | 6 The theft | same | `story_sam` (sheet G, ochre): "A way out", Sam's private channel, three short paragraphs: the code overrides the autopilot, and Ned Varga's yard, off the lane, will reprogram, repaint and rename her free if she holds in his ring. One action, "Input the code": the helm is hers (the flag `ship_stolen`), the notice "Autopilot overridden · Lane Control shut out", and Sam's "Don't dock. Ned's yard first. Go." She is still the company's grey hull. The objective turns to Ned's yard, a docking place of its own off the lane, and the Jump Gate holds until she has been (owner 2026-11-05). The recovery flag stays | Juno becomes a thief by one choice |
 | 7 Repaint | same | At Ned's yard, a station built into an asteroid (owner 2026-11-05): she flies into his ring and the autopilot takes the helm, holds her on the pad while lightning zaps the hull and the HUD glitches, then reboots (HUD dark, new colours) and flies her out of the front. Ned Varga, Sam's friend, a radio voice only, does it for nothing. The rename reveal (`src/render/reveal.ts`): her lights go out and come back white, one amber band sweeps the hull grey to a worn industrial yellow bow to stern, the old registry is struck out and WAYWARD written, the camera swings slowly 105° round to her flank (not with a hostile gun in range, not with reduced motion). The moment (owner 2026-11-06): notices "Reprogrammed" and "Repainted", the camera's pan as the autopilot flies her out, and a WAYWARD title card as she goes. No card after it (owner 2026-11-21): Ned says on the radio that she is done, then that he found a sealed partition in her core, wired to the jump drive. The flags `hull_repainted` and `ship_renamed` are the livery and the call sign, so a save loads yellow with no replay | The new identity, not a legal one |
 | 8 Archive | same | `story_wake` (sheet I): a written message left in a sealed partition of her core ("Sealed partition · stored message", "Unsent"): a mail head (to whoever flies her next, no name given, kept in the crew notes), five paragraphs in the writer's voice with 94% Krail reserves on the day the gate-closure order was signed, Halden's Reach next, and an unsigned sign-off. No headline figure and no record to open (the owner, 23 October 2026). One action, "Set course: Northfold" (the letter: through Northfold to Halden's Reach). Ned found the partition; the yard's reboot woke it, and it opens right after Ned's line, at a free moment, after the notice "Partition open · it woke on the reboot" (owner, 24 November 2026). Then "Registry: unregistered · Paint won't pass a scan" and one line from Sam. | One contradiction and a lead |
-| 9 Out | toward the depot, then the gate | Sam on the short tank (buy at the depot or mine), the objective "Fill the tank"; then an amber "Hull reported stolen · Kellern has called in Custody"; after Ned's yard the partition opens ("Partition open") and the archive's message follows, then the first Custody hull from behind. Nothing hunts her before the code, and no chance card comes in this system (owner, 30 October 2026) | The cost of the theft, cause before effect |
+| 9 Out | toward the gate | (Jump fluid is out of play since 28 November 2026, so there is no tank to fill; the depot is an optional call.) Then an amber "Hull reported stolen · Kellern has called in Custody"; after Ned's yard the partition opens ("Partition open") and the archive's message follows, then the first Custody hull from behind. Nothing hunts her before the code, and no chance card comes in this system (owner, 30 October 2026) | The cost of the theft, cause before effect |
 
 Save and load in the chain: every answer is banked at once (`bankAnswer`, the answered card with it), and a load restarts
 the system's sortie. A load during the recovery or on Sam's card flies her in again with the controls locked, and Sam's
@@ -77,6 +77,32 @@ black box recording.
 
 Nothing else locks. Every answer in the chain leads on (the raiders' offer is the one
 failure state).
+
+## The first dock (12 December 2026)
+
+The owner: the first stop needs to teach buying supplies and upgrading the ship. The first dock after Sam's code
+(Halden's Kellern Fuel Dock, or Ringhold's depot if she calls there first) is a guided visit, with no card of its own
+(`sim/firstdock.ts`):
+
+- The dock screen shows a strip of three steps, **Supplies · Refit · Cast off**, under the stock row, the step in hand
+  in the player's steel blue. The step itself is a **tooltip** that points at the control to press (`ui/coach.ts`): a
+  headline of what to do, a line of why, and a ring round the control (the Fill button, Open refit bay, Cast off). The
+  tooltip takes no taps. Nothing is locked: opening the bay skips the supplies step, and Cast off always works (owner,
+  12 December 2026: "more obvious, maybe even using tooltips").
+- The refit bay opens on Suggested with one part marked **Start here**: the first suggestion that defends the ship
+  (a chase is coming), else the first, with a tooltip on its card. It is fixed as she docks. After she fits a part a tooltip on Back to the dock says
+  "Fitted · back to the dock".
+- **Sam's top-up**: as she docks, if her Cyrite will not cover a full fill of supplies and the Start here part, Sam
+  sends the difference, at most `GIFT_MAX` (120). The Cyrite cell reads "+n from Sam" and the strip carries his line.
+  Once a journey (`sam_topup`).
+- Casting off ends the lesson (`stores_taught`), whatever she did. Halden's first step, now "Restock and refit at
+  Kellern Fuel Dock", is met by casting off from the dock (`restocked_halden`), not by Tobin's scene.
+- In flight, the first plate the supplies patch raises a green notice, "Plate patched · −3 supplies · they mend the
+  hull in flight" (`patch_seen`), and every patch's corner line names the supplies it used. The HUD already shows the
+  supplies count beside Cyrite.
+
+On a phone on its side the strip sits under the refit bay, so Cast off keeps its place; Sam's line is left to the
+Cyrite cell, and the tooltips flip above or below their control to stay on screen.
 
 ## The Arcade lesson
 
