@@ -705,6 +705,32 @@ export class Sector {
     this.ship.flashZone(zone);
   }
 
+  /**
+   * The arrival's wide shot is taken from round to the side of her, high and well back, so in a thick field a rock between
+   * the lens and the ship could fill the picture (owner, 12 December 2026: Halden's Reach). Of the arcs the rig can take, the
+   * one with the least rock across the line from the lens down to her; the first, as before, when nothing is in the way.
+   */
+  private openArc(world: World, s: { x: number; z: number; heading: number }): number {
+    let best = CameraRig.ARRIVE_ARCS[0]!, least = Infinity;
+    for (const arc of CameraRig.ARRIVE_ARCS) {
+      const [dx, dz, up] = this.rig.arriveShot(s.heading, arc);
+      const len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len, slope = up / len;
+      let cover = 0;
+      for (const r of world.field.rocks) {
+        const rx = r.x - s.x, rz = r.z - s.z;
+        // how far out along the line toward the lens, and how far off it
+        const u = rx * ux + rz * uz;
+        if (u < -r.r || u > len * 1.2) continue;
+        const off = Math.abs(rx * uz - rz * ux);
+        // in the way when it is across the line and its top stands above the sight line there
+        if (off < r.r * 1.15 && r.r > Math.max(0, u) * slope * 0.8) cover += r.r * r.r;
+      }
+      if (cover < least - 1e-6) { least = cover; best = arc; }
+      if (least === 0) break;
+    }
+    return best;
+  }
+
   /** The arrival sweep's share of the shot, 1 to 0: a beat held wide, then an easy swing in behind the ship. A fight or a pop-up cuts it short. */
   private arriveSweep(world: World, dt: number): number {
     if (this.arriveT < 0) return 0;
@@ -770,6 +796,7 @@ export class Sector {
     // the arrival looks at the stop's story place, if it has one in sight now
     const sp = this.arriveT >= 0 ? world.storyPlace : null;
     this.rig.aim = sp ? { x: sp.x, z: sp.z } : null;
+    if (this.arriveT === 0 && !sp) this.rig.arriveArc = this.openArc(world, s);
     this.rig.arrive = this.arriveSweep(world, dt);
     this.drift(world, uiDt);
     this.rig.warp.lens = wt >= 0 ? lens(wt) : 0;

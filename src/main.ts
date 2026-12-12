@@ -402,7 +402,8 @@ function boot(review: typeof import('./review') | null): void {
     if (d.home && !intro) world.train();
     if (!d.home && started) settle();
     if (d.expanse) hud.note(world, `${t(d.name)} · ${t('Free flight · hubs, raids, no end')}`);
-    else hud.note(world, d.home ? t('Clear the yards · head for the Jump Gate') : d.first && !lockLifted(j.carry.flags) ? t('Dock at the company port') : d.hub ? `${d.name} · ${t('Jump Gate locked')}` : `${d.name} · ${t('Jump to {name}', { name: t(d.dest) })}`);
+    // through a Jump Gate the title card names the system and the objective says what is next: no third line saying both
+    else if (!hud.arriving) hud.note(world, d.home ? t('Clear the yards · head for the Jump Gate') : d.first && !lockLifted(j.carry.flags) ? t('Dock at the company port') : d.hub ? `${d.name} · ${t('Jump Gate locked')}` : `${d.name} · ${t('Jump to {name}', { name: t(d.dest) })}`);
   };
   /** Between systems: the chart, to plot the next jump. */
   const openChart = (lines: string[]) => {
