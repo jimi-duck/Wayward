@@ -23,6 +23,9 @@ import { DAY_SECONDS, halfDays } from './hunt';
 import { SCRIPT } from '../content/script';
 
 const SCRIPT_BY_ID = new Map(SCRIPT.map((r) => [r.id, r]));
+/** Units at which a Thren hull counts as met (World.meetThren): close enough to see on screen. */
+const THREN_SIGHT = 420;
+const THREN_MET = 'thren_met', THREN_SIGHTED = 'thren_sighted';
 /** Seconds the drive waits at the gate for the story to finish a line (World.listening). */
 const LISTEN = 12;
 /** ...and for a main beat's line still to be said. */
@@ -978,7 +981,7 @@ export class World implements EncounterHost {
     this.field.step(dt, s.x, s.z, this.bk ? { ...p, rockHp: p.rockHp * MINE_HP, rich: this.richShare } : p);
     // under recovery nothing comes for her at all (the arcade's waves are not the Story's)
     // ...and from the code to the paint bay nothing comes either (owner, 5 November 2026): no pursuit, no swarm, no jam
-    if (this.bk) { if (!held) { this.pursue(t); if (!(this.bk.def.first && paintDue(this.flags))) { this.swarm(t); this.jam(dt); } } }
+    if (this.bk) { if (!held) { this.pursue(t); if (!(this.bk.def.first && paintDue(this.flags))) { this.swarm(t); this.jam(dt); } } this.meetThren(); }
     // the Arcade's first-run lesson flies alone: the first wave waits until it is over
     else if (!this.tutor || this.tutor.done) this.spawn(t, p);
     this.stepAliens(dt, t, p);
@@ -1522,6 +1525,18 @@ export class World implements EncounterHost {
     b.nextSwarm = Math.min(b.nextSwarm, t + SWARM_DRAWN);
     this.flags.add('thren_drawn');
     if (b.def.script) this.flags.add(`thren_drawn_${b.def.script}`);
+  }
+
+  /**
+   * The first Thren hull she meets in the Story, wherever it is: ADA-1 says what is known of them, at once (a quick follow-up opens in a
+   * fight too: the first sight of them is when it matters). Once a journey; a save that has met them already has `thren_met`.
+   */
+  private meetThren(): void {
+    if (this.flags.has(THREN_MET) || this.flags.has(THREN_SIGHTED) || !this.flags.has(ON_ROAD) || this.tutor || !this.alive) return;
+    const s = this.ship;
+    if (!this.aliens.some((a) => a.faction === 'thren' && Math.hypot(a.x - s.x, a.z - s.z) < THREN_SIGHT)) return;
+    this.flags.add(THREN_SIGHTED);
+    this.follows.push({ card: 'ada_thren', at: this.runTime + 1.5, quick: true });
   }
 
   /** Navigation scrambles near Thren hulls, and settles once they are gone. */
