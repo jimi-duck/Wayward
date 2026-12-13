@@ -2431,7 +2431,9 @@ export class World implements EncounterHost {
   /** A job dealt at the point of interest she is in, its call not yet answered: the place itself is where to go. */
   get areaJobWaits(): boolean {
     const a = this.hereArea, st = this.stage;
-    return !!a && !!st && !st.taken && !st.result && Math.hypot(st.x - a.x, st.z - a.z) < a.r;
+    // (only a job that is on: Brook's transport at Copperline waits for its story card, so it was never coming while she sat at Kellern's
+    // dock under a marker that said to; owner, 13 December 2026: "trapped in a waiting room")
+    return !!a && !!st && st.begun && !st.taken && !st.result && Math.hypot(st.x - a.x, st.z - a.z) < a.r;
   }
   /** The point of interest she is in, where it stands. */
   private get hereArea(): { x: number; z: number; r: number; name: string; sym: 'dock' | 'signal' | 'hostile' } | null {
@@ -2819,7 +2821,8 @@ export class World implements EncounterHost {
     // the stored message follows Ned's line: no radio chatter slips in between them
     this.floor.cardDue = this.wakeHerald && !this.cardsSeen.has(WAKE_BEAT);
     // a Sentinel listening holds its question for the story's lines: they come one after another, not a hub's twenty seconds apart
-    this.floor.rush = this.relay.phase === 'ask' && this.phase === 'play';
+    // (and while she waits at the gate for the story to finish talking: the drive holds for it, so the hub's spacing would only keep her there)
+    this.floor.rush = (this.relay.phase === 'ask' || this.listenAt < Infinity) && this.phase === 'play';
     this.floor.take(this.events, this.runTime);
     const e = this.floor.step(this.runTime, this.phase === 'play' && !this.call && this.alive);
     if (e) {
@@ -2852,6 +2855,20 @@ export class World implements EncounterHost {
     this.floor.opened(this.runTime, def.id);
     if (this.stage && this.stage.rangAt === null && def.id === this.stage.def.card) this.stage.rangAt = this.runTime;
     this.events.push({ type: 'call', id: def.id, tier: o.tier as 'important' | 'routine', kind: def.kind, from: o.def.from, title: o.def.title, seconds: this.callUntil - this.runTime });
+  }
+
+  /**
+   * A job's call still ringing when the story's own moment is due (a Sentinel's question): it is put back, not lost. The channel closes
+   * without counting as ignored, and the job rings again once the moment is over (sim/stage.ts re-offers a call the desk let go), so
+   * neither waits on the other (owner, 13 December 2026: no waiting room for a timer to run out).
+   */
+  holdCall(): void {
+    const o = this.call;
+    if (!o) return;
+    this.call = null;
+    this.desk.closed(this.runTime);
+    this.floor.closed(this.runTime);
+    this.events.push({ type: 'callEnd', id: o.def.id, lapsed: false });
   }
 
   /** Nobody answered: the channel closes and nothing happens. */

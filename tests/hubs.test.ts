@@ -92,6 +92,16 @@ describe('the Reach as a hub system', () => {
     expect(w.bk!.jumpT).toBeGreaterThanOrEqual(0);
   });
 
+  it('never leaves the marker on Kellern’s dock for a job that is not coming (owner, 13 December 2026: no waiting rooms)', () => {
+    const w = halden();
+    w.flags.add('restocked_halden'); w.flags.add('stores_taught');
+    const port = w.bk!.port!;
+    for (let i = 0; i < Math.round(4 / STEP); i++) { w.ship.x = port.x + 2; w.ship.z = port.z; w.ship.vx = w.ship.vz = 0; w.ship.invuln = 99; w.step(STEP, NO); if (w.comms ?? w.call) w.answer((w.comms ?? w.call)!.def.choices[0]!.id); }
+    // Brook's transport is dealt in the dock's place, but waits for its story card: it is not a job to wait for here
+    if (w.areaJobWaits) expect(w.stage?.begun).toBe(true);
+    expect(guideTarget(w)?.kind).not.toBe('port');
+  });
+
   it('plays a place’s old script when she flies into it', () => {
     const w = halden();
     const tally = w.bk!.areas!.find((a) => a.script === 'marlow')!;
