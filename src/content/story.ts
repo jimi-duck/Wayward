@@ -158,6 +158,7 @@ const GIST: Record<string, string> = {
   "story_sam": "Sam has a code to override the owner lock",
   "story_wake": "ADA-1 wakes · Ada’s key in her core",
   "sentinel_covenant": "The first Sentinel wakes · it gives back the Covenant",
+  "ada_thren": "ADA-1 on the Thren: what is known of them",
   "story_core_catchup": "ADA-1 · the ship’s Warden core",
   "story_registry": "Lane checkpoint · your registry decides",
   "story_warden": "A retired Warden heard the shutdown order",
@@ -377,6 +378,17 @@ export const STORY_CARDS: CardDef[] = [
     cargo: 'The first Sentinel · awake',
     choices: [
       { id: 'go', label: 'I will', tone: 'help', hint: 'Every Sentinel you reactivate keeps the Covenant again.', win: { text: 'The Covenant · one gate keeps it again', flag: 'covenant_heard' } },
+    ],
+  }),
+  story({
+    // the first Thren hull she meets, wherever that is: ADA-1 says what is known of them, once in the whole game (owner, 13 December
+    // 2026: "a better intro to the aliens when you first meet them"). What they are is still never explained (docs/LORE.md)
+    id: 'ada_thren', kind: 'warning', caller: 'core', glass: 'ochre', status: 'Thren hulls close by', quote: true, handover: true,
+    from: 'ADA-1 · Warden core', title: 'The Thren',
+    text: 'Thren hulls, Juno. Nobody knows what they are or where they come from.\nThey follow moving Cyrite. Since the Sentinels went offline there’s been nothing to warn ships off, and they hit the lanes harder every year.\nGunfire draws more of them, and navigation scrambles near them. Don’t start a fight you can’t finish.',
+    cargo: 'Unknown hulls · they follow the Cyrite',
+    choices: [
+      { id: 'ok', label: 'Keep moving', tone: 'help', hint: 'Gunfire draws more · navigation scrambles near them', win: { text: 'The Thren · ADA-1 is watching them', flag: 'thren_met' } },
     ],
   }),
   // ── Act II, the Reach ───────────────────────────────────────────────────

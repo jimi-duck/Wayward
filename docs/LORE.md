@@ -86,7 +86,11 @@ call them the sleepers.
 
 ## The others out there
 
-The Thren follow moving Cyrite and are never explained. The Voice, machine minds
+The Thren follow moving Cyrite and are never explained. The first time a Thren hull
+comes within sight, ADA-1 says what is known (card `ada_thren`, flag `thren_met`):
+nobody knows what they are; they follow moving Cyrite; with the Sentinels offline
+nothing warns ships off, so they hit the lanes harder every year; gunfire draws more,
+and navigation scrambles near them. The Voice, machine minds
 from Accord fabrication, remember the Accord from the other side. Neither was ever
 the reason the gates were locked.
 
