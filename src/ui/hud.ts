@@ -1,8 +1,6 @@
 import { SETTING_DEFS, settingOf } from '../content/skies';
 import { hubBoard, type Board } from '../sim/hubboard';
-import { artImg } from './art';
-import { HUB_REGION } from '../content/art';
-import { guideTarget, fix, storyTarget } from '../sim/guide';
+import { guideTarget, fix, storyTarget, inFight } from '../sim/guide';
 import { coursePlace, symOf } from '../sim/nav';
 import { SCAN_LINE } from '../sim/floor';
 import { replay } from './replay';
@@ -193,6 +191,10 @@ export class Hud {
   private centreKey = '';
   /** The run that ended in a jump: the next run's first frame shows the new system's title card. Seconds the card has left. */
   private jumpedRun: unknown = null;
+  /** The title card has its one line under the name already. */
+  private tcLine = false;
+  /** A jump's arrival is under way: the new system's title card is due or up (main.ts says nothing of the system itself then). */
+  get arriving(): boolean { return this.jumpedRun !== null || this.titleT > 0; }
   private titleT = 0;
   /** The arrival line the title card's kicker shows. */
   private kicker: object | null = null;
@@ -295,7 +297,8 @@ export class Hud {
         case 'storyNotice':
           // the arrival scan, while the title card is up, is the card's last line, not a second message
           // (the HUD & Navigation brief, 4 December 2026: no 'scanning' panels in flight; the scan still paces the floor)
-          if (e.headline === SCAN_LINE) { if (this.titleT > 0) text($('tc-s'), t(e.headline)); break; }
+          // ...and only when the card has no other line under the name: one line under it at most (owner, 12 December 2026)
+          if (e.headline === SCAN_LINE) { if (this.titleT > 0 && !this.tcLine) text($('tc-s'), t(e.headline)); break; }
           this.notify(world, { type: e.tone === 'amber' ? 'warning' : e.tone === 'red' ? 'denied' : 'arrival', headline: e.headline, reason: e.reason, key: `story:${e.headline}` });
           if (e.headline !== SCAN_LINE) heard('', e.reason ? `${t(e.headline)} · ${t(e.reason)}` : t(e.headline), '');
           break;
@@ -455,6 +458,10 @@ export class Hud {
       $('tc-k').dataset.tone = world.arrivalLine.tone;
     }
     if (this.titleT > 0 && (this.titleT -= dt) <= 0) $('title-card').classList.remove('on');
+    // while a jump's title card is up the rest of the HUD steps back, so the new system and its name are all there is to see;
+    // a fight brings it straight back (hud.css :root.arriving). Between the gate and the new system (the jump map) it is already away,
+    // so the new system never opens on the last one's HUD fading out
+    document.documentElement.classList.toggle('arriving', (this.jumpedRun !== null && world.phase === 'over') || this.titleT > 0.8 && !$('title-card').classList.contains('name') && !inFight(world) && world.phase === 'play');
     this.notifier.step(dt);
     if (this.gainT > 0 && (this.gainT -= dt) <= 0) this.gain = 0;
     this.textClock += dt;
@@ -1114,21 +1121,19 @@ export class Hud {
     delete $('tc-k').dataset.tone;
     this.kicker = null;
     text($('tc-t'), d.name);
-    // what she got away from on the jump in (sim/journey.ts ESCAPED_LINES)
-    text($('tc-s'), d.escaped ? t(d.escaped) : '');
-    // Juno's own line for the place, on the road (content/log.ts)
-    text($('tc-l'), d.log ? `“${t(d.log)}”` : '');
-    // a hub system's cold open: the region's question under her line, the episode's first words (content/hubs.ts)
-    text($('tc-q'), d.hub ? t(d.hub.question) : '');
+    // one line under the name at most (owner, 12 December 2026: the arrival had too much going on): a hub's cold open asks the
+    // region's question (content/hubs.ts); elsewhere Juno's own line for the place (content/log.ts), or what she got away from
+    // on the jump in (sim/journey.ts ESCAPED_LINES)
+    const line = d.hub ? t(d.hub.question) : d.log ? `“${t(d.log)}”` : d.escaped ? t(d.escaped) : '';
+    this.tcLine = !!line;
+    text($('tc-q'), d.hub ? line : '');
+    text($('tc-l'), !d.hub && d.log ? line : '');
+    text($('tc-s'), !d.hub && !d.log ? line : '');
     const el = $('title-card');
-    // a hub's cold open: the region's plate, soft behind the name (art delivery of 6 December 2026)
-    el.querySelector('.tc-plate')?.remove();
-    const plate = d.hub?.stop && HUB_REGION[d.hub.stop] ? artImg('opener', HUB_REGION[d.hub.stop]!, 'tc-plate') : null;
-    if (plate) el.prepend(plate);
     el.classList.remove('on', 'name');
     void el.offsetWidth;
-    // a line of hers takes a little longer to read, and the question longer again
-    const secs = TITLE_SECS + (d.log ? 2 : 0) + (d.hub ? COLD_OPEN_SECS : 0);
+    // a line of hers takes a little longer to read, and a hub's question longer again
+    const secs = TITLE_SECS + (d.hub ? COLD_OPEN_SECS : d.log ? 2 : 0);
     el.style.setProperty('--tc-secs', `${secs}s`);
     el.classList.add('on');
     this.titleT = secs;
@@ -1143,6 +1148,7 @@ export class Hud {
     text($('tc-s'), t('Reprogrammed · Repainted · Renamed'));
     text($('tc-l'), '');
     text($('tc-q'), '');
+    this.tcLine = true;
     const el = $('title-card');
     el.classList.remove('on');
     el.classList.add('name');

@@ -254,7 +254,7 @@ stop before a cut one. One past the Narrows keeps its chart. `tests/shortreach.t
 - **The places are built like ships** (`render/places.ts`): plated octagonal bodies from `render/parts.ts`, glazed noses, lit
   ports, docking collars on the side she comes alongside, drives, tanks, a dish; the wreck's stern knocked askew with ribs bare
   in the gap; the buoy a turned float with a lattice mast and solar wings. About twice their old size.
-- **Juno's log.** A jump's title card carries one line of hers under the system's name (`content/log.ts`, German in
+- **Juno's log.** A jump's title card carries one line of hers under the system's name (a hub's question takes its place) (`content/log.ts`, German in
   `i18n/de/log.ts`), 13 words at most, on the road only. On phones it sits above the name. `tests/log.test.ts`.
 
 ## The Marches, six stops (22 November 2026)

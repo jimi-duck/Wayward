@@ -52,9 +52,13 @@ const WARP_PULL = 0.18;
 const REVEAL_ARC = MathUtils.degToRad(105);
 const REVEAL_ELEV = MathUtils.degToRad(9);
 const REVEAL_PULL = 0.35;
-/** A jump arrival (render/sector.ts): the shot opens wide, high and round to the side, then swings in behind the ship. */
+/**
+ * A jump arrival (render/sector.ts): the shot opens wide, low and round to the side, then swings in behind the ship. Low, so it
+ * looks out across the plane at the new system's sky; from high it looked down into the far rock under the plane, which filled
+ * the picture (owner, 12 December 2026: Halden's Reach).
+ */
 const ARRIVE_ARC = MathUtils.degToRad(120);
-const ARRIVE_ELEV = MathUtils.degToRad(30);
+const ARRIVE_ELEV = MathUtils.degToRad(12);
 const ARRIVE_PULL = 1.1;
 /** Photo mode: further off and lower. */
 const PHOTO_PULL = 0.45;
@@ -123,6 +127,8 @@ export class CameraRig {
   arrive = 0;
   /** What the arrival looks at (the stop's story place, render/sector.ts): the sweep turns the shot from behind her toward it, instead of its arc. */
   aim: { x: number; z: number } | null = null;
+  /** Radians the arrival's opening shot stands round to the side; render/sector.ts picks the side the rock leaves open. */
+  arriveArc = ARRIVE_ARC;
   /** Radians the shot has drifted round the ship (a paused world, photo mode: render/sector.ts). */
   drift = 0;
   /** 0 to 1: photo mode's framing, a little further off and lower, so more of the sky shows. */
@@ -161,6 +167,20 @@ export class CameraRig {
   kick(amount: number): void {
     this.recoil = Math.min(0.6, this.recoil + amount);
   }
+
+  /**
+   * Where the arrival's opening shot stands for an arc round the ship, as an offset from her: across, along (the sim's x and
+   * z) and up. Only the chase framing's numbers, without the moment's extras: enough to see what rock stands in the way.
+   */
+  arriveShot(heading: number, arc: number): [number, number, number] {
+    const F = FRAMES.chase, tanV = Math.tan(MathUtils.degToRad(F.fov) / 2);
+    const dist = Math.max(F.h / (2 * tanV), F.w / (2 * tanV * this.aspect)) * (ZOOMS[this.zoom] ?? 1) * this.pull * (1 + ARRIVE_PULL);
+    const yaw = heading + arc, back = Math.cos(ARRIVE_ELEV) * dist;
+    return [-Math.cos(yaw) * back, Math.sin(yaw) * back, Math.sin(ARRIVE_ELEV) * dist];
+  }
+
+  /** Arrival arcs to try, best first when nothing is in the way: round to one side, the other, or half as far. */
+  static readonly ARRIVE_ARCS = [ARRIVE_ARC, -ARRIVE_ARC, ARRIVE_ARC / 2, -ARRIVE_ARC / 2, 0];
 
   snap(s: CameraSubject): void {
     const [gx, gz] = this.goal(s);
@@ -208,7 +228,7 @@ export class CameraRig {
     const dist = (Math.max(F.h / (2 * tanV), F.w / (2 * tanV * this.aspect)) + (reduceMotion ? 0 : this.recoil)) * this.zoomNow * this.pull * (1 - 0.12 * this.bay) * (1 + (reduceMotion ? 0 : WARP_PULL * lens)) * (1 + REVEAL_PULL * this.reveal) * (1 + ARRIVE_PULL * this.arrive) * (1 + PHOTO_PULL * this.photo);
 
     // forward along the yaw, and the camera behind and above
-    let yaw = this.yaw + REVEAL_ARC * this.reveal + (this.aim ? 0 : ARRIVE_ARC * this.arrive) + this.drift;
+    let yaw = this.yaw + REVEAL_ARC * this.reveal + (this.aim ? 0 : this.arriveArc * this.arrive) + this.drift;
     // an arrival with a place to see: the shot looks from behind her toward it, so it stands up in the picture past her
     if (this.aim && this.arrive > 0) yaw += angleDelta(yaw, Math.atan2(-(this.aim.z - this.target.z), this.aim.x - this.target.x)) * this.arrive;
     const fx = Math.cos(yaw), fz = -Math.sin(yaw);

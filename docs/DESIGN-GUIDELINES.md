@@ -71,8 +71,8 @@ is one of four kinds.
   with Calloway's questions first: give up the Cyrite and go quietly, or say
   nothing and fly back in with the cutter's clock already run.
 - **Episodes** (`content/chapters.ts`): a hub's arrival title card holds a
-  little longer and shows the region's question under Juno's line (the cold
-  open). Once the hub's gate is awake and the sky has been calm for
+  little longer and shows the region's question under the name, in place of
+  Juno's line (the cold open). Once the hub's gate is awake and the sky has been calm for
   `CHAPTER_CALM` seconds, a chapter close holds the world: her own answers to
   the relay and how it took them, who stood with her, and what comes next
   with its question. One button, "Fly on". It shows once.
@@ -230,8 +230,13 @@ its own colour mood (docs/SKY.md). The HUD guards itself instead:
   the brightest sky in the review world (`?dev`), at desktop and phone sizes.
 - **Moments, not pop-ups.** A jump arrival's title card is a film title: no box,
   a feathered halo, low in the middle under the ship, gone in about eight seconds.
-  While it and the camera's sweep play, nothing else speaks: the scan is the card's
-  last line, and every other line, card and call waits (`FLOOR.arrival`, 9 s).
+  It has a kicker, the name and one line under it at most (a hub's question, else
+  Juno's line, else what she got away from, else the scan), and no picture behind it.
+  While it is up the rest of the HUD steps back (`:root.arriving`) and the system is
+  not named a second time in the log; a fight brings the HUD back at once. While it
+  and the camera's sweep play, nothing else speaks: every other line, card and call
+  waits (`FLOOR.arrival`, 9 s). The sweep opens low and round to the side, on the
+  side the field leaves open (`Sector.openArc`), so it looks across at the new sky.
 
 ## Type and contrast
 
