@@ -269,6 +269,8 @@ export class RelayWake {
   private heldBack(dt: number): boolean {
     this.waitT += dt;
     this.w.dropRadio((id) => /^(sentinel_refuse|gov_pass|resident_)/.test(id));
+    // a job's call ringing has the screen until she answers it or it lapses (its own countdown): the question never covers it
+    if (this.w.call) return true;
     return this.waitT < (this.w.mainUnheard ? HEAR_WAIT_MAIN : HEAR_WAIT) && this.w.floor.holding;
   }
 
