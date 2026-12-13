@@ -227,25 +227,22 @@ describe('waking a Sentinel (the uplink, plan "Reopen the spaceways")', () => {
     expect(w.traffic?.arrived ?? 0).toBeGreaterThanOrEqual(2);
   });
 
-  it('keeps its question back while a job is calling: the call has the screen until she answers it', () => {
+  it('puts a ringing job call back for its question, and the job rings again after: nobody waits out a countdown', () => {
     const { w, rl } = hearing([]);
     const L = w.bk!.lane;
-    const hold = (secs: number, answerCall: boolean) => {
-      for (let i = 0; i < Math.round(secs / STEP); i++) {
-        w.ship.invuln = 99; w.ship.x = rl.x; w.ship.z = rl.z; w.ship.vx = w.ship.vz = 0;
-        w.step(STEP, NO); w.events.length = 0;
-        expect(!!(w.comms && w.call)).toBe(false);
-        if (answerCall && w.call) w.answer(w.call.def.choices[0]!.id);
-      }
-    };
     for (let i = 0; i < Math.round(20 / STEP); i++) { w.ship.x = L.x + (L.x - rl.x) * 1.8; w.ship.z = L.z + (L.z - rl.z) * 1.8; w.step(STEP, NO); w.events.length = 0; if (w.comms ?? w.call) w.answer((w.comms ?? w.call)!.def.choices[0]!.id); }
     (w as unknown as { openCall(d: unknown): void }).openCall(CARD_BY_ID.sc_distance);
-    hold(10, false);
-    expect(w.sentinelPhase).toBe('ask');
-    expect(w.comms).toBeNull();
-    hold(1, true);
-    hold(1, false);
-    expect(w.comms).not.toBeNull();
+    let asked = -1;
+    for (let i = 0; i < Math.round(12 / STEP); i++) {
+      w.ship.invuln = 99; w.ship.x = rl.x; w.ship.z = rl.z; w.ship.vx = w.ship.vz = 0;
+      w.step(STEP, NO); w.events.length = 0;
+      expect(!!(w.comms && w.call)).toBe(false);
+      if (w.comms && asked < 0) asked = w.runTime;
+      if (w.comms) w.answer(w.comms.def.choices[0]!.id);
+    }
+    // the question came while the call's 30 s were still running, and the call was not counted as ignored
+    expect(asked).toBeGreaterThan(0);
+    expect(w.run.cards.some((c) => c.id === 'sc_distance' && c.choice === 'lapsed')).toBe(false);
   });
 
   it('believes her when she has found enough of the records, and opens the gate itself in about five seconds', () => {
