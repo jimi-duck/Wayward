@@ -446,6 +446,9 @@ export class Hud {
   update(world: World, sector: Sector, dt: number): void {
     this.glitch(world.yardGlitch);
     this.reboot(world.yardReboot);
+    // Ned's yard can be skipped while it plays (World.yardSkippable); the button and Enter both call World.skipYard (main.ts)
+    const skip = world.yardSkippable;
+    if ($('yard-skip').hidden === skip) { $('yard-skip').hidden = !skip; if (skip) text($('yard-skip').firstElementChild as HTMLElement, t('Skip')); }
     this.aim.update(world, sector, dt);
     // the heading tape, with the objective on it; it also says whether this is travel or a fight
     this.guide.update(world, sector.shipNow.heading, dt);

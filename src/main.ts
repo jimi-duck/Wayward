@@ -1146,6 +1146,8 @@ function boot(review: typeof import('./review') | null): void {
     if (logOpen()) { if (e.code === 'Backspace' || e.code === 'KeyL') showLog(false); return; }
     if (sofarOpen()) { if (e.code === 'Backspace') showSoFar(false); return; }
     if (e.code === 'KeyL' && world.mode === 'breakout' && !callHold) { if (!loop.paused) setPaused(true); showLog(true); return; }
+    // Enter skips Ned's yard while it plays (World.skipYard)
+    if (e.code === 'Enter' && !loop.paused && world.yardSkippable) { e.preventDefault(); world.skipYard(); return; }
     // Q asks ADA-1 where things stand (sim/ask.ts): in flight only
     if (e.code === 'KeyQ' && !loop.paused && !callHold && !e.repeat) { askAda(); return; }
     // G (or a click on the objective) switches the autopilot on or off (sim/autopilot.ts): in flight only
@@ -1226,6 +1228,7 @@ function boot(review: typeof import('./review') | null): void {
   act('p-set', () => showSettings(!settingsOpen()));
   act('p-back', () => showSettings(false));
   act('p-log', () => showLog(!logOpen()));
+  act('yard-skip', () => world.skipYard());
   act('p-nav', () => showNav(true));
   act('p-course', () => showNav(true));
   act('nav-go', () => nav.go());

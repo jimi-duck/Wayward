@@ -247,6 +247,9 @@ export class Floor {
    */
   blocksCard(now: number): boolean { return this.hush || (now < this.floorUntil && now - this.lastVoice < CARD_READ); }
 
+  /** A scene was skipped: the radio is free at once (what was said before it stays in the log). */
+  cut(now: number): void { this.floorUntil = Math.min(this.floorUntil, now); this.quietUntil = Math.min(this.quietUntil, now); this.lastVoice = -Infinity; }
+
   /** A radio line is on screen: a card waits for it to be read, never cuts it off. */
   speaking(now: number): boolean { return now < this.floorUntil; }
 

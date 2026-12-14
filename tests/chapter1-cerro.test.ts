@@ -64,8 +64,8 @@ describe('chapter one: Cerro, on every seed', () => {
     expect(w.phase, `docked and the account is up (${dbg})`).toBe('comms');
     expect(w.comms?.def.id).toBe('story_bay');
     expect(w.answer('install')).toBe(true);
-    // the next step waits for Sam to finish what he is saying about the bay (sim/tutor.ts TALK_WAIT)
-    run(w, 35, () => stepOf(w) === 'haul');
+    // the next step never waits for Sam to finish (owner, 14 December 2026: the radio is never a blocker)
+    run(w, 3, () => stepOf(w) === 'haul');
     expect(w.levels[LESSON_NODE]).toBe(1);
     expect(w.phase).toBe('play');
     expect(stepOf(w)).toBe('haul');
