@@ -67,9 +67,9 @@ describe('the Reach as a hub system', () => {
     expect(w.bk!.def.hub).toBe(HUBS.halden);
     expect(Math.hypot(w.bk!.lane.x, w.bk!.lane.z)).toBeCloseTo(HUBS.halden!.lane, 0);
     const pois = w.seenPlaces().filter((p) => p.kind === 'poi').map((p) => p.name);
-    expect(pois).toEqual(['Shuttle', 'Beacon']);
+    expect(pois).toEqual(['Beacon']);
     expect(w.storyGoal().main).toBe('Who ordered the gates to be shut?');
-    expect(w.storyGoal().quiet).toContain('3 places on the scan not visited');
+    expect(w.storyGoal().quiet).toContain('2 places on the scan not visited');
   });
 
   it('keeps the Jump Gate dark until the order is in and the Sentinel is awake', () => {
@@ -104,16 +104,25 @@ describe('the Reach as a hub system', () => {
 
   it('plays a place’s old script when she flies into it', () => {
     const w = halden();
-    const tally = w.bk!.areas!.find((a) => a.script === 'marlow')!;
-    w.ship.x = tally.x; w.ship.z = tally.z;
-    // (the ledger's card waits for Brook's line to be read, then opens there)
-    run(w, 120, () => w.flags.has('frag_ledger'), false);
-    expect(w.flags.has(poiFlag('marlow'))).toBe(true);
-    expect(w.flags.has('brook_alongside') || w.flags.has('frag_ledger')).toBe(true);
+    const gap = w.bk!.areas!.find((a) => a.script === 'branford')!;
+    w.ship.x = gap.x; w.ship.z = gap.z;
+    // Hester's opener is the Gap's old script
+    let heard = false;
+    run(w, 90, () => (heard ||= w.events.some((e) => e.type === 'ping' && e.text.includes('Hester here'))), false);
+    expect(w.flags.has(poiFlag('branford'))).toBe(true);
+    expect(heard).toBe(true);
     // the place now goes by its name on the scan
     w.ship.x = 0; w.ship.z = 0;
     run(w, 1, () => false, false);
-    expect(w.seenPlaces().some((p) => p.kind === 'poi' && p.name === 'Tallyhouse')).toBe(true);
+    expect(w.seenPlaces().some((p) => p.kind === 'poi' && p.name === 'Miners’ Gap')).toBe(true);
+  });
+
+  it('has Brook give her the books at the fuel dock and send her to Ilse, with no Tallyhouse to fly to', () => {
+    const w = halden();
+    expect(w.bk!.areas!.some((a) => a.script === 'marlow')).toBe(false);
+    w.flags.delete('ilse_lead');
+    w.berthSeen('halden_dock');
+    for (const f of ['ilse_lead', 'frag_ledger', 'brook_met', 'clue_sig_reach']) expect(w.flags.has(f), f).toBe(true);
   });
 
   it('deals a place’s old job in person when she flies into it, and hands back each job met', () => {
@@ -143,10 +152,9 @@ describe('the Reach as a hub system', () => {
     expect(b.steps[0]!.done).toBe(true);
     expect(b.now?.text).toBe('Find the order');
     expect(b.steps[2]!.at?.name).toBe('Gate Sentinel');
-    expect(b.places.map((p) => p.name)).toEqual(['Kellern Fuel Dock', 'Shuttle', 'Beacon']);
-    // the shuttle lies to port of her line, the beacon to starboard
-    const sh = w.bk!.areas!.find((a) => a.script === 'marlow')!, be = w.bk!.areas!.find((a) => a.script === 'branford')!;
-    expect(bearing(w, sh.x, sh.z)).toBeLessThan(0);
+    expect(b.places.map((p) => p.name)).toEqual(['Kellern Fuel Dock', 'Beacon']);
+    // the beacon lies to starboard of her line
+    const be = w.bk!.areas!.find((a) => a.script === 'branford')!;
     expect(bearing(w, be.x, be.z)).toBeGreaterThan(0);
     w.flags.add('order_aboard');
     expect(hubBoard(w)!.now?.text).toBe('Reactivate the Sentinel');
@@ -161,13 +169,13 @@ describe('the Reach as a hub system', () => {
     const list = navPlaces(w);
     expect(list[0]!.objective).toBe(true);
     const sym = Object.fromEntries(list.map((p) => [p.id, p.sym]));
-    expect(sym).toMatchObject({ port: 'dock', 'poi:marlow': 'signal', 'poi:branford': 'hostile', lane: 'story', relay: 'story' });
+    expect(sym).toMatchObject({ port: 'dock', 'poi:branford': 'hostile', lane: 'story', relay: 'story' });
     expect(list.find((p) => p.id === 'poi:branford')!.zone).toBeGreaterThan(0);
     // the dark gate says why
     expect(list.find((p) => p.id === 'lane')!.why).toBeTruthy();
     // once she has been there, a place is named
-    w.flags.add(poiFlag('marlow'));
-    expect(navPlaces(w).find((p) => p.id === 'poi:marlow')!.seen).toBe(true);
+    w.flags.add(poiFlag('branford'));
+    expect(navPlaces(w).find((p) => p.id === 'poi:branford')!.seen).toBe(true);
   });
 
   it('leads the HUD to the course she sets, the story keeps its objective, and the course clears when she gets there', () => {

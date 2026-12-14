@@ -125,12 +125,12 @@ export const HUBS: Record<string, HubDef> = {
     question: 'Who ordered the gates to be shut?',
     areas: [
       { script: 'copperline', name: 'Kellern Fuel Dock', word: 'Dock', line: 'Kellern’s fuel dock · trade, stores, refit', lineSeen: 'Kellern’s fuel dock · trade, stores, refit', sym: 'dock', along: 0, off: 0, at: 'port', r: 380 },
-      { script: 'marlow', name: 'Tallyhouse', word: 'Shuttle', line: 'A shuttle waiting off the main lanes', lineSeen: 'Kellern’s accounts office', sym: 'signal', along: 0.3, off: -720, r: 320 },
+      // (Tallyhouse is no place of its own: Brook gives her the books at the fuel dock, owner 14 December 2026)
       { script: 'branford', name: 'Miners’ Gap', word: 'Beacon', line: 'A beacon guarded by armed ships', lineSeen: 'Hester’s gate, blocked by a pirate toll', sym: 'hostile', along: 0.74, off: 720, r: 320 },
     ],
     absorbed: ['Northfold', 'Tallyhouse', 'Miners’ Gap', 'Copperline'],
     needs: [
-      // met by casting off from the dock (World.undock), not by Tobin's scene: she restocks and refits there first (owner, 12 December 2026)
+      // met by casting off from the dock (World.undock), not by Brook's scene: she restocks and refits there first (owner, 12 December 2026)
       { flags: ['restocked_halden', 'ilse_met', 'frag_order', 'order_aboard'], why: 'restock at the fuel dock first', step: 'Restock and refit at Kellern Fuel Dock', at: 'port' },
       { flags: ['frag_order', 'order_aboard'], why: 'find the order first', step: 'Find the order', at: 'story' },
       { flags: [lit('halden')], why: 'reactivate the Sentinel', step: 'Reactivate the Sentinel', at: 'relay' },

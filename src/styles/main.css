@@ -1383,6 +1383,7 @@ html.photo #hud, html.photo #pause, html.photo #touch, html.photo #pause-b, html
   border: 1px solid var(--hud); background: rgba(var(--glass-ink-rgb), .96); box-shadow: 0 0 0 1px rgba(var(--blue-rgb), .18), 0 0 18px rgba(var(--blue-rgb), .28), 0 8px 24px rgba(var(--shade-2-rgb), .5); }
 .coach b { font: 700 15px/1.15 var(--font-head); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-hi); }
 .coach span { font: 400 14px/1.35 var(--font-display); color: var(--ink); }
+.coach[hidden] { display: none; }
 .coach::after { content: ""; position: absolute; left: calc(var(--ax, 50%) - 7px); width: 12px; height: 12px; background: rgba(var(--glass-ink-rgb), .96); border: 1px solid var(--hud); transform: rotate(45deg); }
 .coach.up::after { bottom: -7px; border-top: 0; border-left: 0; }
 .coach.down::after { top: -7px; border-bottom: 0; border-right: 0; }

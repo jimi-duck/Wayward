@@ -31,23 +31,24 @@ export const berthFlag = (id: string): string => `berth_${id}`;
 
 export const BERTHS: BerthDef[] = [
   {
-    // Halden's Reach opens at the fuel dock (owner, 5 December 2026): she restocks first, and the dock's stores clerk, asked about
-    // the gates, sends her to Ilse. Played before the order is found, so a save already past it never sees it
+    // Halden's Reach opens at the fuel dock (owner, 5 December 2026): she restocks first. Kellern's accountant keeps the dock's
+    // books; asked about the gates, he gives her a copy of the real ones and sends her to Ilse (owner, 14 December 2026: one
+    // meeting at the supply dock in place of Tobin's scene and the Tallyhouse shuttle). Played before the order is found
     id: 'halden_dock',
     stop: 'halden',
-    cast: ['Tobin Hale'],
+    cast: ['Adam Brook'],
     if: { not: ['ilse_lead', 'frag_order', 'ilse_met'] },
     lines: [
-      { who: 'Tobin Hale', text: '“Fuel, rations, plating. Cyrite only, and I don’t ask whose ship it used to be. Nobody out here does.”' },
+      { who: 'Adam Brook', text: '“Adam Brook, Kellern accounts. Fuel, rations, plating, all on Kellern’s books. I don’t ask whose ship it used to be.”' },
       { who: 'Juno', text: 'The Jump Gate won’t take my ship. Why are the gates locked?' },
-      { who: 'Tobin Hale', text: '“They’ve been locked for seventy years. Not dead. The Continuance said the Krail was running out, so every jump had to count.”' },
+      { who: 'Adam Brook', text: '“Seventy years now. The Continuance said the Krail was running out, so only government ships could pass.”' },
       { who: 'ADA-1', text: '“It wasn’t running out. That old report at the first Sentinel said ninety-four per cent.”' },
-      { who: 'Tobin Hale', text: '“Since then only government ships pass, and anyone who works for them. Everyone else stays where they were born.”' },
-      { who: 'Tobin Hale', text: '“You had a company pass, I’d guess. The night you took that ship, every gate stopped knowing you.”' },
-      { who: 'Tobin Hale', text: '“Keep your voice down. Kellern owns this dock. Ask Ilse Marrow. She was on watch the night the gates were locked. She keeps a skiff off the hospice ring now.”' },
-      { who: 'Tobin Hale', text: '“I’ll tell her you’re coming. Fly slowly, and don’t give anyone a reason to look at you.”' },
+      { who: 'Adam Brook', text: '“I know. I keep Kellern’s real books, not the ones the auditors see. What was promised, what was delivered, and who was paid to keep the rest.”' },
+      { who: 'Adam Brook', text: '“Take a copy. Every payment from the night the gates closed is signed L. C. I can’t tell you who that is. Ilse Marrow might.”' },
+      { who: 'Adam Brook', text: '“She was on watch that night. She keeps a skiff off the hospice ring now. I’ll tell her you’re coming. Fly slowly.”' },
     ],
-    sets: ['ilse_lead'],
+    // the books are in her file, as the old Tallyhouse card left them
+    sets: ['ilse_lead', 'frag_ledger', 'brook_met', 'clue_sig_reach', 'spike_aboard'],
   },
   {
     // Halden's Reach: Ilse comes across to the fuel dock once the paper is aboard. Her lines are the radio's, whole: Ada's tender,

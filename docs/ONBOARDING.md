@@ -96,7 +96,7 @@ The owner: the first stop needs to teach buying supplies and upgrading the ship.
   sends the difference, at most `GIFT_MAX` (120). The Cyrite cell reads "+n from Sam" and the strip carries his line.
   Once a journey (`sam_topup`).
 - Casting off ends the lesson (`stores_taught`), whatever she did. Halden's first step, now "Restock and refit at
-  Kellern Fuel Dock", is met by casting off from the dock (`restocked_halden`), not by Tobin's scene.
+  Kellern Fuel Dock", is met by casting off from the dock (`restocked_halden`), not by Brook's scene. Since 14 December 2026 Kellern's accountant Adam Brook meets her there (berth `halden_dock`): he gives her a copy of the real books (`frag_ledger`) and sends her to Ilse; Tallyhouse is no longer a place of its own in the hub.
 - In flight, the first plate the supplies patch raises a green notice, "Plate patched · −3 supplies · they mend the
   hull in flight" (`patch_seen`), and every patch's corner line names the supplies it used. The HUD already shows the
   supplies count beside Cyrite.

@@ -19,7 +19,7 @@ function halden(): World {
   return new World(11, { mode: 'breakout', sortie: { ...sortieDef(j), pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, blockade: false, place: null, thren: 0, calloway: Infinity }, carry: j.carry });
 }
 
-/** Dock at the fuel dock, hear Tobin, cast off. */
+/** Dock at the fuel dock, hear Adam Brook, cast off. */
 function restock(w: World): void {
   const p = w.bk!.port!;
   w.ship.x = p.x; w.ship.z = p.z; w.ship.vx = w.ship.vz = 0;
@@ -93,7 +93,7 @@ describe('flying into a hub system', () => {
 
 describe('a hub answers what she did where she did it', () => {
   // owner, 11 December 2026: Ilse's call came about 25 s after Kellern's dock, only once she had flown out of its area
-  it('Ilse calls soon after Tobin, while she is still at the fuel dock', () => {
+  it('Ilse calls soon after Brook, while she is still at the fuel dock', () => {
     const w = halden();
     const p = w.bk!.port!;
     // (past the arrival's quiet first)

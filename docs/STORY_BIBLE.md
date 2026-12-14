@@ -85,7 +85,7 @@ the government, could pass. Everyone else stays where they were born. So:
 - The people in each outer system have lived there, cut off, for seventy years.
 - Juno flew on a company pass. It died the night she took the ship, so every
   gate she reaches is **locked to her ship**, not dead (HUD: "Jump Gate locked").
-  Tobin says it at Kellern Fuel Dock; ADA-1 says it as a government freighter
+  Adam Brook says it at Kellern Fuel Dock; ADA-1 says it as a government freighter
   goes through Halden's gate in front of her (`stepGovPass`).
 - Each gate has a **Gate Sentinel** (owner, 6 December 2026; the code still
   says relay): an old Warden mind that keeps the gate's traffic. Since the
