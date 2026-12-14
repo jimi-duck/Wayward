@@ -2,7 +2,7 @@ import type { Contact } from '../sim/bosses';
 import type { Caller, GlassRole, Open } from '../sim/comms';
 import type { LedgerRow } from '../sim/contract';
 import { NEON_CSS } from './colors';
-import { artImg, artUrl } from './art';
+import { artImg } from './art';
 import { CALLOWAY_ID, CONTACTS, HUB_REGION, PLACE_SCENES, memoryOf } from '../content/art';
 import { BOARDS } from '../content/board';
 import { faceSvg } from './face';
@@ -10,7 +10,7 @@ import { $, GUARD, guarded, h, keys, type PadEdges } from './dom';
 import { INK } from './palette';
 import { num, t } from '../i18n';
 import { FACTION_NAME } from './hud';
-import { arrive, arriving, bars, bearingLine, corePulse, settle, settleDigits } from './arrive';
+import { arrive, bars, settle } from './arrive';
 
 // ── the comms panel ───────────────────────────────────────────────────────
 // Grown out of the hail panel: every channel opened to the ship, drawn the
@@ -75,6 +75,8 @@ export interface CommsView {
   face: string | null;
   /** Pictures from src/art, by name; each is used only if the build has the file (ui/art.ts). */
   art: ArtRef;
+  /** The arcade's capital-ship hail: F engages and E evades, as they always have. */
+  arcade?: boolean;
 }
 
 /** Which pictures a call could show: a portrait, the caller's emblem, the first hull on the read. */
@@ -146,8 +148,33 @@ interface SheetPanel {
   lines: string[];
   /** A private channel's bearing in degrees (Sam's is always the same), or null. */
   rx: number | null;
-  /** ADA-1, the ship's Warden core, is speaking: her core pulse where the signal bars would be. */
+  /** ADA-1, the ship's Warden core, is speaking. */
   core?: boolean;
+  /** The hail header (14 December 2026): its tone, the kicker over the speaker, and the word at its right (hostile only). */
+  tone: HailTone;
+  kicker: string;
+  flag: string;
+}
+
+/** Which of the four hail cards a panel is: it sets the kicker and the mark at the header's right, never the frame. */
+export type HailTone = 'hostile' | 'private' | 'warden' | 'neutral';
+
+/**
+ * The header of a hail card (the owner's mockups, 14 December 2026): a mono kicker (INCOMING HAIL, PRIVATE HAIL, WARDEN CORE
+ * ONLINE), and at the right a dull amber word when someone means harm, a lock on a private channel, else a teal pip.
+ */
+export function hailHead(role: GlassRole, status: string, rx: number | null, caller: string): { tone: HailTone; kicker: string; flag: string } {
+  if (role === 'red') return { tone: 'hostile', kicker: t('Incoming hail'), flag: status || t('Hostile') };
+  if (rx != null || /^private$/i.test(status)) return { tone: 'private', kicker: t('Private hail'), flag: '' };
+  if (caller === 'core' || caller === 'sentinel') return { tone: 'warden', kicker: status || t('Warden core online'), flag: '' };
+  return { tone: 'neutral', kicker: status || t('Incoming hail'), flag: '' };
+}
+
+/** The speaker under the kicker: the name, then what they are (the rest of `from`, first letter raised). */
+function speakerOf(from: string, fallback = ''): { name: string; role: string } {
+  const [name = '', ...what] = from.split(' · ');
+  const role = what.join(' · ') || fallback;
+  return { name, role: role.charAt(0).toUpperCase() + role.slice(1) };
 }
 
 /** The opening's sheets (docs/DESIGN-GUIDELINES.md): a main panel, maybe a second one beside it, and an optional document. */
@@ -158,8 +185,8 @@ export interface SheetView {
    * (title and one line of context). Both templates give every answer one consequence line and at most two chips.
    */
   tpl: 'sheet' | 'channel' | 'decision';
-  main: SheetPanel & { facts: boolean; hero: [string, string] | null; rows: Row[]; note: string; letter: { head: Array<[string, string]>; sign: string } | null;
-    /** The speaker on a channel: name and role, from `from`. */
+  main: SheetPanel & { hero: [string, string] | null; rows: Row[]; note: string; letter: { head: Array<[string, string]>; sign: string } | null;
+    /** The speaker: name and what they are, from `from`. */
     who: { name: string; role: string } | null };
   /** An ambush: a draining bar under the header (the world is slowed, not stopped). */
   timer: boolean;
@@ -172,15 +199,18 @@ function sheetView(d: Open['def'], o: Open): SheetView {
   const role = d.glass ?? 'cyan';
   const lines = o.text.split('\n').map((l) => l.trim()).filter(Boolean);
   const side = d.side;
+  const status = d.status ? t(d.status) : '';
   return {
     tpl: 'sheet', timer: false,
     main: {
-      who: null, role, from: t(d.from), status: d.status ? t(d.status) : '', dot: d.status === 'Unknown' ? 'white' : role, core: d.caller === 'core',
+      ...hailHead(role, status, d.rx ?? null, d.caller),
+      who: speakerOf(t(d.from)), role, from: t(d.from), status, dot: d.status === 'Unknown' ? 'white' : role, core: d.caller === 'core',
       title: d.notitle || d.hero ? '' : t(d.title), sub: d.quote ? '' : lines.join(' '), label: '', lines: d.quote ? lines : [],
-      facts: !!d.facts, hero: d.hero ? [t(d.hero[0]), t(d.hero[1])] : null, rows: rowsOf(o.ledger), note: d.note ? t(d.note) : '', rx: d.rx ?? null,
+      hero: d.hero ? [t(d.hero[0]), t(d.hero[1])] : null, rows: rowsOf(o.ledger), note: d.note ? t(d.note) : '', rx: d.rx ?? null,
       letter: d.letter ? { head: d.letter.head.map(([k, v]) => [t(k), t(v)] as [string, string]), sign: d.letter.sign ? t(d.letter.sign) : '' } : null,
     },
     side: side ? {
+      tone: side.glass === 'red' ? 'hostile' : 'neutral', kicker: t(side.from), flag: side.status ? t(side.status) : '',
       role: side.glass ?? 'cyan', from: t(side.from), status: side.status ? t(side.status) : '', dot: side.glass ?? 'cyan',
       title: side.title ? t(side.title) : '', sub: side.sub ? t(side.sub) : '', label: side.label ? t(side.label) : '', lines: side.lines.map((l) => t(l)), rx: null,
     } : null,
@@ -192,9 +222,6 @@ function sheetView(d: Open['def'], o: Open): SheetView {
   };
 }
 
-/** Wrap a spoken line in quotes, unless it has them. */
-const quoted = (l: string) => (/^[“"„‘']/.test(l) ? l : `“${l}”`);
-
 /**
  * Every other card in one of two templates (docs/DESIGN-GUIDELINES.md): a channel when a person with a face is speaking,
  * a decision otherwise. Red when someone means harm; the read (strength, intent) is two rows, never prose.
@@ -205,7 +232,6 @@ function templateView(d: Open['def'], o: Open, place: string): SheetView {
   const art = artOf(d);
   const channel = !!(art.portrait || d.face);
   const lines = o.text.split('\n').map((l) => l.trim()).filter(Boolean);
-  const [name = '', ...what] = t(d.from).split(' · ');
   const r = o.read;
   const read: Row[] = [
     ...(d.ships?.length ? [{ k: t('Strength'), v: t('Them {a} · You {b}', { a: r.them.toFixed(0), b: r.you.toFixed(0) }), tone: r.them > r.you ? 'bad' : '' }] : []),
@@ -215,12 +241,13 @@ function templateView(d: Open['def'], o: Open, place: string): SheetView {
   return {
     tpl: channel ? 'channel' : 'decision', timer: o.slow > 0,
     main: {
-      role, status, dot: role, label: '', rx: null, facts: false, hero: null, letter: null, note: o.more.join(' '),
-      from: channel ? [t('Channel'), place].filter(Boolean).join(' · ') : t(d.from),
-      who: channel ? { name, role: what.join(' · ') } : null,
-      title: channel ? '' : t(d.title),
-      sub: channel ? '' : lines.join(' '),
-      lines: channel ? lines.map(quoted) : [],
+      ...hailHead(role, status, null, d.caller),
+      role, status, dot: role, label: '', rx: null, hero: null, letter: null, note: o.more.join(' '),
+      from: t(d.from),
+      who: speakerOf(t(d.from), place),
+      title: t(d.title),
+      sub: '',
+      lines,
       rows: [...rowsOf(o.ledger), ...read],
     },
     side: null, doc: null,
@@ -270,6 +297,26 @@ function mark(cls: string): SVGSVGElement {
   svg.append(path);
   return svg;
 }
+/** The hail card's small marks, drawn inline so they take the text's colour: a lock, the play mark, a chevron. */
+const ICONS = {
+  lock: '<svg viewBox="0 0 20 24"><rect x="2.5" y="10" width="15" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 10V6.5a4 4 0 0 1 8 0V10" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="15.2" r="1.5" fill="currentColor"/><path d="M10 16.2v2.6" stroke="currentColor" stroke-width="1.4"/></svg>',
+  play: '<svg viewBox="0 0 10 12"><path d="M0 0L10 6L0 12Z" fill="currentColor"/></svg>',
+  chev: '<svg viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+function icon(kind: keyof typeof ICONS): HTMLElement {
+  const i = h('i', `ns-i ns-${kind}`);
+  i.setAttribute('aria-hidden', 'true');
+  i.innerHTML = ICONS[kind];
+  return i;
+}
+
+/** The footer under the answers: Enter confirms; an answer that cannot be undone is held. A touch screen needs no keys. */
+function footFor(el: HTMLElement | undefined): string {
+  const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  if (el?.classList.contains('end')) return t(touch ? 'Hold to confirm' : 'Hold Enter to confirm');
+  return touch ? '' : t('Enter to confirm');
+}
+
 const wave = () => { const i = h('i', 'tx-wave'); i.setAttribute('aria-hidden', 'true'); return i; };
 
 /** A card on the table, as the panel draws it. */
@@ -313,7 +360,17 @@ export function hailView(c: Contact): CommsView {
     gist: t('A capital ship is on intercept'),
     ledger: [],
     reg: null,
-    sheet: null,
+    // the same hail card as the story's: a hostile decision
+    sheet: {
+      tpl: 'decision', timer: false, side: null, doc: null,
+      main: {
+        tone: 'hostile', kicker: t('Incoming hail'), flag: t('Hostile'), role: 'red', status: '', dot: 'red', from: t(c.name),
+        who: { name: t(c.name), role: t('{f} capital ship', { f: t(FACTION_NAME[c.faction] ?? c.faction) }) },
+        title: t('She’s on intercept.'), sub: '', lines: [t('She fights back with her escort. The area clears for the duel.')],
+        label: '', rx: null, hero: null, rows: [], note: '', letter: null,
+      },
+    },
+    arcade: true,
     text: t('She fights back with her escort · the area clears for the duel.'),
     more: '',
     read: null,
@@ -375,59 +432,15 @@ export class CommsPanel {
     this.sel = Math.max(0, view.choices.findIndex((c) => c.ok));
     $('comms').classList.toggle('reg', !!view.reg);
     $('comms').classList.toggle('ns', !!view.sheet);
-    if (view.reg) this.drawReg(view.reg);
     if (view.sheet) return this.showSheet(view, view.sheet);
-    $('comms').classList.toggle('alert', view.alert);
-    $('cm-k').textContent = `${t('Incoming')} · ${view.kick}`;
-    $('cm-t').textContent = view.title;
-    // the caller: who, then what they are, from the line under the title
-    const [who, ...what] = view.sub.split(' · ');
-    $('cm-who').textContent = who ?? '';
-    $('cm-s').textContent = what.join(' · ');
-    $('cm-gist').textContent = view.gist;
-    $('cm-gist').style.setProperty('--cc', view.colour);
-    $('cm-text').textContent = view.text;
-    $('cm-ledger').replaceChildren(...view.ledger.map((r) => h('li', r.tone, '', h('span', '', r.k), h('b', '', r.v))));
-    $('cm-ledger').hidden = !view.ledger.length;
-    $('comms').classList.toggle('ledgered', view.ledger.length > 0);
-    // what the ship's state adds sits one tap behind the (i)
-    this.info(false);
-    $('cm-i').hidden = !view.more;
-    $('cm-i').onclick = () => this.info();
-    $('cm-i').onpointerdown = (e) => e.stopPropagation();
-    $('cm-more').textContent = view.more;
-    // a painted portrait where the build has one; else the drawn face; else the caller's emblem; else the plain sigil
-    const [pslot, pid] = view.art.portrait ?? [null, ''];
-    // a captain you have scarred may have a second portrait, `<id>-scarred`
-    const portrait = pslot ? (view.art.scarred && artImg(pslot, `${pid}-scarred`, 'cm-pic')) || artImg(pslot, pid, 'cm-pic') : null;
-    $('cm-face').hidden = !view.face && !portrait;
-    $('cm-face').classList.toggle('art', !!portrait);
-    if (portrait) $('cm-face').replaceChildren(portrait);
-    else $('cm-face').innerHTML = view.face ?? '';
-    $('cm-sigil').hidden = !$('cm-face').hidden;
-    $('cm-sigil').style.setProperty('--cc', view.colour);
-    const emblem = view.art.emblem ? artUrl('emblem', view.art.emblem) : null;
-    $('cm-sigil').classList.toggle('emblem', !!emblem);
-    if (emblem) $('cm-sigil').style.setProperty('--emblem', `url("${emblem}")`);
-    else $('cm-sigil').style.removeProperty('--emblem');
-    this.drawRead(view);
-    $('cm-body').classList.toggle('solo', !view.read);
-    this.timer(0);
-    this.render();
+    // the registry notice (sheet H): its own panel and one action
+    if (view.reg) this.drawReg(view.reg);
+    $('comms').classList.remove('alert');
     $('comms').hidden = false;
     this.off = keys((e) => {
-      const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'].indexOf(e.code);
-      const np = ['Numpad1', 'Numpad2', 'Numpad3', 'Numpad4', 'Numpad5', 'Numpad6'].indexOf(e.code);
-      if (n >= 0 || np >= 0) return this.pick(Math.max(n, np)), true;
-      if (e.code === 'ArrowUp' || e.code === 'ArrowLeft') return this.move(-1), true;
-      if (e.code === 'ArrowDown' || e.code === 'ArrowRight') return this.move(1), true;
-      if (e.code === 'Enter' || e.code === 'NumpadEnter') return this.pick(this.sel), true;
-      // the arcade hail's old keys: F engages, E evades
-      if (e.code === 'KeyI' && view.more) return this.info(), true;
-      if (!view.read && e.code === 'KeyF') return this.pick(0), true;
-      if (!view.read && e.code === 'KeyE') return this.pick(1), true;
+      if (e.code === 'Digit1' || e.code === 'Numpad1' || e.code === 'Enter' || e.code === 'NumpadEnter') return this.pick(0), true;
       return e.code === 'Space' || e.code === 'Tab';
-    }, ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+    });
   }
 
   /**
@@ -440,9 +453,6 @@ export class CommsPanel {
     this.docOpen = false;
     this.drawSheet(view, sv);
     $('comms').hidden = false;
-    // a private channel: the line toward where the call comes from, once, as it arrives
-    const main = $('cm-ng').querySelector<HTMLElement>('.ns-main');
-    if (sv.main.rx !== null && main && arriving($('comms'))) bearingLine($('cm-ng'), main, sv.main.rx);
     this.off = keys((e) => {
       if (this.docOpen) {
         if (['Escape', 'Backspace', 'Enter', 'NumpadEnter', 'Space'].includes(e.code)) return this.setDoc(view, sv, false), true;
@@ -455,6 +465,9 @@ export class CommsPanel {
       if (e.code === 'ArrowUp' || e.code === 'ArrowLeft') return this.moveItem(-1), true;
       if (e.code === 'ArrowDown' || e.code === 'ArrowRight') return this.moveItem(1), true;
       if (e.code === 'Enter' || e.code === 'NumpadEnter') return this.items[this.sel]?.act(), true;
+      // the arcade hail's old keys: F engages, E evades
+      if (view.arcade && e.code === 'KeyF') return this.pick(0), true;
+      if (view.arcade && e.code === 'KeyE') return this.pick(1), true;
       return e.code === 'Space' || e.code === 'Tab';
     }, ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
   }
@@ -468,8 +481,15 @@ export class CommsPanel {
   private moveItem(d: number): void {
     const n = this.items.length;
     if (!n) return;
-    this.sel = (this.sel + d + n) % n;
-    this.items.forEach((x, i) => x.el.classList.toggle('sel', i === this.sel));
+    this.select((this.sel + d + n) % n);
+  }
+
+  /** Mark one action as selected, and say in the footer how to confirm it (an answer that ends the run is held). */
+  private select(i: number): void {
+    this.sel = i;
+    this.items.forEach((x, k) => x.el.classList.toggle('sel', k === i));
+    const foot = $('cm-ng').querySelector<HTMLElement>('.ns-foot');
+    if (foot) foot.textContent = footFor(this.items[i]?.el);
   }
 
   private setDoc(view: CommsView, sv: SheetView, on: boolean): void {
@@ -488,23 +508,20 @@ export class CommsPanel {
       this.items.push({ el, act, n });
       return el;
     };
-    const head = (p: { from: string; status: string; dot: string; rx?: number | null; core?: boolean }, box = false) => {
-      const deg = p.rx != null ? h('span', 'rx-deg') : null;
-      const rx = t('RX {n}°', { n: String(p.rx).padStart(3, '0') });
-      if (deg) { if (arriving($('comms'))) settleDigits(deg, rx); else deg.textContent = rx; }
-      // the situation chip first (filled in the rim's colour), then who is speaking, then the signal bars
-      return h('header', 'ns-h', '', p.status ? h('span', `ns-st ${box ? 'box' : `chip ${p.dot}`}`, p.status) : null, h('span', 'ns-from', p.from), deg, p.core ? corePulse() : bars());
-    };
+    // the hail header: the kicker, and at its right the amber word (hostile), the lock (private) or a teal pip
+    const head = (p: { tone: HailTone; kicker: string; flag: string }) =>
+      h('header', `ns-h ${p.tone}`, '', h('span', 'ns-k', p.kicker),
+        p.flag ? h('span', 'ns-flag', p.flag) : p.tone === 'private' ? icon('lock') : h('i', 'ns-pip'));
     const rows = (rs: Row[]) => rs.map((r) => h('div', `ns-r ${r.tone}`, '', h('span', 'k', r.k), h('b', 'v', r.v)));
-    // the lines read as one block of text, no bar (the owner, 23 October 2026)
-    const quotes = (ls: string[]) => (ls.length ? h('div', 'ns-q', '', h('p', '', ls.join(' '))) : null);
+    // the words: one paragraph to a line
+    const quotes = (ls: string[]) => (ls.length ? h('div', 'ns-q', '', ...ls.map((l) => h('p', '', l))) : null);
     const d = sv.doc;
     if (this.docOpen && d) {
       // the document, in place of the card: read only, and one way back
       const x = item(h('button', 'ng-n ns-x sel', '', h('span', 'ns-xi', '✕'), h('span', '', t('Close'))), () => this.setDoc(view, sv, false));
       this.sel = 0;
       $('cm-ng').replaceChildren(h('div', 'ns-stack', '', h('section', 'ng cyan ns-p ns-doc', '',
-        head({ from: d.kick, status: t('Read only'), dot: 'cyan' }, true),
+        head({ tone: 'neutral', kicker: d.kick, flag: '' }),
         h('h2', 'ns-t', d.title), d.sub ? h('p', 'ns-sub', d.sub) : null,
         h('div', 'ns-rows', '', ...rows(d.rows)),
         ...(d.label
@@ -528,8 +545,9 @@ export class CommsPanel {
     const plate = (c: CommsChoice, i: number, under: HTMLElement[], tags: string[]) => {
       const kind = !c.ok ? 'off' : c.end ? 'end' : i === first ? 'primary' : 'secondary';
       const tagEl = c.ok ? tags.map((x, k) => h('i', `ns-tag${c.end && k === 0 ? ' end' : ''}`, x)) : (c.needs[0] ? [h('i', 'ns-tag need', c.needs[0])] : []);
+      // the key, then the label (a play mark before it while selected) over its consequence, the chips, a chevron
       const b = item(h('button', `ns-c ${kind}`, '', h('kbd', '', String(i + 1)),
-        h('span', 'ns-cb', '', h('span', 'ns-l', c.label), ...under), tagEl.length ? h('span', 'ns-tags', '', ...tagEl) : null),
+        h('span', 'ns-cb', '', h('span', 'ns-l', '', icon('play'), document.createTextNode(c.label)), ...under, tagEl.length ? h('span', 'ns-tags', '', ...tagEl) : null), icon('chev')),
       c.end ? () => this.hold(b, i) : () => this.pick(i), i + 1);
       b.setAttribute('aria-disabled', String(!c.ok));
       if (c.end) b.onpointerdown = (e) => { e.stopPropagation(); this.hold(b, i); };
@@ -550,29 +568,30 @@ export class CommsPanel {
         const line = consequenceOf(c), chips = chipsOf(c);
         return plate(c, i, line ? [h('span', 'ns-hint', line)] : [], chips.map(([x]) => x).slice(0, c.ok ? 2 : 1));
       }
-      return plate(c, i, c.hint ? [h('span', 'ns-hint', c.hint)] : [], c.tag ? [c.tag] : []);
+      // a sheet's answer says its outcome in its line; the tag is for the log
+      return plate(c, i, c.hint ? [h('span', 'ns-hint', c.hint)] : [], []);
     });
     if (folded) {
       acts.push(item(h('button', 'ns-c secondary more', '', h('kbd', '', '+'), h('span', 'ns-cb', '', h('span', 'ns-l', t('More')), h('span', 'ns-hint', t('Other answers and the facts')))),
         () => { this.moreOpen = true; settle($('comms')); this.drawSheet(view, sv); }, 0));
     }
-    const keyRow = view.choices.length ? h('p', 'ns-keys', '', ...(view.choices.length > 1 ? [...view.choices.map((_, i) => h('kbd', '', String(i + 1))), h('span', '', t('choose'))] : []),
-      h('kbd', '', 'Enter'), h('span', '', t('confirm')),
-      ...view.choices.flatMap((c, i) => (c.end ? [h('kbd', '', t('Hold {n}', { n: String(i + 1) })), h('span', '', t('to confirm'))] : []))) : null;
+    // the footer, at the right: how to confirm the selected answer
+    const keyRow = view.choices.length ? h('p', 'ns-foot') : null;
 
     // a channel's speaker: their face (a painted portrait, else the drawn one), name and role
     const pslot = view.art.portrait;
     const pic = pslot ? (view.art.scarred && artImg(pslot[0], `${pslot[1]}-scarred`, 'ns-face')) || artImg(pslot[0], pslot[1], 'ns-face') : null;
-    const face = pic ?? (view.face ? h('span', 'ns-face drawn') : null);
+    // a template card shows the speaker's face; the story's own sheets go without, as the mockups do
+    const face = tpl ? pic ?? (view.face ? h('span', 'ns-face drawn') : null) : null;
     if (face && !pic) face.innerHTML = view.face!;
     const who = m.who ? h('div', `ns-who${face ? '' : ' bare'}`, '', face, h('div', '', '', h('b', '', m.who.name), m.who.role ? h('span', '', m.who.role) : null)) : null;
     const timer = sv.timer ? h('div', 'ns-timer', '', h('i')) : null;
+    // the speaker, then a rule: the header block, set apart from the words
+    const top = h('div', 'ns-top', '', head(m), timer, who);
     // a plain one-answer message (a person handing something over): the compact card with the amber selection
-    const hand = !tpl && m.role === 'cyan' && view.choices.length === 1 && !m.hero && !m.facts && !m.rows.length && m.rx == null && !d;
-    const panel = h('section', `ng ${m.role} ns-p ns-main${tpl ? ` ns-${sv.tpl}` : ''}${hand ? ' ns-hand' : ''}`, '',
-      head(m),
-      timer,
-      who,
+    const hand = !tpl && m.role === 'cyan' && view.choices.length === 1 && !m.hero && !m.rows.length && m.rx == null && !d;
+    const panel = h('section', `ng ${m.role} ns-p ns-main ns-${m.tone}${tpl ? ` ns-${sv.tpl}` : ''}${hand ? ' ns-hand' : ''}`, '',
+      top,
       m.hero ? h('div', 'ns-hero', '', h('b', '', m.hero[0]), h('span', '', m.hero[1])) : null,
       m.title ? h('h2', 'ns-t', m.title) : null,
       m.sub ? h('p', tpl ? 'ns-sub ns-ctx' : 'ns-sub', m.sub) : null,
@@ -585,7 +604,7 @@ export class CommsPanel {
         m.letter.head.length ? h('dl', 'ns-mail', '', ...m.letter.head.map(([k, v]) => h('div', '', '', h('dt', '', k), h('dd', '', v)))) : null,
         h('div', 'ns-letter', '', ...m.lines.map((l) => h('p', '', l)), m.letter.sign ? h('p', 'ns-sign', m.letter.sign) : null),
       ] : [quotes(m.lines)]),
-      main.length ? h('div', `ns-rows${m.facts ? ' ns-facts' : ''}`, '', ...main) : null,
+      main.length ? h('div', 'ns-rows', '', ...main) : null,
       m.note && !folded ? h('p', 'ns-note', m.note) : null,
       h('div', 'ns-acts', '', ...acts, ...(opener && d!.row ? [opener] : [])), keyRow);
     const side = sd && !m.letter ? h('section', `ng ${sd.role} ns-p ns-side`, '', head(sd),
@@ -599,8 +618,7 @@ export class CommsPanel {
     $('cm-ng').replaceChildren(...(lay === 'row' ? [side!, panel] : [h('div', `ns-stack${scene ? ' scened' : ''}`, '', panel, side, scene ? h('figure', 'ns-scene', '', scene) : null)]));
     // the arrows walk the actions in reading order; the selection starts on the first answer
     this.items.sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
-    this.sel = Math.max(0, this.items.findIndex((x) => x.n === 1));
-    this.items.forEach((x, i) => x.el.classList.toggle('sel', i === this.sel));
+    this.select(Math.max(0, this.items.findIndex((x) => x.n === 1)));
   }
 
   /**
@@ -638,21 +656,10 @@ export class CommsPanel {
     );
   }
 
-  /** Show or hide the lines behind the (i). */
-  private info(on?: boolean): void {
-    on ??= $('cm-more').hidden === true;
-    $('cm-more').hidden = !on;
-    $('cm-i').setAttribute('aria-expanded', String(on));
-    $('cm-i').classList.toggle('on', on);
-  }
-
   /** The ambush's bar: the share of its time left (0 hides it). */
   timer(left: number): void {
     const ns = $('cm-ng').querySelector<HTMLElement>('.ns-timer i');
     if (ns) ns.style.width = `${Math.min(1, Math.max(0, left)) * 100}%`;
-    const bar = $('cm-timer');
-    bar.hidden = left <= 0;
-    if (left > 0) (bar.firstElementChild as HTMLElement).style.width = `${Math.min(1, left) * 100}%`;
   }
 
   close(): void {
@@ -692,19 +699,11 @@ export class CommsPanel {
       if (p.up || p.left) this.moveItem(-1);
       else if (p.down || p.right) this.moveItem(1);
       else if (p.a) this.items[this.sel]?.act();
+      else if (p.b && this.view.arcade) this.pick(1);
       return;
     }
-    if (p.up || p.left) this.move(-1);
-    else if (p.down || p.right) this.move(1);
-    else if (p.a) this.pick(this.sel);
-    else if (p.b && !this.view.read) this.pick(1);
-  }
-
-  private move(d: number): void {
-    const n = this.view?.choices.length ?? 0;
-    if (!n) return;
-    this.sel = (this.sel + d + n) % n;
-    this.render();
+    // the registry notice: one action
+    if (p.a) this.pick(0);
   }
 
   /** Hold-to-confirm for an answer that cannot be undone (0.8 s): the key or the press must stay down, and letting go cancels. */
@@ -714,8 +713,7 @@ export class CommsPanel {
     const i = this.items.findIndex((x) => x.el === b);
     if (i < 0 || b.getAttribute('aria-disabled') === 'true') return;
     this.holdEl = b;
-    this.sel = i;
-    this.items.forEach((x, k) => x.el.classList.toggle('sel', k === i));
+    this.select(i);
     b.classList.add('holding');
     const stop = () => {
       window.clearTimeout(timer);
@@ -738,53 +736,9 @@ export class CommsPanel {
     const v = this.view, c = v?.choices[i];
     if (!c) return;
     this.sel = i;
-    if (!c.ok) { this.render(); return; }
+    if (!c.ok) return;
     const cb = this.onAnswer;
     this.close();
     cb?.(i);
-  }
-
-  private drawRead(v: CommsView): void {
-    const box = $('cm-read');
-    box.hidden = !v.read;
-    if (!v.read) { box.replaceChildren(); return; }
-    const r = v.read, top = Math.max(r.them, r.you, 1);
-    const bar = (label: string, n: number, cls: string) => {
-      const b = h('div', `cm-bar ${cls}`, '', h('span', 'k', label), h('i'), h('b', '', n ? n.toFixed(0) : '—'));
-      (b.children[1] as HTMLElement).style.setProperty('--w', `${(n / top) * 100}%`);
-      return b;
-    };
-    const hull = (v.art.owned && artImg('fleet', v.art.owned, 'cm-hull')) || (v.art.ship ? artImg('ship', v.art.ship, 'cm-hull') : null);
-    box.replaceChildren(
-      ...(hull ? [hull] : []),
-      ...(r.bars ? [h('div', 'cm-str', '', bar(t('Them'), r.them, 'them'), bar(t('You'), r.you, 'you'))] : []),
-      ...r.rows.map(([k, val], i) => h('div', `cm-row${i === 0 ? ' intent' : ''}`, '', h('span', 'k', k), h('span', 'v', val))),
-    );
-  }
-
-  private render(): void {
-    const v = this.view;
-    if (!v) return;
-    $('cm-list').replaceChildren(...v.choices.map((c, i) => {
-      // one row: the key, the label and its sentence, then what it brings, what it costs and the odds (or what it still needs)
-      const chip = (cls: string, text: string) => h('span', `cm-chip ${cls}`, text);
-      const chips = c.gains.filter((g) => plain(t(g)) !== plain(c.label)).map((g) => chip(gainClass(g), t(g)));
-      const side = c.ok ? c.tags.map((tag) => (/^−/.test(tag) ? chip('cost', tag) : h('span', 'odds', tag))).concat(c.risk ? [h('span', 'risk', c.risk)] : []) : c.needs.map((n) => h('span', 'need', n));
-      const sel = i === this.sel;
-      const b = h('button', `cm-c${sel ? ' sel' : ''}`, '',
-        h('kbd', '', String(i + 1).padStart(2, '0')),
-        h('span', 'cm-main', '', h('span', 'cm-l', c.label), c.hint ? h('span', 'cm-h', c.hint) : null, c.ok && c.risk ? h('span', 'cm-risk', c.risk) : null, c.lines.length ? h('span', 'cm-lines', c.lines.join(' · ')) : null),
-        c.ok && chips.length ? h('span', 'cm-gains', '', ...chips) : null,
-        h('span', 'cm-side', '', ...side),
-      ) as HTMLButtonElement;
-      b.type = 'button';
-      if (c.hint) b.title = c.hint;
-      b.setAttribute('aria-disabled', String(!c.ok));
-      b.onclick = guarded(this.opened, () => this.pick(i));
-      b.onpointerdown = (e) => e.stopPropagation();
-      return b;
-    }));
-    // a long list scrolls inside the card: the highlighted answer stays on screen
-    $('cm-list').querySelector('.cm-c.sel')?.scrollIntoView({ block: 'nearest' });
   }
 }

@@ -421,31 +421,9 @@
       <div id="rd-line" class="rd-line" hidden aria-live="polite"><i class="tx-wave" aria-hidden="true"></i><b id="rdl-from"></b><span id="rdl-text"></span><small id="rdl-more" class="rdl-more" hidden></small></div>
     </div>
 
-<!-- Comms: whoever opens a channel to the ship (a Breakout card), and the arcade's capital-ship hail,
-         as a transmission received (brand v1.1, section 14): who is calling, a short message, numbered options
-         with what each one brings beside it. Red, with a stamp, when the caller means harm. -->
-    <div id="comms" class="sheet dk" role="dialog" aria-labelledby="cm-t" hidden>
-      <div class="panel comms dk-panel">
-        <i class="wear v2" aria-hidden="true"></i>
-        <header class="tx-h"><i class="tx-wave" aria-hidden="true"></i><span class="tx-k" id="cm-k">Incoming transmission</span><i class="rx-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></i></header>
-        <div class="tx-card">
-          <div class="tx-pic">
-            <span id="cm-sigil" class="cm-sigil" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="sg-calm" d="M12 2l10 10-10 10L2 12z M12 7l5 5-5 5-5-5z"/><path class="sg-alert" d="M12 3l10 17H2z M12 9v5 M12 16.5v1.5"/></svg></span>
-            <div id="cm-face" class="cm-face" hidden></div>
-          </div>
-          <div class="tx-main">
-            <h2 id="cm-t" class="cm-title">Channel open</h2>
-            <div class="tx-id"><span class="tx-who"><b id="cm-who">Channel open</b><span id="cm-s"></span></span></div>
-            <div id="cm-body" class="cm-body">
-              <div class="tx-msg"><p id="cm-gist" class="cm-gist"></p><p id="cm-text" class="cm-text"></p><ul id="cm-ledger" class="cm-ledger" hidden></ul><button id="cm-i" class="cm-i" type="button" aria-expanded="false" aria-label="More" title="More" hidden>i</button><p id="cm-more" class="cm-text cm-more" hidden></p></div>
-              <div id="cm-read" class="cm-read"></div>
-            </div>
-          </div>
-        </div>
-        <div id="cm-timer" class="cm-timer" hidden><i></i></div>
-        <div id="cm-list" class="cm-list"></div>
-        <footer class="pf"><span class="keys" data-i18n="html"><kbd>1</kbd>–<kbd>6</kbd> to answer · <kbd>↑</kbd>/<kbd>↓</kbd> then <kbd>Enter</kbd> · controller: <kbd>A</kbd></span></footer>
-      </div>
+<!-- Comms: whoever opens a channel to the ship, and the arcade's capital-ship hail: the hail card (ui/comms.ts,
+         docs/DESIGN-GUIDELINES.md "Hail cards"). -->
+    <div id="comms" class="sheet dk" role="dialog" aria-label="Incoming hail" hidden>
       <!-- the registry update (opening chapter sheet H): filled by ui/comms.ts -->
       <div id="cm-reg" class="panel registry" role="document"></div>
       <!-- the opening's Neon Glass sheets (Work Bay, raiders, breach, Sam, archive): filled by ui/comms.ts -->

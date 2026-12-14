@@ -288,15 +288,15 @@ export const STORY_CARDS: CardDef[] = [
     ],
   }),
   story({
-    id: 'story_raiders', kind: 'warning', caller: 'unknown', glass: 'red', status: 'Hostile hail', facts: 'raid',
-    from: 'Unregistered raider · 2 ships closing', title: 'Cut your drive and open the hold',
-    text: 'That ore isn’t going to any company port. It’s ours now. Cut your drive and let us aboard, or we open the hold ourselves.',
+    id: 'story_raiders', kind: 'warning', caller: 'unknown', glass: 'red', status: 'Hostile',
+    from: 'Unregistered raider · Open channel', title: 'Cut your drive and open the hold.',
+    text: 'That ore is ours now. Let us aboard, or we open the hold ourselves.',
     cargo: 'Two unknown ships · closing',
     choices: [
-      { id: 'refuse', label: 'Refuse and fight', tone: 'fight', hint: 'They attack. Win and you keep the ore', tag: 'Combat',
+      { id: 'refuse', label: 'Refuse and fight', tone: 'fight', hint: 'Keep the ore if you win.', tag: 'Combat',
         // their answer is said by the opening itself the moment she refuses, before the missile (sim/tutor.ts `now_raider_hard_way`)
         win: { text: 'Weapons hot · the raiders turn on you', hostile: true } },
-      { id: 'pay', label: 'Surrender', tone: 'pay', hint: 'They take you and sell you into forced labour', tag: 'Ends the run', end: true,
+      { id: 'pay', label: 'Surrender', tone: 'pay', hint: 'They take you into forced labour. Your run ends.', tag: 'Ends the run', end: true,
         win: { text: 'You surrender · the raiders take everything', follow: { card: 'story_seized', after: 0.5, quick: true } } },
     ],
   }),
@@ -325,8 +325,8 @@ export const STORY_CARDS: CardDef[] = [
   }),
   story({
     id: 'story_sam', kind: 'warning', caller: 'miners', glass: 'ochre', status: 'Private', rx: SAM_BEARING, quote: true,
-    from: 'Sam Okoro · private channel', title: 'A way out',
-    text: 'Juno, it’s me. Don’t use the open channel.\nThis is a maintenance code from the yard. It stops the autopilot. You’ll still owe the debt and they’ll still be looking for you, but you’ll be free.\nGo to Ned’s yard. He owes me a favour. He’ll reprogram the ship and hide your ID for now. It’s not much, but it’s a start.',
+    from: 'Sam Okoro · Private channel', title: 'A way out',
+    text: 'Juno, it’s me. Don’t use the open channel. This is a maintenance code from the yard. It stops the autopilot. You’ll still owe the debt and they’ll still be looking for you, but you’ll be free.\nGo to Ned’s yard. He owes me a favour. He’ll reprogram the ship and hide your ID for now. It’s not much, but it’s a start.',
     cargo: 'Ned’s yard · off the route',
     choices: [
       { id: 'code', label: 'Input the code', tone: 'run', hint: '',

@@ -2898,17 +2898,6 @@ export class World implements EncounterHost {
     this.stage?.lapsed(this, o.def.id);
   }
 
-  /** The raiders' toll in four facts: what stands between the ship and the hold. */
-  private raidFacts(): LedgerRow[] {
-    const armed = this.tutor?.pirates.length || 2;
-    return [
-      { k: 'Your hull', v: `${this.plates} / ${this.stats.maxPlates}` },
-      { k: 'Torpedoes', v: String(this.arms.rack) },
-      { k: 'Raiders armed', v: String(armed), tone: 'bad' },
-      { k: 'Cargo at risk', n: Math.round(this.tutor?.onboard ?? this.cyrite) },
-    ];
-  }
-
   /** A card to offer once `delay` seconds have passed and the floor is free (the follow-up queue). */
   follow(card: string, delay: number): void {
     if (!this.cardsSeen.has(card) && !this.follows.some((f) => f.card === card)) this.follows.push({ card, at: this.runTime + delay });
@@ -2924,7 +2913,6 @@ export class World implements EncounterHost {
     this.desk.closed(this.runTime);
     this.floor.opened(this.runTime, def.id);
     if (def.ledger) o.ledger = ledgerFor(def.ledger);
-    if (def.facts === 'raid') o.ledger = this.raidFacts();
     if (def.doc) o.doc = ledgerFor(def.doc.kind);
     this.comms = o;
     this.phase = 'comms';

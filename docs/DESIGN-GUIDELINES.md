@@ -6,6 +6,42 @@ registry update (opening sheet H). Read this before touching any panel,
 card, document, toast or button inside one. The owner's source files are in
 the project folder `design-guidelines/`.
 
+## Hail cards (owner's brief and mockups, 14 December 2026)
+
+Every card in `#comms` (the story's sheets, the Channel and Decision
+templates, Ada's notes, the arcade's capital-ship hail) is one hail card. This
+section wins over anything older below for those cards; the in-flight calls
+(`#rd-call`) and the other screens keep Neon Glass for now.
+
+- **Panel.** One chamfered panel (14px cuts), smoky glass (`rgba(9,15,23,.84)`
+  over a 14px blur), exactly one 1px hairline in muted teal (`rgba(47,214,201,.35)`,
+  `--ngh-hail` from `tools/neon-frames.mjs`). No glow, no second outline, no
+  scanlines, no moving light. 32 by 40 padding, left aligned. About 60% of a
+  desktop screen wide (52% for a hostile card).
+- **Header.** A mono kicker in teal (`INCOMING HAIL`, `PRIVATE HAIL`,
+  `WARDEN CORE ONLINE`, or the card's status), and at its right a dull amber
+  word when someone means harm (`HOSTILE`, `BREACH`), a lock on a private
+  channel, otherwise a small teal pip. Under it the speaker (600) and their
+  channel in slate grey (`Unregistered raider` / `Open channel`), then one rule.
+  `ui/comms.ts` `hailHead()` picks the tone: `hostile`, `private`, `warden` or
+  `neutral`.
+- **Words.** A sentence-case title, then the words one paragraph to a line at
+  1.6. Template cards show the speaker's face small beside their name; the
+  story's own sheets go without, as the mockups do.
+- **Answers.** Solid slate tiles (cut on the right corners): a key cap, the
+  label (600) over one consequence line in slate, a chevron at the right. The
+  selected one has a 4px teal bar on the left, a teal rim, a lifted fill and a
+  play mark before its label; an answer that ends the run turns that bar and
+  rim dull amber and is held 0.8 s. Template answers may carry up to two small
+  mono chips under the line (teal what it brings, amber what it costs). The
+  footer at the bottom right says `Enter to confirm` (`Hold Enter to confirm`
+  on an answer that ends the run; on touch only the hold is said).
+- **Colour.** Teal is the signal and the selection, dull amber (`#d9a24a`) is
+  caution and threat. No red and no loud yellow on a hail card. No stats row:
+  the raiders' toll is the demand and two answers.
+- **Keys.** 1 to 6 answer, the arrows move, Enter confirms; the arcade hail
+  keeps F and E. Escape does nothing: a hail is a decision and has no dismiss.
+
 ## One voice at a time
 
 The owner's rule (31 October 2026, plan "WAYWARD: One Voice at a Time"): the
@@ -99,15 +135,17 @@ A Moment is drawn in one of three templates (`ui/comms.ts`), all Neon Glass:
 
 - **Document**: a written message. A mail head (To, From, Kept in), the
   writer's paragraphs and sign-off, one action. Ada's notes; ADA-1's two cards
-  (her wake and the Seam) use it in ochre with no mail head.
-- **Channel**: a person speaking. Their face, name and role, then their
-  words in quotes. Any card from someone with a portrait.
-- **Decision**: a situation. A title and one line of context, the read
-  (strength, intent) as rows. Red when someone means harm; an ambush drains a
-  thin bar under the header.
+  (her wake and the Seam) use it with no mail head.
+- **Channel**: a person speaking. Their face, name and channel, a title, then
+  their words. Any card from someone with a portrait.
+- **Decision**: a situation. A title and its words, the read (strength,
+  intent) as rows. Amber `HOSTILE` when someone means harm; an ambush drains a
+  thin amber bar under the header.
+
+All three are hail cards (see the top of this file).
 
 Every answer on a Channel or Decision has one consequence line (its sentence,
-then the odds or the risk) and at most two chips at its right: what it takes,
+then the odds or the risk) and at most two chips under it: what it takes,
 then what it brings, trouble first. An answer the ship cannot give yet is
 dimmed, with what it needs as its chip. A Signal is always the one alert
 plate (`ui/notify.ts`). The opening's sheets (A to J) keep their own layout,
@@ -205,6 +243,8 @@ Hover and focus brighten the glow and tint the fill, pressed tints it more,
 | Red | `#FFBEB9` | `210,60,60` | Breach, threat, Refuse, debt, a run that ends |
 
 Add `ochre` or `red` to `.ng` or `.ng-n`. A sheet in the `alert` state is red.
+On a hail card in `#comms` the role only picks the header's tone: the frame is
+always the one teal hairline, and red reads as dull amber (14 December 2026).
 Unknown callers keep a white status dot until combat makes them hostile.
 
 ## Colour tokens
@@ -252,7 +292,8 @@ its own colour mood (docs/SKY.md). The HUD guards itself instead:
 
 ## Choices (v0.1, owner, 2026-11-02)
 
-Applies to every pop-up that asks the player something. Space Grotesk and Share Tech Mono, as above.
+Hail cards in `#comms` follow "Hail cards" at the top instead (14 December 2026).
+This still applies to the in-flight calls (`#rd-call`) and every other pop-up that asks the player something. Space Grotesk and Share Tech Mono, as above.
 
 - **Only the panel glows.** A choice is a solid plate: 1px hairline, no glow, cut 10px on two corners (top-left and
   bottom-right), the edge a layer behind the fill (not an inset shadow). Key caps and tags use a 5px cut.
@@ -270,8 +311,8 @@ Applies to every pop-up that asks the player something. Space Grotesk and Share 
   on a desktop, 32px each side. Two panels: the one waiting for an answer keeps the rim, the other fades to 60%.
 - **Words.** Labels are verbs. Never a placeholder ("Nothing", "Not fixed", "Unknown"): hide the field or say what it
   means ("No deadline").
-- In code: `ui/comms.ts` `plate()` and `hold()`, the `.ns-c` block at the end of `neon.css`, `ChoiceDef.end` and
-  `.tag`, `CardDef.facts` (the raiders' toll reads hull, torpedoes, raiders and cargo off the ship in `world.ts`).
+- In code: `ui/comms.ts` `plate()` and `hold()`, the hail card block at the end of `neon.css`, `ChoiceDef.end` and
+  `.tag`. The raiders' facts row is gone (14 December 2026).
   In-flight calls (job offers, demands, plain hails) use the same plates through `#rd-call#rd-call .rd-c`. Not yet moved
   over: the registry card (no longer shown in the opening).
 
@@ -318,17 +359,11 @@ Applies to every pop-up that asks the player something. Space Grotesk and Share 
   costs (amber), e.g. `Patrol leaves · −3 Cyrite`. The world waits for it, the
   HUD steps back and the target labels go. A phone on its side puts the answers
   beside the words.
-- **Story card** (`#comms` ordinary card, popup spec of 30 October 2026): one centred panel,
-  `min(760px, 100vw - 48px)` (phones: 16px clear each side, 20px padding), at most
-  `100dvh - 32px` tall. Category, a thin divider, the title (28px, 22px on narrow
-  screens, 20px on a phone on its side; it wraps, never shrinks), the body (16px at 1.5,
-  60 characters wide at most), then the answers behind a hairline with 24px above. When the
-  card is too tall the text scrolls and the answers stay (they scroll only if they alone
-  are too tall). Nothing is cut with an ellipsis on desktop. It arrives with opacity and 6px
-  of movement over 200ms and leaves with a 150ms fade (`CommsPanel.fade`, `.out`); with
-  reduced motion there is neither. A fading card is already closed: it takes no input and the
-  next card may open. Keyboard, pad and tap answers all keep the 400ms guard and ignore held
-  keys, so one press never answers two cards. The opening's sheets keep their own layout.
+- **Hail card arrival** (`#comms`): it arrives with opacity and 6px of movement over 200ms and leaves
+  with a 150ms fade (`CommsPanel.fade`, `.out`); with reduced motion there is neither. A fading card is
+  already closed: it takes no input and the next card may open. Keyboard, pad and tap answers all keep the
+  400ms guard and ignore held keys, so one press never answers two cards. The old story card panel
+  (`.panel.comms`, the arcade hail's last user) was removed on 14 December 2026.
 - **Centre notices** (`#notice`, `ui/notify.ts`): compact dark plates, up to 360px wide, an
   accent bar (red denied, gold warning, teal arrival, green done: a job finished and paid, six seconds) and a sentence-case line plus one
   quiet reason. One at a time; the rest wait in order (a denial goes first), and only
@@ -387,7 +422,7 @@ clipping, every answer reachable on the phone. For motion, sample the animations
 - Answers keep their chips on their own line under the words (phones on their side keep them at the right), so a title never wraps in a narrow column.
 - A card's picture shows only from 1100px wide and 640px high; below that it goes before the text column is squeezed (the text column is never under 520px beside a picture).
 - On a short screen the card tightens (padding, answer height) so the last answer stays in view; phones on their side hide the title and show the hint only on the chosen answer.
-- The chosen answer on a template card or a one-answer message (`.ns-hand`) is the job offer's amber rim on a solid dark plate, never a pale fill.
+- The chosen answer on a hail card is the teal bar and rim on a solid slate tile, never a pale fill (14 December 2026; it was the job offer's amber rim).
 - An open card hides the pause card behind it, so nothing shows through the glass.
 - A message someone hands over (the order) is one card: the speaker's line leads inside it, no second card below.
 

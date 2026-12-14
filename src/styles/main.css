@@ -259,7 +259,7 @@ html.btn-small #touch { --sw: clamp(90px, 26vh, 116px); --fw: clamp(68px, 20vh, 
 /* comms: a transmission received (and the arcade's hail). It holds the view and sits in the middle of it,
    the world dimmed behind it and still there. */
 #comms { place-items: center; place-items: safe center; background: radial-gradient(ellipse at center, rgba(var(--shade-2-rgb), .65), rgba(var(--shade-2-rgb), .9)); }
-.panel.comms { width: min(600px, 100%); overflow-y: auto; gap: 12px; padding: 14px 20px 14px 24px; }
+
 /* the header: a signal trace, the words, a hazard band */
 .tx-h { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .tx-wave { flex: none; width: 34px; height: 12px; background: var(--cy);
@@ -269,23 +269,9 @@ html.btn-small #touch { --sw: clamp(90px, 26vh, 116px); --fw: clamp(68px, 20vh, 
 
 /* who is calling: their sigil (or face), their name in their colour, what they are, and a stamp for the kind of call */
 .tx-id { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; }
-.cm-sigil { --cc: var(--ink-2); display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid var(--cc); background: rgba(var(--void-rgb), .6);
-  box-shadow: inset 0 0 12px color-mix(in srgb, var(--cc) 30%, transparent); }
-.cm-sigil[hidden] { display: none; }
-.cm-sigil svg { width: 28px; height: 28px; fill: none; stroke: var(--cc); stroke-width: 1.6; }
-.cm-sigil .sg-alert { display: none; }
-.sheet.alert .cm-sigil { --cc: var(--alert) !important; }
-.sheet.alert .cm-sigil .sg-alert { display: inline; }
-.sheet.alert .cm-sigil .sg-calm { display: none; }
-.cm-face { width: 46px; aspect-ratio: 64 / 72; box-shadow: 0 0 14px rgba(var(--black-rgb), .5); }
-.cm-face[hidden] { display: none; }
-.cm-face svg { display: block; width: 100%; height: 100%; }
+
 /* painted art (src/art, ui/art.ts): only where the build has the file */
-.cm-face.art { width: 64px; aspect-ratio: 4 / 5; border: 1px solid var(--line); background: var(--glass-ink); overflow: hidden; }
-.cm-pic { display: block; width: 100%; height: 100%; object-fit: cover; }
-.cm-sigil.emblem svg { display: none; }
-.cm-sigil.emblem::before { content: ""; width: 30px; height: 30px; background: var(--cc); -webkit-mask: var(--emblem) center / contain no-repeat; mask: var(--emblem) center / contain no-repeat; }
-.cm-hull { mix-blend-mode: screen; display: block; width: 100%; max-height: 64px; object-fit: contain; object-position: left center; margin-bottom: 2px; }
+
 .port-art { margin: -1px -1px 8px; max-height: 96px; overflow: hidden; border-bottom: 1px solid var(--line); }
 .port-art { position: relative; }
 .port-planet { position: absolute; right: 10px; bottom: 8px; width: 112px; height: 63px; object-fit: cover; border: 1px solid var(--line); }
@@ -296,9 +282,6 @@ html.btn-small #touch { --sw: clamp(90px, 26vh, 116px); --fw: clamp(68px, 20vh, 
 .unlocks li.pic p { grid-column: 2 / -1; }
 @media (max-width: 760px), (max-height: 520px) { .unlocks li.pic { grid-template-columns: 104px 1fr auto; } .unlocks li.pic .ar-pic { width: 104px; height: 58px; } }
 .tx-who { display: grid; gap: 5px; min-width: 0; }
-#cm-who { font: 700 clamp(18px, 1.7vw, 24px)/1 var(--font-head); letter-spacing: .1em; text-transform: uppercase; }
-#cm-s { font: 600 calc(var(--fs) * .95 * 1.18)/1.2 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
-#cm-s:empty { display: none; }
 
 /* someone means harm: red, black and white, the stamp pressed on at an angle */
 .sheet.alert .tx-h { border-bottom-color: var(--alert-dim); }
@@ -307,55 +290,12 @@ html.btn-small #touch { --sw: clamp(90px, 26vh, 116px); --fw: clamp(68px, 20vh, 
 .sheet.alert .tx-wave { background: var(--alert); }
 
 /* the message: one line that says what is happening, a little more under it */
-.cm-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, .62fr); gap: 16px; align-items: start; }
+
 .tx-msg { display: grid; gap: 6px; padding-left: 12px; border-left: 2px solid var(--line); }
 .sheet.alert .tx-msg { border-left-color: var(--alert-dim); }
 .tx-msg h2 { margin: 0; font: 600 calc(var(--fs) * 1.25 * 1.18)/1.2 var(--font-rail); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
-.cm-text { margin: 0; font: 400 14px/1.45 var(--font-display); color: var(--ink-2); }
-.cm-i { position: relative; justify-self: start; width: 20px; height: 20px; padding: 0; border: 1px solid var(--cy-dim); border-radius: 50%; background: none; color: var(--cy); font: italic 600 12px/1 var(--font-display); cursor: pointer; }
-.cm-i::before { content: ""; position: absolute; inset: -10px; }
-.cm-i:hover, .cm-i.on { background: rgba(var(--teal-bright-rgb), .12); }
-.cm-more { color: var(--ink-2); font-size: 13px; }
-.cm-i[hidden], .cm-more[hidden] { display: none; }
-.cm-read { display: grid; gap: 7px; padding: 9px 11px; border: 1px solid var(--line); background: rgba(var(--ink-hi-rgb), .02); }
-.cm-read[hidden] { display: none; }
-.cm-read:empty { display: none; }
-.cm-str { display: grid; gap: 5px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
-.cm-bar { display: grid; grid-template-columns: 5ch 1fr 3ch; align-items: center; gap: 8px; font: 600 calc(var(--fs) * 1.18)/1 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
-.cm-bar i { height: 5px; background: linear-gradient(90deg, var(--bc) var(--w, 0%), rgba(var(--ink-hi-rgb), .06) var(--w, 0%)); }
-.cm-bar.them { --bc: var(--alert); }
-.cm-bar.you { --bc: var(--amber); }
-.cm-bar b { font: 600 calc(var(--fs) * 1.2)/1 var(--font-rail); color: var(--ink); text-align: right; }
-.cm-row { display: grid; gap: 4px; font: 400 12px/1.3 var(--font-display); color: var(--ink-2); }
-.cm-row .k { font: 600 calc(var(--fs) * 1.18)/1.2 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
-.cm-row.intent .v { color: var(--ink); }
-.cm-timer { height: 3px; background: var(--alert-dim); }
-.cm-timer[hidden] { display: none; }
-.cm-timer i { display: block; height: 100%; width: 100%; background: var(--alert); }
+
 /* the options: numbered, one a row, a hairline under each; the highlighted one on an amber bar */
-.cm-list { display: grid; gap: 0; }
-.cm-c { position: relative; border: 0; border-bottom: 1px solid var(--line); background: none; cursor: pointer;
-  display: grid; grid-template-columns: 3ch minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 10px; text-align: left; color: var(--ink); }
-.cm-c kbd { min-width: 0; height: auto; padding: 0; border: 0; font: 500 calc(var(--fs) * 1.2)/1 var(--font-mono); letter-spacing: .04em; color: var(--ink-3); }
-.cm-c.sel { background: linear-gradient(90deg, var(--amber) 0 4px, rgba(var(--blue-rgb), .2) 4px); box-shadow: inset 0 0 0 1px rgba(var(--blue-rgb), .55); }
-.cm-c:hover:not(.sel):not([aria-disabled="true"]) { background: rgba(var(--blue-rgb), .07); }
-.cm-c.sel kbd { color: var(--amber); }
-.cm-c[aria-disabled="true"] { cursor: not-allowed; }
-.cm-c[aria-disabled="true"] .cm-main, .cm-c[aria-disabled="true"] kbd { opacity: .45; }
-.cm-main { display: grid; gap: 4px; }
-.cm-l { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font: 600 calc(var(--fs) * 1.2 * 1.18)/1.1 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; }
-.cm-h { font: 400 13px/1.3 var(--font-display); color: var(--ink-2); }
-.cm-c.sel .cm-h { color: var(--ink); }
-.cm-gains { display: inline-flex; flex-wrap: wrap; gap: 4px 6px; font: 500 calc(var(--fs) * .95)/1 var(--font-mono); letter-spacing: .08em; }
-.cm-gains > span { padding: 3px 6px; border: 1px solid currentColor; border-radius: 2px; }
-.cm-gains .g-gain { color: var(--cy); }
-.cm-gains .g-loss { color: var(--caution); }
-.cm-gains .g-threat { color: var(--alert); }
-.cm-lines { font: 500 calc(var(--fs) * 1.02)/1.3 var(--font-mono); letter-spacing: .06em; color: var(--ink); }
-.cm-side { display: grid; justify-items: end; gap: 3px; font: 600 calc(var(--fs) * 1.02 * 1.18)/1.2 var(--font-rail); letter-spacing: .10em; text-transform: uppercase; white-space: nowrap; }
-.cm-side .cost { color: var(--caution); }
-.cm-side .odds { color: var(--cy); }
-.cm-side .need { color: var(--ink-3); white-space: normal; text-align: right; max-width: 18ch; }
 
 /* buttons: cut like everything else */
 #launch, #ch-go, #en-go, #en-on, #op-go, #hn-go, #jd-go, #bt-go, #cc-go, .ghost { --c: 10px; --edge: var(--hud); --fill: var(--hud-fill); position: relative; isolation: isolate; border: 0; background: none; cursor: pointer;
@@ -433,7 +373,6 @@ html.btn-small #touch { --sw: clamp(90px, 26vh, 116px); --fw: clamp(68px, 20vh, 
 #pause { position: absolute; inset: 0; z-index: 3; display: none; place-items: center; background: rgba(var(--void-rgb), .46); }
 .paused #pause { display: grid; }
 
-
 /* ── covers: what the game needs from the phone before it plays ───────── */
 .cover { display: none; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; }
 .cover-i { width: 96px; height: 96px; fill: none; stroke: var(--hud); stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
@@ -483,24 +422,24 @@ html.perf-nohud #hud { visibility: hidden; }
   .ph h2 { font-size: 18px; }
   .ph .sub { display: none; }
   .pf .keys { display: none; }
-  .cm-text { font-size: 12px; line-height: 1.3; }
-  .cm-h, .cm-str, .cm-row:not(.intent) { display: none; }
-  .cm-read { padding: 6px 10px; }
-  .cm-c { padding: 5px 10px; }
-  .panel.comms { gap: 7px; }
+  
+  
+  
+  
+  
   .tx-h { padding-bottom: 5px; }
-  .panel.comms .pf { display: none; }
+  
 }
 @media (max-width: 720px), (max-height: 520px) and (max-width: 1000px) {
   #comms { place-items: center; place-items: safe center; }
-  .panel.comms { width: min(720px, 100%); }
-  .cm-body { grid-template-columns: minmax(0, 1fr) minmax(130px, .5fr); gap: 10px; }
-  .cm-sigil { width: 36px; height: 36px; }
-  .cm-sigil svg { width: 22px; height: 22px; }
-  .cm-face { width: 36px; }
-  .cm-face.art { width: 48px; }
-  .cm-hull { max-height: 44px; }
-  .cm-sigil.emblem::before { width: 22px; height: 22px; }
+  
+  
+  
+  
+  
+  
+  
+  
   .port-pic { height: 64px; }
   .port-art { max-height: 64px; }
 }
@@ -1128,7 +1067,6 @@ html.perf-nohud #hud { visibility: hidden; }
 .touch-ui:not(.pad-ui) .only-touch-l, .pad-ui .only-pad { display: flex; }
 .only-touch-l dt { font: 600 calc(9px * 1.18)/1 var(--font-rail); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
 
-
 @media (max-height: 800px) { .pf-bars { display: none; } }
 @media (max-height: 660px) { .bay-prof { display: none; } }
 
@@ -1248,7 +1186,6 @@ html.perf-nohud #hud { visibility: hidden; }
   background: repeating-linear-gradient(-45deg, rgba(var(--blue-rgb), .2) 0 2px, transparent 2px 5px); border: 1px solid rgba(var(--blue-rgb), .16); }
 @media (max-height: 520px) { .wear.patch::before { display: none; } }
 #port .wear.patch::before { bottom: auto; top: 16px; }
-
 
 /* ── the pause card's Settings: the same ruled rows, a switch to a line ──── */
 .swl { display: grid; counter-reset: sw; margin: 0; padding: 0; list-style: none; }
@@ -1387,7 +1324,6 @@ html.perf-nohud #hud { visibility: hidden; }
   .rd-line .rdl-more { font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .rd-call { animation: none; } }
-.cm-body.solo { grid-template-columns: minmax(0, 1fr); }
 
 /* wrecked: a few lines over the dark; amber is the player's hand, red the breach, teal the tug */
 .drift { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 24px; background: radial-gradient(ellipse at 50% 50%, rgba(var(--void-rgb), .9), var(--shade) 80%); text-align: center; animation: dr-in .6s var(--ez); }
@@ -1440,7 +1376,6 @@ html.photo #hud, html.photo #pause, html.photo #touch, html.photo #pause-b, html
    #app: a sibling rule, not html:has(), which had the browser restyle every div on the page whenever the HUD changed a
    line of text (docs/PERF.md, pass 17) */
 #comms:not([hidden]) ~ #pause { display: none; }
-
 
 /* ── a coach mark (ui/coach.ts): a tooltip pointing at the one control to press, for the guided first dock ──
    The player's steel blue (what to do next), dark glass, a tight glow; it takes no taps. */

@@ -284,8 +284,6 @@ export interface CardDef {
   gist?: string;
   /** A ledger under the text: the opening's contract in numbers (sim/contract.ts). */
   ledger?: LedgerKind;
-  /** The facts row for this decision, read off the ship as the card opens (world.ts `factsFor`): the raiders' toll shows hull, torpedoes, raiders and cargo at risk. */
-  facts?: 'raid';
   /**
    * The opening's cards draw as Neon Glass sheets (docs/DESIGN-GUIDELINES.md, ui/comms.ts sheetView): the main panel's role
    * colour. Cyan is systems, radio and documents; ochre is WAYWARD and Sam's private channel; red is breach and threat.
