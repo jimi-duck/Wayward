@@ -546,8 +546,8 @@ export class CommsPanel {
       const kind = !c.ok ? 'off' : c.end ? 'end' : i === first ? 'primary' : 'secondary';
       const tagEl = c.ok ? tags.map((x, k) => h('i', `ns-tag${c.end && k === 0 ? ' end' : ''}`, x)) : (c.needs[0] ? [h('i', 'ns-tag need', c.needs[0])] : []);
       // the key, then the label (a play mark before it while selected) over its consequence, the chips, a chevron
-      const b = item(h('button', `ns-c ${kind}`, '', h('kbd', '', String(i + 1)),
-        h('span', 'ns-cb', '', h('span', 'ns-l', '', icon('play'), document.createTextNode(c.label)), ...under, tagEl.length ? h('span', 'ns-tags', '', ...tagEl) : null), icon('chev')),
+      const b = item(h('button', `ns-c ${kind}`, '', h('kbd', '', String(i + 1)), icon('play'),
+        h('span', 'ns-cb', '', h('span', 'ns-l', c.label), ...under, tagEl.length ? h('span', 'ns-tags', '', ...tagEl) : null), icon('chev')),
       c.end ? () => this.hold(b, i) : () => this.pick(i), i + 1);
       b.setAttribute('aria-disabled', String(!c.ok));
       if (c.end) b.onpointerdown = (e) => { e.stopPropagation(); this.hold(b, i); };

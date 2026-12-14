@@ -820,13 +820,14 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
   --hl-teal: #2fd6c9; --hl-teal-rgb: 47, 214, 201; --hl-teal-dim: #225358;
   --hl-amber: #d9a24a; --hl-amber-rgb: 217, 162, 74;
   --hl-ink: #e9ecef; --hl-ink-2: #94a3b8; --hl-ink-3: #8a9aa8;
-  --hl-fill: rgba(9, 15, 23, .84); --hl-tile: rgba(18, 28, 40, .92); --hl-tile-hi: rgba(30, 46, 62, .95); --hl-base: #0b121a;
+  --hl-fill: rgba(9, 15, 23, .84); --hl-tile: rgba(16, 24, 33, .92); --hl-tile-hi: rgba(48, 78, 94, .94); --hl-base: #0b121a;
   --hl-pad: 32px 40px; --hl-gap: 14px;
 }
 #comms .ns-p.ng {
-  --c: 14px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--hl-gap); min-width: 0;
+  --c: 18px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--hl-gap); min-width: 0;
   padding: var(--hl-pad); color: var(--hl-ink); box-shadow: 0 24px 60px rgba(var(--black-rgb), .35);
-  border-image-source: var(--ngh-hail); border-image-slice: var(--ngh-hail-slice); border-image-width: calc(var(--ngh-hail-slice) * 1px); border-image-outset: 0;
+  border-image-source: var(--ngh-hail); border-image-slice: var(--ngh-hail-slice); border-image-width: calc(var(--ngh-hail-slice) * 1px); border-image-outset: 1.5px;
+  /* outset by the line's width: the glass (::before, z-index -1) paints over the element's own border image */
 }
 #comms .ns-p.ng::before {
   background: var(--hl-fill); box-shadow: none; border-image: none;
@@ -849,18 +850,19 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
 #comms .ns-top { display: grid; gap: 6px; padding-bottom: 16px; border-bottom: 1px solid rgba(255, 255, 255, .1); }
 #comms .ns-private .ns-top { padding-bottom: 4px; border-bottom: 0; }
 #comms .ns-h { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; }
-#comms .ns-k { flex: 1; min-width: 0; font: 400 14px/1.2 var(--font-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--hl-teal); overflow-wrap: anywhere; }
-#comms .ns-flag { flex: none; font: 400 14px/1.2 var(--font-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--hl-teal); }
-#comms .ns-h.hostile .ns-flag { color: var(--hl-amber); }
-#comms .ns-pip { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--hl-teal); }
+#comms .ns-k { flex: 1; min-width: 0; font: 400 16px/1.2 var(--font-mono); letter-spacing: .13em; text-transform: uppercase; color: #5fe6dc; overflow-wrap: anywhere; }
+#comms .ns-flag { flex: none; font: 400 16px/1.2 var(--font-mono); letter-spacing: .13em; text-transform: uppercase; color: var(--hl-teal); }
+#comms .ns-h.hostile .ns-flag { color: #f0b450; }
+#comms .ns-pip { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--hl-teal); }
 #comms .ns-i { display: inline-grid; place-items: center; flex: none; }
 #comms .ns-i svg { display: block; width: 100%; height: 100%; }
-#comms .ns-lock { width: 19px; height: 23px; color: var(--hl-teal); opacity: .9; }
+#comms .ns-lock { width: 22px; height: 28px; color: var(--hl-teal); }
 #comms .ns-who { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 14px; align-items: center; }
 #comms .ns-who.bare { grid-template-columns: minmax(0, 1fr); }
 #comms .ns-who > div { display: grid; gap: 3px; min-width: 0; }
-#comms .ns-who b { font: 600 25px/1.15 var(--font-display); letter-spacing: 0; text-transform: none; color: var(--hl-ink); }
-#comms .ns-who span { font: 400 16.5px/1.3 var(--font-display); letter-spacing: .01em; text-transform: none; color: var(--hl-ink-2); }
+#comms .ns-who b { font: 600 27px/1.15 var(--font-display); letter-spacing: 0; text-transform: none; color: var(--hl-ink); }
+#comms .ns-hostile .ns-who b { font-weight: 500; font-size: 23px; }
+#comms .ns-who span { font: 400 17px/1.3 var(--font-display); letter-spacing: .01em; text-transform: none; color: var(--hl-ink-2); }
 #comms .ns-face { display: block; width: 48px; height: 48px; object-fit: cover; border: 1px solid rgba(var(--hl-teal-rgb), .3);
   clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
 #comms .ns-face.drawn svg { display: block; width: 100%; height: 100%; }
@@ -869,9 +871,9 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
 #comms .ns-timer i { display: block; height: 100%; width: 100%; background: var(--hl-amber); }
 
 /* the title and the words: sentence case, comfortable lines */
-#comms .ns-t { margin: 6px 0 0; font: 600 clamp(26px, 2.1vw, 34px)/1.2 var(--font-display); letter-spacing: -.005em; text-transform: none; color: #fff; text-wrap: balance; }
+#comms .ns-t { margin: 10px 0 2px; font: 600 clamp(28px, 2.5vw, 40px)/1.2 var(--font-display); letter-spacing: -.005em; text-transform: none; color: #fff; text-wrap: balance; }
 #comms .ns-sub, #comms .ns-q p, #comms .ns-letter p { margin: 0; font: 400 clamp(16.5px, 1.25vw, 19px)/1.6 var(--font-display); color: var(--hl-ink); }
-#comms .ns-sub { color: var(--hl-ink-2); }
+#comms .ns-sub { color: #c2cad3; }
 #comms .ns-q { display: grid; gap: 14px; }
 #comms .ns-letter { gap: 12px; max-width: none; }
 #comms .ns-main:has(.ns-letter) .ns-letter p { font-size: clamp(16px, 1.2vw, 18.5px); line-height: 1.55; }
@@ -901,12 +903,12 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
 #comms .ns-open.sel .ns-l, #comms .ns-open:hover .ns-l { color: #fff; }
 
 /* the answers: solid slate tiles. Selected: a 4px teal bar on the left, a brighter rim, a lifted fill, the play mark */
-#comms .ns-acts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 8px; padding: 0; border: 0; }
+#comms .ns-acts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 18px; padding: 0; border: 0; }
 #comms .ns-c {
-  --cut: 10px; --edge: rgba(255, 255, 255, .1); --fill: var(--hl-tile); --bar: transparent; --ink-l: var(--hl-ink); --ink-s: var(--hl-ink-2);
-  --shape: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
-  position: relative; isolation: isolate; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px;
-  min-height: 72px; padding: 12px 22px 12px 24px; text-align: left; cursor: pointer; font: inherit; color: var(--ink-l);
+  --cut: 9px; --edge: rgba(255, 255, 255, .2); --fill: var(--hl-tile); --bar: transparent; --ink-l: var(--hl-ink); --ink-s: var(--hl-ink-2);
+  --shape: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+  position: relative; isolation: isolate; display: flex; align-items: center; gap: 18px;
+  min-height: 80px; padding: 14px 24px 14px 26px; text-align: left; cursor: pointer; font: inherit; color: var(--ink-l);
   border: 0; border-image: none; border-radius: 0; background: none; box-shadow: none; clip-path: none; transition: transform .08s;
 }
 #comms .ns-c::before, #comms .ns-c::after { content: ""; position: absolute; z-index: -1; pointer-events: none; clip-path: var(--shape); }
@@ -914,21 +916,24 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
 #comms .ns-c::after {
   inset: 1px; --hold: 0%;
   background: linear-gradient(rgba(var(--hl-amber-rgb), .22), rgba(var(--hl-amber-rgb), .22)) left / var(--hold) 100% no-repeat,
-    linear-gradient(90deg, var(--bar) 0 4px, transparent 4px), linear-gradient(var(--fill), var(--fill)), var(--hl-base);
+    linear-gradient(90deg, var(--bar) 0 7px, transparent 7px), linear-gradient(var(--fill), var(--fill)), var(--hl-base);
 }
 #comms .ns-c kbd {
-  display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 8px; box-sizing: border-box; clip-path: none;
-  font: 400 20px/1 var(--font-mono); color: var(--hl-ink); background: rgba(6, 11, 17, .9); border: 1px solid rgba(255, 255, 255, .22); border-radius: 4px; box-shadow: none;
+  display: grid; place-items: center; min-width: 48px; height: 48px; padding: 0 8px; box-sizing: border-box; clip-path: none;
+  font: 500 22px/1 var(--font-display); color: #fff; background: rgba(6, 11, 17, .72); border: 1px solid rgba(255, 255, 255, .32); border-radius: 3px; box-shadow: none;
 }
-#comms .ns-cb { display: grid; gap: 4px; min-width: 0; }
-#comms .ns-c .ns-l { display: flex; align-items: center; gap: 12px; font: 600 20px/1.25 var(--font-display); letter-spacing: 0; text-transform: none; color: var(--ink-l); }
-#comms .ns-c .ns-hint { font: 400 16px/1.35 var(--font-display); color: var(--ink-s); }
-#comms .ns-play { display: none; width: 13px; height: 15px; color: var(--hl-teal); }
-#comms .ns-chev { width: 11px; height: 18px; color: var(--hl-ink); opacity: .85; }
-#comms .ns-c.sel { --edge: rgba(var(--hl-teal-rgb), .55); --fill: var(--hl-tile-hi); --bar: var(--hl-teal); --ink-l: #fff; --ink-s: #b8c4cf; }
+#comms .ns-cb { flex: 1 1 auto; display: grid; gap: 4px; min-width: 0; }
+#comms .ns-c > kbd, #comms .ns-c > .ns-i { flex: none; }
+#comms .ns-c .ns-l { font: 600 21px/1.25 var(--font-display); letter-spacing: 0; text-transform: none; color: var(--ink-l); }
+#comms .ns-c .ns-hint { font: 400 17px/1.35 var(--font-display); color: var(--ink-s); }
+#comms .ns-play { display: none; width: 15px; height: 18px; color: #7fe7ef; }
+#comms .ns-hostile .ns-play { width: 11px; height: 13px; color: #fff; margin: 0 6px 0 4px; }
+#comms .ns-chev { width: 12px; height: 20px; color: #fff; }
+#comms .ns-c.sel { --edge: rgba(196, 236, 242, .8); --fill: var(--hl-tile-hi); --bar: #74e4ec; --ink-l: #fff; --ink-s: #c3d0da; }
 #comms .ns-c.sel .ns-play { display: inline-grid; }
-#comms .ns-c.sel kbd { border-color: rgba(var(--hl-teal-rgb), .45); color: #fff; }
-#comms .ns-c:hover:not(.sel):not(.off) { --edge: rgba(255, 255, 255, .26); }
+#comms .ns-c.sel kbd { border-color: rgba(196, 236, 242, .55); background: rgba(6, 11, 17, .55); }
+#comms .ns-hostile .ns-c.sel kbd { background: rgba(110, 160, 180, .35); }
+#comms .ns-c:hover:not(.sel):not(.off) { --edge: rgba(255, 255, 255, .36); }
 /* an answer that ends the run: dull amber when selected, held to confirm */
 #comms .ns-c.end.sel { --edge: rgba(var(--hl-amber-rgb), .6); --bar: var(--hl-amber); }
 #comms .ns-c.end.sel .ns-play { color: var(--hl-amber); }
@@ -949,7 +954,7 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
   color: var(--hl-teal); border: 1px solid rgba(var(--hl-teal-rgb), .35); border-radius: 3px; clip-path: none; }
 #comms .ns-tag.end, #comms .ns-tag.need { color: var(--hl-amber); border-color: rgba(var(--hl-amber-rgb), .45); }
 /* the footer: how to confirm */
-#comms .ns-foot { margin: 2px 0 0; justify-self: end; font: 400 15px/1.2 var(--font-display); letter-spacing: .02em; color: var(--hl-ink-3); }
+#comms .ns-foot { margin: 6px 0 0; justify-self: end; font: 400 16px/1.2 var(--font-display); letter-spacing: .02em; color: var(--hl-ink-3); }
 #comms .ns-foot:empty { display: none; }
 /* the More tile on a phone */
 #comms .ns-c.more kbd { font-size: 18px; }
@@ -979,7 +984,7 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
 }
 /* a phone on its side (568x320 and up): everything on one screen, every answer reachable, 40px targets, 10px+ text */
 @media (max-height: 520px) {
-  #comms { --hl-pad: 12px 20px; --hl-gap: 6px; }
+  #comms { --hl-pad: 9px 20px; --hl-gap: 5px; }
   #comms .ns-wrap[data-lay="one"] .ns-stack, #comms .ns-wrap[data-lay="col"] .ns-stack, #comms .ns-wrap .ns-stack:has(> .ns-hostile), #comms .ns-wrap[data-lay="doc"] .ns-stack, #comms .ns-stack:has(.ns-lead) { width: min(640px, 100%); }
   #comms .ns-top { gap: 2px; padding-bottom: 6px; }
   #comms .ns-k, #comms .ns-flag { font-size: 11px; letter-spacing: .14em; }
@@ -987,16 +992,19 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
   #comms .ns-who { grid-template-columns: 32px minmax(0, 1fr); gap: 10px; }
   #comms .ns-who > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
   #comms .ns-face { width: 32px; height: 32px; }
-  #comms .ns-who b { font-size: 16px; }
+  #comms .ns-who b, #comms .ns-hostile .ns-who b { font-size: 16px; }
+  #comms .ns-hostile .ns-play { width: 8px; height: 10px; margin: 0 2px; }
+  #comms .ns-t { margin: 0; }
+  #comms .ns-lock { width: 13px; height: 16px; }
   #comms .ns-who span { font-size: 12.5px; }
   #comms .ns-t { margin: 0; font-size: 18px; }
   #comms .ns-sub, #comms .ns-q p, #comms .ns-letter p, #comms .ns-main:has(.ns-letter) .ns-letter p { font-size: 13px; line-height: 1.35; }
   #comms .ns-q { gap: 5px; }
   #comms .ns-letter { gap: 4px; }
-  #comms .ns-acts { gap: 5px; margin-top: 2px; }
+  #comms .ns-acts { gap: 4px; margin-top: 2px; }
   #comms .ns-c { min-height: 40px; padding: 3px 12px 3px 14px; gap: 10px; }
   #comms .ns-c kbd { min-width: 28px; height: 28px; font-size: 14px; }
-  #comms .ns-c .ns-l { gap: 8px; font-size: 15px; }
+  #comms .ns-c .ns-l { font-size: 15px; }
   #comms .ns-play { width: 9px; height: 11px; }
   #comms .ns-chev { width: 8px; height: 13px; }
   #comms .ns-c .ns-hint { font-size: 12px; line-height: 1.25; }
@@ -1026,4 +1034,4 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
   #comms .ns-sub, #comms .ns-q p, #comms .ns-letter p, #comms .ns-main:has(.ns-letter) .ns-letter p { font-size: 12px; line-height: 1.3; }
   #comms .ns-c .ns-hint { font-size: 11px; }
 }
-@media (pointer: coarse) { #comms .ns-c:hover:not(.sel):not(.off) { --edge: rgba(255, 255, 255, .1); } }
+@media (pointer: coarse) { #comms .ns-c:hover:not(.sel):not(.off) { --edge: rgba(255, 255, 255, .2); } }

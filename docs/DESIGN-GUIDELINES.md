@@ -14,7 +14,8 @@ section wins over anything older below for those cards; the in-flight calls
 (`#rd-call`) and the other screens keep Neon Glass for now.
 
 - **Panel.** One chamfered panel (14px cuts), smoky glass (`rgba(9,15,23,.84)`
-  over a 14px blur), exactly one 1px hairline in muted teal (`rgba(47,214,201,.35)`,
+  over a 14px blur), exactly one fine line in muted teal (1.5px at `rgba(47,214,201,.55)`, brightened
+  the same day so the outline reads,
   `--ngh-hail` from `tools/neon-frames.mjs`). No glow, no second outline, no
   scanlines, no moving light. 32 by 40 padding, left aligned. About 60% of a
   desktop screen wide (52% for a hostile card).
