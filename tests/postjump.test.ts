@@ -286,6 +286,30 @@ describe('the paint bay (owner 2026-11-05)', () => {
   const custody = (w: World) => w.aliens.filter((a) => !a.ward && !a.escort && !a.extra);
   const afterCode = () => { const w = quiet(); w.flags.add('ship_stolen'); w.flags.add('paint_due'); return w; };
 
+  it('Ned’s yard is a scene with a skip: straight to the paint, Ned’s line, then the letter', () => {
+    const w = afterCode();
+    w.flags.delete('archive_woke');
+    const p = w.bk!.yard!;
+    w.ship.x = p.x - p.r * 0.8; w.ship.z = p.z; w.ship.vx = w.ship.vz = 0;
+    for (let i = 0; i < Math.round(2 / STEP) && w.yardPhase === 0; i++) { w.ship.invuln = 1; w.step(STEP, input()); }
+    expect(w.yardSkippable).toBe(true);
+    const t0 = w.runTime;
+    w.skipYard();
+    expect(painted(w.flags)).toBe(true);
+    let ned = -1, letter = -1;
+    for (let i = 0; i < Math.round(15 / STEP) && letter < 0; i++) {
+      w.ship.invuln = 1; w.step(STEP, input());
+      for (const e of w.events) if (e.type === 'ping' && e.id === 'cue_ned_core' && ned < 0) ned = w.runTime - t0;
+      w.events.length = 0;
+      if (w.comms?.def.id === WAKE_BEAT) letter = w.runTime - t0; else if (w.comms) w.answer(0);
+    }
+    expect(ned).toBeGreaterThanOrEqual(0);
+    expect(ned).toBeLessThan(2);
+    expect(letter).toBeGreaterThan(ned);
+    expect(letter).toBeLessThan(8);
+    expect(w.yardSkippable).toBe(false);
+  });
+
   it('old saves with the lock lifted and no paint flag are painted already', () => {
     const w = quiet();
     w.flags.add('ship_stolen');

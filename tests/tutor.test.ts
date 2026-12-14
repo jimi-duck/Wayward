@@ -49,8 +49,8 @@ describe('the first minutes', () => {
     w.dropCrystals(w.ship.x, w.ship.z, 5, 0);
     w.field.rocks = [];
     w.fuel = w.jumpCost - 2; // stand in for the pickup
-    // (the next step waits for Sam to finish talking the first one through: sim/tutor.ts TALK_WAIT)
-    for (let i = 0; i < 60 * 35 && stepOf(w) !== 'bay'; i++) w.step(STEP, input());
+    // (the next step never waits for Sam: owner, 14 December 2026)
+    for (let i = 0; i < 60 * 3 && stepOf(w) !== 'bay'; i++) w.step(STEP, input());
     expect(stepOf(w)).toBe('bay');
     expect(cargoOf(w)).toMatchObject({ onboard: HOLD_AT_START + ROCK_LOAD, delivered: 0 });
     expect(lessonOf(w)!.line).toBe('Dock at the Work Bay');

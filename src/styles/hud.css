@@ -78,6 +78,15 @@
 #reboot { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity 1.6s ease-in;
   background: #000; display: grid; place-items: end center; padding-bottom: 20vh; }
 #reboot.on { opacity: 1; transition: opacity .7s ease-out; }
+/* the cut scene's skip: quiet, low right, above the black (ui/hud.ts) */
+#yard-skip { position: absolute; z-index: 5; right: max(var(--safe-r, 0px), 40px); bottom: max(var(--safe-b, 0px), 40px); min-height: 40px; display: inline-flex; align-items: center; gap: 10px;
+  padding: 0 14px; border: 1px solid rgba(var(--ink-2-rgb), .35); background: rgba(6, 12, 16, .55); color: var(--ink);
+  font: 600 13px/1 var(--font-head); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
+#yard-skip[hidden] { display: none; }
+#yard-skip kbd { font: 500 11px/1 var(--font-mono, monospace); color: var(--ink-2); letter-spacing: .04em; }
+.touch-ui #yard-skip kbd { display: none; }
+#yard-skip:hover, #yard-skip:focus-visible { border-color: var(--teal-bright); color: #fff; outline: none; }
+@media (max-height: 520px) { #yard-skip { right: max(var(--safe-r, 0px), 16px); bottom: max(var(--safe-b, 0px), 16px); } }
 /* The start-up screen on every launch: the canopy's optical calibration (owner, 28 and 29 November 2026; ui/calib.ts), to the
    owner's mockup and polish brief of 29 November: the ship's navigation preparing a jump. Not a pop-up: the title's art,
    alive but restrained (a slow drift, station lights, the engine's glow, a little dust), under a soft dark pool; thin rounded

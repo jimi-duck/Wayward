@@ -64,8 +64,6 @@ export interface Tutor {
   /** The roll lesson: the shot was rolled through, and when (step time) the next shot goes. */
   rolled: boolean;
   next: number;
-  /** Seconds a finished step has waited for Sam's lines about it (TALK_WAIT). */
-  talkT: number;
 }
 
 /** What the HUD reads for the step in hand. */
@@ -95,8 +93,6 @@ export const LESSON_NODE = 'tp_bay';
 const DEPOT_AT = 170;
 /** The training's Jump Gate, this far ahead (units, 10 km): the real one is far off, and the lesson is not the trip. */
 const TRAIN_LANE = 1000;
-/** Seconds a finished lesson step waits at most for Sam's lines about it to be said. */
-const TALK_WAIT = 30;
 /** The opening's government convoy starts this far behind her, off to one side, and a notice names it this long after the haul begins. */
 const CONVOY_BEHIND = 220, CONVOY_SAY = 20;
 /** Quicker than at a hub, so it is through before the raiders come; the escort keeps station with the freighter. */
@@ -107,7 +103,7 @@ const DEPOT_SIDE = 90;
 
 /** The Story: mine, upgrade, haul, shoot with it (the work bay for the settlement and the upgrade). The Arcade: roll, shoot, collect and fit, in flight. */
 export function newTutor(story = true): Tutor {
-  return { steps: story ? ['mine', 'bay', 'haul', 'shoot'] : ['roll', 'shoot', 'bay'], i: 0, begun: false, base: 0, rockId: -1, alienId: -1, t: 0, done: false, skipped: false, linger: 0, pirates: [], said: [], onboard: 0, delivered: 0, lost: false, settled: false, credit: 0, parley: 0, missile: 0, rolled: false, next: 0, talkT: 0 };
+  return { steps: story ? ['mine', 'bay', 'haul', 'shoot'] : ['roll', 'shoot', 'bay'], i: 0, begun: false, base: 0, rockId: -1, alienId: -1, t: 0, done: false, skipped: false, linger: 0, pirates: [], said: [], onboard: 0, delivered: 0, lost: false, settled: false, credit: 0, parley: 0, missile: 0, rolled: false, next: 0 };
 }
 
 // ── the roll lesson (the Arcade) ──────────────────────────────────────────
@@ -407,11 +403,11 @@ export function stepTutor(w: World, dt: number): void {
   if (w.docked && w.phase === 'play' && tu.settled && w.bk) { w.docked = false; w.bk.castOff = true; w.ship.invuln = Math.max(w.ship.invuln, 2); }
   if (tu.linger > 0) {
     tu.linger -= dt;
-    // the next step waits for Sam to finish what he is saying about this one (owner, 12 December 2026: a dialogue, not lines
-    // left behind as she outflies them), for TALK_WAIT seconds at the most
-    if (tu.linger <= 0 && story(w, tu) && tu.steps[tu.i] !== 'shoot' && w.lessonTalking && (tu.talkT += dt) < TALK_WAIT) tu.linger = dt;
+    // the next step never waits for Sam (owner, 14 December 2026: the radio is never a blocker). What he was still to say about the
+    // step she has finished goes unsaid, so he is never left talking about the last one (owner, 12 December 2026); his first word
+    // on each thing, and every reply to what she did, stays
     if (tu.linger > 0) return;
-    tu.talkT = 0;
+    if (story(w, tu)) w.dropRadio((id) => /^train_.*_\d+$/.test(id));
     tu.i++;
     if (tu.i >= tu.steps.length) return finish(w, tu);
     return begin(w, tu);

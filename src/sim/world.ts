@@ -1396,6 +1396,17 @@ export class World implements EncounterHost {
     return e < YARD_BOOT ? 0.55 * (1 - (e - YARD_DARK) / (YARD_BOOT - YARD_DARK)) : 0;
   }
   private yardBeat = 0;
+  /** Ned's yard is a cut scene with a skip (owner, 14 December 2026: a scene the player watches is fine, a timer is not). */
+  get yardSkippable(): boolean { return this.phase === 'play' && !this.nedSaid && (this.yardPhase >= 1 || (this.yardAt !== Infinity && this.letterDue)); }
+  /** Skip to the end of Ned's work: the paint and the name are done, Ned says what he found now, and the letter follows him. */
+  skipYard(): void {
+    if (!this.yardSkippable) return;
+    if (this.yardPhase >= 1 && this.yardPhase <= 3) { this.yardPhase = 3; this.yardT = YARD_REBOOT; this.stepYard(0, 0); }
+    // (the rename's title and the glitch's tail have played by now: Ned's line is next)
+    this.yardAt = Math.min(this.yardAt, this.runTime - NED_AT);
+    this.yardBeat = Math.max(this.yardBeat, 1);
+    this.floor.cut(this.runTime);
+  }
   /** The first system past Cerro: the hull is not reported stolen yet, so nothing there explains Wanted yet (main.ts holds the note). */
   get beforeReport(): boolean { return !!this.bk?.def.first && this.runTime < this.stolenAt + STOLEN.notice + STOLEN.explain; }
 
@@ -2796,11 +2807,6 @@ export class World implements EncounterHost {
     this.floor.drop((e) => e.type === 'ping' && e.id.startsWith('train_'));
   }
 
-  /** Sam is still talking the opening's lesson through: a line of it is queued or waiting on the floor. */
-  get lessonTalking(): boolean {
-    const train = (id: string) => id.startsWith('train_');
-    return this.radioQ.some((r) => train(r.id)) || this.floor.pending(train);
-  }
 
   /** Drop radio lines still to be said, by id: they speak of a moment that has passed. */
   dropRadio(test: (id: string) => boolean): void {
