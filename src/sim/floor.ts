@@ -50,6 +50,9 @@ export const FLOOR = {
 } as const;
 
 /** The one Signal the arrival lets through: it is the title card's last line while the camera sweeps (ui/hud.ts). */
+/** Seconds of a fresh radio line a card waits for, at the most (Floor.blocksCard): a glance, never a wait. */
+export const CARD_READ = 3;
+
 export const SCAN_LINE = 'Scanning for transmissions';
 
 /** Seconds a radio line is on screen: long enough to read in flight, with an eye on the ship (owner, 4 December 2026: lines too quick to read). */
@@ -114,6 +117,8 @@ export class Floor {
   /** A scene is waiting on the lines in the queue (a Sentinel listening, its question held for them): they follow each other with no gap,
    * so she is never left with nothing on screen (owner, 11 December 2026). */
   rush = false;
+  /** The radio switched off: every Voice is dropped as it is made (tests/radiooff.test.ts: the Story must play the same without it). */
+  mute = false;
   /** When she last did something the story answers (docked, finished a story place, closed a card). */
   private acted = -Infinity;
   /** The radio is busy until then (a line on screen), and the notice channel until `signalUntil`. */
@@ -145,6 +150,7 @@ export class Floor {
       const e = events[i]!, kind = kindOf(e);
       if (!kind || this.out.has(e)) continue;
       const ev = e as Held;
+      if (this.mute && kind === 'voice') { events.splice(i--, 1); continue; }
       // a long line said in flight has a short version (content/script/short.ts): shown, the whole kept for the log
       if (ev.type === 'ping' && !ev.gist && SHORT[ev.text]) ev.gist = SHORT[ev.text];
       // a card's own answer lines (World.radioLines `radio_`, from Outcome.radio) are replies whatever their delay: they keep the time the card set
@@ -212,7 +218,19 @@ export class Floor {
 
   /** Drop waiting Voices (Sam's lines still waiting when his card opens), by a test on the event. */
   drop(test: (e: Held) => boolean): void {
-    this.q = this.q.filter((l) => !test(l.ev));
+    this.q = this.q.filter((l) => { const gone = test(l.ev); if (gone) this.miss(l); return !gone; });
+  }
+
+  /** Story lines that went unsaid (dropped, overtaken, or still queued at a jump): they go to the log whole (World.unheard). */
+  readonly unheard: Array<Extract<Held, { type: 'ping' }>> = [];
+  private miss(l: Line): void {
+    if (l.kind === 'voice' && l.keep && l.ev.type === 'ping' && !LESSON.test(l.ev.id)) this.unheard.push(l.ev);
+  }
+
+  /** The system is left: what is still queued is unsaid, and goes to the log. */
+  leave(): void {
+    for (const l of this.q) this.miss(l);
+    this.q = [];
   }
 
   /** Story lines still to be said: a card waits for them, so the story keeps its order. A notice never holds a card back: it can follow it
@@ -221,6 +239,13 @@ export class Floor {
 
   /** A card waits while a story line is queued or any line is still on screen: it never cuts a voice off. A job's call (`job`) waits only for the arrival's hush and the line on screen: queued notices and radio lines follow it, so a job never waits behind a chain of notices (owner, 13 November 2026: jobs rang 20 s and more after arrival at stops with a zone notice and a story line). */
   busy(now: number, job = false): boolean { return this.hush || (!job && this.holding) || now < this.floorUntil || now < this.signalUntil; }
+
+  /**
+   * Whether a card must wait a moment: only the arrival's hush, or a radio line that went up under CARD_READ s ago. A card never
+   * waits for lines still queued, nor for a long line to run out: what she does moves the story, the radio only tells it (owner,
+   * 14 December 2026: "radio messages are sometimes blockers… please don't make this like that"). The lines it overtakes follow it.
+   */
+  blocksCard(now: number): boolean { return this.hush || (now < this.floorUntil && now - this.lastVoice < CARD_READ); }
 
   /** A radio line is on screen: a card waits for it to be read, never cuts it off. */
   speaking(now: number): boolean { return now < this.floorUntil; }

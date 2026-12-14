@@ -5,6 +5,9 @@ import { STORY_PLACES } from '../content/script/places';
  * the scene she is in is never kept waiting behind news from elsewhere (owner, 24 November 2026: voice messages out of sync). */
 export const CUES: ReadonlySet<string> = new Set(STORY_PLACES.flatMap((p) => [p.hail, p.after]).filter((x): x is string => !!x));
 
+/** A hail's place, done: the hail leads to it, so once she is there it goes unsaid (Script.outdated). */
+const HAIL_DONE = new Map(STORY_PLACES.filter((p) => p.hail).map((p) => [p.hail!, (flags: ReadonlySet<string>) => flags.has(p.done) || (p.skip ?? []).some((f) => flags.has(f))]));
+
 // ── a stop's script ───────────────────────────────────────────────────────
 // The story's lines at a stop (content/script/), played at a safe moment and
 // never dropped. A row has a trigger (`on`), an optional condition on flags
@@ -88,6 +91,8 @@ export interface Ctx {
   busy: Busy;
   /** A free moment (sim/world.ts `scriptFree`): no hostile in range, no fire for 4 s, no card open, no job fight, not in a ring or a jump. */
   free: boolean;
+  /** As `free`, and the radio is quiet: nothing queued, nothing on screen (a `free` row is colour, said in a lull). */
+  lull?: boolean;
   /** Slow enough to look about. */
   slow: boolean;
   /** The tank, 0 to 1. */
@@ -254,6 +259,8 @@ export class Script {
   }
 
   played(id: string): boolean { return this.playedAt.has(id) || this.seen.has(id); }
+  /** When a row played this visit (undefined if it has not, or played on an earlier visit). */
+  playedTime(id: string): number | undefined { return this.playedAt.get(id); }
 
   /** A radio row of this stop is waiting its turn: the story is still talking. */
   get talking(): boolean { return this.queue.some((q) => { const r = this.all.get(q.id); return !!r && 'radio' in r.do; }); }
@@ -269,7 +276,10 @@ export class Script {
   /** A row queued or handed to the floor (ping id `story_<row>` and the like) overtaken by its `until` flag: it goes unsaid. */
   outdated(id: string, flags: ReadonlySet<string>): boolean {
     const r = this.all.get(id) ?? this.all.get(id.slice(id.indexOf('_') + 1));
-    return !!r?.until && flags.has(r.until);
+    if (!r) return false;
+    if (r.until && flags.has(r.until)) return true;
+    // a hull's hail ("come to me, nice and slow") once she is already beside it: the beat it leads to has happened (owner, 14 December 2026)
+    return HAIL_DONE.get(r.id)?.(flags) ?? false;
   }
 
   private cond(r: Row, flags: ReadonlySet<string>, tank = 0): boolean {
@@ -281,7 +291,8 @@ export class Script {
     const o = r.on;
     switch (o.on) {
       case 'arrive': return c.t - c.arrived >= (o.delay ?? 0);
-      case 'free': return c.free && c.t - c.arrived >= (o.after ?? 0);
+      // (a line for a free moment waits for the radio to be quiet too: it is colour, and nothing waits on it)
+      case 'free': return (c.lull ?? c.free) && c.t - c.arrived >= (o.after ?? 0);
       case 'settle': return c.free && c.slow;
       case 'tank': return c.tank >= o.share;
       case 'near': return c.dist(o.site) <= o.within;

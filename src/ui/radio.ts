@@ -149,11 +149,15 @@ export class Radio {
   }
 
   /** The events: a radio line comes in, a call ends. */
+  /** Story lines the radio never said (World.unheard): into the log, whole, marked missed. */
+  unheard(list: Array<{ from: string; caller: string; text: string }>): void {
+    for (const e of list.splice(0)) heard(t(e.from), t(e.text), CALLER_CSS[e.caller as Caller] ?? INK.white2, true);
+  }
+
   events(evs: readonly GameEvent[]): void {
     for (const e of evs) {
       if (e.type === 'ping') this.line(e);
-      // the jump leaves the system's talk behind: no line from it stays on screen into the lane
-      else if (e.type === 'jumped') this.line(null);
+      // (a line on screen as she jumps runs its time over the jump: owner, 14 December 2026)
       else if (e.type === 'callowayReads' || e.type === 'callowayClose' || e.type === 'callowayLost') this.herLine(callowayText(e));
     }
   }

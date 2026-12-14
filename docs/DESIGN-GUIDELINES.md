@@ -56,6 +56,18 @@ is one of four kinds.
 | Signal | a notice: what just changed | no | headline 3 words, reason 6 | 6 at most |
 | Ambient | the objective, a hint line, the HUD | no | one line | always there |
 
+**The radio never blocks (owner, 14 December 2026).** Radio tells the story
+around what the player does; it never decides when they can do it. A beat (a
+gate, a pickup, a card, a hull alongside, a Sentinel's question) moves on what
+she does, never on a line being queued, said or finished. A card waits at most
+for a fresh line on screen (`Floor.blocksCard`, 3 s); a story place waits at
+most 3 s for its line (`World.rowHeard`). A line the story has moved past is
+not said late: it goes to the log whole, marked Missed, with a dot on the log
+button (`World.unheard`, `ui/heard.ts`). Nothing the player must know lives only
+in radio: objectives, places, costs and facts a card or Sentinel asks about sit
+on the HUD, cards, berths or the Wall. `tests/radiooff.test.ts` plays each hub
+with the radio switched off and holds it to the same beats in the same time.
+
 - The floor (`src/sim/floor.ts`) lets one line out at a time on each of two
   channels, the radio and the notices, which never wait on each other: never
   over a card, 6 s between radio lines, 15 s of quiet after a card, 20 s
