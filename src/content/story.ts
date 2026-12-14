@@ -385,10 +385,10 @@ export const STORY_CARDS: CardDef[] = [
     // 2026: "a better intro to the aliens when you first meet them"). What they are is still never explained (docs/LORE.md)
     id: 'ada_thren', kind: 'warning', caller: 'core', glass: 'ochre', status: 'Thren hulls close by', quote: true, handover: true,
     from: 'ADA-1 · Warden core', title: 'The Thren',
-    text: 'Thren hulls, Juno. Nobody knows what they are or where they come from.\nThey follow moving Cyrite. Since the Sentinels went offline there’s been nothing to warn ships off, and they hit the lanes harder every year.\nGunfire draws more of them, and navigation scrambles near them. Don’t start a fight you can’t finish.',
+    text: 'Thren, Juno. They hunt moving Cyrite. Since the Sentinels went dark, nothing stops them. Firing draws more. Nav fails near them. Get clear.',
     cargo: 'Unknown hulls · they follow the Cyrite',
     choices: [
-      { id: 'ok', label: 'Keep moving', tone: 'help', hint: 'Gunfire draws more · navigation scrambles near them', win: { text: 'The Thren · ADA-1 is watching them', flag: 'thren_met' } },
+      { id: 'ok', label: 'Keep moving', tone: 'help', hint: 'Gunfire draws more · Nav scrambles nearby', win: { text: 'The Thren · ADA-1 is watching them', flag: 'thren_met' } },
     ],
   }),
   // ── Act II, the Reach ───────────────────────────────────────────────────
