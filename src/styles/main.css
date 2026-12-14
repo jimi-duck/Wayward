@@ -1216,6 +1216,11 @@ html.perf-nohud #hud { visibility: hidden; }
 #pause .heard li:last-child { border-bottom: 0; }
 #pause .heard .hd-from { font: 600 13px/1.35 var(--font-head); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
 #pause .heard .hd-note .hd-from { color: var(--teal-bright); }
+#pause .heard .hd-tag { display: block; margin-top: 2px; font: 500 11px/1.3 var(--font-head); letter-spacing: .12em; color: var(--teal-bright); }
+/* a story line the radio never said waits in the log: one small teal dot on the log button (and the phone's pause button) until it is opened */
+#p-log.unread, #pause-b.unread { position: relative; }
+#p-log.unread::after, #pause-b.unread::after { content: ''; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--teal-bright); }
+#p-log.unread::after { top: calc(50% - 3px); right: -14px; }
 #pause .heard .hd-text { font: 400 16px/1.4 var(--font-display); color: var(--ink); }
 #pause .heard .hd-none { display: block; font: 400 15px/1.4 var(--font-display); color: var(--ink-2); }
 @media (max-height: 520px) {

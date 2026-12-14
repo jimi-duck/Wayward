@@ -19,7 +19,7 @@ import {
   ADRIFT_A, ADRIFT_B, ADRIFT_LOOP, ADRIFT_OUT, ADRIFT_TELL, BURIED_HP, BURIED_R, chorusRate, GIVEN_FLAG, GIVEN_R, GUARD_HOLD, GUARD_WAKE, GUARDS,
   HUNGRY_FEED, HUNTED_RATE, JAM_CYCLE, JAM_QUIET, JAM_STRIKE, LANE_LINES, HUB_LANE_LINE, SENTINEL, SENTINEL_OPEN, SENTINEL_OVERRIDE, LOUD_FILL, LOUD_KNOT, LOUD_MAX, LOUD_QUIET_RATE, LOUD_STILL,
   SPLIT_MASTS, STARVED, stepUplink, uplinkWave, UPLINK_R, UPLINK_TIME,
-  CONNECT_STEPS, CONNECT_T, FORCE_T, FORCE_WAVE_AT, FORCED_HEAT, HEAR_WAIT, HEAR_WAIT_MAIN, JUNO_ACCOUNT, SENTINEL_ASK, SENTINEL_DOUBT, SENTINEL_LOCKOUT, SENTINEL_TRUST, SENTINEL_VOUCHED, SENTINEL_WARNED, TRUST_T, HUB_FORCED, HUB_TRUSTED,
+  CONNECT_STEPS, CONNECT_T, FORCE_T, FORCE_WAVE_AT, FORCED_HEAT, HEAR_WAIT, JUNO_ACCOUNT, SENTINEL_ASK, SENTINEL_DOUBT, SENTINEL_LOCKOUT, SENTINEL_TRUST, SENTINEL_VOUCHED, SENTINEL_WARNED, TRUST_T, HUB_FORCED, HUB_TRUSTED,
 } from './uplink';
 import {
   ALLIES, ALLY_LINES, COVER, COVER_DMG, COVER_EVERY, COVER_R, HUNT_PULL, HUNT_SIT, PULSE_CROWD, PULSE_PUSH, PULSE_R, PULSE_SNARE, THRESHOLD_COVER, WAVE_CROWD, waveTier,
@@ -263,7 +263,7 @@ export class RelayWake {
 
   /**
    * The Sentinel is awake and its first question is next: it waits for the story's lines still queued (its own word down the line), at
-   * most HEAR_WAIT s (HEAR_WAIT_MAIN for a main beat's line). The gate's earlier talk still queued (the convoy waved through, ADA-1 on it, a resident) is past and goes unsaid: it kept
+   * most HEAR_WAIT s, and only for the line on screen. The gate's earlier talk still queued (the convoy waved through, ADA-1 on it, a resident) is past and goes unsaid: it kept
    * the question 20 s behind it while the HUD read "listening 100%" (owner, 12 December 2026: "stuck on this screen").
    */
   private heldBack(dt: number): boolean {
@@ -271,7 +271,8 @@ export class RelayWake {
     this.w.dropRadio((id) => /^(sentinel_refuse|gov_pass|resident_)/.test(id));
     // a job's call still ringing is put back and rings again after the questions: neither waits out the other's countdown
     if (this.w.call) this.w.holdCall();
-    return this.waitT < (this.w.mainUnheard ? HEAR_WAIT_MAIN : HEAR_WAIT) && this.w.floor.holding;
+    // (it no longer waits for queued lines: they follow its question, owner 14 December 2026, radio is never a blocker)
+    return this.waitT < HEAR_WAIT && this.w.floor.speaking(this.w.runTime);
   }
 
   /** The hearing's step: true once the charge may run (it is opening the gate, or she is forcing it). */

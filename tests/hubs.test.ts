@@ -202,7 +202,8 @@ describe('the Reach as a hub system', () => {
   it('has the Sentinel question her once the link is made: right, it opens the gate itself; wrong, it calls Custody and she forces it', () => {
     for (const wrong of [false, true]) {
       const w = halden();
-      w.flags.add('frag_order'); w.flags.add('order_aboard');
+      // (the order as Ilse's card leaves it: with its signature read, so no card for it opens here)
+      w.flags.add('frag_order'); w.flags.add('order_aboard'); w.flags.add('clue_order_sig');
       w.step(STEP, NO);
       const rl = w.gateRelay!;
       const heat = w.bk!.heat;
@@ -214,7 +215,7 @@ describe('the Reach as a hub system', () => {
         w.step(STEP, NO);
       }
       expect(w.flags.has(boardAsked('halden'))).toBe(true);
-      expect(seen.slice(0, 2)).toEqual(['board_halden_1', 'board_halden_2']);
+      expect(seen.filter((id) => id.startsWith('board_')).slice(0, 2)).toEqual(['board_halden_1', 'board_halden_2']);
       expect(w.flags.has('relay_halden')).toBe(true);
       expect(w.flags.has(wrong ? 'board_halden_1_wrong' : 'board_halden_1_right')).toBe(true);
       expect(w.flags.has(wrong ? 'relay_halden_forced' : 'relay_halden_trusted')).toBe(true);

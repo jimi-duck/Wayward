@@ -26,14 +26,12 @@ const SCRIPT_BY_ID = new Map(SCRIPT.map((r) => [r.id, r]));
 /** Units at which a Thren hull counts as met (World.meetThren): close enough to see on screen. */
 const THREN_SIGHT = 420;
 const THREN_MET = 'thren_met', THREN_SIGHTED = 'thren_sighted';
-/** Seconds the drive waits at the gate for the story to finish a line (World.listening). */
-const LISTEN = 12;
-/** ...and for a main beat's line still to be said. */
-const LISTEN_MAIN = 40;
 /** Seconds after a "Warden key accepted" notice in which the gate's own "Jump Gate open" is not said again. */
 const KEY_TOLD = 20;
 /** Seconds into a line before it counts as heard (World.rowHeard). */
 const HEARD = 2;
+/** Seconds a story place waits for its line to go out at the most (World.rowHeard): then it goes ahead without it. */
+const CUE_GRACE = 3;
 import { GATHERING } from '../content/script/threshold';
 import { ADA, CERRO_BEATS, CORE_MET, OPENING_AT, SAM_BEAT, STORY_AT, WAKE_BEAT } from '../content/story';
 import { askLine } from './ask';
@@ -454,6 +452,8 @@ export class World implements EncounterHost {
   private radioQ: Array<{ at: number; id: string; from: string; caller: string; text: string }> = [];
   /** One voice at a time (sim/floor.ts): the radio lines and notices wait here for their turn. */
   floor = new Floor();
+  /** Story lines that went unsaid (overtaken by what she did, or left queued at a jump): the app puts them in the log, whole, and marks it (ui/heard.ts). */
+  readonly unheard: Array<{ from: string; caller: string; text: string }> = [];
   private cardsSeen = new Set<string>();
   /** The stop's story script (sim/script.ts), if it has one, and the objective it has set. */
   private script: Script | null = null;
@@ -559,8 +559,10 @@ export class World implements EncounterHost {
     this.auditCalled = false;
     this.paintCalled = false; this.yardT = 0; this.yardAt = Infinity; this.yardBeat = 0; this.yardPhase = 0; this.wakeHerald = false; this.nedSaid = false;
     this.recoverT = 0;
-    this.placeHold = 0; this.placeHoldOf = ''; this.mover = null; this.escort = null; this.anchor = null; this.placeLast = null; this.uplink = 0; this.relay = new RelayWake(this); this.residents = new Residents(this); this.mainLines = new Set(); this.listenAt = Infinity;
+    this.placeHold = 0; this.placeHoldOf = ''; this.mover = null; this.escort = null; this.anchor = null; this.placeLast = null; this.uplink = 0; this.relay = new RelayWake(this); this.residents = new Residents(this);
     this.radioQ = [];
+    // lines still queued as she leaves go to the log, unsaid (World.unheard)
+    this.floor.leave(); this.unheard.push(...this.floor.unheard.splice(0));
     this.floor = new Floor();
     this.ghost = null; this.ghostMade = false; this.ghostWait = 0; this.ghostAge = 0;
     this.seamT = 0;
@@ -938,7 +940,7 @@ export class World implements EncounterHost {
     if (this.bk && this.alive) { this.stepStoryPlace(dt); this.stepScars(); this.relay.step(dt); this.raids?.step(this, dt); }
     // a card earned at a story place opens as soon as the line on screen is read: queued story lines follow it, and one it has overtaken
     // goes unsaid (owner, 12 December 2026: at Kessel's rigs, "what am I waiting for")
-    if (this.nowCard && !this.comms && !this.call && this.phase === 'play' && this.busy() !== 'fight' && !this.floor.hush && !this.floor.speaking(this.runTime) && this.floor.mayMoment(this.runTime, 0)) {
+    if (this.nowCard && !this.comms && !this.call && this.phase === 'play' && this.busy() !== 'fight' && !this.floor.blocksCard(this.runTime) && this.floor.mayMoment(this.runTime, 0)) {
       const d = this.nowCard; this.nowCard = null;
       this.floor.drop((e) => e.type === 'ping' && !!this.script?.outdated(e.id, this.flags));
       this.openComms(d);
@@ -2310,7 +2312,12 @@ export class World implements EncounterHost {
     const r = SCRIPT_BY_ID.get(row);
     if (!r || !('radio' in r.do)) return true;
     // heard, not just begun: a moment into the line, so what it says is coming comes after it
-    return this.floor.log.some((l) => (l.id === `story_${row}` || l.id === `scene_${row}` || l.id === `say_${row}` || l.id === `cue_${row}`) && this.runTime - l.t >= HEARD);
+    if (this.floor.log.some((l) => (l.id === `story_${row}` || l.id === `scene_${row}` || l.id === `say_${row}` || l.id === `cue_${row}`) && this.runTime - l.t >= HEARD)) return true;
+    // ...but the story never waits on the radio: a line not out within CUE_GRACE s of playing (a queue ahead of it, the radio off) is
+    // taken as said, and the hull comes alongside, the canister crosses (owner, 14 December 2026: radio must never be a blocker)
+    // (counted from the end of the arrival's hush: nothing is said while the camera sweeps, and nothing is missed for it)
+    const at = this.script?.playedTime(row);
+    return at === undefined || this.runTime - Math.max(at, this.desk.arrived + FLOOR.arrival) >= CUE_GRACE;
   }
 
   /** A hull's hail has been heard, or is not coming (its row never triggered once the arrival was over and a little more). */
@@ -2323,24 +2330,6 @@ export class World implements EncounterHost {
     return !this.script?.triggered(def.hail) && this.runTime - this.desk.arrived > FLOOR.arrival + 4;
   }
 
-  /** The story is still talking at the gate: a radio line queued or on screen. The drive waits (silently, at most LISTEN s) so a jump never cuts a line off or leaves it unsaid. */
-  private listening(): boolean {
-    for (const r of this.mainLines) if (this.rowHeard(r)) this.mainLines.delete(r);
-    // only on the road's stops, where the script speaks: the opening's jump keeps its own timing
-    const talking = !!this.script && (this.script.talking || this.floor.holding || this.floor.busy(this.runTime));
-    if (!talking || this.floor.hush) { this.listenAt = Infinity; return false; }
-    if (this.listenAt === Infinity) this.listenAt = this.runTime;
-    // a main beat still to be said holds her longer than a passing line
-    return this.runTime - this.listenAt < (this.mainLines.size ? LISTEN_MAIN : LISTEN);
-  }
-  /** A main beat's radio line played but not yet heard: a Sentinel's question waits longer for it (sim/relaywake.ts). */
-  get mainUnheard(): boolean {
-    for (const r of this.mainLines) if (this.rowHeard(r)) this.mainLines.delete(r);
-    return this.mainLines.size > 0;
-  }
-  /** Main beats' radio lines played but not yet heard (World.listening). */
-  private mainLines = new Set<string>();
-  private listenAt = Infinity;
 
   /** The stop's Warden relay, woken by her (sim/relaywake.ts): its state lives there, and these say what it is now. */
   private relay = new RelayWake(this);
@@ -2571,14 +2560,14 @@ export class World implements EncounterHost {
   scriptHoldsJob(): boolean { return !!this.script?.holdsJob(this.flags, this.tankCap ? this.fuel / this.tankCap : 0); }
 
   /** A free moment for the story: nothing hostile near or firing, no card or call open or a job's call waiting to ring (it goes first), no job fight, not in a ring or a jump (a road gate's ring is fine). */
-  private scriptFree(busy: Busy, t: number): boolean {
+  private scriptFree(busy: Busy, t: number, lull = false): boolean {
     // (a hub's story goes on in its dock's safe ring once she is out of the dock: Ilse's call came 25 s after Kellern; owner, 11 December 2026)
     // waiting at a shut gate, she is waiting for this: a job she has taken, mining or flying among rocks no longer hold the story back (owner,
     // 14 November 2026: a taken job kept the stop's call from ever coming while the HUD said to wait for it); only a fight does
     // (a gate held for a handshake, a story place's beat, has no clock: being at it, in its ring, is waiting too, or a card she flew
     // away from before it opened would never come there, and the gate would hold her for good: found 23 November 2026)
     const waiting = this.holdAt < Infinity || (this.safe === 'lane' && !!this.gateWhy);
-    return (busy === 'free' || (waiting && (busy === 'mining' || busy === 'tight'))) && !this.call && !this.comms && !this.desk.eagerWaiting() && !this.floor.busy(t) && (!this.safe || (!!this.bk?.def.hub && !this.docked) || this.bk?.def.script === 'narrows' || !!this.bk?.def.relay || waiting) && (!this.stage?.taken || waiting) && t - this.desk.lastThreat >= DESK.settle.major && (waiting || t - this.desk.lastMine >= DESK.mineSettle);
+    return (busy === 'free' || (waiting && (busy === 'mining' || busy === 'tight'))) && !this.call && !this.comms && !this.desk.eagerWaiting() && !(lull ? this.floor.busy(t) : this.floor.blocksCard(t)) && (!this.safe || (!!this.bk?.def.hub && !this.docked) || this.bk?.def.script === 'narrows' || !!this.bk?.def.relay || waiting) && (!this.stage?.taken || waiting) && t - this.desk.lastThreat >= DESK.settle.major && (waiting || t - this.desk.lastMine >= DESK.mineSettle);
   }
 
   /** Days until Custody's pursuit is here, in half days (Infinity off the road, in the first system past Cerro, at a breather, or with no pursuit): the HUD's readout. */
@@ -2596,7 +2585,7 @@ export class World implements EncounterHost {
     const ar = this.hereArea;
     for (const p of stopPlaces(STORY_PLACES, this.stopKey, this.flags)) sites[p.id] = ar ? { x: ar.x, z: ar.z } : b.def.hub ? meetAt(b.def.hub, b) : placeAt(p, b);
     return {
-      t, arrived: this.areaAt >= 0 ? this.areaAt : this.desk.arrived, busy, free: this.scriptFree(busy, t), slow: this.stageSlow(), tank: this.tankCap ? this.fuel / this.tankCap : 0, flags: this.flags,
+      t, arrived: this.areaAt >= 0 ? this.areaAt : this.desk.arrived, busy, free: this.scriptFree(busy, t), lull: this.scriptFree(busy, t, true), slow: this.stageSlow(), tank: this.tankCap ? this.fuel / this.tankCap : 0, flags: this.flags,
       // the first system past Cerro has its own word on the pursuit (stolen): the days count from the next stop
       pursuit: b.def.first ? Infinity : Math.max(0, halfDays((this.sortie.calloway ?? Infinity) / DAY_SECONDS - t / DAY_SECONDS)),
       dist: (site: string) => { const p = sites[site]; return p ? Math.hypot(p.x - s.x, p.z - s.z) : Infinity; },
@@ -2611,7 +2600,6 @@ export class World implements EncounterHost {
     const name = this.bk?.def.name ?? '';
     // a line may carry what the flags add up to: the debt left, the relays lit
     const vars = { debt: debtLeft(this.flags), relays: relaysLit(this.flags) };
-    if ('radio' in o && o.radio.main && o.radio.row) this.mainLines.add(o.radio.row);
     if ('radio' in o) this.events.push({ type: 'ping', id: `${o.radio.live ? 'say' : o.radio.cue ? 'cue' : o.radio.scene ? 'scene' : 'story'}_${o.radio.row ?? this.runTime.toFixed(1)}`, from: tr(o.radio.from), caller: o.radio.caller, text: tr(o.radio.text, vars), moment: 'calm', system: name, ...(o.radio.gist ? { gist: tr(o.radio.gist, vars) } : {}) });
     // a stop's arrival notice names the system: the jump's title card names it already, so its reason becomes the card's kicker (23 November 2026)
     else if ('notice' in o && this.bk && o.notice.headline === this.bk.def.name && o.notice.reason && this.runTime - this.desk.arrived < 3) this.arrivalLine = { tone: o.notice.tone, reason: o.notice.reason };
@@ -2837,8 +2825,11 @@ export class World implements EncounterHost {
     this.floor.cardDue = this.wakeHerald && !this.cardsSeen.has(WAKE_BEAT);
     // a Sentinel listening holds its question for the story's lines: they come one after another, not a hub's twenty seconds apart
     // (and while she waits at the gate for the story to finish talking: the drive holds for it, so the hub's spacing would only keep her there)
-    this.floor.rush = (this.relay.phase === 'ask' || this.listenAt < Infinity) && this.phase === 'play';
+    this.floor.rush = this.relay.phase === 'ask' && this.phase === 'play';
     this.floor.take(this.events, this.runTime);
+    // a line the story has moved past (a hail once she is beside the hull, a lead-up once its beat is done) goes unsaid
+    if (this.script && this.floor.waiting) this.floor.drop((q) => q.type === 'ping' && this.script!.outdated(q.id, this.flags));
+    if (this.floor.unheard.length) this.unheard.push(...this.floor.unheard.splice(0));
     const e = this.floor.step(this.runTime, this.phase === 'play' && !this.call && this.alive);
     if (e) {
       this.events.push(e);

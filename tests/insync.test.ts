@@ -31,7 +31,13 @@ describe('the voices stay in step', () => {
     expect(b.jumpT).toBeGreaterThanOrEqual(0);
     const at = (s: string) => log.indexOf(s);
     const order = ['cue_hr_ilse', 'done:skiff', 'card:story_order', 'cue_hr_canister', 'done:canister', 'scene_hr_relay_say', 'story_hr_paper'];
-    for (const o of order) expect(at(o), `${o} in ${log.join(' | ')}`).toBeGreaterThanOrEqual(0);
-    expect(order.map(at)).toEqual([...order.map(at)].sort((x, y) => x - y));
+    // the beats never wait on the radio (owner, 14 December 2026): a line the story moved past is not said late, it goes to the log
+    // whole; every line said is said in its place
+    w.floor.leave();
+    const missed = [...w.unheard, ...w.floor.unheard];
+    const said = order.filter((o) => at(o) >= 0);
+    for (const o of ['done:skiff', 'card:story_order', 'done:canister']) expect(said, `${o} in ${log.join(' | ')}`).toContain(o);
+    expect(said.length + missed.length).toBeGreaterThanOrEqual(order.length);
+    expect(said.map(at)).toEqual([...said.map(at)].sort((x, y) => x - y));
   });
 });

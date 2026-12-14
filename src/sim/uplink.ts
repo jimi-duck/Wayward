@@ -110,10 +110,8 @@ export const TRUST_T = 5;
 export const FORCE_T = 27;
 export const FORCE_WAVE_AT = 7;
 /** Wanted added when a Sentinel calls Custody on her: the government knows her now. */
-/** The longest a Sentinel's question waits for the story's lines to finish (its lines come with no gap while it waits, sim/floor.ts rush: owner, 11 December 2026, "talking to the Sentinel for quite a long time with nothing appearing"; 8 s since 12 December 2026, "stuck on this screen"). */
-export const HEAR_WAIT = 8;
-/** ...and the longest it waits for a main beat's line (Sam's line on the paper at Halden): the story is told before the gate opens. */
-export const HEAR_WAIT_MAIN = 20;
+/** The longest a Sentinel's question waits for the story's lines to finish (its lines come with no gap while it waits, sim/floor.ts rush: owner, 11 December 2026, "talking to the Sentinel for quite a long time with nothing appearing"; 8 s since 12 December 2026, "stuck on this screen"; since 14 December 2026 only the line on screen, 3 s at most: queued lines follow it). */
+export const HEAR_WAIT = 3;
 export const FORCED_HEAT = 0.25;
 /** What the HUD says as the link comes up, a step at a time (English, for t()). */
 export const CONNECT_STEPS = ['Warden key recognised', 'Local connection established', 'Government command lock removed', 'Gate restriction still active', 'Sentinel listening'] as const;

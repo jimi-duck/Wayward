@@ -888,6 +888,7 @@ function boot(review: typeof import('./review') | null): void {
         chapterClose.show(closing, () => { world.chapterSeen(closing.stop); loop.paused = false; input.reset(); });
       }
       radio.events(events);
+      if (world.unheard.length) radio.unheard(world.unheard);
       if (input.device === 'touch') {
         haptics.events(events);
         // a roll just began: its cooldown jumped back up
@@ -1271,7 +1272,7 @@ function boot(review: typeof import('./review') | null): void {
 
   // Development only: lets an automated check step the loop while the tab is
   // hidden (no animation frames) and read the state back. Stripped from builds.
-  if (import.meta.env.DEV) Object.assign(window, { __ab: { world, loop, sector, renderer, input, launch, hud, profile, journey: () => journey, clearJourney, setPaused, showNav, berth, chapterClose, intro, course } });
+  if (import.meta.env.DEV) Object.assign(window, { __ab: { world, loop, sector, renderer, input, launch, hud, profile, journey: () => journey, clearJourney, setPaused, showNav, showLog, berth, chapterClose, intro, course } });
 
   // the review world has no title: it opens in the gallery, flying
   if (dev) { launch('arcade'); setPaused(false); }
