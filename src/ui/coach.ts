@@ -20,7 +20,11 @@ export function coach(target: HTMLElement, head: string, line: string, side: 'ab
   document.body.append(tip);
   place = () => {
     if (!tip || !target.isConnected) return;
-    const r = target.getBoundingClientRect(), t = tip.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, gap = 12, m = 8;
+    const r = target.getBoundingClientRect();
+    // a control not laid out yet (its screen still opening, or under another) has no box: no mark until it has one
+    tip.hidden = !r.width && !r.height;
+    if (tip.hidden) return;
+    const t = tip.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, gap = 12, m = 8;
     const roomAbove = r.top - gap - m >= t.height, roomBelow = vh - r.bottom - gap - m >= t.height;
     const up = side === 'above' ? roomAbove || !roomBelow : !(roomBelow || !roomAbove);
     const x = Math.max(m, Math.min(vw - t.width - m, r.left + r.width / 2 - t.width / 2));
@@ -32,10 +36,10 @@ export function coach(target: HTMLElement, head: string, line: string, side: 'ab
     tip.classList.toggle('up', up);
     tip.classList.toggle('down', !up);
   };
+  // placed every frame while it is up: the screen under it can open, scroll or settle at any time (a mark placed while
+  // the dock was still hidden sat in the top left corner, 14 December 2026)
   const loop = () => { place?.(); raf = requestAnimationFrame(loop); };
-  // placed every frame for its first second (fonts and pictures settle the layout), then on resize
   loop();
-  setTimeout(() => cancelAnimationFrame(raf), 1000);
   addEventListener('resize', onResize);
 }
 

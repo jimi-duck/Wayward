@@ -37,12 +37,12 @@ function flyInto(w: World, script: string): Array<{ d: number; x: number; z: num
 }
 
 describe('a hub place keeps the lead all the way in', () => {
-  it('leads to the person waiting there (Halden, the shuttle), never back to the dock', () => {
+  it('leads to the place she set a course for (Halden, the beacon), never back to the dock', () => {
     const w = hub('halden');
-    const a = w.bk!.areas!.find((q) => q.script === 'marlow')!, port = w.bk!.port!;
-    for (const l of flyInto(w, 'marlow')) {
+    const a = w.bk!.areas!.find((q) => q.script === 'branford')!, port = w.bk!.port!;
+    for (const l of flyInto(w, 'branford')) {
       expect(Math.hypot(l.x - port.x, l.z - port.z), `not the dock at ${l.d}`).toBeGreaterThan(100);
-      expect(Math.hypot(l.x - a.x, l.z - a.z), `near the shuttle at ${l.d}`).toBeLessThan(a.r * 1.5);
+      expect(Math.hypot(l.x - a.x, l.z - a.z), `near the beacon at ${l.d}`).toBeLessThan(a.r * 1.5);
     }
   });
 
