@@ -29,7 +29,8 @@ things) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - **The look is brand v1.1** (`branding/`): a muted steel blue is the player and their
   hand, teal is information, a dull gold is caution only, red is threat and nothing else. Since
   2026-11-01 the world is colourful (bold two-colour skies, a big planet, a warm sun; `docs/SKY.md`):
-  the HUD keeps its text legible on soft dark pools, not on a drained sky, and no sky is ever red. Every pop-up is
+  the HUD keeps its text legible on soft dark pools, not on a drained sky, and no sky is ever red. Hail cards in `#comms` show
+  threat in dull amber, never red (2026-12-14, DESIGN-GUIDELINES "Hail cards"). Every pop-up is
   Neon Glass, built once in `src/styles/neon.css`; read [docs/DESIGN-GUIDELINES.md](docs/DESIGN-GUIDELINES.md)
   before any UI work. UI passes come with screenshots at desktop and phone sizes.
 - **Before a push**, `npm run check` and `npm run build`; CI runs both on

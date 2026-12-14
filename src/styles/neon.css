@@ -62,7 +62,7 @@
 /* the pause card is as wide as what it holds, never wider than the screen allows (the Arcade start is a short line and two buttons) */
 .sheet, #pause { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; place-items: safe center; }
 /* the same margin all round inside every panel (the old frame's lit left edge, and its wider left margin, are gone) */
-.sheet > .panel, .sheet.dk > .panel.dk-panel, #comms > .panel.comms { padding: var(--ng-pad); }
+.sheet > .panel, .sheet.dk > .panel.dk-panel { padding: var(--ng-pad); }
 /* nested glass: buttons, choice rows, thumbnails. The same rim, thinner, a smaller glow, a lighter fill, no blur of its
    own, cut at 10px; the fill is part of the frame, so a hover or a press swaps the frame */
 .ng-n {
@@ -98,7 +98,7 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
 }
 
 /* ── the opening's sheets (#comms.ns): Work Bay, raiders, breach, Sam's channel, the archive (mockups v10, B–I) ── */
-#comms.ns .panel.comms, #comms.ns .panel.registry, #comms:not(.ns) .ns-wrap { display: none; }
+#comms.ns .panel.registry, #comms:not(.ns) .ns-wrap { display: none; }
 #comms.ns, #comms.reg { background: radial-gradient(ellipse at center, rgba(var(--shade-2-rgb), .35), rgba(var(--shade-2-rgb), .72)); }
 .ns-wrap { display: flex; align-items: flex-start; justify-content: center; gap: clamp(20px, 4vw, 64px); width: min(1240px, 100%); min-height: 0; }
 .ns-wrap[data-lay="row"] { align-items: flex-start; }
@@ -109,31 +109,17 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
 .ns-wrap[data-lay="doc"] .ns-stack { width: min(600px, 100%); }
 /* a card that opens at a place: the place's own picture beside the card, as tall as it, in a thin teal rim (as the job offer's) */
 .ns-wrap .ns-stack.scened { display: flex; align-items: stretch; width: min(960px, 100%); gap: 16px; }
-.ns-stack.scened > .ns-p { flex: 1 1 560px; min-width: 520px; }
+
 .ns-scene { flex: 0 1 240px; min-width: 0; margin: 0; padding: 1.5px; background: rgba(var(--teal-bright-rgb), .9); overflow: hidden; min-height: 0;
   clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px); }
 .ns-scene-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%;
   clip-path: polygon(8.5px 0, calc(100% - 8.5px) 0, 100% 8.5px, 100% calc(100% - 8.5px), calc(100% - 8.5px) 100%, 8.5px 100%, 0 calc(100% - 8.5px), 0 8.5px); }
-.ns-p { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ng-gap); align-content: start; min-width: 0; padding: var(--ng-pad); color: var(--ink); }
-.ns-h { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(var(--halo), .4); }
-#comms .ns-h .tx-wave { width: 22px; height: 10px; background: var(--rim); opacity: .85; }
-.ns-from { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/1.2 var(--font-rail); letter-spacing: .22em; text-transform: uppercase; color: var(--ink-2); }
-.ns-st { white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; font: 600 12px/1 var(--font-rail); letter-spacing: .2em; text-transform: uppercase; color: var(--rim); }
-.ns-st::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 4px currentColor; }
-.ns-st.cyan { color: var(--teal-bright); }
-.ns-st.ochre { color: var(--ochre); }
-.ns-st.red { color: var(--alert-text); }
-.ns-st.white { color: var(--ink-hi); }
-.ns-st.box { padding: 5px 9px; border: 1px solid rgba(var(--ink-rgb), .55); color: var(--ink); }
-.ns-st.box::before { content: none; }
-.ns-t { margin: 4px 0 0; font: 700 clamp(24px, 2.3vw, 32px)/1.05 var(--font-head); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-hi); }
-.ns-sub { margin: -4px 0 0; font: 400 16px/1.45 var(--font-display); color: var(--white); }
+
 .ns-hero { display: grid; gap: 6px; }
 .ns-hero b { font: 600 clamp(64px, 7vw, 92px)/.9 var(--font-head); letter-spacing: .02em; color: var(--teal-bright); text-shadow: 0 0 2px rgba(var(--teal-hi-rgb), .6); }
 .ns-hero span { font: 700 22px/1.1 var(--font-head); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-hi); }
 .ns-label { margin: 6px 0 -4px; font: 600 12px/1.2 var(--font-rail); letter-spacing: .2em; text-transform: uppercase; color: var(--teal-bright); }
-.ns-q { display: grid; gap: 10px; }
-.ns-q p { margin: 0; font: 400 17px/1.45 var(--font-display); color: var(--ink-body); }
+
 .ns-rows { display: grid; grid-template-columns: minmax(0, 1fr); padding-top: 8px; border-top: 1px solid rgba(var(--halo), .3); }
 .ns-r { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 7px 0; }
 .ns-r .k { font: 600 13px/1.2 var(--font-rail); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-2); }
@@ -143,7 +129,7 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
 .ns-r.warn .v { color: var(--ochre); }
 .ns-r.bad .v { color: var(--alert-text); }
 .ns-open { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; min-height: 40px; padding: 8px 16px; text-align: left; }
-.ns-open .ns-l { font: 600 13px/1.2 var(--font-rail); letter-spacing: .2em; text-transform: uppercase; color: var(--ink); }
+
 .ns-open b { font: 600 12px/1 var(--font-rail); letter-spacing: .2em; text-transform: uppercase; color: var(--rim); }
 .ns-open + .ns-r { margin-top: 8px; padding-top: 14px; border-top: 1px solid rgba(var(--halo), .3); }
 .ns-note { margin: 0; font: 400 15px/1.4 var(--font-display); color: var(--ink-2); }
@@ -155,68 +141,59 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
 .ns-letter { display: grid; gap: 12px; max-width: 62ch; }
 .ns-letter p { margin: 0; font: 400 17px/1.5 var(--font-display); color: var(--ink-body); }
 .ns-letter .ns-sign { padding-top: 2px; color: var(--white); }
-.ns-letter + .ns-acts { padding-top: 16px; border-top: 1px solid rgba(var(--halo), .3); }
+
 .ns-note::before { content: "› "; }
-.ns-acts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 4px; }
-.ns-c { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 52px; padding: 10px 18px; text-align: left; }
-.ns-c kbd, .registry .rg-go kbd { min-width: 0; border: 0; padding: 0; background: none; box-shadow: none; }
-.ns-c kbd { font: 400 15px/1 var(--font-mono); color: var(--rim); }
-.ns-q + .ns-note { padding-top: 12px; border-top: 1px solid rgba(var(--halo), .3); }
-.ns-sub + .ns-acts, .ns-q + .ns-acts { padding-top: 16px; border-top: 1px solid rgba(var(--halo), .3); }
-.ns-c.red kbd { color: var(--alert-text); }
-.ns-c.ochre kbd { color: var(--ochre); }
-.ns-cb { display: grid; gap: 3px; }
-.ns-c .ns-l { font: 700 16px/1.15 var(--font-head); letter-spacing: .18em; text-transform: uppercase; color: var(--ink-hi); }
-.ns-hint { font: 400 14.5px/1.3 var(--font-display); color: var(--white); }
+
+.registry .rg-go kbd { min-width: 0; border: 0; padding: 0; background: none; box-shadow: none; }
+
 .ns-x { justify-self: start; display: inline-flex; align-items: center; gap: 12px; min-height: 40px; padding: 8px 18px; font: 700 13px/1 var(--font-head); letter-spacing: .22em; text-transform: uppercase; }
-.ns-xi { font-size: 13px; color: var(--ink-2); }
-.ns-side .ns-q p { font-size: 17px; }
+
 /* a phone on its side (568×320 and up): one column per panel, everything on one screen or one short scroll, the answers reachable */
 @media (max-height: 520px) {
   .ns-wrap { gap: 18px; }
   .ns-stack { gap: 8px; }
-  .ns-stack > .ns-p { padding: 10px 22px; }
-  .ns-h { padding-bottom: 6px; gap: 8px; }
-  .ns-from { font-size: 10.5px; letter-spacing: .16em; }
-  .ns-st { font-size: 10px; letter-spacing: .14em; }
-  .ns-st.box { padding: 3px 6px; }
-  .ns-t { margin: 0; font-size: 19px; }
-  .ns-sub { margin: 0; font-size: 13px; line-height: 1.3; }
+  
+  
+  
+  
+  
+  
+  
   /* the figure and its label on one line: the archive's message needs the height */
   .ns-hero { grid-auto-flow: column; justify-content: start; align-items: end; gap: 12px; }
   .ns-hero b { font-size: 38px; }
   .ns-hero span { font-size: 16px; padding-bottom: 3px; }
   .ns-label { margin: 0; font-size: 10px; }
-  .ns-q { gap: 5px; }
-  .ns-q p, .ns-side .ns-q p { font-size: 13.5px; line-height: 1.25; }
+  
+  
   .ns-rows { padding-top: 3px; }
   .ns-r { padding: 3px 0; }
   .ns-r .k { font-size: 10.5px; letter-spacing: .14em; }
   .ns-r .v { font-size: 14px; white-space: normal; text-align: right; }
   .ns-open { margin: 3px 0; min-height: 40px; padding: 4px 12px; }
-  .ns-open .ns-l { font-size: 11px; letter-spacing: .14em; }
+  
   .ns-open + .ns-r { margin-top: 3px; padding-top: 6px; }
   .ns-note { font-size: 12.5px; }
-  .ns-acts { gap: 8px; margin-top: 2px; }
-  .ns-c { grid-template-columns: 26px minmax(0, 1fr); min-height: 42px; padding: 5px 12px; gap: 6px; }
-  .ns-c kbd { font-size: 12px; }
-  .ns-c .ns-l { font-size: 13.5px; letter-spacing: .12em; }
-  .ns-hint { font-size: 12px; }
+  
+  
+  
+  
+  
   .ns-x { min-height: 40px; }
-  .ns-wrap[data-lay="row"] > .ns-side .ns-t, .ns-wrap[data-lay="row"] > .ns-side .ns-sub { display: none; }
+  
   .ns-wrap[data-lay="row"] { align-items: stretch; height: 100%; }
   .ns-wrap[data-lay="row"] > .ns-side { flex: 0 0 200px; }
   .ns-wrap[data-lay="row"] > .ns-main { flex: 1 1 0; }
-  .ns-side .ns-q, .ns-side .ns-q p { min-width: 0; overflow-wrap: anywhere; }
-  .ns-wrap[data-lay="row"] > .ns-side .ns-st { display: none; }
+  
+  
   /* the Work Bay (two panels side by side) fits on one phone screen: a closer margin and narrower side panel, just here */
-  .ns-wrap[data-lay="row"] > .ns-p { padding: 12px 18px; gap: 6px; }
+  
   .ns-wrap[data-lay="row"] > .ns-side { flex-basis: 176px; }
-  .ns-wrap[data-lay="row"] .ns-c .ns-l { letter-spacing: .08em; }
-  .ns-from { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  
+  
   /* the long reads (the stored message, its record, the breach and its status) keep their side margins and give a little height */
-  .ns-doc, .ns-main:has(.ns-hero), .ns-main:has(.ns-letter), .ns-wrap[data-lay="col"] .ns-p { padding-top: 12px; padding-bottom: 12px; }
-  .ns-doc .ns-q p, .ns-main:has(.ns-hero) .ns-q p { font-size: 12.5px; line-height: 1.22; }
+  .ns-doc, .ns-main:has(.ns-hero), .ns-main:has(.ns-letter) { padding-top: 12px; padding-bottom: 12px; }
+  
   .ns-main:has(.ns-letter) { row-gap: 5px; }
   /* the mail head on one line: a phone on its side needs the height for the message */
   .ns-mail { display: flex; flex-wrap: wrap; gap: 0 14px; padding-bottom: 4px; }
@@ -230,24 +207,24 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
   /* the stored message scrolls inside its card, so the card fits the screen and its answer is always in reach */
   .ns-letter { max-height: calc(100dvh - var(--safe-t) - var(--safe-b) - 150px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-right: 6px; }
   .ns-letter p { font-size: 12.5px; line-height: 1.24; }
-  .ns-letter + .ns-acts { padding-top: 8px; }
-  .ns-doc .ns-q { gap: 3px; }
+  
+  
   .ns-doc .ns-r { padding: 2px 0; }
   /* a status panel sits beside its card, not under it */
   .ns-wrap[data-lay="col"] > .ns-stack:has(> .ns-side) { grid-auto-flow: column; grid-template-columns: minmax(0, 1fr) 168px; align-items: start; }
-  .ns-wrap[data-lay="col"] .ns-side .ns-st { display: none; }
+  
   /* the stored message's two actions side by side; its record's Close beside the title */
-  .ns-main:has(.ns-hero) .ns-acts { grid-template-columns: 1fr 1fr; }
+  
   .ns-doc { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
   .ns-main:has(.ns-hero) { row-gap: 4px; }
-  .ns-main:has(.ns-hero) .ns-q { gap: 4px; }
+  
   .ns-doc > * { grid-column: 1 / -1; }
-  .ns-doc > .ns-t { grid-column: 1; grid-row: 2; align-self: center; }
-  .ns-doc > .ns-acts { grid-column: 2; grid-row: 2; margin: 0; padding: 0; border: 0; }
+  
+  
 }
 
 /* ── the registry update (#comms.reg, sheet H): the master reference. The new identity and the ship dominate ── */
-#comms.reg .panel.comms, #comms:not(.reg) .panel.registry { display: none; }
+#comms:not(.reg) .panel.registry { display: none; }
 #comms .panel.registry {
   font-size: clamp(12px, 1.02vw, 18px); width: min(1440px, 94vw); display: grid; gap: 1.1em;
   padding: 2em 2.6em; color: var(--ink);
@@ -293,7 +270,8 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
 /* Sam's closing line, on its own row above the warning and the action */
 .registry .rg-voice { flex: 1 1 100%; order: -1; display: grid; gap: .45em; }
 .registry .rg-voice .ns-label { margin: 0; font-size: .8em; }
-.registry .rg-voice .ns-q p { font-size: 1.15em; line-height: 1.35; }
+.registry .rg-voice .ns-q p { margin: 0; font: 400 1.15em/1.35 var(--font-display); color: var(--ink-body); overflow-wrap: anywhere; }
+
 .registry .rg-warn { margin: 0; display: grid; gap: .2em; padding: .2em 0 .2em 1em; border-left: 2px solid var(--ochre); font: 400 1.15em/1.35 var(--font-display); color: var(--ink-body); }
 .registry .rg-go { flex: none; display: flex; align-items: center; gap: 1em; min-height: 3.4em; padding: 0 1.3em; font: 600 1.15em/1 var(--font-head); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-hi); }
 .registry .rg-go kbd { padding-right: 1em; border-right: 1px solid rgba(var(--rim-ochre-rgb), .5); font: 400 .9em/1 var(--font-mono); color: var(--ochre); }
@@ -319,7 +297,7 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
   .registry .rg-org b { font-size: 1.2em; white-space: nowrap; }
   .registry .rg-tag { white-space: nowrap; }
   .registry .rg-act, .registry .rg-voice { min-width: 0; }
-  .registry .rg-voice .ns-q p { overflow-wrap: anywhere; }
+  
   .registry .rg-copy { max-width: none; }
   .registry .rg-main { column-gap: 1.2em; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); }
   .registry .rg-name { font-size: 28px; }
@@ -335,7 +313,7 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
   .registry .rg-hero { max-height: 9em; }
   .registry .rg-act { flex-direction: column; align-items: stretch; gap: .5em; }
   .registry .rg-voice { flex: none; gap: .25em; }
-  .registry .rg-voice .ns-q p { font-size: 1.15em; line-height: 1.25; }
+  
   .registry .rg-copy { font-size: 1.05em; line-height: 1.25; }
   .registry .rg-warn { font-size: 1.25em; }
   .registry .rg-go { justify-content: space-between; min-height: 40px; min-width: 0; padding: 0 1em; gap: .7em; font-size: 1.2em; letter-spacing: .08em; white-space: nowrap; }
@@ -343,13 +321,6 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
 }
 
 /* ── every other transmission: the same nested glass on its answers, and nothing dimmer than --ink-2 on the glass ── */
-#comms .panel.comms .cm-c { --rim: rgba(var(--rim-cyan-rgb), .55); --halo: var(--halo-cyan-rgb); border: 0 solid transparent; border-radius: 0; clip-path: none; background: none; box-shadow: none;
-  border-image: var(--ngn-dim) var(--ngn-slice) fill / calc(var(--ngn-slice) * 1px) / var(--ngn-out) stretch; }
-#comms .panel.comms .cm-c::before, #comms .panel.comms .cm-c::after { content: none; }
-#comms .panel.comms .cm-c.sel, #comms .panel.comms .cm-c:hover:not([aria-disabled="true"]) { --rim: var(--rim-cyan); border-image-source: var(--ngn-cyan-hi); }
-#comms .panel.comms .cm-c:active:not([aria-disabled="true"]) { border-image-source: var(--ngn-cyan-press); }
-#comms .panel.comms .cm-list { gap: 10px; }
-#comms .panel.comms .cm-c kbd, #comms .panel.comms .cm-side .need, #comms .panel.comms .pf .keys .th { color: var(--ink-2); }
 
 /* ── the radio call's answers and picture: the same chamfered nested glass ── */
 #rd-call .rd-c { border: 0 solid transparent; border-radius: 0; background: none; box-shadow: none;
@@ -373,14 +344,10 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
 .rx-bars > i:nth-child(2) { height: 6px; }
 .rx-bars > i:nth-child(3) { height: 8px; }
 .rx-bars > i:nth-child(4) { height: 11px; }
-.rx-bars + .ns-st { margin-left: 2px; }
+
 .registry .rg-h .rx-bars { margin-top: .4em; }
 .registry .rx-bars + .rg-tag { margin-left: -.4em; }
-.ns-h .ns-from { flex: 0 1 auto; }
-.ns-h .rx-deg { flex: none; margin-left: auto; font: 400 12px/1 var(--font-mono, 'Share Tech Mono', monospace); letter-spacing: .08em; color: var(--rim); }
-.ns-h .rx-deg + .rx-bars { margin-left: 4px; }
-#comms .tx-h .rx-bars { --rim: var(--dk-hud); }
-.sheet.alert#comms .tx-h .rx-bars { --rim: var(--dk-red); }
+
 #rd-call .rx-bars { --rim: var(--cc, var(--rim-cyan)); }
 /* the ring's antenna is the bars: one thin ring, expanding once */
 .rx-bars::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 10px; height: 10px; border: 1px solid var(--rim, var(--rim-cyan)); border-radius: 50%; translate: -50% 50%; opacity: 0; pointer-events: none; }
@@ -405,9 +372,6 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
 :is(.sheet, #pause, #rd-call) .wear::after { content: none; animation: none; }
 /* Sam's bearing: a fine dotted line toward where his calls come from, drawn once and gone */
 .ns-wrap { position: relative; }
-.rx-bearing { display: none; position: absolute; width: min(38vw, 520px); height: 2px; transform-origin: 0 50%; rotate: var(--a, -43deg); pointer-events: none;
-  background: radial-gradient(circle, var(--rim-ochre) 0 .8px, transparent 1.1px) 0 50% / 6px 2px repeat-x;
-  -webkit-mask: linear-gradient(90deg, var(--black) 55%, transparent); mask: linear-gradient(90deg, var(--black) 55%, transparent); }
 
 @media (prefers-reduced-motion: no-preference) {
   [data-rx] .rx-bars > i { animation: rx-bar .16s ease-out both; }
@@ -421,7 +385,7 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
   /* a transmission plays its reflection only as it arrives, never on a redraw */
   #comms:not([data-rx]) :is(.ns-main, .ns-doc, .panel)::after, #rd-call:not([data-rx])::after { animation: ng-drift 14s 3s linear infinite; }
   #comms:not([data-rx]) .ns-side::after { animation: none; }
-  .rx-bearing { display: block; animation: rx-draw 1.7s .25s ease-out both; }
+  
 }
 @keyframes rx-bar { from { opacity: .18; } }
 @keyframes rx-ring { from { opacity: .65; scale: 1; } to { opacity: 0; scale: 3.2; } }
@@ -429,13 +393,12 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
 @keyframes ng-drift { 0% { --ng-da: 0; --ng-dx: 8%; } 4%, 21% { --ng-da: 1; } 26% { --ng-da: 0; --ng-dx: 62%; } 100% { --ng-da: 0; --ng-dx: 62%; } }
 @keyframes rx-draw { 0% { opacity: .75; clip-path: inset(0 100% 0 0); } 45% { opacity: .75; clip-path: inset(0 0 0 0); } 65% { opacity: .75; } 100% { opacity: 0; clip-path: inset(0 0 0 0); } }
 /* a hidden page: the ambient light stops where it is */
-.page-hidden :is(.ng, .sheet > .panel, #rd-call)::after,
-.page-hidden :is(.rx-bars > i, .rx-bars, .rx-bearing) { animation-play-state: paused; }
+.page-hidden :is(.rx-bars > i, .rx-bars), .page-hidden :is(.ng, .sheet > .panel, #rd-call)::after { animation-play-state: paused; }
 .page-hidden .rx-bars::after { animation-play-state: paused; }
 @media (max-height: 520px) {
   /* phones: the text sits closer to the edge, so the reflection's band is narrower */
   :is(.ng, .sheet > .panel, #rd-call)::after { padding: 7px; }
-  .ns-h .rx-deg { font-size: 10px; }
+  
   .rx-bars { height: 9px; gap: 1.5px; }
   .rx-bars > i:nth-child(4) { height: 9px; }
   .rx-bars > i:nth-child(3) { height: 7px; }
@@ -649,32 +612,12 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
   #rd-call.job.bleed:not(.noart) .rd-pic { object-position: 50% 40%; }
 }
 
-/* ── the story card (a blocking pop-up in #comms), popup spec of 30 October 2026 ──
-   One centred panel: category, thin divider, title, body, then the actions, set apart by a hairline. The text area
-   scrolls and the actions stay put. Only popups are styled here; the HUD is not touched. ─────────────────────── */
-#comms { --cm-title: 28px; }
-@media (max-width: 720px) { #comms { --cm-title: 22px; } }
-@media (max-height: 520px) { #comms { --cm-title: 20px; } }
-#comms:not(.ns):not(.reg) .panel.comms .cm-title { text-wrap: balance; }
-#comms:not(.ns):not(.reg) .panel.comms .cm-text { max-width: 60ch; }
-@media (min-height: 521px) {
-  #comms:not(.ns):not(.reg) .panel.comms { width: min(760px, calc(100vw - 48px)); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; gap: 16px; }
-  #comms:not(.ns):not(.reg) .panel.comms > .tx-card { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
-  #comms:not(.ns):not(.reg) .panel.comms .tx-main { display: flex; flex-direction: column; min-height: 0; gap: 16px; }
-  #comms:not(.ns):not(.reg) .panel.comms .cm-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(var(--halo), .5) transparent; }
-  #comms:not(.ns):not(.reg) .panel.comms .tx-k, #comms:not(.ns):not(.reg) .panel.comms .cm-l, #comms:not(.ns):not(.reg) .panel.comms .cm-h { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
-  #comms:not(.ns):not(.reg) .panel.comms > .tx-card { min-height: 120px; }
-  #comms:not(.ns):not(.reg) .panel.comms > .cm-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; margin: 8px -8px 0; padding: 24px 8px 8px; background: linear-gradient(rgba(var(--halo), .3), rgba(var(--halo), .3)) 8px 0 / calc(100% - 16px) 1px no-repeat; }
-}
-@media (max-width: 720px) and (min-height: 521px) {
-  #comms:not(.ns):not(.reg) .panel.comms { width: calc(100vw - 32px); --ng-pad: 20px; }
-}
 /* the entrance: opacity and up to 6px of movement over 200ms; the exit is a 150ms fade (ui/comms.ts) */
 @keyframes pop-in { from { opacity: 0; translate: 0 6px; } }
-#comms:not([hidden]):not(.out) > :is(.panel.comms, .panel.registry, .ns-wrap) { animation: pop-in .2s ease-out both; }
+#comms:not([hidden]):not(.out) > :is(.panel.registry, .ns-wrap) { animation: pop-in .2s ease-out both; }
 #comms.out { opacity: 0; pointer-events: none; transition: opacity .15s ease-out; }
 @media (prefers-reduced-motion: reduce) {
-  #comms:not([hidden]):not(.out) > :is(.panel.comms, .panel.registry, .ns-wrap) { animation: none; }
+  #comms:not([hidden]):not(.out) > :is(.panel.registry, .ns-wrap) { animation: none; }
   #comms.out { transition: none; }
 }
 
@@ -691,119 +634,37 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
    Channel: a person speaking, their face beside name and role, then their words. Decision: a title and one line of
    context. Every answer has one consequence line and at most two chips at its right; an answer the ship cannot give
    yet is dimmed, with what it needs as its chip. An ambush drains a thin bar under the header. */
-.ns-who { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; align-items: center; }
-.ns-who.bare { grid-template-columns: minmax(0, 1fr); }
-.ns-face { display: block; width: 64px; height: 64px; object-fit: cover; border: 1px solid rgba(var(--halo), .6); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
-.ns-face.drawn svg { display: block; width: 100%; height: 100%; }
-.ns-who b { display: block; font: 700 18px/1.15 var(--font-head); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-hi); }
-.ns-who span { font: 600 12px/1.3 var(--font-rail); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-2); }
-.ns-ctx { margin: 0; font-size: 17px; color: var(--ink-body); }
-.ns-c.tpl { grid-template-columns: 34px minmax(0, 1fr) auto; }
-.ns-c.tpl.off { opacity: .55; }
-.ns-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-.ns-chip { font: 400 12px/1 var(--font-mono); font-style: normal; letter-spacing: .08em; text-transform: uppercase; padding: 5px 7px; border: 1px solid rgba(var(--teal-hi-rgb), .6); color: var(--teal-bright); white-space: nowrap; }
-.ns-chip.bad { border-color: rgba(var(--alert-red-rgb), .7); color: var(--alert-text); }
-.ns-chip.warn { border-color: var(--caution-dim); color: var(--caution); }
-.ns-timer { height: 2px; margin-top: -8px; background: rgba(var(--alert-red-rgb), .2); }
-.ns-timer i { display: block; height: 100%; width: 100%; background: var(--alert-text); }
-.ns-who + .ns-q { padding-top: 2px; }
-.ns-channel .ns-rows, .ns-decision .ns-rows { padding-top: 4px; }
-@media (max-height: 520px) {
-  .ns-who { grid-template-columns: 40px minmax(0, 1fr); gap: 10px; }
-  .ns-face { width: 40px; height: 40px; }
-  .ns-who b { font-size: 14px; }
-  .ns-who span { font-size: 10px; letter-spacing: .14em; }
-  .ns-ctx { font-size: 13.5px; line-height: 1.25; }
-  .ns-c.tpl { grid-template-columns: 26px minmax(0, 1fr) auto; }
-  .ns-chip { font-size: 10px; padding: 3px 5px; }
-  .ns-timer { margin-top: -4px; }
-}
+
 /* a long need wraps inside its chip rather than squeezing the answer */
-.ns-c.tpl .ns-chip { white-space: normal; max-width: 13em; line-height: 1.25; text-align: center; }
 
 /* ── pop-up choices, v0.1 (the owner's guidelines, 2 November 2026): only the panel glows; a choice is a solid plate ──
    One hairline edge, no glow, cut at 10px on two corners (top-left, bottom-right). The edge is its own layer behind the
    fill, not an inset shadow, so the cut corners keep their line. Primary: blue fill. Secondary: glass-ink plate.
    Irreversible: secondary plate with a red edge and tag, held for 0.8 s. Unavailable: dust, and a tag that says why. */
-.ns-c {
-  --cut: 10px; --edge: rgba(var(--white-rgb), .22); --fill: rgba(var(--void-rgb), .86); --ink-l: var(--ink-hi); --ink-s: var(--ink-2); --bar: transparent;
-  --shape: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
-  position: relative; isolation: isolate; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 16px;
-  min-height: 64px; padding: 12px 16px 12px 12px; text-align: left; cursor: pointer; font: inherit; color: var(--ink-l);
-  border: 0; border-radius: 0; background: none; box-shadow: none; clip-path: none; transition: transform .08s;
-}
-.ns-c::before, .ns-c::after { content: ""; position: absolute; z-index: -1; pointer-events: none; clip-path: var(--shape); }
-.ns-c::before { inset: 0; background: var(--edge); }
-.ns-c::after {
-  inset: 1px; --hold: 0%; --line: 0%;
-  background: linear-gradient(var(--threat-deep), var(--threat-deep)) left / var(--hold) 100% no-repeat,
-    linear-gradient(var(--alert-text), var(--alert-text)) left bottom / var(--line) 3px no-repeat,
-    linear-gradient(90deg, var(--bar) 0 4px, transparent 4px), var(--fill);
-}
-.ns-c .ns-cb { display: grid; gap: 3px; min-width: 0; }
-.ns-c .ns-l { font: 600 19px/1.2 var(--font-head); letter-spacing: 0; text-transform: none; color: var(--ink-l); }
-.ns-c .ns-hint { font: 400 14.5px/1.35 var(--font-display); color: var(--ink-s); }
+
 /* the key cap: a physical key, inner shadow at the bottom */
-.ns-c kbd, .ns-keys kbd {
-  display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 8px; box-sizing: border-box; font: 400 18px/1 var(--font-mono); color: var(--ink-hi);
-  background: rgba(var(--void-rgb), .8); border: 1px solid rgba(var(--white-rgb), .35); border-radius: 0; clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
-  box-shadow: inset 0 -3px 0 rgba(var(--black-rgb), .5);
-}
-.ns-c.primary { --edge: var(--blue); --fill: var(--blue); --ink-l: var(--on-blue); --ink-s: rgba(var(--on-blue-rgb), .78); }
-.ns-c.primary kbd { background: var(--on-blue); color: var(--ink-hi); border-color: var(--on-blue); }
-.ns-c.end { --edge: rgba(var(--alert-text-rgb), .75); }
-.ns-c.end kbd { color: var(--alert-text); }
-.ns-c.off { --edge: rgba(var(--dust-rgb), .45); --fill: transparent; --ink-l: var(--dust); --ink-s: var(--dust); cursor: default; }
-.ns-c.off kbd { color: var(--dust); box-shadow: none; }
+
 /* focus and hover: lifted fill and the left bar, which is the focus mark everywhere */
-.ns-c.sel, .ns-c:hover { --bar: var(--ink-hi); }
-.ns-c.secondary.sel, .ns-c.secondary:hover, .ns-c.end.sel, .ns-c.end:hover { --fill: rgba(var(--white-rgb), .1); }
-.ns-c.secondary.sel, .ns-c.secondary:hover { --edge: var(--blue-hi); }
-.ns-c.primary.sel, .ns-c.primary:hover { --fill: var(--blue-hi); --edge: var(--blue-hi); }
-.ns-c.off.sel, .ns-c.off:hover { --bar: transparent; }
-.ns-c:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 4px; }
-.ns-c:active:not(.off) { transform: translateY(1px); }
-.ns-c:active kbd { box-shadow: none; }
-.ns-c.holding::after { animation: ns-hold .8s linear forwards; }
+
 @keyframes ns-hold { to { --hold: 100%; --line: 100%; } }
 @property --hold { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
 @property --line { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
 /* outcome tags: outlined, small caps, one or two words */
-.ns-tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-.ns-tag {
-  font: 600 11px/1 var(--font-rail); font-style: normal; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; padding: 6px 9px;
-  color: var(--ink-hi); border: 1px solid rgba(var(--white-rgb), .4); clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
-}
-.ns-c.primary .ns-tag { color: var(--on-blue); border-color: rgba(var(--on-blue-rgb), .5); }
-.ns-tag.end { color: var(--alert-text); border-color: rgba(var(--alert-text-rgb), .8); }
-.ns-tag.need { color: var(--caution); border-color: var(--caution-dim); }
-.ns-acts { gap: 10px; }
+
 /* the key hint row */
-.ns-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 0 0; font: 400 14px/1 var(--font-mono); letter-spacing: .04em; color: var(--ink-2); }
-.ns-keys kbd { min-width: 26px; height: 26px; padding: 0 7px; font-size: 14px; box-shadow: none; clip-path: none; border-radius: 2px; }
-.ns-keys span { margin-right: 10px; }
-@media (pointer: coarse) { .ns-keys { display: none; } }
+
 /* the header: the situation chip (filled in the rim's colour), who is speaking, the bars */
-.ns-st.chip { padding: 6px 10px; letter-spacing: .14em; color: var(--on-blue); background: var(--teal-hi); }
-.ns-st.chip::before { content: none; }
-.ns-st.chip.red { background: var(--alert-text); }
-.ns-st.chip.ochre { background: var(--ochre); }
-.ns-st.chip.white { background: var(--ink-hi); }
-.ns-from { font: 500 14px/1.2 var(--font-display); letter-spacing: 0; text-transform: none; color: var(--ink); }
+
 /* titles and body: sentence case, read at a glance */
-.ns-t { font: 700 clamp(26px, 2.1vw, 30px)/1.15 var(--font-head); letter-spacing: 0; text-transform: none; }
-.ns-sub, .ns-q p { font-size: 17px; line-height: 1.5; }
+
 /* facts that matter for the decision sit in a stakes row, never styled like a button */
-.ns-rows.ns-facts { display: flex; flex-wrap: wrap; gap: 14px 36px; padding: 14px 0; border-bottom: 1px solid rgba(var(--halo), .3); }
-.ns-facts .ns-r { display: grid; gap: 5px; padding: 0; }
-.ns-facts .ns-r .k { font-size: 11px; letter-spacing: .14em; }
-.ns-facts .ns-r .v { font-size: 17px; }
+
 /* a link to a document: text with an arrow, under the facts, not a plate */
 .ns-open.ng-n { display: inline-flex; justify-self: start; min-height: 0; margin: 0; padding: 2px 0; border: 0; border-image: none; background: none; gap: 8px; }
-.ns-open .ns-l { font: 600 15px/1.2 var(--font-display); letter-spacing: 0; text-transform: none; color: var(--blue-hi); text-decoration: underline; text-underline-offset: 3px; }
+
 .ns-open b { font: 600 16px/1 var(--font-display); letter-spacing: 0; color: var(--blue-hi); }
 @media (max-height: 520px), (pointer: coarse) { .ns-open.ng-n { min-height: 40px; } }
-.ns-open.sel .ns-l, .ns-open:hover .ns-l { color: var(--ink-hi); }
+
 /* phones: the link keeps its look and footprint but takes a 40px thumb target (padding in, margin out) */
 @media (max-height: 520px) { .ns-open.ng-n { padding: 11px 0; margin: -9px 0; } }
 /* two panels: the one waiting for an answer keeps the rim, the other fades */
@@ -812,27 +673,6 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
 @media (min-width: 900px) and (min-height: 521px) {
   .ns-wrap[data-lay="one"] .ns-stack, .ns-wrap[data-lay="col"] .ns-stack { width: min(720px, 100%); }
   .ns-main { padding-left: 32px; padding-right: 32px; }
-}
-@media (max-height: 520px) {
-  .ns-acts .ns-c { grid-template-columns: 30px minmax(0, 1fr) auto; gap: 8px; min-height: 40px; padding: 4px 10px 4px 8px; }
-  .ns-c kbd { min-width: 30px; height: 30px; font-size: 14px; }
-  .ns-c .ns-l { font-size: 15.5px; }
-  .ns-c .ns-hint { font-size: 12px; line-height: 1.2; }
-  .ns-c .ns-cb { gap: 1px; }
-  /* the short card on a phone: the template cards (not the opening sheets) close up a little so three answers and More fit */
-  .ns-wrap .ns-p.ns-channel, .ns-wrap .ns-p.ns-decision { gap: 6px; padding-top: 8px; padding-bottom: 8px; }
-  .touch-ui .ns-keys { display: none; }
-  /* a channel's speaker shares the header's line: the status chip, then their face and name */
-  .ns-wrap .ns-p.ns-channel { grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; }
-  .ns-wrap .ns-p.ns-channel > * { grid-column: 1 / -1; }
-  .ns-wrap .ns-p.ns-channel > .ns-h { grid-column: 1; grid-row: 1; padding-bottom: 0; border-bottom: 0; align-self: center; }
-  .ns-wrap .ns-p.ns-channel > .ns-who { grid-column: 2; grid-row: 1; }
-  .ns-channel .ns-h .ns-from, .ns-channel .ns-h .rx-bars { display: none; }
-  /* an answer you cannot take is a label and the tag that says why; its hint is not needed on a small screen */
-  .ns-c.off .ns-hint { display: none; }
-  .ns-acts { gap: 6px; }
-  .ns-tag { font-size: 10px; padding: 4px 6px; white-space: normal; text-align: center; }
-  .ns-t { font-size: 20px; }
 }
 
 /* every call's answers as plates (v0.1): the marked answer is the one primary (blue), the rest glass-ink, no glow, for job
@@ -894,30 +734,20 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
 .ns-main:has(.ns-letter) .ns-letter p { font-size: 15.5px; line-height: 1.45; }
 .ns-main:has(.ns-letter) .ns-mail { padding-bottom: 8px; }
 .ns-main:has(.ns-letter) .ns-mail div { grid-template-columns: 5.5em minmax(0, 1fr); }
-.ns-hand .ns-keys, .ns-channel .ns-keys, .ns-decision .ns-keys { display: none; }
-:is(.ns-hand, .ns-channel, .ns-decision) .ns-c.primary { --edge: rgba(var(--white-rgb), .22); --fill: rgba(var(--void-rgb), .86); --ink-l: var(--ink-hi); --ink-s: var(--ink-2); }
-:is(.ns-hand, .ns-channel, .ns-decision) .ns-c.primary kbd { background: rgba(var(--void-rgb), .8); color: var(--ink-hi); border-color: rgba(var(--white-rgb), .35); }
-:is(.ns-hand, .ns-channel, .ns-decision) .ns-c.primary.sel { --edge: var(--ochre); --fill: #241d12; --bar: var(--ochre); }
-:is(.ns-hand, .ns-channel, .ns-decision) .ns-c.primary.sel kbd { border-color: var(--ochre); color: var(--ochre); }
+
 /* The fill sits over the edge colour, so a see-through fill on a lit edge turns the whole answer pale (the checkpoint card's hovered answer was
    pale blue with white words). Every answer that can be taken keeps dark glass under its words and shows the selection on the rim only. */
-:is(.ns-hand, .ns-channel, .ns-decision) .ns-c:not(.off, .primary, .end).sel { --edge: var(--ochre); --fill: #241d12; --bar: var(--ochre); --ink-l: var(--ink-hi); --ink-s: var(--ink-2); }
+
 /* hover is only a lit white rim: amber means selected, and only one answer is ever selected */
-:is(.ns-hand, .ns-channel, .ns-decision) .ns-c:not(.off, .primary, .end, .sel):hover { --edge: rgba(var(--white-rgb), .7); --fill: rgba(var(--void-rgb), .86); --bar: transparent; --ink-l: var(--ink-hi); --ink-s: var(--ink-2); }
-:is(.ns-hand, .ns-channel, .ns-decision) .ns-c.primary:not(.sel):hover { --edge: rgba(var(--white-rgb), .7); --fill: rgba(var(--void-rgb), .86); --bar: transparent; }
-:is(.ns-hand, .ns-channel, .ns-decision) .ns-c.primary:not(.sel):hover kbd { border-color: rgba(var(--white-rgb), .35); color: var(--ink-hi); }
-:is(.ns-hand, .ns-channel, .ns-decision) .ns-c.end { --edge: rgba(var(--alert-text-rgb), .75); --fill: rgba(var(--void-rgb), .86); }
-:is(.ns-hand, .ns-channel, .ns-decision) .ns-c.end.sel, :is(.ns-hand, .ns-channel, .ns-decision) .ns-c.end:hover { --edge: var(--alert-text); --fill: #2a1416; --bar: var(--alert-text); }
-:is(.ns-hand, .ns-channel, .ns-decision) .ns-c:not(.off, .primary, .end).sel kbd { border-color: var(--ochre); color: var(--ochre); }
-:is(.ns-hand, .ns-channel, .ns-decision) .ns-c:not(.primary).sel .ns-tag:not(.end, .need) { color: var(--ink-hi); border-color: rgba(var(--white-rgb), .4); }
+
 @media (max-height: 520px) {
   .ns-lead { padding-bottom: 5px; font-size: 12.5px; line-height: 1.25; }
   .ns-lead b { display: inline; margin: 0 8px 0 0; font-size: 10px; letter-spacing: .14em; }
   .ns-main:has(.ns-letter) .ns-letter p { font-size: 12.5px; line-height: 1.24; }
   .ns-main:has(.ns-lead) .ns-mail div:nth-child(n+3) { display: none; }
-  .ns-main:has(.ns-lead) .ns-h { padding-bottom: 4px; }
-  .ns-main:has(.ns-lead) .ns-st { display: none; }
-  .ns-main:has(.ns-lead) .ns-c { min-height: 40px; padding-top: 3px; padding-bottom: 3px; }
+  
+  
+  
   .ns-main:has(.ns-lead) .ns-letter { max-height: calc(100dvh - var(--safe-t) - var(--safe-b) - 190px); }
 }
 
@@ -925,45 +755,12 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
    Answers keep their chips on their own line under the words, so a title never wraps in a narrow column; the picture
    beside a card is dropped (below 1100px wide or 640px high) before the text column is squeezed; and on a short
    screen the card tightens so the whole of it, the last answer too, stays inside the view. */
-:is(.ns-hand, .ns-channel, .ns-decision) .ns-c { grid-template-columns: 40px minmax(0, 1fr); }
-:is(.ns-hand, .ns-channel, .ns-decision) .ns-c .ns-tags { grid-column: 2; justify-content: flex-start; margin-top: 2px; }
+
 .ns-scene { display: none; }
 @media (min-width: 1100px) and (min-height: 641px) { .ns-scene { display: block; } }
 .ns-stack { max-width: 100%; }
-@media (min-height: 521px) and (max-height: 860px) {
-  .ns-stack > .ns-p, .ns-wrap[data-lay="col"] .ns-p { padding: 18px 28px; gap: 10px; }
-  .ns-t { font-size: 24px; }
-  .ns-sub, .ns-q p { font-size: 15.5px; line-height: 1.4; }
-  .ns-c { min-height: 48px; padding-top: 8px; padding-bottom: 8px; gap: 12px; }
-  .ns-c .ns-l { font-size: 17px; }
-  .ns-c .ns-hint { font-size: 13.5px; line-height: 1.3; }
-  .ns-acts { gap: 8px; }
-  .ns-tag { padding: 4px 8px; }
-}
-:is(.ns-hand, .ns-channel, .ns-decision) .ns-c.primary .ns-tag { color: var(--ink-hi); border-color: rgba(var(--white-rgb), .4); }
-:is(.ns-hand, .ns-channel, .ns-decision) .ns-c.primary .ns-tag.need { color: var(--caution); border-color: var(--caution-dim); }
-@media (max-height: 520px) {
-  :is(.ns-hand, .ns-channel, .ns-decision) .ns-c { grid-template-columns: 26px minmax(0, 1fr) auto; }
-  :is(.ns-hand, .ns-channel, .ns-decision) .ns-c .ns-tags { grid-column: auto; margin-top: 0; justify-content: flex-end; }
-}
+
 /* a phone on its side: the header already says who speaks, so the title goes; only the chosen answer shows its line */
-@media (max-height: 520px) {
-  :is(.ns-channel, .ns-decision) .ns-t { display: none; }
-  :is(.ns-channel, .ns-decision) .ns-c:not(.sel) .ns-hint { display: none; }
-  :is(.ns-channel, .ns-decision) .ns-c:not(.sel) { min-height: 36px; }
-  .ns-stack > .ns-p { padding-top: 8px; padding-bottom: 8px; gap: 6px; }
-  .ns-facts { padding: 4px 0; }
-}
-@media (max-height: 520px) {
-  :is(.ns-channel, .ns-decision) .ns-ctx { font-size: 12.5px; line-height: 1.25; }
-  /* still a 40px target on a phone (DESIGN-GUIDELINES: touch targets) */
-  :is(.ns-channel, .ns-decision) .ns-c.more { min-height: 40px; }
-  :is(.ns-channel, .ns-decision) .ns-c.more .ns-hint { display: none; }
-  :is(.ns-channel, .ns-decision) .ns-c:not(.sel) { min-height: 40px; padding-top: 2px; padding-bottom: 2px; }
-  .ns-stack > .ns-p { padding-top: 6px; padding-bottom: 6px; gap: 5px; }
-  .ns-h { padding-bottom: 4px; }
-  .ns-acts { gap: 5px; }
-}
 
 /* a written message: who it is from sits on one quiet line under the header, no labels (the owner, 14 November 2026) */
 .ns-mail { display: flex; flex-wrap: wrap; gap: 0; margin: -4px 0 0; padding-bottom: 10px; }
@@ -981,16 +778,16 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
    frame fit the screen without scrolling (2026-11-23) */
 @media (max-height: 380px) {
   :root { --ng-pad: 12px 20px; --ng-pad-card: 10px 14px; --ng-gap: 6px; }
-  #comms .panel.comms .cm-list { gap: 6px; }
-  #comms .panel.comms { gap: 6px; }
+  
+  
   .ns-wrap { gap: 10px; }
   .ns-stack { gap: 6px; }
-  .ns-stack > .ns-p { padding: 8px 18px; }
-  .ns-h { padding-bottom: 4px; }
-  .ns-q p, .ns-side .ns-q p { font-size: 13px; line-height: 1.2; }
-  .ns-acts { gap: 6px; }
-  .ns-c { min-height: 40px; padding: 3px 12px; }
-  .ns-hint { font-size: 11.5px; line-height: 1.2; }
+  
+  
+  
+  
+  
+  
 }
 
 /* ADA-1, the ship's Warden core (sentient-ship plan, 27 November 2026): she is aboard, not on a channel, so where a caller's signal
@@ -1010,3 +807,223 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
 .ns-memory { margin: 0; padding: 1.5px; background: rgba(var(--teal-bright-rgb), .9); aspect-ratio: 3.4; overflow: hidden; }
 .ns-memory-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
 @media (max-height: 640px), (max-width: 1099px) { .ns-memory { display: none; } }
+
+/* ── Hail cards (the owner's mockups and brief, 14 December 2026) ─────────────────────────────────────────────
+   Every card in #comms is one hail card: hostile, private, Warden or neutral. One chamfered panel (14px cuts) of smoky
+   glass, one 1px muted teal hairline round it, no glow, no second outline, no moving light. Inside, left aligned:
+   a mono kicker (INCOMING HAIL, PRIVATE HAIL, WARDEN CORE ONLINE) with a dull amber word, a lock or a teal pip at its
+   right; the speaker and their channel; a rule; the title; the words in paragraphs; the answers as solid slate tiles
+   (key cap, label, one consequence line, chevron); "Enter to confirm" at the bottom right. Teal is the signal and the
+   selection; dull amber is caution and threat; there is no red and no loud yellow on a hail card. Scoped to #comms, so
+   it outranks the older Neon Glass rules above. */
+#comms {
+  --hl-teal: #2fd6c9; --hl-teal-rgb: 47, 214, 201; --hl-teal-dim: #225358;
+  --hl-amber: #d9a24a; --hl-amber-rgb: 217, 162, 74;
+  --hl-ink: #e9ecef; --hl-ink-2: #94a3b8; --hl-ink-3: #8a9aa8;
+  --hl-fill: rgba(9, 15, 23, .84); --hl-tile: rgba(18, 28, 40, .92); --hl-tile-hi: rgba(30, 46, 62, .95); --hl-base: #0b121a;
+  --hl-pad: 32px 40px; --hl-gap: 14px;
+}
+#comms .ns-p.ng {
+  --c: 14px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--hl-gap); min-width: 0;
+  padding: var(--hl-pad); color: var(--hl-ink); box-shadow: 0 24px 60px rgba(var(--black-rgb), .35);
+  border-image-source: var(--ngh-hail); border-image-slice: var(--ngh-hail-slice); border-image-width: calc(var(--ngh-hail-slice) * 1px); border-image-outset: 0;
+}
+#comms .ns-p.ng::before {
+  background: var(--hl-fill); box-shadow: none; border-image: none;
+  backdrop-filter: blur(14px) saturate(120%); -webkit-backdrop-filter: blur(14px) saturate(120%);
+}
+#comms .ns-p.ng::after { content: none; animation: none; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { #comms .ns-p.ng::before { background: rgba(9, 15, 23, .96); } }
+@media (prefers-reduced-transparency: reduce) { #comms .ns-p.ng::before { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(9, 15, 23, .97); } }
+
+/* widths: about 60% of a desktop screen, a hostile demand a little narrower; the Work Bay keeps its two panels */
+#comms .ns-wrap { width: min(1240px, 100%); }
+#comms .ns-wrap[data-lay="one"] .ns-stack, #comms .ns-wrap[data-lay="col"] .ns-stack { width: min(clamp(560px, 60vw, 1000px), 100%); gap: 16px; }
+#comms .ns-wrap .ns-stack:has(> .ns-hostile) { width: min(clamp(540px, 52vw, 880px), 100%); }
+#comms .ns-wrap[data-lay="doc"] .ns-stack { width: min(clamp(520px, 46vw, 760px), 100%); }
+#comms .ns-stack:has(.ns-lead) { width: min(clamp(560px, 46vw, 760px), 100%); }
+#comms .ns-wrap .ns-stack.scened { width: min(clamp(820px, 72vw, 1200px), 100%); }
+#comms .ns-stack.scened > .ns-p { flex: 1 1 560px; min-width: 520px; }
+
+/* the header block: kicker row, speaker, then one rule */
+#comms .ns-top { display: grid; gap: 6px; padding-bottom: 16px; border-bottom: 1px solid rgba(255, 255, 255, .1); }
+#comms .ns-private .ns-top { padding-bottom: 4px; border-bottom: 0; }
+#comms .ns-h { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; }
+#comms .ns-k { flex: 1; min-width: 0; font: 400 14px/1.2 var(--font-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--hl-teal); overflow-wrap: anywhere; }
+#comms .ns-flag { flex: none; font: 400 14px/1.2 var(--font-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--hl-teal); }
+#comms .ns-h.hostile .ns-flag { color: var(--hl-amber); }
+#comms .ns-pip { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--hl-teal); }
+#comms .ns-i { display: inline-grid; place-items: center; flex: none; }
+#comms .ns-i svg { display: block; width: 100%; height: 100%; }
+#comms .ns-lock { width: 19px; height: 23px; color: var(--hl-teal); opacity: .9; }
+#comms .ns-who { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 14px; align-items: center; }
+#comms .ns-who.bare { grid-template-columns: minmax(0, 1fr); }
+#comms .ns-who > div { display: grid; gap: 3px; min-width: 0; }
+#comms .ns-who b { font: 600 25px/1.15 var(--font-display); letter-spacing: 0; text-transform: none; color: var(--hl-ink); }
+#comms .ns-who span { font: 400 16.5px/1.3 var(--font-display); letter-spacing: .01em; text-transform: none; color: var(--hl-ink-2); }
+#comms .ns-face { display: block; width: 48px; height: 48px; object-fit: cover; border: 1px solid rgba(var(--hl-teal-rgb), .3);
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
+#comms .ns-face.drawn svg { display: block; width: 100%; height: 100%; }
+/* an ambush: a thin amber bar drains under the kicker */
+#comms .ns-timer { height: 2px; margin: 2px 0; background: rgba(var(--hl-amber-rgb), .2); }
+#comms .ns-timer i { display: block; height: 100%; width: 100%; background: var(--hl-amber); }
+
+/* the title and the words: sentence case, comfortable lines */
+#comms .ns-t { margin: 6px 0 0; font: 600 clamp(26px, 2.1vw, 34px)/1.2 var(--font-display); letter-spacing: -.005em; text-transform: none; color: #fff; text-wrap: balance; }
+#comms .ns-sub, #comms .ns-q p, #comms .ns-letter p { margin: 0; font: 400 clamp(16.5px, 1.25vw, 19px)/1.6 var(--font-display); color: var(--hl-ink); }
+#comms .ns-sub { color: var(--hl-ink-2); }
+#comms .ns-q { display: grid; gap: 14px; }
+#comms .ns-letter { gap: 12px; max-width: none; }
+#comms .ns-main:has(.ns-letter) .ns-letter p { font-size: clamp(16px, 1.2vw, 18.5px); line-height: 1.55; }
+#comms .ns-letter .ns-sign { color: var(--hl-ink-2); }
+#comms .ns-t + .ns-sub, #comms .ns-t + .ns-q { margin-top: -4px; }
+#comms .ns-label { margin: 4px 0 -6px; font: 400 13px/1.2 var(--font-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--hl-teal); }
+#comms .ns-note { margin: 0; font: 400 15px/1.45 var(--font-display); color: var(--hl-ink-2); }
+#comms .ns-note::before { content: none; }
+#comms .ns-rows { padding-top: 4px; border-top: 0; }
+#comms .ns-r .k { font: 400 13px/1.2 var(--font-mono); letter-spacing: .14em; color: var(--hl-ink-2); }
+#comms .ns-r .v { color: var(--hl-ink); }
+#comms .ns-r.mine .v { color: var(--hl-teal); }
+#comms .ns-r.warn .v, #comms .ns-r.bad .v { color: var(--hl-amber); }
+#comms .ns-r.bad .k { color: var(--hl-ink); }
+#comms .ns-hero b { color: var(--hl-teal); text-shadow: none; }
+#comms .ns-scene, #comms .ns-memory { padding: 0; background: none; border: 1px solid rgba(var(--hl-teal-rgb), .3); }
+#comms .ns-lead { border-bottom-color: rgba(255, 255, 255, .1); color: var(--hl-ink); }
+#comms .ns-lead b { font: 400 13px/1.3 var(--font-mono); letter-spacing: .16em; color: var(--hl-ink-2); }
+#comms .ns-mail { border-bottom-color: rgba(255, 255, 255, .1); }
+#comms .ns-mail dd { color: var(--hl-ink-2); }
+/* a written message (Ada's memories, ADA-1's own words) sets its answer apart with a second rule */
+#comms .ns-letter + .ns-acts, #comms .ns-letter + .ns-rows + .ns-acts { padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, .1); }
+/* a document link: plain teal text with an arrow */
+#comms .ns-open.ng-n { display: inline-flex; justify-self: start; align-items: center; gap: 8px; min-height: 0; margin: 0; padding: 2px 0; border: 0; border-image: none; background: none; }
+#comms .ns-open .ns-l { font: 500 16px/1.2 var(--font-display); letter-spacing: 0; text-transform: none; color: var(--hl-teal); text-decoration: underline; text-underline-offset: 3px; }
+#comms .ns-open b { font: 500 16px/1 var(--font-display); color: var(--hl-teal); }
+#comms .ns-open.sel .ns-l, #comms .ns-open:hover .ns-l { color: #fff; }
+
+/* the answers: solid slate tiles. Selected: a 4px teal bar on the left, a brighter rim, a lifted fill, the play mark */
+#comms .ns-acts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 8px; padding: 0; border: 0; }
+#comms .ns-c {
+  --cut: 10px; --edge: rgba(255, 255, 255, .1); --fill: var(--hl-tile); --bar: transparent; --ink-l: var(--hl-ink); --ink-s: var(--hl-ink-2);
+  --shape: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+  position: relative; isolation: isolate; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px;
+  min-height: 72px; padding: 12px 22px 12px 24px; text-align: left; cursor: pointer; font: inherit; color: var(--ink-l);
+  border: 0; border-image: none; border-radius: 0; background: none; box-shadow: none; clip-path: none; transition: transform .08s;
+}
+#comms .ns-c::before, #comms .ns-c::after { content: ""; position: absolute; z-index: -1; pointer-events: none; clip-path: var(--shape); }
+#comms .ns-c::before { inset: 0; background: var(--edge); }
+#comms .ns-c::after {
+  inset: 1px; --hold: 0%;
+  background: linear-gradient(rgba(var(--hl-amber-rgb), .22), rgba(var(--hl-amber-rgb), .22)) left / var(--hold) 100% no-repeat,
+    linear-gradient(90deg, var(--bar) 0 4px, transparent 4px), linear-gradient(var(--fill), var(--fill)), var(--hl-base);
+}
+#comms .ns-c kbd {
+  display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 8px; box-sizing: border-box; clip-path: none;
+  font: 400 20px/1 var(--font-mono); color: var(--hl-ink); background: rgba(6, 11, 17, .9); border: 1px solid rgba(255, 255, 255, .22); border-radius: 4px; box-shadow: none;
+}
+#comms .ns-cb { display: grid; gap: 4px; min-width: 0; }
+#comms .ns-c .ns-l { display: flex; align-items: center; gap: 12px; font: 600 20px/1.25 var(--font-display); letter-spacing: 0; text-transform: none; color: var(--ink-l); }
+#comms .ns-c .ns-hint { font: 400 16px/1.35 var(--font-display); color: var(--ink-s); }
+#comms .ns-play { display: none; width: 13px; height: 15px; color: var(--hl-teal); }
+#comms .ns-chev { width: 11px; height: 18px; color: var(--hl-ink); opacity: .85; }
+#comms .ns-c.sel { --edge: rgba(var(--hl-teal-rgb), .55); --fill: var(--hl-tile-hi); --bar: var(--hl-teal); --ink-l: #fff; --ink-s: #b8c4cf; }
+#comms .ns-c.sel .ns-play { display: inline-grid; }
+#comms .ns-c.sel kbd { border-color: rgba(var(--hl-teal-rgb), .45); color: #fff; }
+#comms .ns-c:hover:not(.sel):not(.off) { --edge: rgba(255, 255, 255, .26); }
+/* an answer that ends the run: dull amber when selected, held to confirm */
+#comms .ns-c.end.sel { --edge: rgba(var(--hl-amber-rgb), .6); --bar: var(--hl-amber); }
+#comms .ns-c.end.sel .ns-play { color: var(--hl-amber); }
+#comms .ns-c.end.sel kbd { border-color: rgba(var(--hl-amber-rgb), .55); }
+#comms .ns-c.holding::after { animation: ns-hold .8s linear forwards; }
+@keyframes ns-hold { to { --hold: 100%; } }
+@property --hold { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+/* an answer the ship cannot give yet: dimmed, with what it needs */
+#comms .ns-c.off { --ink-l: var(--hl-ink-3); --ink-s: var(--hl-ink-3); cursor: default; }
+#comms .ns-c.off kbd { color: var(--hl-ink-3); }
+#comms .ns-c.off.sel { --edge: rgba(255, 255, 255, .22); --bar: rgba(255, 255, 255, .3); --fill: var(--hl-tile); }
+#comms .ns-c.off .ns-play { display: none; }
+#comms .ns-c:focus-visible { outline: 2px solid var(--hl-teal); outline-offset: 3px; }
+#comms .ns-c:active:not(.off) { transform: translateY(1px); }
+/* chips (template cards only): small mono words under the consequence, teal for what it brings, amber for what it costs */
+#comms .ns-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+#comms .ns-tag { font: 400 12px/1 var(--font-mono); font-style: normal; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; padding: 4px 7px;
+  color: var(--hl-teal); border: 1px solid rgba(var(--hl-teal-rgb), .35); border-radius: 3px; clip-path: none; }
+#comms .ns-tag.end, #comms .ns-tag.need { color: var(--hl-amber); border-color: rgba(var(--hl-amber-rgb), .45); }
+/* the footer: how to confirm */
+#comms .ns-foot { margin: 2px 0 0; justify-self: end; font: 400 15px/1.2 var(--font-display); letter-spacing: .02em; color: var(--hl-ink-3); }
+#comms .ns-foot:empty { display: none; }
+/* the More tile on a phone */
+#comms .ns-c.more kbd { font-size: 18px; }
+/* the document's Close */
+#comms .ns-x.ng-n { display: inline-flex; justify-self: start; align-items: center; gap: 10px; min-height: 44px; padding: 8px 18px; border: 1px solid rgba(255, 255, 255, .22); border-image: none; border-radius: 4px; background: var(--hl-tile); font: 600 16px/1 var(--font-display); letter-spacing: 0; text-transform: none; color: var(--hl-ink); }
+#comms .ns-x.ng-n.sel { border-color: rgba(var(--hl-teal-rgb), .55); box-shadow: inset 4px 0 0 var(--hl-teal); }
+#comms .ns-xi { font-size: 13px; color: var(--hl-ink-2); }
+/* two panels side by side (the Work Bay): the side panel waits, quieter */
+#comms .ns-wrap[data-lay="row"] > .ns-side { opacity: .75; }
+
+/* a laptop window: a step tighter */
+@media (min-height: 521px) and (max-height: 860px) {
+  #comms { --hl-pad: 24px 32px; --hl-gap: 10px; }
+  #comms .ns-top { padding-bottom: 12px; }
+  #comms .ns-who b { font-size: 22px; }
+  #comms .ns-who span { font-size: 15px; }
+  #comms .ns-t { font-size: 25px; margin-top: 2px; }
+  #comms .ns-sub, #comms .ns-q p, #comms .ns-letter p, #comms .ns-main:has(.ns-letter) .ns-letter p { font-size: 15.5px; line-height: 1.5; }
+  #comms .ns-q { gap: 10px; }
+  #comms .ns-letter { gap: 8px; }
+  #comms .ns-c { min-height: 60px; padding-top: 8px; padding-bottom: 8px; gap: 14px; }
+  #comms .ns-c kbd { min-width: 38px; height: 38px; font-size: 17px; }
+  #comms .ns-c .ns-l { font-size: 18px; }
+  #comms .ns-c .ns-hint { font-size: 14.5px; }
+  #comms .ns-acts { gap: 8px; margin-top: 4px; }
+  #comms .ns-letter + .ns-acts { padding-top: 14px; }
+}
+/* a phone on its side (568x320 and up): everything on one screen, every answer reachable, 40px targets, 10px+ text */
+@media (max-height: 520px) {
+  #comms { --hl-pad: 12px 20px; --hl-gap: 6px; }
+  #comms .ns-wrap[data-lay="one"] .ns-stack, #comms .ns-wrap[data-lay="col"] .ns-stack, #comms .ns-wrap .ns-stack:has(> .ns-hostile), #comms .ns-wrap[data-lay="doc"] .ns-stack, #comms .ns-stack:has(.ns-lead) { width: min(640px, 100%); }
+  #comms .ns-top { gap: 2px; padding-bottom: 6px; }
+  #comms .ns-k, #comms .ns-flag { font-size: 11px; letter-spacing: .14em; }
+  #comms .ns-lock { width: 13px; height: 16px; }
+  #comms .ns-who { grid-template-columns: 32px minmax(0, 1fr); gap: 10px; }
+  #comms .ns-who > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+  #comms .ns-face { width: 32px; height: 32px; }
+  #comms .ns-who b { font-size: 16px; }
+  #comms .ns-who span { font-size: 12.5px; }
+  #comms .ns-t { margin: 0; font-size: 18px; }
+  #comms .ns-sub, #comms .ns-q p, #comms .ns-letter p, #comms .ns-main:has(.ns-letter) .ns-letter p { font-size: 13px; line-height: 1.35; }
+  #comms .ns-q { gap: 5px; }
+  #comms .ns-letter { gap: 4px; }
+  #comms .ns-acts { gap: 5px; margin-top: 2px; }
+  #comms .ns-c { min-height: 40px; padding: 3px 12px 3px 14px; gap: 10px; }
+  #comms .ns-c kbd { min-width: 28px; height: 28px; font-size: 14px; }
+  #comms .ns-c .ns-l { gap: 8px; font-size: 15px; }
+  #comms .ns-play { width: 9px; height: 11px; }
+  #comms .ns-chev { width: 8px; height: 13px; }
+  #comms .ns-c .ns-hint { font-size: 12px; line-height: 1.25; }
+  #comms .ns-tag { font-size: 10px; padding: 3px 5px; }
+  #comms .ns-tags { margin-top: 2px; }
+  #comms .ns-foot { font-size: 11px; }
+  #comms .ns-letter + .ns-acts { padding-top: 6px; }
+  #comms .ns-note { font-size: 12px; }
+  #comms .ns-r .k { font-size: 10.5px; }
+  #comms .ns-open.ng-n { padding: 11px 0; margin: -9px 0; }
+  #comms .ns-open .ns-l { font-size: 13px; }
+  #comms .ns-x.ng-n { min-height: 40px; font-size: 14px; }
+  /* the short template cards: the title goes (the speaker says who), only the chosen answer shows its line */
+  #comms :is(.ns-channel, .ns-decision) .ns-c:not(.sel) .ns-hint { display: none; }
+  #comms .ns-c.off .ns-hint { display: none; }
+  /* the Work Bay's two panels */
+  #comms .ns-wrap[data-lay="row"] > .ns-p { padding: 10px 16px; }
+  #comms .ns-wrap[data-lay="row"] > .ns-side .ns-t, #comms .ns-wrap[data-lay="row"] > .ns-side .ns-sub { display: none; }
+  #comms .ns-side .ns-q, #comms .ns-side .ns-q p { min-width: 0; overflow-wrap: anywhere; }
+  #comms .ns-side .ns-flag { display: none; }
+  #comms .ns-doc { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-height: 380px) {
+  #comms { --hl-pad: 8px 16px; --hl-gap: 4px; }
+  #comms .ns-top { padding-bottom: 4px; }
+  #comms .ns-t { font-size: 16px; }
+  #comms .ns-sub, #comms .ns-q p, #comms .ns-letter p, #comms .ns-main:has(.ns-letter) .ns-letter p { font-size: 12px; line-height: 1.3; }
+  #comms .ns-c .ns-hint { font-size: 11px; }
+}
+@media (pointer: coarse) { #comms .ns-c:hover:not(.sel):not(.off) { --edge: rgba(255, 255, 255, .1); } }

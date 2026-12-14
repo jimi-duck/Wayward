@@ -50,6 +50,14 @@ function hairline({ c, k, halo }) {
   return { url: uri(svg), slice: k };
 }
 
+/** The hail card's one perimeter hairline (the owner's mockups, 14 December 2026): 1px of muted teal along the chamfer, no glow. */
+function hail({ c, k, stroke }) {
+  const n = 2 * k + 2;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}" viewBox="0 0 ${n} ${n}">`
+    + `<polygon points="${shape(0, 0, n, n, c, -0.5)}" fill="none" stroke="${stroke}" stroke-width="1"/></svg>`;
+  return { url: uri(svg), slice: k };
+}
+
 const PANEL = { c: 14, o: 12, k: 24, arm: 0 };
 const CARD = { c: 10, o: 12, k: 20, arm: 0 };
 const NEST = { c: 10, o: 6, k: 12, arm: 0, w: 1.5 };
@@ -70,6 +78,7 @@ for (const [role, { rim, halo, base }] of Object.entries(ROLES)) {
   out.push(`  --ngn-${role}-press: ${frame({ ...NEST, rim, halo, a: 1, b: 0.55, fill: [base, tint(halo, '.32')] }).url};`);
 }
 out.push(`  --ngn-dim: ${frame({ ...NEST, rim: 'rgba(180,228,238,.55)', halo: ROLES.cyan.halo, a: 0.4, b: 0.15, fill: FILL }).url};`);
+out.push(`  --ngh-hail: ${hail({ c: PANEL.c, k: 24, stroke: 'rgba(47,214,201,.35)' }).url}; --ngh-hail-slice: 24;`);
 out.push(`  --ngf-panel-slice: ${PANEL.o + PANEL.k}; --ngf-panel-out: ${PANEL.o}px; --ngh-panel-slice: 24;`);
 out.push(`  --ngf-card-slice: ${CARD.o + CARD.k}; --ngf-card-out: ${CARD.o}px; --ngh-card-slice: 20;`);
 out.push(`  --ngn-slice: ${NEST.o + NEST.k}; --ngn-out: ${NEST.o}px;`);
