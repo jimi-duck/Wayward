@@ -134,6 +134,8 @@ export const PLACE_SCENES: Record<string, string> = {
   // story beats: the Narrows checkpoint, the Last Toll, the Voice's foundry, the Thren, the helm, the Long Walk, Kessel Hold, the damping field
   narrows_checkpoint: 'sc_narrows', story_toll: 'sc_lasttoll', story_voice: 'sc_foundry', story_thren: 'sc_followers', story_implant: 'sc_helm',
   story_drift: 'sc_longwalk', story_oduya_rigs: 'sc_kessel', story_tollgate: 'sc_dampfield',
+  // ADA-1's first word on the Thren: the followers stand in until sc_thren is drawn (Thren art brief, 2026-12-14)
+  ada_thren: 'sc_followers',
 };
 
 /** An unlock's own picture (`unlocks/`), or the inspector picture of the thing it opens (`specs/`) where the upgrade is drawn already. */
