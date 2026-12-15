@@ -1018,3 +1018,10 @@ drum is round, so the shadow is the same. Bench: `tools/enemies.html?view=close&
 holds the parts at that moment. Shots in `/mnt/project-files/enemy-look-plan/pr-spin/`.
 
 **Not measured:** GPU time on a phone or a real GPU (software rendering here).
+
+## Pass 39: the sleek hulls grown back to their old size on screen (2026-12-15)
+
+The sleek hulls came out slimmer than the old ones at the same sim radius and read small in play. Each design is now
+grown whole (`GROW` in hulls.ts, `Kit.scaleBy`) so its footprint from above matches the old hull's, with its length held
+under 1.25 times the old; indie traders by 1.3. The scale is applied after the occlusion bake, so triangle counts are
+unchanged. Hit radii are unchanged. Shots in `/mnt/project-files/enemy-look-plan/pr-size/`.
