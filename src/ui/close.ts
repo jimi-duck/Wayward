@@ -1,6 +1,6 @@
 import { $, GUARD, guarded, h, keys, type PadEdges } from './dom';
 import { artImg } from './art';
-import { HUB_REGION } from '../content/art';
+import { HUB_REGION, MAP_PINS, REGION_ORDER } from '../content/art';
 import { FACE_OF } from '../content/faces';
 import type { ChapterView } from '../content/chapters';
 import { t } from '../i18n';
@@ -32,6 +32,18 @@ export class ClosePanel {
       : [h('li', 'none', '', h('p', '', t(v.alone)))]));
     $('cc-n').textContent = t(v.next);
     $('cc-nq').textContent = t(v.nextQuestion);
+    // where the road has got to on the frontier map: the region she leaves, and the one ahead (art delivery, 15 December 2026)
+    const here = HUB_REGION[v.stop], ahead = here ? REGION_ORDER[REGION_ORDER.indexOf(here as never) + 1] : undefined;
+    const map = here ? artImg('map', 'frontier', 'cc-map-img') : null;
+    const pin = (region: string | undefined, cls: string) => {
+      const at = region ? MAP_PINS[region] : undefined;
+      if (!at) return [];
+      const i = h('i', cls);
+      i.style.left = `${at[0]}%`; i.style.top = `${at[1]}%`;
+      return [i];
+    };
+    $('cc-map').replaceChildren(...(map ? [map, ...pin(here, 'cc-pin was'), ...pin(ahead, 'cc-pin next')] : []));
+    $('cc-map').hidden = !map;
     const go = $('cc-go');
     go.onclick = guarded(this.opened, () => this.done());
     go.onpointerdown = (e) => e.stopPropagation();

@@ -22,6 +22,7 @@ finds them on its own; a picture that is not there leaves the screen as it was.
 | `planets/` | `rocky`, `ice`, `gas`, `dead` | 1280×720 | not drawn yet |
 | `debrief/` | `castoff`, `limping`, `adrift`, `lost`, `breach` | 1280×720 | castoff behind an escaped run, breach behind a breached run, limping at a port, adrift and lost behind the wreck screen (adrift, lost and breach at 1920×1080: they fill the screen) |
 | `baybanners/` | one per refit bay tab | 1280×720 | drawn, shown behind the ship |
+| `expanse/` | `supply`, `haven`, `market` | 1280×720 | port banner of an Expanse hub |
 | `specs/` | the bay's 24 specialisations and 5 techs (`ph_cone`, `tech_gutter`, …) | 1280×720 | drawn, shown in the inspector |
 
 The full list, with a prompt for each, is `docs/art/briefs.md`

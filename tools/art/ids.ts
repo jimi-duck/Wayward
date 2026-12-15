@@ -36,7 +36,7 @@ export function artIds(): Record<SlotId, string[]> {
     debrief: [...DEBRIEFS],
     baybanner: [...BAYBANNERS],
     spec: [...SPECS],
-    opener: [], relay: [], echo: [], berth: [], poi: [], chase: [], map: [], key: [],
+    opener: [], relay: [], echo: [], berth: [], poi: [], chase: [], map: [], key: [], expanse: [],
   };
 }
 

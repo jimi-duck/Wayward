@@ -9,7 +9,7 @@ import { PORT_NAMES } from './systems';
 // prompt for every one. docs/ART-SLOTS.md says what each is for and how to
 // brief it; src/art/README.md says how to drop the files in.
 
-export type SlotId = 'captain' | 'contact' | 'emblem' | 'ship' | 'place' | 'ending' | 'sighting' | 'file' | 'region' | 'fleet' | 'job' | 'phenomenon' | 'gate' | 'planet' | 'debrief' | 'baybanner' | 'spec' | 'unlock' | 'survival' | 'kind' | 'memory' | 'opener' | 'relay' | 'echo' | 'berth' | 'poi' | 'chase' | 'map' | 'key';
+export type SlotId = 'captain' | 'contact' | 'emblem' | 'ship' | 'place' | 'ending' | 'sighting' | 'file' | 'region' | 'fleet' | 'job' | 'phenomenon' | 'gate' | 'planet' | 'debrief' | 'baybanner' | 'spec' | 'unlock' | 'survival' | 'kind' | 'memory' | 'opener' | 'relay' | 'echo' | 'berth' | 'poi' | 'chase' | 'map' | 'key' | 'expanse';
 
 export interface SlotDef {
   id: SlotId;
@@ -47,12 +47,13 @@ export const SLOTS: Record<SlotId, SlotDef> = {
   memory:   { id: 'memory',   dir: 'memories',  w: 1280, h: 720,  alpha: false, shownIn: 'the letter card of one of Ada’s memories, desktop' },
   opener:   { id: 'opener',   dir: 'openers',   w: 1920, h: 810,  alpha: false, shownIn: 'a hub system\u2019s cold open, and the chapter close' },
   relay:    { id: 'relay',    dir: 'relays',    w: 1280, h: 720,  alpha: false, shownIn: 'the Sentinel handshake card' },
-  echo:     { id: 'echo',     dir: 'echoes',    w: 1280, h: 720,  alpha: false, shownIn: '' },
+  echo:     { id: 'echo',     dir: 'echoes',    w: 1280, h: 720,  alpha: false, shownIn: 'Archive, beside an echo once it has played' },
   berth:    { id: 'berth',    dir: 'berths',    w: 1280, h: 720,  alpha: false, shownIn: 'behind a berth scene' },
   poi:      { id: 'poi',      dir: 'pois',      w: 1280, h: 720,  alpha: false, shownIn: 'Navigation, the selected place' },
   chase:    { id: 'chase',    dir: 'chase',     w: 1280, h: 720,  alpha: false, shownIn: '' },
-  map:      { id: 'map',      dir: 'map',       w: 1920, h: 1080, alpha: false, shownIn: '' },
-  key:      { id: 'key',      dir: 'key',       w: 1920, h: 820,  alpha: false, shownIn: '' },
+  map:      { id: 'map',      dir: 'map',       w: 1920, h: 1080, alpha: false, shownIn: 'the chapter close, beside Next' },
+  key:      { id: 'key',      dir: 'key',       w: 1920, h: 820,  alpha: false, shownIn: 'the Archive, across its top' },
+  expanse:  { id: 'expanse',  dir: 'expanse',   w: 1280, h: 720,  alpha: false, shownIn: 'port, the banner of an Expanse hub' },
   kind:     { id: 'kind',     dir: 'kinds',     w: 1280, h: 720,  alpha: false, shownIn: 'jump chart, beside each system' },
 };
 
@@ -159,19 +160,42 @@ export const HUB_STORY_POI: Record<string, string> = { halden: 'hr_skiff', m_kes
 /** Each hub dock's own port banner (`places/`), by the port's name. */
 export const HUB_DOCKS: Record<string, string> = { 'Kellern Fuel Dock': 'kellern-fuel-dock', 'The Claim Hall': 'claim-hall', 'The Scrap Exchange': 'scrap-exchange' };
 
+// ── the complete delivery (15 December 2026) ──────────────────────────────
+// The later regions' docks and places (provisional names, brief batch G): stored until their hubs are built.
+const LATER_DOCKS = ['keelberth', 'hollowforge', 'wane-rest'];
+const LATER_POIS = [
+  'cutton', 'anvil-slip', 'keelberth', 'torchwall', 'saltquay', 'penny-cross', 'mirrens-pier', 'gilt-market',
+  'ashdeep', 'hollowforge', 'coldvault', 'palecairn', 'ghostcinder', 'gaunt-watch',
+  'lastlight', 'thin-gap', 'dimrim', 'lone-step', 'dusk-mark', 'wane-rest',
+];
+/** The Expanse's three hubs by their place on the sector's lane (content/expanse.ts HUB_PLAN): the harbour near the start, the one hidden deep off the line, the market near the gate on. */
+export const EXPANSE_KINDS = ['supply', 'haven', 'market'] as const;
+
+/** The six regions in the order the road runs them: the frontier map's pins and the chapter close's Next. */
+export const REGION_ORDER = ['reach', 'marches', 'drift-belt', 'yards-ports', 'hollows', 'last-lanes'] as const;
+/** The regions' names as the player reads them (English, for t()). */
+export const REGION_NAME: Record<string, string> = {
+  reach: 'The Reach', marches: 'The Marches', 'drift-belt': 'The Drift Belt', 'yards-ports': 'The Yards and Free Ports', hollows: 'The Hollows', 'last-lanes': 'The Last Lanes',
+};
+/** Where each region sits on `map/frontier`, in percent across and down (measured on the delivered picture). */
+export const MAP_PINS: Record<string, [number, number]> = {
+  reach: [17.7, 73], marches: [28, 61], 'drift-belt': [40.4, 50], 'yards-ports': [54, 39.5], hollows: [68, 29.6], 'last-lanes': [83, 21],
+};
+
 const REGIONS_NEW = ['reach', 'marches', 'hollows', 'drift-belt', 'yards-ports', 'last-lanes'];
 /** Names a slot takes beyond the ids the briefs list (the delivery's pictures, drawn by the hub screens). */
 export const DELIVERED: Partial<Record<SlotId, string[]>> = {
   contact: ['story_hester', 'story_tobin', 'story_pike', 'story_dunne'],
-  place: Object.values(HUB_DOCKS),
+  place: [...Object.values(HUB_DOCKS), ...LATER_DOCKS],
   gate: REGIONS_NEW.map((r) => `${r}-dark`),
   debrief: ['held'],
   opener: REGIONS_NEW,
   relay: REGIONS_NEW,
   echo: REGIONS_NEW,
-  berth: ['halden', 'kessel', 'belt'],
-  poi: ['hr_skiff', 'marlow', 'branford', 'copperline', 'mk_moot', 'm_tamsin', 'm_walk', 'm_gannet', 'm_sallow', 'bk_aster', 'b_exchange', 'b_graveyard', 'b_tarik', 'd_lantern', 'd_still', 'relay-halden', 'relay-kessel', 'relay-belt'],
+  berth: ['halden', 'kessel', 'belt', ...LATER_DOCKS],
+  poi: ['hr_skiff', 'marlow', 'branford', 'copperline', 'mk_moot', 'm_tamsin', 'm_walk', 'm_gannet', 'm_sallow', 'bk_aster', 'b_exchange', 'b_graveyard', 'b_tarik', 'd_lantern', 'd_still', 'relay-halden', 'relay-kessel', 'relay-belt', ...LATER_POIS],
   chase: ['custody-alerted', 'cutter-launch', 'port-shut'],
   map: ['frontier'],
   key: ['severance'],
+  expanse: [...EXPANSE_KINDS],
 };

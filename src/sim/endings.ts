@@ -1,5 +1,6 @@
 import { OBSERVATIONS } from '../content/situations';
 import { FEATURE_ORDER, metFlag } from '../content/features';
+import { ECHOES, echoFlag } from '../content/echoes';
 import { CHITS_PER_CYRITE } from './purse';
 import { t } from '../i18n';
 import { ENDING_BY_ID, ENDINGS, FRIEND, OREN_LINES, SCATTER, type EndingDef, type EndingId, type Need } from '../content/endings';
@@ -149,6 +150,7 @@ export function journeyRecord(j: Journey): JourneyRecord {
     seed: j.seed, end: j.end ?? 'wrecked', ending, days: Math.round(j.day), jumps: j.legs.filter((l) => l.ended === 'jumped').length,
     wrecks: j.wrecks, score: j.score, hardcore: j.hardcore, people, file: ending ? ENDING_BY_ID[ending].file : null,
     records: fragmentsFound(f),
-    sightings: [...OBSERVATIONS.map((o) => o.flag), ...FEATURE_ORDER.map(metFlag)].filter((x) => f.has(x)),
+    // an echo once played (content/echoes.ts) is kept with the sightings, so the Archive can show it
+    sightings: [...OBSERVATIONS.map((o) => o.flag), ...FEATURE_ORDER.map(metFlag), ...ECHOES.map((e) => echoFlag(e.stop))].filter((x) => f.has(x)),
   };
 }
