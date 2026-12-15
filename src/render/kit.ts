@@ -550,6 +550,15 @@ export class Kit {
     this.parts.set(key, list);
   }
 
+  /** How much the built meshes are scaled about the model origin (`scaleBy`). */
+  private grown = 1;
+
+  /**
+   * Grow the whole design about the model origin when it is built (a design brought to its size on screen). Applied
+   * after the occlusion bake, so the bake and its triangle splits stay those of the design as drawn.
+   */
+  scaleBy(f: number): void { this.grown *= f; }
+
   /** A solid of revolution round +Y from a profile of [radius, height] points (bottom to top), centred on pos. */
   lathe(key: string, profile: Array<[number, number]>, pos: V3, seg = 48): void {
     this.add(key, new LatheGeometry(profile.map(([r, y]) => new Vector2(r, y)), seg), pos);
@@ -751,6 +760,7 @@ export class Kit {
       if (list.some((p) => p.attributes.kitSpin)) for (const p of list) if (!p.attributes.kitSpin) p.setAttribute('kitSpin', new BufferAttribute(new Float32Array(p.attributes.position!.count), 1));
       const merged = mergeGeometries(list);
       if (!merged) continue;
+      if (this.grown !== 1) merged.scale(this.grown, this.grown, this.grown);
       merged.computeBoundingSphere();
       // every kit mesh carries the occlusion attribute (zero where none was baked), so the metal shader can read it
       if (!merged.attributes.kitOcc) merged.setAttribute('kitOcc', new BufferAttribute(new Float32Array(merged.attributes.position!.count), 1));

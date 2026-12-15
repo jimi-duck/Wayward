@@ -25,6 +25,31 @@ export type Lamp = [number, number, number, number, number];
 
 export interface Design { k: Kit; engines: V3[]; lamps: Lamp[]; }
 
+/**
+ * How much each design is grown, whole, after it is drawn. The sleek hulls (#813-#818) came out slimmer than the old
+ * blocky ones at the same sim radius and read small in play; this brings each one's footprint from above back to the
+ * old hull's, with its length held under 1.25 times the old. The indie traders are grown alike.
+ */
+const GROW: Record<string, number> = {
+  'scout:custody': 1.13, 'scout:gutter': 1.29, 'scout:office': 1.5, 'raptor:custody': 1.27, 'raptor:gutter': 1.5,
+  'lancer:custody': 1.49, 'warbird:office': 1.44, 'stalker:custody': 1.16, 'stalker:gutter': 1.14, 'stalker:voice': 1.2,
+  'drone:voice': 1.19, 'freighter:custody': 1.28, 'freighter:office': 1.16,
+};
+const INDIE_GROW = 1.3;
+/**
+ * On top of that, a ladder by class (the owner, 2026-12-15: bigger for the stronger, crewed ships). The sim radius
+ * already climbs from fighter to cruiser; this widens the step on screen only, so hit sizes stay as balanced.
+ */
+const CLASS_GROW: Partial<Record<AlienKind, number>> = { stalker: 1.05, raptor: 1.1, drone: 1.25, lancer: 1.25, warbird: 1.25, freighter: 1.1 };
+
+/** Grow a drawn ship whole: its parts, drive mouths and lamps. */
+function grow(s: Ship, f: number | undefined): void {
+  if (!f || f === 1) return;
+  s.k.scaleBy(f);
+  for (const e of s.engines) for (let i = 0; i < 3; i++) e[i] = e[i]! * f;
+  for (const l of s.lamps) for (let i = 0; i < l.length; i++) l[i] = l[i]! * f;
+}
+
 class Ship {
   readonly k = new Kit();
   readonly engines: V3[] = [];
@@ -672,6 +697,7 @@ export function indieDesign(variant: string): Design | null {
   if (!draw) return null;
   const s = new Ship(seeded(variant.length * 37 + variant.charCodeAt(0)));
   draw(s);
+  grow(s, INDIE_GROW);
   return { k: s.k, engines: s.engines, lamps: s.lamps };
 }
 
@@ -802,6 +828,7 @@ export function designFor(kind: AlienKind, faction: Faction): Design | null {
   if (!draw) return null;
   const s = new Ship(seeded(kind.length * 31 + kind.charCodeAt(0) + faction.length * 7));
   draw(s);
+  grow(s, (GROW[`${kind}:${faction}`] ?? 1) * (CLASS_GROW[kind] ?? 1));
   return { k: s.k, engines: s.engines, lamps: s.lamps };
 }
 
@@ -962,6 +989,7 @@ export function capitalDesign(kind: AlienKind, faction: Faction): Design | null 
   draw(s);
   CAPITAL[`${kind}:${faction}`]?.(s);
   scale(s, kind, faction);
+  grow(s, GROW[`${kind}:${faction}`]);
   return { k: s.k, engines: s.engines, lamps: s.lamps };
 }
 
@@ -1010,6 +1038,7 @@ export function deadDesign(kind: AlienKind, faction: Faction): Design | null {
   for (let i = 0; i < 4; i++) k.cyl('dark', 0.005, 0.005, 0.12 + rnd() * 0.1, [x - w * 0.35 + i * w * 0.22, y - 0.03, z + (rnd() < 0.5 ? -1 : 1) * d * 0.5], 'y', 4);
   // the lamp that has not quite died
   k.box('lamp', [0.018, 0.012, 0.018], [x + w * 0.35, y + 0.02, z - d * 0.3]);
+  grow(s, GROW[`${kind}:${faction}`]);
   return { k, engines: s.engines, lamps: s.lamps };
 }
 
