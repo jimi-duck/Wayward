@@ -1027,48 +1027,67 @@ const conceptCourier: Draw = (s) => {
 };
 const conceptTramp: Draw = (s) => {
   const k = s.k;
-  // a cab forward, three rounded cargo drums slung on a spine, a pair of drives
-  const cab: St[] = [[0.45, 0.16, 0.12, 0.1, 0.45], [0.75, 0.15, 0.12, 0.1, 0.5], [0.98, 0.07, 0.06, 0.05, 0.65], [1.08, 0.02, 0.02, 0.02, 0.8]];
-  sleek(s, 'hull', cab); panels(s, cab, 7, 0.5, 0.95, 2, 'paint'); for (const f of [0, 6]) panels(s, cab, f, 0.5, 0.95, 2, 'paint');
-  sleek(s, 'dark', [[0.62, 0.11, 0.06, 0.0, 0.5], [0.86, 0.09, 0.05, 0.0, 0.6], [0.95, 0.02, 0.02, 0.0, 0.7]], 0.1);
-  sleek(s, 'dark', [[-0.95, 0.05, 0.05, 0.05, 0.5], [0.5, 0.05, 0.05, 0.05, 0.5]]);
-  for (const x of [0.22, -0.18, -0.58]) {
-    const P: St[] = [[x - 0.17, 0.12, 0.13, 0.13, 0.25], [x - 0.13, 0.16, 0.17, 0.17, 0.2], [x + 0.13, 0.16, 0.17, 0.17, 0.2], [x + 0.17, 0.12, 0.13, 0.13, 0.25]];
-    sleek(s, x === -0.18 ? 'patch' : 'paint', P);
-    k.ring('hull', 0.175, 0.012, [x, 0, 0], 'x', 18);
-  }
-  for (const sd of [-1, 1]) drive(s, -1.05, 0, sd * 0.13, 0.08, 0.3);
-  s.lamp(1.0, 0.03, 0.06, 0.025); s.lamp(1.0, 0.03, -0.06, 0.025); s.lamp(-0.95, 0.1, 0, 0.025);
+  // a tramp freighter: one hull, a broad cargo body behind a raised bridge, hatches and side doors flush in the plating
+  const A: St[] = [[-1.0, 0.15, 0.11, 0.1, 0.35], [-0.8, 0.22, 0.15, 0.13, 0.25], [0.35, 0.22, 0.15, 0.13, 0.25], [0.72, 0.14, 0.1, 0.09, 0.45], [0.98, 0.05, 0.04, 0.035, 0.7], [1.08, 0.012, 0.012, 0.012, 0.8]];
+  sleek(s, 'hull', A);
+  panels(s, A, 7, -0.72, 0.3, 4, 'paint', 0.06, 0.94);
+  for (const f of [0, 6]) panels(s, A, f, -0.72, 0.3, 4, 'paint', 0.1, 0.9);
+  for (const f of [1, 5]) { panels(s, A, f, -0.7, 0.28, 4, 'patch', 0.12, 0.88); }
+  for (const f of [0, 6]) panels(s, A, f, 0.38, 0.9, 2, 'paint', 0.1, 0.9);
+  panels(s, A, 7, 0.38, 0.9, 2, 'paint', 0.06, 0.94);
+  // hatch seams across the deck
+  for (let i = 0; i < 5; i++) k.box('trim', [0.012, 0.004, 0.2], [-0.72 + i * 0.255, 0.155, 0]);
+  // the bridge: a low raked block, a band of lit windows
+  const B: St[] = [[0.3, 0.13, 0.0, 0.0, 0.5], [0.38, 0.14, 0.09, 0.0, 0.4], [0.62, 0.11, 0.07, 0.0, 0.5], [0.72, 0.02, 0.02, 0.0, 0.7]];
+  sleek(s, 'hull', B, 0.15); panels(s, B, 7, 0.38, 0.6, 1, 'paint', 0.1, 0.9, 0.15);
+  for (const sd of [-1, 1]) k.add('glow', facetPlate(B, sd > 0 ? 1 : 5, 0.42, 0.6, 0.35, 0.55, 0.003, 0.003, 0.001), [0, 0.15, 0]);
+  s.mast(0.4, 0.24, 0.05, 0.12, 'dish');
+  for (const sd of [-1, 1]) drive(s, -1.1, 0, sd * 0.1, 0.08, 0.3);
+  s.lamp(1.0, 0.03, 0.04, 0.025); s.lamp(1.0, 0.03, -0.04, 0.025); s.lamp(-0.95, 0.12, 0, 0.025);
 };
 const conceptProspector: Draw = (s) => {
   const k = s.k;
-  const A: St[] = [[-0.6, 0.18, 0.12, 0.1, 0.35], [-0.2, 0.22, 0.15, 0.12, 0.35], [0.3, 0.2, 0.13, 0.11, 0.4], [0.5, 0.1, 0.08, 0.07, 0.55]];
-  sleek(s, 'hull', A); panels(s, A, 7, -0.5, 0.4, 3, 'paint'); for (const f of [0, 6, 1, 5]) panels(s, A, f, -0.5, 0.4, 3, 'paint', 0.1, 0.9);
-  // a drill lance forward on a collar, two ore bins on the flanks, a work lamp
-  k.cyl('hull', 0.07, 0.09, 0.1, [0.55, 0, 0], 'x', 12); k.cyl('dark', 0.03, 0.06, 0.4, [0.8, 0, 0], 'x', 10);
-  for (let i = 0; i < 5; i++) k.ring('trim', 0.05 - i * 0.006, 0.006, [0.65 + i * 0.07, 0, 0], 'x', 10);
+  // a prospector: a compact clean hull, a cutting head faired into the nose, two ore sponsons low on the flanks
+  const A: St[] = [[-0.62, 0.13, 0.1, 0.08, 0.45], [-0.35, 0.19, 0.13, 0.11, 0.4], [0.25, 0.18, 0.12, 0.1, 0.45], [0.5, 0.12, 0.09, 0.08, 0.55], [0.58, 0.1, 0.08, 0.07, 0.6]];
+  sleek(s, 'hull', A);
+  panels(s, A, 7, -0.5, 0.45, 3, 'paint', 0.06, 0.94);
+  for (const f of [0, 6]) panels(s, A, f, -0.5, 0.45, 3, 'paint', 0.1, 0.9);
+  for (const f of [1, 5]) panels(s, A, f, -0.5, 0.4, 3, 'hull', 0.15, 0.85);
+  // the cutting head: a collar and a faceted cone with fine rings
+  k.cyl('dark', 0.085, 0.1, 0.06, [0.6, 0, 0], 'x', 12);
+  k.cyl('trim', 0.012, 0.08, 0.34, [0.8, 0, 0], 'x', 10);
+  for (let i = 0; i < 4; i++) k.ring('dark', 0.07 - i * 0.016, 0.006, [0.68 + i * 0.07, 0, 0], 'x', 10);
+  // ore sponsons: tapered pods faired into the flanks, with a seam and a hatch
   for (const sd of [-1, 1]) {
-    const Bn: St[] = [[-0.45, 0.07, 0.09, 0.09, 0.2], [0.15, 0.08, 0.1, 0.1, 0.2], [0.25, 0.05, 0.07, 0.07, 0.3]];
-    sleek(s, 'patch', Bn, -0.02, sd * 0.3); s.beam('dark', [-0.1, 0, sd * 0.2], [-0.1, 0, sd * 0.25], 0.04, 0.06);
+    const P: St[] = [[-0.5, 0.04, 0.05, 0.05, 0.5], [-0.3, 0.08, 0.09, 0.08, 0.4], [0.15, 0.08, 0.09, 0.08, 0.4], [0.3, 0.03, 0.04, 0.04, 0.6]];
+    sleek(s, 'patch', P, -0.05, sd * 0.22);
+    panels(s, P, sd > 0 ? 1 : 5, -0.25, 0.12, 2, 'paint', 0.2, 0.8, -0.05, sd * 0.22);
   }
-  sleek(s, 'dark', [[0.05, 0.08, 0.05, 0.0, 0.6], [0.3, 0.09, 0.06, 0.0, 0.6], [0.45, 0.02, 0.02, 0.0, 0.7]], 0.12);
-  drive(s, -0.72, 0, 0, 0.11, 0.3); s.lamp(0.5, 0.12, 0.1, 0.04);
+  sleek(s, 'dark', [[0.05, 0.07, 0.04, 0.0, 0.6], [0.3, 0.08, 0.05, 0.0, 0.6], [0.45, 0.02, 0.02, 0.0, 0.7]], 0.12);
+  drive(s, -0.74, 0, 0, 0.1, 0.3);
+  s.lamp(0.48, 0.1, 0.1, 0.035); s.lamp(0.48, 0.1, -0.1, 0.035);
 };
 const conceptHaulTrain: Draw = (s) => {
   const k = s.k;
-  // a tug pulling four boxed ore containers on a spine
-  const T: St[] = [[0.55, 0.14, 0.11, 0.1, 0.4], [0.8, 0.15, 0.12, 0.1, 0.45], [1.0, 0.08, 0.07, 0.06, 0.6], [1.1, 0.02, 0.02, 0.02, 0.8]];
-  sleek(s, 'hull', T); panels(s, T, 7, 0.58, 1.0, 2, 'paint'); for (const f of [0, 6]) panels(s, T, f, 0.58, 1.0, 2, 'paint');
-  for (const sd of [-1, 1]) drive(s, 0.42, 0, sd * 0.2, 0.06, 0.28);
-  s.beam('dark', [0.55, 0, 0.14], [0.55, 0, -0.14], 0.05, 0.05);
-  sleek(s, 'dark', [[-1.05, 0.035, 0.035, 0.035, 0.5], [0.55, 0.035, 0.035, 0.035, 0.5]]);
-  for (let i = 0; i < 4; i++) {
-    const x = 0.35 - i * 0.38;
-    const C: St[] = [[x - 0.17, 0.14, 0.14, 0.14, 0.15], [x + 0.17, 0.14, 0.14, 0.14, 0.15]];
-    sleek(s, i % 2 ? 'patch' : 'paint', C);
-    for (const f of [0, 1, 6, 5, 7]) panels(s, C, f, x - 0.16, x + 0.16, 1, 'trim', 0.42, 0.58);
+  // an ore carrier, as bulk carriers are built: a long low flat-decked hull, a row of hatch covers, the bridge tower aft over the drives
+  const A: St[] = [[-1.05, 0.2, 0.09, 0.1, 0.3], [-0.9, 0.24, 0.11, 0.12, 0.25], [0.7, 0.24, 0.11, 0.12, 0.25], [0.95, 0.13, 0.08, 0.08, 0.5], [1.1, 0.03, 0.03, 0.03, 0.7]];
+  sleek(s, 'hull', A);
+  for (const f of [1, 5]) panels(s, A, f, -0.85, 0.7, 6, 'paint', 0.1, 0.9);
+  for (const f of [0, 6]) panels(s, A, f, -0.85, 0.9, 7, 'paint', 0.1, 0.9);
+  // hatch covers: six raised flat lids with a seam round each
+  for (let i = 0; i < 6; i++) {
+    const x = 0.62 - i * 0.24;
+    k.box('dark', [0.21, 0.02, 0.27], [x, 0.11, 0]);
+    k.box(i % 2 ? 'patch' : 'trim', [0.19, 0.025, 0.25], [x, 0.125, 0]);
   }
-  s.lamp(1.06, 0.04, 0.06, 0.025); s.lamp(1.06, 0.04, -0.06, 0.025); s.lamp(-1.05, 0.0, 0, 0.03);
+  // the bridge tower aft: stepped, raked, a band of lit windows facing forward
+  const T: St[] = [[-1.0, 0.16, 0.0, 0.0, 0.5], [-0.98, 0.17, 0.24, 0.0, 0.35], [-0.76, 0.16, 0.22, 0.0, 0.4], [-0.68, 0.12, 0.12, 0.0, 0.5], [-0.64, 0.02, 0.02, 0.0, 0.7]];
+  sleek(s, 'hull', T, 0.1); panels(s, T, 7, -0.95, -0.72, 2, 'paint', 0.1, 0.9, 0.1);
+  for (const f of [0, 6, 1, 5]) panels(s, T, f, -0.95, -0.72, 2, 'paint', 0.1, 0.9, 0.1);
+  k.box('glow', [0.004, 0.025, 0.24], [-0.715, 0.27, 0]); s.lamp(-0.71, 0.27, 0, 0.18, 0.02);
+  s.mast(-0.86, 0.34, 0, 0.14, 'dish');
+  for (const sd of [-1, 1]) drive(s, -1.15, -0.02, sd * 0.12, 0.09, 0.3);
+  s.lamp(1.06, 0.03, 0, 0.03); s.lamp(-0.9, 0.36, 0, 0.025);
 };
 
 // Office: blades. Flat diamond sections (chamfer 1), near-black, one cold line, drives as slots.
