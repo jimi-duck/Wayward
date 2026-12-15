@@ -466,7 +466,8 @@ const BAKE = /* glsl */ `
     float bil = 0.0, ba = 0.5; vec3 bq = q2 * 1.3 + 4.0;
     for (int i = 0; i < 4; i++) { bil += ba * abs(snoise(bq)); bq = bq * 2.1 + 3.7; ba *= 0.5; }
     n = mix(n, 0.25 + bil * 0.9, 0.45);
-    float body = smoothstep(0.4, 0.85, n * (0.55 + m * 0.75)) * m;
+    // clumps with clear space between them, not a wash over everything (owner 2026-12-15: the sky read blurry)
+    float body = smoothstep(0.52, 0.9, n * (0.55 + m * 0.75)) * m;
     // colour changes over large zones (as the gas's elements and its distance from the hot stars do), not in fine bands:
     // a fine hue read as marbled stone
     float hue = mix(fbm(d * 1.5 + s + 3.0, 3), fbm(q2 * 0.8 + 3.0, 3), 0.3);
@@ -479,6 +480,11 @@ const BAKE = /* glsl */ `
     float laneN = fbm(d * 7.0 + w * 3.0 + s, 5);
     float lane = smoothstep(0.56, 0.66, laneN) + smoothstep(0.58, 0.62, fbm(d * 15.0 + w * 4.0 + s * 1.3, 4)) * 0.35 * smoothstep(0.45, 0.56, laneN);
     shade = max(shade, min(lane, 1.0) * m * 0.82);
+    // fine structure, at the bake's own grain: hair-thin dark threads of dust, and thin bright filaments where the gas is
+    // folded, so the cloud reads sharp at any screen size rather than as soft paint (owner 2026-12-15)
+    float thread = smoothstep(0.6, 0.64, fbm(d * 34.0 + w * 3.5 + s * 1.7, 3)) * smoothstep(0.3, 0.55, n);
+    shade = max(shade, thread * m * 0.55);
+    float fil = pow(1.0 - abs(snoise(d * 26.0 + w * 2.6 + s * 0.9)), 12.0) * smoothstep(0.4, 0.7, n) * m;
     vec3 tint = mix(uNebA, uNebB, smoothstep(0.3, 0.7, hue));
     tint = mix(tint, vec3(dot(tint, vec3(0.3, 0.5, 0.2))), 0.15);
     // a few knots lean to the accent (magenta in the blue and violet skies)
@@ -489,7 +495,7 @@ const BAKE = /* glsl */ `
     float nIn = fbm(q2 + normalize(c - d * dot(d, c) + 1e-4) * 0.05, 6);
     float front = smoothstep(0.01, 0.06, n - nIn) * smoothstep(0.5, 0.7, n) * m;
     vec3 hot = mix(uNebC, tint, 0.35);
-    return tint * body * 1.0 + tint * wisp * 0.16 + uNebC * (core * 0.4 + wisp * wisp * 0.08) + hot * front * 0.3;
+    return tint * body * 1.0 + tint * wisp * 0.16 + uNebC * (core * 0.4 + wisp * wisp * 0.08) + hot * front * 0.3 + mix(tint, uNebC, 0.5) * fil * 0.35;
   }
 
   // the detail tile: three fields of fine wisps, seamless round the sky (u runs on a circle), mirrored over the poles (v).
@@ -668,9 +674,10 @@ const BAKE = /* glsl */ `
 
     // the deep: not quite black, a breath of the palette
     // the deep is never empty black: both colours wash through it at a very large scale
-    vec3 col = mix(uNebA, uNebB, smoothstep(0.3, 0.7, fbm(d * 1.1 + s, 3))) * (0.05 + 0.09 * fbm(d * 2.3 + s * 1.7, 3)) + vec3(0.008, 0.01, 0.016);
+    // (owner 2026-12-15: darker, emptier space; it was a bright wash and read as blur)
+    vec3 col = mix(uNebA, uNebB, smoothstep(0.3, 0.7, fbm(d * 1.1 + s, 3))) * (0.018 + 0.04 * fbm(d * 2.3 + s * 1.7, 3)) + vec3(0.004, 0.005, 0.008);
     // enormous, faint: the far side of the nebula, a wash of the first colour at a very large scale
-    col += uNebA * 0.05 * smoothstep(0.45, 0.8, fbm(d * 0.9 + s * 1.3 + 2.0, 3));
+    col += uNebA * 0.025 * smoothstep(0.45, 0.8, fbm(d * 0.9 + s * 1.3 + 2.0, 3));
 
     // the galactic band: unresolved stars and dust along a great circle, lanes through the middle
     float bd = dot(d, uBandN);
@@ -682,7 +689,7 @@ const BAKE = /* glsl */ `
     float shade = lanes * 0.85;
     vec3 neb = vec3(0.0);
     for (int i = 0; i < 5; i++) neb += nebula(d, uC[i].xyz, uC[i].w, uSeed + float(i) * 11.0, shade) * (1.0 - float(i) * 0.12);
-    col += neb * uGlow * 1.1;
+    col += neb * uGlow * 0.55;
     // now and then a lit heart in a cloud: young stars inside the gas, lighting it from within (the brightest thing the
     // sky paints, still well under the HUD's text)
     if (uKnot.w > 0.0) {

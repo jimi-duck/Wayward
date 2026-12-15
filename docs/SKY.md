@@ -438,3 +438,12 @@ and cratered; the Last Lanes torn shards and spalls. The sim's `variant` 0..3 pi
 rocks keep their places and collisions. Bulwarks have a basin, clean splits or two lobes of their own. Bench:
 `tools/rockshapes.html` (plain stone, `?one=N` one shape from eight sides, `?face=1` turns the basin to you),
 `tools/rocks.html?shapes=1&set=4,5,6,7`.
+
+## Darker, crisper space (owner 2026-12-15)
+
+The owner found the sky blurry. Baking it at 8192 instead of 4096 looked the same, so the softness was in what was drawn:
+a bright wash of smooth swirls over the whole sky. Now the deep wash is about half as bright, the five drawn clouds are
+dimmer (`neb * uGlow * 0.55`, was 1.1) and gather into clumps with clear space between (`body` threshold 0.52), each
+cloud carries hair-thin dust threads and bright filaments at the bake's own grain (`thread`, `fil` in `nebula()`), and
+the dome's detail tile leads with its finer field and swings the cloud less (environment.ts). The Reach's plate is the
+art delivery's teal-and-ice nebula in place of the violet bow-tie.
