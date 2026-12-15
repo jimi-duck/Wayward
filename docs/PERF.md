@@ -984,3 +984,21 @@ paint is lifted a touch so the panels read against dark space (`HULL_LOOK.office
 Shots in `/mnt/project-files/enemy-look-plan/pr-office/`.
 
 **Not measured:** GPU time on a phone or a real GPU (software rendering here).
+
+## Pass 37: the Voice fleet rebuilt as clean machines (2026-12-15)
+
+The Grinder is two toothed drums set on one faired axle with the beam emitter forward (`voiceMill`, `drum`), and the
+Voice probe an eye in three gimbal rings trailing three sensor arms (`voiceGimbal`). The crusted foundry mass that
+every Voice hull carried as its mark is gone: the machine is the mark. The capital adds a third drum, radiator vanes
+and lit lines on the hub. Capital catwalks and deck clutter (`scale`) are now Custody's only.
+
+| Hull | Before (tris) | After (tris) |
+|---|---|---|
+| Grinder | 5,488 | 3,672 |
+| Voice probe | 3,674 | 1,948 |
+| Capital (Grinder) | 8,132 | 5,454 |
+
+The drums do not turn yet: a moving part needs a per-vertex spin in the hull shader (plan step 8).
+Shots in `/mnt/project-files/enemy-look-plan/pr-voice/`.
+
+**Not measured:** GPU time on a phone or a real GPU (software rendering here).

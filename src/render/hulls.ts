@@ -170,123 +170,10 @@ const custodyFreighter: Draw = (s) => {
 // The Ambush fighter and the Plasma cruiser are sleek blades, built further down (THE SLEEK KIT).
 
 // ═════════════════════════ THE VOICE ═════════════════════════
-// Machinery that builds itself: repeating modules, vents, pipes, no windows,
-// no crew. Lit slits where something is working.
+// Machinery that builds itself: no windows, no crew. Rings, drums and gimbals
+// in tarnished brass and blackened iron, lit where something is working.
 
-/**
- * The Grinder: a crucible. A beveled octagonal furnace body, its flanks opened to show a lit core behind slotted bars,
- * gimbal rings of brass and iron round it, a spire and radiator rings on top, and at the front a drill collar with
- * claw brackets and focus coils. One engine behind.
- */
-const voiceDrone: Draw = (s) => {
-  const k = s.k, rnd = s.rnd;
-  // primary: an octagonal drum along the axis, bevelled at both ends (a truncated rhombic mass, not a box)
-  k.loft('dark', [[-0.7, 0.36, 0.36, 0.36, 0.9], [-0.55, 0.58, 0.58, 0.58, 0.7], [0.5, 0.62, 0.62, 0.62, 0.7], [0.68, 0.4, 0.4, 0.4, 0.9]]);
-  // secondary: iron ribs round the drum, brass bands between them
-  for (let i = 0; i < 5; i++) k.ring(i % 2 ? 'paint' : 'hull', 0.64, 0.035, [-0.45 + i * 0.28, 0, 0], 'x', 8, Math.PI * 2, [Math.PI / 8, 0, 0]);
-  // the flanks and the deck opened: a dark bay, the core burning in it, slotted bars across
-  for (const [y, z, w, h] of [[0, 0.6, 0.78, 0.5], [0, -0.6, 0.78, 0.5]] as const) {
-    k.box('dark', [w, h, 0.05], [0.0, y, z]);
-    k.box('glow', [w * 0.86, h * 0.86, 0.012], [0.0, y, z - Math.sign(z) * 0.028]);
-    for (let i = 0; i < 7; i++) k.box('hull', [0.03, h, 0.03], [-w * 0.42 + i * (w * 0.84 / 6), y, z + Math.sign(z) * 0.03]);
-    k.box('hull', [w + 0.06, 0.03, 0.05], [0.0, y + h / 2, z]);
-    k.box('hull', [w + 0.06, 0.03, 0.05], [0.0, y - h / 2, z]);
-    s.lamp(0.0, y, z + Math.sign(z) * 0.05, w * 0.8, 0.02);
-  }
-  // heat louvres under the belly, a vent grille either side of the spine
-  s.vents(-0.1, 0, -0.62, 6, 0.5, 0.6);
-  for (const sd of [-1, 1]) s.vents(-0.25, sd * 0.26, 0.63, 4, 0.3, 0.22);
-  // gimbal rings: three, each turned on a different axis, brass and iron, held off the body on struts
-  k.ring('paint', 0.86, 0.03, [0.05, 0, 0], 'x', 16);
-  k.ring('hull', 0.9, 0.025, [0.05, 0, 0], 'y', 16);
-  k.ring('trim', 0.82, 0.015, [-0.05, 0, 0], 'z', 16);
-  for (const sd of [-1, 1]) { s.beam('dark', [0.05, 0, sd * 0.6], [0.05, 0, sd * 0.86], 0.04, 0.04); s.beam('dark', [0.05, sd * 0.6, 0], [0.05, sd * 0.9, 0], 0.04, 0.04); }
-  // radiator rings stepping up the stern, a pyramidal sensor mast on the shoulder
-  for (let i = 0; i < 3; i++) k.ring('hull', 0.4 - i * 0.04, 0.02, [-0.62 - i * 0.06, 0, 0], 'x', 10);
-  for (let i = 0; i < 3; i++) k.box(i % 2 ? 'hull' : 'dark', [0.2 - i * 0.06, 0.07, 0.2 - i * 0.06], [-0.25, 0.64 + i * 0.07, 0.3]);
-  s.mast(-0.25, 0.85, 0.3, 0.2, 'none');
-  // the cutter: a collar, a drill cone with cutting rings, four claw brackets and capacitor focus coils
-  k.cyl('dark', 0.24, 0.3, 0.16, [0.74, 0, 0], 'x', 10);
-  k.cyl('hull', 0.02, 0.2, 0.42, [1.0, 0, 0], 'x', 8);
-  for (let i = 0; i < 3; i++) k.ring('paint', 0.17 - i * 0.05, 0.012, [0.9 + i * 0.12, 0, 0], 'x', 8);
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + Math.PI / 4, c = Math.cos(a), sn = Math.sin(a);
-    s.beam('hull', [0.74, sn * 0.27, c * 0.27], [1.08, sn * 0.2, c * 0.2], 0.04, 0.03);
-    k.cyl('glow', 0.025, 0.025, 0.05, [1.0, sn * 0.16, c * 0.16], 'x', 6);
-  }
-  s.lamp(1.2, 0, 0, 0.08, 0.02);
-  for (const [lx, ly, lz] of [[0.5, 0.45, 0.45], [0.5, -0.45, -0.45]] as const) s.lamp(lx, ly, lz, 0.2, 0.03);
-  // stern: one engine in a bell housing
-  k.cyl('dark', 0.16, 0.2, 0.3, [-0.88, 0, 0], 'x', 10);
-  s.engines.push([-0.92, 0, 0]);
-  k.cyl('glow', 0.12, 0.12, 0.01, [-0.76, 0, 0], 'x', 10);
-  for (let i = 0; i < 6; i++) k.box('dark', [0.1, 0.08, 0.1], [0.4 - rnd() * 0.8, 0.62, (rnd() - 0.5) * 0.7]);
-  gothic(s, 1.0, 0.62, 0.45, 0.9, false);
-};
-
-/**
- * The Voice's cathedral: a spire rising from the deck on buttress ribs, a row of serrated teeth round the prow, and an
- * exposed furnace core in an open frame (a lit disc, a ring of ribs round it). `nose` is the prow's x, `deck` the top
- * face's y, `span` the half-width the buttresses spread to.
- */
-function gothic(s: Ship, nose: number, deck: number, span: number, spire = 0.9, full = true): void {
-  const k = s.k;
-  // the spire: three stacked tapering drums and a needle, ribs leaning in from the shoulders
-  k.cyl('paint', 0.1, 0.16, 0.22, [-0.1, deck + 0.11, 0], 'y', 8);
-  k.cyl('hull', 0.06, 0.1, 0.22, [-0.1, deck + 0.33, 0], 'y', 8);
-  k.cyl('paint', 0.01, 0.06, spire * 0.6, [-0.1, deck + 0.44 + spire * 0.3, 0], 'y', 8);
-  s.lamp(-0.1, deck + 0.46 + spire * 0.6, 0, 0.05);
-  for (const sd of [-1, 1]) for (const dx of [-0.32, 0.12]) {
-    s.beam('hull', [-0.1 + dx, deck, sd * span], [-0.1, deck + 0.3, sd * 0.05], 0.045, 0.04);
-  }
-  if (!full) return;
-  // serrated prow: a comb of teeth, long at the middle and short at the corners, each a lit-edged blade
-  for (let i = 0; i < 7; i++) {
-    const t = (i - 3) / 3, h = 0.2 - Math.abs(t) * 0.08;
-    k.wedge(i % 2 ? 'hull' : 'paint', [[nose + 0.16, 0], [nose, 0.04], [nose, -0.04]], 0.05, [0, deck - 0.17 + t * 0.0, t * span * 0.9], [0, 0, 0]);
-    k.box('dark', [0.04, h, 0.03], [nose - 0.02, deck - 0.1, t * span * 0.9]);
-  }
-  // the furnace: a lit disc in a ring of ribs, open on top, its light in the bloom's reach
-  k.ring('hull', 0.2, 0.025, [0.18, deck + 0.015, 0], 'y', 14);
-  k.cyl('glow', 0.17, 0.17, 0.012, [0.18, deck + 0.01, 0], 'y', 12);
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    k.box('dark', [0.02, 0.11, 0.03], [0.18 + Math.cos(a) * 0.2, deck + 0.055, Math.sin(a) * 0.2], [0, -a, 0]);
-  }
-  s.lamp(0.18, deck + 0.04, 0, 0.12, 0.12);
-}
-
-/** The Voice probe: a machine-built wedge, a sensor crown, modular flanks. */
-const voiceProbe: Draw = (s) => {
-  const k = s.k, rnd = s.rnd;
-  k.loft('hull', [[-0.72, 0.1, 0.13, 0.13], [-0.6, 0.23, 0.16, 0.15, 0.35], [0.1, 0.22, 0.16, 0.15, 0.3], [0.45, 0.2, 0.14, 0.13, 0.4], [0.8, 0.09, 0.08, 0.08], [1.0, 0.03, 0.04, 0.04]]);
-  // flanks: four identical modules each side, stacked as a repeated unit
-  for (const sd of [-1, 1]) {
-    for (let i = 0; i < 4; i++) {
-      const x = 0.4 - i * 0.28;
-      k.box('paint', [0.22, 0.22, 0.2], [x, 0, sd * 0.3]);
-      k.box('dark', [0.06, 0.26, 0.24], [x - 0.12, 0, sd * 0.3]);
-      k.box('glow', [0.12, 0.012, 0.02], [x, 0.114, sd * 0.3]);
-      k.cyl('dark', 0.025, 0.025, 0.1, [x, 0.17, sd * 0.3], 'y', 5);
-    }
-    k.wedge('dark', [[0.35, 0.35 * sd], [-0.05, 0.72 * sd], [-0.45, 0.72 * sd], [-0.55, 0.35 * sd]], 0.06, [0, -0.04, 0], [sd * 0.1, 0, 0]);
-    k.box('dark', [0.4, 0.1, 0.08], [-0.15, -0.04, sd * 0.7]);
-    k.cyl('hull', 0.04, 0.05, 0.3, [0.15, -0.04, sd * 0.7], 'x', 6);
-  }
-  // spine: pipes, a manifold, vents, a crown of sensors
-  for (let i = 0; i < 3; i++) s.pipe(-0.55, 0.7, 0.17 + (i % 2) * 0.03, (i - 1) * 0.07, 0.02);
-  k.box('dark', [0.3, 0.1, 0.2], [0.35, 0.22, 0]);
-  for (let i = 0; i < 3; i++) k.cyl('hull', 0.04, 0.05, 0.12 + rnd() * 0.08, [0.4 - i * 0.08, 0.3, (i - 1) * 0.07], 'y', 6);
-  s.vents(-0.2, 0, 0.16, 5, 0.35, 0.3);
-  s.slit(0.8, 0.07, 0, 0.012, 0.18);
-  s.lamp(0.82, 0.08, 0, 0.03, 0.18);
-  k.cyl('dark', 0.05, 0.07, 0.4, [0.95, 0, 0], 'x', 6);
-  k.cyl('glow', 0.03, 0.03, 0.01, [1.15, 0, 0], 'x', 6);
-  k.box('dark', [0.3, 0.3, 0.6], [-0.75, 0, 0]);
-  s.bell(-0.95, 0, -0.17, 0.1); s.bell(-0.95, 0, 0.17, 0.1);
-  s.lamp(0.1, 0.15, 0.15, 0.04); s.lamp(0.1, 0.15, -0.15, 0.04);
-  gothic(s, 1.1, 0.23, 0.3, 0.5);
-};
+// The Grinder and the Voice probe are clean machines, built further down (THE SLEEK KIT).
 
 // ═════════════════════════ THE THREN ═════════════════════════
 // Grown, not built: faceted crystal, blades, asymmetric spurs, a violet
@@ -519,17 +406,8 @@ const custodyMark: Draw = () => undefined;
 /** The Office's mark is its near-black blades, a sunken lens and one cold hairline, built into every hull: nothing is added. */
 const officeMark: Draw = () => undefined;
 
-/** A crusted foundry mass on the deck, off to one side, its stacks leaning aft. */
-const voiceMark: Draw = (s) => {
-  const k = s.k, rnd = s.rnd;
-  for (let i = 0; i < 6; i++) k.box(i % 2 ? 'hull' : 'dark', [0.2 + rnd() * 0.2, 0.12 + rnd() * 0.18, 0.16 + rnd() * 0.16], [0.35 - i * 0.14, 0.14 + rnd() * 0.1, -0.2 - rnd() * 0.12], [rnd() * 0.3, rnd() * 0.5, rnd() * 0.3]);
-  for (let i = 0; i < 3; i++) {
-    const x = 0.2 - i * 0.2, z = -0.3 + i * 0.05, top: V3 = [x - 0.5 - i * 0.08, 0.7 + i * 0.1, z];
-    s.beam('dark', [x, 0.2, z], top, 0.1);
-    s.beam('hull', [x - 0.15, 0.32, z], [top[0] - 0.02, top[1] - 0.05, z], 0.13);
-    s.lamp(top[0], top[1] + 0.03, z, 0.05);
-  }
-};
+/** The Voice's mark is the machine itself (its drums, rings and gimbals): nothing is added. */
+const voiceMark: Draw = () => undefined;
 
 /** The Thren carry no mark of their own: the Cyrite along their backs is it. A lit spiracle on the flank. */
 const threnMark: Draw = (s) => {
@@ -856,6 +734,42 @@ const officeCrescent: Draw = (s) => {
   for (const sd of [-1, 1]) slot(s, -0.86, 0, sd * 0.07, 0.1);
 };
 
+// Voice: machines. Two counter-set toothed drums on one faired axle; a gimbal eye.
+const V_HUB: Facet[] = [[-0.85, 0.08, 0.08, 0.08, 0.5], [-0.65, 0.13, 0.13, 0.13, 0.45], [0.55, 0.13, 0.13, 0.13, 0.45], [0.8, 0.09, 0.09, 0.09, 0.5]];
+/** One toothed drum on the axle: a heavy ring, an inner race, spokes, a crown of teeth and lit working slits. */
+function drum(s: Ship, x: number, r: number, coat: string, phase: number): void {
+  const k = s.k;
+  k.ring(coat, r, 0.07, [x, 0, 0], 'x', 40);
+  k.ring('dark', r - 0.08, 0.025, [x, 0, 0], 'x', 40);
+  const teeth = 20;
+  for (let i = 0; i < teeth; i++) { const a = (i / teeth) * Math.PI * 2 + phase; k.box('patch', [0.16, 0.05, 0.06], [x, Math.sin(a) * (r + 0.07), Math.cos(a) * (r + 0.07)], [a, 0, 0]); }
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + phase; s.beam('hull', [x, 0, 0], [x, Math.sin(a) * (r - 0.08), Math.cos(a) * (r - 0.08)], 0.04, 0.05); }
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + phase + 0.5; s.lamp(x + (x < 0 ? -0.06 : 0.06), Math.sin(a) * (r - 0.08), Math.cos(a) * (r - 0.08), 0.03); }
+}
+/** The Grinder: two toothed drums on one faired axle, the beam emitter forward, one drive astern. */
+const voiceMill: Draw = (s) => {
+  const k = s.k;
+  sleek(s, 'hull', V_HUB);
+  for (const f of [7, 0, 6, 1, 5]) panels(s, V_HUB, f, -0.6, 0.5, 4, 'paint', 0.12, 0.88);
+  for (const f of [0, 6]) lightLine(s, V_HUB, f, -0.55, 0.45, 0.5);
+  drum(s, -0.25, 0.62, 'hull', 0);
+  drum(s, 0.32, 0.5, 'paint', 0.16);
+  k.cyl('paint', 0.1, 0.14, 0.18, [0.88, 0, 0], 'x', 14); k.cyl('glow', 0.06, 0.06, 0.01, [0.98, 0, 0], 'x', 12); s.lamp(1.0, 0, 0, 0.05);
+  drive(s, -1.0, 0, 0, 0.09, 0.2);
+};
+/** The Voice probe: an eye in three gimbal rings, three long sensor arms trailing astern. */
+const voiceGimbal: Draw = (s) => {
+  const k = s.k;
+  k.ring('paint', 0.48, 0.035, [0, 0, 0], 'x', 36);
+  k.ring('hull', 0.38, 0.03, [0, 0, 0], 'y', 36);
+  k.ring('patch', 0.3, 0.025, [0, 0, 0], 'z', 32);
+  k.lathe('dark', [[0, -0.2], [0.14, -0.14], [0.2, 0], [0.14, 0.14], [0, 0.2]], [0, 0, 0], 16);
+  k.ring('trim', 0.1, 0.015, [0.18, 0, 0], 'x', 16); k.cyl('glow', 0.07, 0.07, 0.01, [0.2, 0, 0], 'x', 14); s.lamp(0.22, 0, 0, 0.06);
+  for (const a of [Math.PI, Math.PI + 2.1, Math.PI - 2.1]) { const e: V3 = [Math.cos(a) * 1.0, Math.sin(a) * 0.2, Math.sin(a) * 0.9]; s.beam('dark', [Math.cos(a) * 0.2, 0, Math.sin(a) * 0.2], e, 0.018, 0.018); s.lamp(e[0], e[1], e[2], 0.025); }
+  k.cyl('dark', 0.06, 0.08, 0.1, [-0.22, 0, 0], 'x', 12); k.cyl('glow', 0.05, 0.05, 0.005, [-0.27, 0, 0], 'x', 12);
+  s.engines.push([-0.28, 0, 0]);
+};
+
 const DESIGNS_BASE: Record<string, Draw> = {
   'scout:gutter': gutterDart,
   'stalker:gutter': gutterLance,
@@ -869,8 +783,8 @@ const DESIGNS_BASE: Record<string, Draw> = {
   'freighter:custody': custodyFreighter,
   'warbird:office': officeCrescent,
   'scout:office': officeKite,
-  'drone:voice': voiceDrone,
-  'stalker:voice': voiceProbe,
+  'drone:voice': voiceMill,
+  'stalker:voice': voiceGimbal,
   'weaver:thren': threnWeaver,
   'lancer:thren': threnLancer,
   'scout:thren': threnScout,
@@ -984,33 +898,28 @@ const CAPITAL: Record<string, Dress> = {
     }
     lens(s, -0.2, 0.07, 0, 0.05); lens(s, 0.6, 0.05, 0, 0.04);
   },
-  // a foundry cube: frame ribs on every edge, chimney stacks and a heavy blast shield at the cutter
+  // a mill grown to a foundry: a third drum aft, radiator vanes off the axle, the hub housing lit along its length
   'drone:voice': (s) => {
     const k = s.k;
-    for (const sy of [-1, 1]) for (const sz of [-1, 1]) k.box('hull', [1.3, 0.05, 0.05], [0, sy * 0.46, sz * 0.46], [0, 0, 0]);
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2, y = 0.62 + (i % 2) * 0.08;
-      k.cyl('dark', 0.035, 0.05, 0.22 + (i % 3) * 0.08, [-0.2 + Math.cos(a) * 0.3, y + 0.1, Math.sin(a) * 0.3], 'y', 6);
-      k.ring('hull', 0.05, 0.01, [-0.2 + Math.cos(a) * 0.3, y + 0.2 + (i % 3) * 0.04, Math.sin(a) * 0.3], 'y', 8);
+    drum(s, -0.68, 0.42, 'paint', 0.3);
+    for (const f of [1, 5, 7]) lightLine(s, V_HUB, f, -0.6, 0.5, 0.3);
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      s.beam('hull', [0.05, Math.sin(a) * 0.13, Math.cos(a) * 0.13], [0.05, Math.sin(a) * 0.34, Math.cos(a) * 0.34], 0.12, 0.012);
     }
-    for (const sd of [-1, 1]) {
-      s.pipe(-0.5, 0.5, 0.78, sd * 0.45, 0.02);
-      s.pipe(-0.5, 0.5, -0.78, sd * 0.45, 0.02);
-      s.lamp(0.2, 0.74, sd * 0.2, 0.18, 0.025);
-    }
-    for (let i = 0; i < 4; i++) k.box('dark', [0.04, 0.5, 0.012], [1.02, 0, (i - 1.5) * 0.12]);
+    k.ring('trim', 0.17, 0.01, [0.62, 0, 0], 'x', 24);
   },
 };
 
 /** Rough extent of each capital's hull: nose x, tail x, half-width, deck height. */
 const CAP_EXTENT: Record<string, [number, number, number, number]> = {
-  lancer: [1.1, -1.05, 0.36, 0.17], raptor: [0.92, -1.1, 0.45, 0.14], warbird: [1.15, -0.85, 0.8, 0.07], drone: [0.8, -0.8, 0.7, 0.8], weaver: [1.0, -0.9, 0.7, 0.4],
+  lancer: [1.1, -1.05, 0.36, 0.17], raptor: [0.92, -1.1, 0.45, 0.14], warbird: [1.15, -0.85, 0.8, 0.07], drone: [1.0, -1.0, 0.62, 0.62], weaver: [1.0, -0.9, 0.7, 0.4],
 };
 
 /**
  * What a capital ship has that a fighter has not, to say how big it is: maintenance catwalks with railings along both
- * flanks, a scatter of deck machinery, and a ring of navigation and warning beacons at the extremities. The Office's and the
- * Gutter's sleek hulls are left clean and the Thren's is grown: a third of floating segments and lit nodes.
+ * flanks, a scatter of deck machinery (Custody's only: the other sleek hulls are left clean), and a ring of navigation
+ * and warning beacons at the extremities. The Thren's is grown: a third of floating segments and lit nodes.
  */
 function scale(s: Ship, kind: AlienKind, faction: Faction): void {
   const e = CAP_EXTENT[kind];
@@ -1023,7 +932,7 @@ function scale(s: Ship, kind: AlienKind, faction: Faction): void {
     for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.4; s.lamp(nose * 0.1 - i * 0.15, Math.sin(a) * 0.4, Math.cos(a) * 0.45, 0.05); }
     return;
   }
-  if (faction !== 'office' && faction !== 'gutter') {
+  if (faction === 'custody') {
     // catwalks: a rail and a toe-board each side, posts every few hand-spans, a ladder down at either end
     for (const sd of [-1, 1]) {
       const z = sd * w * 0.62, y = h + 0.04, x0 = tail * 0.7, x1 = nose * 0.55;
@@ -1061,7 +970,7 @@ const BREACH: Record<string, [number, number, number, number, number]> = {
   'lancer:custody': [0.2, 0.16, 0, 0.6, 0.24],
   'raptor:gutter': [-0.2, 0.1, 0.32, 0.45, 0.16],
   'warbird:office': [0.0, 0.07, 0, 0.5, 0.2],
-  'drone:voice': [0, 0.62, 0, 0.7, 0.7],
+  'drone:voice': [0.05, 0.13, 0, 0.3, 0.14],
   'freighter:custody': [0.0, 0.12, 0, 0.7, 0.3],
 };
 
