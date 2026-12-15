@@ -164,92 +164,10 @@ const custodyFreighter: Draw = (s) => {
 };
 
 // ═════════════════════════ THE OFFICE OF PEACE ═════════════════════════
-// Quiet. A slim body, crescent wings, no hardware on show: the guns and the
-// sensors sit in recessed housings, the lights are thin lines let into the
-// hull, the engines are narrow. Everything is swept.
+// Quiet. Near-black blades with flat diamond sections, no hardware on show:
+// one sunken lens, one hairline of cold light, drives sunk in as slots.
 
-
-/**
- * Gives a flat swept wing a section: a blended lifting body at the root, a cambered upper skin that stops short of the
- * knife-edge trailing line, a lower skin, flush panel seams, and an emitter let into a recessed conduit at the root.
- * `outline` is the wing's top-view outline for one side (z positive), `y` its height, `roll` its dihedral.
- */
-function airfoil(s: Ship, outline: Array<[number, number]>, y: number, roll: number, rootX: number, tailX: number, bodyW: number): void {
-  const k = s.k;
-  // blended body: the fuselage swells into the root with sharp chines running out to the wing
-  k.loft('hull', [[tailX, bodyW * 0.55, 0.1, 0.09, 0.9], [tailX * 0.4, bodyW * 0.95, 0.13, 0.11, 0.85], [rootX * 0.4, bodyW, 0.13, 0.1, 0.85], [rootX, bodyW * 0.3, 0.07, 0.06, 0.9], [rootX + 0.15, 0.02, 0.03, 0.03]]);
-  for (const sd of [-1, 1]) {
-    const o = (m: number) => outline.map(([x, z]): [number, number] => [x, z * sd * m]);
-    // upper skin: a smaller, thicker plate over the middle of the wing, the edges left thin
-    k.wedge('paint', outline.map(([x, z]): [number, number] => [x * 0.9 - 0.03, z * 0.8 * sd]), 0.05, [0, y + 0.035, 0], [sd * roll, 0, 0]);
-    // lower skin and a keel line
-    k.wedge('hull', outline.map(([x, z]): [number, number] => [x * 0.85, z * 0.75 * sd]), 0.04, [0, y - 0.035, 0], [sd * roll, 0, 0]);
-    // flush panel seams along the wing: dark lines, and one lit
-    k.wedge('dark', o(0.55).map(([x, z]): [number, number] => [x * 0.9, z]), 0.006, [0, y + 0.062, 0], [sd * roll, 0, 0]);
-    // emitter: a weapon port set into a recessed conduit at the wing root, flush, with a cold lens
-    k.box('dark', [0.34, 0.03, 0.06], [rootX * 0.5, y + 0.03, sd * (bodyW + 0.06)]);
-    k.box('glow', [0.1, 0.012, 0.02], [rootX * 0.5 + 0.1, y + 0.034, sd * (bodyW + 0.06)]);
-    s.lamp(rootX * 0.5 + 0.1, y + 0.04, sd * (bodyW + 0.06), 0.1, 0.02);
-  }
-}
-
-/** The Plasma cruiser: a double crescent round a slim central hull. */
-const officeWarbird: Draw = (s) => {
-  const k = s.k;
-  // primary: a long slim spear of a hull and two crescents that sweep forward then back
-  k.loft('hull', [[-0.65, 0.1, 0.13, 0.13], [-0.3, 0.17, 0.14, 0.13, 0.4], [0.5, 0.14, 0.12, 0.12, 0.45], [0.9, 0.07, 0.07, 0.07], [1.15, 0.015, 0.03, 0.03]]);
-  for (const sd of [-1, 1]) {
-    // the crescent: an arc of wing that curls forward at the tip
-    k.wedge('hull', [[0.35, 0.12 * sd], [0.05, 0.55 * sd], [-0.3, 0.93 * sd], [-0.5, 1.05 * sd], [-0.56, 0.92 * sd], [-0.42, 0.55 * sd], [-0.55, 0.12 * sd]], 0.07, [0, 0.01, 0], [sd * 0.1, 0, 0]);
-    k.wedge('hull', [[-0.3, 0.93 * sd], [0.0, 1.0 * sd], [0.3, 0.85 * sd], [0.05, 0.9 * sd]], 0.06, [0, 0.0, 0], [sd * 0.1, 0, 0]);
-    // verdigris armour on the crescent's leading edge, flush
-    k.wedge('paint', [[0.3, 0.14 * sd], [0.03, 0.55 * sd], [-0.28, 0.89 * sd], [-0.3, 0.8 * sd], [0.0, 0.46 * sd], [0.2, 0.16 * sd]], 0.03, [0, 0.04, 0], [sd * 0.1, 0, 0]);
-    // a lit line let into the wing edge, and a dark sensor panel
-    k.wedge('glow', [[0.04, 0.5 * sd], [-0.3, 0.9 * sd], [-0.3, 0.91 * sd], [0.04, 0.51 * sd]], 0.012, [0, 0.07, 0], [sd * 0.1, 0, 0]);
-    k.wedge('dark', [[-0.1, 0.4 * sd], [-0.35, 0.7 * sd], [-0.45, 0.62 * sd], [-0.3, 0.38 * sd]], 0.03, [0, 0.055, 0], [sd * 0.1, 0, 0]);
-    // wingtip engine with a long narrow nacelle
-    s.bell(-0.66, 0.0, sd * 0.88, 0.065);
-    k.cyl('hull', 0.04, 0.05, 0.4, [-0.3, 0.0, sd * 0.9], 'x', 7);
-    s.lamp(0.28, 0.01, sd * 0.86);
-  }
-  // secondary: dorsal armour in three long overlapping scales
-  for (let i = 0; i < 3; i++) k.wedge('paint', [[0.85 - i * 0.45, 0], [0.4 - i * 0.45, 0.12], [-0.05 - i * 0.45, 0.1], [-0.05 - i * 0.45, -0.1], [0.4 - i * 0.45, -0.12]], 0.04, [0, 0.15 + i * 0.005, 0]);
-  k.box('glow', [0.7, 0.012, 0.01], [0.1, 0.19, 0.0]);
-  // recessed lights: slits down the flanks, a fine line round the nose
-  for (const sd of [-1, 1]) { s.slit(0.05, 0.0, sd * 0.158, 0.9, 0.012); s.slit(-0.4, 0.07, sd * 0.1, 0.3, 0.012); }
-  s.lamp(0.7, 0.09, 0, 0.18, 0.03);
-  // the weapon: a sunken emitter at the nose behind a lens
-  k.cyl('dark', 0.06, 0.08, 0.22, [0.95, 0.0, 0], 'x', 10);
-  k.cyl('glow', 0.045, 0.045, 0.01, [1.04, 0.0, 0], 'x', 8);
-  k.cyl('hull', 0.085, 0.085, 0.03, [1.0, 0.0, 0], 'x', 10);
-  // a keel fin and a sensor blade
-  k.wedge('hull', [[0.3, 0], [-0.4, 0.015], [-0.5, 0], [-0.4, -0.015]], 0.3, [0, -0.2, 0]);
-  s.vents(-0.45, 0, 0.16, 3, 0.16, 0.12);
-  // the main drive: one big engine on the axis
-  s.bell(-0.8, 0.0, 0, 0.13);
-  k.box('hull', [0.2, 0.2, 0.34], [-0.56, 0, 0]);
-  airfoil(s, [[0.35, 0.12], [0.05, 0.55], [-0.3, 0.93], [-0.5, 1.05], [-0.56, 0.92], [-0.42, 0.55], [-0.55, 0.12]], 0.01, 0.1, 0.7, -0.55, 0.32);
-};
-
-/** The Ambush fighter (Whisper): a narrow dagger with crescent fins and lit edges. */
-const officeScout: Draw = (s) => {
-  const k = s.k;
-  k.loft('hull', [[-0.72, 0.06, 0.12, 0.12], [-0.55, 0.16, 0.13, 0.12, 0.4], [0.5, 0.13, 0.11, 0.1, 0.45], [0.85, 0.06, 0.06, 0.06], [1.05, 0.012, 0.03, 0.03]]);
-  for (const sd of [-1, 1]) {
-    k.wedge('hull', [[0.3, 0.1 * sd], [-0.05, 0.62 * sd], [-0.45, 0.95 * sd], [-0.52, 0.8 * sd], [-0.4, 0.4 * sd], [-0.5, 0.12 * sd]], 0.05, [0, 0, 0], [sd * 0.2, 0, 0]);
-    k.wedge('paint', [[0.25, 0.12 * sd], [-0.03, 0.57 * sd], [-0.38, 0.84 * sd], [-0.4, 0.74 * sd], [-0.05, 0.42 * sd]], 0.03, [0, 0.03, 0], [sd * 0.2, 0, 0]);
-    k.wedge('glow', [[-0.03, 0.57 * sd], [-0.38, 0.84 * sd], [-0.38, 0.85 * sd], [-0.03, 0.58 * sd]], 0.012, [0, 0.05, 0], [sd * 0.2, 0, 0]);
-    s.slit(0.1, 0.0, sd * 0.135, 0.7, 0.012);
-    s.bell(-0.75, 0, sd * 0.1, 0.075);
-    s.lamp(-0.46, 0.04, sd * 0.88);
-  }
-  for (let i = 0; i < 2; i++) k.wedge('paint', [[0.8 - i * 0.5, 0], [0.4 - i * 0.5, 0.1], [-0.05 - i * 0.5, 0.09], [-0.05 - i * 0.5, -0.09], [0.4 - i * 0.5, -0.1]], 0.04, [0, 0.13, 0]);
-  k.cyl('dark', 0.035, 0.05, 0.3, [1.0, 0, 0], 'x', 8);
-  k.cyl('glow', 0.03, 0.03, 0.01, [1.17, 0, 0], 'x', 8);
-  s.lamp(0.55, 0.11, 0, 0.14, 0.03);
-  s.vents(-0.3, 0, 0.145, 3, 0.15, 0.1);
-  airfoil(s, [[0.3, 0.1], [-0.05, 0.62], [-0.45, 0.95], [-0.52, 0.8], [-0.4, 0.4], [-0.5, 0.12]], 0.0, 0.2, 0.6, -0.5, 0.22);
-};
+// The Ambush fighter and the Plasma cruiser are sleek blades, built further down (THE SLEEK KIT).
 
 // ═════════════════════════ THE VOICE ═════════════════════════
 // Machinery that builds itself: repeating modules, vents, pipes, no windows,
@@ -550,18 +468,16 @@ const gutterBarge: Draw = (s) => {
   for (let i = 0; i < 3; i++) k.box('hull', [0.06, 0.02, 0.03], [-0.5 + rnd() * 0.6, 0.2, 0.2 + rnd() * 0.2]);
 };
 
-/** The Freight liner: a monolith. One unbroken faceted prism with a knife edge, a trench for an eye, nothing on its skin. */
+/** The Freight liner: a monolith. One unbroken faceted prism with a knife edge, a trench for an eye, flush panels and nothing else on its skin. */
+const O_LINER: Facet[] = [[-1.05, 0.3, 0.2, 0.2, 0.15], [-0.4, 0.4, 0.24, 0.2, 0.2], [0.4, 0.34, 0.22, 0.18, 0.25], [0.85, 0.15, 0.12, 0.1, 0.3], [1.15, 0.015, 0.03, 0.03]];
 const officeLiner: Draw = (s) => {
   const k = s.k;
-  // primary: a long acute spearhead, flat topped, its chines sharp
-  k.loft('hull', [[-1.05, 0.3, 0.2, 0.2, 0.15], [-0.4, 0.4, 0.24, 0.2, 0.2], [0.4, 0.34, 0.22, 0.18, 0.25], [0.85, 0.15, 0.12, 0.1, 0.3], [1.15, 0.015, 0.03, 0.03]]);
-  // secondary: two long armour planes laid over it with no seams of their own
-  k.wedge('paint', [[1.0, 0], [0.4, 0.3], [-0.9, 0.28], [-0.9, -0.28], [0.4, -0.3]], 0.03, [0, 0.235, 0]);
-  for (const sd of [-1, 1]) {
-    k.wedge('paint', [[0.8, 0.14 * sd], [0.3, 0.38 * sd], [-0.9, 0.3 * sd], [-0.9, 0.22 * sd], [0.3, 0.3 * sd]], 0.03, [0, 0.0, 0]);
-    // the knife edge: a lit line let into each chine
-    s.slit(-0.05, 0.02, sd * 0.375, 1.5, 0.012);
-  }
+  sleek(s, 'hull', O_LINER);
+  panels(s, O_LINER, 7, -0.95, 0.8, 6, 'paint', 0.06, 0.94);
+  for (const f of [0, 6]) panels(s, O_LINER, f, -0.95, 0.8, 6, 'paint', 0.1, 0.9);
+  for (const f of [1, 5]) panels(s, O_LINER, f, -0.95, 0.6, 5, 'patch', 0.15, 0.85);
+  // the knife edge: a cold line down each upper chine
+  for (const f of [0, 6]) lightLine(s, O_LINER, f, -0.9, 0.75, 0.92);
   // the observation trench: a recess down the deck with a thin cold line in it
   k.box('dark', [1.2, 0.03, 0.07], [0.0, 0.245, 0]);
   s.slit(0.0, 0.262, 0, 1.0, 0.016);
@@ -600,17 +516,8 @@ const gutterMark: Draw = () => undefined;
 /** Custody's mark is its hull numbers and the cyan lines down its chines, built into every design: nothing is added. */
 const custodyMark: Draw = () => undefined;
 
-/** A long sweeping crescent: a blade that rises from midships and runs well back past the tail. */
-const officeMark: Draw = (s) => {
-  const N = 10, at = (t: number): V3 => [0.35 - 2.3 * t, 0.12 + 0.55 * Math.sin(Math.PI * Math.pow(t, 0.8) * 0.85), 0];
-  for (let i = 0; i < N; i++) {
-    const a = at(i / N), b = at((i + 1) / N), h = 0.05 + 0.1 * Math.sin(Math.PI * (i + 0.5) / N);
-    s.beam(i % 3 === 0 ? 'patch' : 'paint', a, b, h, 0.04);
-  }
-  s.beam('trim', at(0.1), at(0.9), 0.012, 0.06);
-  for (const t of [0.12, 0.3, 0.5]) s.beam('dark', [at(t)[0], 0.1, 0], at(t), 0.03);
-  s.lamp(...at(1), 0.07, 0.03);
-};
+/** The Office's mark is its near-black blades, a sunken lens and one cold hairline, built into every hull: nothing is added. */
+const officeMark: Draw = () => undefined;
 
 /** A crusted foundry mass on the deck, off to one side, its stacks leaning aft. */
 const voiceMark: Draw = (s) => {
@@ -890,6 +797,65 @@ export function indieDesign(variant: string): Design | null {
   return { k: s.k, engines: s.engines, lamps: s.lamps };
 }
 
+// Office: blades. Flat diamond sections (chamfer 1), near-black, a sunken lens, one cold hairline, drives as slots.
+const O_KITE: Facet[] = [[-0.75, 0.22, 0.015, 0.015, 1], [-0.25, 0.62, 0.045, 0.03, 1], [0.25, 0.34, 0.045, 0.03, 1], [0.7, 0.12, 0.025, 0.02, 1], [1.05, 0.01, 0.005, 0.005, 1]];
+/** A sunken lens: a dark well, a fine rim, a lit pupil. Every Office hull has one. */
+function lens(s: Ship, x: number, y: number, z: number, r: number): void {
+  const k = s.k;
+  k.cyl('dark', r, r * 1.1, 0.03, [x, y, z], 'y', 20); k.ring('trim', r * 1.05, 0.006, [x, y + 0.015, z], 'y', 24);
+  k.cyl('glow', r * 0.28, r * 0.28, 0.005, [x, y + 0.017, z], 'y', 12);
+  s.lamp(x, y + 0.025, z, 0.02);
+}
+/** Drives as slots: a dark letterbox in the stern with a lit line inside. */
+function slot(s: Ship, x: number, y: number, z: number, w: number): void {
+  s.k.box('dark', [0.04, 0.012, w], [x, y, z]); s.k.box('glow', [0.005, 0.006, w * 0.8], [x - 0.025, y, z]); s.engines.push([x - 0.04, y, z]);
+}
+/** The Ambush fighter: a flat kite of a blade, one lens, a hairline of cold light down one leading edge only. */
+const officeKite: Draw = (s) => {
+  sleek(s, 'hull', O_KITE);
+  for (const f of [0, 6]) panels(s, O_KITE, f, -0.6, 0.9, 5, 'paint', 0.06, 0.94);
+  panels(s, O_KITE, 7, -0.6, 0.9, 5, 'patch', 0.1, 0.9);
+  lens(s, 0.15, 0.045, 0, 0.09);
+  s.beam('glow', [0.9, 0.012, 0.035], [-0.2, 0.02, 0.58], 0.002, 0.005);
+  for (const sd of [-1, 1]) slot(s, -0.74, 0, sd * 0.1, 0.16);
+};
+/** A crescent horn on one side: a flat blade swept out from the stern and forward to a point beside the nose. */
+function horn(s: Ship, sd: number, key: string, inset: number, t: number, y: number): void {
+  const P0 = [-0.6, 0.14], P1 = [-0.5, 1.05], P2 = [1.0, 0.4], N = 14;
+  const at = (u: number): [number, number] => [(1 - u) ** 2 * P0[0]! + 2 * u * (1 - u) * P1[0]! + u * u * P2[0]!, (1 - u) ** 2 * P0[1]! + 2 * u * (1 - u) * P1[1]! + u * u * P2[1]!];
+  const out: Array<[number, number]> = [], inn: Array<[number, number]> = [];
+  for (let i = 0; i <= N; i++) {
+    const u = i / N, [x, z] = at(u), [x2, z2] = at(Math.min(1, u + 0.01)), [x1, z1] = at(Math.max(0, u - 0.01));
+    const dx = x2 - x1, dz = z2 - z1, l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l;
+    const w = (0.2 * (1 - u) + 0.015) * (1 - inset) - (inset ? 0.01 : 0);
+    out.push([x + nx * w, (z + nz * w) * sd]); inn.unshift([x - nx * w, (z - nz * w) * sd]);
+  }
+  s.k.wedge(key, [...out, ...inn], t, [0, y, 0], [sd * 0.06, 0, 0]);
+}
+const O_SPINE: Facet[] = [[-0.85, 0.12, 0.04, 0.03, 1], [-0.4, 0.2, 0.075, 0.05, 1], [0.4, 0.15, 0.065, 0.045, 1], [0.95, 0.05, 0.03, 0.02, 1], [1.15, 0.01, 0.005, 0.005, 1]];
+/** The Plasma cruiser: a long blade of a spine and two crescent horns swept forward round the plasma throat at its nose. */
+const officeCrescent: Draw = (s) => {
+  const k = s.k;
+  sleek(s, 'hull', O_SPINE);
+  for (const f of [0, 6]) panels(s, O_SPINE, f, -0.75, 0.95, 6, 'paint', 0.08, 0.92);
+  panels(s, O_SPINE, 7, -0.75, 0.95, 6, 'patch', 0.1, 0.9);
+  for (const sd of [-1, 1]) {
+    horn(s, sd, 'hull', 0, 0.035, 0);
+    horn(s, sd, 'paint', 0.35, 0.014, 0.022);
+    slot(s, -0.62, 0, sd * 0.2, 0.12);
+  }
+  // one hairline of cold light, round the starboard horn's outer edge only
+  for (let i = 0; i < 10; i++) {
+    const u0 = i / 10, u1 = (i + 1) / 10, P = (u: number): V3 => [(1 - u) ** 2 * -0.6 + 2 * u * (1 - u) * -0.5 + u * u * 1.0, 0.02, ((1 - u) ** 2 * 0.14 + 2 * u * (1 - u) * 1.05 + u * u * 0.4) + (0.2 * (1 - u) + 0.015)];
+    s.beam('glow', P(u0), P(u1), 0.002, 0.005);
+  }
+  // the plasma throat at the focus of the horns, a lens on the back
+  k.ring('dark', 0.07, 0.022, [1.02, 0, 0], 'x', 20); k.ring('trim', 0.085, 0.006, [1.0, 0, 0], 'x', 24);
+  k.cyl('glow', 0.045, 0.045, 0.005, [1.04, 0, 0], 'x', 14); s.lamp(1.06, 0, 0, 0.05);
+  lens(s, 0.25, 0.065, 0, 0.07);
+  for (const sd of [-1, 1]) slot(s, -0.86, 0, sd * 0.07, 0.1);
+};
+
 const DESIGNS_BASE: Record<string, Draw> = {
   'scout:gutter': gutterDart,
   'stalker:gutter': gutterLance,
@@ -901,8 +867,8 @@ const DESIGNS_BASE: Record<string, Draw> = {
   'raptor:custody': custodyEnforcer,
   'lancer:custody': custodyCruiser,
   'freighter:custody': custodyFreighter,
-  'warbird:office': officeWarbird,
-  'scout:office': officeScout,
+  'warbird:office': officeCrescent,
+  'scout:office': officeKite,
   'drone:voice': voiceDrone,
   'stalker:voice': voiceProbe,
   'weaver:thren': threnWeaver,
@@ -1003,21 +969,20 @@ const CAPITAL: Record<string, Dress> = {
     lightLine(s, G_CAT_B, 6, -0.5, 0.3, 0.5, -0.03, -0.32);
     for (const sd of [-1, 1]) radiator(s, -0.7, 0.1, 0.32 + sd * 0.1, 0.18, 0.1);
   },
-  // quiet and swept: thin lit lines along the crescents, recessed sensor blades, one tall antenna
+  // still quiet at five times the size: lit hangar slits in the spine, cold lines down its chines, three lenses, a recessed battery
   'warbird:office': (s) => {
     const k = s.k;
     for (const sd of [-1, 1]) {
-      s.slit(0.15, 0.13, sd * 0.12, 0.7, 0.01);
-      k.box('trim', [0.5, 0.01, 0.02], [-0.35, 0.02, sd * 0.45], [0, -0.25 * sd, 0]);
-      k.box('hull', [0.14, 0.05, 0.012], [0.55, 0.12, sd * 0.07], [0, sd * 0.2, 0]);
-      radiator(s, -0.55, 0.12, sd * 0.12, 0.28, 0.12);
-      // recessed gun housings in the crescents
-      k.box('dark', [0.14, 0.03, 0.05], [-0.25, 0.04, sd * 0.78], [sd * 0.2, 0, 0]);
-      s.lamp(-0.2, 0.06, sd * 0.78, 0.1, 0.012);
+      // hangar slits low on the spine's flanks, a cold line in each
+      const f = sd > 0 ? 1 : 5;
+      s.k.add('dark', facetPlate(O_SPINE, f, -0.45, 0.15, 0.3, 0.7, 0.001, 0.006, 0.003));
+      lightLine(s, O_SPINE, f, -0.4, 0.1, 0.5);
+      lightLine(s, O_SPINE, sd > 0 ? 0 : 6, -0.7, 0.85, 0.5);
+      // a recessed gun well on each horn, near the root
+      k.box('dark', [0.12, 0.02, 0.05], [-0.38, 0.02, sd * 0.55], [sd * 0.06, 0, 0]);
+      s.lamp(-0.33, 0.03, sd * 0.55, 0.08, 0.012);
     }
-    k.cyl('dark', 0.008, 0.012, 0.5, [-0.35, 0.4, 0], 'y', 5);
-    k.cyl('hull', 0.035, 0.01, 0.012, [-0.35, 0.65, 0], 'y', 10);
-    s.lamp(-0.35, 0.67, 0, 0.03);
+    lens(s, -0.2, 0.07, 0, 0.05); lens(s, 0.6, 0.05, 0, 0.04);
   },
   // a foundry cube: frame ribs on every edge, chimney stacks and a heavy blast shield at the cutter
   'drone:voice': (s) => {
@@ -1039,7 +1004,7 @@ const CAPITAL: Record<string, Dress> = {
 
 /** Rough extent of each capital's hull: nose x, tail x, half-width, deck height. */
 const CAP_EXTENT: Record<string, [number, number, number, number]> = {
-  lancer: [1.1, -1.05, 0.36, 0.17], raptor: [0.92, -1.1, 0.45, 0.14], warbird: [1.0, -0.6, 0.9, 0.18], drone: [0.8, -0.8, 0.7, 0.8], weaver: [1.0, -0.9, 0.7, 0.4],
+  lancer: [1.1, -1.05, 0.36, 0.17], raptor: [0.92, -1.1, 0.45, 0.14], warbird: [1.15, -0.85, 0.8, 0.07], drone: [0.8, -0.8, 0.7, 0.8], weaver: [1.0, -0.9, 0.7, 0.4],
 };
 
 /**
@@ -1095,7 +1060,7 @@ export function capitalDesign(kind: AlienKind, faction: Faction): Design | null 
 const BREACH: Record<string, [number, number, number, number, number]> = {
   'lancer:custody': [0.2, 0.16, 0, 0.6, 0.24],
   'raptor:gutter': [-0.2, 0.1, 0.32, 0.45, 0.16],
-  'warbird:office': [0.1, 0.15, 0, 0.6, 0.22],
+  'warbird:office': [0.0, 0.07, 0, 0.5, 0.2],
   'drone:voice': [0, 0.62, 0, 0.7, 0.7],
   'freighter:custody': [0.0, 0.12, 0, 0.7, 0.3],
 };

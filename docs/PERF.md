@@ -964,3 +964,23 @@ Bench: `tools/enemies.html?view=lineup&indie=1` (every class in every livery), `
 trader; the id picks the livery). Shots in `/mnt/project-files/enemy-look-plan/pr-traffic/`.
 
 **Not measured:** GPU time on a phone or a real GPU, and the draw count of a full port on a phone.
+
+## Pass 36: the Office fleet rebuilt as blades (2026-12-15)
+
+The Ambush fighter is a flat kite of a blade and the Plasma cruiser a long spine with two crescent horns swept forward
+round the plasma throat at its nose (`hulls.ts` THE SLEEK KIT: `officeKite`, `officeCrescent`). Both are near-black
+with flat diamond sections, one sunken lens (`lens`), one cold hairline and drives as slots (`slot`). The crescent that
+every Office hull carried as its mark is gone; the Freight liner keeps its monolith shape with flush panels and a cold
+line down each chine. The capital adds hangar slits, chine lines, lenses and gun wells, no deck clutter. The Office's
+paint is lifted a touch so the panels read against dark space (`HULL_LOOK.office`, wear 0.2 to 0.12).
+
+| Hull | Before (tris) | After (tris) |
+|---|---|---|
+| Ambush fighter | 3,206 | 918 |
+| Plasma cruiser | 4,634 | 2,876 |
+| Freight liner | 2,072 | 1,285 |
+| Capital (Plasma cruiser) | 5,018 | 4,152 |
+
+Shots in `/mnt/project-files/enemy-look-plan/pr-office/`.
+
+**Not measured:** GPU time on a phone or a real GPU (software rendering here).
