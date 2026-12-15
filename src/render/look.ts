@@ -29,7 +29,7 @@ export const HULL_LOOK: Record<Faction, HullLook> = {
   // Gutter: oxidised iron, rust plate, scuffed industrial yellow, hazard stripes
   gutter: { base: 0x3a3532, paint: 0xa84b1b, patch: 0xc9941f, under: 0x2a2522, trim: 0xd99b26, worn: 0.35 },
   // Office: carbon composite and cold slate, a cold-white diagnostic line, nothing else
-  office: { base: 0x141416, paint: 0x2b2d33, patch: 0x363840, under: 0x0e0e10, trim: 0xe6eaf0, worn: 0.2 },
+  office: { base: 0x18191c, paint: 0x30333a, patch: 0x3c3f47, under: 0x0e0e10, trim: 0xe6eaf0, worn: 0.12 },
   // Voice: blackened iron with tarnished brass, a furnace-orange seam
   voice: { base: 0x1c1917, paint: 0x8c6d3b, patch: 0x5a4627, under: 0x120f0e, trim: 0xc4501a, worn: 0.8 },
   // Thren: obsidian under violet and pearl teal, magenta in the veins
