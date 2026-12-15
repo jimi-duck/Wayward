@@ -9,7 +9,8 @@ import { identity } from '../sim/build';
 import { artImg, artUrl } from './art';
 import { paintTip, pickTip, tipsFor } from './tipcard';
 import type { Device } from '../input/types';
-import { UNLOCK_SPEC, type SlotId } from '../content/art';
+import { HUB_REGION, REGION_NAME, UNLOCK_SPEC, type SlotId } from '../content/art';
+import { ECHOES, echoFlag } from '../content/echoes';
 import { $, GUARD, guarded, h, keys, type PadEdges } from './dom';
 import { VARIANTS } from '../sim/enemies';
 import type { RunStats } from '../sim/run';
@@ -271,6 +272,15 @@ export class StartOptions {
         const got = (a.sightings ?? []).includes(o.flag);
         return pictured(h('li', got ? 'on' : '', '', h('b', '', got ? t(o.name) : '???'), h('span', 'kind', t(got ? 'seen' : 'unseen')), h('p', '', got ? `${t(o.line)} ${t(o.theory)}` : t('Somewhere out there.'))), 'sighting', o.flag, got);
       }));
+      // the nights the Sentinels kept (content/echoes.ts), once one has played back round her
+      $('ar-x').replaceChildren(...ECHOES.map((e) => {
+        const got = (a.sightings ?? []).includes(echoFlag(e.stop)), region = HUB_REGION[e.stop] ?? '';
+        return pictured(h('li', got ? 'on' : '', '', h('b', '', got ? t(REGION_NAME[region] ?? region) : '???'), h('span', 'kind', t(got ? 'played' : 'unheard')), h('p', '', t(got ? e.line : 'A Sentinel kept that night. Wake it to see it.'))), 'echo', region, got);
+      }));
+      // the night the gates went dark, across the top (art delivery, 15 December 2026)
+      const key = artImg('key', 'severance', 'ar-key');
+      $('ar-key').replaceChildren(...(key ? [key] : []));
+      $('ar-key').hidden = !key;
       $('ar-f').replaceChildren(...FEATURE_ORDER.map((id) => {
         const got = (a.sightings ?? []).includes(metFlag(id)), d = FEATURES[id];
         return pictured(h('li', got ? 'on' : '', '', h('b', '', got ? t(d.name) : '???'), h('span', 'kind', t(got ? 'met' : 'not met')), h('p', '', t(got ? d.blurb : 'Not met yet.'))), 'phenomenon', id, got);

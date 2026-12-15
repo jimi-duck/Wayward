@@ -1,5 +1,5 @@
 import { artImg } from './art';
-import { placeOfPort, planetOf } from '../content/art';
+import { EXPANSE_KINDS, placeOfPort, planetOf } from '../content/art';
 import { affordable, cheapest } from '../sim/bay';
 import { needsTorpedoFit } from '../sim/tutor';
 import { GIFT_LINE, guideStep, STEP_COPY, type GuideStep } from '../sim/firstdock';
@@ -101,7 +101,10 @@ export class PortPanel {
     this.msg = mended ? t('Hull mended at the dock · {n} plates', { n: mended }) : '';
     $('port-t').textContent = world.bk?.port?.name ?? t('Port');
     // a banner of the place, where the build has one for who holds it
-    const banner = world.bk?.port ? (hurt && artImg('debrief', 'limping', 'port-pic')) || artImg('place', placeOfPort(world.bk.port.name, !!world.bk.def.netted), 'port-pic') : null;
+    // an Expanse hub shows its own kind of place (supply hub, hidden haven, free market), by where it stands on the lane
+    const hubAt = world.bk?.port ? world.bk.def.expanse?.hubs.findIndex((x) => x.name === world.bk!.port!.name) ?? -1 : -1;
+    const own = hubAt >= 0 && EXPANSE_KINDS[hubAt] ? artImg('expanse', EXPANSE_KINDS[hubAt]!, 'port-pic') : null;
+    const banner = world.bk?.port ? (hurt && artImg('debrief', 'limping', 'port-pic')) || own || artImg('place', placeOfPort(world.bk.port.name, !!world.bk.def.netted), 'port-pic') : null;
     $('port-art').hidden = !banner;
     // and, in its corner, the planet this system hangs over
     const planet = banner && world.bk?.def.name ? artImg('planet', planetOf(world.bk.def.name), 'port-planet') : null;
