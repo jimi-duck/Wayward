@@ -366,6 +366,15 @@ function factionMaterials(f: Faction, grain = 1, livery = -1): Record<string, Ma
   return m;
 }
 
+/** A faction's hull materials, for a station built in its colours (the raider den is Gutter). */
+export function hullMaterials(f: Faction): Record<string, Material> { return factionMaterials(f); }
+
+/** A designed hull built whole in its faction's colours, unscaled (model units): a ship parked at a base. */
+export function parkedHull(kind: AlienKind, faction: Faction): Group | null {
+  const d = designFor(kind, faction);
+  return d ? d.k.build(factionMaterials(faction), 0.04) : null;
+}
+
 /** The Thren's grown shell (living.ts): one material for every hull, since nothing in it is per faction. */
 const FLESH = new FleshMaterial();
 
