@@ -901,3 +901,23 @@ iPhone 13 draws 1266 x 585. Every effect is paid per pixel, so the same look cos
 Gentle on a tablet: half a push gives a fifth of the helm (Standard a third), a full push still turns hard.
 
 **Not measured:** the iPad's real frame rate, heat and battery, and whether 1.16 pixels per CSS pixel looks softer on its screen.
+
+## Pass 33: the Custody fleet rebuilt sleek (2026-12-15)
+
+The Patrol fighter, Interdictor, Enforcer and Heavy cruiser are new designs (`hulls.ts`, THE SLEEK KIT): lofted bodies
+with flush panels pressed onto their faces (`facetPlate`), blade wings, faired drives and fine cyan light lines, in
+place of stacked boxes. One draw per material as before, no new textures or programs. Custody's coat wears less
+(`HULL_LOOK.custody.worn` 0.45 to 0.16) and its dorsal fin row (`custodyMark`) is gone. The capital cruiser's extra
+detail and the wreck's breach are refitted to the new hull.
+
+| Hull | Before (tris) | After (tris) |
+|---|---|---|
+| Patrol fighter | 3,728 | 2,232 |
+| Enforcer | 3,728 | 2,482 |
+| Interdictor | 3,740 | 3,196 |
+| Heavy cruiser | 6,410 | 2,979 |
+
+Counts from the enemy bench lineup (`tools/enemies.html?view=lineup&faction=custody`). Close-ups at the chase camera's
+angle: `?view=close&cam=-5.4,7.4,6.8&kind=scout&faction=custody`. Shots in `/mnt/project-files/enemy-look-plan/pr-custody/`.
+
+**Not measured:** GPU time on a phone or a real GPU (software rendering here), and the capital's triangle count.

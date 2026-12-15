@@ -189,7 +189,8 @@ if (view === 'lineup') {
   canvas.addEventListener('wheel', (e) => { orbitDist = Math.max(3, Math.min(160, orbitDist * (1 + Math.sign(e.deltaY) * 0.1))); e.preventDefault(); }, { passive: false });
 }
 if (view === 'capital') camera.position.set(-9, 3.4, 8).multiplyScalar(Number(params.get('r') ?? '5') / 5 * 0.8);
-else if (view === 'close') camera.position.set(-9, 3.4, 8);
+// ?cam=x,y,z moves the close-up camera (-5.4,7.4,6.8 is near the chase camera's angle)
+else if (view === 'close') camera.position.set(...((params.get('cam') ?? '-9,3.4,8').split(',').map(Number) as [number, number, number]));
 else if (view === 'fire') camera.position.set(24, 8, 26);
 else if (view === 'boom') camera.position.set(-16, 9, 12);
 else camera.position.set(-12, 9, 0);
@@ -200,6 +201,8 @@ const rgbFor = (f: Faction): [number, number, number] => ({ gutter: [3, 1.6, 0.5
 let last = performance.now(), t = 0, n = 0, cpu = 0;
 const calls: number[] = [], tris: number[] = [];
 const frame = (now: number) => {
+  // a pooled rock waits at the origin, unseen inside the old blocky hulls: hide it from the close-up and the lineup
+  if (view === 'close' || view === 'lineup') scene.traverse((o) => { const m = o as Mesh; if (m.isMesh && m.geometry.type === 'IcosahedronGeometry' && o.position.lengthSq() < 1e-6) m.visible = false; });
   const boom = view === 'boom';
   const dt = boom ? 1 / 60 : Math.min(0.05, (now - last) / 1000);
   last = now;

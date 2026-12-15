@@ -1,4 +1,5 @@
 import { Kit, seeded, type V3 } from './kit';
+import { facePoint, facetPlate, type Facet } from './smooth';
 import { membrane, ribTube, shell } from './living';
 import type { AlienKind, EliteId, Faction } from '../sim/enemies';
 
@@ -124,16 +125,6 @@ function mantlet(s: Ship, x0: number, x1: number, w: number, y: number): void {
   k.box('trim', [(x1 - x0) * 0.5, 0.012, 0.025], [(x0 + x1) / 2 - 0.02, y + 0.03, 0]);
 }
 
-/** A railgun turret on the spine: a ring, a faceted housing and one long barrel, with a cyan sight. */
-function spinal(s: Ship, x: number, y: number, len: number): void {
-  const k = s.k;
-  k.cyl('dark', 0.085, 0.1, 0.05, [x, y, 0], 'y', 10);
-  k.wedge('paint', [[0.1, 0], [0.04, 0.085], [-0.08, 0.085], [-0.1, 0.04], [-0.1, -0.04], [-0.08, -0.085], [0.04, -0.085]], 0.07, [x, y + 0.06, 0]);
-  k.cyl('dark', 0.02, 0.026, len, [x + 0.1 + len / 2, y + 0.07, 0], 'x', 7);
-  k.cyl('hull', 0.032, 0.032, 0.05, [x + 0.1 + len, y + 0.07, 0], 'x', 7);
-  k.box('trim', [0.05, 0.012, 0.012], [x + 0.03, y + 0.1, 0.05]);
-  s.lamp(x + 0.08, y + 0.095, 0, 0.05, 0.02);
-}
 
 // ═════════════════════════ THE GUTTER ═════════════════════════
 // Survived. Dark structure with mismatched armour: a rust plate beside a
@@ -235,111 +226,8 @@ const gutterRaptor: Draw = (s) => {
 // ═════════════════════════ THE CUSTODY ═════════════════════════
 // The fleet. Standard construction: the same armour module repeated, a row
 // of hardpoints, sensor housings, a numbered hull. Symmetric and heavy, and
-// the colour sits on plates that are all the same size.
-
-/**
- * The Patrol fighter, the Interdictor and the Enforcer: built to regulation as a twin-boom delta. An armoured cockpit
- * pod with a braced canopy and twin cyan optics, intake cowlings either side of it, a delta wing with orange chevrons
- * on navy plate, two booms carrying the drives and a tailplane between them, a gun pod under each wing root.
- */
-const custodyBird = (fwd: boolean): Draw => (s) => {
-  const k = s.k, f = fwd ? 0.25 : -0.05;
-  // primary: the pod, and a delta wing sweeping from it
-  k.loft('hull', [[-0.35, 0.14, 0.16, 0.14, 0.5], [0.1, 0.2, 0.2, 0.15, 0.5], [0.6, 0.15, 0.14, 0.1, 0.6], [0.9, 0.06, 0.07, 0.06, 0.8], [1.02, 0.03, 0.04, 0.04]]);
-  for (const sd of [-1, 1]) {
-    k.wedge('hull', [[0.45, 0.16 * sd], [f - 0.1, 0.98 * sd], [f - 0.3, 0.98 * sd], [-0.5, 0.3 * sd]], 0.07, [0, -0.04, 0], [sd * 0.1, 0, 0]);
-    // navy plate on the wing with an orange chevron band (a shallow V), a thin trim lip on the edge
-    k.wedge('paint', [[0.38, 0.2 * sd], [f - 0.12, 0.86 * sd], [f - 0.28, 0.86 * sd], [-0.4, 0.3 * sd]], 0.03, [0, 0.0, 0], [sd * 0.1, 0, 0]);
-    for (let i = 0; i < 2; i++) s.beam('trim', [0.08 - i * 0.2, 0.04, sd * 0.28], [-0.12 - i * 0.2, 0.04, sd * 0.7], 0.012, 0.08);
-    k.box('trim', [0.34, 0.012, 0.03], [f - 0.2, 0.0, sd * 0.97], [0, -0.12 * sd, 0]);
-    // intake cowlings flanking the pod: a dark mouth, a lip, a duct running back
-    k.cyl('dark', 0.11, 0.12, 0.62, [0.2, -0.03, sd * 0.3], 'x', 10);
-    k.cyl('hull', 0.125, 0.125, 0.04, [0.51, -0.03, sd * 0.3], 'x', 10);
-    k.cyl('glow', 0.07, 0.07, 0.01, [0.5, -0.03, sd * 0.3], 'x', 8);
-    // twin underslung autocannons at the wing root: a recoil cowling, a barrel and a vented brake
-    k.box('paint', [0.42, 0.1, 0.12], [0.35, -0.16, sd * 0.5]);
-    k.cyl('dark', 0.03, 0.03, 0.62, [0.62, -0.16, sd * 0.5 + 0.03], 'x', 7);
-    k.cyl('dark', 0.03, 0.03, 0.62, [0.62, -0.16, sd * 0.5 - 0.03], 'x', 7);
-    k.cyl('hull', 0.05, 0.05, 0.08, [0.95, -0.16, sd * 0.5], 'x', 7);
-    for (const o of [-0.03, 0.03]) k.box('dark', [0.04, 0.012, 0.012], [0.95, -0.115, sd * 0.5 + o]);
-    s.lamp(0.97, -0.16, sd * 0.5, 0.05);
-    // a boom from the wing back to a drive, a fin, a bolted row
-    k.box('hull', [0.95, 0.1, 0.1], [-0.55, 0.0, sd * 0.5]);
-    k.box('paint', [0.3, 0.3, 0.035], [-0.78, 0.2, sd * 0.5], [0, 0, -0.35]);
-    k.box('trim', [0.1, 0.02, 0.04], [-0.84, 0.32, sd * 0.5], [0, 0, -0.35]);
-    s.bell(-1.0, 0, sd * 0.5, 0.1);
-    s.bolts(-0.9, -0.2, sd * 0.5, 0.055, 6);
-    s.lamp(f - 0.2, 0.03, sd * 0.97);
-  }
-  // the tailplane between the booms, a sensor housing and a dish
-  k.box('hull', [0.22, 0.04, 1.0], [-0.84, 0.05, 0]);
-  k.box('dark', [0.2, 0.12, 0.3], [-0.6, 0.03, 0]);
-  // the armoured pilot cell: a faceted canopy, braced by ribs, two cyan optics in the brow
-  k.loft('dark', [[-0.1, 0.1, 0.2, 0.18, 0.4], [0.2, 0.13, 0.3, 0.2, 0.5], [0.56, 0.08, 0.25, 0.2, 0.6], [0.7, 0.03, 0.2, 0.2]], [0, 0, 0]);
-  for (const x of [0.0, 0.18, 0.36]) k.box('hull', [0.025, 0.04, 0.3], [x, 0.3 - x * 0.1, 0], [0, 0, -0.05]);
-  for (const sd of [-1, 1]) { k.box('glow', [0.05, 0.02, 0.03], [0.6, 0.23, sd * 0.045]); s.lamp(0.62, 0.23, sd * 0.045, 0.05, 0.03); }
-  s.slit(0.3, 0.3, 0, 0.2, 0.05);
-  // regulation armour down the spine in identical modules, and a mantlet over the nose
-  for (let i = 0; i < 3; i++) s.plate('paint', 0.0 - i * 0.2, 0, 0.17, 0.2, 0.2, 0.03);
-  mantlet(s, 0.55, 0.98, 0.1, 0.07);
-  s.mast(-0.3, 0.2, 0, 0.3, 'dish');
-};
-
-/** The Heavy cruiser: a long arrowhead, a spine, a bridge tower, two side hulls of batteries, three engines. */
-const custodyLancer: Draw = (s) => {
-  const k = s.k;
-  // primary: arrowhead keel, two flank hulls, a stern block
-  k.loft('hull', [[-1.08, 0.1, 0.13, 0.13], [-1.0, 0.22, 0.15, 0.14, 0.4], [0.6, 0.22, 0.15, 0.14, 0.4], [1.0, 0.12, 0.1, 0.1], [1.2, 0.02, 0.03, 0.03]]);
-  k.wedge('hull', [[1.0, 0.55], [1.2, 0], [1.0, -0.55], [0.6, -0.22], [0.6, 0.22]], 0.1, [0, -0.04, 0]);
-  for (const sd of [-1, 1]) {
-    k.box('hull', [1.1, 0.22, 0.24], [-0.4, -0.02, sd * 0.38]);
-    // the battery deck: five mounts in a row, twin barrels, each under a hood
-    k.box('dark', [1.0, 0.06, 0.28], [-0.4, 0.12, sd * 0.38]);
-    for (let i = 0; i < 4; i++) {
-      s.gun(-0.15 - i * 0.24, 0.15, sd * 0.38, 0.3, 0.022, 0.045);
-      k.cyl('paint', 0.08, 0.1, 0.07, [-0.2 - i * 0.24, 0.12, sd * 0.38], 'y', 8);
-      s.lamp(-0.1 - i * 0.2, 0.04, sd * 0.51, 0.05);
-    }
-    // flank armour: identical plates, a numbered stripe
-    for (let i = 0; i < 5; i++) s.plate('paint', 0.05 - i * 0.2, sd * 0.51, 0.17, 0.0, 0.0, 0.0);
-    for (let i = 0; i < 5; i++) k.box('paint', [0.17, 0.17, 0.04], [0.05 - i * 0.2, -0.02, sd * 0.51]);
-    k.box('trim', [1.0, 0.03, 0.02], [-0.4, 0.04, sd * 0.535]);
-    // a crane-armed sensor boom out to the side
-    k.box('dark', [0.35, 0.03, 0.03], [0.55, 0.05, sd * 0.66]);
-    k.cyl('hull', 0.05, 0.01, 0.06, [0.74, 0.05, sd * 0.66], 'x', 6);
-  }
-  // keel armour: five identical dorsal modules down the spine
-  for (let i = 0; i < 6; i++) { s.plate('paint', 0.75 - i * 0.28, 0, 0.24, 0.3, 0.14, 0.05); k.box('dark', [0.05, 0.03, 0.34], [0.62 - i * 0.28, 0.17, 0]); }
-  k.box('hull', [1.6, 0.12, 0.2], [-0.15, 0.2, 0]);
-  k.box('trim', [1.4, 0.012, 0.05], [-0.15, 0.265, 0]);
-  s.bolts(-0.9, 0.7, -0.12, 0.2, 9, 0.014);
-  s.bolts(-0.9, 0.7, 0.12, 0.2, 9, 0.014);
-  // the bridge: a stepped tower with a window band, a mast with a sensor array
-  k.box('hull', [0.28, 0.2, 0.2], [-0.3, 0.42, 0]);
-  k.box('paint', [0.32, 0.06, 0.24], [-0.3, 0.55, 0]);
-  k.box('dark', [0.2, 0.1, 0.16], [-0.32, 0.64, 0]);
-  s.slit(-0.17, 0.43, 0, 0.012, 0.15);
-  s.lamp(-0.16, 0.45, 0, 0.03, 0.16);
-  s.lamp(-0.3, 0.7, 0, 0.04);
-  s.mast(-0.32, 0.69, 0, 0.35, 'dish');
-  k.box('hull', [0.3, 0.012, 0.012], [-0.32, 1.0, 0]);
-  // sensor housings on the bow and the keel
-  k.cyl('dark', 0.1, 0.12, 0.2, [0.85, 0.2, 0], 'y', 8);
-  k.cyl('hull', 0.12, 0.12, 0.03, [0.85, 0.31, 0], 'y', 8);
-  k.cyl('dark', 0.04, 0.05, 0.5, [1.2, 0.02, 0], 'x', 7);
-  k.box('trim', [0.6, 0.02, 0.04], [0.75, 0.125, 0]);
-  s.vents(-0.8, 0, 0.27, 5, 0.3, 0.3);
-  // three engines in a stern block with a service gantry across
-  k.box('dark', [0.3, 0.3, 0.8], [-1.0, 0, 0]);
-  k.box('hull', [0.04, 0.34, 0.84], [-0.84, 0, 0]);
-  for (const z of [-0.3, 0, 0.3]) s.bell(-1.2, 0, z, 0.11);
-  k.box('paint', [0.3, 0.04, 0.8], [-1.0, 0.17, 0]);
-  s.pipe(-1.0, -0.6, 0.0, 0.33, 0.02);
-  s.pipe(-1.0, -0.6, 0.0, -0.33, 0.02);
-  // the prow is a chamfered mantlet of armour, and a railgun rides the spine
-  mantlet(s, 0.62, 1.12, 0.3, 0.1);
-  spinal(s, 0.66, 0.26, 0.5);
-};
+// the colour sits on plates that are all the same size. The fighters and the
+// cruiser are sleek hulls, built further down (THE SLEEK KIT).
 
 /** The Freighter: a spine, a bridge forward, cargo pods in four pairs, two engines. */
 const custodyFreighter: Draw = (s) => {
@@ -802,18 +690,8 @@ const gutterMark: Draw = (s) => {
   s.lamp(0.55, 0.8, 0.95, 0.06);
 };
 
-/** A tall, ordered row of fins down the spine, evenly spaced: the fleet's drill-square signature. */
-const custodyMark: Draw = (s) => {
-  const k = s.k;
-  k.box('dark', [1.5, 0.05, 0.1], [-0.15, 0.1, 0]);
-  for (let i = 0; i < 6; i++) {
-    const x = 0.45 - i * 0.26;
-    k.box('paint', [0.05, 0.4, 0.2], [x, 0.3, 0]);
-    k.box('trim', [0.06, 0.04, 0.22], [x, 0.51, 0]);
-  }
-  s.lamp(0.45, 0.55, 0, 0.05);
-  s.lamp(-1.05, 0.55, 0, 0.05);
-};
+/** Custody's mark is its hull numbers and the cyan lines down its chines, built into every design: nothing is added. */
+const custodyMark: Draw = () => undefined;
 
 /** A long sweeping crescent: a blade that rises from midships and runs well back past the tail. */
 const officeMark: Draw = (s) => {
@@ -847,16 +725,131 @@ const threnMark: Draw = (s) => {
 const MARKS: Record<Faction, Draw> = { gutter: gutterMark, custody: custodyMark, office: officeMark, voice: voiceMark, thren: threnMark };
 const marked = (faction: Faction, draw: Draw): Draw => (s) => { draw(s); MARKS[faction](s); };
 
+
+// ═════════════════════════ THE SLEEK KIT ═════════════════════════
+// The newer hulls (2026-12-15) are lofted bodies with crisp flush panels pressed onto their faces, blade-thin wings,
+// drives faired into nacelles and one fine light line where a lamp would be: clean, not built from stacked boxes.
+/** A lofted body (Kit.loft) at an offset. */
+function sleek(s: Ship, key: string, st: Facet[], y = 0, z = 0): void { s.k.loft(key, st, [0, y, z]); }
+/** Crisp flush panels on one face of a loft, `n` modules from x0 to x1 with a fine seam between, `u0` to `u1` across the face. */
+function panels(s: Ship, st: Facet[], face: number, x0: number, x1: number, n: number, coat: string, u0 = 0.08, u1 = 0.92, y = 0, z = 0, gap = 0.018): void {
+  const len = (x1 - x0) / n;
+  for (let i = 0; i < n; i++) s.k.add(coat, facetPlate(st, face, x0 + i * len + gap / 2, x0 + (i + 1) * len - gap / 2, u0, u1, 0.002, 0.012, 0.01), [0, y, z]);
+}
+/** A light line along a face of a loft: a thin lit strip. */
+function lightLine(s: Ship, st: Facet[], face: number, x0: number, x1: number, u: number, y = 0, z = 0): void {
+  s.k.add('glow', facetPlate(st, face, x0, x1, u - 0.012, u + 0.012, 0.003, 0.003, 0.001), [0, y, z]);
+}
+/** A swept blade (wing or fin) from a top outline, thin, with a coat skin inset on top. */
+function blade(s: Ship, outline: Array<[number, number]>, t: number, y: number, roll: number, coat = 'paint', key = 'hull'): void {
+  s.k.wedge(key, outline, t, [0, y, 0], [roll, 0, 0]);
+  const cx = outline.reduce((a, p) => a + p[0], 0) / outline.length, cz = outline.reduce((a, p) => a + p[1], 0) / outline.length;
+  s.k.wedge(coat, outline.map(([x, z]) => [cx + (x - cx) * 0.86, cz + (z - cz) * 0.8] as [number, number]), t * 0.4, [0, y + t * 0.55, 0], [roll, 0, 0]);
+}
+/** A clean drive: a faired nacelle ending in a recessed glowing throat. */
+function drive(s: Ship, x: number, y: number, z: number, r: number, len: number): void {
+  const k = s.k;
+  sleek(s, 'hull', [[x, r * 1.05, r, r, 0.35], [x + len * 0.3, r * 1.1, r * 1.05, r * 1.05, 0.35], [x + len * 0.8, r * 0.95, r * 0.9, r * 0.9, 0.4], [x + len, r * 0.4, r * 0.4, r * 0.4, 0.5]], y, z);
+  k.cyl('dark', r * 0.85, r * 0.95, r * 0.5, [x - r * 0.15, y, z], 'x', 14, true);
+  k.ring('trim', r * 0.9, r * 0.06, [x + r * 0.05, y, z], 'x', 16);
+  k.cyl('glow', r * 0.7, r * 0.7, 0.01, [x + r * 0.05, y, z], 'x', 12);
+  s.engines.push([x - r * 0.4, y, z]);
+}
+
+// Custody: a navy arrowhead family. One long blended body, a cyan line down each chine, wings like blades. The Patrol
+// fighter is the base; the Interdictor carries a ring ahead of its nose, the Enforcer is a heavier build with an armoured
+// prow and twin cannons. The Heavy cruiser is a long dagger with a raked tower aft and turrets down the spine.
+const C_BODY: Facet[] = [[-0.8, 0.17, 0.09, 0.08, 0.45], [-0.5, 0.24, 0.12, 0.1, 0.45], [0.0, 0.22, 0.12, 0.09, 0.5], [0.45, 0.14, 0.085, 0.065, 0.6], [0.8, 0.06, 0.04, 0.035, 0.7], [1.02, 0.012, 0.012, 0.012, 0.8]];
+/** The Custody fighter: `wing` half-span, `sweep` moves the tips forward, `fat` scales the body. */
+function custodyFrame(s: Ship, o: { wing?: number; sweep?: number; fat?: number } = {}): void {
+  const k = s.k, wing = o.wing ?? 0.8, sw = o.sweep ?? 0, fat = o.fat ?? 1;
+  const B: Facet[] = C_BODY.map(([x, w, t, b, c]) => [x, w * fat, t * fat, b * fat, c]);
+  sleek(s, 'hull', B);
+  panels(s, B, 7, -0.62, 0.7, 4, 'paint', 0.05, 0.95);
+  for (const f of [0, 6]) panels(s, B, f, -0.62, 0.62, 4, 'paint', 0.1, 0.9);
+  for (const f of [1, 5]) panels(s, B, f, -0.55, 0.3, 3, 'patch', 0.15, 0.85);
+  lightLine(s, B, 0, -0.5, 0.35, 0.5); lightLine(s, B, 6, -0.5, 0.35, 0.5);
+  // canopy: a low dark blister flush with the deck
+  const cp: Facet[] = [[-0.05, 0.05, 0.03, 0.0, 0.7], [0.12, 0.085, 0.065, 0.0, 0.6], [0.38, 0.06, 0.045, 0.0, 0.7], [0.55, 0.01, 0.01, 0.0, 0.8]];
+  sleek(s, 'dark', cp, 0.105 * fat);
+  s.lamp(0.4, 0.13 * fat, 0.03, 0.04, 0.015); s.lamp(0.4, 0.13 * fat, -0.03, 0.04, 0.015);
+  for (const sd of [-1, 1]) {
+    // blade wings with a slight anhedral, a fine cyan line on the leading edge and a strobe at each tip
+    blade(s, [[0.3, 0.16 * sd], [-0.45 + sw, wing * sd], [-0.62 + sw, wing * sd], [-0.62, 0.2 * sd]], 0.04, -0.02, -sd * 0.08);
+    s.beam('glow', [0.1, 0.0, 0.3 * sd], [-0.3 + sw, -0.04, (wing - 0.2) * sd], 0.003, 0.005);
+    s.lamp(-0.53 + sw, -0.04, (wing + 0.02) * sd, 0.03);
+    // a gun pod faired into each wing, a slim barrel forward
+    sleek(s, 'hull', [[-0.35, 0.035, 0.035, 0.035, 0.5], [-0.1, 0.045, 0.045, 0.045, 0.5], [0.12, 0.03, 0.03, 0.03, 0.6]], -0.03, (0.42 + sw * 0.3) * sd);
+    k.cyl('dark', 0.012, 0.012, 0.34, [0.28, -0.03, (0.42 + sw * 0.3) * sd], 'x', 6);
+  }
+  // two tail fins, canted out
+  for (const sd of [-1, 1]) k.wedge('hull', [[-0.3, 0], [-0.68, 0.16], [-0.8, 0.16], [-0.7, 0]], 0.02, [0, 0.1 * fat, sd * 0.12], [Math.PI / 2 - sd * 0.35, 0, 0]);
+  for (const sd of [-1, 1]) drive(s, -0.98, 0, sd * 0.12 * fat, 0.075 * fat, 0.45);
+  for (const sd of [-1, 1]) numerals(s, -0.5, 0.0, sd * 0.235 * fat, 3);
+}
+const custodyPicket: Draw = (s) => custodyFrame(s);
+const custodyInterdictor: Draw = (s) => {
+  custodyFrame(s, { wing: 0.62, sweep: 0.12 });
+  const k = s.k;
+  // the interdiction hoop ahead of the nose, held on two swept arms, four emitter nodes lit cyan
+  k.ring('paint', 0.36, 0.03, [1.2, 0, 0], 'x', 32);
+  k.ring('dark', 0.36, 0.045, [1.18, 0, 0], 'x', 32);
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2 + Math.PI / 4, y = Math.sin(a) * 0.36, z = Math.cos(a) * 0.36;
+    k.box('hull', [0.08, 0.05, 0.05], [1.2, y, z], [a, 0, 0]);
+    s.lamp(1.24, y, z, 0.035);
+  }
+  for (const sd of [-1, 1]) { s.beam('hull', [0.5, 0, sd * 0.1], [1.2, 0, sd * 0.36], 0.03, 0.045); s.beam('dark', [0.5, -0.02, sd * 0.1], [1.2, -0.02, sd * 0.36], 0.012, 0.05); }
+};
+const custodyEnforcer: Draw = (s) => {
+  custodyFrame(s, { wing: 0.6, sweep: 0.2, fat: 1.35 });
+  const k = s.k;
+  const B: Facet[] = C_BODY.map(([x, w, t, b, c]) => [x, w * 1.35, t * 1.35, b * 1.35, c]);
+  // a layered armoured prow: three heavy plates stepping back over the nose
+  for (let i = 0; i < 3; i++) for (const f of [7, 0, 6]) k.add('paint', facetPlate(B, f, 0.35 + i * 0.16, 0.48 + i * 0.16, 0.02, 0.98, 0.012 + 0.012 * (2 - i), 0.03, 0.012));
+  // twin heavy cannons under the wing roots
+  for (const sd of [-1, 1]) { sleek(s, 'hull', [[-0.3, 0.06, 0.05, 0.05, 0.5], [0.3, 0.065, 0.055, 0.055, 0.5], [0.5, 0.04, 0.04, 0.04, 0.6]], -0.1, sd * 0.3); k.cyl('dark', 0.022, 0.022, 0.5, [0.7, -0.1, sd * 0.3], 'x', 8); k.cyl('hull', 0.03, 0.03, 0.06, [0.94, -0.1, sd * 0.3], 'x', 8); }
+};
+const CR: Facet[] = [[-1.0, 0.3, 0.15, 0.18, 0.4], [-0.75, 0.36, 0.19, 0.21, 0.4], [-0.1, 0.33, 0.17, 0.19, 0.45], [0.5, 0.22, 0.12, 0.13, 0.55], [0.95, 0.08, 0.05, 0.06, 0.7], [1.12, 0.015, 0.015, 0.015, 0.8]];
+const custodyCruiser: Draw = (s) => {
+  const k = s.k;
+  sleek(s, 'hull', CR);
+  panels(s, CR, 7, -0.85, 0.85, 7, 'paint', 0.05, 0.95);
+  for (const f of [0, 6]) panels(s, CR, f, -0.85, 0.85, 7, 'paint', 0.08, 0.92);
+  for (const f of [1, 5]) { panels(s, CR, f, -0.9, 0.6, 6, 'patch', 0.1, 0.45); panels(s, CR, f, -0.9, 0.6, 6, 'hull', 0.55, 0.9); }
+  for (const f of [2, 4]) panels(s, CR, f, -0.8, 0.5, 5, 'patch', 0.1, 0.9);
+  lightLine(s, CR, 0, -0.8, 0.6, 0.5); lightLine(s, CR, 6, -0.8, 0.6, 0.5);
+  lightLine(s, CR, 1, -0.85, 0.4, 0.5); lightLine(s, CR, 5, -0.85, 0.4, 0.5);
+  // the command tower, raked back, stepping down into the deck
+  const T: Facet[] = [[-0.8, 0.1, 0.0, 0.0, 0.5], [-0.72, 0.12, 0.2, 0.0, 0.45], [-0.45, 0.1, 0.17, 0.0, 0.5], [-0.25, 0.05, 0.08, 0.0, 0.6], [-0.15, 0.01, 0.01, 0.0, 0.7]];
+  sleek(s, 'hull', T, 0.17);
+  panels(s, T, 7, -0.72, -0.3, 2, 'paint', 0.05, 0.95, 0.17);
+  for (const sd of [-1, 1]) { k.box('glow', [0.16, 0.012, 0.004], [-0.52, 0.31, sd * 0.105]); s.lamp(-0.52, 0.31, sd * 0.11, 0.12, 0.015); }
+  s.mast(-0.66, 0.37, 0, 0.14, 'blade'); s.mast(-0.74, 0.36, 0.05, 0.1, 'none');
+  // three low turrets down the spine ahead of the tower
+  for (const x of [0.55, 0.3, 0.05]) {
+    k.cyl('dark', 0.07, 0.08, 0.03, [x, 0.165 - (x > 0.4 ? 0.03 : 0), 0], 'y', 12);
+    k.wedge('paint', [[0.07, 0], [0.03, 0.06], [-0.06, 0.06], [-0.07, 0], [-0.06, -0.06], [0.03, -0.06]], 0.04, [x, 0.2 - (x > 0.4 ? 0.03 : 0), 0]);
+    for (const o of [-0.022, 0.022]) k.cyl('dark', 0.011, 0.011, 0.22, [x + 0.17, 0.205 - (x > 0.4 ? 0.03 : 0), o], 'x', 6);
+  }
+  // a ventral keel blade, two canted fins aft, three drives
+  k.wedge('hull', [[0.2, 0], [-0.75, 0.2], [-0.95, 0.2], [-0.85, 0]], 0.025, [0, -0.17, 0], [Math.PI / 2, 0, 0]);
+  for (const sd of [-1, 1]) k.wedge('hull', [[-0.55, 0], [-0.9, 0.22], [-1.0, 0.22], [-0.95, 0]], 0.02, [0, 0.12, sd * 0.2], [Math.PI / 2 - sd * 0.5, 0, 0]);
+  for (const z of [-0.17, 0, 0.17]) drive(s, -1.12, z === 0 ? 0.02 : -0.02, z, z === 0 ? 0.1 : 0.08, 0.4);
+  // hull numbers on both flanks, near the bow
+  for (const sd of [-1, 1]) numerals(s, 0.3, -0.02, sd * 0.255, 4);
+};
+
 const DESIGNS_BASE: Record<string, Draw> = {
   'scout:gutter': gutterBird(false),
   'stalker:gutter': gutterBird(true),
   'raptor:gutter': gutterRaptor,
   'freighter:gutter': gutterBarge,
   'freighter:office': officeLiner,
-  'scout:custody': custodyBird(false),
-  'stalker:custody': custodyBird(true),
-  'raptor:custody': custodyBird(false),
-  'lancer:custody': custodyLancer,
+  'scout:custody': custodyPicket,
+  'stalker:custody': custodyInterdictor,
+  'raptor:custody': custodyEnforcer,
+  'lancer:custody': custodyCruiser,
   'freighter:custody': custodyFreighter,
   'warbird:office': officeWarbird,
   'scout:office': officeScout,
@@ -915,28 +908,27 @@ const CAPITAL: Record<string, Dress> = {
   'lancer:custody': (s) => {
     const k = s.k;
     for (const sd of [-1, 1]) {
-      hangar(s, -0.52, -0.02, sd * 0.545, 0.34, 0.12);
-      numerals(s, 0.2, -0.02, sd * 0.545, 4);
-      s.pipe(-0.9, 0.6, -0.12, sd * 0.46, 0.014);
-      s.pipe(-0.8, 0.5, -0.15, sd * 0.4, 0.012);
-      // a point-defence mount on each shoulder
-      k.cyl('dark', 0.05, 0.06, 0.05, [0.5, 0.0, sd * 0.56], 'y', 8);
-      k.cyl('hull', 0.012, 0.012, 0.14, [0.58, 0.04, sd * 0.56], 'x', 5);
-      radiator(s, -0.95, 0.19, sd * 0.2, 0.22, 0.16);
-      // a docking collar under the bow, with a lit ring
-      k.ring('hull', 0.07, 0.016, [0.9, -0.06, sd * 0.1], 'y', 12);
+      // hangar mouths low on both flanks, a second set of hull numbers, cable runs under the belly
+      hangar(s, -0.45, -0.06, sd * 0.335, 0.3, 0.1);
+      numerals(s, -0.05, -0.04, sd * 0.33, 4);
+      s.pipe(-0.8, 0.5, -0.19, sd * 0.16, 0.012);
+      // a point-defence mount on each upper chamfer, a radiator fin either side of the tower
+      k.cyl('dark', 0.035, 0.045, 0.04, [0.2, 0.16, sd * 0.24], 'y', 8);
+      k.cyl('hull', 0.01, 0.01, 0.12, [0.27, 0.19, sd * 0.24], 'x', 5);
+      radiator(s, -0.62, 0.19, sd * 0.2, 0.2, 0.12);
+      // a docking collar under the bow
+      k.ring('hull', 0.05, 0.012, [0.7, -0.14, sd * 0.07], 'y', 12);
     }
-    // two heavy turrets on the spine, in front of the bridge
-    for (const x of [0.45, 0.12]) {
-      k.cyl('paint', 0.11, 0.13, 0.05, [x, 0.285, 0], 'y', 10);
-      k.cyl('dark', 0.08, 0.08, 0.06, [x, 0.335, 0], 'y', 10);
-      for (const o of [-0.03, 0.03]) k.cyl('dark', 0.016, 0.016, 0.3, [x + 0.19, 0.335, o], 'x', 6);
+    // a second battery: two turrets slung under the keel
+    for (const x of [0.4, 0.05]) {
+      k.cyl('dark', 0.06, 0.07, 0.03, [x, -0.2, 0.1], 'y', 10);
+      for (const o of [-0.02, 0.02]) k.cyl('dark', 0.01, 0.01, 0.2, [x + 0.15, -0.21, 0.1 + o], 'x', 6);
     }
-    // seams across the keel plates, and an antenna farm behind the bridge
-    for (let i = 0; i < 7; i++) k.box('dark', [0.01, 0.012, 0.3], [0.6 - i * 0.14, 0.2, 0]);
-    for (let i = 0; i < 4; i++) s.mast(-0.5 - i * 0.13, 0.25, (i % 2 ? 1 : -1) * 0.06, 0.12 + (i % 3) * 0.08, i % 2 ? 'blade' : 'none');
-    s.lamp(-0.62, 0.42, 0.06, 0.03); s.lamp(-0.8, 0.45, -0.06, 0.03);
+    // an antenna farm on the tower
+    for (let i = 0; i < 3; i++) s.mast(-0.5 - i * 0.08, 0.34 - i * 0.01, (i % 2 ? 1 : -1) * 0.04, 0.08 + (i % 2) * 0.06, i % 2 ? 'blade' : 'none');
+    s.lamp(-0.6, 0.5, 0, 0.03);
   },
+
   // a ruin that still works: a boom crane, spot lamps, welded patches and a cargo grab slung under the wing
   'raptor:gutter': (s) => {
     const k = s.k;
@@ -996,7 +988,7 @@ const CAPITAL: Record<string, Dress> = {
 
 /** Rough extent of each capital's hull: nose x, tail x, half-width, deck height. */
 const CAP_EXTENT: Record<string, [number, number, number, number]> = {
-  lancer: [1.0, -1.0, 0.6, 0.28], raptor: [1.2, -0.9, 0.8, 0.2], warbird: [1.0, -0.6, 0.9, 0.18], drone: [0.8, -0.8, 0.7, 0.8], weaver: [1.0, -0.9, 0.7, 0.4],
+  lancer: [1.1, -1.05, 0.36, 0.17], raptor: [1.2, -0.9, 0.8, 0.2], warbird: [1.0, -0.6, 0.9, 0.18], drone: [0.8, -0.8, 0.7, 0.8], weaver: [1.0, -0.9, 0.7, 0.4],
 };
 
 /**
@@ -1050,7 +1042,7 @@ export function capitalDesign(kind: AlienKind, faction: Faction): Design | null 
 
 /** Where each design is torn open: centre x, y (the deck top), z, and the breach's length (x) and width (z). */
 const BREACH: Record<string, [number, number, number, number, number]> = {
-  'lancer:custody': [0.3, 0.27, 0, 0.7, 0.3],
+  'lancer:custody': [0.2, 0.16, 0, 0.6, 0.24],
   'raptor:gutter': [-0.55, 0.23, 0, 0.75, 0.8],
   'warbird:office': [0.1, 0.15, 0, 0.6, 0.22],
   'drone:voice': [0, 0.62, 0, 0.7, 0.7],
