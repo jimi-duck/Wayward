@@ -127,101 +127,11 @@ function mantlet(s: Ship, x0: number, x1: number, w: number, y: number): void {
 
 
 // ═════════════════════════ THE GUTTER ═════════════════════════
-// Survived. Dark structure with mismatched armour: a rust plate beside a
-// primer-grey one, a bolted repair, a gun from another ship, a hot scar
-// astern. Lopsided on purpose: one side carries what the other lacks.
+// Survived, and fast. Clean hot rods: sleek hulls in rust and yellow panels,
+// lopsided on purpose (one side carries what the other lacks), each built
+// round one thing too big for it: a drive, a ram, a harpoon.
 
-/** The Interceptor and the Hunter: a swept bird; the Hunter's wings come forward. */
-const gutterBird = (fwd: boolean): Draw => (s) => {
-  const k = s.k, rnd = s.rnd;
-  const f = fwd ? 0.4 : -0.3;
-  // primary: a blunt fuselage and two long wings, one with its tip chopped
-  k.loft('hull', [[-0.72, 0.07, 0.09, 0.09, 0.6], [-0.6, 0.23, 0.15, 0.14, 0.4], [-0.1, 0.23, 0.16, 0.14, 0.35], [0.45, 0.2, 0.14, 0.12, 0.45], [0.8, 0.1, 0.09, 0.08], [1.0, 0.03, 0.04, 0.04]]);
-  s.chine(-0.55, 0.62, 0.2);
-  for (const sd of [-1, 1]) {
-    const tip = sd === -1 ? 1.0 : 0.82;
-    k.wedge('hull', [[0.2, 0.17 * sd], [f, tip * sd], [f - 0.34, tip * sd], [-0.5, 0.2 * sd]], 0.07, [0, -0.04, 0], [sd * 0.16, 0, 0]);
-    // secondary: a skin of armour on each wing, a different one per side
-    k.wedge(sd === -1 ? 'paint' : 'patch', [[0.12, 0.22 * sd], [f + 0.03, (tip - 0.06) * sd], [f - 0.28, (tip - 0.06) * sd], [-0.4, 0.24 * sd]], 0.03, [0, 0.0, 0], [sd * 0.16, 0, 0]);
-    k.box('hull', [0.4, 0.04, 0.03], [f - 0.08, -0.08, sd * tip * 0.5], [sd * 0.16, 0, 0]);
-    // the wingtip gun, and what holds it
-    s.gun(f + 0.1, -0.05, sd * (tip - 0.02), 0.5, sd === -1 ? 0.034 : 0.044, 0, sd === -1 ? 'dark' : 'patch');
-    k.box('trim', [0.22, 0.012, 0.045], [f - 0.14, 0.012, sd * (tip - 0.14)], [sd * 0.16, 0, 0]);
-    s.lamp(f - 0.2, 0.03, sd * (tip + 0.02));
-  }
-  // dorsal armour: rust to port, bolted primer to starboard, a hot scar between
-  s.plate('paint', 0.1, -0.1, 0.9, 0.13, 0.16);
-  s.plate('patch', 0.0, 0.1, 0.6, 0.12, 0.16);
-  s.plate('patch', 0.5, -0.08, 0.2, 0.1, 0.16);
-  k.box('trim', [0.9, 0.012, 0.02], [0.05, 0.168, 0], [0, 0, 0]);
-  s.bolts(-0.28, 0.3, 0.1, 0.19, 6);
-  s.bolts(-0.35, 0.5, -0.17, 0.19, 7);
-  // canopy: a small armoured blister, offset a hair to port
-  k.box('dark', [0.34, 0.1, 0.19], [0.22, 0.23, -0.02]);
-  k.wedge('dark', [[0.5, 0], [0.42, 0.1], [0.05, 0.1], [0.05, -0.1], [0.42, -0.1]], 0.05, [0, 0.29, -0.02]);
-  s.slit(0.28, 0.275, -0.02, 0.22, 0.05);
-  s.lamp(0.3, 0.3, -0.02, 0.2, 0.05);
-  // nose: a cannon, a muzzle brake, a bracket
-  k.cyl('dark', 0.045, 0.06, 0.5, [0.98, -0.02, 0], 'x', 8);
-  k.cyl('hull', 0.06, 0.06, 0.06, [1.2, -0.02, 0], 'x', 8);
-  k.box('hull', [0.15, 0.1, 0.05], [0.7, 0.0, 0.08]);
-  // hung on: a salvaged tank on the starboard flank, a boom on the port
-  s.tank(-0.1, -0.14, 0.27, 0.55, 0.075, 'patch');
-  s.pipe(-0.5, 0.3, -0.04, -0.27, 0.016);
-  k.box('dark', [0.05, 0.1, 0.05], [0.18, -0.05, 0.25]);
-  // vents and a mast, off centre
-  s.vents(-0.3, -0.1, 0.19, 4, 0.2, 0.16);
-  s.mast(-0.38, 0.17, 0.12, 0.28, 'blade');
-  // exhaust: two nacelles, the starboard one a replacement
-  s.bell(-0.78, 0, -0.17, 0.11, 'dark');
-  s.bell(-0.78, 0, 0.17, 0.11, 'patch');
-  k.box('dark', [0.1, 0.05, 0.04], [-0.55, 0.02, 0]);
-  // old paint: a soot-dark stain on the tail is done by the wear shader; add two hatch plates
-  k.box('trim', [0.1, 0.012, 0.08], [-0.2, 0.17, 0.15]);
-  for (let i = 0; i < 3; i++) k.box('hull', [0.06, 0.02, 0.03], [-0.5 + rnd() * 0.5, 0.17, -0.02 + rnd() * 0.1]);
-};
-
-/** The Strike fighter: a long neck, a heavy head on a broad wing, two big engines. */
-const gutterRaptor: Draw = (s) => {
-  const k = s.k;
-  // primary: the boom, the head, the broad wing
-  k.box('hull', [0.9, 0.12, 0.16], [0.65, 0.02, 0]);
-  k.loft('hull', [[0.8, 0.22, 0.12, 0.12, 0.4], [1.1, 0.2, 0.12, 0.11, 0.4], [1.32, 0.03, 0.04, 0.04]]);
-  k.loft('hull', [[-0.95, 0.8, 0.1, 0.09, 0.5], [-0.4, 0.8, 0.1, 0.09, 0.5], [-0.1, 0.45, 0.1, 0.09, 0.4], [0.25, 0.14, 0.1, 0.09, 0.4]]);
-  // secondary: head armour, wing armour (rust and primer), the raised dark panel
-  k.wedge('paint', [[1.25, 0], [1.08, 0.15], [0.9, 0.17], [0.9, -0.17], [1.08, -0.15]], 0.04, [0, 0.13, 0]);
-  s.plate('paint', -0.45, -0.38, 0.6, 0.5, 0.11);
-  s.plate('patch', -0.45, 0.38, 0.6, 0.5, 0.11);
-  k.box('dark', [0.8, 0.1, 1.5], [-0.58, 0.16, 0]);
-  s.plate('paint', -0.25, 0.0, 0.2, 1.4, 0.215);
-  k.box('trim', [0.05, 0.012, 1.25], [-0.82, 0.121, 0]);
-  s.bolts(-0.9, -0.2, -0.66, 0.126, 7);
-  s.bolts(-0.9, -0.2, 0.66, 0.126, 7);
-  // the head: a cockpit slit, sensor eye, a nose spike
-  s.slit(1.0, 0.152, 0, 0.18, 0.12);
-  s.lamp(1.02, 0.16, 0, 0.12, 0.04);
-  k.cyl('dark', 0.03, 0.05, 0.3, [1.4, 0.0, 0], 'x', 6);
-  k.box('hull', [0.18, 0.14, 0.05], [1.0, 0.0, 0.13]);
-  k.box('hull', [0.18, 0.14, 0.05], [1.0, 0.0, -0.13]);
-  // neck: conduit and a service ladder
-  s.pipe(0.3, 1.0, 0.1, 0.05, 0.016);
-  s.pipe(0.3, 1.0, 0.1, -0.05, 0.016);
-  // guns on the wingtips: one big, one mismatched
-  s.gun(-0.4, 0.0, -0.76, 0.75, 0.04);
-  s.gun(-0.4, 0.0, 0.76, 0.6, 0.05, 0.0, 'patch');
-  k.box('dark', [0.3, 0.14, 0.08], [-0.45, 0.0, -0.7]);
-  k.box('dark', [0.3, 0.14, 0.08], [-0.45, 0.0, 0.7]);
-  s.lamp(-0.9, 0.03, -0.82); s.lamp(-0.9, 0.03, 0.82);
-  s.lamp(0.45, 0.12, 0, 0.1, 0.03);
-  // a second fuel tank slung under the port wing only
-  s.tank(-0.55, -0.16, -0.42, 0.6, 0.09, 'patch');
-  s.vents(-0.7, 0.0, 0.222, 5, 0.3, 0.3);
-  s.mast(0.1, 0.1, 0.03, 0.22, 'blade');
-  // two big engines, the starboard bell patched
-  s.bell(-1.05, 0, -0.42, 0.14, 'dark');
-  s.bell(-1.05, 0, 0.42, 0.14, 'patch');
-  k.box('hull', [0.14, 0.08, 0.7], [-0.9, 0.0, 0]);
-};
+// The Interceptor, the Strike fighter and the Hunter are sleek hot rods, built further down (THE SLEEK KIT).
 
 // ═════════════════════════ THE CUSTODY ═════════════════════════
 // The fleet. Standard construction: the same armour module repeated, a row
@@ -673,8 +583,8 @@ const officeLiner: Draw = (s) => {
 // builds, at the scale of the primary silhouette, so a scout and a fighter of
 // the same faction share it. Drawn after the hull (and so on a capital's too).
 
-/** A crane far too big for the hull, on the starboard side only: a slewing base, a lattice truss boom in two lengths, a hydraulic ram, a cable and a hook block. */
-const gutterMark: Draw = (s) => {
+/** The mining barge's crane, far too big for the hull, on the starboard side only: a slewing base, a lattice truss boom in two lengths, a hydraulic ram, a cable and a hook block. */
+const gutterCrane: Draw = (s) => {
   const k = s.k;
   k.cyl('dark', 0.13, 0.16, 0.24, [0.0, 0.14, 0.35], 'y', 8);
   k.cyl('hull', 0.17, 0.17, 0.05, [0.0, 0.27, 0.35], 'y', 10);
@@ -689,6 +599,9 @@ const gutterMark: Draw = (s) => {
   s.lamp(1.07, -0.15, 1.52, 0.07);
   s.lamp(0.55, 0.8, 0.95, 0.06);
 };
+
+/** The Gutter's mark is its lopsided build and rust-and-yellow panels, built into every fighter: nothing is added. */
+const gutterMark: Draw = () => undefined;
 
 /** Custody's mark is its hull numbers and the cyan lines down its chines, built into every design: nothing is added. */
 const custodyMark: Draw = () => undefined;
@@ -840,11 +753,66 @@ const custodyCruiser: Draw = (s) => {
   for (const sd of [-1, 1]) numerals(s, 0.3, -0.02, sd * 0.255, 4);
 };
 
+// Gutter: hot rods. Each built round one thing too big for it, rust and yellow panels, and lopsided.
+const G_NEEDLE: Facet[] = [[-0.7, 0.1, 0.07, 0.06, 0.5], [-0.3, 0.13, 0.09, 0.07, 0.5], [0.3, 0.1, 0.07, 0.06, 0.55], [0.8, 0.04, 0.03, 0.03, 0.7], [1.05, 0.008, 0.008, 0.008, 0.8]];
+const G_DRIVE: Facet[] = [[-0.85, 0.16, 0.16, 0.16, 0.35], [-0.6, 0.19, 0.19, 0.19, 0.35], [-0.1, 0.16, 0.16, 0.16, 0.4], [0.2, 0.06, 0.06, 0.06, 0.5]];
+/** The Interceptor: a needle hull with one oversized drive slung to starboard and one forward-swept wing to port. */
+const gutterDart: Draw = (s) => {
+  const k = s.k;
+  sleek(s, 'hull', G_NEEDLE, 0, -0.08);
+  panels(s, G_NEEDLE, 7, -0.5, 0.7, 3, 'paint', 0.05, 0.95, 0, -0.08);
+  panels(s, G_NEEDLE, 0, -0.5, 0.4, 2, 'patch', 0.1, 0.9, 0, -0.08);
+  // the oversized drive on a blade pylon: the ship is built round it
+  sleek(s, 'hull', G_DRIVE, -0.02, 0.26);
+  panels(s, G_DRIVE, 7, -0.7, 0.0, 3, 'paint', 0.05, 0.95, -0.02, 0.26);
+  panels(s, G_DRIVE, 0, -0.7, 0.0, 3, 'paint', 0.05, 0.95, -0.02, 0.26);
+  k.cyl('dark', 0.15, 0.17, 0.12, [-0.9, -0.02, 0.26], 'x', 16, true);
+  k.ring('trim', 0.165, 0.012, [-0.84, -0.02, 0.26], 'x', 18);
+  k.cyl('glow', 0.13, 0.13, 0.01, [-0.86, -0.02, 0.26], 'x', 14);
+  s.engines.push([-0.95, -0.02, 0.26]);
+  blade(s, [[0.1, 0.0], [-0.35, 0.22], [-0.6, 0.22], [-0.55, 0.0]], 0.025, -0.02, 0, 'patch');
+  // one long forward-swept wing to port with a cannon pod at its tip; nothing to starboard but the drive
+  blade(s, [[0.15, -0.12], [0.05, -0.75], [-0.08, -0.78], [-0.4, -0.14]], 0.03, -0.01, 0.06, 'paint');
+  sleek(s, 'hull', [[-0.25, 0.03, 0.03, 0.03, 0.5], [0.15, 0.035, 0.035, 0.035, 0.5], [0.3, 0.02, 0.02, 0.02, 0.6]], -0.02, -0.74);
+  k.cyl('dark', 0.012, 0.012, 0.3, [0.42, -0.02, -0.74], 'x', 6);
+  // a cockpit set off-centre to port, an amber work lamp
+  sleek(s, 'dark', [[0.0, 0.04, 0.03, 0.0, 0.6], [0.2, 0.06, 0.05, 0.0, 0.6], [0.42, 0.02, 0.02, 0.0, 0.7]], 0.075, -0.1);
+  s.lamp(0.35, 0.1, -0.1, 0.04); s.lamp(-0.1, 0.05, -0.77, 0.03);
+};
+const G_CAT_A: Facet[] = [[-0.85, 0.11, 0.09, 0.08, 0.5], [-0.4, 0.14, 0.11, 0.09, 0.5], [0.35, 0.12, 0.09, 0.08, 0.55], [0.75, 0.05, 0.04, 0.04, 0.7], [0.92, 0.01, 0.01, 0.01, 0.8]];
+const G_CAT_B: Facet[] = [[-0.7, 0.09, 0.07, 0.07, 0.3], [-0.2, 0.1, 0.08, 0.08, 0.3], [0.4, 0.08, 0.06, 0.06, 0.4], [0.62, 0.02, 0.02, 0.02, 0.6]];
+/** The Strike fighter: two hulls of different builds on a swept bridge, a ram blade across the bows. */
+const gutterCat: Draw = (s) => {
+  const A = G_CAT_A, B = G_CAT_B;
+  sleek(s, 'hull', A, 0, 0.32); sleek(s, 'hull', B, -0.03, -0.32);
+  panels(s, A, 7, -0.7, 0.6, 4, 'paint', 0.05, 0.95, 0, 0.32); panels(s, A, 0, -0.7, 0.5, 3, 'paint', 0.1, 0.9, 0, 0.32); panels(s, A, 6, -0.7, 0.5, 3, 'patch', 0.1, 0.9, 0, 0.32);
+  panels(s, B, 7, -0.55, 0.35, 3, 'patch', 0.05, 0.95, -0.03, -0.32); panels(s, B, 6, -0.55, 0.35, 3, 'patch', 0.1, 0.9, -0.03, -0.32);
+  blade(s, [[0.25, 0.3], [0.05, -0.3], [-0.45, -0.3], [-0.35, 0.3]], 0.035, 0, 0, 'paint');
+  blade(s, [[0.72, 0.36], [0.6, -0.36], [0.52, -0.36], [0.62, 0.36]], 0.04, -0.01, 0, 'patch');
+  sleek(s, 'dark', [[0.05, 0.05, 0.035, 0.0, 0.6], [0.25, 0.07, 0.055, 0.0, 0.6], [0.48, 0.02, 0.02, 0.0, 0.7]], 0.1, 0.32);
+  drive(s, -1.0, 0, 0.32, 0.1, 0.4); drive(s, -0.85, -0.03, -0.32, 0.07, 0.35);
+  s.gun(0.4, -0.08, -0.32, 0.5, 0.03); s.lamp(0.4, 0.14, 0.32, 0.04); s.lamp(-0.3, 0.06, -0.32, 0.03);
+};
+const G_LANCE: Facet[] = [[-0.75, 0.12, 0.08, 0.07, 0.5], [-0.35, 0.17, 0.11, 0.09, 0.45], [0.1, 0.14, 0.1, 0.08, 0.5], [0.35, 0.06, 0.05, 0.05, 0.6]];
+/** The Hunter: a short body behind a harpoon lance that runs far past the nose, a cable drum at its root. */
+const gutterLance: Draw = (s) => {
+  const k = s.k, A = G_LANCE;
+  sleek(s, 'hull', A);
+  panels(s, A, 7, -0.6, 0.25, 3, 'paint', 0.05, 0.95); panels(s, A, 0, -0.6, 0.25, 3, 'patch', 0.1, 0.9); panels(s, A, 6, -0.6, 0.25, 3, 'paint', 0.1, 0.9);
+  sleek(s, 'dark', [[0.2, 0.025, 0.025, 0.025, 0.5], [1.05, 0.02, 0.02, 0.02, 0.5], [1.1, 0.01, 0.01, 0.01, 0.5]]);
+  sleek(s, 'paint', [[1.05, 0.05, 0.03, 0.03, 0.8], [1.15, 0.045, 0.028, 0.028, 0.8], [1.35, 0.004, 0.004, 0.004, 0.9]]);
+  for (const sd of [-1, 1]) s.beam('paint', [1.1, 0, sd * 0.04], [0.98, 0, sd * 0.11], 0.015, 0.015);
+  k.cyl('dark', 0.06, 0.06, 0.12, [0.1, 0.12, 0], 'z', 14); k.ring('trim', 0.062, 0.008, [0.1, 0.12, 0.04], 'z', 16);
+  for (const sd of [-1, 1]) blade(s, [[0.0, 0.14 * sd], [-0.35, 0.55 * sd], [-0.55, 0.55 * sd], [-0.5, 0.16 * sd]], 0.03, -0.02, -sd * 0.12, sd > 0 ? 'paint' : 'patch');
+  drive(s, -0.9, 0, 0.1, 0.08, 0.4); drive(s, -0.9, 0, -0.1, 0.08, 0.4);
+  s.lamp(0.3, 0.06, 0, 0.04); s.lamp(1.12, 0.03, 0, 0.025);
+};
+
 const DESIGNS_BASE: Record<string, Draw> = {
-  'scout:gutter': gutterBird(false),
-  'stalker:gutter': gutterBird(true),
-  'raptor:gutter': gutterRaptor,
-  'freighter:gutter': gutterBarge,
+  'scout:gutter': gutterDart,
+  'stalker:gutter': gutterLance,
+  'raptor:gutter': gutterCat,
+  'freighter:gutter': (s) => { gutterBarge(s); gutterCrane(s); },
   'freighter:office': officeLiner,
   'scout:custody': custodyPicket,
   'stalker:custody': custodyInterdictor,
@@ -929,28 +897,29 @@ const CAPITAL: Record<string, Dress> = {
     s.lamp(-0.6, 0.5, 0, 0.03);
   },
 
-  // a ruin that still works: a boom crane, spot lamps, welded patches and a cargo grab slung under the wing
+  // the Cat grown up: a lit hangar under the bridge, turrets on both hulls, a raised bridge on the big hull, radiators aft
   'raptor:gutter': (s) => {
     const k = s.k;
-    for (const sd of [-1, 1]) {
-      // a welded scab across the wing, with a row of bolts
-      k.box(sd > 0 ? 'patch' : 'paint', [0.34, 0.025, 0.24], [-0.15, 0.13, sd * 0.45], [0, sd * 0.3, 0]);
-      s.bolts(-0.3, 0, sd * 0.45, 0.145, 5);
-      // a floodlight on a stalk, lit
-      k.cyl('dark', 0.01, 0.012, 0.1, [-0.8, 0.12, sd * 0.7], 'y', 5);
-      k.box('hull', [0.05, 0.035, 0.05], [-0.8, 0.185, sd * 0.7]);
-      s.lamp(-0.78, 0.2, sd * 0.7, 0.05);
-      // cable swag along the wing's trailing edge
-      s.pipe(-0.95, -0.2, 0.0, sd * 0.78, 0.01);
+    // the hangar: a dark recess slung under the bridge, a lit slit inside it, a yellow lip
+    k.box('dark', [0.5, 0.07, 0.36], [-0.12, -0.06, 0]);
+    k.box('glow', [0.4, 0.008, 0.008], [-0.12, -0.06, 0.18]);
+    k.box('trim', [0.52, 0.012, 0.02], [-0.12, -0.025, 0.19]);
+    s.lamp(-0.12, -0.08, 0, 0.3, 0.02);
+    // a raised bridge on the big hull, faired, with a lit window line
+    const T: Facet[] = [[-0.45, 0.06, 0.05, 0.0, 0.5], [-0.2, 0.08, 0.08, 0.0, 0.5], [0.0, 0.05, 0.05, 0.0, 0.6]];
+    sleek(s, 'hull', T, 0.11, 0.32);
+    panels(s, T, 7, -0.42, -0.02, 2, 'paint', 0.1, 0.9, 0.11, 0.32);
+    lightLine(s, T, 1, -0.3, -0.05, 0.4, 0.11, 0.32);
+    lightLine(s, T, 5, -0.3, -0.05, 0.4, 0.11, 0.32);
+    // turrets: two on the big hull's back, one on the small
+    for (const [x, y, z] of [[0.35, 0.1, 0.32], [-0.6, 0.11, 0.32], [0.1, 0.07, -0.32]] as V3[]) {
+      k.cyl('dark', 0.045, 0.055, 0.03, [x, y, z], 'y', 10);
+      for (const o of [-0.015, 0.015]) k.cyl('dark', 0.008, 0.008, 0.16, [x + 0.1, y + 0.02, z + o], 'x', 6);
     }
-    // a crane boom on the neck, tipped with a hook
-    k.box('dark', [0.5, 0.03, 0.03], [0.55, 0.14, 0.0], [0, 0, 0.12]);
-    k.cyl('dark', 0.006, 0.006, 0.16, [0.8, 0.07, 0], 'y', 4);
-    k.box('hull', [0.04, 0.025, 0.04], [0.8, -0.02, 0]);
-    // a cargo grab slung under the neck, beside the existing fuel tank
-    for (const sd of [-1, 1]) k.box('dark', [0.22, 0.02, 0.02], [0.35, -0.1, sd * 0.07], [sd * 0.3, 0, 0]);
-    for (let i = 0; i < 3; i++) s.mast(-0.1 - i * 0.18, 0.22, 0.55 - i * 0.55, 0.1 + i * 0.05, 'none');
-    s.vents(-0.8, 0.3, 0.235, 3, 0.2, 0.2);
+    // light lines down both hulls' upper chines, and radiator fins off the big hull's stern
+    for (const f of [0, 6]) lightLine(s, G_CAT_A, f, -0.7, 0.5, 0.5, 0, 0.32);
+    lightLine(s, G_CAT_B, 6, -0.5, 0.3, 0.5, -0.03, -0.32);
+    for (const sd of [-1, 1]) radiator(s, -0.7, 0.1, 0.32 + sd * 0.1, 0.18, 0.1);
   },
   // quiet and swept: thin lit lines along the crescents, recessed sensor blades, one tall antenna
   'warbird:office': (s) => {
@@ -988,13 +957,13 @@ const CAPITAL: Record<string, Dress> = {
 
 /** Rough extent of each capital's hull: nose x, tail x, half-width, deck height. */
 const CAP_EXTENT: Record<string, [number, number, number, number]> = {
-  lancer: [1.1, -1.05, 0.36, 0.17], raptor: [1.2, -0.9, 0.8, 0.2], warbird: [1.0, -0.6, 0.9, 0.18], drone: [0.8, -0.8, 0.7, 0.8], weaver: [1.0, -0.9, 0.7, 0.4],
+  lancer: [1.1, -1.05, 0.36, 0.17], raptor: [0.92, -1.1, 0.45, 0.14], warbird: [1.0, -0.6, 0.9, 0.18], drone: [0.8, -0.8, 0.7, 0.8], weaver: [1.0, -0.9, 0.7, 0.4],
 };
 
 /**
  * What a capital ship has that a fighter has not, to say how big it is: maintenance catwalks with railings along both
- * flanks, a scatter of deck machinery, and a ring of navigation and warning beacons at the extremities. The Office's is
- * left clean (its hulls show nothing they need not) and the Thren's is grown: a third of floating segments and lit nodes.
+ * flanks, a scatter of deck machinery, and a ring of navigation and warning beacons at the extremities. The Office's and the
+ * Gutter's sleek hulls are left clean and the Thren's is grown: a third of floating segments and lit nodes.
  */
 function scale(s: Ship, kind: AlienKind, faction: Faction): void {
   const e = CAP_EXTENT[kind];
@@ -1007,7 +976,7 @@ function scale(s: Ship, kind: AlienKind, faction: Faction): void {
     for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.4; s.lamp(nose * 0.1 - i * 0.15, Math.sin(a) * 0.4, Math.cos(a) * 0.45, 0.05); }
     return;
   }
-  if (faction !== 'office') {
+  if (faction !== 'office' && faction !== 'gutter') {
     // catwalks: a rail and a toe-board each side, posts every few hand-spans, a ladder down at either end
     for (const sd of [-1, 1]) {
       const z = sd * w * 0.62, y = h + 0.04, x0 = tail * 0.7, x1 = nose * 0.55;
@@ -1043,7 +1012,7 @@ export function capitalDesign(kind: AlienKind, faction: Faction): Design | null 
 /** Where each design is torn open: centre x, y (the deck top), z, and the breach's length (x) and width (z). */
 const BREACH: Record<string, [number, number, number, number, number]> = {
   'lancer:custody': [0.2, 0.16, 0, 0.6, 0.24],
-  'raptor:gutter': [-0.55, 0.23, 0, 0.75, 0.8],
+  'raptor:gutter': [-0.2, 0.1, 0.32, 0.45, 0.16],
   'warbird:office': [0.1, 0.15, 0, 0.6, 0.22],
   'drone:voice': [0, 0.62, 0, 0.7, 0.7],
   'freighter:custody': [0.0, 0.16, 0, 0.7, 0.24],

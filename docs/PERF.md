@@ -921,3 +921,24 @@ Counts from the enemy bench lineup (`tools/enemies.html?view=lineup&faction=cust
 angle: `?view=close&cam=-5.4,7.4,6.8&kind=scout&faction=custody`. Shots in `/mnt/project-files/enemy-look-plan/pr-custody/`.
 
 **Not measured:** GPU time on a phone or a real GPU (software rendering here), and the capital's triangle count.
+
+## Pass 34: the Gutter fleet rebuilt as hot rods (2026-12-15)
+
+The Interceptor, Strike fighter and Hunter are new sleek designs (`hulls.ts`, THE SLEEK KIT), each lopsided and built
+round one thing too big for it: the Interceptor's single oversized drive, the Strike fighter's twin hulls and ram
+blade, the Hunter's harpoon lance. Rust and yellow panels, lighter wear (`HULL_LOOK.gutter.worn` 1 to 0.35). The
+oversized crane that every Gutter hull carried as its mark now sits on the Mining barge only (`gutterCrane`). The
+capital is the Strike fighter grown up (hangar under the bridge, raised bridge, turrets, radiators) and skips the
+catwalks and deck clutter; the wreck's breach moved onto the big hull.
+
+| Hull | Before (tris) | After (tris) |
+|---|---|---|
+| Interceptor | 3,980 | 1,182 |
+| Strike fighter | 3,728 | 1,850 |
+| Hunter | 4,026 | 1,626 |
+| Capital (Strike fighter) | 5,412 | 2,612 |
+
+Counts from the bench lineup and `?view=capital&kind=raptor&faction=gutter` (logs its triangles). The bench now also
+hides its stray origin rock in the capital view. Shots in `/mnt/project-files/enemy-look-plan/pr-gutter/`.
+
+**Not measured:** GPU time on a phone or a real GPU (software rendering here).
