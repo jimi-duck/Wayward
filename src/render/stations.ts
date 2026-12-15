@@ -762,7 +762,6 @@ function kellern(k: Kit, g: Group, rnd: () => number, L: Livery, a: StationAnim)
 // ── the Gutter: a port in a gutted freighter under a salvage crane ────────
 
 function gutter(k: Kit, g: Group, rnd: () => number, L: Livery, a: StationAnim): V3 {
-  const patch = (): string => `p${Math.floor(rnd() * PATCH.length)}`;
   // the hub: a faceted drum, chamfered top and bottom, a band of panels and a lit window line round it; the Gutter's
   // look is the fleet's (render/hulls.ts): clean hot-rod forms in worn rust, amber light, no bolted-on junk
   k.lathe('hull', [[0, -3.3], [4.6, -3.1], [6.3, -2.2], [6.8, -1.3], [6.8, 1.7], [6.1, 2.45], [0, 2.45]], [0, 0, 0], 12);
