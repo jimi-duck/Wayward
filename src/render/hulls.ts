@@ -1,3 +1,4 @@
+import { SphereGeometry } from 'three';
 import { Kit, seeded, type V3 } from './kit';
 import { facePoint, facetPlate, type Facet } from './smooth';
 import { membrane, ribTube, shell } from './living';
@@ -139,34 +140,27 @@ function mantlet(s: Ship, x0: number, x1: number, w: number, y: number): void {
 // the colour sits on plates that are all the same size. The fighters and the
 // cruiser are sleek hulls, built further down (THE SLEEK KIT).
 
-/** The Freighter: a spine, a bridge forward, cargo pods in four pairs, two engines. */
+/** The Ore hauler: a bulk carrier, a long low flat-decked hull, a row of hatch covers, the bridge tower aft over the drives. */
 const custodyFreighter: Draw = (s) => {
   const k = s.k;
-  k.box('hull', [2.0, 0.14, 0.16], [-0.05, 0, 0]);
-  k.loft('hull', [[0.5, 0.2, 0.17, 0.09, 0.4], [0.7, 0.2, 0.17, 0.09, 0.4], [0.92, 0.12, 0.12, 0.07], [1.08, 0.02, 0.04, 0.04]], [0, 0.04, 0]);
-  s.plate('paint', 0.8, 0, 0.3, 0.26, 0.19, 0.04);
-  k.box('dark', [0.2, 0.1, 0.18], [0.78, 0.25, 0]);
-  s.slit(0.88, 0.25, 0, 0.012, 0.14);
-  s.lamp(0.9, 0.26, 0, 0.04, 0.14);
-  s.mast(0.7, 0.28, 0.05, 0.28, 'dish');
-  // four pairs of pods in standard frames: a box cradle, a drum, a lit seam
-  for (let i = 0; i < 4; i++) for (const sd of [-1, 1]) {
-    const x = 0.34 - i * 0.37, z = sd * 0.25;
-    k.box('hull', [0.34, 0.3, 0.3], [x, 0, z]);
-    s.plate(i % 2 ? 'paint' : 'patch', x, z, 0.3, 0.26, 0.162, 0.03);
-    k.box('trim', [0.34, 0.025, 0.02], [x, 0, sd * 0.405]);
-    k.box('dark', [0.04, 0.32, 0.32], [x + 0.19, 0, z]);
-    k.box('dark', [0.04, 0.32, 0.32], [x - 0.19, 0, z]);
-    if (i % 2 === 0) s.lamp(x, 0.02, sd * 0.42, 0.05);
-    s.bolts(x - 0.1, x + 0.1, sd * 0.41, 0.1, 3, 0.012);
+  const A: Facet[] = [[-1.05, 0.2, 0.09, 0.1, 0.3], [-0.9, 0.24, 0.11, 0.12, 0.25], [0.7, 0.24, 0.11, 0.12, 0.25], [0.95, 0.13, 0.08, 0.08, 0.5], [1.1, 0.03, 0.03, 0.03, 0.7]];
+  sleek(s, 'hull', A);
+  for (const f of [1, 5]) panels(s, A, f, -0.85, 0.7, 6, 'paint', 0.1, 0.9);
+  for (const f of [0, 6]) panels(s, A, f, -0.85, 0.9, 7, 'paint', 0.1, 0.9);
+  // hatch covers: six raised flat lids with a seam round each
+  for (let i = 0; i < 6; i++) {
+    const x = 0.62 - i * 0.24;
+    k.box('dark', [0.21, 0.02, 0.27], [x, 0.11, 0]);
+    k.box(i % 2 ? 'patch' : 'trim', [0.19, 0.025, 0.25], [x, 0.125, 0]);
   }
-  // spine details: conduit, a tank bank aft, a hatch row
-  s.pipe(-0.9, 0.6, 0.1, 0.06, 0.018);
-  s.pipe(-0.9, 0.6, 0.1, -0.06, 0.018);
-  for (let i = 0; i < 3; i++) k.cyl('paint', 0.07, 0.07, 0.2, [-0.78 + i * 0.1, 0.14, 0], 'z', 8);
-  s.vents(-0.5, 0, 0.1, 3, 0.2, 0.1);
-  k.box('dark', [0.3, 0.26, 0.42], [-1.0, 0, 0]);
-  for (const sd of [-1, 1]) s.bell(-1.2, 0, sd * 0.16, 0.1);
+  // the bridge tower aft: raked, a band of lit windows facing forward
+  const T: Facet[] = [[-1.0, 0.16, 0.0, 0.0, 0.5], [-0.98, 0.17, 0.24, 0.0, 0.35], [-0.76, 0.16, 0.22, 0.0, 0.4], [-0.68, 0.12, 0.12, 0.0, 0.5], [-0.64, 0.02, 0.02, 0.0, 0.7]];
+  sleek(s, 'hull', T, 0.1);
+  for (const f of [7, 0, 6, 1, 5]) panels(s, T, f, -0.95, -0.72, 2, 'paint', 0.1, 0.9, 0.1);
+  k.box('glow', [0.004, 0.025, 0.24], [-0.715, 0.27, 0]); s.lamp(-0.71, 0.27, 0, 0.18, 0.02);
+  s.mast(-0.86, 0.34, 0, 0.14, 'dish');
+  for (const sd of [-1, 1]) drive(s, -1.15, -0.02, sd * 0.12, 0.09, 0.3);
+  s.lamp(1.06, 0.03, 0, 0.03); s.lamp(-0.9, 0.36, 0, 0.025);
 };
 
 // ═════════════════════════ THE OFFICE OF PEACE ═════════════════════════
@@ -808,6 +802,94 @@ const gutterLance: Draw = (s) => {
   s.lamp(0.3, 0.06, 0, 0.04); s.lamp(1.12, 0.03, 0, 0.025);
 };
 
+// Independent traffic: free traders, each class its own clean working hull, painted in its owner's livery (look.ts LIVERIES).
+/** The Courier: small and quick, a slim hull, swept tail blades, one drive. */
+const indieCourier: Draw = (s) => {
+  const A: Facet[] = [[-0.9, 0.08, 0.06, 0.05, 0.5], [-0.5, 0.12, 0.09, 0.07, 0.5], [0.2, 0.13, 0.1, 0.07, 0.5], [0.7, 0.07, 0.06, 0.04, 0.6], [1.0, 0.015, 0.015, 0.015, 0.8]];
+  sleek(s, 'hull', A); panels(s, A, 7, -0.7, 0.8, 5, 'paint', 0.05, 0.95); for (const f of [0, 6]) panels(s, A, f, -0.7, 0.8, 5, 'paint', 0.1, 0.9);
+  for (const f of [1, 5]) panels(s, A, f, -0.8, 0.6, 1, 'trim', 0.35, 0.55);
+  sleek(s, 'dark', [[0.25, 0.06, 0.04, 0.0, 0.6], [0.5, 0.08, 0.06, 0.0, 0.6], [0.75, 0.02, 0.02, 0.0, 0.7]], 0.08);
+  for (const sd of [-1, 1]) { blade(s, [[-0.3, 0.12 * sd], [-0.65, 0.38 * sd], [-0.8, 0.38 * sd], [-0.75, 0.1 * sd]], 0.025, 0, 0); s.lamp(-0.72, 0.0, 0.4 * sd, 0.03); }
+  drive(s, -1.02, 0, 0, 0.08, 0.35); s.lamp(0.95, 0.0, 0, 0.03);
+};
+/** The Tramp freighter: one broad cargo body behind a raised bridge, hatches and side doors flush in the plating. */
+const indieTramp: Draw = (s) => {
+  const k = s.k;
+  const A: Facet[] = [[-1.0, 0.15, 0.11, 0.1, 0.35], [-0.8, 0.22, 0.15, 0.13, 0.25], [0.35, 0.22, 0.15, 0.13, 0.25], [0.72, 0.14, 0.1, 0.09, 0.45], [0.98, 0.05, 0.04, 0.035, 0.7], [1.08, 0.012, 0.012, 0.012, 0.8]];
+  sleek(s, 'hull', A);
+  panels(s, A, 7, -0.72, 0.3, 4, 'paint', 0.06, 0.94);
+  for (const f of [0, 6]) panels(s, A, f, -0.72, 0.3, 4, 'paint', 0.1, 0.9);
+  for (const f of [1, 5]) panels(s, A, f, -0.7, 0.28, 4, 'patch', 0.12, 0.88);
+  for (const f of [0, 6]) panels(s, A, f, 0.38, 0.9, 2, 'paint', 0.1, 0.9);
+  panels(s, A, 7, 0.38, 0.9, 2, 'paint', 0.06, 0.94);
+  for (let i = 0; i < 5; i++) k.box('trim', [0.012, 0.004, 0.2], [-0.72 + i * 0.255, 0.155, 0]);
+  const B: Facet[] = [[0.3, 0.13, 0.0, 0.0, 0.5], [0.38, 0.14, 0.09, 0.0, 0.4], [0.62, 0.11, 0.07, 0.0, 0.5], [0.72, 0.02, 0.02, 0.0, 0.7]];
+  sleek(s, 'hull', B, 0.15); panels(s, B, 7, 0.38, 0.6, 1, 'paint', 0.1, 0.9, 0.15);
+  for (const sd of [-1, 1]) k.add('glow', facetPlate(B, sd > 0 ? 1 : 5, 0.42, 0.6, 0.35, 0.55, 0.003, 0.003, 0.001), [0, 0.15, 0]);
+  s.mast(0.4, 0.24, 0.05, 0.12, 'dish');
+  for (const sd of [-1, 1]) drive(s, -1.1, 0, sd * 0.1, 0.08, 0.3);
+  s.lamp(1.0, 0.03, 0.04, 0.025); s.lamp(1.0, 0.03, -0.04, 0.025); s.lamp(-0.95, 0.12, 0, 0.025);
+};
+/** The Prospector: a compact hull, a cutting head faired into the nose, two ore sponsons low on the flanks. */
+const indieProspector: Draw = (s) => {
+  const k = s.k;
+  const A: Facet[] = [[-0.62, 0.13, 0.1, 0.08, 0.45], [-0.35, 0.19, 0.13, 0.11, 0.4], [0.25, 0.18, 0.12, 0.1, 0.45], [0.5, 0.12, 0.09, 0.08, 0.55], [0.58, 0.1, 0.08, 0.07, 0.6]];
+  sleek(s, 'hull', A);
+  panels(s, A, 7, -0.5, 0.45, 3, 'paint', 0.06, 0.94);
+  for (const f of [0, 6]) panels(s, A, f, -0.5, 0.45, 3, 'paint', 0.1, 0.9);
+  for (const f of [1, 5]) panels(s, A, f, -0.5, 0.4, 3, 'hull', 0.15, 0.85);
+  k.cyl('dark', 0.085, 0.1, 0.06, [0.6, 0, 0], 'x', 12);
+  k.cyl('trim', 0.012, 0.08, 0.34, [0.8, 0, 0], 'x', 10);
+  for (let i = 0; i < 4; i++) k.ring('dark', 0.07 - i * 0.016, 0.006, [0.68 + i * 0.07, 0, 0], 'x', 10);
+  const P: Facet[] = [[-0.5, 0.04, 0.05, 0.05, 0.5], [-0.3, 0.08, 0.09, 0.08, 0.4], [0.15, 0.08, 0.09, 0.08, 0.4], [0.3, 0.03, 0.04, 0.04, 0.6]];
+  for (const sd of [-1, 1]) {
+    sleek(s, 'patch', P, -0.05, sd * 0.22);
+    panels(s, P, sd > 0 ? 1 : 5, -0.25, 0.12, 2, 'paint', 0.2, 0.8, -0.05, sd * 0.22);
+  }
+  sleek(s, 'dark', [[0.05, 0.07, 0.04, 0.0, 0.6], [0.3, 0.08, 0.05, 0.0, 0.6], [0.45, 0.02, 0.02, 0.0, 0.7]], 0.12);
+  drive(s, -0.74, 0, 0, 0.1, 0.3);
+  s.lamp(0.48, 0.1, 0.1, 0.035); s.lamp(0.48, 0.1, -0.1, 0.035);
+};
+/** The Gas tanker: a slim spine carrying four spheres in a cradle, a cab forward and a drive block aft. */
+const indieTanker: Draw = (s) => {
+  const k = s.k;
+  const cab: Facet[] = [[0.62, 0.12, 0.1, 0.08, 0.45], [0.85, 0.12, 0.1, 0.08, 0.5], [1.02, 0.05, 0.04, 0.04, 0.7]];
+  sleek(s, 'hull', cab); panels(s, cab, 7, 0.65, 0.98, 2, 'paint'); for (const f of [0, 6]) panels(s, cab, f, 0.65, 0.98, 2, 'paint');
+  sleek(s, 'dark', [[-0.95, 0.04, 0.04, 0.04, 0.5], [0.62, 0.04, 0.04, 0.04, 0.5]]);
+  const ball = new SphereGeometry(0.16, 14, 10);
+  for (let i = 0; i < 4; i++) {
+    const x = 0.42 - i * 0.36;
+    k.add(i === 1 ? 'patch' : 'paint', ball, [x, 0, 0]);
+    k.ring('hull', 0.165, 0.014, [x, 0, 0], 'y', 24);
+    for (const sd of [-1, 1]) s.beam('hull', [x - 0.12, -0.1, sd * 0.1], [x + 0.12, -0.1, sd * 0.1], 0.02, 0.02);
+  }
+  const D: Facet[] = [[-1.05, 0.12, 0.1, 0.1, 0.4], [-0.85, 0.13, 0.11, 0.11, 0.4], [-0.75, 0.06, 0.05, 0.05, 0.6]];
+  sleek(s, 'hull', D); panels(s, D, 7, -1.0, -0.8, 1, 'paint');
+  drive(s, -1.12, 0, 0, 0.09, 0.2);
+  s.lamp(1.0, 0.03, 0.05, 0.025); s.lamp(1.0, 0.03, -0.05, 0.025);
+};
+/** The Passenger liner: one long clean hull in the owner's colour, a band of lit windows down each side, a ring amidships. */
+const indiePacket: Draw = (s) => {
+  const k = s.k;
+  const A: Facet[] = [[-1.0, 0.1, 0.09, 0.08, 0.4], [-0.7, 0.14, 0.12, 0.1, 0.4], [0.5, 0.14, 0.12, 0.1, 0.4], [0.9, 0.07, 0.06, 0.05, 0.6], [1.08, 0.015, 0.015, 0.015, 0.8]];
+  sleek(s, 'paint', A);
+  panels(s, A, 7, -0.85, 0.85, 8, 'hull', 0.2, 0.8);
+  for (const f of [1, 5]) { panels(s, A, f, -0.75, 0.6, 1, 'dark', 0.42, 0.58); k.add('glow', facetPlate(A, f, -0.72, 0.58, 0.47, 0.53, 0.004, 0.003, 0.001)); }
+  k.ring('hull', 0.2, 0.035, [-0.1, 0, 0], 'x', 28); k.ring('trim', 0.2, 0.012, [-0.1, 0, 0], 'x', 28);
+  for (const sd of [-1, 1]) { blade(s, [[-0.6, 0.1 * sd], [-0.85, 0.3 * sd], [-1.0, 0.3 * sd], [-0.95, 0.1 * sd]], 0.02, 0, 0, 'hull', 'paint'); drive(s, -1.1, 0, sd * 0.07, 0.06, 0.2); }
+  s.lamp(1.0, 0.03, 0, 0.03);
+};
+const INDIE_DESIGNS: Record<string, Draw> = { courier: indieCourier, tramp: indieTramp, prospector: indieProspector, tanker: indieTanker, packet: indiePacket };
+
+/** An independent trader's hull by its class (sim VARIANTS id), or null if the class has none. */
+export function indieDesign(variant: string): Design | null {
+  const draw = INDIE_DESIGNS[variant];
+  if (!draw) return null;
+  const s = new Ship(seeded(variant.length * 37 + variant.charCodeAt(0)));
+  draw(s);
+  return { k: s.k, engines: s.engines, lamps: s.lamps };
+}
+
 const DESIGNS_BASE: Record<string, Draw> = {
   'scout:gutter': gutterDart,
   'stalker:gutter': gutterLance,
@@ -1015,7 +1097,7 @@ const BREACH: Record<string, [number, number, number, number, number]> = {
   'raptor:gutter': [-0.2, 0.1, 0.32, 0.45, 0.16],
   'warbird:office': [0.1, 0.15, 0, 0.6, 0.22],
   'drone:voice': [0, 0.62, 0, 0.7, 0.7],
-  'freighter:custody': [0.0, 0.16, 0, 0.7, 0.24],
+  'freighter:custody': [0.0, 0.12, 0, 0.7, 0.3],
 };
 
 /** A design, torn open and cold, for the dead hulks. */
