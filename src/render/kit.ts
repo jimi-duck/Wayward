@@ -249,6 +249,23 @@ export const PERTURB = /* glsl */ `
     return (l > 1e-20 && l == l) ? p * inversesqrt(l) : n;
   }`;
 
+/**
+ * Turning parts (a Voice drum, a gimbal cage): seconds of game time, shared by every kit material. A part spins about its
+ * model's +X axis at the rate it was built with (`Kit.spin`), in the vertex shader, so it costs no draw and no upload.
+ * Time wraps at SPIN_LOOP and rates are whole turns per loop, so the wrap never shows.
+ */
+export const SPIN_TIME = { value: 0 };
+export const SPIN_LOOP = 600;
+
+/** Patch a material's vertex shader to turn `kitSpin` parts (needs the USE_KITSPIN define, which Kit.build sets). */
+export function spinShader(shader: { uniforms: Record<string, { value: unknown }>; vertexShader: string }): void {
+  shader.uniforms.uSpinT = SPIN_TIME;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\n#ifdef USE_KITSPIN\nattribute float kitSpin; uniform float uSpinT;\nmat2 kitTurn() { float a = kitSpin * uSpinT, c = cos(a), s = sin(a); return mat2(c, s, -s, c); }\n#endif')
+    .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n#ifdef USE_KITSPIN\nobjectNormal.yz = kitTurn() * objectNormal.yz;\n#endif')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_KITSPIN\ntransformed.yz = kitTurn() * transformed.yz;\n#endif');
+}
+
 /** The sky's light on every kit surface that faces away from the key: a faint rim in the nebula's colour (set by the environment). */
 export const WORLD_RIM = { value: new Color(0.03, 0.035, 0.07) };
 
@@ -292,6 +309,7 @@ export function metal(o: MetalOptions): MeshStandardMaterial {
     color: o.tint, map, roughness: o.roughness ?? 0.62, metalness: o.metalness ?? 0.55, envMapIntensity: 0.9,
     emissive: o.emissive ?? new Color(0, 0, 0),
   });
+  m.userData.kitSpin = true;
   const scale = o.scale ?? 0.9, strength = o.bump ?? 0.004, worn = o.worn ?? 0, painted = o.painted ? 1 : 0;
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uKitBump = { value: bump };
@@ -309,6 +327,7 @@ export function metal(o: MetalOptions): MeshStandardMaterial {
     shader.uniforms.uRimK = { value: o.rim ?? 1 };
     if (o.engine) shader.uniforms.uEngine = { value: o.engine };
     shader.uniforms.uKitStrength = { value: strength };
+    spinShader(shader);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vKitP; varying vec3 vKitN; uniform float uKitScale;\n#ifdef USE_KITOCC\nattribute float kitOcc;\n#endif\nvarying float vKitOcc;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKitP = position * uKitScale; vKitN = normal;\n#ifdef USE_KITOCC\nvKitOcc = kitOcc;\n#else\nvKitOcc = 0.0;\n#endif');
@@ -456,7 +475,7 @@ function along(g: BufferGeometry, axis: Axis): BufferGeometry {
 
 /** Split triangles whose longest edge passes `maxEdge` (always across the longest edge), keeping flat normals, uv and wear. */
 function splitLong(g: BufferGeometry, maxEdge: number): BufferGeometry {
-  const names = ['position', 'normal', 'uv', 'wear'].filter((a) => g.attributes[a]);
+  const names = ['position', 'normal', 'uv', 'wear', 'kitSpin'].filter((a) => g.attributes[a]);
   const size = names.map((a) => g.attributes[a]!.itemSize);
   const out: number[][] = names.map(() => []);
   const V = (i: number): number[][] => names.map((a, k) => Array.from({ length: size[k]! }, (_, c) => g.attributes[a]!.array[i * size[k]! + c]!));
@@ -489,6 +508,24 @@ export class Kit {
 
   private count = 0;
 
+  /** The turn rate given to parts as they are added (rad/s about +X), set inside `spin`. */
+  private turning = 0;
+
+  /** A hulk's kit: nothing in it turns. */
+  still = false;
+
+  /**
+   * Parts added inside `fn` turn about the model's +X axis at `rate` rad/s (the shader does it: see SPIN_TIME). The axis
+   * runs through y = z = 0, so only parts centred on it should turn. Rates round to whole turns per SPIN_LOOP.
+   */
+  spin(rate: number, fn: () => void): void {
+    const step = (Math.PI * 2) / SPIN_LOOP;
+    const before = this.turning;
+    this.turning = this.still ? 0 : Math.round(rate / step) * step;
+    fn();
+    this.turning = before;
+  }
+
   add(key: string, geo: BufferGeometry, pos: V3 = [0, 0, 0], rot: V3 = [0, 0, 0], scale: V3 = [1, 1, 1]): void {
     this.addMatrix(key, geo, M.compose(P.set(...pos), Q.setFromEuler(E.set(...rot)), S.set(...scale)));
   }
@@ -501,8 +538,9 @@ export class Kit {
    */
   addMatrix(key: string, geo: BufferGeometry, m: Matrix4): void {
     const g = geo.index ? geo.toNonIndexed() : geo.clone();
-    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'wear', 'kitOcc'].includes(k)) g.deleteAttribute(k);
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'wear', 'kitOcc', 'kitSpin'].includes(k)) g.deleteAttribute(k);
     const n = g.attributes.position!.count, tone = toneOf(this.count++);
+    if (this.turning !== 0) g.setAttribute('kitSpin', new BufferAttribute(new Float32Array(n).fill(this.turning), 1));
     const wear = new Float32Array(n * 2), edge = g.attributes.wear;
     for (let i = 0; i < n; i++) { wear[i * 2] = edge ? edge.getX(i) : 0; wear[i * 2 + 1] = tone; }
     g.setAttribute('wear', new BufferAttribute(wear, 2));
@@ -709,12 +747,19 @@ export class Kit {
     for (const [key, list] of this.parts) {
       const mat = mats[key];
       if (!mat) continue;
+      // parts that turn carry a rate; the rest of the key then carries a zero one, since a merge needs every part alike
+      if (list.some((p) => p.attributes.kitSpin)) for (const p of list) if (!p.attributes.kitSpin) p.setAttribute('kitSpin', new BufferAttribute(new Float32Array(p.attributes.position!.count), 1));
       const merged = mergeGeometries(list);
       if (!merged) continue;
       merged.computeBoundingSphere();
       // every kit mesh carries the occlusion attribute (zero where none was baked), so the metal shader can read it
       if (!merged.attributes.kitOcc) merged.setAttribute('kitOcc', new BufferAttribute(new Float32Array(merged.attributes.position!.count), 1));
       if ((mat as MeshStandardMaterial).isMeshStandardMaterial) (mat as MeshStandardMaterial).defines = { ...(mat as MeshStandardMaterial).defines, USE_KITOCC: '' };
+      // a material that turns parts (spinShader) is shared by hulls that have none: those read a zero rate
+      if (mat.userData.kitSpin) {
+        if (!merged.attributes.kitSpin) merged.setAttribute('kitSpin', new BufferAttribute(new Float32Array(merged.attributes.position!.count), 1));
+        mat.defines = { ...mat.defines, USE_KITSPIN: '' };
+      }
       const mesh = new Mesh(merged, mat);
       mesh.name = key;
       g.add(mesh);

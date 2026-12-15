@@ -737,14 +737,17 @@ const officeCrescent: Draw = (s) => {
 // Voice: machines. Two counter-set toothed drums on one faired axle; a gimbal eye.
 const V_HUB: Facet[] = [[-0.85, 0.08, 0.08, 0.08, 0.5], [-0.65, 0.13, 0.13, 0.13, 0.45], [0.55, 0.13, 0.13, 0.13, 0.45], [0.8, 0.09, 0.09, 0.09, 0.5]];
 /** One toothed drum on the axle: a heavy ring, an inner race, spokes, a crown of teeth and lit working slits. */
-function drum(s: Ship, x: number, r: number, coat: string, phase: number): void {
+function drum(s: Ship, x: number, r: number, coat: string, phase: number, rate: number): void {
   const k = s.k;
-  k.ring(coat, r, 0.07, [x, 0, 0], 'x', 40);
-  k.ring('dark', r - 0.08, 0.025, [x, 0, 0], 'x', 40);
-  const teeth = 20;
-  for (let i = 0; i < teeth; i++) { const a = (i / teeth) * Math.PI * 2 + phase; k.box('patch', [0.16, 0.05, 0.06], [x, Math.sin(a) * (r + 0.07), Math.cos(a) * (r + 0.07)], [a, 0, 0]); }
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + phase; s.beam('hull', [x, 0, 0], [x, Math.sin(a) * (r - 0.08), Math.cos(a) * (r - 0.08)], 0.04, 0.05); }
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + phase + 0.5; s.lamp(x + (x < 0 ? -0.06 : 0.06), Math.sin(a) * (r - 0.08), Math.cos(a) * (r - 0.08), 0.03); }
+  // the whole wheel turns on the axle (Kit.spin): rim, teeth, spokes and the lit slits between them
+  k.spin(rate, () => {
+    k.ring(coat, r, 0.07, [x, 0, 0], 'x', 40);
+    k.ring('dark', r - 0.08, 0.025, [x, 0, 0], 'x', 40);
+    const teeth = 20;
+    for (let i = 0; i < teeth; i++) { const a = (i / teeth) * Math.PI * 2 + phase; k.box('patch', [0.16, 0.05, 0.06], [x, Math.sin(a) * (r + 0.07), Math.cos(a) * (r + 0.07)], [a, 0, 0]); }
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + phase; s.beam('hull', [x, 0, 0], [x, Math.sin(a) * (r - 0.08), Math.cos(a) * (r - 0.08)], 0.04, 0.05); }
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + phase + 0.5; k.box('glow', [0.012, 0.03, 0.05], [x + (x < 0 ? -0.075 : 0.075), Math.sin(a) * (r - 0.08), Math.cos(a) * (r - 0.08)], [a, 0, 0]); }
+  });
 }
 /** The Grinder: two toothed drums on one faired axle, the beam emitter forward, one drive astern. */
 const voiceMill: Draw = (s) => {
@@ -752,8 +755,8 @@ const voiceMill: Draw = (s) => {
   sleek(s, 'hull', V_HUB);
   for (const f of [7, 0, 6, 1, 5]) panels(s, V_HUB, f, -0.6, 0.5, 4, 'paint', 0.12, 0.88);
   for (const f of [0, 6]) lightLine(s, V_HUB, f, -0.55, 0.45, 0.5);
-  drum(s, -0.25, 0.62, 'hull', 0);
-  drum(s, 0.32, 0.5, 'paint', 0.16);
+  drum(s, -0.25, 0.62, 'hull', 0, -0.45);
+  drum(s, 0.32, 0.5, 'paint', 0.16, 0.6);
   k.cyl('paint', 0.1, 0.14, 0.18, [0.88, 0, 0], 'x', 14); k.cyl('glow', 0.06, 0.06, 0.01, [0.98, 0, 0], 'x', 12); s.lamp(1.0, 0, 0, 0.05);
   drive(s, -1.0, 0, 0, 0.09, 0.2);
 };
@@ -761,8 +764,9 @@ const voiceMill: Draw = (s) => {
 const voiceGimbal: Draw = (s) => {
   const k = s.k;
   k.ring('paint', 0.48, 0.035, [0, 0, 0], 'x', 36);
-  k.ring('hull', 0.38, 0.03, [0, 0, 0], 'y', 36);
-  k.ring('patch', 0.3, 0.025, [0, 0, 0], 'z', 32);
+  // the two inner rings tumble slowly, each its own way, about the long axis: the eye inside holds still
+  k.spin(0.5, () => k.ring('hull', 0.38, 0.03, [0, 0, 0], 'y', 36));
+  k.spin(-0.32, () => k.ring('patch', 0.3, 0.025, [0, 0, 0], 'z', 32));
   k.lathe('dark', [[0, -0.2], [0.14, -0.14], [0.2, 0], [0.14, 0.14], [0, 0.2]], [0, 0, 0], 16);
   k.ring('trim', 0.1, 0.015, [0.18, 0, 0], 'x', 16); k.cyl('glow', 0.07, 0.07, 0.01, [0.2, 0, 0], 'x', 14); s.lamp(0.22, 0, 0, 0.06);
   for (const a of [Math.PI, Math.PI + 2.1, Math.PI - 2.1]) { const e: V3 = [Math.cos(a) * 1.0, Math.sin(a) * 0.2, Math.sin(a) * 0.9]; s.beam('dark', [Math.cos(a) * 0.2, 0, Math.sin(a) * 0.2], e, 0.018, 0.018); s.lamp(e[0], e[1], e[2], 0.025); }
@@ -901,7 +905,7 @@ const CAPITAL: Record<string, Dress> = {
   // a mill grown to a foundry: a third drum aft, radiator vanes off the axle, the hub housing lit along its length
   'drone:voice': (s) => {
     const k = s.k;
-    drum(s, -0.68, 0.42, 'paint', 0.3);
+    drum(s, -0.68, 0.42, 'paint', 0.3, 0.35);
     for (const f of [1, 5, 7]) lightLine(s, V_HUB, f, -0.6, 0.5, 0.3);
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
@@ -980,6 +984,7 @@ export function deadDesign(kind: AlienKind, faction: Faction): Design | null {
   const b = BREACH[`${kind}:${faction}`];
   if (!draw || !b) return null;
   const s = new Ship(seeded(kind.length * 31 + kind.charCodeAt(0) + faction.length * 7));
+  s.k.still = true; // a hulk's drums have stopped
   draw(s);
   const k = s.k, rnd = seeded(kind.length * 57 + faction.length * 13 + 5), [x, y, z, w, d] = b;
   // the hole: a dark recess, scorched round the edge

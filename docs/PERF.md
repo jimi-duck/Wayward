@@ -998,7 +998,23 @@ and lit lines on the hub. Capital catwalks and deck clutter (`scale`) are now Cu
 | Voice probe | 3,674 | 1,948 |
 | Capital (Grinder) | 8,132 | 5,454 |
 
-The drums do not turn yet: a moving part needs a per-vertex spin in the hull shader (plan step 8).
+The drums turn since pass 38.
 Shots in `/mnt/project-files/enemy-look-plan/pr-voice/`.
+
+**Not measured:** GPU time on a phone or a real GPU (software rendering here).
+
+## Pass 38: turning parts, in the vertex shader (2026-12-15)
+
+A kit part built inside `Kit.spin(rate, fn)` carries a `kitSpin` rate (rad/s about the model's +X axis). The kit metal
+shader and the hull lamp material (`spinShader`, under `USE_KITSPIN`) turn those vertices and normals by
+`kitSpin * SPIN_TIME`, so a moving part costs no draw, no upload and no extra mesh: the batched hulls stay one
+InstancedMesh per material. `SPIN_TIME` is the enemy view's clock, wrapped at `SPIN_LOOP` (600 s), and rates round to
+whole turns per loop so the wrap never shows. Every kit mesh of a material that can turn carries the attribute (zero on
+still parts): 4 bytes a vertex. Hulks are built `still`.
+
+Turning now: the Grinder's two drums (opposite ways, with the lit slits that were lamp sprites), the capital's third
+drum, and the Voice probe's two inner gimbal rings. Shadows do not turn (the caster has its own depth material): the
+drum is round, so the shadow is the same. Bench: `tools/enemies.html?view=close&kind=drone&faction=voice&spin=<s>`
+holds the parts at that moment. Shots in `/mnt/project-files/enemy-look-plan/pr-spin/`.
 
 **Not measured:** GPU time on a phone or a real GPU (software rendering here).
