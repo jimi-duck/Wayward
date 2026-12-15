@@ -6,6 +6,7 @@ import { CylinderGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, Perspe
 import { Environment } from '../src/render/environment';
 import { skyFor } from '../src/render/sky';
 import { EnemyView } from '../src/render/enemies';
+import { LIVERIES } from '../src/render/look';
 import { Effects } from '../src/render/fx';
 import { Post } from '../src/render/post';
 import { TIERS, tierIndex } from '../src/render/quality';
@@ -13,7 +14,7 @@ import { createRenderer, fitRenderer } from '../src/render/renderer';
 import { glowTexture } from '../src/render/textures';
 import { Streaks } from '../src/render/streaks';
 import { WeaponView } from '../src/render/weapons';
-import { ALIEN_ORDER, ALIEN_TYPES, JINK_ROLL, VARIANT_ORDER, VARIANTS, spawnAlien, type Alien, type EliteId, type Faction, type Shot } from '../src/sim/enemies';
+import { ALIEN_ORDER, ALIEN_TYPES, INDIE, JINK_ROLL, VARIANT_ORDER, VARIANTS, spawnAlien, type Alien, type EliteId, type Faction, type Shot } from '../src/sim/enemies';
 import { Rng } from '../src/sim/rng';
 import { newShip } from '../src/sim/ship';
 import type { Bolt, Torpedo } from '../src/sim/weapons';
@@ -76,7 +77,24 @@ const tag = (pos: Vector3, name: string, info: string): void => {
 // ?focus=<variant id> in the lineup: the camera orbits that hull and the label says all of it
 let orbitTarget = new Vector3(0, 0, 0), orbitDist = 14, orbitAz = Number(params.get('az') ?? String(Math.PI + 0.3)), orbitEl = Number(params.get('el') ?? '0.12');
 
-if (view === 'lineup') {
+if (view === 'lineup' && params.get('indie') === '1') {
+  // ?indie=1: the independent traders, a row per class, one hull in each livery (ids chosen so each lands on its own)
+  const gap = 6, n = LIVERIES.length;
+  INDIE.forEach((id, ri) => {
+    const v = VARIANTS[id]!;
+    const done = new Set<number>();
+    for (let i = 0; done.size < n && i < 400; i++) {
+      const al = spot(v.kind, v.faction, 0, -ri * 5, done.size * gap - (n - 1) * gap / 2, Math.PI * 0.75, id);
+      const liv = ((al.id * 2654435761) >>> 0) % n;
+      if (done.has(liv)) { aliens.pop(); continue; }
+      al.z = (liv - (n - 1) / 2) * gap; done.add(liv);
+      stands.push([0, -ri * 5 - al.r * 0.9, al.z, al.r]);
+      if (liv === 0) tag(new Vector3(0, -ri * 5 + 1.4, al.z - gap * 0.6), v.label, `${enemies.hullInfo(v.kind, v.faction, id).tris} tris`);
+    }
+  });
+  orbitTarget = new Vector3(0, -10, 0);
+  orbitDist = Number(params.get('dist') ?? '34');
+} else if (view === 'lineup') {
   // every faction's hulls on stanchions, a row each, in the order they unlock: ?faction=custody for one row,
   // ?elite=armoured|swift|... dresses them all, ?capital=1 adds the boss hull at the end of each row.
   // Drag to orbit, wheel to zoom, ?focus=<variant id> to look at one, ?az= ?el= ?dist= to set the view.
@@ -92,7 +110,7 @@ if (view === 'lineup') {
       const x = 0, y = -ri * 7, z = focus ? 0 : (i - (ids.length - 1) / 2) * gap;
       const al = spot(v.kind, f, x, y, z, Math.PI * 0.75, id, eliteParam);
       al.hp = al.maxHp;
-      const info = enemies.hullInfo(v.kind, f);
+      const info = enemies.hullInfo(v.kind, f, id);
       const at = new Vector3(x, y + 1.4, z);
       tag(at, `${v.label} · ${f}`, only1 || focus ? `${info.tris} tris · ${info.feel}` : `${info.tris} tris`);
       if (focus === id) orbitTarget = new Vector3(x, y, z);
@@ -129,9 +147,12 @@ if (view === 'lineup') {
   console.log('capital triangles', tris);
   scene.add(hull);
 } else if (view === 'close') {
-  const kind = (params.get('kind') ?? 'lancer') as Alien['kind'];
-  const f = (params.get('faction') as Faction | null) ?? ALIEN_TYPES[kind].faction;
-  spot(kind, f, 0, 0, 0, Number(params.get('face') ?? '2.4'));
+  // ?variant=courier|tramp|... shows an independent trader; ?id= picks its hull id (and so its livery)
+  const vr = params.get('variant'), vd = vr ? VARIANTS[vr] : undefined;
+  const kind = (vd?.kind ?? params.get('kind') ?? 'lancer') as Alien['kind'];
+  const f = (vd?.faction ?? params.get('faction') as Faction | null) ?? ALIEN_TYPES[kind].faction;
+  const one = spot(kind, f, 0, 0, 0, Number(params.get('face') ?? '2.4'), vr ?? undefined);
+  if (params.get('id')) one.id = Number(params.get('id'));
   aliens[0]!.r = Number(params.get('r') ?? '5');
   aliens[0]!.hitT = Number(params.get('hit') ?? '0');
 } else {

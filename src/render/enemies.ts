@@ -6,13 +6,13 @@ import {
 import { STEP } from '../core/loop';
 import type { Boss } from '../sim/bosses';
 import {
-  ALIEN_ORDER, ALIEN_TYPES, BEAM_FIRE, BEAM_LEN, JINK_ROLL, type Alien, type AlienKind, type EliteId, type Faction, type Shot, type Web,
+  ALIEN_ORDER, ALIEN_TYPES, BEAM_FIRE, BEAM_LEN, INDIE, JINK_ROLL, type Alien, type AlienKind, type EliteId, type Faction, type Shot, type Web,
 } from '../sim/enemies';
 import { instancedCaster } from './casters';
 import { Kit, metal, seeded, type V3 } from './kit';
-import { GLOW, HULL_LOOK } from './look';
+import { GLOW, HULL_LOOK, LIVERIES } from './look';
 import { FleshMaterial } from './living';
-import { capitalDesign, designFor, eliteDesign, type Extent } from './hulls';
+import { capitalDesign, designFor, eliteDesign, indieDesign, type Extent } from './hulls';
 import type { Effects } from './fx';
 import { STREAK, type Streaks } from './streaks';
 import { markHull } from './covenant';
@@ -327,17 +327,22 @@ const FEEL: Record<Faction, { roughness: number; metalness: number; finish: stri
   thren: { roughness: 0.15, metalness: 0.1, finish: 'wet grown shell, Cyrite crystal' },
 };
 
+/** An independent trader's paint: a cared-for working finish, smoother than the Gutter's salvage. */
+const INDIE_FEEL = { roughness: 0.6, metalness: 0.35, finish: 'painted working hull' };
+/** Which livery a trader wears: fixed by its id, spread evenly. */
+const INDIE_SET: ReadonlySet<string> = new Set(INDIE);
+const liveryOf = (id: number): number => ((id * 2654435761) >>> 0) % LIVERIES.length;
 const factionMats = new Map<string, Record<string, Material>>();
 /**
  * A faction's metal. `grain` multiplies the plating's repeats per model unit: a capital ship is drawn five times the
  * size of a fighter, so on the fighter's grain its plates would be slabs; finer grain gives it panels and seams.
  */
-function factionMaterials(f: Faction, grain = 1): Record<string, Material> {
-  const id = `${f}:${grain}`;
+function factionMaterials(f: Faction, grain = 1, livery = -1): Record<string, Material> {
+  const id = `${f}:${grain}:${livery}`;
   let m = factionMats.get(id);
   if (!m) {
-    const l = HULL_LOOK[f];
-    const feel = FEEL[f];
+    const l = livery >= 0 ? LIVERIES[livery]! : HULL_LOOK[f];
+    const feel = livery >= 0 ? INDIE_FEEL : FEEL[f];
     const coat = { painted: true, worn: Math.min(1, l.worn + (grain > 1 ? 0.12 : 0)), roughness: feel.roughness + 0.1, metalness: feel.metalness * 0.4, engine: NEON[f].clone().multiplyScalar(0.12) };
     const lit = (c: number, k: number) => new MeshStandardMaterial({ color: c, emissive: new Color(c).multiplyScalar(k), roughness: 0.4, metalness: 0.2 });
     m = {
@@ -614,9 +619,10 @@ export class EnemyView {
   }
 
   /** What a hull is made of, for the review benches: triangles in the fighter's model and in the capital's, and its metal. */
-  hullInfo(kind: AlienKind, faction: Faction): { tris: number; capitalTris: number; feel: string } {
+  hullInfo(kind: AlienKind, faction: Faction, variant = ''): { tris: number; capitalTris: number; feel: string } {
     const count = (g: Group) => { let n = 0; for (const c of g.children as Mesh[]) { const geo = c.geometry; n += (geo.index ? geo.index.count : geo.attributes.position!.count) / 3; } return n; };
     const f = FEEL[faction];
+    if (INDIE_SET.has(variant)) return { tris: count(this.indie(variant, 0).root), capitalTris: 0, feel: `rough ${INDIE_FEEL.roughness} · metal ${INDIE_FEEL.metalness} · ${INDIE_FEEL.finish}` };
     return { tris: count(this.model(kind, faction).root), capitalTris: count(this.capitalModel(kind, faction).root), feel: `rough ${f.roughness} · metal ${f.metalness} · ${f.finish}` };
   }
 
@@ -632,6 +638,23 @@ export class EnemyView {
     return m;
   }
 
+  /** The model key of one hull: its kind and faction, or an independent trader's class and livery. */
+  private keyOf(al: Alien): string { return INDIE_SET.has(al.variant) ? `${al.variant}:L${liveryOf(al.id)}` : `${al.kind}:${al.faction}`; }
+
+  /** An independent trader's hull in one livery, built once. */
+  private indie(variant: string, livery: number): Model {
+    const key = `${variant}:L${livery}`;
+    let m = this.models.get(key);
+    if (!m) {
+      const d = indieDesign(variant)!;
+      m = { root: d.k.build(factionMaterials('gutter', 1, livery), 0.04), engines: d.engines, lamps: d.lamps, lampColour: LAMP.gutter };
+      this.models.set(key, m);
+    }
+    return m;
+  }
+
+  private modelOf(al: Alien): Model { return INDIE_SET.has(al.variant) ? this.indie(al.variant, liveryOf(al.id)) : this.model(al.kind, al.faction); }
+
   private model(kind: AlienKind, faction: Faction): Model {
     const key = `${kind}:${faction}`;
     let m = this.models.get(key);
@@ -644,18 +667,18 @@ export class EnemyView {
     return m;
   }
 
-  private batch(kind: AlienKind, faction: Faction): HullBatch {
-    const key = `${kind}:${faction}`;
+  private batch(kind: AlienKind, faction: Faction, al?: Alien): HullBatch {
+    const key = al ? this.keyOf(al) : `${kind}:${faction}`;
     let b = this.batches.get(key);
-    if (!b) { b = new HullBatch(this.scene, this.model(kind, faction), NEON[faction]); this.batches.set(key, b); }
+    if (!b) { b = new HullBatch(this.scene, al ? this.modelOf(al) : this.model(kind, faction), NEON[faction]); this.batches.set(key, b); }
     return b;
   }
 
   private take(al: Alien): HullView {
-    const key = `${al.kind}:${al.faction}:${al.canCloak ? 1 : 0}:${al.elite ?? ''}`;
+    const key = `${this.keyOf(al)}:${al.canCloak ? 1 : 0}:${al.elite ?? ''}`;
     let pool = this.pools.get(key);
     if (!pool) { pool = []; this.pools.set(key, pool); }
-    const v = pool.pop() ?? new HullView(key, this.model(al.kind, al.faction), this.glowTex, NEON[al.faction], al.canCloak, al.elite ? this.dress(al.kind, al.faction, al.elite) : undefined);
+    const v = pool.pop() ?? new HullView(key, this.modelOf(al), this.glowTex, NEON[al.faction], al.canCloak, al.elite ? this.dress(al.kind, al.faction, al.elite) : undefined);
     this.scene.add(v.root);
     return v;
   }
@@ -746,7 +769,7 @@ export class EnemyView {
       // engines read from far off: the flare keeps a size on screen as the hull shrinks with distance
       const far = Math.min(2.4, Math.sqrt(Math.max(1, dist / 40)));
       if (plain) {
-        const batch = this.batch(al.kind, al.faction);
+        const batch = this.batch(al.kind, al.faction, al);
         this.m.compose(this.p, this.q.setFromEuler(this.e), this.sc.setScalar(al.r));
         batch.add(this.m, al.hitT > 0, al.maxHp > 1 ? al.hp / al.maxHp : 1);
         lights(this.streaks, this.m, batch.model, batch.colour, al.r, burn, this.time, al.id, far, sync);

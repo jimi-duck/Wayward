@@ -42,5 +42,10 @@ export const HANDLING: Readonly<Record<string, { v: number; turn: number; accel:
   barge: { v: 10, turn: 0.34, accel: 2.4 },
   liner: { v: 22, turn: 0.24, accel: 3.4 },
   freighter: { v: 16, turn: 0.32, accel: 2.8 },
+  courier: { v: 26, turn: 0.6, accel: 4.5 },
+  tramp: { v: 14, turn: 0.36, accel: 2.6 },
+  prospector: { v: 12, turn: 0.45, accel: 2.8 },
+  tanker: { v: 13, turn: 0.3, accel: 2.2 },
+  packet: { v: 20, turn: 0.26, accel: 3.2 },
   other: { v: 18, turn: 0.7, accel: 5 },
 };

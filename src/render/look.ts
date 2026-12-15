@@ -36,6 +36,23 @@ export const HULL_LOOK: Record<Faction, HullLook> = {
   thren: { base: 0x17111f, paint: 0x3b185f, patch: 0x0e8388, under: 0x100b18, trim: 0xe024c3, worn: 0.3 },
 };
 
+/**
+ * Independent traders' liveries (sim INDIE): each hull of the free trade wears one, picked by its id, so a busy lane
+ * shows owners, not a faction. Restrained working colours; no red (red is threat).
+ */
+export const LIVERIES: HullLook[] = [
+  // cream and teal over graphite, an amber stripe
+  { base: 0x34373c, paint: 0xcfc6ae, patch: 0x2f6f78, under: 0x1e2024, trim: 0xc9963a, worn: 0.22 },
+  // ochre and bone on charcoal
+  { base: 0x2e3034, paint: 0xb8862e, patch: 0xc9bfa5, under: 0x1c1d20, trim: 0x2a2c30, worn: 0.28 },
+  // white with a teal band
+  { base: 0x3a3d42, paint: 0xd8d8d2, patch: 0x3c7d86, under: 0x202226, trim: 0x8a9096, worn: 0.16 },
+  // forest green and bone, brass trim
+  { base: 0x2f332f, paint: 0x4c6a4f, patch: 0xcfc6ae, under: 0x1b1e1b, trim: 0xb8862e, worn: 0.3 },
+  // slate blue with an orange band
+  { base: 0x30343a, paint: 0x5a6f88, patch: 0xc77a2e, under: 0x1c1f24, trim: 0xd8d2c0, worn: 0.24 },
+];
+
 /** Emissive ceilings (linear, before tone mapping). Nothing but a weapon or a drive goes above `core`. */
 export const GLOW = {
   /** Trim and panel lights: seen, never bloomed. */

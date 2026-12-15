@@ -24,7 +24,9 @@ adds its own shape.
   prices and damping field. It is off the line and the gate never depends on it.
 - **Traffic** (`src/sim/traffic.ts`): nine hulls on seven routes: freight across the
   course, a shuttle between dock and depot, in and out of the gate, a circuit round the
-  seam, far fast liners. Ore haulers, mining barges, freight liners. Different speeds
+  seam, far fast liners. Ore haulers, mining barges, freight liners, and independent
+  traders (couriers, tramp freighters, prospectors, gas tankers, passenger liners) in
+  five owners' liveries (`render/look.ts` LIVERIES). Different speeds
   (pace 0.8 to 2.8 of a hauler's cruise) and distances. They are wards, `meek`, never
   armed, outside the director's count; none starts within 140 units of the ship or
   inside a ring, and routes miss the start, the gate and both docks.

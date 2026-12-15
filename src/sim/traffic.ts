@@ -67,22 +67,25 @@ interface Route {
   pace: [number, number];
 }
 
+/** Each class's size against a standard freighter's: a courier is small and quick, a passenger liner long. */
+const SIZE: Record<string, number> = { barge: 0.78, liner: 1.18, courier: 0.6, prospector: 0.72, tramp: 1, tanker: 1.05, packet: 1.2 };
+
 /** The lines of the system, in the course's own frame. None pass through the start, the gate, the dock or the depot. */
 const ROUTES: Route[] = [
   // the long freight crossing the course ahead, mine to port and the yards to starboard
-  { id: 'freight', convoy: true, pts: [[0.3, -1150], [0.4, 1150]], ships: ['hauler', 'liner'], pace: [0.9, 1.1] },
+  { id: 'freight', convoy: true, pts: [[0.3, -1150], [0.4, 1150]], ships: ['hauler', 'liner', 'tramp', 'tanker'], pace: [0.9, 1.1] },
   // and back, further out
-  { id: 'return', convoy: true, pts: [[0.5, 1500], [0.2, -1300]], ships: ['hauler', 'barge'], pace: [0.95, 1.15] },
+  { id: 'return', convoy: true, pts: [[0.5, 1500], [0.2, -1300]], ships: ['hauler', 'barge', 'tramp'], pace: [0.95, 1.15] },
   // the shuttle between the audit dock and the depot
-  { id: 'shuttle', pts: [[0.64, 380], [0.7, 120], [0.77, -150], [0.8, -290], [0.7, 40], [0.64, 330]], loop: true, ships: ['barge'], pace: [0.9, 1.1] },
+  { id: 'shuttle', pts: [[0.64, 380], [0.7, 120], [0.77, -150], [0.8, -290], [0.7, 40], [0.64, 330]], loop: true, ships: ['barge', 'courier', 'prospector'], pace: [0.9, 1.1] },
   // out of the depot toward the gate, and away
-  { id: 'outbound', pts: [[0.82, -230], [0.9, -120], [0.96, -240], [1.3, -300]], ships: ['hauler', 'liner'], pace: [0.9, 1.1] },
+  { id: 'outbound', pts: [[0.82, -230], [0.9, -120], [0.96, -240], [1.3, -300]], ships: ['hauler', 'liner', 'courier', 'packet'], pace: [0.9, 1.1] },
   // in from the gate to the depot
-  { id: 'inbound', pts: [[1.12, 330], [0.92, 240], [0.8, -60], [0.76, -330]], ships: ['hauler', 'barge'], pace: [0.9, 1.1] },
+  { id: 'inbound', pts: [[1.12, 330], [0.92, 240], [0.8, -60], [0.76, -330]], ships: ['hauler', 'barge', 'tanker', 'courier'], pace: [0.9, 1.1] },
   // the miners' circuit round what is left of the seam
-  { id: 'seam', pts: [[0.48, 480], [0.56, 640], [0.66, 520], [0.58, 380]], loop: true, ships: ['barge', 'barge', 'hauler'], pace: [0.7, 0.85] },
+  { id: 'seam', pts: [[0.48, 480], [0.56, 640], [0.66, 520], [0.58, 380]], loop: true, ships: ['barge', 'prospector', 'prospector', 'hauler'], pace: [0.7, 0.85] },
   // far traffic: the passage, fast and distant
-  { id: 'passage', convoy: true, pts: [[0.05, 1750], [0.55, 1550], [1.1, 1700]], ships: ['liner', 'hauler'], pace: [1.1, 1.3] },
+  { id: 'passage', convoy: true, pts: [[0.05, 1750], [0.55, 1550], [1.1, 1700]], ships: ['liner', 'hauler', 'packet', 'tanker'], pace: [1.1, 1.3] },
 ];
 
 
@@ -248,11 +251,11 @@ export class Traffic {
   private lay(w: World): Route[] {
     const b = w.bk!, len = this.len;
     const rs: Route[] = [
-      { id: 'freight', convoy: true, pts: [[0.25, -950], [0.45, 950]], ships: ['hauler', 'liner'], pace: [0.9, 1.1] },
-      { id: 'return', convoy: true, pts: [[0.62, 1100], [0.34, -1000]], ships: ['hauler', 'barge'], pace: [0.95, 1.15] },
-      { id: 'passage', convoy: true, pts: [[0.05, 1750], [0.55, 1550], [1.1, 1700]], ships: ['liner', 'hauler'], pace: [1.1, 1.3] },
+      { id: 'freight', convoy: true, pts: [[0.25, -950], [0.45, 950]], ships: ['hauler', 'liner', 'tramp', 'tanker'], pace: [0.9, 1.1] },
+      { id: 'return', convoy: true, pts: [[0.62, 1100], [0.34, -1000]], ships: ['hauler', 'barge', 'tramp', 'courier'], pace: [0.95, 1.15] },
+      { id: 'passage', convoy: true, pts: [[0.05, 1750], [0.55, 1550], [1.1, 1700]], ships: ['liner', 'hauler', 'packet', 'tanker'], pace: [1.1, 1.3] },
     ];
-    if (b.def.kind === 'mining') rs.push({ id: 'seam', pts: [[0.4, -450], [0.5, -650], [0.6, -480], [0.5, -300]], loop: true, ships: ['barge', 'barge', 'hauler'], pace: [0.7, 0.85] });
+    if (b.def.kind === 'mining') rs.push({ id: 'seam', pts: [[0.4, -450], [0.5, -650], [0.6, -480], [0.5, -300]], loop: true, ships: ['barge', 'prospector', 'prospector', 'hauler'], pace: [0.7, 0.85] });
     if (b.port) {
       const dx = b.port.x - this.x0, dz = b.port.z - this.z0;
       const pf = (dx * this.fx + dz * this.fz) / len, po = dx * this.rx + dz * this.rz;
@@ -261,9 +264,9 @@ export class Traffic {
       for (let i = 0; i < 8; i++) { const th = (i / 8) * Math.PI * 2; ring.push(rel(Math.cos(th) * 170, Math.sin(th) * 170)); }
       rs.push(
         // ships coming in to a berth (the line is laid when one is free: `dockIn`); they moor, and later cast off
-        { id: 'dock-in', port: true, moor: 0, pts: [], ships: ['hauler', 'barge', 'liner'], pace: [0.9, 1.05] },
+        { id: 'dock-in', port: true, moor: 0, pts: [], ships: ['hauler', 'barge', 'liner', 'tramp', 'courier', 'packet'], pace: [0.9, 1.05] },
         // the slow harbour round it
-        { id: 'harbour', port: true, pts: ring, loop: true, ships: ['barge', 'barge'], pace: [0.55, 0.7] },
+        { id: 'harbour', port: true, pts: ring, loop: true, ships: ['barge', 'courier', 'prospector'], pace: [0.55, 0.7] },
       );
     }
     // none runs through the Jump Gate, nor (but a port's own) through a dock
@@ -365,7 +368,7 @@ export class Traffic {
     const gf = (dx * this.fx + dz * this.fz) / len, go = dx * this.rx + dz * this.rz;
     const p = (u: number, o: number): [number, number] => [gf - u / len, go + side * o];
     // a line of its own (not the system's, so the respawn never picks it): out of the ring, down the course, off to a side
-    const route: Route = { id: 'through', pts: [p(70, 12), p(420, 160), p(900, 620), p(1300, 1400)], ships: ['hauler', 'liner', 'barge'], pace: [1, 1.15] };
+    const route: Route = { id: 'through', pts: [p(70, 12), p(420, 160), p(900, 620), p(1300, 1400)], ships: ['hauler', 'liner', 'barge', 'tramp', 'tanker', 'courier'], pace: [1, 1.15] };
     const a = this.at(route.pts[0]!), g = this.at(route.pts[1]!);
     this.spawn(w, route.ships[this.rng.int(route.ships.length)]!, a.x, a.z, g.x, g.z, route, 1, 'through', this.rng.range(route.pace[0], route.pace[1]));
     this.arrived++;
@@ -378,7 +381,7 @@ export class Traffic {
   private spawn(w: World, v: string, x: number, z: number, gx: number, gz: number, route: Route, leg: number, errand: string, pace: number, cruise?: number, tag?: string, still = false): Hull {
     const al = w.spawnHostile(v, { x, y: this.rng.range(-1.5, 1.5), z }, null, true);
     al.canCloak = false; al.cloak = 0; al.mode = 'lane'; al.escort = false; al.ttl = 0;
-    al.r *= v === 'barge' ? 0.78 : v === 'liner' ? 1.18 : 1;
+    al.r *= SIZE[v] ?? 1;
     al.hp = al.maxHp = Math.max(4, Math.round(al.maxHp * 0.35));
     al.spK *= pace;
     const H = HANDLING[v] ?? HANDLING.other!;

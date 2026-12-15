@@ -942,3 +942,25 @@ Counts from the bench lineup and `?view=capital&kind=raptor&faction=gutter` (log
 hides its stray origin rock in the capital view. Shots in `/mnt/project-files/enemy-look-plan/pr-gutter/`.
 
 **Not measured:** GPU time on a phone or a real GPU (software rendering here).
+
+## Pass 35: independent traffic (2026-12-15)
+
+Five new trader classes share the lanes with the haulers, barges and liners (sim `INDIE`: Courier, Tramp freighter,
+Prospector, Gas tanker, Passenger liner), each its own clean hull (`hulls.ts` indieDesign), painted in one of five
+owners' liveries picked by the hull's id (`look.ts` LIVERIES). Each class-and-livery pair is its own model, built the
+first time one flies, so a busy port can hold up to 25 extra instanced batches; one draw per material each, as before.
+The Ore hauler is rebuilt as a bulk carrier (flat deck, hatch covers, bridge tower aft) in place of the stacked pods.
+
+| Hull | Tris |
+|---|---|
+| Ore hauler | 3,276 → 1,820 |
+| Courier | 1,046 |
+| Tramp freighter | 1,394 |
+| Prospector | 1,422 |
+| Gas tanker | 3,186 |
+| Passenger liner | 1,996 |
+
+Bench: `tools/enemies.html?view=lineup&indie=1` (every class in every livery), `?view=close&variant=tramp&id=3` (one
+trader; the id picks the livery). Shots in `/mnt/project-files/enemy-look-plan/pr-traffic/`.
+
+**Not measured:** GPU time on a phone or a real GPU, and the draw count of a full port on a phone.

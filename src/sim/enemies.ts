@@ -197,8 +197,16 @@ export const VARIANTS: Record<string, Variant> = {
   hauler:   { id: 'hauler',   kind: 'freighter', faction: 'custody', label: 'Ore hauler',    at: Infinity, weight: 0, cap: 0 },
   barge:    { id: 'barge',    kind: 'freighter', faction: 'gutter',  label: 'Mining barge',  at: Infinity, weight: 0, cap: 0 },
   liner:    { id: 'liner',    kind: 'freighter', faction: 'office',  label: 'Freight liner', at: Infinity, weight: 0, cap: 0 },
+  // independent traffic: free traders in their owners' own colours (render picks a livery per hull), working the same lines
+  courier:  { id: 'courier',  kind: 'freighter', faction: 'gutter',  label: 'Courier',          at: Infinity, weight: 0, cap: 0 },
+  tramp:    { id: 'tramp',    kind: 'freighter', faction: 'gutter',  label: 'Tramp freighter',  at: Infinity, weight: 0, cap: 0 },
+  prospector: { id: 'prospector', kind: 'freighter', faction: 'gutter', label: 'Prospector',     at: Infinity, weight: 0, cap: 0 },
+  tanker:   { id: 'tanker',   kind: 'freighter', faction: 'gutter',  label: 'Gas tanker',       at: Infinity, weight: 0, cap: 0 },
+  packet:   { id: 'packet',   kind: 'freighter', faction: 'gutter',  label: 'Passenger liner',  at: Infinity, weight: 0, cap: 0 },
 };
 export const VARIANT_ORDER = Object.keys(VARIANTS);
+/** The independent traffic classes: each has its own hull and is painted in one of several owners' liveries (render/look.ts LIVERIES). */
+export const INDIE = ['courier', 'tramp', 'prospector', 'tanker', 'packet'] as const;
 
 /** Squads: hulls that arrive together because together they are worse. Members are variant ids, leader first. */
 export interface Squad { id: string; label: string; at: number; members: string[]; }
