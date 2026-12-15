@@ -6,6 +6,7 @@ import { CylinderGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, Perspe
 import { Environment } from '../src/render/environment';
 import { skyFor } from '../src/render/sky';
 import { EnemyView } from '../src/render/enemies';
+import { SPIN_TIME } from '../src/render/kit';
 import { LIVERIES } from '../src/render/look';
 import { Effects } from '../src/render/fx';
 import { Post } from '../src/render/post';
@@ -267,6 +268,8 @@ const frame = (now: number) => {
   fx.drawStreaks(streaks);
   enemies.eye.copy(camera.position);
   enemies.update(aliens, [], shots, [], 1, dt);
+  // ?spin=<s> holds the turning parts (Voice drums, gimbal rings) at that moment, for still shots
+  if (params.has('spin')) SPIN_TIME.value = Number(params.get('spin'));
   streaks.end();
   fx.update(dt);
   env.update(camera, 0, 0, 0, 0, dt);

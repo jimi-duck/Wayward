@@ -9,7 +9,7 @@ import {
   ALIEN_ORDER, ALIEN_TYPES, BEAM_FIRE, BEAM_LEN, INDIE, JINK_ROLL, type Alien, type AlienKind, type EliteId, type Faction, type Shot, type Web,
 } from '../sim/enemies';
 import { instancedCaster } from './casters';
-import { Kit, metal, seeded, type V3 } from './kit';
+import { Kit, metal, seeded, SPIN_LOOP, SPIN_TIME, spinShader, type V3 } from './kit';
 import { GLOW, HULL_LOOK, LIVERIES } from './look';
 import { FleshMaterial } from './living';
 import { capitalDesign, designFor, eliteDesign, indieDesign, type Extent } from './hulls';
@@ -70,7 +70,11 @@ type Lamp = [number, number, number, number, number];
 interface Model { root: Group; engines: V3[]; lamps: Lamp[]; lampColour?: Color; strobes?: V3[]; }
 
 function lamp(c: Color): MeshBasicMaterial {
-  return new MeshBasicMaterial({ color: c, toneMapped: false });
+  const m = new MeshBasicMaterial({ color: c, toneMapped: false });
+  // a lit slit can sit on a turning part (a Voice drum)
+  m.userData.kitSpin = true;
+  m.onBeforeCompile = (shader) => spinShader(shader);
+  return m;
 }
 
 /** An elite's halo: the colour says which modifier. */
@@ -739,6 +743,7 @@ export class EnemyView {
   update(aliens: readonly Alien[], bosses: readonly Boss[], shots: readonly Shot[], webs: readonly Web[], alpha: number, dt: number): void {
     this.time += dt;
     this.frame++;
+    SPIN_TIME.value = this.time % SPIN_LOOP;
     const back = (1 - alpha) * STEP;
 
     // plain hulls: batched per model. Cloakers and elites keep a view of their own.
