@@ -37,10 +37,21 @@ const GROW: Record<string, number> = {
 };
 const INDIE_GROW = 1.3;
 /**
- * On top of that, a ladder by class (the owner, 2026-12-15: bigger for the stronger, crewed ships). The sim radius
- * already climbs from fighter to cruiser; this widens the step on screen only, so hit sizes stay as balanced.
+ * On top of that, each ship's size from who flies it (the owner, 2026-12-15: bigger for the stronger, crewed ships, by
+ * the story; docs/LORE.md). On screen only: the sim's radius already climbs by class, and hit sizes stay as balanced.
+ * Gutter crews fly small scrappy hot rods and the Office small quiet ambushers; Custody, the state's warships and the
+ * only armed hulls allowed through a gate, fly bigger than both, and its Heavy cruiser is the largest warship out there;
+ * the Grinder is a foundry mind's working machine, a slow mill the size of a cruiser; Thren motes and Voice probes stay
+ * small, the Shard cruiser is a cruiser.
  */
-const CLASS_GROW: Partial<Record<AlienKind, number>> = { stalker: 1.05, raptor: 1.1, drone: 1.25, lancer: 1.25, warbird: 1.25, freighter: 1.1 };
+const SHIP_SIZE: Record<string, number> = {
+  'scout:custody': 1.18, 'stalker:custody': 1.31, 'raptor:custody': 1.38, 'lancer:custody': 1.38,
+  'raptor:gutter': 1.1, 'stalker:gutter': 1.05,
+  'warbird:office': 1.25,
+  'drone:voice': 1.65, 'stalker:voice': 1.05,
+  'lancer:thren': 1.4,
+  'freighter:custody': 1.1, 'freighter:gutter': 1.1, 'freighter:office': 1.1,
+};
 
 /** Grow a drawn ship whole: its parts, drive mouths and lamps. */
 function grow(s: Ship, f: number | undefined): void {
@@ -828,7 +839,7 @@ export function designFor(kind: AlienKind, faction: Faction): Design | null {
   if (!draw) return null;
   const s = new Ship(seeded(kind.length * 31 + kind.charCodeAt(0) + faction.length * 7));
   draw(s);
-  grow(s, (GROW[`${kind}:${faction}`] ?? 1) * (CLASS_GROW[kind] ?? 1));
+  grow(s, (GROW[`${kind}:${faction}`] ?? 1) * (SHIP_SIZE[`${kind}:${faction}`] ?? 1));
   return { k: s.k, engines: s.engines, lamps: s.lamps };
 }
 

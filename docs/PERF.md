@@ -1024,7 +1024,8 @@ holds the parts at that moment. Shots in `/mnt/project-files/enemy-look-plan/pr-
 The sleek hulls came out slimmer than the old ones at the same sim radius and read small in play. Each design is now
 grown whole (`GROW` in hulls.ts, `Kit.scaleBy`) so its footprint from above matches the old hull's, with its length held
 under 1.25 times the old; indie traders by 1.3. The scale is applied after the occlusion bake, so triangle counts are
-unchanged. On top, a ladder by class (`CLASS_GROW`, owner's ask: bigger for the stronger, crewed ships): Hunter
-1.05, Strike fighter and Enforcer 1.1, freighters 1.1, cruisers and the Grinder 1.25. Hit radii are unchanged (the
-sim's radius already climbs by class; this only widens the step on screen). Shots in
+unchanged. On top, each ship's size from who flies it (`SHIP_SIZE`, owner 2026-12-15, by docs/LORE.md): Gutter
+and Office fighters stay small; Custody, the state's warships, a size up (Patrol fighter 1.18, Interdictor 1.31,
+Enforcer and Heavy cruiser 1.38); the Grinder, a foundry mind's mill, 1.65; Shard cruiser 1.4, Plasma cruiser 1.25,
+freighters 1.1. Hit radii are unchanged (on screen only). Shots in
 `/mnt/project-files/enemy-look-plan/pr-size/`.
