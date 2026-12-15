@@ -19,8 +19,6 @@ import { newShip } from '../src/sim/ship';
 import type { Bolt, Torpedo } from '../src/sim/weapons';
 
 const params = new URLSearchParams(location.search);
-(globalThis as { __concept?: boolean }).__concept = params.get('concept') === '1';
-(globalThis as { __indie?: boolean }).__indie = params.get('indie') === '1';
 const view = params.get('view') ?? 'fleet';
 const copies = Math.max(1, Number(params.get('n') ?? '1'));
 // ?only=hulls or ?only=fire leaves out the other, to price each on its own
@@ -31,7 +29,6 @@ const tier = TIERS[Math.max(0, tierIndex(params.get('quality') ?? 'high'))]!;
 const canvas = document.getElementById('c') as HTMLCanvasElement;
 const renderer = createRenderer(canvas, tier);
 const scene = new Scene();
-(window as unknown as { __scene: Scene }).__scene = scene;
 const env = new Environment(scene, renderer);
 env.setShadow(tier.shadow);
 renderer.info.autoReset = false; // the post chain renders several times a frame: count them all
@@ -192,6 +189,7 @@ if (view === 'lineup') {
   canvas.addEventListener('wheel', (e) => { orbitDist = Math.max(3, Math.min(160, orbitDist * (1 + Math.sign(e.deltaY) * 0.1))); e.preventDefault(); }, { passive: false });
 }
 if (view === 'capital') camera.position.set(-9, 3.4, 8).multiplyScalar(Number(params.get('r') ?? '5') / 5 * 0.8);
+// ?cam=x,y,z moves the close-up camera (-5.4,7.4,6.8 is near the chase camera's angle)
 else if (view === 'close') camera.position.set(...((params.get('cam') ?? '-9,3.4,8').split(',').map(Number) as [number, number, number]));
 else if (view === 'fire') camera.position.set(24, 8, 26);
 else if (view === 'boom') camera.position.set(-16, 9, 12);
@@ -203,7 +201,8 @@ const rgbFor = (f: Faction): [number, number, number] => ({ gutter: [3, 1.6, 0.5
 let last = performance.now(), t = 0, n = 0, cpu = 0;
 const calls: number[] = [], tris: number[] = [];
 const frame = (now: number) => {
-  if (params.get('concept') === '1') scene.traverse((o) => { const m = o as Mesh; if (m.isMesh && m.geometry.type === 'IcosahedronGeometry' && o.position.lengthSq() < 1e-6) m.visible = false; });
+  // a pooled rock waits at the origin, unseen inside the old blocky hulls: hide it from the close-up and the lineup
+  if (view === 'close' || view === 'lineup') scene.traverse((o) => { const m = o as Mesh; if (m.isMesh && m.geometry.type === 'IcosahedronGeometry' && o.position.lengthSq() < 1e-6) m.visible = false; });
   const boom = view === 'boom';
   const dt = boom ? 1 / 60 : Math.min(0.05, (now - last) / 1000);
   last = now;

@@ -336,8 +336,7 @@ function factionMaterials(f: Faction, grain = 1): Record<string, Material> {
   const id = `${f}:${grain}`;
   let m = factionMats.get(id);
   if (!m) {
-    const l0 = HULL_LOOK[f], cl = (globalThis as { __concept?: boolean }).__concept;
-    const l = cl ? { ...l0, worn: l0.worn * 0.35, ...(f === 'office' && (globalThis as { __indie?: boolean }).__indie ? { base: 0x34373c, paint: 0xcfc6ae, patch: 0x2f6f78, trim: 0xc9963a } : {}), ...(f === 'custody' && (globalThis as { __indie?: boolean }).__indie ? { base: 0x2e3034, paint: 0xb8862e, patch: 0xc9bfa5, trim: 0x1c1d20 } : {}) } : l0;
+    const l = HULL_LOOK[f];
     const feel = FEEL[f];
     const coat = { painted: true, worn: Math.min(1, l.worn + (grain > 1 ? 0.12 : 0)), roughness: feel.roughness + 0.1, metalness: feel.metalness * 0.4, engine: NEON[f].clone().multiplyScalar(0.12) };
     const lit = (c: number, k: number) => new MeshStandardMaterial({ color: c, emissive: new Color(c).multiplyScalar(k), roughness: 0.4, metalness: 0.2 });
