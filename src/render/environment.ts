@@ -141,9 +141,10 @@ export class Environment {
           vec3 b = texture2D(uDetail, uv * vec2(11.0, 5.5) - uTime * vec2(0.0031, 0.0021) + 0.37).rgb;
           float f = mix(a.r, a.g, 0.5 + 0.5 * sin(uTime * 0.06));
           float g = mix(b.g, b.b, 0.5 + 0.5 * sin(uTime * 0.045 + 2.0));
-          float wisps = f * 0.62 + g * 0.5;
-          col *= mix(1.0, 0.42 + wisps * 1.05, on);
-          col += col * pow(wisps, 3.0) * 0.55 * on;
+          // the finer field leads and the swing is gentle: broad soft blotches over the cloud read as blur (owner 2026-12-15)
+          float wisps = f * 0.35 + g * 0.75;
+          col *= mix(1.0, 0.72 + wisps * 0.5, on);
+          col += col * pow(wisps, 4.0) * 0.5 * on;
           #endif
           // the sun warms the gas round it: the cloud near it lit warmer, and a wide soft wash of its colour
           float sd = max(dot(normalize(vDir), uSunD), 0.0);
