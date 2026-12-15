@@ -334,7 +334,8 @@ visit and the sky is baked again once it is in (`environment.ts`). The bake (`sk
 drawn hero sits (`PLATE_H` 1.7 hero sizes tall, `PLATE_K` 0.8 glow), tilted a third of the hero's tilt, feathered in an
 ellipse so a painted frame never shows. It is added as light; where the plate is darker than its mip-blurred surroundings
 (dust over bright gas) it hides the sky and stars behind, and the drawn clouds behind it step back to 55%. A palette
-with no plate keeps the drawn great nebula. Bench: `tools/sky.html?palette=0..9&fov=80` (`&noplate=1` for the drawn one).
+with no plate keeps the drawn great nebula. On 15 December 2026 marches, hollows, belt and lastlanes were replaced by the
+complete art delivery's sky plates (2:1, fitted on black). Bench: `tools/sky.html?palette=0..9&fov=80` (`&noplate=1` for the drawn one).
 
 ## Stone by region (owner 2026-12-05)
 

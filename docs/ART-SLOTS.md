@@ -254,3 +254,27 @@ capture screen (`debrief/held`). Stored, not drawn yet: `echoes/`, `chase/`, `ma
 not built yet (Hollows, Yards and Ports, Last Lanes) wait in `src/art`. Names the briefs do not list are in `DELIVERED`
 (content/art.ts). Not used: the six sky concepts (foreground clutter, not plates), the second portrait takes and the
 reference sheets. The mapping from hub stop to file is `HUB_*` in `content/art.ts`.
+
+## The complete delivery (15 December 2026)
+
+The revised package of the same brief (121 pictures; its notes say which were patched rather than rendered fresh). What
+changed in the game:
+
+- **Corrected pictures** replace their first versions: the six echoes (ghost-teal outlines now), three dark gates, the
+  Yards opener, the Reach relay and `pois/b_graveyard`.
+- **Five faces** replace the older card portraits, framed to read at 48 px like Hester's set: Ben Anand
+  (`story_workorder`), Marit Voss (`story_crew`), Noor Haddad (`story_aide`), Ines Duarte (`story_harbour`), Old Mirren
+  (`story_witnesses`). The names map through `content/faces.ts`, so the radio, berth and chapter close all follow.
+- **Echoes** show in the Archive once played (a played echo is kept with the sightings, `sim/endings.ts`).
+- **Key art** (`key/severance`) runs across the top of the Archive.
+- **The frontier map** (`map/frontier`) sits beside Next on the chapter close, with a steel-blue pin on the region she
+  leaves and a teal ring on the one ahead (`MAP_PINS`, measured on the picture).
+- **The Expanse** (`expanse/`, a new slot): each hub's port banner by its place on the lane (`EXPANSE_KINDS`).
+- **Skies** (owner's pick): Marches, Hollows, Drift Belt and Last Lanes use the new plates (`src/assets/nebulae/`,
+  fitted 2:1 into the 3:2 plate on black). Reach and Yards keep theirs; the new ones were a crop and a copy.
+- **Stored** for the later regions' hubs: the Keelberth, Hollowforge and Wane Rest docks (`places/`, `berths/`) and 20
+  places (`pois/`, provisional names, `LATER_POIS`).
+
+Not used: `chase/` (the owner took Behind you off the pause card on 4 December, so it has no home), the six far giants
+(close-ups with ships and extra planets; pasted into the sky they would read as flat cut-outs next to the 3D far works),
+the alternate portrait takes and the reference sheets. All of them are in the zip in the project files.
