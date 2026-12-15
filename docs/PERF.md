@@ -1024,4 +1024,7 @@ holds the parts at that moment. Shots in `/mnt/project-files/enemy-look-plan/pr-
 The sleek hulls came out slimmer than the old ones at the same sim radius and read small in play. Each design is now
 grown whole (`GROW` in hulls.ts, `Kit.scaleBy`) so its footprint from above matches the old hull's, with its length held
 under 1.25 times the old; indie traders by 1.3. The scale is applied after the occlusion bake, so triangle counts are
-unchanged. Hit radii are unchanged. Shots in `/mnt/project-files/enemy-look-plan/pr-size/`.
+unchanged. On top, a ladder by class (`CLASS_GROW`, owner's ask: bigger for the stronger, crewed ships): Hunter
+1.05, Strike fighter and Enforcer 1.1, freighters 1.1, cruisers and the Grinder 1.25. Hit radii are unchanged (the
+sim's radius already climbs by class; this only widens the step on screen). Shots in
+`/mnt/project-files/enemy-look-plan/pr-size/`.

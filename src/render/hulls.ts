@@ -36,6 +36,11 @@ const GROW: Record<string, number> = {
   'drone:voice': 1.19, 'freighter:custody': 1.28, 'freighter:office': 1.16,
 };
 const INDIE_GROW = 1.3;
+/**
+ * On top of that, a ladder by class (the owner, 2026-12-15: bigger for the stronger, crewed ships). The sim radius
+ * already climbs from fighter to cruiser; this widens the step on screen only, so hit sizes stay as balanced.
+ */
+const CLASS_GROW: Partial<Record<AlienKind, number>> = { stalker: 1.05, raptor: 1.1, drone: 1.25, lancer: 1.25, warbird: 1.25, freighter: 1.1 };
 
 /** Grow a drawn ship whole: its parts, drive mouths and lamps. */
 function grow(s: Ship, f: number | undefined): void {
@@ -823,7 +828,7 @@ export function designFor(kind: AlienKind, faction: Faction): Design | null {
   if (!draw) return null;
   const s = new Ship(seeded(kind.length * 31 + kind.charCodeAt(0) + faction.length * 7));
   draw(s);
-  grow(s, GROW[`${kind}:${faction}`]);
+  grow(s, (GROW[`${kind}:${faction}`] ?? 1) * (CLASS_GROW[kind] ?? 1));
   return { k: s.k, engines: s.engines, lamps: s.lamps };
 }
 
