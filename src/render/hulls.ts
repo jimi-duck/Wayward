@@ -1,4 +1,6 @@
 import { Kit, seeded, type V3 } from './kit';
+import { facePoint, facetPlate, type Facet } from './smooth';
+import { SphereGeometry } from 'three';
 import { membrane, ribTube, shell } from './living';
 import type { AlienKind, EliteId, Faction } from '../sim/enemies';
 
@@ -847,6 +849,332 @@ const threnMark: Draw = (s) => {
 const MARKS: Record<Faction, Draw> = { gutter: gutterMark, custody: custodyMark, office: officeMark, voice: voiceMark, thren: threnMark };
 const marked = (faction: Faction, draw: Draw): Draw => (s) => { draw(s); MARKS[faction](s); };
 
+
+// ═════════════════════════ SCRATCH: SLEEK CONCEPTS (not for main) ═════════════════════════
+type St = Facet;
+/** A lofted body plus crisp panels pressed onto chosen faces, split into n modules along x with seams between. */
+function sleek(s: Ship, key: string, st: St[], y = 0, z = 0): void { s.k.loft(key, st.map(([x, w, t, b, c]) => [x, w, t, b, c] as [number, number, number, number, number?]), [0, y, z]); }
+function panels(s: Ship, st: St[], face: number, x0: number, x1: number, n: number, coat: string, u0 = 0.08, u1 = 0.92, y = 0, z = 0, gap = 0.018): void {
+  const len = (x1 - x0) / n;
+  for (let i = 0; i < n; i++) s.k.add(coat, facetPlate(st, face, x0 + i * len + gap / 2, x0 + (i + 1) * len - gap / 2, u0, u1, 0.002, 0.012, 0.01), [0, y, z]);
+}
+/** A light line along a face of a loft: a thin lit strip. */
+function lightLine(s: Ship, st: St[], face: number, x0: number, x1: number, u: number, y = 0, z = 0): void {
+  s.k.add('glow', facetPlate(st, face, x0, x1, u - 0.012, u + 0.012, 0.003, 0.003, 0.001), [0, y, z]);
+}
+/** A swept blade (wing or fin) from a top outline, thin, with a coat skin inset on top. */
+function blade(s: Ship, outline: Array<[number, number]>, t: number, y: number, roll: number, coat = 'paint', key = 'hull'): void {
+  s.k.wedge(key, outline, t, [0, y, 0], [roll, 0, 0]);
+  const cx = outline.reduce((a, p) => a + p[0], 0) / outline.length, cz = outline.reduce((a, p) => a + p[1], 0) / outline.length;
+  s.k.wedge(coat, outline.map(([x, z]) => [cx + (x - cx) * 0.86, cz + (z - cz) * 0.8] as [number, number]), t * 0.4, [0, y + t * 0.55, 0], [roll, 0, 0]);
+}
+/** A clean drive: a faired nacelle ending in a recessed glowing throat. */
+function drive(s: Ship, x: number, y: number, z: number, r: number, len: number): void {
+  const k = s.k;
+  sleek(s, 'hull', [[x, r * 1.05, r, r, 0.35], [x + len * 0.3, r * 1.1, r * 1.05, r * 1.05, 0.35], [x + len * 0.8, r * 0.95, r * 0.9, r * 0.9, 0.4], [x + len, r * 0.4, r * 0.4, r * 0.4, 0.5]], y, z);
+  k.cyl('dark', r * 0.85, r * 0.95, r * 0.5, [x - r * 0.15, y, z], 'x', 14, true);
+  k.ring('trim', r * 0.9, r * 0.06, [x + r * 0.05, y, z], 'x', 16);
+  k.cyl('glow', r * 0.7, r * 0.7, 0.01, [x + r * 0.05, y, z], 'x', 12);
+  s.engines.push([x - r * 0.4, y, z]);
+}
+
+// Custody: a navy arrowhead family. One long blended body, a cyan line down each chine, wings like blades.
+const C_BODY: St[] = [[-0.8, 0.17, 0.09, 0.08, 0.45], [-0.5, 0.24, 0.12, 0.1, 0.45], [0.0, 0.22, 0.12, 0.09, 0.5], [0.45, 0.14, 0.085, 0.065, 0.6], [0.8, 0.06, 0.04, 0.035, 0.7], [1.02, 0.012, 0.012, 0.012, 0.8]];
+function custodyFrame(s: Ship, o: { wing?: number; sweep?: number; drives?: number; fat?: number } = {}): void {
+  const k = s.k, wing = o.wing ?? 0.8, sw = o.sweep ?? 0, fat = o.fat ?? 1;
+  const B: St[] = C_BODY.map(([x, w, t, b, c]) => [x, w * fat, t * fat, b * fat, c]);
+  sleek(s, 'hull', B);
+  panels(s, B, 7, -0.62, 0.7, 4, 'paint', 0.05, 0.95);
+  for (const f of [0, 6]) panels(s, B, f, -0.62, 0.62, 4, 'paint', 0.1, 0.9);
+  for (const f of [1, 5]) panels(s, B, f, -0.55, 0.3, 3, 'patch', 0.15, 0.85);
+  lightLine(s, B, 0, -0.5, 0.35, 0.5); lightLine(s, B, 6, -0.5, 0.35, 0.5);
+  // canopy: a low dark blister flush with the deck
+  const cp: St[] = [[-0.05, 0.05, 0.03, 0.0, 0.7], [0.12, 0.085, 0.065, 0.0, 0.6], [0.38, 0.06, 0.045, 0.0, 0.7], [0.55, 0.01, 0.01, 0.0, 0.8]];
+  sleek(s, 'dark', cp, 0.105 * fat);
+  s.lamp(0.4, 0.13 * fat, 0.03, 0.04, 0.015); s.lamp(0.4, 0.13 * fat, -0.03, 0.04, 0.015);
+  for (const sd of [-1, 1]) {
+    // blade wings with a slight anhedral, a fine cyan line on the leading edge and a strobe at each tip
+    blade(s, [[0.3, 0.16 * sd], [-0.45 + sw, wing * sd], [-0.62 + sw, wing * sd], [-0.62, 0.2 * sd]], 0.04, -0.02, -sd * 0.08);
+    s.beam('glow', [0.1, 0.0, 0.3 * sd], [-0.3 + sw, -0.04, (wing - 0.2) * sd], 0.003, 0.005);
+    s.lamp(-0.53 + sw, -0.04, (wing + 0.02) * sd, 0.03);
+    // a gun pod faired into each wing, a slim barrel forward
+    sleek(s, 'hull', [[-0.35, 0.035, 0.035, 0.035, 0.5], [-0.1, 0.045, 0.045, 0.045, 0.5], [0.12, 0.03, 0.03, 0.03, 0.6]], -0.03, (0.42 + sw * 0.3) * sd);
+    k.cyl('dark', 0.012, 0.012, 0.34, [0.28, -0.03, (0.42 + sw * 0.3) * sd], 'x', 6);
+  }
+  for (const sd of [-1, 1]) {
+    k.wedge('hull', [[-0.3, 0], [-0.68, 0.16], [-0.8, 0.16], [-0.7, 0]], 0.02, [0, 0.1 * fat, sd * 0.12], [Math.PI / 2 - sd * 0.35, 0, 0]);
+  }
+  const n = o.drives ?? 2;
+  if (n === 2) for (const sd of [-1, 1]) drive(s, -0.98, 0, sd * 0.12 * fat, 0.075 * fat, 0.45);
+  else drive(s, -0.98, 0, 0, 0.1 * fat, 0.45);
+  for (const sd of [-1, 1]) numerals(s, -0.5, 0.0, sd * 0.235 * fat, 3);
+}
+const conceptPicket: Draw = (s) => custodyFrame(s);
+const conceptInterdictor: Draw = (s) => {
+  custodyFrame(s, { wing: 0.62, sweep: 0.12 });
+  const k = s.k;
+  // the interdiction hoop ahead of the nose, held on two swept arms, four emitter nodes lit cyan
+  k.ring('paint', 0.36, 0.03, [1.2, 0, 0], 'x', 32);
+  k.ring('dark', 0.36, 0.045, [1.18, 0, 0], 'x', 32, Math.PI * 2, [0, 0, 0]);
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2 + Math.PI / 4, y = Math.sin(a) * 0.36, z = Math.cos(a) * 0.36;
+    k.box('hull', [0.08, 0.05, 0.05], [1.2, y, z], [a, 0, 0]);
+    s.lamp(1.24, y, z, 0.035);
+  }
+  for (const sd of [-1, 1]) { s.beam('hull', [0.5, 0, sd * 0.1], [1.2, 0, sd * 0.36], 0.03, 0.045); s.beam('dark', [0.5, -0.02, sd * 0.1], [1.2, -0.02, sd * 0.36], 0.012, 0.05); }
+};
+const conceptEnforcer: Draw = (s) => {
+  custodyFrame(s, { wing: 0.6, sweep: 0.2, fat: 1.35 });
+  const k = s.k;
+  const B: St[] = C_BODY.map(([x, w, t, b, c]) => [x, w * 1.35, t * 1.35, b * 1.35, c]);
+  // a layered armoured prow: three heavy plates stepping back over the nose
+  for (let i = 0; i < 3; i++) for (const f of [7, 0, 6]) k.add('paint', facetPlate(B, f, 0.35 + i * 0.16, 0.48 + i * 0.16, 0.02, 0.98, 0.012 + 0.012 * (2 - i), 0.03, 0.012));
+  // twin heavy cannons under the wing roots
+  for (const sd of [-1, 1]) { sleek(s, 'hull', [[-0.3, 0.06, 0.05, 0.05, 0.5], [0.3, 0.065, 0.055, 0.055, 0.5], [0.5, 0.04, 0.04, 0.04, 0.6]], -0.1, sd * 0.3); k.cyl('dark', 0.022, 0.022, 0.5, [0.7, -0.1, sd * 0.3], 'x', 8); k.cyl('hull', 0.03, 0.03, 0.06, [0.94, -0.1, sd * 0.3], 'x', 8); }
+};
+const CR: St[] = [[-1.0, 0.3, 0.15, 0.18, 0.4], [-0.75, 0.36, 0.19, 0.21, 0.4], [-0.1, 0.33, 0.17, 0.19, 0.45], [0.5, 0.22, 0.12, 0.13, 0.55], [0.95, 0.08, 0.05, 0.06, 0.7], [1.12, 0.015, 0.015, 0.015, 0.8]];
+const conceptCruiser: Draw = (s) => {
+  const k = s.k;
+  sleek(s, 'hull', CR);
+  panels(s, CR, 7, -0.85, 0.85, 7, 'paint', 0.05, 0.95);
+  for (const f of [0, 6]) panels(s, CR, f, -0.85, 0.85, 7, 'paint', 0.08, 0.92);
+  for (const f of [1, 5]) { panels(s, CR, f, -0.9, 0.6, 6, 'patch', 0.1, 0.45); panels(s, CR, f, -0.9, 0.6, 6, 'hull', 0.55, 0.9); }
+  for (const f of [2, 4]) panels(s, CR, f, -0.8, 0.5, 5, 'patch', 0.1, 0.9);
+  lightLine(s, CR, 0, -0.8, 0.6, 0.5); lightLine(s, CR, 6, -0.8, 0.6, 0.5);
+  lightLine(s, CR, 1, -0.85, 0.4, 0.5); lightLine(s, CR, 5, -0.85, 0.4, 0.5);
+  // the command tower, raked back, stepping down into the deck
+  const T: St[] = [[-0.8, 0.1, 0.0, 0.0, 0.5], [-0.72, 0.12, 0.2, 0.0, 0.45], [-0.45, 0.1, 0.17, 0.0, 0.5], [-0.25, 0.05, 0.08, 0.0, 0.6], [-0.15, 0.01, 0.01, 0.0, 0.7]];
+  sleek(s, 'hull', T, 0.17);
+  panels(s, T, 7, -0.72, -0.3, 2, 'paint', 0.05, 0.95, 0.17);
+  for (const sd of [-1, 1]) { k.box('glow', [0.16, 0.012, 0.004], [-0.52, 0.31, sd * 0.105], [0, 0, 0]); s.lamp(-0.52, 0.31, sd * 0.11, 0.12, 0.015); }
+  s.mast(-0.66, 0.37, 0, 0.14, 'blade'); s.mast(-0.74, 0.36, 0.05, 0.1, 'none');
+  // three low turrets down the spine ahead of the tower
+  for (const x of [0.55, 0.3, 0.05]) {
+    k.cyl('dark', 0.07, 0.08, 0.03, [x, 0.165 - (x > 0.4 ? 0.03 : 0), 0], 'y', 12);
+    k.wedge('paint', [[0.07, 0], [0.03, 0.06], [-0.06, 0.06], [-0.07, 0], [-0.06, -0.06], [0.03, -0.06]], 0.04, [x, 0.2 - (x > 0.4 ? 0.03 : 0), 0]);
+    for (const o of [-0.022, 0.022]) k.cyl('dark', 0.011, 0.011, 0.22, [x + 0.17, 0.205 - (x > 0.4 ? 0.03 : 0), o], 'x', 6);
+  }
+  // a ventral keel blade, two canted fins aft, three drives
+  k.wedge('hull', [[0.2, 0], [-0.75, 0.2], [-0.95, 0.2], [-0.85, 0]], 0.025, [0, -0.17, 0], [Math.PI / 2, 0, 0]);
+  for (const sd of [-1, 1]) k.wedge('hull', [[-0.55, 0], [-0.9, 0.22], [-1.0, 0.22], [-0.95, 0]], 0.02, [0, 0.12, sd * 0.2], [Math.PI / 2 - sd * 0.5, 0, 0]);
+  for (const z of [-0.17, 0, 0.17]) drive(s, -1.12, z === 0 ? 0.02 : -0.02, z, z === 0 ? 0.1 : 0.08, 0.4);
+  // hull numbers on both flanks, near the bow
+  for (const sd of [-1, 1]) numerals(s, 0.3, -0.02, sd * 0.255, 4);
+};
+
+// Gutter: hot rods. Sleek hulls with one side carrying what the other lacks, rust and yellow panels, one oversized drive.
+const G_NEEDLE: St[] = [[-0.7, 0.1, 0.07, 0.06, 0.5], [-0.3, 0.13, 0.09, 0.07, 0.5], [0.3, 0.1, 0.07, 0.06, 0.55], [0.8, 0.04, 0.03, 0.03, 0.7], [1.05, 0.008, 0.008, 0.008, 0.8]];
+const conceptGutterDart: Draw = (s) => {
+  const k = s.k;
+  sleek(s, 'hull', G_NEEDLE, 0, -0.08);
+  panels(s, G_NEEDLE, 7, -0.5, 0.7, 3, 'paint', 0.05, 0.95, 0, -0.08);
+  panels(s, G_NEEDLE, 0, -0.5, 0.4, 2, 'patch', 0.1, 0.9, 0, -0.08);
+  // the oversized drive, slung to starboard on a blade pylon: the ship is built round it
+  const D: St[] = [[-0.85, 0.16, 0.16, 0.16, 0.35], [-0.6, 0.19, 0.19, 0.19, 0.35], [-0.1, 0.16, 0.16, 0.16, 0.4], [0.2, 0.06, 0.06, 0.06, 0.5]];
+  sleek(s, 'hull', D, -0.02, 0.26);
+  panels(s, D, 7, -0.7, 0.0, 3, 'paint', 0.05, 0.95, -0.02, 0.26);
+  panels(s, D, 0, -0.7, 0.0, 3, 'paint', 0.05, 0.95, -0.02, 0.26);
+  k.cyl('dark', 0.15, 0.17, 0.12, [-0.9, -0.02, 0.26], 'x', 16, true);
+  k.ring('trim', 0.165, 0.012, [-0.84, -0.02, 0.26], 'x', 18);
+  k.cyl('glow', 0.13, 0.13, 0.01, [-0.86, -0.02, 0.26], 'x', 14);
+  s.engines.push([-0.95, -0.02, 0.26]);
+  blade(s, [[0.1, 0.0], [-0.35, 0.22], [-0.6, 0.22], [-0.55, 0.0]], 0.025, -0.02, 0, 'patch');
+  // one long forward-swept blade wing to port, a cannon at its tip; nothing to starboard but the drive
+  blade(s, [[0.15, -0.12], [0.05, -0.75], [-0.08, -0.78], [-0.4, -0.14]], 0.03, -0.01, 0.06, 'paint');
+  sleek(s, 'hull', [[-0.25, 0.03, 0.03, 0.03, 0.5], [0.15, 0.035, 0.035, 0.035, 0.5], [0.3, 0.02, 0.02, 0.02, 0.6]], -0.02, -0.74);
+  k.cyl('dark', 0.012, 0.012, 0.3, [0.42, -0.02, -0.74], 'x', 6);
+  // a cockpit set off-centre to port, an amber work lamp
+  sleek(s, 'dark', [[0.0, 0.04, 0.03, 0.0, 0.6], [0.2, 0.06, 0.05, 0.0, 0.6], [0.42, 0.02, 0.02, 0.0, 0.7]], 0.075, -0.1);
+  s.lamp(0.35, 0.1, -0.1, 0.04); s.lamp(-0.1, 0.05, -0.77, 0.03);
+};
+const conceptGutterCat: Draw = (s) => {
+  const k = s.k;
+  // two sleek hulls of different builds, joined by a swept blade bridge and a ram blade across the bows
+  const A: St[] = [[-0.85, 0.11, 0.09, 0.08, 0.5], [-0.4, 0.14, 0.11, 0.09, 0.5], [0.35, 0.12, 0.09, 0.08, 0.55], [0.75, 0.05, 0.04, 0.04, 0.7], [0.92, 0.01, 0.01, 0.01, 0.8]];
+  const B: St[] = [[-0.7, 0.09, 0.07, 0.07, 0.3], [-0.2, 0.1, 0.08, 0.08, 0.3], [0.4, 0.08, 0.06, 0.06, 0.4], [0.62, 0.02, 0.02, 0.02, 0.6]];
+  sleek(s, 'hull', A, 0, 0.32); sleek(s, 'hull', B, -0.03, -0.32);
+  panels(s, A, 7, -0.7, 0.6, 4, 'paint', 0.05, 0.95, 0, 0.32); panels(s, A, 0, -0.7, 0.5, 3, 'paint', 0.1, 0.9, 0, 0.32); panels(s, A, 6, -0.7, 0.5, 3, 'patch', 0.1, 0.9, 0, 0.32);
+  panels(s, B, 7, -0.55, 0.35, 3, 'patch', 0.05, 0.95, -0.03, -0.32); panels(s, B, 6, -0.55, 0.35, 3, 'patch', 0.1, 0.9, -0.03, -0.32);
+  blade(s, [[0.25, 0.3], [0.05, -0.3], [-0.45, -0.3], [-0.35, 0.3]], 0.035, 0, 0, 'paint');
+  blade(s, [[0.72, 0.36], [0.6, -0.36], [0.52, -0.36], [0.62, 0.36]], 0.04, -0.01, 0, 'patch');
+  sleek(s, 'dark', [[0.05, 0.05, 0.035, 0.0, 0.6], [0.25, 0.07, 0.055, 0.0, 0.6], [0.48, 0.02, 0.02, 0.0, 0.7]], 0.1, 0.32);
+  drive(s, -1.0, 0, 0.32, 0.1, 0.4); drive(s, -0.85, -0.03, -0.32, 0.07, 0.35);
+  s.gun(0.4, -0.08, -0.32, 0.5, 0.03); s.lamp(0.4, 0.14, 0.32, 0.04); s.lamp(-0.3, 0.06, -0.32, 0.03);
+};
+const conceptGutterLance: Draw = (s) => {
+  const k = s.k;
+  const A: St[] = [[-0.75, 0.12, 0.08, 0.07, 0.5], [-0.35, 0.17, 0.11, 0.09, 0.45], [0.1, 0.14, 0.1, 0.08, 0.5], [0.35, 0.06, 0.05, 0.05, 0.6]];
+  sleek(s, 'hull', A);
+  panels(s, A, 7, -0.6, 0.25, 3, 'paint', 0.05, 0.95); panels(s, A, 0, -0.6, 0.25, 3, 'patch', 0.1, 0.9); panels(s, A, 6, -0.6, 0.25, 3, 'paint', 0.1, 0.9);
+  // the harpoon lance: a long slim spine running far past the nose, a barbed head, a cable drum at its root
+  sleek(s, 'dark', [[0.2, 0.025, 0.025, 0.025, 0.5], [1.05, 0.02, 0.02, 0.02, 0.5], [1.1, 0.01, 0.01, 0.01, 0.5]]);
+  sleek(s, 'paint', [[1.05, 0.05, 0.03, 0.03, 0.8], [1.15, 0.045, 0.028, 0.028, 0.8], [1.35, 0.004, 0.004, 0.004, 0.9]]);
+  for (const sd of [-1, 1]) s.beam('paint', [1.1, 0, sd * 0.04], [0.98, 0, sd * 0.11], 0.015, 0.015);
+  k.cyl('dark', 0.06, 0.06, 0.12, [0.1, 0.12, 0], 'z', 14); k.ring('trim', 0.062, 0.008, [0.1, 0.12, 0.04], 'z', 16);
+  for (const sd of [-1, 1]) blade(s, [[0.0, 0.14 * sd], [-0.35, 0.55 * sd], [-0.55, 0.55 * sd], [-0.5, 0.16 * sd]], 0.03, -0.02, -sd * 0.12, sd > 0 ? 'paint' : 'patch');
+  drive(s, -0.9, 0, 0.1, 0.08, 0.4); drive(s, -0.9, 0, -0.1, 0.08, 0.4);
+  s.lamp(0.3, 0.06, 0, 0.04); s.lamp(1.12, 0.03, 0, 0.025);
+};
+
+// Independent traffic: each a different working ship, clean hulls, painted in its owner's colours (the custody/office looks stand in here).
+const conceptCourier: Draw = (s) => {
+  const A: St[] = [[-0.9, 0.08, 0.06, 0.05, 0.5], [-0.5, 0.12, 0.09, 0.07, 0.5], [0.2, 0.13, 0.1, 0.07, 0.5], [0.7, 0.07, 0.06, 0.04, 0.6], [1.0, 0.015, 0.015, 0.015, 0.8]];
+  sleek(s, 'hull', A); panels(s, A, 7, -0.7, 0.8, 5, 'paint', 0.05, 0.95); for (const f of [0, 6]) panels(s, A, f, -0.7, 0.8, 5, 'paint', 0.1, 0.9);
+  for (const f of [1, 5]) panels(s, A, f, -0.8, 0.6, 1, 'trim', 0.35, 0.55);
+  sleek(s, 'dark', [[0.25, 0.06, 0.04, 0.0, 0.6], [0.5, 0.08, 0.06, 0.0, 0.6], [0.75, 0.02, 0.02, 0.0, 0.7]], 0.08);
+  for (const sd of [-1, 1]) { blade(s, [[-0.3, 0.12 * sd], [-0.65, 0.38 * sd], [-0.8, 0.38 * sd], [-0.75, 0.1 * sd]], 0.025, 0, 0); s.lamp(-0.72, 0.0, 0.4 * sd, 0.03); }
+  drive(s, -1.02, 0, 0, 0.08, 0.35); s.lamp(0.95, 0.0, 0, 0.03);
+};
+const conceptTramp: Draw = (s) => {
+  const k = s.k;
+  // a cab forward, three rounded cargo drums slung on a spine, a pair of drives
+  const cab: St[] = [[0.45, 0.16, 0.12, 0.1, 0.45], [0.75, 0.15, 0.12, 0.1, 0.5], [0.98, 0.07, 0.06, 0.05, 0.65], [1.08, 0.02, 0.02, 0.02, 0.8]];
+  sleek(s, 'hull', cab); panels(s, cab, 7, 0.5, 0.95, 2, 'paint'); for (const f of [0, 6]) panels(s, cab, f, 0.5, 0.95, 2, 'paint');
+  sleek(s, 'dark', [[0.62, 0.11, 0.06, 0.0, 0.5], [0.86, 0.09, 0.05, 0.0, 0.6], [0.95, 0.02, 0.02, 0.0, 0.7]], 0.1);
+  sleek(s, 'dark', [[-0.95, 0.05, 0.05, 0.05, 0.5], [0.5, 0.05, 0.05, 0.05, 0.5]]);
+  for (const x of [0.22, -0.18, -0.58]) {
+    const P: St[] = [[x - 0.17, 0.12, 0.13, 0.13, 0.25], [x - 0.13, 0.16, 0.17, 0.17, 0.2], [x + 0.13, 0.16, 0.17, 0.17, 0.2], [x + 0.17, 0.12, 0.13, 0.13, 0.25]];
+    sleek(s, x === -0.18 ? 'patch' : 'paint', P);
+    k.ring('hull', 0.175, 0.012, [x, 0, 0], 'x', 18);
+  }
+  for (const sd of [-1, 1]) drive(s, -1.05, 0, sd * 0.13, 0.08, 0.3);
+  s.lamp(1.0, 0.03, 0.06, 0.025); s.lamp(1.0, 0.03, -0.06, 0.025); s.lamp(-0.95, 0.1, 0, 0.025);
+};
+const conceptProspector: Draw = (s) => {
+  const k = s.k;
+  const A: St[] = [[-0.6, 0.18, 0.12, 0.1, 0.35], [-0.2, 0.22, 0.15, 0.12, 0.35], [0.3, 0.2, 0.13, 0.11, 0.4], [0.5, 0.1, 0.08, 0.07, 0.55]];
+  sleek(s, 'hull', A); panels(s, A, 7, -0.5, 0.4, 3, 'paint'); for (const f of [0, 6, 1, 5]) panels(s, A, f, -0.5, 0.4, 3, 'paint', 0.1, 0.9);
+  // a drill lance forward on a collar, two ore bins on the flanks, a work lamp
+  k.cyl('hull', 0.07, 0.09, 0.1, [0.55, 0, 0], 'x', 12); k.cyl('dark', 0.03, 0.06, 0.4, [0.8, 0, 0], 'x', 10);
+  for (let i = 0; i < 5; i++) k.ring('trim', 0.05 - i * 0.006, 0.006, [0.65 + i * 0.07, 0, 0], 'x', 10);
+  for (const sd of [-1, 1]) {
+    const Bn: St[] = [[-0.45, 0.07, 0.09, 0.09, 0.2], [0.15, 0.08, 0.1, 0.1, 0.2], [0.25, 0.05, 0.07, 0.07, 0.3]];
+    sleek(s, 'patch', Bn, -0.02, sd * 0.3); s.beam('dark', [-0.1, 0, sd * 0.2], [-0.1, 0, sd * 0.25], 0.04, 0.06);
+  }
+  sleek(s, 'dark', [[0.05, 0.08, 0.05, 0.0, 0.6], [0.3, 0.09, 0.06, 0.0, 0.6], [0.45, 0.02, 0.02, 0.0, 0.7]], 0.12);
+  drive(s, -0.72, 0, 0, 0.11, 0.3); s.lamp(0.5, 0.12, 0.1, 0.04);
+};
+const conceptHaulTrain: Draw = (s) => {
+  const k = s.k;
+  // a tug pulling four boxed ore containers on a spine
+  const T: St[] = [[0.55, 0.14, 0.11, 0.1, 0.4], [0.8, 0.15, 0.12, 0.1, 0.45], [1.0, 0.08, 0.07, 0.06, 0.6], [1.1, 0.02, 0.02, 0.02, 0.8]];
+  sleek(s, 'hull', T); panels(s, T, 7, 0.58, 1.0, 2, 'paint'); for (const f of [0, 6]) panels(s, T, f, 0.58, 1.0, 2, 'paint');
+  for (const sd of [-1, 1]) drive(s, 0.42, 0, sd * 0.2, 0.06, 0.28);
+  s.beam('dark', [0.55, 0, 0.14], [0.55, 0, -0.14], 0.05, 0.05);
+  sleek(s, 'dark', [[-1.05, 0.035, 0.035, 0.035, 0.5], [0.55, 0.035, 0.035, 0.035, 0.5]]);
+  for (let i = 0; i < 4; i++) {
+    const x = 0.35 - i * 0.38;
+    const C: St[] = [[x - 0.17, 0.14, 0.14, 0.14, 0.15], [x + 0.17, 0.14, 0.14, 0.14, 0.15]];
+    sleek(s, i % 2 ? 'patch' : 'paint', C);
+    for (const f of [0, 1, 6, 5, 7]) panels(s, C, f, x - 0.16, x + 0.16, 1, 'trim', 0.42, 0.58);
+  }
+  s.lamp(1.06, 0.04, 0.06, 0.025); s.lamp(1.06, 0.04, -0.06, 0.025); s.lamp(-1.05, 0.0, 0, 0.03);
+};
+
+// Office: blades. Flat diamond sections (chamfer 1), near-black, one cold line, drives as slots.
+const O_KITE: St[] = [[-0.75, 0.22, 0.015, 0.015, 1], [-0.25, 0.62, 0.045, 0.03, 1], [0.25, 0.34, 0.045, 0.03, 1], [0.7, 0.12, 0.025, 0.02, 1], [1.05, 0.01, 0.005, 0.005, 1]];
+const conceptWhisper: Draw = (s) => {
+  const k = s.k;
+  sleek(s, 'hull', O_KITE);
+  for (const f of [0, 6]) panels(s, O_KITE, f, -0.6, 0.9, 5, 'paint', 0.06, 0.94);
+  panels(s, O_KITE, 7, -0.6, 0.9, 5, 'patch', 0.1, 0.9);
+  // one sunken lens, a hairline of cold light along one edge only, drives as slots
+  k.cyl('dark', 0.09, 0.1, 0.03, [0.15, 0.045, 0], 'y', 20); k.ring('trim', 0.095, 0.006, [0.15, 0.06, 0], 'y', 24);
+  k.cyl('glow', 0.025, 0.025, 0.005, [0.15, 0.062, 0], 'y', 12);
+  s.beam('glow', [0.9, 0.012, 0.035], [-0.2, 0.02, 0.58], 0.002, 0.005);
+  for (const sd of [-1, 1]) { k.box('dark', [0.04, 0.012, 0.16], [-0.74, 0.0, sd * 0.1]); k.box('glow', [0.005, 0.006, 0.13], [-0.765, 0.0, sd * 0.1]); s.engines.push([-0.78, 0, sd * 0.1]); }
+  s.lamp(0.15, 0.07, 0, 0.02);
+};
+const conceptListener: Draw = (s) => {
+  const k = s.k;
+  // a crescent flying wing: diamond-section segments swept round an open mouth
+  const N = 9;
+  for (let i = 0; i < N; i++) {
+    const a0 = -2.3 + (i / N) * 4.6, a1 = -2.3 + ((i + 1) / N) * 4.6, r = 0.62;
+    const p0: V3 = [Math.cos(a0) * r * 0.95 - 0.1, 0, Math.sin(a0) * r], p1: V3 = [Math.cos(a1) * r * 0.95 - 0.1, 0, Math.sin(a1) * r];
+    const th = 0.06 * (1 - Math.abs((i + 0.5) / N - 0.5));
+    s.beam(i % 2 ? 'paint' : 'hull', p0, p1, 0.05 + th, 0.34 - Math.abs((i + 0.5) / N - 0.5) * 0.3);
+  }
+  sleek(s, 'hull', [[-0.9, 0.12, 0.05, 0.04, 1], [-0.6, 0.2, 0.1, 0.06, 1], [-0.2, 0.12, 0.06, 0.04, 1], [0.05, 0.04, 0.02, 0.02, 1]]);
+  // the plasma throat at the focus, a thin antenna arc along the outer rim
+  k.ring('dark', 0.1, 0.03, [0.15, 0, 0], 'x', 20); k.cyl('glow', 0.06, 0.06, 0.005, [0.17, 0, 0], 'x', 14); s.lamp(0.2, 0, 0, 0.05);
+  k.ring('trim', 0.8, 0.004, [-0.12, 0.06, 0], 'y', 48, 3.4, [0, Math.PI - 1.7 + Math.PI, 0]);
+  for (const sd of [-1, 1]) { k.box('dark', [0.05, 0.014, 0.22], [-0.86, 0, sd * 0.1]); k.box('glow', [0.004, 0.006, 0.18], [-0.885, 0, sd * 0.1]); s.engines.push([-0.9, 0, sd * 0.1]); }
+};
+
+// Voice: machines. Two counter-turning toothed drums on one axle; a gimbal eye.
+const conceptMill: Draw = (s) => {
+  const k = s.k;
+  k.cyl('dark', 0.05, 0.05, 1.9, [0, 0, 0], 'x', 12);
+  k.cyl('paint', 0.1, 0.14, 0.18, [0.88, 0, 0], 'x', 14); k.cyl('glow', 0.06, 0.06, 0.01, [0.98, 0, 0], 'x', 12); s.lamp(1.0, 0, 0, 0.05);
+  for (const [x, r] of [[-0.25, 0.62], [0.32, 0.5]] as Array<[number, number]>) {
+    k.ring(x < 0 ? 'hull' : 'paint', r, 0.07, [x, 0, 0], 'x', 40);
+    k.ring('dark', r - 0.08, 0.025, [x, 0, 0], 'x', 40);
+    const teeth = 20;
+    for (let i = 0; i < teeth; i++) { const a = (i / teeth) * Math.PI * 2; k.box('patch', [0.16, 0.05, 0.06], [x, Math.sin(a) * (r + 0.07), Math.cos(a) * (r + 0.07)], [a, 0, 0]); }
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + (x < 0 ? 0 : 0.5); s.beam('hull', [x, 0, 0], [x, Math.sin(a) * (r - 0.08), Math.cos(a) * (r - 0.08)], 0.04, 0.05); }
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.25; s.lamp(x + (x < 0 ? -0.06 : 0.06), Math.sin(a) * (r - 0.08), Math.cos(a) * (r - 0.08), 0.03); }
+  }
+  k.lathe('hull', [[0.0, -0.95], [0.08, -0.92], [0.12, -0.8], [0.1, -0.65], [0.0, -0.6]], [0, 0, 0]);
+  s.engines.push([-0.95, 0, 0]);
+};
+const conceptGimbal: Draw = (s) => {
+  const k = s.k;
+  k.ring('paint', 0.48, 0.035, [0, 0, 0], 'x', 36);
+  k.ring('hull', 0.38, 0.03, [0, 0, 0], 'y', 36);
+  k.ring('patch', 0.3, 0.025, [0, 0, 0], 'z', 32);
+  k.lathe('dark', [[0, -0.2], [0.14, -0.14], [0.2, 0], [0.14, 0.14], [0, 0.2]], [0, 0, 0], 16);
+  k.ring('trim', 0.1, 0.015, [0.18, 0, 0], 'x', 16); k.cyl('glow', 0.07, 0.07, 0.01, [0.2, 0, 0], 'x', 14); s.lamp(0.22, 0, 0, 0.06);
+  for (const a of [Math.PI, Math.PI + 2.1, Math.PI - 2.1]) { const e: V3 = [Math.cos(a) * 1.0, Math.sin(a) * 0.2, Math.sin(a) * 0.9]; s.beam('dark', [Math.cos(a) * 0.2, 0, Math.sin(a) * 0.2], e, 0.018, 0.018); s.lamp(e[0], e[1], e[2], 0.025); }
+  s.engines.push([-0.25, 0, 0]);
+};
+
+// Thren: loose blades of Cyrite holding formation round a core.
+const conceptShardBloom: Draw = (s) => {
+  const k = s.k;
+  k.crystal('violet', 0.16, [0, 0, 0], [1.2, 1, 1]);
+  const R = s.rnd;
+  for (let i = 0; i < 11; i++) {
+    const a = (i / 11) * Math.PI * 2, rr = 0.35 + R() * 0.25, y = (R() - 0.5) * 0.3;
+    const len = 0.35 + R() * 0.4;
+    k.shard(i % 3 ? 'crystal' : 'violet', [[0, 0], [0.05 + R() * 0.03, len * 0.3], [0.03, len * 0.75], [0, len]], [Math.cos(a) * rr, y, Math.sin(a) * rr], [Math.sin(a) * 0.4, 0, -Math.PI / 2 + Math.cos(a) * 0.5]);
+  }
+  k.shard('crystal', [[0, 0], [0.08, 0.3], [0.05, 0.8], [0, 1.1]], [0.15, 0, 0], [0, 0, -Math.PI / 2]);
+  s.lamp(0, 0, 0, 0.08);
+  s.engines.push([-0.2, 0, 0]);
+};
+
+const conceptTanker: Draw = (s) => {
+  const k = s.k;
+  // a gas tanker: a slim spine carrying four spheres in a cradle, a cab and a drive block
+  const cab: St[] = [[0.62, 0.12, 0.1, 0.08, 0.45], [0.85, 0.12, 0.1, 0.08, 0.5], [1.02, 0.05, 0.04, 0.04, 0.7]];
+  sleek(s, 'hull', cab); panels(s, cab, 7, 0.65, 0.98, 2, 'paint'); for (const f of [0, 6]) panels(s, cab, f, 0.65, 0.98, 2, 'paint');
+  sleek(s, 'dark', [[-0.95, 0.04, 0.04, 0.04, 0.5], [0.62, 0.04, 0.04, 0.04, 0.5]]);
+  for (let i = 0; i < 4; i++) {
+    const x = 0.42 - i * 0.36;
+    k.add(i === 1 ? 'patch' : 'paint', new SphereGeometry(0.16, 20, 14), [x, 0, 0]);
+    k.ring('hull', 0.165, 0.014, [x, 0, 0], 'y', 24);
+    for (const sd of [-1, 1]) s.beam('hull', [x - 0.12, -0.1, sd * 0.1], [x + 0.12, -0.1, sd * 0.1], 0.02, 0.02);
+  }
+  const D: St[] = [[-1.05, 0.12, 0.1, 0.1, 0.4], [-0.85, 0.13, 0.11, 0.11, 0.4], [-0.75, 0.06, 0.05, 0.05, 0.6]];
+  sleek(s, 'hull', D); panels(s, D, 7, -1.0, -0.8, 1, 'paint');
+  drive(s, -1.12, 0, 0, 0.09, 0.2);
+  s.lamp(1.0, 0.03, 0.05, 0.025); s.lamp(1.0, 0.03, -0.05, 0.025);
+};
+const conceptLiner: Draw = (s) => {
+  const k = s.k;
+  // a passenger liner: one long clean hull, a band of lit windows, a ring module amidships
+  const A: St[] = [[-1.0, 0.1, 0.09, 0.08, 0.4], [-0.7, 0.14, 0.12, 0.1, 0.4], [0.5, 0.14, 0.12, 0.1, 0.4], [0.9, 0.07, 0.06, 0.05, 0.6], [1.08, 0.015, 0.015, 0.015, 0.8]];
+  sleek(s, 'paint', A);
+  panels(s, A, 7, -0.85, 0.85, 8, 'hull', 0.2, 0.8);
+  for (const f of [1, 5]) { panels(s, A, f, -0.75, 0.6, 1, 'dark', 0.42, 0.58); s.k.add('glow', facetPlate(A, f, -0.72, 0.58, 0.47, 0.53, 0.004, 0.003, 0.001)); }
+  k.ring('hull', 0.2, 0.035, [-0.1, 0, 0], 'x', 28); k.ring('trim', 0.2, 0.012, [-0.1, 0, 0], 'x', 28, Math.PI * 2, [0, 0, 0]);
+  for (const sd of [-1, 1]) { blade(s, [[-0.6, 0.1 * sd], [-0.85, 0.3 * sd], [-1.0, 0.3 * sd], [-0.95, 0.1 * sd]], 0.02, 0, 0, 'hull', 'paint'); drive(s, -1.1, 0, sd * 0.07, 0.06, 0.2); }
+  s.lamp(1.0, 0.03, 0, 0.03);
+};
+
+export const CONCEPTS: Record<string, Draw> = { 'raptor:office': conceptTanker, 'lancer:office': conceptLiner, 'warbird:office': conceptListener, 'drone:voice': conceptMill, 'stalker:voice': conceptGimbal, 'lancer:thren': conceptShardBloom, 'stalker:office': conceptWhisper, 'scout:gutter': conceptGutterDart, 'raptor:gutter': conceptGutterCat, 'stalker:gutter': conceptGutterLance, 'scout:office': conceptCourier, 'freighter:office': conceptTramp, 'freighter:gutter': conceptProspector, 'freighter:custody': conceptHaulTrain, 'scout:custody': conceptPicket, 'stalker:custody': conceptInterdictor, 'raptor:custody': conceptEnforcer, 'lancer:custody': conceptCruiser };
+
 const DESIGNS_BASE: Record<string, Draw> = {
   'scout:gutter': gutterBird(false),
   'stalker:gutter': gutterBird(true),
@@ -871,7 +1199,7 @@ const DESIGNS: Record<string, Draw> = Object.fromEntries(Object.entries(DESIGNS_
 
 /** The designed hull for an archetype in a faction's colours, or null for a pairing with no design yet. */
 export function designFor(kind: AlienKind, faction: Faction): Design | null {
-  const draw = DESIGNS[`${kind}:${faction}`];
+  const draw = ((globalThis as { __concept?: boolean }).__concept && CONCEPTS[`${kind}:${faction}`]) || DESIGNS[`${kind}:${faction}`];
   if (!draw) return null;
   const s = new Ship(seeded(kind.length * 31 + kind.charCodeAt(0) + faction.length * 7));
   draw(s);
