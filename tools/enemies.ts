@@ -202,7 +202,7 @@ let last = performance.now(), t = 0, n = 0, cpu = 0;
 const calls: number[] = [], tris: number[] = [];
 const frame = (now: number) => {
   // a pooled rock waits at the origin, unseen inside the old blocky hulls: hide it from the close-up and the lineup
-  if (view === 'close' || view === 'lineup') scene.traverse((o) => { const m = o as Mesh; if (m.isMesh && m.geometry.type === 'IcosahedronGeometry' && o.position.lengthSq() < 1e-6) m.visible = false; });
+  if (view === 'close' || view === 'lineup' || view === 'capital') scene.traverse((o) => { const m = o as Mesh; if (m.isMesh && m.geometry.type === 'IcosahedronGeometry' && o.position.lengthSq() < 1e-6) m.visible = false; });
   const boom = view === 'boom';
   const dt = boom ? 1 / 60 : Math.min(0.05, (now - last) / 1000);
   last = now;
