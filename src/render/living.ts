@@ -175,7 +175,7 @@ function finish(pos: number[], uv: number[], wear: number[], idx: number[]): Buf
 }
 
 /** The colours of a living hull: crest bone, seam dark, and the light in the seams. */
-const CREST = new Color(0x2a2830), SEAM = new Color(0x060507), VEIN = new Color(2.6, 0.45, 2.5);
+const CREST = new Color(0x3a3644), SEAM = new Color(0x060507), VEIN = new Color(2.6, 0.45, 2.5);
 
 /**
  * Flesh: a wet dark shell. Crests are pale and glossy, seams dark and rough and lit from inside, a slow beat running
@@ -185,7 +185,7 @@ export class FleshMaterial extends MeshPhysicalMaterial {
   constructor() {
     // a beetle's shell: its colour is mostly the thin film on it, green to violet to bronze as it turns to the light
     super({
-      color: 0xffffff, roughness: 0.34, metalness: 0.05, envMapIntensity: 1.2, side: DoubleSide,
+      color: 0xffffff, roughness: 0.34, metalness: 0.05, envMapIntensity: 1.8, side: DoubleSide,
       iridescence: 1, iridescenceIOR: 1.7, iridescenceThicknessRange: [220, 780], clearcoat: 0.6, clearcoatRoughness: 0.2,
     });
     this.onBeforeCompile = (sh) => {
@@ -210,7 +210,7 @@ export class FleshMaterial extends MeshPhysicalMaterial {
           roughnessFactor = mix(0.22, 0.6, sk);`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           float s2 = vSeam * vSeam, lit = s2 * s2 * s2;
-          totalEmissiveRadiance += uVein * lit * (0.1 + 0.9 * vUnder) * vBeat * 0.3;`);
+          totalEmissiveRadiance += uVein * lit * (0.35 + 0.65 * vUnder) * vBeat * 0.3;`);
     };
     this.customProgramCacheKey = () => 'thren-flesh';
   }

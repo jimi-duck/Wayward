@@ -230,7 +230,7 @@ const threnWeaver: Draw = (s) => {
     k.add('flesh', shell([0.12, 0.02, 0], [0.62, 0.16, 0.24], sd, { s0: -1, s1: 0.98, phi: 1.5, striae: 7, tip: 0.6 }));
     k.add('flesh', shell([-0.3, 0.04, 0.12 * sd], [0.48, 0.1, 0.36], sd, { s0: -1, s1: 0.9, phi: 1.3, open: 0.5, tip: 0.8, striae: 6 }));
     const L = sd === 1 ? 1.0 : 0.9;
-    k.add('flesh', membrane([0.05, 0.02, 0.18 * sd], [[0.1, 0.03, 0.4 * sd], [-0.15, 0.05, 0.95 * L * sd], [-0.55, 0.03, 0.9 * L * sd], [-0.82, 0.0, 0.45 * sd], [-0.62, 0.0, 0.18 * sd]], { scallop: 0.16, ridge: 0.012, glow: 0.3 }));
+    k.add('flesh', membrane([0.05, 0.02, 0.18 * sd], [[0.1, 0.03, 0.4 * sd], [-0.15, 0.05, 0.95 * L * sd], [-0.55, 0.03, 0.9 * L * sd], [-0.82, 0.0, 0.45 * sd], [-0.62, 0.0, 0.18 * sd]], { scallop: 0.16, ridge: 0.022, glow: 0.75 }));
     // the web-caster prongs, ringed like a feeler, from the shoulders to one focal point ahead
     antenna(s, [[0.5, 0.0, 0.14 * sd], [0.95, 0.04, 0.36 * sd], [1.32, 0.02, 0.26 * sd], [1.5, 0, 0.04 * sd]], 0.035, 12);
     pod(s, -0.88, -0.38, -0.04, 0.2 * sd, 0.09, 4);
@@ -275,7 +275,7 @@ const threnScout: Draw = (s) => {
   for (const sd of [-1, 1]) {
     k.add('flesh', shell([0.1, 0.01, 0], [0.5, 0.13, 0.2], sd, { s0: -1, s1: 0.95, phi: 1.5, striae: 5, tip: 0.6 }));
     // the wings: plates swept back and set wide, ridged, a lit seam on the trailing edge
-    k.add('flesh', shell([-0.2, 0.0, 0.1 * sd], [0.42, 0.06, 0.62], sd, { s0: -1, s1: 0.7, phi: 1.2, open: 0.25, tip: 1.2, striae: 4 }));
+    k.add('flesh', shell([-0.2, 0.0, 0.1 * sd], [0.42, 0.06, 0.62], sd, { s0: -1, s1: 0.7, phi: 1.2, open: 0.25, tip: 1.2, striae: 11 }));
     feeler(s, [[0.55, -0.03, 0.1 * sd], [0.82, -0.03, 0.15 * sd], [1.0, -0.02, 0.06 * sd]], 0.035, 0.008, 3, 0.4, 5);
     s.lamp(0.5, 0.06, 0.12 * sd, 0.04);
   }
