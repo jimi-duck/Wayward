@@ -178,7 +178,7 @@ export class StartOptions {
   /** The difficulty step is choosing for the Arcade (its own, remembered apart from the Story's). */
   arcade = false;
 
-  constructor(private readonly profile: Profile, private readonly onChange: () => void) {
+  constructor(private readonly profile: Profile, private readonly onChange: () => void, private readonly onPick: () => void) {
     $('logbook-x').addEventListener('click', () => this.logbook(false));
     $('logbook').addEventListener('pointerdown', (e) => e.stopPropagation());
     this.render();
@@ -213,10 +213,9 @@ export class StartOptions {
           else p.survival = m.id;
           this.render();
           this.onChange();
-          // the pick keeps the focus after the rows are drawn again, so the keys carry on from it
-          document.querySelector<HTMLElement>(`#mods .dif:nth-child(${SURVIVALS.indexOf(m) + 1})`)?.focus({ preventScroll: true });
         }
-        // choosing a difficulty only chooses it: Start is the way in (owner, 18 December 2026), so a pick never replaces a save
+        // choosing a difficulty is the way in: the game starts on it
+        this.onPick();
       });
       // what a row means shows while it is under the pointer or the focus, and settles back on the pick when they leave
       b.addEventListener('pointerenter', () => this.preview(m.id));
