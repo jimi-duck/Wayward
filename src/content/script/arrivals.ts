@@ -32,7 +32,7 @@ export const ARRIVAL_ROWS: Row[] = [
   notice('sg_amb', 'scrapgate', arrive(4), 'red', 'Pickets at gate', 'they were waiting for you'),
   ...handshake('sg_hand', 'scrapgate', 'a recording, not a note'),
   main('sg_note', 'scrapgate', after('sg_hand_lit', 2), 'warden_note_3', { wall: 'rec_keys' }),
-  radio('sg_ilse', 'scrapgate', flag('warden_note_3'), 'Ilse Marrow', 'miners', '“‘Don’t lose it.’ I said that. Seventy years and she listened to me once.”', { if: { has: ['copy_warden'] } }),
+  radio('sg_ilse', 'scrapgate', flag('warden_note_3'), 'Ilse Marrow', 'miners', '“‘Don’t lose it.’ I said that. Twenty-five years and she listened to me once.”', { if: { has: ['copy_warden'] } }),
   objective('sg_gate', 'scrapgate', flag('warden_note_3'), 'Jump to Longwater', 'Ask the Drift where the closures run.'),
 
   // ── Arrival 4 · the Slow Door: three minutes. The gate takes SLOW_DOOR seconds to open (sim/world.ts) ──

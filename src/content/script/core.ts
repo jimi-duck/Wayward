@@ -5,7 +5,7 @@ import { after, card, flag, free } from './kit';
 // ── ADA-1, the ship's Warden core ─────────────────────────────────────────
 // Every line she says on the road, in road order, so her voice can be read in
 // one place (sentient-ship plan, owner 2026-11-27: https://claude.ai/artifact/HciUREW2H4EuAeg434Wp86).
-// She flew this hull with Ada Aster for decades, then sat shut in under
+// She flew this hull with Ada Aster for twenty years, then sat five years shut in under
 // Kellern's lock, watching, until Ned's reboot gave the ship back to her.
 //
 // Her voice: plain and dry, kind underneath; "I", sentence case, contractions
@@ -17,7 +17,7 @@ import { after, card, flag, free } from './kit';
 // think…", then "I don't think Ada would agree with me."
 
 /** Her first words back on the network, as the first relay wakes (sim/relaywake.ts): the record the old letter used to carry. */
-export const CORE_FIRST = '“I’ve found an old report from before the gates closed. Krail reserves: ninety-four per cent. There was no shortage, Juno. The Continuance knew.”';
+export const CORE_FIRST = '“This Sentinel still holds Varo’s last broadcast. A swarm warning, and an order blocking it, in the same hour. The gate mind didn’t fail, Juno. They silenced it.”';
 /** ADA-1 as the first relay's waves come for it (owner's copy, 28 November 2026). */
 export const CORE_SHIPS = '“Ships incoming. They’ve seen the Sentinel coming back. Hold position, Juno. We need to finish before they shut it down.”';
 
@@ -49,7 +49,7 @@ export const CORE_ROWS: Row[] = [
   core('nr_core_key', 'narrows', after('nr_key', 1), '“This was her post, Juno. I was here that night. The Sentinel asked her why she was locking it. She didn’t answer. Then the gates went dark, one after another.”'),
 
   // ── Act II · the Marches and the Belt: remembering. Sam is gone, so she is the voice aboard; the Belt holds Ada's death ──
-  core('mw_core', 'm_wake', after('mw_edge', 4), '“No Sam past the Narrows, Juno. Just me. Seventy years these systems have been on their own, and so have I. I’m out of practice at company.”', { stale: CORE_STALE }),
+  core('mw_core', 'm_wake', after('mw_edge', 4), '“No Sam past the Narrows, Juno. Just me. Twenty-five years these systems have been on their own. I’ve had five years alone myself. I’m out of practice at company.”', { stale: CORE_STALE }),
   // a gate relay gives back three things: Ada's note, the record (a Wall row, set by the note's row) and her own memory of it
   core('ri_core_note', 'rift', after('ri_note', 3), '“She says she never read the names out. She did. To me.”'),
   core('bk_core_cutter', 'b_kessler', after('bk_after', 4), '“This was her cutter. She died out here. I kept thinking she’d come back for the ship.”'),

@@ -304,7 +304,7 @@ export interface CardDef {
   notitle?: boolean;
   /** The text is drawn as quoted lines, one per paragraph (split on a line break). */
   quote?: boolean;
-  /** A large figure and its label in place of the title (the archive's 94%). */
+  /** A large figure and its label in place of the title (a record's one figure). */
   hero?: [string, string];
   /** One quiet line above the actions, after a "›". */
   note?: string;

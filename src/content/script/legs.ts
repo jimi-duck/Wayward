@@ -27,7 +27,7 @@ const MARCHES_ROWS: Row[] = [
   // 1 · Wake (landfall): note 1's lead becomes the goal; the edge relay (Calloway's file on her: content/script/arc.ts)
   notice('mw_notice', 'm_wake', arrive(), 'teal', 'Wake', 'the Marches · past the charts'),
   objective('mw_objective', 'm_wake', arrive(), 'Next: Kessel Hold', 'The Rift · 6 jumps'),
-  radio('mw_edge', 'm_wake', free(6), 'Edge Sentinel', 'unknown', '“Automated warning. You are leaving charted space. No Continuance chart past this point has been updated in seventy years. Fly carefully.”'),
+  radio('mw_edge', 'm_wake', free(6), 'Edge Sentinel', 'unknown', '“Automated warning. You are leaving charted space. No Continuance chart past this point has been updated in twenty-five years. Fly carefully.”'),
   // the ledger's second route: Brook freed without it, his own copy finds her here
   radio('mw_brook', 'm_wake', after('mw_edge', 2), 'Adam Brook', 'kellern', '“It’s Adam Brook. I’m free, thanks to you, and still counting. My copy of Kellern’s books is in your file now. Make them read it.”', { if: { has: ['brook_free'], not: ['frag_ledger'] }, wall: 'frag_ledger' }),
   wall('mw_brook_sig', 'm_wake', after('mw_brook'), 'clue_sig_reach'),
@@ -102,7 +102,7 @@ const BELT_ROWS: Row[] = [
   objective('bb_objective', 'b_breakwater', arrive(), 'Next: Scrap Exchange', 'The Scrapgate · 6 jumps'),
   radio('bb_steward_won', 'b_breakwater', flag('job_one_filter_won'), 'Settlement steward', 'miners', '“That filter is air for another month, for all of us. Since the gates closed, nobody brings us parts. I won’t forget it.”'),
   radio('bb_steward_lost', 'b_breakwater', flag('job_one_filter_lost'), 'Settlement steward', 'miners', '“You came, and that matters. Others heard the call and didn’t.”'),
-  radio('bb_steward_no', 'b_breakwater', flag('job_one_filter_declined'), 'Settlement steward', 'miners', '“Then we’ll breathe shallow until someone else comes. Seventy years out here, we’ve got good at it.”'),
+  radio('bb_steward_no', 'b_breakwater', flag('job_one_filter_declined'), 'Settlement steward', 'miners', '“Then we’ll breathe shallow until someone else comes. Twenty-five years out here, we’ve got good at it.”'),
   objective('bb_gate', 'b_breakwater', leave(), 'Jump to Scrap Exchange'),
 
   // 2 · Scrap Exchange (hub): Val's advance
@@ -117,7 +117,7 @@ const BELT_ROWS: Row[] = [
   // 3 · the Graveyard (work): the Survey's first call
   notice('bg_notice', 'b_graveyard', arrive(), 'teal', 'The Graveyard', 'a field of old hulls'),
   objective('bg_objective', 'b_graveyard', arrive(), 'The Graveyard · a wreck that remembers'),
-  analyst('bg_survey', 'b_graveyard', 'job_wreck_remembered_won', '“Good log. That hull met something out here and turned back, seventy years ago. Whatever it was is still here. Keep your scope on.”'),
+  analyst('bg_survey', 'b_graveyard', 'job_wreck_remembered_won', '“Good log. That hull met something out here and turned back, twenty-five years ago. Whatever it was is still here. Keep your scope on.”'),
   objective('bg_gate', 'b_graveyard', leave(), 'Jump to Kessler’s Wreck'),
 
   // 4 · Kessler's Wreck (turn): the recorder, Ada's cutter; her voice if it is cut free; Quiet Line 3, the dead drop
@@ -127,10 +127,10 @@ const BELT_ROWS: Row[] = [
   notice('bk_cut_done', 'b_kessler', { on: 'place', place: 'bk_cut' }, 'teal', 'Recorder cut free', 'coming across from the wreck'),
   // the recorder aboard, Ada's voice plays there and then (an earned card: it opens at the wreck, ahead of anything else)
   card('bk_box', 'b_kessler', { on: 'place', place: 'bk_recorder' }, 'story_ada', { holdsJob: true }),
-  notice('bk_wall', 'b_kessler', after('bk_box'), 'teal', 'The Wall', 'Ada Aster · died 25 years ago', { wall: 'ada_died' }),
+  notice('bk_wall', 'b_kessler', after('bk_box'), 'teal', 'The Wall', 'Ada Aster · died five years ago', { wall: 'ada_died' }),
   radio('bk_after', 'b_kessler', after('bk_wall', 2), 'Dov Kessler', 'miners', '“Ada Aster’s granddaughter. Hm. She cut wrecks with me for years and never said a word about family. I’ll paint her name on the gate.”'),
   // Aster's relay in Kessler's yard (spaceways plan, step 6): Dov points to it once the wreck has spoken
-  radio('bk_relay_say', 'b_kessler', flag('aster_reached'), 'Dov Kessler', 'miners', '“That dead Sentinel by the gate was the Aster’s, Juno. Your grandmother kept it running till the end. Wake it before you go. She’d want that.”'),
+  radio('bk_relay_say', 'b_kessler', flag('aster_reached'), 'Dov Kessler', 'miners', '“That dead Sentinel by the gate was the Aster’s, Juno. Your grandmother hid something in it before the end. Wake it before you go. She’d want that.”'),
   { id: 'bk_relay', stop: 'b_kessler', on: relay(), wall: 'relay_b_kessler', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'the Aster’s gate is open' } }, main: true, urgent: true },
   objective('bk_gate', 'b_kessler', leave(), 'Jump to Kiln'),
 

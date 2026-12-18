@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Wayward · performance reports</title>
+  <style>
+    :root { color-scheme: dark; --ink: #e6e4dc; --ink2: #a9a89c; --line: rgba(255,255,255,.14); --cy: #5fd4dc; --amb: #d6a64a; --red: #f06064; }
+    body { margin: 0; padding: 24px clamp(12px, 4vw, 40px) 60px; background: #070b0d; color: var(--ink); font: 15px/1.45 system-ui, sans-serif; }
+    h1 { font-size: 20px; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 4px; }
+    h2 { font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: var(--cy); margin: 28px 0 8px; }
+    p, .note { color: var(--ink2); max-width: 70ch; }
+    code, .mono, td { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; }
+    button { background: transparent; color: var(--ink); border: 1px solid var(--line); padding: 6px 12px; font: inherit; cursor: pointer; }
+    button:hover { border-color: var(--cy); }
+    .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+    table { border-collapse: collapse; width: 100%; margin: 6px 0 12px; }
+    th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    th { color: var(--ink2); font-weight: 600; font-size: 12px; }
+    th:first-child, td:first-child, td.l, th.l { text-align: left; }
+    .sess { border: 1px solid var(--line); padding: 12px 14px; margin: 12px 0; overflow-x: auto; }
+    .sess h3 { margin: 0 0 4px; font-size: 14px; }
+    .bad { color: var(--red); } .warn { color: var(--amb); } .ok { color: var(--cy); }
+    .shot { max-width: 100%; margin-top: 8px; border: 1px solid var(--line); }
+    #link { word-break: break-all; }
+  </style>
+</head>
+<body>
+  <h1>Wayward · performance reports</h1>
+  <p>Frame times, GPU time and start-up phases from devices with <em>Performance reports</em> turned on in Settings, and feedback notes sent with F9 or the pause card. Only someone with this page's key can see them.</p>
+  <div id="nokey" hidden><p>No report key on this device yet. Turn on <em>Performance reports</em> in the game's Settings here, or open the link from your other device's reports page.</p></div>
+  <div id="main" hidden>
+    <div class="bar"><span>Link for your other devices:</span> <code id="link"></code> <button id="copy" type="button">Copy</button></div>
+    <div class="bar"><button id="reload" type="button">Refresh</button><button id="dl" type="button">Download all (JSON)</button><button id="clear" type="button">Delete all reports</button><span id="state" class="note"></span></div>
+    <h2>Feedback notes</h2>
+    <div id="notes"></div>
+    <h2>Sessions</h2>
+    <div id="sessions"></div>
+  </div>
+  <script src="/reports.js"></script>
+</body>
+</html>

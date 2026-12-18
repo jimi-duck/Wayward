@@ -83,7 +83,7 @@ describe('the opening chain beyond the gate', () => {
     expect(w.phase).toBe('play');
     const c = w.result().carry;
     expect(c.flags).toEqual(expect.arrayContaining(['ship_stolen', 'lease_broken', 'codes', 'tam_codes', 'archive_woke', 'core_met']));
-    // the 94% is the first relay's to give now, not the card's (sentient-ship plan)
+    // Varo's warning is the first relay's to give now, not the card's (sentient-ship plan)
     expect(c.flags).not.toContain('clue_reserves');
   });
   it('adds up (opening sheets B and F): a projection, not a balance, and a breach bill of 800 CR kept apart from it', () => {
@@ -122,9 +122,9 @@ describe('the opening chain beyond the gate', () => {
     // no settlement row on the invoice: the projected 2 CR is never deducted
     expect(invoice.some((r) => /settlement|balance/i.test(r.k))).toBe(false);
   });
-  it('shows the archive’s one record: 94% on the day of the order, Halden’s Reach next', () => {
-    expect(ledgerFor('evidence').find((r) => r.k === 'Reserve level')?.v).toBe('94%');
-    expect(ledgerFor('evidence').find((r) => r.k === 'Reserve entry and gate-closure order')?.v).toBe('same day');
+  it('shows the archive’s one record: Varo’s warning blocked in the hour it was sent, Halden’s Reach next', () => {
+    expect(ledgerFor('evidence').find((r) => r.k === 'Varo swarm warning')?.v).toBe('blocked');
+    expect(ledgerFor('evidence').find((r) => r.k === 'Warning and block order')?.v).toBe('same hour');
     expect(ledgerFor('archive').find((r) => r.k === 'Next lead')?.v).toBe('Halden’s Reach');
     // ADA-1's first words (sentient-ship plan, owner 2026-11-27): short, personal, unsigned, one answer; the first relay shows the rest
     const wake = CARD_BY_ID.story_wake!;

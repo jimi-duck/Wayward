@@ -78,6 +78,8 @@ export class Keyboard {
   private down = (e: KeyboardEvent): void => {
     // Leave browser shortcuts alone (reload, devtools, tab switching).
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    // typing in a text box (the feedback note) is not flying
+    if (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) return;
     if (!OWNED.has(e.code)) return;
     e.preventDefault();
     this.onActive();

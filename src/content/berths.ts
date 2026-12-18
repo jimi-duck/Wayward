@@ -41,8 +41,8 @@ export const BERTHS: BerthDef[] = [
     lines: [
       { who: 'Adam Brook', text: '“Adam Brook, Kellern accounts. Fuel, rations, plating, all on Kellern’s books. I don’t ask whose ship it used to be.”' },
       { who: 'Juno', text: 'The Jump Gate won’t take my ship. Why are the gates locked?' },
-      { who: 'Adam Brook', text: '“Seventy years now. The Continuance said the Krail was running out, so only government ships could pass.”' },
-      { who: 'ADA-1', text: '“It wasn’t running out. That old report at the first Sentinel said ninety-four per cent.”' },
+      { who: 'Adam Brook', text: '“Twenty-five years now. The Continuance said a gate mind let the Thren into Varo, so only government ships could pass.”' },
+      { who: 'ADA-1', text: '“It didn’t. The first Sentinel still had Varo’s warning, and the order that switched it off.”' },
       { who: 'Adam Brook', text: '“I know. I keep Kellern’s real books, not the ones the auditors see. What was promised, what was delivered, and who was paid to keep the rest.”' },
       { who: 'Adam Brook', text: '“Take a copy. Every payment from the night the gates closed is signed L. C. I can’t tell you who that is. Ilse Marrow might.”' },
       { who: 'Adam Brook', text: '“She was on watch that night. She keeps a skiff off the hospice ring now. I’ll tell her you’re coming. Fly slowly.”' },
@@ -63,7 +63,7 @@ export const BERTHS: BerthDef[] = [
       { who: 'Juno', text: 'She was my grandmother.' },
       { who: 'Ilse Marrow', text: '“Before the lockdown, the Sentinels kept every gate open to peaceful ships and kept armed warships out. Ada and I were Wardens. We were meant to protect them. Then we helped lock them down.”' },
       { who: 'Ilse Marrow', text: '“They said she was lost in service. That was a lie. She didn’t die that night, Juno. Go to the Narrows. Ada left something there for you.”' },
-      { who: 'Ilse Marrow', text: '“I’ve kept that paper for seventy years. They can erase a record, Juno, but they can’t erase this.”' },
+      { who: 'Ilse Marrow', text: '“I’ve kept that paper for twenty-five years. They can erase a record, Juno, but they can’t erase this.”' },
       { who: 'Ilse Marrow', text: '“We used to run the Sentinel by your gate. If Ada’s core can wake it, ships may be able to trade with the outer systems again.”' },
     ],
     sets: ['ada_named'],
@@ -105,7 +105,7 @@ export const BERTHS: BerthDef[] = [
       { who: 'Dov Kessler', text: '“Ada Aster’s granddaughter. Hm. She cut wrecks with me for years and never said a word about family. I’ll paint her name on the gate.”' },
       { who: 'ADA-1', text: '“This was her cutter. She died out here. I kept thinking she’d come back for the ship.”' },
       { who: 'Juno', text: 'She said she helped them close the gates.' },
-      { who: 'Dov Kessler', text: '“That dead Sentinel by the gate was the Aster’s, Juno. Your grandmother kept it running till the end. Wake it before you go. She’d want that.”' },
+      { who: 'Dov Kessler', text: '“That dead Sentinel by the gate was the Aster’s, Juno. Your grandmother hid something in it before the end. Wake it before you go. She’d want that.”' },
     ],
   },
 ];

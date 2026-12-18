@@ -116,8 +116,8 @@ function archiveLedger(): LedgerRow[] {
 /** The archive record, opened on request. No date, time or reference that is not known. */
 function evidenceLedger(): LedgerRow[] {
   return [
-    { k: 'Reserve level', v: '94%', tone: 'mine' },
-    { k: 'Reserve entry and gate-closure order', v: 'same day' },
+    { k: 'Varo swarm warning', v: 'blocked', tone: 'mine' },
+    { k: 'Warning and block order', v: 'same hour' },
     { k: 'Next lead', v: 'Halden’s Reach', tone: 'warn' },
   ];
 }

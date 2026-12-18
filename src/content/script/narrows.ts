@@ -16,7 +16,7 @@ export const NARROWS_ROWS: Row[] = [
   // ── 1 · Locked ──
   notice('nr_notice', { on: 'arrive', delay: 2 }, 'amber', 'The Narrows', 'Custody has locked the Jump Gate'),
   { id: 'nr_objective', stop: STOP, on: { on: 'arrive', delay: 2 }, do: { objective: { main: 'Reach Ada’s Sentinel', quiet: 'Custody has locked the Jump Gate' } } },
-  radio('nr_lock', ASHGROVE, 'custody', { on: 'arrive', delay: 6 }, '“Inspector Ashgrove, Offices of Peace. The Continuance closed the Narrows gate seventy years ago. Turn back.”'),
+  radio('nr_lock', ASHGROVE, 'custody', { on: 'arrive', delay: 6 }, '“Inspector Ashgrove, Offices of Peace. The Continuance closed the Narrows gate twenty-five years ago. Turn back.”'),
   radio('nr_sam_1', 'Sam Okoro', 'miners', { on: 'after', row: 'nr_lock', delay: 4 }, '“Juno, your grandmother was on watch at this Sentinel when the gates closed. Ada’s ship can still connect to it. You may be able to open the gate.”'),
 
   // ── 2 · The key: 2 km from the mast ──
@@ -36,6 +36,6 @@ export const NARROWS_ROWS: Row[] = [
 
   // ── 5 · The way out ──
   { id: 'nr_gate', stop: STOP, on: { on: 'flag', flag: 'narrows_gate_open' }, do: { objective: { main: 'Jump to Wake', quiet: 'Find the Drift fleet. They’ve kept moving all these years.' } } },
-  radio('nr_sam_last', 'Sam Okoro', 'miners', { on: 'flag', flag: 'narrows_gate_open' }, '“My signal ends here, Juno. The outer systems have been cut off for seventy years. But you’re not alone now. You’ve got Ada. Listen to her. Go.”', { urgent: true }),
+  radio('nr_sam_last', 'Sam Okoro', 'miners', { on: 'flag', flag: 'narrows_gate_open' }, '“My signal ends here, Juno. The outer systems have been cut off for twenty-five years. But you’re not alone now. You’ve got Ada. Listen to her. Go.”', { urgent: true }),
   { id: 'nr_lost', stop: STOP, on: { on: 'after', row: 'nr_sam_last', delay: 3 }, wall: 'sam_silent', do: { notice: { tone: 'white', headline: 'Signal lost', reason: 'Sam Okoro' } }, urgent: true },
 ];

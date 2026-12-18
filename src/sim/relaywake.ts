@@ -141,7 +141,7 @@ export class RelayWake {
       // the Sentinel, awake, says the Covenant back to her: once in the whole game (docs/LORE.md)
       if (!this.w.flags.has('covenant_heard')) this.w.follow('sentinel_covenant', 12);
     }
-    // the moment she connects, ADA-1 hears an old report: the 94% (the Wall has it at once), then the ships the uplink drew
+    // the moment she connects, ADA-1 hears an old report: Varo's warning (the Wall has it at once), then the ships the uplink drew
     // (owner's copy and order, 28 November 2026)
     // ...but the ships first, over whatever is on the radio, as they come (owner, 11 December 2026: she warned of the attack once it had begun)
     if (r.stage === 1 && b.def.first) {

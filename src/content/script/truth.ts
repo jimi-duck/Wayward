@@ -15,10 +15,10 @@ const spread = (p: string, stop: string, n: number, who: string, caller: string,
 export const TRUTH_ROWS: Row[] = [
   // the Narrows already has its voices (Ashgrove, Calloway, Sam's goodbye): the memory goes out after Ashgrove, and nobody answers yet
   sent('nr', 'narrows', 1, after('nr_ashgrove', 2)),
-  ...spread('ri', 'rift', 2, 'Ma Saffi', 'miners', '“Twenty-three ships. The Long Walk has read those names for seventy years, Juno. Now the whole Marches can hear them.”'),
+  ...spread('ri', 'rift', 2, 'Ma Saffi', 'miners', '“Twenty-three ships. The Long Walk has read those names for twenty-five years, Juno. Now the whole Marches can hear them.”'),
   ...spread('sg', 'scrapgate', 3, 'Dov Kessler', 'miners', '“Every hull in the Belt just heard Ada’s voice, Juno. Half of them never knew she kept the keys. Now they do.”'),
   ...spread('sd', 'slowdoor', 4, 'Hester Vane', 'miners', '“The Sentinels were meant to keep us safe. The government changed their orders and sent warships through. People on my rigs know that now, Juno. Nobody’s going back to work quietly.”'),
   ...spread('br', 'breaker', 5, 'Ben Anand', 'kellern', '“They built the gunships that came through the gates, Juno. My father welded those hulls. The whole yard knew what they were for.”'),
   ...spread('tg', 'tollgate', 6, 'Old Mirren', 'guild', '“Forty names, and now everyone knows who signed. The free ports are reading my list out at every dock, Juno.”'),
-  ...spread('se', 'seam', 7, 'Sam Okoro', 'miners', '“Juno, it’s Sam. Your Sentinels carried that all the way back to Cerro. Everyone here heard it. Nobody believes the shortage any more.”'),
+  ...spread('se', 'seam', 7, 'Sam Okoro', 'miners', '“Juno, it’s Sam. Your Sentinels carried that all the way back to Cerro. Everyone here heard it. Nobody believes the Varo story any more.”'),
 ];

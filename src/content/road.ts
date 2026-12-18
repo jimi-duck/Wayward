@@ -51,7 +51,7 @@ export const ROAD: RoadStop[] = [
 
 
 /** The gate out of the Reach, as the Course screen names it. */
-export const NARROWS = { name: 'The Narrows', purpose: 'an old Sentinel, dark seventy years', ada: 'the Sentinel Ada watched' } as const;
+export const NARROWS = { name: 'The Narrows', purpose: 'an old Sentinel, dark twenty-five years', ada: 'the Sentinel Ada watched' } as const;
 
 // ── the road past the Narrows: seven legs, seven stops each ─────────────────
 // The narrative overhaul (docs/overhaul/BEAT_MAP.md) lays every region out as
@@ -65,7 +65,7 @@ const stop = (role: RoadRole, name: string, kind: RoadStop['kind'], holder: Hold
 
 /** The Marches: who stands with you. */
 const MARCHES: RoadStop[] = [
-  stop('landfall', 'Wake', 'transit', 'none', 'm_wake', { purpose: 'a lifeboat, and raiders', brief: 'You are through the Narrows and into the Scatter, cut off for seventy years. Ada’s note sends you on. Raiders work this gate, and a lifeboat is calling.', job: 'lifeboat_wake' }),
+  stop('landfall', 'Wake', 'transit', 'none', 'm_wake', { purpose: 'a lifeboat, and raiders', brief: 'You are through the Narrows and into the Scatter, cut off for twenty-five years. Ada’s note sends you on. Raiders work this gate, and a lifeboat is calling.', job: 'lifeboat_wake' }),
   stop('hub', 'Kessel Hold', 'port', 'holdfast', 'm_kessel', { port: 'The Claim Hall', purpose: 'the council wants your evidence', brief: 'A Holdfast port. Many people here lost family when the gates closed. Their council is meeting, and they want to hear the evidence you’ve collected.', job: 'keep_distance' }),
   stop('work', 'Tamsin Field', 'contested', 'gutter', 'm_tamsin', { purpose: 'someone offers to settle your debt', brief: 'You’re in Gutter territory. Kellern’s debt collectors have found you. They’re offering to clear your debt, but they want to take you alive.', job: 'wanted' }),
   // Low Harrow, the breather, is cut (living-world plan, 22 November 2026): its scored hull, Wren's rule and the watcher are here now
@@ -191,7 +191,7 @@ export const GATES: Array<{ script: string; purpose: string; /** What is going o
   { script: 'rift', purpose: 'a broken Sentinel, no beacons', brief: 'A broken Sentinel with no beacons, the gate between the Marches and the Belt. A Custody inspector, Ashgrove, runs a checkpoint here and wants your registry.' },
   { script: 'scrapgate', purpose: 'a gate made of ships', brief: 'A gate made of welded ship hulls. Its Sentinel answers to Ada’s key. She left another note, and this one is in her own voice.' },
   { script: 'slowdoor', purpose: 'three minutes to open', brief: 'The Slow Door takes three minutes to open, long enough for anyone behind you to catch up. Ada’s note waits at the Sentinel.' },
-  { script: 'breaker', purpose: 'the machine itself', brief: 'This is a gate breaker, one of the machines that shut the outer gates seventy years ago. Ada’s next note says who it was built for.' },
+  { script: 'breaker', purpose: 'the machine itself', brief: 'This is a gate breaker, one of the machines that shut the outer gates twenty-five years ago. Ada’s next note says who it was built for.' },
   { script: 'tollgate', purpose: 'Calloway’s field', brief: 'Calloway has closed this gate behind you. No guns, no jump, until you answer her about the name signed on the order.' },
   { script: 'seam', purpose: 'the Sentinel is awake', brief: 'The Sentinel is awake, and the Voice asks for its key. ADA-1 has something to tell you before the gate.' },
   { script: 'threshold', purpose: 'the last Sentinel' },

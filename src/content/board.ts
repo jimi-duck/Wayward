@@ -61,8 +61,8 @@ function blank(id: string, step: string, text: string, answers: Array<[id: strin
 export const BOARD_CARDS: CardDef[] = [
   // the Reach: what Ilse's order and its initials already told her
   blank('board_halden_1', 'Question 1 of 2',
-    '“Ada Aster’s key. I know that signal. For seventy years I’ve been told the Krail ran out, so only government ships could pass. Is that true?”',
-    [['neglect', 'Yes. The Krail ran out.'], ['order', 'No. The records show the Krail was still at 94%.']], 'order', 'board_halden_2'),
+    '“Ada Aster’s key. I know that signal. For twenty-five years I’ve been told a gate mind let the Thren into Varo, so only government ships could pass. Is that true?”',
+    [['neglect', 'Yes. The gate mind failed.'], ['order', 'No. Varo’s warning was switched off by order.']], 'order', 'board_halden_2'),
   blank('board_halden_2', 'Question 2 of 2',
     '“Then who ordered me to lock the gate?”',
     [['ada', 'Ada Aster'], ['lc', 'Someone who signs as L. C.']], 'lc'),

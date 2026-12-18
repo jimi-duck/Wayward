@@ -13,6 +13,7 @@ import { alienLabel, cloaked } from '../sim/enemies';
 import { IDENT_RANGE } from '../sim/guide';
 import type { GameEvent } from '../sim/events';
 import { DOCK_TIME, LOW_SUPPLIES } from '../sim/breakout';
+import { RECOVERY_FLAG } from '../sim/recovery';
 import type { PowerKind } from '../sim/events';
 import { POWER_HINT, POWER_LABEL, STOCKED } from '../sim/pickups';
 import { NAMED } from '../content/features';
@@ -121,6 +122,11 @@ function blocks(host: HTMLElement, n: number): HTMLElement[] {
 }
 
 interface LogLine { el: HTMLParagraphElement; text: string; at: number; kind: string; n: number; pts: number; }
+
+/** She has broken her contract: anywhere past Cerro, or at home once the breach (or Sam's code) has come. */
+function outlaw(world: World): boolean {
+  return !world.bk?.def.home || world.flags.has(RECOVERY_FLAG) || world.flags.has('ship_stolen');
+}
 
 /** What the top-left label calls the sector while an event is on. */
 /** The system's kind, and the kind of place it is (content/skies.ts): "Mining · Twin suns". Netted space says so instead. */
@@ -509,7 +515,8 @@ export class Hud {
       // a sortie: the system, and who holds it
       const d = world.bk.def;
       this.seed = -1;
-      text($('sec-code'), placeLine(d));
+      // at home, before the breach, she is a compliant company hauler: no Custody label yet (review 2026-12-18)
+      text($('sec-code'), outlaw(world) ? placeLine(d) : t('Kellern yards · Company space'));
       text($('sec-name'), d.name);
       return;
     }
@@ -585,7 +592,8 @@ export class Hud {
     const line = near ? `${t(near.d > IDENT_RANGE ? 'Unknown contact' : near.faction === 'custody' ? 'Custody patrol' : near.faction === 'gutter' ? 'Gutter crew' : 'Contact')} · ${range(near.d)}` : '';
     // the system's heat, lower right: four steps, gold from the third, red at the fourth
     const lit = Math.ceil(clamp(heat, 0, 1) * 4), ht = $('heat');
-    hide(ht, false);
+    // no Wanted bar before she has broken a rule: it appears with the breach (review 2026-12-18)
+    hide(ht, !outlaw(world));
     if (ht.dataset.lit !== String(lit)) ht.dataset.lit = String(lit);
     hide(th, !line);
     text(th, line);

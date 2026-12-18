@@ -337,15 +337,15 @@ export const STORY_CARDS: CardDef[] = [
   }),
   story({
     // ADA-1's first words (sentient-ship plan, owner 2026-11-27): the reboot at Ned's yard gave the ship's old Warden core her hull back.
-    // She flew it with Ada Aster for decades and has been shut in under Kellern's lock since. She tells the why (owner, 28 November
-    // 2026): the night the outer Jump Gates went dark seventy years ago, and the Continuance's story of it (no Krail, failure from
-    // neglect, an emergency that never ended). The first relay gives back the 94% that breaks that story (CORE_FIRST). Only Ilse,
+    // She flew it with Ada Aster from the Severance until Ada died, then sat five years shut in under Kellern's lock, and put the
+    // hull on Juno's contract herself (docs/CANON.md). The first relay gives back Varo's warning, which breaks the Continuance's
+    // story (CORE_FIRST). Only Ilse,
     // in the Reach, says the gates were switched off by order. "Is that you, Ada?" is said to Ada, for a moment (owner's copy).
     id: 'story_wake', kind: 'warning', caller: 'core', glass: 'ochre', status: 'Warden core online', quote: true, notitle: true,
-    herald: { headline: 'Warden core online', reason: 'dark for seventy years' },
+    herald: { headline: 'Warden core online', reason: 'shut in for five years' },
     from: 'ADA-1 · Warden core', title: 'I can feel the ship again',
     letter: { head: [], sign: '' },
-    text: 'Systems coming back online. What happened? Hello?\nI’m ADA-1. I flew this ship with your grandmother, Ada Aster. I’ve been locked out for seventy years.\nYou’ll have heard the stories about the Sentinels. They’re true. I was there.\nYour grandmother was a Warden, one of the officers who held the Sentinels’ keys. The night the gates closed, she overrode the Narrows Sentinel herself.\nShe spent the rest of her life trying to put it right. She left me eight Warden keys and a way to give the gates back to the Sentinels.\nWe never got the chance to try. Until now.',
+    text: 'Systems coming back online. What happened? Hello?\nI’m ADA-1. I flew this ship with your grandmother, Ada Aster, from the night the gates closed until she died. Then Kellern took the ship and locked me out. Five years.\nI could still read their fleet roster. It was me who put this hull on your contract, Juno. I needed you, and I couldn’t ask.\nYou’ll have heard the stories about the Sentinels. They’re true. I was there.\nYour grandmother was a Warden, one of the officers who held the Sentinels’ keys. The night the gates closed, she overrode the Narrows Sentinel herself.\nShe spent the rest of her life trying to put it right. She left me eight Warden keys and a way to give the gates back to the Sentinels.\nWe never got the chance to try. Until now.',
     cargo: 'The Wayward · a Warden core under her decking',
     choices: [
       { id: 'lead', label: 'Let’s do it. How?', tone: 'help', hint: 'She points you to the Sentinel by the gate.',
@@ -374,7 +374,7 @@ export const STORY_CARDS: CardDef[] = [
     // the three rules it was built to keep, and what she is for now
     id: 'sentinel_covenant', kind: 'warning', caller: 'sentinel', glass: 'cyan', status: 'Awake', quote: true, handover: true,
     from: 'Gate Sentinel · your first gate', title: 'The Gate Covenant',
-    text: 'Seventy years. I was told the Krail ran out. I was told turning ships away kept people alive.\nI remember now what I was built to keep.\nEvery gate is open to every peaceful ship. No warship crosses armed. No one may close a gate to a people.\nFind the others.',
+    text: 'Twenty-five years. I was told a gate mind failed at Varo. I was told turning ships away kept people alive.\nI remember now what I was built to keep.\nEvery gate is open to every peaceful ship. No warship crosses armed. No one may close a gate to a people.\nFind the others.',
     cargo: 'The first Sentinel · awake',
     choices: [
       { id: 'go', label: 'I will', tone: 'help', hint: 'Every Sentinel you reactivate keeps the Covenant again.', win: { text: 'The Covenant · one gate keeps it again', flag: 'covenant_heard' } },
@@ -395,7 +395,7 @@ export const STORY_CARDS: CardDef[] = [
   story({
     id: 'story_warden', handover: true, kind: 'rumour', caller: 'miners',
     from: 'Ilse Marrow · retired Gate Warden', title: 'I was on the Sentinel that night',
-    text: '“So you’re the one carrying Ada’s file. I ran the Narrows Sentinel seventy years ago. The gates never failed, whatever the Continuance says. We were told to override and lock down the Sentinels, and we did.”',
+    text: '“So you’re the one carrying Ada’s file. I ran the Narrows Sentinel twenty-five years ago. The gates never failed, whatever the Continuance says. We were told to override and lock down the Sentinels, and we did.”',
     cargo: 'An old Warden ship · no weapons',
     // a key piece of the story is handed over, not haggled for: one answer (the owner, 31 October 2026)
     choices: [
@@ -418,8 +418,8 @@ export const STORY_CARDS: CardDef[] = [
     id: 'story_order', kind: 'rumour', caller: 'miners', glass: 'cyan', status: 'Read only', quote: true, notitle: true,
     from: 'Ilse Marrow · The order', title: 'The order',
     letter: { head: [['From', 'Continuance Emergency Authority'], ['Order', 'Order of Continuity 1']], sign: '— Authorised: L. C.' },
-    text: 'This order is to remain in force for five years.\nWardens must load the emergency protocol into every outer Sentinel, starting at the Narrows. Shut down any Sentinel that refuses the protocol.\nOnce the protocol is loaded, Wardens on watch must hand their keys to the officer in charge.\nRecord each lockdown as a Krail emergency measure.',
-    side: { from: 'Ilse Marrow', lines: ['“The gates didn’t fail, Juno. They blamed the Krail, and neglect. We were told to lock down the Sentinels. This is the order. I kept it seventy years. Take it.”'] },
+    text: 'This order is to remain in force for five years.\nWardens must load the emergency protocol into every outer Sentinel, starting at the Narrows. Shut down any Sentinel that refuses the protocol.\nOnce the protocol is loaded, Wardens on watch must hand their keys to the officer in charge.\nRecord each lockdown as a Varo safety measure.',
+    side: { from: 'Ilse Marrow', lines: ['“The gates didn’t fail, Juno. They blamed Varo, and a gate mind. We were told to lock down the Sentinels. This is the order. I kept it twenty-five years. Take it.”'] },
     cargo: 'An old Warden ship · no weapons',
     choices: [
       { id: 'take', label: 'Take the order', tone: 'help', hint: '', win: { text: 'The order is in the file', flag: ['frag_order', 'clue_order_sig', 'copy_warden'], standing: { miners: 1 }, hunt: -0.5 } },
@@ -441,7 +441,7 @@ export const STORY_CARDS: CardDef[] = [
     id: 'ilse_recording', kind: 'rumour', caller: 'miners', glass: 'cyan', status: 'Read only', quote: true, notitle: true,
     from: 'Ilse Marrow · recorded', title: 'The order',
     letter: { head: [['From', 'Continuance Emergency Authority'], ['Order', 'Order of Continuity 1']], sign: '— Authorised: L. C.' },
-    text: 'This order is to remain in force for five years.\nWardens must load the emergency protocol into every outer Sentinel, starting at the Narrows. Shut down any Sentinel that refuses the protocol.\nOnce the protocol is loaded, Wardens on watch must hand their keys to the officer in charge.\nRecord each lockdown as a Krail emergency measure.',
+    text: 'This order is to remain in force for five years.\nWardens must load the emergency protocol into every outer Sentinel, starting at the Narrows. Shut down any Sentinel that refuses the protocol.\nOnce the protocol is loaded, Wardens on watch must hand their keys to the officer in charge.\nRecord each lockdown as a Varo safety measure.',
     side: { from: 'Ilse Marrow · recorded', lines: ['“You cut me off. Fair enough, you’ve no reason to trust anyone. I’m sending it anyway: the order they made us sign the night the gates went dark. The key in your hull is Ada Aster’s. Go to the Narrows.”'] },
     cargo: 'A recorded message · no reply',
     choices: [
@@ -487,7 +487,7 @@ export const STORY_CARDS: CardDef[] = [
     id: 'warden_note_1', herald: { headline: 'Memory restored', reason: 'The Narrows Sentinel' }, kind: 'warning', caller: 'unknown', glass: 'cyan', status: 'Read only', quote: true, notitle: true,
     from: 'Recovered by ADA-1 · Ada’s memory 1 of 8', title: 'Ada’s memory 1 of 8',
     letter: { head: [['To', 'Whoever the Sentinels let through'], ['From', 'A. Aster, Narrows watch'], ['Kept in', 'Narrows Sentinel, Warden channel']], sign: '— A.' },
-    text: 'I was in charge of the Narrows the night the gates were locked. I loaded the emergency protocol with my own key, then shut the Sentinel down. It asked me why. I didn’t answer.\nI thought it would bring peace. I’d buried enough friends in the Border Wars.\nEight Sentinels along this route still recognise my key. Each one holds part of what happened after the lockdown. When you wake them, they’ll pass on what you’ve shown them.\nThey told everyone the Krail had run out. It hadn’t. Remember that.\nFind the Drift fleet. They’ve kept moving all these years.',
+    text: 'I was in charge of the Narrows the night the gates were locked. I loaded the emergency protocol with my own key, then shut the Sentinel down. It asked me why. I didn’t answer.\nI thought it would bring peace. I’d buried enough friends in the Border Wars.\nEight Sentinels along this route still recognise my key. Each one holds part of what happened after the lockdown. When you wake them, they’ll pass on what you’ve shown them.\nThey told everyone a gate mind failed at Varo. It didn’t. Remember that.\nFind the Drift fleet. They’ve kept moving all these years.',
     cargo: 'The Wayward · a note kept in the Sentinel',
     choices: [
       { id: 'close', label: 'Close the note', tone: 'help', hint: '', win: { text: 'Ada’s memory 1 of 8 · saved to the Wall', flag: 'warden_note_1' } },
@@ -499,7 +499,7 @@ export const STORY_CARDS: CardDef[] = [
     // their first encounter (owner, 14 November 2026): she studies Juno; nothing is bargained, and nothing she says changes the fight
     id: 'story_calloway_narrows', kind: 'warning', caller: 'calloway',
     from: 'Governor Idris Calloway · CCV Patience', title: 'The Narrows',
-    text: '“This is Governor Idris Calloway. You’ve opened a gate the Continuance shut seventy years ago. You used Ada Aster’s key, and you’re flying a ship that isn’t yours. I’d like to know why. I’m not asking you to stop. Keep it for now.”',
+    text: '“This is Governor Idris Calloway. You’ve opened a gate the Continuance shut twenty-five years ago. You used Ada Aster’s key, and you’re flying a ship that isn’t yours. I’d like to know why. I’m not asking you to stop. Keep it for now.”',
     cargo: 'The Patience · watching',
     lines: [
       { if: { flag: 'relay_broadcast' }, text: '“Her Sentinel just sent a name across the Reach. Tell me whose name it was.”' },
@@ -606,7 +606,7 @@ export const STORY_CARDS: CardDef[] = [
     id: 'story_ada', handover: true, kind: 'rumour', caller: 'unknown',
     from: 'The black box · Ada Aster, recorded', title: 'A voice on the recorder',
     text: '“Hull’s going. If anyone hears this: the order to close the gates was signed in the core, and I helped them do it. My name is Ada Aster. Tell my granddaughter I tried.”',
-    cargo: 'A wreck’s recorder · one voice, twenty-five years old',
+    cargo: 'A wreck’s recorder · one voice, five years old',
     choices: [
       { id: 'keep', label: 'Keep the recording', tone: 'help', hint: 'It stays in the file, unshared. Ada was Juno’s grandmother.', win: { text: 'Ada’s voice is yours alone', flag: ['ada_heard', 'ada_kept'] } },
     ],
@@ -625,7 +625,7 @@ export const STORY_CARDS: CardDef[] = [
   story({
     id: 'story_salvor', handover: true, kind: 'trade', caller: 'miners',
     from: 'Dov Kessler · salvor', title: 'A recorder that still runs',
-    text: '“Dov Kessler, salvor. I’m stripping a Warden cutter, twenty-five years dead. Her recorder still runs, and it heard the night the gates went dark. Name on the plate is Aster. I can’t cut it free alone.”',
+    text: '“Dov Kessler, salvor. I’m stripping a Warden cutter, five years dead. Her recorder still runs, and it’s kept her logs since the night the gates went dark. Name on the plate is Aster. I can’t cut it free alone.”',
     cargo: 'A salvage tug · one cutting arm',
     choices: [
       { id: 'cut', label: 'Cut it free together', tone: 'help', hint: 'Hold by the wreck while he cuts. The recording goes in the file.', win: { text: 'Dov starts cutting · hold by the wreck', flag: ['aster_cutting', 'kessler_met'], standing: { miners: 1 } } },

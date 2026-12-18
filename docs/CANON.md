@@ -1,0 +1,73 @@
+# Canon (owner, 18 December 2026)
+
+The facts every line in the game must agree with. Where this page and any other
+doc differ (LORE, SENTINELS, STORY_BIBLE, VISION, the briefs), **this page wins**
+and the other doc is stale. Decided in the fresh review, "Plan the next weeks
+from a fresh review" (claude.ai/artifact/Y2wZXCem9L4XSGUwtmA7jc).
+
+## Time
+
+- **The Severance was twenty-five years ago.** Broadcasts open with *Day 9,131
+  of the Emergency*. Never "seventy years".
+- Lucan Calloway signed the order "for five years". It has run twenty-five.
+- Ada Aster died **five years ago**, in her Warden cutter at the Salvage Belt
+  (Dov Kessler's wreck). Her recorder is five years old.
+- So the cast who were there are in their fifties to seventies, not their
+  nineties. Ilse kept the order "twenty-five years".
+
+## The lie, and the truth: the Varo Cascade
+
+- **What everyone was told:** twenty-five years ago the Sentinel at Varo failed
+  and let a Thren swarm through. Forty thousand died. Gate minds can't be
+  trusted, so every Jump Gate answers to the Continuance and people stay in their
+  home system. Each lockdown is recorded as "a Varo safety measure".
+- **What happened:** the Continuance routed a Cyrite convoy through Varo (the
+  Thren hunt moving Cyrite), so the swarm followed it in. Varo's Sentinel saw the
+  swarm coming and sent a warning. An order blocked that warning **in the same
+  hour**. Varo's dead were the excuse the Continuance needed to take every gate.
+- The proof is Varo's last broadcast, kept by the Sentinels: the warning and the
+  block order with one timestamp (the archive's ledger: "Varo swarm warning:
+  blocked", "Warning and block order: same hour"; Wall clue "Varo’s last
+  warning", id `clue_reserves`, kept for saves).
+- Krail is a real resource and the Border Wars were fought over it, but the
+  gates were **never** shut because Krail ran out. There is no 94%.
+- Kellern's real books (Adam Brook's ledger) show where the outer systems' Krail
+  went: corruption under the Emergency, not the reason for it.
+
+## The Sentinels
+
+- The Gate Covenant: every gate is open to every peaceful ship; no warship
+  crosses armed; no one may close a gate to a people.
+- On the night, the Wardens loaded the Continuance's emergency protocol with
+  their own keys (**overridden**, not destroyed). Sentinels that refused were
+  **shut down**. The Lantern is the Sentinel That Said No, switched off but not
+  wiped.
+- A woken Sentinel first believes the protocol's story (Varo, a lawful
+  lockdown) and must be convinced (the hub questions).
+
+## Juno, the ship and ADA-1
+
+- Juno flies alone. Sam Okoro is her friend on the radio. **Sam is not in on
+  Ada's plan**; he helps because she is his friend. His radio reaches only as
+  far as the Narrows; past it, the woken Sentinels carry what reaches her.
+- The ship was Ada's Warden tender. When Ada died, Kellern took the hull as
+  salvage (registry OB-7731-A) and locked ADA-1 out.
+- **ADA-1 put the hull on Juno's contract.** For five years she could still read
+  Kellern's fleet roster; when Ada's granddaughter came up for a hauling
+  contract, ADA-1 put this hull on it. She needed Juno and couldn't ask.
+- ADA-1 flew with Ada for twenty years, from the night the gates closed until
+  Ada died.
+
+## Kessel and the Narrows
+
+- Twenty-three ships ran for the Narrows **on the night itself**; the gate
+  turned them away. Kessel's rigs were burned when it stood up afterwards.
+
+## The ending
+
+- **Four endings:** Broadcast, Unite, Trade, Vanish. Seal and Sell are cut.
+
+## Out of canon (never in player text)
+
+The Civic Score, Draper, "the Net", "seventy years", the 94%, the Krail shortage
+as the reason for the Severance.

@@ -14,7 +14,7 @@ export const SHORT: Record<string, string> = {
     '“Who is L. C.? A Sentinel further out may know.”',
   '“That’s Custody on our lane. Crews, cover her. Rig guns on anything near the mast.”':
     '“That’s Custody on our lane. Crews, cover her.”',
-  '“Inspector Ashgrove, Offices of Peace. The Continuance closed the Narrows gate seventy years ago. Turn back.”':
+  '“Inspector Ashgrove, Offices of Peace. The Continuance closed the Narrows gate twenty-five years ago. Turn back.”':
     '“Inspector Ashgrove, Offices of Peace. This gate is closed. Turn back.”',
   '“Juno, your grandmother was on watch at this Sentinel when the gates closed. Ada’s ship can still connect to it. You may be able to open the gate.”':
     '“Your grandmother kept watch at this Sentinel. Her ship can open it.”',

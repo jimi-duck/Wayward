@@ -1,5 +1,7 @@
 # The world of WAYWARD (lore brief, 11 December 2026)
 
+> **Canon, 18 December 2026.** [CANON.md](CANON.md) wins over this page: the Severance was twenty-five years ago, the lie is the Varo Cascade (no Krail shortage, no 94%), ADA-1 put the hull on Juno's contract, four endings.
+
 The world in full: the page every line in the game draws from. It sits on
 [SENTINELS.md](SENTINELS.md), which still wins on the Sentinels' rules; this page
 adds how the regime feels to live under and how the rebellion shows. Plan:
@@ -29,15 +31,17 @@ because it would carry humanity through.
 
 ## The Severance
 
-Seventy years ago, in one night, every outer gate locked. The broadcasts said the
-Krail had run out; reserves stood at 94%. The real target was the Covenant: while
+Twenty-five years ago, in one night, every outer gate locked. The broadcasts said
+Varo's Sentinel had failed and let a Thren swarm through: forty thousand dead.
+In truth the Continuance routed a Cyrite convoy through Varo so the swarm
+followed it, and blocked the Sentinel's warning in the same hour. The real target was the Covenant: while
 the Sentinels kept it, no government could send warships through a gate. Lucan
 Calloway signed an emergency order "for five years, until the wars settle". The
 Wardens loaded the protocol with their own keys: government ships only, warships
 allowed, everyone else stays where they were born. Sentinels that refused were
 switched off. The five years never ended.
 
-## Seventy years of the Emergency
+## Twenty-five years of the Emergency
 
 - **Born where you're kept.** Your papers name the system you were born in. Only
   government ships and the people who work for them cross a gate.
@@ -46,7 +50,7 @@ switched off. The five years never ended.
 - **Watched.** The Offices of Peace listen to every open channel. Custody's
   warships are the only armed ships allowed through a gate.
 - **Told.** Continuance Public Service is on every band, signed by Commissioner
-  Aurel Thane. Every broadcast opens with the day count: *Day 25,571 of the
+  Aurel Thane. Every broadcast opens with the day count: *Day 9,131 of the
   Emergency.*
 - **Punished together.** Kessel stood up to them; the Continuance erased its
   memory and its system (Custody burned its rigs). Twenty-three ships took flight,
@@ -69,7 +73,7 @@ Kessel Hold's survivors, the Drift fleets, the Free Ports.
 
 ## The sleepers
 
-The Sentinels aren't dead. For seventy years they have run the protocol,
+The Sentinels aren't dead. For twenty-five years they have run the protocol,
 believing what it told them, and think they are still doing their duty. People
 call them the sleepers.
 

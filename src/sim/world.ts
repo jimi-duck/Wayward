@@ -2325,7 +2325,7 @@ export class World implements EncounterHost {
     const dead = this.severance.dead;
     if (!dead || Math.hypot(this.ship.x - dead.x, this.ship.z - dead.z) > DEAD_GATE_SEEN_R) return;
     // each one she passes leaves a line in the log: where, and when it was shut (the lore, docs/LORE.md), nothing said aloud
-    if (!this.deadLogged) { this.deadLogged = true; this.logged.push({ from: tr('Scope'), caller: 'unknown', text: tr('Dead Jump Gate · {system} · shut on Severance night, seventy years ago', { system: this.bk?.def.name ?? '' }) }); }
+    if (!this.deadLogged) { this.deadLogged = true; this.logged.push({ from: tr('Scope'), caller: 'unknown', text: tr('Dead Jump Gate · {system} · shut on Severance night, twenty-five years ago', { system: this.bk?.def.name ?? '' }) }); }
     // (named on the scope only: the notice channel is kept for what she has to do, owner 5 December 2026)
     this.flags.add(DEAD_GATE_SEEN);
   }
@@ -2844,7 +2844,7 @@ export class World implements EncounterHost {
    */
   /**
    * The gates were locked after the Severance to all but government ships and the people who work for them, to keep jumps to a
-   * minimum, the Continuance said, as the Krail ran short (owner, 5 December 2026). So a hub's gate is locked to her, not dead: the
+   * minimum after Varo, the Continuance said (owner, 5 December 2026; Varo canon 18 December 2026). So a hub's gate is locked to her, not dead: the
    * first time she comes near it while it is, a government freighter and its Custody escort go through it in front of her.
    */
   private stepGovPass(b: Breakout): void {

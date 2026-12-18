@@ -21,9 +21,9 @@ const when = (id: string, stop: string, f: string, text: string, extra: Partial<
 
 export const BROADCAST_ROWS: Row[] = [
   // ── the Reach: the core's own band ──
-  say('cps_northfold', 'northfold', '“Citizens: the outer Jump Gates stay closed while Krail reserves recover. The Continuance thanks you for your patience.”'),
+  say('cps_northfold', 'northfold', '“Citizens: the outer Jump Gates stay closed while the Thren swarms roam. The Continuance thanks you for your patience.”'),
   say('cps_halden', 'halden', '“A stolen ore hauler is on the run. Its pilot is wanted under a company contract. Report any unregistered ships.”'),
-  say('cps_marlow', 'marlow', '“Kellern Mining reports record output. The Krail shortage is easing. The outer gates will reopen when it’s safe.”'),
+  say('cps_marlow', 'marlow', '“Kellern Mining reports record output. Gate safety work continues. The outer gates will reopen when it’s safe.”'),
   say('cps_branford', 'branford', '“Warning: an unregistered ship is tampering with Gate Sentinels. Their independent decisions helped start the Border Wars. Keep clear and report any contact to Custody.”'),
   when('cps_brook_taken', 'copperline', 'brook_taken', '“Kellern clerk Adam Brook has been arrested for fraud. His family is also being investigated.”'),
   when('cps_brook_free', 'copperline', 'brook_free', '“A Custody transport was attacked near Copperline. Juno Aster is wanted for questioning.”'),
