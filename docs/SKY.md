@@ -447,3 +447,12 @@ dimmer (`neb * uGlow * 0.55`, was 1.1) and gather into clumps with clear space b
 cloud carries hair-thin dust threads and bright filaments at the bake's own grain (`thread`, `fil` in `nebula()`), and
 the dome's detail tile leads with its finer field and swings the cloud less (environment.ts). The Reach's plate is the
 art delivery's teal-and-ice nebula in place of the violet bow-tie.
+
+## Moons and drives (2026-12-18, fresh review)
+
+- A moon takes its own light: a half to a fat crescent (`MOON_PHASE`, 1.45 to 2.05 rad), lit from the sun's side of the
+  picture. With its planet's light it often sat full and flat, lit from behind the camera. No new draw from the sky's
+  random stream, so every seeded sky is otherwise as it was.
+- The Wayward's drive faces burn at about a third of what they did (ring cells, inner lip, core), the halo at 0.26 of the
+  bell (was 0.42), the pale throat ring under the bloom line; the plume's hot core a little brighter. The sun is the
+  brightest thing in the frame again.

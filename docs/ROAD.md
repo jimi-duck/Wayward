@@ -443,6 +443,10 @@ The owner found the Reach confusing: a far gate read as a story place, lines too
 person), an arrival that looks at the place (`render/camera.ts` `aim`, 2 s), one voice first, one target (the lead's
 beacon, `render/lead.ts`), the act, then the payoff and one exit line. Sam speaks once a stop.
 
+One marker at a time (fresh review, 2026-12-18): in flight the Story draws the course's diamond and the threats. Another
+place shows only inside 1.5 km (named); further off it lives on the radar and the edge arrows. A bystander hull is bracketed
+only inside 1.2 km (`ui/targeting.ts`).
+
 - **Northfold**: Sam once, on the ghost ("Ghost on the scope. Old relays throw them. Probably.").
 - **Halden's Reach**: Ilse hails on arrival and talks Juno in near the skiff; the order; the paper; Sam's one line points at
   Tallyhouse.
