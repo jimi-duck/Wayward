@@ -866,6 +866,10 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
 #comms .ns-face { display: block; width: 48px; height: 48px; object-fit: cover; border: 1px solid rgba(var(--hl-teal-rgb), .3);
   clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
 #comms .ns-face.drawn svg { display: block; width: 100%; height: 100%; }
+/* every face is a call on a cheap screen (ui/art.ts): colour pulled back, a touch soft, fine scan lines; one look for the whole cast */
+img.feed { filter: saturate(.4) contrast(1.08) brightness(.93) blur(.25px); object-position: 50% 30%;
+  -webkit-mask-image: repeating-linear-gradient(to bottom, var(--black) 0 2px, rgba(var(--black-rgb), .78) 2px 3px);
+  mask-image: repeating-linear-gradient(to bottom, var(--black) 0 2px, rgba(var(--black-rgb), .78) 2px 3px); }
 /* an ambush: a thin amber bar drains under the kicker */
 #comms .ns-timer { height: 2px; margin: 2px 0; background: rgba(var(--hl-amber-rgb), .2); }
 #comms .ns-timer i { display: block; height: 100%; width: 100%; background: var(--hl-amber); }
