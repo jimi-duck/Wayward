@@ -62,7 +62,7 @@
     const head = el('h3', { textContent: `${when(list[0].at)} · ${short(dev.ua || '')} · ${dev.screen || ''}` });
     const sub = el('p', { className: 'note', textContent: `${dev.gpu || '?'} · ${dev.cores || '?'} cores${dev.memory ? ` · ${dev.memory} GB` : ''} · ${wins.length * 30 >= 60 ? `${Math.round(wins.length / 2)} min` : `${wins.length * 30} s`} of play · median ${fps(p50)} fps · worst 95th ${p95} ms${gpus.length ? ` · GPU ${median(gpus).toFixed(1)} ms` : ' · no GPU timer'}` });
     const box = el('div', { className: 'sess' }, head, sub);
-    if (load) box.append(el('p', { className: 'note', textContent: `Start-up (ms from page load): script ${load.script ?? '–'} · shaders warm ${load.warm ?? '–'} · launch ${load.launch ?? '–'} · ready ${load.ready ?? '–'} · first flight ${load.flight ?? '–'}` }));
+    if (load) box.append(el('p', { className: 'note', textContent: `Start-up (ms from page load): script ${load.script ?? '–'} · title answers ${load.title ?? '–'} · shaders warm ${load.warm ?? '–'} · launch ${load.launch ?? '–'} · ready ${load.ready ?? '–'} · first flight ${load.flight ?? '–'}` }));
     const t = el('table');
     t.append(el('tr', {}, ...['time', 'where', 'tier', 'size', 'fps', 'p50', 'p95', 'p99', 'hitches', 'cpu', 'gpu', 'draws', 'tris', 'worst frames'].map((h, i) => el('th', { textContent: h, className: i < 4 || i === 13 ? 'l' : '' }))));
     for (const r of wins) {

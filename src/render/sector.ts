@@ -1,4 +1,4 @@
-import { Scene, Vector3, type Group, type InstancedMesh, type Object3D, type WebGLRenderer } from 'three';
+import { Scene, Vector3, type Camera, type Group, type InstancedMesh, type Line, type Material, type Mesh, type Object3D, type Points, type Sprite, type WebGLRenderer } from 'three';
 import { rendererTone } from './tone';
 import { rebakeGas } from './gas';
 import { rebakeAtlas } from './puffs';
@@ -47,6 +47,8 @@ import { WeaponView } from './weapons';
 // The scene root: reads the simulation and its events, never writes them.
 
 /** Our lances are red (the player's guns); enemy fire keeps its faction colours, none of them this red. */
+/** How long one slice of the sliced shader warm-up may run before the page gets a frame (Sector.warmSliced). */
+const WARM_SLICE_MS = 12;
 const OURS: RGB = [4, 0.35, 0.3];
 const LANCE_SPARK: RGB = [4.2, 1.1, 0.7];
 const HOT: RGB = [4, 3.4, 2.8];
@@ -280,28 +282,94 @@ export class Sector {
   warm(): Promise<unknown> {
     cloudTexture(); // painted now, on the title, not on the first dust cloud in a run
     prepareSpace(); // and the places' own textures and shapes, not the first sight of one
-    const hidden: Object3D[] = [];
-    this.scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
     const gallery = this.warmSet = this.enemies.gallery();
     gallery.add(wreck());
+    // the traders' hulls are built in the page's idle time from here, not on their first sight
+    const traders = () => this.enemies.buildTradersWhenIdle();
+    // Where links run beside the page (KHR_parallel_shader_compile), every one is started at once and
+    // waited for without blocking. Where they do not (Firefox, and some Safari builds), that wait is one
+    // long freeze on the title: there they link a few at a time, between frames (docs/PERF.md pass 43).
+    if (!this.renderer.extensions.has('KHR_parallel_shader_compile')) return this.warmSliced(gallery).finally(traders);
+    let compiling: Promise<unknown>;
+    const undo = this.warmOpen(gallery);
+    try {
+      // compileAsync starts every link now, so the objects can go back to hidden before it finishes.
+      compiling = this.renderer.compileAsync(this.scene, this.rig.camera);
+    } finally {
+      undo();
+    }
+    traders();
+    return compiling;
+  }
+
+  /**
+   * Make the scene as the warm-up compiles it: every hidden pool shown (so its lights count too), the
+   * gallery of hulls added, and the post chain's buffer bound. On Medium and High the scene is drawn into
+   * the post chain's linear buffer, which is a different program for every material than drawing to the
+   * canvas; compile for the buffer the frames will really use. Returns the undo.
+   */
+  private warmOpen(gallery: Group): () => void {
+    const hidden: Object3D[] = [];
+    this.scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
     this.scene.add(gallery);
     const { renderer, post } = this, was = renderer.getRenderTarget();
-    let compiling: Promise<unknown>;
-    try {
-      // On Medium and High the scene is drawn into the post chain's linear buffer, which
-      // is a different program for every material than drawing to the canvas; compile
-      // for the buffer the frames will really use. compileAsync starts every link now,
-      // so the objects can go back to hidden before it finishes.
-      renderer.setRenderTarget(post?.composer?.inputBuffer ?? null);
-      compiling = renderer.compileAsync(this.scene, this.rig.camera);
-    } finally {
+    renderer.setRenderTarget(post?.composer?.inputBuffer ?? null);
+    return () => {
       renderer.setRenderTarget(was);
       gallery.removeFromParent();
       for (const o of hidden) o.visible = false;
+    };
+  }
+
+  /**
+   * The warm-up for a GPU that links in the page's own time: one object for each program it can need,
+   * compiled and linked (its uniforms read, which waits for the link) until a slice of time is spent,
+   * then the page gets a frame before the next slice. The title answers a tap between slices.
+   */
+  private async warmSliced(gallery: Group): Promise<void> {
+    const { renderer } = this, camera = this.rig.camera;
+    const undo0 = this.warmOpen(gallery);
+    const todo: Object3D[] = [], seen = new Set<string>();
+    this.scene.traverse((o) => {
+      const m = o as Mesh;
+      if (!m.material || !(m.isMesh || (o as Points).isPoints || (o as Line).isLine || (o as Sprite).isSprite)) return;
+      const g = m.geometry, mats = Array.isArray(m.material) ? m.material : [m.material];
+      // what three keys a program on besides the material: the kind of object and the geometry's extras
+      const key = `${mats.map((x) => x.uuid).join(',')}|${o.type}|${m.receiveShadow ? 1 : 0}|${g ? Object.keys(g.attributes).length + ':' + Object.keys(g.morphAttributes).length : ''}`;
+      if (!seen.has(key)) { seen.add(key); todo.push(o); }
+    });
+    undo0();
+    // and the post chain's own passes, the effects merged into one long shader among them, nested passes too
+    const screens: { screen: Object3D; camera: Camera }[] = [];
+    const walk = (pass: unknown, depth: number): void => {
+      if (!pass || typeof pass !== 'object' || depth > 2) return;
+      const q = pass as { screen?: Object3D | null; camera?: Camera | null };
+      if (q.screen && q.camera && !screens.some((x) => x.screen === q.screen)) screens.push({ screen: q.screen, camera: q.camera });
+      for (const v of Object.values(pass)) if (v && typeof v === 'object' && 'screen' in v) walk(v, depth + 1);
+    };
+    for (const pass of this.post?.composer?.passes ?? []) walk(pass, 0);
+    const props = renderer.properties as unknown as { get(m: Material): { currentProgram?: { getUniforms(): unknown } } };
+    for (let i = 0; i < todo.length;) {
+      const undo = this.warmOpen(gallery), t0 = performance.now();
+      try {
+        do {
+          for (const m of renderer.compile(todo[i]!, camera, this.scene)) props.get(m).currentProgram?.getUniforms();
+          i++;
+        } while (i < todo.length && performance.now() - t0 < WARM_SLICE_MS);
+      } finally {
+        undo();
+      }
+      await new Promise<void>((next) => setTimeout(next, 0));
     }
-    // the traders' hulls are built in the page's idle time from here, not on their first sight
-    this.enemies.buildTradersWhenIdle();
-    return compiling;
+    for (let i = 0; i < screens.length;) {
+      const t0 = performance.now();
+      do {
+        const { screen, camera: cam } = screens[i]!;
+        for (const m of renderer.compile(screen, cam)) props.get(m).currentProgram?.getUniforms();
+        i++;
+      } while (i < screens.length && performance.now() - t0 < WARM_SLICE_MS);
+      await new Promise<void>((next) => setTimeout(next, 0));
+    }
   }
 
   /**

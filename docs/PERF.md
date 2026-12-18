@@ -1132,3 +1132,24 @@ uv, wear and `kitOcc` against the old code on several shapes and cell sizes.
 `kit.ts` in all: about 2.0 s to 0.9–1.3 s here (runs vary). The rest of the start is
 the GPU's (program links, the sky bake), which software GL can't time. Not measured
 on a real phone; the device reports (above) time the `script` and `warm` phases there.
+
+## Pass 43: the title first (2026-12-18)
+
+Measured on the built game in headless Chromium on the cloud machine (software GPU, no throttling):
+
+- The title's art and words paint at about 0.2 s, before any of the game's script has run. The HUD's
+  readouts used to show faintly over it until the script hid them; `index.html` now starts with
+  `class="prelaunch"`, so the first paint is the title alone.
+- The script is one 2.0 MB file (three.js 0.6 MB beside it). Reading and running it takes about 0.26 s;
+  building the game behind the title (`new Sector`) about 2.0 s more, the sky's reflections (0.7 s of
+  shader link on the software GPU), the rocks (0.36 s), the stations (0.5 s) and the ship (0.2 s)
+  the most of it. A tap in that time is answered when it ends. `telemetry.mark('title')` now reports
+  when the title answers on real devices ("title answers" on the reports page).
+- The shader warm-up (`Sector.warm`): where the browser links shaders beside the page
+  (`KHR_parallel_shader_compile`, Chrome and Safari) nothing changes. Where it does not (Firefox), the
+  links used to land in one freeze at the first warm frame; they now link in slices of about 12 ms
+  (`warmSliced`, one object per program key, then the post chain's passes), with a frame for the page
+  between slices.
+- Not measurable here: the long freezes the cloud machine shows after that (15 s, 7 s) are the software
+  GPU drawing the sky bake and the warm frame (Chrome's trace: `Commit` waiting on `ReadPixels`), work a
+  real GPU does in milliseconds. Real phones were not measured; the reports will say.

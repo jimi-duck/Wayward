@@ -16,7 +16,7 @@ const WORST = 5;
 /** A feedback record must fit one storage row (worker/index.ts MAX_BODY). */
 export const MAX_NOTE_BYTES = 1_900_000;
 
-export type LoadPhase = 'script' | 'warm' | 'launch' | 'ready' | 'flight';
+export type LoadPhase = 'script' | 'title' | 'warm' | 'launch' | 'ready' | 'flight';
 
 /** What the frame was showing, for the worst frames and each record. */
 export interface Scene {
