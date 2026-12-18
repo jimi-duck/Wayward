@@ -216,6 +216,9 @@ const SLOW_DOOR = 180;
 /** The intro's autopilot: her speed (units a second, about a third of full) and the circle she flies (units). */
 const CRUISE_V = 13, CRUISE_R = 130;
 
+/** Seconds into a hub system before a folded stop's job may take over from a sight with no call of its own (stepLaterJobs). */
+const LATER_AFTER = 120;
+
 export class World implements EncounterHost {
   readonly rng: Rng;
   readonly ids = new Ids();
@@ -583,6 +586,8 @@ export class World implements EncounterHost {
     this.navCourse = null;
     this.autopilot = false;
     this.areaJobsDealt.clear();
+    this.laterQueue = [];
+    this.folded = null;
     this.cordon = null;
     this.gathering = null;
     this.traffic = null;
@@ -616,6 +621,8 @@ export class World implements EncounterHost {
       if (r.size === 0 && this.rng.next() < 0.12 && n < most) { r.kind = 'rich'; r.hp = r.maxHp = Math.round(r.maxHp * 1.6); n++; }
     }
     if (def.situation && !def.home) this.stage = makeStage(def.system, def.situation, this);
+    else if (def.arrivalJob && !def.home) { this.stage = makeStage(def.arrivalJob.at, def.arrivalJob.sit, this); this.folded = this.stage ? def.arrivalJob : null; }
+    this.laterQueue = [...(def.laterJobs ?? [])];
     if (def.cordon && this.bk) this.cordon = new Cordon(def.cordon, this);
     { const plan = trafficPlan(this); if (plan) this.traffic = new Traffic(this, plan); }
     {
@@ -1091,6 +1098,7 @@ export class World implements EncounterHost {
     // a situation (a patrol's sweep, a toll, a distress call) never plays in the first system once the story has it: from the breach to the jump
     // (owner, 6 November 2026: no distress signal or raider there)
     if (!(b.def.first && (recovering(this.flags) || lockLifted(this.flags)))) this.stage?.step(this, dt);
+    this.stepLaterJobs();
     if (this.phase === 'play') { this.gathering?.step(this); this.cordon?.step(this, dt); this.traffic?.step(this, dt); this.barge?.step(this, dt); this.gantry?.step(this, dt); this.market?.step(this, dt); this.den?.step(this, dt); this.thrSeed?.step(this, dt); }
     // the Archive keeps a photograph of a den once it has been seen, and of a seed once she has come near it
     if (this.den && this.den.state !== 'dark') this.flags.add('raider_den');
@@ -2562,15 +2570,38 @@ export class World implements EncounterHost {
    * A place's old job, met in person: the first time she flies into the place, its stop's job is set there and its call rings,
    * unless a job she has taken is still on (then it waits for her next visit). A job not taken gives way: it counts as passed by.
    */
+  /** The hub's folded stops' jobs still to come (`laterJobs`, and an arrival job a place's job pushed aside before it rang). */
+  private laterQueue: Array<{ at: string; sit: string }> = [];
+  /** The folded stop's job the stage is, while it is one. */
+  private folded: { at: string; sit: string } | null = null;
+
+  /** A hub's folded stop with no place of its own and no room on arrival: its job comes once the job before has ended, outside the places. */
+  private stepLaterJobs(): void {
+    const next = this.laterQueue[0];
+    // a job waits for the one before to end; a sight with no call of its own (a swarm passing) gives way after two minutes
+    const busy = this.stage && !this.stage.result && (this.stage.def.card || this.runTime < LATER_AFTER);
+    if (!next || this.phase !== 'play' || this.area || busy || this.call || this.comms) return;
+    const stage = makeStage(next.at, next.sit, this);
+    this.laterQueue.shift();
+    if (!stage) return;
+    const met = this.stage?.conclude(this);
+    if (met) this.stagesMet.push(met);
+    this.stage = stage;
+    this.folded = next;
+  }
+
   private dealAreaJob(key: string, at: { x: number; z: number }): void {
     const job = this.bk?.def.areaJobs?.[key];
     if (!job || this.areaJobsDealt.has(key) || (this.stage && this.stage.taken && !this.stage.result)) return;
     const next = makeStage(job.at, job.sit, this, { x: at.x, z: at.z });
     if (!next) return;
     this.areaJobsDealt.add(key);
-    const met = this.stage?.conclude(this);
-    if (met) this.stagesMet.push(met);
+    // a folded stop's job that has not rung yet (she flew straight to a place) waits its turn again, not given way
+    const cur = this.stage;
+    if (cur && this.folded && cur.rangAt === null && !cur.taken && !cur.result) this.laterQueue.unshift(this.folded);
+    else { const met = cur?.conclude(this); if (met) this.stagesMet.push(met); }
     this.stage = next;
+    this.folded = null;
   }
 
   /**

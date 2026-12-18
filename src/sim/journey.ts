@@ -347,6 +347,16 @@ export function sortieDef(j: Journey): SortieDef {
       const sit = old && liveSituation(j.chart, old.id);
       if (old && sit) jobs[a.script] = { at: old.id, sit: sit.id };
     }
+    // an old stop folded in with no place of its own keeps its job too (fresh review, 18 December 2026: Northfold, Wake and Breakwater's
+    // jobs were never met): the first rings on arrival if the hub has none of its own, the rest go to places that have none
+    const orphans = hub.absorbed
+      .map((name) => j.chart.systems.find((x) => x.name === name))
+      .filter((x): x is StarSystem => !!x && !hub.areas.some((a) => a.script === scriptKey(j.chart, x)))
+      .map((x) => ({ at: x.id, sit: liveSituation(j.chart, x.id)?.id }))
+      .filter((o): o is { at: string; sit: string } => !!o.sit);
+    if (!def.situation && orphans.length) def.arrivalJob = orphans.shift();
+    for (const a of hub.areas) if (!a.at && !jobs[a.script] && orphans.length) jobs[a.script] = orphans.shift()!;
+    if (orphans.length) def.laterJobs = orphans;
     def.areaJobs = jobs;
     // a hub whose own stop has no port takes the port of the place it folds in as its dock (the Belt: the Scrap Exchange)
     const dock = hub.areas.find((a) => a.at === 'port');

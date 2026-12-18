@@ -45,6 +45,13 @@ pirate toll at Miners' Gap. One job runs at a time: a job she has taken and not 
 waiting for her next visit; one she never took gives way, as if she had flown past it. Every job met goes back to
 the journey (`SortieResult.situations`).
 
+**A folded stop with no place keeps its job too** (fresh review, 18 December 2026: Northfold, the Wake and Breakwater's
+jobs were never met). If the hub's own stop has no situation, the first such job rings on arrival
+(`SortieDef.arrivalJob`: Nothing to declare at Halden's Reach); the rest go to a place with no job, else come one at a
+time once the job before has ended, outside the places (`SortieDef.laterJobs`, `World.stepLaterJobs`: the lifeboat at
+Kessel Hold, One filter in the Belt; a sight with no call, like the Belt's swarm, gives way after two minutes). The
+giver's reply plays on the hub's own script too (`content/script/index.ts` hubReplies, ids ending `_hub`).
+
 **Navigation** (the owner's HUD & Navigation brief, 4 December 2026): she picks where she is going on the
 Navigation screen, and the flight HUD only shows how to get to that one place. The places are `sim/nav.ts`
 `navPlaces` (the Story's places, a hub's places off the line, a job on the scope), each with one of four symbols used
@@ -88,7 +95,7 @@ is gentler than the Marches' (heat rate 0.15, rock 55%, one bulwark).
 
 - The regions past the Belt, the merge from eight regions to six, and dark gates there.
 - A region map (the doc's H4).
-- Northfold's job (Nothing to declare) and its ghost: Northfold has no place in the hub yet.
+- Northfold's ghost: Northfold has no place in the hub (its job rings on arrival at Halden's Reach).
 - Jobs given face to face (a contact at the place, not a call); for now the call rings as she arrives.
 - A save version bump: nothing about the shape of a save changed.
 
