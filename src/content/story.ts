@@ -606,7 +606,7 @@ export const STORY_CARDS: CardDef[] = [
     id: 'story_ada', handover: true, kind: 'rumour', caller: 'unknown',
     from: 'The black box · Ada Aster, recorded', title: 'A voice on the recorder',
     text: '“Hull’s going. If anyone hears this: the order to close the gates was signed in the core, and I helped them do it. My name is Ada Aster. Tell my granddaughter I tried.”',
-    cargo: 'A wreck’s recorder · one voice, seventy years old',
+    cargo: 'A wreck’s recorder · one voice, twenty-five years old',
     choices: [
       { id: 'keep', label: 'Keep the recording', tone: 'help', hint: 'It stays in the file, unshared. Ada was Juno’s grandmother.', win: { text: 'Ada’s voice is yours alone', flag: ['ada_heard', 'ada_kept'] } },
     ],
