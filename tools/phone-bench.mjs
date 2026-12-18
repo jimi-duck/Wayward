@@ -15,8 +15,8 @@ for (const mode of ['arcade', 'story']) for (const tier of TIERS) {
   await page.goto(`${base}?perf&quality=${tier}&lang=en`);
   await page.waitForTimeout(3000);
   const click = (sel) => page.evaluate((s) => document.querySelector(s)?.click(), sel);
-  if (mode === 'arcade') { await click('#m-arcade'); await page.waitForTimeout(800); await page.evaluate(() => document.querySelectorAll('#mods .st-row')[1]?.click()); await click('#d-go'); await page.waitForTimeout(2500); await click('#p-go'); }
-  else { await click('#m-journey'); await page.waitForTimeout(800); await click('#mods .st-row'); await click('#d-go'); }
+  if (mode === 'arcade') { await click('#m-arcade'); await page.waitForTimeout(800); await page.evaluate(() => document.querySelectorAll('#mods .st-row')[1]?.click()); await page.waitForTimeout(2500); await click('#p-go'); }
+  else { await click('#m-journey'); await page.waitForTimeout(800); await click('#mods .st-row'); }
   // the readout fills in after its first two-second window; the Story's first system takes longer to build than Arcade
   let text = '', m = null;
   for (let t = 0; t < 40 && !m; t++) {
