@@ -9,7 +9,7 @@ keeps `npm run check` green and has a pilot report that answers its question.
 
 The Story is a journey of about 85 stops in eight regions (roughly seven
 hours) from Cerro to the Threshold, with Calloway on the trail, the Net
-spreading behind you and six endings. It opens on the Breakout story card,
+spreading behind you and four endings (Seal and Sell cut 18 December 2026, docs/CANON.md). It opens on the Breakout story card,
 the controls card and a short training run. The Arcade, the endless run the
 game grew from, stays as a mode. Three survival modes (Drifter, Prospector,
 Raider) change what the game is about. Cyrite is what you find and the money;

@@ -183,8 +183,6 @@ describe('the file', () => {
     expect(opened(through(['voice_read']))).toContain('broadcast');
     expect(opened(through(['pact_holdfast', 'pact_drift']))).toContain('unite');
     expect(opened(through(['pact_holdfast']))).not.toContain('unite');
-    expect(opened(through(['broker']))).toContain('sell');
-    expect(opened(through(['lane_keys']))).toContain('seal');
     const whole = through(['frag_order', 'frag_ledger', 'frag_manifests', 'frag_keys', 'copy_warden']);
     expect(epilogue(whole, 'broadcast').some((l) => l.includes('It goes out whole'))).toBe(true);
     const rec = journeyRecord(whole);

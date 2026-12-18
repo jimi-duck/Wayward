@@ -1,7 +1,7 @@
 import { UNLOCKS, type Lifetime, type UnlockDef } from '../content/unlocks';
 import type { RunStats } from '../sim/run';
 import type { JourneyRecord } from '../sim/endings';
-import type { EndingId } from '../content/endings';
+import { CUT_ENDINGS, type EndingId } from '../content/endings';
 import { DEFAULT_SURVIVAL, survivalOf, type SurvivalId } from '../content/survival';
 
 // ── the pilot's record, between runs ──────────────────────────────────────
@@ -110,6 +110,11 @@ export function loadProfile(): Profile {
     // a profile moved to the close cinematic step for a day (2026-11-18) goes back to the usual middle zoom; the view is a Setting now
     const q = p as Partial<Profile> & { cine?: boolean };
     if (q.cine) { q.zoom = 1; delete q.cine; }
+    // Seal and Sell were cut (docs/CANON.md, 18 December 2026): the archive forgets them, and a journey that took one reads as through
+    if (p.archive) {
+      p.archive.endings = (p.archive.endings ?? []).filter((e) => !CUT_ENDINGS.includes(e));
+      for (const r of p.archive.journeys ?? []) if (r.ending && CUT_ENDINGS.includes(r.ending)) r.ending = null;
+    }
     const f = fresh();
     return { ...f, ...p, best: { ...f.best, ...p.best }, life: { ...f.life, ...p.life }, archive: { ...f.archive, ...p.archive } } as Profile;
   } catch {

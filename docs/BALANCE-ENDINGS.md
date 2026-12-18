@@ -1,5 +1,7 @@
 # Endings: which ones real journeys open
 
+> **18 December 2026:** Seal and Sell are cut (docs/CANON.md). Four endings remain: Broadcast, Unite, Trade, Vanish. Their rows below are history.
+
 `npm run pilot:endings` (4 journeys per lean and policy). Each journey
 leans on one ship system and fits what it can of it at every port.
 42 of 48 reached the Threshold.

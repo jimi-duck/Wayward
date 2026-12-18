@@ -7,7 +7,7 @@ import { t } from '../i18n';
 
 // ── the Threshold ─────────────────────────────────────────────────────────
 // Through the last lane, the Severance file is still aboard. The panel shows
-// all six endings: the open ones to choose (a number key, a tap, or the
+// all four endings: the open ones to choose (a number key, a tap, or the
 // arrows and Enter), the shut ones with what they would have needed. A choice
 // turns the panel to its epilogue, and the way on closes it.
 
@@ -61,7 +61,7 @@ export class EndingPanel {
   }
   private noting = false;
 
-  /** The six endings, open and shut. */
+  /** The four endings, open and shut. */
   private ask(j: Journey): void {
     this.off?.();
     this.off = null;
@@ -105,7 +105,7 @@ export class EndingPanel {
       const li = h('li', `${c.open ? 'on' : 'shut'}${i === this.sel ? ' sel' : ''}`, '',
         h('b', '', `${i + 1} · ${t(c.def.name)}`), h('span', 'kind', t(c.open ? 'open' : 'shut')),
         h('p', '', t(c.def.pitch)), c.open ? null : h('p', 'need', t(c.def.needs)),
-        // ADA-1's word under an ending, on the road while she is aboard (Seal: Ada did this once)
+        // ADA-1's word under an ending, on the road while she is aboard 
         c.def.core && this.j && authoredEnd(this.j) && !this.j.carry.flags.includes('implant_burned') ? h('p', 'core', `${t('ADA-1')}: ${t(c.def.core)}`) : null);
       if (c.open) {
         li.setAttribute('role', 'button');

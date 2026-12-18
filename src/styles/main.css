@@ -339,7 +339,7 @@ html.btn-small #touch { --sw: clamp(90px, 26vh, 116px); --fw: clamp(68px, 20vh, 
 .ar-p { margin: 0; font: 400 12px/1.5 var(--font-display); color: var(--ink-2); }
 .ar-j:empty::after, .ar-p:empty::after { content: 'Nothing yet.'; font: 400 12px/1.4 var(--font-display); color: var(--ink-3); }
 
-/* the Threshold: six endings, the shut ones dimmed, then the epilogue */
+/* the Threshold: four endings, the shut ones dimmed, then the epilogue */
 .ends li.on { cursor: pointer; }
 .ends li.sel { border-left-color: var(--hud); background: rgba(var(--blue-rgb), .08); }
 .ends li.shut { opacity: .55; }

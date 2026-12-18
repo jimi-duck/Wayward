@@ -9,6 +9,7 @@ import { layScatter } from '../sim/scatter';
 import { newNotice } from '../sim/notice';
 import { VERSION, joinHubs, type Journey } from '../sim/journey';
 import { pending } from '../sim/endings';
+import { CUT_ENDINGS } from '../content/endings';
 import { stockLevels } from '../sim/bay';
 import { SUPPLIES_MAX, holdMax } from '../sim/breakout';
 import { SCRAP_PRICE } from '../content/systems';
@@ -123,6 +124,8 @@ export function migrate(raw: unknown): Journey | null {
   // before the ship had a voice gets her one-time card on the road (content/script/core.ts core_catchup)
   const fl = (j as Journey).carry.flags;
   if (fl.includes('archive_woke') && !fl.includes(CORE_MET) && !fl.includes(CORE_CATCHUP)) fl.push(CORE_CATCHUP);
+  // Seal and Sell were cut (docs/CANON.md, 18 December 2026; no change of shape): a finished journey that took one chooses again
+  if (j.ending && CUT_ENDINGS.includes(j.ending)) j.ending = null;
   // the hubs are the story (owner, 5 December 2026; no change of shape): a road journey from before takes them up from here
   joinHubs(j as Journey);
   j.version = VERSION;
