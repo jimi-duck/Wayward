@@ -49,6 +49,8 @@ import { WeaponView } from './weapons';
 /** Our lances are red (the player's guns); enemy fire keeps its faction colours, none of them this red. */
 /** How long one slice of the sliced shader warm-up may run before the page gets a frame (Sector.warmSliced). */
 const WARM_SLICE_MS = 12;
+/** Seconds a newly open gate counts as news for its shot (the shot holds at least WITNESS_IN + WITNESS_HOLD). */
+const GATE_SHOT_WAKE = 3;
 const OURS: RGB = [4, 0.35, 0.3];
 const LANCE_SPARK: RGB = [4.2, 1.1, 0.7];
 const HOT: RGB = [4, 3.4, 2.8];
@@ -164,6 +166,12 @@ export class Sector {
   private readonly reveal = new RenameReveal();
   /** The Sentinel wake shot (render/witness.ts), and its relay's flag as last seen. */
   private readonly witness = new WitnessShot();
+  /** The gate opening shot: the wake shot's timing, turned to the ring (watchSentinel). */
+  private readonly gateShot = new WitnessShot();
+  /** Seconds since a held gate opened (-1: none), the hold as last seen, and its run. */
+  private gateOpenT = -1;
+  private gateNoted = '';
+  private gateRun: unknown = null;
   private relayLit = false;
   private relayLitT = -1;
   private witnessRun: unknown = null;
@@ -818,15 +826,25 @@ export class Sector {
     const b = world.bk, relay = b ? relayOf(b) : null;
     const lit = !!b && !!relay && world.flags.has(relayKey(b.def));
     // a new system: a relay already lit there is not news
-    if (this.witnessRun !== world.run) { this.witnessRun = world.run; this.relayLit = lit; this.relayLitT = -1; this.witness.reset(); }
+    if (this.witnessRun !== world.run) { this.witnessRun = world.run; this.relayLit = lit; this.relayLitT = -1; this.witness.reset(); this.gateShot.reset(); this.gateOpenT = -1; }
     if (lit && !this.relayLit && !world.sentinelForced) this.relayLitT = 0;
     this.relayLit = lit;
     if (this.relayLitT >= 0 && (this.relayLitT += uiDt) > 3) this.relayLitT = -1;
     const waking = !!relay && (world.sentinelPhase === 'trust' || this.relayLitT >= 0);
-    this.rig.witnessAim = relay ? { x: relay.x, z: relay.z } : null;
-    this.rig.witness = this.witness.update({
-      waking, calm: !inFight(world), paused: world.phase !== 'play' || this.console !== null, reduced: this.reduceMotion,
-    }, uiDt);
+    const calm = !inFight(world), paused = world.phase !== 'play' || this.console !== null;
+    const sentinel = this.witness.update({ waking, calm, paused, reduced: this.reduceMotion }, uiDt);
+    // A gate that held her and now lets her go (World.holdNoted turns 'open'): the same shot turns to the ring for its
+    // first seconds open, unless the Sentinel's own shot is playing, which already looks that way.
+    const opened = world.holdNoted === 'open' && this.gateNoted !== 'open' && this.gateRun === world.run;
+    this.gateNoted = world.holdNoted;
+    this.gateRun = world.run;
+    if (opened && !this.witness.active) this.gateOpenT = 0;
+    if (this.gateOpenT >= 0 && (this.gateOpenT += uiDt) > GATE_SHOT_WAKE) this.gateOpenT = -1;
+    const lane = b?.lane;
+    const gate = this.gateShot.update({ waking: this.gateOpenT >= 0 && !!lane, calm, paused, reduced: this.reduceMotion }, uiDt);
+    const toGate = gate > sentinel && !!lane;
+    this.rig.witnessAim = toGate ? { x: lane!.x, z: lane!.z } : relay ? { x: relay.x, z: relay.z } : null;
+    this.rig.witness = Math.max(sentinel, toGate ? gate : 0);
   }
 
   /** The arrival sweep's share of the shot, 1 to 0: a beat held wide, then an easy swing in behind the ship. A fight or a pop-up cuts it short. */
@@ -884,7 +902,7 @@ export class Sector {
       this.arriveT = this.jumpSeen && world.bk && !this.reduceMotion ? 0 : -1;
       this.jumpSeen = false;
     }
-    if (this.seenWorld !== world) { this.seenWorld = world; this.reveal.reset(); this.witness.reset(); this.relayLit = true; }
+    if (this.seenWorld !== world) { this.seenWorld = world; this.reveal.reset(); this.witness.reset(); this.gateShot.reset(); this.gateOpenT = -1; this.relayLit = true; }
     const wt = this.jumpClock(world, s);
     const subject = this.subject;
     subject.x = s.x; subject.z = s.z; subject.heading = s.heading; subject.yawRate = s.yawRate;
