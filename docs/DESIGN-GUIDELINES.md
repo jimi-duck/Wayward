@@ -29,6 +29,10 @@ section wins over anything older below for those cards; the in-flight calls
 - **Words.** A sentence-case title, then the words one paragraph to a line at
   1.6. Template cards show the speaker's face small beside their name; the
   story's own sheets go without, as the mockups do.
+- **Faces.** Every portrait (captains and contacts, on cards, the radio line,
+  berths and the close) is a call on a cheap screen: one shared look, `img.feed`
+  in neon.css (colour pulled back, a touch soft, fine scan lines), set by
+  `ui/art.ts`. Never style a face on its own (fresh review, 2026-12-18).
 - **Answers.** Solid slate tiles (cut on the right corners): a key cap, the
   label (600) over one consequence line in slate, a chevron at the right. The
   selected one has a 4px teal bar on the left, a teal rim, a lifted fill and a

@@ -25,7 +25,9 @@ export function artImg(slot: SlotId, id: string, cls = 'art'): HTMLImageElement 
   const url = artUrl(slot, id);
   if (!url) return null;
   const img = new Image();
-  img.className = cls;
+  // a face is a call on a cheap screen: every portrait gets one shared feed look (styles/neon.css `img.feed`), so the set reads
+  // as one and the painted gloss is calmed (fresh review, 18 December 2026)
+  img.className = slot === 'captain' || slot === 'contact' ? `${cls} feed` : cls;
   img.alt = '';
   img.decoding = 'async';
   img.draggable = false;
