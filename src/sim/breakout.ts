@@ -260,6 +260,10 @@ export interface SortieDef {
   situation?: string | null;
   /** A hub system's places: the job each one's old stop still holds (by the place's script), and that stop's chart id. */
   areaJobs?: Record<string, { at: string; sit: string }>;
+  /** A hub system with no job of its own: the job of an old stop it folded in that has no place of its own, rung on arrival as a stop's job is. */
+  arrivalJob?: { at: string; sit: string };
+  /** More of those, dealt one by one once the job before has ended, away from the places (sim/world.ts stepLaterJobs). */
+  laterJobs?: Array<{ at: string; sit: string }>;
   /** A hub system (content/hubs.ts, `?hubs`): old stops as points of interest off the line, a dark Jump Gate until it has what it needs. */
   hub?: HubDef;
 }

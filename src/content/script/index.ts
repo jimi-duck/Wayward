@@ -15,7 +15,18 @@ import { TRUTH_ROWS } from './truth';
 import { GISTS } from './gists';
 
 /** Every stop's rows: the Reach, the Narrows, the seven legs past it and their arrivals, the Continuance's broadcasts, the present-day evidence, the Threshold scene, the Thren and the chases, ADA-1's own lines (core.ts) and the truth going out (truth.ts). A row's id is its key in `carry.seen`, so ids never change. */
-export const SCRIPT: Row[] = withGists([...REACH, ...NARROWS_ROWS, ...LEG_ROWS, ...ARRIVAL_ROWS, ...BROADCAST_ROWS, ...ANSWER_ROWS, ...EVIDENCE_ROWS, ...THRESHOLD_ROWS, ...THREN_ROWS, ...CHASE_ROWS, ...ARC_ROWS, ...CORE_ROWS, ...TRUTH_ROWS]);
+/**
+ * Old stops a hub folds in with no place of their own (content/hubs.ts): their job is met in the hub now (sim/journey.ts arrivalJob),
+ * so the giver's reply to it plays on the hub's own script too, under its own id (fresh review, 18 December 2026).
+ */
+const FOLDED: Record<string, string> = { northfold: 'halden', m_wake: 'm_kessel', b_breakwater: 'b_kessler' };
+
+const ROWS: Row[] = [...REACH, ...NARROWS_ROWS, ...LEG_ROWS, ...ARRIVAL_ROWS, ...BROADCAST_ROWS, ...ANSWER_ROWS, ...EVIDENCE_ROWS, ...THRESHOLD_ROWS, ...THREN_ROWS, ...CHASE_ROWS, ...ARC_ROWS, ...CORE_ROWS, ...TRUTH_ROWS];
+export const SCRIPT: Row[] = withGists([...ROWS, ...hubReplies(ROWS)]);
+
+function hubReplies(rows: Row[]): Row[] {
+  return rows.filter((r) => FOLDED[r.stop] && /"job_/.test(JSON.stringify(r.on))).map((r) => ({ ...r, id: `${r.id}_hub`, stop: FOLDED[r.stop]! }));
+}
 
 /** A person's line carries its short version for the flight (gists.ts). */
 function withGists(rows: Row[]): Row[] {
