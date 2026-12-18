@@ -1114,3 +1114,21 @@ turns on `ui/telemetry.ts`: every 30 s of flight it sends one record to the site
 
 Read the numbers by device and scene before the next performance change: the plan is in the review doc
 "Wayward: fresh review and plan for the next weeks" (18 December 2026).
+
+## Pass 42: the hulls build faster at start-up (2026-12-18)
+
+A CPU profile of the built game's first four seconds (Chromium, software GL, the
+cloud's CPU, source-mapped) put `render/kit.ts` at about 2.0 s of the start, more
+than parsing the code. Two steps of the hull build did needless work:
+
+- `splitLong` (fine triangles for the baked occlusion) made a small array per
+  attribute per vertex and spread-pushed them. It now reads each vertex into one
+  flat array and writes into one growing buffer: about 1 s down to about 0.15 s.
+- `Kit.bakeOcclusion` went through `Vector3` calls per vertex and per ray. It now
+  does the same sums in plain numbers, in the same order: about 0.4 s to 0.27 s.
+
+Both give the same numbers to the bit: a scratch test compared positions, normals,
+uv, wear and `kitOcc` against the old code on several shapes and cell sizes.
+`kit.ts` in all: about 2.0 s to 0.9–1.3 s here (runs vary). The rest of the start is
+the GPU's (program links, the sky bake), which software GL can't time. Not measured
+on a real phone; the device reports (above) time the `script` and `warm` phases there.

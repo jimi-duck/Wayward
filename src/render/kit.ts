@@ -477,27 +477,48 @@ function along(g: BufferGeometry, axis: Axis): BufferGeometry {
 
 /** Split triangles whose longest edge passes `maxEdge` (always across the longest edge), keeping flat normals, uv and wear. */
 function splitLong(g: BufferGeometry, maxEdge: number): BufferGeometry {
+  // flat: a vertex is one run of `stride` numbers, every attribute in turn (position first); the start-up builds hundreds
+  // of hulls with this, so no arrays per vertex (docs/PERF.md: it was a second of a phone's start)
   const names = ['position', 'normal', 'uv', 'wear', 'kitSpin'].filter((a) => g.attributes[a]);
   const size = names.map((a) => g.attributes[a]!.itemSize);
-  const out: number[][] = names.map(() => []);
-  const V = (i: number): number[][] => names.map((a, k) => Array.from({ length: size[k]! }, (_, c) => g.attributes[a]!.array[i * size[k]! + c]!));
+  const src = names.map((a) => g.attributes[a]!.array);
+  const stride = size.reduce((s, x) => s + x, 0);
+  // the output, interleaved as the vertices are, grown by doubling; split into attributes at the end
+  let out = new Float64Array(stride * g.attributes.position!.count * 2), used = 0;
+  const put = (v: number[]): void => {
+    if (used + stride > out.length) { const more = new Float64Array(out.length * 2); more.set(out); out = more; }
+    for (let j = 0; j < stride; j++) out[used + j] = v[j]!;
+    used += stride;
+  };
+  // a vertex is a plain array: V8 makes those far faster than many small typed arrays
+  const read = (i: number): number[] => {
+    const v: number[] = new Array<number>(stride);
+    let o = 0;
+    for (let k = 0; k < names.length; k++) { const n = size[k]!, a = src[k]!; for (let c = 0; c < n; c++) v[o++] = a[i * n + c]!; }
+    return v;
+  };
   const dist = (a: number[], b: number[]): number => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
-  const emit = (t: number[][][], depth: number): void => {
-    const e = [dist(t[0]![0]!, t[1]![0]!), dist(t[1]![0]!, t[2]![0]!), dist(t[2]![0]!, t[0]![0]!)];
-    const m = Math.max(...e);
-    if (m <= maxEdge || depth > 6) {
-      for (const v of t) v.forEach((vals, k) => out[k]!.push(...vals));
-      return;
-    }
-    const i = e.indexOf(m), a = t[i]!, b = t[(i + 1) % 3]!, c = t[(i + 2) % 3]!;
-    const mid = a.map((va, k) => va.map((x, j) => (x + b[k]![j]!) / 2));
-    emit([a, mid, c], depth + 1);
-    emit([mid, b, c], depth + 1);
+  const emit = (t0: number[], t1: number[], t2: number[], depth: number): void => {
+    const e0 = dist(t0, t1), e1 = dist(t1, t2), e2 = dist(t2, t0);
+    const m = Math.max(e0, e1, e2);
+    if (m <= maxEdge || depth > 6) { put(t0); put(t1); put(t2); return; }
+    const i = m === e0 ? 0 : m === e1 ? 1 : 2;
+    const a = i === 0 ? t0 : i === 1 ? t1 : t2, b = i === 0 ? t1 : i === 1 ? t2 : t0, c = i === 0 ? t2 : i === 1 ? t0 : t1;
+    const mid: number[] = new Array<number>(stride);
+    for (let j = 0; j < stride; j++) mid[j] = (a[j]! + b[j]!) / 2;
+    emit(a, mid, c, depth + 1);
+    emit(mid, b, c, depth + 1);
   };
   const n = g.attributes.position!.count;
-  for (let i = 0; i < n; i += 3) emit([V(i), V(i + 1), V(i + 2)], 0);
-  const r = new BufferGeometry();
-  names.forEach((a, k) => r.setAttribute(a, new BufferAttribute(new Float32Array(out[k]!), size[k]!)));
+  for (let i = 0; i < n; i += 3) emit(read(i), read(i + 1), read(i + 2), 0);
+  const r = new BufferGeometry(), verts = used / stride;
+  let at = 0;
+  names.forEach((a, k) => {
+    const n = size[k]!, arr = new Float32Array(verts * n);
+    for (let v = 0; v < verts; v++) for (let c = 0; c < n; c++) arr[v * n + c] = out[v * stride + at + c]!;
+    at += n;
+    r.setAttribute(a, new BufferAttribute(arr, n));
+  });
   return r;
 }
 
@@ -704,43 +725,56 @@ export class Kit {
     const nx = Math.ceil(size.x / cell), ny = Math.ceil(size.y / cell), nz = Math.ceil(size.z / cell);
     if (nx * ny * nz > 24e6) return;
     const grid = new Uint8Array(nx * ny * nz);
+    // plain numbers, not Vector3 calls: the same sums in the same order (so the same bake), at a fraction of a phone's start-up
+    const mx = box.min.x, my = box.min.y, mz = box.min.z;
     const put = (x: number, y: number, z: number): void => {
-      const i = Math.floor((x - box.min.x) / cell), j = Math.floor((y - box.min.y) / cell), l = Math.floor((z - box.min.z) / cell);
+      const i = Math.floor((x - mx) / cell), j = Math.floor((y - my) / cell), l = Math.floor((z - mz) / cell);
       if (i >= 0 && j >= 0 && l >= 0 && i < nx && j < ny && l < nz) grid[(l * ny + j) * nx + i] = 1;
     };
-    const A = new Vector3(), B = new Vector3(), C = new Vector3();
     for (const list of this.parts.values()) for (const g of list) {
-      const p = g.attributes.position!;
-      for (let t = 0; t < p.count; t += 3) {
-        A.fromBufferAttribute(p, t); B.fromBufferAttribute(p, t + 1); C.fromBufferAttribute(p, t + 2);
-        const steps = Math.max(1, Math.ceil(Math.max(A.distanceTo(B), B.distanceTo(C), C.distanceTo(A)) / (cell * 0.7)));
+      const p = g.attributes.position!.array;
+      for (let t = 0; t < p.length; t += 9) {
+        const ax = p[t]!, ay = p[t + 1]!, az = p[t + 2]!, bx = p[t + 3]!, by = p[t + 4]!, bz = p[t + 5]!, cx = p[t + 6]!, cy = p[t + 7]!, cz = p[t + 8]!;
+        const ab = Math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by) + (az - bz) * (az - bz));
+        const bc = Math.sqrt((bx - cx) * (bx - cx) + (by - cy) * (by - cy) + (bz - cz) * (bz - cz));
+        const ca = Math.sqrt((cx - ax) * (cx - ax) + (cy - ay) * (cy - ay) + (cz - az) * (cz - az));
+        const steps = Math.max(1, Math.ceil(Math.max(ab, bc, ca) / (cell * 0.7)));
         for (let a = 0; a <= steps; a++) for (let b = 0; b <= steps - a; b++) {
           const u = a / steps, v = b / steps, w = 1 - u - v;
-          put(A.x * w + B.x * u + C.x * v, A.y * w + B.y * u + C.y * v, A.z * w + B.z * u + C.z * v);
+          put(ax * w + bx * u + cx * v, ay * w + by * u + cy * v, az * w + bz * u + cz * v);
         }
       }
     }
     // 3. look out from every vertex: the normal, and a ring of eight leaning 50 degrees off it
     const dist = [cell * 1.8, cell * 3.4, cell * 5.6];
-    const ring = Array.from({ length: 8 }, (_, i) => [Math.cos((i / 8) * Math.PI * 2), Math.sin((i / 8) * Math.PI * 2)]);
-    const n = new Vector3(), t1 = new Vector3(), t2 = new Vector3(), d = new Vector3(), q = new Vector3();
+    const ring = Array.from({ length: 8 }, (_, i) => [Math.cos((i / 8) * Math.PI * 2) * 0.77, Math.sin((i / 8) * Math.PI * 2) * 0.77]);
     const hit = (x: number, y: number, z: number): number => {
-      const i = Math.floor((x - box.min.x) / cell), j = Math.floor((y - box.min.y) / cell), l = Math.floor((z - box.min.z) / cell);
+      const i = Math.floor((x - mx) / cell), j = Math.floor((y - my) / cell), l = Math.floor((z - mz) / cell);
       return i >= 0 && j >= 0 && l >= 0 && i < nx && j < ny && l < nz ? grid[(l * ny + j) * nx + i]! : 0;
     };
     for (const list of this.parts.values()) for (const g of list) {
-      const p = g.attributes.position!, nm = g.attributes.normal!, occ = new Float32Array(p.count);
-      for (let i = 0; i < p.count; i++) {
-        n.fromBufferAttribute(nm, i).normalize();
-        t1.set(Math.abs(n.y) < 0.9 ? 0 : 1, Math.abs(n.y) < 0.9 ? 1 : 0, 0).cross(n).normalize();
-        t2.crossVectors(n, t1);
-        q.fromBufferAttribute(p, i);
+      const p = g.attributes.position!.array, nm = g.attributes.normal!.array, count = g.attributes.position!.count, occ = new Float32Array(count);
+      for (let i = 0; i < count; i++) {
+        // the normal, normalised as Vector3.normalize does it (times one over the length)
+        let nx0 = nm[i * 3]!, ny0 = nm[i * 3 + 1]!, nz0 = nm[i * 3 + 2]!;
+        let s = 1 / (Math.sqrt(nx0 * nx0 + ny0 * ny0 + nz0 * nz0) || 1);
+        nx0 *= s; ny0 *= s; nz0 *= s;
+        // t1: (0,1,0) or (1,0,0) crossed with the normal, normalised; t2: the normal crossed with t1
+        const ux = Math.abs(ny0) < 0.9 ? 0 : 1, uy = Math.abs(ny0) < 0.9 ? 1 : 0;
+        let t1x = uy * nz0 - 0 * ny0, t1y = 0 * nx0 - ux * nz0, t1z = ux * ny0 - uy * nx0;
+        s = 1 / (Math.sqrt(t1x * t1x + t1y * t1y + t1z * t1z) || 1);
+        t1x *= s; t1y *= s; t1z *= s;
+        const t2x = ny0 * t1z - nz0 * t1y, t2y = nz0 * t1x - nx0 * t1z, t2z = nx0 * t1y - ny0 * t1x;
+        const qx = p[i * 3]!, qy = p[i * 3 + 1]!, qz = p[i * 3 + 2]!;
         let shut = 0;
         for (let r = -1; r < 8; r++) {
-          if (r < 0) d.copy(n);
-          else d.copy(n).multiplyScalar(0.64).addScaledVector(t1, ring[r]![0]! * 0.77).addScaledVector(t2, ring[r]![1]! * 0.77);
+          let dx = nx0, dy = ny0, dz = nz0;
+          if (r >= 0) {
+            const r0 = ring[r]![0]!, r1 = ring[r]![1]!;
+            dx = dx * 0.64 + t1x * r0 + t2x * r1; dy = dy * 0.64 + t1y * r0 + t2y * r1; dz = dz * 0.64 + t1z * r0 + t2z * r1;
+          }
           for (let k = 0; k < dist.length; k++) {
-            if (hit(q.x + d.x * dist[k]!, q.y + d.y * dist[k]!, q.z + d.z * dist[k]!)) { shut += r < 0 ? 2.2 - k * 0.5 : 1.3 - k * 0.3; break; }
+            if (hit(qx + dx * dist[k]!, qy + dy * dist[k]!, qz + dz * dist[k]!)) { shut += r < 0 ? 2.2 - k * 0.5 : 1.3 - k * 0.3; break; }
           }
         }
         occ[i] = Math.min(1, shut / 9);
