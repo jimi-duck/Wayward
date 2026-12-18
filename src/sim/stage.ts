@@ -270,7 +270,13 @@ export class Stage {
   /** Seconds left before the goal is missed (0: no limit). */
   get left(): number { return this.def.goal.limit > 0 ? Math.max(0, this.def.goal.limit - this.clock) : 0; }
   /** The mission's second line on the HUD, its pins in the world, and how seen the ship is (sneak). */
-  get status(): string { return this.run?.status ?? ''; }
+  get status(): string {
+    if (this.run) return this.run.status;
+    // a follow says how it is going, so a player on the lead's wing knows the job is running (17 December 2026)
+    const g = this.def.goal;
+    if (this.taken && !this.result && g.kind === 'follow') return this.out > 0 ? t('Too far behind · close on the lead') : t('On the lead’s wing · {n} s', { n: Math.max(0, Math.ceil(g.hold - this.hold)) });
+    return '';
+  }
   get pins(): Array<Pt & { r?: number }> { return this.run?.points ?? []; }
   get exposed(): number { return this.run?.exposed ?? 0; }
   /** Whether what the site asks for is aboard (the HUD's 'holding' against 'not enough'). */

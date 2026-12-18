@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import { STEP } from '../src/core/loop';
+import { SCRIPT } from '../src/content/script';
+import { sortieDef } from '../src/sim/journey';
+import { journeyAtHub } from '../src/sim/skip';
+import { Script } from '../src/sim/script';
+import { World } from '../src/sim/world';
+
+// Story arrivals answer the player (owner brief, 17 December 2026): a place she reaches stays in the sky, spent; Kessler's Wreck
+// plays cut, recorder, recording, at the wreck; a beat that is due is heard before the jump; lines about a system stay in it.
+
+const NO = { turn: 0, thrust: 0, aim: null, fire: false, torpedo: false, roll: false, brk: false, device: 'keyboard' } as const;
+
+function belt(flags: string[] = []): World {
+  const j = journeyAtHub(7, undefined, 'belt');
+  j.status = 'sortie';
+  j.carry.flags.push(...flags);
+  return new World(11, { mode: 'breakout', sortie: { ...sortieDef(j), pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, blockade: false, place: null, thren: 0, calloway: Infinity }, carry: j.carry });
+}
+
+/** Sits by the live story place (or stays put once there is none), answering each card with its first answer. */
+function run(w: World, secs: number, done: () => boolean, cards: string[] = []): void {
+  let at = { x: w.ship.x, z: w.ship.z };
+  for (let i = 0; i < secs / STEP && !done(); i++) {
+    const open = w.comms ?? w.call;
+    if (open) { cards.push(open.def.id); w.answer(open.def.choices[0]!.id); }
+    const sp = w.storyPlace;
+    if (sp) at = { x: sp.x + 3, z: sp.z };
+    w.ship.x = at.x; w.ship.z = at.z; w.ship.vx = w.ship.vz = 0;
+    w.ship.invuln = 99;
+    w.step(STEP, NO);
+    w.events.length = 0;
+  }
+}
+
+describe('Kessler’s Wreck, as one scene', () => {
+  it('Dov’s card, a hold while he cuts, the recorder comes aboard, and Ada’s recording plays there, not systems later', () => {
+    const w = belt();
+    const cards: string[] = [];
+    run(w, 300, () => w.flags.has('ada_heard'), cards);
+    expect(cards.indexOf('story_salvor')).toBeGreaterThanOrEqual(0);
+    expect(w.flags.has('aster_cutting')).toBe(true);
+    expect(w.flags.has('recorder_cut')).toBe(true);
+    expect(w.flags.has('frag_blackbox')).toBe(true);
+    expect(w.flags.has('ada_heard')).toBe(true);
+    expect(cards.indexOf('story_ada')).toBeGreaterThan(cards.indexOf('story_salvor'));
+    // the wreck is still there, spent
+    expect(w.spentPlaces.some((p) => p.look === 'wreck')).toBe(true);
+  });
+
+  it('an old save that already has the recorder plays neither the cut nor the pickup again', () => {
+    const w = belt(['bk_kessler', 'kessler_met', 'frag_blackbox']);
+    w.step(STEP, NO);
+    expect(['bk_cut', 'bk_recorder']).not.toContain(w.storyPlace?.def.id);
+  });
+});
+
+describe('a place she has reached', () => {
+  it('stays in the sky after a reload, from the flags alone', () => {
+    const w = belt();
+    run(w, 300, () => w.flags.has('frag_blackbox'));
+    const spent = w.spentPlaces.map((p) => p.look);
+    expect(spent).toContain('wreck');
+    const again = belt([...w.flags]);
+    expect(again.spentPlaces.map((p) => p.look)).toContain('wreck');
+  });
+});
+
+describe('the script at the Jump Gate', () => {
+  it('hands over a card of this stop that is due, so it opens before the jump', () => {
+    const row = SCRIPT.find((r) => 'card' in r.do && r.stop === 'b_kessler')!;
+    const sc = new Script(SCRIPT, row.stop, new Set());
+    (sc as unknown as { queue: Array<{ id: string; at: number; carried: boolean }> }).queue.push({ id: row.id, at: 0, carried: false });
+    expect(sc.dueAtGate(5)).toBe('card' in row.do ? row.do.card : null);
+    expect(sc.dueAtGate(5)).toBe('card' in row.do ? row.do.card : null); // held until answered
+  });
+
+  it('drops waiting notices and radio about this system at the jump, and keeps main beats and cards', () => {
+    const local = SCRIPT.find((r) => r.stop === 'b_kessler' && !r.main && 'radio' in r.do)!;
+    const card = SCRIPT.find((r) => r.stop === 'b_kessler' && 'card' in r.do)!;
+    const sc = new Script(SCRIPT, 'b_kessler', new Set());
+    const q = (sc as unknown as { queue: Array<{ id: string; at: number; carried: boolean }> }).queue;
+    q.push({ id: local.id, at: 0, carried: false }, { id: card.id, at: 0, carried: false });
+    expect(sc.dropLocal().map((r) => r.id)).toEqual([local.id]);
+    expect((sc as unknown as { queue: Array<{ id: string }> }).queue.map((x) => x.id)).toEqual([card.id]);
+  });
+});

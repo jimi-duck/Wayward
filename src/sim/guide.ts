@@ -110,7 +110,8 @@ export function storyTarget(world: World): Guide | null {
     const story = places.find((p) => p.kind === 'story');
     const here = world.here;
     if (here && !bk.chase) {
-      if (story) return { kind: 'story', name: story.name, x: story.x, z: story.z, r: story.r };
+      // (the place's own story, not the hub's waiting further out: that one leads again once she has done what she came here for)
+      if (story && world.storyPlace?.def.stop !== bk.def.script) return { kind: 'story', name: story.name, x: story.x, z: story.z, r: story.r };
       const poi = world.areaJobWaits ? places.find((p) => p.kind === 'poi' && p.x === here.x && p.z === here.z) : undefined;
       if (poi) return { kind: 'story', name: poi.name, x: poi.x, z: poi.z, r: AREA_ARRIVED, sym: here.sym };
       // a dock that is the place itself (Kellern's fuel dock): the title names it, so the marker stays on it, not on the gate behind (owner, 11 December 2026)

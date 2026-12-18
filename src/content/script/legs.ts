@@ -124,7 +124,9 @@ const BELT_ROWS: Row[] = [
   notice('bk_notice', 'b_kessler', arrive(), 'teal', 'Kessler’s Wreck', 'a salvor’s claim · one old cutter'),
   objective('bk_objective', 'b_kessler', arrive(), 'Kessler’s Wreck · a recorder that still runs'),
   main('bk_kessler', 'b_kessler', { on: 'place', place: 'bk_aster' }, 'story_salvor'),
-  card('bk_box', 'b_kessler', flag('frag_blackbox'), 'story_ada', { holdsJob: true }),
+  notice('bk_cut_done', 'b_kessler', { on: 'place', place: 'bk_cut' }, 'teal', 'Recorder cut free', 'coming across from the wreck'),
+  // the recorder aboard, Ada's voice plays there and then (an earned card: it opens at the wreck, ahead of anything else)
+  card('bk_box', 'b_kessler', { on: 'place', place: 'bk_recorder' }, 'story_ada', { holdsJob: true }),
   notice('bk_wall', 'b_kessler', after('bk_box'), 'teal', 'The Wall', 'Ada Aster · died 25 years ago', { wall: 'ada_died' }),
   radio('bk_after', 'b_kessler', after('bk_wall', 2), 'Dov Kessler', 'miners', '“Ada Aster’s granddaughter. Hm. She cut wrecks with me for years and never said a word about family. I’ll paint her name on the gate.”'),
   // Aster's relay in Kessler's yard (spaceways plan, step 6): Dov points to it once the wreck has spoken

@@ -495,6 +495,8 @@ export class PlaceView {
   private readonly looks = new Map<PlaceLook, Group>();
   /** The hull that came alongside, after the meeting (World.escort): its own copy, so the next place can show beside it. */
   private readonly escorts = new Map<PlaceLook, Group>();
+  /** Set pieces she has reached (World.spentPlaces): each its own copy, left where it stood. */
+  private readonly spent = new Map<string, Group>();
   private readonly ring: Mesh;
   private readonly fill: Mesh;
   private readonly beacon: Mesh;
@@ -540,10 +542,34 @@ export class PlaceView {
     }
   }
 
+  /**
+   * The set pieces she has reached stay in the sky (owner, 17 December 2026): the same hull or rig, adrift as before, with no ring and no
+   * beacon; a wreck whose recorder has been taken loses its one lit lamp. One that stands where the live place stands gives way to it.
+   */
+  private spentOnes(world: World): void {
+    const list = world.spentPlaces, sp = world.storyPlace;
+    for (const [id, g] of this.spent) if (!list.some((p) => p.id === id)) { this.scene.remove(g); this.spent.delete(id); }
+    for (const p of list) {
+      let g = this.spent.get(p.id);
+      if (!g) {
+        g = BUILD[p.look]();
+        if (p.look === 'wreck') { const lit = mats().orange; g.traverse((o) => { if (o instanceof Mesh && o.material === lit) o.visible = false; }); }
+        g.rotation.y = (p.id.length * 1.7) % (Math.PI * 2);
+        this.spent.set(p.id, g);
+        this.scene.add(g);
+      }
+      g.visible = !(sp && sp.def.look === p.look && Math.hypot(sp.x - p.x, sp.z - p.z) < 4);
+      g.position.set(p.x, 0.15 * Math.sin(this.time * 0.6), p.z);
+      g.rotation.z = 0.04 * Math.sin(this.time * 0.4);
+      (g.userData.tick as ((t: number) => void) | undefined)?.(this.time);
+    }
+  }
+
   update(world: World, dt: number): void {
     this.escort(world, dt);
+    this.spentOnes(world);
     const sp = world.storyPlace;
-    if (!sp) { this.root.visible = false; this.shown = ''; return; }
+    if (!sp) { this.root.visible = false; this.shown = ''; this.time += dt; return; }
     this.time += dt;
     this.root.visible = true;
     this.root.position.set(sp.x, 0, sp.z);
@@ -552,7 +578,7 @@ export class PlaceView {
     if (this.shown !== sp.def.id) {
       this.shown = sp.def.id;
       // each place sits at its own angle, so two of the same look never read as one; a hull coming to her starts nose toward her
-      g.rotation.y = sp.heading !== undefined ? Math.atan2(sp.z - world.ship.z, world.ship.x - sp.x) : (sp.def.id.length * 1.7) % (Math.PI * 2);
+      g.rotation.y = sp.heading !== undefined ? Math.atan2(sp.z - world.ship.z, world.ship.x - sp.x) : ((sp.def.as ?? sp.def.id).length * 1.7) % (Math.PI * 2);
     }
     // a set piece's own motion: charges blinking, a light running round a ring, shards turning
     (g.userData.tick as ((t: number) => void) | undefined)?.(this.time);
@@ -595,5 +621,5 @@ export class PlaceView {
     if (pickup) fx.burst(x, 0.4, z, 10, [0.5, 1.8, 2], 5, 0.12, 0.35);
   }
 
-  dispose(): void { this.scene.remove(this.root); for (const g of this.escorts.values()) this.scene.remove(g); }
+  dispose(): void { this.scene.remove(this.root); for (const g of this.escorts.values()) this.scene.remove(g); for (const g of this.spent.values()) this.scene.remove(g); }
 }

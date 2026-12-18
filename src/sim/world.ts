@@ -114,7 +114,7 @@ import { hurtMend, newMend, SELF_REPAIR, stepMend, type Mend } from './repair';
 import { discounted, effects, type Effects } from './modules';
 import { Pack } from './tactics';
 import { scarsOf, type Scars } from './scars';
-import { ALONGSIDE, alongside, handed, STATION, livePlace, meets, placeAt, placeDone, PLACE_CLEAR, stepHanded, stepMeet, stepPlace, stopPlaces, ESCORT_STAY, stepLeave, type Mover, type PlaceLook, type StoryPlaceDef } from './places';
+import { ALONGSIDE, alongside, fixedPlace, FOUND_R, handed, STATION, livePlace, meets, placeAt, placeDone, PLACE_CLEAR, stepHanded, stepMeet, stepPlace, stopPlaces, ESCORT_STAY, stepLeave, type Mover, type PlaceLook, type SpentPlace, type StoryPlaceDef } from './places';
 import { STORY_PLACES } from '../content/script/places';
 import {
   acquire, fireWeapons, launchTorpedo, moveBolts, moveTorpedoes, newArms, type Arms, type Bolt, type FireMods, type Target, type Targets, type Torpedo,
@@ -559,7 +559,7 @@ export class World implements EncounterHost {
     this.auditCalled = false;
     this.paintCalled = false; this.yardT = 0; this.yardAt = Infinity; this.yardBeat = 0; this.yardPhase = 0; this.wakeHerald = false; this.nedSaid = false;
     this.recoverT = 0;
-    this.placeHold = 0; this.placeHoldOf = ''; this.mover = null; this.escort = null; this.anchor = null; this.placeLast = null; this.uplink = 0; this.relay = new RelayWake(this); this.residents = new Residents(this);
+    this.placeHold = 0; this.placeHoldOf = ''; this.mover = null; this.escort = null; this.anchor = null; this.placeLast = null; this.spent = []; this.spentInit = false; this.foundSaid.clear(); this.uplink = 0; this.relay = new RelayWake(this); this.residents = new Residents(this);
     this.radioQ = [];
     // lines still queued as she leaves go to the log, unsaid (World.unheard)
     this.floor.leave(); this.unheard.push(...this.floor.unheard.splice(0));
@@ -879,7 +879,7 @@ export class World implements EncounterHost {
     if (sp) all.push({ kind: 'story', name: sp.def.name, x: sp.x, z: sp.z, r: sp.def.r });
     // a hub system's points of interest (content/hubs.ts): ADA-1's scan word until she has been there, then the name; the port has its own mark
     // (the one she is in gives way to the story place waiting there; with a job waiting there instead, it stays, as where to go)
-    const inner = this.area && (this.storyPlace || !this.areaJobWaits) ? this.area : null;
+    const inner = this.area && (this.storyPlace?.def.stop === this.area || !this.areaJobWaits) ? this.area : null;
     for (const a of b.areas ?? []) if (!(a.x === b.port?.x && a.z === b.port?.z) && inner !== a.script) all.push({ kind: 'poi', name: this.flags.has(poiFlag(a.script)) ? a.name : a.word, x: a.x, z: a.z, r: a.r });
     if (this.navNoise <= 0) return all;
     const t = this.runTime, n = this.navNoise * 60;
@@ -1250,7 +1250,13 @@ export class World implements EncounterHost {
       if (!this.floor.log.some((l) => l.kind === 'signal' && (l.id === 'Warden key accepted' || l.id === 'Gate controls bypassed') && this.runTime - l.t < KEY_TOLD)) this.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Jump Gate open', reason: 'fly through' });
     }
     // an open gate takes her as she flies through the ring: no fluid, no charge, no wait for the radio (owner, 28 November 2026)
-    if (inReach && !gateHeld && this.phase === 'play' && dl < b.lane.r) this.jump();
+    if (inReach && !gateHeld && this.phase === 'play' && dl < b.lane.r) {
+      // a card of this stop already due opens here, before the jump: it is heard where it happens, not a system later (17 December 2026)
+      const id = this.comms || this.call ? null : this.nowCard?.id ?? this.script?.dueAtGate(this.runTime) ?? null;
+      const due = id && !this.cardsSeen.has(id) ? CARD_BY_ID[id] : undefined;
+      if (due) { this.nowCard = null; this.desk.queue = this.desk.queue.filter((a) => a.def.id !== due.id); this.openComms(due); return; }
+      this.jump();
+    }
   }
 
   /**
@@ -1691,6 +1697,8 @@ export class World implements EncounterHost {
     const b = this.bk!, s = this.ship;
     // the beats this stop still owed are carried on, as a gate that let her go always did
     this.script?.release(this.flags, this.tankCap ? this.fuel / this.tankCap : 0);
+    // what was still to be said about here goes to the log, not on screen in the next system (owner, 17 December 2026)
+    for (const r of this.script?.dropLocal() ?? []) if ('radio' in r.do) this.unheard.push({ from: tr(r.do.radio.from), caller: r.do.radio.caller, text: tr(r.do.radio.text) });
     this.settleJobs('lane');
     this.run.escaped = true;
     this.run.cyriteLeft = this.cyrite;
@@ -2202,11 +2210,64 @@ export class World implements EncounterHost {
   /** The story place she last finished this sortie: a hub's need still waiting on its card points here, not at the locked gate. */
   placeLast: { name: string; x: number; z: number } | null = null;
 
+  private spent: SpentPlace[] = [];
+  /** Set pieces already told by name this visit (StoryPlaceDef.found). */
+  private readonly foundSaid = new Set<string>();
+  private spentInit = false;
+  /**
+   * The set pieces of this stop she has already reached: they stay in the sky, spent, for the rest of the visit (owner, 17 December 2026:
+   * "objects should not simply disappear because the player gets close to them"). One reached on an earlier visit, or before a reload,
+   * stands where it stood: its flag is all that is saved.
+   */
+  get spentPlaces(): readonly SpentPlace[] {
+    const b = this.bk;
+    if (!b) return this.spent;
+    if (!this.spentInit) {
+      this.spentInit = true;
+      const keys = new Set([b.def.script, ...(b.areas ?? []).map((a) => a.script)]);
+      for (const p of STORY_PLACES) {
+        if (!keys.has(p.stop) || !fixedPlace(p) || !this.flags.has(p.done) || this.spent.some((x) => x.id === p.id)) continue;
+        const at = this.fixedSpot(p, b);
+        if (this.spent.some((x) => x.look === p.look && Math.hypot(x.x - at.x, x.z - at.z) < 4)) continue;
+        this.spent.push({ id: p.id, look: p.look, ...at });
+      }
+    }
+    return this.spent;
+  }
+
+  /**
+   * A card she has earned at a place, still to open, and what holds it (English, for t()): the HUD says so, so a wait is never a mystery
+   * (owner, 17 December 2026: "the game should tell them why rather than leaving them in silence"). Null when none waits.
+   */
+  get callDue(): { why: string; who: string } | null {
+    const d = this.nowCard;
+    if (!d || this.comms || this.call || !this.bk) return null;
+    const who = (d.from ?? '').split(' · ')[0] ?? '';
+    return { why: this.busy() === 'fight' ? 'Clear the hostiles · {who} will call' : '{who} is calling', who };
+  }
+
+  /** A hub's own place whose beat has played (seen on the journey): asked from inside a point of interest, whose script does not hold the row. */
+  private hubPlaceSpent(id: string): boolean {
+    return SCRIPT.some((r) => r.on.on === 'place' && r.on.place === id && this.heard.has(r.id));
+  }
+
+  /** Where a fixed place stands, wherever she is: in its point of interest, at a hub's meeting point, or on her line to the gate. */
+  private fixedSpot(def: StoryPlaceDef, b: Breakout): { x: number; z: number } {
+    const ar = b.areas?.find((a) => a.script === def.stop);
+    if (ar) return { x: ar.x + def.off, z: ar.z + def.along * 0.5 };
+    const hub = b.def.hub;
+    if (hub) { const m = meetAt(hub, b); return { x: m.x + Math.sign(def.off) * def.r * 0.5, z: m.z }; }
+    return placeAt(def, b);
+  }
+
   get storyPlace(): { def: StoryPlaceDef; x: number; z: number; held: number; heading?: number } | null {
     const b = this.bk;
     if (!b || !this.script) return null;
     const sc = this.script;
-    const def = livePlace(STORY_PLACES, this.stopKey, this.flags, (row) => this.rowHeard(row), (id) => sc.placeSpent(id));
+    // inside a hub's point of interest with no place of its own, the hub's own story place still waits (and is drawn): the fuel dock's ring
+    // hid Ilse's skiff and sent the marker to the locked gate (17 December 2026)
+    const def = livePlace(STORY_PLACES, this.stopKey, this.flags, (row) => this.rowHeard(row), (id) => sc.placeSpent(id))
+      ?? (this.area && b.def.script ? livePlace(STORY_PLACES, b.def.script, this.flags, (row) => this.rowHeard(row), (id) => sc.placeSpent(id) || this.hubPlaceSpent(id)) : null);
     if (!def) return null;
     const held = 'hold' in def.act && this.placeHoldOf === def.id ? Math.min(1, this.placeHold / def.act.hold) : 0;
     const m = this.mover;
@@ -2219,10 +2280,12 @@ export class World implements EncounterHost {
   /** Where a place starts: a hull coming to her ahead of her, toward the gate; a canister at the hull that hands it across; a fixed one on her line to the gate, ahead of her if she is already past its spot. */
   private placeStart(def: StoryPlaceDef, b: Breakout): { x: number; z: number } {
     const s = this.ship, e = this.escort;
-    if (handed(def)) return e ? { x: e.x, z: e.z } : { x: s.x - Math.sin(s.heading) * ALONGSIDE, z: s.z - Math.cos(s.heading) * ALONGSIDE };
+    // handed across: from the hull alongside, else from the set piece it came out of (the Aster's recorder, from the wreck)
+    const from = e ?? this.spent.find((p) => STORY_PLACES.find((x) => x.id === p.id)?.stop === def.stop);
+    if (handed(def)) return from ? { x: from.x, z: from.z } : { x: s.x - Math.sin(s.heading) * ALONGSIDE, z: s.z - Math.cos(s.heading) * ALONGSIDE };
     // in a hub system's point of interest, its people come out from the place itself, and what stands there stands by it
     const ar = this.hereArea;
-    if (ar) return meets(def) ? { x: ar.x, z: ar.z } : { x: ar.x + def.off, z: ar.z + def.along * 0.5 };
+    if (ar && this.area === def.stop) return meets(def) ? { x: ar.x, z: ar.z } : { x: ar.x + def.off, z: ar.z + def.along * 0.5 };
     // in a hub system its own story waits at the meeting point, well out from where she arrives: a hull holds there, a fixed place stands there
     const hub = b.def.hub;
     if (hub) { const m = meetAt(hub, b); return meets(def) ? m : { x: m.x + Math.sign(def.off) * def.r * 0.5, z: m.z }; }
@@ -2278,6 +2341,11 @@ export class World implements EncounterHost {
       sp.x = this.mover.x; sp.z = this.mover.z;
     } else {
       if (this.anchor?.id !== sp.def.id) this.anchor = { id: sp.def.id, x: sp.x, z: sp.z };
+      // she comes up on it: it is named, and what it is doing said, before anything else happens there (recognition, then the beat)
+      if (sp.def.found && !this.foundSaid.has(sp.def.id) && Math.hypot(sp.x - this.ship.x, sp.z - this.ship.z) < FOUND_R) {
+        this.foundSaid.add(sp.def.id);
+        this.events.push({ type: 'storyNotice', tone: 'teal', headline: sp.def.name, reason: sp.def.found });
+      }
       // room at a fixed place: no rock or bulwark in the ring
       const clear = sp.def.r + PLACE_CLEAR;
       for (const o of [...this.field.rocks, ...this.field.bulwarks]) {
@@ -2297,6 +2365,8 @@ export class World implements EncounterHost {
     this.mover = null;
     const pickup = 'pickup' in sp.def.act;
     this.placeLast = { name: sp.def.name, x: sp.x, z: sp.z };
+    // a set piece stays where it is, spent: never taken out of the sky for being reached
+    if (fixedPlace(sp.def) && !this.spentPlaces.some((x) => x.id === sp.def.id || (x.look === sp.def.look && Math.hypot(x.x - sp.x, x.z - sp.z) < 4))) this.spent.push({ id: sp.def.id, look: sp.def.look, x: sp.x, z: sp.z });
     this.events.push({ type: 'placeDone', x: sp.x, z: sp.z, look: sp.def.look, pickup });
     if (pickup) this.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Taken aboard', reason: sp.def.name });
   }
@@ -2667,7 +2737,8 @@ export class World implements EncounterHost {
     }
 
     // follow-ups, once due
-    const due = this.follows.findIndex((f) => f.at <= t && (!f.quick || this.phase === 'play'));
+    // (a card she has just earned at a place goes first: nothing else opens over the scene she is in)
+    const due = this.nowCard ? -1 : this.follows.findIndex((f) => f.at <= t && (!f.quick || this.phase === 'play'));
     if (due >= 0) {
       const [f] = this.follows.splice(due, 1);
       const def = CARD_BY_ID[f!.card];
@@ -2737,7 +2808,7 @@ export class World implements EncounterHost {
     const chained = this.wakeHerald && !this.cardsSeen.has(WAKE_BEAT);
     const jobWaits = d.eagerWaiting(), heldForLines = jobWaits && this.floor.busy(t) && !this.floor.busy(t, true);
     // (the archive's message waits for its herald to be out: the partition opens, then what is in it)
-    if (!this.call && !this.floor.busy(t, jobWaits) && !(chained && this.floor.waiting) && this.floor.mayMoment(t, chained ? 4 : jobWaits ? DESK.eager : undefined)) {
+    if (!this.call && !this.nowCard && !this.floor.busy(t, jobWaits) && !(chained && this.floor.waiting) && this.floor.mayMoment(t, chained ? 4 : jobWaits ? DESK.eager : undefined)) {
       const a = d.next(busy, t, heldForLines);
       if (a) {
         const pre = a.def.trigger === 'chance' || a.def.trigger === 'follow' || a.def.trigger === 'port' || a.def.trigger === undefined;

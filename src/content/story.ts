@@ -628,7 +628,7 @@ export const STORY_CARDS: CardDef[] = [
     text: '“Dov Kessler, salvor. I’m stripping a Warden cutter, twenty-five years dead. Her recorder still runs, and it heard the night the gates went dark. Name on the plate is Aster. I can’t cut it free alone.”',
     cargo: 'A salvage tug · one cutting arm',
     choices: [
-      { id: 'cut', label: 'Cut it free together', tone: 'help', hint: 'The recording goes in the file.', win: { text: 'The black box goes in the file', flag: ['frag_blackbox', 'kessler_met'], standing: { miners: 1 } } },
+      { id: 'cut', label: 'Cut it free together', tone: 'help', hint: 'Hold by the wreck while he cuts. The recording goes in the file.', win: { text: 'Dov starts cutting · hold by the wreck', flag: ['aster_cutting', 'kessler_met'], standing: { miners: 1 } } },
     ],
   }),
   story({
