@@ -286,7 +286,7 @@
     <!-- The title, after the reference board: the word and its line top left, a plain list down the
          left edge (the way in), the ship's stocks and the journey on the right while there is one.
          Difficulty is a step after Arcade mode or Story mode, not a part of the list. -->
-    <div id="start" role="dialog" aria-label="Wayward">
+    <div id="start" role="dialog" aria-modal="true" aria-label="Wayward">
       <header class="st-brand" role="img" aria-label="Wayward, keep moving">
         <svg class="st-mark" viewBox="0 0 40 34" aria-hidden="true"><path d="M0 0H15L20 9L25 0H40L30.88 15.5H9.12Z M10.29 17.5H29.71L20 34Z"/></svg>
         <b class="st-w">Wayward</b>
@@ -358,7 +358,7 @@
     </div>
 
     <!-- The Archive (once the logbook): journeys, endings, files and people carried between journeys, and what progression has opened. -->
-    <div id="logbook" class="sheet" role="dialog" aria-labelledby="logbook-t" hidden>
+    <div id="logbook" class="sheet" role="dialog" aria-modal="true" aria-labelledby="logbook-t" hidden>
       <div class="panel narrow archive">
         <header class="ph"><span class="kick">Archive</span><h2 id="logbook-t">What you carry</h2><span class="sub" id="logbook-s"></span></header>
         <div class="ar-body">
@@ -378,7 +378,7 @@
 
     <!-- The refit bay: building the ship, after the reference board. Tabs left, the tab's web
          centre, the inspector right, what is fitted and the three budgets along the bottom. -->
-    <div id="bay" class="sheet" role="dialog" aria-labelledby="bay-t" hidden>
+    <div id="bay" class="sheet" role="dialog" aria-modal="true" aria-labelledby="bay-t" hidden>
       <!-- the ship: the painted Wayward of the title art, fitted to the room (ui/bay.ts placeArt) -->
       <!-- the tab's painted backdrop (art slot baybanner), two layers so a change of tab cross-fades -->
       <div class="bay-back" aria-hidden="true"><i></i><i></i></div>
@@ -428,7 +428,7 @@
 
 <!-- Comms: whoever opens a channel to the ship, and the arcade's capital-ship hail: the hail card (ui/comms.ts,
          docs/DESIGN-GUIDELINES.md "Hail cards"). -->
-    <div id="comms" class="sheet dk" role="dialog" aria-label="Incoming hail" hidden>
+    <div id="comms" class="sheet dk" role="dialog" aria-modal="true" aria-label="Incoming hail" hidden>
       <!-- the registry update (opening chapter sheet H): filled by ui/comms.ts -->
       <div id="cm-reg" class="panel registry" role="document"></div>
       <!-- the opening's Neon Glass sheets (Work Bay, raiders, breach, Sam, archive): filled by ui/comms.ts -->
@@ -436,7 +436,7 @@
     </div>
 
     <!-- The port: the refit bay, the stores, a sensible stop and cast off. -->
-    <div id="port" class="sheet dk" role="dialog" aria-labelledby="port-t" hidden>
+    <div id="port" class="sheet dk" role="dialog" aria-modal="true" aria-labelledby="port-t" hidden>
       <div class="panel dk-panel port-panel">
         <div id="port-art" class="port-art" aria-hidden="true" hidden></div>
         <header class="dk-h">
@@ -477,7 +477,7 @@
 
     <!-- After a wreck, once the drift scene ends: what the tug took, what is left, and the way on, in the pause menu's
          look over the wreck's picture (ui/wreck.ts; picture src/art/debrief/adrift and lost, the live world without one). -->
-    <div id="wreck" class="wreck" role="dialog" aria-labelledby="wk-t" hidden>
+    <div id="wreck" class="wreck" role="dialog" aria-modal="true" aria-labelledby="wk-t" hidden>
       <div class="wk-art" id="wk-art" aria-hidden="true"></div>
       <i class="pz-k tl"></i><i class="pz-k tr"></i><i class="pz-k bl"></i><i class="pz-k br"></i>
       <span class="pz-id">Wayward</span>
@@ -506,7 +506,7 @@
     </div>
 
     <!-- The Threshold: what the Severance file is worth, then the epilogue. -->
-    <div id="ending" class="sheet" role="dialog" aria-labelledby="en-t" hidden>
+    <div id="ending" class="sheet" role="dialog" aria-modal="true" aria-labelledby="en-t" hidden>
       <div class="panel narrow ending">
         <header class="ph row"><div class="ph"><span class="kick" id="en-k">The Threshold</span><h2 id="en-t">What is the Severance file worth?</h2><span class="sub" id="en-s"></span></div><button type="button" id="en-on" hidden>Fly on · the Expanse</button><button type="button" id="en-go" hidden>Go on</button></header>
         <ul id="en-l" class="unlocks ends"></ul>
@@ -516,7 +516,7 @@
     </div>
 
     <!-- A job paid at a port: what was done and what it paid. Pauses like every pop-up. -->
-    <div id="jobdone" class="sheet" role="dialog" aria-labelledby="jd-t" hidden>
+    <div id="jobdone" class="sheet" role="dialog" aria-modal="true" aria-labelledby="jd-t" hidden>
       <div class="panel narrow opening">
         <header class="ph"><span class="kick" id="jd-k">Job complete</span><h2 id="jd-t"></h2></header>
         <div id="jd-l" class="op-l"></div>
@@ -525,7 +525,7 @@
     </div>
 
     <!-- A berth: the cast face to face at a hub's port (ui/berth.ts, content/berths.ts) -->
-    <div id="intro" class="intro" role="dialog" aria-labelledby="in-k" aria-live="polite" hidden>
+    <div id="intro" class="intro" role="dialog" aria-modal="true" aria-labelledby="in-k" aria-live="polite" hidden>
       <div class="in-card" id="in-card">
         <span class="in-k" id="in-k"></span>
         <div class="in-lines" id="in-lines"></div>
@@ -533,7 +533,7 @@
       </div>
       <button type="button" class="in-skip" id="in-skip">Skip</button>
     </div>
-    <div id="close" class="sheet close" role="dialog" aria-labelledby="cc-q" hidden>
+    <div id="close" class="sheet close" role="dialog" aria-modal="true" aria-labelledby="cc-q" hidden>
       <div class="panel cc-panel">
         <header class="ph"><span class="kick" id="cc-k">Chapter close</span><h2 id="cc-q"></h2></header>
         <section class="cc-sec" id="cc-told-s"><h3>You told the relay</h3><ul class="cc-told" id="cc-told"></ul></section>
