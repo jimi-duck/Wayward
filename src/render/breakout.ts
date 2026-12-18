@@ -16,6 +16,9 @@ import { animateStation, buildStation, clothMats, disposeStation, pools } from '
 import { MOOD_AMBER, MOOD_LIGHT, portStyleOf, type Mood, type PortStyle } from '../sim/site';
 import type { Effects } from './fx';
 import { Kit, metal, seeded, type V3 } from './kit';
+import { lavaRock, rockGeometry } from './rocks';
+import { crystalMaterial, hullMaterials, parkedHull } from './enemies';
+import { FleshMaterial, membrane, ribTube, shell } from './living';
 
 // ── the Breakout's places, and the cutter ────────────────────────────────
 // The Jump Gate: an old Accord gate, a ring of dead pylons round a slow
@@ -427,38 +430,124 @@ export function lump(r: number, n: number, sq: V3 = [1, 0.75, 1]): BufferGeometr
   return g;
 }
 
-/** The raider den: rock grown over a gutted hulk. A dock mouth on the +x side with a dull red lamp, cut plates and a bent mast. Dark: it is only seen close. */
+/**
+ * The raider den: a Gutter crew's base dug into a real rock. A plated hangar front is set into the rock's +x face, its
+ * mouth lit inside in Gutter amber, a landing apron out in front with a hot rod parked on it and another in the bay; a
+ * control blister over the mouth, two gun turrets on the crown (the den shoots: sim/den.ts), a mast carrying `lamp` (the
+ * den's state: near-dark asleep, a slow red when awake) and radiator fins astern. Built in the Gutter fleet's own
+ * colours, so it reads as theirs. Faces +x; the caller turns it toward her.
+ */
 export function buildDen(lamp: Material): Group {
-  const k = new Kit(), rnd = seeded(41);
-  k.add('stone', lump(10, 1, [1.3, 0.7, 1]), [0, 0, 0]);
-  k.add('stone', lump(6, 2), [-7, 2.4, 5]);
-  k.add('stone', lump(5, 3), [3, -1.5, -7]);
-  k.add('stone', lump(4.5, 4), [-4, 3.6, -5]);
-  // the hulk's dock: a drum mouth ringed with teeth, lit inside
-  k.cyl('dark', 3.4, 3.8, 5, [11, -0.4, 0], 'x', 12);
-  k.ring('dark', 4.2, 0.45, [13.6, -0.4, 0], 'x', 12);
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; k.box('dark', [0.8, 0.5, 0.5], [13.9, -0.4 + Math.sin(a) * 3.5, Math.cos(a) * 3.5], [a, 0, 0]); }
-  k.box('lamp', [0.5, 0.5, 0.5], [14, 3.8, 0]);
-  k.box('lamp', [0.5, 0.5, 0.5], [14, -4.6, 0]);
-  k.box('lamp', [0.2, 2.2, 2.2], [13.2, -0.4, 0]);
-  for (let i = 0; i < 6; i++) k.box(i % 2 ? 'hull' : 'slate', [2 + rnd() * 3, 0.25, 1.5 + rnd() * 2], [-6 + rnd() * 12, 2 + rnd() * 4, -6 + rnd() * 12], [rnd(), rnd() * 3, rnd()]);
-  strut(k, 'dark', [-2, 5, 1], [-6, 10, 3], 0.2, 4);
-  k.box('amber', [0.14, 0.14, 3], [9, 2.4, 0]);
-  return k.build({ ...materials(), stone: stoneOf(), lamp }, 0.5);
+  const g = new Group();
+  // the rock: the same stone as the field's bulwarks, pushed long and low
+  const rock = new Mesh(rockGeometry(57, 16, 4, 0.36, 6, [1, 1, 1], 0, { hero: 0.55, slices: 1 }), denStone ??= lavaRock(1.4, 1, 0.18));
+  rock.scale.set(11, 7, 10);
+  rock.position.set(-2.5, 0, 0);
+  g.add(rock);
+  const k = new Kit();
+  // the hangar front: a hood swept back into the rock over a wide low mouth, plated cheeks either side
+  k.loft('hull', [[6.4, 6.2, 1.6, 0.0, 0.7], [10.4, 6.0, 1.3, 0.0, 0.7], [12.2, 5.0, 0.55, 0.0, 0.8]], [0, 1.65, 0]);
+  k.loft('hull', [[6.4, 6.0, 0.0, 1.4, 0.7], [10.6, 5.8, 0.0, 1.1, 0.7], [12.0, 4.9, 0.0, 0.5, 0.8]], [0, -1.75, 0]);
+  for (const sd of [-1, 1]) {
+    k.loft('paint', [[6.6, 0.9, 1.6, 1.6, 0.8], [10.6, 0.75, 1.4, 1.4, 0.8], [11.9, 0.3, 1.0, 1.0, 0.9]], [0, 0, sd * 4.55]);
+    k.box('trim', [3.6, 0.06, 0.06], [10.1, 1.2, sd * 3.95]);
+    // the bay's floor lights, running in
+    for (let i = 0; i < 4; i++) k.box('glow', [0.36, 0.04, 0.1], [8.0 + i * 0.95, -1.7, sd * 2.9]);
+  }
+  k.box('trim', [0.08, 0.06, 7.6], [12.1, 1.66, 0]);
+  // inside: a dark back wall, a dark deck and a lit gantry across the roof of the bay
+  k.box('dark', [0.4, 3.4, 8.2], [7.2, 0, 0]);
+  k.box('dark', [5, 0.1, 8], [9.5, -1.74, 0]);
+  k.box('glow', [3.2, 0.06, 0.18], [9.6, 1.5, 0]);
+  k.box('alarm', [0.08, 0.4, 6.4], [7.42, 0.9, 0]);
+  // the apron: a deck out in front of the mouth, chamfered, its edge lines lit
+  k.loft('dark', [[11.4, 4.1, 0.0, 0.45, 0.5], [18.4, 4.1, 0.0, 0.45, 0.5], [19.6, 3.2, 0.0, 0.3, 0.6]], [0, -1.8, 0]);
+  for (const sd of [-1, 1]) k.box('glow', [7.8, 0.04, 0.08], [15.3, -1.78, sd * 3.7]);
+  k.box('trim', [0.08, 0.04, 6.2], [19.3, -1.78, 0]);
+  for (const sd of [-1, 1]) strut(k, 'dark', [16.5, -2.3, sd * 3.4], [11, -5.5, sd * 4.5], 0.18, 5);
+  // the control blister over the mouth, its window a slit of amber
+  k.loft('paint', [[7.2, 1.6, 0.9, 0.2, 0.6], [10.6, 1.7, 1.0, 0.2, 0.6], [11.9, 1.0, 0.45, 0.2, 0.7]], [0, 3.7, 0]);
+  k.box('glow', [0.05, 0.16, 1.9], [11.75, 4.05, 0], [0, 0, 0.5]);
+  // turrets on the crown: a squat base, a turned dome, twin barrels toward the approach
+  for (const sd of [-1, 1]) {
+    const x = 1.5, y = 6.1, z = sd * 4.2;
+    k.cyl('dark', 1.2, 1.4, 0.8, [x, y, z], 'y', 10);
+    k.lathe('hull', [[1.0, 0], [1.0, 0.35], [0.8, 0.8], [0.35, 1.05], [0, 1.1]], [x, y + 0.4, z], 14);
+    for (const b of [-1, 1]) k.box('dark', [3.0, 0.16, 0.16], [x + 1.9, y + 0.95, z + b * 0.3], [0, 0, 0.12]);
+    k.box('glow', [0.06, 0.12, 0.5], [x + 0.95, y + 1.05, z]);
+  }
+  // the mast: a lattice of struts, the den's lamp atop
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * TAU;
+    strut(k, 'dark', [-4 + Math.cos(a) * 0.6, 5.6, Math.sin(a) * 0.6], [-4, 13, 0], 0.09, 4);
+  }
+  k.box('dark', [0.12, 0.12, 2.6], [-4, 11.5, 0]);
+  k.box('alarm', [0.45, 0.45, 0.45], [-4, 13.25, 0]);
+  // radiator fins astern, standing clear of the rock
+  for (const sd of [-1, 1]) {
+    k.box('dark', [0.3, 0.3, 3.2], [-10.5, 2.6, sd * 2.4]);
+    k.box('patch', [5.2, 2.8, 0.1], [-12, 4.2, sd * 2.4]);
+    k.box('trim', [5.2, 0.06, 0.14], [-12, 5.62, sd * 2.4]);
+  }
+  g.add(k.build({ ...hullMaterials('gutter'), alarm: lamp }, 0.5));
+  // their hot rods: one on the apron, one in the bay, nose out
+  for (const [x, y, z, sc] of [[15.4, -1.15, 0.4, 1.6], [9.4, -1.05, -1.6, 1.4]] as const) {
+    const rod = parkedHull('scout', 'gutter');
+    if (!rod) continue;
+    rod.position.set(x, y, z);
+    rod.scale.setScalar(sc);
+    g.add(rod);
+  }
+  return g;
 }
+let denStone: Material | null = null;
 
-/** The Thren seed: a dark knot of grown rock cracked by pale veins that run over it, with a few bright nodes; `lamp` is the veins' colour. About 7 units across; the caller scales it with growth. */
+/** The Thren crystal on a seed: the violet of their hulls (enemies.ts crystalMaterial). */
+let seedCrystal: Material | null = null;
+const SEED_FLESH = new FleshMaterial();
+
+/**
+ * The Thren seed: something grown, not built, in the Thren's own living shell (living.ts). A ribbed bulb opening at the
+ * crown like a bud, five ridged plates curling up round it like petals, membranes stretched between three of them, ribbed
+ * roots reaching down and out, and Cyrite grown through it in their violet (they follow the Cyrite). `lamp` is the light
+ * of its nodes (the caller's: brighter as it grows, dim once studied or quiet). About 7 units across; the caller scales
+ * it with growth.
+ */
 export function buildSeed(lamp: Material): Group {
   const k = new Kit(), rnd = seeded(43);
-  k.add('stone', lump(4, 5, [1, 1.1, 1]), [0, 0, 0]);
-  k.add('stone', lump(2.4, 6), [2.6, 1.4, -1]);
-  k.add('stone', lump(2, 7), [-2.2, -1, 2]);
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * TAU + rnd() * 0.4, h = (rnd() - 0.5) * 5, rr = Math.sqrt(Math.max(0.5, 16 - h * h * 0.9)) * 0.98;
-    k.box('lamp', [0.16, 0.16, 2 + rnd() * 2.4], [Math.cos(a) * rr, h, Math.sin(a) * rr], [rnd() * 0.6, -a + Math.PI / 2, rnd() - 0.5]);
+  // the bulb: wide at the base, drawn up to a crown
+  k.add('flesh', ribTube([[0, -2.4, 0], [0.1, -0.6, 0], [0, 1.4, 0.1], [0, 3.4, 0]], (t) => 2.3 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.05)), 0.7) * (1 - 0.35 * t), { ribs: 9, radial: 16, steps: 5, depth: 0.14, glow: 1 }));
+  // the petals: ridged plates rising round it from its foot and leaning out, an opening bud, each a little different
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * TAU + rnd() * 0.3, lean = 1.12 + rnd() * 0.18, len = 3.0 + rnd() * 0.6, ca = Math.cos(lean), sa = Math.sin(lean);
+    const r0 = 1.0, y0 = -2.2, cr = r0 + 0.9 * len * ca, cy = y0 + 0.9 * len * sa;
+    k.add('flesh', shell([0, 0, 0], [len, 0.5, 1.35], i % 2 ? 1 : -1, { s0: -0.9, s1: 1, phi: 1.6, striae: 9, tip: 0.55, open: 0.15 }), [Math.cos(a) * cr, cy, Math.sin(a) * cr], [0, -a, lean]);
   }
-  for (let i = 0; i < 4; i++) k.box('lamp', [0.55, 0.55, 0.55], [(rnd() - 0.5) * 5, 2 + rnd() * 2.5, (rnd() - 0.5) * 5], [rnd(), rnd(), rnd()]);
-  return k.build({ ...materials(), stone: stoneOf(), lamp }, 0.5);
+  // membranes between three of the petals: veined sails, lit from inside
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * TAU + 0.6, b = a + 0.9;
+    k.add('flesh', membrane([0, 0.6, 0], [[Math.cos(a) * 2.6, 2.2, Math.sin(a) * 2.6], [Math.cos((a + b) / 2) * 3.1, 2.8, Math.sin((a + b) / 2) * 3.1], [Math.cos(b) * 2.6, 2.2, Math.sin(b) * 2.6]], { scallop: 0.2, ridge: 0.05, glow: 0.8 }));
+  }
+  // roots: short ribbed tendrils spread low round its foot, as if it has taken hold of something
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * TAU + 0.4 + rnd() * 0.3, c = Math.cos(a), sn = Math.sin(a), L = 3.2 + rnd() * 0.9;
+    k.add('flesh', ribTube([[c * 1.3, -2.0, sn * 1.3], [c * 2.3, -2.5, sn * 2.3], [c * L, -2.7, sn * L], [c * (L + 0.8), -2.6 - rnd() * 0.4, sn * (L + 0.8)]], (t) => 0.38 * (1 - t * 0.9), { ribs: 6, radial: 8, steps: 3, depth: 0.2, glow: 0.6, squash: 0.6 }));
+  }
+  // Cyrite through it: a cluster at the crown and a few shards breaking out of the flanks
+  k.shard('violet', [[0, 0], [0.38, 0.2], [0.32, 1.5], [0, 2.1]], [0, 2.7, 0]);
+  for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU; k.shard('violet', [[0, 0], [0.2, 0.15], [0.17, 0.9], [0, 1.3]], [Math.cos(a) * 0.35, 2.8, Math.sin(a) * 0.35], [Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5]); }
+  for (let i = 0; i < 5; i++) {
+    const a = rnd() * TAU, h = -0.8 + rnd() * 2.6, r = 1.6 + rnd() * 0.4;
+    const w = 0.14 + rnd() * 0.1, l = 0.8 + rnd() * 0.9;
+    k.shard('violet', [[0, 0], [w, l * 0.15], [w * 0.8, l * 0.75], [0, l]], [Math.cos(a) * r, h, Math.sin(a) * r], [rnd() - 0.5, -a, -(1.0 + rnd() * 0.5)]);
+  }
+  // the nodes: a few points of its light at the crown and the petals' feet
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * TAU + 0.3;
+    k.add('lamp', new SphereGeometry(0.16, 8, 6), [Math.cos(a) * 1.7, -0.9 + (i % 2) * 0.5, Math.sin(a) * 1.7]);
+  }
+  k.add('lamp', new SphereGeometry(0.3, 10, 8), [0, 3.5, 0]);
+  return k.build({ flesh: SEED_FLESH, violet: seedCrystal ??= crystalMaterial(0x2a1040, 0xd030e0, 0.5, 'thren-violet'), lamp }, 0.5);
 }
 
 /** The Custody's relay post: a short mast on a hex base, a dish, and a lamp that shows what it is doing (`lamp` is the caller's own). Small and plain: a roadside box, not a station. */

@@ -6,6 +6,7 @@ import { Kit, metal, seeded, type V3 } from './kit';
 import { scratchMark } from './covenant';
 import { lavaRock, rockGeometry, ROCK_BIO } from './rocks';
 import { coralGeometry, fungusGeometry, overgrowth, pod, vine } from './growth';
+import { parkedHull } from './enemies';
 import { cable, crate, lump, materials, stoneOf, stripes, strut, tank, truss, windowMaterial } from './breakout';
 import { GUILD_SKIFFS, GUILD_TENTS, HOLDFAST_ROCK, KELLERN_ARCH, PORT_TANKS } from '../sim/solids';
 import type { PortStyle } from '../sim/site';
@@ -761,22 +762,23 @@ function kellern(k: Kit, g: Group, rnd: () => number, L: Livery, a: StationAnim)
 // ── the Gutter: a port in a gutted freighter under a salvage crane ────────
 
 function gutter(k: Kit, g: Group, rnd: () => number, L: Livery, a: StationAnim): V3 {
-  const patch = (): string => `p${Math.floor(rnd() * PATCH.length)}`;
-  // the hub: a patched drum, plates of every colour bolted over it, scaffold round it and a string of sodium lamps
-  k.cyl('hull', 6.0, 6.6, 3.6, [0, 0.4, 0], 'y', 10);
-  k.cyl('trim', 7.0, 7.4, 0.6, [0, -1.4, 0], 'y', 10);
-  k.cyl('deck', 5.7, 6.0, 0.3, [0, 2.35, 0], 'y', 10);
-  for (let i = 0; i < 18; i++) {
-    const an = rnd() * TAU, y = -0.8 + rnd() * 2.8;
-    k.box(patch(), [0.12, 0.6 + rnd() * 1.2, 1 + rnd() * 2], [Math.cos(an) * 6.45, y, Math.sin(an) * 6.45], [0, -an, (rnd() - 0.5) * 0.2]);
-  }
-  for (let i = 0; i < 10; i++) { const an = ((i + 0.5) / 10) * TAU; for (const y of [-0.3, 0.6, 1.5]) if (rnd() > 0.35) k.box('win', [0.08, 0.24, 0.42], [Math.cos(an) * 6.62, y, Math.sin(an) * 6.62], [0, -an, 0]); }
-  for (let i = 0; i < 8; i++) { const an = (i / 8) * TAU; strut(k, 'trim', [Math.cos(an) * 7.2, -1, Math.sin(an) * 7.2], [Math.cos(an) * 7.2, 4.4, Math.sin(an) * 7.2], 0.07, 4); }
-  for (let i = 0; i < 8; i++) { const a0 = (i / 8) * TAU, a1 = ((i + 1) / 8) * TAU; strut(k, 'trim', [Math.cos(a0) * 7.2, 4.4, Math.sin(a0) * 7.2], [Math.cos(a1) * 7.2, 4.4, Math.sin(a1) * 7.2], 0.06, 4); }
-  for (let i = 0; i < 16; i++) { const an = (i / 16) * TAU; k.box('edge', [0.18, 0.18, 0.18], [Math.cos(an) * 7.25, 4.1 - 0.25 * Math.abs(Math.sin(an * 4)), Math.sin(an) * 7.25]); }
-  k.greebles('trim', rnd, -4, 4, -4, 4, 2.4, 16, 1.0);
-  // shacks and containers stacked on the roof, every one a different colour
-  for (let i = 0; i < 7; i++) crate(k, patch(), -3 + (i % 3) * 2.2, 3.1 + Math.floor(i / 3) * 1.0, -2.5 + Math.floor(i / 3) * 1.8, (rnd() - 0.5) * 0.6, 2.0, 1.0, 1.3);
+  // the hub: a faceted drum, chamfered top and bottom, a band of panels and a lit window line round it; the Gutter's
+  // look is the fleet's (render/hulls.ts): clean hot-rod forms in worn rust, amber light, no bolted-on junk
+  k.lathe('hull', [[0, -3.3], [4.6, -3.1], [6.3, -2.2], [6.8, -1.3], [6.8, 1.7], [6.1, 2.45], [0, 2.45]], [0, 0, 0], 12);
+  k.cyl('paint', 6.86, 6.86, 0.8, [0, 0.35, 0], 'y', 12);
+  k.cyl('trim', 6.9, 6.9, 0.08, [0, 0.8, 0], 'y', 12);
+  k.cyl('trim', 6.9, 6.9, 0.08, [0, -0.1, 0], 'y', 12);
+  k.cyl('deck', 5.9, 5.9, 0.12, [0, 2.48, 0], 'y', 12);
+  for (let i = 0; i < 12; i++) { const an = ((i + 0.5) / 12) * TAU; k.box('win', [0.08, 0.16, 1.9], [Math.cos(an) * 6.79, 1.25, Math.sin(an) * 6.79], [0, -an, 0]); }
+  for (let i = 0; i < 12; i++) { const an = (i / 12) * TAU; k.box('edge', [0.16, 0.1, 0.16], [Math.cos(an) * 6.2, 2.5, Math.sin(an) * 6.2]); }
+  // the exchange hall on the roof: one long low wedge, glazed along its flanks, a rust stripe down its back
+  k.loft('hull', [[-4.4, 2.3, 1.5, 0, 0.6], [2.2, 2.4, 1.7, 0, 0.6], [4.2, 1.4, 0.9, 0, 0.75]], [0, 2.5, -1.9]);
+  k.box('accent', [6.2, 0.05, 0.9], [-1.2, 4.2, -1.9]);
+  for (const sd of [-1, 1]) k.box('win', [5.6, 0.22, 0.06], [-1.2, 3.3, -1.9 + sd * 2.36]);
+  k.box('win', [0.06, 0.3, 1.6], [4.15, 2.9, -1.9]);
+  // a pad on the roof with one of their hot rods on it, nose out
+  k.cyl('trim', 1.9, 2.0, 0.1, [-2.4, 2.55, 3.9], 'y', 12);
+  k.ring('edge', 1.95, 0.04, [-2.4, 2.62, 3.9], 'y', 24);
   // the salvage crane: a tall lattice tower and a long boom that swings over the scrap, a hook block hanging off it
   for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) strut(k, 'accent', [2 + x * 1.1, 2.4, 2 + z * 1.1], [2 + x * 0.6, 14, 2 + z * 0.6], 0.14, 4);
   for (let i = 0; i < 6; i++) { const y = 3.5 + i * 1.8, w = 1.1 - i * 0.08; k.box('trim', [w * 2.2, 0.12, w * 2.2], [2, y, 2]); }
@@ -799,23 +801,32 @@ function gutter(k: Kit, g: Group, rnd: () => number, L: Livery, a: StationAnim):
   for (let x = -3; x <= 3; x += 1.5) hk.ring('trim', 3.3, 0.16, [x, 0, 0], 'x', 12);
   for (let x = -2.5; x <= 2.5; x += 1.2) hk.box('trim', [0.18, 0.2, 6.8], [x, -3.0, 0]);
   hk.box('deck', [6.2, 0.2, 5.6], [0, -2.4, 0]);
-  for (let i = 0; i < 4; i++) crate(hk, `p${i % PATCH.length}`, -1.8 + i * 1.2, -1.8, (i % 2 ? 1 : -1) * 1.2, 0.2 * i, 1.4, 0.9, 1.0);
-  for (let i = 0; i < 12; i++) { const x = (hr() < 0.5 ? -1 : 1) * (4 + hr() * 9); hk.box(`p${Math.floor(hr() * PATCH.length)}`, [1.4 + hr() * 2.2, 0.1, 1 + hr() * 2], [x, 3.42, (hr() - 0.5) * 3]); }
-  hk.box('accent', [4, 0.06, 2.8], [8, 3.44, 0]);
+  // her plating in long even panels down each flank, a rust stripe along the spine: a hull, not a scrap heap
+  for (const [x0, x1] of [[-12, -3.4], [3.4, 11]] as const) {
+    for (const sd of [-1, 1]) for (const y of [1.6, -0.6]) hk.box('accent', [x1 - x0 - 0.4, 1.1, 0.06], [(x0 + x1) / 2, y, sd * 3.6]);
+    hk.box('accent', [x1 - x0, 0.06, 1.2], [(x0 + x1) / 2, 3.44, 0]);
+  }
   for (let j = 0; j < 10; j++) for (const s of [-1, 1]) if (hr() > 0.3) hk.box('win', [0.42, 0.22, 0.08], [-11 + j * 2.2 + (j > 4 ? 6 : 0) * 0, 0.6, s * 3.62]);
   hk.box('hull', [3.2, 3.2, 4.2], [-11, 4.8, 0]);
   hk.box('glass', [0.1, 0.9, 3.6], [-9.35, 5.4, 0]);
   hk.box('cool', [0.06, 0.4, 3.0], [-9.3, 5.4, 0]);
   hk.box('trim', [3.4, 0.3, 4.4], [-11, 6.5, 0]);
   strut(hk, 'trim', [-11, 6.6, 0], [-11, 10, 0], 0.08, 4);
-  hk.greebles('trim', hr, -12, 12, -2, 2, 3.4, 18, 0.8);
   const hulk = hk.build(matsOf('gutter'), 0.6);
   hulk.position.set(16, 0, -6);
   hulk.rotation.y = -Math.PI / 4;
   g.add(hulk);
-  // a rusted ball tank, scrap piles on the berth side, strings of lamps hull to hub
+  // their hot rods: one on the roof pad, one in the hulk's open hold, as if bought in for parts
+  for (const [x, y, z, ry, sc, kind] of [[-2.4, 3.15, 3.9, -0.5, 1.5, 'raptor'], [16, -1.6, -6, -Math.PI / 4 + 0.4, 1.7, 'scout']] as const) {
+    const rod = parkedHull(kind, 'gutter');
+    if (!rod) continue;
+    rod.position.set(x, y, z);
+    rod.rotation.y = ry;
+    rod.scale.setScalar(sc);
+    g.add(rod);
+  }
+  // a ball tank, strings of lamps hull to hub
   tank(k, PORT_TANKS[1]![0], PORT_TANKS[1]![1], 2.0, 1);
-  for (let i = 0; i < 9; i++) k.box(patch(), [1 + rnd() * 2.4, 0.3 + rnd() * 0.6, 1 + rnd() * 2], [-6 + rnd() * 5, -0.4 + rnd() * 0.4, -6 - rnd() * 5], [rnd() * 0.4, rnd() * 3, rnd() * 0.4]);
   cable(k, [4.6, 4.2, -4.6], [10.6, 3.6, -9.6], 1.2, 0.05, 6);
   cable(k, [5.8, 4.0, -2.0], [15, 3.6, -2.0], 1.4, 0.05, 6);
   for (let i = 0; i < 6; i++) { const t = (i + 0.5) / 6; k.box('win', [0.2, 0.2, 0.2], [4.6 + 6 * t, 4.2 - 0.6 * t - 1.2 * 4 * t * (1 - t), -4.6 - 5 * t]); k.box('win', [0.2, 0.2, 0.2], [5.8 + 9.2 * t, 4.0 - 0.4 * t - 1.4 * 4 * t * (1 - t), -2.0]); }
