@@ -4437,7 +4437,7 @@ export class World implements EncounterHost {
     if (al.elite) this.run.elites++;
     this.events.push({
       type: 'alienDestroyed', x: al.x, y: al.y, z: al.z, kind: al.kind, faction: al.faction, points, r: al.r,
-      elite: !!al.elite, label: alienLabel(al),
+      elite: !!al.elite, label: alienLabel(al), id: al.id,
     });
     this.salvage(al);
     if (this.bk) {
@@ -4489,7 +4489,7 @@ export class World implements EncounterHost {
     const i = this.aliens.indexOf(al);
     if (i < 0) return;
     this.aliens.splice(i, 1);
-    this.events.push({ type: 'alienDestroyed', x: al.x, y: al.y, z: al.z, kind: al.kind, faction: al.faction, points: 0, r: al.r, elite: !!al.elite, label: alienLabel(al) });
+    this.events.push({ type: 'alienDestroyed', x: al.x, y: al.y, z: al.z, kind: al.kind, faction: al.faction, points: 0, r: al.r, elite: !!al.elite, label: alienLabel(al), id: al.id });
     this.salvage(al);
   }
 

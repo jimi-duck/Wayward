@@ -558,6 +558,8 @@ export class Sector {
         }
         case 'alienDestroyed':
           this.fx.explode(e.x, e.y, e.z, e.r * (e.elite ? 1.4 : 1), rgb(e.faction), 'metal');
+          // and the hull itself parts in two and drifts on, burning, before each half goes (render/breakup.ts)
+          if (e.id !== undefined) this.enemies.breakHull(e.id, e.kind);
           this.rig.shake(0.22 + e.r * 0.06);
           // only a hull worth watching holds the frame: a beat on every kill left the helm dead for a frame each time
           if (e.elite || e.r >= 2.4) hold = Math.max(hold, e.elite ? 0.07 : 0.05);
@@ -847,6 +849,7 @@ export class Sector {
     if (!world.alive) this.deathAge += dt; else this.hullGone = false;
     this.ship.root.visible = (world.alive || (!this.hullGone && this.deathAge < DEATH_HOLD + 0.3)) && (wt < 0 || whiteout(wt) < 0.97) && !this.rig.inCockpit;
     this.fx.calm = this.reduceMotion || this.lowFx;
+    this.enemies.breakUp = !this.fx.calm;
     this.ship.stretch(wt >= 0 && !this.reduceMotion ? stretch(wt) : 1);
     this.ship.rush = wt >= 0 ? rush(wt) : 0;
     this.rocks.hidden = wt >= TUNNEL_SHUT;
