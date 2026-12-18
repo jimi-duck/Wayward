@@ -7,7 +7,7 @@ enemies attacking constantly, with respite to supply and upgrade."
 
 ## How a player gets there
 
-At the Threshold the file is worth something (one of the six endings, all
+At the Threshold the file is worth something (one of the four endings, all
 unchanged). The epilogue now has two ways on: **Fly on · the Expanse** (the
 default: Enter, Space, `F`, controller A) and **End the journey here** (the old
 way: the notice, then a new journey). Flying on writes the ending into the

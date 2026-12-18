@@ -20,7 +20,7 @@ import { newDossier } from '../src/sim/calloway';
 import type { Busy } from '../src/sim/desk';
 
 // The narrative overhaul (docs/overhaul/): the authored road from Cerro to the Threshold, its main beats, the four threads,
-// the Tollgate's three proofs and the six endings.
+// the Tollgate's three proofs and the four endings.
 
 const mem = new Map<string, string>();
 Object.assign(globalThis, { localStorage: { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) } });
@@ -226,7 +226,7 @@ describe('the Tollgate’s three proofs', () => {
   });
 });
 
-// ── the six endings ──
+// ── the four endings ──
 
 function result(j: Journey, c: Partial<Journey['carry']> = {}): SortieResult {
   const r = newRun(1);
@@ -310,13 +310,11 @@ describe('the endings on the road', () => {
     expect(authoredEnd(j)).toBe(true);
   });
 
-  it('opens each of the six by what the road built', () => {
+  it('opens each of the four by what the road built', () => {
     expect(open(toThreshold())).toEqual(['vanish']);
     expect(open(toThreshold({ flags: ['voice_read'] }))).toContain('broadcast');
     expect(open(toThreshold({ flags: ['pact_holdfast', 'pact_drift'] }))).toContain('unite');
-    expect(open(toThreshold({ flags: ['gutter_friend'] }))).toContain('sell');
     expect(open(toThreshold({ flags: ['calloway_turned'] }))).toContain('trade');
-    expect(open(toThreshold({ flags: ['lane_keys'] }))).toContain('seal');
   });
 
   it('reads each ending as the road’s: an opener, one line a slot at most (the Charter’s among them), Oren’s answer, and the close', () => {

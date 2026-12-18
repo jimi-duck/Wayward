@@ -82,7 +82,7 @@ export interface Choice {
   open: boolean;
 }
 
-/** All six endings, in order, each open or shut for this journey. */
+/** All four endings, in order, each open or shut for this journey. */
 export function choices(j: Journey): Choice[] {
   const l = ledger(j);
   return ENDINGS.map((def) => ({ def, open: def.ways.some((w) => meets(l, w)) }));

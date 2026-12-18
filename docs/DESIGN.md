@@ -189,7 +189,7 @@ seven hours.
   system is a capture and ends the journey; in hardcore the first wreck
   does. See [ADRIFT.md](ADRIFT.md).
 - **Through.** Reach the Threshold and the journey ends in one of the
-  one of the six endings (`content/endings.ts`). The panel lists every system flown, how it ended, the Cyrite in
+  one of the four endings (`content/endings.ts`). The panel lists every system flown, how it ended, the Cyrite in
   and out, and where Calloway caught up.
 - **The save** (`meta/save.ts`): versioned, in localStorage, written
   whenever the chart is open and when you cast off from a port. Continue on

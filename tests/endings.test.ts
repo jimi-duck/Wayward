@@ -6,7 +6,7 @@ import { choices, choose, epilogue, journeyRecord, pending } from '../src/sim/en
 import { endSortie, newJourney, options, plot, type Journey } from '../src/sim/journey';
 import { raise } from '../src/sim/notice';
 import { newRun } from '../src/sim/run';
-import { loadJourney, saveJourney } from '../src/meta/save';
+import { loadJourney, migrate, saveJourney } from '../src/meta/save';
 import { loadProfile, recordJourney } from '../src/meta/profile';
 
 const mem = new Map<string, string>();
@@ -58,9 +58,7 @@ describe('the Threshold', () => {
     expect(open(toThreshold({ flags: ['freqs'], levels: { md_baffles: 1 } }))).toContain('broadcast');
     expect(open(toThreshold({ standing: { miners: 2, guild: 3 } }))).toContain('unite');
     expect(open(toThreshold({ standing: { miners: 2 } }))).not.toContain('unite');
-    expect(open(toThreshold({ flags: ['gutter_friend'] }))).toContain('sell');
     expect(open(toThreshold({ flags: ['calloway_told'] }))).toContain('trade');
-    expect(open(toThreshold({ levels: { md_hardpoints: 3 } }))).toContain('seal');
   });
 
   it('opens each ending by a road history, and keeps it shut one step short', () => {
@@ -68,16 +66,9 @@ describe('the Threshold', () => {
     expect(open(toThreshold({ standing: { custody: 1 } }))).toContain('trade');
     expect(open(toThreshold({ flags: ['calloway_turned'] }))).toContain('trade');
     expect(open(toThreshold({ flags: ['field_dropped', 'ashgrove_fleet'] }))).not.toContain('trade');
-    // Seal: the Voice's keys, or the ring's centre mapped with the Survey's whole thread
-    expect(open(toThreshold({ flags: ['lane_keys'] }))).toContain('seal');
-    expect(open(toThreshold({ flags: ['ring_mapped', 'thread_survey_3'] }))).toContain('seal');
-    expect(open(toThreshold({ flags: ['ring_mapped'] }))).not.toContain('seal');
     // Unite: Kessel Hold and the Long Walk both, not one alone
     expect(open(toThreshold({ flags: ['pact_holdfast', 'pact_drift'] }))).toContain('unite');
     expect(open(toThreshold({ flags: ['pact_holdfast'] }))).not.toContain('unite');
-    // Sell: standing 2 with the Guild, not 1
-    expect(open(toThreshold({ standing: { guild: 2 } }))).toContain('sell');
-    expect(open(toThreshold({ standing: { guild: 1 } }))).not.toContain('sell');
     // Broadcast: the Voice read, or the long-range array
     expect(open(toThreshold({ flags: ['voice_read'] }))).toContain('broadcast');
     expect(open(toThreshold({ flags: ['oren_truth'] }))).not.toContain('broadcast');
@@ -112,8 +103,8 @@ describe('the Threshold', () => {
     expect(loadJourney()).toBeNull();
   });
 
-  it('has six endings, each with a way in and an epilogue', () => {
-    expect(ENDINGS.map((e) => e.id)).toEqual(['broadcast', 'unite', 'sell', 'trade', 'seal', 'vanish']);
+  it('has four endings (Seal and Sell cut, 18 December 2026), each with a way in and an epilogue', () => {
+    expect(ENDINGS.map((e) => e.id)).toEqual(['broadcast', 'unite', 'trade', 'vanish']);
     for (const e of ENDINGS) {
       expect(e.ways.length).toBeGreaterThan(0);
       expect(e.epilogue.filter((l) => !l.if).length).toBeGreaterThan(1);
@@ -143,5 +134,16 @@ describe('the Archive', () => {
   it('gives a profile from before the Archive an empty one', () => {
     mem.set('asteroid-blaster.profile.v1', JSON.stringify({ version: 1, earned: [] }));
     expect(loadProfile().archive).toEqual({ journeys: [], endings: [], files: [], people: [], records: [], sightings: [] });
+  });
+});
+
+describe('the cut endings', () => {
+  it('a save that took Seal or Sell chooses again', () => {
+    
+    const j = toThreshold();
+    (j as { ending: string | null }).ending = 'seal';
+    expect(migrate(JSON.parse(JSON.stringify(j)))!.ending).toBeNull();
+    (j as { ending: string | null }).ending = 'trade';
+    expect(migrate(JSON.parse(JSON.stringify(j)))!.ending).toBe('trade');
   });
 });

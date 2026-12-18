@@ -13,7 +13,7 @@ import { ANALYST, PIKE, after, free, notice, objective, radio, relay } from './k
 //   4 · Calloway holds the gate herself (her last card, sim/calloway.ts)
 //   5 · the last relay, by the gate: woken under her guns, allies on the ring (spaceways plan, step 7)
 //   · Ada's note 8, and Juno's answer (ui/ending.ts)
-//   6 · the choice: the six endings, each a political future
+//   6 · the choice: the four endings, each a political future
 // The scene's last notice is a main beat: the gate holds until it has played.
 
 const STOP = 'l_wane';
