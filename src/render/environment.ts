@@ -402,6 +402,7 @@ export class Environment {
     this.dome.uniforms.uShift!.value.set(CLOUD_SLIDE * Math.sin(cx / SLIDE), 0, CLOUD_SLIDE * Math.sin(cz / SLIDE));
     this.far?.tick(this.t);
     this.far?.group.position.set(-WORLD_SLIDE * 2000 * Math.sin(cx / SLIDE), 0, -WORLD_SLIDE * 2000 * Math.sin(cz / SLIDE));
+    this.far?.paint(this.renderer, camera);
     this.phenomena.group.position.set(-WORLD_SLIDE * 1500 * Math.sin(cx / SLIDE), 0, -WORLD_SLIDE * 1500 * Math.sin(cz / SLIDE));
     if (dt > 0) this.phenomena.look(camera.getWorldDirection(this.fwd));
     // ?hero=…: the great nebula is painted where the camera first looks (a screenshot rig, like ?phenom)

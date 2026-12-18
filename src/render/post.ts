@@ -133,18 +133,21 @@ export class Post {
     const contrast = new BrightnessContrastEffect({ contrast: 0.06 });
     const tone = new ToneMappingEffect({ mode: postTone() });
     const fxaa = tier.smaa === 'low' && touchFirst();
-    if (tier.smaa && !fxaa) this.composer.addPass(new EffectPass(camera, new SMAAEffect({ preset: tier.smaa === 'high' ? SMAAPreset.HIGH : SMAAPreset.LOW })));
     // the sun's shafts on Medium and High, before the bloom, so the brightest of them glow like the rest of the light
     if (tier.name === 'medium' || tier.name === 'high') {
       this.shafts = new ShaftsEffect();
       this.shaftsPass = new EffectPass(camera, this.shafts);
       this.composer.addPass(this.shaftsPass);
     }
-    // a touch screen's FXAA rides first in the same pass, on the picture as the scene drew it, so this pass draws straight to
-    // the screen: one full-screen pass fewer, the costliest kind on a phone's or tablet's tile GPU (docs/PERF.md pass 32)
-    const aa = fxaa ? new FXAAEffect() : null;
+    // The edge smoothing rides first in the last pass, on the picture as the scene (and the shafts) drew it, so that pass
+    // draws straight to the screen. A touch screen's is FXAA (one full-screen pass fewer, the costliest kind on a phone's or
+    // tablet's tile GPU: docs/PERF.md pass 32); a computer's SMAA joins it the same way since pass 41, where it had a
+    // half-float pass of its own. The bloom now gathers from the picture before smoothing, which its blur hides.
+    const smaa = tier.smaa && !fxaa ? new SMAAEffect({ preset: tier.smaa === 'high' ? SMAAPreset.HIGH : SMAAPreset.LOW }) : null;
+    const fx = fxaa ? new FXAAEffect() : null;
     // on the HDR picture a small bright light (a spark, a lamp) is one hot pixel: less sub-pixel blending keeps it whole
-    if (aa) aa.subpixelQuality = 0.5;
+    if (fx) fx.subpixelQuality = 0.5;
+    const aa = smaa ?? fx;
     this.composer.addPass(new EffectPass(camera, ...(aa ? [aa] : []), bloom, this.mood, vignette, grain, grade, contrast, tone, new FilmEffect()));
   }
 
