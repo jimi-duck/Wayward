@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BROADCAST_ROWS, CPS } from '../src/content/script/broadcasts';
 import { LEGS } from '../src/content/road';
 
-// The Continuance's broadcasts (docs/STORY_DIRECTION.md §6): flavour, one a stop at most, never at a breather.
+// The Continuance's broadcasts (docs/archive/STORY_DIRECTION.md §6): flavour, one a stop at most, never at a breather.
 describe('Continuance Public Service', () => {
   const stops = new Map(LEGS.flat().map((s) => [s.script, s]));
 

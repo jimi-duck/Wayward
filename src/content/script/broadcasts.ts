@@ -2,7 +2,7 @@ import type { Row } from '../../sim/script';
 import { flag, free, radio } from './kit';
 
 // ── Continuance Public Service ─────────────────────────────────────────────
-// The regime's own voice on the road (docs/STORY_DIRECTION.md §6): short,
+// The regime's own voice on the road (docs/archive/STORY_DIRECTION.md §6): short,
 // official, plausible broadcasts, each a lie about the gates that one of Ada's
 // memories later disproves (the shortage, the lost ships, the rescue).
 // At most one a stop, never at a breather or the start, and flavour: a

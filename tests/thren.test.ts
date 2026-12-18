@@ -5,7 +5,7 @@ import { SWARM_DRAWN, swarmGap } from '../src/sim/breakout';
 import { spawnAlien } from '../src/sim/enemies';
 import { World } from '../src/sim/world';
 
-// The rising Thren (docs/STORY_DIRECTION.md §3): mining draws them, and gunfire draws more.
+// The rising Thren (docs/archive/STORY_DIRECTION.md §3): mining draws them, and gunfire draws more.
 describe('the rising Thren', () => {
   it('brings the next knot sooner after gunfire than any swarm gap would', () => {
     for (const thren of [0.3, 0.6, 1]) expect(SWARM_DRAWN).toBeLessThan(swarmGap(thren));

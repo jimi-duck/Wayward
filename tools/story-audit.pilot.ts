@@ -10,7 +10,7 @@ import { SITUATION_BY_ID } from '../src/content/situations';
 import { ENDINGS } from '../src/content/endings';
 import { THREADS } from '../src/sim/threads';
 
-// The story audit (docs/STORY_ROUTE_AUDIT.md, STORY_FLAG_AUDIT.md, STORY_CONTENT_AUDIT.md). Reads the live content
+// The story audit (docs/archive/STORY_ROUTE_AUDIT.md, STORY_FLAG_AUDIT.md, STORY_CONTENT_AUDIT.md). Reads the live content
 // tables and the source text and writes plain JSON to AUDIT_OUT (default /tmp/story-audit). It changes nothing.
 // Run:  AUDIT_OUT=/tmp/story-audit npx vitest run --config tools/vitest.config.ts tools/story-audit.pilot.ts
 

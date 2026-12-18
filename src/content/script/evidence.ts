@@ -2,7 +2,7 @@ import type { Row } from '../../sim/script';
 import { ANALYST, free, radio } from './kit';
 
 // ── the present-day evidence ──────────────────────────────────────────────
-// Four Wall clues that show the Severance still running (docs/STORY_DIRECTION.md
+// Four Wall clues that show the Severance still running (docs/archive/STORY_DIRECTION.md
 // §3): the allocation tables, the debt transfer clause, the attrition schedule,
 // the sealed Survey reports. Each row sets its clue (`wall`) as it triggers;
 // each answers a broadcast the player has already heard (content/wall.ts `says`).

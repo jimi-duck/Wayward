@@ -1,6 +1,6 @@
 # Character continuity
 
-> **Canon, 18 December 2026.** [CANON.md](CANON.md) wins over this page: the Severance was twenty-five years ago, the lie is the Varo Cascade (no Krail shortage, no 94%), ADA-1 put the hull on Juno's contract, four endings.
+> **Canon, 18 December 2026.** [CANON.md](../CANON.md) wins over this page: the Severance was twenty-five years ago, the lie is the Varo Cascade (no Krail shortage, no 94%), ADA-1 put the hull on Juno's contract, four endings.
 
 Phase 2 of the story repair brief · 2026-12-04 · read from the road's script rows and cards after PRs #701 to #704. Not played. "First" is the first stop on the road that names the person to the player; where a first meeting hangs on an optional job, that is said.
 
