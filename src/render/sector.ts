@@ -293,6 +293,8 @@ export class Sector {
       gallery.removeFromParent();
       for (const o of hidden) o.visible = false;
     }
+    // the traders' hulls are built in the page's idle time from here, not on their first sight
+    this.enemies.buildTradersWhenIdle();
     return compiling;
   }
 

@@ -23,7 +23,7 @@ it('flies the Expanse', { timeout: 3_600_000 }, () => {
   for (const sector of SECTORS) {
     const res: Array<{ r: PilotResult; raids: number; sent: number; hubs: number }> = [];
     for (let i = 0; i < RUNS; i++) {
-      const j = newJourney(300 + i, false, 'road');
+      const j = newJourney(300 + i, false, 'road', undefined, true);
       startExpanse(j);
       j.expanse!.sector = sector;
       j.carry.cyrite = 120;

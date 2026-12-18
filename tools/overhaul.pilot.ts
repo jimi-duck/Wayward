@@ -27,7 +27,7 @@ const LOG = process.env.ROAD_LOG;
 interface Run { j: Journey; legTime: number[]; legWrecks: number[]; reached: boolean; stuck: boolean; dropped: string[]; twice: string[]; open: string[]; minutes: number }
 
 function fly(seed: number, strat: Strategy, policy: Policy): Run {
-  const j = newJourney(seed, false, 'road');
+  const j = newJourney(seed, false, 'road', undefined, true);
   const run: Run = { j, legTime: LEGS.map(() => 0), legWrecks: LEGS.map(() => 0), reached: false, stuck: false, dropped: [], twice: [], open: [], minutes: 0 };
   const visited = new Set<string>();
   let n = 0;

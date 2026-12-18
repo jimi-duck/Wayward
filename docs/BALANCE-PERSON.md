@@ -10,52 +10,52 @@ Pilot numbers, not playtests.
 
 | Seed | Threshold | Flying (min) | Reading cards (min) | Total (min) | Cards | Named captains met | Wrecks |
 |---|---|---|---|---|---|---|---|
-| 5000 | yes | 117 | 27 | 144 | 83 | 21 | 0 |
-| 5017 | yes | 122 | 29 | 151 | 91 | 26 | 2 |
-| 5034 | yes | 113 | 27 | 140 | 85 | 20 | 0 |
+| 5000 | yes | 73 | 19 | 92 | 55 | 11 | 0 |
+| 5017 | yes | 67 | 18 | 85 | 52 | 10 | 0 |
+| 5034 | yes | 66 | 18 | 84 | 52 | 9 | 0 |
 
 ## Leg by leg (mean minutes, reading included)
 
 | Leg | Minutes | Of which reading |
 |---|---|---|
-| The Reach | 26 | 2 |
-| The Marches | 16 | 4 |
-| The Salvage Belt | 21 | 4 |
-| The Drift Deep | 18 | 5 |
-| The Breaker Yards | 24 | 5 |
-| The Free Ports | 14 | 4 |
-| The Hollows | 15 | 2 |
-| The Last Lanes | 11 | 2 |
+| The Reach | 12 | 1 |
+| The Marches | 9 | 1 |
+| The Salvage Belt | 10 | 1 |
+| The Drift Deep | 12 | 4 |
+| The Breaker Yards | 15 | 4 |
+| The Free Ports | 10 | 3 |
+| The Hollows | 11 | 2 |
+| The Last Lanes | 8 | 2 |
 
 ## Jobs, taken every time
 
 | Job | Won | Lost | Other |
 |---|---|---|---|
-| nothing_to_declare | 2 | 1 | 0 |
-| pirate_toll | 3 | 0 | 0 |
-| lifeboat_wake | 3 | 0 | 0 |
+| nothing_to_declare | 0 | 0 | 3 |
+| pirate_toll | 0 | 0 | 3 |
+| lifeboat_wake | 0 | 0 | 3 |
 | keep_distance | 3 | 0 | 0 |
-| wanted | 3 | 0 | 0 |
-| missing_shift | 3 | 0 | 0 |
-| heavy_tanker | 3 | 0 | 0 |
-| one_filter | 3 | 0 | 0 |
-| ransom_crew | 0 | 3 | 0 |
-| wreck_remembered | 3 | 0 | 0 |
-| the_witness | 0 | 3 | 0 |
-| long_walk | 2 | 1 | 0 |
-| finders_keepers | 1 | 2 | 0 |
+| wanted | 0 | 0 | 3 |
+| missing_shift | 0 | 0 | 3 |
+| heavy_tanker | 0 | 0 | 3 |
+| one_filter | 0 | 0 | 3 |
+| ransom_crew | 3 | 0 | 0 |
+| wreck_remembered | 0 | 0 | 3 |
+| the_witness | 0 | 0 | 3 |
+| long_walk | 0 | 0 | 3 |
+| finders_keepers | 0 | 3 | 0 |
 | something_dark | 3 | 0 | 0 |
 | missing_payroll | 3 | 0 | 0 |
 | last_shift | 0 | 3 | 0 |
-| tarik_bend | 3 | 0 | 0 |
+| tarik_bend | 2 | 1 | 0 |
 | cradle_crew | 3 | 0 | 0 |
 | needle | 2 | 1 | 0 |
 | drift_cache | 3 | 0 | 0 |
 | voice_wire | 3 | 0 | 0 |
-| kill_zone | 1 | 2 | 0 |
+| kill_zone | 3 | 0 | 0 |
 | dead_drop | 3 | 0 | 0 |
 | be_bait | 3 | 0 | 0 |
 | lose_prefect | 3 | 0 | 0 |
-| recovery_order | 0 | 3 | 0 |
+| recovery_order | 2 | 1 | 0 |
 | sables_crossing | 0 | 0 | 3 |
 | ring_centre | 3 | 0 | 0 |

@@ -759,63 +759,219 @@ function kellern(k: Kit, g: Group, rnd: () => number, L: Livery, a: StationAnim)
   return [-3.5, 12.2, 3.6];
 }
 
-// ── the Gutter: a port in a gutted freighter under a salvage crane ────────
+// ── the Gutter: a breaker's yard round a gutted freighter, under a salvage crane ──
+
+/** The breaking dock's portal frames down the hulk (its own x), the legs' half-span, and the frames' top and foot. */
+const DOCK_X = [-14, -4.67, 4.67, 14] as const, DOCK_Z = 4.1, DOCK_TOP = 7.4, DOCK_FOOT = -5.2;
+
+/**
+ * The hulk the Gutter is breaking, in its own frame (bow +x): a long freighter cut open amidships, her frames and stringers
+ * bare in the gap, a hot amber line where the torches are still working, plating in long even panels, a lit bridge aft and
+ * three cold drives. One coherent hull, not a scrap heap.
+ */
+function gutterHulk(k: Kit): void {
+  const hr = seeded(53);
+  k.loft('hull', [[-14.2, 2.9, 2.9, 3.0, 0.4], [-12.6, 3.5, 3.3, 3.4, 0.45], [-3, 3.6, 3.4, 3.4, 0.45]]);
+  k.loft('hull', [[3, 3.6, 3.4, 3.4, 0.45], [9.5, 3.5, 3.3, 3.3, 0.45], [12.4, 2.9, 2.7, 3.0, 0.5], [14.4, 1.5, 1.6, 2.2, 0.65]]);
+  // a keel and a spine plate the length of her, a darker band at the waterline
+  k.box('trim', [27.6, 0.4, 1.4], [0, -3.5, 0]);
+  for (const [x0, x1] of [[-12.6, -3.2], [3.2, 11.6]] as const) {
+    const mx = (x0 + x1) / 2, len = x1 - x0;
+    k.box('accent', [len, 0.06, 1.4], [mx, 3.43, 0]);
+    for (const sd of [-1, 1]) {
+      // plating in long even panels with dark seams between, two rows a side
+      for (const y of [1.55, -0.7]) k.box('accent', [len - 0.4, 1.25, 0.06], [mx, y, sd * 3.62]);
+      k.box('trim', [len, 0.12, 0.08], [mx, 0.42, sd * 3.64]);
+      k.box('trim', [len, 0.16, 0.08], [mx, -1.9, sd * 3.64]);
+      for (let x = x0 + 1.6; x < x1; x += 2.2) k.box('trim', [0.06, 3.4, 0.08], [x, 0.4, sd * 3.64]);
+      // her port lights, most of them still lit by the crews working inside
+      for (let x = x0 + 0.8; x < x1 - 0.4; x += 1.1) if (hr() > 0.35) k.box('win', [0.36, 0.2, 0.08], [x, 0.85, sd * 3.66]);
+    }
+  }
+  // the gap amidships: U-frames bare to the sky, stringers along them, a deck low in the hold and a mezzanine on one side
+  for (let x = -2.6; x <= 2.65; x += 1.3) {
+    for (const sd of [-1, 1]) {
+      k.box('trim', [0.22, 6.2, 0.3], [x, 0.1, sd * 3.38]);
+      strut(k, 'trim', [x, -2.6, sd * 2.6], [x, -3.3, sd * 3.3], 0.1, 4);
+    }
+    k.box('trim', [0.22, 0.3, 6.8], [x, -3.3, 0]);
+  }
+  for (const sd of [-1, 1]) for (const y of [-1.4, 0.6, 2.6]) k.box('dark', [6.2, 0.14, 0.12], [0, y, sd * 3.42]);
+  k.box('deck', [6.0, 0.16, 6.2], [0, -2.5, 0]);
+  k.box('deck', [6.0, 0.12, 1.6], [0, 0.6, -2.6]);
+  railing(k, [-3, 0.66, -1.8], [3, 0.66, -1.8], 6, 2, 'trim');
+  for (let x = -2.4; x <= 2.4; x += 1.2) k.box('lamp', [0.3, 0.06, 0.16], [x, 0.5, -2.2]);
+  // the bulkheads the cut stopped at, and the torch line still working round their edge: amber, and one hot point
+  for (const e of [-1, 1]) {
+    const x = e * 2.94;
+    k.box('dark', [0.1, 5.8, 6.4], [x, 0, 0]);
+    for (const y of [-1.2, 1.2]) k.box('trim', [0.14, 0.12, 6.0], [x + e * 0.06, y, 0]);
+    k.box('win', [0.08, 1.4, 0.9], [x + e * 0.08, -1.3, 1.6]);
+    const glow = e < 0 ? [[0, 3.34, 0, 7.0, 0.07], [0, 0.4, 3.56, 0.07, 5.4]] : [[0, 3.34, -1.4, 4.2, 0.07]];
+    for (const [, y, z, lz, ly] of glow) k.box('amber', [0.06, ly!, lz!], [x + e * 0.03, y!, z!]);
+    k.box('lamp', [0.16, 0.16, 0.16], [x + e * 0.05, 3.34, e < 0 ? 3.5 : 0.7]);
+  }
+  // the bridge aft: a block on the deck, glazed forward, a cool light behind the glass, a mast and lamps on its roof
+  k.loft('hull', [[-13.4, 2.2, 1.7, 0, 0.55], [-10.2, 2.1, 1.8, 0, 0.6], [-8.4, 1.4, 0.7, 0, 0.8]], [0, 3.35, 0]);
+  k.loft('trim', [[-12.8, 1.3, 0.8, 0, 0.6], [-10.6, 1.2, 0.8, 0, 0.7], [-9.9, 0.8, 0.4, 0, 0.8]], [0, 5.1, 0]);
+  k.box('glass', [0.06, 0.34, 3.0], [-9.3, 4.55, 0], [0, 0, 0.62]);
+  k.box('cool', [0.04, 0.06, 2.6], [-9.28, 4.62, 0], [0, 0, 0.62]);
+  strut(k, 'trim', [-11.8, 5.8, 0], [-11.8, 10, 0], 0.08, 4);
+  strut(k, 'trim', [-11.8, 9.0, -0.9], [-11.8, 9.0, 0.9], 0.04, 3);
+  k.box('lamp', [0.18, 0.18, 0.18], [-11.8, 10.1, 0]);
+  for (const sd of [-1, 1]) for (let x = -12.8; x < -9.6; x += 0.55) k.box('win', [0.3, 0.14, 0.06], [x, 4.4, sd * 2.02]);
+  // three cold drives in a dark stern plate, and her bow fairing
+  k.box('trim', [0.3, 4.6, 5.2], [-14.3, -0.2, 0]);
+  for (const z of [-1.7, 0, 1.7]) {
+    k.cyl('trim', 0.95, 0.75, 1.4, [-15.0, -0.6, z], 'x', 12);
+    k.cyl('dark', 0.7, 0.7, 0.1, [-15.72, -0.6, z], 'x', 12);
+  }
+  k.box('trim', [3.0, 0.12, 2.8], [12.6, 2.74, 0], [0, 0, -0.1]);
+}
+
+/**
+ * The breaking dock round the hulk, in the hulk's frame: four portal frames of box girder astride her, standing inside the
+ * hulk's solid circles; runways along their tops with catwalks and sodium lamps; a travelling gantry over the gap lifting a
+ * cut plate out of her; hydraulic clamps holding her; floods on the frames throwing light down into the hold.
+ */
+function gutterDock(k: Kit): void {
+  const Z = DOCK_Z, T = DOCK_TOP, F = DOCK_FOOT;
+  for (const x of DOCK_X) {
+    const w = x < -10 ? 2.95 : x > 10 ? 1.7 : 3.6;
+    for (const s of [-1, 1]) {
+      const z = s * Z;
+      girder(k, [x, F, z], [x, T, z], 0.9, 8, 'trim', 0.11);
+      k.box('hull', [1.3, 0.6, 1.3], [x, F - 0.1, z]);
+      // a hazard-striped leg guard at the flight plane, where a pilot would clip it
+      for (const f of [-1, 1]) chevrons(k, x + f * 0.5, 0, z, 'x', f, 1.0, 1.4, 3);
+      // the clamp: a ram from the leg to the hull, a pad on her plating
+      k.box('accent', [0.7, 0.6, Z - w], [x, -0.6, s * (Z + w) / 2]);
+      k.box('trim', [1.1, 1.2, 0.2], [x, -0.6, s * (w + 0.12)]);
+      // a knee brace into the top beam
+      strut(k, 'trim', [x, T - 2.4, z], [x, T + 0.2, z - s * 2.2], 0.1, 4);
+      // ladder lamps up the outer face
+      for (let y = F + 1.4; y < T; y += 2.4) k.box('amber', [0.14, 0.12, 0.1], [x, y, s * (Z + 0.5)]);
+    }
+    girder(k, [x, T + 0.5, -Z - 0.7], [x, T + 0.5, Z + 0.7], 1.0, 8, 'hull', 0.12);
+    girder(k, [x, F, -Z], [x, F, Z], 0.6, 6, 'trim', 0.08);
+    // floods under the top beam, angled down into her
+    for (const s of [-1, 1]) {
+      k.box('trim', [0.6, 0.45, 0.7], [x, T - 0.15, s * 2.0], [s * 0.5, 0, 0]);
+      k.box('lamp', [0.5, 0.06, 0.56], [x, T - 0.4, s * 2.05], [s * 0.5, 0, 0]);
+    }
+    k.box('trim', [1.2, 1.1, 1.2], [x, T + 0.6, -Z - 0.7]);
+    for (const f of [-1, 1]) chevrons(k, x + f * 0.62, T + 0.6, -Z - 0.7, 'x', f, 1.1, 1.0, 3);
+  }
+  // the runways and their catwalks, lamps along the rails
+  for (const s of [-1, 1]) {
+    const z = s * Z;
+    girder(k, [DOCK_X[0] - 0.6, T + 1.2, z], [DOCK_X[3] + 0.6, T + 1.2, z], 0.8, 26, 'trim', 0.09);
+    k.box('accent', [29.2, 0.14, 0.3], [0, T + 1.66, z]);
+    k.box('deck', [29.0, 0.07, 0.9], [0, T + 0.86, z + s * 1.0]);
+    for (let x = -14; x <= 14; x += 1.0) k.box('dark', [0.05, 0.05, 0.86], [x, T + 0.92, z + s * 1.0]);
+    railing(k, [-14.4, T + 0.9, z + s * 1.45], [14.4, T + 0.9, z + s * 1.45], 16, 2, 'trim');
+  }
+  // the gantry over the gap: a deep bridge girder on two end trucks, a trolley on it, the hoist lifting a cut plate out
+  const gx = 0.4, gy = T + 2.4;
+  girder(k, [gx, gy, -Z - 0.8], [gx, gy, Z + 0.8], 1.2, 10, 'hull', 0.12);
+  for (const s of [-1, 1]) {
+    k.box('accent', [2.4, 0.9, 1.4], [gx, T + 1.9, s * Z]);
+    k.box('trim', [2.6, 0.2, 1.6], [gx, T + 2.42, s * Z]);
+    stripes(k, gx, T + 2.54, s * Z, 'x', 2.4, 1.2, 5);
+    k.box('amber', [0.16, 0.16, 0.16], [gx + 1.25, T + 1.9, s * Z]);
+  }
+  k.box('trim', [1.8, 0.8, 1.6], [gx, gy - 1.0, 0.9]);
+  k.box('lamp', [1.2, 0.06, 1.1], [gx, gy - 1.42, 0.9]);
+  for (const d of [-0.5, 0.5]) strut(k, 'dark', [gx + d, gy - 1.4, 0.9], [gx + d, 4.9, 0.9], 0.04, 3);
+  k.box('trim', [2.0, 0.3, 0.3], [gx, 4.8, 0.9]);
+  for (const d of [-0.8, 0.8]) strut(k, 'dark', [gx + d, 4.7, 0.9], [gx + d * 1.3, 3.9, 0.9], 0.03, 3);
+  k.box('hull', [3.2, 0.14, 2.6], [gx, 3.8, 0.9], [0.12, 0, 0.06]);
+  k.box('amber', [3.2, 0.03, 0.05], [gx, 3.84, 2.18], [0.12, 0, 0.06]);
+}
+
+/** A point of the dock's frame in the port's: the hulk lies at (16, -6), turned an eighth of a turn. */
+const dockAt = (x: number, z: number, y: number): V3 => [16 + (x - z) * Math.SQRT1_2, y, -6 + (x + z) * Math.SQRT1_2];
 
 function gutter(k: Kit, g: Group, rnd: () => number, L: Livery, a: StationAnim): V3 {
-  // the hub: a faceted drum, chamfered top and bottom, a band of panels and a lit window line round it; the Gutter's
+  // the hub: a faceted drum, chamfered top and bottom, a band of panels and two window lines round it; the Gutter's
   // look is the fleet's (render/hulls.ts): clean hot-rod forms in worn rust, amber light, no bolted-on junk
   k.lathe('hull', [[0, -3.3], [4.6, -3.1], [6.3, -2.2], [6.8, -1.3], [6.8, 1.7], [6.1, 2.45], [0, 2.45]], [0, 0, 0], 12);
   k.cyl('paint', 6.86, 6.86, 0.8, [0, 0.35, 0], 'y', 12);
   k.cyl('trim', 6.9, 6.9, 0.08, [0, 0.8, 0], 'y', 12);
   k.cyl('trim', 6.9, 6.9, 0.08, [0, -0.1, 0], 'y', 12);
   k.cyl('deck', 5.9, 5.9, 0.12, [0, 2.48, 0], 'y', 12);
-  for (let i = 0; i < 12; i++) { const an = ((i + 0.5) / 12) * TAU; k.box('win', [0.08, 0.16, 1.9], [Math.cos(an) * 6.79, 1.25, Math.sin(an) * 6.79], [0, -an, 0]); }
-  for (let i = 0; i < 12; i++) { const an = (i / 12) * TAU; k.box('edge', [0.16, 0.1, 0.16], [Math.cos(an) * 6.2, 2.5, Math.sin(an) * 6.2]); }
+  k.cyl('trim', 4.7, 4.7, 0.3, [0, -3.25, 0], 'y', 12);
+  for (let i = 0; i < 12; i++) {
+    const an = ((i + 0.5) / 12) * TAU, ca = Math.cos(an), sa = Math.sin(an);
+    k.box('win', [0.08, 0.16, 1.9], [ca * 6.79, 1.25, sa * 6.79], [0, -an, 0]);
+    for (const t of [-0.8, 0, 0.8]) if (rnd() > 0.3) k.box('win', [0.08, 0.22, 0.34], [ca * 6.79 - sa * t, -0.65, sa * 6.79 + ca * t], [0, -an, 0]);
+    // ribs down the lower chamfer between the window bays
+    const b = (i / 12) * TAU;
+    strut(k, 'trim', [Math.cos(b) * 6.84, -1.3, Math.sin(b) * 6.84], [Math.cos(b) * 4.7, -3.15, Math.sin(b) * 4.7], 0.12, 4);
+  }
+  // the roof's edge: a rail with sodium lamps all round it
+  for (let i = 0; i < 12; i++) {
+    const a0 = (i / 12) * TAU, a1 = ((i + 1) / 12) * TAU;
+    railing(k, [Math.cos(a0) * 5.8, 2.54, Math.sin(a0) * 5.8], [Math.cos(a1) * 5.8, 2.54, Math.sin(a1) * 5.8], 3, 3, 'trim');
+  }
   // the exchange hall on the roof: one long low wedge, glazed along its flanks, a rust stripe down its back
   k.loft('hull', [[-4.4, 2.3, 1.5, 0, 0.6], [2.2, 2.4, 1.7, 0, 0.6], [4.2, 1.4, 0.9, 0, 0.75]], [0, 2.5, -1.9]);
   k.box('accent', [6.2, 0.05, 0.9], [-1.2, 4.2, -1.9]);
   for (const sd of [-1, 1]) k.box('win', [5.6, 0.22, 0.06], [-1.2, 3.3, -1.9 + sd * 2.36]);
   k.box('win', [0.06, 0.3, 1.6], [4.15, 2.9, -1.9]);
-  // a pad on the roof with one of their hot rods on it, nose out
+  // the name board's frame: two box-girder posts off the roof and a beam between, lamps on the posts' heads
+  for (const z of [-4.7, -0.3]) {
+    girder(k, [-3.6, 2.5, z], [-3.6, 5.6, z], 0.6, 4, 'trim', 0.08);
+    k.box('amber', [0.16, 0.14, 0.16], [-3.6, 5.7, z]);
+  }
+  girder(k, [-3.6, 5.3, -4.7], [-3.6, 5.3, -0.3], 0.5, 4, 'trim', 0.07);
+  // a pad on the roof with one of their hot rods on it, nose out, its edge lamps and a striped apron
   k.cyl('trim', 1.9, 2.0, 0.1, [-2.4, 2.55, 3.9], 'y', 12);
   k.ring('edge', 1.95, 0.04, [-2.4, 2.62, 3.9], 'y', 24);
-  // the salvage crane: a tall lattice tower and a long boom that swings over the scrap, a hook block hanging off it
-  for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) strut(k, 'accent', [2 + x * 1.1, 2.4, 2 + z * 1.1], [2 + x * 0.6, 14, 2 + z * 0.6], 0.14, 4);
-  for (let i = 0; i < 6; i++) { const y = 3.5 + i * 1.8, w = 1.1 - i * 0.08; k.box('trim', [w * 2.2, 0.12, w * 2.2], [2, y, 2]); }
+  stripes(k, -2.4, 2.62, 1.6, 'x', 3.2, 0.5, 7);
+  // the salvage crane: a box-girder tower on the roof, and a slewing head that turns
+  k.box('trim', [2.6, 0.5, 2.6], [2, 2.75, 2]);
+  girder(k, [2, 2.9, 2], [2, 15.8, 2], 1.5, 11, 'hull', 0.13);
+  for (let y = 4.2; y < 15.8; y += 2.4) k.box('amber', [0.14, 0.12, 0.14], [2.82, y, 2]);
   const ck = new Kit();
-  truss(ck, [-4, 0, 0], [16, 0.6, 0], 1.0, 12, 3);
-  ck.box('trim', [3, 1.6, 2], [-4.6, -0.2, 0]);
-  ck.box('accent', [2.6, 1.0, 2.4], [0, 1.2, 0]);
-  ck.box('win', [0.06, 0.3, 1.2], [1.32, 1.3, 0]);
-  for (const d of [-0.3, 0.3]) strut(ck, 'trim', [14, 0.2, d], [14, -7.5, d], 0.04, 3);
-  ck.box('accent', [1.4, 0.8, 1.4], [14, -7.9, 0]);
-  ck.box('edge', [0.2, 0.2, 0.2], [16, 1.0, 0]);
-  const crane = ck.build(matsOf('gutter'));
-  crane.position.set(2, 14.6, 2);
-  g.add(crane);
-  a.spin.push({ o: crane, w: 0.08 });
-  // the hulk: a long freighter broken open along the middle, ribs showing, patched, a bridge still lit at the stern
-  const hk = new Kit(), hr = seeded(53);
-  hk.loft('hull', [[-14, 2.4, 2.6, 2.6, 0.5], [-12, 3.4, 3.2, 3.2, 0.45], [-3, 3.6, 3.4, 3.4, 0.45]]);
-  hk.loft('hull', [[3, 3.6, 3.4, 3.4, 0.45], [11, 3.4, 3.2, 3.2, 0.45], [14, 2.0, 2.4, 2.6, 0.6]]);
-  for (let x = -3; x <= 3; x += 1.5) hk.ring('trim', 3.3, 0.16, [x, 0, 0], 'x', 12);
-  for (let x = -2.5; x <= 2.5; x += 1.2) hk.box('trim', [0.18, 0.2, 6.8], [x, -3.0, 0]);
-  hk.box('deck', [6.2, 0.2, 5.6], [0, -2.4, 0]);
-  // her plating in long even panels down each flank, a rust stripe along the spine: a hull, not a scrap heap
-  for (const [x0, x1] of [[-12, -3.4], [3.4, 11]] as const) {
-    for (const sd of [-1, 1]) for (const y of [1.6, -0.6]) hk.box('accent', [x1 - x0 - 0.4, 1.1, 0.06], [(x0 + x1) / 2, y, sd * 3.6]);
-    hk.box('accent', [x1 - x0, 0.06, 1.2], [(x0 + x1) / 2, 3.44, 0]);
+  ck.cyl('trim', 1.2, 1.2, 0.4, [0, 0, 0], 'y', 12);
+  ck.box('hull', [3.0, 0.6, 2.0], [-0.6, 0.5, 0]);
+  // the cab beside the boom's root, glazed forward and down
+  ck.loft('accent', [[-0.2, 0.7, 0.75, 0.6, 0.6], [1.4, 0.7, 0.75, 0.6, 0.6], [2.0, 0.55, 0.35, 0.5, 0.8]], [0, 0.5, 1.6]);
+  ck.box('glass', [0.05, 0.5, 1.0], [1.72, 0.55, 1.6], [0, 0, -0.75]);
+  ck.box('cool', [0.04, 0.06, 0.9], [1.74, 0.75, 1.6], [0, 0, -0.75]);
+  // the A-frame, the boom and the counter-jib, tie bars from the peak to both ends
+  girder(ck, [0, 0.8, 0], [0, 4.6, 0], 0.7, 4, 'trim', 0.09);
+  girder(ck, [0.9, 0.6, 0], [17.5, 0.6, 0], 1.0, 16, 'hull', 0.1);
+  girder(ck, [-1.2, 0.6, 0], [-6.6, 0.6, 0], 1.0, 5, 'hull', 0.1);
+  for (const d of [-0.4, 0.4]) {
+    strut(ck, 'trim', [0, 4.6, d], [12.5, 1.15, d], 0.05, 3);
+    strut(ck, 'trim', [0, 4.6, d], [-6.3, 1.15, d], 0.05, 3);
   }
-  for (let j = 0; j < 10; j++) for (const s of [-1, 1]) if (hr() > 0.3) hk.box('win', [0.42, 0.22, 0.08], [-11 + j * 2.2 + (j > 4 ? 6 : 0) * 0, 0.6, s * 3.62]);
-  hk.box('hull', [3.2, 3.2, 4.2], [-11, 4.8, 0]);
-  hk.box('glass', [0.1, 0.9, 3.6], [-9.35, 5.4, 0]);
-  hk.box('cool', [0.06, 0.4, 3.0], [-9.3, 5.4, 0]);
-  hk.box('trim', [3.4, 0.3, 4.4], [-11, 6.5, 0]);
-  strut(hk, 'trim', [-11, 6.6, 0], [-11, 10, 0], 0.08, 4);
-  const hulk = hk.build(matsOf('gutter'), 0.6);
-  hulk.position.set(16, 0, -6);
-  hulk.rotation.y = -Math.PI / 4;
-  g.add(hulk);
+  ck.loft('trim', [[-6.7, 0.9, 0.6, 1.4, 0.5], [-4.5, 0.9, 0.6, 1.4, 0.5]], [0, 0, 0]);
+  ck.box('accent', [2.24, 0.06, 0.4], [-5.6, 0.64, 0]);
+  chevrons(ck, -6.72, -0.6, 0, 'x', -1, 1.6, 1.4, 4);
+  for (let x = 2.5; x < 17; x += 2.0) for (const d of [-0.5, 0.5]) ck.box('amber', [0.12, 0.08, 0.12], [x, 0.06, d]);
+  // the trolley, the falls and the hook block hanging off the boom
+  ck.box('trim', [1.1, 0.45, 1.2], [12.5, 0.0, 0]);
+  for (const d of [-0.3, 0.3]) strut(ck, 'dark', [12.5 + d, -0.2, 0], [12.5 + d, -3.6, 0], 0.035, 3);
+  ck.box('accent', [0.9, 0.9, 0.7], [12.5, -3.9, 0]);
+  stripes(ck, 12.5, -3.43, 0, 'x', 0.9, 0.7, 3);
+  ck.box('trim', [0.2, 0.7, 0.2], [12.5, -4.6, 0]);
+  ck.box('lamp', [0.22, 0.22, 0.22], [17.6, 1.2, 0]);
+  const crane = ck.build(matsOf('gutter'));
+  crane.position.set(2, 16, 2);
+  g.add(crane);
+  a.spin.push({ o: crane, w: 0.06 });
+  // the hulk and its breaking dock, in one frame, its floods' light pooled on her deck and in the hold
+  const hg = new Group(), hk = new Kit();
+  gutterHulk(hk);
+  gutterDock(hk);
+  hg.add(hk.build(matsOf('gutter'), 0.6));
+  pools(hg, L.strip, [[0, -2.3, 0, 4.2], [-8, 3.5, 0, 4.5], [8, 3.5, 0, 4.5], [0, 0.8, -2.6, 2.4]], 0.3);
+  hg.position.set(16, 0, -6);
+  hg.rotation.y = -Math.PI / 4;
+  g.add(hg);
   // their hot rods: one on the roof pad, one in the hulk's open hold, as if bought in for parts
   for (const [x, y, z, ry, sc, kind] of [[-2.4, 3.15, 3.9, -0.5, 1.5, 'raptor'], [16, -1.6, -6, -Math.PI / 4 + 0.4, 1.7, 'scout']] as const) {
     const rod = parkedHull(kind, 'gutter');
@@ -825,14 +981,25 @@ function gutter(k: Kit, g: Group, rnd: () => number, L: Livery, a: StationAnim):
     rod.scale.setScalar(sc);
     g.add(rod);
   }
-  // a ball tank, strings of lamps hull to hub
-  tank(k, PORT_TANKS[1]![0], PORT_TANKS[1]![1], 2.0, 1);
-  cable(k, [4.6, 4.2, -4.6], [10.6, 3.6, -9.6], 1.2, 0.05, 6);
-  cable(k, [5.8, 4.0, -2.0], [15, 3.6, -2.0], 1.4, 0.05, 6);
-  for (let i = 0; i < 6; i++) { const t = (i + 0.5) / 6; k.box('win', [0.2, 0.2, 0.2], [4.6 + 6 * t, 4.2 - 0.6 * t - 1.2 * 4 * t * (1 - t), -4.6 - 5 * t]); k.box('win', [0.2, 0.2, 0.2], [5.8 + 9.2 * t, 4.0 - 0.4 * t - 1.4 * 4 * t * (1 - t), -2.0]); }
+  // the fuel sphere in its cage, piped to the hub along a banded conduit
+  const [tx, tz] = PORT_TANKS[1]!, an = Math.atan2(tz, tx), ca = Math.cos(an), sa = Math.sin(an);
+  tank(k, tx, tz, 1.9, an, 'bronze');
+  tankCage(k, tx, tz, an, true);
+  for (const [d, h, r] of [[-0.28, -0.7, 0.16], [0.28, -0.7, 0.16], [0, -0.38, 0.12]] as const) strut(k, 'trim', [ca * 6.4 - sa * d, h, sa * 6.4 + ca * d], [ca * 8.7 - sa * d, h, sa * 8.7 + ca * d], r, 6);
+  // strings of lamps from the hub to the dock's nearest frames
+  const hang: Array<[V3, V3, number]> = [[[4.7, 3.4, -3.1], dockAt(-4.67, DOCK_Z, 7.6), 1.8], [[1.3, 3.4, -5.4], dockAt(-14, DOCK_Z, 7.6), 2.2]];
+  for (const [p, q, sag] of hang) {
+    cable(k, p, q, sag, 0.05, 8);
+    for (let i = 1; i < 8; i++) {
+      const t = i / 8;
+      k.box('win', [0.2, 0.2, 0.2], [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t - sag * 4 * t * (1 - t) - 0.18, p[2] + (q[2] - p[2]) * t]);
+    }
+  }
   arms(k, -6.5);
-  pools(g, L.strip, [[0, 2.6, 0, 4.5], [-11, 0.3, BERTH.z, 5], [16, 3.6, -6, 6], [-3.5, 0.1, -8.5, 3.5]], 0.26);
-  strobes(g, a.strobe, [[2, 15.2, 2], [16 - 11 * Math.SQRT1_2, 10.1, -6 - 11 * Math.SQRT1_2]]);
+  pools(g, L.strip, [[0, 2.6, 0, 4.5], [-11, 0.3, BERTH.z, 5], [tx, 0.2, tz, 2.6]], 0.24);
+  // strobes on the crane's peak and the dock's four corners
+  const top = DOCK_TOP + 1.9;
+  strobes(g, a.strobe, [[2, 21, 2], dockAt(-14.6, -DOCK_Z, top), dockAt(-14.6, DOCK_Z, top), dockAt(14.6, -DOCK_Z, top), dockAt(14.6, DOCK_Z, top)]);
   return [-4, 8.6, -2.5];
 }
 

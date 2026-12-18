@@ -30,7 +30,9 @@ const readSecs = (c: CardLike) => 2 + (words(t(c.text ?? '')) + words(t(c.title 
 interface Out { reached: boolean; stuck: string | null; fly: number; read: number; leg: number[]; legRead: number[]; wrecks: number; cards: number; captains: number; jobs: Record<string, string> }
 
 function fly(seed: number): Out {
-  const j: Journey = newJourney(seed, false, 'road');
+  // the road as the game plays it: with its hub systems (main.ts HUBS). Without them Halden's Reach never shows Ilse's skiff, whose lead
+  // comes from Adam Brook's berth at the hub's fuel dock, so the gate holds for ever (18 December 2026)
+  const j: Journey = newJourney(seed, false, 'road', undefined, true);
   const o: Out = { reached: false, stuck: null, fly: 0, read: 0, leg: LEGS.map(() => 0), legRead: LEGS.map(() => 0), wrecks: 0, cards: 0, captains: 0, jobs: {} };
   for (let n = 0; j.status !== 'over' && n < 90; n++) {
     if (j.status === 'chart') plot(j, planRoute(j));

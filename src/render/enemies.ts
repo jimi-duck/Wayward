@@ -601,6 +601,28 @@ export class EnemyView {
     }
   }
 
+  private tradersQueued = false;
+
+  /**
+   * The independent traders' hulls (five classes in five liveries), built one at a time while the page is idle. Each is 7 to 20 ms
+   * of building on the cloud bench (docs/PERF.md pass 40), which stalled a frame the first time that class and livery flew into
+   * view. They share the fleets' shader programs, so only the build waited; once built a model is kept, as before.
+   */
+  buildTradersWhenIdle(): void {
+    if (this.tradersQueued) return;
+    this.tradersQueued = true;
+    const todo: Array<[string, number]> = [];
+    for (const v of INDIE) for (let l = 0; l < LIVERIES.length; l++) todo.push([v, l]);
+    const idle = (f: (d: { timeRemaining(): number }) => void) =>
+      typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 2000 }) : setTimeout(() => f({ timeRemaining: () => 8 }), 50);
+    const next = (d: { timeRemaining(): number }) => {
+      // one hull a slot, and only with room for it: a slot cut short waits for the next
+      if (d.timeRemaining() >= 6) { const [v, l] = todo.shift()!; this.indie(v, l); }
+      if (todo.length) idle(next);
+    };
+    idle(next);
+  }
+
   /**
    * One of every hull, and the hit flash, for warming the shaders up before
    * a run: a program compiled mid-fight is a stall on a phone.

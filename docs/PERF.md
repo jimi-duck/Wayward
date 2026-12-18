@@ -1029,3 +1029,28 @@ and Office fighters stay small; Custody, the state's warships, a size up (Patrol
 Enforcer and Heavy cruiser 1.38); the Grinder, a foundry mind's mill, 1.65; Shard cruiser 1.4, Plasma cruiser 1.25,
 freighters 1.1. Hit radii are unchanged (on screen only). Shots in
 `/mnt/project-files/enemy-look-plan/pr-size/`.
+
+## Pass 40: where a frame's CPU goes, and the traders built in idle time (2026-12-18)
+
+Frame bench (`node tools/frame-bench.mjs --secs 60`, GPU draws stubbed, the cloud's one CPU), mean ms a frame:
+
+| Scene | Simulation (`world.step`) | Scene prep | three.js submit | HUD | Total JS |
+|---|---|---|---|---|---|
+| Desktop Arcade, High | 0.16 | 0.80 | 2.98 | 1.26 | 5.21 |
+| Desktop Story first system, High | 0.18 | 0.75 | 3.42 | 1.13 | 5.49 |
+| Phone Arcade, Phone tier | 0.17 | 0.74 | 3.12 | 1.46 | 5.50 |
+| Phone Story, Phone tier | 0.18 | 0.66 | 3.42 | 1.23 | 5.50 |
+| iPad Arcade, Phone tier | 0.16 | 0.73 | 2.98 | 1.42 | 5.31 |
+| iPad Story, Phone tier | 0.19 | 0.68 | 3.41 | 1.31 | 5.59 |
+
+The simulation is about 3% of the main thread's work, so the `?perf` CPU figure leaving `world.step` out hides
+little. Every Story run has one frame of 20 to 29 ms of scene prep (with a 3 to 5 ms step) in the first system; it
+was there before this pass and is not the traders. Not found yet.
+
+**Traders.** Each independent trader's hull (five classes in five liveries, pass 35) was built the first time it
+flew into view: 7 to 20 ms of main-thread work each (the gas tanker the most), measured in the dev build by timing
+`EnemyView.indie`. They share the fleets' shader programs, so no compile waited, only the build.
+`EnemyView.buildTradersWhenIdle` (started by `Sector.warm`) now builds them one per idle slot, about 290 ms of
+idle work spread over the title screen. The Story bench is the same before and after within noise.
+
+**Not measured:** GPU time and buffer upload of a new trader batch, and any of this on a real phone or tablet.

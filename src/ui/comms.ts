@@ -432,11 +432,12 @@ export class CommsPanel {
     this.sel = Math.max(0, view.choices.findIndex((c) => c.ok));
     $('comms').classList.toggle('reg', !!view.reg);
     $('comms').classList.toggle('ns', !!view.sheet);
-    if (view.sheet) return this.showSheet(view, view.sheet);
+    if (view.sheet) { this.showSheet(view, view.sheet); return this.name(view); }
     // the registry notice (sheet H): its own panel and one action
     if (view.reg) this.drawReg(view.reg);
     $('comms').classList.remove('alert');
     $('comms').hidden = false;
+    this.name(view);
     this.off = keys((e) => {
       if (e.code === 'Digit1' || e.code === 'Numpad1' || e.code === 'Enter' || e.code === 'NumpadEnter') return this.pick(0), true;
       return e.code === 'Space' || e.code === 'Tab';
@@ -470,6 +471,17 @@ export class CommsPanel {
       if (view.arcade && e.code === 'KeyE') return this.pick(1), true;
       return e.code === 'Space' || e.code === 'Tab';
     }, ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+  }
+
+  /**
+   * The dialog's name for a screen reader: what kind of call it is, as the header says it (Private hail, Warden core online), and
+   * its title. A fixed "Incoming hail" called a friend's radio and the opening's sheets a hail too.
+   */
+  private name(view: CommsView): void {
+    const el = $('comms');
+    const kind = el.querySelector('.ns-k')?.textContent?.trim() ?? '';
+    const label = [kind, view.title].filter((x, i, all) => x && all.indexOf(x) === i).join(' · ');
+    el.setAttribute('aria-label', label || t('Incoming hail'));
   }
 
   /** Every action on the sheet, in reading order: what Enter, the arrows and the number keys reach. */

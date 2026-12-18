@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, BoxGeometry, Points, PointsMaterial, CircleGeometry, Color, CylinderGeometry, DoubleSide, ShaderMaterial, Matrix4, Quaternion, Vector3, Group, Mesh, MeshBasicMaterial, RingGeometry, SphereGeometry, Sprite, SpriteMaterial, ExtrudeGeometry, IcosahedronGeometry, BufferGeometry, Float32BufferAttribute, LineBasicMaterial, Line, Shape,
+  AdditiveBlending, BoxGeometry, CatmullRomCurve3, Points, PointsMaterial, CircleGeometry, Color, CylinderGeometry, DoubleSide, ShaderMaterial, Matrix4, Quaternion, Vector3, Group, Mesh, MeshBasicMaterial, RingGeometry, SphereGeometry, Sprite, SpriteMaterial, ExtrudeGeometry, IcosahedronGeometry, BufferGeometry, Float32BufferAttribute, LineBasicMaterial, Line, Shape,
   type Material, type Scene, type Texture,
 } from 'three';
 import type { World } from '../sim/world';
@@ -18,7 +18,7 @@ import type { Effects } from './fx';
 import { Kit, metal, seeded, type V3 } from './kit';
 import { lavaRock, rockGeometry } from './rocks';
 import { crystalMaterial, hullMaterials, parkedHull } from './enemies';
-import { FleshMaterial, membrane, ribTube, shell } from './living';
+import { FleshMaterial, ribTube, shell } from './living';
 
 // ── the Breakout's places, and the cutter ────────────────────────────────
 // The Jump Gate: an old Accord gate, a ring of dead pylons round a slow
@@ -504,50 +504,91 @@ let denStone: Material | null = null;
 
 /** The Thren crystal on a seed: the violet of their hulls (enemies.ts crystalMaterial). */
 let seedCrystal: Material | null = null;
+let seedStone: Material | null = null;
 const SEED_FLESH = new FleshMaterial();
+const FLIP = new Matrix4().makeRotationY(Math.PI);
+/** The seed's body: its spine from the root crown to the neck, and its radius along it (wide low, drawn to a neck, a collar at the top). */
+const SEED_SPINE: V3[] = [[0, -1.6, 0], [0.2, 0.6, 0.1], [0.05, 2.9, -0.1], [-0.15, 4.6, 0.05], [0, 5.7, 0]];
+/** The rock it has taken: its size and its middle's height. */
+const SEED_ROCK = [3.8, -4.0] as const;
+const seedR = (t: number): number => 0.5 + 1.45 * Math.exp(-(((t - 0.3) / 0.24) ** 2)) + 0.5 * (1 - t) ** 3 + 0.3 * Math.exp(-(((t - 1) / 0.07) ** 2));
 
 /**
- * The Thren seed: something grown, not built, in the Thren's own living shell (living.ts). A ribbed bulb opening at the
- * crown like a bud, five ridged plates curling up round it like petals, membranes stretched between three of them, ribbed
- * roots reaching down and out, and Cyrite grown through it in their violet (they follow the Cyrite). `lamp` is the light
- * of its nodes (the caller's: brighter as it grows, dim once studied or quiet). About 7 units across; the caller scales
- * it with growth.
+ * The Thren seed (sim/thrseed.ts: "a growth on a rock"): something grown, not built, in the Thren's own living shell
+ * (living.ts). It has taken a Cyrite-veined rock: ribbed roots wrap the stone, and out of it rises one tall bud, armoured
+ * in overlapping scales set in a spiral the way a cone or an artichoke grows them, each scale a cupped plate with a lit
+ * suture down its middle. The bud draws in to a neck and opens at the crown in six pointed petals round a cluster of
+ * violet Cyrite and three lit stamens: the Thren follow the Cyrite. `lamp` is the light of its nodes
+ * (the caller's: brighter as it grows, dim once studied or quiet). About 8 units across and 12 high; the caller scales it.
  */
 export function buildSeed(lamp: Material): Group {
   const k = new Kit(), rnd = seeded(43);
-  // the bulb: wide at the base, drawn up to a crown
-  k.add('flesh', ribTube([[0, -2.4, 0], [0.1, -0.6, 0], [0, 1.4, 0.1], [0, 3.4, 0]], (t) => 2.3 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.05)), 0.7) * (1 - 0.35 * t), { ribs: 9, radial: 16, steps: 5, depth: 0.14, glow: 1 }));
-  // the petals: ridged plates rising round it from its foot and leaning out, an opening bud, each a little different
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * TAU + rnd() * 0.3, lean = 1.12 + rnd() * 0.18, len = 3.0 + rnd() * 0.6, ca = Math.cos(lean), sa = Math.sin(lean);
-    const r0 = 1.0, y0 = -2.2, cr = r0 + 0.9 * len * ca, cy = y0 + 0.9 * len * sa;
-    k.add('flesh', shell([0, 0, 0], [len, 0.5, 1.35], i % 2 ? 1 : -1, { s0: -0.9, s1: 1, phi: 1.6, striae: 9, tip: 0.55, open: 0.15 }), [Math.cos(a) * cr, cy, Math.sin(a) * cr], [0, -a, lean]);
+  const curve = new CatmullRomCurve3(SEED_SPINE.map((p) => new Vector3(...p)));
+  // the bud: a ribbed body under the scales, its seams lit
+  k.add('flesh', ribTube(SEED_SPINE, seedR, { ribs: 14, radial: 18, steps: 4, depth: 0.1, glow: 1 }));
+  // the scales: a golden-angle spiral up the bud, broad and low, smaller toward the neck, lying close like armour
+  const M = new Matrix4(), X = new Vector3(), Y = new Vector3(), Z = new Vector3(), up = new Vector3(), rad = new Vector3(), at = new Vector3();
+  const frame = (t: number, a: number, tilt: number, lift: number, push: number): void => {
+    curve.getPointAt(t, at); curve.getTangentAt(t, up);
+    rad.set(Math.cos(a), 0, Math.sin(a));
+    rad.addScaledVector(up, -up.dot(rad)).normalize();
+    X.copy(up).multiplyScalar(Math.cos(tilt)).addScaledVector(rad, Math.sin(tilt)).normalize();
+    Y.copy(rad).multiplyScalar(Math.cos(tilt)).addScaledVector(up, -Math.sin(tilt)).normalize();
+    Z.crossVectors(X, Y);
+    M.makeBasis(X, Y, Z).setPosition(at.addScaledVector(rad, push).addScaledVector(X, lift));
+  };
+  const N = 22;
+  for (let i = 0; i < N; i++) {
+    const f = i / (N - 1), t = 0.03 + 0.8 * f, a = i * 2.39996 + 0.3, R = seedR(t);
+    const len = 1.6 - 0.95 * f, wide = 1.5 - 0.95 * f;
+    frame(t, a, 0.16 + 0.12 * f, len * 0.6, R * 0.78);
+    for (const sd of [-1, 1]) k.addMatrix('flesh', shell([0, -0.1, 0], [len, 0.34, wide], sd, { s0: -1, s1: 0.96, phi: 1.5, gap: 0.03, striae: 4, tip: 0.9 }), M);
+    // a node of its light at the foot of each of the lower scales
+    if (i < 12) k.add('lamp', new SphereGeometry(0.08, 6, 4), [at.x - X.x * len * 1.5, at.y - X.y * len * 1.5, at.z - X.z * len * 1.5]);
   }
-  // membranes between three of the petals: veined sails, lit from inside
-  for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * TAU + 0.6, b = a + 0.9;
-    k.add('flesh', membrane([0, 0.6, 0], [[Math.cos(a) * 2.6, 2.2, Math.sin(a) * 2.6], [Math.cos((a + b) / 2) * 3.1, 2.8, Math.sin((a + b) / 2) * 3.1], [Math.cos(b) * 2.6, 2.2, Math.sin(b) * 2.6]], { scallop: 0.2, ridge: 0.05, glow: 0.8 }));
-  }
-  // roots: short ribbed tendrils spread low round its foot, as if it has taken hold of something
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * TAU + 0.4 + rnd() * 0.3, c = Math.cos(a), sn = Math.sin(a), L = 3.2 + rnd() * 0.9;
-    k.add('flesh', ribTube([[c * 1.3, -2.0, sn * 1.3], [c * 2.3, -2.5, sn * 2.3], [c * L, -2.7, sn * L], [c * (L + 0.8), -2.6 - rnd() * 0.4, sn * (L + 0.8)]], (t) => 0.38 * (1 - t * 0.9), { ribs: 6, radial: 8, steps: 3, depth: 0.2, glow: 0.6, squash: 0.6 }));
-  }
-  // Cyrite through it: a cluster at the crown and a few shards breaking out of the flanks
-  k.shard('violet', [[0, 0], [0.38, 0.2], [0.32, 1.5], [0, 2.1]], [0, 2.7, 0]);
-  for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU; k.shard('violet', [[0, 0], [0.2, 0.15], [0.17, 0.9], [0, 1.3]], [Math.cos(a) * 0.35, 2.8, Math.sin(a) * 0.35], [Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5]); }
-  for (let i = 0; i < 5; i++) {
-    const a = rnd() * TAU, h = -0.8 + rnd() * 2.6, r = 1.6 + rnd() * 0.4;
-    const w = 0.14 + rnd() * 0.1, l = 0.8 + rnd() * 0.9;
-    k.shard('violet', [[0, 0], [w, l * 0.15], [w * 0.8, l * 0.75], [0, l]], [Math.cos(a) * r, h, Math.sin(a) * r], [rnd() - 0.5, -a, -(1.0 + rnd() * 0.5)]);
-  }
-  // the nodes: a few points of its light at the crown and the petals' feet
+  // the crown: the bud opening at the top, six long petals curling out round the heart, their seams lit
+  const top = curve.getPointAt(0.96, new Vector3());
   for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * TAU + 0.3;
-    k.add('lamp', new SphereGeometry(0.16, 8, 6), [Math.cos(a) * 1.7, -0.9 + (i % 2) * 0.5, Math.sin(a) * 1.7]);
+    const a = (i / 6) * TAU + 0.15 + rnd() * 0.12, len = 2.1 + rnd() * 0.4, open = 0.95 + rnd() * 0.3;
+    frame(0.9, a, open, len * 0.85, 0.35);
+    // turned end for end, so the shell's narrow end is the petal's point
+    M.multiply(FLIP);
+    for (const sd of [-1, 1]) k.addMatrix('flesh', shell([0, -0.05, 0], [len, 0.46, 1.0], sd, { s0: -1, s1: 0.98, phi: 1.95, gap: 0.03, striae: 5, tip: 1.7 }), M);
   }
-  k.add('lamp', new SphereGeometry(0.3, 10, 8), [0, 3.5, 0]);
-  return k.build({ flesh: SEED_FLESH, violet: seedCrystal ??= crystalMaterial(0x2a1040, 0xd030e0, 0.5, 'thren-violet'), lamp }, 0.5);
+  // the heart: Cyrite rising out of the open crown, one tall shard and a ring of smaller ones leaning out, three lit stamens
+  k.shard('violet', [[0, 0], [0.34, 0.25], [0.28, 1.9], [0, 2.6]], [top.x, top.y - 0.4, top.z]);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * TAU + 0.5, l = 1.0 + rnd() * 0.7;
+    k.shard('violet', [[0, 0], [0.17, 0.15], [0.14, l * 0.75], [0, l]], [top.x + Math.cos(a) * 0.3, top.y - 0.2, top.z + Math.sin(a) * 0.3], [Math.sin(a) * 0.55, 0, -Math.cos(a) * 0.55]);
+  }
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * TAU + 1.0, c = Math.cos(a), sn = Math.sin(a), tip: V3 = [top.x + c * 1.1, top.y + 2.0 + i * 0.25, top.z + sn * 1.1];
+    k.add('flesh', ribTube([[top.x + c * 0.3, top.y, top.z + sn * 0.3], [top.x + c * 0.6, top.y + 1.1, top.z + sn * 0.6], tip], (u) => 0.09 * (1 - u * 0.6), { ribs: 6, radial: 6, steps: 2, depth: 0.2, glow: 0.9 }));
+    k.add('lamp', new SphereGeometry(0.12, 8, 6), tip);
+  }
+  k.add('lamp', new SphereGeometry(0.26, 10, 8), [top.x, top.y + 0.1, top.z]);
+  // the roots: ribbed tendrils from the bud's foot, laid close over the rock and down its flanks, gripping it
+  const RX = SEED_ROCK[0] * 1.15, RY = SEED_ROCK[0] * 0.68, RZ = SEED_ROCK[0] * 1.05, RC = SEED_ROCK[1];
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * TAU + 0.2 + rnd() * 0.3, c = Math.cos(a), sn = Math.sin(a), end = 1.75 + rnd() * 0.35;
+    const path = [0.3, 0.7, 1.1, 1.45, end].map((th): V3 => [c * RX * Math.sin(th) * 1.05, RC + RY * Math.cos(th) * 1.08, sn * RZ * Math.sin(th) * 1.05]);
+    k.add('flesh', ribTube(path, (u) => 0.36 * (1 - u * 0.8), { ribs: 11, radial: 8, steps: 2, depth: 0.22, glow: 0.55, squash: 0.5 }));
+  }
+  // Cyrite breaking out of the stone between the roots
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * TAU + 0.5 + rnd() * 0.3, th = 0.9 + rnd() * 0.6, w = 0.18 + rnd() * 0.14, l = 0.9 + rnd() * 1.2;
+    k.shard('violet', [[0, 0], [w, l * 0.15], [w * 0.8, l * 0.75], [0, l]], [Math.cos(a) * RX * Math.sin(th) * 0.95, RC + RY * Math.cos(th) * 0.95, Math.sin(a) * RZ * Math.sin(th) * 0.95], [rnd() * 0.4 - 0.2, -a, -(0.6 + th * 0.5)]);
+  }
+  const g = k.build({ flesh: SEED_FLESH, violet: seedCrystal ??= crystalMaterial(0x2a1040, 0xd030e0, 0.5, 'thren-violet'), lamp }, 0.5);
+  // the rock it has taken: field stone, broken, a little flattened
+  const geo = rockGeometry(71, 10, 3, 0.34, 3, [1.15, 0.68, 1.05]);
+  geo.scale(SEED_ROCK[0], SEED_ROCK[0], SEED_ROCK[0]);
+  geo.setAttribute('aHit', new Float32BufferAttribute(new Float32Array(geo.attributes.position!.count), 1));
+  const rock = new Mesh(geo, seedStone ??= lavaRock(1.4, 0, 0.18, undefined, false));
+  rock.position.set(0, SEED_ROCK[1], 0);
+  rock.castShadow = rock.receiveShadow = true;
+  g.add(rock);
+  return g;
 }
 
 /** The Custody's relay post: a short mast on a hex base, a dish, and a lamp that shows what it is doing (`lamp` is the caller's own). Small and plain: a roadside box, not a station. */
