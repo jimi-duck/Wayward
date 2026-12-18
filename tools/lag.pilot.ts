@@ -9,7 +9,7 @@ import { planRoute } from './route';
 const STRAT: Strategy = { kind: 'focus', branch: 'torpedo', second: 'defence' };
 it('lag', () => {
   for (const seed of [5000, 5017, 5034]) {
-    const j = newJourney(seed, false, 'road');
+    const j = newJourney(seed, false, 'road', undefined, true);
     for (let n = 0; n < 3 && j.status !== 'over'; n++) {
       if (j.status === 'chart') plot(j, planRoute(j));
       const def = sortieDef(j);

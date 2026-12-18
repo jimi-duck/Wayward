@@ -41,7 +41,7 @@ it('fingerprints the simulation', { timeout: 3_600_000 }, () => {
     }
   };
   for (const seed of [11, 23]) {
-    const j = newJourney(seed, false, 'road');
+    const j = newJourney(seed, false, 'road', undefined, true);
     for (let leg = 0; leg < LEGS && j.status !== 'over'; leg++) {
       if (j.status === 'chart') plot(j, planRoute(j));
       const w = new World(seed * 31 + leg * 7 + 1, { mode: 'breakout', sortie: sortieDef(j), carry: j.carry });

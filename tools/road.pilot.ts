@@ -26,7 +26,7 @@ interface StopRun { name: string; stop: string; time: number; cyriteIn: number; 
 interface Run { j: Journey; stops: StopRun[]; reached: boolean; stuck: boolean }
 
 function fly(seed: number, strat: Strategy, policy: Policy): Run {
-  const j = newJourney(seed, false, 'road');
+  const j = newJourney(seed, false, 'road', undefined, true);
   const run: Run = { j, stops: [], reached: false, stuck: false };
   let n = 0;
   while (j.status !== 'over' && n < MAX_LEGS) {
