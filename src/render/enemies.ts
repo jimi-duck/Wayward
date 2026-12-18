@@ -16,6 +16,7 @@ import { capitalDesign, designFor, eliteDesign, indieDesign, type Extent } from 
 import type { Effects } from './fx';
 import { STREAK, type Streaks } from './streaks';
 import { markHull } from './covenant';
+import { HullBreaks, type BreakFx } from './breakup';
 
 /** Hulls that carry the rebels' mark: the free haulers, never Custody's or the Office's. */
 const MARKED = new Set(['freighter:gutter', 'freighter:voice']);
@@ -582,10 +583,16 @@ export class EnemyView {
   /** Where steering puffs and damage smoke go; the bench and the game set it. */
   fx: Effects | null = null;
   private readonly tracks = new Map<number, Track>();
+  /** Hulls breaking in two (render/breakup.ts), and where each live hull was drawn last, so a kill can break the hull it was. */
+  private readonly breaks: HullBreaks;
+  private readonly poses = new Map<number, { m: Matrix4; r: number; root: Group; vel: Vector3; frame: number }>();
+  /** Off on the calm effects (render/sector.ts sets it with Effects.calm). */
+  breakUp = true;
   private readonly spare: Track[] = [];
   private frame = 0;
 
   constructor(private readonly scene: Scene, private readonly glowTex: Texture, private readonly streaks: Streaks) {
+    this.breaks = new HullBreaks(scene);
     for (let i = 0; i < 8; i++) {
       const b = new Mesh(new BoxGeometry(1, 1, 1).translate(0.5, 0, 0), new MeshBasicMaterial({ color: NEON.voice.clone(), transparent: true, blending: AdditiveBlending, depthWrite: false }));
       b.visible = false;
@@ -671,6 +678,25 @@ export class EnemyView {
       this.elites.set(key, m);
     }
     return m;
+  }
+
+  /** Where a hull was drawn this frame, kept for a kill (plain hulls by their batch's model, the rest by their own). */
+  private pose(al: Alien, plain: boolean): void {
+    let p = this.poses.get(al.id);
+    if (!p) { p = { m: new Matrix4(), r: 1, root: (plain ? this.batch(al.kind, al.faction, al).model : this.modelOf(al)).root, vel: new Vector3(), frame: 0 }; this.poses.set(al.id, p); }
+    p.m.copy(this.m); p.r = al.r; p.vel.set(al.vx, al.vy, al.vz); p.frame = this.frame;
+  }
+
+  private readonly breakFx: BreakFx = {
+    burn: (x, y, z, size) => { this.fx?.burst(x, y, z, 3, [3, 1.3, 0.35], 3 + size * 3, 0.16 + size * 0.1, 0.35); this.fx?.dust(x, y, z, 0.3 + size * 0.4, [0.07, 0.065, 0.06], 1, 0.8, 1, 0.22); },
+    pop: (x, y, z, size) => this.fx?.explode(x, y, z, size, [2.4, 1.2, 0.4], 'metal'),
+  };
+
+  /** A hull killed outright breaks in two, if it was in sight and there is room (render/breakup.ts). Drones and seeds just go up. */
+  breakHull(id: number, kind: string, rnd: () => number = Math.random): boolean {
+    const p = this.poses.get(id);
+    if (!this.breakUp || !p || kind === 'drone' || p.r < 1) return false;
+    return this.breaks.spawn(p.root, p.m, p.r, p.vel, rnd);
   }
 
   /** The model key of one hull: its kind and faction, or an independent trader's class and livery. */
@@ -804,9 +830,10 @@ export class EnemyView {
       const sync = (al.mode === 'muster' && !al.play?.go) || (al.signal ?? 0) > 0;
       // engines read from far off: the flare keeps a size on screen as the hull shrinks with distance
       const far = Math.min(2.4, Math.sqrt(Math.max(1, dist / 40)));
+      this.m.compose(this.p, this.q.setFromEuler(this.e), this.sc.setScalar(al.r));
+      this.pose(al, plain);
       if (plain) {
         const batch = this.batch(al.kind, al.faction, al);
-        this.m.compose(this.p, this.q.setFromEuler(this.e), this.sc.setScalar(al.r));
         batch.add(this.m, al.hitT > 0, al.maxHp > 1 ? al.hp / al.maxHp : 1);
         lights(this.streaks, this.m, batch.model, batch.colour, al.r, burn, this.time, al.id, far, sync);
         continue;
@@ -828,6 +855,9 @@ export class EnemyView {
     }
     for (const b of this.batches.values()) b.end();
     for (const [id, t] of this.tracks) if (t.seen !== this.frame) { this.tracks.delete(id); this.spare.push(t); }
+    // a pose kept a moment past the hull, so the kill's event (read after this update) still finds it
+    for (const [id, p] of this.poses) if (this.frame - p.frame > 2) this.poses.delete(id);
+    this.breaks.update(dt, this.fx ? this.breakFx : null);
     for (const [id, v] of this.live) {
       if (seen.has(id)) continue;
       v.root.removeFromParent();

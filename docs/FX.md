@@ -10,6 +10,7 @@ Code: `src/render/fx.ts` (the pools and the blast recipes), `src/render/sector.t
 5. Hulls of radius 1.2 and up cook off: 1 to 5 small blasts (`pop`) 0.1 to 0.6 s later inside the hull, plus 2 to 4 larger pieces.
 6. A shockwave: a thin feathered front of lit gas with a faint wake behind it, thinning as it spreads (one plane, its own shader).
 7. Hulls of radius 2.4 and up vent: burning gas jets from two breaches for most of a second (`jet`).
+8. The hull itself breaks in two (`render/breakup.ts`, fresh review 2026-12-18): fighters of radius 1 and up, not drones, part a touch forward of the middle. The halves (the model cut once per model, cached) drift apart charred and tumbling, burn at the torn edge, and each goes up 2.4 s later. One-hull InstancedMeshes on the fleet's own materials, so no shader program links mid-fight (checked: 0 links over a kill). Three at once at most; none on the calm effects (reduced motion, Low and Phone tiers).
 
 ## Hurt hulls
 An enemy under a third of its hit points smokes and sheds embers (`Effects.burning`), worse as it gets lower; a flame lick past 55 % gone. Hulls with 2 hp or less stay clean.

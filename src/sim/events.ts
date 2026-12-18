@@ -41,7 +41,7 @@ export type GameEvent =
   | { type: 'rackEmpty' }
   | { type: 'enemyFire'; x: number; y: number; z: number; faction: string }
   | { type: 'alienHit'; x: number; y: number; z: number; id: number }
-  | { type: 'alienDestroyed'; x: number; y: number; z: number; kind: string; faction: string; points: number; r: number; elite: boolean; label: string }
+  | { type: 'alienDestroyed'; x: number; y: number; z: number; kind: string; faction: string; points: number; r: number; elite: boolean; label: string; /** The hull's id, when it was one (render/breakup.ts breaks that hull). */ id?: number }
   | { type: 'evade'; id: number }
   | { type: 'plasma'; x: number; z: number }
   | { type: 'plasmaDown'; x: number; y: number; z: number }
