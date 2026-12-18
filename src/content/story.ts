@@ -499,7 +499,7 @@ export const STORY_CARDS: CardDef[] = [
     // their first encounter (owner, 14 November 2026): she studies Juno; nothing is bargained, and nothing she says changes the fight
     id: 'story_calloway_narrows', kind: 'warning', caller: 'calloway',
     from: 'Governor Idris Calloway · CCV Patience', title: 'The Narrows',
-    text: '“This is Governor Idris Calloway. You’ve opened a gate the Continuance shut twenty-five years ago, with Ada Aster’s key, in a ship that isn’t yours. I was at Varo after the swarm. I’ve seen what an unwatched gate lets through. Bring the hull back to Kellern and you go home, no charges. You don’t have to answer that now. But tell me why.”',
+    text: '“Governor Idris Calloway. You opened a gate shut twenty-five years ago, with Ada Aster’s key, in a ship that isn’t yours. I was at Varo after the swarm. I know what an unwatched gate lets through. Bring the hull to Kellern, go home, no charges. First, tell me why.”',
     cargo: 'The Patience · watching',
     lines: [
       { if: { flag: 'relay_broadcast' }, text: '“Her Sentinel just sent a name across the Reach. Tell me whose name it was.”' },
