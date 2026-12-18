@@ -250,7 +250,8 @@ export class Sector {
     this.warp.setDetail(tier.name === 'low');
     this.debris.setCount(tier.debris);
     ROCK_FINE.value = tier.name === 'low' ? 0 : 1;
-    kitAnisotropy(tier.name === 'low' ? 2 : 8);
+    // four-times filtering on the hulls, not eight: a quarter of the hull's cost, the difference only at the most grazing plates (PERF.md pass 41)
+    kitAnisotropy(tier.name === 'low' ? 2 : 4);
   }
 
   resize(width: number, height: number, dpr: number, offsetY: number): void {

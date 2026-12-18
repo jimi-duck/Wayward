@@ -55,7 +55,12 @@ try {
       globalThis.process = { env: {} };
       // one sequence of Math.random for every run, so a before and an after fly the same sky, field and fights
       let r = 0x2f6b1d;
-      Math.random = () => { r = (r + 0x6d2b79f5) | 0; let t = Math.imul(r ^ (r >>> 15), 1 | r); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+      const next = () => { r = (r + 0x6d2b79f5) | 0; let t = Math.imul(r ^ (r >>> 15), 1 | r); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+      // three.js names every new object with Math.random (generateUUID): those draws come from a stream of their own, so
+      // a change that adds or drops a material or a pass still flies the same world as before it (docs/PERF.md pass 41)
+      let u = 0x51ed27;
+      const uuid = () => { u = (u + 0x6d2b79f5) | 0; let t = Math.imul(u ^ (u >>> 15), 1 | u); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+      Math.random = () => (/generateUUID/.test(new Error().stack ?? '') ? uuid() : next());
       if (!stub) return;
       for (const P of [WebGL2RenderingContext.prototype]) for (const n of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer']) P[n] = function () {};
     }, STUB);

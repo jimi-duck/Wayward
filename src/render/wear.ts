@@ -9,7 +9,7 @@ import { CanvasTexture, RepeatWrapping, type Texture } from 'three';
 
 const SIZE = 1024;
 let scratches: Texture | null = null;
-let scratchAniso = 8;
+let scratchAniso = 4;
 
 /** The scratches' anisotropic filtering, with the plating's (kit.ts kitAnisotropy). */
 export function scratchAnisotropy(n: number): void {

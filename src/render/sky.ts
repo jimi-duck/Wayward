@@ -1,8 +1,9 @@
-import { AdditiveBlending, BackSide, CanvasTexture, Color, DoubleSide, Euler, EquirectangularReflectionMapping, Group, IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, LinearFilter, Mesh, MirroredRepeatWrapping, MeshStandardMaterial, Object3D, OrthographicCamera, PlaneGeometry, Quaternion, RepeatWrapping, RingGeometry, Scene, ShaderMaterial, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, Vector4, WebGLRenderTarget, type Texture, type WebGLRenderer } from 'three';
+import { AdditiveBlending, BackSide, CanvasTexture, Color, DoubleSide, Euler, EquirectangularReflectionMapping, Group, IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, LinearFilter, Mesh, MirroredRepeatWrapping, MeshStandardMaterial, Object3D, OrthographicCamera, PlaneGeometry, Quaternion, RepeatWrapping, RingGeometry, Scene, ShaderMaterial, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, Vector4, WebGLRenderTarget, type Camera, type Texture, type WebGLRenderer } from 'three';
 import { BEACON_CLOCK, farWorks } from './farworks';
 import { hulkModel } from './space';
 import { lavaRock, rockGeometry as stoneGeometry } from './rocks';
 import { glowTexture } from './textures';
+import { PlanetImpostor } from './impostor';
 import { detail } from './lean';
 import { SETTING_DEFS, SUNS, PLATE_SYSTEMS, type Setting } from '../content/skies';
 
@@ -856,12 +857,19 @@ const FAR_DEPTH = 'gl_FragDepth = 0.99999 + 0.000004 * clamp(length(vW - cameraP
 
 const PLANET_V = /* glsl */ `
   varying vec3 vN; varying vec3 vP; varying vec3 vV; varying vec3 vW;
+  #ifdef PLANET_BAKE
+  uniform vec3 uEye;
+  #endif
   void main() {
     vP = position;
     vN = normalize(mat3(modelMatrix) * normal);
     vec4 wp = modelMatrix * vec4(position, 1.0);
     vW = wp.xyz;
+    #ifdef PLANET_BAKE
+    vV = normalize(uEye - wp.xyz);
+    #else
     vV = normalize(cameraPosition - wp.xyz);
+    #endif
     gl_Position = projectionMatrix * viewMatrix * wp;
   }`;
 
@@ -1000,7 +1008,9 @@ const PLANET_F = /* glsl */ `
       + uAtmo * rim * uAir * (0.025 + 0.5 * smoothstep(-0.3, 0.4, l))
       + vec3(0.55, 0.26, 0.12) * dusk * fres * uAir * uDusk + vec3(0.7, 0.5, 0.25) * city * 0.22 + vec3(1.0, 0.97, 0.92) * glint;
     gl_FragColor = vec4(c * uDim, 1.0);
+    #ifndef PLANET_BAKE
     ${FAR_DEPTH}
+    #endif
   }`;
 
 const HALO_F = /* glsl */ `
@@ -1163,6 +1173,8 @@ const PULSAR_F = /* glsl */ `
 export class FarBodies {
   readonly group = new Group();
   private readonly mats: ShaderMaterial[] = [];
+  /** The big worlds, painted into a picture and refreshed a strip a frame (render/impostor.ts). */
+  private readonly impostors: PlanetImpostor[] = [];
   private readonly sun: Vector3;
   private dimNow = 1;
   private rays: ShaderMaterial | null = null;
@@ -1245,6 +1257,7 @@ export class FarBodies {
       const shell = new Mesh(new SphereGeometry(rad * 1.1, 64, 32), halo);
       body.add(sphere, shell);
       this.mats.push(planetMat, halo);
+      this.impostors.push(new PlanetImpostor(sphere, planetMat, body, rad, Dp, FAR_DEPTH));
       if (pl.ring) {
         const inner = rad * 1.25, outer = rad * (2.05 + r() * 0.35);
         const ringMat = new ShaderMaterial({
@@ -1360,6 +1373,11 @@ export class FarBodies {
     if (pu) billboard(PULSAR_F, D * 0.22, { uC: { value: new Color(0.72, 0.86, 1.0) }, uT: { value: sky.accent.clone().lerp(sky.neb[2], 0.4) }, uTilt: { value: (sky.seed % 7) / 7 * 3.1 } }, dirOf(pu.az, pu.el).multiplyScalar(D * 0.98));
   }
 
+  /** Before each frame: refresh the big worlds' pictures for this camera (render/impostor.ts). */
+  paint(renderer: WebGLRenderer, camera: Camera): void {
+    for (const i of this.impostors) i.update(renderer, camera, this.group);
+  }
+
   /** Dim the far bodies (a nebula closing in), 0 to 1. */
   dim(v: number): void {
     if (Math.abs(v - this.dimNow) < 0.005) return;
@@ -1369,6 +1387,7 @@ export class FarBodies {
   }
 
   dispose(): void {
+    for (const i of this.impostors) i.dispose();
     this.group.traverse((o) => {
       if (o instanceof Mesh) { o.geometry.dispose(); (o.material as ShaderMaterial).dispose(); }
       if (o instanceof Sprite) o.material.dispose();

@@ -20,10 +20,10 @@ import { scratchAnisotropy, scratchTexture, WEAR_NOISE } from './wear';
 
 const SIZE = 1024;
 let plating: { map: Texture; bump: Texture; paint: Texture } | null = null;
-let platingAniso = 8;
+let platingAniso = 4;
 
 /**
- * Anisotropic filtering on the hull plating and its wear: 8, and 2 on Low. The hull shader reads its textures twelve
+ * Anisotropic filtering on the hull plating and its wear: 4, and 2 on Low (8 until pass 41). The hull shader reads its textures twelve
  * times a pixel (three ways, four maps); Chrome on an M1 timed it as its dearest draw (docs/PERF.md pass 26), and Low
  * draws a small picture where the sharper grazing texture hardly shows.
  */
@@ -343,7 +343,9 @@ export function metal(o: MetalOptions): MeshStandardMaterial {
       .replace('#include <map_fragment>', `
         vec3 kitW = pow(abs(normalize(vKitN)), vec3(4.0)); kitW /= (kitW.x + kitW.y + kitW.z);
         vec4 kitC = texture2D(map, vKitP.zy) * kitW.x + texture2D(map, vKitP.xz) * kitW.y + texture2D(map, vKitP.xy) * kitW.z;
-        float kitH = texture2D(uKitBump, vKitP.zy).r * kitW.x + texture2D(uKitBump, vKitP.xz).r * kitW.y + texture2D(uKitBump, vKitP.xy).r * kitW.z;
+        // the height (r) and the roughness (g) in one read a face, not two
+        vec2 kitHR = texture2D(uKitBump, vKitP.zy).rg * kitW.x + texture2D(uKitBump, vKitP.xz).rg * kitW.y + texture2D(uKitBump, vKitP.xy).rg * kitW.z;
+        float kitH = kitHR.x;
         diffuseColor *= kitC;
         // grooves and seams hold shadow and grime; raised edges stay clean and catch the light
         float kitCavity = smoothstep(0.46, 0.14, kitH), kitEdge = smoothstep(0.62, 0.9, kitH);
@@ -356,7 +358,7 @@ export function metal(o: MetalOptions): MeshStandardMaterial {
                          mix(fract(sin(dot(kitI + vec2(0.0, 1.0), vec2(12.9898, 78.233))) * 43758.5453), fract(sin(dot(kitI + vec2(1.0, 1.0), vec2(12.9898, 78.233))) * 43758.5453), kitF.x), kitF.y);
         diffuseColor.rgb *= 1.0 - 0.22 * smoothstep(0.5, 0.95, kitN);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        float kitR = texture2D(uKitBump, vKitP.zy).g * kitW.x + texture2D(uKitBump, vKitP.xz).g * kitW.y + texture2D(uKitBump, vKitP.xy).g * kitW.z;
+        float kitR = kitHR.y;
         roughnessFactor = clamp(roughnessFactor + (kitR - 0.58) * 1.0 + (0.5 - kitC.g) * 0.2, 0.14, 1.0);
         // kit:roughness`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
