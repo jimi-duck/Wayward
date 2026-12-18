@@ -50,8 +50,11 @@ body.rotation.y = Number(params.get('yaw') ?? '0.6');
 scene.add(body);
 
 const dist = Number(params.get('dist') ?? '34'), pitch = Number(params.get('pitch') ?? '0.45');
-camera.position.set(0, Math.sin(pitch) * dist, Math.cos(pitch) * dist);
-camera.lookAt(0, prop === ('mast' as Prop) ? 26 : 1, 0);
+// ?at=x,y,z looks at a point of the scene instead of the prop's middle (close-ups of a part)
+const at = (params.get('at') ?? '').split(',').map(Number);
+const [ax, ay, az] = at.length === 3 && at.every(Number.isFinite) ? at : [0, prop === ('mast' as Prop) ? 26 : 1, 0];
+camera.position.set(ax!, ay! + Math.sin(pitch) * dist, az! + Math.cos(pitch) * dist);
+camera.lookAt(ax!, ay!, az!);
 
 const fit = () => {
   fitRenderer(renderer, tier);
