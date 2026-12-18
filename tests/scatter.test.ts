@@ -153,7 +153,7 @@ describe('the Thren in a sortie', () => {
     return new World(11, { mode: 'breakout', sortie: def, carry: { ...j.carry, fuel } });
   }
 
-  it('swarm, sooner with a full tank, and scramble sensors and navigation', () => {
+  it('swarm on the same clock whatever she carries, and scramble sensors and navigation', () => {
     const first = (cyrite: number) => {
       const w = threnSortie(0.8, cyrite);
       for (let i = 0; i < Math.round(240 / STEP); i++) {
@@ -167,7 +167,7 @@ describe('the Thren in a sortie', () => {
     };
     const full = first(TANK_MAX), dry = first(0);
     expect(full.t).toBeLessThan(120);
-    // (no jump fluid since 28 November 2026: nothing in a tank draws them sooner)
+    // the swarm clock is flat (owner, 18 December 2026): the Cyrite aboard draws the Thren on the chart, not here
     expect(dry.t).toBeLessThan(120);
     // close by, the scope and the Jump Gate go strange
     const w = full.w;
@@ -194,7 +194,7 @@ describe('cards for who is here', () => {
   const card = (id: string) => CARDS.find((c) => c.id === id)!;
 
   it('come only where their people are', () => {
-    for (const [id, who] of [['thren_smell', 'thren'], ['voice_ask', 'voice'], ['gutter_raid', 'raid'], ['drift_fleet', 'drift']] as const) {
+    for (const [id, who] of [['voice_ask', 'voice'], ['gutter_raid', 'raid'], ['drift_fleet', 'drift']] as const) {
       expect(condOk(card(id).when, ctx([])), id).toBe(false);
       expect(condOk(card(id).when, ctx([who])), id).toBe(true);
     }

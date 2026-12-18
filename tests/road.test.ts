@@ -99,14 +99,14 @@ describe('the hunch on the road', () => {
 });
 
 describe('saves', () => {
-  it('is version 28, and an older journey loads on its own chart with an empty queue', () => {
-    expect(VERSION).toBe(29);
+  it('is version 30, and an older journey loads on its own chart with an empty queue', () => {
+    expect(VERSION).toBe(30);
     const j = newJourney(7, false, 'eight');
     const old = JSON.parse(JSON.stringify(j));
     old.version = 20;
     delete old.carry.pending;
     const back = migrate(old);
-    expect(back?.version).toBe(29);
+    expect(back?.version).toBe(30);
     expect(back?.chart.regionSet).toBe('eight');
     expect(back?.carry.pending).toEqual([]);
   });

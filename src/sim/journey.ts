@@ -8,13 +8,13 @@ import { SYSTEMS } from '../content/systems';
 import { DEFAULT_SURVIVAL, survivalOf, type SurvivalId } from '../content/survival';
 import type { RegionSet } from '../content/regions';
 import { weightFuel } from './budgets';
-import { cy, refine } from './purse';
+import { cy } from './purse';
 import { SUPPLIES_MAX, HOME, JUMP_COST, SPOOL, SPOOL_HUNTED, holdMax, type Carry, type SortieDef, type SortieResult } from './breakout';
 import {
   arrive, colsOf, gateOf, jumps, lanesFrom, makeChart, netted, openShortcut, placeAt, pricesAt, pushNet, regionDef, regionOf, regionsOf, routeBetween, SIGHT, sightPlaces, spreadNet, sysById,
   tierOf, viewOf, type Chart, type StarSystem,
 } from './chart';
-import { fleetAt, presence, raided, stepScatter, threnAt, THREN_ABOUT } from './scatter';
+import { fleetAt, presence, raided, stepScatter, threnAt, THREN_ABOUT, THREN_CYRITE } from './scatter';
 import { arrival, delay as keysDelay, KEYS_NOTED, shift } from './consequences';
 import { ENDING_LINES, ending, hunchOf, nemesis, newDossier, offerFor, study, type Dossier } from './calloway';
 import { BEATEN_DELAY, DAY_SECONDS, behind, crossGate, daysUntil, huntOn, newHunt, type Hunt } from './hunt';
@@ -96,7 +96,7 @@ export const WAITING = 40;
 export const ECHO_DELAY = 0.5;
 const ECHO_BLIND = 2;
 /** The save's version: bump it and add a migration in meta/save.ts when the shape changes. */
-export const VERSION = 29;
+export const VERSION = 30;
 /** A breather has rock to mine at your own pace: with no wrecks to cut for Cyrite, a thin sky would be a trap. */
 const QUIET_RICH = 0.16, QUIET_DENSITY = 1;
 /** Who comes from ahead in a system the Voice or the Thren hold (the Gutter's crews everywhere else). */
@@ -180,7 +180,8 @@ const rng = (j: Journey) => new Rng((j.seed * 7919 + ++j.rolls * 104729) >>> 0);
 function startCarry(survival: SurvivalId = DEFAULT_SURVIVAL): Carry {
   const K = survivalOf(survival).voyage.start;
   return {
-    cyrite: 0, fuel: K.cyrite, supplies: K.supplies, plates: 99, levels: stockLevels(), refit: 0, techs: [], flags: [], standing: {}, jobs: [], seen: [], hush: HUSH,
+    // no tank since 28 November 2026: the start's Cyrite figure is the Arcade's (World.stock); the opening sets the Story's purse
+    cyrite: 0, fuel: 0, supplies: K.supplies, plates: 99, levels: stockLevels(), refit: 0, techs: [], flags: [], standing: {}, jobs: [], seen: [], hush: HUSH,
   };
 }
 
@@ -483,7 +484,7 @@ function pass(j: Journey, days: number, heard: string[] = []): string[] {
   const fell = spreadNet(j.chart, days * survivalOf(j.survival).voyage.net, rng(j));
   // the Thren follow the Cyrite: in a lane, to where it is going (the Wayward is already set down there)
   const at = j.at;
-  for (const n of stepScatter(j.chart, days, rng(j), { at, cyrite: j.carry.fuel, tank: JUMP_COST })) {
+  for (const n of stepScatter(j.chart, days, rng(j), { at, cyrite: j.carry.cyrite, tank: THREN_CYRITE })) {
     if (jumps(j.chart, at, n.id) > SIGHT) continue;
     note(j, n.text);
     heard.push(n.text);
@@ -499,11 +500,9 @@ function sight(j: Journey, sure: boolean): void {
   }
 }
 
-/** Cyrite found between systems, into the carry: the tank first, the rest to the purse (the refinery, as in flight). */
+/** Cyrite found between systems, into the purse: there is no tank to fill first (jump fluid left play on 28 November 2026). */
 function bank(c: Carry, n: number): void {
-  const r = refine(c.fuel, c.cyrite, JUMP_COST, n);
-  c.fuel = r.fuel;
-  c.cyrite = Math.min(holdMax(c.flags), r.purse);
+  c.cyrite = Math.min(holdMax(c.flags), c.cyrite + Math.max(0, n));
 }
 
 /**

@@ -1,5 +1,9 @@
 # The Story economy
 
+> **18 December 2026 (owner).** Cyrite found between systems (a place's reward) goes straight to the purse; it used to fill the
+> dead tank first and was lost (save v30 gives it back). The Thren on the chart follow the purse: full pull at `THREN_CYRITE`
+> (300, `sim/scatter.ts`). The swarm clock inside a system is flat (`swarmGap`). The `thren_smell` card is gone.
+>
 > **28 November 2026 (owner).** Jump fluid is gone from play: a jump takes none, nothing sells, gives or costs it, and it is off
 > the HUD and the objectives (`World.fuel` always reads 0; the hungry relay drinks Cyrite instead). A Jump Gate is open unless
 > a relay or a story place still waits on her (the first system's Ned and letter too): no drive charge, no hold for a call, a

@@ -104,9 +104,13 @@ export function presence(c: Chart, id: string): string[] {
   return out;
 }
 
+/** The Cyrite aboard at which the Thren pull hardest (owner, 18 December 2026: the purse draws them on the chart; the swarm timer is flat). */
+export const THREN_CYRITE = 300;
+
 /**
  * The factions act for `days`. `ship` is where the Wayward is (or is
- * headed, in the lane) and the Cyrite she carries: the Thren follow it.
+ * headed, in the lane) and the Cyrite she carries: the Thren follow it,
+ * harder the nearer `cyrite` is to `tank` (THREN_CYRITE on the journey).
  * Returns what happened.
  */
 export function stepScatter(c: Chart, days: number, rng: Rng, ship: { at: string; cyrite: number; tank: number }): News[] {

@@ -1511,8 +1511,9 @@ export class World implements EncounterHost {
 
   /**
    * The Thren, where the chart has them: a knot of motes (and a web layer
-   * leading, where they are thick), from any side, sooner and oftener the
-   * more Cyrite is aboard. They hold off while a capital ship is engaged.
+   * leading, where they are thick), from any side, oftener where they are
+   * thicker. The Cyrite aboard draws them on the chart (sim/scatter.ts), so a
+   * rich ship lands among more of them. They hold off while a capital ship is engaged.
    */
   private swarm(t: number): void {
     const b = this.bk!, s = this.ship, thren = b.def.thren ?? 0;
@@ -1531,7 +1532,7 @@ export class World implements EncounterHost {
     this.events.push({ type: 'squad', label: 'Thren swarm' });
     // a Sentinel she convinced warns her down the lanes, as the Sentinels used to warn everyone (docs/SENTINELS.md)
     if (t - (b.swarmWarned ?? -Infinity) >= 90 && [...this.flags].some((f) => f.startsWith('relay_') && f.endsWith('_trusted')) && (b.swarmWarned = t) >= 0) this.radioLines(`swarm_warn_${Math.round(t)}`, tr(SENTINEL), 'sentinel', [tr(SWARM_WARN)], 0);
-    b.nextSwarm = t + swarmGap(thren, 0) * this.rng.range(0.8, 1.2);
+    b.nextSwarm = t + swarmGap(thren) * this.rng.range(0.8, 1.2);
   }
 
   /**

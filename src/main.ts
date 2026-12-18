@@ -291,8 +291,8 @@ function boot(review: typeof import('./review') | null): void {
     step = to;
     showResume();
     if (!focus) return;
-    // the step opens on its natural row: Normal for difficulty, Begin is one Down away
-    const first = to === 'diff' ? document.querySelector<HTMLElement>('#mods .dif[aria-checked="true"]') : rows()[0];
+    // the step opens on its natural row: Start for difficulty (the last pick already lit above it), so Enter or a pad's Start begins at once
+    const first = to === 'diff' ? el('d-go') : rows()[0];
     (first ?? rows()[0])?.focus({ preventScroll: true });
   };
   /** A New journey over a saved one: say so before it is begun, never after. */
@@ -300,6 +300,8 @@ function boot(review: typeof import('./review') | null): void {
     const warn = el('sv-keep');
     warn.hidden = !(pick === 'breakout' && liveJourney());
     warn.textContent = t('This will replace your saved journey.');
+    // the one way in from the difficulty step: it says what it starts, and over a saved journey that it starts a new one
+    el('d-go-t').textContent = pick === 'arcade' ? t('Start Arcade') : liveJourney() ? t('Start a new journey') : t('Start Story');
   };
   /** Where the journey stands, in two quiet lines under the word: the region and day, then the next stop. */
   const paintJourney = (live: Journey | null) => {
@@ -527,7 +529,7 @@ function boot(review: typeof import('./review') | null): void {
     if (!started && pick === 'arcade') { world.restart({ survival: profile.arcadeSurvival, mode: 'arcade', carry: null }); stageSky(); }
     showBrief();
     showResume();
-  }, () => launch(pick));
+  });
   // Docking from flight: the port's screen waits a beat while the view settles into the station's floodlights (render/sector.ts);
   // not when coming back from the refit bay, and not with reduced motion
   let dockAt = -1, lastPhase = world.phase;
@@ -1091,6 +1093,7 @@ function boot(review: typeof import('./review') | null): void {
     if (world.mode !== 'arcade' || world.survival.id !== profile.arcadeSurvival) { world.restart({ survival: profile.arcadeSurvival, mode: 'arcade', carry: null }); stageSky(); }
   });
   press('m-settings', () => showStep('set'));
+  press('d-go', () => launch(pick));
   press('d-back', () => showStep('menu'));
   press('s-back', () => showStep('menu'));
   press('s-saver', () => setSaver(!saver));

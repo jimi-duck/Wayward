@@ -8,7 +8,7 @@ import { World } from '../src/sim/world';
 // The rising Thren (docs/STORY_DIRECTION.md §3): mining draws them, and gunfire draws more.
 describe('the rising Thren', () => {
   it('brings the next knot sooner after gunfire than any swarm gap would', () => {
-    for (const thren of [0.3, 0.6, 1]) expect(SWARM_DRAWN).toBeLessThan(swarmGap(thren, 0));
+    for (const thren of [0.3, 0.6, 1]) expect(SWARM_DRAWN).toBeLessThan(swarmGap(thren));
   });
 
   it('draws one knot at a time: firing on, it brings no more until the Thren are gone', () => {

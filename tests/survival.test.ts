@@ -515,16 +515,14 @@ describe('the economy', () => {
     expect(a).toEqual(b);
   });
 
-  it('keeps Drifter generous but not free: its Cyrite is richer, its jumps cheaper, and neither is without limit', () => {
+  it('keeps Drifter generous but not free: its stores are richer, its lanes cheaper, and neither is without limit', () => {
     const d = newJourney(7, false, 'three', 'drifter'), p = newJourney(7);
-    expect(d.carry.fuel).toBeGreaterThan(p.carry.fuel);
     expect(d.carry.supplies).toBeGreaterThan(p.carry.supplies);
     // cheaper lanes, but a lane always costs something, and a jump to the next system is still more than the opening tank gave Prospector
     for (const [i, r] of d.chart.routes.entries()) {
       expect(r.cyrite).toBeLessThan(p.chart.routes[i]!.cyrite);
       expect(r.cyrite).toBeGreaterThanOrEqual(8);
     }
-    expect(d.carry.fuel).toBeLessThan(Math.min(...d.chart.routes.map((r) => r.cyrite)) * 2);
   });
 });
 
@@ -666,12 +664,12 @@ describe('the voyage', () => {
     return { ended: 'jumped' as const, time: 120, carry: { ...j.carry }, run, calloway: false, callowayBeaten: false, huntDelay: 0, stall: 0, captain: null, notice: {}, ...o };
   };
 
-  it('starts every mode with its own tank, galley and spares', () => {
+  it('starts every mode with its own galley and spares, and nothing in a tank', () => {
     for (const id of SURVIVAL_IDS) {
       const j = newJourney(7, false, 'three', id), K = SURVIVAL[id].voyage.start;
-      expect(j.carry).toMatchObject({ cyrite: 0, fuel: K.cyrite, supplies: K.supplies });
+      expect(j.carry).toMatchObject({ cyrite: 0, fuel: 0, supplies: K.supplies });
     }
-    expect(newJourney(7).carry).toMatchObject({ cyrite: 0, fuel: START_CYRITE, supplies: SUPPLIES_START });
+    expect(newJourney(7).carry).toMatchObject({ cyrite: 0, fuel: 0, supplies: SUPPLIES_START });
   });
 
   it('prices the lanes by the mode, once, and the opening lane too', () => {
@@ -760,14 +758,8 @@ describe('a mode that is playable', () => {
     }
   });
 
-  it('never starts a journey short of what its first lane asks, unless it has to mine for it', () => {
-    for (const id of SURVIVAL_IDS) {
-      const j = newJourney(7, false, 'three', id);
-      const first = sortieDef(j).jumpCost;
-      // the opening tank is a start, not the jump: the first Cyrite is to be found, in every mode
-      expect(j.carry.fuel, id).toBeLessThan(first + 1);
-      expect(j.carry.fuel, id).toBeGreaterThan(0);
-    }
+  it('starts every journey with nothing in a tank: a jump burns nothing, and the first Cyrite is to be found', () => {
+    for (const id of SURVIVAL_IDS) expect(newJourney(7, false, 'three', id).carry.fuel, id).toBe(0);
   });
 
   it('is not unwinnable by hunger: every mode begins with food for the first jump', () => {

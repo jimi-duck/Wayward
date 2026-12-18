@@ -10,7 +10,7 @@ import { newNotice } from '../sim/notice';
 import { VERSION, joinHubs, type Journey } from '../sim/journey';
 import { pending } from '../sim/endings';
 import { stockLevels } from '../sim/bay';
-import { SUPPLIES_MAX } from '../sim/breakout';
+import { SUPPLIES_MAX, holdMax } from '../sim/breakout';
 import { SCRAP_PRICE } from '../content/systems';
 import { survivalOf } from '../content/survival';
 import { atChapter } from '../sim/chapters';
@@ -116,6 +116,9 @@ export function migrate(raw: unknown): Journey | null {
   if (j.version < 28) shortBreathers(j as Journey);
   // 28 → 29: the road's gates are close (5.5 to 6.5 km); a road chart's lanes are folded in as a new one's are
   if (j.version < 29 && (j as Journey).chart.regionSet === 'road') for (const s of (j as Journey).chart.systems) s.lane = roadLane('road', s.lane);
+  // 29 → 30: jump fluid left play on 28 November 2026, but the journey still banked found Cyrite into the tank first, where the next
+  // system dropped it. What a save still holds there comes back to the purse, and the tank stays empty
+  if (j.version < 30) emptyTank(j.carry as unknown as Record<string, unknown>);
   // ADA-1 (sentient-ship plan, owner 2026-11-27; no change of shape, so no new version): a journey that read the grandmother's old letter
   // before the ship had a voice gets her one-time card on the road (content/script/core.ts core_catchup)
   const fl = (j as Journey).carry.flags;
@@ -172,6 +175,13 @@ function driveTank(c: Record<string, number>): void {
   const r = refine(0, 0, TANK_MAX, all);
   c.fuel = r.fuel;
   c.cyrite = r.purse;
+}
+
+function emptyTank(c: Record<string, unknown>): void {
+  const fluid = Math.max(0, Number(c.fuel) || 0);
+  const flags = Array.isArray(c.flags) ? (c.flags as string[]) : [];
+  c.cyrite = Math.min(holdMax(flags), (Number(c.cyrite) || 0) + fluid);
+  c.fuel = 0;
 }
 
 function oneEconomy(j: Old): void {

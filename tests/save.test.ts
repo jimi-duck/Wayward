@@ -72,7 +72,7 @@ describe('a journey saved before the overcharge was removed (version 9 and older
     expect(back.carry.cyrite + back.carry.fuel).toBeGreaterThanOrEqual(40);
   });
 
-  it('splits an old save\'s Cyrite into the new drive tank and the purse (version 14 and older)', () => {
+  it('keeps all of an old save\'s Cyrite in the purse, though it passed through a tank (version 14 to 29)', () => {
     const at = (cyrite: number) => {
       const j = newJourney(4) as unknown as { version: number; carry: { cyrite: number; fuel?: number } };
       j.version = 14;
@@ -80,11 +80,10 @@ describe('a journey saved before the overcharge was removed (version 9 and older
       delete j.carry.fuel;
       return migrate(JSON.parse(JSON.stringify(j)))!;
     };
-    // a small hold goes wholly to the tank, as the jump's fuel always was
-    expect(at(6).carry).toMatchObject({ fuel: 6, cyrite: 0 });
-    // a big one fills the tank and the rest is the purse: nothing is lost
+    // v15 put the jump's share in a drive tank; v30 gives it back now that jumps burn nothing: nothing is lost either way
+    expect(at(6).carry).toMatchObject({ fuel: 0, cyrite: 6 });
     const big = at(100);
-    expect(big.carry).toMatchObject({ fuel: TANK_MAX, cyrite: 100 - TANK_MAX });
+    expect(big.carry).toMatchObject({ fuel: 0, cyrite: 100 });
     expect(big.version).toBe(VERSION);
   });
 
