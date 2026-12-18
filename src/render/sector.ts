@@ -4,10 +4,11 @@ import { rebakeGas } from './gas';
 import { rebakeAtlas } from './puffs';
 import { COSMETICS } from '../content/unlocks';
 import { clamp, lerp } from '../core/math';
-import { HOLD_MAX, JUMP_T, type SortieDef } from '../sim/breakout';
+import { HOLD_MAX, JUMP_T, relayKey, relayOf, type SortieDef } from '../sim/breakout';
 import type { GameEvent } from '../sim/events';
 import { setLightLevel, setLiveryBlend, setMark } from './wayward';
 import { RenameReveal } from './reveal';
+import { WitnessShot } from './witness';
 import { painted, YARD_ZAP } from '../sim/postjump';
 import { SceneArc } from './scenes';
 import type { AlienKind, Faction } from '../sim/enemies';
@@ -159,6 +160,11 @@ export class Sector {
   private pinned = false;
   reduceMotion = false;
   private readonly reveal = new RenameReveal();
+  /** The Sentinel wake shot (render/witness.ts), and its relay's flag as last seen. */
+  private readonly witness = new WitnessShot();
+  private relayLit = false;
+  private relayLitT = -1;
+  private witnessRun: unknown = null;
   /** A story scene that holds the camera on her flank while it plays ('ending': the Threshold panel; render/scenes.ts). */
   storyScene: 'ending' | null = null;
   private readonly sceneArc = new SceneArc();
@@ -734,6 +740,25 @@ export class Sector {
     return best;
   }
 
+  /**
+   * A Sentinel she has convinced, waking: the camera turns to its mast for a few seconds (render/witness.ts). Waking is the hearing's
+   * trust phase, or the relay's flag lighting without a forced override (a relay woken by the uplink alone), for three seconds.
+   */
+  private watchSentinel(world: World, uiDt: number): void {
+    const b = world.bk, relay = b ? relayOf(b) : null;
+    const lit = !!b && !!relay && world.flags.has(relayKey(b.def));
+    // a new system: a relay already lit there is not news
+    if (this.witnessRun !== world.run) { this.witnessRun = world.run; this.relayLit = lit; this.relayLitT = -1; this.witness.reset(); }
+    if (lit && !this.relayLit && !world.sentinelForced) this.relayLitT = 0;
+    this.relayLit = lit;
+    if (this.relayLitT >= 0 && (this.relayLitT += uiDt) > 3) this.relayLitT = -1;
+    const waking = !!relay && (world.sentinelPhase === 'trust' || this.relayLitT >= 0);
+    this.rig.witnessAim = relay ? { x: relay.x, z: relay.z } : null;
+    this.rig.witness = this.witness.update({
+      waking, calm: !inFight(world), paused: world.phase !== 'play' || this.console !== null, reduced: this.reduceMotion,
+    }, uiDt);
+  }
+
   /** The arrival sweep's share of the shot, 1 to 0: a beat held wide, then an easy swing in behind the ship. A fight or a pop-up cuts it short. */
   private arriveSweep(world: World, dt: number): number {
     if (this.arriveT < 0) return 0;
@@ -789,7 +814,7 @@ export class Sector {
       this.arriveT = this.jumpSeen && world.bk && !this.reduceMotion ? 0 : -1;
       this.jumpSeen = false;
     }
-    if (this.seenWorld !== world) { this.seenWorld = world; this.reveal.reset(); }
+    if (this.seenWorld !== world) { this.seenWorld = world; this.reveal.reset(); this.witness.reset(); this.relayLit = true; }
     const wt = this.jumpClock(world, s);
     const subject = this.subject;
     subject.x = s.x; subject.z = s.z; subject.heading = s.heading; subject.yawRate = s.yawRate;
@@ -846,6 +871,7 @@ export class Sector {
     setLightLevel(world.yardPhase === 3 ? 0 : zap > 0 && Math.sin(tt * 37) * Math.sin(tt * 13) < zap * 0.8 - 0.3 ? 0.15 : 1);
     setLiveryBlend(rv.livery);
     this.rig.reveal = Math.max(rv.arc, this.sceneArc.update(this.storyScene !== null, uiDt, this.reduceMotion));
+    this.watchSentinel(world, uiDt);
     this.ship.update(s, dt, this.reduceMotion);
     this.rocks.update(world.field.rocks, world.field.bulwarks, alpha, dt, this.rig.target.x, this.rig.target.z);
     this.env.belt.update(this.rig.camera, this.rig.target.x, this.rig.target.z, dt, !this.reduceMotion, world.field.rocks.length);

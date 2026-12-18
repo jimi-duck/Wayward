@@ -60,6 +60,11 @@ const REVEAL_PULL = 0.35;
 const ARRIVE_ARC = MathUtils.degToRad(120);
 const ARRIVE_ELEV = MathUtils.degToRad(12);
 const ARRIVE_PULL = 1.1;
+/** A Sentinel waking (render/witness.ts): further off and low, turned from behind her toward the mast, so it stands up past her. */
+const WITNESS_PULL = 1;
+const WITNESS_ELEV = MathUtils.degToRad(6);
+/** ...and it tilts up this far, so the mast's top is in the picture and she sits low under it. */
+const WITNESS_LOOKUP = MathUtils.degToRad(9);
 /** Photo mode: further off and lower. */
 const PHOTO_PULL = 0.45;
 const PHOTO_ELEV = MathUtils.degToRad(12);
@@ -129,6 +134,9 @@ export class CameraRig {
   aim: { x: number; z: number } | null = null;
   /** Radians the arrival's opening shot stands round to the side; render/sector.ts picks the side the rock leaves open. */
   arriveArc = ARRIVE_ARC;
+  /** 0 to 1: the Sentinel wake shot (render/witness.ts), and the mast it turns toward. */
+  witness = 0;
+  witnessAim: { x: number; z: number } | null = null;
   /** Radians the shot has drifted round the ship (a paused world, photo mode: render/sector.ts). */
   drift = 0;
   /** 0 to 1: photo mode's framing, a little further off and lower, so more of the sky shows. */
@@ -212,7 +220,8 @@ export class CameraRig {
     this.punchWant = Math.max(0, this.punchWant - 1.6 * dt);
     this.punchNow += (this.punchWant - this.punchNow) * Math.min(1, (this.punchWant > this.punchNow ? 14 : 2.6) * dt);
     // the cockpit gives way to the chase rig for a jump, the reveal, an arrival, photo mode and the bay
-    const moment = Math.max(lens, this.reveal, this.arrive, this.photo, this.bay);
+    const witness = this.witnessAim ? this.witness : 0;
+    const moment = Math.max(lens, this.reveal, this.arrive, this.photo, this.bay, witness);
     const seatWant = this.view === 'cockpit' ? 1 - moment : 0;
     if (this.view !== this.seen) { this.seen = this.view; this.seat = seatWant; }
     this.seat += (seatWant - this.seat) * Math.min(1, (seatWant < this.seat && moment > 0 ? 12 : 4) * dt);
@@ -225,16 +234,18 @@ export class CameraRig {
       this.applyOffset();
     }
     const tanV = Math.tan(MathUtils.degToRad(vfov) / 2);
-    const dist = (Math.max(F.h / (2 * tanV), F.w / (2 * tanV * this.aspect)) + (reduceMotion ? 0 : this.recoil)) * this.zoomNow * this.pull * (1 - 0.12 * this.bay) * (1 + (reduceMotion ? 0 : WARP_PULL * lens)) * (1 + REVEAL_PULL * this.reveal) * (1 + ARRIVE_PULL * this.arrive) * (1 + PHOTO_PULL * this.photo);
+    const dist = (Math.max(F.h / (2 * tanV), F.w / (2 * tanV * this.aspect)) + (reduceMotion ? 0 : this.recoil)) * this.zoomNow * this.pull * (1 - 0.12 * this.bay) * (1 + (reduceMotion ? 0 : WARP_PULL * lens)) * (1 + REVEAL_PULL * this.reveal) * (1 + ARRIVE_PULL * this.arrive) * (1 + PHOTO_PULL * this.photo) * (1 + WITNESS_PULL * witness);
 
     // forward along the yaw, and the camera behind and above
     let yaw = this.yaw + REVEAL_ARC * this.reveal + (this.aim ? 0 : this.arriveArc * this.arrive) + this.drift;
     // an arrival with a place to see: the shot looks from behind her toward it, so it stands up in the picture past her
     if (this.aim && this.arrive > 0) yaw += angleDelta(yaw, Math.atan2(-(this.aim.z - this.target.z), this.aim.x - this.target.x)) * this.arrive;
+    // a Sentinel waking: the same, toward its mast
+    if (this.witnessAim && witness > 0) yaw += angleDelta(yaw, Math.atan2(-(this.witnessAim.z - this.target.z), this.witnessAim.x - this.target.x)) * witness;
     const fx = Math.cos(yaw), fz = -Math.sin(yaw);
     // the ship keeps its place in the picture (ELEV - PITCH below the middle) while the camera moves for a jump, a reveal or a photo
     const E = MathUtils.degToRad(F.elev), P = MathUtils.degToRad(F.pitch);
-    const elev = E + (WARP_ELEV - E) * lens + (REVEAL_ELEV - E) * this.reveal + (ARRIVE_ELEV - E) * this.arrive + (PHOTO_ELEV - E) * this.photo, pitch = P + (elev - E);
+    const elev = E + (WARP_ELEV - E) * lens + (REVEAL_ELEV - E) * this.reveal + (ARRIVE_ELEV - E) * this.arrive + (PHOTO_ELEV - E) * this.photo + (WITNESS_ELEV - E) * witness, pitch = P + (elev - E) - WITNESS_LOOKUP * witness;
     const back = Math.cos(elev) * dist, up = Math.sin(elev) * dist;
     let px = this.target.x - fx * back, py = up, pz = this.target.z - fz * back;
     this.trauma = Math.max(0, this.trauma - 1.8 * dt);
