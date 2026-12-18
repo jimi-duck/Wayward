@@ -197,6 +197,7 @@ export class Targeting {
     }
 
     // otherwise the best hull toward the nose; loose rock is never a target, a breakable one (a relay's buried rock, or any bulwark she has hurt) is, after the hulls
+    const story = world.mode === 'breakout';
     const scoreOf = (p: Pick): number => {
       const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz);
       const off = Math.abs(angleDelta(heading, Math.atan2(-dz, dx)));
@@ -204,6 +205,8 @@ export class Targeting {
       // what is shooting at her comes first: a boss, then a hull that is fighting; a bystander (civilian, patrol, a hull
       // that has not turned on her) or a rock counts further off, so the brackets never jump to a trader in front of a raider
       const calm = p.kind === 'hull' && !world.committed(p.ref as Alien);
+      // the Story brackets a bystander only close by: a far trader is the radar's, not a second mark on screen (review 2026-12-18)
+      if (calm && story && d > IDENT_RANGE) return Infinity;
       return d * (1 + off * 1.5) * (p.kind === 'boss' ? 0.6 : p.kind === 'rock' ? 1.6 : calm ? 2.2 : 1);
     };
     const candidates: Pick[] = [];
@@ -429,7 +432,8 @@ export class Targeting {
           // one target (owner, 22 November 2026): the lead is named in the goal colour; every other place is a small quiet mark, named only close by
           const pri = primary(wp.x, wp.z);
           // the Story (the owner's HUD & Navigation brief): the course has a diamond bracket and its range under it; every other place is its symbol alone, named close by
-          if (story) { put(wp.x, 0.5, wp.z, pri ? 'm dia obj far pri crs' : `m dia obj far side s-${symAt(world, wp)}`, pri ? `${range(d)}${gateClock(world, wp.kind)}` : d < SIDE_NAMED ? tr(wp.name) : ''); continue; }
+          // one marker at a time (review 2026-12-18): another place shows only close by, named; far off it is the radar's and the edge's
+          if (story) { if (pri) put(wp.x, 0.5, wp.z, 'm dia obj far pri crs', `${range(d)}${gateClock(world, wp.kind)}`); else if (d < SIDE_NAMED) put(wp.x, 0.5, wp.z, `m dia obj far side s-${symAt(world, wp)}`, tr(wp.name)); continue; }
           put(wp.x, 0.5, wp.z, pri ? 'm dia obj far pri' : 'm dia obj far side', pri || d < SIDE_NAMED ? `${tr(wp.name)}\n${range(d)}${gateClock(world, wp.kind)}` : '');
         }
       }

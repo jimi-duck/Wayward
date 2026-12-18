@@ -1063,6 +1063,8 @@ const RING_F = /* glsl */ `
   }`;
 
 const UP = new Vector3(0, 1, 0);
+/** A moon's phase range (radians, angle at the moon between camera and sun): half lit to a fat crescent. */
+const MOON_PHASE = [1.45, 2.05] as const;
 /** The far worlds' clock: clouds drift, a giant's bands slide (FarBodies.tick; reduced motion holds it). */
 const PLANET_CLOCK = { value: 0 };
 /** The flare's ghosts: how far along to the sun's mirror (0 the sun, 1 the mirror), size (of D), strength. */
@@ -1281,6 +1283,14 @@ export class FarBodies {
         });
         const moon = new Mesh(new SphereGeometry(rad * (0.06 + r() * 0.05), 32, 16), moonMat);
         moon.position.copy(dirOf(pl.az + (r() < 0.5 ? -1 : 1) * pl.size * (1.6 + r() * 0.8), pl.el + (r() - 0.3) * pl.size).multiplyScalar(Dp * 0.96));
+        // the moon's own light: a half to a fat crescent, lit from the sun's side of the picture (with its parent's light it often
+        // sat full and flat, lit from behind the camera, review 2026-12-18). No draw from r(), so the seeded sky stays as it was.
+        const mc = moon.position.clone().normalize().negate();
+        const mu = this.sun.clone().addScaledVector(mc, -this.sun.dot(mc));
+        if (mu.lengthSq() < 1e-4) mu.copy(UP).addScaledVector(mc, -mc.y);
+        const mph = MOON_PHASE[0] + (sky.seed % 7) / 6 * (MOON_PHASE[1] - MOON_PHASE[0]);
+        moonMat.uniforms.uL = { value: mc.clone().multiplyScalar(Math.cos(mph)).addScaledVector(mu.normalize(), Math.sin(mph)) };
+        moonMat.uniforms.uLo = { value: (moonMat.uniforms.uL.value as Vector3).clone() };
         this.group.add(moon);
         this.mats.push(moonMat);
       }

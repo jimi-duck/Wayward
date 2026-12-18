@@ -58,6 +58,8 @@ function materials(hits: Hit[]): Record<string, Material> {
     // white navigation lights, tiny, under the bloom line
     nav: new MeshBasicMaterial({ color: new Color(1.7, 1.8, 1.9), toneMapped: false }),
     blue: new MeshBasicMaterial({ color: new Color(0.55, 1.2, 2.1), toneMapped: false }),
+    // the pale ring round each drive's throat: under the bloom line, so the drive face is not the brightest thing in frame
+    throat: new MeshBasicMaterial({ color: new Color(0.3, 0.62, 1.05), toneMapped: false }),
     // the bridge's visor slits: warm amber cabin light, under the bloom line
     visor: new MeshBasicMaterial({ color: VISOR.clone(), toneMapped: false }),
     decal: new MeshStandardMaterial({
@@ -698,7 +700,7 @@ function drum(k: Kit, rnd: Rnd, z: number): Nozzle {
   k.ring('dark', R * 1.12, 0.05, [-2.82, y, z], 'x', SEG);
   k.ring('pipe', R * 1.29, 0.042, [-2.91, y, z], 'x', SEG);
   k.ring('hull', R * 1.23, 0.016, [-2.66, y, z], 'x', SEG);
-  k.ring('blue', R * 0.9, 0.016, [-2.84, y, z], 'x', 28);
+  k.ring('throat', R * 0.9, 0.016, [-2.84, y, z], 'x', 28);
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2 + 0.26;
     k.box('dark', [0.04, R * 0.6, 0.035], [-2.62, y + Math.cos(a) * R * 0.62, z + Math.sin(a) * R * 0.62], [a, 0, 0]);
@@ -710,7 +712,7 @@ function drum(k: Kit, rnd: Rnd, z: number): Nozzle {
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2;
     k.box('dark', [0.13, R * 0.24, 0.06], [-2.83, y + Math.cos(a) * R * 0.96, z + Math.sin(a) * R * 0.96], [a, 0, 0]);
-    if (i % 5 === 0) k.box('blue', [0.01, R * 0.1, 0.03], [-2.86, y + Math.cos(a + 0.31) * R * 0.88, z + Math.sin(a + 0.31) * R * 0.88], [a + 0.31, 0, 0]);
+    if (i % 5 === 0) k.box('throat', [0.01, R * 0.1, 0.03], [-2.86, y + Math.cos(a + 0.31) * R * 0.88, z + Math.sin(a + 0.31) * R * 0.88], [a + 0.31, 0, 0]);
   }
   // on the drum: a pipe run along its crown, utility modules, stencils, lamps
   const crown = R * 1.06;

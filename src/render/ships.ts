@@ -18,12 +18,14 @@ import { animateLamps, buildWayward, MODEL_SCALE, setCargo, setDamage, setFit, s
 /** Engines: white-hot at the core, ion blue in the bell. */
 const CORE = new Color(1.9, 3.0, 4.4);
 const BELL = new Color(0.16, 0.85, 3.3);
-const HALO = new Color(0.07, 0.33, 1.4);
+/** The soft glow round each nozzle: the bell at 0.26 (was 0.42; the drives were the brightest thing on screen, review 2026-12-18). */
+const HALO = new Color(0.04, 0.22, 0.86);
 
 /**
  * The drive's face, looking in: a dark recessed throat, a ring of twelve segments that chase round on the throttle, slow stator vanes
  * turning in front of a deep blue core, and a small hot centre that only whitens at full burn. Colours come from the engine's
- * (stock or cosmetic) core and bell, and stay under the bloom ceiling so the metal round it keeps its shape.
+ * (stock or cosmetic) core and bell, and stay under the bloom ceiling so the metal round it keeps its shape. The ring burns at about
+ * half what it did before the 2026-12-18 review, so the heat reads in the plume and the sun stays the brightest thing in the frame.
  */
 function driveMaterial(): ShaderMaterial {
   return new ShaderMaterial({
@@ -49,14 +51,14 @@ function driveMaterial(): ShaderMaterial {
         float band = smoothstep(0.64, 0.68, r) * (1.0 - smoothstep(0.8, 0.84, r));
         float chase = 0.5 + 0.5 * cos(a * 2.0 - uTime * (1.2 + 3.2 * h) + uPhase);
         float cellLife = 0.55 + 0.45 * pow(chase, 2.0);
-        col += uBell * band * cell * cellLife * (0.3 + 0.38 * live + uKick * 0.3);
+        col += uBell * band * cell * cellLife * (0.08 + 0.12 * live + uKick * 0.14);
         // a thin bright lip inside the ring, unbroken
-        col += uBell * smoothstep(0.855, 0.87, r) * (1.0 - smoothstep(0.87, 0.89, r)) * 0.22 * live;
+        col += uBell * smoothstep(0.855, 0.87, r) * (1.0 - smoothstep(0.87, 0.89, r)) * 0.1 * live;
         // stator vanes, slowly turning: dark blades across the lit core
         float turn = uTime * (0.35 + 1.5 * h);
         float vane = smoothstep(0.34, 0.5, abs(sin((a + turn) * 3.0)));
         float core = (1.0 - smoothstep(0.0, 0.62, r));
-        col += mix(uBell, uCore, smoothstep(0.35, 0.0, r)) * core * core * mix(0.35, 1.0, vane) * (0.14 + 0.28 * live + uKick * 0.25);
+        col += mix(uBell, uCore, smoothstep(0.35, 0.0, r)) * core * core * mix(0.35, 1.0, vane) * (0.1 + 0.2 * live + uKick * 0.2);
         // the white-hot centre only on the throttle
         col += uCore * pow(1.0 - smoothstep(0.0, 0.22, r), 2.0) * (0.06 + 0.3 * h + uKick * 0.3);
         col *= 1.0 - smoothstep(0.93, 1.0, r) * 0.85;
@@ -97,7 +99,7 @@ function plumeMaterial(inner: boolean): ShaderMaterial {
           // the hot core: shock diamonds standing in the first third, fading out fast
           // the diamonds only stand out under a hard burn: at idle the core is a smooth, short blue-white
           float diamonds = mix(1.0, 0.55 + 0.45 * cos(along * 30.0 - uTime * 2.0 + sin(uTime * 9.0)), smoothstep(0.35, 1.0, uHeat));
-          float a = pow(max(1.0 - along, 0.0), 2.4) * mix(0.38, 1.0, pow(face, 1.3)) * diamonds * flick * heat * 0.6;
+          float a = pow(max(1.0 - along, 0.0), 2.4) * mix(0.38, 1.0, pow(face, 1.3)) * diamonds * flick * heat * 0.75;
           gl_FragColor = vec4(uCore * a, a);
           return;
         }
@@ -536,7 +538,7 @@ export class ShipView {
     this.core.setRGB(...core);
     this.bell.setRGB(...bell);
     setHullGlow(bell);
-    this.halo.setRGB(bell[0] * 0.42, bell[1] * 0.42, bell[2] * 0.42);
+    this.halo.setRGB(bell[0] * 0.26, bell[1] * 0.26, bell[2] * 0.26);
     for (const m of this.plumeMats) { m.uniforms.uCore!.value = this.core; m.uniforms.uBell!.value = this.bell; }
     for (const e of this.engines) {
       e.mat.uniforms.uCore!.value = this.core; e.mat.uniforms.uBell!.value = this.bell;
