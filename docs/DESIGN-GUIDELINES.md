@@ -473,3 +473,19 @@ At the end of an Arcade or Survival run (`ui/panels.ts` SummaryPanel, `src/style
 - Play again (amber, full width), then Settings and Exit to menu. Settings lends the pause menu's settings face to the panel; Back or Escape returns.
 - The difficulty sits in the top-right pill; a tip runs along the foot.
 - Phones on their side put the three buttons in one row and hide the unlocks; it fits 568 x 320 without scrolling.
+
+## Story places answer her (17 December 2026)
+
+Every story place runs Approach, Recognition, Interaction, Response, Result, Next step (owner brief, 17 December 2026; audit
+https://claude.ai/artifact/Tn9WvvT898fXJii1ue74yw).
+
+- **Recognition.** Flying within `FOUND_R` of a fixed place raises one teal notice: its name and its `found` line.
+- **Nothing vanishes.** A fixed place (wreck, moot, relay, spiral) stays in the sky once reached, spent (`World.spentPlaces`,
+  rebuilt from flags on load). Only pickups come aboard, and ships leave by jumping (`hullJumped`), never by being deleted.
+- **The response comes there.** A card earned at a place, or set off by the answer to the card before it, opens at once, not
+  behind a fight or the 20 s card gap. If a fight holds it, the objective's sub-line says who will call (`World.callDue`).
+- **Heard where it happens.** A card of this stop that is due opens at the Jump Gate before the jump; notices and radio about
+  this system are not carried into the next (they go to the log as Missed).
+- **Next step.** A job that is done says how to finish (a survey: fly clear of the pull); a follow job says how close she is.
+- Kessler's Wreck: Dov's card, hold by the wreck while he cuts (`bk_cut`), the recorder comes across (`bk_recorder`), Ada's
+  recording plays there. The pilot `tools/interaction.pilot.ts` logs silence, removals and stalls per stop.

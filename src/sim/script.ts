@@ -125,7 +125,9 @@ export class Script {
   private readonly atPlace: Row[];
   private readonly mine: Row[];
   /** Triggered, waiting their turn (row ids). */
-  private queue: Array<{ id: string; at: number; carried: boolean }> = [];
+  private queue: Array<{ id: string; at: number; carried: boolean; follow?: boolean }> = [];
+  /** When the last card was answered: a card set off by that answer follows it at once (a chained beat). */
+  private answeredAt = -Infinity;
   /** Triggered or played this sortie, and when each was played. */
   private fired = new Set<string>();
   private playedAt: Map<string, number>;
@@ -243,6 +245,39 @@ export class Script {
       && this.cond(r, flags, tank) && (this.fired.has(r.id) || this.due(r, flags, tank)));
   }
 
+  /**
+   * At the Jump Gate, as she flies through: a card of this stop already due (out with the desk, or waiting its turn) is handed over now, to
+   * open before the jump, so a beat is heard where it happens and not a system later (owner, 17 December 2026). Nothing new holds the gate.
+   */
+  dueAtGate(t: number): string | null {
+    if (this.holding) return this.holding.card;
+    const i = this.queue.findIndex((q) => { const r = this.all.get(q.id); return !!r && 'card' in r.do && (r.stop === this.stop || q.carried); });
+    if (i < 0) return null;
+    const q = this.queue.splice(i, 1)[0]!, r = this.all.get(q.id)!;
+    if (!('card' in r.do)) return null;
+    this.playedAt.set(r.id, t);
+    this.last = t;
+    this.holding = { row: r.id, card: r.do.card };
+    return r.do.card;
+  }
+
+  /**
+   * The jump: notices and radio lines still waiting here are about here (an arrival, a council, a place she has left), so they are not
+   * carried into the next system; main beats and cards are. Returns the lines dropped, for the log (World.unheard).
+   */
+  dropLocal(): Row[] {
+    const out: Row[] = [];
+    this.queue = this.queue.filter((q) => {
+      const r = this.all.get(q.id);
+      if (!r || r.main || r.stop === '*' || !('notice' in r.do || 'radio' in r.do)) return true;
+      this.fired.add(r.id);
+      this.seen.add(r.id);
+      out.push(r);
+      return false;
+    });
+    return out;
+  }
+
   /** Whether this stop has a main beat at all (played on an earlier visit or not). */
   hasMains(): boolean { return [...this.all.values()].some((r) => r.main && r.stop === this.stop); }
 
@@ -314,18 +349,21 @@ export class Script {
       this.fired.add(r.id);
       if (r.wall) out.push({ wall: r.wall });
       const d = r.do;
-      if ('objective' in d) { out.push({ objective: { ...d.objective, from: r.on.on } }); play(r.id); } else if ('wall' in d || 'pursuit' in d || 'chase' in d) { out.push(d); play(r.id); } else this.queue.push({ id: r.id, at: c.t, carried: false });
+      // a card set off by the answer to the card before it (its flag, or the row it follows) is the same scene going on: it follows at once
+      // (owner, 17 December 2026: the Aster's recording played two systems after Dov cut it free)
+      const follow = 'card' in d && (r.on.on === 'flag' || r.on.on === 'after') && ((!!this.holding && c.cardDone(this.holding.card)) || c.t - this.answeredAt < 1.5);
+      if ('objective' in d) { out.push({ objective: { ...d.objective, from: r.on.on } }); play(r.id); } else if ('wall' in d || 'pursuit' in d || 'chase' in d) { out.push(d); play(r.id); } else this.queue.push({ id: r.id, at: c.t, carried: false, ...(follow ? { follow: true } : {}) });
     }
     // flavour that waited too long
     this.queue = this.queue.filter((q) => { const s = this.all.get(q.id)?.stale; return s === undefined || c.t - q.at < s; });
     // the queue, one at a time
-    if (this.holding) { if (!c.cardDone(this.holding.card)) return out; this.seen.add(this.holding.row); this.holding = null; this.last = c.t; }
+    if (this.holding) { if (!c.cardDone(this.holding.card)) return out; this.seen.add(this.holding.row); this.holding = null; this.last = c.t; this.answeredAt = c.t; }
     // a line overtaken by what she did while it waited (a backstory the council's card now tells) is dropped; a main beat never is
     this.queue = this.queue.filter((q) => !this.outdated(q.id, c.flags));
     // a cue goes first, without the gap; a card she has just earned at a story place goes ahead of everything (she is there, waiting for it)
     const cue = this.queue.findIndex((q) => CUES.has(q.id));
     if (cue > 0) this.queue.unshift(...this.queue.splice(cue, 1));
-    const won = this.queue.findIndex((q) => { const r = this.all.get(q.id); return !!r && 'card' in r.do && r.on.on === 'place' && !q.carried; });
+    const won = this.queue.findIndex((q) => { const r = this.all.get(q.id); return !!r && 'card' in r.do && ((r.on.on === 'place' && !q.carried) || !!q.follow); });
     if (won > 0) this.queue.unshift(...this.queue.splice(won, 1));
     const head = this.queue[0];
     if (!head || (c.t - this.last < GAP && !CUES.has(head.id) && won < 0)) return out;
@@ -335,7 +373,7 @@ export class Script {
     // a carried row waits for a free moment, as does any card
     // (an urgent row does not wait for a free moment in a fight, which may never end; out of one, it waits like the rest)
     // a card earned at a story place opens there, at once: the player has just done the thing, and is waiting for it
-    const earned = 'card' in row.do && row.on.on === 'place' && !head.carried;
+    const earned = 'card' in row.do && ((row.on.on === 'place' && !head.carried) || !!head.follow);
     if (!quiet || ((head.carried || 'card' in row.do) && !c.free && !earned && !(row.urgent && c.busy === 'fight'))) return out;
     this.queue.shift();
     // a card counts as played once it is answered, so a jump before then carries it

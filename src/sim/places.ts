@@ -48,12 +48,18 @@ export interface StoryPlaceDef {
   skip?: string[];
   /** What to do there, for the HUD (English, for t()). */
   verb: string;
+  /** Drawn as this place, the same object at the same spot and angle (a second step at one set piece: cutting the Aster's recorder free). */
+  as?: string;
+  /** A set piece's word as she comes up on it (a notice under its name: what it is, what it is doing), so she knows she has found it. */
+  found?: string;
   /** A hull's hail (a script row): it keeps station ahead of her until the line is heard, then comes alongside. */
   hail?: string;
   /** A pickup on a trail toward the gate (Yard Nine's breaker line): it may stand further out than the first beat. */
   trail?: boolean;
 }
 
+/** Units (1.2 km) at which a set piece is told by name as she comes up on it. */
+export const FOUND_R = 120;
 /** Slow enough to count as holding (units a second). */
 export const HOLD_SLOW = 6;
 /** A pickup comes aboard this close to its centre (units). */
@@ -75,6 +81,10 @@ export const ON_LINE: readonly [number, number] = [150, 210];
 
 /** A hull that comes to her: it flies out, pulls alongside and keeps pace (owner, 23 November 2026: "the story comes to you"). */
 export const meets = (p: StoryPlaceDef): boolean => 'hold' in p.act && (p.look === 'skiff' || p.look === 'ferry');
+/** A set piece that stands where it is (a wreck, the council's rigs, a broken Sentinel): reached, it stays in the sky, spent. */
+export const fixedPlace = (p: StoryPlaceDef): boolean => !meets(p) && !('pickup' in p.act);
+/** A fixed place she has reached: where it stands for the rest of the visit (render/places.ts draws it spent, not gone). */
+export interface SpentPlace { id: string; look: PlaceLook; x: number; z: number }
 /** Handed across from the hull alongside: it flies to her. */
 export const handed = (p: StoryPlaceDef): boolean => 'pickup' in p.act && !p.trail;
 /** Units off her port side a hull keeps while alongside: a ferry is twice a skiff. */

@@ -354,6 +354,8 @@ export class Run {
     }
     // a run for the gate: through it, it is out of reach
     if (this.goal.run && this.state === 'on' && Math.hypot(tg.x - w.bk!.lane.x, tg.z - w.bk!.lane.z) < GATE_OUT) {
+      // it jumps where she can see it, as traffic does (owner, 17 December 2026: a ship she was chasing simply disappeared)
+      w.events.push({ type: 'hullJumped', x: tg.x, z: tg.z });
       w.aliens.splice(w.aliens.indexOf(tg), 1);
       return 'lost';
     }
@@ -510,7 +512,7 @@ export class Run {
       else this.hold = Math.max(0, this.hold - dt);
     }
     this.progress = this.maxReads ? (this.reads + Math.min(1, this.hold / READ_HOLD)) / this.maxReads : 0;
-    this.status = this.reads >= this.maxReads ? t('All readings taken · turn back') : t('Reading {n}/{m} · {d} m', { n: Math.min(this.maxReads, this.reads + 1), m: this.maxReads, d: Math.round(d) });
+    this.status = this.reads >= this.maxReads ? t('All readings taken · fly clear of the pull') : t('Reading {n}/{m} · {d} m', { n: Math.min(this.maxReads, this.reads + 1), m: this.maxReads, d: Math.round(d) });
     // done: every reading in and clear of the pull, or turned back after some
     const clear = d > LEAVE_R || (this.reads >= this.maxReads && d > PULL_R);
     if (clear && this.reads > 0) {
@@ -579,7 +581,14 @@ export class Run {
       case 'strike': case 'defend': { const t0 = this.target; if (t0) this.focus = { x: t0.x, z: t0.z, r: this.state === 'disabled' ? TOW_R : 40 }; break; }
       case 'race': { const p = this.points.find((q) => q.on); if (p) this.focus = { x: p.x, z: p.z, r: BEACON_R }; break; }
       case 'recover': { const s = w.ship; let b = Infinity; for (const p of this.points) { if (!p.on) continue; const d = Math.hypot(p.x - s.x, p.z - s.z); if (d < b) { b = d; this.focus = { x: p.x, z: p.z, r: CACHE_R }; } } break; }
-      case 'survey': this.focus = { x: this.site.x, z: this.site.z, r: (g.rings ?? [250])[0]! }; break;
+      case 'survey': {
+        // every reading in: the marker leads out of the pull, where the job ends (it stayed on the core, so a player on it waited for the clock)
+        if (this.reads >= this.maxReads) {
+          const s = w.ship, dx = s.x - this.site.x, dz = s.z - this.site.z, d = Math.hypot(dx, dz) || 1;
+          this.focus = { x: this.site.x + (dx / d) * (PULL_R + 40), z: this.site.z + (dz / d) * (PULL_R + 40), r: 30 };
+        } else this.focus = { x: this.site.x, z: this.site.z, r: (g.rings ?? [250])[0]! };
+        break;
+      }
       case 'destroy': { const f = this.foes[0]; if (f) this.focus = { x: f.x, z: f.z, r: 60 }; break; }
       default: break;
     }
