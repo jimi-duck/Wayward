@@ -889,6 +889,7 @@ function boot(review: typeof import('./review') | null): void {
       }
       radio.events(events);
       if (world.unheard.length) radio.unheard(world.unheard);
+      if (world.logged.length) radio.logged(world.logged);
       if (input.device === 'touch') {
         haptics.events(events);
         // a roll just began: its cooldown jumped back up

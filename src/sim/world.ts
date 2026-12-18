@@ -25,6 +25,8 @@ import { SCRIPT } from '../content/script';
 const SCRIPT_BY_ID = new Map(SCRIPT.map((r) => [r.id, r]));
 /** Units at which a Thren hull counts as met (World.meetThren): close enough to see on screen. */
 const THREN_SIGHT = 420;
+/** Seconds ADA-1's first word on the Thren waits after another card is answered, so two cards never open back to back. */
+const THREN_AFTER_CARD = 8;
 const THREN_MET = 'thren_met', THREN_SIGHTED = 'thren_sighted';
 /** Seconds after a "Warden key accepted" notice in which the gate's own "Jump Gate open" is not said again. */
 const KEY_TOLD = 20;
@@ -454,6 +456,10 @@ export class World implements EncounterHost {
   floor = new Floor();
   /** Story lines that went unsaid (overtaken by what she did, or left queued at a jump): the app puts them in the log, whole, and marks it (ui/heard.ts). */
   readonly unheard: Array<{ from: string; caller: string; text: string }> = [];
+  /** Quiet entries for the line log only, never said (a dead gate she flew past): the app drains it (ui/radio.ts logged). */
+  readonly logged: Array<{ from: string; caller: string; text: string }> = [];
+  /** This visit's dead gate has gone in the log. */
+  private deadLogged = false;
   private cardsSeen = new Set<string>();
   /** The stop's story script (sim/script.ts), if it has one, and the objective it has set. */
   private script: Script | null = null;
@@ -466,7 +472,9 @@ export class World implements EncounterHost {
   storyObjective: { main?: string; quiet?: string; from?: string } | null = null;
   /** Cards heard earlier in the journey: the ones that come once do not come again. */
   private heard = new Set<string>();
-  private follows: Array<{ card: string; at: number; quick?: boolean }> = [];
+  private follows: Array<{ card: string; at: number; quick?: boolean; /** Seconds it waits after the last answered card. */ gap?: number }> = [];
+  /** When the last card was answered (World.answer). */
+  private lastAnswered = -Infinity;
   /** Seconds of a sold survey's veined rock left. */
   private seamT = 0;
 
@@ -554,7 +562,7 @@ export class World implements EncounterHost {
     this.jobs = [];
     this.cardNext = COMMS_FIRST;
     this.cardsSeen = new Set();
-    this.follows = [];
+    this.follows = []; this.lastAnswered = -Infinity; this.deadLogged = false;
     this.portCalled = false;
     this.auditCalled = false;
     this.paintCalled = false; this.yardT = 0; this.yardAt = Infinity; this.yardBeat = 0; this.yardPhase = 0; this.wakeHerald = false; this.nedSaid = false;
@@ -1555,7 +1563,7 @@ export class World implements EncounterHost {
     const s = this.ship;
     if (!this.aliens.some((a) => a.faction === 'thren' && Math.hypot(a.x - s.x, a.z - s.z) < THREN_SIGHT)) return;
     this.flags.add(THREN_SIGHTED);
-    this.follows.push({ card: 'ada_thren', at: this.runTime + 1.5, quick: true });
+    this.follows.push({ card: 'ada_thren', at: this.runTime + 1.5, quick: true, gap: THREN_AFTER_CARD });
   }
 
   /** Navigation scrambles near Thren hulls, and settles once they are gone. */
@@ -2312,9 +2320,11 @@ export class World implements EncounterHost {
 
   /** The first dead gate she passes is named, once in the journey; after that she knows one when she sees it. */
   private stepScars(): void {
-    if (this.flags.has(DEAD_GATE_SEEN) || this.phase !== 'play') return;
+    if ((this.flags.has(DEAD_GATE_SEEN) && this.deadLogged) || this.phase !== 'play') return;
     const dead = this.severance.dead;
     if (!dead || Math.hypot(this.ship.x - dead.x, this.ship.z - dead.z) > DEAD_GATE_SEEN_R) return;
+    // each one she passes leaves a line in the log: where, and when it was shut (the lore, docs/LORE.md), nothing said aloud
+    if (!this.deadLogged) { this.deadLogged = true; this.logged.push({ from: tr('Scope'), caller: 'unknown', text: tr('Dead Jump Gate · {system} · shut on Severance night, seventy years ago', { system: this.bk?.def.name ?? '' }) }); }
     // (named on the scope only: the notice channel is kept for what she has to do, owner 5 December 2026)
     this.flags.add(DEAD_GATE_SEEN);
   }
@@ -2738,7 +2748,7 @@ export class World implements EncounterHost {
 
     // follow-ups, once due
     // (a card she has just earned at a place goes first: nothing else opens over the scene she is in)
-    const due = this.nowCard ? -1 : this.follows.findIndex((f) => f.at <= t && (!f.quick || this.phase === 'play'));
+    const due = this.nowCard ? -1 : this.follows.findIndex((f) => f.at <= t && t - this.lastAnswered >= (f.gap ?? 0) && (!f.quick || this.phase === 'play'));
     if (due >= 0) {
       const [f] = this.follows.splice(due, 1);
       const def = CARD_BY_ID[f!.card];
@@ -3182,6 +3192,7 @@ export class World implements EncounterHost {
     this.cyrite -= res.cost.cyrite; this.supplies -= res.cost.supplies; this.fuel = Math.max(0, this.fuel - res.cost.fuel);
     if (o === this.call) this.call = null;
     else { this.comms = null; this.phase = 'play'; }
+    this.lastAnswered = this.runTime;
     this.desk.closed(this.runTime);
     this.floor.closed(this.runTime);
     this.applyOutcome(res.outcome, o.fee, o.brought);

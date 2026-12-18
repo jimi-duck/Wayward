@@ -85,3 +85,33 @@ describe('the script at the Jump Gate', () => {
     expect((sc as unknown as { queue: Array<{ id: string }> }).queue.map((x) => x.id)).toEqual([card.id]);
   });
 });
+
+describe('places that answer when she flies close (exploration pass, 18 December 2026)', () => {
+  it('the Aster’s wreck says what came of it once the recorder is aboard, close by only', async () => {
+    const { siteTags } = await import('../src/sim/sitetags');
+    const w = belt();
+    run(w, 300, () => w.flags.has('frag_blackbox'));
+    const wreck = w.spentPlaces.find((p) => p.look === 'wreck')!;
+    w.ship.x = wreck.x + 20; w.ship.z = wreck.z;
+    expect(siteTags(w).find((g) => g.name === 'The Aster’s wreck')?.line).toBe('Recorder cut free · it’s in your file');
+    w.ship.x = wreck.x + 600;
+    expect(siteTags(w).some((g) => g.name === 'The Aster’s wreck')).toBe(false);
+  });
+
+  it('ADA-1’s first word on the Thren never opens straight after another card', () => {
+    const w = belt();
+    const at: Array<[string, number]> = [];
+    for (let i = 0; i < 400 / STEP && !w.flags.has('thren_met'); i++) {
+      const open = w.comms ?? w.call;
+      if (open) { at.push([open.def.id, w.runTime]); w.answer(open.def.choices[0]!.id); }
+      const sp = w.storyPlace;
+      if (sp) { w.ship.x = sp.x + 3; w.ship.z = sp.z; w.ship.vx = w.ship.vz = 0; }
+      w.ship.invuln = 99;
+      w.step(STEP, NO);
+      w.events.length = 0;
+    }
+    const k = at.findIndex(([id]) => id === 'ada_thren');
+    expect(k).toBeGreaterThan(0);
+    expect(at[k]![1] - at[k - 1]![1]).toBeGreaterThanOrEqual(8);
+  });
+});

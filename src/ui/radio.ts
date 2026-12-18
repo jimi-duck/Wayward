@@ -154,6 +154,11 @@ export class Radio {
     for (const e of list.splice(0)) heard(t(e.from), t(e.text), CALLER_CSS[e.caller as Caller] ?? INK.white2, true);
   }
 
+  /** Quiet log entries (World.logged): into the log, never said, no dot. */
+  logged(list: Array<{ from: string; caller: string; text: string }>): void {
+    for (const e of list.splice(0)) heard(t(e.from), t(e.text), CALLER_CSS[e.caller as Caller] ?? INK.white2);
+  }
+
   events(evs: readonly GameEvent[]): void {
     for (const e of evs) {
       if (e.type === 'ping') this.line(e);

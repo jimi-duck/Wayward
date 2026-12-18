@@ -1,6 +1,7 @@
 import { AdditiveBlending, BoxGeometry, type BufferGeometry, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, DoubleSide, type Material, type Scene } from 'three';
 import type { World } from '../sim/world';
 import type { PlaceLook } from '../sim/places';
+import { STORY_PLACES } from '../content/script/places';
 import { windowMaterial, windowRow } from './breakout';
 import { block, bracket, frameRing, hatch, lamp, oct, octFaces, panel, pipeRun, vent, type Face } from './parts';
 import type { Effects } from './fx';
@@ -497,6 +498,10 @@ export class PlaceView {
   private readonly escorts = new Map<PlaceLook, Group>();
   /** Set pieces she has reached (World.spentPlaces): each its own copy, left where it stood. */
   private readonly spent = new Map<string, Group>();
+  /** A hull working at a set piece (StoryPlaceDef.crew: Dov's tug at the Aster), with its cutting torch. */
+  private crewG: Group | null = null;
+  private crewLook: PlaceLook | null = null;
+  private readonly torch = new Mesh(new CylinderGeometry(0.07, 0.07, 0.07, 8), new MeshBasicMaterial({ color: new Color(1.6, 2.1, 2.6), transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
   private readonly ring: Mesh;
   private readonly fill: Mesh;
   private readonly beacon: Mesh;
@@ -565,9 +570,40 @@ export class PlaceView {
     }
   }
 
+  /**
+   * The hull that works a set piece (owner, 17 December 2026: Dov's card says "a salvage tug · one cutting arm"): from the moment its step is
+   * shown it stands off the wreck, nose in; while she holds there its torch flickers at the hull; after, it stays, torch out.
+   */
+  private crew(world: World): void {
+    const sp = world.storyPlace;
+    const def = STORY_PLACES.find((p) => p.crew && world.flags.has(p.show ?? p.done) && (sp?.def.id === p.id || world.spentPlaces.some((s) => s.id === (p.as ?? p.id))));
+    const at = !def ? null : sp && (sp.def.as ?? sp.def.id) === (def.as ?? def.id) ? sp : world.spentPlaces.find((s) => s.id === (def.as ?? def.id));
+    if (!def || !at) { if (this.crewG) this.crewG.visible = false; return; }
+    if (this.crewLook !== def.crew) {
+      if (this.crewG) this.scene.remove(this.crewG);
+      this.crewLook = def.crew!;
+      this.crewG = BUILD[def.crew!]();
+      // the cutting arm off the nose, and its torch at the tip
+      const arm = new Mesh(new BoxGeometry(1.1, 0.05, 0.05), mats().dark);
+      arm.position.set(1.7, 0.15, 0);
+      this.torch.position.set(2.3, 0.15, 0);
+      this.crewG.add(arm, this.torch);
+      this.scene.add(this.crewG);
+    }
+    const g = this.crewG!;
+    g.visible = true;
+    // off the wreck's starboard quarter, nose toward it
+    const ox = 4.6, oz = 3.2;
+    g.position.set(at.x + ox, 0.2 + 0.1 * Math.sin(this.time * 0.7), at.z + oz);
+    g.rotation.y = Math.atan2(oz, -ox);
+    const cutting = sp?.def.id === def.id;
+    this.torch.visible = cutting && Math.sin(this.time * 37) + Math.sin(this.time * 23) > -0.6;
+  }
+
   update(world: World, dt: number): void {
     this.escort(world, dt);
     this.spentOnes(world);
+    this.crew(world);
     const sp = world.storyPlace;
     if (!sp) { this.root.visible = false; this.shown = ''; this.time += dt; return; }
     this.time += dt;
@@ -621,5 +657,5 @@ export class PlaceView {
     if (pickup) fx.burst(x, 0.4, z, 10, [0.5, 1.8, 2], 5, 0.12, 0.35);
   }
 
-  dispose(): void { this.scene.remove(this.root); for (const g of this.escorts.values()) this.scene.remove(g); for (const g of this.spent.values()) this.scene.remove(g); }
+  dispose(): void { this.scene.remove(this.root); for (const g of this.escorts.values()) this.scene.remove(g); for (const g of this.spent.values()) this.scene.remove(g); if (this.crewG) this.scene.remove(this.crewG); }
 }

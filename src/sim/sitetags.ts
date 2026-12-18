@@ -3,6 +3,7 @@ import { lockLifted } from './postjump';
 import { portStyleOf } from './site';
 import type { World } from './world';
 import { MARKET_R } from './market';
+import { STORY_PLACES } from '../content/script/places';
 
 // ── what a place is, said where it stands ──────────────────────────────────
 // Every built thing in a system names itself when you come near: what it is on
@@ -75,5 +76,18 @@ export function siteTags(w: World): SiteTag[] {
     const off = w.runTime < rp.jammedUntil;
     out.push({ x: rp.x, z: rp.z, y: 4, name: t('Custody relay post'), line: off ? t('Offline · jammed') : t('Reports flagged hulls · hover close to jam'), warn: !off });
   }
+  // a story place whose beat has played: still there, and it says what came of it (owner, 17 December 2026: interacted objects stay, in
+  // a state that fits), never while the place is live (its own mark names it then)
+  const live = w.storyPlace?.def, liveId = live ? (live.as ?? live.id) : null;
+  for (const sp of w.spentPlaces) {
+    if (sp.id === liveId || !near(sp.x, sp.z)) continue;
+    const def = STORY_PLACES.filter((p) => (p.id === sp.id || p.as === sp.id) && w.flags.has(p.done)).pop();
+    if (def?.spent) out.push({ x: sp.x, z: sp.z, y: 4, name: t(def.name), line: t(def.spent) });
+  }
+  // a hub's scenery with a story in it (content/hubs.ts sights): what it shows, close by
+  for (const g of b.sights ?? []) if (g.tag && near(g.x, g.z)) out.push({ x: g.x, z: g.z, y: 4, name: t(g.tag.name), line: t(g.tag.line) });
+  // the dead gate (sim/scars.ts): one of the gates shut on Severance night
+  const dead = w.severance.dead;
+  if (dead && near(dead.x, dead.z)) out.push({ x: dead.x, z: dead.z, y: 2, name: t('Dead Jump Gate'), line: t('Shut on Severance night') });
   return out.sort((p, q) => Math.hypot(p.x - s.x, p.z - s.z) - Math.hypot(q.x - s.x, q.z - s.z));
 }
