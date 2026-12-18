@@ -2,7 +2,7 @@ import { ON_ROAD } from '../content/road';
 import type { Holder } from '../content/systems';
 
 // ── the Charter ───────────────────────────────────────────────────────────
-// The right of passage (docs/STORY_DIRECTION.md §2). Juno is Bonded: a
+// The right of passage (docs/archive/STORY_DIRECTION.md §2). Juno is Bonded: a
 // contract resident with no Charter. In play it is a yes-or-no status, never a
 // number: core ports charge the Bonded rate for jump fluid, their berths send
 // her to the service side, and a forged Charter bought in the Belt lifts both

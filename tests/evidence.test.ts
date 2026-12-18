@@ -4,7 +4,7 @@ import { EVIDENCE_ROWS } from '../src/content/script/evidence';
 import { SCRIPT } from '../src/content/script';
 import { wallView } from '../src/sim/wall';
 
-// The present-day evidence (docs/STORY_DIRECTION.md §3): the Survey's sealed readings, set by a road row, each answering a broadcast.
+// The present-day evidence (docs/archive/STORY_DIRECTION.md §3): the Survey's sealed readings, set by a road row, each answering a broadcast.
 describe('present-day evidence', () => {
   const CLUES = ['clue_survey'];
 

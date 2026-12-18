@@ -3,7 +3,7 @@
 > **Canon, 18 December 2026.** [CANON.md](CANON.md) wins over this page: the Severance was twenty-five years ago, the lie is the Varo Cascade (no Krail shortage, no 94%), ADA-1 put the hull on Juno's contract, four endings.
 
 The story's premise since 6 December 2026. The world around it (the regime, the rebellion, the intro) is [LORE.md](LORE.md). Where this page and
-[STORY_BIBLE.md](STORY_BIBLE.md), [STORY_DIRECTION.md](STORY_DIRECTION.md) or the
+[STORY_BIBLE.md](archive/STORY_BIBLE.md), [STORY_DIRECTION.md](archive/STORY_DIRECTION.md) or the
 brief differ, this page wins. Plan: "WAYWARD: The Sentinels' story"
 (claude.ai/artifact/4ryJbwj1hk1wnR4r6bXkmL); the owner said yes to every
 decision in it.

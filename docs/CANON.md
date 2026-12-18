@@ -1,8 +1,14 @@
 # Canon (owner, 18 December 2026)
 
 The facts every line in the game must agree with. Where this page and any other
-doc differ (LORE, SENTINELS, STORY_BIBLE, VISION, the briefs), **this page wins**
-and the other doc is stale. Decided in the fresh review, "Plan the next weeks
+doc differ (LORE, SENTINELS, VISION, the archived briefs), **this page wins**
+and the other doc is stale.
+
+The story has three living docs: this page (the facts), [LORE.md](LORE.md) (the
+world and how it feels) and [SENTINELS.md](SENTINELS.md) (the gate minds' rules).
+Older briefs, bibles and audits are in [archive/](archive/README.md): history,
+not instructions. `tests/canon.test.ts` keeps the older story's words out of
+the game. Decided in the fresh review, "Plan the next weeks
 from a fresh review" (claude.ai/artifact/Y2wZXCem9L4XSGUwtmA7jc).
 
 ## Time

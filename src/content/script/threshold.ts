@@ -5,7 +5,7 @@ import { ALLIES } from '../waves';
 import { ANALYST, PIKE, after, free, notice, objective, radio, relay } from './kit';
 
 // ── the Threshold: the last stop as a scene ───────────────────────────────
-// Wane Rest, before the last gate (docs/STORY_DIRECTION.md, plan "The Threshold
+// Wane Rest, before the last gate (docs/archive/STORY_DIRECTION.md, plan "The Threshold
 // as a scene"). Beats in order, one voice at a time:
 //   1 · approach: Thane's last broadcast, on every band
 //   2 · they gather: the Thren close round the gate

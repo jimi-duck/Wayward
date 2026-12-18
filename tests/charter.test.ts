@@ -3,7 +3,7 @@ import { BONDED_RATE, CHARTER_FORGED, CHARTER_STRIPPED, bonded, bondedPrice, str
 import { ON_ROAD } from '../src/content/road';
 import { SCRIPT } from '../src/content/script';
 
-// The Charter (docs/STORY_DIRECTION.md §2): a yes-or-no status, felt at Kellern pumps and lost to a patrol's check.
+// The Charter (docs/archive/STORY_DIRECTION.md §2): a yes-or-no status, felt at Kellern pumps and lost to a patrol's check.
 describe('the Charter', () => {
   const road = new Set([ON_ROAD]);
 

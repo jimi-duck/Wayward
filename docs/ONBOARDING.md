@@ -1,8 +1,8 @@
 # The first minutes
 
 The opening is one work contract that turns into a personal crisis (brief:
-[WAYWARD_Act1_Onboarding_Redesign](CLAUDE_STORY_REWRITE_BRIEF.md) and the owner's
-opening update; canon in [STORY_BIBLE.md](STORY_BIBLE.md)). Juno is a contractor on
+[WAYWARD_Act1_Onboarding_Redesign](archive/CLAUDE_STORY_REWRITE_BRIEF.md) and the owner's
+opening update; canon in [STORY_BIBLE.md](archive/STORY_BIBLE.md)). Juno is a contractor on
 **Contract 08-441**, flying a leased Continuance hauler (`OB-7731-A`). The contract
 asks for 1,000 Cyrite. Each beat teaches one thing the game already does and tells one
 new thing about the world.

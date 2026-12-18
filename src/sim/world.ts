@@ -1536,7 +1536,7 @@ export class World implements EncounterHost {
   }
 
   /**
-   * Gunfire inside a swarm draws more (docs/STORY_DIRECTION.md, plan priority 3):
+   * Gunfire inside a swarm draws more (docs/archive/STORY_DIRECTION.md, plan priority 3):
    * a shot with Thren hulls close by brings the next knot within SWARM_DRAWN,
    * once, until every Thren hull is gone (no endless chain for a pilot who fights them).
    * The flags let the script notice, here and at a stop (`thren_drawn_<stop>`).

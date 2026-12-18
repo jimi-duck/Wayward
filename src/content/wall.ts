@@ -5,7 +5,7 @@ import { FRAGMENTS_ALL } from './story';
 // fragment of the Severance file and each supporting clue says what it
 // proves, what it does not prove yet, and where to look next. The rows are
 // read off flags the story already sets (`frag_*`, `clue_*`); the Wall adds
-// no state of its own (sim/wall.ts). docs/STORY_BIBLE.md §8 and §9 say why
+// no state of its own (sim/wall.ts). docs/archive/STORY_BIBLE.md §8 and §9 say why
 // each row is worded as it is.
 //
 // `at` is the region the row belongs to on the eight-region chart, -1 for

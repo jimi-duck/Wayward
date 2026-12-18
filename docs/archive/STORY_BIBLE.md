@@ -1,8 +1,8 @@
 # Story bible
 
-> **Canon, 18 December 2026.** [CANON.md](CANON.md) wins over this page: the Severance was twenty-five years ago, the lie is the Varo Cascade (no Krail shortage, no 94%), ADA-1 put the hull on Juno's contract, four endings.
+> **Canon, 18 December 2026.** [CANON.md](../CANON.md) wins over this page: the Severance was twenty-five years ago, the lie is the Varo Cascade (no Krail shortage, no 94%), ADA-1 put the hull on Juno's contract, four endings.
 
-> **The Sentinels' story, 6 December 2026 (owner).** [SENTINELS.md](SENTINELS.md) sets the premise: the Sentinels kept the gates free under the Gate Covenant; the Continuance had the Wardens overwrite them to rule by force; Ada helped and regretted it; the Thren are a persistent threat, never the reason the gates were locked. It wins over everything below, including the Direction note.
+> **The Sentinels' story, 6 December 2026 (owner).** [SENTINELS.md](../SENTINELS.md) sets the premise: the Sentinels kept the gates free under the Gate Covenant; the Continuance had the Wardens overwrite them to rule by force; Ada helped and regretted it; the Thren are a persistent threat, never the reason the gates were locked. It wins over everything below, including the Direction note.
 
 > **Direction, 14 November 2026.** [STORY_DIRECTION.md](STORY_DIRECTION.md) sets the three themes (genocide, authoritarianism, the pursuit of freedom), the two classes (Chartered and Bonded), the central revelation and the decisions on the keys and Unite. Where it differs from this bible, it wins.
 
@@ -442,7 +442,7 @@ Recorded 2026-10-18, branch `story-rewrite` from `main` at `1e318c4`:
 - `npm run check` (tsc and vitest): green, 55 test files, 768 tests.
 - `npm run build`: green (the usual chunk-size warning only).
 - `JOURNEY_SET=eight npm run pilot:journey`: see
-  [BALANCE-STORY-REWRITE.md](BALANCE-STORY-REWRITE.md).
+  [BALANCE-STORY-REWRITE.md](../BALANCE-STORY-REWRITE.md).
 - Working tree clean at the start; no user changes touched.
 
 ## Naming (third pass)
@@ -453,4 +453,4 @@ The Tollgate signature (Lucan Calloway’s, found in the minutes) is a different
 
 ## 11. The Reach on the road
 
-Behind `?road`, the Reach plays as a fixed line of stops with its own script (Northfold to the Narrows). The copy is in "The Reach: Chapter Script"; the code is described in [ROAD.md](ROAD.md). The ghost at Hollis is never explained.
+Behind `?road`, the Reach plays as a fixed line of stops with its own script (Northfold to the Narrows). The copy is in "The Reach: Chapter Script"; the code is described in [ROAD.md](../ROAD.md). The ghost at Hollis is never explained.
