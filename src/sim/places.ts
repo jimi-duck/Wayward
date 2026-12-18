@@ -52,6 +52,10 @@ export interface StoryPlaceDef {
   as?: string;
   /** A set piece's word as she comes up on it (a notice under its name: what it is, what it is doing), so she knows she has found it. */
   found?: string;
+  /** What it says once its beat has played, when she flies back past it (sim/sitetags.ts): the name, then this line. */
+  spent?: string;
+  /** A hull that works at the place (Dov's tug at the Aster): it stands beside it once the place is shown, and stays (render/places.ts). */
+  crew?: PlaceLook;
   /** A hull's hail (a script row): it keeps station ahead of her until the line is heard, then comes alongside. */
   hail?: string;
   /** A pickup on a trail toward the gate (Yard Nine's breaker line): it may stand further out than the first beat. */

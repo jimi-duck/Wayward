@@ -88,6 +88,8 @@ export interface Sight {
   along: number; off: number;
   say: string;
   sayR: number;
+  /** What it is, said beside it when she flies close (sim/sitetags.ts): a name and one line of what it shows. */
+  tag?: { name: string; line: string };
 }
 
 /**
@@ -145,7 +147,7 @@ export const HUBS: Record<string, HubDef> = {
     meet: { along: 0.6, off: -380 },
     field: { density: 0.6, bulwarks: 2 },
     // only signs of the Thren here: a far shimmer, crossing off the lanes, away from her (docs/SENTINELS.md)
-    sights: [{ id: 'hr_barge', look: 'gutted', along: 0.42, off: 560, say: '“That barge. See the cuts, and the rock round it scored the same way? Thren. Nothing else cuts hull like that.”', sayR: 260 }],
+    sights: [{ id: 'hr_barge', look: 'gutted', along: 0.42, off: 560, say: '“That barge. See the cuts, and the rock round it scored the same way? Thren. Nothing else cuts hull like that.”', sayR: 260, tag: { name: 'Gutted barge', line: 'Thren cuts · the rock round it scored the same' } }],
     residents: [{ variant: 'mote', n: 3, at: 'relay', dx: -520, dz: -160, act: 'pass', tag: 'A far shimmer', say: '“See that shimmer? Thren. They used to stay far out past the lanes. Not any more.”', sayR: 650 }],
   },
   // the Marches (owner, 4 December 2026: the next region as a hub): Kessel Hold's moot, with Wake, Tamsin Field, the Long Walk, Gannet

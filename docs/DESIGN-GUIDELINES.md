@@ -489,3 +489,7 @@ https://claude.ai/artifact/Tn9WvvT898fXJii1ue74yw).
 - **Next step.** A job that is done says how to finish (a survey: fly clear of the pull); a follow job says how close she is.
 - Kessler's Wreck: Dov's card, hold by the wreck while he cuts (`bk_cut`), the recorder comes across (`bk_recorder`), Ada's
   recording plays there. The pilot `tools/interaction.pilot.ts` logs silence, removals and stalls per stop.
+- **Flown back past** (18 December 2026): a spent place names itself close by with what came of it (`StoryPlaceDef.spent`, a
+  site tag); so do a hub's sights (`Sight.tag`) and each dead gate, which also leaves one quiet line in the log (`World.logged`).
+  A hull that works a place (`StoryPlaceDef.crew`: Dov's tug) stands by it and stays. ADA-1's first Thren card waits 8 s after
+  another card is answered.
