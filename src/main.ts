@@ -901,8 +901,8 @@ function boot(review: typeof import('./review') | null): void {
       if (started && world.call && !callHold && !loop.paused && !panelOpen()) { callHold = true; loop.paused = true; input.reset(); }
       else if (callHold && !world.call) { callHold = false; if (!panelOpen()) { loop.paused = false; input.reset(); } }
       radio.sync(world.call, world.callUntil - world.runTime);
-      // the title covers the canvas and the HUD: nothing to draw until the first launch
-      if (!started) return;
+      // the title covers the canvas and the HUD: nothing to draw until the first launch, but a pad walks its list
+      if (!started) return titlePad();
       // under the intro she flies herself, the world held round her (World.cruise): drawn live, in no pause card's light
       const cruising = intro.open && loop.paused;
       if (cruising) world.cruise(Math.min(frameDt, 0.1));
@@ -1070,6 +1070,20 @@ function boot(review: typeof import('./review') | null): void {
     const f = document.activeElement;
     if (f instanceof HTMLElement && el('start').contains(f) && f.closest('.st-row')) f.click();
     else rows()[0]?.click();
+  };
+  /**
+   * A pad on the title walks it as the keys do: the d-pad or stick moves (and steps the difficulty left and right), A presses the
+   * row with the focus, B goes back. Start already presses it (Input's pause).
+   */
+  const titlePad = () => {
+    const p = padNav.poll();
+    const key = (code: string) => window.dispatchEvent(new KeyboardEvent('keydown', { code }));
+    if (p.up) key('ArrowUp');
+    else if (p.down) key('ArrowDown');
+    else if (p.left) key('ArrowLeft');
+    else if (p.right) key('ArrowRight');
+    if (p.a) menuEnter();
+    else if (p.b) key('Escape');
   };
   const press = (id: string, f: () => void) => {
     el(id).addEventListener('click', (e) => { e.stopPropagation(); f(); });
