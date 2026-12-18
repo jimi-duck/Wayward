@@ -77,7 +77,7 @@ describe('Halden’s Reach, and Ilse’s buoy at Tallyhouse', () => {
     const p = fly(at(2), { story_handwriting: 'grandmother' });
     expect(p.pings[0]).toContain('Ilse Marrow here. Adam Brook says you’re asking about the gates');
     const sam = p.pings.filter((t) => t.includes('Tallyhouse keeps Kellern’s accounts') || t.includes('Old Warden families'));
-    expect(sam).toEqual(['“Someone ordered the Sentinels locked, Juno. It wasn’t the Krail running out. The order is signed L. C. Tallyhouse keeps Kellern’s accounts. Someone there may know who L. C. was.”']);
+    expect(sam).toEqual(['“Someone ordered the Sentinels locked, Juno. It wasn’t a gate mind gone wrong. The order is signed L. C. Tallyhouse keeps Kellern’s accounts. Someone there may know who L. C. was.”']);
   });
 
   it('a player who somehow reaches Tallyhouse without the order hears her recording there, and gets the same flags', () => {

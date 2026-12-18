@@ -1,5 +1,7 @@
 # Story bible
 
+> **Canon, 18 December 2026.** [CANON.md](CANON.md) wins over this page: the Severance was twenty-five years ago, the lie is the Varo Cascade (no Krail shortage, no 94%), ADA-1 put the hull on Juno's contract, four endings.
+
 > **The Sentinels' story, 6 December 2026 (owner).** [SENTINELS.md](SENTINELS.md) sets the premise: the Sentinels kept the gates free under the Gate Covenant; the Continuance had the Wardens overwrite them to rule by force; Ada helped and regretted it; the Thren are a persistent threat, never the reason the gates were locked. It wins over everything below, including the Direction note.
 
 > **Direction, 14 November 2026.** [STORY_DIRECTION.md](STORY_DIRECTION.md) sets the three themes (genocide, authoritarianism, the pursuit of freedom), the two classes (Chartered and Bonded), the central revelation and the decisions on the keys and Unite. Where it differs from this bible, it wins.

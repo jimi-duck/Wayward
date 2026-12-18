@@ -73,7 +73,7 @@ export function uplinkWave(stage: number, tier: WaveTier): readonly WaveRow[] {
 
 /** A hauler captain on the radio, a few seconds after a relay has opened its gate: the lane is live again (one per gate, in turn). */
 export const LANE_LINES = [
-  '“Gate’s live? First time in seventy years. Whoever lit it, thank you.”',
+  '“Gate’s live? First time in twenty-five years. Whoever lit it, thank you.”',
   '“That gate’s been dark since my mother flew it. Who woke it?”',
   '“Gate’s open! Haulers, form up. We’re going through.”',
   '“Warden signal on the gate. I haven’t seen that since I was a boy.”',
@@ -116,11 +116,11 @@ export const FORCED_HEAT = 0.25;
 /** What the HUD says as the link comes up, a step at a time (English, for t()). */
 export const CONNECT_STEPS = ['Warden key recognised', 'Local connection established', 'Government command lock removed', 'Gate restriction still active', 'Sentinel listening'] as const;
 /** The Sentinel, once the link is up: awake again, still believing what it was told, and it wants to know. */
-export const SENTINEL_ASK = '“Ada Aster’s key. I can think for myself again. But I still hold the Krail emergency order. This gate is for government traffic only. I was told that would keep people alive. Was I wrong?”';
+export const SENTINEL_ASK = '“Ada Aster’s key. I can think for myself again. But I still hold the Varo emergency order. This gate is for government traffic only. I was told that would keep people alive. Was I wrong?”';
 /** Juno's answer, the same everywhere: what she knows, plainly. */
-export const JUNO_ACCOUNT = '“It was still at 94%. The shortage was a lie. They kept civilian ships out and let government warships through. I can show you the records.”';
+export const JUNO_ACCOUNT = '“Varo’s Sentinel saw the swarm coming, and they switched its warning off. They kept civilian ships out and let government warships through. I can show you the records.”';
 /** Its verdicts, and what it says as each ends. */
-export const SENTINEL_TRUST = '“Your evidence checks out. The Krail emergency was a lie. I won’t turn another peaceful ship away. Public access is restored.”';
+export const SENTINEL_TRUST = '“Your evidence checks out. The Varo emergency was a lie. I won’t turn another peaceful ship away. Public access is restored.”';
 export const SENTINEL_DOUBT = '“I can’t verify that. The emergency order still stands. I’ve called Custody. Do not try to open the gate.”';
 /** A gate system's Sentinel, going by what the region's hub Sentinel recorded of her (sim/relaywake.ts). */
 export const SENTINEL_VOUCHED = '“The Sentinel at your last gate sent me the record you showed it. I’ve checked it against my own. Your account holds. I’ll restore public access.”';

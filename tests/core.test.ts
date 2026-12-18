@@ -35,7 +35,7 @@ describe('ADA-1, the Warden core', () => {
     for (const r of CORE_ROWS) if ('radio' in r.do) expect(r.do.radio.from, r.id).toBe(ADA);
   });
 
-  it('wakes with one short card at Ringhold: hers, ochre, one answer, and the 94% left for the first Sentinel', () => {
+  it('wakes with one short card at Ringhold: hers, ochre, one answer, and Varo’s warning left for the first Sentinel', () => {
     const wake = STORY_CARDS.find((c) => c.id === WAKE_BEAT)!;
     expect(wake.caller).toBe('core');
     expect(wake.from).toBe(ADA);
@@ -49,7 +49,7 @@ describe('ADA-1, the Warden core', () => {
     // she speaks first, then Sam
     const radio = [win.radio ?? []].flat();
     expect(radio.map((r) => r.caller)).toEqual(['core', 'core', 'miners']);
-    expect(CORE_FIRST).toContain('ninety-four');
+    expect(CORE_FIRST).toContain('Varo');
   });
 
   it('a save that read the old letter gets her one-time card, and only that save', () => {

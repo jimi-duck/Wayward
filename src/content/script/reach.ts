@@ -38,7 +38,7 @@ export const REACH: Row[] = [
   // the Quiet Line's first job, at the quiet landfall so Halden is the Warden's alone (owner, 6 November 2026) (content/missions.ts nothing_to_declare): Owen Pike answers by what the player did; flags from sim/stage.ts
   pike('hr_pike_won', 'job_nothing_to_declare_won', '“The medicine reached the hospice, and nobody saw you do it. People out here will live because of that. I’ll call again, Wayward.”', { not: ['job_nothing_to_declare_sell'] }),
   pike('hr_pike_sold', 'job_nothing_to_declare_sell', '“Custody paid you thirty-five for my medicine. The hospice paid the rest, in people. I hope the Cyrite keeps you warm.”'),
-  pike('hr_pike_no', 'job_nothing_to_declare_declined', '“No offence taken. The Quiet Line has waited seventy years for the gates to open. We can wait for you too.”'),
+  pike('hr_pike_no', 'job_nothing_to_declare_declined', '“No offence taken. The Quiet Line has waited twenty-five years for the gates to open. We can wait for you too.”'),
   // the ghost (sim/ghost.ts): the quiet lane is not quite empty. The flag comes with the contact; the Wall is set the moment it triggers,
   // so a jump before Sam speaks still logs it
   notice('nf_ghost', 'northfold', { on: 'flag', flag: 'ghost_here' }, 'white', 'UNKNOWN CONTACT', '4.2 km · holding', { wall: 'clue_ghost' }),
@@ -57,8 +57,8 @@ export const REACH: Row[] = [
   // 31 October 2026), then puts the paper out in a canister to be taken aboard. The gate waits for both, and names the place.
   // The name follows the order wherever it is taken (it can be carried on)
   card('hr_warden', 'halden', { on: 'place', place: 'hr_skiff' }, 'story_order', { holdsJob: true, main: true }),
-  { id: 'hr_canister', stop: 'halden', on: { on: 'flag', flag: 'frag_order' }, do: { radio: { from: ILSE, caller: 'miners', text: '“I’m sending the paper across in a canister. I’ve kept it safe for seventy years. They can erase a record, Juno. They can’t erase this.”' } } },
-  sam('hr_paper', 'halden', { on: 'place', place: 'hr_paper' }, '“Someone ordered the Sentinels locked, Juno. It wasn’t the Krail running out. The order is signed L. C. Tallyhouse keeps Kellern’s accounts. Someone there may know who L. C. was.”', { main: true, if: { not: ['brook_met'] } }),
+  { id: 'hr_canister', stop: 'halden', on: { on: 'flag', flag: 'frag_order' }, do: { radio: { from: ILSE, caller: 'miners', text: '“I’m sending the paper across in a canister. I’ve kept it safe for twenty-five years. They can erase a record, Juno. They can’t erase this.”' } } },
+  sam('hr_paper', 'halden', { on: 'place', place: 'hr_paper' }, '“Someone ordered the Sentinels locked, Juno. It wasn’t a gate mind gone wrong. The order is signed L. C. Tallyhouse keeps Kellern’s accounts. Someone there may know who L. C. was.”', { main: true, if: { not: ['brook_met'] } }),
   // ...with Brook's books already aboard (he gives them at the fuel dock), Sam puts the two together
   sam('hr_paper_books', 'halden', { on: 'place', place: 'hr_paper' }, '“L. C. again, Juno. The same initials are on the order and on Brook’s books. Whoever L. C. is, they shut the gates and took the money.”', { main: true, if: { has: ['brook_met'] } }),
   card('hr_order', '*', { on: 'flag', flag: 'frag_order' }, 'story_order', { if: { not: ['clue_order_sig'] }, holdsJob: true }),

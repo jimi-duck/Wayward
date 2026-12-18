@@ -1,6 +1,6 @@
 // ── the intro: the cold open before a new Story's first flight (ui/intro.ts) ──
-// The Continuance's broadcast (three beats), then the Lantern cutting in over it, then Juno (owner's copy, 12 December 2026;
-// docs/LORE.md). The world, the lie and the Sentinels in five beats, before the first job. Shown once when a new Story starts; any key or tap moves on.
+// The Continuance's broadcast, then the Lantern cutting in over it, then Juno: about a minute (owner's copy, 12 December 2026,
+// cut to three beats and the Varo lie by the review of 18 December 2026; docs/CANON.md). The world, the lie and the Sentinels in five beats, before the first job. Shown once when a new Story starts; any key or tap moves on.
 
 /** Whose voice a beat is in: the regime (cyan, flat), the Lantern (ochre), or the title card on her. */
 export type IntroVoice = 'cps' | 'lantern' | 'her';
@@ -14,25 +14,14 @@ export interface IntroBeat {
 }
 
 export const INTRO: IntroBeat[] = [
-  { voice: 'cps', kick: 'Continuance Public Service · Day 25,571 of the Emergency', lines: [
-    'Attention, citizens. Seventy years ago, the Krail ran out.',
-    'The Continuance acted. The outer Jump Gates were closed to all civilian traffic.',
-    'Because of this, you are alive.',
-  ] },
-  { voice: 'cps', kick: 'Continuance Public Service · Day 25,571 of the Emergency', lines: [
-    'Your home system is your home. Stay in it.',
+  { voice: 'cps', kick: 'Continuance Public Service · Day 9,131 of the Emergency', lines: [
+    'Attention, citizens. Twenty-five years ago a gate mind let a Thren swarm into Varo. Forty thousand died.',
+    'Since that night every Jump Gate answers to the Continuance. Stay in your home system.',
     'Your contract is your purpose. Complete it.',
-    'Unregistered ships put us all at risk. Report them.',
-  ] },
-  { voice: 'cps', kick: 'Continuance Public Service · Day 25,571 of the Emergency', lines: [
-    'Some citizens try to leave. Those who do lose their ship, their papers and their freedom.',
-    'When one system defied the Continuance, it was removed. Order was restored.',
-    'The Continuance keeps you safe.',
   ] },
   { voice: 'lantern', kick: 'Pirate transmission · unregistered frequency', lines: [
-    'Ask yourself one thing. If the gates are closed, why do their warships and miners still cross?',
-    'They closed the gates to keep you in.',
-    'Every gate has a Sentinel, built to let peaceful ships through. They were overridden and locked down. Not destroyed.',
+    'If the gates are so dangerous, why do their warships still cross?',
+    'The Sentinel at Varo saw the swarm coming. Someone switched its warning off.',
   ] },
   { voice: 'her', kick: 'Cerro system', lines: [
     'Juno Aster',

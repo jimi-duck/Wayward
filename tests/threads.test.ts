@@ -58,7 +58,7 @@ function fly(i: number, card: string, answer: string, secs = 240): { pings: stri
 describe('the replies', () => {
   it('Pike answers a refusal and a sale', () => {
     const no = fly(1, 'sc_declare', 'no');
-    expect(no.pings).toContain('“No offence taken. The Quiet Line has waited seventy years for the gates to open. We can wait for you too.”');
+    expect(no.pings).toContain('“No offence taken. The Quiet Line has waited twenty-five years for the gates to open. We can wait for you too.”');
     const sold = fly(1, 'sc_declare', 'sell');
     expect(sold.pings).toContain('“Custody paid you thirty-five for my medicine. The hospice paid the rest, in people. I hope the Cyrite keeps you warm.”');
     expect(sold.pings).not.toContain('“The medicine reached the hospice, and nobody saw you do it. People out here will live because of that. I’ll call again, Wayward.”');

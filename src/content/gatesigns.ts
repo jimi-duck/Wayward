@@ -9,7 +9,7 @@ import { OVERS, SLOGANS } from '../sim/scars';
 //   official    · the Continuance's own, calm and sure
 //   defaced     · the same, altered by hand: `[old|new]` shows the old words struck out and the new ones over them
 //   resistance  · written by those the closure cost, angry and plain
-//   krail       · the truth behind the Severance: the 94% (Wall: Krail reserves)
+//   krail       · the truth behind the Severance: Varo's warning (Wall: Varo’s last warning; the id is older)
 //   civilian    · one person, to anyone who might hear
 //   warden      · the old gate infrastructure, still running its protocol
 //   rare        · found now and then; each has its own look
@@ -17,7 +17,7 @@ import { OVERS, SLOGANS } from '../sim/scars';
 // Row options (all optional):
 //   w       weight among its category (default 1)
 //   relays  Warden relays she has woken before it can show (default 0)
-//   needs   a flag she must hold: `clue_reserves` is the Krail record
+//   needs   a flag she must hold: `clue_reserves` is Varo’s record (the id is older)
 //   legs    only on these legs of the road, [first, last] (0 = the Reach)
 //   gate    warden lines: `dark` while the gate's own relay sleeps, `lit` once she has woken it
 //   look    which category's look a rare line wears (default: its own)
@@ -75,7 +75,7 @@ add('defaced', [
 // C. Angry resistance broadcasts
 add('resistance', [
   'You closed the gates. You left us to die.',
-  'Seventy years. How many more must suffer?',
+  'Twenty-five years. How many more must suffer?',
   'The Continuance is not your saviour.',
   'They have walls. We have nothing.',
   'We did not consent to the Severance.',
@@ -93,16 +93,16 @@ add('resistance', [
 // what the Scatter writes over each leg's billboard once Ada's key has spoken (sim/scars.ts)
 OVERS.forEach((line, i) => { if (i > 0 && !SIGNS.some((s) => s.text === line)) add('resistance', [line], { needs: 'relay_broadcast', w: 3, legs: [i, i === 6 ? 7 : i] }); });
 
-// D. Krail, and the hidden truth. Each one waits for its place in the proof: the record first, the rest as relays wake
+// D. Varo, and the hidden truth (the group keeps its old id, krail). Each one waits for its place in the proof: the record first, the rest as relays wake
 add('krail', [
-  '94% remained. They knew.',
-  'There was no shortage. There was a decision.',
-  'They had the Krail. They closed the gates anyway.',
+  'Varo saw them coming. They knew.',
+  'There was no failure. There was a decision.',
+  'The gate mind warned them. They switched it off.',
   'How many systems died for a lie?',
   'Who ordered the Severance?',
-  'Find the reserves. Find the truth.',
+  'Find Varo’s warning. Find the truth.',
   'The gates were not broken. They were silenced.',
-  'They didn’t run out of Krail. They ran out of excuses.',
+  'It wasn’t the gate mind. It was the order.',
   'Ask the Wardens what really happened.',
   'The records still exist. They can’t hide them all.',
 ], { needs: 'clue_reserves' }, {

@@ -1,12 +1,14 @@
 # WAYWARD
 
+> **Canon, 18 December 2026.** [CANON.md](CANON.md) wins over this page: the Severance was twenty-five years ago, the lie is the Varo Cascade (no Krail shortage, no 94%), ADA-1 put the hull on Juno's contract, four endings.
+
 *The game's vision. Status is in [PLAN.md](PLAN.md).*
 
 WAYWARD is a cyberpunk space survival game about staying ahead of a system
 that wants you back.
 
 You are not a space hero. You are a fugitive aboard a stolen ore hauler,
-carrying evidence that could expose seventy years of lies. The game is about moving
+carrying evidence that could expose twenty-five years of lies. The game is about moving
 through a broken frontier while deciding what to spend, who to trust, what
 risks to take and how much of yourself to sacrifice to keep moving.
 
@@ -39,7 +41,7 @@ Then the Krail started running out.
 The Accord declared an emergency government to preserve what remained: to
 "maintain continuity", to "protect the common good". It was supposed to be
 temporary. It wasn't. The emergency government became the **Continuance**,
-and seventy years later it still governs the core worlds.
+and twenty-five years later it still governs the core worlds.
 
 - Every citizen carries an implant that records their behaviour and assigns
   a **Civic Score**. The score decides what you can access, where you can
@@ -55,9 +57,9 @@ The Continuance calls this order. Everyone else calls it survival.
 
 ### The Severance
 
-Seventy years ago the jump lanes to the outer worlds went dark. Thousands of
+Twenty-five years ago the jump lanes to the outer worlds went dark. Thousands of
 systems became unreachable overnight. Supply chains collapsed, ships
-disappeared, millions were cut off. The Continuance blamed dwindling Krail.
+disappeared, millions were cut off. The Continuance blamed a gate mind at Varo that let a Thren swarm through.
 The region became **the Scatter**. The worlds left
 behind built their own settlements, repaired their own ships, scavenged what
 they could, and waited for the lanes to come back. They never did. Until
@@ -84,7 +86,7 @@ word the Continuance uses for people who refuse to stay where they belong.
 
 You run for the Scatter, and just as you reach the dead lanes they come back
 online. For
-the first time in seventy years the way out is open. The Continuance follows
+the first time in twenty-five years the way out is open. The Continuance follows
 you through.
 
 ---

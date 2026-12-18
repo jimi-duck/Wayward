@@ -15,7 +15,7 @@ export const JUNO_LOG: Readonly<Record<string, string>> = {
   copperline: 'Last Kellern port. After this, their books stop mattering.',
   narrows: 'My grandmother watched this gate the night they shut it.',
   // the Marches
-  m_wake: 'Cut off for seventy years, and they still send lifeboats.',
+  m_wake: 'Cut off for twenty-five years, and they still send lifeboats.',
   m_kessel: 'They lost kin the night the gates closed. I have the file.',
   m_tamsin: 'Kellern wants its debt back, with me attached.',
   m_walk: 'A fleet that never stops, keeping the names of the lost.',

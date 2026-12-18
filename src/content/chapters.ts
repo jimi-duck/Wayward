@@ -32,7 +32,7 @@ export const CHAPTERS: ChapterDef[] = [
     stop: 'halden',
     region: 'Halden’s Reach',
     stood: [
-      { flag: 'ilse_met', who: 'Ilse Marrow', did: 'kept the paper seventy years, and gave it to you' },
+      { flag: 'ilse_met', who: 'Ilse Marrow', did: 'kept the paper twenty-five years, and gave it to you' },
       { flag: 'brook_met', who: 'Adam Brook', did: 'got Kellern’s books out, and will pay for it' },
       { flag: 'job_pirate_toll_won', who: 'Hester', did: 'put her crews on the Sentinel when Custody came' },
     ],

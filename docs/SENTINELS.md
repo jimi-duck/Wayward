@@ -1,5 +1,7 @@
 # The Sentinels' story (owner, 6 December 2026)
 
+> **Canon, 18 December 2026.** [CANON.md](CANON.md) wins over this page: the Severance was twenty-five years ago, the lie is the Varo Cascade (no Krail shortage, no 94%), ADA-1 put the hull on Juno's contract, four endings.
+
 The story's premise since 6 December 2026. The world around it (the regime, the rebellion, the intro) is [LORE.md](LORE.md). Where this page and
 [STORY_BIBLE.md](STORY_BIBLE.md), [STORY_DIRECTION.md](STORY_DIRECTION.md) or the
 brief differ, this page wins. Plan: "WAYWARD: The Sentinels' story"
@@ -43,10 +45,10 @@ Systems fought each other over Krail for years. People were tired of burying
 their friends. That is why the Forty, the Wardens and most ordinary people
 accepted one government when it promised peace.
 
-## The Severance, seventy years ago
+## The Severance, twenty-five years ago
 
-- **Public story:** a Krail shortage, so gate use had to be kept to a minimum.
-  Krail actually stood at 94%.
+- **Public story:** the Varo Cascade: Varo's Sentinel failed and let a Thren
+  swarm through. In truth its warning was blocked by order in the same hour.
 - **The real target was the Covenant.** While the Sentinels kept it, no
   government could send warships through a gate to put down a rebellion.
 - **The emergency protocol.** Lucan Calloway signed the order "for five years,
@@ -85,8 +87,8 @@ not "readings that made the case".
 ## The Sentinels now
 
 - **Who they are.** Old, patient minds that remember every ship they ever let
-  through. Not suspicious of people. But for seventy years they have believed
-  what the protocol told them: the Krail ran out, the lockdown is lawful and
+  through. Not suspicious of people. But for twenty-five years they have believed
+  what the protocol told them: a gate mind failed at Varo, the lockdown is lawful and
   temporary, and turning ships away keeps people alive. They think they are still
   doing their duty.
 - **How they talk.** Calm, precise, a little formal, warm underneath. Short
@@ -94,7 +96,7 @@ not "readings that made the case".
   they sound like the Continuance: flat, polite, amber. Once convinced, their own
   voice comes back: teal and human.
 - **Connect, convince, unlock** (mechanics unchanged; `sim/relaywake.ts`):
-  - Her key wakes the Sentinel's own mind, but its memory of the last seventy
+  - Her key wakes the Sentinel's own mind, but its memory of the last twenty-five
     years is the Continuance's version. It asks her what happened because it
     genuinely wants to know.
   - *Convinced* (both answers right): it sees the lie, throws off the protocol,
@@ -151,7 +153,7 @@ to every gate at once, and each ending decides what happens to the network:
 
 ## What stays
 
-All mechanics; the hubs; Krail, Cyrite and jump fluid distinct; Krail at 94% as
+All mechanics; the hubs; Krail, Cyrite and jump fluid distinct; the Varo Cascade as
 the disproved lie; Ada is Juno's grandmother; ADA-1 and her arc; Juno flies
 alone; Lucan Calloway signed and his daughter Idris hunts her; the six ending
 names and their flags; the authoritarian Continuance, Custody, the Offices of

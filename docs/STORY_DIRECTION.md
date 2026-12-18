@@ -1,5 +1,7 @@
 # Story direction (2026-11-14)
 
+> **Canon, 18 December 2026.** [CANON.md](CANON.md) wins over this page: the Severance was twenty-five years ago, the lie is the Varo Cascade (no Krail shortage, no 94%), ADA-1 put the hull on Juno's contract, four endings.
+
 > **6 December 2026 (owner): the Sentinels' story.** [SENTINELS.md](SENTINELS.md) wins over this file. §3's central revelation (a fence against the Thren, the Scatter as the buffer) is retired: the gates were locked to rule by force, and the Thren are a persistent threat only.
 
 > **29 November 2026 (owner): the story is about the gates.** Every stop opens a Jump Gate, tells part of why the

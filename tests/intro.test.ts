@@ -11,9 +11,9 @@ describe('the intro', () => {
       expect(b.lines.length).toBeLessThanOrEqual(3);
       for (const l of b.lines) expect(l.split(/\s+/).length).toBeLessThanOrEqual(28); // the owner's own lines run to 26
     }
-    // about two minutes in all if nobody taps (a tap brings the next line at once): unhurried, owner 12 December 2026
     const secs = INTRO.reduce((s, b) => s + b.lines.reduce((a, l) => a + lineHold(l), 0) + BEAT_REST, 0);
-    expect(secs).toBeGreaterThan(90);
-    expect(secs).toBeLessThan(130);
+    // three beats, about a minute (fresh review 2026-12-18: the old cold open ran two)
+    expect(secs).toBeGreaterThan(50);
+    expect(secs).toBeLessThan(80);
   });
 });

@@ -29,7 +29,7 @@ function mats(): Record<string, Material> {
   const base = materials();
   scarMats = {
     ...base,
-    // seventy years cold: burnt dark steel that keeps most of its shape in the haze
+    // twenty-five years cold: burnt dark steel that keeps most of its shape in the haze
     cold: thinFog(metal({ tint: 0x2e2c2b, roughness: 0.82, metalness: 0.4, worn: 0.75, scale: 1.2 }), 0.45),
     rust: thinFog(metal({ tint: 0x4a3a2a, roughness: 0.86, metalness: 0.3, worn: 0.8 }), 0.45),
     breaker: thinFog(metal({ tint: 0x3a3f45, roughness: 0.6, metalness: 0.55, worn: 0.35 }), 0.45),
@@ -76,7 +76,7 @@ function deadGate(): Group {
     // the jaw: one plate over the rim, one under it
     for (const y of [2.6, -2.6]) k.box('breaker', [7.2, 1.4, 4], on(R, a, y), [0, -a, 0]);
     k.box('dark', [1.8, 6.6, 3.2], on(R + 3.4, a), [0, -a, 0]);
-    // its one lamp, dim amber: still drawing power from somewhere after seventy years
+    // its one lamp, dim amber: still drawing power from somewhere after twenty-five years
     k.box('dim', [0.45, 0.45, 0.45], on(R + 3.4, a, 3.6));
   }
   // what the charges threw: plates and spars hanging in the gaps

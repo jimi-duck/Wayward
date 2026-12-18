@@ -55,15 +55,15 @@ describe('the gate signs: picking', () => {
     const share = (c: string) => early.filter((d) => d.cat === c).length / early.length;
     expect(share('official')).toBeGreaterThan(0.3);
     expect(share('defaced') + share('resistance')).toBeGreaterThan(0.25);
-    // only the two questions anyone could scrawl, never the 94%
-    expect(early.filter((d) => d.cat === 'krail').every((d) => /Who ordered|Find the reserves/.test(d.text))).toBe(true);
-    expect(early.some((d) => /94%/.test(d.text))).toBe(false);
+    // only the two questions anyone could scrawl, never Varo’s warning itself
+    expect(early.filter((d) => d.cat === 'krail').every((d) => /Who ordered|Find Varo’s warning/.test(d.text))).toBe(true);
+    expect(early.some((d) => /saw them coming/.test(d.text))).toBe(false);
   });
-  it('after the Krail record, the 94% shows; the sharpest line waits for more Sentinels', () => {
+  it('after Varo’s record, its warning shows; the sharpest line waits for more Sentinels', () => {
     const lines = (relays: number) => new Set(run(ctx(['clue_reserves'], relays), 2, 3000, 5).map((d) => d.text));
-    expect(lines(0).has('94% remained. They knew.')).toBe(true);
-    expect(lines(1).has('They didn’t run out of Krail. They ran out of excuses.')).toBe(false);
-    expect(lines(10).has('They didn’t run out of Krail. They ran out of excuses.')).toBe(true);
+    expect(lines(0).has('Varo saw them coming. They knew.')).toBe(true);
+    expect(lines(1).has('It wasn’t the gate mind. It was the order.')).toBe(false);
+    expect(lines(10).has('It wasn’t the gate mind. It was the order.')).toBe(true);
   });
   it('mixes about 25 / 30 / 20 / 10 / 10 / 5 half way along', () => {
     // all three panels together, the share of each category's weight
