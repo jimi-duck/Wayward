@@ -13,7 +13,7 @@ deploy: [DEVELOPMENT.md](DEVELOPMENT.md).
 | Build | Vite + TypeScript | Fast reloads; `npm run dev:phone` serves to a phone on the same Wi-Fi. |
 | Collision | Custom: spatial hash; sphere, ray and segment tests | Hand-tuned arcade handling; a rigid-body engine would add WASM weight and fight that tuning. |
 | UI | DOM/CSS over the canvas | Sharp text, accessible, and phone layouts in plain CSS. |
-| Audio | Web Audio, switched off | All game sound is off (`SOUND_AVAILABLE` is `false` in `src/audio/audio.ts`) until there is sound worth shipping. |
+| Audio | None | The game has no sound. The old Web Audio module (`src/audio/`) was switched off and then removed; sound comes back only as a new, deliberate piece of work. |
 | Hosting | Cloudflare Workers (static assets) | Workers Builds deploys on every push to `main`, with previews on pull requests. |
 
 ## The one rule
@@ -59,7 +59,7 @@ src/
   meta/      the profile between runs, and the journey save (localStorage)
   render/    renderer, quality governor, scene, ships, rock, effects
   ui/        DOM overlays: HUD, the bay, comms, port, chart, panels
-  i18n/      t() and the German lines in i18n/de/
+  i18n/      t(): fills placeholders (English only since 4 December 2026)
   review/    the review world (?dev)
   art/       image slots (see ART-SLOTS.md)
   styles/    CSS and the brand tokens

@@ -62,7 +62,13 @@ for (const [size, vp] of Object.entries(SIZES)) for (const lang of ['en', 'de'])
   try {
     await page.goto(`${base}?quality=low&lang=${lang}${q ? '&' + q : ''}&debug=1`, { waitUntil: 'load' });
     await page.waitForTimeout(1500);
-    if (mode === 'story') { await page.click('#m-journey'); await page.waitForTimeout(400); await page.locator('#mods .st-row').first().click().catch(() => {}); }
+    if (mode === 'story') {
+      await page.click('#m-journey'); await page.waitForTimeout(400); await page.locator('#mods .st-row').first().click().catch(() => {});
+      // a difficulty pick only chooses it; Start begins (owner, 18 December 2026)
+      await page.waitForTimeout(300);
+      if (!(await page.locator('#start').isVisible())) errs.push('a difficulty pick started the game');
+      await page.click('#d-go');
+    }
     if (mode === 'arcade') await page.click('#m-arcade');
     await page.waitForTimeout(4000);
     await page.screenshot({ path: `${out}/${tag}.png`, timeout: 90000 });

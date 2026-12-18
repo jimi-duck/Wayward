@@ -363,11 +363,12 @@ export function pickPursuer(heat: number, rng: Rng, gutter = 0.22, ahead: readon
 // sensors and navigation go strange: the scope fills with static and the
 // Jump Gate will not hold still (World.navNoise).
 
-/** Seconds to the first swarm, and between swarms, with an empty tank in thin Thren and a full one in thick; the fluid aboard divides it. */
+/** Seconds to the first swarm. */
 const SWARM_FIRST = 50;
 /** A hub's first swarm waits for the calm arrival and the first place (owner, 5 December 2026: no bombardment on arrival). */
 export const HUB_SWARM_FIRST = 150;
-export const swarmGap = (thren: number, fuel: number) => lerp(110, 40, clamp(thren, 0, 1)) / (0.5 + clamp(fuel / TANK_MAX, 0, 1));
+/** Seconds between swarms: 220 in thin Thren, 80 in thick. Flat for what she carries (owner, 18 December 2026): Cyrite draws them on the chart, not here. */
+export const swarmGap = (thren: number) => lerp(220, 80, clamp(thren, 0, 1));
 /** Motes in a swarm, and the Thren at which a web layer leads it. */
 export const swarmSize = (thren: number) => 3 + Math.round(clamp(thren, 0, 1) * 3);
 export const SWARM_WEAVER = 0.6;

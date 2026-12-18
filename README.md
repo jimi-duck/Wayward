@@ -60,11 +60,11 @@ Break asteroids and salvage wrecks to recover Cyrite, the resource that keeps yo
 
 **Manage your resources.**
 
-The ship's refinery converts Cyrite into jump fluid until the drive tank is full. Any surplus Cyrite can be spent on upgrades and supplies. Jumping consumes jump fluid, while upgrades cost Cyrite. Both matter, and neither is unlimited.
+Cyrite is your money: upgrades, supplies and hull plates all cost it, and a jump costs nothing. But the Thren follow Cyrite. The more you carry, the more of them gather where you jump next, so a full hold is worth spending.
 
 **Build a better ship.**
 
-Visit work bays to install upgrades, improve your weapons, strengthen your defences, and prepare for increasingly dangerous encounters. Carry supplies for jumps and hull repairs, but remember that excess weight affects handling and fuel consumption.
+Visit work bays to install upgrades, improve your weapons, strengthen your defences, and prepare for increasingly dangerous encounters. Carry supplies for jumps and hull repairs, but remember that excess weight makes the ship handle sluggishly.
 
 **Choose your route.**
 
@@ -80,7 +80,7 @@ The Continuance Net spreads behind you, and Prefect Calloway follows your trail.
 
 Work bays and region gates offer safe places to prepare. But once you leave, you are back in the open.
 
-Your journey spans eight regions and approximately 85 stops, taking around seven hours to complete. Progress saves between systems, at ports and at region gates, so you can continue your escape across multiple sessions.
+Your journey spans eight regions and about 58 stops on the road from Ringhold to the Threshold. It is aimed at four to five hours, a target that has not yet been timed with real players. Progress saves between systems, at ports and at region gates, so you can continue your escape across multiple sessions.
 
 ## Two ways to play
 

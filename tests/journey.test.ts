@@ -339,9 +339,9 @@ describe('the journey', () => {
     old.carry.levels = { ph_emitters: 2 };
     const back = migrate(old)!;
     expect(back.version).toBe(VERSION);
-    // all of it the tank's, up to what the tank holds
-    expect(back.carry.fuel + back.carry.cyrite).toBe(17 + Math.round(9 / 5));
-    expect(back.carry.fuel).toBe(17 + Math.round(9 / 5));
+    // all of it Cyrite in the purse: the tank it once went to is gone (save v30)
+    expect(back.carry.cyrite).toBe(17 + Math.round(9 / 5));
+    expect(back.carry.fuel).toBe(0);
     expect('krail' in back.carry).toBe(false);
     expect(back.carry.levels).toEqual({ tp_bay: 1, ph_emitters: 2 });
     expect('xp' in back.carry).toBe(false);

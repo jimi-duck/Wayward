@@ -784,17 +784,6 @@ const CARDS_RAW: CardDef[] = [
   },
   // the Scatter's own (sim/scatter.ts): who is in the system decides
   {
-    id: 'thren_smell', kind: 'warning', caller: 'unknown', when: { after: 25, here: 'thren', fuel: 8 }, weight: 2.5, repeat: true,
-    from: 'Your own sensors', title: 'The Thren smell jump fluid',
-    text: 'Something is closing on the jump fluid in your tank.',
-    ships: [{ variant: 'mote', n: 4 }], cargo: 'A Thren swarm · drawn to jump fluid',
-    choices: [
-      { id: 'vent', label: 'Vent five jump fluid', tone: 'pay', hint: 'They take it and leave you be a while.', cost: { fuel: 5 }, win: { text: 'The swarm feeds on the fluid and drifts off', calm: 90 } },
-      { id: 'fight', label: 'Meet them', tone: 'fight', hint: 'They come now.', win: { text: 'The swarm comes', spawn: [{ variant: 'mote', n: 4, from: 'ahead' }] } },
-      { id: 'run', label: 'Burn for the lane', tone: 'run', hint: 'They will follow.', win: { text: 'The Thren follow your wake' } },
-    ],
-  },
-  {
     id: 'voice_ask', kind: 'shakedown', caller: 'unknown', when: { after: 40, here: 'voice' }, weight: 2, repeat: true,
     from: 'The Voice', title: 'A foundry asks',
     text: '“Metal. For passage.”',
