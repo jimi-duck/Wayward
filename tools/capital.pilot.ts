@@ -16,7 +16,7 @@ it('flies the road and reports its capital fights', () => {
   const rows: Array<{ faction: string; outcome: string; seconds: number; hpLeft: number; leg: number; policy: string }> = [];
   const through: string[] = [];
   for (const policy of POLICIES) for (let seed = 1; seed <= RUNS; seed++) {
-    const j = newJourney(seed, false, 'road');
+    const j = newJourney(seed, false, 'road', undefined, true);
     let n = 0;
     while (j.status !== 'over' && n < 90) {
       if (j.status === 'chart') plot(j, planRoute(j));

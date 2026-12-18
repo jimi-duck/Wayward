@@ -15,7 +15,7 @@ const RUNS = Number(process.env.NARROWS_RUNS ?? 8);
 const POLICIES: Policy[] = ['fight', 'bluff', 'run'];
 
 function narrows(seed: number) {
-  const j = newJourney(seed, false, 'road');
+  const j = newJourney(seed, false, 'road', undefined, true);
   const line = j.chart.systems.filter((s) => s.col >= 1 && s.col <= 9).sort((a, b) => a.col - b.col);
   j.trail = [j.chart.home, ...line.map((s) => s.id)];
   j.at = line[line.length - 1]!.id;
