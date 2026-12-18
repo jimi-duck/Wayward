@@ -63,6 +63,7 @@ import { TapGuard } from './ui/tapguard';
 import { Haptics } from './ui/haptics';
 import { DevicePrefs } from './ui/prefs';
 import { num, plural, t } from './i18n';
+import { Telemetry, snapshot } from './ui/telemetry';
 
 /** Seconds the quality governor ignores after a new system or a closed panel. */
 const GRACE = 2;
@@ -97,6 +98,9 @@ function el<T extends HTMLElement = HTMLElement>(id: string): T {
   if (!node) throw new Error(`#${id} is missing from index.html`);
   return node as T;
 }
+
+/** Performance reports and feedback from the owner's own devices, opt-in (ui/telemetry.ts); made first so it times the start. */
+const telemetry = new Telemetry();
 
 function boot(review: typeof import('./review') | null): void {
   const canvas = el<HTMLCanvasElement>('view');
@@ -197,6 +201,16 @@ function boot(review: typeof import('./review') | null): void {
     pin: (i) => { quality.pin(i); shownTier = quality.tier; matchTier(renderer, quality.tier); sector.setTier(quality.tier); fit(); void sector.warm(); loop.minInterval = saver || quality.thirty ? 1 / 30 : 0; },
     uncap: (on) => { loop.minInterval = !on && (saver || quality.thirty) ? 1 / 30 : 0; },
   }) : null;
+  telemetry.attach({
+    gl: renderer.getContext() as WebGL2RenderingContext,
+    info: renderer.info,
+    timerBusy: !!perf,
+    scene: () => ({
+      mode: world.mode, where: world.mode === 'breakout' ? (world.bk?.def.name ?? world.sortie.system) : world.survival.id, phase: world.phase,
+      tier: quality.tier.name, scale: quality.scale, dpr: Math.round(renderer.getPixelRatio() * 100) / 100,
+      size: `${canvas.width}x${canvas.height}`, paused: loop.paused,
+    }),
+  });
   // the console's text sizes change once the web fonts arrive
   document.fonts?.ready.then(fit);
   // The sky of the run about to begin (Arcade makes a new one every run) is painted behind the title, after the next
@@ -204,6 +218,7 @@ function boot(review: typeof import('./review') | null): void {
   const stageSky = () => setTimeout(() => { if (!started) sector.stageSky(world); }, 120);
   // compile every shader behind the start card, once it has painted
   const booted = new Promise<unknown>((ready) => setTimeout(() => ready(sector.warm().then(() => {
+    telemetry.mark('warm');
     if (started) return;
     // Arcade is the title's first row and starts at a tap, so its run is made now: the world, then its sky
     if (world.mode !== 'arcade' || world.survival.id !== profile.arcadeSurvival) world.restart({ survival: profile.arcadeSurvival, mode: 'arcade', carry: null });
@@ -670,7 +685,7 @@ function boot(review: typeof import('./review') | null): void {
     loop.paused = on;
     if (!on && photo) setPhoto(false);
     if (on) showSettings(false);
-    else { showLog(false); el('pause').classList.remove('nav-on', 'sofar-on'); }
+    else { showLog(false); el('pause').classList.remove('nav-on', 'sofar-on', 'fb-on'); }
     document.documentElement.classList.toggle('paused', on && started);
     if (on) {
       input.reset();
@@ -710,6 +725,33 @@ function boot(review: typeof import('./review') | null): void {
     el('pause').classList.toggle('log-on', on);
     if (on) { el('pause').classList.remove('nav-on', 'sofar-on'); showSettings(false); showHeard(); el('p-logback').focus({ preventScroll: true }); }
     showBrief();
+  };
+  /** The feedback face (F9, or the card's row while reports are on): a note, a picture of the moment, the save (ui/telemetry.ts). */
+  let shotDue = false, feedbackShot: string | null = null;
+  const feedbackOpen = () => el('pause').classList.contains('fb-on');
+  // over the cold open, a card or the start-up screen there is no pause card to write on: flight and the card only
+  const askFeedback = () => { if (!feedbackOpen() && !panelOpen() && calib < 0) shotDue = true; };
+  const showFeedback = (on: boolean) => {
+    el('pause').classList.toggle('fb-on', on);
+    if (on) {
+      el('pause').classList.remove('nav-on', 'log-on', 'sofar-on', 'settings-on');
+      el('fb-state').textContent = t(feedbackShot ? 'A picture of this moment and your save go with it.' : 'Your save goes with it.');
+      el<HTMLButtonElement>('fb-send').disabled = false;
+      el<HTMLTextAreaElement>('fb-text').focus({ preventScroll: true });
+    } else el('p-go').focus({ preventScroll: true });
+  };
+  const sendFeedback = async () => {
+    const box = el<HTMLTextAreaElement>('fb-text'), go = el<HTMLButtonElement>('fb-send');
+    go.disabled = true;
+    el('fb-state').textContent = t('Sending…');
+    let save: string | null = null;
+    try { save = localStorage.getItem('wayward.journey'); } catch { /* none */ }
+    const ok = await telemetry.note(box.value.trim(), feedbackShot, save);
+    el('fb-state').textContent = t(ok ? 'Sent. Thank you.' : 'Couldn’t send it. Check the connection and try again.');
+    if (!ok) { go.disabled = false; return; }
+    box.value = '';
+    feedbackShot = null;
+    setTimeout(() => { if (feedbackOpen()) showFeedback(false); }, 1200);
   };
   /** The pause card's Navigation face (ui/nav.ts): the places in the system and the course. M in flight opens the card on it. */
   const nav = new NavScreen();
@@ -912,6 +954,7 @@ function boot(review: typeof import('./review') | null): void {
       // a card that stops the world (hail, comms, dock, bay) stops stepping: drawn between two old steps the ship and the hulls would shimmer back and forth, so hold on the latest
       const live = world.phase === 'play' || (world.phase === 'comms' && !!world.comms && world.comms.slow > 0);
       perf?.begin();
+      telemetry.begin();
       sector.frame(world, live && !cruising ? alpha : 1, cruising ? frameDt : dt, frameDt);
       // the jump: the HUD steps back, and the view goes pale teal at the end of it; once the sortie is over the veil lifts again, off the chart
       el('app').classList.toggle('warping', sector.jumping);
@@ -921,6 +964,9 @@ function boot(review: typeof import('./review') | null): void {
       tour?.frame();
       hud.update(world, sector, frameDt);
       perf?.end();
+      telemetry.end(sector.drawing && !loop.paused && calib < 0);
+      // the feedback note's picture: the frame just drawn, before the browser clears it
+      if (shotDue) { shotDue = false; feedbackShot = snapshot(canvas); if (!loop.paused) setPaused(true); showFeedback(true); }
       if (started) stops();
       if (!perf) debug.frame(frameDt, renderer, quality, input, loop.paused);
     },
@@ -964,6 +1010,7 @@ function boot(review: typeof import('./review') | null): void {
   const calibScreen = new CalibScreen();
   const calibrate = () => {
     if (dev) return;
+    telemetry.mark('launch');
     calib = 0;
     calibAt = performance.now();
     calibReady = false;
@@ -1013,6 +1060,7 @@ function boot(review: typeof import('./review') | null): void {
   };
   const calibrated = () => {
     calib = -1;
+    telemetry.mark('ready');
     // how long this start took, blended with the last, paces the next one's gauge
     try {
       const took = (performance.now() - calibStart) / 1000, last = Number(localStorage.getItem(CALIB_KEY));
@@ -1058,6 +1106,17 @@ function boot(review: typeof import('./review') | null): void {
     paintSaver();
   };
   paintSaver();
+  /** Performance reports (Settings): on, this device sends its frame times; the reports page reads them. */
+  const paintReports = () => {
+    for (const id of ['s-reports', 'p-reports']) {
+      el(id).classList.toggle('on', telemetry.on);
+      el(id).setAttribute('aria-pressed', String(telemetry.on));
+      el(`${id}-v`).textContent = t(telemetry.on ? 'On' : 'Off');
+    }
+    el('s-reportpage').hidden = !telemetry.on;
+    el('p-fb').hidden = !telemetry.on;
+  };
+  paintReports();
   loop.paused = true;
   // dev server only: a handle for tools/shots.mjs to put any screen up
   if (import.meta.env.DEV) Object.assign(window, { wayward: { world, sector, hud, renderer, loop, launch, startSortie, openChart, chart, cut, get journey() { return journey; } } });
@@ -1111,6 +1170,8 @@ function boot(review: typeof import('./review') | null): void {
   press('d-back', () => showStep('menu'));
   press('s-back', () => showStep('menu'));
   press('s-saver', () => setSaver(!saver));
+  press('s-reports', () => { telemetry.toggle(); paintReports(); });
+  press('s-reportpage', () => { window.open('/reports', '_blank', 'noopener'); });
   press('s-lefty', () => prefs.setLefty(!prefs.lefty));
   press('s-review', () => { location.search = '?dev'; });
   press('chapter', () => { const j = restartChapter(); if (j) { journey = j; showResume(); } });
@@ -1120,6 +1181,10 @@ function boot(review: typeof import('./review') | null): void {
 
   window.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    // the feedback note: Escape closes it, every other key is typing
+    if (feedbackOpen()) { if (e.code === 'Escape') { e.preventDefault(); showFeedback(false); } return; }
+    // F9 sends feedback from anywhere in play, with a picture of this moment (docs/PERF.md "Reports from real devices")
+    if (e.code === 'F9' && started && telemetry.on) { e.preventDefault(); askFeedback(); return; }
     if (!started) {
       if (startOpts.logbookOpen) { if (e.code === 'Escape') startOpts.logbook(false); return; }
       // Up and Down walk the rows, Back (Esc, Backspace) leaves a step, Enter presses the row that has the focus
@@ -1246,6 +1311,10 @@ function boot(review: typeof import('./review') | null): void {
   act('p-set', () => showSettings(!settingsOpen()));
   act('p-back', () => showSettings(false));
   act('p-log', () => showLog(!logOpen()));
+  act('p-reports', () => { telemetry.toggle(); paintReports(); });
+  act('p-fb', () => askFeedback());
+  act('fb-send', () => { void sendFeedback(); });
+  act('fb-back', () => showFeedback(false));
   act('yard-skip', () => world.skipYard());
   act('p-nav', () => showNav(true));
   act('p-course', () => showNav(true));

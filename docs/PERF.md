@@ -1091,3 +1091,26 @@ before and after side by side in `/mnt/project-files/perf-10x/shots/`.
 
 **Not measured:** a real GPU. The painted world swaps thirty to fifty noise reads a pixel for one texture read, which a
 real GPU should gain more from than the software renderer shows; filtering cost also differs by GPU.
+
+## Reports from real devices (2026-12-18)
+
+Every pass above was judged in the cloud's software renderer, which has no GPU. Since this pass the owner's own devices
+can say what they see. **Settings → Performance reports** (title and pause card, off by default, kept per device)
+turns on `ui/telemetry.ts`: every 30 s of flight it sends one record to the site's own Worker (`worker/index.ts`,
+`/api/report/<key>`), kept in a Durable Object per key (SQLite, newest 4,000 rows).
+
+- **A record:** frame intervals as a histogram (`BUCKETS`), the 50th, 95th and 99th percentile, hitches over 50 ms, our
+  CPU time, GPU time from `EXT_disjoint_timer_query_webgl2` where the browser has it (desktop Chrome, most Android; not
+  iOS Safari), draws and triangles across all passes, the five worst frames with what was on screen, the tier, drawing
+  size and pixel ratio, and the device (GPU string, cores, memory, screen). Only flight frames count: not the title, a
+  pause card, a panel or the start-up screen.
+- **Start-up phases**, once per page: script running, shaders warm, launch, start-up screen done, first flight frame.
+- **Feedback:** F9 in flight, or **Send feedback** on the pause card (shown while reports are on), takes a picture of
+  the frame, then the card's feedback face takes a note; the save and the last minute of records go with it.
+- **The reports page** is `/reports` on the same site: sessions by device with their windows, notes with picture and
+  save, a link that carries the key to another device, a JSON download and a delete. A key is 32 random hex characters
+  made on the device; nothing personal is sent, and nobody without the key can read or list reports.
+- A preview deployment without the Durable Object binding answers 503 and the game plays on unchanged.
+
+Read the numbers by device and scene before the next performance change: the plan is in the review doc
+"Wayward: fresh review and plan for the next weeks" (18 December 2026).
