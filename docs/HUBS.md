@@ -115,3 +115,11 @@ pilot through Halden's Reach; `HUB=kessel` and `HUB=belt` write [BALANCE-HUBS-MA
 - **Cold open and close** (`content/chapters.ts`): the arrival title card carries the region's question. When the gate is awake and the sky is calm, the chapter close reads back her answers, who stood with her (Ilse, Brook, Hester's crews, by flag) and the next region's question.
 - **The Marches** (Kessel Hold) carry all of it: the Board asks what happened to the ships the Marches lost that night (turned away on purpose) and on whose word (L. C.'s order); Oduya's berth at the Claim Hall once the moot has sat (one of two, by `pact_holdfast`), with her mother's ship, "lost in service"; the echo plays two Kessel ore hulls turned back by a Custody picket; the close names Oduya, Ma Saffi and Hester by flag and asks the Belt's question; the Marches' people speak in flight in their short versions (`content/script/gists.ts`). Its clocks were already in.
 - **The Belt** (Kessler's Wreck) too: the Board asks where the order was signed (in the core) and who helped (Ada Aster, in her own words, from the recorder); Kessler's berth at the Scrap Exchange once the recorder is cut free (what Ada was to him, ADA-1 on her cutter, the relay that was hers); the echo plays two turned-away ships meeting something in the dark and turning back, as the Graveyard's log says, without naming it; the close names Kessler, the Dust Traders and Hauler Dunne by flag and asks the Drift Deep's question, "What shape do the closed gates make?".
+
+## Lines on the long flights (fresh review, 2026-12-18)
+
+A hub's places sit kilometres apart, so the radio carries the system while she crosses it (`content/travel.ts`,
+`World.stepTravel`). After 65 s, then 85 s, of quiet flying (at a third of top speed or more, not at a place, no fight,
+card, call or line on the radio) the next unsaid line plays: the Continuance's broadcasts, traffic, Sam (the Reach only:
+his radio stops at the Narrows), ADA-1 on Ada. Each once a journey (flag `tv_<id>`). Radio only: nothing to fly to.
+Arriving in a hub no longer logs "Jump Gate locked" bottom right; the objective's top line already says it.

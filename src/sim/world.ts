@@ -35,6 +35,7 @@ const HEARD = 2;
 /** Seconds a story place waits for its line to go out at the most (World.rowHeard): then it goes ahead without it. */
 const CUE_GRACE = 3;
 import { GATHERING } from '../content/script/threshold';
+import { TRAVEL, TRAVEL_GAP, TRAVEL_SPEED, travelFlag } from '../content/travel';
 import { ADA, CERRO_BEATS, CORE_MET, OPENING_AT, SAM_BEAT, STORY_AT, WAKE_BEAT } from '../content/story';
 import { askLine } from './ask';
 import { BERTHS, berthFlag, type BerthDef } from '../content/berths';
@@ -493,6 +494,9 @@ export class World implements EncounterHost {
   callowayMet = false;
   /** A hub's gate, locked to her: a government ship has been seen going through it this sortie (stepGovPass). */
   govPassed = false;
+  /** Seconds of quiet flying in a hub since the radio last carried the system (stepTravel), and how many lines it has said. */
+  travelT = 0;
+  private travelN = 0;
   callowayBeaten = false;
   private callowayShip = false;
   /** Her offer (sim/calloway.ts): made this sortie. */
@@ -1172,6 +1176,7 @@ export class World implements EncounterHost {
 
     this.stepClocks(b);
     this.stepGovPass(b);
+    this.stepTravel(b, dt, speed);
 
     // Calloway: once she reaches the system, she opens a channel, and the rest is up to you
     if (!this.callowayMet && this.runTime >= this.callowayAt && this.command.state === 'idle' && this.phase === 'play' && b.blockade !== 'checkpoint') {
@@ -2888,6 +2893,26 @@ export class World implements EncounterHost {
     // the gate's Sentinel turns her away and waves them through; ADA-1 says what it means, once a journey
     this.radioLines('sentinel_refuse', tr(SENTINEL), 'sentinel', [tr(SENTINEL_REFUSE), tr(SENTINEL_CLEAR)], 0);
     if (!this.flags.has(GOV_PASS_FLAG)) { this.flags.add(GOV_PASS_FLAG); this.radioLines('gov_pass', tr(ADA), 'core', [tr(GOV_PASS_LINE)], 6); }
+  }
+
+  /**
+   * The long flights across a hub (content/travel.ts): after a minute or so of quiet flying, the next line nobody has said yet. The
+   * clock only runs while she is crossing (not at a place, a fight, a card, a call or a line on the radio), so a line never talks
+   * over the story.
+   */
+  private stepTravel(b: Breakout, dt: number, speed: number): void {
+    const beats = b.def.hub ? TRAVEL[b.def.hub.stop] : undefined;
+    if (!beats || this.phase !== 'play' || b.jumpT >= 0) return;
+    const quiet = speed >= TRAVEL_SPEED && !this.area && !this.call && !this.comms && !this.nowCard && !this.radioQ.length
+      && !this.floor.busy(this.runTime) && !this.inDanger() && !this.script?.waiting();
+    if (!quiet) return;
+    if ((this.travelT += dt) < TRAVEL_GAP[this.travelN % 2]!) return;
+    const next = beats.find((x) => !this.flags.has(travelFlag(x.id)));
+    if (!next) return;
+    this.flags.add(travelFlag(next.id));
+    this.travelT = 0;
+    this.travelN++;
+    this.radioLines(`travel_${next.id}`, tr(next.from), next.caller, next.lines.map((l) => tr(l)), 0);
   }
 
   /**
