@@ -1384,6 +1384,8 @@ function boot(review: typeof import('./review') | null): void {
     launch('breakout', true);
   }
   loop.start();
+  // the title's buttons answer from here: what came before was the game being built behind it
+  telemetry.mark('title');
 }
 
 // The review world's code is fetched only for ?dev.
