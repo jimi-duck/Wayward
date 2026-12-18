@@ -1054,3 +1054,40 @@ flew into view: 7 to 20 ms of main-thread work each (the gas tanker the most), m
 idle work spread over the title screen. The Story bench is the same before and after within noise.
 
 **Not measured:** GPU time and buffer upload of a new trader batch, and any of this on a real phone or tablet.
+
+## Pass 41: the far world painted once, cheaper hull reads, SMAA in the last pass (2026-12-18)
+
+Owner 2026-12-15: a friend said a 10x speed-up was in there. Measured here, it is not: the simulation is 0.2 ms, the main
+thread idles half the frame, and about 88% of the GPU's (software) frame is shading pixels. Timing each draw on its own
+(gl.finish plus a 1x1 read from an RGBA8 target between draws; a read from the half-float targets fails silently, so do
+not sync on them; tool in `/mnt/project-files/perf-10x/drawcost.mjs`) gave the dearest: the big world in the sky about
+17%, the hero's hull parts about 20%, the effect chain about 15%. The owner chose small, near-invisible trades:
+
+- **The far world** (render/impostor.ts). It rides with the camera, so its picture depends only on the view and its slow
+  clock. It is painted with its own shader (`PLANET_BAKE`: seen from the eye's slide, no depth write) into a half-float
+  picture of its disc at about its size on screen, and the world on screen reads that picture. One strip of twelve is
+  repainted a frame (all of it every 0.2 s); out of view, none, and all of it when it comes back. A world too big to paint
+  at screen size (over 2048 px) is shaded live. The ring's shadow on it is now cast from the middle of the far worlds,
+  not from wherever the camera is (it used to wander as the ship flew).
+- **The hull** (kit.ts): height and roughness come from one read of the bump map a face (were two), and the plating is
+  filtered at 4x, not 8x (Low stays 2x). The wear noise was tested and costs little; the filtered reads were the cost.
+  A triplanar read that skipped faces under 2% weight was tried and dropped: no gain here, and `textureGrad` can be slow on
+  phone GPUs.
+- **SMAA** now rides first in the last effect pass, as touch screens' FXAA does (pass 32): one full-screen half-float
+  pass fewer. The shafts now come before it, and the bloom gathers from the picture before smoothing.
+- **Bench:** three.js names every object with `Math.random`; those calls now take their own stream in frame-bench, so a
+  change that adds a material still flies the same world.
+
+Same frozen frames (`frame-bench.mjs --freeze --nostub --gpu --mode arcade --secs 1.5`), software raster median:
+
+| | Before | After |
+|---|---|---|
+| Desktop 1600x900, High | 1006.7 ms | 852.4 ms (-15%) |
+| Phone 844x390 @3, Phone tier | 470.1 ms | 409.6 ms (-13%) |
+| Hero hull draws alone (desktop) | ~200 ms | ~141 ms (-30%) |
+
+Pixels: mean difference 0.2 to 0.7 of 255, the largest on the world's cloud edges and the hull's grazing plates. Shots
+before and after side by side in `/mnt/project-files/perf-10x/shots/`.
+
+**Not measured:** a real GPU. The painted world swaps thirty to fifty noise reads a pixel for one texture read, which a
+real GPU should gain more from than the software renderer shows; filtering cost also differs by GPU.
