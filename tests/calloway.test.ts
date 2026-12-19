@@ -215,6 +215,16 @@ describe('the last meeting', () => {
     }
   });
 
+  it('holds Sam aboard at the Threshold, and lets him go when she stands aside (owner, 19 December 2026)', () => {
+    const held = finaleCard(file({ told: 2 }), { caught: 2, beaten: 2 }, ['sam_taken', 'calloway_turned']);
+    expect(held.text).toContain('Okoro is aboard');
+    for (const id of ['stand', 'archive', 'remind']) expect(held.choices.find((c) => c.id === id)!.win.flag, id).toBe('sam_freed');
+    expect(held.choices.find((c) => c.id === 'run')!.win.flag).toBeUndefined();
+    const free = finaleCard(file({ told: 2 }), { caught: 2, beaten: 2 }, ['calloway_turned']);
+    expect(free.text).not.toContain('Okoro');
+    expect(free.choices.find((c) => c.id === 'stand')!.win.flag).toBeUndefined();
+  });
+
   it('lets the truth move her as far as she trusts you', () => {
     const honest = finaleCard(file({ told: 3 }), { caught: 2, beaten: 0 }).choices.find((c) => c.id === 'archive')!;
     const liar = finaleCard(file({ told: 1, tricks: { lie: 3 } }), { caught: 2, beaten: 0 }).choices.find((c) => c.id === 'archive')!;

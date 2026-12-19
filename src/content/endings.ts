@@ -81,6 +81,12 @@ export const OREN_LINES: Array<{ flag: string; text: string }> = [
   { flag: 'oren_freedom', text: 'You said freedom. Oren asks whose.' },
 ];
 
+/** Sam, taken at the Seam (content/script/truth.ts): one line in every road ending, freed at the Threshold or still held. */
+export const SAM_LINES: Array<{ flag: string; text: string }> = [
+  { flag: 'sam_freed', text: 'Sam Okoro is back at Cerro by the end of the month. He keeps the code card in a frame.' },
+  { flag: 'sam_taken', text: 'Sam Okoro is still aboard the Patience. Nobody at the Offices will say where it went.' },
+];
+
 export const ENDINGS: EndingDef[] = [
   {
     id: 'broadcast', name: 'Broadcast', pitch: 'Wake every Sentinel at once. Let them share what they remember.',

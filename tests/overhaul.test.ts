@@ -4,7 +4,7 @@ import { MISSIONS } from '../src/content/missions';
 import { SCRIPT } from '../src/content/script';
 import { CARD_BY_ID, choiceView, feeFor, type Ctx as CardCtx } from '../src/sim/comms';
 import { owed } from '../src/sim/contract';
-import { ENDINGS, ENDING_BY_ID } from '../src/content/endings';
+import { ENDINGS, ENDING_BY_ID, SAM_LINES } from '../src/content/endings';
 import type { SortieResult } from '../src/sim/breakout';
 import { jumps, regionOf, type Chart } from '../src/sim/chart';
 import { authoredEnd, choices, epilogue } from '../src/sim/endings';
@@ -308,6 +308,16 @@ describe('the endings on the road', () => {
     expect(j.status).toBe('over');
     expect(j.end).toBe('through');
     expect(authoredEnd(j)).toBe(true);
+  });
+
+  it('says where Sam ended up in every ending: freed at the Threshold, or still held (owner, 19 December 2026)', () => {
+    for (const e of ENDINGS) {
+      expect(epilogue(toThreshold({ flags: ['sam_taken'] }), e.id)).toContain(SAM_LINES[1]!.text);
+      const freed = epilogue(toThreshold({ flags: ['sam_taken', 'sam_freed'] }), e.id);
+      expect(freed).toContain(SAM_LINES[0]!.text);
+      expect(freed).not.toContain(SAM_LINES[1]!.text);
+      expect(epilogue(toThreshold(), e.id).some((l) => l.includes('Sam Okoro'))).toBe(false);
+    }
   });
 
   it('opens each of the four by what the road built', () => {

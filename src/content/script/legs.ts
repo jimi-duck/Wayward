@@ -394,7 +394,7 @@ const LAST_ROWS: Row[] = [
   objective('lw_objective', 'l_wane', arrive(), 'Wane Rest · the Threshold is ahead'),
   radio('lw_draper', 'l_wane', free(8), 'Foreman Draper', 'kellern', '“Draper, Kellern Recovery. You never did answer my invoices. Last chance to settle, Juno. Past that gate it’s a recovery, and I recover everything.”'),
   // the gathering is the Threshold scene's now (content/script/threshold.ts)
-  radio('lw_sam', 'l_wane', after('th_gather', 36), SAM[0], SAM[1], '“{Sentinels} Sentinels. I can hear you, Juno. Whatever you pick, I’m on the line.”', { if: { has: ['relays_4'] } }),
+  radio('lw_sam', 'l_wane', after('th_gather', 36), SAM[0], SAM[1], '“{Sentinels} Sentinels. I can hear you, Juno. Whatever you pick, I’m on the line.”', { if: { has: ['relays_4'], not: ['sam_taken'] } }),
 ];
 
 export const LEG_ROWS: Row[] = [...MARCHES_ROWS, ...BELT_ROWS, ...DEEP_ROWS, ...YARDS_ROWS, ...PORTS_ROWS, ...HOLLOWS_ROWS, ...LAST_ROWS];
