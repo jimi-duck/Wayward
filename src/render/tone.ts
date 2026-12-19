@@ -24,3 +24,11 @@ export function postTone(): ToneMappingMode {
   const t = toneName();
   return t === 'agx' ? ToneMappingMode.AGX : t === 'neutral' ? ToneMappingMode.NEUTRAL : ToneMappingMode.ACES_FILMIC;
 }
+
+/**
+ * The picture's exposure, before the tone map (owner 2026-12-19: "much darker than before, harder to see the space"): the
+ * darker skies of 15 December and the film toe together sank the rocks, hulls and far works into the black. A lift of the
+ * whole HDR picture keeps the sky's clear space and the night sides dark, and brings the lit world back. The low tier's
+ * direct draw and the post chain's tone map (render/post.ts, three's NeutralToneMapping) both read it from the renderer (render/renderer.ts).
+ */
+export const EXPOSURE = 1.18;
