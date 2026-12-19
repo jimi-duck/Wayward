@@ -406,6 +406,33 @@ export function consequenceOf(c: CommsChoice): string {
 /** How long a closed card fades before it is gone. */
 const FADE_MS = 150;
 
+/**
+ * A card taller than the window it sits in (a laptop with the Dock or a bookmarks bar taking the height, a short browser window)
+ * keeps its answers on screen: its words, the letter or the speaker's lines, scroll inside the card instead of the card running
+ * off the bottom. Measured, not guessed, because the header, the picture and the answers vary from card to card.
+ */
+function fitSheet(): void {
+  const sheet = $('comms');
+  if (sheet.hidden || !sheet.classList.contains('ns')) return;
+  const wrap = $('cm-ng');
+  const body = wrap.querySelector<HTMLElement>('.ns-main .ns-letter, .ns-main .ns-q');
+  if (!body) return;
+  body.style.maxHeight = '';
+  body.classList.remove('ns-fit', 'ns-end');
+  const cs = getComputedStyle(sheet);
+  const room = sheet.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const tall = Math.max(0, ...[...wrap.children].map((c) => Math.max((c as HTMLElement).offsetHeight, c.scrollHeight)));
+  const over = tall - room;
+  if (over <= 0) return;
+  body.style.maxHeight = `${Math.max(96, body.offsetHeight - over - 4)}px`;
+  body.classList.add('ns-fit');
+  // the last line fades while there is more to read below it
+  const end = () => body.classList.toggle('ns-end', body.scrollTop + body.clientHeight >= body.scrollHeight - 2);
+  body.onscroll = end;
+  end();
+}
+if (typeof window !== 'undefined') window.addEventListener('resize', () => requestAnimationFrame(fitSheet));
+
 export class CommsPanel {
   private off: (() => void) | null = null;
   private opened = 0;
@@ -631,6 +658,9 @@ export class CommsPanel {
     // the arrows walk the actions in reading order; the selection starts on the first answer
     this.items.sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
     this.select(Math.max(0, this.items.findIndex((x) => x.n === 1)));
+    // once it is on screen (and again when the fonts arrive), fit it to the window
+    requestAnimationFrame(fitSheet);
+    void document.fonts?.ready.then(() => requestAnimationFrame(fitSheet));
   }
 
   /**
