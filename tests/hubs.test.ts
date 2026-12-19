@@ -449,3 +449,24 @@ describe('the folded stops’ jobs', () => {
     for (const [id, stop] of [['hr_pike_won_hub', 'halden'], ['mw_anka_hub', 'm_kessel'], ['bb_steward_won_hub', 'b_kessler']]) expect(SCRIPT.find((r) => r.id === id)?.stop, id).toBe(stop);
   });
 });
+
+describe('hubs built after a save was made', () => {
+  it('lay their lanes when an older hub journey loads, even from a stop they now fold in', async () => {
+    const { joinHubs: join, options: opts } = await import('../src/sim/journey');
+    const { journeyAtHub: at } = await import('../src/sim/skip');
+    const { gateOf: gate } = await import('../src/sim/chart');
+    // a hub journey standing at the Scrapgate, saved before the Deep was a hub: its only lane on was to Longwater
+    const j = at(5, undefined, 'deep');
+    const scrap = gate(j.chart, 2), lantern = j.at;
+    j.chart.routes = j.chart.routes.filter((r) => !(r.a === scrap.id && r.b === lantern) && !(r.b === scrap.id && r.a === lantern));
+    j.at = scrap.id; j.status = 'chart'; j.dest = null;
+    expect(opts(j).map((o) => o.to.id)).not.toContain(lantern);
+    join(j);
+    expect(opts(j).map((o) => o.to.id)).toContain(lantern);
+    // and one saved at Ninth Fold, now folded in, goes on to what comes next
+    const fold = j.chart.systems.find((s) => s.name === 'Ninth Fold')!;
+    j.at = fold.id;
+    join(j);
+    expect(opts(j).length).toBeGreaterThan(0);
+  });
+});

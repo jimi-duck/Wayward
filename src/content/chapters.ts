@@ -70,7 +70,18 @@ export const CHAPTERS: ChapterDef[] = [
       { flag: 'job_missing_payroll_warn', who: 'The barge crews', did: 'got their month of wages home because you warned them' },
     ],
     alone: 'No one stood with you this time. The Drift moved on.',
-    next: { line: 'The Slow Door, then the Breaker Yards', question: 'Who built the machines that shut the gates?' },
+    next: { line: 'The Slow Door, then the Yards and Free Ports', hub: 'y_nine' },
+  },
+  {
+    stop: 'y_nine',
+    region: 'The Yards and Free Ports',
+    stood: [
+      { flag: 'frag_workorder', who: 'Ben Anand', did: 'gave you the first work order, and his pension with it' },
+      { flag: 'forty_held', who: 'Old Mirren', did: 'let you read her mother’s list of the Forty' },
+      { flag: 'job_cradle_crew_won', who: 'Joss Peller', did: 'got forty crew out of a sealed cradle with you' },
+    ],
+    alone: 'No one stood with you this time. The yards kept working.',
+    next: { line: 'The Breaker and the Tollgate, then the Hollows', question: 'What are the Thren and the Voice?' },
   },
 ];
 

@@ -121,4 +121,17 @@ export const BERTHS: BerthDef[] = [
       { who: 'Ossie Raine', text: '“Wake the Sentinel on this claim and it’ll tell you the rest. Mind the warm thing in the rock. It sings when you dig.”' },
     ],
   },
+  // the Yards and Free Ports: Ben Anand at the claim office once every work order is aboard (the radio's lines, whole)
+  {
+    id: 'yards_anand',
+    stop: 'y_nine',
+    cast: ['Ben Anand'],
+    if: { has: ['orders_all'] },
+    lines: [
+      { who: 'Ben Anand', text: '“All of them. BY9-001 to 005. The whole first ring of gate breakers, signed by the Continuance and countersigned by the Survey. That’s proof, Juno.”' },
+      { who: 'ADA-1', text: '“Ada taught the Wardens to load the protocol those breakers carried. Two days of classes. She said nobody asked what it was for.”' },
+      { who: 'Juno', text: 'Ada said the Free Ports kept the names.' },
+      { who: 'Ben Anand', text: '“Go and see Old Mirren at the pier. Her mother took the minutes that night. If anyone kept the names, it’s her.”' },
+    ],
+  },
 ];

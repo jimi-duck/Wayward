@@ -86,7 +86,7 @@ describe('the Drift Deep as a hub system', () => {
     expect(shown!.question).toBe('What shape do the closed gates make?');
     expect(shown!.told.every((x) => x.right)).toBe(true);
     expect(shown!.stood.map((s) => s.who)).toEqual(['Ossie Raine', 'Hester']);
-    expect(shown!.nextQuestion).toBe('Who built the machines that shut the gates?');
+    expect(shown!.nextQuestion).toBe(HUBS.y_nine!.question);
   });
 
   it('has Ossie at Kindmere’s stores once the ring is seen', () => {

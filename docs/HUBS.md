@@ -10,8 +10,8 @@ journey is about unlocking gates, not jumping from one stop to the next. The des
 "Rather than doing hubs can this all go directly into the main story/game, no weird alternative." Every new Story
 journey plays the hubs (`main.ts` HUBS), and a saved road journey from before takes them up when it loads
 (`sim/journey.ts` joinHubs, from `meta/save.ts` migrate): the stops a hub folds in are skipped from there on, and
-where she is now stays as it is. Regions without a hub yet (from the Breaker Yards on) play their stops as before.
-`?hubs=halden`, `?hubs=kessel`, `?hubs=belt` and `?hubs=deep` stay as review jumps.
+where she is now stays as it is. Regions without a hub yet (from the Hollows on) play their stops as before.
+`?hubs=halden`, `?hubs=kessel`, `?hubs=belt`, `?hubs=deep` and `?hubs=yards` stay as review jumps.
 
 ## What is built: the Reach as a hub
 
@@ -104,9 +104,24 @@ ring, a fence round the core) and the claim's Sentinel is awake (`relay_d_lanter
 afterwards (berth `deep_ossie`). Then the Slow Door, as before. Pictures borrowed until it has its own: the Belt's berth backdrop,
 and the Long Walk's Drift ship for Ossie's ferry.
 
+## The Yards and Free Ports as one hub (`?hubs=yards`)
+
+The owner's six-region map makes the Breaker Yards and the Free Ports one region, so one hub. Through the Slow Door a hub journey
+goes to **Yard Nine**, where Ben Anand has the first work order and the rest spill down the yard's chute. Every other stop of the
+Yards and of the Free Ports is folded in: Kellern's claim office is the dock; **Mirren's Pier** (Old Mirren's box: the Forty),
+**Ninehaven** (the singing Sentinel, and the Voice) and Torchwall (yard security, the strike) are places. The question on top is
+"Who built the gate breakers, and who gave the order?". **The Jump Gate is dark** until the first work order is aboard
+(`frag_workorder`), Mirren's list is read (`frag_witnesses`) and Yard Nine's own Sentinel is awake (`relay_y_nine`). Then the
+Breaker and the Tollgate, the region's two gates, one after the other: the Free Ports have no stop left between them
+(`sim/journey.ts` foldedRegions lays that lane). The pier need names its place (`at: 'area'`, `area: 'f_mirren'`), so the board's
+step and the course point at the pier until she is in it, where Old Mirren's boat leads. Ben Anand is at the claim office once every order is aboard (berth `yards_anand`).
+
+**A hub built after a save was made** lays its lanes when that save loads (`joinHubs` runs on every load and relinks, from where she
+is even if that stop is now folded in).
+
 ## Not built yet
 
-- The Yards and Free Ports, the Hollows and the Last Lanes as hubs (owner, 19 December 2026: to the six-region map).
+- The Hollows and the Last Lanes as hubs (owner, 19 December 2026: to the six-region map).
 - A region map (the doc's H4).
 - Northfold's ghost: Northfold has no place in the hub (its job rings on arrival at Halden's Reach).
 - Jobs given face to face (a contact at the place, not a call); for now the call rings as she arrives.

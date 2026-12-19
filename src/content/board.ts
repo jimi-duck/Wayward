@@ -87,6 +87,13 @@ export const BOARD_CARDS: CardDef[] = [
   blank('board_deep_2', 'Question 2 of 2',
     '“A ring has an inside. I was told it kept the Thren out of the core. What was it built to keep out?”',
     [['thren', 'The Thren'], ['people', 'Everyone who wasn’t in the core']], 'people'),
+  // the Yards and Free Ports: the work orders, and Mirren's list
+  blank('board_yards_1', 'Question 1 of 2',
+    '“Ada Aster’s key. I was told the breakers were built to clear wrecks from the lanes. Is that what they were for?”',
+    [['wrecks', 'Yes. They cleared the lanes.'], ['gates', 'No. They were built to shut the gates.']], 'gates', 'board_yards_2'),
+  blank('board_yards_2', 'Question 2 of 2',
+    '“I was told nobody chose this. That it simply happened, in a panic. Was anyone in the room when it was decided?”',
+    [['nobody', 'No one. It just happened.'], ['forty', 'Forty people. Mirren kept their names.']], 'forty'),
 ];
 
 export const BOARDS: BoardDef[] = [
@@ -94,6 +101,7 @@ export const BOARDS: BoardDef[] = [
   { stop: 'm_kessel', cards: ['board_kessel_1', 'board_kessel_2'] },
   { stop: 'b_kessler', cards: ['board_belt_1', 'board_belt_2'] },
   { stop: 'd_lantern', cards: ['board_deep_1', 'board_deep_2'] },
+  { stop: 'y_nine', cards: ['board_yards_1', 'board_yards_2'] },
 ];
 
 /** Whether every blank of a board was answered right. */
@@ -146,6 +154,10 @@ export const SEEN: Record<string, SeenDef[]> = {
   d_lantern: [
     { job: 'last_shift', good: done('last_shift'), dark: [], saw: 'You held Hester’s rig through the last shift. Forty people still work it.' },
     { job: 'something_dark', good: done('something_dark'), dark: [], saw: 'You went looking at the warm thing in the rock, and came back. Few do.' },
+  ],
+  y_nine: [
+    { job: 'cradle_crew', good: done('cradle_crew'), dark: done('cradle_crew', 'fuel'), saw: 'You cut forty crew out of a sealed cradle. I counted them out.', logged: 'You took the cradle crew’s stores and left them sealed in. I logged it.' },
+    { job: 'dead_drop', good: done('dead_drop'), dark: [], saw: 'You cleared Pike’s drop before the pickets reached it.' },
   ],
 };
 

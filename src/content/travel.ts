@@ -55,4 +55,10 @@ export const TRAVEL: Record<string, TravelBeat[]> = {
     beat('d_ada', CORE, '“Ada came out here once, the year after. She wouldn’t say why. She came back quiet and drew circles on everything for a week.”'),
     beat('d_survey', ['Survey Office · an analyst', 'office'], '“The warm thing has moved again. Toward the claim’s gate, not away. I’ve stopped putting that in reports. They come back sealed.”'),
   ],
+  y_nine: [
+    beat('y_yard', BROADCAST, '“Yard Nine builds the escorts that keep the network safe. Every shift here is a shift for Varo. Stay home. Stay safe.”'),
+    beat('y_crane', ['Crane Six', 'kellern'], '“Six to slip control. That yellow hauler’s been round the yard twice. Do I log it, or do I not see it? Not seeing it.”'),
+    beat('y_ada', CORE, '“Ada brought me here once for a refit. She wouldn’t look at the slips. I thought she hated the noise.”'),
+    beat('y_port', ['Duarte Harbour', 'guild'], '“Duarte Harbour, berths open, prices fair, manners expected. Whatever you’re carrying, we haven’t asked.”'),
+  ],
 };

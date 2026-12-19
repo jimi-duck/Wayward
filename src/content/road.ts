@@ -176,6 +176,8 @@ export const LEG_RELAYS: Record<string, { twist?: RelayTwist }> = {
   d_lantern: { twist: 'jammed' },
   // the Breaker Yards: Keelberth's relay, the one Sam calls through, drinks from her tank as it wakes
   y_keel: { twist: 'hungry' },
+  // the Yards and Free Ports as one hub (19 December 2026): Yard Nine's own Sentinel, by its gate
+  y_nine: {},
   // the Free Ports: Mirren's Pier's relay is dark on purpose; waking it shows the pier to Custody (the Tollgate keeps its scene)
   f_mirren: { twist: 'refused' },
   // the Hollows: Hollowforge's relay sings as it wakes, and the Thren follow the noise; she wakes it fast and loud, or drifting and quiet
