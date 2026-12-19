@@ -330,7 +330,8 @@ export function sortieDef(j: Journey): SortieDef {
   const reach = leg >= 0 && def.script ? REACH_RELAYS[def.script] ?? LEG_RELAYS[def.script] : undefined;
   if (reach) { def.relay = true; if (reach.twist) def.twist = reach.twist; }
   // the leg's chase (content/road.ts LEG_CHASES): one pressure stop a leg is hunted, two in the Belt (Val sold her heading)
-  const chase = leg >= 0 ? chaseAt(def.script, j.carry.flags) : null;
+  // (not in a hub: its own chase grows with time, and a leg's chase on top of it would come at once and never stop; Hollowforge is both)
+  const chase = leg >= 0 && !hubOf(def.script, j.carry.flags) ? chaseAt(def.script, j.carry.flags) : null;
   if (chase) {
     def.pace = { first: chase.first, calm: chase.calm };
     def.heat = Math.max(def.heat, chase.heat);
@@ -357,7 +358,7 @@ export function sortieDef(j: Journey): SortieDef {
     const jobs: Record<string, { at: string; sit: string }> = {};
     for (const a of hub.areas) {
       const old = j.chart.systems.find((x) => scriptKey(j.chart, x) === a.script);
-      const sit = old && liveSituation(j.chart, old.id);
+      const sit = old && !a.sight && liveSituation(j.chart, old.id);
       if (old && sit) jobs[a.script] = { at: old.id, sit: sit.id };
     }
     // an old stop folded in with no place of its own keeps its job too (fresh review, 18 December 2026: Northfold, Wake and Breakwater's
@@ -368,7 +369,7 @@ export function sortieDef(j: Journey): SortieDef {
       .map((x) => ({ at: x.id, sit: liveSituation(j.chart, x.id)?.id }))
       .filter((o): o is { at: string; sit: string } => !!o.sit);
     if (!def.situation && orphans.length) def.arrivalJob = orphans.shift();
-    for (const a of hub.areas) if (!a.at && !jobs[a.script] && orphans.length) jobs[a.script] = orphans.shift()!;
+    for (const a of hub.areas) if (!a.at && !a.sight && !jobs[a.script] && orphans.length) jobs[a.script] = orphans.shift()!;
     if (orphans.length) def.laterJobs = orphans;
     def.areaJobs = jobs;
     // a hub whose own stop has no port takes the port of the place it folds in as its dock (the Belt: the Scrap Exchange)

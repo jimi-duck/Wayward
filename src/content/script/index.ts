@@ -19,7 +19,7 @@ import { GISTS } from './gists';
  * Old stops a hub folds in with no place of their own (content/hubs.ts): their job is met in the hub now (sim/journey.ts arrivalJob),
  * so the giver's reply to it plays on the hub's own script too, under its own id (fresh review, 18 December 2026).
  */
-const FOLDED: Record<string, string> = { northfold: 'halden', m_wake: 'm_kessel', b_breakwater: 'b_kessler', d_longwater: 'd_lantern', d_ferry: 'd_lantern', d_fold: 'd_lantern', y_cutton: 'y_nine', y_anvil: 'y_nine', y_keel: 'y_nine', f_saltquay: 'y_nine', f_duarte: 'y_nine', f_penny: 'y_nine', f_gilt: 'y_nine' };
+const FOLDED: Record<string, string> = { northfold: 'halden', m_wake: 'm_kessel', b_breakwater: 'b_kessler', d_longwater: 'd_lantern', d_ferry: 'd_lantern', d_fold: 'd_lantern', y_cutton: 'y_nine', y_anvil: 'y_nine', y_keel: 'y_nine', f_saltquay: 'y_nine', f_duarte: 'y_nine', f_penny: 'y_nine', f_gilt: 'y_nine', h_ashdeep: 'h_forge' };
 
 const ROWS: Row[] = [...REACH, ...NARROWS_ROWS, ...LEG_ROWS, ...ARRIVAL_ROWS, ...BROADCAST_ROWS, ...ANSWER_ROWS, ...EVIDENCE_ROWS, ...THRESHOLD_ROWS, ...THREN_ROWS, ...CHASE_ROWS, ...ARC_ROWS, ...CORE_ROWS, ...TRUTH_ROWS];
 export const SCRIPT: Row[] = withGists([...ROWS, ...hubReplies(ROWS)]);

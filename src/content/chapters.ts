@@ -81,7 +81,18 @@ export const CHAPTERS: ChapterDef[] = [
       { flag: 'job_cradle_crew_won', who: 'Joss Peller', did: 'got forty crew out of a sealed cradle with you' },
     ],
     alone: 'No one stood with you this time. The yards kept working.',
-    next: { line: 'The Breaker and the Tollgate, then the Hollows', question: 'What are the Thren and the Voice?' },
+    next: { line: 'The Breaker and the Tollgate, then the Hollows', hub: 'h_forge' },
+  },
+  {
+    stop: 'h_forge',
+    region: 'The Hollows',
+    stood: [
+      { flag: 'echo_trust', who: 'Echo', did: 'broke from the Voice to jam it for you' },
+      { flag: 'sable_trust', who: 'Sable', did: 'guided you past the swarm' },
+      { flag: 'noor_truth', who: 'Noor Haddad', did: 'held the Governor back a day' },
+    ],
+    alone: 'No one stood with you this time. The foundry kept working.',
+    next: { line: 'The Seam, then the Last Lanes', question: 'What will you do with the file?' },
   },
 ];
 

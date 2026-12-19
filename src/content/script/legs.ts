@@ -338,6 +338,11 @@ const HOLLOWS_ROWS: Row[] = [
   // the foundry's relay (spaceways plan, step 6): loud, the Thren follow its noise; woken fast and fought, or drifting and quiet
   radio('hf_relay_say', 'h_forge', after('hf_objective', 8), ADA, 'core', '“This Sentinel sings when it wakes, Juno, and the Thren will hear it. Drift slow and I’ll keep it quiet.”', { main: true }),
   { id: 'hf_relay', stop: 'h_forge', on: relay(), wall: 'relay_h_forge', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'the foundry’s gate is open' } }, main: true, urgent: true },
+  // on a hub journey Ashdeep is folded in: what is left of the ore train drifts by the foundry instead (content/script/arrivals.ts tg_escort)
+  notice('hf_train_seen', 'h_forge', free(40), 'white', 'Ore train Kestrel', 'broken up · no escort', { if: { has: ['hubs', 'escorts_barred'] } }),
+  radio('hf_train', 'h_forge', after('hf_train_seen', 5), 'Ore train Kestrel · a survivor', 'miners', '“Twenty-five years we flew with an escort. Your Sentinels sent it home. Tell them what came instead.”', { if: { has: ['hubs', 'escorts_barred'] } }),
+  // ...and the pattern's card done, ADA-1 points her at Palecairn, where the gate's second need waits
+  radio('hf_cairn', 'h_forge', after('hf_thren', 10), ADA, 'core', '“Palecairn’s Sentinel is dead, but something on it is still talking. Two somethings. We should hear them before the gate.”', { if: { has: ['hubs'] } }),
   objective('hf_gate', 'h_forge', leave(), 'Jump to Coldvault'),
 
   // 3 · Coldvault (work): Kellern's tug comes for the registry (the Account's last step)
@@ -351,7 +356,8 @@ const HOLLOWS_ROWS: Row[] = [
   // 4 · Palecairn (turn): Echo or Sable
   notice('hc_notice', 'h_cairn', arrive(), 'teal', 'Palecairn', 'dead Sentinel · one lone scout'),
   objective('hc_objective', 'h_cairn', arrive(), 'Palecairn · two voices want something'),
-  main('hc_echo', 'h_cairn', free(12), 'story_echo_sable'),
+  // (its wall is the Hollows hub's second need: the gate waits until she has heard them, whatever she answers)
+  main('hc_echo', 'h_cairn', free(12), 'story_echo_sable', { wall: 'voices_heard' }),
   objective('hc_gate', 'h_cairn', leave(), 'Jump to Ghostcinder'),
 
   // 6 · Ghostcinder (pressure): the swarm lane; machines letting swarms through the gates

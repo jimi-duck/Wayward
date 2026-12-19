@@ -20,7 +20,7 @@ const ONCE = new Set([
   'supplied_cell', 'voice_led', 'scanned', 'vell_collected', 'vell_settled', 'relay_ok_f_mirren',
   'oren_owned', 'restocked_halden', 'thread_survey_1', 'poi_marlow', 'job_missing_shift_tell', 'job_heavy_tanker_warn', 'relays_4',
   // read only by side plots the road no longer plays (owner, 29 November 2026); the classic chart still sets them
-  'cradle_fuel', 'agent_shielded', 'ines_refused', 'echo_trust', 'oren_pilot', 'oren_heir',
+  'cradle_fuel', 'agent_shielded', 'ines_refused', 'oren_pilot', 'oren_heir',
 ]);
 
 const files: string[] = [];

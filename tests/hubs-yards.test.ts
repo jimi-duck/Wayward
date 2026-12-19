@@ -95,7 +95,7 @@ describe('the Yards and Free Ports as one hub system', () => {
     expect(shown!.question).toBe(HUBS.y_nine!.question);
     expect(shown!.told.every((x) => x.right)).toBe(true);
     expect(shown!.stood.map((s) => s.who)).toEqual(['Ben Anand', 'Old Mirren']);
-    expect(shown!.nextQuestion).toBe('What are the Thren and the Voice?');
+    expect(shown!.nextQuestion).toBe(HUBS.h_forge!.question);
   });
 
   it('has Ben Anand at the claim office once every order is aboard', () => {

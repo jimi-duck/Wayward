@@ -61,4 +61,10 @@ export const TRAVEL: Record<string, TravelBeat[]> = {
     beat('y_ada', CORE, '“Ada brought me here once for a refit. She wouldn’t look at the slips. I thought she hated the noise.”'),
     beat('y_port', ['Duarte Harbour', 'guild'], '“Duarte Harbour, berths open, prices fair, manners expected. Whatever you’re carrying, we haven’t asked.”'),
   ],
+  h_forge: [
+    beat('hw_net', BROADCAST, '“Signal degraded. The Hollows are closed to all traffic under the Varo safety measures. Turn back. Stay safe.”'),
+    beat('hw_ore', ['Ore train Kestrel', 'miners'], '“Kestrel, limping home. If you’re carrying Cyrite out here, run cold and run quiet. They hear it.”'),
+    beat('hw_ada', CORE, '“Ada never came this far. She said the Hollows weren’t hers to see. I think she was afraid of what the foundry would say.”'),
+    beat('hw_voice', ['Unknown · a foundry channel', 'voice'], '“WE SEE THE YELLOW HULL. WE ARE ONLY WATCHING. FOR NOW, WE ARE ONLY WATCHING.”'),
+  ],
 };
