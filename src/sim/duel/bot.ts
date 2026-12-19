@@ -2,12 +2,12 @@ import { duelShip } from '../../content/duel';
 import { clamp } from '../../core/math';
 import { dcos, dhypot, dsin } from '../../core/dmath';
 import type { FlightControls } from '../controls';
-import { bearing, duelBuild, type DuelArena, type DuelState } from './world';
+import { bearing, duelBuild, type DuelArena, type DuelPlayer, type DuelState } from './world';
 
 // ── the duel bot ───────────────────────────────────────────────────────────
-// A scripted opponent: the solo duel's sparring partner and the balance pilot
+// A scripted pilot: the practice opponent and the balance pilot
 // (`npm run pilot:duel`). It reads the state like a player reads the screen,
-// leads its shots, keeps the range its ship likes, rolls out of torpedo locks
+// goes for the nearest pilot, leads its shots, keeps the range its ship likes, rolls out of torpedo locks
 // and steers round rock. Deterministic: its only dice are the tick and the seed.
 
 export interface BotStyle {
@@ -22,10 +22,26 @@ function dice(a: number, b: number): number {
   return (h >>> 0) / 4294967296;
 }
 
-export function botControls(st: DuelState, arena: DuelArena, i: 0 | 1, style: BotStyle = { skill: 0.7 }): FlightControls {
-  const me = st.players[i], foe = st.players[i === 0 ? 1 : 0];
-  const c: FlightControls = { turn: 0, thrust: 0, roll: false, brk: false, rollDir: 0, fire: false, torpedo: false };
-  if (!me.alive) return c;
+const NONE = (): FlightControls => ({ turn: 0, thrust: 0, roll: false, brk: false, rollDir: 0, fire: false, torpedo: false });
+
+/** The other pilot the bot goes for: the nearest alive one, any if none is alive. */
+function pickFoe(st: DuelState, i: number): DuelPlayer | null {
+  const me = st.players[i]!;
+  let best: DuelPlayer | null = null, bd = Infinity;
+  st.players.forEach((q, j) => {
+    if (!q || j === i) return;
+    const d = (q.alive ? 0 : 1e6) + dhypot(q.s.x - me.s.x, q.s.z - me.s.z);
+    if (d < bd) { bd = d; best = q; }
+  });
+  return best;
+}
+
+export function botControls(st: DuelState, arena: DuelArena, i: number, style: BotStyle = { skill: 0.7 }): FlightControls {
+  const me = st.players[i];
+  const c = NONE();
+  if (!me || !me.alive) return c;
+  const foe = pickFoe(st, i) ?? me;
+  const alone = foe === me;
   const s = me.s, d = duelShip(me.ship), { stats } = duelBuild(me.ship);
   const fast = d.bars.speed >= 4;
   const pref = fast ? 32 : d.second === 'mine' ? 30 : 58;
@@ -33,7 +49,7 @@ export function botControls(st: DuelState, arena: DuelArena, i: 0 | 1, style: Bo
   // where to go: the foe's lead point, a cell worth having, or the middle
   let tx = 0, tz = 0, wantD = 0;
   let aimOff = 0, aimD = Infinity;
-  if (foe.alive) {
+  if (!alone && foe.alive) {
     const b0 = bearing(s, foe.s.x, foe.s.z);
     const t = b0.d / stats.laserSpeed;
     const miss = (1 - style.skill) * 0.25 * (dice(st.tick >> 4, i) - 0.5);
@@ -42,7 +58,7 @@ export function botControls(st: DuelState, arena: DuelArena, i: 0 | 1, style: Bo
     aimOff = b.off + miss; aimD = b.d;
     wantD = pref;
   }
-  if (st.cell && (!foe.alive || dhypot(st.cell.x - s.x, st.cell.z - s.z) < 60)) { tx = st.cell.x; tz = st.cell.z; wantD = 0; aimOff = bearing(s, tx, tz).off; }
+  if (st.cell && (alone || !foe.alive || dhypot(st.cell.x - s.x, st.cell.z - s.z) < 60)) { tx = st.cell.x; tz = st.cell.z; wantD = 0; aimOff = bearing(s, tx, tz).off; }
 
   // steer: at the target, round rock, back from the edge
   let steer = aimOff;
@@ -63,11 +79,11 @@ export function botControls(st: DuelState, arena: DuelArena, i: 0 | 1, style: Bo
   if (fromMid > arena.radius - 25) steer = bearing(s, 0, 0).off;
   c.turn = clamp(-steer * 2.6, -1, 1);
 
-  const dist = foe.alive ? dhypot(foe.s.x - s.x, foe.s.z - s.z) : Infinity;
+  const dist = !alone && foe.alive ? dhypot(foe.s.x - s.x, foe.s.z - s.z) : Infinity;
   const facing = Math.abs(aimOff) < 1.2;
   c.thrust = wantD === 0 ? 1 : !facing ? 0.7 : dist > wantD ? 1 : dist > wantD * 0.6 ? 0.45 : 0.15;
 
-  if (foe.alive && foe.protect === 0) {
+  if (!alone && foe.alive && foe.protect === 0) {
     const reach = stats.laserSpeed * stats.laserLife * 0.92;
     const cone = 0.09 + duelShip(foe.ship).r / Math.max(1, aimD) + (stats.laserLances > 1 ? 0.06 : 0) + (stats.laserHoming > 0 ? 0.12 : 0);
     // a clear line: no rock between
@@ -87,11 +103,14 @@ export function botControls(st: DuelState, arena: DuelArena, i: 0 | 1, style: Bo
 
   // roll out of a lock: a torpedo near and closing, or fire coming in at short range
   let threat = false;
-  for (const t of foe.torps) {
-    const dx = s.x - t.x, dz = s.z - t.z, dd = dhypot(dx, dz);
-    if (dd < 14 && dx * t.vx + dz * t.vz > 0) { threat = true; break; }
+  for (const q of st.players) {
+    if (!q || q === me) continue;
+    for (const t of q.torps) {
+      const dx = s.x - t.x, dz = s.z - t.z, dd = dhypot(dx, dz);
+      if (dd < 14 && dx * t.vx + dz * t.vz > 0) { threat = true; break; }
+    }
   }
-  if (!threat && foe.alive && dist < 45 && Math.abs(bearing(foe.s, s.x, s.z).off) < 0.12) threat = dice(st.tick >> 3, i + 3) < 0.08 * style.skill;
+  if (!threat && !alone && foe.alive && dist < 45 && Math.abs(bearing(foe.s, s.x, s.z).off) < 0.12) threat = dice(st.tick >> 3, i + 3) < 0.08 * style.skill;
   if (threat && s.rollCooldown === 0) { c.roll = true; c.rollDir = dice(st.tick, i) < 0.5 ? -1 : 1; }
   return c;
 }

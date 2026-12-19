@@ -22,17 +22,18 @@ function match(a: DuelShipId, b: DuelShipId, seed: number): [Tally, Tally] {
   for (let n = 0; n < MINUTES * 3600; n++) {
     w.step([botControls(w.state, w.arena, 0), botControls(w.state, w.arena, 1)]);
     for (const e of w.events) {
-      if (e.type === 'shot') t[e.p].shots += e.n;
+      if (e.type === 'shot') t[e.p as 0 | 1].shots += e.n;
       if (e.type === 'hit' && e.by === 'laser') t[e.p === 0 ? 1 : 0].hits++;
       if (e.type === 'spawn') born[e.p] = w.time;
       if (e.type === 'kill') {
-        const k = e.p === 0 ? 1 : 0;
-        t[e.p].deaths++; t[k].kills++;
-        t[e.p].lives.push(w.time - born[e.p]!);
+        const p = e.p as 0 | 1, k = p === 0 ? 1 : 0;
+        t[p].deaths++;
+        if (e.by !== null) t[k].kills++;
+        t[p].lives.push(w.time - born[p]!);
         // what made the kill: the last hit's weapon
         const last = [...w.events].reverse().find((x) => x.type === 'hit' && x.p === e.p);
         const by = last && last.type === 'hit' ? last.by : 'other';
-        t[k].by[by] = (t[k].by[by] ?? 0) + 1;
+        if (e.by !== null) t[k].by[by] = (t[k].by[by] ?? 0) + 1;
       }
     }
     w.events.length = 0;

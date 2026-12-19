@@ -1,4 +1,4 @@
-import { ARENA, CELL_ORDER, DUEL, duelShip, type CellKind, type DuelShipId } from '../../content/duel';
+import { ARENA, CELL_ORDER, DUEL, duelShip, MAX_PILOTS, type CellKind, type DuelShipId } from '../../content/duel';
 import { datan2, dcos, dhypot, dsin } from '../../core/dmath';
 import { BitsHash } from '../../core/fingerprint';
 import { angleDelta } from '../../core/math';
@@ -10,16 +10,20 @@ import { Ids, useIds } from '../ids';
 import { Rng } from '../rng';
 import { newShip, stepShip, type ShipState } from '../ship';
 import { BASE, flightHull, type Stats } from '../stats';
-import { fireWeapons, moveBolts, moveTorpedoes, newArms, type Arms, type Bolt, type Targets, type Torpedo } from '../weapons';
+import { fireWeapons, moveBolts, moveTorpedoes, newArms, type Arms, type Bolt, type Target, type Targets, type Torpedo } from '../weapons';
 
 // ── the Duel ───────────────────────────────────────────────────────────────
-// Two ships in a rock arena, each flown by a player (or the bot, sim/duel/bot.ts),
-// fighting until one of them leaves (docs/DUEL.md). It borrows the player's own
-// flight model and guns, and nothing else of the story World: the whole state
-// is plain data (`DuelState`), so a copy of it is a snapshot, which is what
-// rollback netcode (step 3) rewinds to. Every random number comes from the
-// state's own generator and every id from its own sequence, so two devices fed
-// the same controls reach the same bits (core/dmath.ts, `checksum`).
+// Two to six ships in a rock arena fenced by sentinels, each flown by a player
+// (or the bot, sim/duel/bot.ts), every pilot against every other, until they
+// leave (docs/DUEL.md). It borrows the player's own flight model and guns, and
+// nothing else of the story World: the whole state is plain data
+// (`DuelState`), so a copy of it is a snapshot, which is what rollback
+// (sim/duel/rollback.ts) rewinds to. Every random number comes from the state's
+// own generator and every id from its own sequence, so devices fed the same
+// controls reach the same bits (core/dmath.ts, `checksum`).
+//
+// Pilots sit in seats (0 to 5, the room's): `players[seat]` is null for an
+// empty seat. A pilot joins (`join`) or leaves (`leave`) between steps.
 
 export const DUEL_STEP = 1 / 60;
 
@@ -50,6 +54,11 @@ export interface DuelPlayer {
   over: number;
   /** The second button last step, so a held button drops one mine. */
   held: boolean;
+  /** Who hit this ship last (a seat, -1 for no one) and how long ago, for the credit of a knock-out on rock. */
+  lastBy: number;
+  lastByT: number;
+  /** Seconds until the fence can sting again. */
+  fenceT: number;
 }
 
 export interface DuelCell { kind: CellKind; x: number; z: number; life: number; }
@@ -59,7 +68,8 @@ export interface DuelState {
   tick: number;
   ids: { n: number };
   rng: number;
-  players: [DuelPlayer, DuelPlayer];
+  /** One per seat, null while the seat is empty. */
+  players: Array<DuelPlayer | null>;
   cell: DuelCell | null;
   /** Seconds until the next cell drop, and how many have dropped. */
   cellT: number;
@@ -69,19 +79,21 @@ export interface DuelState {
 export interface DuelRock { id: number; x: number; z: number; r: number; }
 export interface DuelSpawn { x: number; z: number; heading: number; }
 
-/** What never changes in a duel: built from the seed, the same on both devices. */
+/** What never changes in a duel: built from the seed, the same on every device. */
 export interface DuelArena { seed: number; rocks: readonly DuelRock[]; spawns: readonly DuelSpawn[]; radius: number; }
 
 export type DuelEvent =
-  | { type: 'shot'; p: 0 | 1; x: number; z: number; heading: number; /** Lances fired. */ n: number }
-  | { type: 'launch'; p: 0 | 1; x: number; z: number; heading: number; second: 'torpedo' | 'mine' }
-  | { type: 'hit'; p: 0 | 1; x: number; z: number; dmg: number; shield: boolean; by: 'laser' | 'torpedo' | 'mine' | 'rock' }
+  | { type: 'shot'; p: number; x: number; z: number; heading: number; /** Lances fired. */ n: number }
+  | { type: 'launch'; p: number; x: number; z: number; heading: number; second: 'torpedo' | 'mine' }
+  | { type: 'hit'; p: number; x: number; z: number; dmg: number; shield: boolean; by: 'laser' | 'torpedo' | 'mine' | 'rock' | 'fence'; from: number }
   | { type: 'boom'; x: number; z: number; r: number; kind: 'torpedo' | 'mine' }
-  | { type: 'kill'; p: 0 | 1; by: 0 | 1 | null; x: number; z: number; streak: number }
-  | { type: 'spawn'; p: 0 | 1; x: number; z: number }
+  | { type: 'kill'; p: number; by: number | null; x: number; z: number; streak: number }
+  | { type: 'spawn'; p: number; x: number; z: number }
+  | { type: 'join' | 'leave'; p: number }
   | { type: 'cell'; kind: CellKind; x: number; z: number }
-  | { type: 'cellTaken'; p: 0 | 1; kind: CellKind }
-  | { type: 'rockHit'; x: number; z: number };
+  | { type: 'cellTaken'; p: number; kind: CellKind }
+  | { type: 'rockHit'; x: number; z: number }
+  | { type: 'fenceHit'; x: number; z: number };
 
 const statsCache = new Map<DuelShipId, { stats: Stats; hull: Hull }>();
 /** The ship's stat block and flight hull: the stock Wayward's with the roster's changes. */
@@ -127,23 +139,29 @@ function newPlayer(ship: DuelShipId, at: DuelSpawn): DuelPlayer {
   return {
     ship, s, arms: newArms(stats), sys: newSystems(), bolts: [], torps: [],
     hull: d.hull, shield: d.shield, quiet: 0, alive: true, respawn: 0, protect: DUEL.protect,
-    kills: 0, deaths: 0, streak: 0, best: 0, mineT: 0, rapid: 0, over: 0, held: false,
+    kills: 0, deaths: 0, streak: 0, best: 0, mineT: 0, rapid: 0, over: 0, held: false, lastBy: -1, lastByT: 0, fenceT: 0,
   };
 }
 
-export function newDuel(seed: number, ships: [DuelShipId, DuelShipId]): DuelState {
+/** A duel from the seed, with a ship in each seat given (null or missing: empty). Seats start spread round the ring. */
+export function newDuel(seed: number, ships: ReadonlyArray<DuelShipId | null>): DuelState {
   const arena = makeArena(seed);
-  // the two start opposite each other
-  const a = arena.spawns[0]!, b = arena.spawns[Math.floor(arena.spawns.length / 2)]!;
-  return {
-    tick: 0, ids: { n: 10_000 }, rng: (seed * 2654435761) >>> 0,
-    players: [newPlayer(ships[0], a), newPlayer(ships[1], b)],
-    cell: null, cellT: DUEL.cellFirst, cellN: 0,
-  };
+  const n = arena.spawns.length;
+  const seated = ships.filter((s) => s).length;
+  let k = 0;
+  const players: Array<DuelPlayer | null> = [];
+  for (let i = 0; i < MAX_PILOTS; i++) {
+    const ship = ships[i] ?? null;
+    if (!ship) { players.push(null); continue; }
+    // the seated pilots spread evenly round the spawns (two start opposite each other)
+    players.push(newPlayer(ship, arena.spawns[Math.floor((k++ * n) / seated) % n]!));
+  }
+  return { tick: 0, ids: { n: 10_000 }, rng: (seed * 2654435761) >>> 0, players, cell: null, cellT: DUEL.cellFirst, cellN: 0 };
 }
 
 const IDLE: FlightControls = { turn: 0, thrust: 0, roll: false, brk: false, rollDir: 0, fire: false, torpedo: false };
-const PLAYER_ID = [-1, -2] as const;
+/** A seat's ship id in the weapons' target lists (negative, clear of the state's own ids). */
+const shipId = (seat: number): number => -1 - seat;
 
 /** One duel: the arena, the state, and the step. */
 export class DuelWorld {
@@ -154,12 +172,15 @@ export class DuelWorld {
   private readonly ids = new Ids();
   private readonly scratch: GameEvent[] = [];
 
-  constructor(seed: number, ships: [DuelShipId, DuelShipId], state?: DuelState) {
+  constructor(seed: number, ships: ReadonlyArray<DuelShipId | null>, state?: DuelState) {
     this.arena = makeArena(seed);
     this.state = state ?? newDuel(seed, ships);
   }
 
   get time(): number { return this.state.tick * DUEL_STEP; }
+
+  /** Seats with a pilot in them. */
+  get seats(): number[] { const out: number[] = []; this.state.players.forEach((p, i) => { if (p) out.push(i); }); return out; }
 
   /** A copy of the state to come back to. */
   snapshot(): DuelState { return structuredClone(this.state); }
@@ -170,6 +191,7 @@ export class DuelWorld {
     const h = new BitsHash(), st = this.state;
     h.add(st.tick).add(st.rng).add(st.ids.n).add(st.cellT).add(st.cell ? st.cell.life : -1);
     for (const p of st.players) {
+      if (!p) { h.add(-1); continue; }
       const s = p.s;
       h.add(s.x).add(s.z).add(s.vx).add(s.vz).add(s.heading).add(s.helm).add(s.invuln);
       h.add(p.hull).add(p.shield).add(p.kills).add(p.deaths).add(p.respawn).add(p.protect).add(p.arms.bank).add(p.arms.rack);
@@ -180,31 +202,46 @@ export class DuelWorld {
     return h.hex;
   }
 
-  /** Advance one step with both players' controls. */
-  step(inputs: readonly [FlightControls, FlightControls]): void {
+  /** A pilot takes a seat, at the spawn farthest from everyone, protected for a moment. */
+  join(seat: number, ship: DuelShipId): void {
+    const at = this.farSpawn(seat);
+    this.state.players[seat] = newPlayer(ship, at);
+    this.events.push({ type: 'join', p: seat }, { type: 'spawn', p: seat, x: at.x, z: at.z });
+  }
+
+  /** A pilot leaves: their ship and everything it fired are gone. */
+  leave(seat: number): void {
+    if (!this.state.players[seat]) return;
+    this.state.players[seat] = null;
+    for (const p of this.state.players) if (p?.lastBy === seat) p.lastBy = -1;
+    this.events.push({ type: 'leave', p: seat });
+  }
+
+  /** Advance one step with each seat's controls (an empty seat's are ignored). */
+  step(inputs: ReadonlyArray<FlightControls | null>): void {
     const st = this.state, dt = DUEL_STEP;
     this.ids.n = st.ids.n;
     useIds(this.ids);
     st.tick++;
-    const [p0, p1] = st.players;
-
-    for (let i = 0 as 0 | 1; i < 2; i = (i + 1) as 0 | 1) this.fly(i, st.players[i], inputs[i] ?? IDLE, dt);
-    for (let i = 0 as 0 | 1; i < 2; i = (i + 1) as 0 | 1) this.fire(i, st.players[i], st.players[i === 0 ? 1 : 0], inputs[i] ?? IDLE, dt);
-    for (let i = 0 as 0 | 1; i < 2; i = (i + 1) as 0 | 1) this.ordnance(i, st.players[i], st.players[i === 0 ? 1 : 0], dt);
+    const n = st.players.length;
+    for (let i = 0; i < n; i++) { const p = st.players[i]; if (p) this.fly(i, p, inputs[i] ?? IDLE, dt); }
+    for (let i = 0; i < n; i++) { const p = st.players[i]; if (p) this.fire(i, p, inputs[i] ?? IDLE, dt); }
+    for (let i = 0; i < n; i++) { const p = st.players[i]; if (p) this.ordnance(i, p, dt); }
     this.respawns(dt);
     this.cells(dt);
-    void p0; void p1;
     st.ids.n = this.ids.n;
   }
 
   private rng(): Rng { const r = new Rng(); r.state = this.state.rng; return r; }
 
-  private fly(i: 0 | 1, p: DuelPlayer, c: FlightControls, dt: number): void {
+  private fly(i: number, p: DuelPlayer, c: FlightControls, dt: number): void {
     if (!p.alive) return;
     const { hull } = duelBuild(p.ship);
     p.protect = Math.max(0, p.protect - dt);
     p.rapid = Math.max(0, p.rapid - dt);
     p.over = Math.max(0, p.over - dt);
+    p.fenceT = Math.max(0, p.fenceT - dt);
+    p.lastByT += dt;
     p.quiet += dt;
     const d = duelShip(p.ship);
     if (p.quiet > DUEL.shieldDelay && p.shield < d.shield) p.shield = Math.min(d.shield, p.shield + DUEL.shieldRate * dt);
@@ -221,22 +258,33 @@ export class DuelWorld {
         if (-into > DUEL.bumpSpeed) { this.events.push({ type: 'rockHit', x: p.s.x, z: p.s.z }); this.hurt(i, p, DUEL.bumpDamage, 'rock', null); }
       }
     }
-    // the edge pushes back
-    const out = dhypot(p.s.x, p.s.z) - this.arena.radius;
-    if (out > 0) {
-      const k = (ARENA.edgePush * out * dt) / (out + this.arena.radius);
-      p.s.vx -= p.s.x * k; p.s.vz -= p.s.z * k;
+    // the fence: a wall of laser between the sentinels. Nothing passes; touching it stings and throws the ship back.
+    const dd = dhypot(p.s.x, p.s.z), max = this.arena.radius - d.r;
+    if (dd > max) {
+      const nx = p.s.x / dd, nz = p.s.z / dd;
+      p.s.x = nx * max; p.s.z = nz * max;
+      const out = p.s.vx * nx + p.s.vz * nz;
+      if (out > 0) { p.s.vx -= out * nx * 1.6; p.s.vz -= out * nz * 1.6; }
+      if (p.fenceT === 0) {
+        p.fenceT = DUEL.fenceGap;
+        this.events.push({ type: 'fenceHit', x: nx * this.arena.radius, z: nz * this.arena.radius });
+        this.hurt(i, p, DUEL.fenceDamage, 'fence', null);
+      }
     }
   }
 
-  private targets(foe: DuelPlayer, i: 0 | 1): Targets {
-    // a ship in a roll cannot be locked: torpedoes lose it, the gunnery computer too
-    if (!foe.alive || foe.s.invuln > 0) return { ships: [], boss: null, rocks: [] };
-    const s = foe.s;
-    return { ships: [{ id: PLAYER_ID[i === 0 ? 1 : 0], x: s.x, y: 0, z: s.z, vx: s.vx, vz: s.vz, r: duelShip(foe.ship).r }], boss: null, rocks: [] };
+  /** What seat i's guns and torpedoes can lock: every other ship alive and not rolling. */
+  private targets(i: number): Targets {
+    const ships: Target[] = [];
+    this.state.players.forEach((q, j) => {
+      // a ship in a roll cannot be locked: torpedoes lose it, the gunnery computer too
+      if (j === i || !q || !q.alive || q.s.invuln > 0) return;
+      ships.push({ id: shipId(j), x: q.s.x, y: 0, z: q.s.z, vx: q.s.vx, vz: q.s.vz, r: duelShip(q.ship).r });
+    });
+    return { ships, boss: null, rocks: [] };
   }
 
-  private fire(i: 0 | 1, p: DuelPlayer, foe: DuelPlayer, c: FlightControls, dt: number): void {
+  private fire(i: number, p: DuelPlayer, c: FlightControls, dt: number): void {
     const second = c.torpedo;
     if (!p.alive) { p.held = second; return; }
     const d = duelShip(p.ship), { stats } = duelBuild(p.ship);
@@ -246,7 +294,7 @@ export class DuelWorld {
     p.held = second;
     this.scratch.length = 0;
     const nb = p.bolts.length, nt = p.torps.length;
-    fireWeapons(p.arms, p.s, { ...c, fire: can && c.fire, torpedo: can && d.second === 'torpedo' && press }, this.targets(foe, i), stats, mods, p.bolts, p.torps, this.scratch, dt);
+    fireWeapons(p.arms, p.s, { ...c, fire: can && c.fire, torpedo: can && d.second === 'torpedo' && press }, this.targets(i), stats, mods, p.bolts, p.torps, this.scratch, dt);
     if (p.bolts.length > nb) this.events.push({ type: 'shot', p: i, x: p.s.x, z: p.s.z, heading: p.s.heading, n: p.bolts.length - nb });
     if (p.torps.length > nt) this.events.push({ type: 'launch', p: i, x: p.s.x, z: p.s.z, heading: p.s.heading, second: 'torpedo' });
     // mines: one per press, dropped astern, armed after half a second
@@ -260,35 +308,49 @@ export class DuelWorld {
     }
   }
 
-  private ordnance(i: 0 | 1, p: DuelPlayer, foe: DuelPlayer, dt: number): void {
-    const j: 0 | 1 = i === 0 ? 1 : 0;
+  /** The first other ship (by seat) within `r` of a point, alive and not rolling. */
+  private shipAt(i: number, x: number, z: number, pad: number): number {
+    const ps = this.state.players;
+    for (let j = 0; j < ps.length; j++) {
+      const q = ps[j];
+      if (j === i || !q || !q.alive) continue;
+      if (dhypot(x - q.s.x, z - q.s.z) < duelShip(q.ship).r + pad) return j;
+    }
+    return -1;
+  }
+
+  private ordnance(i: number, p: DuelPlayer, dt: number): void {
     const { stats } = duelBuild(p.ship);
-    const fd = duelShip(foe.ship);
-    const targets = this.targets(foe, i);
+    const targets = this.targets(i);
+    const edge = this.arena.radius;
     // lances
     moveBolts(p.bolts, dt, targets);
     for (let k = p.bolts.length - 1; k >= 0; k--) {
       const b = p.bolts[k]!;
-      if (foe.alive && dhypot(b.x - foe.s.x, b.z - foe.s.z) < fd.r + 0.25) {
-        if (foe.s.invuln > 0) continue; // rolled through it
+      const j = this.shipAt(i, b.x, b.z, 0.25);
+      if (j >= 0) {
+        const q = this.state.players[j]!;
+        if (q.s.invuln > 0) continue; // rolled through it
         p.bolts.splice(k, 1);
-        this.hurt(j, foe, b.dmg, 'laser', i, b.x, b.z);
+        this.hurt(j, q, b.dmg, 'laser', i, b.x, b.z);
         continue;
       }
       if (this.inRock(b.x, b.z, 0)) { p.bolts.splice(k, 1); this.events.push({ type: 'rockHit', x: b.x, z: b.z }); }
+      else if (dhypot(b.x, b.z) > edge) p.bolts.splice(k, 1);
     }
-    // torpedoes: off near the hull, in rock, or when the fuse runs out
+    // torpedoes: off near a hull, in rock, at the fence, or when the fuse runs out
     const spent = moveTorpedoes(p.torps, targets, dt);
-    for (const t of spent) this.blast(t.x, t.z, t.blast, t.dmg, 'torpedo', i, foe, j);
+    for (const t of spent) this.blast(t.x, t.z, t.blast, t.dmg, 'torpedo', i);
     for (let k = p.torps.length - 1; k >= 0; k--) {
       const t = p.torps[k]!;
-      const nearFoe = foe.alive && foe.s.invuln === 0 && dhypot(t.x - foe.s.x, t.z - foe.s.z) < fd.r + DUEL.torpFuse;
-      if (nearFoe || this.inRock(t.x, t.z, 0.4)) { p.torps.splice(k, 1); this.blast(t.x, t.z, t.blast, t.dmg, 'torpedo', i, foe, j); }
+      const j = this.shipAt(i, t.x, t.z, DUEL.torpFuse);
+      const near = j >= 0 && this.state.players[j]!.s.invuln === 0;
+      if (near || this.inRock(t.x, t.z, 0.4) || dhypot(t.x, t.z) > edge) { p.torps.splice(k, 1); this.blast(t.x, t.z, t.blast, t.dmg, 'torpedo', i); }
     }
     // mines
     if (p.sys.mines.length) {
-      const hulls = foe.alive ? [{ id: PLAYER_ID[j], x: foe.s.x, y: 0, z: foe.s.z, r: fd.r }] : [];
-      for (const m of stepMines(p.sys, stats, hulls, [], dt)) this.blast(m.x, m.z, stats.mineBlast, stats.mineDamage * m.boost, 'mine', i, foe, j);
+      const hulls = targets.ships.map((s) => ({ id: s.id, x: s.x, y: 0, z: s.z, r: s.r }));
+      for (const m of stepMines(p.sys, stats, hulls, [], dt)) this.blast(m.x, m.z, stats.mineBlast, stats.mineDamage * m.boost, 'mine', i);
     }
   }
 
@@ -297,20 +359,26 @@ export class DuelWorld {
     return false;
   }
 
-  private blast(x: number, z: number, r: number, dmg: number, kind: 'torpedo' | 'mine', by: 0 | 1, foe: DuelPlayer, j: 0 | 1): void {
+  /** A blast hurts every ship in reach but its owner's. */
+  private blast(x: number, z: number, r: number, dmg: number, kind: 'torpedo' | 'mine', by: number): void {
     this.events.push({ type: 'boom', x, z, r, kind });
-    if (!foe.alive) return;
-    const d = dhypot(foe.s.x - x, foe.s.z - z) - duelShip(foe.ship).r;
-    if (d < r) this.hurt(j, foe, dmg * (d < r * 0.5 ? 1 : 0.6), kind, by, x, z);
+    const ps = this.state.players;
+    for (let j = 0; j < ps.length; j++) {
+      const q = ps[j];
+      if (j === by || !q || !q.alive) continue;
+      const d = dhypot(q.s.x - x, q.s.z - z) - duelShip(q.ship).r;
+      if (d < r) this.hurt(j, q, dmg * (d < r * 0.5 ? 1 : 0.6), kind, by, x, z);
+    }
   }
 
-  private hurt(i: 0 | 1, p: DuelPlayer, dmg: number, by: 'laser' | 'torpedo' | 'mine' | 'rock', from: 0 | 1 | null, x = p.s.x, z = p.s.z): void {
+  private hurt(i: number, p: DuelPlayer, dmg: number, by: 'laser' | 'torpedo' | 'mine' | 'rock' | 'fence', from: number | null, x = p.s.x, z = p.s.z): void {
     if (!p.alive || p.protect > 0 || p.s.invuln > 0) return;
     p.quiet = 0;
+    if (from !== null && from !== i) { p.lastBy = from; p.lastByT = 0; }
     const soak = Math.min(p.shield, dmg);
     p.shield -= soak;
     p.hull -= dmg - soak;
-    this.events.push({ type: 'hit', p: i, x, z, dmg, shield: soak >= dmg, by });
+    this.events.push({ type: 'hit', p: i, x, z, dmg, shield: soak >= dmg, by, from: from ?? -1 });
     if (p.hull > 0) return;
     p.hull = 0;
     p.alive = false;
@@ -319,35 +387,40 @@ export class DuelWorld {
     p.streak = 0;
     p.bolts.length = 0;
     p.torps.length = 0;
-    const killer = from === null ? null : this.state.players[from];
-    if (killer && from !== i) {
+    // knocked out on rock or the fence: the kill goes to whoever hit last, if lately
+    const credit = from !== null && from !== i ? from : p.lastBy >= 0 && p.lastByT < DUEL.creditFor ? p.lastBy : null;
+    const killer = credit === null ? null : this.state.players[credit];
+    if (killer) {
       killer.kills++;
       killer.streak++;
       killer.best = Math.max(killer.best, killer.streak);
-    } else {
-      // knocked out on rock: the other player has the kill all the same
-      const other = this.state.players[i === 0 ? 1 : 0];
-      other.kills++; other.streak++; other.best = Math.max(other.best, other.streak);
     }
-    this.events.push({ type: 'kill', p: i, by: from, x: p.s.x, z: p.s.z, streak: (killer ?? this.state.players[i === 0 ? 1 : 0]).streak });
+    this.events.push({ type: 'kill', p: i, by: killer ? credit : null, x: p.s.x, z: p.s.z, streak: killer?.streak ?? 0 });
+  }
+
+  /** The spawn farthest from every other ship (its nearest one). */
+  private farSpawn(seat: number): DuelSpawn {
+    let best = this.arena.spawns[0]!, bd = -1;
+    for (const s of this.arena.spawns) {
+      let near = Infinity;
+      this.state.players.forEach((q, j) => { if (q && j !== seat && q.alive) near = Math.min(near, dhypot(s.x - q.s.x, s.z - q.s.z)); });
+      if (near > bd) { bd = near; best = s; }
+    }
+    return best;
   }
 
   private respawns(dt: number): void {
     const st = this.state;
-    for (let i = 0 as 0 | 1; i < 2; i = (i + 1) as 0 | 1) {
+    for (let i = 0; i < st.players.length; i++) {
       const p = st.players[i];
-      if (p.alive) continue;
+      if (!p || p.alive) continue;
       p.respawn -= dt;
       if (p.respawn > 0) continue;
-      // at the spawn farthest from the other ship
-      const foe = st.players[i === 0 ? 1 : 0].s;
-      let best = this.arena.spawns[0]!, bd = -1;
-      for (const s of this.arena.spawns) { const d = dhypot(s.x - foe.x, s.z - foe.z); if (d > bd) { bd = d; best = s; } }
-      const keep = { kills: p.kills, deaths: p.deaths, best: p.best, mines: p.sys.mines };
-      const np = newPlayer(p.ship, best);
-      np.kills = keep.kills; np.deaths = keep.deaths; np.best = keep.best; np.sys.mines = keep.mines;
+      const at = this.farSpawn(i);
+      const np = newPlayer(p.ship, at);
+      np.kills = p.kills; np.deaths = p.deaths; np.best = p.best; np.sys.mines = p.sys.mines;
       st.players[i] = np;
-      this.events.push({ type: 'spawn', p: i, x: best.x, z: best.z });
+      this.events.push({ type: 'spawn', p: i, x: at.x, z: at.z });
     }
   }
 
@@ -355,9 +428,9 @@ export class DuelWorld {
     const st = this.state;
     if (st.cell) {
       st.cell.life -= dt;
-      for (let i = 0 as 0 | 1; i < 2; i = (i + 1) as 0 | 1) {
+      for (let i = 0; i < st.players.length; i++) {
         const p = st.players[i];
-        if (!st.cell || !p.alive || dhypot(p.s.x - st.cell.x, p.s.z - st.cell.z) > DUEL.cellR + duelShip(p.ship).r) continue;
+        if (!st.cell || !p || !p.alive || dhypot(p.s.x - st.cell.x, p.s.z - st.cell.z) > DUEL.cellR + duelShip(p.ship).r) continue;
         this.take(i, p, st.cell.kind);
         st.cell = null;
       }
@@ -382,7 +455,7 @@ export class DuelWorld {
     this.events.push({ type: 'cell', kind, x, z });
   }
 
-  private take(i: 0 | 1, p: DuelPlayer, kind: CellKind): void {
+  private take(i: number, p: DuelPlayer, kind: CellKind): void {
     const d = duelShip(p.ship);
     if (kind === 'rapid') p.rapid = DUEL.rapidFor;
     else if (kind === 'overdrive') p.over = DUEL.overdriveFor;

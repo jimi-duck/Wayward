@@ -7,22 +7,22 @@ Written by `npm run pilot:duel`: two bots fly every pairing of the roster, 6 see
 
 | | Wayward | Interceptor | Strike fighter | Heavy cruiser | Plasma cruiser | Hunter | Mean |
 |---|---|---|---|---|---|---|---|
-| Wayward | – | 59% | 52% | 47% | 53% | 63% | 55% |
-| Interceptor | 41% | – | 51% | 39% | 50% | 43% | 45% |
-| Strike fighter | 48% | 49% | – | 52% | 55% | 59% | 53% |
-| Heavy cruiser | 53% | 61% | 48% | – | 64% | 58% | 57% |
-| Plasma cruiser | 47% | 50% | 45% | 36% | – | 52% | 46% |
-| Hunter | 37% | 57% | 41% | 42% | 48% | – | 45% |
+| Wayward | – | 60% | 55% | 46% | 52% | 63% | 55% |
+| Interceptor | 40% | – | 51% | 38% | 51% | 44% | 45% |
+| Strike fighter | 45% | 49% | – | 52% | 52% | 59% | 51% |
+| Heavy cruiser | 54% | 62% | 48% | – | 64% | 58% | 57% |
+| Plasma cruiser | 48% | 49% | 48% | 36% | – | 53% | 47% |
+| Hunter | 37% | 56% | 41% | 42% | 47% | – | 45% |
 
 **Per ship** (against the rest of the roster): kills and deaths per match, mean life, laser hit rate, what its kills were made with.
 
 | Ship | Kills / match | Deaths / match | Mean life | Laser hits | Kills by |
 |---|---|---|---|---|---|
-| Wayward | 11.6 | 9.7 | 26 s | 54% | laser 514, torpedo 180, rock 4 |
-| Interceptor | 8.9 | 11.1 | 22 s | 55% | laser 460, torpedo 76, rock 1 |
-| Strike fighter | 11.6 | 10.4 | 24 s | 49% | torpedo 382, laser 311, rock 2 |
-| Heavy cruiser | 11.6 | 8.9 | 28 s | 37% | laser 648, torpedo 45, rock 3 |
-| Plasma cruiser | 9.3 | 10.9 | 23 s | 69% | laser 502, torpedo 54, rock 2 |
-| Hunter | 9.3 | 11.4 | 21 s | 58% | laser 446, mine 108, rock 2 |
+| Wayward | 11.9 | 9.7 | 26 s | 54% | laser 536, torpedo 175, rock 1 |
+| Interceptor | 8.9 | 11.0 | 22 s | 55% | laser 456, torpedo 76 |
+| Strike fighter | 11.3 | 10.7 | 23 s | 48% | torpedo 351, laser 324, rock 1 |
+| Heavy cruiser | 11.7 | 8.8 | 28 s | 37% | laser 651, torpedo 47, rock 4 |
+| Plasma cruiser | 9.7 | 10.9 | 22 s | 71% | laser 522, torpedo 50, rock 8 |
+| Hunter | 9.4 | 11.7 | 21 s | 58% | laser 441, mine 123, rock 1 |
 
-Run took 56 s.
+Run took 51 s.

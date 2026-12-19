@@ -79,14 +79,17 @@ export const duelShip = (id: DuelShipId): DuelShip => DUEL_SHIPS.find((s) => s.i
 
 /** The arena: a disc of this radius, rock in a band round the middle, spawns on a ring. */
 export const ARENA = {
-  radius: 230,
+  radius: 222,
   /** Rock: how many, and the band they sit in. */
   rocks: 46, rockInner: 40, rockOuter: 175, rockMin: 3, rockMax: 11,
   /** Spawn points sit on this ring; rock keeps this far clear of them. */
-  spawnRing: 195, spawns: 6, spawnClear: 26,
-  /** Past the edge a ship is pushed back this hard (units/s per unit over). */
-  edgePush: 3,
+  spawnRing: 195, spawns: 8, spawnClear: 26,
+  /** The fence: sentinels on the edge, this many, with a laser between each pair. Nothing flies through it. */
+  sentinels: 28,
 };
+
+/** How many pilots one arena takes (the room's seats). */
+export const MAX_PILOTS = 6;
 
 /** The rules' numbers. */
 export const DUEL = {
@@ -96,6 +99,10 @@ export const DUEL = {
   shieldDelay: 4, shieldRate: 2.5,
   /** A hard knock on rock: speed above which it hurts, and how much. */
   bumpSpeed: 18, bumpDamage: 1,
+  /** The fence stings: this much on touching it, at most once in this many seconds. */
+  fenceDamage: 1, fenceGap: 0.6,
+  /** A ship knocked out by rock or the fence gives the kill to whoever hit it last, if that was this recent. */
+  creditFor: 6,
   /** Mines: seconds between drops. */
   mineGap: 1.1,
   /** A torpedo goes off within this of a hull, rock or the end of its fuse. */

@@ -30,14 +30,43 @@ describe('the duel', () => {
     expect(w.checksum()).toBe(end);
   });
 
-  it('keeps ships out of rock and inside the arena', () => {
+  it('keeps ships out of rock and inside the fence', () => {
     const w = new DuelWorld(3, ['scout', 'warbird']);
     fight(w, 60 * 120, (w) => {
       for (const p of w.state.players) {
-        if (!p.alive) continue;
-        expect(dhypot(p.s.x, p.s.z)).toBeLessThan(w.arena.radius + 30);
+        if (!p?.alive) continue;
+        expect(dhypot(p.s.x, p.s.z)).toBeLessThanOrEqual(w.arena.radius);
       }
     });
+  });
+
+  it('the fence holds a ship flying straight at it, and stings', () => {
+    const w = new DuelWorld(3, ['scout', null]);
+    const p = w.state.players[0]!;
+    p.s.x = 0; p.s.z = -200; p.s.heading = Math.PI / 2; // nose toward -z... whichever way, full ahead into the edge
+    let stung = 0;
+    for (let n = 0; n < 600; n++) {
+      w.step([{ turn: 0, thrust: 1, roll: false, brk: false, rollDir: 0, fire: false, torpedo: false }, null]);
+      stung += w.events.filter((e) => e.type === 'fenceHit').length;
+      w.events.length = 0;
+      const q = w.state.players[0]!;
+      if (q.alive) expect(dhypot(q.s.x, q.s.z)).toBeLessThanOrEqual(w.arena.radius);
+    }
+    expect(stung).toBeGreaterThan(0);
+  });
+
+  it('six pilots: everyone fights everyone, and the kills add up to the deaths that were credited', () => {
+    const ids = DUEL_SHIPS.map((s) => s.id) as DuelShipId[];
+    const w = new DuelWorld(8, ids);
+    let credited = 0;
+    for (let n = 0; n < 60 * 180; n++) {
+      w.step(w.state.players.map((_, i) => botControls(w.state, w.arena, i)));
+      for (const e of w.events) if (e.type === 'kill' && e.by !== null) credited++;
+      w.events.length = 0;
+    }
+    const kills = w.state.players.reduce((k, p) => k + (p?.kills ?? 0), 0);
+    expect(kills).toBe(credited);
+    expect(w.state.players.filter((p) => (p?.kills ?? 0) > 0).length).toBeGreaterThan(2);
   });
 
   it('lays out an arena with clear spawns', () => {
@@ -52,7 +81,7 @@ describe('the duel', () => {
       const w = new DuelWorld(21, [id, 'wayward']);
       fight(w, 60 * 300);
       const [p0, p1] = w.state.players;
-      expect(p0.kills + p1.kills, `${id} vs wayward`).toBeGreaterThan(1);
+      expect(p0!.kills + p1!.kills, `${id} vs wayward`).toBeGreaterThan(1);
     }
   });
 });

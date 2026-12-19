@@ -1,21 +1,18 @@
 # Duel
 
-Two players, two ships, one arena, no end until one of them leaves. The plan is the Claude Doc
-claude.ai/artifact/NxoZrFvucecjos1HmWf3wX; the owner's one change to it (19 December 2026): **no upgrades**. Each
-player picks a ship from the roster of hulls the game already has, and that is their build. Their second change
-(the same day): **same screen only**. Two people at one computer; no online play and no solo match against the bot.
-
-Steps, each playable or testable on its own:
+Online, everyone against everyone: up to six pilots in a fenced rock arena, no end until they leave. The plan is the
+Claude Doc claude.ai/artifact/NxoZrFvucecjos1HmWf3wX. The owner's changes to it (19 December 2026): **no upgrades**
+(each pilot picks a ship from the roster of hulls the game already has, and that is their build); **no same-screen
+play** (an earlier misreading built a split view; it was dropped unmerged); then **up to six pilots a field**, a
+**sentinel laser fence** to keep the arena a fixed size, and a **ship picker that shows one ship at a time**.
 
 | Step | What | State |
 |---|---|---|
 | 0 | The same maths on every engine | Done |
 | 1 | The duel simulation, the roster, respawns, the bot pilot | Done |
-| 2 | Same screen, split view, on desktop | Done |
-| 3 | Online by invite link: rollback netcode, a Cloudflare room | Dropped (same screen only) |
-| 4 | Phone, reconnects, quick match | Dropped |
-
-Step 0 stays: it costs nothing at run time, and a replay or an online match later would need it.
+| 2 | Online by invite code or link: rollback netcode, a Cloudflare room | Done |
+| 3 | Up to six pilots, drop-in and leave mid-fight, the fence, the picker | Done |
+| 4 | Phone controls, reconnects, quick match, practice against bots | Done |
 
 ## Step 0: the same bits everywhere
 
@@ -39,7 +36,7 @@ Checked: Node and Chromium agree. Not checked: Safari, Firefox and phones (open 
 
 ## Step 1: the duel simulation
 
-`src/sim/duel/world.ts` is a small world of its own, not the story `World`: two ships, their fire, a rock arena,
+`src/sim/duel/world.ts` is a small world of its own, not the story `World`: up to six ships, their fire, a rock arena,
 respawns and salvage cells. It borrows the player's flight model (`sim/ship.ts`), guns and torpedoes
 (`sim/weapons.ts`) and mines (`sim/arsenal.ts`) and nothing else. The whole state is plain data (`DuelState`), so
 `snapshot()` is one `structuredClone` and `checksum()` hashes its exact bits. Ids come from the state's own sequence
@@ -49,39 +46,70 @@ and random numbers from its own generator.
   Plasma cruiser and Hunter. Each is the stock stat block with changes, plus hull points, a shield and a second
   button (torpedo or mine). The picker's bars are shown, never used by the rules.
 - **A life.** Shields soak hits first and come back after 4 s without one. At zero hull the ship is out for 4 s,
-  then respawns at the spawn farthest from the other ship with 2 s of protection (no fire, no damage). A ship
+  then respawns at the spawn farthest from the others with 2 s of protection (no fire, no damage). A ship
   knocked out on rock gives the other player the kill.
 - **Counterplay.** A barrel roll's i-frames let lances pass through and break torpedo locks (a rolling ship is not
-  a target). Rock stops fire and torpedoes. The arena edge pushes back.
+  a target). Rock stops fire and torpedoes.
+- **The fence.** 28 sentinels (the game's own, locked) stand round the arena at radius 222 with three amber beams
+  between each pair. It is a wall: a ship that touches it is pushed back in, bounces, and takes a point of damage
+  (`fenceHit`); shots and torpedoes stop at it. A knock-out on the fence or on rock goes to whoever hit that ship
+  last in the 6 s before, or to nobody.
+- **Seats.** `players` has six places; `join(seat, ship)` and `leave(seat)` change who is in. Every other live,
+  unrolled ship is a target; blasts hurt everyone but their owner. A newcomer spawns at the clear spawn (of eight)
+  farthest from everyone.
 - **Cells.** One drops near the middle at 45 s and every 75 s after: rapid fire, a shield refill, overdrive, a hull
   patch, in turn. It waits 30 s.
 - **The bot** (`sim/duel/bot.ts`): leads its shots, keeps its ship's range, steers round rock, rolls out of torpedo
-  locks, drops mines on a tail. It is the balance pilot (and `?bots` lets it fly both ships on screen).
+  locks, drops mines on a tail. It is the balance pilot (practice uses it, and `?bots` lets it fly your own ship too).
 
 `npm run pilot:duel` flies every pairing on six seeds each way round and writes [BALANCE-DUEL.md](BALANCE-DUEL.md).
 First tuning: every ship takes 45 to 57% of the kills across the roster, lives last 21 to 28 s.
 `tests/duel.test.ts` checks that a seed replays to the same bits, that a snapshot rewinds and replays exactly, that
-ships stay out of rock and inside the arena, and that every ship can fight.
+ships stay out of rock and inside the fence, that every ship can fight, and that six bots share out the kills.
 
-## Step 2: one screen, two players
+## Step 2: online
 
-`?duel` (the title's "Duel · two players", hidden on touch screens) opens `src/duel/app.ts`: pick, fight, pause,
-result. It loads on its own and shares nothing with a run in progress.
+Each device runs the whole fight and sends only its controls. `src/sim/duel/rollback.ts`:
 
-- **Picker.** Two columns of Neon Glass rows, the chosen ship in ochre. Each player locks in on their own keys; the
-  fight starts when both have. `?duel=wayward,lancer` skips it.
-- **Controls** (`src/input/duel.ts`). Player 1: W A D fly, S break and turn, Space fire, F second weapon, Q or E or
-  left Shift roll. Player 2: arrows fly, Down break and turn, Enter (or numpad 0) fire, / (or .) second weapon,
-  right Shift or right Ctrl roll. Esc or P pauses for both. With one pad, the pad is player 2; with two, one each.
-- **The view** (`src/render/duel.ts`). One scene, the game's own views (rocks, sky, ships, shots, mines, effects),
-  drawn twice a frame into the left and right halves, each through its own chase camera and post chain. A
-  cruiser's camera stands back by its size (`CameraRig.reach`). The sky is one of the Arcade's.
-- **HUD.** Each half: the player's own score first, shield and hull, the other ship in a red bracket (or a red
-  chevron at the edge pointing its way), notices low in the middle.
-- **Pause and end.** Esc pauses both; "Leave the duel" ends it on the result card (Rematch, Change ships, Back to
-  the title). Losing the window's focus pauses.
-- Paused, the last frame is held, not drawn again: a frame with no time passing washed the glare out white.
+- **Rollback.** Controls are packed to whole numbers (`packControls`) before any device uses them. A device steps
+  on with a guess for the others (their last held controls, presses cleared); when the true controls arrive it
+  rewinds to the last state everyone agrees on and steps again. Own input is delayed 2 steps (~33 ms), which hides
+  most small rewinds. A device more than 12 steps ahead of what everyone agrees waits; the one ahead sits out a step
+  now and then so the clocks meet.
+- **Checks.** Every 60 agreed steps each device sends a hash of the state; a mismatch is a desync and is said out
+  loud, never hidden.
+- **Who is in** is part of the same ordered stream, so every device changes it on the same step. Leaving is a
+  QUIT bit in a device's controls. A newcomer is named by the room at a step just past everything already passed on;
+  a device in the fight hands it a confirmed state and every control since (`handover`), and it catches up.
 
-Cost: two post chains and two passes of the scene, so it runs at Medium by default (`?quality=` overrides).
-Checked: screenshots at 1280x720 and 844x390 in the cloud's software renderer. Not measured: frame rate on a real
-GPU, two pads, and two people on one keyboard (some keyboards drop keys when many are held).
+The room (`worker/duel.ts`, a Durable Object per invite code, `/api/duel/room/<CODE>`) does no simulation. It holds
+six seats, passes messages on in one order, counts down 4 s once two are ready (at once when everyone present is),
+and sweeps once a second: a seat in the fight silent for 5 s is quit for it (at the step after its last controls, so
+every device agrees), and the pilot gets "Back to the room" to drop in again. A lost socket keeps its seat for 30 s;
+the browser comes back with its seat token (`sessionStorage`). Quick match (`/api/duel/match`, one Durable Object)
+pairs the first two who wait and sends anyone arriving in the next 20 s to the same room, up to six. Locally,
+`tools/duel-dev-rooms.ts` serves the same rooms from `npm run dev`, so tabs can duel on one machine.
+
+## Step 3: the app
+
+`?duel` (the title's "Duel · online") opens `src/duel/app.ts`; it shares nothing with a run in progress.
+
+- **Menu.** Invite friends (a fresh five-letter code), Join with a code, Quick match, Practise against bots (two),
+  Back to the title. `?duel=CODE` is the invite link and goes straight into that room.
+- **Picker.** One ship at a time, turning on the right of the screen (`ShipShowcase` in `render/duel.ts`) beside a
+  Neon Glass card: name, maker, one line, four bars, dots for where you are in the roster. Arrows, ← →, or a swipe
+  change ship. Online the card is the room's lobby too: the code, Copy link and Share, who is in and on which ship,
+  Ready (or Jump in while a fight is on).
+- **Fight.** The game's own controls, keyboard, pad and the phone's touch layer. Your score and place top left in
+  steel blue, the table top right, other ships in red brackets (or red edge chevrons), notices low in the middle,
+  below the ship. Online there is no pause (the menu says the fight goes on); practice pauses.
+- **End.** Leaving shows the table: kills, deaths, minutes in the arena.
+
+Dev: `?practice`, `?pick`, `?bots`, `?blind` (draws nothing, for many tabs in one software renderer), and
+`window.__duel`.
+
+Checked in the cloud: three Chromium browsers in one room through the dev rooms (two fought 900 steps in step, a
+third dropped in mid-fight and all three matched to step 4,010 with no desync, then one left and the rest went on),
+the room and rollback tests (`tests/duel-room.test.ts`, `tests/rollback.test.ts`: six devices at different lags
+agree bit for bit), screenshots at 1280x720 and 844x390. Not measured: real networks and phones, Safari and Firefox
+(`?fingerprint`), the Durable Objects on Cloudflare itself, and frame rate on a real GPU.
