@@ -1,6 +1,6 @@
 // Cloudflare Workers Builds deploys the game: the static build (dist/, served as assets) and a small Worker
 // (worker/index.ts) that answers /api/* only: the owner's opt-in performance reports (docs/PERF.md "Reports from
-// real devices") and the Duel's rooms (worker/duel.ts). Everything else is the static game as before. Pull requests deploy with `wrangler preview`, which
+// real devices") and the Duel's arena (worker/duel.ts). Everything else is the static game as before. Pull requests deploy with `wrangler preview`, which
 // needs a `previews` block (empty is fine: assets and settings stay at the top level).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
@@ -17,12 +17,12 @@
   "durable_objects": {
     "bindings": [
       { "name": "REPORTS", "class_name": "Reports" },
-      { "name": "DUEL_ROOMS", "class_name": "DuelRoom" },
-      { "name": "DUEL_LOBBY", "class_name": "DuelLobby" }
+      { "name": "DUEL_ROOMS", "class_name": "DuelRoom" }
     ]
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Reports"] },
-    { "tag": "v2", "new_sqlite_classes": ["DuelRoom", "DuelLobby"] }
+    { "tag": "v2", "new_sqlite_classes": ["DuelRoom", "DuelLobby"] },
+    { "tag": "v3", "deleted_classes": ["DuelLobby"] }
   ]
 }

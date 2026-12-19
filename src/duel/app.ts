@@ -11,15 +11,15 @@ import { botControls } from '../sim/duel/bot';
 import { Rollback, type NetMsg } from '../sim/duel/rollback';
 import { DuelWorld, type DuelEvent } from '../sim/duel/world';
 import { t } from '../i18n';
-import { cleanCode, inviteCode, inviteLink, isCode, quickMatch, RoomLink, type LinkState, type RoomMsg, type SeatView } from './net';
+import { ArenaLink, arenaStatus, type LinkState, type RoomMsg } from './net';
 
-// ── the Duel: up to six pilots, each on their own device ─────────────────────
-// `?duel` (the title's "Duel"): invite friends by code or link, quick match with whoever is waiting, or practise
-// against bots. Online, each device runs the whole duel and only controls cross the wire (sim/duel/rollback.ts); the
-// room (worker/duel.ts) seats six, starts the fight, lets pilots drop in and out of it. Everyone fights everyone and it
-// goes on until the last pilot leaves: there is no pause online, only a menu over the fight. docs/DUEL.md.
+// ── the Duel: one arena, up to eight pilots, each on their own device ─────────────────────
+// `?duel` (the title's "Duel"): one card says what the arena is, shows the ships one at a time, and goes in. The first
+// pilot in starts the fight, alone if need be; others drop in and leave whenever they like. Each device runs the whole
+// fight and only controls cross the wire (sim/duel/rollback.ts); the arena (worker/duel.ts) seats eight. There is no
+// pause online, only a menu over the fight. Practice against bots is the same arena offline. docs/DUEL.md.
 
-type Screen = 'menu' | 'join' | 'search' | 'pick' | 'fight' | 'over';
+type Screen = 'arena' | 'entering' | 'fight' | 'over';
 
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -48,23 +48,22 @@ export function startDuel(root: HTMLElement): void {
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const showcase = new ShipShowcase(renderer, tier, 0x5eed + new Date().getDate());
 
-  let screen: Screen = 'menu';
+  let screen: Screen = 'arena';
   let ship = (localStorage.getItem(SHIP_KEY) as DuelShipId | null) ?? 'wayward';
   if (!DUEL_SHIPS.some((s) => s.id === ship)) ship = 'wayward';
   showcase.show(ship);
-  let link: RoomLink | null = null;
-  let stopSearch: (() => void) | null = null;
+  let link: ArenaLink | null = null;
   let rb: Rollback | null = null;
   let practice: DuelWorld | null = null;
   let me = 0;
   let view: DuelView | null = null;
   let menuOpen = false;
   let paused = false;
-  /** The room as last heard: every seat, whether a fight is on, and the countdown. */
-  let seats: Array<SeatView | null> = [];
-  let playing = false;
-  let startIn = 0;
-  let mineReady = false;
+  /** The arena as last asked: pilots in it and seats in all (null: not heard, or out of reach). */
+  let status: { pilots: number; max: number } | null | undefined;
+  let statusAt = 0;
+  const countLine = h('p', 'du-them-l');
+  let goBtn: HTMLButtonElement | null = null;
   /** Messages that arrive while this device is joining a fight, played to the rollback once it exists. */
   let held: NetMsg[] | null = null;
   let steps = 0;
@@ -87,10 +86,8 @@ export function startDuel(root: HTMLElement): void {
     return p;
   };
 
-  const menuSheet = sheet('du-menu du-left');
-  const joinSheet = sheet('du-join du-left');
-  const searchSheet = sheet('du-search du-left');
   const pickSheet = sheet('du-pick du-left');
+  const enterSheet = sheet('du-enter du-left');
   const overSheet = sheet('du-over');
   const fightMenu = sheet('du-fmenu');
 
@@ -116,68 +113,19 @@ export function startDuel(root: HTMLElement): void {
   let noteT = 0;
   // a toast over the sheets (a copied link, a failed connection)
   const toast = h('div', 'du-toast');
-  ui.append(hud, menuSheet, joinSheet, searchSheet, pickSheet, fightMenu, overSheet, toast);
+  ui.append(hud, pickSheet, enterSheet, fightMenu, overSheet, toast);
   let toastT = 0;
 
   function show(s: Screen): void {
     screen = s;
-    menuSheet.hidden = s !== 'menu';
-    joinSheet.hidden = s !== 'join';
-    searchSheet.hidden = s !== 'search';
-    pickSheet.hidden = s !== 'pick';
+    pickSheet.hidden = s !== 'arena';
+    enterSheet.hidden = s !== 'entering';
     overSheet.hidden = s !== 'over';
     hud.hidden = s !== 'fight';
     if (s !== 'fight') { fightMenu.hidden = true; menuOpen = false; }
     document.documentElement.classList.toggle('du-flying', s === 'fight');
     if (s !== 'fight' && s !== 'over') { view?.dispose(); view = null; fit(); }
-    if (s !== 'join') ((ui.querySelector('.sheet:not([hidden]) .du-ready:not([disabled])') ?? ui.querySelector('.sheet:not([hidden]) button:not([disabled])')) as HTMLElement | null)?.focus();
-  }
-
-  // ── the menu ──
-  function drawMenu(): void {
-    const p = panel(t('Duel'), t('Everyone against everyone'), t('Up to six pilots in one arena, for as long as you like'));
-    const acts = h('div', 'du-stack');
-    acts.append(
-      button(t('Invite friends'), 'ochre', () => enterRoom(inviteCode())),
-      button(t('Join with a code'), '', () => { drawJoin(); show('join'); }),
-      button(t('Quick match'), '', () => search()),
-      button(t('Practise against bots'), '', () => { link = null; drawPick(); show('pick'); }),
-      button(t('Back to the title'), 'dim', () => { location.search = ''; }),
-    );
-    p.append(acts);
-    menuSheet.replaceChildren(p);
-  }
-
-  function drawJoin(): void {
-    const p = panel(t('Duel'), t('Join with a code'), t('Five letters and numbers, from a friend'));
-    const field = h('input', 'du-code');
-    field.type = 'text';
-    field.autocomplete = 'off';
-    field.spellcheck = false;
-    field.maxLength = 7;
-    field.setAttribute('aria-label', t('Room code'));
-    field.setAttribute('autocapitalize', 'characters');
-    const go = button(t('Join'), 'ochre', () => { const c = cleanCode(field.value); if (isCode(c)) enterRoom(c); else field.focus(); });
-    field.addEventListener('input', () => { field.value = cleanCode(field.value); go.disabled = !isCode(field.value); });
-    field.addEventListener('keydown', (e) => { if (e.key === 'Enter') go.click(); e.stopPropagation(); });
-    go.disabled = true;
-    const acts = h('div', 'du-acts');
-    acts.append(go, button(t('Back'), 'dim', () => show('menu')));
-    p.append(field, acts);
-    joinSheet.replaceChildren(p);
-    setTimeout(() => field.focus(), 0);
-  }
-
-  function search(): void {
-    const p = panel(t('Quick match'), t('Looking for pilots'), t('Whoever is waiting next'));
-    const acts = h('div', 'du-acts');
-    acts.append(button(t('Stop looking'), 'dim', () => { stopSearch?.(); stopSearch = null; show('menu'); }));
-    p.append(h('p', 'du-wait', t('This can take a while when few people are playing. Inviting friends is quicker.')), acts);
-    searchSheet.replaceChildren(p);
-    show('search');
-    stopSearch = quickMatch((code) => { stopSearch = null; enterRoom(code); }, () => {
-      if (screen === 'search') { stopSearch = null; pop(t('Could not reach the duel server')); show('menu'); }
-    });
+    ((ui.querySelector('.sheet:not([hidden]) .du-ready:not([disabled])') ?? ui.querySelector('.sheet:not([hidden]) button:not([disabled])')) as HTMLElement | null)?.focus();
   }
 
   // ── the picker: one ship at a time, turning on the canvas behind; online it is also the room's lobby ──
@@ -185,35 +133,25 @@ export function startDuel(root: HTMLElement): void {
     ship = id;
     localStorage.setItem(SHIP_KEY, ship);
     showcase.show(ship);
-    link?.send({ t: 'ship', id: ship });
     drawPick();
   }
   function stepShip(by: number): void {
-    if (mineReady) return;
     const i = DUEL_SHIPS.findIndex((s) => s.id === ship);
     setShip(DUEL_SHIPS[(i + by + DUEL_SHIPS.length) % DUEL_SHIPS.length]!.id);
   }
 
+  // ── the arena card: what it is, who is in, the ships one at a time, and the way in ──
   function drawPick(): void {
-    const online = !!link;
     const s = duelShip(ship);
-    const p = online
-      ? panel(t('Duel · room code'), link!.code, t('Send the code or the link to up to five friends'), 'panel du-pick-p')
-      : panel(t('Practice'), t('Pick your ship'), t('Two bots, everyone against everyone'), 'panel du-pick-p');
-    if (online) {
-      p.querySelector('h2')!.classList.add('du-big-code');
-      const share = h('div', 'du-acts du-share');
-      share.append(button(t('Copy link'), '', () => { void navigator.clipboard?.writeText(inviteLink(link!.code)).then(() => pop(t('Link copied'))); }));
-      if ('share' in navigator) share.append(button(t('Share'), '', () => { void navigator.share({ title: t('Duel me in Wayward'), url: inviteLink(link!.code) }).catch(() => {}); }));
-      p.append(share);
-    }
+    const p = panel(t('Duel'), t('The arena'), '', 'panel du-pick-p');
+    p.append(h('p', 'du-wait', t('One open arena for up to {n} pilots, everyone against everyone. Go in any time, leave any time; your kills count until you leave.', { n: MAX_PILOTS })));
+    p.append(countLine);
     // the carousel: previous, the ship, next
     const car = h('div', 'du-car');
     const prev = button('‹', 'du-arrow', () => stepShip(-1));
     const next = button('›', 'du-arrow', () => stepShip(1));
     prev.setAttribute('aria-label', t('Previous ship'));
     next.setAttribute('aria-label', t('Next ship'));
-    prev.disabled = next.disabled = mineReady;
     const mid = h('div', 'du-shipcard');
     const top = h('div', 'du-top');
     top.append(h('b', 'du-name', t(s.name)), h('span', 'du-maker', t(s.maker)));
@@ -231,41 +169,34 @@ export function startDuel(root: HTMLElement): void {
     mid.append(top, h('p', 'du-line', t(s.line)), barsEl, dots);
     car.append(prev, mid, next);
     p.append(car);
-
     const acts = h('div', 'du-acts');
-    if (online) {
-      const list = h('ul', 'du-seats');
-      seats.forEach((q, i) => {
-        if (!q) return;
-        const li = h('li', i === me ? 'me' : '');
-        const where = q.state === 'in' ? t('flying') : q.state === 'joining' ? t('joining') : !q.here ? t('dropped out') : q.ready ? t('ready') : t('picking');
-        li.append(h('b', '', pilotName(i)), h('span', '', `${shipName(q.ship)} · ${where}`));
-        list.append(li);
-      });
-      const others = seats.filter((q, i) => q && i !== me).length;
-      const status = h('p', 'du-them-l');
-      status.textContent = link!.state === 'connecting' ? t('Connecting…')
-        : link!.state === 'lost' ? t('Connection lost · trying again')
-        : link!.state === 'dead' ? t('Could not reach the room')
-        : playing ? t('A fight is on · jump in when you are ready')
-        : startIn > 0 ? t('Starting in {s}', { s: Math.ceil(startIn / 1000) })
-        : others === 0 ? t('Waiting for someone to join')
-        : t('Starts when two pilots are ready');
-      status.classList.toggle('ok', playing || startIn > 0);
-      p.append(list, status);
-      const go = button(mineReady ? t('Ready · waiting') : playing ? t('Jump in') : t('Ready'), `ochre du-ready${mineReady ? ' on' : ''}`, () => {
-        mineReady = !mineReady; link?.send({ t: 'ready', on: mineReady }); drawPick();
-      });
-      go.disabled = link!.state !== 'open';
-      acts.append(go, button(t('Leave the room'), 'dim', () => leaveRoom()));
-    } else {
-      acts.append(button(t('Fly'), 'ochre du-ready', () => startPractice()), button(t('Back'), 'dim', () => show('menu')));
-    }
+    goBtn = button(t('Enter the arena'), 'ochre du-ready', () => enterArena());
+    acts.append(goBtn, button(t('Practise against bots'), '', () => startPractice()), button(t('Back'), 'dim', () => { location.search = ''; }));
     p.append(acts, h('p', 'du-keys', touch ? t('Swipe or tap the arrows to change ship') : t('← → to change ship')));
-    // keep the keyboard's place across the redraw: the same arrow, or the ready button
+    // keep the keyboard's place across the redraw: the same arrow, or the way in
     const at = pickSheet.contains(document.activeElement) ? (document.activeElement as HTMLElement).getAttribute('aria-label') ?? 'ready' : '';
     pickSheet.replaceChildren(p);
+    drawStatus();
     if (at) ((at === 'ready' ? p.querySelector('.du-ready') : p.querySelector(`[aria-label="${at}"]`)) as HTMLElement | null)?.focus();
+  }
+
+  /** The card's line on who is in, and the way in shut while the arena is full. Changed in place, so the card
+   *  doesn't play its entrance again every few seconds. */
+  function drawStatus(): void {
+    const full = !!status && status.pilots >= status.max;
+    countLine.classList.toggle('ok', !!status && status.pilots > 0 && !full);
+    countLine.textContent = status === undefined ? t('Checking the arena…')
+      : status === null ? t('The arena can’t be reached just now')
+      : full ? t('The arena is full ({n} of {n}) · try again in a moment', { n: status.max })
+      : status.pilots === 0 ? t('Nobody is flying right now · go in and others can join you')
+      : status.pilots === 1 ? t('1 pilot flying now') : t('{n} pilots flying now', { n: status.pilots });
+    if (goBtn) goBtn.disabled = full;
+  }
+
+  /** Asks the arena how many are in, now and every few seconds while the card is up. */
+  function poll(): void {
+    statusAt = 0;
+    void arenaStatus().then((st) => { status = st; drawStatus(); });
   }
 
   // swipe across the stage to change ship (phones)
@@ -273,31 +204,38 @@ export function startDuel(root: HTMLElement): void {
   pickSheet.addEventListener('pointerdown', (e) => { if (!(e.target as HTMLElement).closest('button')) swipeX = e.clientX; });
   pickSheet.addEventListener('pointerup', (e) => { if (swipeX !== null && Math.abs(e.clientX - swipeX) > 40) stepShip(e.clientX < swipeX ? 1 : -1); swipeX = null; });
   window.addEventListener('keydown', (e) => {
-    if (screen !== 'pick' || (e.target as HTMLElement).tagName === 'INPUT') return;
+    if (screen !== 'arena') return;
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') stepShip(-1);
     else if (e.code === 'ArrowRight' || e.code === 'KeyD') stepShip(1);
   });
 
-  function enterRoom(code: string): void {
-    mineReady = false; seats = []; playing = false; startIn = 0;
-    history.replaceState(null, '', `?duel=${code}`);
-    link = new RoomLink(code, ship, onRoom, onLink);
-    drawPick();
-    show('pick');
+  function enterArena(): void {
+    link?.leave();
+    held = null;
+    link = new ArenaLink(ship, onRoom, onLink);
+    const p = panel(t('Duel'), t('Entering the arena'), '', 'panel du-pick-p');
+    p.append(h('p', 'du-wait', t('Finding your place in the fight…')));
+    const acts = h('div', 'du-acts');
+    acts.append(button(t('Cancel'), 'dim', () => backToArena()));
+    p.append(acts);
+    enterSheet.replaceChildren(p);
+    show('entering');
   }
 
-  function leaveRoom(): void {
-    link?.leave(); link = null;
+  function backToArena(): void {
+    link?.leave(); link = null; rb = null; practice = null; held = null;
     history.replaceState(null, '', '?duel');
-    show('menu');
+    drawPick();
+    show('arena');
+    poll();
   }
 
   function onLink(s: LinkState): void {
-    if (screen === 'pick') drawPick();
+    if (screen === 'entering' && s === 'dead') { link = null; pop(t('Couldn’t reach the arena · try again in a moment')); backToArena(); return; }
     if (screen !== 'fight') return;
     if (s === 'lost') setNet(t('Connection lost · reconnecting'));
     else if (s === 'open') setNet('');
-    else if (s === 'dead') finish(t('Connection lost'), t('The room could not be reached again'));
+    else if (s === 'dead' && rb) finish(t('Connection lost'), t('The arena could not be reached again'));
   }
 
   function onRoom(m: RoomMsg): void {
@@ -307,17 +245,12 @@ export function startDuel(root: HTMLElement): void {
         if (held) held.push(m as NetMsg); else rb?.receive(m as NetMsg);
         if (m.t === 'join' && m.seat !== me && screen === 'fight') say(t('A pilot joins'), shipName(m.ship), 2.4, 'teal');
         return;
-      case 'seat': me = m.seat; if (screen === 'pick') drawPick(); return;
-      case 'full': pop(t('That room already has six pilots')); link = null; history.replaceState(null, '', '?duel'); show('menu'); return;
-      case 'lobby':
-        seats = m.seats; playing = m.playing; startIn = m.startIn;
-        mineReady = !!seats[me]?.ready;
-        if (screen === 'pick') drawPick();
-        return;
+      case 'seat': me = m.seat; return;
+      case 'full': link = null; status = { pilots: m.max, max: m.max }; pop(t('The arena is full · try again in a moment')); backToArena(); return;
       case 'start': startOnline(m.seed, m.ships as Array<DuelShipId | null>); return;
       case 'snapreq': if (rb) link?.send({ t: 'snap', to: m.to, data: rb.handover() }); return;
       case 'snap': joinOnline(m.data); return;
-      case 'dropped': if (screen === 'fight' && rb) finish(t('Dropped from the fight'), t('Your device went quiet for a few seconds'), true); return;
+      case 'dropped': if (screen === 'fight' && rb) { link = null; finish(t('Dropped from the arena'), t('Your device went quiet for a few seconds')); } return;
     }
   }
 
@@ -378,7 +311,6 @@ export function startDuel(root: HTMLElement): void {
     for (const l of touch
       ? [t('Left thumb: steer and throttle'), t('Right thumb: fire · torpedo or mine · roll · reverse')]
       : [t('W A D or arrows: fly · S: break and turn'), t('Space: fire · F: torpedo or mine · Shift: roll')]) ctl.append(h('span', '', l));
-    if (link) ctl.append(h('span', 'du-dim', t('Room code {c} · friends can still jump in', { c: link.code })));
     const acts = h('div', 'du-acts');
     acts.append(button(t('Back to the fight'), 'ochre', () => openFightMenu(false)), button(t('Leave the duel'), 'red', () => quit()));
     p.append(ctl, acts);
@@ -392,12 +324,12 @@ export function startDuel(root: HTMLElement): void {
     finish(t('You left'), '');
   }
 
-  /** The end of a fight: the table. `stay` keeps the seat in the room (dropped for going quiet), so one tap puts the pilot back. */
-  function finish(head: string, line: string, stay = false): void {
+  /** The end of a fight: the table. */
+  function finish(head: string, line: string): void {
     const w = world();
     loop.paused = true;
-    if (!stay) { link?.leave(); link = null; }
-    if (!w) { show('menu'); return; }
+    link?.leave(); link = null;
+    if (!w) { backToArena(); return; }
     const mine = w.state.players[me];
     const table = w.state.players.map((p, i) => ({ p, i })).filter((x) => x.p).sort((a, b) => b.p!.kills - a.p!.kills);
     const rank = table.findIndex((x) => x.i === me) + 1;
@@ -413,9 +345,8 @@ export function startDuel(root: HTMLElement): void {
     }
     const acts = h('div', 'du-acts');
     if (practice) acts.append(button(t('Again'), 'ochre', () => startPractice()));
-    if (stay && link) acts.append(button(t('Back to the room'), 'ochre', () => { rb = null; mineReady = false; drawPick(); show('pick'); }));
-    acts.append(button(t('Duel menu'), practice || stay ? '' : 'ochre', () => { link?.leave(); link = null; rb = null; practice = null; history.replaceState(null, '', '?duel'); show('menu'); }),
-      button(t('Back to the title'), 'dim', () => { location.search = ''; }));
+    if (!practice) acts.append(button(t('Back in'), 'ochre', () => { rb = null; enterArena(); }));
+    acts.append(button(t('Duel menu'), '', () => backToArena()), button(t('Back to the title'), 'dim', () => { location.search = ''; }));
     p.append(list, acts);
     overSheet.replaceChildren(p);
     rb = null;
@@ -469,7 +400,7 @@ export function startDuel(root: HTMLElement): void {
         li.append(h('span', '', pilotName(i)), h('b', '', String(p!.kills)));
         return li;
       }));
-      if (table.length === 1 && !practice) setNet(rb?.company ? '' : t('Alone in the arena · share code {c}', { c: link?.code ?? '' }));
+      if (!practice && !netLine.dataset.wait && link?.state !== 'lost') setNet(table.length === 1 ? t('Alone in the arena · others can drop in any time') : '');
     }
     // the others: a mark on each, or a chevron at the screen's edge pointing its way
     const r = view.rect(), m = 34;
@@ -505,7 +436,7 @@ export function startDuel(root: HTMLElement): void {
   const loop = new FixedStepLoop({
     step: () => {
       if (toastT > 0) { toastT -= 1 / 60; if (toastT <= 0) toast.classList.remove('on'); }
-      if (startIn > 0 && screen === 'pick') { const before = Math.ceil(startIn / 1000); startIn = Math.max(0, startIn - 1000 / 60); if (Math.ceil(startIn / 1000) !== before) drawPick(); }
+      if (screen === 'arena' && ++statusAt >= 5 * 60) poll();
       if (screen !== 'fight' || !view || quitting) return;
       const w = world();
       if (!w) return;
@@ -546,15 +477,14 @@ export function startDuel(root: HTMLElement): void {
   window.addEventListener('blur', () => { if (screen === 'fight' && practice && !menuOpen) openFightMenu(true); });
   window.addEventListener('pagehide', () => { if (rb) { rb.tick(IDLE, true); rb.flush(); } link?.leave(); });
 
-  drawMenu();
-  show('menu');
+  drawPick();
+  show('arena');
+  poll();
   loop.start();
-  if (import.meta.env.DEV) Object.assign(window, { __duel: { loop, world, view: () => view, rb: () => rb, startPractice, enterRoom, showcase } });
-  // ?duel=CODE (an invite link) goes straight into the room; ?duel&practice into a practice fight
-  const code = cleanCode(params.get('duel') ?? '');
-  if (isCode(code)) enterRoom(code);
-  else if (params.has('practice')) startPractice();
-  else if (params.has('pick')) { drawPick(); show('pick'); }
+  if (import.meta.env.DEV) Object.assign(window, { __duel: { loop, world, view: () => view, rb: () => rb, startPractice, enterArena, showcase } });
+  // ?duel&practice goes straight into a practice fight, ?duel&enter straight into the arena
+  if (params.has('practice')) startPractice();
+  else if (params.has('enter')) enterArena();
 }
 
 function ordinal(n: number): string {
