@@ -6,6 +6,7 @@ import { newId } from './ids';
 import type { CellSource, PickupKind } from './pickups';
 import type { Rng } from './rng';
 import type { ShipState } from './ship';
+import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 
 // ── sector events ─────────────────────────────────────────────────────────
 // Every minute or so, when no capital ship is about, the sector does
@@ -134,7 +135,7 @@ export interface EncounterHost {
 }
 
 const ahead = (s: ShipState, d: number, side = 0): [number, number] => {
-  const fx = Math.cos(s.heading), fz = -Math.sin(s.heading), rx = Math.sin(s.heading), rz = Math.cos(s.heading);
+  const fx = dcos(s.heading), fz = -dsin(s.heading), rx = dsin(s.heading), rz = dcos(s.heading);
   return [s.x + fx * d + rx * side, s.z + fz * d + rz * side];
 };
 
@@ -199,11 +200,11 @@ function begin(e: Encounter, h: EncounterHost, place?: { name: string; text: str
       // three freighters crossing ahead, one escort fighter each side
       const side = rng.next() < 0.5 ? 1 : -1;
       const [cx, cz] = keep ? [keep.x, keep.z] : ahead(s, 70, -side * 90);
-      const dx = Math.sin(s.heading) * side, dz = Math.cos(s.heading) * side; // the ship's starboard, flipped by side
+      const dx = dsin(s.heading) * side, dz = dcos(s.heading) * side; // the ship's starboard, flipped by side
       for (let i = 0; i < 3; i++) {
         const al = h.spawnHostile('freighter', { x: cx - dx * i * 12, y: rng.range(-1, 3), z: cz - dz * i * 12 }, null, true);
         al.ax = dx; al.az = dz;
-        al.face = Math.atan2(-dz, dx);
+        al.face = datan2(-dz, dx);
         e.ids.push(al.id);
       }
       for (let i = 0; i < 2; i++) h.spawnHostile('picket', { x: cx + rng.range(-8, 8), y: 6, z: cz + rng.range(-8, 8) }, null, true);
@@ -217,7 +218,7 @@ function begin(e: Encounter, h: EncounterHost, place?: { name: string; text: str
       // raiders (Gutter) on a convoy (Custody), far enough ahead to watch: the sides hold station either side of the centre
       const side = rng.next() < 0.5 ? 1 : -1;
       const [cx, cz] = ahead(s, 85, side * 35);
-      const px = Math.sin(s.heading), pz = Math.cos(s.heading); // across the line of sight
+      const px = dsin(s.heading), pz = dcos(s.heading); // across the line of sight
       const crew = (variants: string[], k: number) => variants.map((v, i) => {
         const x = cx + px * k * 13 + rng.range(-5, 5), z = cz + pz * k * 13 + rng.range(-5, 5);
         const al = h.spawnHostile(v, { x, y: rng.range(1, 7), z }, null, true);
@@ -249,24 +250,24 @@ export function stepEncounter(e: Encounter, h: EncounterHost, dt: number): boole
   const s = h.ship, rng = h.rng;
   // weather that rides a feature pays for the time spent in it
   if (e.anchored) {
-    if (Math.hypot(s.x - e.x, s.z - e.z) < e.r * 0.8) e.progress = Math.min(1, e.progress + dt / (DWELL[e.id] ?? 6));
+    if (dhypot(s.x - e.x, s.z - e.z) < e.r * 0.8) e.progress = Math.min(1, e.progress + dt / (DWELL[e.id] ?? 6));
     if (e.progress >= 1) return finish(e, h, true);
   }
   switch (e.id) {
     case 'distress': {
-      if (Math.hypot(s.x - e.x, s.z - e.z) < e.r) e.progress = Math.min(1, e.progress + dt / 7);
+      if (dhypot(s.x - e.x, s.z - e.z) < e.r) e.progress = Math.min(1, e.progress + dt / 7);
       // more come while you hold
       e.timer -= dt;
       if (e.timer <= 0) {
         e.timer = rng.range(5, 8);
         const a = rng.range(0, Math.PI * 2);
-        h.spawnHostile(rng.next() < 0.5 ? 'scout' : 'raptor', { x: e.x + Math.cos(a) * 45, y: rng.range(4, 14), z: e.z + Math.sin(a) * 45 }, null, true);
+        h.spawnHostile(rng.next() < 0.5 ? 'scout' : 'raptor', { x: e.x + dcos(a) * 45, y: rng.range(4, 14), z: e.z + dsin(a) * 45 }, null, true);
       }
       if (e.progress >= 1) return finish(e, h, true);
       break;
     }
     case 'derelict':
-      if (e.progress < 1 && Math.hypot(s.x - e.x, s.z - e.z) < e.r) {
+      if (e.progress < 1 && dhypot(s.x - e.x, s.z - e.z) < e.r) {
         e.progress = Math.min(1, e.progress + dt / 3.5);
         if (e.progress >= 1) {
           // the salvage, and the trap
@@ -276,7 +277,7 @@ export function stepEncounter(e: Encounter, h: EncounterHost, dt: number): boole
           // an Offices of Peace ambush, decloaking round the hulk
           for (let i = 0; i < 3; i++) {
             const a = (i / 3) * Math.PI * 2 + rng.range(-0.4, 0.4);
-            h.spawnHostile(rng.next() < 0.6 ? 'whisper' : 'scout', { x: e.x + Math.cos(a) * 32, y: rng.range(2, 10), z: e.z + Math.sin(a) * 32 }, null, true);
+            h.spawnHostile(rng.next() < 0.6 ? 'whisper' : 'scout', { x: e.x + dcos(a) * 32, y: rng.range(2, 10), z: e.z + dsin(a) * 32 }, null, true);
           }
           return finish(e, h, true);
         }
@@ -383,7 +384,7 @@ function finish(e: Encounter, h: EncounterHost, success: boolean): true {
 
 /** The anomaly's pull on something at (x, z), as an acceleration. */
 export function wellPull(e: Encounter, x: number, z: number, strength: number): [number, number] {
-  const dx = e.x - x, dz = e.z - z, d = Math.hypot(dx, dz) || 1;
+  const dx = e.x - x, dz = e.z - z, d = dhypot(dx, dz) || 1;
   if (d > 55) return [0, 0];
   const k = strength * (1 - d / 55) * (1 - d / 55) * 2 + strength * 0.15;
   return [(dx / d) * k, (dz / d) * k];

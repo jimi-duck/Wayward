@@ -2,6 +2,7 @@ import type { Pressure } from './director';
 import { newId } from './ids';
 import type { Rng } from './rng';
 import { BULWARK_COUNT, BULWARK_DEBRIS, BULWARK_HP, BULWARK_R, BULWARK_RESTOCK, FIELD_BAND, FIELD_TARGET, ROCK_HP, ROCK_R } from './tuning';
+import { dcos, dhypot, dsin } from '../core/dmath';
 
 // ── the field ─────────────────────────────────────────────────────────────
 // Rock is the game's ground truth: the thing you thread, the thing you break,
@@ -136,7 +137,7 @@ export class Field {
     while (this.weight() < target) {
       const x = cx + this.rng.range(-FIELD_BAND / 2, FIELD_BAND / 2);
       const z = cz + this.rng.range(-FIELD_BAND / 2, FIELD_BAND / 2);
-      if (Math.hypot(x - cx, z - cz) < 18 || this.insideBulwark(x, z, ROCK_R[0])) continue;
+      if (dhypot(x - cx, z - cz) < 18 || this.insideBulwark(x, z, ROCK_R[0])) continue;
       const big = this.rng.next() < 0.7;
       const r = this.spawn(big ? 0 : 1, x, z, undefined, undefined, 'basalt', 1, CALM.rockSpeed);
       r.age = 10;
@@ -146,11 +147,11 @@ export class Field {
   spawn(size: RockSize, x: number, z: number, vx?: number, vz?: number, kind: RockKind = 'basalt', hpScale = 1, speed = 1): Rock {
     const a = this.rng.range(0, Math.PI * 2), sp = this.rng.range(1.5, 6) * (1 + size * 0.35) * speed;
     const ax = this.rng.range(-1, 1), ay = this.rng.range(-1, 1), az = this.rng.range(-1, 1);
-    const n = Math.hypot(ax, ay, az) || 1;
+    const n = dhypot(ax, ay, az) || 1;
     const hp = Math.max(1, Math.round(ROCK_HP[size] * ROCK_KINDS[kind].hp * hpScale));
     const rock: Rock = {
       id: newId(), kind, x, z,
-      vx: vx ?? Math.cos(a) * sp, vz: vz ?? Math.sin(a) * sp,
+      vx: vx ?? dcos(a) * sp, vz: vz ?? dsin(a) * sp,
       size, r: ROCK_R[size] * this.rng.range(0.88, 1.12) * (kind === 'iron' ? 0.92 : 1), hp, maxHp: hp,
       variant: this.rng.int(ROCK_VARIANTS), ax: ax / n, ay: ay / n, az: az / n,
       spin: this.rng.range(-0.9, 0.9) * (1 + size * 0.6), age: 0, hitT: 0, ox: 0, oz: 0, rot: 0,
@@ -173,7 +174,7 @@ export class Field {
     // the pieces start clear of one another (a child can be a touch bigger than its nominal size), each with its own push and a good part of the parent's momentum
     const clear = ROCK_R[size] * 1.12 * (pieces === 3 ? 1.55 : 1.14);
     for (let k = 0; k < pieces; k++) {
-      const pa = a + ((k + this.rng.range(-0.08, 0.08)) / pieces) * Math.PI * 2, px = Math.cos(pa), pz = Math.sin(pa);
+      const pa = a + ((k + this.rng.range(-0.08, 0.08)) / pieces) * Math.PI * 2, px = dcos(pa), pz = dsin(pa);
       const reach = Math.max(rock.r * 0.5, clear) * this.rng.range(1, 1.1), push = kick * this.rng.range(0.75, 1.25);
       const child = this.spawn(size, rock.x + px * reach, rock.z + pz * reach,
         rock.vx * 0.8 + px * push, rock.vz * 0.8 + pz * push, into, hpScale);
@@ -199,7 +200,7 @@ export class Field {
       for (let k = 0; k < n; k++) {
         // large rock near the heart, small rock thrown wide
         const pa = a + this.rng.range(0, Math.PI * 2), ring = b.r * (0.2 + 0.35 * (size === 0 ? 0 : size)) + this.rng.range(0, 1.5);
-        const px = Math.cos(pa), pz = Math.sin(pa), kick = this.rng.range(2.5, 6) + size * 1.5;
+        const px = dcos(pa), pz = dsin(pa), kick = this.rng.range(2.5, 6) + size * 1.5;
         const rock = this.spawn(size, b.x + px * ring, b.z + pz * ring, b.vx * 0.6 + px * kick, b.vz * 0.6 + pz * kick, 'basalt', hpScale);
         rock.age = 10;
         out.push(rock);
@@ -211,7 +212,7 @@ export class Field {
   /** New rock out in the fog, in the formation and kind the director's mix asks for. */
   private topUp(cx: number, cz: number, p: FieldParams): void {
     const a = this.rng.range(0, Math.PI * 2), d = this.rng.range(95, 115);
-    const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
+    const x = cx + dcos(a) * d, z = cz + dsin(a) * d;
     if (this.insideBulwark(x, z, ROCK_R[0] + 4)) return;
     const kind = (): RockKind => {
       const r = this.rng.next();
@@ -229,7 +230,7 @@ export class Field {
       for (let i = 0; i < n; i++) {
         const size = (this.rng.next() < 0.45 ? 1 : 2) as RockSize;
         const r = this.spawn(size, x + this.rng.range(-5, 5), z + this.rng.range(-5, 5),
-          Math.cos(head) * v + this.rng.range(-0.6, 0.6), Math.sin(head) * v + this.rng.range(-0.6, 0.6), k === 'rich' ? 'basalt' : k, hp);
+          dcos(head) * v + this.rng.range(-0.6, 0.6), dsin(head) * v + this.rng.range(-0.6, 0.6), k === 'rich' ? 'basalt' : k, hp);
         r.age = 0;
       }
     } else if (roll < p.cluster + p.shepherd) {
@@ -239,8 +240,8 @@ export class Field {
       const n = 5 + this.rng.int(3);
       for (let i = 0; i < n; i++) {
         const t = (i / n) * Math.PI * 2 + this.rng.range(-0.3, 0.3), dist = big.r + this.rng.range(2.5, 5);
-        this.spawn(2, x + Math.cos(t) * dist, z + Math.sin(t) * dist,
-          big.vx - Math.sin(t) * 1.2, big.vz + Math.cos(t) * 1.2, this.rng.next() < 0.3 ? 'iron' : 'basalt', hp);
+        this.spawn(2, x + dcos(t) * dist, z + dsin(t) * dist,
+          big.vx - dsin(t) * 1.2, big.vz + dcos(t) * 1.2, this.rng.next() < 0.3 ? 'iron' : 'basalt', hp);
       }
     } else {
       this.spawn(0, x, z, undefined, undefined, kind(), hp, sp);
@@ -251,15 +252,15 @@ export class Field {
   private addBulwark(x: number, z: number, clear: number, cx = 0, cz = 0): Bulwark {
     const r = this.rng.range(BULWARK_R[0], BULWARK_R[1]);
     const ax = this.rng.range(-1, 1), ay = this.rng.range(-1, 1), az = this.rng.range(-1, 1);
-    const n = Math.hypot(ax, ay, az) || 1;
+    const n = dhypot(ax, ay, az) || 1;
     const a = this.rng.range(0, Math.PI * 2), sp = this.rng.range(0.3, 1.1);
     const b: Bulwark = {
-      id: newId(), x, z, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, r,
+      id: newId(), x, z, vx: dcos(a) * sp, vz: dsin(a) * sp, r,
       variant: this.rng.int(BULWARK_VARIANTS), ax: ax / n, ay: ay / n, az: az / n, spin: this.rng.range(-0.08, 0.08), age: 0,
       hp: 0, maxHp: 0,
     };
     b.hp = b.maxHp = Math.round(BULWARK_HP[0] + (BULWARK_HP[1] - BULWARK_HP[0]) * (r - BULWARK_R[0]) / (BULWARK_R[1] - BULWARK_R[0]));
-    const ok = Math.hypot(x - cx, z - cz) > clear + r && this.bulwarks.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + r + 14);
+    const ok = dhypot(x - cx, z - cz) > clear + r && this.bulwarks.every((o) => dhypot(o.x - x, o.z - z) > o.r + r + 14);
     if (ok) this.bulwarks.push(b);
     return b;
   }
@@ -273,7 +274,7 @@ export class Field {
 
   /** True if a circle at (x, z) overlaps a bulwark. */
   insideBulwark(x: number, z: number, r: number): boolean {
-    return this.bulwarks.some((b) => Math.hypot(b.x - x, b.z - z) < b.r + r);
+    return this.bulwarks.some((b) => dhypot(b.x - x, b.z - z) < b.r + r);
   }
 
   step(dt: number, cx: number, cz: number, p: FieldParams = CALM): void {
@@ -296,7 +297,7 @@ export class Field {
       if (r.z - cz > half) r.z -= FIELD_BAND; else if (r.z - cz < -half) r.z += FIELD_BAND;
       // rock glances off a bulwark
       for (const b of this.bulwarks) {
-        const dx = r.x - b.x, dz = r.z - b.z, d = Math.hypot(dx, dz) || 1, min = b.r * 0.92 + r.r;
+        const dx = r.x - b.x, dz = r.z - b.z, d = dhypot(dx, dz) || 1, min = b.r * 0.92 + r.r;
         if (d >= min) continue;
         const nx = dx / d, nz = dz / d;
         r.x = b.x + nx * min; r.z = b.z + nz * min;
@@ -309,7 +310,7 @@ export class Field {
       for (let tries = 0; tries < 12 && this.bulwarks.length < this.bulwarkCap; tries++) {
         const a = this.rng.range(0, Math.PI * 2), d = this.rng.range(95, 115);
         const n = this.bulwarks.length;
-        this.addBulwark(cx + Math.cos(a) * d, cz + Math.sin(a) * d, 60, cx, cz);
+        this.addBulwark(cx + dcos(a) * d, cz + dsin(a) * d, 60, cx, cz);
         if (this.bulwarks.length > n) break;
       }
       this.restockT = this.bulwarks.length < this.bulwarkCap ? BULWARK_RESTOCK : 0;
@@ -325,7 +326,7 @@ export class Field {
    * a blow off the centre line sets it turning.
    */
   impulse(r: Rock, dx: number, dz: number, j: number, ox = 0, oz = 0): void {
-    const d = Math.hypot(dx, dz);
+    const d = dhypot(dx, dz);
     if (d < 1e-6) return;
     dx /= d; dz /= d;
     const mass = r.r * r.r, dv = Math.min(3, j / mass);

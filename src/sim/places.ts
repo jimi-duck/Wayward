@@ -1,4 +1,5 @@
 import type { Breakout } from './breakout';
+import { dcos, dhypot, dsin } from '../core/dmath';
 
 // ── story places ──────────────────────────────────────────────────────────
 // A story beat happens somewhere she can see (owner 2026-11-21, "Tie the
@@ -74,7 +75,7 @@ export const PLACE_CLEAR = 18;
 /** Where a place stands in a sortie: on the way from the start (0, 0) to the Jump Gate, about a third of the way, close enough to
  * the line that flying at the gate passes through its ring. A trail keeps its own spacing. A hull that comes to her starts here. */
 export function placeAt(def: StoryPlaceDef, b: Pick<Breakout, 'lane'>): { x: number; z: number } {
-  const d = Math.hypot(b.lane.x, b.lane.z) || 1, fx = b.lane.x / d, fz = b.lane.z / d, rx = -fz, rz = fx;
+  const d = dhypot(b.lane.x, b.lane.z) || 1, fx = b.lane.x / d, fz = b.lane.z / d, rx = -fz, rz = fx;
   const a = def.trail ? Math.min(def.along, d / 2) : Math.min(d / 2, Math.max(ON_LINE[0], Math.min(ON_LINE[1], d * 0.32)));
   const off = Math.sign(def.off) * Math.min(Math.abs(def.off), def.trail ? TRAIL_R * 0.5 : Math.max(8, def.r * 0.5));
   return { x: fx * a + rx * off, z: fz * a + rz * off };
@@ -110,10 +111,10 @@ export interface Mover { x: number; z: number; vx: number; vz: number }
  */
 export function stepMeet(m: Mover, s: { x: number; z: number; vx: number; vz: number; heading: number }, top: number, dt: number, gap = ALONGSIDE, ahead = 0): void {
   const side = ahead ? gap * 4 : gap, lead = ahead || LEAD;
-  const tx = s.x - Math.sin(s.heading) * side + Math.cos(s.heading) * lead, tz = s.z - Math.cos(s.heading) * side - Math.sin(s.heading) * lead;
+  const tx = s.x - dsin(s.heading) * side + dcos(s.heading) * lead, tz = s.z - dcos(s.heading) * side - dsin(s.heading) * lead;
   const svx = s.vx, svz = s.vz;
   let wx = svx + (tx - m.x) * 0.9, wz = svz + (tz - m.z) * 0.9;
-  const cap = top * 1.5, w = Math.hypot(wx, wz);
+  const cap = top * 1.5, w = dhypot(wx, wz);
   if (w > cap) { wx *= cap / w; wz *= cap / w; }
   const k = Math.min(1, dt * 2.5);
   m.vx += (wx - m.vx) * k; m.vz += (wz - m.vz) * k;
@@ -125,18 +126,18 @@ export const ESCORT_STAY = 4;
 
 /** One step of a hull peeling away: it turns off to port and opens the throttle. True once it is far enough to drop. */
 export function stepLeave(m: Mover, s: { x: number; z: number; heading: number }, top: number, dt: number): boolean {
-  const fx = Math.cos(s.heading), fz = -Math.sin(s.heading), px = -Math.sin(s.heading), pz = -Math.cos(s.heading);
+  const fx = dcos(s.heading), fz = -dsin(s.heading), px = -dsin(s.heading), pz = -dcos(s.heading);
   const v = top * 1.6, wx = (fx * 0.5 + px) * v * 0.9, wz = (fz * 0.5 + pz) * v * 0.9;
   const k = Math.min(1, dt * 0.8);
   m.vx += (wx - m.vx) * k; m.vz += (wz - m.vz) * k;
   m.x += m.vx * dt; m.z += m.vz * dt;
-  return Math.hypot(m.x - s.x, m.z - s.z) > 450;
+  return dhypot(m.x - s.x, m.z - s.z) > 450;
 }
 
 /** One step of a canister handed across: it flies straight to her, a little faster than she goes. */
 export function stepHanded(m: Mover, s: { x: number; z: number; vx: number; vz: number }, dt: number): void {
-  const dx = s.x - m.x, dz = s.z - m.z, d = Math.hypot(dx, dz) || 1;
-  const v = Math.hypot(s.vx, s.vz) + 18;
+  const dx = s.x - m.x, dz = s.z - m.z, d = dhypot(dx, dz) || 1;
+  const v = dhypot(s.vx, s.vz) + 18;
   m.vx = (dx / d) * v; m.vz = (dz / d) * v;
   const g = Math.min(d, v * dt);
   m.x += (dx / d) * g; m.z += (dz / d) * g;
@@ -164,11 +165,11 @@ export function stopPlaces(defs: readonly StoryPlaceDef[], stop: string | undefi
  * slowly when she leaves the ring or speeds up, so a brush past does not count but a short drift out costs little.
  */
 export function stepPlace(def: StoryPlaceDef, at: { x: number; z: number }, s: { x: number; z: number; vx: number; vz: number }, hold: number, dt: number, free: boolean): { hold: number; done: boolean } {
-  const d = Math.hypot(s.x - at.x, s.z - at.z);
+  const d = dhypot(s.x - at.x, s.z - at.z);
   if ('pickup' in def.act) return { hold: 0, done: d <= (def.trail ? TRAIL_R : PICK_R) };
   if ('pass' in def.act) return { hold: 0, done: d <= def.r && free };
   // alongside, at any speed: the hull keeps pace with her
-  const inside = d <= def.r && (meets(def) || Math.hypot(s.vx, s.vz) <= HOLD_SLOW) && free;
+  const inside = d <= def.r && (meets(def) || dhypot(s.vx, s.vz) <= HOLD_SLOW) && free;
   const h = inside ? hold + dt : Math.max(0, hold - dt * 0.5);
   return { hold: h, done: h >= def.act.hold };
 }

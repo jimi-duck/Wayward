@@ -3,6 +3,7 @@ import type { Pressure } from './director';
 import type { Role } from './enemies';
 import type { Rng } from './rng';
 import type { ShipState } from './ship';
+import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 
 // ── encounters (the arcade) ───────────────────────────────────────────────
 // The arcade's hostiles come in encounters, not a steady stream:
@@ -98,7 +99,7 @@ export function arrival(ship: ShipState, approach: Approach, rng: Rng, d: number
   const [from, to] = APPROACHES[approach].bearing;
   const off = rng.range(from, to) * (rng.next() < 0.5 ? 1 : -1);
   const a = ship.heading + off;
-  return { x: ship.x + Math.cos(a) * d, z: ship.z - Math.sin(a) * d, off };
+  return { x: ship.x + dcos(a) * d, z: ship.z - dsin(a) * d, off };
 }
 
 /**
@@ -106,18 +107,18 @@ export function arrival(ship: ShipState, approach: Approach, rng: Rng, d: number
  * Null when the goal is too close for anyone to appear between (owner, 6 December 2026: hulls come out between her and where she is going).
  */
 export function between(ship: ShipState, goal: { x: number; z: number }, rng: Rng, d: number): { x: number; z: number; off: number } | null {
-  const dx = goal.x - ship.x, dz = goal.z - ship.z, len = Math.hypot(dx, dz);
+  const dx = goal.x - ship.x, dz = goal.z - ship.z, len = dhypot(dx, dz);
   if (len < 140) return null;
   const k = Math.min(d, len * 0.7), ux = dx / len, uz = dz / len;
   const side = rng.next() < 0.5 ? 1 : -1, w = rng.range(12, 45) * side;
   const x = ship.x + ux * k - uz * w, z = ship.z + uz * k + ux * w;
-  return { x, z, off: angleDelta(ship.heading, Math.atan2(-(z - ship.z), x - ship.x)) };
+  return { x, z, off: angleDelta(ship.heading, datan2(-(z - ship.z), x - ship.x)) };
 }
 
 /** A patrol's first waypoint: across the space ahead of the ship, toward the far side, so it crosses your view rather than your path. */
 export function patrolStart(ship: ShipState, off: number): { x: number; z: number } {
-  const fx = Math.cos(ship.heading), fz = -Math.sin(ship.heading);
-  const rx = Math.sin(ship.heading), rz = Math.cos(ship.heading); // starboard
+  const fx = dcos(ship.heading), fz = -dsin(ship.heading);
+  const rx = dsin(ship.heading), rz = dcos(ship.heading); // starboard
   // it came in to port (off > 0): make for the starboard side ahead, and the other way round
   const side = off > 0 ? 1 : -1;
   return { x: ship.x + fx * 70 + rx * side * 45, z: ship.z + fz * 70 + rz * side * 45 };

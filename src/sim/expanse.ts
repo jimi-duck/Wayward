@@ -12,6 +12,7 @@ import type { Space } from './space';
 import type { World } from './world';
 import type { Journey, Outcome } from './journey';
 import type { SortieResult } from './breakout';
+import { dcos, dhypot, dsin } from '../core/dmath';
 
 // ── the Expanse ───────────────────────────────────────────────────────────
 // The story ends at the Threshold; the ship does not. From the epilogue the
@@ -88,7 +89,7 @@ export function expanseDef(j: Journey): SortieDef {
 export function layExpanse(space: Space, def: SortieDef, from: { x: number; z: number }, to: { x: number; z: number }, hubs: Array<{ x: number; z: number }>, seed: number): void {
   const sector = def.expanse!.sector;
   const rng = new Rng(hash(seed, sector * 7 + 1));
-  const dx = to.x - from.x, dz = to.z - from.z, len = Math.hypot(dx, dz) || 1;
+  const dx = to.x - from.x, dz = to.z - from.z, len = dhypot(dx, dz) || 1;
   const fx = dx / len, fz = dz / len, rx = -fz, rz = fx;
   const at = (along: number, off: number) => ({ x: from.x + fx * len * along + rx * off, z: from.z + fz * len * along + rz * off });
   const kinds: ExpanseId[] = ['open', 'scrap', 'veil', 'front', 'shoals', 'yards', 'hush'];
@@ -110,7 +111,7 @@ export function layExpanse(space: Space, def: SortieDef, from: { x: number; z: n
     if (w.hazard && hazards >= 2) continue;
     const d = FEATURES[w.id], r = rng.range(d.size[0], d.size[1]);
     const p = at(rng.range(0.08, 0.95), rng.range(-1900, 1900));
-    if (taken.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < q.r + r + 120)) continue;
+    if (taken.some((q) => dhypot(q.x - p.x, q.z - p.z) < q.r + r + 120)) continue;
     space.place(w.id, p.x, p.z, { r, still: true });
     taken.push({ x: p.x, z: p.z, r });
     if (w.hazard) hazards++;
@@ -195,7 +196,7 @@ export class Raids {
     if (!hubs?.length) return null;
     const s = w.ship;
     let best = hubs[0]!, d = Infinity;
-    for (const h of hubs) { const k = Math.hypot(h.x - s.x, h.z - s.z); if (k < d) { d = k; best = h; } }
+    for (const h of hubs) { const k = dhypot(h.x - s.x, h.z - s.z); if (k < d) { d = k; best = h; } }
     return { name: best.name, d, x: best.x, z: best.z };
   }
 
@@ -222,7 +223,7 @@ export class Raids {
       for (const r of this.on) {
         for (const [id, last] of [...r.ids]) {
           const a = alive.get(id);
-          if (a) { r.ids.set(id, Math.hypot(a.x - s.x, a.z - s.z)); continue; }
+          if (a) { r.ids.set(id, dhypot(a.x - s.x, a.z - s.z)); continue; }
           r.ids.delete(id);
           if (last < LEFT_BEHIND) r.downed++;
         }
@@ -254,7 +255,7 @@ export class Raids {
     hulls.forEach((v, i) => {
       const a = a0 + (i - hulls.length / 2) * 0.22 + this.rng.range(-0.08, 0.08);
       const d = this.rng.range(RAID_FROM[0], RAID_FROM[1]);
-      ids.set(w.spawnHostile(v, { x: s.x + Math.cos(a) * d, y: this.rng.range(-2, 6), z: s.z - Math.sin(a) * d }).id, d);
+      ids.set(w.spawnHostile(v, { x: s.x + dcos(a) * d, y: this.rng.range(-2, 6), z: s.z - dsin(a) * d }).id, d);
     });
     this.on.push({ ids, size: hulls.length, downed: 0 });
     this.n++;

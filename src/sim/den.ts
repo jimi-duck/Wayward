@@ -2,6 +2,7 @@ import type { World } from './world';
 import { t } from '../i18n';
 import { newId } from './ids';
 import { HZ, PX } from './tuning';
+import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 
 // ── the raider den ────────────────────────────────────────────────────────
 // A hideout in a mining system's rock field, well off the course. It is dark
@@ -90,7 +91,7 @@ export class Den {
   step(w: World, dt: number): void {
     if (this.state === 'dead') return;
     this.hitT = Math.max(0, this.hitT - dt);
-    const s = w.ship, d = Math.hypot(s.x - this.x, s.z - this.z);
+    const s = w.ship, d = dhypot(s.x - this.x, s.z - this.z);
     if (this.state === 'moving') {
       this.low -= dt;
       if (this.low <= 0) { this.x = this.second.x; this.z = this.second.z; this.state = 'dark'; this.shown = false; this.waves = 0; this.nextWave = 6; this.hp = DEN_HP * DEN_SECOND_HP; }
@@ -119,9 +120,9 @@ export class Den {
     this.nextGun -= dt;
     if (this.nextGun > 0 || d > DEN_GUN_R || !w.alive) return;
     this.nextGun = DEN_GUN_EVERY;
-    const s = w.ship, a = Math.atan2(-(s.z - this.z), s.x - this.x) + w.rng.range(-0.1, 0.1);
+    const s = w.ship, a = datan2(-(s.z - this.z), s.x - this.x) + w.rng.range(-0.1, 0.1);
     w.shots.push({
-      id: newId(), x: this.x + Math.cos(a) * DEN_R, y: 0, z: this.z - Math.sin(a) * DEN_R, vx: Math.cos(a) * DEN_GUN_SPEED, vy: 0, vz: -Math.sin(a) * DEN_GUN_SPEED,
+      id: newId(), x: this.x + dcos(a) * DEN_R, y: 0, z: this.z - dsin(a) * DEN_R, vx: dcos(a) * DEN_GUN_SPEED, vy: 0, vz: -dsin(a) * DEN_GUN_SPEED,
       life: 3.4, r: 0.45, faction: 'gutter', hp: 0, seek: 0, split: 0, from: 'den',
     });
     this.shown = true;
@@ -129,8 +130,8 @@ export class Den {
   }
 
   private launch(w: World, variant: string, i: number): void {
-    const a = (i - 0.5) * 1.2 + Math.atan2(w.ship.z - this.z, w.ship.x - this.x);
-    const al = w.spawnHostile(variant, { x: this.x + Math.cos(a) * 12, y: 0, z: this.z + Math.sin(a) * 12 });
+    const a = (i - 0.5) * 1.2 + datan2(w.ship.z - this.z, w.ship.x - this.x);
+    const al = w.spawnHostile(variant, { x: this.x + dcos(a) * 12, y: 0, z: this.z + dsin(a) * 12 });
     al.extra = true;
     this.sent.add(al.id);
   }
@@ -139,8 +140,8 @@ export class Den {
   private flank(w: World): void {
     if (this.nextFlank > 0 || this.sent.size >= DEN_ALIVE) return;
     this.nextFlank = DEN_FLANK_EVERY;
-    const s = w.ship, to = Math.atan2(this.z - s.z, this.x - s.x), side = (this.waves & 1) ? 1 : -1, a = to + side * Math.PI / 2;
-    const al = w.spawnHostile('scout', { x: s.x + Math.cos(a) * DEN_FLANK_R, y: 0, z: s.z + Math.sin(a) * DEN_FLANK_R });
+    const s = w.ship, to = datan2(this.z - s.z, this.x - s.x), side = (this.waves & 1) ? 1 : -1, a = to + side * Math.PI / 2;
+    const al = w.spawnHostile('scout', { x: s.x + dcos(a) * DEN_FLANK_R, y: 0, z: s.z + dsin(a) * DEN_FLANK_R });
     al.extra = true;
     this.sent.add(al.id);
     this.say(w, t('“Wing round your flank!”'));
@@ -161,7 +162,7 @@ export class Den {
 
 /** Where a mining system's first den lies, and its second: a long way off the course, on the side the barge is not. */
 export function denBerth(x0: number, z0: number, heading: number, lane: number, side: number): { x: number; z: number; second: { x: number; z: number } } {
-  const fx = Math.cos(heading), fz = -Math.sin(heading), rx = Math.sin(heading), rz = Math.cos(heading);
+  const fx = dcos(heading), fz = -dsin(heading), rx = dsin(heading), rz = dcos(heading);
   const at = (f: number, o: number) => ({ x: x0 + fx * lane * f + rx * side * o, z: z0 + fz * lane * f + rz * side * o });
   return { ...at(0.55, 300), second: at(0.78, 380) };
 }

@@ -1,5 +1,6 @@
 import { GATES, LEGS } from '../content/road';
 import type { Breakout } from './breakout';
+import { datan2, dhypot } from '../core/dmath';
 
 // ── the Severance, where she can see it ───────────────────────────────────
 // The world tells its own history without a card (plan "A living world",
@@ -63,8 +64,8 @@ export function scarsOf(b: Pick<Breakout, 'lane' | 'port'> & { def: { script?: s
   const leg = legOf(b.def.script);
   if (leg < 0) return { dead: null, queue: null, board: null };
   const { x: lx, z: lz } = b.lane;
-  const d = Math.hypot(lx, lz) || 1, fx = lx / d, fz = lz / d, rx = -fz, rz = fx;
-  const yaw = Math.atan2(-fz, fx);
+  const d = dhypot(lx, lz) || 1, fx = lx / d, fz = lz / d, rx = -fz, rz = fx;
+  const yaw = datan2(-fz, fx);
   // the dead gate: a little off the line to port, past the story's places, under the plane where she flies over its edge
   const dead = { x: lx * 0.55 - rx * 230, z: lz * 0.55 - rz * 230, yaw: yaw + 0.6 };
   // the work lane: starboard of the live gate, running back toward her as she comes in

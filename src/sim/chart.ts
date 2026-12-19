@@ -8,6 +8,7 @@ import type { RoadStop } from '../content/road';
 import type { Exp } from '../content/profiles';
 import { Rng } from './rng';
 import { layScatter, RAID_MARKUP, type Fleet } from './scatter';
+import { dhypot } from '../core/dmath';
 
 // ── the chart ─────────────────────────────────────────────────────────────
 // The way out the Wayward runs across: three regions (content/regions.ts),
@@ -256,7 +257,7 @@ export function makeChart(seed: number, set: RegionSet = 'three', breathers = 1)
   const routes: Route[] = [];
   const link = (a: StarSystem, b: StarSystem) => {
     if (routes.some((r) => (r.a === a.id && r.b === b.id) || (r.a === b.id && r.b === a.id))) return;
-    const d = Math.hypot((a.x - b.x) * 1.6, a.y - b.y);
+    const d = dhypot((a.x - b.x) * 1.6, a.y - b.y);
     routes.push({ a: a.id, b: b.id, cyrite: round5(LANE_COST.base + LANE_COST.perDistance * d + rng.range(-1, 2)), days: d > 0.42 ? 2 : 1 });
   };
   for (let col = 0; col < COLS - 1; col++) {

@@ -3,6 +3,7 @@ import { newId } from './ids';
 import type { Rng } from './rng';
 import type { ShipState } from './ship';
 import { SHIP_R } from './tuning';
+import { dcos, dhypot, dpow, dsin } from '../core/dmath';
 
 // ── things to pick up ─────────────────────────────────────────────────────
 // Krail is the run's currency and its XP: crystals fall out of broken
@@ -71,14 +72,14 @@ export function dropCrystals(out: Pickup[], x: number, z: number, total: number,
     const v = left >= 10 ? 5 : left >= 4 ? 3 : 1;
     left -= v;
     const a = rng.range(0, Math.PI * 2), sp = rng.range(0.4, 1) * spread;
-    out.push({ id: newId(), kind, x, z, vx: vx * 0.4 + Math.cos(a) * sp, vz: vz * 0.4 + Math.sin(a) * sp, life: (CRYSTAL_LIFE + rng.range(-1, 1)) * lifeK, value: v, age: 0 });
+    out.push({ id: newId(), kind, x, z, vx: vx * 0.4 + dcos(a) * sp, vz: vz * 0.4 + dsin(a) * sp, life: (CRYSTAL_LIFE + rng.range(-1, 1)) * lifeK, value: v, age: 0 });
   }
 }
 
 export function dropItem(out: Pickup[], kind: PickupKind, x: number, z: number, rng: Rng): Pickup {
   const a = rng.range(0, Math.PI * 2);
   const p: Pickup = {
-    id: newId(), kind, x, z, vx: Math.cos(a) * 2, vz: Math.sin(a) * 2,
+    id: newId(), kind, x, z, vx: dcos(a) * 2, vz: dsin(a) * 2,
     life: kind === 'repair' ? REPAIR_LIFE : POWER_LIFE, value: 0, age: 0,
   };
   out.push(p);
@@ -105,17 +106,17 @@ export function stepPickups(list: Pickup[], s: ShipState, tractor: number, dt: n
     const p = list[i]!;
     p.life -= dt;
     p.age += dt;
-    const dx = s.x - p.x, dz = s.z - p.z, d = Math.hypot(dx, dz) || 1;
+    const dx = s.x - p.x, dz = s.z - p.z, d = dhypot(dx, dz) || 1;
     const loose = LOOSE.has(p.kind);
     const reach = loose ? tractor : 0;
     const pulled = d < reach && p.age > 0.25;
     if (pulled) {
       // the pull grows as it closes, and always outruns the ship
-      const pull = 40 + 260 * (1 - d / reach) * (1 - d / reach) + Math.hypot(s.vx, s.vz) * 1.5;
+      const pull = 40 + 260 * (1 - d / reach) * (1 - d / reach) + dhypot(s.vx, s.vz) * 1.5;
       p.vx += (dx / d) * pull * dt;
       p.vz += (dz / d) * pull * dt;
     }
-    const drag = Math.pow(pulled ? DRAG_PULLED : DRAG_FREE, dt * 60);
+    const drag = dpow(pulled ? DRAG_PULLED : DRAG_FREE, dt * 60);
     p.vx *= drag; p.vz *= drag;
     p.x += p.vx * dt; p.z += p.vz * dt;
     // free in space it is a thing among things: it glances off rock (pulled in, the tractor threads it past)
@@ -133,7 +134,7 @@ function knock(p: Pickup, rocks: readonly Knock[]): void {
   for (const r of rocks) {
     const dx = p.x - r.x, dz = p.z - r.z, R = r.r * 0.9 + 0.4;
     if (dx > R || dx < -R || dz > R || dz < -R) continue;
-    const d = Math.hypot(dx, dz);
+    const d = dhypot(dx, dz);
     if (d >= R) continue;
     const nx = d > 1e-3 ? dx / d : 1, nz = d > 1e-3 ? dz / d : 0;
     p.x = r.x + nx * R; p.z = r.z + nz * R;

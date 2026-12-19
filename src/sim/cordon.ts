@@ -1,6 +1,7 @@
 import { leave, provoke, type Alien } from './enemies';
 import { stealthOf } from './rules';
 import type { World } from './world';
+import { dhypot, dsin } from '../core/dmath';
 
 // ── the cordon: a silent run ─────────────────────────────────────────────
 // Kiln, the Belt's set piece (living-world plan, 21 November 2026): Val sold
@@ -63,7 +64,7 @@ export class Cordon {
   constructor(def: CordonDef, w: World) {
     this.flags = def.flags ?? ['cordon_cold', 'cordon_made'];
     const b = w.bk!, s = w.ship;
-    const dx = b.lane.x - s.x, dz = b.lane.z - s.z, d = Math.hypot(dx, dz) || 1;
+    const dx = b.lane.x - s.x, dz = b.lane.z - s.z, d = dhypot(dx, dz) || 1;
     this.ux = dx / d; this.uz = dz / d;
     this.x = s.x + this.ux * d * def.along; this.z = s.z + this.uz * d * def.along;
     this.stealth = stealthOf(w.levels);
@@ -110,19 +111,19 @@ export class Cordon {
     // the launch walks through the line while she keeps up, and waits for her when she does not
     const l = this.launch;
     if (l) {
-      const wait = Math.hypot(s.x - l.x, s.z - l.z) > LAUNCH_WAIT;
+      const wait = dhypot(s.x - l.x, s.z - l.z) > LAUNCH_WAIT;
       l.mode = 'drift';
       l.ax = wait ? l.x : l.x + this.ux * 120; l.az = wait ? l.z : l.z + this.uz * 120;
     }
-    this.shaded = !!l && Math.hypot(s.x - l.x, s.z - l.z) < SHADOW;
+    this.shaded = !!l && dhypot(s.x - l.x, s.z - l.z) < SHADOW;
     // the pickets sway on their posts, out of step, so the gaps open and close
     for (const [i, a] of this.hulls.entries()) {
-      const p = this.posts[i] ?? this.posts[0]!, sw = Math.sin(w.runTime * 0.32 + i * 1.7) * SWAY;
+      const p = this.posts[i] ?? this.posts[0]!, sw = dsin(w.runTime * 0.32 + i * 1.7) * SWAY;
       a.mode = 'drift';
       a.ax = p.x - this.uz * sw; a.az = p.z + this.ux * sw;
     }
     const reach = CORDON_SCAN * w.air.conceal;
-    this.inside = this.hulls.some((a) => Math.hypot(a.x - s.x, a.z - s.z) < reach);
+    this.inside = this.hulls.some((a) => dhypot(a.x - s.x, a.z - s.z) < reach);
     const lit = s.thrust > 0.05;
     const seen = this.inside && !this.shaded;
     this.exposure = Math.min(1, Math.max(0, this.exposure + (seen ? (lit ? BURN : COAST) * this.stealth : -COOL) * dt));

@@ -1,5 +1,6 @@
 import { ECHO_FADE, type EchoDef } from '../content/echoes';
 import type { AlienKind, Faction } from './enemies';
+import { datan2 } from '../core/dmath';
 
 // ── an echo playing (content/echoes.ts) ───────────────────────────────────
 // Plain data for render/echo.ts: where each recorded hull is now, which way
@@ -44,6 +45,6 @@ export function echoPoses(e: EchoPlay, now: number): EchoPose[] | null {
     const p = along(ac.path, t);
     const x = e.ox + e.ux * p.a + vx * p.c, z = e.oz + e.uz * p.a + vz * p.c;
     const dx = e.ux * p.da + vx * p.dc, dz = e.uz * p.da + vz * p.dc;
-    return { kind: ac.kind, faction: ac.faction, x, z, face: Math.atan2(-dz, dx), alpha };
+    return { kind: ac.kind, faction: ac.faction, x, z, face: datan2(-dz, dx), alpha };
   });
 }

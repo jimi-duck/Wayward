@@ -5,6 +5,7 @@ import { newId } from './ids';
 import type { ShipState } from './ship';
 import { BASE, type Stats } from './stats';
 import { BOLT_ASSIST_CONE, BOLT_ASSIST_PULL, BOLT_ELEVATE_CONE, TORP_SPACING, TORP_SPEED } from './tuning';
+import { datan2, dcos, dhypot, dpow, dsin } from '../core/dmath';
 
 // ── lasers and torpedoes ─────────────────────────────────────────────────
 // Lasers (button 1): hold to fire, two emitters alternating, limited by the
@@ -102,9 +103,9 @@ export function acquire(t: Targets, x: number, z: number, heading: number, cone 
   let best: Target | null = null, bestScore = Infinity;
   const consider = (o: Target, bias: number) => {
     if (skip?.has(o.id)) return;
-    const dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz);
+    const dx = o.x - x, dz = o.z - z, d = dhypot(dx, dz);
     if (d > seek || d < 0.01) return;
-    const off = Math.abs(angleDelta(heading, Math.atan2(-dz, dx)));
+    const off = Math.abs(angleDelta(heading, datan2(-dz, dx)));
     if (off > cone) return;
     const score = d * (1 + off * 0.55) * bias * (o.mark ? 0.4 : 1);
     if (score < bestScore) { bestScore = score; best = o; }
@@ -130,9 +131,9 @@ function findTarget(t: Targets, id: number | null): Target | undefined {
 export function elevation(t: Targets, x: number, z: number, heading: number, reach = BASE.laserSpeed * BASE.laserLife): { y: number; d: number } | null {
   let best: { y: number; d: number } | null = null;
   const consider = (o: Target) => {
-    const dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz);
+    const dx = o.x - x, dz = o.z - z, d = dhypot(dx, dz);
     if (d > reach || d < 1 || (best && d > best.d)) return;
-    const off = Math.abs(angleDelta(heading, Math.atan2(-dz, dx)));
+    const off = Math.abs(angleDelta(heading, datan2(-dz, dx)));
     if (off < BOLT_ELEVATE_CONE + o.r / d) best = { y: o.y ?? 0, d };
   };
   for (const o of t.ships) consider(o);
@@ -147,9 +148,9 @@ export function elevation(t: Targets, x: number, z: number, heading: number, rea
 export function assist(t: Targets, x: number, z: number, heading: number, reach = BASE.laserSpeed * BASE.laserLife): number {
   let best = 0, bestD = Infinity;
   const consider = (o: Target) => {
-    const dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz);
+    const dx = o.x - x, dz = o.z - z, d = dhypot(dx, dz);
     if (d > reach || d < 1 || d > bestD) return;
-    const gap = angleDelta(heading, Math.atan2(-dz, dx));
+    const gap = angleDelta(heading, datan2(-dz, dx));
     if (Math.abs(gap) < BOLT_ASSIST_CONE + o.r / d) { best = gap; bestD = d; }
   };
   for (const o of t.ships) consider(o);
@@ -159,7 +160,7 @@ export function assist(t: Targets, x: number, z: number, heading: number, reach 
 
 export function launchTorpedo(torps: Torpedo[], s: Stats, x: number, z: number, heading: number, speed: number, target: Target | null, dmg: number, small = false): Torpedo {
   const tp: Torpedo = {
-    id: newId(), x, y: 0, z, vx: Math.cos(heading) * speed, vy: 0, vz: -Math.sin(heading) * speed, speed, life: 3.4,
+    id: newId(), x, y: 0, z, vx: dcos(heading) * speed, vy: 0, vz: -dsin(heading) * speed, speed, life: 3.4,
     target: target ? target.id : null, dmg, blast: s.torpBlast * (small ? 0.55 : 1), turn: s.torpTurn * (small ? 1.25 : 1),
     max: s.torpMax, accel: s.torpAccel, cone: s.torpCone, seek: s.torpSeek, small,
   };
@@ -175,13 +176,13 @@ export function fireWeapons(
   arms.spacing = Math.max(0, arms.spacing - dt);
   if (arms.bank > s.bankMax) arms.bank = s.bankMax;
   if (arms.rack > s.torpRack) arms.rack = s.torpRack;
-  const hx = Math.cos(ship.heading), hz = -Math.sin(ship.heading);
+  const hx = dcos(ship.heading), hz = -dsin(ship.heading);
 
   // lasers
   if (c.fire && arms.cooldown === 0) {
     if (m.rapid || arms.bank >= s.bankShot) {
       const n = s.laserLances, cone = n > 1;
-      const ox = cone ? 0 : Math.sin(ship.heading) * EMITTER * arms.side, oz = cone ? 0 : Math.cos(ship.heading) * EMITTER * arms.side;
+      const ox = cone ? 0 : dsin(ship.heading) * EMITTER * arms.side, oz = cone ? 0 : dcos(ship.heading) * EMITTER * arms.side;
       const x = ship.x + hx * NOSE + ox, z = ship.z + hz * NOSE + oz;
       const reach = s.laserSpeed * s.laserLife;
       // every nth shot a disruptor bolt, with salvaged Gutter tech
@@ -190,7 +191,7 @@ export function fireWeapons(
       for (let i = 0; i < n; i++) {
         const a0 = ship.heading + (i - (n - 1) / 2) * s.laserSpread;
         const a = n > 1 ? a0 : a0 + assist(targets, x, z, a0, reach);
-        const ax = Math.cos(a), az = -Math.sin(a);
+        const ax = dcos(a), az = -dsin(a);
         const el = elevation(targets, x, z, a, reach);
         const vy = el ? el.y / (el.d / s.laserSpeed) : 0;
         bolts.push({
@@ -252,22 +253,22 @@ export function moveBolts(bolts: Bolt[], dt: number, targets?: Targets): void {
   for (let i = bolts.length - 1; i >= 0; i--) {
     const b = bolts[i]!;
     if (b.homing > 0 && targets) {
-      const h = Math.atan2(-b.vz, b.vx), sp = Math.hypot(b.vx, b.vz);
+      const h = datan2(-b.vz, b.vx), sp = dhypot(b.vx, b.vz);
       let best: Target | null = null, bestOff = 0.45;
       const consider = (o: Target) => {
-        const dx = o.x - b.x, dz = o.z - b.z, d = Math.hypot(dx, dz);
+        const dx = o.x - b.x, dz = o.z - b.z, d = dhypot(dx, dz);
         if (d > 70 || d < 0.5) return;
-        const off = Math.abs(angleDelta(h, Math.atan2(-dz, dx)));
+        const off = Math.abs(angleDelta(h, datan2(-dz, dx)));
         if (off < bestOff) { bestOff = off; best = o; }
       };
       for (const o of targets.ships) consider(o);
       if (targets.boss) consider(targets.boss);
       if (best) {
         const o = best as Target;
-        const want = Math.atan2(-(o.z - b.z), o.x - b.x);
+        const want = datan2(-(o.z - b.z), o.x - b.x);
         const nh = h + clamp(angleDelta(h, want), -b.homing * dt, b.homing * dt);
-        b.vx = Math.cos(nh) * sp; b.vz = -Math.sin(nh) * sp;
-        const d = Math.hypot(o.x - b.x, o.z - b.z);
+        b.vx = dcos(nh) * sp; b.vz = -dsin(nh) * sp;
+        const d = dhypot(o.x - b.x, o.z - b.z);
         b.vy += clamp(((o.y ?? 0) - b.y) / Math.max(0.2, d / sp) - b.vy, -40 * dt, 40 * dt);
       }
     }
@@ -286,7 +287,7 @@ export function moveTorpedoes(torps: Torpedo[], targets: Targets, dt: number): T
     const t = torps[i]!;
     t.speed = Math.min(t.max, t.speed + t.accel * dt);
     const sp = t.speed;
-    let heading = Math.atan2(-t.vz, t.vx);
+    let heading = datan2(-t.vz, t.vx);
     let target = findTarget(targets, t.target);
     if (!target) {
       // a target that broke up hands the lock to the best of what is left
@@ -296,18 +297,18 @@ export function moveTorpedoes(torps: Torpedo[], targets: Targets, dt: number): T
     if (target) {
       // pure pursuit tail-chases a moving rock; lead it by the flight time,
       // capped at half a second (the original's TORP_LEAD)
-      const d = Math.hypot(target.x - t.x, target.z - t.z);
+      const d = dhypot(target.x - t.x, target.z - t.z);
       const lead = clamp(d / Math.max(1, sp), 0, 0.5);
-      const want = Math.atan2(-(target.z + target.vz * lead - t.z), target.x + target.vx * lead - t.x);
+      const want = datan2(-(target.z + target.vz * lead - t.z), target.x + target.vx * lead - t.x);
       heading += clamp(angleDelta(heading, want), -t.turn * dt, t.turn * dt);
       // and climb or dive onto it, arriving as it arrives
       const wantVy = clamp(((target.y ?? 0) - t.y) / Math.max(0.25, d / sp), -sp * 0.8, sp * 0.8);
       t.vy += clamp(wantVy - t.vy, -80 * dt, 80 * dt);
     } else {
-      t.vy *= Math.pow(0.9, dt * 60);
+      t.vy *= dpow(0.9, dt * 60);
     }
-    t.vx = Math.cos(heading) * sp;
-    t.vz = -Math.sin(heading) * sp;
+    t.vx = dcos(heading) * sp;
+    t.vz = -dsin(heading) * sp;
     t.x += t.vx * dt;
     t.y += t.vy * dt;
     t.z += t.vz * dt;

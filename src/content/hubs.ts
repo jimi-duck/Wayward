@@ -1,3 +1,4 @@
+import { dhypot } from '../core/dmath';
 // ── hub systems: places to stay, not stops to pass ────────────────────────
 // The core redesign (owner, 4 December 2026; docs/HUBS.md): six regions, two
 // systems each, far fewer gates, and a gate that is down when Juno finds it.
@@ -232,7 +233,7 @@ export const PORT_OPENS = 0.5;
 
 /** Where a hub's own story place waits: its meeting point, along the line to the Jump Gate (`lane`). */
 export const meetAt = (hub: HubDef, b: { lane: { x: number; z: number } }): { x: number; z: number } => {
-  const d = Math.hypot(b.lane.x, b.lane.z) || 1, fx = b.lane.x / d, fz = b.lane.z / d;
+  const d = dhypot(b.lane.x, b.lane.z) || 1, fx = b.lane.x / d, fz = b.lane.z / d;
   return { x: fx * d * hub.meet.along - fz * hub.meet.off, z: fz * d * hub.meet.along + fx * hub.meet.off };
 };
 
