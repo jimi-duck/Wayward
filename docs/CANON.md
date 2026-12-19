@@ -68,6 +68,11 @@ from a fresh review" (claude.ai/artifact/Y2wZXCem9L4XSGUwtmA7jc).
   him aboard the Patience. If she stands aside at the Threshold, or the Patience
   is beaten there, he is let go; otherwise he is still held when the story ends.
   Flags `sam_taken`, `sam_freed`.
+- **The Threshold is a battle** (fresh review plan, item 14): if Calloway is not
+  talked aside at the gate, Juno fights the Patience. Once her hull is down to
+  40% she asks for terms: let her go (she leaves with her wing, Sam with her
+  pods), let her hear Ada (if Juno ever told her the truth), or finish it. Flag
+  `calloway_spared`; card `calloway_yield` (sim/calloway.ts `parleyCard`).
 
 ## Kessel and the Narrows
 

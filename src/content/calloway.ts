@@ -63,6 +63,10 @@ export const OFFER_FLOWN = 2;
 /** Trust she needs for the archive to move her at the Threshold: odds start here and gain this a point. */
 export const ARCHIVE_BASE = 0.15;
 export const ARCHIVE_TRUST = 0.18;
+/** The Threshold's battle: at this share of the Patience's hull she calls for terms, once (sim/calloway.ts parleyCard). */
+export const PARLEY_AT = 0.4;
+/** Beaten and listening: what the archive gains on her when she asks for terms. */
+export const PARLEY_TRUST = 0.25;
 /** Breaking your word costs this much trust; an offer kept earns this much. */
 export const BROKEN = 2;
 export const KEPT = 0.5;

@@ -1,6 +1,6 @@
 import { t } from '../i18n';
 import {
-  ARCHIVE_BASE, ARCHIVE_TRUST, BROKEN, CALLOWAY_FACE, CALLOWAY_HP, HABIT, HP_BEATEN, HUNCH_LINES, KEPT, OFFER_FLOWN, OFFER_GAP, OFFER_NEAR, READ_AT, STRAIGHT,
+  ARCHIVE_BASE, ARCHIVE_TRUST, BROKEN, CALLOWAY_FACE, CALLOWAY_HP, HABIT, HP_BEATEN, HUNCH_LINES, KEPT, OFFER_FLOWN, OFFER_GAP, OFFER_NEAR, PARLEY_TRUST, READ_AT, STRAIGHT,
   TOLD, TRICKS, TRICK_WORDS, WING_RUNS, type Trick,
 } from '../content/calloway';
 import type { SystemKind } from '../content/systems';
@@ -71,9 +71,11 @@ export interface Nemesis {
   offer: string | null;
   /** The last meeting, at the Jump Gate to the Threshold. */
   finale: CardDef | null;
+  /** The battle there, when the Patience is burning: she asks for terms (sim/world.ts, PARLEY_AT). */
+  parley: CardDef | null;
 }
 
-export const NO_NEMESIS: Nemesis = { wise: {}, hp: CALLOWAY_HP, wing: 0, hunch: [], was: [], offer: null, finale: null };
+export const NO_NEMESIS: Nemesis = { wise: {}, hp: CALLOWAY_HP, wing: 0, hunch: [], was: [], offer: null, finale: null, parley: null };
 
 export function newDossier(): Dossier {
   return { tricks: {}, cares: { people: 0, profit: 0, fight: 0 }, told: 0, offers: [], took: [], lastOffer: null, promise: false, broken: 0, ending: null };
@@ -167,6 +169,10 @@ export function study(d: Dossier, cards: readonly Answer[], killedHers: boolean,
 
 /** How the last meeting ended, from the answer given there and whether her ship was beaten. Null if she was not met there. */
 export function ending(cards: readonly Answer[], beaten: boolean): Ending | null {
+  // the battle's end first: beaten and asking for terms, she was let go or heard Ada
+  const p = cards.find((x) => x.id === PARLEY_ID);
+  if (p?.won && p.choice === 'spare') return 'yielded';
+  if (p?.won && p.choice === 'archive') return 'turned';
   const a = cards.find((x) => x.id === 'calloway_last');
   if (!a) return null;
   if (a.won && a.choice === 'archive') return 'turned';
@@ -217,6 +223,7 @@ export function nemesis(d: Dossier, hunt: { caught: number; beaten: number; hunc
     was: hunchWords(o.was),
     offer: o.finale ? null : o.offer,
     finale: o.finale ? finaleCard(d, hunt, o.flags) : null,
+    parley: o.finale ? parleyCard(d, o.flags) : null,
   };
 }
 
@@ -321,6 +328,44 @@ export function finaleCard(d: Dossier, hunt: { caught: number; beaten: number; h
     cargo: `${t('Offices of Peace cutter')} · ${t('met {times}', { times: times(Math.max(1, hunt.caught)) })}`,
     truths: [{ id: 'file', weight: 1, read: known.length ? t('Her file on you: {list}', { list: known.join(', ') }) : 'Her file on you is thin · she has never seen you run' }],
     choices,
+  };
+}
+
+export const PARLEY_ID = 'calloway_yield';
+
+/**
+ * The Threshold's battle ends in a choice (fresh review plan, item 14): once the Patience is burning she calls for
+ * terms. Let her go, finish her, or, if you have ever told her the truth, let her hear Ada while she will listen.
+ * Sam, if she holds him, leaves with her pods either way.
+ */
+export function parleyCard(d: Dossier, flags: readonly string[] = []): CardDef {
+  const has = (f: string) => flags.includes(f);
+  const held = has('sam_taken') && !has('sam_freed');
+  const sam = held ? ['sam_freed'] : [];
+  const text = held
+    ? '“Enough, Juno. The Patience is burning and half my crew are in the pods. Okoro is with them. Let us go and he’s yours.”'
+    : '“Enough, Juno. The Patience is burning and half my crew are in the pods. Let us go.”';
+  const choices: ChoiceDef[] = [
+    {
+      id: 'spare', label: 'Let her go', tone: 'help', hint: 'She pulls out with her wing. Nobody else dies here.',
+      win: { text: 'The Patience turns for home, her wing with her', calloway: 'yield', score: 3000, flag: ['calloway_spared', ...sam] },
+    },
+  ];
+  if (d.told > 0) {
+    const core = !has('implant_burned');
+    choices.push({
+      id: 'archive', label: core ? 'Let her hear Ada' : 'Show her the archive', tone: 'help',
+      hint: 'She’s beaten and listening. She might believe it now.',
+      odds: { base: ARCHIVE_BASE + ARCHIVE_TRUST * trust(d) + PARLEY_TRUST },
+      win: { text: core ? 'ADA-1 plays the room: her father signing. Calloway stands her ship down.' : 'She reads it all. Then she stands her ship down.', calloway: 'yield', score: 5000, flag: ['calloway_spared', ...sam] },
+      lose: { text: '“Not like this.” · she fights on' },
+    });
+  }
+  choices.push({ id: 'finish', label: 'Finish it', tone: 'fight', hint: 'Break the Patience and fly through.', win: { text: 'Weapons hot · finish the Patience' } });
+  return {
+    id: PARLEY_ID, kind: 'warning', caller: 'calloway', trigger: 'follow',
+    from: 'Governor Idris Calloway · CCV Patience', title: 'The Patience is burning',
+    text, face: CALLOWAY_FACE, ships: [], cargo: t('Offices of Peace cutter · burning'), choices,
   };
 }
 
