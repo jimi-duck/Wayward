@@ -457,6 +457,7 @@ Built in `src/styles/pause.css`, in the start-up screen's language: deep see-thr
 - Right: one glass plate with three faces, Objective, Settings and Radio log; Settings and the log swap into it with Back. The Objective face shows only real data (`ui/briefing.ts`): in the Story the goal, the stop's brief, Here, Next and Behind you, jobs and the ship's line; in the Arcade the goal, a line on what is happening, This run, Cyrite collected, Hostiles (a count, amber in a wave, red with a capital ship), Your best and Next refit. Under it, the controls for the player's device.
 - Foot: one tip card from `content/tips.ts`, chosen for the mode and device (`ui/tipcard.ts`, shared with the start-up screen).
 - Phones on their side (max-height 520): narrower nav, the plate fills the height and scrolls, settings go to one column, the motto and bars drop.
+- Touch: the nav and the plate each scroll under a thumb (`touch-action: pan-y`; the page itself takes none), and the nav fades at its foot while more lies below. Only a still tap on the shade round them steps back a face or resumes; taps and drags on the menu, the plate, the tip or the Paused pill never do (19 December 2026).
 
 
 ## The wreck screen (29 November 2026)

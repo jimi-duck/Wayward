@@ -152,11 +152,15 @@
   .pz { grid-template-columns: minmax(210px, 250px) minmax(0, 1fr); column-gap: 28px; }
   #pause .keys-l { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* the menu and the panel scroll under a thumb when they overflow (the page itself takes no touch: main.css) */
+#pause :is(.pz-nav, .pz-panel), #pause :is(.pz-nav, .pz-panel) * { touch-action: pan-y; }
 /* a phone on its side: one screen; the panel scrolls inside itself, the head, the sub-line and the foot's ends go */
 @media (max-height: 520px) {
   #pause { --k: 26px; }
-  .pz { grid-template-columns: minmax(170px, 210px) minmax(0, 1fr); column-gap: 18px; padding: 44px calc(var(--fxr) + 14px) 54px calc(var(--fx) + 14px); align-content: stretch; }
-  .pz-nav { gap: 8px; justify-content: center; }
+  .pz { grid-template-columns: minmax(170px, 210px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); column-gap: 18px; height: 100%;
+    padding: 44px calc(var(--fxr) + 14px) 54px calc(var(--fx) + 14px); align-content: stretch; }
+  .pz-nav { gap: 8px; justify-content: safe center; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .pz-nav.more { -webkit-mask-image: linear-gradient(180deg, var(--black) calc(100% - 36px), transparent); mask-image: linear-gradient(180deg, var(--black) calc(100% - 36px), transparent); }
   .pz-head { gap: 4px; padding-left: 10px; }
   #pause .pause-t { font-size: 22px; letter-spacing: .22em; }
   .pz-sub, #pause .p-any, .pz-b em { display: none; }
