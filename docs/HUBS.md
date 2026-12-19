@@ -11,7 +11,7 @@ journey is about unlocking gates, not jumping from one stop to the next. The des
 journey plays the hubs (`main.ts` HUBS), and a saved road journey from before takes them up when it loads
 (`sim/journey.ts` joinHubs, from `meta/save.ts` migrate): the stops a hub folds in are skipped from there on, and
 where she is now stays as it is. Regions without a hub yet (from the Hollows on) play their stops as before.
-`?hubs=halden`, `?hubs=kessel`, `?hubs=belt`, `?hubs=deep` and `?hubs=yards` stay as review jumps.
+`?hubs=halden`, `?hubs=kessel`, `?hubs=belt`, `?hubs=deep`, `?hubs=yards` and `?hubs=hollows` stay as review jumps.
 
 ## What is built: the Reach as a hub
 
@@ -119,9 +119,21 @@ step and the course point at the pier until she is in it, where Old Mirren's boa
 **A hub built after a save was made** lays its lanes when that save loads (`joinHubs` runs on every load and relinks, from where she
 is even if that stop is now folded in).
 
+## The Hollows as one hub (`?hubs=hollows`)
+
+Through the Tollgate a hub journey goes to **Hollowforge**, a Voice foundry still running, with the rest of the Hollows folded in.
+Nothing human lives here, so there is **no dock**. Palecairn (two voices: Echo and Sable), Coldvault (Kellern's recovery tug),
+Ghostcinder (the swarm gate, a place to see: `sight: true` deals it no job, and the Thren drift through it as residents) and Gaunt
+Watch (Noor Haddad's cutter) are places. The question on top is "What are the Thren and the Voice?". **The Jump Gate is dark**
+until she has flown by the pattern (`pattern_seen`), heard the two voices at Palecairn (`voices_heard`, whatever she answers) and
+woken the foundry's loud Sentinel (`relay_h_forge`). Then the Seam. Ashdeep's ore-train lines play at the foundry on a hub
+journey. Hollowforge was also its leg's chase stop: a hub stop no longer takes its leg's chase (`sim/journey.ts`), as the hub's
+own chase grows with time. The echo is the Varo convoy leaving the foundry with its Cyrite, the swarm behind it (docs/CANON.md).
+
 ## Not built yet
 
-- The Hollows and the Last Lanes as hubs (owner, 19 December 2026: to the six-region map).
+- The Last Lanes as a hub (owner, 19 December 2026: to the six-region map).
+- Balance of the Hollows' optional jobs in a hub (docs/BALANCE-HUBS-HOLLOWS.md: the visiting pilot wrecks on each).
 - A region map (the doc's H4).
 - Northfold's ghost: Northfold has no place in the hub (its job rings on arrival at Halden's Reach).
 - Jobs given face to face (a contact at the place, not a call); for now the call rings as she arrives.

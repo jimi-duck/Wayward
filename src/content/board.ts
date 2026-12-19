@@ -94,6 +94,13 @@ export const BOARD_CARDS: CardDef[] = [
   blank('board_yards_2', 'Question 2 of 2',
     '“I was told nobody chose this. That it simply happened, in a panic. Was anyone in the room when it was decided?”',
     [['nobody', 'No one. It just happened.'], ['forty', 'Forty people. Mirren kept their names.']], 'forty'),
+  // the Hollows: what the Thren follow, and what is left in the Voice
+  blank('board_hollows_1', 'Question 1 of 2',
+    '“Ada Aster’s key. I was told the Thren are a blind swarm that eats ships. Was Varo just their hunger?”',
+    [['hunger', 'Yes. They eat what they find.'], ['cyrite', 'No. They follow moving Cyrite.']], 'cyrite', 'board_hollows_2'),
+  blank('board_hollows_2', 'Question 2 of 2',
+    '“I was told the Voice is a dead foundry, nothing in it but drones. Is anyone still in there?”',
+    [['nothing', 'No. Only machines.'], ['echo', 'Yes. A shard of it spoke to me.']], 'echo'),
 ];
 
 export const BOARDS: BoardDef[] = [
@@ -102,6 +109,7 @@ export const BOARDS: BoardDef[] = [
   { stop: 'b_kessler', cards: ['board_belt_1', 'board_belt_2'] },
   { stop: 'd_lantern', cards: ['board_deep_1', 'board_deep_2'] },
   { stop: 'y_nine', cards: ['board_yards_1', 'board_yards_2'] },
+  { stop: 'h_forge', cards: ['board_hollows_1', 'board_hollows_2'] },
 ];
 
 /** Whether every blank of a board was answered right. */
@@ -158,6 +166,10 @@ export const SEEN: Record<string, SeenDef[]> = {
   y_nine: [
     { job: 'cradle_crew', good: done('cradle_crew'), dark: done('cradle_crew', 'fuel'), saw: 'You cut forty crew out of a sealed cradle. I counted them out.', logged: 'You took the cradle crew’s stores and left them sealed in. I logged it.' },
     { job: 'dead_drop', good: done('dead_drop'), dark: [], saw: 'You cleared Pike’s drop before the pickets reached it.' },
+  ],
+  h_forge: [
+    { job: 'recovery_order', good: done('recovery_order'), dark: [], saw: 'You beat Kellern’s tug at Coldvault. The registry is still yours.' },
+    { job: 'sables_crossing', good: done('sables_crossing'), dark: [], saw: 'You took Sable through the swarm gate. The Thren let you both pass.' },
   ],
 };
 

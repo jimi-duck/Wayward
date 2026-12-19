@@ -29,6 +29,11 @@ export interface HubArea {
   at?: 'port';
   /** Inside this, she is there (units). */
   r: number;
+  /**
+   * Nothing to do here, only to see: its old stop's job is not dealt to it, nor any other (Ghostcinder: in a hub its scene, a
+   * swarm orbiting the site, sat on the place she flies into and could not be left alive; its residents show the same thing).
+   */
+  sight?: true;
 }
 
 /**
@@ -269,6 +274,39 @@ export const HUBS: Record<string, HubDef> = {
     thren: 0,
     // a breaker that was never sent, still on its slip, with Voice drones in its field
     residents: [{ variant: 'drone', n: 2, at: 'relay', dx: 30, dz: -20, act: 'hold', tag: 'Voice drones', until: 'relay_y_nine', shy: 6, say: '“Voice drones on the Sentinel again. They know these yards. They helped build what came out of them.”', sayR: 420 }],
+  },
+  // the Hollows (owner, 19 December 2026, the six-region map): Hollowforge, a Voice foundry still running, with the rest of the
+  // Hollows folded in. Nothing human lives here, so there is no dock: Palecairn's two voices, Kellern's tug at Coldvault, the swarm
+  // gate at Ghostcinder and Noor's cutter at Gaunt Watch are places. Then the Seam
+  h_forge: {
+    stop: 'h_forge',
+    lane: 1800,
+    question: 'What are the Thren and the Voice?',
+    areas: [
+      { script: 'h_cairn', name: 'Palecairn', word: 'Voices', line: 'A dead Sentinel, and a lone scout', lineSeen: 'Palecairn · two voices want something', sym: 'signal', along: 0.35, off: 820, r: 320 },
+      { script: 'h_vault', name: 'Coldvault', word: 'Tug', line: 'A spoil field, a Kellern tug waiting', lineSeen: 'Coldvault · a tug for your registry', sym: 'hostile', along: 0.22, off: -760, r: 320 },
+      { script: 'h_cinder', name: 'Ghostcinder', word: 'Swarm', line: 'The swarm gate, Thren in numbers', lineSeen: 'Ghostcinder · hold your fire', sym: 'hostile', along: 0.8, off: 700, r: 320, sight: true },
+      { script: 'h_gaunt', name: 'Gaunt Watch', word: 'Cutter', line: 'A Continuance cutter, no weapons showing', lineSeen: 'Gaunt Watch · the Governor’s aide', sym: 'signal', along: 0.66, off: -820, r: 320 },
+    ],
+    absorbed: ['Ashdeep', 'Coldvault', 'Palecairn', 'Ghostcinder', 'Gaunt Watch'],
+    needs: [
+      { flags: ['pattern_seen'], why: 'fly by the pattern first', step: 'Fly by the pattern', at: 'story' },
+      { flags: ['voices_heard'], why: 'hear the two voices at Palecairn first', step: 'Hear the voices at Palecairn', at: 'area', area: 'h_cairn' },
+      { flags: [lit('h_forge')], why: 'reactivate the Sentinel', step: 'Reactivate the Sentinel', at: 'relay' },
+    ],
+    clocks: [
+      { at: 0.5, name: 'The foundry’s drones wake' },
+      { at: 0.75, name: 'Calloway’s cutter launches', does: 'calloway' },
+      { at: 1, name: 'The whole foundry turns on you' },
+    ],
+    chase: { first: 360, calm: 40, who: ['drone', 'probe'], heatRate: 0.1 },
+    meet: { along: 0.5, off: -300 },
+    field: { density: 0.5, bulwarks: 1 },
+    thren: 0.1,
+    // the swarm gate: the Thren drifting through it (Sable's crossing brings the foundry's drones, if she takes Sable home)
+    residents: [
+      { variant: 'mote', n: 4, at: 'h_cinder', dx: -60, dz: 30, act: 'pass', tag: 'Thren, passing through', say: '“The swarm gate. They’re going through, and nothing’s stopping them. Hold your fire, Juno. Gunfire draws them.”', sayR: 420 },
+    ],
   },
 };
 

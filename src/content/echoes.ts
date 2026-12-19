@@ -122,4 +122,20 @@ export const ECHOES: EchoDef[] = [
         path: [[0, -110, 80], [6, -30, 80], [10, 30, 80], [14, 90, 80], [16, 120, 80]] },
     ],
   },
+  {
+    // the Hollows: the Varo convoy leaves the foundry with its Cyrite under escort, and the Thren follow it out (docs/CANON.md)
+    stop: 'h_forge',
+    secs: 16,
+    line: '“Hollowforge’s Sentinel kept the day the Varo convoy left. Cyrite from this foundry, a Continuance escort, and the swarm close behind.”',
+    actors: [
+      { kind: 'freighter', faction: 'custody', who: 'Varo convoy, first hull',
+        path: [[0, -90, -20], [6, -10, -20], [10, 50, -20], [14, 110, -20], [16, 140, -20]] },
+      { kind: 'freighter', faction: 'custody', who: 'Varo convoy, second hull',
+        path: [[0, -120, 20], [6, -40, 20], [10, 20, 20], [14, 80, 20], [16, 110, 20]] },
+      { kind: 'lancer', faction: 'custody', who: 'Continuance escort',
+        path: [[0, -100, 60], [6, -20, 60], [10, 40, 60], [14, 100, 60], [16, 130, 60]] },
+      { kind: 'scout', faction: 'thren', who: 'The swarm, following',
+        path: [[0, -200, 0], [6, -120, 0], [10, -60, 0], [14, 0, 0], [16, 30, 0]] },
+    ],
+  },
 ];

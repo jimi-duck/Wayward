@@ -387,7 +387,8 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
   }
   // objectives
   const e = w.encounter;
-  if (e && !e.done && (e.id === 'distress' || e.id === 'derelict')) {
+  // (in a hub, only the visiting pilot goes: the Story's course never leads to an event, so a person after the story flies past)
+  if (e && !e.done && (e.id === 'distress' || e.id === 'derelict') && (!w.bk?.def.hub || memo.visit)) {
     const dx = e.x - s.x, dz = e.z - s.z, d = Math.hypot(dx, dz) || 1;
     push(dx / d, dz / d, d > e.r * 0.6 ? 2.5 : 0);
   }
@@ -619,7 +620,9 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
     const dx = x - s.x, dz = z - s.z, d = Math.hypot(dx, dz);
     return d < range && Math.abs(angleDelta(s.heading, Math.atan2(-dz, dx))) < Math.max(0.06, st.laserLances > 1 ? 0.3 : 0.05) + r / Math.max(1, d);
   };
-  f.fire = targets.ships.some((a) => inFront(a.x, a.z, a.r, reach)) || (!!targets.boss && inFront(targets.boss.x, targets.boss.z, targets.boss.r, reach))
+  // (never a ward in front: a wary swarm or a patrol turns only if shot, and the pilot has no quarrel with it, as above)
+  const ward = (a: { id?: number }) => w.aliens.some((x) => x.id === a.id && x.ward);
+  f.fire = targets.ships.some((a) => !ward(a as { id?: number }) && inFront(a.x, a.z, a.r, reach)) || (!!targets.boss && inFront(targets.boss.x, targets.boss.z, targets.boss.r, reach))
     || w.field.rocks.some((r) => inFront(r.x, r.z, r.r, bk ? 9 : reach * 0.7));
   // a buried relay's rock: fire on it from the ring
   if (rl && w.uplinkBlock === 'Mine the Sentinel clear' && inFront(rl.x, rl.z, 10, reach)) f.fire = true;
