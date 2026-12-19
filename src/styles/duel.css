@@ -14,20 +14,14 @@
 }
 
 /* buttons, the code field, the menu */
-.du-stack { display: grid; gap: 8px; }
-.du-stack .ng-n, .du-acts .ng-n { padding: 11px 18px; min-height: 44px; font: 700 14px/1 var(--font-head); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-hi); cursor: pointer; text-align: left; }
+.du-acts .ng-n { padding: 11px 18px; min-height: 44px; font: 700 14px/1 var(--font-head); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-hi); cursor: pointer; text-align: left; }
 .du-acts .ng-n { text-align: center; }
 .ng-n[disabled] { opacity: .45; cursor: default; }
 .du-acts { display: flex; flex-wrap: wrap; gap: 10px; }
-.du-code { width: 100%; min-height: 52px; padding: 8px 16px; border: 1px solid rgba(var(--teal-rgb), .55); background: rgba(var(--void-rgb), .55); color: var(--ink-hi);
-  font: 400 32px/1 var(--font-mono); letter-spacing: .5em; text-transform: uppercase; }
-.du-code:focus { outline: 2px solid var(--blue); outline-offset: 3px; }
 .du-wait { margin: 0; color: var(--ink-body); font-size: 14px; line-height: 1.45; }
 
 /* the picker: one ship at a time between two arrows */
 .du-pick-p { width: min(560px, 100%); }
-.du-big-code { font-family: var(--font-mono); letter-spacing: .32em; color: var(--ochre); }
-.du-share .ng-n { min-height: 40px; padding: 9px 14px; font-size: 12px; }
 .du-car { display: grid; grid-template-columns: 44px 1fr 44px; gap: 10px; align-items: center; }
 .du-acts .du-arrow, .du-car .du-arrow { min-height: 64px; padding: 0; font: 400 34px/1 var(--font-head); color: var(--ink-hi); cursor: pointer; }
 .du-shipcard { display: grid; gap: 8px; }
@@ -44,10 +38,6 @@
 .du-dots { display: flex; gap: 6px; justify-content: center; }
 .du-dots i { width: 6px; height: 6px; background: rgba(var(--ink-rgb), .25); }
 .du-dots i.on { background: var(--teal); }
-.du-seats { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
-.du-seats li { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--ink-body); }
-.du-seats li b { font: 600 12px/1.4 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
-.du-seats li.me b { color: var(--blue-hi); }
 .du-them-l { margin: 0; font: 600 13px/1.3 var(--font-rail); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
 .du-them-l.ok { color: var(--teal-bright); }
 .du-ready { min-width: 160px; }
@@ -56,7 +46,6 @@
 
 /* the fight's menu and the table at the end */
 .du-ctl { display: grid; gap: 4px; font-size: 13px; color: var(--ink-body); }
-.du-dim { color: var(--ink-2); font-size: 13px; }
 .du-final { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .du-final li { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: baseline; font-size: 14px; color: var(--ink-body); }
 .du-final li b { font: 600 13px/1.3 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
@@ -121,7 +110,10 @@
 
 /* a phone held landscape: the card narrow on the left so the ship shows right of it, smaller numbers in the fight */
 @media (max-height: 520px) {
-  .du-pick-p .ph .sub, .du-keys { display: none; }
+  .du-pick-p .ph .sub, .du-keys, .du-pick-p .du-line { display: none; }
+  .du-pick-p .du-wait { font-size: 12px; line-height: 1.35; }
+  .du-pick-p .du-acts { gap: 6px; }
+  .du-pick-p .du-acts .ng-n { min-height: 40px; padding: 8px 12px; font-size: 11px; }
   .du-pick-p { width: min(420px, 54vw); }
   .du-line { font-size: 12px; }
   .du-bars { grid-template-columns: repeat(2, 1fr); gap: 6px 12px; }
@@ -136,5 +128,4 @@
   .du-note { bottom: max(4%, calc(var(--safe-b, 0px) + 10px)); padding: 10px 28px; }
   .du-note b { font-size: 18px; }
   .du-note span { font-size: 11px; }
-  .du-big-code { font-size: 26px; }
 }

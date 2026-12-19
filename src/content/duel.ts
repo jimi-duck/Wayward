@@ -89,7 +89,7 @@ export const ARENA = {
 };
 
 /** How many pilots one arena takes (the room's seats). */
-export const MAX_PILOTS = 6;
+export const MAX_PILOTS = 8;
 
 /** The rules' numbers. */
 export const DUEL = {

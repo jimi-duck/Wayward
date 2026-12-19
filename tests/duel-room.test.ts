@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { CODE, COUNTDOWN_MS, HOLD_MS, LobbyCore, newCode, RoomCore, SILENT_MS, type Sock } from '../worker/duel';
+import { ArenaCore, SEATS, SILENT_MS, type Sock } from '../worker/duel';
 
 class Fake implements Sock {
   got: Array<Record<string, unknown>> = [];
   closed = false;
-  send(d: string): void { this.got.push(JSON.parse(d) as Record<string, unknown>); }
+  send(d: string): void { if (this.closed) throw new Error('closed'); this.got.push(JSON.parse(d) as Record<string, unknown>); }
   close(): void { this.closed = true; }
   last(t: string): Record<string, unknown> | undefined { return [...this.got].reverse().find((m) => m.t === t); }
   all(t: string): Array<Record<string, unknown>> { return this.got.filter((m) => m.t === t); }
@@ -12,124 +12,108 @@ class Fake implements Sock {
 
 const msg = (o: object): string => JSON.stringify(o);
 
-function room(n: number) {
+function arena() {
   let now = 1000;
-  const r = new RoomCore(() => now);
-  const socks = Array.from({ length: n }, () => new Fake());
-  socks.forEach((s, i) => r.message(s, msg({ t: 'join', ship: i === 0 ? 'lancer' : 'scout' })));
-  return { r, socks, tick: (ms: number) => { now += ms; r.sweep(); } };
+  const a = new ArenaCore(() => now);
+  const join = (ship = 'scout', token?: string): Fake => { const s = new Fake(); a.message(s, msg({ t: 'join', ship, token })); return s; };
+  return { a, join, tick: (ms: number) => { now += ms; a.sweep(); } };
 }
 
-describe('duel rooms', () => {
-  it('seats up to six, then says full', () => {
-    const { r, socks } = room(6);
+describe('the duel arena', () => {
+  it('starts a fight at once for the first pilot, alone', () => {
+    const { a, join } = arena();
+    const s = join('lancer');
+    expect(s.last('seat')?.seat).toBe(0);
+    const st = s.last('start')!;
+    expect((st.ships as unknown[])[0]).toBe('lancer');
+    expect((st.ships as unknown[]).filter(Boolean)).toHaveLength(1);
+    expect(a.playing).toBe(true);
+    expect(a.status()).toEqual({ pilots: 1, max: SEATS });
+  });
+
+  it('drops later pilots into the fight with a hand-over from someone in it', () => {
+    const { join } = arena();
+    const first = join();
+    first.got = [];
+    const second = join('warbird');
+    expect(second.last('start')).toBeUndefined();
+    const j = first.last('join')!;
+    expect(j.seat).toBe(1);
+    expect(j.ship).toBe('warbird');
+    expect(second.all('join')).toHaveLength(1);
+    expect(first.last('snapreq')!.to).toBe(1);
+  });
+
+  it('takes eight, then says full', () => {
+    const { join } = arena();
+    const socks = Array.from({ length: SEATS }, () => join());
     socks.forEach((s, i) => expect(s.last('seat')?.seat).toBe(i));
-    const late = new Fake();
-    r.message(late, msg({ t: 'join' }));
-    expect(late.last('full')).toBeDefined();
+    const late = join();
+    expect(late.last('full')?.max).toBe(SEATS);
+    expect(late.closed).toBe(true);
   });
 
-  it('starts at once when everyone is ready, after a countdown when some are not', () => {
-    const a = room(2);
-    a.r.message(a.socks[0]!, msg({ t: 'ready', on: true }));
-    expect(a.socks[0]!.last('start')).toBeUndefined();
-    a.r.message(a.socks[1]!, msg({ t: 'ready', on: true }));
-    const s = a.socks[0]!.last('start')!;
-    expect(s.ships).toEqual(['lancer', 'scout', null, null, null, null]);
-    expect(a.socks[1]!.last('start')!.seed).toBe(s.seed);
-
-    const b = room(3);
-    b.r.message(b.socks[0]!, msg({ t: 'ready', on: true }));
-    b.r.message(b.socks[1]!, msg({ t: 'ready', on: true }));
-    expect(b.socks[0]!.last('start')).toBeUndefined();
-    expect(Number(b.socks[2]!.last('lobby')!.startIn)).toBeGreaterThan(0);
-    b.tick(COUNTDOWN_MS);
-    expect(b.socks[0]!.last('start')!.ships).toEqual(['lancer', 'scout', null, null, null, null]);
-    expect(b.socks[2]!.last('start')).toBeUndefined();
+  it('relays controls stamped with the sender seat', () => {
+    const { a, join } = arena();
+    const x = join(), y = join();
+    a.message(x, msg({ t: 'snap', to: 1, data: '{}' }));
+    expect(y.last('snap')).toBeDefined();
+    a.message(x, msg({ t: 'in', s: 5, f: 2, i: [1, 2], ack: [], fr: 3, adv: [] }));
+    expect(y.last('in')!.s).toBe(0);
+    expect(x.all('in')).toHaveLength(0);
   });
 
-  it('relays controls stamped with the sender seat, only among pilots in the fight', () => {
-    const { r, socks } = room(3);
-    r.message(socks[0]!, msg({ t: 'ready', on: true }));
-    r.message(socks[1]!, msg({ t: 'ready', on: true }));
-    r.message(socks[2]!, msg({ t: 'ready', on: false }));
-    // seat 2 never readied: after the countdown seats 0 and 1 fight
-    r.startAt = 1; r.sweep();
-    r.message(socks[0]!, msg({ t: 'in', s: 5, f: 2, i: [1, 2], ack: [], fr: 3, adv: [] }));
-    const got = socks[1]!.last('in')!;
-    expect(got.s).toBe(0);
-    expect(got.i).toEqual([1, 2]);
-    expect(socks[2]!.last('in')).toBeUndefined();
+  it('frees the seat on a pilot’s own quit, and ends the fight with the last one', () => {
+    const { a, join } = arena();
+    const x = join();
+    a.message(x, msg({ t: 'in', f: 2, i: [1 << 23], ack: [], fr: 0, adv: [] }));
+    expect(a.pilots).toBe(0);
+    expect(a.playing).toBe(false);
+    // the next one in starts a fresh fight
+    const y = join();
+    expect(y.last('start')).toBeDefined();
   });
 
-  it('a newcomer drops in at a step past every control passed on, handed over by a pilot', () => {
-    const { r, socks } = room(3);
-    r.message(socks[0]!, msg({ t: 'ready', on: true }));
-    r.message(socks[1]!, msg({ t: 'ready', on: true }));
-    r.startAt = 1; r.sweep();
-    r.message(socks[0]!, msg({ t: 'in', f: 2, i: new Array(40).fill(0), ack: [], fr: 0, adv: [] }));
-    r.message(socks[1]!, msg({ t: 'in', f: 2, i: new Array(30).fill(0), ack: [], fr: 0, adv: [] }));
-    r.message(socks[2]!, msg({ t: 'ship', id: 'stalker' }));
-    r.message(socks[2]!, msg({ t: 'ready', on: true }));
-    const join = socks[0]!.last('join')!;
-    expect(join).toMatchObject({ seat: 2, ship: 'stalker' });
-    expect(Number(join.f)).toBeGreaterThan(41);
-    expect(socks[1]!.last('join')).toEqual(join);
-    const ask = socks[0]!.last('snapreq')!;
-    expect(ask.to).toBe(2);
-    r.message(socks[0]!, msg({ t: 'snap', to: 2, data: 'STATE' }));
-    expect(socks[2]!.last('snap')!.data).toBe('STATE');
-    // the newcomer now hears the fight
-    r.message(socks[1]!, msg({ t: 'in', f: 32, i: [7], ack: [], fr: 0, adv: [] }));
-    expect(socks[2]!.last('in')!.i).toEqual([7]);
+  it('quits a silent pilot for them, so the others fly on', () => {
+    const { a, join, tick } = arena();
+    const x = join(), y = join();
+    a.message(x, msg({ t: 'snap', to: 1, data: '{}' }));
+    a.message(x, msg({ t: 'in', f: 2, i: [5, 5, 5], ack: [], fr: 0, adv: [] }));
+    tick(SILENT_MS / 2);
+    a.message(y, msg({ t: 'in', f: 20, i: [5], ack: [], fr: 0, adv: [] }));
+    tick(SILENT_MS / 2 + 10);
+    const q = y.last('in')!;
+    expect(q.s).toBe(0);
+    expect(q.f).toBe(5);
+    expect(x.last('dropped')).toBeDefined();
+    expect(a.pilots).toBe(1);
   });
 
-  it('quits a silent pilot for them, at the step after their last controls', () => {
-    const { r, socks, tick } = room(2);
-    r.message(socks[0]!, msg({ t: 'ready', on: true }));
-    r.message(socks[1]!, msg({ t: 'ready', on: true }));
-    r.message(socks[0]!, msg({ t: 'in', f: 2, i: [1, 1, 1], ack: [], fr: 0, adv: [] }));
-    r.closed(socks[0]!);
-    for (let k = 0; k < SILENT_MS / 1000 - 1; k++) { tick(1000); r.message(socks[1]!, msg({ t: 'in', f: 2, i: [1], ack: [], fr: 0, adv: [] })); }
-    tick(1000);
-    const q = socks[1]!.all('in').find((m) => m.room)!;
-    expect(q).toMatchObject({ s: 0, f: 5, room: true });
-    expect((q.i as number[])[0]! & (1 << 23)).not.toBe(0);
-    // and the seat is freed when its player never comes back
-    tick(HOLD_MS);
-    expect(r.seats[0]).toBeNull();
+  it('starts afresh for a newcomer when the only pilot in goes quiet before handing over', () => {
+    const { a, join, tick } = arena();
+    const x = join();
+    a.closed(x);
+    const y = join();
+    expect(y.last('start')).toBeUndefined();
+    tick(SILENT_MS + 10);
+    expect(y.last('start')).toBeDefined();
+    expect(a.pilots).toBe(1);
   });
 
-  it('holds a dropped seat for its token', () => {
-    const { r, socks, tick } = room(2);
-    const token = socks[0]!.last('seat')!.token as string;
-    r.closed(socks[0]!);
-    tick(HOLD_MS - 2000);
-    const back = new Fake();
-    r.message(back, msg({ t: 'join', token }));
-    expect(back.last('seat')?.seat).toBe(0);
-    tick(HOLD_MS);
-    expect(r.seats[0]).not.toBeNull();
+  it('gives a pilot whose connection blipped the same seat back', () => {
+    const { a, join } = arena();
+    const x = join();
+    const tok = String(x.last('seat')!.token);
+    a.closed(x);
+    const again = join('scout', tok);
+    expect(again.last('seat')!.seat).toBe(0);
+    expect(again.last('seat')!.state).toBe('in');
   });
 
-  it('quick match pairs the first two and sends the next arrivals to the same room', () => {
-    let now = 0;
-    const lobby = new LobbyCore(() => 'ABCDE', () => now);
-    const [a, b, c, d] = [new Fake(), new Fake(), new Fake(), new Fake()];
-    lobby.arrive(a);
-    expect(a.last('wait')).toBeDefined();
-    lobby.arrive(b);
-    expect(a.last('match')?.code).toBe('ABCDE');
-    expect(b.last('match')?.code).toBe('ABCDE');
-    now += 5000;
-    lobby.arrive(c);
-    expect(c.last('match')?.code).toBe('ABCDE');
-    now += 60_000;
-    lobby.arrive(d);
-    expect(d.last('wait')).toBeDefined();
-  });
-
-  it('makes codes the room accepts', () => {
-    for (let k = 0; k < 50; k++) expect(CODE.test(newCode())).toBe(true);
+  it('survives a socket that throws on send', () => {
+    const { a, join } = arena();
+    const x = join(), y = join();
+    y.closed = true;
+    expect(() => a.message(x, msg({ t: 'in', f: 2, i: [1], ack: [], fr: 0, adv: [] }))).not.toThrow();
   });
 });

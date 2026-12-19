@@ -4,15 +4,13 @@
 // run_worker_first). A report is filed under a random 32-hex key made on the device (src/ui/telemetry.ts); a Durable
 // Object per key keeps its rows in SQLite. Whoever holds a key can read and clear its reports, nobody else can list keys.
 
-import { CODE } from './duel';
-export { DuelLobby, DuelRoom } from './duel';
+export { DuelRoom } from './duel';
 
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
   REPORTS?: DurableObjectNamespace;
-  /** Duel rooms by invite code, and the one quick-match lobby (worker/duel.ts). */
+  /** The Duel's arena (worker/duel.ts): one Durable Object, named "arena". */
   DUEL_ROOMS?: DurableObjectNamespace;
-  DUEL_LOBBY?: DurableObjectNamespace;
 }
 interface DurableObjectNamespace { idFromName(name: string): unknown; get(id: unknown): { fetch(request: Request): Promise<Response> } }
 interface SqlStorage { exec(query: string, ...bindings: unknown[]): { toArray(): Record<string, unknown>[] } }
@@ -32,16 +30,10 @@ export default {
     const url = new URL(request.url);
     const m = url.pathname.match(/^\/api\/report\/([^/]+)(?:\/(\d+))?$/);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
-    // the Duel: /api/duel/room/<code> and /api/duel/match, both WebSockets
-    const room = url.pathname.match(/^\/api\/duel\/room\/([A-Z0-9]+)$/);
-    if (room) {
-      if (!CODE.test(room[1]!)) return json({ error: 'not a room code' }, 404);
+    // the Duel's one arena: a WebSocket takes a seat, a plain GET says how many are in
+    if (url.pathname === '/api/duel/arena') {
       if (!env.DUEL_ROOMS) return json({ error: 'duels are not set up on this deployment' }, 503);
-      return env.DUEL_ROOMS.get(env.DUEL_ROOMS.idFromName(room[1]!)).fetch(request);
-    }
-    if (url.pathname === '/api/duel/match') {
-      if (!env.DUEL_LOBBY) return json({ error: 'duels are not set up on this deployment' }, 503);
-      return env.DUEL_LOBBY.get(env.DUEL_LOBBY.idFromName('lobby')).fetch(request);
+      return env.DUEL_ROOMS.get(env.DUEL_ROOMS.idFromName('arena')).fetch(request);
     }
     if (!m || !KEY.test(m[1]!)) return json({ error: 'not found' }, 404);
     // a preview without the binding still serves the game; reports just aren't kept there
