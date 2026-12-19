@@ -537,7 +537,8 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
   if (job && kind === 'race') thrust = 1;
   const v = Math.hypot(s.vx, s.vz) / topSpeed(w.hull);
   const run = w.stage?.run as unknown as { reads: number; maxReads: number; points: Array<{ x: number; z: number; on: boolean }> } | null | undefined;
-  if (job && kind === 'survey' && run) {
+  // (a survey's pull and core are there whatever event holds the sector, so it is flown from the stage itself)
+  if (w.stage?.taken && !w.stage.result && w.stage.def.goal.kind === 'survey' && run) {
     // each reading inside its ring, held slow, never into the burning core; then out
     const g = w.stage!.def.goal, rings = g.rings ?? [250, 170, 100];
     const ring = rings[Math.min(run.reads, rings.length - 1)]!, core = rings[rings.length - 1]! * 0.6;
@@ -590,9 +591,11 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
   if (area && !memo.plan) {
     const dx = area.x - s.x, dz = area.z - s.z, d = Math.hypot(dx, dz) || 1;
     if (d < area.r) (memo.dwell ??= new Map()).set(area.script, (memo.dwell.get(area.script) ?? 0) + 1 / 60);
+    // half way in is inside: a place's job may sit on its centre (the Ring's Centre's burning core at Gaunt Watch), so it parks short
+    const stop = area.r * 0.5;
     want = Math.atan2(-dz, dx);
-    thrust = d > 40 ? (v < Math.min(0.8, d / 160) ? 1 : 0) : 0;
-    if (d < 80 && v > 0.1) f.brk = true;
+    thrust = d > stop ? (v < Math.min(0.8, (d - stop) / 160 + 0.1) ? 1 : 0) : 0;
+    if (d < stop + 40 && v > 0.1) f.brk = true;
   }
   // a hold at the site (a wreck's log, a drop): come in and sit still
   if (job && kind !== 'follow' && kind !== 'sneak' && kind !== 'survey' && kind !== 'recover' && kind !== 'race' && (w.stage!.def.goal.hold ?? 0) > 0) {
@@ -608,6 +611,12 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
     else if (d > 200 && gap < 1.1) { thrust = 0; f.brk = d < 240; }
     else thrust = d < 40 ? 0 : 1;
     if (d < 40 && Math.hypot(s.vx, s.vz) > topSpeed(w.hull) * 0.3) f.brk = true;
+  }
+  // a survey's burning core is left whatever else pulls (a place's centre, a relay, a fight): out past the pull once the readings are in
+  if (w.stage?.taken && !w.stage.result && w.stage.def.goal.kind === 'survey' && run) {
+    const g = w.stage.def.goal, rings = g.rings ?? [250, 170, 100], core = rings[rings.length - 1]! * 0.6;
+    const dx = w.stage.x - s.x, dz = w.stage.z - s.z, d = Math.hypot(dx, dz) || 1;
+    if (run.reads >= run.maxReads || d < core + 10) { want = Math.atan2(dz, -dx); thrust = 1; f.brk = false; }
   }
   const off = angleDelta(s.heading, want);
   f.turn = clamp(-off * 4, -1, 1);

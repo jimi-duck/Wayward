@@ -7,13 +7,17 @@ run starts at the arrival through the Tollgate and ends at the jump to the Seam,
 
 | Way | Through | Wrecked | Stuck | Minutes (mean) | Range | Places visited (of 4) | Voices heard | Hulls that came | First hull | Clocks run (of 3) | Calloway came |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| story only | 4/6 | 2 | 0 | 3:32 | 3:07 to 4:07 | 1.0 | 6/6 | 11.2 | 1:19 | 0.0 | 0/6 |
-| everything | 0/6 | 6 | 0 | — | — | 2.5 | 6/6 | 11.5 | 1:34 | 0.0 | 0/6 |
+| story only | 6/6 | 0 | 0 | 3:27 | 2:52 to 3:55 | 1.0 | 6/6 | 10.2 | 1:09 | 0.0 | 0/6 |
+| everything | 0/6 | 6 | 0 | — | — | 2.8 | 6/6 | 17.7 | 1:34 | 0.0 | 0/6 |
 
 - First cut (Hollowforge's leg chase left on, so its hunt came at once on top of the hub's): story only 3/6, everything 0/6. A
   hub stop no longer takes its leg's chase (sim/journey.ts). Story only then 6/6.
-- Everything stays 0/6. Each run wrecks at an optional job, not on the story's path: Sable's crossing (follow her through the
-  swarm gate, two foundry Grinders after her), the Ring's Centre at Gaunt Watch, or a Gutter distress beacon. The pilot takes every
-  job and every beacon, and the Hollows' depth makes each wave big. Ghostcinder is a place to see (its old scene no longer sits on
-  the place). The visiting pilot is not a fair stand-in here; the jobs' own balance is the follow-up.
-- Story only swings between 4/6 and 6/6 run to run: the loud Sentinel's Thren knots, fought in its ring, are the wrecks.
+- Everything stayed 0/6 at first. Each run wrecked at an optional job, not on the story's path: Sable's crossing, the Ring's
+  Centre at Gaunt Watch, or a distress beacon. Ghostcinder is a place to see (its old scene no longer sits on the place).
+- Second pass (19 December 2026). A distress beacon (and the signals that play as one) drew a caller every 5 to 8 s for the whole
+  event, held or not; now callers come only while she is at the beacon, three at most (sim/encounters.ts DISTRESS_CALLERS). The
+  visiting pilot parked on each place's centre, which at Gaunt Watch is the Ring's Centre's burning core, and only flew a survey
+  when it took jobs; it now parks half way in and always climbs out of a survey's core (tools/pilot.ts). Story only is 6/6 in
+  every run since. Everything is still 0/6, but later and further (2.8 places of 4, was 2.3): the wrecks now are a beacon fight
+  beside the swarm gate, where gunfire draws the Thren in, ramming the swarm at Ghostcinder, and Coldvault's tug strike. A player
+  can hold fire by the swarm; the pilot cannot tell. Next: move the Hollows' beacon away from the swarm gate, then the tug strike.
