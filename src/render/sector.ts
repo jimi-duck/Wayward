@@ -50,7 +50,7 @@ import { WeaponView } from './weapons';
 /** How long one slice of the sliced shader warm-up may run before the page gets a frame (Sector.warmSliced). */
 const WARM_SLICE_MS = 12;
 /** Seconds a newly open gate counts as news for its shot (the shot holds at least WITNESS_IN + WITNESS_HOLD). */
-const GATE_SHOT_WAKE = 3;
+const GATE_SHOT_WAKE = 1.6;
 const OURS: RGB = [4, 0.35, 0.3];
 const LANCE_SPARK: RGB = [4.2, 1.1, 0.7];
 const HOT: RGB = [4, 3.4, 2.8];
@@ -180,6 +180,8 @@ export class Sector {
   private readonly gateShot = new WitnessShot();
   /** Seconds since a held gate opened (-1: none), the hold as last seen, and its run. */
   private gateOpenT = -1;
+  private beamWas = false;
+  private aimPt: { x: number; z: number } | null = null;
   private gateNoted = '';
   private gateRun: unknown = null;
   private relayLit = false;
@@ -264,11 +266,12 @@ export class Sector {
   }
 
   /**
-   * A camera cut scene is playing: the way out of a jump and the arrival's shot, a Sentinel or a gate waking, the rename's
-   * arc. The world's autopilot flies her under one (owner, 19 December 2026; main.ts sets World.cinematic from this).
+   * A camera cut scene is playing: the way out of a jump and the arrival's shot, the rename's arc. The world's autopilot flies
+   * her under one (owner, 19 December 2026; main.ts sets World.cinematic from this). Not the short turn to a Sentinel or a gate
+   * waking: the helm stays hers through that (owner, the same day).
    */
   get cutScene(): boolean {
-    return this.exitT >= 0 || this.rig.arrive > 0.02 || this.rig.witness > 0.02 || this.rig.reveal > 0.02;
+    return this.exitT >= 0 || this.rig.arrive > 0.02 || this.rig.reveal > 0.02;
   }
 
   /** Engine colours: a cosmetic id from content/unlocks.ts. */
@@ -863,12 +866,24 @@ export class Sector {
     this.gateNoted = world.holdNoted;
     this.gateRun = world.run;
     if (opened && !this.witness.active) this.gateOpenT = 0;
+    // the Sentinel's beam is in the air: the shot turns to the ring it is opening, from the mast's shot or on its own
+    const beam = this.breakout.waking;
+    if (beam && !this.beamWas && this.gateOpenT < 0) this.gateOpenT = 0;
+    this.beamWas = beam;
     if (this.gateOpenT >= 0 && (this.gateOpenT += uiDt) > GATE_SHOT_WAKE) this.gateOpenT = -1;
     const lane = b?.lane;
     const gate = this.gateShot.update({ waking: this.gateOpenT >= 0 && !!lane, calm, paused, reduced: this.reduceMotion }, uiDt);
-    const toGate = gate > sentinel && !!lane;
-    this.rig.witnessAim = toGate ? { x: lane!.x, z: lane!.z } : relay ? { x: relay.x, z: relay.z } : null;
+    const toGate = (gate > sentinel || (beam && gate > 0)) && !!lane;
+    // the shot's aim eases from the mast to the ring as the beam flies, instead of cutting
+    const want = toGate ? lane! : relay;
+    if (want) {
+      if (!this.aimPt || this.rig.witness < 0.01) this.aimPt = { x: want.x, z: want.z };
+      const k = Math.min(1, uiDt * 3.5);
+      this.aimPt.x += (want.x - this.aimPt.x) * k; this.aimPt.z += (want.z - this.aimPt.z) * k;
+    }
+    this.rig.witnessAim = want && this.aimPt ? { x: this.aimPt.x, z: this.aimPt.z } : null;
     this.rig.witness = Math.max(sentinel, toGate ? gate : 0);
+    if (toGate) this.rig.witness = Math.max(this.rig.witness, sentinel);
   }
 
   /** The arrival sweep's share of the shot, 1 to 0: a beat held wide, then an easy swing in behind the ship. A fight or a pop-up cuts it short. */

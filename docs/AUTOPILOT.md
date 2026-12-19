@@ -18,7 +18,7 @@ Wobble is helm reversals a second. Laps (90th centile) is how much she turned, i
 
 ## Under a cut scene (19 December 2026)
 
-While a camera cut scene plays (the way out of a jump and the arrival's shot, a gate or Sentinel waking, the rename's arc),
+While a camera cut scene plays (the way out of a jump and the arrival's shot, the rename's arc; not the short turn to a gate or Sentinel waking, where the helm stays hers),
 `World.cinematic` is set by main.ts from `Sector.cutScene` and the autopilot flies her toward the objective, so she is never
 left sitting still in a fight while the camera looks away. The helm waits until the shot ends (the guns stay hers); then it
 hands back, unless she had switched it on herself. An open gate as the objective is flown through. Headless pilots never set it.

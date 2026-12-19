@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, BoxGeometry, CatmullRomCurve3, Points, PointsMaterial, CircleGeometry, Color, CylinderGeometry, DoubleSide, ShaderMaterial, Matrix4, Quaternion, Vector3, Group, Mesh, MeshBasicMaterial, RingGeometry, SphereGeometry, Sprite, SpriteMaterial, ExtrudeGeometry, IcosahedronGeometry, BufferGeometry, Float32BufferAttribute, LineBasicMaterial, Line, Shape,
+  AdditiveBlending, PlaneGeometry, BoxGeometry, CatmullRomCurve3, Points, PointsMaterial, CircleGeometry, Color, CylinderGeometry, DoubleSide, ShaderMaterial, Matrix4, Quaternion, Vector3, Group, Mesh, MeshBasicMaterial, RingGeometry, SphereGeometry, Sprite, SpriteMaterial, ExtrudeGeometry, IcosahedronGeometry, BufferGeometry, Float32BufferAttribute, LineBasicMaterial, Line, Shape,
   type Material, type Scene, type Texture,
 } from 'three';
 import type { World } from '../sim/world';
@@ -229,13 +229,69 @@ function buildLane(): Group {
 
 /** Where the ring's centre floats above the flight plane. */
 const GATE_Y = 7;
-/** The gate's waking (owner, 28 November 2026): the relay's bolt flies this long, then the skin takes this long to settle open. */
-const BOLT_T = 0.7;
-const WAKE_T = 3.2;
+/**
+ * The gate's waking (owner, 28 November 2026; made short and all about the beam, 19 December 2026): the Sentinel's beam
+ * races to the heart of the ring in BOLT_T, holds for BEAM_HOLD pouring light in while the surface ignites from the heart
+ * out, and lets go over BEAM_OUT; the skin has settled by WAKE_T after the strike.
+ */
+const BOLT_T = 0.28;
+const BEAM_HOLD = 0.85;
+const BEAM_OUT = 0.3;
+const WAKE_T = 1.5;
 /** The ring's inner radius (where the membrane's lip is), metres. */
 const RIM_R = 16.4;
 const MEMBRANE_R = 44;
 const smooth01 = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
+
+// the beam: a ribbon from uA (the mast) to uB (the ring's heart), x 0 to 1 along it, y -1 to 1 across, turned to face the
+// camera and never thinner on screen than a line; drawn from uTail to uHead (both 0 to 1 along it)
+const BEAM_VERT = /* glsl */ `
+  uniform vec3 uA;
+  uniform vec3 uB;
+  varying vec2 vUv;
+  varying float vLen;
+  void main() {
+    vec3 d = uB - uA;
+    vec3 p = uA + d * position.x;
+    vec3 view = cameraPosition - p;
+    vec3 side = normalize(cross(d, view));
+    float w = max(0.9, length(view) * 0.006);
+    p += side * position.y * w;
+    vUv = vec2(position.x, position.y);
+    vLen = length(d);
+    gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+  }
+`;
+const BEAM_FRAG = /* glsl */ `
+  uniform float uHead;
+  uniform float uTail;
+  uniform float uPower;
+  uniform float uTime;
+  varying vec2 vUv;
+  varying float vLen;
+  void main() {
+    float u = vUv.x, v = vUv.y;
+    if (u > uHead || u < uTail) discard;
+    float m = vLen * u;
+    // a white-hot core, a teal sheath, a soft glow
+    float core = exp(-v * v * 90.0);
+    float sheath = exp(-v * v * 14.0);
+    float glow = exp(-v * v * 3.0) * 0.25;
+    // packets of light running down it into the gate, and a thin filament winding round the core
+    float packets = 0.65 + 0.35 * pow(max(0.5 + 0.5 * sin(m * 0.12 - uTime * 38.0), 0.0), 6.0);
+    float wind = 0.22 * sin(m * 0.05 - uTime * 14.0) * smoothstep(0.0, 0.06, u);
+    float fv = (v - wind) / 0.07;
+    float filament = exp(-fv * fv) * 0.5;
+    // the ends: a hot head, a frayed tail as it lets go
+    float hk = max(uHead - u, 0.0) * vLen * 0.08;
+    float headK = exp(-hk * hk);
+    float ends = smoothstep(uTail, uTail + 0.04, u);
+    float flick = 0.88 + 0.12 * sin(uTime * 61.0 + m * 0.3);
+    vec3 col = vec3(1.4, 2.4, 2.6) * core * packets + vec3(0.25, 1.1, 1.3) * (sheath * 0.8 + filament) + vec3(0.1, 0.45, 0.55) * glow;
+    col += vec3(1.2, 2.2, 2.4) * headK * sheath * step(uHead, 0.999);
+    gl_FragColor = vec4(col * uPower * ends * flick, 1.0);
+  }
+`;
 
 const MEMBRANE_VERT = /* glsl */ `
   varying vec2 vP;
@@ -281,27 +337,18 @@ const MEMBRANE_FRAG = /* glsl */ `
       skin += vec3(0.2, 0.7, 0.8) * lip;
       col += skin * uOpen * inner * 0.62;
     }
-    // the waking (owner, 19 December 2026: it read as an iris closing): power runs round the rim from where the bolt struck,
-    // both ways, and meets at the far side; then the surface ignites at the heart and floods out to the rim, overshooting it
-    // in one ripple (uPulse), and the open skin is left behind it
+    // the waking: the beam lands at the heart; a hot point there, the surface igniting out from it to the rim on a bright
+    // front, a flood of light behind the front that settles into the open skin, and one ripple out past the ring (uPulse)
     if (uWake >= 0.0 && uWake <= 1.0) {
       float k = uWake;
-      float ang = abs(atan(vP.x, vP.y));
-      // the charge: two arcs from the top (0) to the bottom (pi), a bright head on each, the run behind it lit low
-      float run = smoothstep(0.0, 0.3, k) * 3.2;
-      float rd = (1.0 - x) * 14.0;
-      float band = exp(-rd * rd);
-      float hd = (ang - run) * 4.0;
-      float head = exp(-hd * hd) * step(k, 0.36);
-      float lit = step(ang, run) * (0.35 + 0.25 * sin(ang * 24.0 - uTime * 12.0)) * (1.0 - smoothstep(0.3, 0.55, k));
-      col += vec3(0.7, 1.8, 2.1) * band * (head * 2.2 + lit) * inner;
-      // the ignition: a bright point at the heart, its front running out to the rim
-      float f = smoothstep(0.3, 0.62, k);
-      float fr = (x - f) / 0.06;
-      float front = exp(-fr * fr) * step(0.3, k) * (1.0 - smoothstep(0.62, 0.75, k));
-      float flood = step(x, f) * (1.0 - smoothstep(0.45, 0.9, k)) * (0.35 + 0.65 * (1.0 - x) * (1.0 - x));
-      float spark = exp(-x * x * 40.0) * smoothstep(0.26, 0.32, k) * (1.0 - smoothstep(0.32, 0.5, k));
-      col += vec3(0.9, 2.0, 2.3) * (front * 1.3 + spark * 2.0) * inner + vec3(0.35, 0.95, 1.1) * flood * inner;
+      float f = smoothstep(0.0, 0.42, k);
+      float fr = (x - f) / 0.05;
+      float front = exp(-fr * fr) * (1.0 - smoothstep(0.42, 0.55, k));
+      float flood = step(x, f) * (1.0 - smoothstep(0.3, 0.85, k)) * (0.3 + 0.7 * (1.0 - x) * (1.0 - x));
+      float heart = exp(-x * x * 30.0) * (1.0 - smoothstep(0.45, 0.8, k));
+      // the surface shivers as it takes the light
+      float shiver = 0.5 + 0.5 * sin(x * 40.0 - uTime * 18.0);
+      col += vec3(0.9, 2.0, 2.3) * (front * 1.4 + heart * 2.2) * inner + vec3(0.35, 0.95, 1.1) * flood * (0.75 + 0.25 * shiver) * inner;
     }
     col += vec3(0.8, 1.45, 1.65) * uSkin * inner * pow(max(1.0 - x, 0.0), 1.4);
     if (uPulse >= 0.0 && uPulse <= 1.0) {
@@ -726,6 +773,9 @@ export class BreakoutView {
   private readonly boltHead: Sprite;
   private readonly boltFlare: Sprite;
   private wakeT = -1;
+  private struck = false;
+  /** The Sentinel's beam is in the air or the ring is still taking its light (render/sector.ts turns the shot to the gate for it). */
+  get waking(): boolean { return this.wakeT >= 0 && this.wakeT < BOLT_T + WAKE_T; }
   /** How open the gate's skin is, 0 to 1 (eased); and whether it was open last frame, and for which system (null before the first look). */
   private open = 0;
   private wasOpen: { b: unknown; open: boolean } | null = null;
@@ -797,12 +847,15 @@ export class BreakoutView {
     this.lanehaze.position.y = GATE_Y;
     this.gate.add(this.lanehaze);
     this.lane.add(this.laneRing);
-    // the relay's bolt: a thin bright core along a unit cylinder (stretched and turned each frame), a glow at its head, a flare at the gate
+    // the Sentinel's beam: one ribbon turned to the camera between the mast and the ring (BEAM_VERT), a glow at its head, a flare at the gate
     {
-      const core = new CylinderGeometry(0.35, 0.35, 1, 6, 1, true);
-      core.translate(0, 0.5, 0);
-      core.rotateX(Math.PI / 2);
-      this.bolt = new Mesh(core, new MeshBasicMaterial({ color: new Color(0.7, 1.9, 2.2), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
+      const ribbon = new PlaneGeometry(1, 2, 48, 1);
+      ribbon.translate(0.5, 0, 0);
+      this.bolt = new Mesh(ribbon, new ShaderMaterial({
+        vertexShader: BEAM_VERT, fragmentShader: BEAM_FRAG,
+        uniforms: { uA: { value: new Vector3() }, uB: { value: new Vector3() }, uHead: { value: 0 }, uTail: { value: 0 }, uPower: { value: 0 }, uTime: { value: 0 } },
+        transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, toneMapped: false, fog: false,
+      }));
       this.bolt.frustumCulled = false;
       this.bolt.visible = false;
       scene.add(this.bolt);
@@ -1132,35 +1185,47 @@ export class BreakoutView {
     const waking = this.wakeT >= 0 && this.wakeT < BOLT_T + WAKE_T;
     const wk = waking ? Math.max(-1, (this.wakeT - BOLT_T) / WAKE_T) : -1;
     // the skin: shut, gone; waking, it fills in once the rings meet; open, it stays
-    const openGoal = shut ? 0 : waking ? smooth01((wk - 0.32) / 0.4) : 1;
+    const openGoal = shut ? 0 : waking ? smooth01((wk - 0.05) / 0.45) : 1;
     this.open = waking ? openGoal : this.open + (openGoal - this.open) * Math.min(1, dt * 2);
-    // the bolt: from the top of the mast to the heart of the ring; the head flies, the core follows and fades after the strike
+    // the beam: from the top of the mast to the heart of the ring. Its head races in, it holds there pouring light into the ring,
+    // then lets go from the mast end, the last of it running into the gate
     const top = this.mast.visible ? this.sentinel.top.getWorldPosition(this.tmpV) : null;
-    const boltOn = waking && !!top && this.wakeT < BOLT_T + 0.4;
+    const beamEnd = BOLT_T + BEAM_HOLD + BEAM_OUT;
+    const boltOn = waking && !!top && this.wakeT < beamEnd;
     this.bolt.visible = this.boltHead.visible = boltOn;
+    const gx = b.lane.x, gy = GATE_Y - 1.5, gz = b.lane.z;
     if (boltOn && top) {
-      // it strikes the top of the rim, where the charge starts round the ring (the membrane's x = 1 at its top)
-      const gx = b.lane.x, gy = GATE_Y - 1.5 + RIM_R, gz = b.lane.z;
-      const fly = smooth01(this.wakeT / BOLT_T), fade = 1 - smooth01((this.wakeT - BOLT_T) / 0.4);
-      const hx = top.x + (gx - top.x) * fly, hy = top.y + (gy - top.y) * fly, hz = top.z + (gz - top.z) * fly;
-      const len = Math.hypot(hx - top.x, hy - top.y, hz - top.z);
-      this.bolt.position.copy(top);
-      this.bolt.lookAt(hx, hy, hz);
-      this.bolt.scale.set(1 + 0.6 * (1 - fade), 1 + 0.6 * (1 - fade), Math.max(0.01, len));
-      (this.bolt.material as MeshBasicMaterial).opacity = (this.wakeT < BOLT_T ? 0.9 : 0.9 * fade) * (0.85 + 0.15 * Math.sin(this.time * 40));
-      this.boltHead.position.set(hx, hy, hz);
-      this.boltHead.scale.setScalar(this.wakeT < BOLT_T ? 9 : 9 * fade);
-      (this.boltHead.material as SpriteMaterial).opacity = this.wakeT < BOLT_T ? 0.9 : 0.9 * fade;
+      const bu = (this.bolt.material as ShaderMaterial).uniforms;
+      const head = smooth01(this.wakeT / BOLT_T), tail = smooth01((this.wakeT - BOLT_T - BEAM_HOLD) / BEAM_OUT);
+      (bu.uA!.value as Vector3).copy(top);
+      (bu.uB!.value as Vector3).set(gx, gy, gz);
+      bu.uHead!.value = head;
+      bu.uTail!.value = tail;
+      // it swells as it lands and thins as it goes
+      bu.uPower!.value = (0.75 + 0.5 * Math.exp(-Math.pow((this.wakeT - BOLT_T) / 0.18, 2))) * (1 - tail * 0.6);
+      bu.uTime!.value = this.time;
+      // the light at its head as it flies, then at the mast, where it comes from
+      const h = this.wakeT < BOLT_T ? head : 0;
+      this.boltHead.position.set(top.x + (gx - top.x) * h, top.y + (gy - top.y) * h, top.z + (gz - top.z) * h);
+      this.boltHead.scale.setScalar(this.wakeT < BOLT_T ? 10 : 7 * (1 - tail));
+      (this.boltHead.material as SpriteMaterial).opacity = this.wakeT < BOLT_T ? 0.95 : 0.7 * (1 - tail);
     }
-    // the strike's flare at the ring, a short swell
-    const fl = waking && wk >= 0 ? Math.max(0, 1 - wk / 0.2) : 0;
-    // the ring's own strips: lit by the charge running round it, then by the ignition
-    const charge = waking && wk >= 0 ? Math.sin(Math.PI * Math.min(1, wk / 0.75)) : 0;
+    // the strike: sparks and a burst of light off the heart of the ring, once
+    if (waking && wk >= 0 && !this.struck) {
+      this.struck = true;
+      fx.burst(gx, gy, gz, 34, [0.8, 2.2, 2.7], 26, 0.32, 0.8);
+      fx.light(gx, gy, gz, [0.4, 0.9, 1], 3600, BEAM_HOLD + 0.4);
+    }
+    if (!waking) this.struck = false;
+    // where it lands: a hot flare at the heart while the beam holds
+    const fl = waking && wk >= 0 ? Math.max(0, 1 - Math.max(0, this.wakeT - BOLT_T - BEAM_HOLD) / BEAM_OUT) * (1 - wk) : 0;
+    // the ring's own strips: lit as the light pours in, easing to their open level
+    const charge = waking && wk >= 0 ? Math.sin(Math.PI * Math.min(1, wk / 0.9)) : 0;
     this.boltFlare.visible = fl > 0.01;
     if (this.boltFlare.visible) {
-      this.boltFlare.position.set(b.lane.x, GATE_Y - 1.5 + RIM_R, b.lane.z);
-      this.boltFlare.scale.setScalar(14 + 26 * (1 - fl));
-      (this.boltFlare.material as SpriteMaterial).opacity = 0.8 * fl;
+      this.boltFlare.position.set(gx, gy, gz);
+      this.boltFlare.scale.setScalar((10 + 8 * Math.sin(this.time * 31) * Math.sin(this.time * 17)) * (0.6 + 0.4 * fl));
+      (this.boltFlare.material as SpriteMaterial).opacity = 0.85 * fl;
     }
     this.throat.rotation.x += dt * 0.2;
     (this.lanehaze.material as SpriteMaterial).opacity = 0.022 + 0.034 * this.open + 0.08 * charge;
@@ -1176,7 +1241,7 @@ export class BreakoutView {
     u.uSkin!.value = skin;
     u.uOpen!.value = this.open * (jump ? 1 - smooth01((jump.t - jump.cross) / 0.6) : 1);
     u.uWake!.value = wk;
-    u.uPulse!.value = jump && jump.t > jump.cross ? (jump.t - jump.cross) / 0.9 : wk >= 0.6 ? (wk - 0.6) / 0.4 : -1;
+    u.uPulse!.value = jump && jump.t > jump.cross ? (jump.t - jump.cross) / 0.9 : wk >= 0.4 ? (wk - 0.4) / 0.6 : -1;
     u.uTime!.value = this.time;
     this.membrane.visible = skin > 0.01 || this.open > 0.01 || wk >= 0 || (jump !== null && jump.t > jump.cross && jump.t < jump.cross + 1);
     const inside = world.safe ? 0.08 : 0;
