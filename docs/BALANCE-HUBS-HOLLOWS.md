@@ -7,8 +7,8 @@ run starts at the arrival through the Tollgate and ends at the jump to the Seam,
 
 | Way | Through | Wrecked | Stuck | Minutes (mean) | Range | Places visited (of 4) | Voices heard | Hulls that came | First hull | Clocks run (of 3) | Calloway came |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| story only | 6/6 | 0 | 0 | 3:27 | 2:52 to 3:55 | 1.0 | 6/6 | 10.2 | 1:09 | 0.0 | 0/6 |
-| everything | 0/6 | 6 | 0 | — | — | 2.8 | 6/6 | 17.7 | 1:34 | 0.0 | 0/6 |
+| story only | 6/6 | 0 | 0 | 3:21 | 2:52 to 3:43 | 1.0 | 6/6 | 9.7 | 1:07 | 0.0 | 0/6 |
+| everything | 1/6 | 5 | 0 | 9:22 | 9:22 to 9:22 | 2.8 | 6/6 | 19.3 | 1:34 | 0.0 | 0/6 |
 
 - First cut (Hollowforge's leg chase left on, so its hunt came at once on top of the hub's): story only 3/6, everything 0/6. A
   hub stop no longer takes its leg's chase (sim/journey.ts). Story only then 6/6.
@@ -18,6 +18,7 @@ run starts at the arrival through the Tollgate and ends at the jump to the Seam,
   event, held or not; now callers come only while she is at the beacon, three at most (sim/encounters.ts DISTRESS_CALLERS). The
   visiting pilot parked on each place's centre, which at Gaunt Watch is the Ring's Centre's burning core, and only flew a survey
   when it took jobs; it now parks half way in and always climbs out of a survey's core (tools/pilot.ts). Story only is 6/6 in
-  every run since. Everything is still 0/6, but later and further (2.8 places of 4, was 2.3): the wrecks now are a beacon fight
-  beside the swarm gate, where gunfire draws the Thren in, ramming the swarm at Ghostcinder, and Coldvault's tug strike. A player
-  can hold fire by the swarm; the pilot cannot tell. Next: move the Hollows' beacon away from the swarm gate, then the tug strike.
+  every run since. No chance event starts inside a hub's place now (sim/world.ts): a distress call beside the swarm gate drew the
+  Thren in. Everything is 1/6 (was 0/6), visiting 2.8 places of 4. The wrecks left: at Ghostcinder, the hub's pickets follow her
+  in and the pilot's fire at them draws the swarm, or it rams the swarm on the way in (a player can hold fire; the pilot cannot
+  tell); and Coldvault's tug strike late in a long run. Next: keep the chase out of the swarm gate, then the tug strike.

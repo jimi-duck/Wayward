@@ -154,9 +154,10 @@ ${rows.join('\n')}
   event, held or not; now callers come only while she is at the beacon, three at most (sim/encounters.ts DISTRESS_CALLERS). The
   visiting pilot parked on each place's centre, which at Gaunt Watch is the Ring's Centre's burning core, and only flew a survey
   when it took jobs; it now parks half way in and always climbs out of a survey's core (tools/pilot.ts). Story only is 6/6 in
-  every run since. Everything is still 0/6, but later and further (2.8 places of 4, was 2.3): the wrecks now are a beacon fight
-  beside the swarm gate, where gunfire draws the Thren in, ramming the swarm at Ghostcinder, and Coldvault's tug strike. A player
-  can hold fire by the swarm; the pilot cannot tell. Next: move the Hollows' beacon away from the swarm gate, then the tug strike.
+  every run since. No chance event starts inside a hub's place now (sim/world.ts): a distress call beside the swarm gate drew the
+  Thren in. Everything is 1/6 (was 0/6), visiting 2.8 places of 4. The wrecks left: at Ghostcinder, the hub's pickets follow her
+  in and the pilot's fire at them draws the swarm, or it rams the swarm on the way in (a player can hold fire; the pilot cannot
+  tell); and Coldvault's tug strike late in a long run. Next: keep the chase out of the swarm gate, then the tug strike.
 `;
     writeFileSync('docs/BALANCE-HUBS-HOLLOWS.md', hollows);
     console.log(hollows);
