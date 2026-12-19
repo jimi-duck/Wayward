@@ -63,6 +63,23 @@ describe('the Drift Deep as a hub system', () => {
     expect(w.gateWhy).toBe('reactivate the Sentinel');
   });
 
+  it('brings Ossie’s ferry in while she sits at Kindmere’s stores or Hushlight, not only once she has left (owner, 19 December 2026)', () => {
+    for (const at of ['d_kindmere', 'd_hush']) {
+      const { w } = deep();
+      const a = w.bk!.areas!.find((x) => x.script === at)!;
+      run(w, 12, () => false, false);
+      for (let i = 0; i < 40 / STEP && !w.flags.has('ossie_lead'); i++) {
+        const open = w.comms ?? w.call;
+        if (open) w.answer(open.def.choices[0]!.id);
+        if (w.phase === 'dock') { for (let b = w.berthDue(); b; b = w.berthDue()) w.berthSeen(b.id); w.undock(); }
+        if (w.phase === 'bay') w.closeBay();
+        w.ship.x = a.x; w.ship.z = a.z; w.ship.vx = w.ship.vz = 0;
+        w.step(STEP, NO);
+      }
+      expect(w.flags.has('ossie_lead')).toBe(true);
+    }
+  });
+
   it('asks the Sentinel its handshake, plays the night back, then closes the chapter', () => {
     const { w } = deep();
     w.flags.add('ring_seen'); w.flags.add('ossie_alongside'); w.flags.add('rig_held');

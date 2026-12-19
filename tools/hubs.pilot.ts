@@ -170,6 +170,14 @@ Scrapgate (nothing before it played) and ends at the jump to the Slow Door, a wr
 | Way | Through | Wrecked | Stuck | Minutes (mean) | Range | Places visited (of 3) | Ring seen | Hulls that came | First hull | Clocks run (of 3) | Calloway came |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 ${rows.join('\n')}
+
+- First cut (19 December 2026): story only 6/6 in about 2:45, everything 6/6. But Ossie's ferry only showed 66 to 104 s in (211 to
+  217 s for the visiting pilot), and never while she sat at Kindmere's dock or a place: the hub's lead to it was a timer behind a
+  radio line, and the hub's chained rows paused inside a place. Until then the marker sat on the dark Jump Gate.
+- Now the ferry shows 14 s in, the ring is seen at about 50 s and the gate opens at about 110 s (was about 140). Story only is still
+  6/6, but slower to the jump (about 5 minutes): the pilot now flies to Ossie before the dock, comes back to dock once the gate is
+  open, and a chase at the clamps holds it there. A pilot's route, not a wait in the story. The visiting row swings by a wreck or two
+  run to run (5/6, then 4/6); both wrecks came 15 minutes in, long after the ring, on its tour of jobs and places.
 `;
     writeFileSync('docs/BALANCE-HUBS-DEEP.md', deep);
     console.log(deep);

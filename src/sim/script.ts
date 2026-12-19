@@ -118,6 +118,9 @@ export const LEAVE_R = 900;
 /** "Leave" fires within this of the gate: LEAVE_R, or under half the lane on a short one. */
 export function leaveR(lane?: number): number { return lane ? Math.min(LEAVE_R, lane * 0.45) : LEAVE_R; }
 
+/** A row waiting its turn: when it fired, whether it came over a jump, whether it follows the card before it. */
+export interface Queued { id: string; at: number; carried: boolean; follow?: boolean }
+
 export class Script {
   /** Rows by id, for any stop (a carried row may belong to the last one). */
   private readonly all: Map<string, Row>;
@@ -125,7 +128,7 @@ export class Script {
   private readonly atPlace: Row[];
   private readonly mine: Row[];
   /** Triggered, waiting their turn (row ids). */
-  private queue: Array<{ id: string; at: number; carried: boolean; follow?: boolean }> = [];
+  private queue: Queued[] = [];
   /** When the last card was answered: a card set off by that answer follows it at once (a chained beat). */
   private answeredAt = -Infinity;
   /** Triggered or played this sortie, and when each was played. */
@@ -146,14 +149,24 @@ export class Script {
    * @param hub in a hub system's point of interest, the hub's own script key: its rows set off by a flag or a story place play here too, as they answer
    *   what she just did there (owner, 11 December 2026: Ilse's call waited until she had flown out of Kellern's dock)
    */
-  constructor(rows: readonly Row[], private readonly stop: string, private readonly seen: Set<string>, pending: readonly string[] = [], times = new Map<string, number>(), hub?: string) {
+  constructor(rows: readonly Row[], private readonly stop: string, private readonly seen: Set<string>, pending: readonly (string | Queued)[] = [], times = new Map<string, number>(), hub?: string) {
     this.playedAt = times;
     this.all = new Map(rows.map((r) => [r.id, r]));
     this.atPlace = rows.filter((r) => r.on.on === 'place' && r.stop === stop);
-    this.mine = rows.filter((r) => (r.stop === stop || r.stop === '*' || (!!hub && hub !== stop && r.stop === hub && (r.on.on === 'flag' || r.on.on === 'place'))) && !seen.has(r.id));
-    for (const id of pending) if (this.all.has(id) && !seen.has(id) && !this.fired.has(id)) { this.fired.add(id); this.queue.push({ id, at: -Infinity, carried: true }); }
+    // in a hub's point of interest, the hub's own rows that wait on a flag, a place or an earlier row still play: a chain the hub began
+    // (Lantern Mile's lead to Ossie Raine's ferry) runs on while she is at the dock, not only once she has left it (owner, 19 December 2026)
+    this.mine = rows.filter((r) => (r.stop === stop || r.stop === '*' || (!!hub && hub !== stop && r.stop === hub && (r.on.on === 'flag' || r.on.on === 'place' || r.on.on === 'after'))) && !seen.has(r.id));
+    for (const p of pending) {
+      const q = typeof p === 'string' ? { id: p, at: -Infinity, carried: true } : { ...p };
+      if (this.all.has(q.id) && !seen.has(q.id) && !this.fired.has(q.id)) { this.fired.add(q.id); this.queue.push(q); }
+    }
   }
 
+  /**
+   * The rows waiting, as they wait, for the script that takes over within the same system (a hub's point of interest, or back out
+   * of one): a line that fired a moment ago is not a line carried over a jump, so it keeps its place and does not wait for a free moment.
+   */
+  handOver(): Array<string | Queued> { return [...(this.holding ? [this.holding.row] : []), ...this.queue.map((q) => ({ ...q })), ...this.released]; }
   /** Row ids waiting, for the save. */
   pending(): string[] { return [...(this.holding ? [this.holding.row] : []), ...this.queue.map((q) => q.id), ...this.released]; }
   /** A card is out with the desk, not yet answered. */
