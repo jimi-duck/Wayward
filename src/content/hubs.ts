@@ -307,7 +307,38 @@ export const HUBS: Record<string, HubDef> = {
     residents: [
       { variant: 'mote', n: 4, at: 'h_cinder', dx: -60, dz: 30, act: 'pass', tag: 'Thren, passing through', say: '“The swarm gate. They’re going through, and nothing’s stopping them. Hold your fire, Juno. Gunfire draws them.”', sayR: 420 },
     ],
+  },  // the Last Lanes (owner, 19 December 2026, the six-region map): Oren Lisle's Last Toll, with Lastlight and his three lights folded
+  // in. The lights are places along the way, one question at each, in order; Dusk Mark is the Patience's pickets. Then Wane Rest,
+  // the last quiet before the Threshold, stays a stop of its own
+  l_toll: {
+    stop: 'l_toll',
+    lane: 1800,
+    question: 'What will you do with the file?',
+    areas: [
+      { script: 'l_gap', name: 'Thin Gap', word: 'Light', line: 'A lit buoy, Oren’s first light', lineSeen: 'Thin Gap · the first question', sym: 'signal', along: 0.25, off: 700, r: 300 },
+      { script: 'l_dimrim', name: 'Dimrim', word: 'Light', line: 'A lit buoy, Oren’s second light', lineSeen: 'Dimrim · the second question', sym: 'signal', along: 0.5, off: -720, r: 300 },
+      { script: 'l_step', name: 'Lone Step', word: 'Light', line: 'A lit buoy, Oren’s third light', lineSeen: 'Lone Step · the third question', sym: 'signal', along: 0.75, off: 700, r: 300 },
+      { script: 'l_dusk', name: 'Dusk Mark', word: 'Pickets', line: 'The Patience’s pickets, waiting', lineSeen: 'Dusk Mark · instruments disagree', sym: 'hostile', along: 0.62, off: -1000, r: 320 },
+    ],
+    absorbed: ['Lastlight', 'Thin Gap', 'Dimrim', 'Lone Step', 'Dusk Mark'],
+    needs: [
+      { flags: ['light_1'], why: 'answer Oren at his first light', step: 'Answer Oren at Thin Gap', at: 'area', area: 'l_gap' },
+      { flags: ['light_2'], why: 'answer Oren at his second light', step: 'Answer Oren at Dimrim', at: 'area', area: 'l_dimrim' },
+      { flags: ['light_3'], why: 'answer Oren at his third light', step: 'Answer Oren at Lone Step', at: 'area', area: 'l_step' },
+      { flags: [lit('l_toll')], why: 'reactivate the Sentinel', step: 'Reactivate the Sentinel', at: 'relay' },
+    ],
+    clocks: [
+      { at: 0.5, name: 'The Patience’s pickets are told' },
+      { at: 0.75, name: 'Calloway’s cutter launches', does: 'calloway' },
+      { at: 1, name: 'Oren shuts his window', does: 'port' },
+    ],
+    chase: { first: 360, calm: 40, who: ['picket', 'lancer'], heatRate: 0.1 },
+    meet: { along: 0.5, off: 300 },
+    field: { density: 0.5, bulwarks: 1 },
+    // no swarms: the Patience is the fight out here, and at the late game's depth a drawn swarm wrecked the pilot at the Sentinel
+    thren: 0,
   },
+
 };
 
 /** The hub a stop becomes on a `?hubs` journey, if any. */

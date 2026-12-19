@@ -184,6 +184,8 @@ export const LEG_RELAYS: Record<string, { twist?: RelayTwist }> = {
   h_forge: { twist: 'loud' },
   // the Last Lanes: Lastlight's relay, the last before the Threshold; every relay she lit on the way answers, and it wakes the faster for each
   l_lastlight: { twist: 'chorus' },
+  // the Last Lanes as a hub: Lastlight is folded in, so its chorus Sentinel is the Toll's
+  l_toll: { twist: 'chorus' },
   // the Threshold's own relay, by Wane Rest's gate (spaceways plan, step 7): woken under Calloway's guns, with whoever came flying cover
   l_wane: { twist: 'threshold' },
 };

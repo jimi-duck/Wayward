@@ -101,6 +101,13 @@ export const BOARD_CARDS: CardDef[] = [
   blank('board_hollows_2', 'Question 2 of 2',
     '“I was told the Voice is a dead foundry, nothing in it but drones. Is anyone still in there?”',
     [['nothing', 'No. Only machines.'], ['echo', 'Yes. A shard of it spoke to me.']], 'echo'),
+  // the Last Lanes: what the Wardens did that night, and who waits past the last gate
+  blank('board_last_1', 'Question 1 of 2',
+    '“Ada Aster’s key. I was told the Wardens shut the gates to save us from another Varo. Is that what they did?”',
+    [['saved', 'Yes. They saved us.'], ['keys', 'No. The Continuance used their keys.']], 'keys', 'board_last_2'),
+  blank('board_last_2', 'Question 2 of 2',
+    '“I was told nothing lies past the Threshold but the edge. Is anyone out there?”',
+    [['nobody', 'No one. It’s the edge.'], ['people', 'Yes. Everyone the gates shut out.']], 'people'),
 ];
 
 export const BOARDS: BoardDef[] = [
@@ -110,6 +117,7 @@ export const BOARDS: BoardDef[] = [
   { stop: 'd_lantern', cards: ['board_deep_1', 'board_deep_2'] },
   { stop: 'y_nine', cards: ['board_yards_1', 'board_yards_2'] },
   { stop: 'h_forge', cards: ['board_hollows_1', 'board_hollows_2'] },
+  { stop: 'l_toll', cards: ['board_last_1', 'board_last_2'] },
 ];
 
 /** Whether every blank of a board was answered right. */

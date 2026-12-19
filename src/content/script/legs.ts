@@ -386,19 +386,23 @@ const LAST_ROWS: Row[] = [
   notice('lt_notice', 'l_toll', arrive(), 'teal', 'The Last Toll', 'a toll platform · one lit window'),
   objective('lt_objective', 'l_toll', arrive(), 'The Last Toll · every road ends here'),
   radio('lt_oren', 'l_toll', free(8), 'Oren Lisle', 'guild', '“Oren Lisle, keeper of the last toll. Three lights between here and the Threshold, and one question at each. Answer or don’t. I write it down either way.”'),
+  // on a hub journey Lastlight is folded in: its chorus Sentinel is the Toll's own, and Sam says so when the third light is answered
+  radio('lt_relay_say', 'l_toll', flag('light_3'), SAM[0], SAM[1], '“Every Sentinel you’ve lit is listening, Juno, all the way back to Cerro. Wake the one by the Toll and they’ll all push with you.”', { if: { has: ['hubs'] } }),
+  { id: 'lt_relay', stop: 'l_toll', on: relay(), wall: 'relay_l_toll', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'the last gate is open' } }, main: true, urgent: true, if: { has: ['hubs'] } },
   objective('lt_gate', 'l_toll', leave(), 'Jump to Thin Gap'),
 
   // 3, 4, 5 · Oren's three questions, one at each light
   notice('lg_notice', 'l_gap', arrive(), 'teal', 'Thin Gap', 'Oren’s first light'),
   objective('lg_objective', 'l_gap', arrive(), 'Thin Gap · the first question'),
-  main('lg_oren', 'l_gap', free(10), 'story_oren_who'),
+  // (each light's wall is the Last Lanes hub's need; the second and third wait for the one before, so the questions keep their order)
+  main('lg_oren', 'l_gap', free(10), 'story_oren_who', { wall: 'light_1' }),
   objective('lg_gate', 'l_gap', leave(), 'Jump to Dimrim'),
   notice('ld_notice', 'l_dimrim', arrive(), 'teal', 'Dimrim', 'Oren’s second light'),
   objective('ld_objective', 'l_dimrim', arrive(), 'Dimrim · the second question'),
-  main('ld_oren', 'l_dimrim', free(10), 'story_oren_cost'),
+  main('ld_oren', 'l_dimrim', free(10), 'story_oren_cost', { wall: 'light_2', if: { has: ['light_1'] } }),
   objective('ld_gate', 'l_dimrim', leave(), 'Jump to Lone Step'),
   ...rest('ls', 'l_step', 'Lone Step', 'The Threshold · 3 jumps'),
-  main('ls_oren', 'l_step', free(10), 'story_oren_why'),
+  main('ls_oren', 'l_step', free(10), 'story_oren_why', { wall: 'light_3', if: { has: ['light_2'] } }),
   radio('ls_sam', 'l_step', after('ls_oren', 6), SAM[0], SAM[1], '“That’s the last light, Juno. Dusk Mark next, then Wane Rest, then the Threshold. Whatever you told Oren, you said it out loud.”'),
   objective('ls_gate', 'l_step', leave(), 'Jump to Dusk Mark'),
 

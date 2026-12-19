@@ -138,4 +138,18 @@ export const ECHOES: EchoDef[] = [
         path: [[0, -200, 0], [6, -120, 0], [10, -60, 0], [14, 0, 0], [16, 30, 0]] },
     ],
   },
+  {
+    // the Last Lanes: the night's last crossing, Ada's tender running out past the lights with Custody behind, the gate shut after her
+    stop: 'l_toll',
+    secs: 16,
+    line: '“The Toll’s Sentinel kept the night’s last crossing. One Warden tender, running out past the lights, and every gate shut behind her.”',
+    actors: [
+      { kind: 'freighter', faction: 'custody', who: 'Ada Aster’s tender (the Wayward)',
+        path: [[0, -60, 0], [6, 20, 0], [10, 70, 0], [14, 120, 0], [16, 150, 0]] },
+      { kind: 'lancer', faction: 'custody', who: 'Custody cutter',
+        path: [[0, -150, -40], [6, -70, -40], [10, -20, -40], [14, 20, -40], [16, 30, -40]] },
+      { kind: 'lancer', faction: 'custody', who: 'Custody cutter',
+        path: [[0, -160, 40], [6, -80, 40], [10, -30, 40], [14, 10, 40], [16, 20, 40]] },
+    ],
+  },
 ];

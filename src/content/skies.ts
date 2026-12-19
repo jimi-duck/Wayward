@@ -98,7 +98,7 @@ export const SYSTEM_SETTINGS: Record<string, Setting> = {
   // the Hollows
   Ashdeep: 'dark', Hollowforge: 'nebula', Coldvault: 'rings', Palecairn: 'binary', Ghostcinder: 'cluster', 'Gaunt Watch': 'world', 'The Seam': 'rift',
   // the Last Lanes
-  Lastlight: 'giant', 'The Last Toll': 'cluster', 'Thin Gap': 'rift', Dimrim: 'dark', 'Lone Step': 'open', 'Dusk Mark': 'hole', 'Wane Rest': 'nebula', 'The Threshold': 'pulsar',
+  Lastlight: 'giant', 'The Last Toll': 'dark', 'Thin Gap': 'rift', Dimrim: 'dark', 'Lone Step': 'open', 'Dusk Mark': 'hole', 'Wane Rest': 'cluster', 'The Threshold': 'pulsar',
 };
 
 /** The road's hubs (and the stops that were hubs before them) show their region's painted nebula whatever their setting. */

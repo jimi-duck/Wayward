@@ -67,4 +67,10 @@ export const TRAVEL: Record<string, TravelBeat[]> = {
     beat('hw_ada', CORE, '“Ada never came this far. She said the Hollows weren’t hers to see. I think she was afraid of what the foundry would say.”'),
     beat('hw_voice', ['Unknown · a foundry channel', 'voice'], '“WE SEE THE YELLOW HULL. WE ARE ONLY WATCHING. FOR NOW, WE ARE ONLY WATCHING.”'),
   ],
+  l_toll: [
+    beat('lt_net', BROADCAST, '“The Last Lanes are closed to all traffic. Any hull approaching the Threshold will be treated as hostile. Stay home. Stay safe.”'),
+    beat('lt_buoy', ['Oren’s buoy', 'guild'], '“Toll light, burning. Three lights, three questions, one road. Answer or don’t. It is written down either way.”'),
+    beat('lt_ada', CORE, '“Ada and I came out this way the night the gates shut. I don’t remember the lights. I remember her hands.”'),
+    beat('lt_patience', ['The Patience · a picket', 'office'], '“Picket two, holding at Dusk Mark. Yellow hauler on the scope. The Commander says let her come.”'),
+  ],
 };

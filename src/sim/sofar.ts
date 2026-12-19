@@ -6,7 +6,7 @@ import type { RegionSet } from '../content/regions';
 // Plain data for ui/sofar.ts; no Three.js here.
 
 /** The network in the order the road reaches it: the first gate, then each region's hub and its gate. */
-export const NETWORK: readonly string[] = ['first', 'halden', 'narrows', 'm_kessel', 'rift', 'b_kessler', 'scrapgate', 'd_lantern', 'slowdoor', 'y_nine', 'breaker', 'tollgate', 'h_forge', 'seam', 'threshold'];
+export const NETWORK: readonly string[] = ['first', 'halden', 'narrows', 'm_kessel', 'rift', 'b_kessler', 'scrapgate', 'd_lantern', 'slowdoor', 'y_nine', 'breaker', 'tollgate', 'h_forge', 'seam', 'l_toll', 'threshold'];
 
 export type SentinelState = 'awake' | 'dark' | 'asleep';
 
