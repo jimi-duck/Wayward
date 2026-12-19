@@ -80,12 +80,20 @@ export const BOARD_CARDS: CardDef[] = [
   blank('board_belt_2', 'Question 2 of 2',
     '“I was told no Warden would lock a Sentinel. But someone did. Who was it?”',
     [['custody', 'No Warden. Custody did it alone'], ['ada', 'Ada Aster, in her own words']], 'ada'),
+  // the Drift Deep: Ossie Raine's chart, every closure on one curve
+  blank('board_deep_1', 'Question 1 of 2',
+    '“Ada Aster’s key. I was told the gates fell one by one, wherever a swarm came near. Is that how it happened?”',
+    [['swarm', 'Yes. Each one closed as a swarm came.'], ['ring', 'No. They closed as one ring.']], 'ring', 'board_deep_2'),
+  blank('board_deep_2', 'Question 2 of 2',
+    '“A ring has an inside. I was told it kept the Thren out of the core. What was it built to keep out?”',
+    [['thren', 'The Thren'], ['people', 'Everyone who wasn’t in the core']], 'people'),
 ];
 
 export const BOARDS: BoardDef[] = [
   { stop: 'halden', cards: ['board_halden_1', 'board_halden_2'] },
   { stop: 'm_kessel', cards: ['board_kessel_1', 'board_kessel_2'] },
   { stop: 'b_kessler', cards: ['board_belt_1', 'board_belt_2'] },
+  { stop: 'd_lantern', cards: ['board_deep_1', 'board_deep_2'] },
 ];
 
 /** Whether every blank of a board was answered right. */
@@ -134,6 +142,10 @@ export const SEEN: Record<string, SeenDef[]> = {
     { job: 'wreck_remembered', good: done('wreck_remembered', 'read'), dark: [], saw: 'You recovered the wreck’s log before anyone could erase it.' },
     { job: 'the_witness', good: done('the_witness', 'guard'), dark: done('the_witness', 'tell'), saw: 'You kept Brother Orrin alive. He saw what I saw.', logged: 'You handed Brother Orrin to Custody. I logged it.' },
     { job: 'long_walk', good: done('long_walk'), dark: [], saw: 'You brought Dunne’s hauler to the gate. Slowly, but safely.' },
+  ],
+  d_lantern: [
+    { job: 'last_shift', good: done('last_shift'), dark: [], saw: 'You held Hester’s rig through the last shift. Forty people still work it.' },
+    { job: 'something_dark', good: done('something_dark'), dark: [], saw: 'You went looking at the warm thing in the rock, and came back. Few do.' },
   ],
 };
 

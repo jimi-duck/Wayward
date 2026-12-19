@@ -108,4 +108,17 @@ export const BERTHS: BerthDef[] = [
       { who: 'Dov Kessler', text: '“That dead Sentinel by the gate was the Aster’s, Juno. Your grandmother hid something in it before the end. Wake it before you go. She’d want that.”' },
     ],
   },
+  // the Drift Deep: Ossie ties the Quiet Ferry up at Kindmere's stores once he has shown her the ring (the radio's lines, whole)
+  {
+    id: 'deep_ossie',
+    stop: 'd_lantern',
+    cast: ['Ossie Raine'],
+    if: { has: ['ring_seen'] },
+    lines: [
+      { who: 'Ossie Raine', text: '“Every gate that turned me back, I marked. Twenty-five years of marks on one chart. Don’t read them one by one. Look at them all at once.”' },
+      { who: 'ADA-1', text: '“A ring. Not a wall against the Thren. A fence round the core. Ada called it that once. I thought she was being bitter.”' },
+      { who: 'Juno', text: 'Someone built the machines that shut it. The yards will know.' },
+      { who: 'Ossie Raine', text: '“Wake the Sentinel on this claim and it’ll tell you the rest. Mind the warm thing in the rock. It sings when you dig.”' },
+    ],
+  },
 ];

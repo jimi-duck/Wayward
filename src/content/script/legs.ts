@@ -1,6 +1,7 @@
 import type { Row } from '../../sim/script';
 import { ACCOUNTS, after, ANALYST, arrive, card, flag, free, HESTER, leave, main, notice, objective, PIKE, QUILL, radio, relay, SAM, settle, wall } from './kit';
 import { ADA } from '../story';
+import { core } from './core';
 
 // ── the road past the Narrows: the legs' scripts ───────────────────────────
 // Seven legs, seven stops each, in the order of the Beat Map
@@ -172,6 +173,13 @@ const DEEP_ROWS: Row[] = [
   // the Voice, met on the way (owner, 6 December 2026: more of the other aliens; docs/SENTINELS.md)
   radio('dm_voice', 'd_lantern', flag('relay_d_lantern'), 'The Voice', 'unknown', '“A WARDEN SHIP. WE HEARD A SENTINEL WAKE. WE REMEMBER THE ACCORD TOO. WE REMEMBER WHAT CAME BEFORE IT.”'),
   { id: 'dm_relay', stop: 'd_lantern', on: relay(), wall: 'relay_d_lantern', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'Lantern Mile’s gate is open' } }, main: true, urgent: true },
+  // the hub (owner, 19 December 2026): Ossie Raine's ferry has marked every gate that turned it back, and the marks make a ring
+  wall('dm_lead', 'd_lantern', after('dm_relay_say', 24), 'ossie_lead'),
+  radio('dm_ossie_hail', 'd_lantern', flag('ossie_lead'), 'Ossie Raine', 'miners', '“Yellow hauler, Ossie Raine, the Quiet Ferry. Hester says you’re asking about the shut gates. Come alongside. I keep a chart you should see.”'),
+  radio('dm_ossie', 'd_lantern', { on: 'place', place: 'dm_ferry' }, 'Ossie Raine', 'miners', '“Every gate that turned me back, I marked. Twenty-five years of marks on one chart. Don’t read them one by one. Look at them all at once.”'),
+  { ...notice('dm_ring', 'd_lantern', after('dm_ossie', 7), 'teal', 'A ring', 'every shut gate on one curve'), wall: 'ring_seen', main: true },
+  core('dm_core_ring', 'd_lantern', after('dm_ring', 4), '“A ring. Not a wall against the Thren. A fence round the core. Ada called it that once. I thought she was being bitter.”'),
+  radio('dm_ossie_on', 'd_lantern', after('dm_core_ring', 6), 'Ossie Raine', 'miners', '“Wake the Sentinel on this claim and it’ll tell you the rest. Mind the warm thing in the rock. It sings when you dig.”'),
   objective('dm_gate', 'd_lantern', leave(), 'Jump to Ninth Fold'),
 
   // 4 · Ninth Fold (turn): Corin Ashe aboard the ferry; the Account's payroll, which is Hester's crews' wages

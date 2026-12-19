@@ -10,8 +10,8 @@ journey is about unlocking gates, not jumping from one stop to the next. The des
 "Rather than doing hubs can this all go directly into the main story/game, no weird alternative." Every new Story
 journey plays the hubs (`main.ts` HUBS), and a saved road journey from before takes them up when it loads
 (`sim/journey.ts` joinHubs, from `meta/save.ts` migrate): the stops a hub folds in are skipped from there on, and
-where she is now stays as it is. Regions without a hub yet (from the Drift Deep on) play their stops as before.
-`?hubs=halden`, `?hubs=kessel` and `?hubs=belt` stay as review jumps.
+where she is now stays as it is. Regions without a hub yet (from the Breaker Yards on) play their stops as before.
+`?hubs=halden`, `?hubs=kessel`, `?hubs=belt` and `?hubs=deep` stay as review jumps.
 
 ## What is built: the Reach as a hub
 
@@ -91,9 +91,22 @@ pickets, someone selling routes) is hostile. Breakwater has no place. The questi
 line) and the relay by the gate is awake (`relay_b_kessler`). Then the Scrapgate, the region's gate system, as before. The chase
 is gentler than the Marches' (heat rate 0.15, rock 55%, one bulwark).
 
+## The Drift Deep as a hub (`?hubs=deep`)
+
+The second half to the owner's six-region map (19 December 2026): the Deep joins the Belt's region (the Drift Belt) as its second
+system, so it shares the region's opener, relay card and dark gate pictures. Through the Scrapgate, a hub journey goes straight to
+**Lantern Mile**, 1,800 units to the gate, where the warm thing in the rock jams the claim's Sentinel. Longwater, the Quiet Ferry,
+Ninth Fold, Hushlight, Stillwater and Kindmere are folded in: Kindmere's Holdfast Stores are the system's dock; Hushlight (a quiet
+Sentinel) is a signal and Stillwater (Hester's own rig) is hostile; Longwater, the Quiet Ferry and Ninth Fold have no place (their
+jobs ring on arrival or later). The question on top is "What shape do the closed gates make?". **The Jump Gate is dark** until
+Ossie Raine's ferry has come alongside and shown her twenty-five years of marks on one chart (`ring_seen`: the closures make a
+ring, a fence round the core) and the claim's Sentinel is awake (`relay_d_lantern`, still jammed in bursts). Ossie is at the stores
+afterwards (berth `deep_ossie`). Then the Slow Door, as before. Pictures borrowed until it has its own: the Belt's berth backdrop,
+and the Long Walk's Drift ship for Ossie's ferry.
+
 ## Not built yet
 
-- The regions past the Belt, the merge from eight regions to six, and dark gates there.
+- The Yards and Free Ports, the Hollows and the Last Lanes as hubs (owner, 19 December 2026: to the six-region map).
 - A region map (the doc's H4).
 - Northfold's ghost: Northfold has no place in the hub (its job rings on arrival at Halden's Reach).
 - Jobs given face to face (a contact at the place, not a call); for now the call rings as she arrives.

@@ -1380,7 +1380,7 @@ function boot(review: typeof import('./review') | null): void {
     saveJourney(journey);
     launch('breakout', true);
   }
-  // `?hubs=halden`, `?hubs=kessel` or `?hubs=belt` (review): a hub journey flying into Halden's Reach, Kessel Hold or Kessler's Wreck (content/hubs.ts)
+  // `?hubs=halden`, `?hubs=kessel`, `?hubs=belt` or `?hubs=deep` (review): a hub journey flying into Halden's Reach, Kessel Hold, Kessler's Wreck or Lantern Mile (content/hubs.ts)
   else if (HUB_PICKS.includes(params.get('hubs') as HubPick)) {
     journey = journeyAtHub(Math.floor(Math.random() * 1e9), profile.survival, params.get('hubs') as HubPick);
     saveJourney(journey);

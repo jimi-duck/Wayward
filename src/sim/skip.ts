@@ -41,16 +41,16 @@ export function chapterName(j: Journey, chapter: number): string {
 export { sysById };
 
 /** The hubs the review world can start in. */
-export type HubPick = 'halden' | 'kessel' | 'belt';
-export const HUB_PICKS: readonly HubPick[] = ['halden', 'kessel', 'belt'];
+export type HubPick = 'halden' | 'kessel' | 'belt' | 'deep';
+export const HUB_PICKS: readonly HubPick[] = ['halden', 'kessel', 'belt', 'deep'];
 
 /**
  * A hub journey (content/hubs.ts) standing in a hub system, as if flown there: `?hubs=halden` (the opening behind it, from Ringhold)
- * `?hubs=kessel` (Kessel Hold, flown into from the Narrows) or `?hubs=belt` (Kessler's Wreck, from the Rift); nothing of the regions before is played, as journeyAtChapter. The next jump is plotted.
+ * `?hubs=kessel` (Kessel Hold, flown into from the Narrows) `?hubs=belt` (Kessler's Wreck, from the Rift) or `?hubs=deep` (Lantern Mile, from the Scrapgate); nothing of the regions before is played, as journeyAtChapter. The next jump is plotted.
  */
 export function journeyAtHub(seed: number, survival?: SurvivalId, which: HubPick = 'halden'): Journey {
   if (which !== 'halden') {
-    const [chapter, name, gate] = which === 'kessel' ? [1, 'Kessel Hold', 'the Narrows'] : [2, 'Kessler’s Wreck', 'the Rift'];
+    const [chapter, name, gate] = which === 'kessel' ? [1, 'Kessel Hold', 'the Narrows'] : which === 'belt' ? [2, 'Kessler’s Wreck', 'the Rift'] : [3, 'Lantern Mile', 'the Scrapgate'];
     const j = journeyAtChapter(seed, chapter, survival, true);
     if (!j.carry.flags.includes('archive_woke')) j.carry.flags.push('archive_woke');
     const k = j.chart.systems.find((s) => s.name === name)!;
