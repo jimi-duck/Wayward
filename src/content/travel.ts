@@ -49,4 +49,10 @@ export const TRAVEL: Record<string, TravelBeat[]> = {
     beat('b_wrecks', CORE, '“Ada liked the Belt. She said wrecks are honest. They only ever tell you how they ended.”'),
     beat('b_salvor', ['Salvor Dagny Holt', 'frontier'], '“Holt to anyone on this band. Don’t cut the hulks with the red paint. Somebody’s still waiting on them.”'),
   ],
+  d_lantern: [
+    beat('d_net', BROADCAST, '“The Drift Deep lies outside Continuance protection. Ships entering it do so at their own risk. Stay home. Stay safe.”'),
+    beat('d_raft', ['Drift raft Kittiwake', 'frontier'], '“Kittiwake, forty days out from anywhere. Anyone with spare filters, we’ve got news and fresh water. Fair trade.”'),
+    beat('d_ada', CORE, '“Ada came out here once, the year after. She wouldn’t say why. She came back quiet and drew circles on everything for a week.”'),
+    beat('d_survey', ['Survey Office · an analyst', 'office'], '“The warm thing has moved again. Toward the claim’s gate, not away. I’ve stopped putting that in reports. They come back sealed.”'),
+  ],
 };

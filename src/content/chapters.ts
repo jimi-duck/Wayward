@@ -59,7 +59,18 @@ export const CHAPTERS: ChapterDef[] = [
       { flag: 'job_long_walk_won', who: 'Hauler Dunne', did: 'got home on one drive, with you beside him' },
     ],
     alone: 'No one stood with you this time. The Belt let you go.',
-    next: { line: 'The Scrapgate, then the Drift Deep', question: 'What shape do the closed gates make?' },
+    next: { line: 'The Scrapgate, then the Drift Deep', hub: 'd_lantern' },
+  },
+  {
+    stop: 'd_lantern',
+    region: 'The Drift Deep',
+    stood: [
+      { flag: 'ring_seen', who: 'Ossie Raine', did: 'kept twenty-five years of marks, and showed you the ring' },
+      { flag: 'rig_held', who: 'Hester', did: 'held her own rig with you through the last shift' },
+      { flag: 'job_missing_payroll_warn', who: 'The barge crews', did: 'got their month of wages home because you warned them' },
+    ],
+    alone: 'No one stood with you this time. The Drift moved on.',
+    next: { line: 'The Slow Door, then the Breaker Yards', question: 'Who built the machines that shut the gates?' },
   },
 ];
 

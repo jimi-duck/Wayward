@@ -89,4 +89,21 @@ export const ECHOES: EchoDef[] = [
         path: [[0, -10, -120], [5, -12, -60], [9, -16, 0], [12, -18, 55], [16, -20, 120]] },
     ],
   },
+  {
+    // the Deep: the night the ring closed, a Drift fleet comes up to the gate together, finds it dark, and turns along the curve
+    // looking for the next one; Custody pickets hold the gate and wave them on
+    stop: 'd_lantern',
+    secs: 16,
+    line: '“Lantern Mile’s Sentinel kept that night too. A Drift fleet came to a dark gate, and went looking for the next.”',
+    actors: [
+      { kind: 'freighter', faction: 'gutter', who: 'A Drift hauler',
+        path: [[0, -120, -10], [6, -45, -8], [9, -28, -6], [12, -40, 50], [16, -60, 130]] },
+      { kind: 'freighter', faction: 'gutter', who: 'A Drift hauler',
+        path: [[0, -130, 24], [6, -55, 22], [9, -36, 24], [12, -46, 80], [16, -64, 160]] },
+      { kind: 'scout', faction: 'gutter', who: 'A Drift outrider',
+        path: [[0, -110, -40], [6, -40, -36], [9, -22, -30], [12, -30, 20], [16, -48, 100]] },
+      { kind: 'lancer', faction: 'custody', who: 'Custody picket',
+        path: [[0, 100, 0], [5, 30, 0], [9, -10, 4], [12, -12, 6], [16, -8, 8]] },
+    ],
+  },
 ];

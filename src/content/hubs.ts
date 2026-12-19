@@ -209,6 +209,35 @@ export const HUBS: Record<string, HubDef> = {
     // a weaver nests in a wreck at the Graveyard (docs/SENTINELS.md); it keeps to its nest unless shot
     residents: [{ variant: 'weaver', n: 1, at: 'b_graveyard', dx: 150, dz: 90, act: 'hold', tag: 'A weaver, nesting', say: '“Something’s nesting in that wreck. A weaver. Leave it be and it may leave us be.”', sayR: 450 }],
   },
+  // the Drift Deep (owner, 19 December 2026: the second half as hubs, to the six-region map): the Deep joins the Belt's region,
+  // as its second system. Lantern Mile, where the warm thing jams the Sentinel, with Longwater, the Quiet Ferry, Ninth Fold,
+  // Hushlight, Stillwater and Kindmere folded in; Ossie Raine's ferry carries the chart that shows the ring; then the Slow Door
+  d_lantern: {
+    stop: 'd_lantern',
+    lane: 1800,
+    question: 'What shape do the closed gates make?',
+    areas: [
+      { script: 'd_kindmere', name: 'Holdfast Stores', word: 'Dock', line: 'Kindmere’s Holdfast stores · trade, stores, refit', lineSeen: 'Kindmere’s Holdfast stores · trade, stores, refit', sym: 'dock', along: 0, off: 0, at: 'port', r: 380 },
+      { script: 'd_hush', name: 'Hushlight', word: 'Quiet', line: 'A quiet Sentinel, far off the lanes', lineSeen: 'Hushlight · a quiet Sentinel, and a voice', sym: 'signal', along: 0.3, off: 820, r: 320 },
+      { script: 'd_still', name: 'Stillwater', word: 'Rig', line: 'A Holdfast rig, raiders closing', lineSeen: 'Stillwater · Hester’s own rig', sym: 'hostile', along: 0.82, off: -680, r: 320 },
+    ],
+    absorbed: ['Longwater', 'The Quiet Ferry', 'Ninth Fold', 'Hushlight', 'Stillwater', 'Kindmere'],
+    needs: [
+      { flags: ['ring_seen'], why: 'see Ossie Raine’s chart first', step: 'See Ossie Raine’s chart', at: 'story' },
+      { flags: [lit('d_lantern')], why: 'reactivate the Sentinel', step: 'Reactivate the Sentinel', at: 'relay' },
+    ],
+    clocks: [
+      { at: 0.5, name: 'Custody follows you into the Deep' },
+      { at: 0.75, name: 'Calloway’s cutter launches', does: 'calloway' },
+      { at: 1, name: 'Kindmere shuts its stores', does: 'port' },
+    ],
+    chase: { first: 360, calm: 40, who: ['picket', 'lancer'], heatRate: 0.15 },
+    meet: { along: 0.5, off: -300 },
+    field: { density: 0.5, bulwarks: 1 },
+    thren: 0.15,
+    // the warm thing in the rock is the Survey's to wonder at; out here a Drift raft drifts by, and motes trail the far lanes
+    residents: [{ variant: 'mote', n: 4, at: 'd_hush', dx: -200, dz: 120, act: 'pass', tag: 'Motes, drifting', say: '“Motes, out by Hushlight. They drift toward anything carrying Cyrite. We’re carrying Cyrite.”', sayR: 600 }],
+  },
 };
 
 /** The hub a stop becomes on a `?hubs` journey, if any. */

@@ -150,13 +150,13 @@ export const KINDS = ['port', 'mining', 'contested', 'transit'] as const;
 // Hollows, Last Lanes) are already in src/art: they show when those hubs arrive.
 
 /** The region a hub stop belongs to, as its pictures are named (`openers/`, `relays/`, `echoes/`, `gates/<region>-dark`). */
-export const HUB_REGION: Record<string, string> = { halden: 'reach', m_kessel: 'marches', b_kessler: 'drift-belt' };
-/** The dock's berth backdrop (`berths/`). */
-export const HUB_BERTH: Record<string, string> = { halden: 'halden', m_kessel: 'kessel', b_kessler: 'belt' };
+export const HUB_REGION: Record<string, string> = { halden: 'reach', m_kessel: 'marches', b_kessler: 'drift-belt', d_lantern: 'drift-belt' };
+/** The dock's berth backdrop (`berths/`). The Drift Deep borrows the Belt's dock and a Drift ship (`m_walk`) for Ossie's ferry until it has its own. */
+export const HUB_BERTH: Record<string, string> = { halden: 'halden', m_kessel: 'kessel', b_kessler: 'belt', d_lantern: 'belt' };
 /** The relay's own place picture (`pois/`). */
-export const HUB_RELAY_POI: Record<string, string> = { halden: 'relay-halden', m_kessel: 'relay-kessel', b_kessler: 'relay-belt' };
+export const HUB_RELAY_POI: Record<string, string> = { halden: 'relay-halden', m_kessel: 'relay-kessel', b_kessler: 'relay-belt', d_lantern: 'd_lantern' };
 /** The hub's story place picture (`pois/`): Ilse's skiff, the moot, the Aster. */
-export const HUB_STORY_POI: Record<string, string> = { halden: 'hr_skiff', m_kessel: 'mk_moot', b_kessler: 'bk_aster' };
+export const HUB_STORY_POI: Record<string, string> = { halden: 'hr_skiff', m_kessel: 'mk_moot', b_kessler: 'bk_aster', d_lantern: 'm_walk' };
 /** Each hub dock's own port banner (`places/`), by the port's name. */
 export const HUB_DOCKS: Record<string, string> = { 'Kellern Fuel Dock': 'kellern-fuel-dock', 'The Claim Hall': 'claim-hall', 'The Scrap Exchange': 'scrap-exchange' };
 

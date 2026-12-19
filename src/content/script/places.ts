@@ -26,6 +26,8 @@ export const STORY_PLACES: StoryPlaceDef[] = [
   { id: 'bk_aster', stop: 'b_kessler', name: 'The Aster’s wreck', look: 'wreck', along: 78, off: -42, act: { pass: true }, r: 18, done: 'aster_reached', skip: ['frag_blackbox'], verb: 'Fly by the Aster’s wreck', found: 'Warden cutter · its recorder still running', spent: 'Warden cutter · recorder still aboard' },
   { id: 'bk_cut', stop: 'b_kessler', name: 'The Aster’s wreck', look: 'wreck', along: 78, off: -42, act: { hold: 6 }, r: 18, done: 'recorder_cut', show: 'aster_cutting', skip: ['frag_blackbox'], verb: 'Hold by the wreck while Dov cuts', as: 'bk_aster', crew: 'skiff', spent: 'Recorder cut free · it’s in your file' },
   { id: 'bk_recorder', stop: 'b_kessler', name: 'The Aster’s recorder', look: 'canister', along: 78, off: -42, act: { pickup: true }, r: 3, done: 'frag_blackbox', show: 'recorder_cut', verb: 'The recorder is coming across' },
+  // Lantern Mile (the Drift Deep's hub): Ossie Raine's ferry, which has marked every gate that turned it back for twenty-five years
+  { id: 'dm_ferry', stop: 'd_lantern', name: 'The Quiet Ferry', look: 'ferry', along: 60, off: 34, act: { hold: 3 }, r: 26, done: 'ossie_alongside', hail: 'dm_ossie_hail', skip: ['ring_seen'], show: 'ossie_lead', verb: 'Ossie Raine’s ferry is coming alongside' },
   // Yard Nine: Ben Anand's tender, off the claim office where nobody can listen
   // ...then the breaker line (the Yards' set piece, living-world plan): security purges the archive down the yard's chute, and the
   // other work orders spill along the line of half-built breakers, one after another, toward the gate
