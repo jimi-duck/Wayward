@@ -5,10 +5,10 @@
 // No Three.js here, so the timing is tested headless (tests/witness.test.ts).
 
 /** Seconds to turn toward the mast, the least it holds, the most it holds while the Sentinel is still waking, and the way back. */
-export const WITNESS_IN = 1.4;
-export const WITNESS_HOLD = 3.6;
-export const WITNESS_MAX = 9;
-export const WITNESS_OUT = 1.8;
+export const WITNESS_IN = 0.9;
+export const WITNESS_HOLD = 1.8;
+export const WITNESS_MAX = 5;
+export const WITNESS_OUT = 1.1;
 
 export interface WitnessInput {
   /** The Sentinel is waking now: convinced and climbing, or its relay just lit (not forced). */
