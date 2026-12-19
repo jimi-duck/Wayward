@@ -25,6 +25,7 @@ import {
   ALLIES, ALLY_LINES, COVER, COVER_DMG, COVER_EVERY, COVER_R, HUNT_PULL, HUNT_SIT, PULSE_CROWD, PULSE_PUSH, PULSE_R, PULSE_SNARE, THRESHOLD_COVER, WAVE_CROWD, waveTier,
   type CoverRow,
 } from '../content/waves';
+import { dcos, dhypot, dsin } from '../core/dmath';
 
 // ── the Warden relay she wakes ────────────────────────────────────────────
 // A road gate's relay (sim/uplink.ts, content/road.ts LEG_RELAYS and REACH_RELAYS): inside its ring the charge runs,
@@ -87,7 +88,7 @@ export class RelayWake {
     // (a convinced Sentinel opens the gate itself, wherever she is)
     if (this.hearing && this.trusted) return true;
     // (a given relay: the locals wake it, and she only has to hold near it)
-    return Math.hypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < (this.given ? GIVEN_R : UPLINK_R);
+    return dhypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < (this.given ? GIVEN_R : UPLINK_R);
   }
 
   /** A given relay (content/road.ts LEG_RELAYS) whose locals stand with her: they wake it while she holds near. */
@@ -394,7 +395,7 @@ export class RelayWake {
   /** Hostile hulls near the mast that hold the charge: a guard on a guarded relay, or a tether hunter. */
   private onMast(rl: { x: number; z: number }): Alien[] {
     const guarded = this.w.bk?.def.twist === 'guarded';
-    return this.w.aliens.filter((a) => !a.ward && !a.fleeing && (guarded || this.hunters.has(a.id)) && Math.hypot(a.x - rl.x, a.z - rl.z) < GUARD_HOLD);
+    return this.w.aliens.filter((a) => !a.ward && !a.fleeing && (guarded || this.hunters.has(a.id)) && dhypot(a.x - rl.x, a.z - rl.z) < GUARD_HOLD);
   }
 
   /** A hunter closes on the mast on top of its own flying, and settles there. */
@@ -404,7 +405,7 @@ export class RelayWake {
       const al = this.w.aliens.find((a) => a.id === id);
       if (!al) { this.hunters.delete(id); continue; }
       if (al.fleeing || al.snare > 0) continue;
-      const dx = rl.x - al.x, dz = rl.z - al.z, d = Math.hypot(dx, dz);
+      const dx = rl.x - al.x, dz = rl.z - al.z, d = dhypot(dx, dz);
       if (d <= HUNT_SIT) continue;
       const v = Math.min(d - HUNT_SIT, HUNT_PULL * dt);
       al.x += (dx / d) * v; al.z += (dz / d) * v;
@@ -417,11 +418,11 @@ export class RelayWake {
    */
   private stepPulse(rl: { x: number; z: number }): void {
     if (this.pulsed || this.w.uplink < 1 / 3 - 1e-9) return;
-    const near = this.w.aliens.filter((a) => !a.ward && !a.fleeing && this.w.committed(a) && Math.hypot(a.x - rl.x, a.z - rl.z) < PULSE_R);
+    const near = this.w.aliens.filter((a) => !a.ward && !a.fleeing && this.w.committed(a) && dhypot(a.x - rl.x, a.z - rl.z) < PULSE_R);
     if (!this.onMast(rl).length && !(this.uplinking && near.length >= PULSE_CROWD)) return;
     this.pulsed = true;
     for (const a of near) {
-      const dx = a.x - rl.x, dz = a.z - rl.z, d = Math.hypot(dx, dz) || 1;
+      const dx = a.x - rl.x, dz = a.z - rl.z, d = dhypot(dx, dz) || 1;
       a.vx = (dx / d) * PULSE_PUSH; a.vz = (dz / d) * PULSE_PUSH;
       // (thrown past the mast's hold, so the charge runs again while they come back)
       const out = Math.max(d, GUARD_HOLD + 20);
@@ -438,7 +439,7 @@ export class RelayWake {
     let best: Alien | null = null, bd = COVER_R;
     for (const a of this.w.aliens) {
       if (a.ward || a.fleeing || !this.w.committed(a)) continue;
-      const d = Math.hypot(a.x - rl.x, a.z - rl.z);
+      const d = dhypot(a.x - rl.x, a.z - rl.z);
       if (d < bd) { bd = d; best = a; }
     }
     if (!best) return;
@@ -461,7 +462,7 @@ export class RelayWake {
 
   /** She is at a loud relay, in its ring and drifting slow enough that the charge runs quiet (content/road.ts LEG_RELAYS). */
   get quiet(): boolean {
-    return this.w.bk?.def.twist === 'loud' && this.uplinking && Math.hypot(this.w.ship.vx, this.w.ship.vz) < topSpeed(this.w.hull) * LOUD_STILL;
+    return this.w.bk?.def.twist === 'loud' && this.uplinking && dhypot(this.w.ship.vx, this.w.ship.vz) < topSpeed(this.w.hull) * LOUD_STILL;
   }
 
   /** A chorus relay's rate (content/road.ts LEG_RELAYS): every relay she woke answers it (1 anywhere else). */
@@ -513,8 +514,8 @@ export class RelayWake {
     if (tw === 'adrift') {
       // the mast tumbles on a slow loop out from where it stood: she keeps in its ring as it goes (it steadies once awake)
       const a = (this.w.runTime / ADRIFT_LOOP) * Math.PI * 2;
-      this.w.bk!.drift = this.backFrom(ADRIFT_OUT + ADRIFT_A * Math.sin(a), ADRIFT_B * Math.sin(2 * a));
-      if (!this.adriftTold && Math.hypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < ADRIFT_TELL) {
+      this.w.bk!.drift = this.backFrom(ADRIFT_OUT + ADRIFT_A * dsin(a), ADRIFT_B * dsin(2 * a));
+      if (!this.adriftTold && dhypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < ADRIFT_TELL) {
         this.adriftTold = true;
         this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Sentinel adrift', reason: 'keep in its ring as it tumbles', main: true });
       }
@@ -528,28 +529,28 @@ export class RelayWake {
         for (let k = 0; k <= 6; k++) pts.push(rl.x + this.w.rng.range(-2.5, 2.5), 40 - k * 7, rl.z + this.w.rng.range(-2.5, 2.5));
         this.w.events.push({ type: 'arc', points: pts });
       }
-      if (!this.jamTold && Math.hypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < ADRIFT_TELL) {
+      if (!this.jamTold && dhypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < ADRIFT_TELL) {
         this.jamTold = true;
         this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Sentinel jammed', reason: 'wake it between the bursts', main: true });
       }
     }
-    if (tw === 'hungry' && !this.hungryTold && Math.hypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < UPLINK_R) {
+    if (tw === 'hungry' && !this.hungryTold && dhypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < UPLINK_R) {
       this.hungryTold = true;
       this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Sentinel hungry', reason: 'its core drinks your jump fluid', main: true });
     }
-    if (tw === 'chorus' && !this.twistTold && this.chorus > 1 && Math.hypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < UPLINK_R) {
+    if (tw === 'chorus' && !this.twistTold && this.chorus > 1 && dhypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < UPLINK_R) {
       this.twistTold = true;
       this.w.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Sentinels answering', reason: 'every one you woke', main: true });
     }
-    if (tw === 'loud' && !this.twistTold && Math.hypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < UPLINK_R) {
+    if (tw === 'loud' && !this.twistTold && dhypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < UPLINK_R) {
       this.twistTold = true;
       this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Sentinel loud', reason: 'drift slow to wake it quietly', main: true });
     }
-    if (tw === 'guarded' && !this.guardsSent && Math.hypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < GUARD_WAKE) {
+    if (tw === 'guarded' && !this.guardsSent && dhypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < GUARD_WAKE) {
       this.guardsSent = true;
       for (let i = 0; i < GUARDS; i++) {
         const a = (i / GUARDS) * Math.PI * 2;
-        this.w.spawnHostile('picket', { x: rl.x + Math.cos(a) * 30, y: 0, z: rl.z + Math.sin(a) * 30 }, null, true);
+        this.w.spawnHostile('picket', { x: rl.x + dcos(a) * 30, y: 0, z: rl.z + dsin(a) * 30 }, null, true);
       }
       this.w.events.push({ type: 'storyNotice', tone: 'red', headline: 'Sentinel guarded', reason: 'drive them off the mast', main: true });
     }

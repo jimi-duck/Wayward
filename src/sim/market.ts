@@ -1,5 +1,6 @@
 import { CARD_BY_ID } from './comms';
 import type { World } from './world';
+import { dcos, dhypot, dsin } from '../core/dmath';
 
 // ── the Dust Market ───────────────────────────────────────────────────────
 // A raft of Dust Traders drifting off the lane in systems the Traders hold.
@@ -44,13 +45,13 @@ export class Market {
     let fear: { x: number; z: number } | null = null, best = MARKET_FEAR_R;
     for (const a of w.aliens) {
       if (!w.committed(a)) continue;
-      const d = Math.hypot(a.x - this.x, a.z - this.z);
+      const d = dhypot(a.x - this.x, a.z - this.z);
       if (d < best) { best = d; fear = a; }
     }
     if (fear) {
       // off and away from the nearest hostile, but never far from its berth
-      const d = Math.hypot(this.x - fear.x, this.z - fear.z) || 1;
-      if (Math.hypot(this.x - this.x0, this.z - this.z0) < RUN_MAX) {
+      const d = dhypot(this.x - fear.x, this.z - fear.z) || 1;
+      if (dhypot(this.x - this.x0, this.z - this.z0) < RUN_MAX) {
         this.x += ((this.x - fear.x) / d) * MARKET_RUN * dt;
         this.z += ((this.z - fear.z) / d) * MARKET_RUN * dt;
       }
@@ -59,13 +60,13 @@ export class Market {
       return;
     }
     // home again, slowly, once the fight is gone
-    const hx = this.x0 - this.x, hz = this.z0 - this.z, hd = Math.hypot(hx, hz);
+    const hx = this.x0 - this.x, hz = this.z0 - this.z, hd = dhypot(hx, hz);
     if (hd > 1) { this.x += (hx / hd) * Math.min(hd, MARKET_RUN * 0.5 * dt); this.z += (hz / hd) * Math.min(hd, MARKET_RUN * 0.5 * dt); }
     if (this.state === 'shut') this.state = 'open';
     if (this.state !== 'open' || !w.alive || w.phase !== 'play') return;
-    const d = Math.hypot(s.x - this.x, s.z - this.z);
+    const d = dhypot(s.x - this.x, s.z - this.z);
     if (d > MARKET_R * 3) this.asked = false;
-    if (d < MARKET_R && Math.hypot(s.vx, s.vz) < MARKET_SPEED && !this.asked) {
+    if (d < MARKET_R && dhypot(s.vx, s.vz) < MARKET_SPEED && !this.asked) {
       this.dwell = Math.min(MARKET_DWELL, this.dwell + dt);
       // another card or call on the screen: the stalls wait for it, and call as it closes
       const def = CARD_BY_ID.market_stall;
@@ -79,6 +80,6 @@ export class Market {
 
 /** Where a Dust Traders system's market stands: a third of the way along, well off the line. */
 export function marketBerth(x0: number, z0: number, heading: number, lane: number, side: number): { x: number; z: number } {
-  const fx = Math.cos(heading), fz = -Math.sin(heading), rx = Math.sin(heading), rz = Math.cos(heading);
+  const fx = dcos(heading), fz = -dsin(heading), rx = dsin(heading), rz = dcos(heading);
   return { x: x0 + fx * lane * 0.3 + rx * side * 150, z: z0 + fz * lane * 0.3 + rz * side * 150 };
 }

@@ -1,6 +1,7 @@
 import type { World } from './world';
 import { poiFlag } from '../content/hubs';
 import { relayOf } from './breakout';
+import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 
 // ── a hub system's board: what the gate needs, and where ──────────────────
 // The owner, 4 December 2026: in a hub system the HUD and the objectives must
@@ -48,14 +49,14 @@ export function hubBoard(w: World): Board | null {
   const places = (b.areas ?? [])
     .filter((a) => !w.flags.has(poiFlag(a.script)))
     .map((a) => ({ name: b.port && a.x === b.port.x && a.z === b.port.z ? a.name : a.word, x: a.x, z: a.z }))
-    .sort((p, q) => Math.hypot(p.x - s.x, p.z - s.z) - Math.hypot(q.x - s.x, q.z - s.z));
+    .sort((p, q) => dhypot(p.x - s.x, p.z - s.z) - dhypot(q.x - s.x, q.z - s.z));
   return { steps, now: steps.find((x) => !x.done) ?? null, met, of: hub.needs.length, open, places };
 }
 
 /** Where a point lies from the ship, in degrees clockwise from dead ahead (0 ahead, 90 starboard, 180 astern). */
 export function bearing(w: World, x: number, z: number): number {
   const s = w.ship, dx = x - s.x, dz = z - s.z;
-  const fwd = dx * Math.cos(s.heading) - dz * Math.sin(s.heading);
-  const right = dx * Math.sin(s.heading) + dz * Math.cos(s.heading);
-  return (Math.atan2(right, fwd) * 180) / Math.PI;
+  const fwd = dx * dcos(s.heading) - dz * dsin(s.heading);
+  const right = dx * dsin(s.heading) + dz * dcos(s.heading);
+  return (datan2(right, fwd) * 180) / Math.PI;
 }

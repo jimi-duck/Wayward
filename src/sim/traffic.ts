@@ -6,6 +6,7 @@ import { SHIP_R } from './tuning';
 import { lockLifted } from './postjump';
 import { STRIP_HEAT, stripCharter } from './charter';
 import type { World } from './world';
+import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 
 // ── the working traffic of the first system past Cerro ────────────────────
 // Haulers, barges and liners going about the trade on routes that run across and
@@ -222,17 +223,17 @@ export class Traffic {
 
   constructor(w: World, plan: TrafficPlan) {
     const b = w.bk!, h = w.ship.heading;
-    this.fx = Math.cos(h); this.fz = -Math.sin(h); this.rx = Math.sin(h); this.rz = Math.cos(h);
+    this.fx = dcos(h); this.fz = -dsin(h); this.rx = dsin(h); this.rz = dcos(h);
     this.len = b.def.lane; this.x0 = w.ship.x; this.z0 = w.ship.z;
     this.rng = new Rng(0x7a1f ^ w.seed);
     this.n = plan.n; this.busy = plan.busy; this.patrols = plan.patrols;
     this.routes = plan.routes.length ? plan.routes : this.lay(w);
     // the port's berths, on the far side of its hub from the way she comes in: room to dock, and ships tied up at them
     if (this.routes.some((r) => r.moor !== undefined) && b.port) {
-      const a0 = Math.atan2(b.port.z - this.z0, b.port.x - this.x0);
+      const a0 = datan2(b.port.z - this.z0, b.port.x - this.x0);
       for (const da of [-0.95, 0, 0.95]) {
         const a = a0 + da;
-        this.berths.push({ x: b.port.x + Math.cos(a) * BERTH_R, z: b.port.z + Math.sin(a) * BERTH_R, a, by: null });
+        this.berths.push({ x: b.port.x + dcos(a) * BERTH_R, z: b.port.z + dsin(a) * BERTH_R, a, by: null });
       }
     }
     if (this.patrols) {
@@ -261,7 +262,7 @@ export class Traffic {
       const pf = (dx * this.fx + dz * this.fz) / len, po = dx * this.rx + dz * this.rz;
       const rel = (a: number, c: number): [number, number] => [pf + a / len, po + c];
       const ring: Array<[number, number]> = [];
-      for (let i = 0; i < 8; i++) { const th = (i / 8) * Math.PI * 2; ring.push(rel(Math.cos(th) * 170, Math.sin(th) * 170)); }
+      for (let i = 0; i < 8; i++) { const th = (i / 8) * Math.PI * 2; ring.push(rel(dcos(th) * 170, dsin(th) * 170)); }
       rs.push(
         // ships coming in to a berth (the line is laid when one is free: `dockIn`); they moor, and later cast off
         { id: 'dock-in', port: true, moor: 0, pts: [], ships: ['hauler', 'barge', 'liner', 'tramp', 'courier', 'packet'], pace: [0.9, 1.05] },
@@ -276,7 +277,7 @@ export class Traffic {
         for (let k = 0; k <= 12; k++) {
           const a = this.at(r.pts[i]!), c = this.at(r.pts[i + 1]!), u = k / 12;
           const x = a.x + (c.x - a.x) * u, z = a.z + (c.z - a.z) * u;
-          if (this.rings(w).some((q) => Math.hypot(x - q.x, z - q.z) < q.r + 40)) return false;
+          if (this.rings(w).some((q) => dhypot(x - q.x, z - q.z) < q.r + 40)) return false;
         }
       }
       return true;
@@ -293,14 +294,14 @@ export class Traffic {
   /** A line in to a berth: in from far off on its side of the port, round onto its bearing, and braking onto it. */
   private dockIn(w: World, berth: number, src: Route): Route {
     const P = w.bk!.port!, B = this.berths[berth]!;
-    const at = (a: number, r: number): [number, number] => this.frame(P.x + Math.cos(B.a + a) * r, P.z + Math.sin(B.a + a) * r);
+    const at = (a: number, r: number): [number, number] => this.frame(P.x + dcos(B.a + a) * r, P.z + dsin(B.a + a) * r);
     return { ...src, moor: berth, pts: [at(0.55, 720), at(0.3, 260), at(0.08, 110), at(0, BERTH_R)] };
   }
 
   /** And out again: off the berth along its bearing, a slow turn, and away out of the system. */
   private castOff(w: World, berth: number): Route {
     const P = w.bk!.port!, B = this.berths[berth]!;
-    const at = (a: number, r: number): [number, number] => this.frame(P.x + Math.cos(B.a + a) * r, P.z + Math.sin(B.a + a) * r);
+    const at = (a: number, r: number): [number, number] => this.frame(P.x + dcos(B.a + a) * r, P.z + dsin(B.a + a) * r);
     return { id: 'cast-off', port: true, pts: [at(0, BERTH_R), at(-0.12, 120), at(-0.4, 420), at(-0.55, 1300)], ships: [], pace: [1, 1] };
   }
 
@@ -310,7 +311,7 @@ export class Traffic {
     const route = this.dockIn(w, k, src);
     const h = this.spawn(w, src.ships[this.rng.int(src.ships.length)]!, B.x, B.z, w.bk!.port!.x, w.bk!.port!.z, route, route.pts.length - 1, 'moored', 1, undefined, undefined, true);
     // moored nose out, ready to leave
-    h.al.face = Math.atan2(-Math.sin(B.a), Math.cos(B.a));
+    h.al.face = datan2(-dsin(B.a), dcos(B.a));
     h.moored = w.runTime + this.rng.range(MOOR_FOR[0] * 0.3, MOOR_FOR[1]);
     B.by = h;
   }
@@ -388,9 +389,9 @@ export class Traffic {
     const speed = cruise ?? H.v * pace;
     al.lane = { v: speed, turn: H.turn, accel: H.accel };
     al.ax = gx; al.az = gz;
-    al.face = Math.atan2(-(gz - z), gx - x);
+    al.face = datan2(-(gz - z), gx - x);
     const run = still ? 0 : speed;
-    al.vx = Math.cos(al.face) * run; al.vz = -Math.sin(al.face) * run;
+    al.vx = dcos(al.face) * run; al.vz = -dsin(al.face) * run;
     // a name not in the sky now: from a random place in the list, the first free one
     const k0 = this.rng.int(HULL_NAMES.length);
     let name = HULL_NAMES[k0]!;
@@ -422,8 +423,8 @@ export class Traffic {
       const a = this.at(route.pts[leg]!), b2 = this.at(route.pts[Math.min(route.pts.length - 1, leg + 1)]!);
       const k = deal ? this.rng.range(0.05, 0.95) : 0;
       const x = a.x + (b2.x - a.x) * k, z = a.z + (b2.z - a.z) * k;
-      if (Math.hypot(x - w.ship.x, z - w.ship.z) < (deal ? TRAFFIC_CLEAR + 60 : 260)) continue;
-      if (this.rings(w).some((r) => Math.hypot(x - r.x, z - r.z) < r.r)) continue;
+      if (dhypot(x - w.ship.x, z - w.ship.z) < (deal ? TRAFFIC_CLEAR + 60 : 260)) continue;
+      if (this.rings(w).some((r) => dhypot(x - r.x, z - r.z) < r.r)) continue;
       const v = route.ships[this.rng.int(route.ships.length)]!;
       const next = Math.min(route.pts.length - 1, leg + 1);
       const pace = this.rng.range(route.pace[0], route.pace[1]);
@@ -433,10 +434,10 @@ export class Traffic {
         // two or three in line astern, at the leader's pace, a little staggered
         const room = this.n - this.hulls.length, r = this.rng.next();
         const more = Math.min(room, r < 0.3 ? 2 : r < 0.65 ? 1 : 0);
-        const ux = b2.x - a.x, uz = b2.z - a.z, ud = Math.hypot(ux, uz) || 1;
+        const ux = b2.x - a.x, uz = b2.z - a.z, ud = dhypot(ux, uz) || 1;
         for (let i = 1; i <= more; i++) {
           const fx = x - (ux / ud) * CONVOY_GAP * i - (uz / ud) * CONVOY_STAGGER * (i % 2 ? 1 : -1), fz = z - (uz / ud) * CONVOY_GAP * i + (ux / ud) * CONVOY_STAGGER * (i % 2 ? 1 : -1);
-          if (Math.hypot(fx - w.ship.x, fz - w.ship.z) < TRAFFIC_CLEAR) break;
+          if (dhypot(fx - w.ship.x, fz - w.ship.z) < TRAFFIC_CLEAR) break;
           const fv = route.ships[this.rng.int(route.ships.length)]!;
           const f = this.spawn(w, fv, fx, fz, b2.x, b2.z, route, next, route.id, pace, lead.v);
           // the convoy keeps the pace of its slowest, and turns no quicker
@@ -460,7 +461,7 @@ export class Traffic {
       if (!w.aliens.includes(al)) { this.drop(h); continue; }
       if (!al.ward) {
         // it ran (or turned): not traffic any more; the sky's own rules cull it
-        if (al.fleeing && Math.hypot(al.x - s.x, al.z - s.z) > 400) w.aliens.splice(w.aliens.indexOf(al), 1);
+        if (al.fleeing && dhypot(al.x - s.x, al.z - s.z) > 400) w.aliens.splice(w.aliens.indexOf(al), 1);
         continue;
       }
       if (!this.fly(w, h, fights, dt)) { w.aliens.splice(w.aliens.indexOf(al), 1); this.drop(h); }
@@ -507,7 +508,7 @@ export class Traffic {
     if (!r || !w.alive) return;
     const s = w.ship, now = w.runTime, b = w.bk!;
     if (now < r.jammedUntil) return;
-    const d = Math.hypot(s.x - r.x, s.z - r.z), speed = Math.hypot(s.vx, s.vz);
+    const d = dhypot(s.x - r.x, s.z - r.z), speed = dhypot(s.vx, s.vz);
     // jamming: close and slow
     if (d < RELAY_JAM_R && speed < RELAY_JAM_SPEED) r.jam += dt; else r.jam = Math.max(0, r.jam - dt);
     if (r.jam >= RELAY_JAM_T) {
@@ -534,7 +535,7 @@ export class Traffic {
       if (now < this.nextPatrol || this.patrolled >= PATROL_MAX || !w.alive) return;
       // never while there is a fight, a dock, a gate or a scene to mind
       if (w.aliens.some((a) => w.committed(a)) || w.inDanger() || w.stage) return;
-      if (this.rings(w).some((r) => Math.hypot(s.x - r.x, s.z - r.z) < 220)) return;
+      if (this.rings(w).some((r) => dhypot(s.x - r.x, s.z - r.z) < 220)) return;
       this.send2(w);
       return;
     }
@@ -542,15 +543,15 @@ export class Traffic {
     // shot at, or one of them has turned: it is a fight now
     if (!p.al.length) { this.patrol = null; return; }
     if (p.al.some((a) => !a.ward)) { this.turn(w, p.al); return; }
-    if (w.aliens.some((a) => w.committed(a) && Math.hypot(a.x - s.x, a.z - s.z) < 500) || w.inDanger()) { this.part(w, p.al); return; }
-    const fx = Math.cos(s.heading), fz = -Math.sin(s.heading), rx = Math.sin(s.heading), rz = Math.cos(s.heading);
+    if (w.aliens.some((a) => w.committed(a) && dhypot(a.x - s.x, a.z - s.z) < 500) || w.inDanger()) { this.part(w, p.al); return; }
+    const fx = dcos(s.heading), fz = -dsin(s.heading), rx = dsin(s.heading), rz = dcos(s.heading);
     let near = 0;
     p.al.forEach((a, i) => {
       const k = PATROL_STAND * (1 + 0.7 * i), back = 14 * i;
       const x = s.x + s.vx * 1.2 + rx * p.side * k - fx * back, z = s.z + s.vz * 1.2 + rz * p.side * k - fz * back;
       a.mode = 'drift'; a.ax = x; a.az = z;
       if (a.ward) { a.ward.hx = x; a.ward.hz = z; }
-      if (Math.hypot(a.x - s.x, a.z - s.z) < PATROL_STAND * 2.2) near++;
+      if (dhypot(a.x - s.x, a.z - s.z) < PATROL_STAND * 2.2) near++;
     });
     if (p.phase === 'in' && near === p.al.length) {
       p.phase = 'look'; p.since = now;
@@ -571,7 +572,7 @@ export class Traffic {
   private send2(w: World): void {
     const s = w.ship, b = w.bk!;
     const side = this.patrolled % 2 ? -1 : 1;
-    const fx = Math.cos(s.heading), fz = -Math.sin(s.heading), rx = Math.sin(s.heading), rz = Math.cos(s.heading);
+    const fx = dcos(s.heading), fz = -dsin(s.heading), rx = dsin(s.heading), rz = dcos(s.heading);
     const al: Alien[] = [];
     for (let i = 0; i < 2; i++) {
       const x = s.x + rx * side * (300 + 24 * i) - fx * (170 + 20 * i), z = s.z + rz * side * (300 + 24 * i) - fz * (170 + 20 * i);
@@ -579,7 +580,7 @@ export class Traffic {
       a.canCloak = false; a.cloak = 0; a.escort = false; a.ttl = 0; a.mode = 'drift';
       a.spK *= 1.9;
       a.ax = s.x; a.az = s.z;
-      a.face = Math.atan2(-(s.z - z), s.x - x);
+      a.face = datan2(-(s.z - z), s.x - x);
       a.ward = { act: 'pass', temper: 'wary', hx: s.x, hz: s.z, ring: 0, warned: 0, tag: 'Custody patrol' };
       al.push(a);
     }
@@ -622,12 +623,12 @@ export class Traffic {
    */
   private fly(w: World, h: Hull, fights: Alien[], dt: number): boolean {
     const al = h.al, L = al.lane!, now = w.runTime, ward = al.ward!;
-    const sp = Math.hypot(al.vx, al.vz);
+    const sp = dhypot(al.vx, al.vz);
     // moored: still, nose out, until it is time to go
     if (h.moored !== undefined) {
       const B = this.berths.find((b) => b.by === h);
       L.v = 0;
-      if (B) { al.ax = B.x + Math.cos(B.a) * 30; al.az = B.z + Math.sin(B.a) * 30; }
+      if (B) { al.ax = B.x + dcos(B.a) * 30; al.az = B.z + dsin(B.a) * 30; }
       if (B && now < h.moored) return true;
       // cast off: out along the berth's bearing, slowly at first
       if (B) { h.route = this.castOff(w, this.berths.indexOf(B)); B.by = null; }
@@ -640,7 +641,7 @@ export class Traffic {
     if (lead && (!this.hulls.includes(lead) || !lead.al.ward || lead.moored !== undefined)) h.lead = lead = undefined;
     let gx: number, gz: number, want = h.v;
     if (lead) {
-      const la = lead.al, lv = Math.hypot(la.vx, la.vz) || 1;
+      const la = lead.al, lv = dhypot(la.vx, la.vz) || 1;
       const lx = la.vx / lv, lz = la.vz / lv;
       const px = la.x - lx * CONVOY_GAP - lz * h.side * CONVOY_STAGGER, pz = la.z - lz * CONVOY_GAP + lx * h.side * CONVOY_STAGGER;
       // behind its station it closes up, ahead of it it eases off
@@ -651,7 +652,7 @@ export class Traffic {
     } else {
       let g = this.at(h.route.pts[h.leg]!);
       const last = h.leg >= h.route.pts.length - 1;
-      const d = Math.hypot(g.x - al.x, g.z - al.z);
+      const d = dhypot(g.x - al.x, g.z - al.z);
       // a corner is an arc: onto the next leg once inside its turning circle
       const round = Math.max(30, (sp / Math.max(0.05, L.turn)) * 1.1);
       if (!last && d < round) { h.leg++; g = this.at(h.route.pts[h.leg]!); }
@@ -673,9 +674,9 @@ export class Traffic {
     }
     // a fight close by: out of the way, and quicker
     let near: Alien | null = null, nd = CLEAR_R;
-    for (const f of fights) { const d = Math.hypot(f.x - al.x, f.z - al.z); if (d < nd) { nd = d; near = f; } }
+    for (const f of fights) { const d = dhypot(f.x - al.x, f.z - al.z); if (d < nd) { nd = d; near = f; } }
     if (near && h.moored === undefined) {
-      const ax = al.x - near.x, az = al.z - near.z, ad = Math.hypot(ax, az) || 1;
+      const ax = al.x - near.x, az = al.z - near.z, ad = dhypot(ax, az) || 1;
       gx = al.x + (gx - al.x) * 0.3 + (ax / ad) * 160; gz = al.z + (gz - al.z) * 0.3 + (az / ad) * 160;
       want = Math.max(want, h.v) * 1.4;
     }
@@ -698,17 +699,17 @@ export class Traffic {
   private giveWay(h: Hull, s: { x: number; z: number; vx: number; vz: number }): void {
     const al = h.al;
     const px = al.x - s.x, pz = al.z - s.z;
-    if (Math.hypot(px, pz) > 200) return;
+    if (dhypot(px, pz) > 200) return;
     const rvx = al.vx - s.vx, rvz = al.vz - s.vz, rv2 = rvx * rvx + rvz * rvz;
     if (rv2 < 1) return;
     const tc = -(px * rvx + pz * rvz) / rv2;
     if (tc <= 0 || tc > YIELD_LOOK) return;
-    const mx = px + rvx * tc, mz = pz + rvz * tc, miss = Math.hypot(mx, mz);
+    const mx = px + rvx * tc, mz = pz + rvz * tc, miss = dhypot(mx, mz);
     if (miss > al.r + SHIP_R + YIELD_MARGIN) return;
     if (h.yieldT <= 0) { al.signal = 1.6; this.yields++; }
     h.yieldT = YIELD_T;
     // away from her line: along the miss (or, dead ahead, to its own right, as at sea)
-    const sp = Math.hypot(al.vx, al.vz) || 1;
+    const sp = dhypot(al.vx, al.vz) || 1;
     let ox = mx, oz = mz, om = miss;
     if (om < 2) { ox = -al.vz / sp; oz = al.vx / sp; om = 1; }
     h.yx = al.x + (al.vx / sp) * 30 + (ox / om) * 60;
@@ -723,8 +724,8 @@ export class Traffic {
     const now = w.runTime;
     // it fights back, and so do the hulls close by (a few); the rest of the lane scatters
     let guns = this.gunners.filter((g) => w.aliens.includes(g)).length;
-    const near = this.hulls.filter((o) => o.al.ward && !o.al.fleeing && (o.al === al || Math.hypot(o.al.x - al.x, o.al.z - al.z) < SCATTER_R))
-      .sort((p, q) => (p.al === al ? -1 : q.al === al ? 1 : 0) || Math.hypot(p.al.x - al.x, p.al.z - al.z) - Math.hypot(q.al.x - al.x, q.al.z - al.z));
+    const near = this.hulls.filter((o) => o.al.ward && !o.al.fleeing && (o.al === al || dhypot(o.al.x - al.x, o.al.z - al.z) < SCATTER_R))
+      .sort((p, q) => (p.al === al ? -1 : q.al === al ? 1 : 0) || dhypot(p.al.x - al.x, p.al.z - al.z) - dhypot(q.al.x - al.x, q.al.z - al.z));
     for (const o of near) {
       if (guns < GUNNERS_MAX && !(dies && o.al === al)) { arm(o.al, w.events); this.gunners.push(o.al); this.until.set(o.al, now + GUN_TTL); guns++; }
       else { leave(o.al); delete o.al.ward; if (o.al !== al) o.al.bystander = true; }
@@ -757,9 +758,9 @@ export class Traffic {
   private send(w: World, n: number): void {
     const s = w.ship, b = w.bk!;
     const docks = [...(b.port ? [b.port] : []), ...(b.audit && !lockLifted(w.flags) ? [b.audit] : [])];
-    const dock = docks.sort((p, q) => Math.hypot(p.x - s.x, p.z - s.z) - Math.hypot(q.x - s.x, q.z - s.z))[0] ?? b.lane;
+    const dock = docks.sort((p, q) => dhypot(p.x - s.x, p.z - s.z) - dhypot(q.x - s.x, q.z - s.z))[0] ?? b.lane;
     let dx = dock.x - s.x, dz = dock.z - s.z;
-    let d = Math.hypot(dx, dz) || 1;
+    let d = dhypot(dx, dz) || 1;
     // they come out of the dock's side of the sky, inside the sky's reach (the cull) and outside SECURITY_FROM
     dx /= d; dz /= d; d = Math.min(SECURITY_TO, Math.max(SECURITY_FROM, d));
     for (let i = 0; i < n; i++) {

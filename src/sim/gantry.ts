@@ -1,5 +1,6 @@
 import type { World } from './world';
 import { t } from '../i18n';
+import { dcos, dhypot, dsin } from '../core/dmath';
 
 // ── the repair gantry ─────────────────────────────────────────────────────
 // A small mend point on the lane, away from any port: a cradle on a gantry
@@ -31,8 +32,8 @@ export class Gantry {
 
   step(w: World, dt: number): void {
     if (this.uses <= 0) { this.state = 'spent'; return; }
-    const s = w.ship, d = Math.hypot(s.x - this.x, s.z - this.z), speed = Math.hypot(s.vx, s.vz);
-    const fight = w.aliens.some((a) => w.committed(a) && Math.hypot(a.x - this.x, a.z - this.z) < GANTRY_FIGHT_R) || w.inDanger();
+    const s = w.ship, d = dhypot(s.x - this.x, s.z - this.z), speed = dhypot(s.vx, s.vz);
+    const fight = w.aliens.some((a) => w.committed(a) && dhypot(a.x - this.x, a.z - this.z) < GANTRY_FIGHT_R) || w.inDanger();
     const inside = d < GANTRY_R && speed < GANTRY_SPEED;
     this.state = fight ? 'shut' : w.bk!.heat >= GANTRY_FLAG ? 'refuses' : w.plates >= w.stats.maxPlates ? 'full' : 'ready';
     if (!inside) { this.hold = Math.max(0, this.hold - dt * 2); return; }
@@ -58,6 +59,6 @@ export class Gantry {
 
 /** Where a transit system's gantry stands: past the middle of the course, well off the line. */
 export function gantryBerth(x0: number, z0: number, heading: number, lane: number, side: number): { x: number; z: number } {
-  const fx = Math.cos(heading), fz = -Math.sin(heading), rx = Math.sin(heading), rz = Math.cos(heading);
+  const fx = dcos(heading), fz = -dsin(heading), rx = dsin(heading), rz = dcos(heading);
   return { x: x0 + fx * lane * 0.65 + rx * side * 130, z: z0 + fz * lane * 0.65 + rz * side * 130 };
 }

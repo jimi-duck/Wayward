@@ -9,6 +9,7 @@ import type { ShipState } from './ship';
 import { HZ, PX } from './tuning';
 import { PACING, type Approach } from './pacing';
 import { station, type Part } from './tactics';
+import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 
 // ── the enemy roster ──────────────────────────────────────────────────────
 // The original's seven hulls and five factions, rebuilt for a 3D sky. The
@@ -507,8 +508,8 @@ export function spawnAlien(kind: AlienKind, ship: ShipState, t: number, rng: Rng
   const d = rng.range(SPAWN_NEAR, SPAWN_FAR);
   const lane = PLANE[T.role === 'cruiser' ? 'cruiser' : 'light'];
   const cruiseY = rng.range(-lane, lane);
-  const x = at ? at.x : ship.x + Math.cos(a) * d;
-  const z = at ? at.z : ship.z - Math.sin(a) * d;
+  const x = at ? at.x : ship.x + dcos(a) * d;
+  const z = at ? at.z : ship.z - dsin(a) * d;
   // wherever it is sent from, it comes in on the plane: nothing drops out of the sky
   const y = at ? clamp(at.y, -lane, lane) : cruiseY;
   const id = newId();
@@ -517,7 +518,7 @@ export function spawnAlien(kind: AlienKind, ship: ShipState, t: number, rng: Rng
   const canCloak = F.cloak || !!E?.cloak;
   return {
     id, kind, variant: v.kind === kind ? v.id : kind, faction, elite: o.elite ?? null,
-    x, y, z, vx: 0, vy: 0, vz: 0, face: Math.atan2(-(ship.z - z), ship.x - x), bank: 0, roll: -1, rollDir: 1,
+    x, y, z, vx: 0, vy: 0, vz: 0, face: datan2(-(ship.z - z), ship.x - x), bank: 0, roll: -1, rollDir: 1,
     hp, maxHp: hp, r: T.r * (E ? 1.12 : 1), age: 0, nextShot: t + pressure(t).fireCd * T.cd * cdK * rng.range(0.6, 1.2),
     mode: T.tactic === 'cross' ? 'cross' : 'approach', modeT: 16, ttl: T.ttl, fleeing: false, slide: rng.next() < 0.5 ? 1 : -1,
     ax: 0, az: 0, cruiseY: y, jink: 0, runs: 0, beamT: 0, beamAng: 0, soaked: 0, hitT: 0, escort: !!at, extra: false,
@@ -542,7 +543,7 @@ export const alienLabel = (al: Alien) => {
 /** Change velocity toward (wx, wy, wz), no faster than `accel` allows. */
 function accelerate(al: Alien, wx: number, wy: number, wz: number, accel: number, dt: number): void {
   let ax = wx - al.vx, ay = wy - al.vy, az = wz - al.vz;
-  const m = Math.hypot(ax, ay, az), lim = accel * dt;
+  const m = dhypot(ax, ay, az), lim = accel * dt;
   if (m > lim) { const k = lim / m; ax *= k; ay *= k; az *= k; }
   al.vx += ax; al.vy += ay; al.vz += az;
 }
@@ -554,10 +555,10 @@ function accelerate(al: Alien, wx: number, wy: number, wz: number, accel: number
  * through at full speed.
  */
 function steer(al: Alien, gx: number, gy: number, gz: number, speed: number, accel: number, dt: number, arrive = 6): void {
-  const dx = gx - al.x, dy = gy - al.y, dz = gz - al.z, d = Math.hypot(dx, dy, dz) || 1;
+  const dx = gx - al.x, dy = gy - al.y, dz = gz - al.z, d = dhypot(dx, dy, dz) || 1;
   // the way there is bent round whatever stands on it; the speed is set by the real distance
   const [px, pz] = detour(al, gx, gz);
-  const bx = px - al.x, bz = pz - al.z, bh = Math.hypot(bx, bz) || 1, h = Math.hypot(dx, dz) || 1;
+  const bx = px - al.x, bz = pz - al.z, bh = dhypot(bx, bz) || 1, h = dhypot(dx, dz) || 1;
   const k = h / bh;
   const brake = arrive < 1 ? arrive : Math.max(arrive, (speed * speed) / (2 * accel));
   const want = speed * Math.min(1, d / brake);
@@ -582,9 +583,9 @@ interface Obstacle { x: number; z: number; r: number; hull: boolean }
 function detour(al: Alien, gx: number, gz: number): [number, number] {
   const arena = NAV;
   if (!arena || al.mode === 'cross') return [gx, gz];
-  const dx = gx - al.x, dz = gz - al.z, dist = Math.hypot(dx, dz);
+  const dx = gx - al.x, dz = gz - al.z, dist = dhypot(dx, dz);
   if (dist < 3) return [gx, gz];
-  const sp = Math.max(Math.hypot(al.vx, al.vz), 8);
+  const sp = Math.max(dhypot(al.vx, al.vz), 8);
   const look = Math.min(dist, sp * 1.5 + 18 + al.r * 3), ux = dx / dist, uz = dz / dist;
   const margin = 1.5 + sp * 0.05;
   const obs: Obstacle[] = [];
@@ -592,7 +593,7 @@ function detour(al: Alien, gx: number, gz: number): [number, number] {
     const rx = x - al.x, rz = z - al.z, ahead = rx * ux + rz * uz;
     const rr = r + (hull ? 2 : margin);
     if (ahead < -rr || ahead > look + rr || Math.abs(-rx * uz + rz * ux) > rr + 4) return;
-    if (Math.hypot(gx - x, gz - z) < rr + 2) return;
+    if (dhypot(gx - x, gz - z) < rr + 2) return;
     obs.push({ x: rx, z: rz, r: rr, hull });
   };
   for (const b of arena.bulwarks) consider(b.x, b.z, b.r * 0.95 + al.r, false);
@@ -601,20 +602,20 @@ function detour(al: Alien, gx: number, gz: number): [number, number] {
   if (!obs.length) { al.dodge = 0; return [gx, gz]; }
   let best = 0, bestCost = Infinity;
   for (let i = 0; i < FAN.length; i++) {
-    const off = FAN[i]!, c = Math.cos(off), n = Math.sin(off);
+    const off = FAN[i]!, c = dcos(off), n = dsin(off);
     const hx = ux * c - uz * n, hz = ux * n + uz * c;
     let cost = (1 - c) * 1.2;
     if (off !== 0 && al.dodge !== 0 && Math.sign(off) !== al.dodge) cost += 0.3;
     for (const o of obs) {
       const t = clamp(o.x * hx + o.z * hz, 0, look);
-      const gap = Math.hypot(o.x - hx * t, o.z - hz * t) - o.r;
+      const gap = dhypot(o.x - hx * t, o.z - hz * t) - o.r;
       cost += gap < 0 ? (o.hull ? 1.5 : 3) + Math.min(3, -gap / Math.max(1, o.r) * 3) : gap < 5 ? ((5 - gap) / 5) * 0.5 : 0;
     }
     if (cost < bestCost - 1e-6) { bestCost = cost; best = off; }
   }
   al.dodge = best === 0 ? 0 : best > 0 ? 1 : -1;
   if (best === 0) return [gx, gz];
-  const c = Math.cos(best), n = Math.sin(best);
+  const c = dcos(best), n = dsin(best);
   return [al.x + (ux * c - uz * n) * dist, al.z + (ux * n + uz * c) * dist];
 }
 
@@ -622,7 +623,7 @@ function detour(al: Alien, gx: number, gz: number): [number, number] {
 function weaveOff(al: Alien, ux: number, uz: number, d: number): [number, number] {
   const st = al.style;
   if (st.weave <= 0) return [0, 0];
-  const w = Math.sin((al.age * Math.PI * 2) / st.period + st.phase) * st.weave * clamp((d - 14) / 30, 0, 1);
+  const w = dsin((al.age * Math.PI * 2) / st.period + st.phase) * st.weave * clamp((d - 14) / 30, 0, 1);
   return [-uz * w, ux * w];
 }
 
@@ -637,7 +638,7 @@ function holdFormation(al: Alien, arena: Arena): void {
     let best = 80;
     for (const o of arena.aliens) {
       if (o === al || o.variant !== 'picket' || o.id > al.id || o.lead === al.id) continue;
-      const d = Math.hypot(o.x - al.x, o.z - al.z);
+      const d = dhypot(o.x - al.x, o.z - al.z);
       if (d < best) { best = d; lead = o; }
     }
     if (!lead) return;
@@ -662,7 +663,7 @@ function rollPass(al: Alien, rng: Rng, arena: Arena | null = NAV): void {
     let mate: Alien | null = null, md = 90;
     for (const o of arena.aliens) {
       if (o === al || o.faction !== al.faction || ALIEN_TYPES[o.kind].role !== 'interceptor' || (o.mode !== 'setup' && o.mode !== 'run' && o.mode !== 'extend')) continue;
-      const d = Math.hypot(o.x - al.x, o.z - al.z);
+      const d = dhypot(o.x - al.x, o.z - al.z);
       if (d < md) { md = d; mate = o; }
     }
     if (mate) al.slide = mate.slide === 1 ? -1 : 1;
@@ -672,7 +673,7 @@ function rollPass(al: Alien, rng: Rng, arena: Arena | null = NAV): void {
 /** Keep clear of bulwarks, rock and each other. Bulwarks are solid: a hull is never inside one. */
 function avoid(al: Alien, arena: Arena, dt: number): void {
   for (const b of arena.bulwarks) {
-    const dx = al.x - b.x, dy = al.y, dz = al.z - b.z, d = Math.hypot(dx, dy, dz) || 1;
+    const dx = al.x - b.x, dy = al.y, dz = al.z - b.z, d = dhypot(dx, dy, dz) || 1;
     const clear = b.r * 0.95 + al.r + 2.5;
     if (d > clear + 10) continue;
     const nx = dx / d, ny = dy / d, nz = dz / d;
@@ -691,7 +692,7 @@ function avoid(al: Alien, arena: Arena, dt: number): void {
   }
   for (const o of arena.aliens) {
     if (o === al) continue;
-    const dx = al.x - o.x, dy = al.y - o.y, dz = al.z - o.z, d = Math.hypot(dx, dy, dz) || 1, clear = al.r + o.r + 3;
+    const dx = al.x - o.x, dy = al.y - o.y, dz = al.z - o.z, d = dhypot(dx, dy, dz) || 1, clear = al.r + o.r + 3;
     if (d > clear) continue;
     const push = ((clear - d) / clear) * 22 * dt;
     al.vx += (dx / d) * push; al.vy += (dy / d) * push; al.vz += (dz / d) * push;
@@ -705,7 +706,7 @@ function threat(al: Alien, bolts: readonly Incoming[]): Incoming | null {
     const vv = b.vx * b.vx + b.vy * b.vy + b.vz * b.vz || 1;
     const t = (rx * b.vx + ry * b.vy + rz * b.vz) / vv;
     if (t < 0 || t > 0.5) continue;
-    if (Math.hypot(rx - b.vx * t, ry - b.vy * t, rz - b.vz * t) < al.r + 1.4) return b;
+    if (dhypot(rx - b.vx * t, ry - b.vy * t, rz - b.vz * t) < al.r + 1.4) return b;
   }
   return null;
 }
@@ -718,9 +719,9 @@ function peel(al: Alien, s: ShipState): void {
   const st = al.style;
   if (st.peel <= 0 || al.fleeing || al.mode === 'muster' || al.mode === 'approach' || al.mode === 'patrol' || al.mode === 'watch' || al.mode === 'brawl') return;
   if (al.peelT > 0) return;
-  const dx = al.x - s.x, dz = al.z - s.z, d = Math.hypot(dx, dz);
+  const dx = al.x - s.x, dz = al.z - s.z, d = dhypot(dx, dz);
   if (d > 70 || d < 8) return;
-  if (Math.abs(angleDelta(s.heading, Math.atan2(-dz, dx))) > 0.17) return;
+  if (Math.abs(angleDelta(s.heading, datan2(-dz, dx))) > 0.17) return;
   al.peelT = 0.5;
   // a roll of the id's own dice (half-second buckets): no draw on the world's stream
   if (frac(al.id, 100 + Math.floor(al.age * 2)) >= st.peel) return;
@@ -739,7 +740,7 @@ function evade(al: Alien, T: AlienType, s: ShipState, arena: Arena, rng: Rng, ev
   al.jink = 0.35;
   if (rng.next() >= T.evade) return;
   const side: 1 | -1 = rng.next() < 0.5 ? 1 : -1;
-  const h = Math.hypot(b.vx, b.vz) || 1;
+  const h = dhypot(b.vx, b.vz) || 1;
   const up = al.y < -0.5 ? 1 : al.y > 1.5 ? -1 : rng.next() < 0.5 ? 1 : -1;
   const k = T.role === 'cruiser' ? 0.4 : 1;
   // a jink is sideways across the lance, with a hop for the roll to read; it stays on the plane
@@ -756,7 +757,7 @@ function evade(al: Alien, T: AlienType, s: ShipState, arena: Arena, rng: Rng, ev
 function coverFor(al: Alien, s: ShipState, bulwarks: readonly Bulwark[], rocks: readonly Rock[] = []): { x: number; z: number; r: number } | null {
   let best: { x: number; z: number; r: number } | null = null, bestD = Infinity;
   for (const b of bulwarks) {
-    const da = Math.hypot(b.x - al.x, b.z - al.z), ds = Math.hypot(b.x - s.x, b.z - s.z);
+    const da = dhypot(b.x - al.x, b.z - al.z), ds = dhypot(b.x - s.x, b.z - s.z);
     if (da > 75 || ds > 95 || ds < b.r + 12) continue;
     if (da < bestD) { bestD = da; best = b; }
   }
@@ -764,7 +765,7 @@ function coverFor(al: Alien, s: ShipState, bulwarks: readonly Bulwark[], rocks: 
   if (al.style.skulk && !best) {
     for (const b of rocks) {
       if (b.r < 1.6) continue;
-      const da = Math.hypot(b.x - al.x, b.z - al.z), ds = Math.hypot(b.x - s.x, b.z - s.z);
+      const da = dhypot(b.x - al.x, b.z - al.z), ds = dhypot(b.x - s.x, b.z - s.z);
       if (da > 60 || ds > 85 || ds < b.r + 14) continue;
       if (da < bestD) { bestD = da; best = b; }
     }
@@ -774,11 +775,11 @@ function coverFor(al: Alien, s: ShipState, bulwarks: readonly Bulwark[], rocks: 
 
 /** True if a bulwark stands between a hull and the ship. */
 export function blocked(x: number, y: number, z: number, s: ShipState, bulwarks: readonly Bulwark[]): boolean {
-  const dx = s.x - x, dz = s.z - z, L = Math.hypot(dx, dz) || 1;
+  const dx = s.x - x, dz = s.z - z, L = dhypot(dx, dz) || 1;
   for (const b of bulwarks) {
     if (y > b.r) continue;
     const t = clamp(((b.x - x) * dx + (b.z - z) * dz) / (L * L), 0, 1);
-    if (Math.hypot(x + dx * t - b.x, z + dz * t - b.z) < b.r * 0.9) return true;
+    if (dhypot(x + dx * t - b.x, z + dz * t - b.z) < b.r * 0.9) return true;
   }
   return false;
 }
@@ -846,9 +847,9 @@ export function provoke(al: Alien, events: GameEvent[]): void {
 
 /** A patrol's next waypoint: on along its beat, turning a little. */
 function nextLeg(al: Alien, rng: Rng): void {
-  const h = Math.atan2(-(al.az - al.z), al.ax - al.x) + rng.range(-0.8, 0.8);
-  al.ax = al.x + Math.cos(h) * PACING.patrolLeg;
-  al.az = al.z - Math.sin(h) * PACING.patrolLeg;
+  const h = datan2(-(al.az - al.z), al.ax - al.x) + rng.range(-0.8, 0.8);
+  al.ax = al.x + dcos(h) * PACING.patrolLeg;
+  al.az = al.z - dsin(h) * PACING.patrolLeg;
 }
 
 /** Modes a cloaking hull stays hidden in: everything but the attack itself. */
@@ -880,11 +881,11 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
     al.cloak = clamp(al.cloak + Math.sign(want - al.cloak) * CLOAK_RATE * dt, 0, 1);
   }
 
-  const dx = s.x - al.x, dz = s.z - al.z, d = Math.hypot(dx, dz) || 1;
+  const dx = s.x - al.x, dz = s.z - al.z, d = dhypot(dx, dz) || 1;
   const ux = dx / d, uz = dz / d; // toward the ship
-  const fx = Math.cos(s.heading), fz = -Math.sin(s.heading); // the ship's nose
-  const rx = Math.sin(s.heading), rz = Math.cos(s.heading); // the ship's starboard
-  const aim = Math.atan2(-dz, dx);
+  const fx = dcos(s.heading), fz = -dsin(s.heading); // the ship's nose
+  const rx = dsin(s.heading), rz = dcos(s.heading); // the ship's starboard
+  const aim = datan2(-dz, dx);
   /** Where the nose should point, if not along the velocity. */
   let faceTo: number | null = null;
 
@@ -905,7 +906,7 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
       } else if (ap === 'flank') {
         // round to the beam or the quarter on the side it came in, then in
         gx = s.x + (rx * al.slide * 0.85 - fx * 0.35) * range; gz = s.z + (rz * al.slide * 0.85 - fz * 0.35) * range;
-        if (Math.hypot(gx - al.x, gz - al.z) < 14) { engage(al, T, s, rng, arena); break; }
+        if (dhypot(gx - al.x, gz - al.z) < 14) { engage(al, T, s, rng, arena); break; }
       } else if (ap === 'intercept') {
         // onto your course: where you will be when it gets there
         const lead = clamp(d / (speed * 1.3), 0, 3);
@@ -913,8 +914,8 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
       }
       // a wingman holds its place on the leader while they close; otherwise it swims
       const lead = al.lead ? arena.aliens.find((o) => o.id === al.lead) : undefined;
-      if (lead && (lead.mode === 'approach' || lead.mode === 'patrol' || lead.mode === 'watch') && Math.hypot(lead.x - al.x, lead.z - al.z) < 70) {
-        const c = Math.cos(lead.face), n = -Math.sin(lead.face), side = al.slot % 2 ? 1 : -1, row = 1 + Math.floor((al.slot - 1) / 2);
+      if (lead && (lead.mode === 'approach' || lead.mode === 'patrol' || lead.mode === 'watch') && dhypot(lead.x - al.x, lead.z - al.z) < 70) {
+        const c = dcos(lead.face), n = -dsin(lead.face), side = al.slot % 2 ? 1 : -1, row = 1 + Math.floor((al.slot - 1) / 2);
         gx = lead.x - c * 9 * row - n * side * 8 * row; gz = lead.z - n * 9 * row + c * side * 8 * row;
         // ride the leader's velocity and close the gap to the slot, rather than chase it and lag
         const [px, pz] = detour(al, gx, gz);
@@ -930,7 +931,7 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
     // the arcade's patrols: their own beat across the sector, until they see you
     case 'patrol':
       steer(al, al.ax, cy, al.az, speed * 0.8, acc, dt, 6);
-      if (Math.hypot(al.ax - al.x, al.az - al.z) < 8) nextLeg(al, rng);
+      if (dhypot(al.ax - al.x, al.az - al.z) < 8) nextLeg(al, rng);
       if (d < seen || al.calm < 1) commit(al, events);
       else if (al.modeT <= 0) leave(al);
       break;
@@ -938,8 +939,8 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
     // looking you over from beyond gun range: holding off, or circling, then in (or away)
     case 'watch': {
       if (al.approach === 'circle') {
-        const a = Math.atan2(-(al.z - s.z), al.x - s.x) + al.slide * 0.5, R = PACING.standoff * 0.85;
-        steer(al, s.x + Math.cos(a) * R, cy, s.z - Math.sin(a) * R, speed * 1.2, acc, dt, 2);
+        const a = datan2(-(al.z - s.z), al.x - s.x) + al.slide * 0.5, R = PACING.standoff * 0.85;
+        steer(al, s.x + dcos(a) * R, cy, s.z - dsin(a) * R, speed * 1.2, acc, dt, 2);
       } else {
         steer(al, s.x - ux * PACING.standoff - uz * al.slide * 8 + wx, cy, s.z - uz * PACING.standoff + ux * al.slide * 8 + wz, speed, acc, dt, 8);
         faceTo = aim;
@@ -956,7 +957,7 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
     // someone else's fight (a skirmish, sim/encounters.ts): holding station on its own side, circling a little, until the ship comes close or hits anyone
     case 'brawl': {
       const a = al.age * 0.35 * al.slide;
-      steer(al, al.ax + Math.cos(a) * 5, cy, al.az + Math.sin(a) * 5, speed * 0.7, acc, dt, 3);
+      steer(al, al.ax + dcos(a) * 5, cy, al.az + dsin(a) * 5, speed * 0.7, acc, dt, 3);
       if (d < seen * 0.5 || al.calm < 1) provoke(al, events);
       break;
     }
@@ -975,12 +976,12 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
     case 'lane': {
       const L = al.lane ?? { v: speed * 0.9, turn: 0.5, accel: acc };
       const [px, pz] = detour(al, al.ax, al.az);
-      const want = Math.atan2(-(pz - al.z), px - al.x);
-      const sp = Math.hypot(al.vx, al.vz);
-      const cur = sp > 1 ? Math.atan2(-al.vz, al.vx) : al.face;
+      const want = datan2(-(pz - al.z), px - al.x);
+      const sp = dhypot(al.vx, al.vz);
+      const cur = sp > 1 ? datan2(-al.vz, al.vx) : al.face;
       const h = cur + clamp(angleDelta(cur, want), -L.turn * dt, L.turn * dt);
       const v = sp + clamp(L.v - sp, -L.accel * 1.6 * dt, L.accel * dt);
-      al.vx = Math.cos(h) * v; al.vz = -Math.sin(h) * v;
+      al.vx = dcos(h) * v; al.vz = -dsin(h) * v;
       al.vy += (cy - al.y) * dt;
       faceTo = h;
       break;
@@ -996,7 +997,7 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
       if (al.variant === 'picket') holdFormation(al, arena);
       const gx = s.x + fx * al.pass.ahead + rx * al.slide * al.pass.side + wx * 0.5, gz = s.z + fz * al.pass.ahead + rz * al.slide * al.pass.side + wz * 0.5;
       steer(al, gx, cy, gz, speed * 1.3, acc, dt, 4);
-      if (Math.hypot(gx - al.x, gz - al.z) < 9 || al.modeT <= 0) { al.mode = 'run'; al.modeT = 3.5; }
+      if (dhypot(gx - al.x, gz - al.z) < 9 || al.modeT <= 0) { al.mode = 'run'; al.modeT = 3.5; }
       break;
     }
     case 'run':
@@ -1014,7 +1015,7 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
         if (d < 7 || al.modeT <= 0 || (d < 22 && closing < 0)) { al.mode = 'extend'; al.modeT = 1.6; }
       } else if (T.tactic === 'ram') {
         // committed: straight on along its nose, bending only round what is in the way
-        const hx = Math.cos(al.face), hz = -Math.sin(al.face);
+        const hx = dcos(al.face), hz = -dsin(al.face);
         steer(al, al.x + hx * 60, cy, al.z + hz * 60, dash, acc * 2, dt, 0.1);
         if (al.modeT <= 0) { al.mode = 'extend'; al.modeT = 1.4; }
       } else if (T.tactic === 'hunt') {
@@ -1029,7 +1030,7 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
       }
       break;
     case 'extend': {
-      const sp = Math.hypot(al.vx, al.vz) || 1;
+      const sp = dhypot(al.vx, al.vz) || 1;
       steer(al, al.x + (al.vx / sp) * 30, cy, al.z + (al.vz / sp) * 30, dash, acc, dt);
       if (al.modeT <= 0) {
         // its part in the pack's play is over: its own hull again
@@ -1048,7 +1049,7 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
       if (al.modeT <= 0) p.go = true;
       if (!p.go) {
         const st = station(p, s);
-        const far = Math.hypot(st.x - al.x, st.z - al.z);
+        const far = dhypot(st.x - al.x, st.z - al.z);
         steer(al, st.x + wx * 0.4, cy, st.z + wz * 0.4, dash, acc * 1.3, dt, 5);
         // on station it turns its guns on you; on the way it flies its line
         if (far < 14) faceTo = aim;
@@ -1059,7 +1060,7 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
       if (p.role === 'hammer' || p.role === 'line') al.slide = p.off >= 0 ? 1 : -1;
       if (T.tactic === 'ram') {
         al.mode = 'run'; al.modeT = 1.6; al.face = aim;
-        al.vx = Math.cos(aim) * dash * 0.8; al.vz = -Math.sin(aim) * dash * 0.8;
+        al.vx = dcos(aim) * dash * 0.8; al.vz = -dsin(aim) * dash * 0.8;
       } else if (T.tactic === 'hunt') {
         al.mode = 'run'; al.modeT = 0; al.play = undefined;
       } else { al.mode = 'run'; al.modeT = 3.5; }
@@ -1072,7 +1073,7 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
       faceTo = aim;
       if (al.modeT <= 0 && Math.abs(angleDelta(al.face, aim)) < 0.2) {
         al.mode = 'run'; al.modeT = 1.6;
-        al.vx = Math.cos(al.face) * dash * 0.8; al.vz = -Math.sin(al.face) * dash * 0.8;
+        al.vx = dcos(al.face) * dash * 0.8; al.vz = -dsin(al.face) * dash * 0.8;
       }
       break;
 
@@ -1080,12 +1081,12 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
     case 'cover': {
       const b = coverFor(al, s, arena.bulwarks, arena.rocks);
       if (!b) { if (T.role === 'interceptor') { breakCover(al, T, rng); break; } al.mode = 'hold'; al.modeT = 3; break; }
-      const bx = b.x - s.x, bz = b.z - s.z, bd = Math.hypot(bx, bz) || 1;
+      const bx = b.x - s.x, bz = b.z - s.z, bd = dhypot(bx, bz) || 1;
       const gx = b.x + (bx / bd) * (b.r + al.r + 3), gz = b.z + (bz / bd) * (b.r + al.r + 3);
       steer(al, gx, cy, gz, dash, acc, dt);
       faceTo = aim;
       const hurt = al.hp < al.maxHp * 0.35;
-      if (al.modeT <= 0 && Math.hypot(gx - al.x, gz - al.z) < 6) {
+      if (al.modeT <= 0 && dhypot(gx - al.x, gz - al.z) < 6) {
         if (hurt && rng.next() < 0.5) al.modeT = 2;
         else { al.mode = 'peek'; al.modeT = T.tactic === 'snipe' ? 2.6 : 3.4; if (rng.next() < 0.4) al.slide = al.slide === 1 ? -1 : 1; }
       }
@@ -1094,7 +1095,7 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
     case 'peek': {
       const b = coverFor(al, s, arena.bulwarks, arena.rocks);
       if (!b) { if (T.role === 'interceptor') { breakCover(al, T, rng); break; } al.mode = 'hold'; al.modeT = 3; break; }
-      const bx = b.x - s.x, bz = b.z - s.z, bd = Math.hypot(bx, bz) || 1;
+      const bx = b.x - s.x, bz = b.z - s.z, bd = dhypot(bx, bz) || 1;
       const nx = bx / bd, nz = bz / bd, out = b.r + al.r + 5;
       steer(al, b.x + nx * b.r * 0.5 - nz * al.slide * out, cy, b.z + nz * b.r * 0.5 + nx * al.slide * out, dash, acc, dt);
       // the lancer turns side-on for its broadside
@@ -1109,9 +1110,9 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
     case 'hold':
     {
       // no cover in reach: circle you at its range, guns (or broadside) on you, and now and then reverse
-      const a = Math.atan2(-(al.z - s.z), al.x - s.x) + al.slide * 0.3;
+      const a = datan2(-(al.z - s.z), al.x - s.x) + al.slide * 0.3;
       // a slow circle, a little wide: it moves, but a cruiser is still a target, not a dodger
-      steer(al, s.x + Math.cos(a) * range * 1.1, cy, s.z - Math.sin(a) * range * 1.1, speed * 0.55, acc, dt, 2);
+      steer(al, s.x + dcos(a) * range * 1.1, cy, s.z - dsin(a) * range * 1.1, speed * 0.55, acc, dt, 2);
       faceTo = T.tactic === 'broadside' ? aim + (Math.PI / 2) * al.slide : aim;
       if (al.modeT <= 0) {
         al.slide = al.slide === 1 ? -1 : 1;
@@ -1123,7 +1124,7 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
 
     // the weaver
     case 'seek': {
-      const ax = al.ax - al.x, az = al.az - al.z, ad = Math.hypot(ax, az);
+      const ax = al.ax - al.x, az = al.az - al.z, ad = dhypot(ax, az);
       steer(al, al.ax, cy, al.az, dash, acc, dt, 3);
       if (ad < 1.4 && Math.abs(al.y) < 1.2) { al.mode = 'spin'; al.modeT = WEB_SPIN; }
       break;
@@ -1142,7 +1143,7 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
   if (al.mode !== 'cross') avoid(al, arena, dt);
   evade(al, T, s, arena, rng, events);
 
-  const sp = Math.hypot(al.vx, al.vy, al.vz), cap = al.mode === 'lane' ? Infinity : dash * 1.4;
+  const sp = dhypot(al.vx, al.vy, al.vz), cap = al.mode === 'lane' ? Infinity : dash * 1.4;
   if (sp > cap) { al.vx *= cap / sp; al.vy *= cap / sp; al.vz *= cap / sp; }
   al.x += al.vx * dt;
   al.y += al.vy * dt;
@@ -1155,8 +1156,8 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
   }
 
   // the nose: along the velocity, or where the tactic wants it; heavy hulls turn slowly
-  const hs = Math.hypot(al.vx, al.vz);
-  const want = faceTo ?? (hs > 1.5 ? Math.atan2(-al.vz, al.vx) : al.face);
+  const hs = dhypot(al.vx, al.vz);
+  const want = faceTo ?? (hs > 1.5 ? datan2(-al.vz, al.vx) : al.face);
   const rate = T.role === 'cruiser' || al.kind === 'freighter' ? 1.1 : 4.5;
   const turn = clamp(angleDelta(al.face, want), -rate * dt, rate * dt);
   al.face += turn;
@@ -1165,13 +1166,13 @@ export function moveAlien(al: Alien, s: ShipState, dt: number, arena: Arena, web
 
 /** An armed civilian's gun: a single aimed bolt, slowly, when it faces the ship inside range. */
 function civilFire(al: Alien, s: ShipState, t: number, shots: Shot[], bulwarks: readonly Bulwark[], rng: Rng, events: GameEvent[], p: Pressure): void {
-  const dx = s.x - al.x, dz = s.z - al.z, d = Math.hypot(dx, dz);
-  const aim = Math.atan2(-dz, dx);
+  const dx = s.x - al.x, dz = s.z - al.z, d = dhypot(dx, dz);
+  const aim = datan2(-dz, dx);
   if (d > FIRE_RANGE * 0.8 || Math.abs(angleDelta(al.face, aim)) > 0.45 || blocked(al.x, al.y, al.z, s, bulwarks)) { al.nextShot = t + 0.2; return; }
   al.nextShot = t + 1.5 * rng.range(0.85, 1.15);
   const sp = p.shotSpeed * 0.85, a = aim + (rng.next() - 0.5) * 2 * Math.max(0.08, p.spread);
   shots.push({
-    id: newId(), x: al.x, y: al.y, z: al.z, vx: Math.cos(a) * sp, vy: 0, vz: -Math.sin(a) * sp,
+    id: newId(), x: al.x, y: al.y, z: al.z, vx: dcos(a) * sp, vy: 0, vz: -dsin(a) * sp,
     life: 3.4, r: 0.45, faction: al.faction, hp: 0, seek: 0, split: 0, from: al.variant,
   });
   events.push({ type: 'enemyFire', x: al.x, y: al.y, z: al.z, faction: al.faction });
@@ -1184,9 +1185,9 @@ export function alienFire(al: Alien, s: ShipState, t: number, shots: Shot[], bul
   if (T.fire === 'none' || al.fleeing || al.mode === 'approach' || al.mode === 'patrol' || al.mode === 'watch' || al.mode === 'brawl' || al.mode === 'drift' || al.ward || t < al.nextShot) return;
   // a cloaked hull decloaks before it fires: the shimmer is the warning
   if (al.cloak > 0.25) { al.nextShot = t + 0.1; return; }
-  const dx = s.x - al.x, dz = s.z - al.z, d = Math.hypot(dx, dz);
+  const dx = s.x - al.x, dz = s.z - al.z, d = dhypot(dx, dz);
   if (d > FIRE_RANGE * al.rgK) { al.nextShot = t + 0.4; return; }
-  const aim = Math.atan2(-dz, dx);
+  const aim = datan2(-dz, dx);
   const nose = Math.abs(angleDelta(al.face, aim));
   const ready = (() => {
     switch (T.tactic) {
@@ -1207,14 +1208,14 @@ export function alienFire(al: Alien, s: ShipState, t: number, shots: Shot[], bul
   // fire from altitude comes down onto the plane where the ship is
   const drop = (speed: number) => clamp(-al.y / Math.max(0.3, d / speed), -speed * 0.8, speed * 0.8);
   const shot = (a: number, speed = sp, extra: Partial<Shot> = {}) => shots.push({
-    id: newId(), x: al.x, y: al.y, z: al.z, vx: Math.cos(a) * speed, vy: drop(speed), vz: -Math.sin(a) * speed,
+    id: newId(), x: al.x, y: al.y, z: al.z, vx: dcos(a) * speed, vy: drop(speed), vz: -dsin(a) * speed,
     life: 3.4, r: 0.45, faction: al.faction, hp: 0, seek: 0, split, from: al.variant, ...extra,
   });
   switch (T.fire) {
     case 'fan': {
       // aimed where the ship will be when the shot gets there, by the sky's share (Mods.aim)
       const ahead = (d / sp) * p.aim;
-      const a = (p.aim ? Math.atan2(-(s.z + s.vz * ahead - al.z), s.x + s.vx * ahead - al.x) : aim) + (rng.next() - 0.5) * 2 * p.spread;
+      const a = (p.aim ? datan2(-(s.z + s.vz * ahead - al.z), s.x + s.vx * ahead - al.x) : aim) + (rng.next() - 0.5) * 2 * p.spread;
       for (let i = 0; i < al.shots; i++) shot(a + (i - (al.shots - 1) / 2) * 0.2);
       break;
     }
@@ -1222,15 +1223,15 @@ export function alienFire(al: Alien, s: ShipState, t: number, shots: Shot[], bul
       const lead = d / sp;
       for (let i = 0; i < al.shots; i++) {
         const k = Math.max(0.55, p.aim + 0.15);
-        shot(Math.atan2(-(s.z + s.vz * lead * k - al.z), s.x + s.vx * lead * k - al.x) + (rng.next() - 0.5) * 2 * p.spread + (i - (al.shots - 1) / 2) * 0.12);
+        shot(datan2(-(s.z + s.vz * lead * k - al.z), s.x + s.vx * lead * k - al.x) + (rng.next() - 0.5) * 2 * p.spread + (i - (al.shots - 1) / 2) * 0.12);
       }
       break;
     }
     case 'burst':
       for (const side of [-1, 1]) {
         shots.push({
-          id: newId(), x: al.x + Math.sin(al.face) * side * al.r * 0.5, y: al.y, z: al.z + Math.cos(al.face) * side * al.r * 0.5,
-          vx: Math.cos(al.face) * sp * 1.15, vy: drop(sp * 1.15), vz: -Math.sin(al.face) * sp * 1.15, life: 2.8, r: 0.45,
+          id: newId(), x: al.x + dsin(al.face) * side * al.r * 0.5, y: al.y, z: al.z + dcos(al.face) * side * al.r * 0.5,
+          vx: dcos(al.face) * sp * 1.15, vy: drop(sp * 1.15), vz: -dsin(al.face) * sp * 1.15, life: 2.8, r: 0.45,
           faction: al.faction, hp: 0, seek: 0, split, from: al.variant,
         });
       }
@@ -1252,7 +1253,7 @@ export function alienFire(al: Alien, s: ShipState, t: number, shots: Shot[], bul
 export function stepBeam(al: { x: number; z: number; beamT: number; beamAng: number }, s: ShipState, dt: number, k = 1): void {
   if (al.beamT <= 0) return;
   al.beamT = Math.max(0, al.beamT - dt);
-  const want = Math.atan2(-(s.z - al.z), s.x - al.x);
+  const want = datan2(-(s.z - al.z), s.x - al.x);
   const rate = (al.beamT > BEAM_FIRE ? BEAM_TRACK : BEAM_SWEEP) * k;
   al.beamAng += clamp(angleDelta(al.beamAng, want), -rate * dt, rate * dt);
 }
@@ -1262,9 +1263,9 @@ export const beamLive = (b: { beamT: number }) => b.beamT > 0 && b.beamT <= BEAM
 
 /** Shortest distance from (px, pz) to a ray from (x, z) at angle a, length len. */
 export function rayDist(px: number, pz: number, x: number, z: number, a: number, len: number): number {
-  const dx = Math.cos(a), dz = -Math.sin(a);
+  const dx = dcos(a), dz = -dsin(a);
   const t = clamp((px - x) * dx + (pz - z) * dz, 0, len);
-  return Math.hypot(px - (x + dx * t), pz - (z + dz * t));
+  return dhypot(px - (x + dx * t), pz - (z + dz * t));
 }
 
 export function moveShots(shots: Shot[], s: ShipState, dt: number): void {
@@ -1272,16 +1273,16 @@ export function moveShots(shots: Shot[], s: ShipState, dt: number): void {
     const b = shots[i]!;
     if (b.seek) {
       // plasma steers after the ship, and down onto its plane
-      const sp = Math.hypot(b.vx, b.vz);
-      let a = Math.atan2(-b.vz, b.vx);
-      a += clamp(angleDelta(a, Math.atan2(-(s.z - b.z), s.x - b.x)), -b.seek * dt, b.seek * dt);
-      b.vx = Math.cos(a) * sp; b.vz = -Math.sin(a) * sp;
+      const sp = dhypot(b.vx, b.vz);
+      let a = datan2(-b.vz, b.vx);
+      a += clamp(angleDelta(a, datan2(-(s.z - b.z), s.x - b.x)), -b.seek * dt, b.seek * dt);
+      b.vx = dcos(a) * sp; b.vz = -dsin(a) * sp;
       b.vy += clamp(-b.y * 2 - b.vy, -12 * dt, 12 * dt);
     }
     if (b.split > 0 && (b.split -= dt) <= 0) {
       // Thren shards break in three
-      const sp = Math.hypot(b.vx, b.vz), a = Math.atan2(-b.vz, b.vx);
-      for (const o of [-0.45, 0.45]) shots.push({ ...b, id: newId(), split: 0, vx: Math.cos(a + o) * sp, vz: -Math.sin(a + o) * sp });
+      const sp = dhypot(b.vx, b.vz), a = datan2(-b.vz, b.vx);
+      for (const o of [-0.45, 0.45]) shots.push({ ...b, id: newId(), split: 0, vx: dcos(a + o) * sp, vz: -dsin(a + o) * sp });
       b.split = 0;
     }
     b.x += b.vx * dt;

@@ -6,6 +6,7 @@ import { lockLifted, paintAt } from './postjump';
 import type { World } from './world';
 import { courseGuide } from './nav';
 import { lessonOf } from './tutor';
+import { datan2, dhypot } from '../core/dmath';
 
 // ── the guide ─────────────────────────────────────────────────────────────
 // What the navigation strip reads: where to go, and who is where, as a bearing
@@ -65,7 +66,7 @@ export interface Fix {
 
 /** Where a point lies from the ship: its bearing off the nose and how far. */
 export function fix(sx: number, sz: number, heading: number, x: number, z: number): Fix {
-  return { rel: angleDelta(heading, Math.atan2(-(z - sz), x - sx)), dist: Math.hypot(x - sx, z - sz) };
+  return { rel: angleDelta(heading, datan2(-(z - sz), x - sx)), dist: dhypot(x - sx, z - sz) };
 }
 
 /** The one thing to go to now: the course she set on the Navigation screen (sim/nav.ts), else the story's objective (storyTarget). */
@@ -115,7 +116,7 @@ export function storyTarget(world: World): Guide | null {
       const poi = world.areaJobWaits ? places.find((p) => p.kind === 'poi' && p.x === here.x && p.z === here.z) : undefined;
       if (poi) return { kind: 'story', name: poi.name, x: poi.x, z: poi.z, r: AREA_ARRIVED, sym: here.sym };
       // a dock that is the place itself (Kellern's fuel dock): the title names it, so the marker stays on it, not on the gate behind (owner, 11 December 2026)
-      if (world.areaJobWaits && port && Math.hypot(port.x - here.x, port.z - here.z) < here.r) return { kind: 'port', name: port.name, x: port.x, z: port.z, r: port.r };
+      if (world.areaJobWaits && port && dhypot(port.x - here.x, port.z - here.z) < here.r) return { kind: 'port', name: port.name, x: port.x, z: port.z, r: port.r };
     }
     // a hub whose next step is at its dock (Halden's Reach opens at Kellern's fuel dock): the dock is the course until it is done
     const need = bk.def.hub?.needs.find((n) => !n.flags.some((f) => world.flags.has(f)));
@@ -162,19 +163,19 @@ export function inFight(world: World): boolean {
   if (!world.alive) return false;
   if (world.alert() === 'red') return true;
   const s = world.ship, b = world.command.boss;
-  if (b && !b.arriving && !b.leaving && b.cloak < 0.5 && Math.hypot(b.x - s.x, b.z - s.z) < FIGHT_RANGE * 2) return true;
+  if (b && !b.arriving && !b.leaving && b.cloak < 0.5 && dhypot(b.x - s.x, b.z - s.z) < FIGHT_RANGE * 2) return true;
   for (const a of world.aliens) {
     if (cloaked(a) || a.fleeing || a.ward || ALIEN_TYPES[a.kind].fire === 'none') continue;
-    if (Math.hypot(a.x - s.x, a.z - s.z) < FIGHT_RANGE) return true;
+    if (dhypot(a.x - s.x, a.z - s.z) < FIGHT_RANGE) return true;
   }
   return false;
 }
 
 /** The ship's speed along its own track (units/s) and the bearing it is actually moving on, off the nose; null when nearly still. */
 export function track(world: World): { speed: number; rel: number; frac: number } | null {
-  const s = world.ship, v = Math.hypot(s.vx, s.vz), top = topSpeed(world.hull);
+  const s = world.ship, v = dhypot(s.vx, s.vz), top = topSpeed(world.hull);
   if (v < top * 0.08) return null;
-  return { speed: v, rel: angleDelta(s.heading, Math.atan2(-s.vz, s.vx)), frac: Math.min(1, v / top) };
+  return { speed: v, rel: angleDelta(s.heading, datan2(-s.vz, s.vx)), frac: Math.min(1, v / top) };
 }
 
 /** A bearing in words: "ahead", "30° left", "behind". Degrees in fives, so the number does not flicker. */

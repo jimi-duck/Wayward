@@ -9,6 +9,7 @@ import { stageAnchor } from './sites';
 import type { Encounter } from './encounters';
 import type { Rng } from './rng';
 import type { World } from './world';
+import { dcos, dhypot, dsin } from '../core/dmath';
 
 // ── the stage ─────────────────────────────────────────────────────────────
 // One situation (content/situations.ts) played in the sortie. The world makes
@@ -95,7 +96,7 @@ export class Stage {
     const b = w.bk!;
     this.sx = w.ship.x; this.sz = w.ship.z;
     this.lx = b.lane.x; this.lz = b.lane.z;
-    this.len = Math.hypot(this.lx - this.sx, this.lz - this.sz) || 1;
+    this.len = dhypot(this.lx - this.sx, this.lz - this.sz) || 1;
     // the port sits to one side of the line; the site takes the other (sim/sites.ts: the sky's feature is laid here too)
     // ...or, in a hub system, the place she flew into (its old stop's job, met in person)
     const at0 = place ?? stageAnchor(at, { x: this.sx, z: this.sz }, { x: this.lx, z: this.lz }, b.port);
@@ -111,7 +112,7 @@ export class Stage {
     const { ux, uz } = this.dir();
     return ((x - this.sx) * ux + (z - this.sz) * uz) / this.len;
   }
-  private dist(w: World): number { return Math.hypot(w.ship.x - this.x, w.ship.z - this.z); }
+  private dist(w: World): number { return dhypot(w.ship.x - this.x, w.ship.z - this.z); }
 
   // ── ships ──────────────────────────────────────────────────────────────
   private spawn(w: World, a: ActorSpec): void {
@@ -130,7 +131,7 @@ export class Stage {
         x = w.ship.x - ux * 190 + rng.range(-20, 20); z = w.ship.z - uz * 190 + rng.range(-20, 20); hx = x; hz = z;
       } else {
         const r = Math.min(30, (a.ring ?? 20) * 0.5) * (a.n > 1 ? 1 : 0.4);
-        x = this.x + Math.cos(k) * r; z = this.z + Math.sin(k) * r; hx = x; hz = z;
+        x = this.x + dcos(k) * r; z = this.z + dsin(k) * r; hx = x; hz = z;
       }
       const al = w.spawnHostile(a.variant, { x, y: w.rng.range(-1.5, 1.5), z }, null, true);
       al.canCloak = false; al.cloak = 0;
@@ -224,7 +225,7 @@ export class Stage {
     // done and gone
     if (this.result) {
       const s = w.ship;
-      for (const a of this.alive(w)) if (a.ward && Math.hypot(a.x - s.x, a.z - s.z) > GONE && near > GONE) w.aliens.splice(w.aliens.indexOf(a), 1);
+      for (const a of this.alive(w)) if (a.ward && dhypot(a.x - s.x, a.z - s.z) > GONE && near > GONE) w.aliens.splice(w.aliens.indexOf(a), 1);
     }
   }
 
@@ -302,7 +303,7 @@ export class Stage {
     } else if (g.kind === 'follow') {
       const lead = this.leader(w);
       if (!lead) return this.finish(w, 'lost');
-      const dl = Math.hypot(lead.x - s.x, lead.z - s.z);
+      const dl = dhypot(lead.x - s.x, lead.z - s.z);
       if (dl < FOLLOW_R) { this.hold += dt; this.out = 0; } else this.out += dt;
       if (this.out > LOST_AFTER) return this.finish(w, 'lost');
       if (this.hold >= g.hold) return this.finish(w, 'won');
@@ -349,7 +350,7 @@ export class Stage {
       const W = a.ward;
       if (!W || this.run?.owns(a)) continue;
       a.mode = 'drift';
-      const dx = s.x - a.x, dz = s.z - a.z, d = Math.hypot(dx, dz) || 1;
+      const dx = s.x - a.x, dz = s.z - a.z, d = dhypot(dx, dz) || 1;
       const ph = i * 2.1;
       switch (W.act) {
         case 'hold':
@@ -358,27 +359,27 @@ export class Stage {
           break;
         case 'orbit': {
           const th = now * 0.25 + ph;
-          a.ax = s.x + Math.cos(th) * W.ring; a.az = s.z + Math.sin(th) * W.ring;
+          a.ax = s.x + dcos(th) * W.ring; a.az = s.z + dsin(th) * W.ring;
           break;
         }
         case 'follow':
-          a.ax = s.x - ux * W.ring + Math.cos(ph) * 14; a.az = s.z - uz * W.ring + Math.sin(ph) * 14;
+          a.ax = s.x - ux * W.ring + dcos(ph) * 14; a.az = s.z - uz * W.ring + dsin(ph) * 14;
           break;
         case 'lead': {
           // keeps on towards the lane, but waits when the ship falls behind; the rest of a convoy keep station on it
           if (a === lead) {
             const wait = !this.taken || d > FOLLOW_R * 0.9;
-            const past = Math.hypot(this.lx - a.x, this.lz - a.z) < 60;
-            a.ax = wait || past ? a.x : a.x + (this.lx - a.x) * 0.08 + Math.sin(a.age * 0.2) * 4;
+            const past = dhypot(this.lx - a.x, this.lz - a.z) < 60;
+            a.ax = wait || past ? a.x : a.x + (this.lx - a.x) * 0.08 + dsin(a.age * 0.2) * 4;
             a.az = wait || past ? a.z : a.z + (this.lz - a.z) * 0.08;
-          } else if (lead) { a.ax = lead.x - ux * (14 + i * 6) + Math.cos(ph) * 10; a.az = lead.z - uz * (14 + i * 6) + Math.sin(ph) * 10; }
+          } else if (lead) { a.ax = lead.x - ux * (14 + i * 6) + dcos(ph) * 10; a.az = lead.z - uz * (14 + i * 6) + dsin(ph) * 10; }
           break;
         }
         case 'patrol': {
           // sweeps the site on a ring, slow and steady, each hull on its own phase
           const th = now * 0.22 * (i % 2 ? -1 : 1) + ph;
           const r = W.ring + (i % 3) * 22;
-          a.ax = this.x + Math.cos(th) * r; a.az = this.z + Math.sin(th) * r;
+          a.ax = this.x + dcos(th) * r; a.az = this.z + dsin(th) * r;
           break;
         }
         case 'pass':

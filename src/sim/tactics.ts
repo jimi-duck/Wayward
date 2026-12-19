@@ -2,6 +2,7 @@ import { angleDelta } from '../core/math';
 import type { Alien } from './enemies';
 import type { Rng } from './rng';
 import type { ShipState } from './ship';
+import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 
 // ── the pack ──────────────────────────────────────────────────────────────
 // Light hulls in a fight do not take turns at you: the pack calls a play.
@@ -74,7 +75,7 @@ export function station(p: Part, s: ShipState): { x: number; z: number } {
   const a = s.heading + p.ang + (d.spin ? d.spin * t : 0);
   const R = p.R * (d.close ? 1 - d.close * Math.min(1, t / d.set) : 1);
   // led by the ship's drift, so a member holds its place on a moving ship instead of trailing it
-  return { x: s.x + s.vx * 0.6 + Math.cos(a) * R, z: s.z + s.vz * 0.6 - Math.sin(a) * R };
+  return { x: s.x + s.vx * 0.6 + dcos(a) * R, z: s.z + s.vz * 0.6 - dsin(a) * R };
 }
 
 export class Pack {
@@ -95,19 +96,19 @@ export class Pack {
       const ms = this.members.map((id) => aliens.find((a) => a.id === id)!);
       if (!ms.length) { this.end(rng); return; }
       if (!ms[0]!.play!.go) {
-        const ready = ms.every((a) => { const p = station(a.play!, s); return Math.hypot(p.x - a.x, p.z - a.z) < 12; });
+        const ready = ms.every((a) => { const p = station(a.play!, s); return dhypot(p.x - a.x, p.z - a.z) < 12; });
         if (ready || this.t >= PLAYS[this.play].set) for (const a of ms) a.play!.go = true;
       }
       return;
     }
     if ((this.next -= dt) > 0) return;
-    const pool = aliens.filter((a) => draftable(a) && Math.hypot(a.x - s.x, a.z - s.z) < PACK.reach);
+    const pool = aliens.filter((a) => draftable(a) && dhypot(a.x - s.x, a.z - s.z) < PACK.reach);
     if (pool.length < 2) { this.next = 0.5; return; }
     const id = this.pick(pool.length, rng);
     if (!id) { this.next = 0.5; return; }
     const def = PLAYS[id];
     // the nearest hulls are drafted; the rest carry on as they were
-    pool.sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z));
+    pool.sort((a, b) => dhypot(a.x - s.x, a.z - s.z) - dhypot(b.x - s.x, b.z - s.z));
     const ms = pool.slice(0, def.max);
     this.cast(id, ms, s, rng);
     for (const a of ms) { a.mode = 'muster'; a.modeT = def.set + 4; a.peeks = 0; }
@@ -142,7 +143,7 @@ export class Pack {
       // the line out ahead, abreast across your course
       for (let i = 0; i < n; i++) {
         const lat = (i - (n - 1) / 2) * 10;
-        slots.push({ role: 'line', ang: Math.atan2(lat, 55), R: Math.hypot(55, lat), off: lat * 0.5 });
+        slots.push({ role: 'line', ang: datan2(lat, 55), R: dhypot(55, lat), off: lat * 0.5 });
       }
     }
     // greedy: the member nearest each slot takes it
@@ -151,7 +152,7 @@ export class Pack {
       const want = s.heading + sl.ang;
       let bi = 0, bd = Infinity;
       left.forEach((a, i) => {
-        const d = Math.abs(angleDelta(want, Math.atan2(-(a.z - s.z), a.x - s.x)));
+        const d = Math.abs(angleDelta(want, datan2(-(a.z - s.z), a.x - s.x)));
         if (d < bd) { bd = d; bi = i; }
       });
       const a = left.splice(bi, 1)[0]!;

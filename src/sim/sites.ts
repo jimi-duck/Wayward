@@ -3,6 +3,7 @@ import { Rng } from './rng';
 import type { EncounterId } from './encounters';
 import type { SortieDef } from './breakout';
 import type { Space } from './space';
+import { datan2, dhypot } from '../core/dmath';
 
 // ── Story's sites ─────────────────────────────────────────────────────────
 // Story does not compose in flight: it lays a sortie's space by hand, from the
@@ -47,7 +48,7 @@ export function siteFor(def: SortieDef): Site | null {
 
 /** The unit vectors along the course (from the start to the Jump Gate) and to its right, and its length. */
 function frame(from: { x: number; z: number }, to: { x: number; z: number }) {
-  const dx = to.x - from.x, dz = to.z - from.z, len = Math.hypot(dx, dz) || 1;
+  const dx = to.x - from.x, dz = to.z - from.z, len = dhypot(dx, dz) || 1;
   const fx = dx / len, fz = dz / len;
   return { fx, fz, rx: -fz, rz: fx, len };
 }
@@ -106,7 +107,7 @@ export function laySortie(space: Space, def: SortieDef, from: { x: number; z: nu
     const r = (exp.n ? NAMED[exp.n]!.radius : undefined) ?? (d.size[0] + d.size[1]) / 2;
     const at = anchor ?? placeAnchor(def.system, r, from, to, port);
     // a far feature (a convoy crossing the sky) is seen on a bearing: the one toward the place it stands for
-    space.place(exp.s, at.x, at.z, { r, named: exp.n, still: true, bearing: Math.atan2(-(at.z - from.z), at.x - from.x) });
+    space.place(exp.s, at.x, at.z, { r, named: exp.n, still: true, bearing: datan2(-(at.z - from.z), at.x - from.x) });
     laid = { x: at.x, z: at.z, r, feature: exp.s, named: exp.n };
     taken.push({ x: at.x, z: at.z, r });
   }
@@ -123,7 +124,7 @@ export function laySortie(space: Space, def: SortieDef, from: { x: number; z: nu
       const along = len * rng.range(0.5, 0.9), off = r + 260 + rng.range(0, 260) + tries * 40;
       const side = tries % 2 ? -flip : flip;
       const x = from.x + fx * along + rx * side * off, z = from.z + fz * along + rz * side * off;
-      if (taken.some((t) => Math.hypot(t.x - x, t.z - z) < t.r + r + 60)) continue;
+      if (taken.some((t) => dhypot(t.x - x, t.z - z) < t.r + r + 60)) continue;
       space.place(id, x, z, { r, still: true });
       taken.push({ x, z, r });
       flip = -flip;

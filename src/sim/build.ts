@@ -7,6 +7,7 @@ import { HZ, PX } from './tuning';
 import { PACING } from './pacing';
 import { budgets, feelBudgets } from './budgets';
 import { midSentence, t } from '../i18n';
+import { dpow } from '../core/dmath';
 
 // ── the build ─────────────────────────────────────────────────────────────
 // What the player has made of the ship: a level per upgrade id (each card
@@ -21,7 +22,7 @@ export type Levels = Record<string, number>;
  * end): half for the first, a tenth less with each one after. So the tenth extra level is still worth fitting, but a
  * ship cannot out-build the caps by buying one thing for ever.
  */
-export const overhaul = (k: number): number => 0.5 * 0.9 ** (k - 1);
+export const overhaul = (k: number): number => 0.5 * dpow(0.9, k - 1);
 
 /** Apply level `lv` of a ladder written to `max`: in full up to it, at the `overhaul` share beyond. */
 export function applyLevel(s: Stats, apply: (s: Stats, lv: number) => void, lv: number, max: number): void {

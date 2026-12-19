@@ -3,6 +3,7 @@ import { UPGRADE, upgradeText } from '../content/upgrades';
 import { ARCADE_PRICE, FITTING, NODE, STOCK, STORY_PRICE, WEB, type WebNode } from '../content/web';
 import { budgets, overBy } from './budgets';
 import { available, branchLevels, gains, type Levels } from './build';
+import { dpow } from '../core/dmath';
 
 // ── the refit bay: what can be fitted, what it costs, what it leaves ──────
 // The rules over content/web.ts. Building happens only in the bay: in the Arcade mode it opens by itself once a price of Krail is aboard
@@ -83,7 +84,7 @@ export function cost(id: string, lv: number, arcade: boolean, levels: Levels = {
   if (arcade) return ARCADE_PRICE;
   const P = STORY_PRICE, part = FITTING[id] !== undefined;
   const base = part ? P.fitting : P.tier[Math.min(node.tier, P.tier.length - 1)]! * (node.price ?? 1);
-  return Math.max(5, Math.round((base * (part ? P.fittingGrowth : P.growth) ** (lv - 1) * (1 + P.ship * built(levels))) / 5) * 5);
+  return Math.max(5, Math.round((base * dpow(part ? P.fittingGrowth : P.growth, lv - 1) * (1 + P.ship * built(levels))) / 5) * 5);
 }
 
 export { budgets, overBy } from './budgets';

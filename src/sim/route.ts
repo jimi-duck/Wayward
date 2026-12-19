@@ -1,5 +1,6 @@
 import type { Obstacle } from './recovery';
 import { SHIP_R } from './tuning';
+import { dhypot } from '../core/dmath';
 
 // ── the autopilot's route ─────────────────────────────────────────────────
 // The autopilot's fan (sim/autopilot.ts) sees a few seconds ahead; in a thick field that is not enough, and
@@ -54,7 +55,7 @@ function pop(): number {
  * (clamped to HALF from her). Null when no way is found.
  */
 export function planRoute(sx: number, sz: number, gx: number, gz: number, goalR: number, obs: readonly Obstacle[]): Route | null {
-  const gd = Math.hypot(gx - sx, gz - sz);
+  const gd = dhypot(gx - sx, gz - sz);
   // the grid's centre: halfway to the goal, but never so far that she falls off it
   const reach = Math.min(gd / 2, HALF - CELL * 4);
   const ox = sx + ((gx - sx) / (gd || 1)) * reach - HALF, oz = sz + ((gz - sz) / (gd || 1)) * reach - HALF;
@@ -66,7 +67,7 @@ export function planRoute(sx: number, sz: number, gx: number, gz: number, goalR:
     if (ci < -reachC || cj < -reachC || ci >= N + reachC || cj >= N + reachC) continue;
     for (let j = Math.max(0, cj - reachC); j <= Math.min(N - 1, cj + reachC); j++) {
       for (let i = Math.max(0, ci - reachC); i <= Math.min(N - 1, ci + reachC); i++) {
-        const d = Math.hypot(ox + (i + 0.5) * CELL - o.x, oz + (j + 0.5) * CELL - o.z), k = j * N + i;
+        const d = dhypot(ox + (i + 0.5) * CELL - o.x, oz + (j + 0.5) * CELL - o.z), k = j * N + i;
         if (d < hard) cost[k] = Infinity;
         else if (d < soft) cost[k] = Math.max(cost[k]!, 1 + 3 * (1 - (d - hard) / SOFT));
       }
@@ -78,7 +79,7 @@ export function planRoute(sx: number, sz: number, gx: number, gz: number, goalR:
   cost[start] = 1;
   const goalCell = cellOf(gx, gz);
   // a goal off the grid is reached from its edge: each edge cell costs its straight distance on to the goal
-  const toGoal = (k: number) => Math.hypot(ox + ((k % N) + 0.5) * CELL - gx, oz + (Math.floor(k / N) + 0.5) * CELL - gz);
+  const toGoal = (k: number) => dhypot(ox + ((k % N) + 0.5) * CELL - gx, oz + (Math.floor(k / N) + 0.5) * CELL - gz);
   dist.fill(Infinity); shut.fill(0); from.fill(-1); heap.length = 0;
   dist[start] = 0; push(start, toGoal(start));
   let end = -1, endCost = Infinity;

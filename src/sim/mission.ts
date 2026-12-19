@@ -5,6 +5,7 @@ import { leave, type Alien } from './enemies';
 import { topSpeed } from './ship';
 import { stealthOf } from './rules';
 import type { World } from './world';
+import { dcos, dhypot, dsin } from '../core/dmath';
 
 // ── missions ──────────────────────────────────────────────────────────────
 // The goals a situation can ask beyond reaching, following and watching
@@ -174,7 +175,7 @@ export class Run {
       return { x: w.ship.x + ux * d - uz * k, z: w.ship.z + uz * d + ux * k };
     }
     const r = (a.ring ?? 70) * (0.6 + w.rng.range(0, 0.5)), th = (i / Math.max(1, n)) * Math.PI * 2 + w.rng.range(0, 0.7);
-    return { x: x + Math.cos(th) * r, z: z + Math.sin(th) * r };
+    return { x: x + dcos(th) * r, z: z + dsin(th) * r };
   }
 
   private foe(w: World, a: ActorSpec): void {
@@ -279,7 +280,7 @@ export class Run {
         const n = g.caches ?? 4, a0 = (hash(d.id) % 628) / 100;
         for (let i = 0; i < n; i++) {
           const th = a0 + (i / n) * Math.PI * 2 + w.rng.range(-0.3, 0.3), r = CACHE_RING[0] + ((i * 37) % 100) / 100 * (CACHE_RING[1] - CACHE_RING[0]);
-          this.points.push({ x: x + Math.cos(th) * r, z: z + Math.sin(th) * r, on: true });
+          this.points.push({ x: x + dcos(th) * r, z: z + dsin(th) * r, on: true });
         }
         this.maxReads = n;
         break;
@@ -325,10 +326,10 @@ export class Run {
   private destroy(w: World): Verdict {
     // a hull she hurt that runs and keeps running is driven off: far enough away, it is gone and the job goes on without it
     // (only while she is still at the job: leaving it behind is not a win)
-    const here = Math.hypot(w.ship.x - this.site.x, w.ship.z - this.site.z) < STAY_R;
+    const here = dhypot(w.ship.x - this.site.x, w.ship.z - this.site.z) < STAY_R;
     for (const f of this.foes) {
       const i = w.aliens.indexOf(f);
-      if (here && i >= 0 && f.fleeing && f.hp < f.maxHp && Math.hypot(f.x - w.ship.x, f.z - w.ship.z) > DRIVEN_OFF) w.aliens.splice(i, 1);
+      if (here && i >= 0 && f.fleeing && f.hp < f.maxHp && dhypot(f.x - w.ship.x, f.z - w.ship.z) > DRIVEN_OFF) w.aliens.splice(i, 1);
     }
     this.foes = this.alive(w, this.foes);
     // the one that holds the rest together
@@ -353,7 +354,7 @@ export class Run {
       return 'lost';
     }
     // a run for the gate: through it, it is out of reach
-    if (this.goal.run && this.state === 'on' && Math.hypot(tg.x - w.bk!.lane.x, tg.z - w.bk!.lane.z) < GATE_OUT) {
+    if (this.goal.run && this.state === 'on' && dhypot(tg.x - w.bk!.lane.x, tg.z - w.bk!.lane.z) < GATE_OUT) {
       // it jumps where she can see it, as traffic does (owner, 17 December 2026: a ship she was chasing simply disappeared)
       w.events.push({ type: 'hullJumped', x: tg.x, z: tg.z });
       w.aliens.splice(w.aliens.indexOf(tg), 1);
@@ -371,16 +372,16 @@ export class Run {
       } else {
         // a fleeing target keeps away from the ship, inside the sector; a runner holds its course
         if (this.def.goal.pace) {
-          const s = w.ship, dx = tg.x - s.x, dz = tg.z - s.z, d = Math.hypot(dx, dz) || 1;
+          const s = w.ship, dx = tg.x - s.x, dz = tg.z - s.z, d = dhypot(dx, dz) || 1;
           let gx = tg.x + (dx / d) * 160, gz = tg.z + (dz / d) * 160;
-          const cx = this.site.x, cz = this.site.z, off = Math.hypot(gx - cx, gz - cz);
+          const cx = this.site.x, cz = this.site.z, off = dhypot(gx - cx, gz - cz);
           if (off > 420) { gx = cx + ((gx - cx) / off) * 420 - (dz / d) * 120; gz = cz + ((gz - cz) / off) * 420 + (dx / d) * 120; }
           tg.ax = gx; tg.az = gz;
         } else { tg.ax = W.hx; tg.az = W.hz; }
       }
     }
     if (this.state === 'disabled') {
-      const s = w.ship, d = Math.hypot(tg.x - s.x, tg.z - s.z);
+      const s = w.ship, d = dhypot(tg.x - s.x, tg.z - s.z);
       if (d < TOW_R && w.stageSlow()) this.hold += dt; else this.hold = Math.max(0, this.hold - dt * 0.5);
       this.progress = Math.min(1, this.hold / TOW_HOLD);
       this.status = d < TOW_R ? t('Taking her in tow') : t('Disabled · close in and hold');
@@ -398,7 +399,7 @@ export class Run {
     this.waveOn(w);
     this.foes = this.alive(w, this.foes);
     let near = 0;
-    for (const f of this.foes) if (Math.hypot(f.x - rig.x, f.z - rig.z) < CHEW_R) near++;
+    for (const f of this.foes) if (dhypot(f.x - rig.x, f.z - rig.z) < CHEW_R) near++;
     if (near) {
       rig.hp -= CHEW * near * dt * (rig.maxHp / this.startHp) * (this.startHp / 40);
       if (rig.hp <= 0) { w.wreck(rig); return 'lost'; }
@@ -425,8 +426,8 @@ export class Run {
     let cx = 0, cz = 0;
     for (const a of this.fleet) { cx += a.x; cz += a.z; }
     cx /= this.fleet.length; cz /= this.fleet.length;
-    const gd = Math.hypot(gate.x - cx, gate.z - cz) || 1, gx = (gate.x - cx) / gd, gz = (gate.z - cz) / gd;
-    const wait = Math.hypot(s.x - cx, s.z - cz) > FLEET_WAIT;
+    const gd = dhypot(gate.x - cx, gate.z - cz) || 1, gx = (gate.x - cx) / gd, gz = (gate.z - cz) / gd;
+    const wait = dhypot(s.x - cx, s.z - cz) > FLEET_WAIT;
     for (const [i, a] of this.fleet.entries()) {
       a.mode = 'drift';
       const k = (i - (this.fleet.length - 1) / 2) * FLEET_GAP;
@@ -438,7 +439,7 @@ export class Run {
     this.foes = this.alive(w, this.foes);
     for (const f of this.foes) {
       let near: Alien | null = null, b = CHEW_R;
-      for (const a of this.fleet) { const d = Math.hypot(f.x - a.x, f.z - a.z); if (d < b) { b = d; near = a; } }
+      for (const a of this.fleet) { const d = dhypot(f.x - a.x, f.z - a.z); if (d < b) { b = d; near = a; } }
       if (near) { near.hp -= CHEW * dt * (near.maxHp / 40); if (near.hp <= 0) w.wreck(near); }
     }
     this.progress = Math.min(1, this.clock / g.hold);
@@ -474,7 +475,7 @@ export class Run {
     }
     const mine = pts.findIndex((p) => p.on);
     if (mine < 0) return 'won';
-    if (Math.hypot(pts[mine]!.x - s.x, pts[mine]!.z - s.z) < BEACON_R) {
+    if (dhypot(pts[mine]!.x - s.x, pts[mine]!.z - s.z) < BEACON_R) {
       pts[mine]!.on = false;
       if (mine + 1 < pts.length) pts[mine + 1]!.on = true;
       else return this.rivalNext >= pts.length ? 'lost' : 'won';
@@ -484,7 +485,7 @@ export class Run {
       const p = pts[this.rivalNext]!;
       rv.ax = p.x; rv.az = p.z;
       rv.spK = ((topSpeed(w.hull) * (this.goal.pace ?? 0.8)) / 21.6);
-      if (Math.hypot(p.x - rv.x, p.z - rv.z) < 14) this.rivalNext++;
+      if (dhypot(p.x - rv.x, p.z - rv.z) < 14) this.rivalNext++;
     } else { rv.ax = rv.x; rv.az = rv.z; return 'lost'; }
     const on = pts.filter((p) => !p.on).length;
     this.progress = Math.min(1, on / pts.length);
@@ -495,7 +496,7 @@ export class Run {
 
   private survey(w: World, dt: number): Verdict {
     const g = this.goal, s = w.ship, rings = g.rings ?? [250, 170, 100], shares = g.shares ?? [0.3, 0.6, 1];
-    const dx = this.site.x - s.x, dz = this.site.z - s.z, d = Math.hypot(dx, dz) || 1;
+    const dx = this.site.x - s.x, dz = this.site.z - s.z, d = dhypot(dx, dz) || 1;
     // the pull: a thin tug at the edge, a grip at the core, and the nav goes
     if (d < PULL_R) {
       const k = (1 - d / PULL_R) ** 2 * PULL * dt;
@@ -528,7 +529,7 @@ export class Run {
     const k = Math.max(0.6, w.stats.tractor / 42);
     const reach = CACHE_R * k, need = CACHE_HOLD / k;
     let on = -1, best = Infinity;
-    pts.forEach((p, i) => { if (!p.on) return; const d = Math.hypot(p.x - s.x, p.z - s.z); if (d < best) { best = d; on = i; } });
+    pts.forEach((p, i) => { if (!p.on) return; const d = dhypot(p.x - s.x, p.z - s.z); if (d < best) { best = d; on = i; } });
     if (on < 0) { this.scale = 1; return 'won'; }
     if (best < reach && w.stageSlow()) this.hold += dt; else this.hold = Math.max(0, this.hold - dt * 0.6);
     if (this.hold >= need) {
@@ -557,10 +558,10 @@ export class Run {
     const reach = SCAN_R * w.air.conceal;
     for (const a of w.aliens) {
       if (!a.ward || a.ward.act !== 'patrol') continue;
-      if (Math.hypot(a.x - s.x, a.z - s.z) < reach) seen = true;
+      if (dhypot(a.x - s.x, a.z - s.z) < reach) seen = true;
     }
     this.exposure = Math.min(1, Math.max(0, this.exposure + (seen ? EXPOSE * this.stealth : -COOL) * dt));
-    const near = Math.hypot(drop.x - s.x, drop.z - s.z);
+    const near = dhypot(drop.x - s.x, drop.z - s.z);
     if (near < DROP_R && w.stageSlow()) this.hold += dt; else this.hold = Math.max(0, this.hold - dt * 0.5);
     const need = this.goal.hold || DROP_HOLD;
     this.progress = Math.min(1, this.hold / need);
@@ -580,11 +581,11 @@ export class Run {
       case 'escort': { let cx = 0, cz = 0; for (const a of this.fleet) { cx += a.x; cz += a.z; } const n = Math.max(1, this.fleet.length); this.focus = { x: cx / n, z: cz / n, r: 70 }; break; }
       case 'strike': case 'defend': { const t0 = this.target; if (t0) this.focus = { x: t0.x, z: t0.z, r: this.state === 'disabled' ? TOW_R : 40 }; break; }
       case 'race': { const p = this.points.find((q) => q.on); if (p) this.focus = { x: p.x, z: p.z, r: BEACON_R }; break; }
-      case 'recover': { const s = w.ship; let b = Infinity; for (const p of this.points) { if (!p.on) continue; const d = Math.hypot(p.x - s.x, p.z - s.z); if (d < b) { b = d; this.focus = { x: p.x, z: p.z, r: CACHE_R }; } } break; }
+      case 'recover': { const s = w.ship; let b = Infinity; for (const p of this.points) { if (!p.on) continue; const d = dhypot(p.x - s.x, p.z - s.z); if (d < b) { b = d; this.focus = { x: p.x, z: p.z, r: CACHE_R }; } } break; }
       case 'survey': {
         // every reading in: the marker leads out of the pull, where the job ends (it stayed on the core, so a player on it waited for the clock)
         if (this.reads >= this.maxReads) {
-          const s = w.ship, dx = s.x - this.site.x, dz = s.z - this.site.z, d = Math.hypot(dx, dz) || 1;
+          const s = w.ship, dx = s.x - this.site.x, dz = s.z - this.site.z, d = dhypot(dx, dz) || 1;
           this.focus = { x: this.site.x + (dx / d) * (PULL_R + 40), z: this.site.z + (dz / d) * (PULL_R + 40), r: 30 };
         } else this.focus = { x: this.site.x, z: this.site.z, r: (g.rings ?? [250])[0]! };
         break;

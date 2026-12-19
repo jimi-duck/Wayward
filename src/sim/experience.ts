@@ -6,6 +6,7 @@ import { SITUATION_BY_ID } from '../content/situations';
 import { regionOf, sysById, type Chart, type StarSystem } from './chart';
 import { Rng } from './rng';
 import { longIndex } from './situations';
+import { dpow } from '../core/dmath';
 
 // ── the experience composer ───────────────────────────────────────────────
 // What a Story system is like to fly, decided once from the journey's seed
@@ -76,7 +77,7 @@ function note(seen: Seen, e: Exp): void {
 
 /** A weight lowered by how many systems nearby already hold the thing. */
 function worn(w: number, prev: number, prev2: number, side: number): number {
-  return w * BACK[0] ** prev * BACK[1] ** prev2 * SIDE ** side;
+  return w * dpow(BACK[0], prev) * dpow(BACK[1], prev2) * dpow(SIDE, side);
 }
 
 function roll<T>(rng: Rng, pool: Array<[T, number]>): T | null {

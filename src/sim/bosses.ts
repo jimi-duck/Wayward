@@ -4,6 +4,7 @@ import { BEAM_FIRE, BEAM_WIND, newId, spawnAlien, stepBeam, type Alien, type Ali
 import type { GameEvent } from './events';
 import type { Rng } from './rng';
 import type { ShipState } from './ship';
+import { datan2, dcos, dhypot, dpow, dsin } from '../core/dmath';
 
 // ── capital ships ─────────────────────────────────────────────────────────
 // The original's BOSS_TYPES: each faction sends its own flagship, unlocked on
@@ -293,7 +294,7 @@ export class Command {
       const n = Math.max(1, Math.round(def.wingN / 2));
       for (let i = 0; i < n; i++) {
         const a = rng.range(0, Math.PI * 2);
-        const e = spawnAlien(def.wing, s, t, rng, { x: b.x + Math.cos(a) * 10, y: b.y + 3, z: b.z + Math.sin(a) * 10 });
+        const e = spawnAlien(def.wing, s, t, rng, { x: b.x + dcos(a) * 10, y: b.y + 3, z: b.z + dsin(a) * 10 });
         e.hp = e.maxHp = Math.max(1, Math.round(e.maxHp * def.wingHp));
         aliens.push(e);
       }
@@ -357,7 +358,7 @@ export class Command {
     this.wingExtra = 0;
     for (let i = 0; i < wingN; i++) {
       const a = (i / wingN) * Math.PI * 2;
-      const e = spawnAlien(def.wing, s, t, rng, { x: b.x + Math.cos(a) * 12, y: b.y - 4, z: b.z + Math.sin(a) * 12 });
+      const e = spawnAlien(def.wing, s, t, rng, { x: b.x + dcos(a) * 12, y: b.y - 4, z: b.z + dsin(a) * 12 });
       e.hp = e.maxHp = Math.max(1, Math.round(e.maxHp * def.wingHp));
       aliens.push(e);
     }
@@ -374,7 +375,7 @@ export class Command {
   private arrive(t: number, s: ShipState, aliens: Alien[], rng: Rng, events: GameEvent[]): void {
     const { faction, name } = this.pending!;
     // far out in front of the ship and high, so the chase camera sees it come in
-    const x = s.x + Math.cos(s.heading) * ARRIVE_AT, z = s.z - Math.sin(s.heading) * ARRIVE_AT, y = ARRIVE_Y;
+    const x = s.x + dcos(s.heading) * ARRIVE_AT, z = s.z - dsin(s.heading) * ARRIVE_AT, y = ARRIVE_Y;
     this.boss = this.build(faction, name, this.hullPoints(faction, t), x, y, z, s.heading + Math.PI, true);
     this.seen[faction] = (this.seen[faction] ?? 0) + 1;
     this.last = faction;
@@ -389,15 +390,15 @@ export class Command {
   private sight(t: number, s: ShipState, rng: Rng, events: GameEvent[]): void {
     const { faction, name } = this.pending!;
     const a = s.heading + rng.range(-SIGHT_ARC, SIGHT_ARC);
-    const x = s.x + Math.cos(a) * SIGHT_AT, z = s.z - Math.sin(a) * SIGHT_AT;
+    const x = s.x + dcos(a) * SIGHT_AT, z = s.z - dsin(a) * SIGHT_AT;
     const b = this.build(faction, name, this.hullPoints(faction, t), x, SIGHT_Y, z, rng.range(0, Math.PI * 2), false);
     b.unaware = true;
     b.stay = STAY;
     b.sense = this.detectRange(b);
     // it idles across the sector, slowly, never straight at you
-    const heading = Math.atan2(-(s.z - z), s.x - x) + (rng.next() < 0.5 ? 1 : -1) * rng.range(0.9, 1.6);
-    b.vx = Math.cos(heading) * 2.5; b.vz = -Math.sin(heading) * 2.5;
-    b.face = Math.atan2(-b.vz, b.vx);
+    const heading = datan2(-(s.z - z), s.x - x) + (rng.next() < 0.5 ? 1 : -1) * rng.range(0.9, 1.6);
+    b.vx = dcos(heading) * 2.5; b.vz = -dsin(heading) * 2.5;
+    b.face = datan2(-b.vz, b.vx);
     this.boss = b;
     this.seen[faction] = (this.seen[faction] ?? 0) + 1;
     this.last = faction;
@@ -439,7 +440,7 @@ export class Command {
     }
     b.x += b.vx * dt; b.z += b.vz * dt;
     b.y += (SIGHT_Y - b.y) * Math.min(1, dt);
-    const d = Math.hypot(s.x - b.x, s.z - b.z), r = b.sense;
+    const d = dhypot(s.x - b.x, s.z - b.z), r = b.sense;
     if (d < r) {
       const rate = (d < r * DETECT_CLOSE ? 2 : 1) / (DETECT_TIME * (this.evadedLast ? WARY_T : 1));
       b.aware = Math.min(1, b.aware + rate * dt);
@@ -470,28 +471,28 @@ export class Command {
   /** Where it wants to be: its faction's way of holding station around the ship. */
   private station(b: Boss, s: ShipState, dt: number): [number, number] {
     const def = FACTIONS[b.faction];
-    const fx = Math.cos(s.heading), fz = -Math.sin(s.heading), rx = Math.sin(s.heading), rz = Math.cos(s.heading);
+    const fx = dcos(s.heading), fz = -dsin(s.heading), rx = dsin(s.heading), rz = dcos(s.heading);
     switch (b.faction) {
       case 'gutter': {
         // ahead, swaying across your bow
-        const sway = Math.sin(b.fightT * 0.55) * 16;
+        const sway = dsin(b.fightT * 0.55) * 16;
         return [s.x + fx * def.station + rx * sway, s.z + fz * def.station + rz * sway];
       }
       case 'custody': {
         // long range, wheeling slowly round you
-        const a = s.heading + Math.sin(b.fightT * 0.22) * 0.9;
-        return [s.x + Math.cos(a) * def.station, s.z - Math.sin(a) * def.station];
+        const a = s.heading + dsin(b.fightT * 0.22) * 0.9;
+        return [s.x + dcos(a) * def.station, s.z - dsin(a) * def.station];
       }
       case 'voice': {
         // grinds in: the station closes as the fight goes on, and it comes at you, not ahead of you
-        const dx = b.x - s.x, dz = b.z - s.z, d = Math.hypot(dx, dz) || 1, near = Math.max(18, def.station - b.fightT * 0.35);
+        const dx = b.x - s.x, dz = b.z - s.z, d = dhypot(dx, dz) || 1, near = Math.max(18, def.station - b.fightT * 0.35);
         return [s.x + (dx / d) * near, s.z + (dz / d) * near];
       }
       case 'thren': {
         // circles you
         b.orbit += dt * (b.phase === 2 ? 0.5 : 0.34);
         const a = s.heading + b.orbit;
-        return [s.x + Math.cos(a) * def.station, s.z - Math.sin(a) * def.station];
+        return [s.x + dcos(a) * def.station, s.z - dsin(a) * def.station];
       }
       default:
         return [s.x + fx * def.station, s.z + fz * def.station];
@@ -500,14 +501,14 @@ export class Command {
 
   private fight(b: Boss, t: number, dt: number, s: ShipState, aliens: Alien[], shots: Shot[], webs: Web[], tele: Telegraph[], strikes: Strike[], rng: Rng, events: GameEvent[]): void {
     if (b.hitT > 0) b.hitT = Math.max(0, b.hitT - dt);
-    const dx = s.x - b.x, dz = s.z - b.z, d = Math.hypot(dx, dz) || 1;
-    const aim = Math.atan2(-dz, dx);
+    const dx = s.x - b.x, dz = s.z - b.z, d = dhypot(dx, dz) || 1;
+    const aim = datan2(-dz, dx);
     const [hx, hz] = this.station(b, s, dt);
 
     if (b.arriving) {
       // descend onto station: a long, heavy approach, done on a clock so a ship running from it cannot keep it out of the fight
       b.arriveT += dt;
-      const gx = hx - b.x, gz = hz - b.z, g = Math.hypot(gx, gz) || 1;
+      const gx = hx - b.x, gz = hz - b.z, g = dhypot(gx, gz) || 1;
       const sp = Math.min(26 + b.arriveT * 4, g * 0.8 + 6);
       b.vx += ((gx / g) * sp - b.vx) * Math.min(1, 1.5 * dt);
       b.vz += ((gz / g) * sp - b.vz) * Math.min(1, 1.5 * dt);
@@ -546,11 +547,11 @@ export class Command {
         const push = (1 - d / clear) * 90 * dt;
         b.vx -= (dx / d) * push; b.vz -= (dz / d) * push;
       }
-      const k = Math.pow(0.93, dt * 60);
+      const k = dpow(0.93, dt * 60);
       b.vx *= k; b.vz *= k;
     }
     b.x += b.vx * dt; b.z += b.vz * dt;
-    if (b.attack === 'strafe' && b.chargeT > 0) b.face += clamp(angleDelta(b.face, Math.atan2(-b.vz, b.vx) + Math.PI / 2), -2 * dt, 2 * dt);
+    if (b.attack === 'strafe' && b.chargeT > 0) b.face += clamp(angleDelta(b.face, datan2(-b.vz, b.vx) + Math.PI / 2), -2 * dt, 2 * dt);
     else b.face += clamp(angleDelta(b.face, aim), -1.5 * dt, 1.5 * dt);
     if (b.cloak > 0 && b.windT <= 0) b.cloak = Math.max(0, b.cloak - dt * 0.7);
 
@@ -559,7 +560,7 @@ export class Command {
     // the first capital ships of a run shoot slower fire
     const sp = pressure(t).shotSpeed * (b.n === 0 ? 0.8 : b.n === 1 ? 0.9 : 1);
     const fire = (a: number, speed = sp, extra: Partial<Shot> = {}) => shots.push({
-      id: newId(), x: b.x, y: b.y, z: b.z, vx: Math.cos(a) * speed, vy: 0, vz: -Math.sin(a) * speed, life: 3.6, r: 0.55,
+      id: newId(), x: b.x, y: b.y, z: b.z, vx: dcos(a) * speed, vy: 0, vz: -dsin(a) * speed, life: 3.6, r: 0.55,
       faction: b.faction, hp: 0, seek: 0, split: 0, from: `capital:${b.attack}`, ...extra,
     });
 
@@ -651,14 +652,14 @@ export class Command {
         const n = 4 + b.phase, rr = b.phase === 2 ? 11 : 13;
         for (let i = 0; i < n; i++) {
           const a = (i / n) * Math.PI * 2 + rng.range(-0.3, 0.3);
-          strikes.push({ id: newId(), kind: 'web', x: s.x + Math.cos(a) * rr, z: s.z + Math.sin(a) * rr, r: 8.6 * 0.7, t, total: t, faction: b.faction });
+          strikes.push({ id: newId(), kind: 'web', x: s.x + dcos(a) * rr, z: s.z + dsin(a) * rr, r: 8.6 * 0.7, t, total: t, faction: b.faction });
         }
         break;
       }
       case 'webline': {
         // a wall of web across your path
-        const fx = Math.cos(s.heading), fz = -Math.sin(s.heading), rx = Math.sin(s.heading), rz = Math.cos(s.heading);
-        const ahead = 18 + Math.hypot(s.vx, s.vz) * 0.6, gap = rng.int(5) - 2;
+        const fx = dcos(s.heading), fz = -dsin(s.heading), rx = dsin(s.heading), rz = dcos(s.heading);
+        const ahead = 18 + dhypot(s.vx, s.vz) * 0.6, gap = rng.int(5) - 2;
         for (let i = -3; i <= 3; i++) {
           if (i === gap) continue;
           strikes.push({ id: newId(), kind: 'web', x: s.x + fx * ahead + rx * i * 6, z: s.z + fz * ahead + rz * i * 6, r: 4, t, total: t, faction: b.faction });
@@ -674,7 +675,7 @@ export class Command {
   private open(b: Boss, s: ShipState, aim: number, d: number, t: number, aliens: Alien[], shots: Shot[], _webs: Web[], _strikes: Strike[], rng: Rng, events: GameEvent[]): void {
     const sp = pressure(t).shotSpeed;
     const fire = (a: number, speed = sp, extra: Partial<Shot> = {}) => shots.push({
-      id: newId(), x: b.x, y: b.y, z: b.z, vx: Math.cos(a) * speed, vy: 0, vz: -Math.sin(a) * speed, life: 3.6, r: 0.55,
+      id: newId(), x: b.x, y: b.y, z: b.z, vx: dcos(a) * speed, vy: 0, vz: -dsin(a) * speed, life: 3.6, r: 0.55,
       faction: b.faction, hp: 0, seek: 0, split: 0, from: `capital:${b.attack}`, ...extra,
     });
     switch (b.attack) {
@@ -687,14 +688,14 @@ export class Command {
       case 'charge':
         // a ramming run along the telegraphed line
         b.chargeT = 0.9;
-        b.vx = Math.cos(b.aimLock) * 44;
-        b.vz = -Math.sin(b.aimLock) * 44;
+        b.vx = dcos(b.aimLock) * 44;
+        b.vz = -dsin(b.aimLock) * 44;
         events.push({ type: 'bossCharge', x: b.x, z: b.z });
         break;
       case 'strafe':
         b.chargeT = 1.3;
-        b.vx = Math.cos(b.aimLock) * 30;
-        b.vz = -Math.sin(b.aimLock) * 30;
+        b.vx = dcos(b.aimLock) * 30;
+        b.vz = -dsin(b.aimLock) * 30;
         break;
       case 'cloak':
         b.cloak = 1;
@@ -702,8 +703,8 @@ export class Command {
       case 'flank': {
         // gone, and back on your quarter
         const side = rng.next() < 0.5 ? 1 : -1, a = s.heading + Math.PI * 0.75 * side, r = 30;
-        b.x = s.x + Math.cos(a) * r; b.z = s.z - Math.sin(a) * r; b.vx = b.vz = 0;
-        b.face = Math.atan2(-(s.z - b.z), s.x - b.x);
+        b.x = s.x + dcos(a) * r; b.z = s.z - dsin(a) * r; b.vx = b.vz = 0;
+        b.face = datan2(-(s.z - b.z), s.x - b.x);
         b.cloak = 0.9;
         events.push({ type: 'bossFlank', x: b.x, z: b.z });
         break;
@@ -725,7 +726,7 @@ export class Command {
         // the foundry opens and sends drones out
         for (let i = 0; i < 2; i++) {
           const a = aim + (i ? 1 : -1) * 0.8;
-          const e = spawnAlien('drone', s, t, rng, { x: b.x + Math.cos(a) * 7, y: 1, z: b.z - Math.sin(a) * 7 });
+          const e = spawnAlien('drone', s, t, rng, { x: b.x + dcos(a) * 7, y: 1, z: b.z - dsin(a) * 7 });
           e.hp = e.maxHp = Math.max(1, Math.round(e.maxHp * 0.45));
           aliens.push(e);
         }

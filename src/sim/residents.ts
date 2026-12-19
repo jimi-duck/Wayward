@@ -5,6 +5,7 @@ import { relayOf } from './breakout';
 import { ADA } from '../content/story';
 import type { Resident } from '../content/hubs';
 import { t as tr } from '../i18n';
+import { dcos, dhypot, dsin } from '../core/dmath';
 
 // ── who lives in a hub ─────────────────────────────────────────────────────
 // The Thren and the Voice, seen more (owner, 6 December 2026; docs/SENTINELS.md): Voice drones at the Marches' Sentinel, a weaver
@@ -37,7 +38,7 @@ export class Residents {
     // the system's sights (content/hubs.ts): ADA-1 names each once, when she first comes near
     for (const g of hub.sights ?? []) {
       const at = b.sights?.find((x) => x.id === g.id), key = `sight_${g.id}`;
-      if (!at || this.w.flags.has(key) || this.w.phase !== 'play' || Math.hypot(at.x - this.w.ship.x, at.z - this.w.ship.z) > g.sayR) continue;
+      if (!at || this.w.flags.has(key) || this.w.phase !== 'play' || dhypot(at.x - this.w.ship.x, at.z - this.w.ship.z) > g.sayR) continue;
       this.w.flags.add(key);
       this.w.radioLines(key, tr(ADA), 'core', [tr(g.say)], 0);
     }
@@ -56,7 +57,7 @@ export class Residents {
       if ((r.until && this.w.flags.has(r.until)) || (r.shy !== undefined && named !== undefined && this.w.runTime - named > r.shy)) { for (const a of alive) if (a.ward) { leave(a); delete a.ward; } this.hulls[i] = []; return; }
       const key = residentSaid(hub.stop, i);
       if (named !== undefined || this.w.phase !== 'play') return;
-      if (alive.some((a) => Math.hypot(a.x - s.x, a.z - s.z) < r.sayR)) {
+      if (alive.some((a) => dhypot(a.x - s.x, a.z - s.z) < r.sayR)) {
         this.namedAt[i] = this.w.runTime;
         // (a crossing waits where it is until she has seen it, then drifts away off the lanes)
         if (r.act === 'pass') for (const a of alive) if (a.ward) { a.ward.act = 'pass'; a.ax = a.ward.hx = a.x + Math.sign(r.dx || 1) * 1400; a.az = a.ward.hz = a.z + r.dz * 2; }
@@ -85,7 +86,7 @@ export class Residents {
     const out: Alien[] = [];
     for (let i = 0; i < r.n; i++) {
       const k = (i / r.n) * Math.PI * 2;
-      const x = at.x + Math.cos(k) * (r.n > 1 ? 9 : 0), z = at.z + Math.sin(k) * (r.n > 1 ? 9 : 0);
+      const x = at.x + dcos(k) * (r.n > 1 ? 9 : 0), z = at.z + dsin(k) * (r.n > 1 ? 9 : 0);
       const al = this.w.spawnHostile(r.variant, { x, y: this.w.rng.range(-1.5, 1.5), z }, null, true);
       al.canCloak = false; al.cloak = 0;
       al.mode = 'drift'; al.escort = false;

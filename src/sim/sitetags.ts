@@ -4,6 +4,7 @@ import { portStyleOf } from './site';
 import type { World } from './world';
 import { MARKET_R } from './market';
 import { STORY_PLACES } from '../content/script/places';
+import { dhypot } from '../core/dmath';
 
 // ── what a place is, said where it stands ──────────────────────────────────
 // Every built thing in a system names itself when you come near: what it is on
@@ -39,7 +40,7 @@ export function siteTags(w: World): SiteTag[] {
   const b = w.bk;
   if (!b || w.phase === 'over') return [];
   const s = w.ship, out: SiteTag[] = [];
-  const near = (x: number, z: number) => Math.hypot(x - s.x, z - s.z) < TAG_R;
+  const near = (x: number, z: number) => dhypot(x - s.x, z - s.z) < TAG_R;
   if (b.port && near(b.port.x, b.port.z) && !b.def.first) {
     const shut = w.portMood === 'shut';
     out.push({ x: b.port.x + 17, z: b.port.z - 6, y: 6, name: b.port.name, line: shut ? t('Shield up · fight at the ring') : t(HOLDER_LINE[portStyleOf(b.def.holder)]), warn: shut });
@@ -57,7 +58,7 @@ export function siteTags(w: World): SiteTag[] {
   }
   const m = w.market;
   if (m && near(m.x, m.z)) {
-    const on = Math.hypot(w.ship.x - m.x, w.ship.z - m.z) < MARKET_R;
+    const on = dhypot(w.ship.x - m.x, w.ship.z - m.z) < MARKET_R;
     const line = m.state === 'sold' ? t('Sold out') : m.state === 'shut' ? t('Stalls shut · fight near')
       : on && m.asked ? t('Fly off and back to trade again') : on && m.dwell > 0 ? t('Hold still · the stalls are calling') : t('Slow down on the deck to trade');
     out.push({ x: m.x, z: m.z, y: 3, name: t('Dust Market'), line, warn: m.state === 'shut' });
@@ -89,5 +90,5 @@ export function siteTags(w: World): SiteTag[] {
   // the dead gate (sim/scars.ts): one of the gates shut on Severance night
   const dead = w.severance.dead;
   if (dead && near(dead.x, dead.z)) out.push({ x: dead.x, z: dead.z, y: 2, name: t('Dead Jump Gate'), line: t('Shut on Severance night') });
-  return out.sort((p, q) => Math.hypot(p.x - s.x, p.z - s.z) - Math.hypot(q.x - s.x, q.z - s.z));
+  return out.sort((p, q) => dhypot(p.x - s.x, p.z - s.z) - dhypot(q.x - s.x, q.z - s.z));
 }

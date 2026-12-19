@@ -1393,5 +1393,7 @@ function boot(review: typeof import('./review') | null): void {
 
 // The review world's code is fetched only for ?dev.
 const reviewing = new URLSearchParams(location.search).has('dev');
-(reviewing ? import('./review') : Promise.resolve(null)).then((review) => boot(review));
+// ?fingerprint prints the maths fingerprint instead of the game, to compare two devices before a duel (docs/DUEL.md).
+if (new URLSearchParams(location.search).has('fingerprint')) void import('./ui/fingerprint').then((m) => m.showFingerprint(el('app')));
+else (reviewing ? import('./review') : Promise.resolve(null)).then((review) => boot(review));
 installCrashCard();

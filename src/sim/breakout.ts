@@ -16,6 +16,7 @@ import { NO_NEMESIS, type Nemesis } from './calloway';
 import { QUIET, type Pressure } from './notice';
 import type { RunStats, Weapon } from './run';
 import type { Rng } from './rng';
+import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 
 // ── the Breakout ──────────────────────────────────────────────────────────
 // The opening of WAYWARD: get the stolen hauler out of the home system. The
@@ -428,7 +429,7 @@ export const YARD_CLEAR = 46;
 
 /** A sortie's places, laid out from the start along the ship's heading: the Jump Gate ahead, the port (if any) off the line about halfway (the first system past Cerro: the audit dock early on one side, the depot late on the other). */
 export function course(heading: number, x = 0, z = 0, def: SortieDef = HOME): { lane: Waypoint; port: Waypoint | null; audit: Waypoint | null; yard: Waypoint | null } {
-  const fx = Math.cos(heading), fz = -Math.sin(heading), rx = Math.sin(heading), rz = Math.cos(heading);
+  const fx = dcos(heading), fz = -dsin(heading), rx = dsin(heading), rz = dcos(heading);
   const along = def.lane * (PORT_ALONG / LANE_DIST);
   const at = (k: { along: number; off: number }) => ({ x: x + fx * def.lane * k.along + rx * k.off, z: z + fz * def.lane * k.along + rz * k.off });
   return {
@@ -446,7 +447,7 @@ export function hubsAt(def: SortieDef, x: number, z: number, fx: number, fz: num
 
 /** The audit dock at `p`, its arch turned to face the course's start (x0, z0): the way she comes in. */
 function auditAt(p: { x: number; z: number }, x0: number, z0: number, name: string): Waypoint {
-  return { kind: 'audit', name, ...p, r: AUDIT_R, face: Math.atan2(-(z0 - p.z), x0 - p.x) + Math.PI };
+  return { kind: 'audit', name, ...p, r: AUDIT_R, face: datan2(-(z0 - p.z), x0 - p.x) + Math.PI };
 }
 
 /**
@@ -463,7 +464,7 @@ export const relayOf = (b: Breakout): { x: number; z: number } | null => (b.def.
 export const sentinelOf = (b: Breakout): { x: number; z: number } | null => relayOf(b) ?? (b.def.home ? relayBase(b.lane) : null);
 /** An offset from where a road gate's relay stands: `back` from the gate toward where she came in (never behind the gate), `across` square to it. */
 export function laneBack(lane: { x: number; z: number }, back: number, across: number): { x: number; z: number } {
-  const d = Math.hypot(lane.x, lane.z);
+  const d = dhypot(lane.x, lane.z);
   const ux = d ? -lane.x / d : 1, uz = d ? -lane.z / d : 0;
   return { x: ux * back - uz * across, z: uz * back + ux * across };
 }
@@ -534,8 +535,8 @@ export interface Breakout {
 
 export function newBreakout(heading: number, def: SortieDef = HOME): Breakout {
   const c = course(heading, 0, 0, def);
-  const hubs = def.expanse ? hubsAt(def, 0, 0, Math.cos(heading), -Math.sin(heading), Math.sin(heading), Math.cos(heading)) : undefined;
-  const fx = Math.cos(heading), fz = -Math.sin(heading), rx = Math.sin(heading), rz = Math.cos(heading);
+  const hubs = def.expanse ? hubsAt(def, 0, 0, dcos(heading), -dsin(heading), dsin(heading), dcos(heading)) : undefined;
+  const fx = dcos(heading), fz = -dsin(heading), rx = dsin(heading), rz = dcos(heading);
   const areas = def.hub?.areas.map((a) => {
     const at = a.at === 'port' && c.port ? c.port : { x: fx * def.lane * a.along + rx * a.off, z: fz * def.lane * a.along + rz * a.off };
     return { script: a.script, name: a.name, word: a.word, line: a.line, lineSeen: a.lineSeen, sym: a.sym, x: at.x, z: at.z, r: a.r };

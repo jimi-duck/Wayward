@@ -3,6 +3,7 @@ import { lockLifted } from './postjump';
 import { topSpeed, type ShipState } from './ship';
 import { SHIP_R } from './tuning';
 import type { Hull } from '../content/hulls';
+import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 
 // ── the forced recovery ───────────────────────────────────────────────────
 // The opening handover (2026-10-23, F → G). The breach notice is answered and
@@ -39,7 +40,7 @@ export const recovering = (flags: ReadonlySet<string> | readonly string[]): bool
   return has && !lockLifted(flags);
 };
 
-const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+const wrap = (a: number): number => datan2(dsin(a), dcos(a));
 
 /** Something the autopilot keeps clear of: rock, a bulwark, another hull. */
 export interface Obstacle { x: number; z: number; r: number; vx?: number; vz?: number }
@@ -53,7 +54,7 @@ const MARGIN = 8;
  * pressing the nearest danger is, 0 to 1, so the cruise can ease off.
  */
 export function clearCourse(s: ShipState, ux: number, uz: number, obs: readonly Obstacle[]): { x: number; z: number; danger: number } {
-  const speed = Math.hypot(s.vx, s.vz);
+  const speed = dhypot(s.vx, s.vz);
   const look = Math.max(70, speed * 3.2 + 40);
   // the side of the course: right-hand normal of (ux, uz)
   const px = -uz, pz = ux;
@@ -63,7 +64,7 @@ export function clearCourse(s: ShipState, ux: number, uz: number, obs: readonly 
     const rx = x - s.x, rz = z - s.z;
     if (Math.abs(rx) > look + o.r || Math.abs(rz) > look + o.r) continue;
     const clear = o.r + SHIP_R + MARGIN;
-    const d = Math.hypot(rx, rz);
+    const d = dhypot(rx, rz);
     if (d < clear + 6) {
       // already close: straight out
       const k = (clear + 6 - d) / (clear + 6);
@@ -82,7 +83,7 @@ export function clearCourse(s: ShipState, ux: number, uz: number, obs: readonly 
     ox += px * away * k * 2.4; oz += pz * away * k * 2.4;
     danger = Math.max(danger, k);
   }
-  const cx = ux + ox, cz = uz + oz, n = Math.hypot(cx, cz) || 1;
+  const cx = ux + ox, cz = uz + oz, n = dhypot(cx, cz) || 1;
   return { x: cx / n, z: cz / n, danger };
 }
 
@@ -102,20 +103,20 @@ export function recoveryStep(s: ShipState, to: { x: number; z: number } | null, 
   const before = s.heading;
   let want = 0;
   if (to) {
-    const dx = to.x - s.x, dz = to.z - s.z, d = Math.hypot(dx, dz) || 1;
+    const dx = to.x - s.x, dz = to.z - s.z, d = dhypot(dx, dz) || 1;
     const ux = dx / d, uz = dz / d;
     const path = d > holdR ? clearCourse(s, ux, uz, obs) : { x: ux, z: uz, danger: 0 };
-    const line = Math.atan2(-uz, ux);
-    const course = line + Math.max(-SWING, Math.min(SWING, wrap(Math.atan2(-path.z, path.x) - line)));
+    const line = datan2(-uz, ux);
+    const course = line + Math.max(-SWING, Math.min(SWING, wrap(datan2(-path.z, path.x) - line)));
     const err = wrap(course - s.heading);
     s.heading += Math.max(-TURN * dt, Math.min(TURN * dt, err));
     // slow to turn and with something close ahead, and none at the hold
-    if (d > holdR) want = Math.min(topSpeed(hull) * CRUISE * (1 - 0.6 * path.danger) * Math.max(0.25, Math.cos(Math.min(Math.abs(err), Math.PI / 2))), (d - holdR) * 0.6);
+    if (d > holdR) want = Math.min(topSpeed(hull) * CRUISE * (1 - 0.6 * path.danger) * Math.max(0.25, dcos(Math.min(Math.abs(err), Math.PI / 2))), (d - holdR) * 0.6);
   }
-  const speed = Math.hypot(s.vx, s.vz);
+  const speed = dhypot(s.vx, s.vz);
   const v = speed + (want - speed) * Math.min(1, 2 * dt);
-  s.vx = Math.cos(s.heading) * v;
-  s.vz = -Math.sin(s.heading) * v;
+  s.vx = dcos(s.heading) * v;
+  s.vz = -dsin(s.heading) * v;
   s.x += s.vx * dt;
   s.z += s.vz * dt;
   s.thrust = want > speed ? 0.7 : 0;

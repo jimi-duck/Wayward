@@ -5,6 +5,7 @@ import { newId } from './ids';
 import { dropCrystals } from './pickups';
 import { ARCADE_PRICE } from '../content/web';
 import type { World } from './world';
+import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 
 // ── the first minutes ─────────────────────────────────────────────────────
 // An onboarding level, short and plain, and the first act of Contract 08-441
@@ -117,7 +118,7 @@ const ROLL_NEAR = 7;
 
 function rollShot(w: World, tu: Tutor): void {
   const p = ahead(w, ROLL_FROM, tu.next > 2 ? -ROLL_SIDE : ROLL_SIDE), s = w.ship;
-  const d = Math.hypot(s.x - p.x, s.z - p.z) || 1, sp = d / ROLL_TIME_IN;
+  const d = dhypot(s.x - p.x, s.z - p.z) || 1, sp = d / ROLL_TIME_IN;
   w.shots.push({ id: newId(), x: p.x, y: 0, z: p.z, vx: ((s.x - p.x) / d) * sp, vy: 0, vz: ((s.z - p.z) / d) * sp, life: ROLL_TIME_IN + 2, r: 0.45, faction: 'gutter', hp: 0, seek: 0, split: 0, from: ROLL_SHOT });
 }
 
@@ -128,10 +129,10 @@ function stepRoll(w: World, tu: Tutor, dt: number): void {
     if (!tu.rolled && tu.t >= tu.next) rollShot(w, tu);
     return;
   }
-  const dx = s.x - sh.x, dz = s.z - sh.z, d = Math.hypot(dx, dz) || 1, sp = Math.max(Math.hypot(sh.vx, sh.vz), 14);
+  const dx = s.x - sh.x, dz = s.z - sh.z, d = dhypot(dx, dz) || 1, sp = Math.max(dhypot(sh.vx, sh.vz), 14);
   sh.vx = (dx / d) * sp; sh.vz = (dz / d) * sp; sh.life = Math.max(sh.life, 1);
   // the line it will fly, drawn on the plane like any telegraph
-  w.tele.push({ id: newId(), kind: 'line', x: sh.x, z: sh.z, ang: Math.atan2(-dz, dx), len: d, r: 0, t: dt * 1.5, total: dt * 1.5, faction: 'gutter', thin: true });
+  w.tele.push({ id: newId(), kind: 'line', x: sh.x, z: sh.z, ang: datan2(-dz, dx), len: d, r: 0, t: dt * 1.5, total: dt * 1.5, faction: 'gutter', thin: true });
   if (s.rollT >= 0 && d < ROLL_NEAR) tu.rolled = true;
   if (d > 1.6 + dt * sp) return;
   w.shots.splice(w.shots.indexOf(sh), 1);
@@ -156,7 +157,7 @@ export const stepOf = (w: World): LessonId | null => (w.tutor && !w.tutor.done ?
 
 /** A point `d` units from the ship along its nose, `side` to the left. */
 function ahead(w: World, d: number, side = 0): { x: number; z: number } {
-  const s = w.ship, c = Math.cos(s.heading), n = -Math.sin(s.heading);
+  const s = w.ship, c = dcos(s.heading), n = -dsin(s.heading);
   return { x: s.x + c * d - n * side, z: s.z + n * d + c * side };
 }
 
@@ -195,7 +196,7 @@ function layShip(w: World, tu: Tutor): void {
 function parley(w: World, tu: Tutor): void {
   const live = tu.pirates.map((id) => w.aliens.find((a) => a.id === id)).filter((a): a is NonNullable<typeof a> => !!a);
   for (const al of live) { al.ax = w.ship.x; al.az = w.ship.z; }
-  if (live.length < PIRATES || w.phase !== 'play' || live.some((a) => Math.hypot(a.x - w.ship.x, a.z - w.ship.z) > PARLEY_R)) return;
+  if (live.length < PIRATES || w.phase !== 'play' || live.some((a) => dhypot(a.x - w.ship.x, a.z - w.ship.z) > PARLEY_R)) return;
   const card = CARD_BY_ID.story_raiders;
   if (!card) return;
   tu.parley = 1;
@@ -215,9 +216,9 @@ const MISSILE = 'tutor-missile';
  */
 function missile(w: World, tu: Tutor): void {
   const from = tu.pirates.map((id) => w.aliens.find((a) => a.id === id)).filter((a): a is NonNullable<typeof a> => !!a)
-    .sort((a, b) => Math.hypot(a.x - w.ship.x, a.z - w.ship.z) - Math.hypot(b.x - w.ship.x, b.z - w.ship.z))[0];
+    .sort((a, b) => dhypot(a.x - w.ship.x, a.z - w.ship.z) - dhypot(b.x - w.ship.x, b.z - w.ship.z))[0];
   if (!from) return;
-  const s = w.ship, d = Math.hypot(s.x - from.x, s.z - from.z) || 1, sp = d / MISSILE_T;
+  const s = w.ship, d = dhypot(s.x - from.x, s.z - from.z) || 1, sp = d / MISSILE_T;
   w.shots.push({ id: newId(), x: from.x, y: from.y, z: from.z, vx: ((s.x - from.x) / d) * sp, vy: 0, vz: ((s.z - from.z) / d) * sp, life: MISSILE_T + 1, r: 0.02, faction: from.faction, hp: 0, seek: 0, split: 0, from: MISSILE });
   w.events.push({ type: 'plasma', x: from.x, z: from.z });
   tu.missile = MISSILE_T;
@@ -227,14 +228,14 @@ function missile(w: World, tu: Tutor): void {
 function missileFly(w: World, tu: Tutor, dt: number): void {
   const sh = w.shots.find((x) => x.from === MISSILE);
   if (!sh) return;
-  const s = w.ship, d = Math.hypot(s.x - sh.x, s.z - sh.z) || 1, sp = d / Math.max(tu.missile, dt);
+  const s = w.ship, d = dhypot(s.x - sh.x, s.z - sh.z) || 1, sp = d / Math.max(tu.missile, dt);
   sh.vx = ((s.x - sh.x) / d) * sp; sh.vz = ((s.z - sh.z) / d) * sp; sh.life = tu.missile + 1;
 }
 
 /** The scripted missile arrives: it is gone, and the pod with it. */
 function missileHit(w: World, tu: Tutor): void {
   const sh = w.shots.find((x) => x.from === MISSILE);
-  const v = sh ? Math.hypot(sh.vx, sh.vz) || 1 : 0;
+  const v = sh ? dhypot(sh.vx, sh.vz) || 1 : 0;
   const at = sh ? { x: sh.x, z: sh.z, fx: sh.vx / v, fz: sh.vz / v } : undefined;
   w.shots = w.shots.filter((x) => x.from !== MISSILE);
   loseCargo(w, tu, at);
@@ -308,7 +309,7 @@ function begin(w: World, tu: Tutor): void {
       // a government convoy overtakes her and goes through the gate past Cerro's Sentinel: the gates are theirs now (docs/LORE.md).
       // No radio line (owner's copy pass, 12 December 2026): it answers the cold open's question by being seen, and a notice names it
       const g = w.bk!.lane;
-      w.govConvoy(Math.hypot(g.x - w.ship.x, g.z - w.ship.z) + CONVOY_BEHIND, CONVOY_PACE, CONVOY_ESCORT);
+      w.govConvoy(dhypot(g.x - w.ship.x, g.z - w.ship.z) + CONVOY_BEHIND, CONVOY_PACE, CONVOY_ESCORT);
     }
     else say(w, tu, 'tam', t('Sam Okoro'), 'miners', t('“Juno, I’ve heard raiders are working past the field. Eyes up, and don’t take risks for a contract that would never take one for you.”'));
   } else {

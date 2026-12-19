@@ -4,6 +4,7 @@ import {
 } from '../content/features';
 import { clamp } from '../core/math';
 import { Rng } from './rng';
+import { dcos, dhypot, dsin } from '../core/dmath';
 
 // ── space ─────────────────────────────────────────────────────────────────
 // The shared world: expanses (a few thousand units of space with a
@@ -147,7 +148,7 @@ export class Space {
     const drift = o.still ? 0 : d.drift ?? 0, a = this.rng.range(0, Math.PI * 2);
     const f: Feature = {
       n: this.nextFeature++, def, x, z, r,
-      vx: Math.cos(a) * drift * this.rng.range(0.5, 1), vz: Math.sin(a) * drift * this.rng.range(0.5, 1),
+      vx: dcos(a) * drift * this.rng.range(0.5, 1), vz: dsin(a) * drift * this.rng.range(0.5, 1),
       bearing: o.bearing ?? this.rng.range(0, Math.PI * 2),
       seed: this.rng.int(1e9), level: 1, named: o.named, expanse: o.expanse ?? -1, born: o.t ?? 0,
     };
@@ -176,7 +177,7 @@ export class Space {
     for (const f of this.features) {
       f.x += f.vx * dt; f.z += f.vz * dt;
       const p = FEATURES[f.def].pulse;
-      f.level = p ? 1 - p.depth * (0.5 + 0.5 * Math.sin((t / p.period) * Math.PI * 2 + f.seed)) : 1;
+      f.level = p ? 1 - p.depth * (0.5 + 0.5 * dsin((t / p.period) * Math.PI * 2 + f.seed)) : 1;
     }
     if (this.compose) this.dealAhead(t, ship);
     this.forget(ship);
@@ -185,7 +186,7 @@ export class Space {
   /** What the ship has ahead and what it has dealt: the composer's one decision. */
   private dealAhead(t: number, ship: Pose): void {
     if (t < COMPOSE.first) return;
-    const fx = Math.cos(ship.heading), fz = -Math.sin(ship.heading);
+    const fx = dcos(ship.heading), fz = -dsin(ship.heading);
     // how far the ground already dealt reaches ahead of the nose: the next expanse starts where it ends
     let reach = 0;
     for (const e of this.expanses) reach = Math.max(reach, (e.x - ship.x) * fx + (e.z - ship.z) * fz + e.r);
@@ -196,8 +197,8 @@ export class Space {
     for (let tries = 0; tries < 6; tries++) {
       const a = ship.heading + this.rng.range(-COMPOSE.dealArc, COMPOSE.dealArc);
       const dist = Math.max(reach, COMPOSE.dealAt - r) + r * 0.7 + tries * 400;
-      const x = ship.x + Math.cos(a) * dist, z = ship.z - Math.sin(a) * dist;
-      if (this.expanses.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + r - 600) || tries === 5) {
+      const x = ship.x + dcos(a) * dist, z = ship.z - dsin(a) * dist;
+      if (this.expanses.every((o) => dhypot(o.x - x, o.z - z) > o.r + r - 600) || tries === 5) {
         this.addExpanse(def, x, z, { r, t });
         return;
       }
@@ -249,7 +250,7 @@ export class Space {
       const r = this.rng.range(fd.size[0], fd.size[1]);
       for (let tries = 0; tries < 12; tries++) {
         const a = this.rng.range(0, Math.PI * 2), k = Math.sqrt(this.rng.next()) * Math.max(0, e.r * COMPOSE.spread - r * 0.4);
-        const x = e.x + Math.cos(a) * k, z = e.z + Math.sin(a) * k;
+        const x = e.x + dcos(a) * k, z = e.z + dsin(a) * k;
         if (this.fits(fd, x, z, r)) { this.place(id, x, z, { r, expanse: e.n, t }); break; }
       }
     }
@@ -275,22 +276,22 @@ export class Space {
 
   /** Whether a feature of this kind may sit at x, z: its own kind far enough off, other matter not under it. */
   private fits(fd: FeatureDef, x: number, z: number, r: number): boolean {
-    for (const o of this.lastOf.get(fd.id) ?? []) if (Math.hypot(o.x - x, o.z - z) < fd.gap) return false;
+    for (const o of this.lastOf.get(fd.id) ?? []) if (dhypot(o.x - x, o.z - z) < fd.gap) return false;
     if (fd.layer !== 'matter') return true;
     for (const f of this.features) {
       if (FEATURES[f.def].layer !== 'matter') continue;
-      if (Math.hypot(f.x - x, f.z - z) < f.r + r + COMPOSE.clear) return false;
+      if (dhypot(f.x - x, f.z - z) < f.r + r + COMPOSE.clear) return false;
     }
     return true;
   }
 
   /** Let go what is far behind. */
   private forget(ship: Pose): void {
-    const fx = Math.cos(ship.heading), fz = -Math.sin(ship.heading);
+    const fx = dcos(ship.heading), fz = -dsin(ship.heading);
     const gone = new Set<number>();
     for (let i = this.expanses.length - 1; i >= 0; i--) {
       const e = this.expanses[i]!;
-      const dx = e.x - ship.x, dz = e.z - ship.z, d = Math.hypot(dx, dz);
+      const dx = e.x - ship.x, dz = e.z - ship.z, d = dhypot(dx, dz);
       if (d - e.r > COMPOSE.forget && dx * fx + dz * fz < 0) { gone.add(e.n); this.expanses.splice(i, 1); }
     }
     if (!gone.size) return;
@@ -304,7 +305,7 @@ export class Space {
   expanseAt(x: number, z: number): { e: Expanse; depth: number } | null {
     let best: { e: Expanse; depth: number } | null = null;
     for (const e of this.expanses) {
-      const depth = 1 - Math.hypot(x - e.x, z - e.z) / e.r;
+      const depth = 1 - dhypot(x - e.x, z - e.z) / e.r;
       if (depth > 0 && (!best || depth > best.depth)) best = { e, depth };
     }
     return best;
@@ -334,7 +335,7 @@ export class Space {
       out.steady = Math.max(out.steady, (e.steady ?? 0) * w);
       out.rich += (e.rich ?? 0) * w;
       if (e.pull) {
-        const dx = f.x - x, dz = f.z - z, d = Math.hypot(dx, dz) || 1;
+        const dx = f.x - x, dz = f.z - z, d = dhypot(dx, dz) || 1;
         out.ax += (dx / d) * e.pull * w; out.az += (dz / d) * e.pull * w;
       }
       out.fog = Math.max(out.fog, (fd.look.fog ?? 0) * w);
@@ -351,7 +352,7 @@ export class Space {
 /** How firmly a feature holds a point: 1 in its heart, easing to 0 at its rim. */
 export function weightAt(f: Feature, x: number, z: number): number {
   if (FEATURES[f.def].layer === 'far') return 0;
-  const d = Math.hypot(x - f.x, z - f.z);
+  const d = dhypot(x - f.x, z - f.z);
   return smooth(clamp((f.r - d) / (f.r * 0.45), 0, 1));
 }
 
@@ -388,7 +389,7 @@ export function reports(inf: Influence, max = 2): Report[] {
   add('lock', inf.lock, inf.lock <= 0.3 ? 1 - inf.lock + 0.2 : 1 - inf.lock);
   add('sight', inf.sight, 1 - inf.sight);
   add('jam', inf.jam, inf.jam);
-  add('pull', Math.hypot(inf.ax, inf.az), Math.hypot(inf.ax, inf.az) / 12);
+  add('pull', dhypot(inf.ax, inf.az), dhypot(inf.ax, inf.az) / 12);
   add('drag', inf.drag, inf.drag - 1 > 0.05 ? (inf.drag - 1) * 4 : 0);
   add('conceal', inf.conceal, 1 - inf.conceal);
   add('steady', inf.steady, inf.steady * 0.8);

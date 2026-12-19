@@ -1,3 +1,4 @@
+import { dcos, dsin } from '../core/dmath';
 // ── the ghost at Northfold ────────────────────────────────────────────────
 // The first meeting with the unknown (docs/ROAD.md): one contact that holds at the
 // edge of the scope, matches the ship's speed and is never explained. It is no
@@ -29,7 +30,7 @@ export interface Ghost {
 }
 
 /** Where a heading points on the plane. */
-const fwd = (h: number) => ({ x: Math.cos(h), z: -Math.sin(h) });
+const fwd = (h: number) => ({ x: dcos(h), z: -dsin(h) });
 
 /** It appears off the quarter, behind the beam: never ahead of the ship, where the flight path is. */
 export function spawnGhost(ship: { x: number; z: number; heading: number }): Ghost {

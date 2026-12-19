@@ -124,6 +124,7 @@ import { STORY_PLACES } from '../content/script/places';
 import {
   acquire, fireWeapons, launchTorpedo, moveBolts, moveTorpedoes, newArms, type Arms, type Bolt, type FireMods, type Target, type Targets, type Torpedo,
 } from './weapons';
+import { datan2, dcos, dexp, dhypot, dsin } from '../core/dmath';
 
 // The simulation's root. It never touches Three.js, so it can run headless.
 // Conventions: the ship flies on the XZ plane (y = 0), heading 0 faces +X and
@@ -655,7 +656,7 @@ export class World implements EncounterHost {
           this.den = new Den(dn.x, dn.z, dn.second);
           for (let i = 0; i < 7; i++) {
             const a = (i / 7) * Math.PI * 2 + 0.3;
-            this.field.spawn(i % 3 === 0 ? 0 : 1, dn.x + Math.cos(a) * 30, dn.z + Math.sin(a) * 30, 0, 0, 'iron', 1, 0);
+            this.field.spawn(i % 3 === 0 ? 0 : 1, dn.x + dcos(a) * 30, dn.z + dsin(a) * 30, 0, 0, 'iron', 1, 0);
           }
         }
         if (live.market) {
@@ -736,7 +737,7 @@ export class World implements EncounterHost {
 
   /** How worn the hull shows, 0 to 1: about half after a dozen systems of flying and fighting. */
   get use(): number {
-    return 1 - Math.exp(-this.scars / 12);
+    return 1 - dexp(-this.scars / 12);
   }
 
   /** What the ship carries now, into the next system. */
@@ -899,7 +900,7 @@ export class World implements EncounterHost {
     // Ned's yard shows only while the hull is waiting for it
     const all = places(b).filter((w) => w.kind !== 'yard' || paintDue(this.flags));
     // the Expanse's far hubs show on the scope once found, or when the ship is within sight of them
-    if (b.hubs && this.raids) { const s = this.ship, found = this.raids.found; return all.filter((w) => w.kind !== 'port' || found.has(w.name) || Math.hypot(w.x - s.x, w.z - s.z) < HUB_SIGHT); }
+    if (b.hubs && this.raids) { const s = this.ship, found = this.raids.found; return all.filter((w) => w.kind !== 'port' || found.has(w.name) || dhypot(w.x - s.x, w.z - s.z) < HUB_SIGHT); }
     // a Warden relay not yet answered (and the Narrows' mast): a place on the scope and the HUD, so it is clear where to go
     const rl = relayOf(b);
     // (the first system's relay shows once the hull is hers: it is the archive's to point at)
@@ -913,7 +914,7 @@ export class World implements EncounterHost {
     for (const a of b.areas ?? []) if (!(a.x === b.port?.x && a.z === b.port?.z) && inner !== a.script) all.push({ kind: 'poi', name: this.flags.has(poiFlag(a.script)) ? a.name : a.word, x: a.x, z: a.z, r: a.r });
     if (this.navNoise <= 0) return all;
     const t = this.runTime, n = this.navNoise * 60;
-    return all.map((w) => (w.kind === 'lane' ? { ...w, x: w.x + Math.sin(t * 1.3) * n, z: w.z + Math.cos(t * 0.9) * n } : w));
+    return all.map((w) => (w.kind === 'lane' ? { ...w, x: w.x + dsin(t * 1.3) * n, z: w.z + dcos(t * 0.9) * n } : w));
   }
 
   // ── the step ──────────────────────────────────────────────────────────
@@ -958,7 +959,7 @@ export class World implements EncounterHost {
       const yardTo = !yardAuto || !yd ? null : this.yardPhase === 1 ? yd : this.yardPhase === 4 && this.runTime - this.yardAt >= YARD_OUT_AT ? { x: yd.x + front.x * 70, z: yd.z + front.z * 70 } : null;
       if (yardAuto) s.invuln = Math.max(s.invuln, 0.5);
       recoveryStep(s, yardAuto ? yardTo : this.bk!.audit, this.hull, yardAuto ? [] : this.field.bulwarks, dt, yardAuto ? (this.yardPhase === 1 ? 1.5 : 6) : HOLD_R);
-      const fx = Math.cos(s.heading), fz = -Math.sin(s.heading);
+      const fx = dcos(s.heading), fz = -dsin(s.heading);
       for (const r of this.field.rocks) {
         const rx = r.x - s.x, rz = r.z - s.z, ahead = rx * fx + rz * fz, side = rx * -fz + rz * fx, clear = r.r + SHIP_R + 4;
         if (ahead < -clear || ahead > 60 || Math.abs(side) > clear) continue;
@@ -995,7 +996,7 @@ export class World implements EncounterHost {
 
     // our weapons and systems
     const targets = this.targets();
-    const fm: FireMods = { rapid: this.powers.rapid > 0, damage: this.dmgMult * (this.powers.overdrive > 0 ? 1.5 : 1) * (1 + SURGE.damage * this.surgeN), drifting: drifting(s, this.hull), speed: Math.min(1, Math.hypot(s.vx, s.vz) / topSpeed(this.hull)) };
+    const fm: FireMods = { rapid: this.powers.rapid > 0, damage: this.dmgMult * (this.powers.overdrive > 0 ? 1.5 : 1) * (1 + SURGE.damage * this.surgeN), drifting: drifting(s, this.hull), speed: Math.min(1, dhypot(s.vx, s.vz) / topSpeed(this.hull)) };
     let fireStats = this.sensorsDown || this.air.lock < 1 ? { ...st, torpSeek: st.torpSeek * (this.sensorsDown ? 0.6 : 1) * this.air.lock } : st;
     if (this.powers.yield > 0) fireStats = { ...fireStats, torpDamage: fireStats.torpDamage * YIELD_DAMAGE, torpBlast: fireStats.torpBlast * YIELD_BLAST };
     if (this.alive) {
@@ -1089,7 +1090,7 @@ export class World implements EncounterHost {
       const space = this.space;
       space.step(dt, this.runTime, s);
       const a = space.sample(s.x, s.z, this.air);
-      if (a.drag > 1) { const k = Math.exp(-(a.drag - 1) * 1.5 * dt); s.vx *= k; s.vz *= k; }
+      if (a.drag > 1) { const k = dexp(-(a.drag - 1) * 1.5 * dt); s.vx *= k; s.vz *= k; }
       s.vx += a.ax * dt; s.vz += a.az * dt;
       this.conditions = reports(a);
     }
@@ -1120,11 +1121,11 @@ export class World implements EncounterHost {
     if (this.phase === 'play') { this.gathering?.step(this); this.cordon?.step(this, dt); this.traffic?.step(this, dt); this.barge?.step(this, dt); this.gantry?.step(this, dt); this.market?.step(this, dt); this.den?.step(this, dt); this.thrSeed?.step(this, dt); }
     // the Archive keeps a photograph of a den once it has been seen, and of a seed once she has come near it
     if (this.den && this.den.state !== 'dark') this.flags.add('raider_den');
-    if (this.thrSeed && Math.hypot(this.ship.x - this.thrSeed.x, this.ship.z - this.thrSeed.z) < 220) this.flags.add('thren_seed');
+    if (this.thrSeed && dhypot(this.ship.x - this.thrSeed.x, this.ship.z - this.thrSeed.z) < 220) this.flags.add('thren_seed');
     // Calloway's route lines ("change your route") are for the free chart: the road is one fixed line, so only Wanted speaks there
     if (!b.def.quiet) this.events.push(...this.watch.step({
       t: this.runTime, heat: b.heat, cap: Math.max(1, Math.round(pursuitCap(b.heat) * this.survival.pursuit.cap)),
-      elite: this.aliens.some((a) => !!a.elite), inbound: this.aliens.some((a) => !a.ward && !a.fleeing && a.kind !== 'freighter' && Math.hypot(a.x - s.x, a.z - s.z) < 260),
+      elite: this.aliens.some((a) => !!a.elite), inbound: this.aliens.some((a) => !a.ward && !a.fleeing && a.kind !== 'freighter' && dhypot(a.x - s.x, a.z - s.z) < 260),
       hunch: this.sortie.nemesis.hunch, was: this.sortie.nemesis.was, behind: this.behind,
     }).filter((e) => !(this.flags.has(ON_ROAD) && e.type.startsWith('calloway'))));
 
@@ -1149,7 +1150,7 @@ export class World implements EncounterHost {
     for (const w of st ? [...places(b), { kind: 'site' as const, x: st.x, z: st.z }] : places(b)) {
       const clear = w.kind === 'port' || w.kind === 'site' ? 30 : w.kind === 'audit' ? 40 : 24;
       for (const o of [...this.field.rocks, ...this.field.bulwarks]) {
-        const dx = o.x - w.x, dz = o.z - w.z, d = Math.hypot(dx, dz) || 1, min = clear + o.r;
+        const dx = o.x - w.x, dz = o.z - w.z, d = dhypot(dx, dz) || 1, min = clear + o.r;
         if (d < min) { o.x = w.x + (dx / d) * min; o.z = w.z + (dz / d) * min; }
       }
     }
@@ -1158,20 +1159,20 @@ export class World implements EncounterHost {
     if (b.yard && paintDue(this.flags)) {
       const c = { x: b.yard.x, z: b.yard.z };
       for (const o of [...this.field.rocks, ...this.field.bulwarks]) {
-        const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz) || 1, min = YARD_CLEAR + o.r;
+        const dx = o.x - c.x, dz = o.z - c.z, d = dhypot(dx, dz) || 1, min = YARD_CLEAR + o.r;
         if (d < min) { o.x = c.x + (dx / d) * min; o.z = c.z + (dz / d) * min; }
       }
     }
 
-    const speed = Math.hypot(s.vx, s.vz) / topSpeed(this.hull);
+    const speed = dhypot(s.vx, s.vz) / topSpeed(this.hull);
     // the Expanse's hubs: the port is whichever hub is nearest (never swapped while she is close to the one she has)
-    if (b.hubs && b.port && Math.hypot(s.x - b.port.x, s.z - b.port.z) > SAFE_R * 4) {
-      let best = b.port, bd = Math.hypot(s.x - b.port.x, s.z - b.port.z);
-      for (const h of b.hubs) { const d = Math.hypot(s.x - h.x, s.z - h.z); if (d < bd) { bd = d; best = h; } }
+    if (b.hubs && b.port && dhypot(s.x - b.port.x, s.z - b.port.z) > SAFE_R * 4) {
+      let best = b.port, bd = dhypot(s.x - b.port.x, s.z - b.port.z);
+      for (const h of b.hubs) { const d = dhypot(s.x - h.x, s.z - h.z); if (d < bd) { bd = d; best = h; } }
       b.port = best;
     }
     // the port: slow inside its ring, and the clamps take you
-    const dp = b.port ? Math.hypot(s.x - b.port.x, s.z - b.port.z) : Infinity;
+    const dp = b.port ? dhypot(s.x - b.port.x, s.z - b.port.z) : Infinity;
     if (b.port && dp > b.port.r) b.castOff = false;
     // the clamps stay open while a fight is on: slow at the ring and under attack, the port says no
     const ready = !!b.port && !b.castOff && dp < b.port.r && speed < DOCK_SPEED && this.phase === 'play';
@@ -1250,7 +1251,7 @@ export class World implements EncounterHost {
     }
 
     // the Jump Gate: a blockade's checkpoint is a comms card; an open lane may still have someone waiting
-    const dl = Math.hypot(s.x - b.lane.x, s.z - b.lane.z);
+    const dl = dhypot(s.x - b.lane.x, s.z - b.lane.z);
     if (b.blockade === 'none' && dl < BLOCKADE_AT && this.command.state === 'idle' && this.phase === 'play') {
       if (b.def.nemesis.finale) {
         // the last meeting: Calloway holds the lane to the Threshold herself
@@ -1274,7 +1275,7 @@ export class World implements EncounterHost {
     // the Narrows gate holds her while its scene plays: no spooling, so the script's lines are not held back as a jump's
     const inReach = dl < Math.max(APPROACH, b.spoolNeed * 46);
     // near the gate, the hold is told and its clock runs (she may wait short of the ring); in reach, it stops the drive
-    const atGate = dl < Math.max(Math.min(HOLD_NEAR, Math.hypot(b.lane.x, b.lane.z) * 0.6), APPROACH, b.spoolNeed * 46);
+    const atGate = dl < Math.max(Math.min(HOLD_NEAR, dhypot(b.lane.x, b.lane.z) * 0.6), APPROACH, b.spoolNeed * 46);
     const gateHeld = atGate && this.gateHeld();
     // from afar the gate is just as shut: the HUD and the ring show it (quietly; the notice waits until she is near the gate)
     if (!gateHeld) this.gateWhy = atGate ? '' : (this.holdOf()?.why ?? '');
@@ -1342,7 +1343,7 @@ export class World implements EncounterHost {
   startChase(): void {
     const b = this.bk;
     if (!b || b.chase || b.def.quiet) return;
-    const s = this.ship, dx = b.lane.x - s.x, dz = b.lane.z - s.z, d = Math.hypot(dx, dz) || 1;
+    const s = this.ship, dx = b.lane.x - s.x, dz = b.lane.z - s.z, d = dhypot(dx, dz) || 1;
     b.lane.x = s.x + (dx / d) * CHASE_LANE;
     b.lane.z = s.z + (dz / d) * CHASE_LANE;
     b.def = { ...b.def, lane: CHASE_LANE };
@@ -1359,7 +1360,7 @@ export class World implements EncounterHost {
     const cs = this.command.state;
     if (b.def.quiet || cs === 'fight' || cs === 'inbound' || cs === 'hailing' || t < b.nextPursuit) return;
     // a hub system's port is respite: nothing comes for her inside its reach (content/hubs.ts)
-    if (b.def.hub && b.port && !this.portShut && Math.hypot(b.port.x - s.x, b.port.z - s.z) < HUB_PORT_REACH) { b.nextPursuit = t + 12; return; }
+    if (b.def.hub && b.port && !this.portShut && dhypot(b.port.x - s.x, b.port.z - s.z) < HUB_PORT_REACH) { b.nextPursuit = t + 12; return; }
     if (b.chase) return this.chaseWave(t);
     const regular = this.aliens.filter((a) => !a.escort && !a.extra).length;
     const cap = Math.max(1, Math.round(pursuitCap(b.heat) * this.survival.pursuit.cap));
@@ -1367,15 +1368,15 @@ export class World implements EncounterHost {
       const pick = pickPursuer(b.heat, this.rng, b.def.gutter, b.def.ahead);
       const v = VARIANTS[pick.variant]!;
       // behind: the bearing from the Jump Gate back past the ship, spread a little
-      const home = Math.atan2(-(s.z - b.lane.z), s.x - b.lane.x);
+      const home = datan2(-(s.z - b.lane.z), s.x - b.lane.x);
       const a = (pick.ahead ? home + Math.PI : home) + this.rng.range(-0.7, 0.7);
       const d = this.rng.range(115, 145);
-      const at = { x: s.x + Math.cos(a) * d, y: 0, z: s.z - Math.sin(a) * d };
+      const at = { x: s.x + dcos(a) * d, y: 0, z: s.z - dsin(a) * d };
       const elite = this.rng.next() < pursuitElite(b.heat) * this.survival.pursuit.elite + b.def.notice.elite ? pickElite(v.kind, v.faction, this.rng) : null;
       const lead = this.spawnHostile(v.id, at, elite);
       // a pair, once the heat is up
       if (b.heat > 0.35 && regular + 1 < cap && ALIEN_TYPES[v.kind].role === 'interceptor' && this.rng.next() < 0.5) {
-        const wing = this.spawnHostile(v.id, { x: at.x + Math.sin(a) * 5, y: at.y + 1.5, z: at.z + Math.cos(a) * 5 });
+        const wing = this.spawnHostile(v.id, { x: at.x + dsin(a) * 5, y: at.y + 1.5, z: at.z + dcos(a) * 5 });
         wing.modeT = lead.modeT + 0.6;
         wing.lead = lead.id; wing.slot = 1;
       }
@@ -1486,7 +1487,7 @@ export class World implements EncounterHost {
     }
     if (this.yardPhase === 4) { if (this.runTime - this.yardAt >= YARD_AUTO_END) this.yardPhase = 0; return; }
     if (!y || !paintDue(this.flags) || this.docked || this.phase !== 'play') { this.yardPhase = 0; this.yardT = 0; return; }
-    const d = Math.hypot(this.ship.x - y.x, this.ship.z - y.z);
+    const d = dhypot(this.ship.x - y.x, this.ship.z - y.z);
     if (this.yardPhase === 0) {
       // in the ring: the autopilot takes her to the pad (no fight on)
       if (d < y.r && !this.inDanger()) { this.yardPhase = 1; this.yardT = 0; }
@@ -1514,7 +1515,7 @@ export class World implements EncounterHost {
   yardFront(): { x: number; z: number } {
     const y = this.bk?.yard, a = this.bk?.audit;
     if (!y || !a) return { x: 0, z: 1 };
-    const dx = a.x - y.x, dz = a.z - y.z, n = Math.hypot(dx, dz) || 1;
+    const dx = a.x - y.x, dz = a.z - y.z, n = dhypot(dx, dz) || 1;
     return { x: dx / n, z: dz / n };
   }
 
@@ -1524,11 +1525,11 @@ export class World implements EncounterHost {
     const regular = this.aliens.filter((a) => !a.escort && !a.extra).length;
     if (regular < chaseCap(c.wave)) {
       const v = VARIANTS[chaseHull(c.wave)]!;
-      const home = Math.atan2(-(s.z - b.lane.z), s.x - b.lane.x);
+      const home = datan2(-(s.z - b.lane.z), s.x - b.lane.x);
       const n = c.wave >= 3 ? 2 : 1;
       for (let i = 0; i < n; i++) {
         const a = home + this.rng.range(-0.6, 0.6), d = this.rng.range(85, 115);
-        this.spawnHostile(v.id, { x: s.x + Math.cos(a) * d, y: this.rng.range(-3, 10), z: s.z - Math.sin(a) * d });
+        this.spawnHostile(v.id, { x: s.x + dcos(a) * d, y: this.rng.range(-3, 10), z: s.z - dsin(a) * d });
       }
       this.events.push({ type: 'squad', label: chaseLabel(c.wave) });
       c.wave++;
@@ -1548,12 +1549,12 @@ export class World implements EncounterHost {
     const cs = this.command.state;
     if (cs === 'fight' || cs === 'inbound' || cs === 'hailing') { b.nextSwarm = t + 10; return; }
     const a = this.rng.range(0, Math.PI * 2), d = this.rng.range(120, 150);
-    const at = { x: s.x + Math.cos(a) * d, y: this.rng.range(-2, 10), z: s.z - Math.sin(a) * d };
+    const at = { x: s.x + dcos(a) * d, y: this.rng.range(-2, 10), z: s.z - dsin(a) * d };
     const lead = thren >= SWARM_WEAVER ? this.spawnHostile('weaver', at) : null;
     const n = swarmSize(thren);
     for (let i = 0; i < n; i++) {
       const k = (i / n) * Math.PI * 2;
-      const m = this.spawnHostile('mote', { x: at.x + Math.cos(k) * 7, y: at.y + this.rng.range(-2, 3), z: at.z + Math.sin(k) * 7 }, null, true);
+      const m = this.spawnHostile('mote', { x: at.x + dcos(k) * 7, y: at.y + this.rng.range(-2, 3), z: at.z + dsin(k) * 7 }, null, true);
       m.modeT = (lead?.modeT ?? 0) + i * 0.25;
     }
     this.events.push({ type: 'squad', label: 'Thren swarm' });
@@ -1575,7 +1576,7 @@ export class World implements EncounterHost {
     const thren = this.aliens.filter((a) => a.faction === 'thren' && !this.residents.owns(a));
     // one drawn knot at a time: a fight with them must be one a pilot can finish
     if (!thren.length) { b.drawn = false; return; }
-    if (b.drawn || !thren.some((a) => Math.hypot(a.x - s.x, a.z - s.z) < THREN_JAM)) return;
+    if (b.drawn || !thren.some((a) => dhypot(a.x - s.x, a.z - s.z) < THREN_JAM)) return;
     b.drawn = true;
     b.nextSwarm = Math.min(b.nextSwarm, t + SWARM_DRAWN);
     this.flags.add('thren_drawn');
@@ -1589,7 +1590,7 @@ export class World implements EncounterHost {
   private meetThren(): void {
     if (this.flags.has(THREN_MET) || this.flags.has(THREN_SIGHTED) || !this.flags.has(ON_ROAD) || this.tutor || !this.alive) return;
     const s = this.ship;
-    if (!this.aliens.some((a) => a.faction === 'thren' && Math.hypot(a.x - s.x, a.z - s.z) < THREN_SIGHT)) return;
+    if (!this.aliens.some((a) => a.faction === 'thren' && dhypot(a.x - s.x, a.z - s.z) < THREN_SIGHT)) return;
     this.flags.add(THREN_SIGHTED);
     this.follows.push({ card: 'ada_thren', at: this.runTime + 1.5, quick: true, gap: THREN_AFTER_CARD });
   }
@@ -1597,7 +1598,7 @@ export class World implements EncounterHost {
   /** Navigation scrambles near Thren hulls, and settles once they are gone. */
   private jam(dt: number): void {
     const s = this.ship;
-    const near = this.aliens.some((a) => a.faction === 'thren' && Math.hypot(a.x - s.x, a.z - s.z) < THREN_JAM);
+    const near = this.aliens.some((a) => a.faction === 'thren' && dhypot(a.x - s.x, a.z - s.z) < THREN_JAM);
     this.navNoise = near ? Math.min(1, this.navNoise + dt * 0.8) : Math.max(0, this.navNoise - dt * 0.5);
   }
 
@@ -1635,7 +1636,7 @@ export class World implements EncounterHost {
     s.vx = s.vz = 0;
     if (!b.portCooled) { b.portCooled = true; b.heat = Math.max(0, b.heat - DOCK_COOL - this.fx.dockCool); }
     // the pickups in the tractor's reach come aboard with you
-    for (const pk of [...this.pickups]) if (Math.hypot(pk.x - s.x, pk.z - s.z) < this.stats.tractor) { this.pickups.splice(this.pickups.indexOf(pk), 1); this.collect(pk); }
+    for (const pk of [...this.pickups]) if (dhypot(pk.x - s.x, pk.z - s.z) < this.stats.tractor) { this.pickups.splice(this.pickups.indexOf(pk), 1); this.collect(pk); }
     this.events.push({ type: 'docked', name: b.port!.name });
     this.firstDock = beginFirstDock(this);
     this.settleJobs('port');
@@ -1774,7 +1775,7 @@ export class World implements EncounterHost {
     {
       const sh = this.ship;
       let close = 0;
-      for (const a of this.aliens) if (!a.fleeing && !a.ward && Math.hypot(a.x - sh.x, a.z - sh.z) < 60) close++;
+      for (const a of this.aliens) if (!a.fleeing && !a.ward && dhypot(a.x - sh.x, a.z - sh.z) < 60) close++;
       this.closePressed = Math.max(close, this.closePressed * (1 - dt / 40));
     }
     this.bayDue(dt);
@@ -1792,8 +1793,8 @@ export class World implements EncounterHost {
   inDanger(): boolean {
     const s = this.ship, cs = this.command.state;
     if (cs === 'fight' || cs === 'inbound') return true;
-    for (const a of this.aliens) if (this.committed(a) && Math.hypot(a.x - s.x, a.z - s.z) < SELF_REPAIR.danger) return true;
-    for (const sh of this.shots) if (Math.hypot(sh.x - s.x, sh.z - s.z) < SELF_REPAIR.fireDanger) return true;
+    for (const a of this.aliens) if (this.committed(a) && dhypot(a.x - s.x, a.z - s.z) < SELF_REPAIR.danger) return true;
+    for (const sh of this.shots) if (dhypot(sh.x - s.x, sh.z - s.z) < SELF_REPAIR.fireDanger) return true;
     return false;
   }
 
@@ -1809,7 +1810,7 @@ export class World implements EncounterHost {
     if (!port) { this.portSite.reset(); return; }
     let fight = 0, ships = 0;
     for (const a of this.aliens) {
-      if (Math.hypot(a.x - port.x, a.z - port.z) > BUSY_R) continue;
+      if (dhypot(a.x - port.x, a.z - port.z) > BUSY_R) continue;
       if (a.ward) ships++; else if (this.committed(a)) fight++;
     }
     this.portSite.step(dt, { shield: this.shield, fight, heat: this.bk!.heat, ships });
@@ -1832,14 +1833,14 @@ export class World implements EncounterHost {
       this.flakT = this.portSite.mood === 'alert' || this.portSite.mood === 'shut' ? FLAK_EVERY_ALERT : FLAK_EVERY;
       const aim: Array<{ x: number; z: number; hit: () => void; d: number }> = [];
       for (const r of this.field.rocks) {
-        const d = Math.hypot(r.x - port.x, r.z - port.z);
+        const d = dhypot(r.x - port.x, r.z - port.z);
         if (d > FLAK_R || d < SAFE_R * 0.5) continue;
         // only what is drifting in
         if ((port.x - r.x) * r.vx + (port.z - r.z) * r.vz <= 0) continue;
         aim.push({ x: r.x, z: r.z, d, hit: () => { this.damageRock(r, FLAK_DAMAGE, 'hazard', r.x, 0, r.z); } });
       }
       for (const a of this.aliens) {
-        const d = Math.hypot(a.x - port.x, a.z - port.z);
+        const d = dhypot(a.x - port.x, a.z - port.z);
         if (d > FLAK_R || !this.committed(a)) continue;
         aim.push({ x: a.x, z: a.z, d, hit: () => { this.hurtAlien(a, FLAK_DAMAGE, 'hazard', a.x, 0, a.z); } });
       }
@@ -1851,7 +1852,7 @@ export class World implements EncounterHost {
     } else if (holder === 'gutter') {
       for (const p of this.pickups) {
         if (!LOOSE.has(p.kind)) continue;
-        const dx = port.x - p.x, dz = port.z - p.z, d = Math.hypot(dx, dz) || 1;
+        const dx = port.x - p.x, dz = port.z - p.z, d = dhypot(dx, dz) || 1;
         if (d > CRANE_R || d < SAFE_R * 0.8) continue;
         if (!this.craned.has(p.id)) {
           if (p.life > 3) continue;
@@ -1871,9 +1872,9 @@ export class World implements EncounterHost {
   private stepShield(dt: number, dp: number): void {
     const port = this.bk?.port;
     if (!port) { this.shield = false; return; }
-    const was = Math.hypot(this.prev.x - port.x, this.prev.z - port.z);
+    const was = dhypot(this.prev.x - port.x, this.prev.z - port.z);
     if (was < SAFE_R) { this.shield = false; this.shieldHold = 0; return; }
-    const fight = this.inDanger() || this.aliens.some((a) => this.committed(a) && Math.hypot(a.x - port.x, a.z - port.z) < SHIELD_FIGHT_R);
+    const fight = this.inDanger() || this.aliens.some((a) => this.committed(a) && dhypot(a.x - port.x, a.z - port.z) < SHIELD_FIGHT_R);
     if (fight) { this.shield = true; this.shieldHold = SHIELD_HOLD; }
     else if (this.shield && (this.shieldHold -= dt) <= 0) this.shield = false;
     if (!this.shield) return;
@@ -1888,7 +1889,7 @@ export class World implements EncounterHost {
     // enemy fire that meets the edge is absorbed
     for (let i = this.shots.length - 1; i >= 0; i--) {
       const sh = this.shots[i]!;
-      if (Math.hypot(sh.x - port.x, sh.z - port.z) < SAFE_R) this.shots.splice(i, 1);
+      if (dhypot(sh.x - port.x, sh.z - port.z) < SAFE_R) this.shots.splice(i, 1);
     }
   }
 
@@ -1901,13 +1902,13 @@ export class World implements EncounterHost {
     if (!b) return;
     // (the Jump Gate has no damping field since 28 November 2026, owner: "I dislike that safe zone"; the depot keeps its own)
     const rings = [...(b.hubs ?? (b.port ? [b.port] : []))];
-    const inside = (x: number, z: number) => rings.some((k) => Math.hypot(x - k.x, z - k.z) < SAFE_R);
+    const inside = (x: number, z: number) => rings.some((k) => dhypot(x - k.x, z - k.z) < SAFE_R);
     for (const list of [this.bolts, this.torps, this.shots, this.webs] as Array<Array<{ x: number; z: number }>>) {
       for (let i = list.length - 1; i >= 0; i--) if (inside(list[i]!.x, list[i]!.z)) list.splice(i, 1);
     }
     for (const r of this.field.rocks) {
       for (const k of rings) {
-        const dx = r.x - k.x, dz = r.z - k.z, d = Math.hypot(dx, dz) || 0.01, edge = SAFE_R + r.r;
+        const dx = r.x - k.x, dz = r.z - k.z, d = dhypot(dx, dz) || 0.01, edge = SAFE_R + r.r;
         if (d >= edge) continue;
         const nx = dx / d, nz = dz / d;
         r.x = k.x + nx * edge; r.z = k.z + nz * edge;
@@ -1925,7 +1926,7 @@ export class World implements EncounterHost {
   /** How many committed hostiles are inside the danger range: the live count the port quotes when it refuses the clamps. */
   engaged(): number {
     const s = this.ship;
-    return this.aliens.filter((a) => this.committed(a) && Math.hypot(a.x - s.x, a.z - s.z) < SELF_REPAIR.danger).length;
+    return this.aliens.filter((a) => this.committed(a) && dhypot(a.x - s.x, a.z - s.z) < SELF_REPAIR.danger).length;
   }
 
   /** Inside the depot's safe ring (or a meeting's): nothing hurts the ship here and hostile hulls keep out. The Jump Gate has none. */
@@ -1933,10 +1934,10 @@ export class World implements EncounterHost {
     const b = this.bk;
     if (!b || !this.alive) return null;
     const s = this.ship;
-    if (b.port && Math.hypot(s.x - b.port.x, s.z - b.port.z) < SAFE_R) return 'port';
+    if (b.port && dhypot(s.x - b.port.x, s.z - b.port.z) < SAFE_R) return 'port';
     // a meeting: the civilian hull's beacon holds every gun cold inside its ring, so she can hold alongside while hunted
     const sp = this.storyPlace;
-    if (sp && 'hold' in sp.def.act && Math.hypot(s.x - sp.x, s.z - sp.z) < sp.def.r) return 'place';
+    if (sp && 'hold' in sp.def.act && dhypot(s.x - sp.x, s.z - sp.z) < sp.def.r) return 'place';
     return null;
   }
 
@@ -1959,7 +1960,7 @@ export class World implements EncounterHost {
     } else if (cs !== 'idle') return 'yellow';
     for (const a of this.aliens) {
       if (a.fleeing || a.ward || ALIEN_TYPES[a.kind].fire === 'none') continue;
-      if (a.mode === 'watch' || Math.hypot(a.x - s.x, a.z - s.z) < WATCH_RANGE) return 'yellow';
+      if (a.mode === 'watch' || dhypot(a.x - s.x, a.z - s.z) < WATCH_RANGE) return 'yellow';
     }
     return 'clear';
   }
@@ -2108,11 +2109,11 @@ export class World implements EncounterHost {
   /** What a card can see of the ship and the run. */
   commsCtx(): Ctx {
     const b = this.bk, s = this.ship;
-    const place = !b ? 'open' : Math.hypot(s.x - b.lane.x, s.z - b.lane.z) < BLOCKADE_AT ? 'lane' : b.port && Math.hypot(s.x - b.port.x, s.z - b.port.z) < PORT_CALL ? 'port' : 'open';
+    const place = !b ? 'open' : dhypot(s.x - b.lane.x, s.z - b.lane.z) < BLOCKADE_AT ? 'lane' : b.port && dhypot(s.x - b.port.x, s.z - b.port.z) < PORT_CALL ? 'port' : 'open';
     return {
       t: this.runTime, heat: b?.heat ?? 0, cyrite: this.cyrite, fuel: 0, need: 0, tank: TANK_MAX, chits: this.cyrite,
       plates: this.plates, maxPlates: this.stats.maxPlates, levels: this.levels, flags: this.flags, standing: this.standing, place,
-      hostiles: this.aliens.filter((a) => !a.fleeing && !a.ward && Math.hypot(a.x - s.x, a.z - s.z) < 60).length,
+      hostiles: this.aliens.filter((a) => !a.fleeing && !a.ward && dhypot(a.x - s.x, a.z - s.z) < 60).length,
       supplies: this.supplies, kind: this.sortie.kind, netted: this.sortie.netted, behind: this.behind,
       notice: this.sortie.notice.tiers, toll: this.sortie.notice.toll, region: this.sortie.region, captain: this.sortie.notice.captain,
       wise: this.sortie.nemesis.wise, hunch: this.sortie.nemesis.hunch, here: this.sortie.here,
@@ -2120,16 +2121,16 @@ export class World implements EncounterHost {
   }
 
   /** Slow enough to look at something (a scene's watch). */
-  stageSlow(): boolean { return Math.hypot(this.ship.vx, this.ship.vz) < topSpeed(this.hull) * 0.35; }
+  stageSlow(): boolean { return dhypot(this.ship.vx, this.ship.vz) < topSpeed(this.hull) * 0.35; }
 
   /** What the player is doing: only a free sky hears a card (sim/desk.ts). */
   private busy(): Busy {
     const b = this.bk!, s = this.ship;
     if (b.jumpT >= 0 || b.spool > 0 || b.dockT > 0.2 || b.blockade === 'checkpoint') return 'transit';
-    if (this.command.state !== 'idle' || this.aliens.some((a) => !a.fleeing && !a.ward && Math.hypot(a.x - s.x, a.z - s.z) < DESK.threat)) return 'fight';
+    if (this.command.state !== 'idle' || this.aliens.some((a) => !a.fleeing && !a.ward && dhypot(a.x - s.x, a.z - s.z) < DESK.threat)) return 'fight';
     if (this.mineT > 0) return 'mining';
-    const fast = Math.hypot(s.vx, s.vz) > topSpeed(this.hull) * 0.5;
-    if (fast && this.field.rocks.some((r) => Math.hypot(r.x - s.x, r.z - s.z) < r.r + DESK.tight)) return 'tight';
+    const fast = dhypot(s.vx, s.vz) > topSpeed(this.hull) * 0.5;
+    if (fast && this.field.rocks.some((r) => dhypot(r.x - s.x, r.z - s.z) < r.r + DESK.tight)) return 'tight';
     return 'free';
   }
 
@@ -2148,7 +2149,7 @@ export class World implements EncounterHost {
     // (the relay's ring and its mast are one hold: told once, not again as she reaches the mast)
     const kind = /^(wait for the call|clear the hostiles|hold still)/.test(h.why) ? 'a call is due' : h.why === 'reach the Sentinel' ? 'reactivate the Sentinel' : h.why;
     // a gate that waits on a story place says so once she makes for it, not while she is at the place itself (the HUD shows it from afar)
-    const b = this.bk!, dl = Math.hypot(b.lane.x - this.ship.x, b.lane.z - this.ship.z);
+    const b = this.bk!, dl = dhypot(b.lane.x - this.ship.x, b.lane.z - this.ship.z);
     const early = (h.why === '{who} first' && dl > APPROACH * 1.5)
       // a hub's story place just done, its card on the way: no "locked" notice over the beat she has just played
       || (!!b.def.hub && !!this.placeLast && b.def.hub.needs.some((n) => n.at === 'story' && n.why === h.why) && dl > APPROACH * 1.5);
@@ -2219,7 +2220,7 @@ export class World implements EncounterHost {
     const def = row && 'card' in row.do ? CARD_BY_ID[row.do.card] : undefined;
     const who = (def?.from ?? '').split(' · ')[0]!;
     const busy = this.busy();
-    const kind = busy === 'fight' || this.aliens.some((a) => !a.fleeing && !a.ward && Math.hypot(a.x - this.ship.x, a.z - this.ship.z) < DESK.threat * 2) ? 'clear' : busy === 'mining' || busy === 'tight' ? 'still' : 'wait';
+    const kind = busy === 'fight' || this.aliens.some((a) => !a.fleeing && !a.ward && dhypot(a.x - this.ship.x, a.z - this.ship.z) < DESK.threat * 2) ? 'clear' : busy === 'mining' || busy === 'tight' ? 'still' : 'wait';
     const why = who
       ? kind === 'clear' ? 'clear the hostiles · {who} will call' : kind === 'still' ? 'hold still · {who} will call' : 'wait for the call from {who}'
       : kind === 'clear' ? 'clear the hostiles · a call will come' : kind === 'still' ? 'hold still · a call will come' : 'wait for the call';
@@ -2264,7 +2265,7 @@ export class World implements EncounterHost {
       for (const p of STORY_PLACES) {
         if (!keys.has(p.stop) || !fixedPlace(p) || !this.flags.has(p.done) || this.spent.some((x) => x.id === p.id)) continue;
         const at = this.fixedSpot(p, b);
-        if (this.spent.some((x) => x.look === p.look && Math.hypot(x.x - at.x, x.z - at.z) < 4)) continue;
+        if (this.spent.some((x) => x.look === p.look && dhypot(x.x - at.x, x.z - at.z) < 4)) continue;
         this.spent.push({ id: p.id, look: p.look, ...at });
       }
     }
@@ -2307,7 +2308,7 @@ export class World implements EncounterHost {
     if (!def) return null;
     const held = 'hold' in def.act && this.placeHoldOf === def.id ? Math.min(1, this.placeHold / def.act.hold) : 0;
     const m = this.mover;
-    if (m && m.id === def.id) return { def, x: m.x, z: m.z, held, heading: Math.atan2(-m.vz, m.vx) };
+    if (m && m.id === def.id) return { def, x: m.x, z: m.z, held, heading: datan2(-m.vz, m.vx) };
     const a = this.anchor;
     if (a && a.id === def.id) return { def, x: a.x, z: a.z, held };
     return { def, ...this.placeStart(def, b), held };
@@ -2318,7 +2319,7 @@ export class World implements EncounterHost {
     const s = this.ship, e = this.escort;
     // handed across: from the hull alongside, else from the set piece it came out of (the Aster's recorder, from the wreck)
     const from = e ?? this.spent.find((p) => STORY_PLACES.find((x) => x.id === p.id)?.stop === def.stop);
-    if (handed(def)) return from ? { x: from.x, z: from.z } : { x: s.x - Math.sin(s.heading) * ALONGSIDE, z: s.z - Math.cos(s.heading) * ALONGSIDE };
+    if (handed(def)) return from ? { x: from.x, z: from.z } : { x: s.x - dsin(s.heading) * ALONGSIDE, z: s.z - dcos(s.heading) * ALONGSIDE };
     // in a hub system's point of interest, its people come out from the place itself, and what stands there stands by it
     const ar = this.hereArea;
     if (ar && this.area === def.stop) return meets(def) ? { x: ar.x, z: ar.z } : { x: ar.x + def.off, z: ar.z + def.along * 0.5 };
@@ -2326,12 +2327,12 @@ export class World implements EncounterHost {
     const hub = b.def.hub;
     if (hub) { const m = meetAt(hub, b); return meets(def) ? m : { x: m.x + Math.sign(def.off) * def.r * 0.5, z: m.z }; }
     const at = placeAt(def, b);
-    const d = Math.hypot(b.lane.x, b.lane.z) || 1, fx = b.lane.x / d, fz = b.lane.z / d;
+    const d = dhypot(b.lane.x, b.lane.z) || 1, fx = b.lane.x / d, fz = b.lane.z / d;
     const her = s.x * fx + s.z * fz, its = at.x * fx + at.z * fz;
     if (meets(def)) {
-      if (Math.hypot(s.x, s.z) < 60) return at;
+      if (dhypot(s.x, s.z) < 60) return at;
       // she has flown on: it comes out from ahead of her, between her and the gate
-      const dx = b.lane.x - s.x, dz = b.lane.z - s.z, dd = Math.hypot(dx, dz) || 1, a = Math.min(160, dd * 0.6);
+      const dx = b.lane.x - s.x, dz = b.lane.z - s.z, dd = dhypot(dx, dz) || 1, a = Math.min(160, dd * 0.6);
       return { x: s.x + (dx / dd) * a + (dz / dd) * 30, z: s.z + (dz / dd) * a - (dx / dd) * 30 };
     }
     if (def.trail || her < its - 30) return at;
@@ -2350,7 +2351,7 @@ export class World implements EncounterHost {
   private stepScars(): void {
     if ((this.flags.has(DEAD_GATE_SEEN) && this.deadLogged) || this.phase !== 'play') return;
     const dead = this.severance.dead;
-    if (!dead || Math.hypot(this.ship.x - dead.x, this.ship.z - dead.z) > DEAD_GATE_SEEN_R) return;
+    if (!dead || dhypot(this.ship.x - dead.x, this.ship.z - dead.z) > DEAD_GATE_SEEN_R) return;
     // each one she passes leaves a line in the log: where, and when it was shut (the lore, docs/LORE.md), nothing said aloud
     if (!this.deadLogged) { this.deadLogged = true; this.logged.push({ from: tr('Scope'), caller: 'unknown', text: tr('Dead Jump Gate · {system} · shut on Severance night, twenty-five years ago', { system: this.bk?.def.name ?? '' }) }); }
     // (named on the scope only: the notice channel is kept for what she has to do, owner 5 December 2026)
@@ -2370,7 +2371,7 @@ export class World implements EncounterHost {
       if (this.mover?.id !== sp.def.id) {
         // in a hub system a hull waits at the meeting point until she comes near it
         const hub = this.bk?.def.hub;
-        if (hub && meets(sp.def) && Math.hypot(sp.x - this.ship.x, sp.z - this.ship.z) > MEET_NEAR) return;
+        if (hub && meets(sp.def) && dhypot(sp.x - this.ship.x, sp.z - this.ship.z) > MEET_NEAR) return;
         this.mover = { id: sp.def.id, x: sp.x, z: sp.z, vx: 0, vz: 0 };
       }
       // a hull keeps station ahead of her, in sight, until its hail is heard; then it comes alongside
@@ -2380,14 +2381,14 @@ export class World implements EncounterHost {
     } else {
       if (this.anchor?.id !== sp.def.id) this.anchor = { id: sp.def.id, x: sp.x, z: sp.z };
       // she comes up on it: it is named, and what it is doing said, before anything else happens there (recognition, then the beat)
-      if (sp.def.found && !this.foundSaid.has(sp.def.id) && Math.hypot(sp.x - this.ship.x, sp.z - this.ship.z) < FOUND_R) {
+      if (sp.def.found && !this.foundSaid.has(sp.def.id) && dhypot(sp.x - this.ship.x, sp.z - this.ship.z) < FOUND_R) {
         this.foundSaid.add(sp.def.id);
         this.events.push({ type: 'storyNotice', tone: 'teal', headline: sp.def.name, reason: sp.def.found });
       }
       // room at a fixed place: no rock or bulwark in the ring
       const clear = sp.def.r + PLACE_CLEAR;
       for (const o of [...this.field.rocks, ...this.field.bulwarks]) {
-        const dx = o.x - sp.x, dz = o.z - sp.z, d = Math.hypot(dx, dz) || 1, min = clear + o.r;
+        const dx = o.x - sp.x, dz = o.z - sp.z, d = dhypot(dx, dz) || 1, min = clear + o.r;
         if (d < min) { o.x = sp.x + (dx / d) * min; o.z = sp.z + (dz / d) * min; }
       }
     }
@@ -2404,7 +2405,7 @@ export class World implements EncounterHost {
     const pickup = 'pickup' in sp.def.act;
     this.placeLast = { name: sp.def.name, x: sp.x, z: sp.z };
     // a set piece stays where it is, spent: never taken out of the sky for being reached
-    if (fixedPlace(sp.def) && !this.spentPlaces.some((x) => x.id === sp.def.id || (x.look === sp.def.look && Math.hypot(x.x - sp.x, x.z - sp.z) < 4))) this.spent.push({ id: sp.def.id, look: sp.def.look, x: sp.x, z: sp.z });
+    if (fixedPlace(sp.def) && !this.spentPlaces.some((x) => x.id === sp.def.id || (x.look === sp.def.look && dhypot(x.x - sp.x, x.z - sp.z) < 4))) this.spent.push({ id: sp.def.id, look: sp.def.look, x: sp.x, z: sp.z });
     this.events.push({ type: 'placeDone', x: sp.x, z: sp.z, look: sp.def.look, pickup });
     if (pickup) this.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Taken aboard', reason: sp.def.name });
   }
@@ -2556,7 +2557,7 @@ export class World implements EncounterHost {
     const a = this.hereArea, st = this.stage;
     // (only a job that is on: Brook's transport at Copperline waits for its story card, so it was never coming while she sat at Kellern's
     // dock under a marker that said to; owner, 13 December 2026: "trapped in a waiting room")
-    return !!a && !!st && st.begun && !st.taken && !st.result && Math.hypot(st.x - a.x, st.z - a.z) < a.r;
+    return !!a && !!st && st.begun && !st.taken && !st.result && dhypot(st.x - a.x, st.z - a.z) < a.r;
   }
   /** The point of interest she is in, where it stands. */
   private get hereArea(): { x: number; z: number; r: number; name: string; sym: 'dock' | 'signal' | 'hostile' } | null {
@@ -2573,8 +2574,8 @@ export class World implements EncounterHost {
     const s = this.ship;
     const cur = this.hereArea;
     // a little give on the way out, so she does not flicker between two scripts on the edge
-    if (cur && Math.hypot(cur.x - s.x, cur.z - s.z) < cur.r * 1.25) return;
-    const into = b.areas.find((a) => Math.hypot(a.x - s.x, a.z - s.z) < a.r);
+    if (cur && dhypot(cur.x - s.x, cur.z - s.z) < cur.r * 1.25) return;
+    const into = b.areas.find((a) => dhypot(a.x - s.x, a.z - s.z) < a.r);
     const key = into?.script ?? null;
     if (key === this.area) return;
     this.area = key;
@@ -2730,8 +2731,8 @@ export class World implements EncounterHost {
       t, arrived: this.areaAt >= 0 ? this.areaAt : this.desk.arrived, busy, free: this.scriptFree(busy, t), lull: this.scriptFree(busy, t, true), slow: this.stageSlow(), tank: this.tankCap ? this.fuel / this.tankCap : 0, flags: this.flags,
       // the first system past Cerro has its own word on the pursuit (stolen): the days count from the next stop
       pursuit: b.def.first ? Infinity : Math.max(0, halfDays((this.sortie.calloway ?? Infinity) / DAY_SECONDS - t / DAY_SECONDS)),
-      dist: (site: string) => { const p = sites[site]; return p ? Math.hypot(p.x - s.x, p.z - s.z) : Infinity; },
-      lane: Math.hypot(b.lane.x, b.lane.z),
+      dist: (site: string) => { const p = sites[site]; return p ? dhypot(p.x - s.x, p.z - s.z) : Infinity; },
+      lane: dhypot(b.lane.x, b.lane.z),
       cardDone: (id: string) => this.cardsSeen.has(id) && !this.comms && !this.call,
       placeDone: (id: string) => { const p = STORY_PLACES.find((x) => x.id === id); return !!p && placeDone(p, this.flags); },
     };
@@ -2776,7 +2777,7 @@ export class World implements EncounterHost {
     d.sweep(t, this.docked);
     // the recovery: nobody else calls while Lane Control flies her in, and Sam's channel opens once, 2 km out from the dock
     if (recovering(this.flags)) {
-      const dock = b.audit, near = !!dock && Math.hypot(dock.x - s.x, dock.z - s.z) <= SAM_CALL_R;
+      const dock = b.audit, near = !!dock && dhypot(dock.x - s.x, dock.z - s.z) <= SAM_CALL_R;
       if (((near && !this.floor.busy(this.runTime)) || this.recoverT >= RECOVERY_T - 1e-6) && !this.cardsSeen.has(SAM_BEAT)) {
         const sam = CARD_BY_ID[SAM_BEAT];
         // his lines on the way in are said by now (his channel waits for them): any still waiting would land after his code
@@ -2833,7 +2834,7 @@ export class World implements EncounterHost {
     if (b.def.script === 'narrows' && this.flags.has(ON_ROAD)) this.stepNarrows(t);
     // the first system's docks always call when you come up on them, the depot once and the audit dock while its lock holds
     if (b.def.first && !this.docked) {
-      const near = (p: { x: number; z: number } | null) => !!p && Math.hypot(s.x - p.x, s.z - p.z) < PORT_CALL;
+      const near = (p: { x: number; z: number } | null) => !!p && dhypot(s.x - p.x, s.z - p.z) < PORT_CALL;
       const hail = !this.portCalled && near(b.port) ? 'depot_hail' : !this.auditCalled && !lockLifted(this.flags) && near(b.audit) ? 'audit_hail' : null;
       // the depot says so on the radio, no card (owner 2026-10-31): flying into its ring docks
       if (hail === 'depot_hail') {
@@ -2846,14 +2847,14 @@ export class World implements EncounterHost {
     }
     // Ned's yard (owner, 5 November 2026): Sam's code leaves the hull grey; Ned does it for nothing when she holds in his ring. His line comes when the
     // ship comes up on the yard
-    if (b.yard && paintDue(this.flags) && !this.docked && this.phase === 'play' && !this.paintCalled && Math.hypot(s.x - b.yard.x, s.z - b.yard.z) < PORT_CALL) {
+    if (b.yard && paintDue(this.flags) && !this.docked && this.phase === 'play' && !this.paintCalled && dhypot(s.x - b.yard.x, s.z - b.yard.z) < PORT_CALL) {
       this.paintCalled = true;
       this.events.push({ type: 'ping', id: 'paint_bay', from: tr(PAINTER), caller: 'frontier', text: tr(PAINT_LINE), moment: 'calm', system: b.def.name });
     }
     // on the road a stop has one card at most, its own (living-world plan, 22 November 2026): no port approach card and no chance card
     const road = this.flags.has(ON_ROAD);
     // the port's approach calls once
-    if (!road && !this.portCalled && !this.docked && b.port && Math.hypot(s.x - b.port.x, s.z - b.port.z) < PORT_CALL) {
+    if (!road && !this.portCalled && !this.docked && b.port && dhypot(s.x - b.port.x, s.z - b.port.z) < PORT_CALL) {
       this.portCalled = true;
       const def = pickCard(this.commsCtx(), this.blocked(), this.rng, 'port');
       if (def && (weightOf(def) === 'major' || this.deskRng.next() < DESK.portNews)) d.offer(def, weightOf(def), t, true);
@@ -2901,7 +2902,7 @@ export class World implements EncounterHost {
     const hub = b.def.hub;
     if (!hub || this.govPassed || this.phase !== 'play' || b.jumpT >= 0) return;
     if (!hub.needs.some((n) => !n.flags.some((f) => this.flags.has(f)))) return;
-    if (Math.hypot(b.lane.x - this.ship.x, b.lane.z - this.ship.z) > GOV_PASS_NEAR) return;
+    if (dhypot(b.lane.x - this.ship.x, b.lane.z - this.ship.z) > GOV_PASS_NEAR) return;
     this.govPassed = true;
     this.govConvoy(GOV_PASS_BACK);
     // the gate's Sentinel turns her away and waves them through; ADA-1 says what it means, once a journey
@@ -2937,7 +2938,7 @@ export class World implements EncounterHost {
     const b = this.bk;
     if (!b) return;
     if (!this.traffic) this.traffic = new Traffic(this, { n: 0, patrols: false, routes: [], busy: false });
-    const dx = this.ship.x - b.lane.x, dz = this.ship.z - b.lane.z, d = Math.hypot(b.lane.x, b.lane.z) || 1;
+    const dx = this.ship.x - b.lane.x, dz = this.ship.z - b.lane.z, d = dhypot(b.lane.x, b.lane.z) || 1;
     const side = (dx * (-b.lane.z / d) + dz * (b.lane.x / d)) > 0 ? -1 : 1;
     this.traffic.passGate(this, 'freighter', 'Government freighter · gate pass', back, side * 140, 3 * pace);
     this.traffic.passGate(this, 'enforcer', 'Custody escort · gate pass', back + 60, side * 190, 0.8 * pace * escort);
@@ -3123,7 +3124,7 @@ export class World implements EncounterHost {
     const relay = relayOf(b);
     if (!def || !relay || this.flags.has(echoFlag(def.stop))) return;
     this.flags.add(echoFlag(def.stop));
-    const dx = b.lane.x - relay.x, dz = b.lane.z - relay.z, d = Math.hypot(dx, dz) || 1;
+    const dx = b.lane.x - relay.x, dz = b.lane.z - relay.z, d = dhypot(dx, dz) || 1;
     this.echo = { def, at: this.runTime, ox: relay.x, oz: relay.z, ux: dx / d, uz: dz / d };
     this.radioLines(`core_echo_${def.stop}`, tr(ADA), 'core', [tr(def.line)], 1);
   }
@@ -3186,16 +3187,16 @@ export class World implements EncounterHost {
     Object.assign(this.prev, s);
     s.heading += w * dt;
     s.yawRate = w; s.helm = 0.3; s.thrust = 0.45;
-    s.vx = Math.cos(s.heading) * CRUISE_V; s.vz = -Math.sin(s.heading) * CRUISE_V;
+    s.vx = dcos(s.heading) * CRUISE_V; s.vz = -dsin(s.heading) * CRUISE_V;
     s.x += s.vx * dt; s.z += s.vz * dt;
     s.invuln = Math.max(s.invuln, 1);
   }
 
   /** Clear the intro's circle: rock on it is moved just off it, inside or out. */
   cruiseClear(): void {
-    const s = this.ship, cx = s.x - Math.sin(s.heading) * CRUISE_R, cz = s.z - Math.cos(s.heading) * CRUISE_R;
+    const s = this.ship, cx = s.x - dsin(s.heading) * CRUISE_R, cz = s.z - dcos(s.heading) * CRUISE_R;
     for (const r of this.field.rocks) {
-      const dx = r.x - cx, dz = r.z - cz, d = Math.hypot(dx, dz) || 1, gap = r.r + SHIP_R + 10;
+      const dx = r.x - cx, dz = r.z - cz, d = dhypot(dx, dz) || 1, gap = r.r + SHIP_R + 10;
       if (Math.abs(d - CRUISE_R) >= gap) continue;
       const to = d > CRUISE_R ? CRUISE_R + gap : CRUISE_R - gap;
       r.x = cx + (dx / d) * to; r.z = cz + (dz / d) * to;
@@ -3324,16 +3325,16 @@ export class World implements EncounterHost {
         let at: { x: number; y: number; z: number } | undefined;
         if (sp.from === 'around') {
           const a = this.rng.range(0, Math.PI * 2), d = this.rng.range(26, 34);
-          at = { x: s.x + Math.cos(a) * d, y: this.rng.range(2, 9), z: s.z + Math.sin(a) * d };
+          at = { x: s.x + dcos(a) * d, y: this.rng.range(2, 9), z: s.z + dsin(a) * d };
         } else if (b) {
           // ahead: between her and where she is going (the course, else the lane), spread across the line; behind: from home
           const goal = sp.from === 'behind' ? null : guideTarget(this) ?? b.lane;
           const mid = goal ? between(s, goal, this.rng, this.rng.range(110, 170)) : null;
           if (mid) at = { x: mid.x, y: this.rng.range(-2, 10), z: mid.z };
           else {
-            const toward = Math.atan2(-(b.lane.z - s.z), b.lane.x - s.x) + (sp.from === 'behind' ? Math.PI : 0) + this.rng.range(-0.5, 0.5);
+            const toward = datan2(-(b.lane.z - s.z), b.lane.x - s.x) + (sp.from === 'behind' ? Math.PI : 0) + this.rng.range(-0.5, 0.5);
             const d = this.rng.range(80, 100);
-            at = { x: s.x + Math.cos(toward) * d, y: this.rng.range(-2, 10), z: s.z - Math.sin(toward) * d };
+            at = { x: s.x + dcos(toward) * d, y: this.rng.range(-2, 10), z: s.z - dsin(toward) * d };
           }
         }
         ids.push(this.spawnHostile(sp.variant, at, null, true).id);
@@ -3511,7 +3512,7 @@ export class World implements EncounterHost {
     pc.last = t;
     // interceptors past the opening often come in pairs: a wingman in echelon
     if (T.role === 'interceptor' && t > 90 && pc.left > 0 && regular + 1 < p.enemyCap && this.rng.next() < 0.6) {
-      const wing = this.spawnHostile(v.id, { x: lead.x + Math.sin(lead.face) * 5, y: lead.y + 1.5, z: lead.z + Math.cos(lead.face) * 5 });
+      const wing = this.spawnHostile(v.id, { x: lead.x + dsin(lead.face) * 5, y: lead.y + 1.5, z: lead.z + dcos(lead.face) * 5 });
       Object.assign(wing, { approach: lead.approach, mode: lead.mode, ax: lead.ax, az: lead.az, slide: lead.slide, modeT: lead.modeT + 0.6, lead: lead.id, slot: 1 });
       pc.ids.add(wing.id);
       pc.left--;
@@ -3555,7 +3556,7 @@ export class World implements EncounterHost {
     const out = [first];
     for (let i = 1; i < q.members.length; i++) {
       const a = (i / q.members.length) * Math.PI * 2;
-      const m = this.spawnHostile(q.members[i]!, { x: first.x + Math.cos(a) * 8, y: first.y + this.rng.range(-2, 3), z: first.z + Math.sin(a) * 8 });
+      const m = this.spawnHostile(q.members[i]!, { x: first.x + dcos(a) * 8, y: first.y + this.rng.range(-2, 3), z: first.z + dsin(a) * 8 });
       // the squad closes as one: the leader's way, its waypoint, its side
       Object.assign(m, { approach: first.approach, mode: first.mode, ax: first.ax, az: first.az, slide: first.slide, modeT: first.modeT + i * 0.4, lead: first.id, slot: i });
       out.push(m);
@@ -3587,7 +3588,7 @@ export class World implements EncounterHost {
       if (f.def === 'storm') storm = Math.max(storm, weightAt(f, s.x, s.z) * f.level);
       else if (f.def === 'well') {
         const r = Math.max(24, f.r * 0.09);
-        if (Math.hypot(s.x - f.x, s.z - f.z) < r * 1.8) core = { x: f.x, z: f.z, r };
+        if (dhypot(s.x - f.x, s.z - f.z) < r * 1.8) core = { x: f.x, z: f.z, r };
       }
     }
     if (storm > 0.3) {
@@ -3633,7 +3634,7 @@ export class World implements EncounterHost {
     this.field.zone = a.rock;
     this.navNoise = Math.max(Math.max(0, a.jam - a.steady), this.navNoise > 0 ? this.navNoise - dt * 0.5 : 0);
     // heavy going slows the ship; a pull leans it
-    if (a.drag > 1) { const k = Math.exp(-(a.drag - 1) * 1.5 * dt); s.vx *= k; s.vz *= k; }
+    if (a.drag > 1) { const k = dexp(-(a.drag - 1) * 1.5 * dt); s.vx *= k; s.vz *= k; }
     s.vx += a.ax * dt; s.vz += a.az * dt;
     if (space.features.some((f) => f.def === 'well')) {
       for (const al of this.aliens) {
@@ -3646,11 +3647,11 @@ export class World implements EncounterHost {
     if (!was && this.conditions.length) this.events.push({ type: 'anomalyIn', kinds: this.conditions.map((c) => c.kind) });
     this.spaceThreats(dt, s, a);
     // inside a named place: say so once, and let the story read the flag
-    const f = space.features.find((q) => q.named && Math.hypot(s.x - q.x, s.z - q.z) < q.r);
+    const f = space.features.find((q) => q.named && dhypot(s.x - q.x, s.z - q.z) < q.r);
     this.siteHere = f?.named ?? null;
     if (f?.named) this.flags.add(`site:${f.named}`);
     // the Archive keeps each kind of phenomenon she has flown into
-    for (const q of space.features) if (Math.hypot(s.x - q.x, s.z - q.z) < q.r) this.flags.add(metFlag(q.def));
+    for (const q of space.features) if (dhypot(s.x - q.x, s.z - q.z) < q.r) this.flags.add(metFlag(q.def));
   }
 
   private stepAliens(dt: number, t: number, p: Pressure): void {
@@ -3671,7 +3672,7 @@ export class World implements EncounterHost {
       if (al.snare > 0) {
         // snared (Thren tech): the hull wades as if through a web
         al.snare = Math.max(0, al.snare - dt);
-        const k = Math.exp(-4 * dt);
+        const k = dexp(-4 * dt);
         al.vx *= k; al.vy *= k; al.vz *= k;
       }
       // the roll cloak: hulls lose the ship and hold their fire
@@ -3682,7 +3683,7 @@ export class World implements EncounterHost {
       if (well) {
         const [ax, az] = wellPull(well, al.x, al.z, 10);
         al.vx += ax * dt; al.vz += az * dt;
-        if (Math.hypot(al.x - well.x, al.z - well.z) < well.r + al.r) this.hurtAlien(al, 20 * dt, 'hazard', al.x, al.y, al.z, true);
+        if (dhypot(al.x - well.x, al.z - well.z) < well.r + al.r) this.hurtAlien(al, 20 * dt, 'hazard', al.x, al.y, al.z, true);
       }
       if (al.burn > 0 && this.aliens.includes(al)) {
         al.burn = Math.max(0, al.burn - dt);
@@ -3690,7 +3691,7 @@ export class World implements EncounterHost {
       }
       if (!this.aliens.includes(al)) continue;
       // gone: off the far side of the sky, or away after leaving
-      const d = Math.hypot(al.x - s.x, al.z - s.z);
+      const d = dhypot(al.x - s.x, al.z - s.z);
       if (!al.ward && !al.job && (d > CULL || (al.fleeing && al.age > 3 && d > 160))) {
         this.aliens.splice(this.aliens.indexOf(al), 1);
         // a scout that ran from a losing fight is out of sight: its friends come, once, from its side
@@ -3704,9 +3705,9 @@ export class World implements EncounterHost {
 
   /** Keep a hostile hull outside a safe ring: at the edge it turns along it, the way round it was already going. */
   private holdOut(al: Alien, x: number, z: number): void {
-    const dx = al.x - x, dz = al.z - z, d = Math.hypot(dx, dz) || 0.01, edge = SAFE_R + SAFE_HOLD;
+    const dx = al.x - x, dz = al.z - z, d = dhypot(dx, dz) || 0.01, edge = SAFE_R + SAFE_HOLD;
     if (d >= edge) return;
-    const nx = dx / d, nz = dz / d, dir = al.id % 2 ? 1 : -1, sp = Math.max(6, Math.hypot(al.vx, al.vz) * 0.8);
+    const nx = dx / d, nz = dz / d, dir = al.id % 2 ? 1 : -1, sp = Math.max(6, dhypot(al.vx, al.vz) * 0.8);
     al.x = x + nx * edge; al.z = z + nz * edge;
     al.vx = -nz * dir * sp; al.vz = nx * dir * sp;
   }
@@ -3723,7 +3724,7 @@ export class World implements EncounterHost {
       const dx = al.x - r.x, dz = al.z - r.z;
       const min = r.r * 0.9 + al.r;
       if (Math.abs(dx) > min || Math.abs(dz) > min) continue;
-      const d = Math.hypot(dx, dz) || 0.01;
+      const d = dhypot(dx, dz) || 0.01;
       if (d >= min) continue;
       const nx = dx / d, nz = dz / d;
       al.x = r.x + nx * min; al.z = r.z + nz * min;
@@ -3745,7 +3746,7 @@ export class World implements EncounterHost {
     const e = this.encounter;
     // a place pinned to the sky wakes when the ship comes near it; until then the sector's own events may still come (and park it)
     if (e?.dormant) {
-      if (this.command.state === 'idle' && Math.hypot(this.ship.x - e.x, this.ship.z - e.z) < (e.act ?? 0)) { wakeEncounter(e, this); return; }
+      if (this.command.state === 'idle' && dhypot(this.ship.x - e.x, this.ship.z - e.z) < (e.act ?? 0)) { wakeEncounter(e, this); return; }
     } else if (e) {
       if (stepEncounter(e, this, dt)) {
         this.run.events++;
@@ -3866,7 +3867,7 @@ export class World implements EncounterHost {
   private gravity(m: Mine, dt: number): void {
     const r = this.stats.mineBlast * 2.5;
     const pull = (o: { x: number; z: number; vx: number; vz: number }) => {
-      const dx = m.x - o.x, dz = m.z - o.z, d = Math.hypot(dx, dz) || 1;
+      const dx = m.x - o.x, dz = m.z - o.z, d = dhypot(dx, dz) || 1;
       if (d < r) { o.vx += (dx / d) * GRAVITY_PULL * 3 * dt; o.vz += (dz / d) * GRAVITY_PULL * 3 * dt; }
     };
     for (const al of this.aliens) pull(al);
@@ -3895,8 +3896,8 @@ export class World implements EncounterHost {
     if (st.torpPlasma) this.sys.burns.push({ x: tp.x, z: tp.z, r: tp.blast * 0.6, life: 2.5, max: 2.5, dps: st.plasmaDps, trail: false });
     if (st.torpArc > 0) {
       const near = this.reachableHulls()
-        .filter((h) => Math.hypot(h.x - tp.x, h.y - tp.y, h.z - tp.z) < 16)
-        .sort((a, b) => Math.hypot(a.x - tp.x, a.z - tp.z) - Math.hypot(b.x - tp.x, b.z - tp.z))
+        .filter((h) => dhypot(h.x - tp.x, h.y - tp.y, h.z - tp.z) < 16)
+        .sort((a, b) => dhypot(a.x - tp.x, a.z - tp.z) - dhypot(b.x - tp.x, b.z - tp.z))
         .slice(0, st.torpArc);
       if (near.length) {
         const pts: number[] = [];
@@ -3927,10 +3928,10 @@ export class World implements EncounterHost {
   private stepDeflect(dt: number): void {
     const st = this.stats, s = this.ship;
     if (st.deflect <= 0 || !this.alive) return;
-    const frac = Math.min(1, Math.hypot(s.vx, s.vz) / topSpeed(this.hull));
-    const hx = Math.cos(s.heading), hz = -Math.sin(s.heading);
+    const frac = Math.min(1, dhypot(s.vx, s.vz) / topSpeed(this.hull));
+    const hx = dcos(s.heading), hz = -dsin(s.heading);
     for (const r of [...this.field.rocks]) {
-      const dx = r.x - s.x, dz = r.z - s.z, d = Math.hypot(dx, dz) || 1, lim = DEFLECT.reach + r.r;
+      const dx = r.x - s.x, dz = r.z - s.z, d = dhypot(dx, dz) || 1, lim = DEFLECT.reach + r.r;
       if (d >= lim) continue;
       const nx = dx / d, nz = dz / d, fall = 1 - d / lim;
       // a slow, steady drift outward: never faster than DEFLECT.drift away from the ship, so nothing is flung
@@ -3949,7 +3950,7 @@ export class World implements EncounterHost {
       const w = this.wells[i]!;
       if ((w.life -= dt) <= 0) { this.wells.splice(i, 1); continue; }
       const pull = (o: { x: number; z: number; vx: number; vz: number }, k: number) => {
-        const dx = w.x - o.x, dz = w.z - o.z, d = Math.hypot(dx, dz) || 1;
+        const dx = w.x - o.x, dz = w.z - o.z, d = dhypot(dx, dz) || 1;
         if (d > w.r * 2.2 || d < 0.6) return;
         o.vx += (dx / d) * WELL.pull * k * (1 - d / (w.r * 2.2)) * dt; o.vz += (dz / d) * WELL.pull * k * (1 - d / (w.r * 2.2)) * dt;
       };
@@ -3968,7 +3969,7 @@ export class World implements EncounterHost {
     for (let i = 0; i < this.shots.length; i++) {
       const sh = this.shots[i]!;
       if (sh.from === 'tutor-missile' || sh.from === 'tutor-roll') continue;
-      const d = Math.hypot(sh.x - s.x, sh.y, sh.z - s.z);
+      const d = dhypot(sh.x - s.x, sh.y, sh.z - s.z);
       if (d < bd) { bd = d; best = i; }
     }
     if (best < 0) { this.pdT = 0; return; }
@@ -3983,11 +3984,11 @@ export class World implements EncounterHost {
     let to: Alien | null = null, bd: number = CHAIN.reach;
     for (const al of this.aliens) {
       if (al === from || al.ward || cloaked(al) || b.hit.includes(al.id)) continue;
-      const d = Math.hypot(al.x - from.x, al.y - from.y, al.z - from.z);
+      const d = dhypot(al.x - from.x, al.y - from.y, al.z - from.z);
       if (d < bd) { bd = d; to = al; }
     }
     if (!to) return;
-    const sp = Math.hypot(b.vx, b.vz) || this.stats.laserSpeed, d3 = Math.max(0.5, Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z));
+    const sp = dhypot(b.vx, b.vz) || this.stats.laserSpeed, d3 = Math.max(0.5, dhypot(to.x - from.x, to.y - from.y, to.z - from.z));
     this.events.push({ type: 'arc', points: [from.x, from.y, from.z, to.x, to.y, to.z] });
     const k = sp / d3;
     this.bolts.push({
@@ -4008,13 +4009,13 @@ export class World implements EncounterHost {
         this.webs.push({ id: k.id, x: k.x, z: k.z, life: 12 * 0.7, r: 0, max: k.r });
         continue;
       }
-      const d = Math.hypot(s.x - k.x, s.z - k.z);
+      const d = dhypot(s.x - k.x, s.z - k.z);
       if (this.alive && d < k.r + SHIP_R) {
         if (s.invuln <= 0) this.hitShip(k.kind === 'lightning' ? 'lightning' : 'artillery', k.x, k.z);
       }
       if (k.kind === 'lightning') {
-        for (const al of [...this.aliens]) if (Math.abs(al.y) < 4 && Math.hypot(al.x - k.x, al.z - k.z) < k.r + al.r) this.hurtAlien(al, 6, 'hazard', al.x, al.y, al.z);
-        for (const r of [...this.field.rocks]) if (Math.hypot(r.x - k.x, r.z - k.z) < k.r + r.r) this.damageRock(r, 3, 'hazard', r.x, 0, r.z);
+        for (const al of [...this.aliens]) if (Math.abs(al.y) < 4 && dhypot(al.x - k.x, al.z - k.z) < k.r + al.r) this.hurtAlien(al, 6, 'hazard', al.x, al.y, al.z);
+        for (const r of [...this.field.rocks]) if (dhypot(r.x - k.x, r.z - k.z) < k.r + r.r) this.damageRock(r, 3, 'hazard', r.x, 0, r.z);
       }
     }
   }
@@ -4028,9 +4029,9 @@ export class World implements EncounterHost {
       if (this.alive) {
         const [ax, az] = wellPull(well, s.x, s.z, 7);
         s.vx += ax * dt; s.vz += az * dt;
-        if (Math.hypot(s.x - well.x, s.z - well.z) < well.r + SHIP_R && s.invuln <= 0) this.hitShip('anomaly', well.x, well.z);
+        if (dhypot(s.x - well.x, s.z - well.z) < well.r + SHIP_R && s.invuln <= 0) this.hitShip('anomaly', well.x, well.z);
       }
-      for (const r of [...this.field.rocks]) if (Math.hypot(r.x - well.x, r.z - well.z) < well.r + r.r * 0.5) this.damageRock(r, 30 * dt, 'hazard', r.x, 0, r.z, true);
+      for (const r of [...this.field.rocks]) if (dhypot(r.x - well.x, r.z - well.z) < well.r + r.r * 0.5) this.damageRock(r, 30 * dt, 'hazard', r.x, 0, r.z, true);
     }
     if (!this.alive) return;
     for (const pk of stepPickups(this.pickups, s, this.stats.tractor, dt, this.field.rocks)) this.collect(pk);
@@ -4202,7 +4203,7 @@ export class World implements EncounterHost {
         if (spent) break;
         if (b.hit.includes(r.id) || !hit(r.x, 0, r.z, r.r)) continue;
         land(r.id);
-        const sp = Math.hypot(b.vx, b.vz) || 1;
+        const sp = dhypot(b.vx, b.vz) || 1;
         const broke = this.damageRock(r, b.dmg, 'laser', b.x, b.y, b.z);
         if (!broke) this.field.impulse(r, b.vx / sp, b.vz / sp, ROCK_PUSH.laser, b.x - r.x, b.z - r.z);
       }
@@ -4239,7 +4240,7 @@ export class World implements EncounterHost {
     this.stepSolids();
     // the ship against a bulwark: it is solid, whatever the grace
     for (const b of bulwarks) {
-      const dx = s.x - b.x, dz = s.z - b.z, d = Math.hypot(dx, dz) || 1, min = b.r * 0.88 + SHIP_R;
+      const dx = s.x - b.x, dz = s.z - b.z, d = dhypot(dx, dz) || 1, min = b.r * 0.88 + SHIP_R;
       if (d >= min) continue;
       const nx = dx / d, nz = dz / d;
       s.x = b.x + nx * min; s.z = b.z + nz * min;
@@ -4252,7 +4253,7 @@ export class World implements EncounterHost {
     // (a hit still needs a vulnerable ship, below). Without this a ship in its grace flew straight through a rock.
     if (s.invuln > 0 && !(st.ramjet && s.rollT >= 0) && !(this.bk && recovering(this.flags))) {
       for (const r of rocks) {
-        const dx = s.x - r.x, dz = s.z - r.z, d = Math.hypot(dx, dz) || 1, min = r.r * 0.88 + SHIP_R;
+        const dx = s.x - r.x, dz = s.z - r.z, d = dhypot(dx, dz) || 1, min = r.r * 0.88 + SHIP_R;
         if (d >= min) continue;
         const nx = dx / d, nz = dz / d;
         s.x = r.x + nx * min; s.z = r.z + nz * min;
@@ -4261,7 +4262,7 @@ export class World implements EncounterHost {
       }
     }
 
-    const speedFrac = Math.min(1, Math.hypot(s.vx, s.vz) / topSpeed(this.hull));
+    const speedFrac = Math.min(1, dhypot(s.vx, s.vz) / topSpeed(this.hull));
     // a ram at speed hits twice as hard as a nudge; never less than the stock hull's own weight
     const ramDmg = Math.max(BASE.ramDamage, st.ramDamage * (st.ramjet ? 0.5 + speedFrac : 0.5 + 0.5 * speedFrac)) * this.dmgMult;
     const rolling = s.rollT >= 0;
@@ -4288,12 +4289,12 @@ export class World implements EncounterHost {
         if (beamLive(bm) && rayDist(s.x, s.z, bm.x, bm.z, bm.beamAng, BEAM_LEN) < BEAM_W + SHIP_R) { bm.beamT = 0; return this.hitShip('beam:capital'); }
       }
       // webs
-      for (const w of this.webs) if (w.r > 1 && Math.hypot(s.x - w.x, s.z - w.z) < w.r * 0.92) return this.hitShip('web');
+      for (const w of this.webs) if (w.r > 1 && dhypot(s.x - w.x, s.z - w.z) < w.r * 0.92) return this.hitShip('web');
     }
     // ramming: hulls and the boss (not while Lane Control flies her: she passes, nobody is hurt)
     if (this.bk && recovering(this.flags)) {
       for (const r of rocks) {
-        const dx = r.x - s.x, dz = r.z - s.z, d = Math.hypot(dx, dz) || 1;
+        const dx = r.x - s.x, dz = r.z - s.z, d = dhypot(dx, dz) || 1;
         if (d < r.r * 0.88 + SHIP_R) { r.vx = (dx / d) * 8; r.vz = (dz / d) * 8; }
       }
       return;
@@ -4301,7 +4302,7 @@ export class World implements EncounterHost {
     for (const al of [...this.aliens]) {
       // neutral traffic is solid (sim/solids.ts) but nobody's enemy: no ram, no damage
       if (al.ward) continue;
-      if (Math.hypot(s.x - al.x, al.y, s.z - al.z) >= al.r + SHIP_R) continue;
+      if (dhypot(s.x - al.x, al.y, s.z - al.z) >= al.r + SHIP_R) continue;
       if (al.calm < 0.3 && !vulnerable) continue;
       const killed = this.hurtAlien(al, ramDmg, 'ram', al.x, al.y, al.z);
       if (st.ramArc) this.ramArc(al.x, al.y, al.z, al.id);
@@ -4310,10 +4311,10 @@ export class World implements EncounterHost {
       return this.hitShip(`ram:${al.variant}`, al.x, al.z);
     }
     const boss = this.command.boss;
-    if (vulnerable && boss && !boss.leaving && boss.cloak < 0.5 && Math.hypot(s.x - boss.x, boss.y, s.z - boss.z) < boss.r * 0.85 + SHIP_R) {
+    if (vulnerable && boss && !boss.leaving && boss.cloak < 0.5 && dhypot(s.x - boss.x, boss.y, s.z - boss.z) < boss.r * 0.85 + SHIP_R) {
       this.hurtBoss(ramDmg, 'ram', boss.x, boss.y, boss.z);
       // one ram, not a grind: the charge ends and the two rebound apart
-      const dx = boss.x - s.x, dz = boss.z - s.z, d = Math.hypot(dx, dz) || 1;
+      const dx = boss.x - s.x, dz = boss.z - s.z, d = dhypot(dx, dz) || 1;
       boss.chargeT = 0;
       boss.vx = (dx / d) * 14; boss.vz = (dz / d) * 14;
       s.vx -= (dx / d) * 10; s.vz -= (dz / d) * 10;
@@ -4321,7 +4322,7 @@ export class World implements EncounterHost {
     }
     // rock
     for (const r of [...rocks]) {
-      if (Math.hypot(s.x - r.x, s.z - r.z) >= r.r * 0.88 + SHIP_R) continue;
+      if (dhypot(s.x - r.x, s.z - r.z) >= r.r * 0.88 + SHIP_R) continue;
       // a prow breaks small and medium rock; a big rock still wins
       if (st.ramSafe && r.size > 0 && (vulnerable || r.hitT <= 0)) {
         const broke = this.damageRock(r, ramDmg, 'ram', r.x, 0, r.z);
@@ -4344,7 +4345,7 @@ export class World implements EncounterHost {
     const s = this.ship, st = this.stats;
     if (!this.alive || this.safe) return;
     if (this.bk && recovering(this.flags)) return this.hitShip('rock', fromX, fromZ);
-    const dx = s.x - fromX, dz = s.z - fromZ, d = Math.hypot(dx, dz) || 1;
+    const dx = s.x - fromX, dz = s.z - fromZ, d = dhypot(dx, dz) || 1;
     s.vx += (dx / d) * 6; s.vz += (dz / d) * 6;
     s.invuln = Math.max(s.invuln, 0.35);
     this.shieldT = Math.max(this.shieldT, st.shieldDelay * 0.5);
@@ -4359,14 +4360,14 @@ export class World implements EncounterHost {
     if (!this.alive || this.safe) return;
     // nothing hurts her while Lane Control flies her in; rock she touches is pushed off the course
     if (this.bk && recovering(this.flags)) {
-      if (fromX !== undefined && fromZ !== undefined) for (const r of this.field.rocks) if (r.x === fromX && r.z === fromZ) { const dx = r.x - s.x, dz = r.z - s.z, d = Math.hypot(dx, dz) || 1; r.vx = (dx / d) * 8; r.vz = (dz / d) * 8; }
+      if (fromX !== undefined && fromZ !== undefined) for (const r of this.field.rocks) if (r.x === fromX && r.z === fromZ) { const dx = r.x - s.x, dz = r.z - s.z, d = dhypot(dx, dz) || 1; r.vx = (dx / d) * 8; r.vz = (dz / d) * 8; }
       return;
     }
     const at = fromX !== undefined && fromZ !== undefined ? [fromX, fromZ] : this.impactAt;
     this.impactAt = null;
     if (fromX !== undefined && fromZ !== undefined) {
       // knock the two apart, so the hit reads as a collision and not a pass
-      const dx = s.x - fromX, dz = s.z - fromZ, d = Math.hypot(dx, dz) || 1;
+      const dx = s.x - fromX, dz = s.z - fromZ, d = dhypot(dx, dz) || 1;
       s.vx += (dx / d) * 12; s.vz += (dz / d) * 12;
     }
     this.run.damageBy[source] = (this.run.damageBy[source] ?? 0) + 1;
@@ -4412,7 +4413,7 @@ export class World implements EncounterHost {
   /** Reactive armour: clear the fire around the ship and knock back what is close. */
   private reactive(): void {
     const s = this.ship;
-    this.shots = this.shots.filter((sh) => Math.hypot(sh.x - s.x, sh.z - s.z) > 16);
+    this.shots = this.shots.filter((sh) => dhypot(sh.x - s.x, sh.z - s.z) > 16);
     this.blast(s.x, 0.3, s.z, 12, 6 * this.dmgMult, 'hazard', 'reactive', 1, false);
   }
 
@@ -4420,7 +4421,7 @@ export class World implements EncounterHost {
   private arcNova(): void {
     const s = this.ship, pts: number[] = [];
     for (const h of this.reachableHulls()) {
-      if (Math.hypot(h.x - s.x, h.y, h.z - s.z) > 14) continue;
+      if (dhypot(h.x - s.x, h.y, h.z - s.z) > 14) continue;
       pts.push(s.x, 0.4, s.z, h.x, h.y, h.z);
       this.hurtReachable(h, this.stats.arcDamage * 3 * this.dmgMult, 'arc');
     }
@@ -4431,7 +4432,7 @@ export class World implements EncounterHost {
   private ramArc(x: number, y: number, z: number, skip: number): void {
     const pts: number[] = [];
     for (const h of this.reachableHulls()) {
-      if (h.id === skip || Math.hypot(h.x - x, h.y - y, h.z - z) > 12) continue;
+      if (h.id === skip || dhypot(h.x - x, h.y - y, h.z - z) > 12) continue;
       pts.push(x, y, z, h.x, h.y, h.z);
       this.hurtReachable(h, this.stats.arcDamage * 2 * this.dmgMult, 'arc');
     }
@@ -4627,7 +4628,7 @@ export class World implements EncounterHost {
     if (!this.bk || recovering(this.flags) || this.bk.jumpT >= 0 || this.phase !== 'play') return;
     const s = this.ship;
     for (const k of solidsOf(this)) {
-      const dx = s.x - k.x, dz = s.z - k.z, d = Math.hypot(dx, dz) || 0.01, min = k.r + SHIP_R;
+      const dx = s.x - k.x, dz = s.z - k.z, d = dhypot(dx, dz) || 0.01, min = k.r + SHIP_R;
       if (d >= min) continue;
       const nx = dx / d, nz = dz / d;
       s.x = k.x + nx * min; s.z = k.z + nz * min;
@@ -4695,7 +4696,7 @@ export class World implements EncounterHost {
     const inside = (ox: number, oy: number, oz: number, r: number) => (ox - x) ** 2 + (oy - y) ** 2 + (oz - z) ** 2 < (radius + r) ** 2;
     for (const r of [...this.field.rocks]) {
       if (!inside(r.x, 0, r.z, r.r)) continue;
-      if (!this.damageRock(r, dmg, src, r.x, 0, r.z)) this.field.impulse(r, r.x - x, r.z - z, ROCK_PUSH.blast * Math.max(0.3, 1 - Math.hypot(r.x - x, r.z - z) / (radius + r.r)));
+      if (!this.damageRock(r, dmg, src, r.x, 0, r.z)) this.field.impulse(r, r.x - x, r.z - z, ROCK_PUSH.blast * Math.max(0.3, 1 - dhypot(r.x - x, r.z - z) / (radius + r.r)));
     }
     for (const b of [...this.field.bulwarks]) if (inside(b.x, 0, b.z, b.r * 0.9)) this.damageBulwark(b, dmg, x, y, z, true);
     const snare = (src === 'torpedo' || src === 'mine') ? this.stats.snare : 0;
@@ -4741,7 +4742,7 @@ export class World implements EncounterHost {
     if (opts.unlocked) for (const u of opts.unlocked) this.unlocked.add(u);
     // a new run takes the mode it is given: the options', else its sortie's, else the one it had
     if (opts.survival || opts.sortie?.survival) { this.survival = SURVIVAL[opts.survival ?? opts.sortie!.survival!]; this.mods = threatened(this.survival.sky, (opts.sortie ?? this.sortie).threat); }
-    this.field.rocks = this.field.rocks.filter((r) => Math.hypot(r.x - s.x, r.z - s.z) >= 18);
+    this.field.rocks = this.field.rocks.filter((r) => dhypot(r.x - s.x, r.z - s.z) >= 18);
     if (opts.sortie) {
       // a new system: new rock all round
       this.sortie = opts.sortie;

@@ -1,6 +1,7 @@
 import { newId } from './ids';
 import type { ShipState } from './ship';
 import type { Stats } from './stats';
+import { dcos, dhypot, dpow, dsin } from '../core/dmath';
 
 // ── the systems that fire themselves ──────────────────────────────────────
 // Mines, the plasma trail and the hull arc are not on a trigger: what you
@@ -53,7 +54,7 @@ export const CHAIN_CLOUD = 2.5;
 
 /** Lay mines (when `underFire`) and plasma behind the ship as the build allows. Returns a mine laid this step, if any. */
 export function laySystems(sys: Systems, ship: ShipState, s: Stats, dt: number, rapid: boolean, underFire = true): Mine | null {
-  const hx = Math.cos(ship.heading), hz = -Math.sin(ship.heading);
+  const hx = dcos(ship.heading), hz = -dsin(ship.heading);
   let laid: Mine | null = null;
   // mines go down only under attack (red alert); the timer holds while it is quiet
   if (s.mines && underFire) {
@@ -72,7 +73,7 @@ export function laySystems(sys: Systems, ship: ShipState, s: Stats, dt: number, 
       sys.ventT = VENT_EVERY;
       // two nozzles, either side of the stern
       for (const side of [-1, 1]) {
-        const ox = Math.sin(ship.heading) * 0.55 * side, oz = Math.cos(ship.heading) * 0.55 * side;
+        const ox = dsin(ship.heading) * 0.55 * side, oz = dcos(ship.heading) * 0.55 * side;
         sys.burns.push({ x: ship.x - hx * STERN + ox, z: ship.z - hz * STERN + oz, r: s.plasmaRadius, life: s.plasmaLife, max: s.plasmaLife, dps: s.plasmaDps, trail: true });
         // the corona: plasma wreathes the bow and flanks, briefly
         if (s.plasmaCorona) sys.burns.push({ x: ship.x + hx * 0.6 + ox * 2.6, z: ship.z + hz * 0.6 + oz * 2.6, r: s.plasmaRadius * 0.85, life: 0.35, max: 0.35, dps: s.plasmaDps, trail: true });
@@ -86,7 +87,7 @@ export function laySystems(sys: Systems, ship: ShipState, s: Stats, dt: number, 
 export function plasmaRing(sys: Systems, ship: ShipState, s: Stats): void {
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2;
-    sys.burns.push({ x: ship.x + Math.cos(a) * 3, z: ship.z + Math.sin(a) * 3, r: s.plasmaRadius * 1.4, life: s.plasmaLife * 1.2, max: s.plasmaLife * 1.2, dps: s.plasmaDps, trail: true });
+    sys.burns.push({ x: ship.x + dcos(a) * 3, z: ship.z + dsin(a) * 3, r: s.plasmaRadius * 1.4, life: s.plasmaLife * 1.2, max: s.plasmaLife * 1.2, dps: s.plasmaDps, trail: true });
   }
 }
 
@@ -103,22 +104,22 @@ export function stepMines(sys: Systems, s: Stats, hulls: readonly Reachable[], r
     const m = sys.mines[i]!;
     m.life -= dt;
     if (m.arm > 0) m.arm -= dt;
-    const drag = Math.pow(0.94, dt * 60);
+    const drag = dpow(0.94, dt * 60);
     m.vx *= drag; m.vz *= drag;
     if (m.fuse < 0 && m.arm <= 0) {
       let near: Reachable | null = null, nd = Infinity;
       for (const h of hulls) {
         if (Math.abs(h.y) > s.mineTrigger + h.r + 2) continue;
-        const d = Math.hypot(h.x - m.x, h.z - m.z) - h.r;
+        const d = dhypot(h.x - m.x, h.z - m.z) - h.r;
         if (d < nd) { nd = d; near = h; }
       }
       if (near && nd < s.mineTrigger) m.fuse = s.mineGravity ? GRAVITY_FUSE : MINE_FUSE;
       else {
-        for (const r of rocks) if (r.r > 1.5 && Math.hypot(r.x - m.x, r.z - m.z) - r.r < s.mineTrigger * 0.6) { m.fuse = MINE_FUSE; break; }
+        for (const r of rocks) if (r.r > 1.5 && dhypot(r.x - m.x, r.z - m.z) - r.r < s.mineTrigger * 0.6) { m.fuse = MINE_FUSE; break; }
       }
       // seekers drift toward a hull in reach
       if (m.fuse < 0 && s.mineSeek > 0 && near && nd < s.mineTrigger * 3) {
-        const dx = near.x - m.x, dz = near.z - m.z, d = Math.hypot(dx, dz) || 1;
+        const dx = near.x - m.x, dz = near.z - m.z, d = dhypot(dx, dz) || 1;
         m.vx += (dx / d) * s.mineSeek * 3 * dt; m.vz += (dz / d) * s.mineSeek * 3 * dt;
       }
     }
@@ -134,7 +135,7 @@ export function stepMines(sys: Systems, s: Stats, hulls: readonly Reachable[], r
 
 /** Set off every waiting mine within `r` of (x, z): the chain reaction. */
 export function chainMines(sys: Systems, x: number, z: number, r: number): void {
-  for (const m of sys.mines) if (m.fuse < 0 && Math.hypot(m.x - x, m.z - z) < r) m.fuse = MINE_FUSE;
+  for (const m of sys.mines) if (m.fuse < 0 && dhypot(m.x - x, m.z - z) < r) m.fuse = MINE_FUSE;
 }
 
 export function stepBurns(sys: Systems, dt: number): void {
@@ -165,7 +166,7 @@ export interface ArcHit<T> { target: T; dmg: number; from: [number, number, numb
 export function arcTargets<A extends Reachable, B extends Reachable>(ship: ShipState, s: Stats, hulls: readonly A[], rocks: readonly B[], rapid: boolean): ArcHit<A | B>[] {
   type T = A | B;
   const reach = s.arcRange;
-  const dist = (a: Reachable, x: number, y: number, z: number) => Math.hypot(a.x - x, a.y - y, a.z - z) - a.r;
+  const dist = (a: Reachable, x: number, y: number, z: number) => dhypot(a.x - x, a.y - y, a.z - z) - a.r;
   const near = (list: readonly T[], x: number, y: number, z: number, max: number, skip: Set<number>): T[] =>
     list.filter((o) => !skip.has(o.id) && dist(o, x, y, z) < max).sort((a, b) => dist(a, x, y, z) - dist(b, x, y, z));
   const hit = new Set<number>();

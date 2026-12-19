@@ -1,6 +1,7 @@
 import { sentinelOf } from './breakout';
 import { portStyleOf, type PortStyle } from './site';
 import type { World } from './world';
+import { datan2, dcos, dsin } from '../core/dmath';
 
 // ── solid places ──────────────────────────────────────────────────────────
 // Every built thing in a system is solid to the player: the depot, the audit
@@ -31,7 +32,7 @@ export type Part = readonly [x: number, z: number, r: number];
 
 /** Where the depot stands from its berth (render/stations.ts builds it so: the berth is at local (-17, 6), between the arms). */
 export const DEPOT_AT = { x: 17, z: -6 } as const;
-const ring5 = (i: number): Part => { const a = (i / 5) * Math.PI * 2 + 0.4; return [Math.cos(a) * 12.5, Math.sin(a) * 12.5, 2.6]; };
+const ring5 = (i: number): Part => { const a = (i / 5) * Math.PI * 2 + 0.4; return [dcos(a) * 12.5, dsin(a) * 12.5, 2.6]; };
 /** The tank farm's places round the hub, clear of the arms (render/stations.ts stands its tanks here). */
 export const PORT_TANKS: readonly Part[] = [0, 1, 3, 4].map(ring5);
 /** Kellern's checkpoint arch over the approach: its x, and the z of its two legs (the berth's z is between them). */
@@ -39,7 +40,7 @@ export const KELLERN_ARCH = [-26, -2, 14] as const;
 /** A Holdfast's rock: centre and radius. */
 export const HOLDFAST_ROCK = [8, 12, 10] as const;
 /** The Dust Traders' stall tents on the raft (x, z, half-width), kept off the berth side, and their two moored skiffs. */
-export const GUILD_TENTS: readonly Part[] = [15, 70, 225, 280, 330].map((d): Part => [Math.cos((d * Math.PI) / 180) * 12, Math.sin((d * Math.PI) / 180) * 12, 2.2]);
+export const GUILD_TENTS: readonly Part[] = [15, 70, 225, 280, 330].map((d): Part => [dcos((d * Math.PI) / 180) * 12, dsin((d * Math.PI) / 180) * 12, 2.2]);
 export const GUILD_SKIFFS: readonly Part[] = [[10, 16, 3.6], [16, -14, 3.6]];
 /** Each holder's depot as the ship meets it: the hub and what stands round it (render/stations.ts). The arms and berth are open. */
 const DEPOT: Readonly<Record<PortStyle, readonly Part[]>> = {
@@ -57,7 +58,7 @@ const AUDIT: readonly Part[] = [[0, -7.6, 1.3], [0, 7.6, 1.3], [10, -4, 3.6], [1
 
 /** Parts turned by `th` about y (as three.js turns a group) and set down at (x, z). */
 function placed(parts: readonly Part[], x: number, z: number, th = 0): Solid[] {
-  const c = Math.cos(th), sn = Math.sin(th);
+  const c = dcos(th), sn = dsin(th);
   return parts.map(([px, pz, r]) => ({ x: x + px * c + pz * sn, z: z - px * sn + pz * c, r }));
 }
 
@@ -78,7 +79,7 @@ const YARD_ROCK: ReadonlyArray<{ x: number; z: number; r: number }> = [
   { x: -8, z: -31, r: 13 }, { x: 6, z: -31, r: 13 }, { x: -31, z: -18, r: 12 }, { x: 31, z: -10, r: 10 }, { x: 25, z: -19, r: 5.5 },
 ];
 export function yardRock(yard: { x: number; z: number }, from: { x: number; z: number }): Solid[] {
-  const th = Math.atan2(from.x - yard.x, from.z - yard.z), c = Math.cos(th), sn = Math.sin(th);
+  const th = datan2(from.x - yard.x, from.z - yard.z), c = dcos(th), sn = dsin(th);
   return YARD_ROCK.map((k) => ({ x: yard.x + k.x * c + k.z * sn, z: yard.z - k.x * sn + k.z * c, r: k.r }));
 }
 

@@ -4,6 +4,7 @@ import { HUB_RELAY_POI, HUB_REGION, HUB_STORY_POI, type SlotId } from '../conten
 import { SITUATION_BY_ID } from '../content/situations';
 import { lockLifted, paintAt } from './postjump';
 import { storyTarget, type Guide } from './guide';
+import { dhypot } from '../core/dmath';
 
 // ── navigation: where she can go in this system, and where she is going ───
 // The owner's HUD & Navigation brief (4 December 2026; /mnt/project-files/hud-nav-brief/): the
@@ -76,14 +77,14 @@ export function navPlaces(w: World): NavPlace[] {
   }
   // a job or a call on the scope, where it is not one of the places already (a hub's place plays its old job there)
   const st = w.stage;
-  if (st && (st.offered || st.onScope) && !st.result && !out.some((p) => Math.hypot(p.x - st.x, p.z - st.z) < p.r)) {
+  if (st && (st.offered || st.onScope) && !st.result && !out.some((p) => dhypot(p.x - st.x, p.z - st.z) < p.r)) {
     const d = SITUATION_BY_ID[st.def.id] ?? st.def;
     const armed = (d.actors ?? []).some((a) => a.foe) || !!d.threat || !!d.waves?.length || !!d.trap;
     out.push({ id: 'job', sym: armed ? 'hostile' : 'signal', name: d.name, line: d.blurb, x: st.x, z: st.z, r: 40, objective: isLead(st.x, st.z), ...(armed ? { zone: 160 } : {}) });
   }
   // the objective first, then by range
   const s = w.ship;
-  return out.sort((p, q) => Number(q.objective) - Number(p.objective) || Math.hypot(p.x - s.x, p.z - s.z) - Math.hypot(q.x - s.x, q.z - s.z));
+  return out.sort((p, q) => Number(q.objective) - Number(p.objective) || dhypot(p.x - s.x, p.z - s.z) - dhypot(q.x - s.x, q.z - s.z));
 }
 
 /** What the dark gate still waits on, as a line (English, for t()). */
@@ -108,7 +109,7 @@ export function setCourse(w: World, id: string | null): void {
 export function courseGuide(w: World): Guide | null {
   const p = coursePlace(w);
   if (!p) { if (w.navCourse) w.navCourse = null; return null; }
-  if (Math.hypot(p.x - w.ship.x, p.z - w.ship.z) <= p.r) { w.navCourse = null; return null; }
+  if (dhypot(p.x - w.ship.x, p.z - w.ship.z) <= p.r) { w.navCourse = null; return null; }
   return { kind: p.id === 'lane' ? 'lane' : p.id === 'port' ? 'port' : p.id === 'relay' ? 'relay' : 'story', name: p.name, x: p.x, z: p.z, r: p.r, sym: p.sym };
 }
 

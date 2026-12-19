@@ -3,6 +3,7 @@ import type { FlightControls } from './controls';
 import {
   BREAK_COOLDOWN, BREAK_KEEP, BREAK_TIME, COAST_DRAG, GRIP_CARVE, HELM_EASE, HZ, PX, ROLL_COOLDOWN, ROLL_IFRAMES, ROLL_KICK, ROLL_TIME, ROT_SPEED, THRUST,
 } from './tuning';
+import { dcos, dhypot, dpow, dsin } from '../core/dmath';
 
 // ── the flight model ──────────────────────────────────────────────────────
 // A port of the original's update() for the ship, step for step: helm, then
@@ -73,7 +74,7 @@ export function turnPerStep(hull: Hull): number {
  * drifts like every hull.
  */
 function applyGrip(s: ShipState, g: number): void {
-  const hx = Math.cos(s.heading), hz = -Math.sin(s.heading);
+  const hx = dcos(s.heading), hz = -dsin(s.heading);
   let f = s.vx * hx + s.vz * hz;
   const l = s.vz * hx - s.vx * hz;
   const nl = l * (1 - g);
@@ -89,13 +90,13 @@ const DRIFT_TURN = 1.3;
 
 /** True while the drift drive is carrying the ship: off the throttle, still moving. */
 export function drifting(s: ShipState, hull: Hull): boolean {
-  return !!hull.drift && s.thrust === 0 && Math.hypot(s.vx, s.vz) > topSpeed(hull) * 0.3;
+  return !!hull.drift && s.thrust === 0 && dhypot(s.vx, s.vz) > topSpeed(hull) * 0.3;
 }
 
 /** How far through the flip a break is, 0 to 1, at fraction t of its time: slow in, fast through the middle, slow out. */
 export function breakEase(t: number): number {
   const x = Math.min(1, Math.max(0, t));
-  return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  return x < 0.5 ? 2 * x * x : 1 - dpow(-2 * x + 2, 2) / 2;
 }
 
 export function stepShip(s: ShipState, input: FlightControls, hull: Hull, dt: number): void {
@@ -117,11 +118,11 @@ export function stepShip(s: ShipState, input: FlightControls, hull: Hull, dt: nu
     // turning right lowers the heading
     s.heading -= s.breakDir * Math.PI * (breakEase(s.breakT / BREAK_TIME) - was);
     if (s.breakT >= BREAK_TIME) s.breakT = -1;
-    const k = Math.pow(BREAK_KEEP, dt / BREAK_TIME);
+    const k = dpow(BREAK_KEEP, dt / BREAK_TIME);
     s.vx *= k;
     s.vz *= k;
   }
-  const drift = !!hull.drift && c.thrust === 0 && Math.hypot(s.vx, s.vz) > topSpeed(hull) * 0.3;
+  const drift = !!hull.drift && c.thrust === 0 && dhypot(s.vx, s.vz) > topSpeed(hull) * 0.3;
   const turnRate = turnPerStep(hull) * (drift ? DRIFT_TURN : 1);
 
   // The helm eases in over about a fifth of a second, so a tap nudges the
@@ -133,8 +134,8 @@ export function stepShip(s: ShipState, input: FlightControls, hull: Hull, dt: nu
   s.thrust = c.thrust;
   if (c.thrust > 0) {
     const a = thrustPerStep(hull) * c.thrust;
-    s.vx += Math.cos(s.heading) * a;
-    s.vz -= Math.sin(s.heading) * a;
+    s.vx += dcos(s.heading) * a;
+    s.vz -= dsin(s.heading) * a;
     if (hull.grip && s.rollT < 0) applyGrip(s, hull.grip * c.thrust);
   }
 
@@ -147,8 +148,8 @@ export function stepShip(s: ShipState, input: FlightControls, hull: Hull, dt: nu
     s.invuln = Math.max(s.invuln, hull.rollIframes ?? ROLL_IFRAMES);
     const kick = topSpeed(hull) * (hull.rollKick ?? ROLL_KICK) * s.rollDir;
     // right of the nose is the heading turned a quarter clockwise
-    s.vx += Math.sin(s.heading) * kick;
-    s.vz += Math.cos(s.heading) * kick;
+    s.vx += dsin(s.heading) * kick;
+    s.vz += dcos(s.heading) * kick;
   } else if (s.rollT >= 0) {
     s.rollT += dt;
     if (s.rollT >= ROLL_TIME) s.rollT = -1;

@@ -2,6 +2,7 @@ import { MODULES, SHIP_SYSTEMS, type ModuleDef, type ShipSystem } from '../conte
 import type { Prices } from '../content/systems';
 import { applyLevel, type Levels } from './build';
 import type { Stats } from './stats';
+import { dpow } from '../core/dmath';
 
 // ── the ship's systems ────────────────────────────────────────────────────
 // The headless half of content/modules.ts: what the fitted modules do to the
@@ -44,9 +45,9 @@ export function effects(levels: Levels): Effects {
   each(levels, (m, mk) => {
     e.hold += (m.hold ?? 0) * mk;
     e.patch += (m.patch ?? 0) * mk;
-    e.heat *= (1 - (m.quiet ?? 0)) ** mk;
+    e.heat *= dpow(1 - (m.quiet ?? 0), mk);
     e.sensors += m.sensors ?? 0;
-    e.price *= (1 - (m.discount ?? 0)) ** mk;
+    e.price *= dpow(1 - (m.discount ?? 0), mk);
     e.dockCool += m.dockCool ?? 0;
     e.echo += (m.echo ?? 0) * mk;
     e.flags.push(...(m.flags ?? []));

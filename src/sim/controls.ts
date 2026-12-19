@@ -1,6 +1,7 @@
 import { clamp } from '../core/math';
 import type { InputFrame } from '../input/types';
 import { AIM_DEAD, THROTTLE_FROM, THROTTLE_SPAN } from './tuning';
+import { dcos, dsin } from '../core/dmath';
 
 // The camera rides behind the ship, so "up" is always the nose. Keys turn and
 // thrust; a stick works like a car's: across is the helm, forward is the
@@ -33,8 +34,8 @@ export function flightControls(input: InputFrame): FlightControls {
   let thrust = input.thrust;
   const aim = input.aim;
   if (aim && aim.mag > AIM_DEAD) {
-    turn = clamp(turn + (Math.cos(aim.angle) * aim.mag) / 0.7, -1, 1);
-    thrust = Math.max(thrust, stickThrottle(Math.sin(aim.angle) * aim.mag));
+    turn = clamp(turn + (dcos(aim.angle) * aim.mag) / 0.7, -1, 1);
+    thrust = Math.max(thrust, stickThrottle(dsin(aim.angle) * aim.mag));
   }
   const rollDir = Math.abs(turn) > 0.1 ? (turn > 0 ? 1 : -1) : 0;
   return { turn, thrust, roll: input.roll, brk: input.brk, rollDir, fire: input.fire, torpedo: input.torpedo };

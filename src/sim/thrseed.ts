@@ -1,5 +1,6 @@
 import type { World } from './world';
 import { t } from '../i18n';
+import { dcos, dhypot, dsin } from '../core/dmath';
 
 // ── the Thren seed ────────────────────────────────────────────────────────
 // A growth on a rock in a Thren sky: a dark knot with pale veins. Left alone it
@@ -66,7 +67,7 @@ export class ThrenSeed {
     if (this.state === 'dead') return;
     this.hitT = Math.max(0, this.hitT - dt);
     for (const id of [...this.sent]) if (!w.aliens.some((a) => a.id === id)) this.sent.delete(id);
-    const s = w.ship, d = Math.hypot(s.x - this.x, s.z - this.z), speed = Math.hypot(s.vx, s.vz);
+    const s = w.ship, d = dhypot(s.x - this.x, s.z - this.z), speed = dhypot(s.vx, s.vz);
     const still = d < SEED_STUDY_R && speed < SEED_STUDY_SPEED && !w.inDanger();
     if (this.state === 'studied') return;
     if (still) {
@@ -95,7 +96,7 @@ export class ThrenSeed {
   private knot(w: World, n: number, r: number): void {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
-      const al = w.spawnHostile('mote', { x: this.x + Math.cos(a) * r, y: 0, z: this.z + Math.sin(a) * r });
+      const al = w.spawnHostile('mote', { x: this.x + dcos(a) * r, y: 0, z: this.z + dsin(a) * r });
       al.extra = true;
       this.sent.add(al.id);
     }
@@ -104,7 +105,7 @@ export class ThrenSeed {
 
 /** Where a Thren sky's seed grows: off the course, past the middle. */
 export function seedBerth(x0: number, z0: number, heading: number, lane: number, side: number): { x: number; z: number } {
-  const fx = Math.cos(heading), fz = -Math.sin(heading), rx = Math.sin(heading), rz = Math.cos(heading);
+  const fx = dcos(heading), fz = -dsin(heading), rx = dsin(heading), rz = dcos(heading);
   return { x: x0 + fx * lane * 0.5 + rx * side * 120, z: z0 + fz * lane * 0.5 + rz * side * 120 };
 }
 

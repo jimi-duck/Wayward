@@ -1,5 +1,6 @@
 import type { Rock } from './field';
 import type { World } from './world';
+import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 
 // ── the refinery barge ────────────────────────────────────────────────────
 // A slow ore barge working a mining system's field. It tethers the nearest
@@ -46,29 +47,29 @@ export class Barge {
     let fear: { x: number; z: number } | null = null, best = BARGE_FEAR_R;
     for (const a of w.aliens) {
       if (!w.committed(a)) continue;
-      const d = Math.hypot(a.x - this.x, a.z - this.z);
+      const d = dhypot(a.x - this.x, a.z - this.z);
       if (d < best) { best = d; fear = a; }
     }
     this.mood = fear ? 'fleeing' : 'working';
     if (fear) {
-      const d = Math.hypot(this.x - fear.x, this.z - fear.z) || 1;
+      const d = dhypot(this.x - fear.x, this.z - fear.z) || 1;
       this.x += ((this.x - fear.x) / d) * BARGE_RUN * dt;
       this.z += ((this.z - fear.z) / d) * BARGE_RUN * dt;
-      this.face = Math.atan2(-(this.z - fear.z), this.x - fear.x);
+      this.face = datan2(-(this.z - fear.z), this.x - fear.x);
       this.target = null;
       return;
     }
     // drift to and fro about its berth, so it works a stretch of field and not a point
     this.t += dt;
-    const sway = Math.sin(this.t * 0.03);
-    this.x += Math.cos(this.dir) * BARGE_DRIFT * sway * dt;
-    this.z += -Math.sin(this.dir) * BARGE_DRIFT * sway * dt;
+    const sway = dsin(this.t * 0.03);
+    this.x += dcos(this.dir) * BARGE_DRIFT * sway * dt;
+    this.z += -dsin(this.dir) * BARGE_DRIFT * sway * dt;
     this.face = this.dir + (sway < 0 ? Math.PI : 0);
     // grind what has come in
     if (this.target && !w.field.rocks.includes(this.target)) this.target = null;
     for (const r of [...w.field.rocks]) {
       if (SKIP.has(r.kind)) continue;
-      if (Math.hypot(r.x - this.x, r.z - this.z) < BARGE_MOUTH + r.r * 0.5) {
+      if (dhypot(r.x - this.x, r.z - this.z) < BARGE_MOUTH + r.r * 0.5) {
         w.grindRock(r);
         this.ground++;
         if (r === this.target) this.target = null;
@@ -79,19 +80,19 @@ export class Barge {
     let pick: Rock | null = null, near = BARGE_PULL_R;
     for (const r of w.field.rocks) {
       if (SKIP.has(r.kind)) continue;
-      const d = Math.hypot(r.x - this.x, r.z - this.z);
+      const d = dhypot(r.x - this.x, r.z - this.z);
       if (d < near) { near = d; pick = r; }
     }
     this.target = pick;
     if (!pick) return;
     w.field.impulse(pick, this.x - pick.x, this.z - pick.z, BARGE_PULL * pick.r * pick.r);
-    const v = Math.hypot(pick.vx, pick.vz);
+    const v = dhypot(pick.vx, pick.vz);
     if (v > ROCK_MAX) { pick.vx *= ROCK_MAX / v; pick.vz *= ROCK_MAX / v; }
   }
 }
 
 /** Where a mining system's barge works: a good way along the course, well off the line (the flight path stays clear). */
 export function bargeBerth(x0: number, z0: number, heading: number, lane: number, side: number): { x: number; z: number; dir: number } {
-  const fx = Math.cos(heading), fz = -Math.sin(heading), rx = Math.sin(heading), rz = Math.cos(heading);
-  return { x: x0 + fx * lane * 0.45 + rx * side * 170, z: z0 + fz * lane * 0.45 + rz * side * 170, dir: Math.atan2(-fz, fx) };
+  const fx = dcos(heading), fz = -dsin(heading), rx = dsin(heading), rz = dcos(heading);
+  return { x: x0 + fx * lane * 0.45 + rx * side * 170, z: z0 + fz * lane * 0.45 + rz * side * 170, dir: datan2(-fz, fx) };
 }

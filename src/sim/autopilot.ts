@@ -6,6 +6,7 @@ import { inSight, planRoute, type Route } from './route';
 import { topSpeed, type ShipState } from './ship';
 import type { Hull } from '../content/hulls';
 import { AIM_DEAD, SHIP_R } from './tuning';
+import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 
 // ── the autopilot ─────────────────────────────────────────────────────────
 // The owner, 11 December 2026: a tap or a click on the objective switches on an autopilot that flies her
@@ -64,7 +65,7 @@ export function handsOn(input: InputFrame): boolean {
 
 /** She is at the goal: inside its radius (never for a gate, which she flies through). */
 export function arrived(s: ShipState, g: AutoGoal): boolean {
-  return !g.through && Math.hypot(g.x - s.x, g.z - s.z) <= g.r;
+  return !g.through && dhypot(g.x - s.x, g.z - s.z) <= g.r;
 }
 
 /**
@@ -105,10 +106,10 @@ function waypoint(s: ShipState, route: Route | null, g: AutoGoal, look: number, 
   if (!route || route.length < 2) return g;
   // where she is on it: the nearest point, so she never heads back along it
   let near = 0, nd = Infinity;
-  for (let i = 0; i < route.length; i++) { const p = route[i]!, q = Math.hypot(p.x - s.x, p.z - s.z); if (q < nd) { nd = q; near = i; } }
+  for (let i = 0; i < route.length; i++) { const p = route[i]!, q = dhypot(p.x - s.x, p.z - s.z); if (q < nd) { nd = q; near = i; } }
   for (let i = route.length - 1; i > near; i--) {
     const p = route[i]!;
-    if (Math.hypot(p.x - s.x, p.z - s.z) > look * 1.5) continue;
+    if (dhypot(p.x - s.x, p.z - s.z) > look * 1.5) continue;
     if (inSight(s.x, s.z, p.x, p.z, obs)) return i === route.length - 1 ? g : p;
   }
   return route[Math.min(route.length - 1, near + 1)]! === route[route.length - 1] ? g : route[Math.min(route.length - 1, near + 1)]!;
@@ -117,8 +118,8 @@ function waypoint(s: ShipState, route: Route | null, g: AutoGoal, look: number, 
 /** The autopilot's hand on the controls for one step: choose a clear course toward the goal, steer onto it, then thrust. */
 export function autoControls(s: ShipState, g: AutoGoal, hull: Hull, obs: readonly Obstacle[], fire: boolean, torpedo: boolean, memo: AutoMemo = newAutoMemo()): FlightControls {
   const top = topSpeed(hull);
-  const d = Math.hypot(g.x - s.x, g.z - s.z) || 1;
-  const speed = Math.hypot(s.vx, s.vz);
+  const d = dhypot(g.x - s.x, g.z - s.z) || 1;
+  const speed = dhypot(s.vx, s.vz);
   // she plans at her speed, or half of top from a crawl, so a course that is clear now is clear once she is moving
   const sp = Math.max(speed, top * 0.5);
   const look = Math.max(MIN_LOOK, sp * LOOK_T);
@@ -126,18 +127,18 @@ export function autoControls(s: ShipState, g: AutoGoal, hull: Hull, obs: readonl
   if (!memo.route || ++memo.age >= REPLAN) { memo.route = planRoute(s.x, s.z, g.x, g.z, g.r, obs); memo.age = 0; }
   const via = waypoint(s, memo.route, g, look, obs);
   const dx = via.x - s.x, dz = via.z - s.z;
-  const goal = Math.atan2(-dz, dx);
+  const goal = datan2(-dz, dx);
   // the goal counts as reached at its edge for a stop, and at its middle for a gate; a point on the way, at itself
-  const reach = via !== g ? Math.hypot(dx, dz) : g.through ? d : Math.max(0, d - g.r * 0.6);
+  const reach = via !== g ? dhypot(dx, dz) : g.through ? d : Math.max(0, d - g.r * 0.6);
   // sweep the fan, then read each heading with its neighbours, so she takes the middle of a gap, not its edge
   // she cannot change course at once: her way carries her on for a moment first, so that stretch must be clear, and each
   // course is swept from where it leaves her
-  const vx = speed > 1 ? s.vx / speed : Math.cos(s.heading), vz = speed > 1 ? s.vz / speed : -Math.sin(s.heading);
+  const vx = speed > 1 ? s.vx / speed : dcos(s.heading), vz = speed > 1 ? s.vz / speed : -dsin(s.heading);
   const carry = speed * REACT;
   const onTrack = sweep(s, vx, vz, speed, Math.max(carry, 1), obs);
   const from = { x: s.x + vx * Math.min(carry, onTrack), z: s.z + vz * Math.min(carry, onTrack) };
   const n = Math.floor(FAN / STEP_A), frees: number[] = [];
-  for (let k = -n; k <= n; k++) { const a = goal + k * STEP_A; frees.push(onTrack < carry ? Math.min(onTrack, sweep(s, Math.cos(a), -Math.sin(a), sp, look, obs)) : sweep(from, Math.cos(a), -Math.sin(a), sp, look, obs)); }
+  for (let k = -n; k <= n; k++) { const a = goal + k * STEP_A; frees.push(onTrack < carry ? Math.min(onTrack, sweep(s, dcos(a), -dsin(a), sp, look, obs)) : sweep(from, dcos(a), -dsin(a), sp, look, obs)); }
   let best = goal, bestCost = Infinity, bestFree = look;
   for (let k = -n; k <= n; k++) {
     const i = k + n, a = goal + k * STEP_A;
@@ -153,7 +154,7 @@ export function autoControls(s: ShipState, g: AutoGoal, hull: Hull, obs: readonl
   // the course she steers eases onto the one chosen, so a step of the fan is not a jerk of the helm
   const steer = memo.steer = memo.steer === null ? best : memo.steer + angleDelta(memo.steer, best) * EASE;
   // steer: lead the nose into any slide across the course, so her track, not just her nose, comes onto it
-  const cx = Math.cos(steer), cz = -Math.sin(steer);
+  const cx = dcos(steer), cz = -dsin(steer);
   const slide = speed > 1 ? (s.vz * cx - s.vx * cz) / Math.max(speed, top * 0.5) : 0;
   // (slide > 0 is a slide to the right of the course, so the nose leads left, to a higher heading)
   const aim = steer + clamp(slide * 0.5, -0.5, 0.5);

@@ -1,5 +1,6 @@
 import type { Alien } from './enemies';
 import type { World } from './world';
+import { dhypot } from '../core/dmath';
 
 // ── the gathering at the Threshold ────────────────────────────────────────
 // Wane Rest, the last stop (living-world plan, 22 November 2026): everyone she
@@ -49,7 +50,7 @@ export class Gathering {
     if (!b) return;
     const s = w.ship, g = b.lane;
     if (!this.axis) {
-      const dx = g.x - s.x, dz = g.z - s.z, d = Math.hypot(dx, dz) || 1;
+      const dx = g.x - s.x, dz = g.z - s.z, d = dhypot(dx, dz) || 1;
       this.axis = { ux: dx / d, uz: dz / d };
     }
     const { ux, uz } = this.axis;
