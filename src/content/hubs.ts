@@ -35,7 +35,8 @@ export interface HubArea {
  * What the dark Jump Gate needs, in order: the first missing flag is the reason the HUD gives (English, for t()). `step` is the
  * need as a line on the HUD's list, and `at` where it is done: the story place waiting for her, or the gate's relay.
  */
-export interface HubNeed { flags: string[]; why: string; step: string; at?: 'story' | 'relay' | 'port' }
+/** `at: 'area'` points the step at one of the hub's areas (`area`, its script): the need is met inside it, by its own story place. */
+export interface HubNeed { flags: string[]; why: string; step: string; at?: 'story' | 'relay' | 'port' | 'area'; area?: string }
 
 /**
  * A named clock on the chase (story delivery plan, pillar 5): Wanted crossing `at` is told by its name, with the next one as its
@@ -237,6 +238,37 @@ export const HUBS: Record<string, HubDef> = {
     thren: 0.15,
     // the warm thing in the rock is the Survey's to wonder at; out here a Drift raft drifts by, and motes trail the far lanes
     residents: [{ variant: 'mote', n: 4, at: 'd_hush', dx: -200, dz: 120, act: 'pass', tag: 'Motes, drifting', say: '“Motes, out by Hushlight. They drift toward anything carrying Cyrite. We’re carrying Cyrite.”', sayR: 600 }],
+  },
+  // the Yards and Free Ports (owner, 19 December 2026, the six-region map): one region, one hub. Yard Nine, where Ben Anand has the
+  // first work order, with the Yards' and the Free Ports' other stops folded in; Old Mirren's pier, Ninehaven's singing Sentinel
+  // and Torchwall are places. Then the Breaker and the Tollgate, the region's gates, one after the other
+  y_nine: {
+    stop: 'y_nine',
+    lane: 1800,
+    question: 'Who built the gate breakers, and who gave the order?',
+    areas: [
+      { script: 'y_davit', name: 'Kellern Claim Office', word: 'Dock', line: 'Yard Nine’s claim office · trade, stores, refit', lineSeen: 'Yard Nine’s claim office · trade, stores, refit', sym: 'dock', along: 0, off: 0, at: 'port', r: 380 },
+      { script: 'f_mirren', name: 'Mirren’s Pier', word: 'Pier', line: 'An old pier, a skiff tied up at it', lineSeen: 'Mirren’s Pier · forty names in a box', sym: 'signal', along: 0.22, off: -760, r: 320 },
+      { script: 'f_nine', name: 'Ninehaven', word: 'Static', line: 'A free port, static on the approach', lineSeen: 'Ninehaven · a Sentinel that sings', sym: 'signal', along: 0.62, off: 860, r: 320 },
+      { script: 'y_torch', name: 'Torchwall', word: 'Security', line: 'A yard crossing, security ships on it', lineSeen: 'Torchwall · the crews may strike', sym: 'hostile', along: 0.86, off: -600, r: 320 },
+    ],
+    absorbed: ['Cutton', 'Anvil Slip', 'Keelberth', 'Torchwall', 'Davit Dock', 'Saltquay', 'Duarte Harbour', 'Penny Cross', 'Mirren’s Pier', 'Gilt Market', 'Ninehaven'],
+    needs: [
+      { flags: ['frag_workorder'], why: 'find the first work order first', step: 'Find the first work order', at: 'story' },
+      { flags: ['frag_witnesses'], why: 'read the Forty at Mirren’s Pier first', step: 'Read the Forty at Mirren’s Pier', at: 'area', area: 'f_mirren' },
+      { flags: [lit('y_nine')], why: 'reactivate the Sentinel', step: 'Reactivate the Sentinel', at: 'relay' },
+    ],
+    clocks: [
+      { at: 0.5, name: 'Yard security is told' },
+      { at: 0.75, name: 'Calloway’s cutter launches', does: 'calloway' },
+      { at: 1, name: 'Kellern shuts its claim office', does: 'port' },
+    ],
+    chase: { first: 360, calm: 40, who: ['picket', 'lancer'], heatRate: 0.1 },
+    meet: { along: 0.5, off: -260 },
+    field: { density: 0.5, bulwarks: 1 },
+    thren: 0,
+    // a breaker that was never sent, still on its slip, with Voice drones in its field
+    residents: [{ variant: 'drone', n: 2, at: 'relay', dx: 30, dz: -20, act: 'hold', tag: 'Voice drones', until: 'relay_y_nine', shy: 6, say: '“Voice drones on the Sentinel again. They know these yards. They helped build what came out of them.”', sayR: 420 }],
   },
 };
 

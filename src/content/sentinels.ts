@@ -15,6 +15,7 @@ export const MEMORY: Record<string, string> = {
   rift: '“Custody’s warships came back through me after Kessel, guns still warm. The protocol said that was allowed. It was never allowed.”',
   b_kessler: '“Twenty-three ships came through me that night, running for the Narrows. I never saw them come back. Their wrecks are in my field. I know every name.”',
   d_lantern: '“The order came to every gate in the ring in the same second. I felt the others go quiet beside me, one curve of silence. Then me.”',
+  y_nine: '“Every breaker that shut a gate was launched past me, and I logged each one as a salvage tender. Thirty-one lies, in my own hand.”',
   scrapgate: '“They built me out of the ships they broke. I’m made of people who tried to leave.”',
   slowdoor: '“The Survey’s engineers wrote the protocol on my own console. I watched every line go in. I thought it was maintenance.”',
   breaker: '“They built the gunships here, in my sight, to pass through gates like me. I counted every hull and said nothing.”',

@@ -128,6 +128,8 @@ export function storyTarget(world: World): Guide | null {
     if (relay && world.gateRelay) return { kind: 'relay', name: relay.name, x: relay.x, z: relay.z, r: relay.r };
     // the stop's story place: the beat is there, so it is the course until it is done (sim/places.ts)
     if (story && !bk.chase) return { kind: 'story', name: story.name, x: story.x, z: story.z, r: story.r };
+    // ...or in one of its areas (Mirren's Pier): the area is the course until she is in it, where its own story place leads (above); a story place still out here (Yard Nine's spilt orders) comes first
+    if (need?.at === 'area' && !bk.chase) { const a = bk.areas?.find((x) => x.script === need.area); if (a && !(here && here.x === a.x && here.z === a.z)) return { kind: 'story', name: a.name, x: a.x, z: a.z, r: AREA_ARRIVED }; }
     if (lane) return { kind: 'lane', name: lane.name, x: lane.x, z: lane.z, r: lane.r };
   }
   return null;

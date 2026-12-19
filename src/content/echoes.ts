@@ -106,4 +106,20 @@ export const ECHOES: EchoDef[] = [
         path: [[0, 100, 0], [5, 30, 0], [9, -10, 4], [12, -12, 6], [16, -8, 8]] },
     ],
   },
+  {
+    // the Yards: the night itself, the breakers go out from the slips in a line toward the gates, with Custody beside them
+    stop: 'y_nine',
+    secs: 16,
+    line: '“Yard Nine’s Sentinel kept that night too. The breakers went out in a line, and every gate they reached went dark.”',
+    actors: [
+      { kind: 'freighter', faction: 'custody', who: 'Breaker BY9-001',
+        path: [[0, -100, -30], [6, -20, -30], [10, 40, -30], [14, 100, -30], [16, 130, -30]] },
+      { kind: 'freighter', faction: 'custody', who: 'Breaker BY9-002',
+        path: [[0, -130, 10], [6, -50, 10], [10, 10, 10], [14, 70, 10], [16, 100, 10]] },
+      { kind: 'freighter', faction: 'custody', who: 'Breaker BY9-003',
+        path: [[0, -160, 50], [6, -80, 50], [10, -20, 50], [14, 40, 50], [16, 70, 50]] },
+      { kind: 'lancer', faction: 'custody', who: 'Custody escort',
+        path: [[0, -110, 80], [6, -30, 80], [10, 30, 80], [14, 90, 80], [16, 120, 80]] },
+    ],
+  },
 ];

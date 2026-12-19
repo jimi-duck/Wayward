@@ -581,8 +581,11 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
   }
   // a hub system's points of interest (content/hubs.ts): the visiting pilot goes to each in turn, nearest first, then on to the gate;
   // inside one, it sits still while the place's story comes to it
-  const area = memo.visit && !job && bk?.areas && !sp && !rl && !targets.boss
-    ? bk.areas.filter((a) => (memo.dwell?.get(a.script) ?? 0) < DWELL).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0] : undefined;
+  // (and any pilot goes to the one the gate's next need names, as the guide does: Mirren's Pier at Yard Nine)
+  const gateNeed = bk?.def.hub?.needs.find((n) => !n.flags.some((f) => w.flags.has(f)));
+  const needed = gateNeed?.at === 'area' && !job && !sp && !rl && !targets.boss && !bk?.chase ? bk?.areas?.find((a) => a.script === gateNeed.area) : undefined;
+  const area = needed ?? (memo.visit && !job && bk?.areas && !sp && !rl && !targets.boss
+    ? bk.areas.filter((a) => (memo.dwell?.get(a.script) ?? 0) < DWELL).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0] : undefined);
   if (area && !memo.plan) {
     const dx = area.x - s.x, dz = area.z - s.z, d = Math.hypot(dx, dz) || 1;
     if (d < area.r) (memo.dwell ??= new Map()).set(area.script, (memo.dwell.get(area.script) ?? 0) + 1 / 60);

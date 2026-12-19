@@ -231,6 +231,10 @@ const YARDS_ROWS: Row[] = [
   notice('yn_order2', 'y_nine', { on: 'place', place: 'yn_order2' }, 'teal', 'Work order aboard', '2 of 4'),
   notice('yn_order3', 'y_nine', { on: 'place', place: 'yn_order3' }, 'teal', 'Work order aboard', '3 of 4'),
   radio('yn_all', 'y_nine', { on: 'place', place: 'yn_order4' }, 'Ben Anand', 'kellern', '“All of them. BY9-001 to 005. The whole first ring of gate breakers, signed by the Continuance and countersigned by the Survey. That’s proof, Juno.”', { wall: 'orders_all' }),
+  // the hub (owner, 19 December 2026): Anand sends her on to Mirren, and the yard's own Sentinel waits by the gate
+  radio('yn_after', 'y_nine', after('yn_all', 8), 'Ben Anand', 'kellern', '“Go and see Old Mirren at the pier. Her mother took the minutes that night. If anyone kept the names, it’s her.”'),
+  radio('yn_relay_say', 'y_nine', flag('frag_witnesses'), SAM[0], SAM[1], '“Juno, it’s Sam, carried down the Sentinels. There’s one asleep by your gate. Wake it and every yard crew from here to Cerro hears what Anand gave you.”', { if: { has: ['hubs'] } }),
+  { id: 'yn_relay', stop: 'y_nine', on: relay(), wall: 'relay_y_nine', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'Yard Nine’s gate is open' } }, main: true, urgent: true, if: { has: ['hubs'] } },
   objective('yn_gate', 'y_nine', leave(), 'Jump to Anvil Slip'),
 
   // 3 · Anvil Slip (work): the Account's Drift cache, which is Drift property

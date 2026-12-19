@@ -214,13 +214,14 @@ export function newJourney(seed: number, hardcore = false, set: RegionSet = 'thr
  * a hub, from the stop before the first one skipped (the gate behind, past the Reach) to the next one kept (the same days and
  * Cyrite as the lane it replaces).
  */
-function linkHubs(c: Chart): void {
-  for (const region of hubRegions(c)) {
+function linkHubs(c: Chart, at?: string): void {
+  for (const region of foldedRegions(c)) {
     const stops = c.systems.filter((s) => regionOf(s) === region && s.kind !== 'home' && s.kind !== 'gate' && s.kind !== 'edge').sort((a, b) => a.col - b.col);
     const line = [...(region > 0 ? [gateOf(c, region - 1)] : []), ...stops, gateOf(c, region)];
     let from: StarSystem | null = null;
     for (const s of line) {
-      if (ABSORBED.has(s.name)) continue;
+      // (a stop folded in since she arrived keeps her where she is: the lane on starts from it)
+      if (ABSORBED.has(s.name) && s.id !== at) continue;
       if (from && !routeBetween(c, from.id, s.id)) {
         const like = c.routes.find((r) => r.a === from!.id || r.b === from!.id);
         c.routes.push({ a: from.id, b: s.id, cyrite: like?.cyrite ?? JUMP_COST, days: like?.days ?? 1 });
@@ -235,15 +236,27 @@ function linkHubs(c: Chart): void {
  * the stops a hub folds in are skipped from now on, and the hubs ahead play as hubs. Where she is now stays as it is.
  */
 export function joinHubs(j: Journey): void {
-  if (j.chart.regionSet !== 'road' || hubsOn(j)) return;
-  j.carry.flags.push(HUBS_FLAG);
-  linkHubs(j.chart);
+  if (j.chart.regionSet !== 'road') return;
+  if (!hubsOn(j)) j.carry.flags.push(HUBS_FLAG);
+  // every load: a hub built since the save was made folds its stops in too, so its lanes are laid now (idempotent)
+  linkHubs(j.chart, j.at);
 }
 
 /** The regions of the road that have a hub system (content/hubs.ts). */
 export function hubRegions(c: Chart): Set<number> {
   const out = new Set<number>();
   for (const s of c.systems) { const k = scriptKey(c, s); if (k && HUBS[k] && s.kind !== 'gate' && s.kind !== 'edge') out.add(regionOf(s)); }
+  return out;
+}
+
+/** Regions whose stops a hub folds in: those with a hub, and those folded whole into a neighbour's (the Free Ports into the Yards'). */
+function foldedRegions(c: Chart): Set<number> {
+  const out = hubRegions(c);
+  const regions = new Set(c.systems.filter((s) => s.kind !== 'home' && s.kind !== 'gate' && s.kind !== 'edge').map(regionOf));
+  for (const r of regions) {
+    const stops = c.systems.filter((s) => regionOf(s) === r && s.kind !== 'home' && s.kind !== 'gate' && s.kind !== 'edge');
+    if (stops.length && stops.every((s) => ABSORBED.has(s.name))) out.add(r);
+  }
   return out;
 }
 

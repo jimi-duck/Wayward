@@ -40,6 +40,7 @@ export function hubBoard(w: World): Board | null {
     }
     if (!done && n.at === 'relay') { const r = relayOf(b); if (r) at = { name: 'Gate Sentinel', ...r }; }
     if (!done && n.at === 'port' && b.port) at = { name: b.port.name, x: b.port.x, z: b.port.z };
+    if (!done && n.at === 'area') { const a = b.areas?.find((x) => x.script === n.area); if (a) at = { name: a.name, x: a.x, z: a.z }; }
     return { text: n.step, done, at };
   });
   const met = steps.filter((x) => x.done).length;
