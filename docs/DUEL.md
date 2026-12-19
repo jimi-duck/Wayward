@@ -9,8 +9,8 @@ Steps, each playable or testable on its own:
 | Step | What | State |
 |---|---|---|
 | 0 | The same maths on every engine | Done |
-| 1 | The duel simulation, the roster, respawns, the bot pilot | Next |
-| 2 | Same screen, split view, on desktop | |
+| 1 | The duel simulation, the roster, respawns, the bot pilot | Done |
+| 2 | Same screen, split view, on desktop | Next |
 | 3 | Online by invite link: rollback netcode, a Cloudflare room | |
 | 4 | Phone, reconnects, quick match | |
 
@@ -33,3 +33,29 @@ The first run caught one: the fingerprint's own `10 ** x` gave a different hash 
 V8, so Safari would differ more.
 
 Checked: Node and Chromium agree. Not checked: Safari, Firefox and phones (open `?fingerprint` there).
+
+## Step 1: the duel simulation
+
+`src/sim/duel/world.ts` is a small world of its own, not the story `World`: two ships, their fire, a rock arena,
+respawns and salvage cells. It borrows the player's flight model (`sim/ship.ts`), guns and torpedoes
+(`sim/weapons.ts`) and mines (`sim/arsenal.ts`) and nothing else. The whole state is plain data (`DuelState`), so
+`snapshot()` is one `structuredClone` and `checksum()` hashes its exact bits. Ids come from the state's own sequence
+and random numbers from its own generator.
+
+- **The roster** (`src/content/duel.ts`, no upgrades): the Wayward, Interceptor, Strike fighter, Heavy cruiser,
+  Plasma cruiser and Hunter. Each is the stock stat block with changes, plus hull points, a shield and a second
+  button (torpedo or mine). The picker's bars are shown, never used by the rules.
+- **A life.** Shields soak hits first and come back after 4 s without one. At zero hull the ship is out for 4 s,
+  then respawns at the spawn farthest from the other ship with 2 s of protection (no fire, no damage). A ship
+  knocked out on rock gives the other player the kill.
+- **Counterplay.** A barrel roll's i-frames let lances pass through and break torpedo locks (a rolling ship is not
+  a target). Rock stops fire and torpedoes. The arena edge pushes back.
+- **Cells.** One drops near the middle at 45 s and every 75 s after: rapid fire, a shield refill, overdrive, a hull
+  patch, in turn. It waits 30 s.
+- **The bot** (`sim/duel/bot.ts`): leads its shots, keeps its ship's range, steers round rock, rolls out of torpedo
+  locks, drops mines on a tail. It is the solo sparring partner and the balance pilot.
+
+`npm run pilot:duel` flies every pairing on six seeds each way round and writes [BALANCE-DUEL.md](BALANCE-DUEL.md).
+First tuning: every ship takes 45 to 57% of the kills across the roster, lives last 21 to 28 s.
+`tests/duel.test.ts` checks that a seed replays to the same bits, that a snapshot rewinds and replays exactly, that
+ships stay out of rock and inside the arena, and that every ship can fight.
