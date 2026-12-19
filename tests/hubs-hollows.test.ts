@@ -91,6 +91,6 @@ describe('the Hollows as one hub system', () => {
     expect(shown!.question).toBe(HUBS.h_forge!.question);
     expect(shown!.told.every((x) => x.right)).toBe(true);
     expect(shown!.stood.map((s) => s.who)).toEqual(['Echo']);
-    expect(shown!.nextQuestion).toBe('What will you do with the file?');
+    expect(shown!.nextQuestion).toBe(HUBS.l_toll!.question);
   });
 });

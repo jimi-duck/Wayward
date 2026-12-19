@@ -1380,7 +1380,7 @@ function boot(review: typeof import('./review') | null): void {
     saveJourney(journey);
     launch('breakout', true);
   }
-  // `?hubs=halden|kessel|belt|deep|yards|hollows` (review): a hub journey flying into that hub system (content/hubs.ts, sim/skip.ts)
+  // `?hubs=halden|kessel|belt|deep|yards|hollows|last` (review): a hub journey flying into that hub system (content/hubs.ts, sim/skip.ts)
   else if (HUB_PICKS.includes(params.get('hubs') as HubPick)) {
     journey = journeyAtHub(Math.floor(Math.random() * 1e9), profile.survival, params.get('hubs') as HubPick);
     saveJourney(journey);

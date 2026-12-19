@@ -11,7 +11,7 @@ journey is about unlocking gates, not jumping from one stop to the next. The des
 journey plays the hubs (`main.ts` HUBS), and a saved road journey from before takes them up when it loads
 (`sim/journey.ts` joinHubs, from `meta/save.ts` migrate): the stops a hub folds in are skipped from there on, and
 where she is now stays as it is. Regions without a hub yet (from the Hollows on) play their stops as before.
-`?hubs=halden`, `?hubs=kessel`, `?hubs=belt`, `?hubs=deep`, `?hubs=yards` and `?hubs=hollows` stay as review jumps.
+`?hubs=halden`, `?hubs=kessel`, `?hubs=belt`, `?hubs=deep`, `?hubs=yards`, `?hubs=hollows` and `?hubs=last` stay as review jumps.
 
 ## What is built: the Reach as a hub
 
@@ -130,9 +130,20 @@ woken the foundry's loud Sentinel (`relay_h_forge`). Then the Seam. Ashdeep's or
 journey. Hollowforge was also its leg's chase stop: a hub stop no longer takes its leg's chase (`sim/journey.ts`), as the hub's
 own chase grows with time. The echo is the Varo convoy leaving the foundry with its Cyrite, the swarm behind it (docs/CANON.md).
 
+## The Last Lanes as one hub (`?hubs=last`)
+
+Through the Seam a hub journey goes to **the Last Toll**, Oren Lisle's window, with Lastlight and his three lights folded in. Thin
+Gap, Dimrim and Lone Step are places along the way, one question at each; Dusk Mark (the Patience's pickets, Ashgrove) is the
+fourth. The question on top is "What will you do with the file?". **The Jump Gate is dark** until she has answered Oren at each
+light (`light_1` to `light_3`, the walls of his three card rows; each waits for the one before, so the questions keep their order
+whichever light she reaches first) and woken the Toll's chorus Sentinel (`relay_l_toll`, Lastlight's twist). Then **Wane Rest**,
+still a stop of its own, and the Threshold. The echo is the night's last crossing: Ada's tender running out past the lights.
+A hub's Thren now rules over its stop's (`sim/journey.ts`); the Last Lanes have none.
+
+The second half of the road is now all hubs: Cerro, the Reach, then one hub a region to Wane Rest and the Threshold.
+
 ## Not built yet
 
-- The Last Lanes as a hub (owner, 19 December 2026: to the six-region map).
 - Balance of the Hollows' optional jobs in a hub (docs/BALANCE-HUBS-HOLLOWS.md: the visiting pilot wrecks on each).
 - A region map (the doc's H4).
 - Northfold's ghost: Northfold has no place in the hub (its job rings on arrival at Halden's Reach).

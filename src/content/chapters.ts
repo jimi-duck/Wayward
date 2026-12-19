@@ -92,7 +92,17 @@ export const CHAPTERS: ChapterDef[] = [
       { flag: 'noor_truth', who: 'Noor Haddad', did: 'held the Governor back a day' },
     ],
     alone: 'No one stood with you this time. The foundry kept working.',
-    next: { line: 'The Seam, then the Last Lanes', question: 'What will you do with the file?' },
+    next: { line: 'The Seam, then the Last Lanes', hub: 'l_toll' },
+  },
+  {
+    stop: 'l_toll',
+    region: 'The Last Lanes',
+    stood: [
+      { flag: 'oren_asked', who: 'Oren Lisle', did: 'heard your three answers and wrote them down' },
+      { flag: 'ashgrove_clean', who: 'Inspector Ashgrove', did: 'signed you through at Dusk Mark' },
+    ],
+    alone: 'No one stood with you this time. The lights kept burning.',
+    next: { line: 'Wane Rest, then the Threshold', question: 'Who comes with you through the last gate?' },
   },
 ];
 

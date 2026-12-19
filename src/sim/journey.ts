@@ -353,7 +353,9 @@ export function sortieDef(j: Journey): SortieDef {
     def.ahead = [...hub.chase.who];
     def.heatRate = hub.chase.heatRate;
     def.density = def.density * hub.field.density;
-    if (hub.thren) def.thren = Math.max(def.thren ?? 0, hub.thren);
+    // the hub's Thren rule, not its stop's: a stop's was set for a short flight, and a hub is flown for many minutes (the Last Lanes'
+    // stops are Thren country, 0.44, and its swarms came every two minutes)
+    if (hub.thren !== undefined) def.thren = hub.thren;
     // each place's old stop keeps its job, met in person when she flies into the place (owner, 4 December 2026)
     const jobs: Record<string, { at: string; sit: string }> = {};
     for (const a of hub.areas) {

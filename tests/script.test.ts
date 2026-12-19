@@ -197,19 +197,21 @@ describe('Kessel Hold Sentinel call after the moot', () => {
 });
 
 describe('Oren’s three questions on the Last Lanes', () => {
-  const dealt = (stop: string): string[] => {
+  const dealt = (stop: string, flags: string[] = []): string[] => {
     const s = new Script(SCRIPT, stop, new Set());
     const cards: string[] = [];
     for (let t = 10; t < 120; t += 0.5) {
-      const c = { t, arrived: 0, busy: 'free' as Busy, free: true, slow: true, tank: 0, pursuit: Infinity, dist: () => 1e9, flags: new Set<string>(), cardDone: () => true } as Ctx;
+      const c = { t, arrived: 0, busy: 'free' as Busy, free: true, slow: true, tank: 0, pursuit: Infinity, dist: () => 1e9, flags: new Set<string>(flags), cardDone: () => true } as Ctx;
       for (const o of s.step(c)) if ('card' in o) cards.push(o.card);
     }
     return cards;
   };
   it('asks one question at each of the three lights, in order', () => {
     expect(dealt('l_gap')).toEqual(['story_oren_who']);
-    expect(dealt('l_dimrim')).toEqual(['story_oren_cost']);
-    expect(dealt('l_step')).toEqual(['story_oren_why']);
+    expect(dealt('l_dimrim', ['light_1'])).toEqual(['story_oren_cost']);
+    expect(dealt('l_step', ['light_2'])).toEqual(['story_oren_why']);
+    // (a light reached out of turn asks nothing: the Last Lanes hub lets her fly to them in any order)
+    expect(dealt('l_dimrim')).toEqual([]);
   });
   it('introduces him at the Last Toll without asking', () => {
     expect(dealt('l_toll')).toEqual([]);
