@@ -47,7 +47,7 @@ class MoodEffect extends Effect {
  * own; this is the contrast of a long exposure on a dark sky (JWST, Cassini), where a lit face is lit and the night side
  * is black. `FILM` is how much of the S-curve is mixed in.
  */
-const FILM = 0.42;
+const FILM = 0.34;
 class FilmEffect extends Effect {
   constructor() {
     super('Film', /* glsl */ `

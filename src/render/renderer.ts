@@ -4,7 +4,7 @@ import { NoToneMapping, PCFShadowMap, SRGBColorSpace, WebGLRenderer } from 'thre
 import type { QualityTier } from './quality';
 import { installAerial } from './aerial';
 import { installOrphan } from './orphan';
-import { rendererTone } from './tone';
+import { EXPOSURE, rendererTone } from './tone';
 
 // Medium and high tiers render through the post chain, which anti-aliases
 // and tone-maps itself; only the low tier asks the renderer to do either.
@@ -26,6 +26,7 @@ export function createRenderer(canvas: HTMLCanvasElement, tier: QualityTier): We
   renderer.debug.checkShaderErrors = import.meta.env.DEV || new URLSearchParams(location.search).get('debug') === '1';
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = direct ? rendererTone() : NoToneMapping;
+  renderer.toneMappingExposure = EXPOSURE;
   renderer.shadowMap.enabled = tier.shadow > 0;
   renderer.shadowMap.type = PCFShadowMap;
   return renderer;
