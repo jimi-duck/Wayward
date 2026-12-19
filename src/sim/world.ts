@@ -3788,7 +3788,9 @@ export class World implements EncounterHost {
       return;
     }
     // only in open sky: no capital ship about, and not just before one; a quiet system has no chance events
-    if (this.sortie.quiet || this.sortie.safe || t < this.nextEvent || this.command.state !== 'idle' || this.command.next - t < 20) return;
+    // (and none inside a hub's place, where its own story and job play: a distress call beside the Hollows' swarm gate drew the Thren
+    // in on every visit, 19 December 2026)
+    if (this.area || this.sortie.quiet || this.sortie.safe || t < this.nextEvent || this.command.state !== 'idle' || this.command.next - t < 20) return;
     const weights = this.sortie.calm ? calmWeights(this.survival.events.weights) : this.survival.events.weights;
     const id = pickEncounter(t, this.lastEvent, this.unlocked, this.rng, weights);
     if (!id) { this.nextEvent = t + 20; return; }

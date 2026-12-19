@@ -60,7 +60,7 @@ function fly(seed: number, visit: boolean, policy: Policy): Run {
       if (process.env.HUB_DEBUG && Math.floor(ww.runTime) % 60 === 0 && Math.floor(ww.runTime - 1 / 60) % 60 !== 0) appendFileSync(process.env.HUB_DEBUG, `  ${Math.floor(ww.runTime)}s plates ${ww.plates} heat ${ww.bk!.heat.toFixed(2)} hostiles ${ww.aliens.filter((a) => ww.committed(a)).length} x ${ww.ship.x.toFixed(0)} z ${ww.ship.z.toFixed(0)} uplink ${ww.uplink.toFixed(2)}\n`); for (const a of ww.aliens) if (!seen.has(a.id) && !a.ward && !a.civil && ww.committed(a)) { seen.add(a.id); hulls++; first = Math.min(first, ww.runTime); } },
   });
   const areas = w.bk!.areas ?? [];
-  if (process.env.HUB_DEBUG && !w.alive) appendFileSync(process.env.HUB_DEBUG, `  stage ${w.stage?.def.id} enc ${w.encounter?.id} near: ${w.aliens.filter((a) => Math.hypot(a.x - w.ship.x, a.z - w.ship.z) < 300).map((a) => `${a.variant ?? a.kind}${a.ward ? '(ward ' + a.ward.temper + ')' : ''}:${a.faction}`).join(' ')}\n`);
+  if (process.env.HUB_DEBUG && !w.alive) appendFileSync(process.env.HUB_DEBUG, `  stage ${w.stage?.def.id} st ${Math.round(w.stage?.x ?? 0)},${Math.round(w.stage?.z ?? 0)} taken ${w.stage?.taken} reads ${(w.stage?.run as unknown as {reads?: number})?.reads} enc ${w.encounter?.id} ${Math.round(w.encounter?.x ?? 0)},${Math.round(w.encounter?.z ?? 0)} near: ${w.aliens.filter((a) => Math.hypot(a.x - w.ship.x, a.z - w.ship.z) < 300).map((a) => `${a.variant ?? a.kind}${a.ward ? '(ward ' + a.ward.temper + ')' : ''}:${a.faction}`).join(' ')}\n`);
   if (process.env.HUB_DEBUG) appendFileSync(process.env.HUB_DEBUG, `${`seed ${seed} visit ${visit} t ${w.runTime.toFixed(0)} alive ${w.alive} heat ${w.bk!.heat.toFixed(2)} hulls ${hulls} flags ${[...w.flags].filter((f) => /poi|relay|order|brook|toll/.test(f)).join(',')}`}\n`);
   return {
     time: w.runTime, through: w.alive && w.phase === 'over', wrecked: !w.alive, stuck: w.alive && w.phase !== 'over',
@@ -148,11 +148,16 @@ ${rows.join('\n')}
 
 - First cut (Hollowforge's leg chase left on, so its hunt came at once on top of the hub's): story only 3/6, everything 0/6. A
   hub stop no longer takes its leg's chase (sim/journey.ts). Story only then 6/6.
-- Everything stays 0/6. Each run wrecks at an optional job, not on the story's path: Sable's crossing (follow her through the
-  swarm gate, two foundry Grinders after her), the Ring's Centre at Gaunt Watch, or a Gutter distress beacon. The pilot takes every
-  job and every beacon, and the Hollows' depth makes each wave big. Ghostcinder is a place to see (its old scene no longer sits on
-  the place). The visiting pilot is not a fair stand-in here; the jobs' own balance is the follow-up.
-- Story only swings between 4/6 and 6/6 run to run: the loud Sentinel's Thren knots, fought in its ring, are the wrecks.
+- Everything stayed 0/6 at first. Each run wrecked at an optional job, not on the story's path: Sable's crossing, the Ring's
+  Centre at Gaunt Watch, or a distress beacon. Ghostcinder is a place to see (its old scene no longer sits on the place).
+- Second pass (19 December 2026). A distress beacon (and the signals that play as one) drew a caller every 5 to 8 s for the whole
+  event, held or not; now callers come only while she is at the beacon, three at most (sim/encounters.ts DISTRESS_CALLERS). The
+  visiting pilot parked on each place's centre, which at Gaunt Watch is the Ring's Centre's burning core, and only flew a survey
+  when it took jobs; it now parks half way in and always climbs out of a survey's core (tools/pilot.ts). Story only is 6/6 in
+  every run since. No chance event starts inside a hub's place now (sim/world.ts): a distress call beside the swarm gate drew the
+  Thren in. Everything is 1/6 (was 0/6), visiting 2.8 places of 4. The wrecks left: at Ghostcinder, the hub's pickets follow her
+  in and the pilot's fire at them draws the swarm, or it rams the swarm on the way in (a player can hold fire; the pilot cannot
+  tell); and Coldvault's tug strike late in a long run. Next: keep the chase out of the swarm gate, then the tug strike.
 `;
     writeFileSync('docs/BALANCE-HUBS-HOLLOWS.md', hollows);
     console.log(hollows);

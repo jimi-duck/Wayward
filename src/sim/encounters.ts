@@ -158,6 +158,9 @@ export function pickEncounter(t: number, last: EncounterId | null, unlocked: Rea
 export const calmWeights = <W extends Partial<Record<EncounterId, number>>>(w: W): W => ({ ...w, ion_storm: 0, nebula: 0, anomaly: 0 });
 
 /** Start an event; `place`, a place on the chart playing it, with its own name and banner line. */
+/** Callers a distress beacon draws while she holds at it, past the two it starts with. */
+export const DISTRESS_CALLERS = 3;
+
 export function startEncounter(id: EncounterId, h: EncounterHost, place?: { name: string; text: string }, at?: { x: number; z: number; r: number; act: number }): Encounter {
   const def = ENCOUNTERS[id], s = h.ship;
   const e: Encounter = { id, t: 0, dur: def.duration, x: s.x, z: s.z, r: 0, progress: 0, done: false, success: false, timer: 1, ids: [], place: place?.name };
@@ -256,12 +259,13 @@ export function stepEncounter(e: Encounter, h: EncounterHost, dt: number): boole
   switch (e.id) {
     case 'distress': {
       if (dhypot(s.x - e.x, s.z - e.z) < e.r) e.progress = Math.min(1, e.progress + dt / 7);
-      // more come while you hold
-      e.timer -= dt;
-      if (e.timer <= 0) {
+      // more come while you hold: only while she is at the beacon, and no more than DISTRESS_CALLERS (they used to come
+      // every few seconds for the whole event, held or not, and wrecked every visit in the Hollows hub, 19 December 2026)
+      if (dhypot(s.x - e.x, s.z - e.z) < e.r * 4) e.timer -= dt;
+      if (e.timer <= 0 && e.ids.length < DISTRESS_CALLERS) {
         e.timer = rng.range(5, 8);
         const a = rng.range(0, Math.PI * 2);
-        h.spawnHostile(rng.next() < 0.5 ? 'scout' : 'raptor', { x: e.x + dcos(a) * 45, y: rng.range(4, 14), z: e.z + dsin(a) * 45 }, null, true);
+        e.ids.push(h.spawnHostile(rng.next() < 0.5 ? 'scout' : 'raptor', { x: e.x + dcos(a) * 45, y: rng.range(4, 14), z: e.z + dsin(a) * 45 }, null, true).id);
       }
       if (e.progress >= 1) return finish(e, h, true);
       break;
