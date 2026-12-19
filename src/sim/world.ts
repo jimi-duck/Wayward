@@ -262,6 +262,14 @@ export class World implements EncounterHost {
   autopilot = false;
   /** What the autopilot keeps between steps (sim/autopilot.ts): the course it chose. */
   private autoMemo = newAutoMemo();
+  /**
+   * A camera cut scene is playing (main.ts sets it from render/sector.ts: a jump's arrival, a gate or Sentinel waking). The owner,
+   * 19 December 2026: under one the autopilot flies her toward the objective, so she is never left sitting still in a fight while
+   * the camera looks away; the helm is hers again when the shot ends. The guns stay hers throughout. Headless pilots never set it.
+   */
+  cinematic = false;
+  /** The cut scene switched the autopilot on (so it switches it off again at the end). */
+  private sceneAuto = false;
   /** A hub system's places' jobs already met this sortie (the one on now is `stage`), and the places whose job has been dealt. */
   private stagesMet: StageResult[] = [];
   private areaJobsDealt = new Set<string>();
@@ -591,6 +599,7 @@ export class World implements EncounterHost {
     this.stagesMet = [];
     this.navCourse = null;
     this.autopilot = false;
+    this.sceneAuto = false;
     this.areaJobsDealt.clear();
     this.laterQueue = [];
     this.folded = null;
@@ -933,9 +942,12 @@ export class World implements EncounterHost {
     // ...and Ned's yard has it from the ring to the way out (sim/postjump.ts YARD_ZAP)
     const yardAuto = !!this.bk && this.yardPhase > 0;
     let c = !this.alive || slowed || (this.bk && this.bk.jumpT >= 0) ? IDLE : held || yardAuto ? RECOVERY_CONTROLS : flightControls(input);
-    // the autopilot: hers until she touches the helm, arrives, or another hand takes the ship
+    // a cut scene: the autopilot takes her while it plays, and hands back when it ends (unless she had it on already)
+    if (this.cinematic && !this.autopilot && !this.sceneAuto && c !== IDLE && !held && !yardAuto) this.sceneAuto = this.setAutopilot(true);
+    else if (!this.cinematic && this.sceneAuto) { this.sceneAuto = false; if (this.autopilot) this.setAutopilot(false); }
+    // the autopilot: hers until she touches the helm, arrives, or another hand takes the ship (under a cut scene the helm waits)
     if (this.autopilot) {
-      const g = c === IDLE || held || yardAuto || handsOn(input) ? null : this.autoGoal();
+      const g = c === IDLE || held || yardAuto || (handsOn(input) && !(this.sceneAuto && this.cinematic)) ? null : this.autoGoal();
       if (!g || arrived(s, g)) this.setAutopilot(false);
       else c = autoControls(s, g, this.hull, this.autoObstacles(), c.fire, c.torpedo, this.autoMemo);
     }

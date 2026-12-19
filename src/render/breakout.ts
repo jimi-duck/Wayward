@@ -232,6 +232,8 @@ const GATE_Y = 7;
 /** The gate's waking (owner, 28 November 2026): the relay's bolt flies this long, then the skin takes this long to settle open. */
 const BOLT_T = 0.7;
 const WAKE_T = 3.2;
+/** The ring's inner radius (where the membrane's lip is), metres. */
+const RIM_R = 16.4;
 const MEMBRANE_R = 44;
 const smooth01 = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
 
@@ -277,23 +279,29 @@ const MEMBRANE_FRAG = /* glsl */ `
       vec3 skin = mix(deep, lit, core * 0.55 + caustic * 0.35 + stand * 0.08);
       float lip = smoothstep(0.8, 0.99, x) * (0.6 + 0.4 * stand);
       skin += vec3(0.2, 0.7, 0.8) * lip;
-      col += skin * uOpen * inner * 0.5;
+      col += skin * uOpen * inner * 0.62;
     }
-    // the waking
+    // the waking (owner, 19 December 2026: it read as an iris closing): power runs round the rim from where the bolt struck,
+    // both ways, and meets at the far side; then the surface ignites at the heart and floods out to the rim, overshooting it
+    // in one ripple (uPulse), and the open skin is left behind it
     if (uWake >= 0.0 && uWake <= 1.0) {
       float k = uWake;
-      // the bolt strikes the rim: a flash all round it, gone in a third of a second
-      float rd = (1.0 - x) * 9.0;
-      float rim = exp(-rd * rd) * (1.0 - smoothstep(0.0, 0.3, k));
-      // rings close on the centre, the front bright and the water behind it shivering
-      float front = 1.0 - smoothstep(0.05, 0.5, k);
-      float e = x - front;
-      float en = e / 0.05;
-      float ring = exp(-en * en) * step(k, 0.55);
-      float trail = (e > 0.0 ? exp(-e * 9.0) * (0.5 + 0.5 * sin(e * 70.0 - uTime * 9.0)) : 0.0) * step(k, 0.6) * (1.0 - k);
-      // they meet: a burst at the centre
-      float burst = exp(-x * x * 9.0) * smoothstep(0.45, 0.56, k) * (1.0 - smoothstep(0.56, 0.9, k));
-      col += vec3(0.8, 1.8, 2.1) * (rim * 1.5 + ring * 1.4 + trail * 0.45) * inner + vec3(1.1, 1.8, 2.0) * burst * 1.3;
+      float ang = abs(atan(vP.x, vP.y));
+      // the charge: two arcs from the top (0) to the bottom (pi), a bright head on each, the run behind it lit low
+      float run = smoothstep(0.0, 0.3, k) * 3.2;
+      float rd = (1.0 - x) * 14.0;
+      float band = exp(-rd * rd);
+      float hd = (ang - run) * 4.0;
+      float head = exp(-hd * hd) * step(k, 0.36);
+      float lit = step(ang, run) * (0.35 + 0.25 * sin(ang * 24.0 - uTime * 12.0)) * (1.0 - smoothstep(0.3, 0.55, k));
+      col += vec3(0.7, 1.8, 2.1) * band * (head * 2.2 + lit) * inner;
+      // the ignition: a bright point at the heart, its front running out to the rim
+      float f = smoothstep(0.3, 0.62, k);
+      float fr = (x - f) / 0.06;
+      float front = exp(-fr * fr) * step(0.3, k) * (1.0 - smoothstep(0.62, 0.75, k));
+      float flood = step(x, f) * (1.0 - smoothstep(0.45, 0.9, k)) * (0.35 + 0.65 * (1.0 - x) * (1.0 - x));
+      float spark = exp(-x * x * 40.0) * smoothstep(0.26, 0.32, k) * (1.0 - smoothstep(0.32, 0.5, k));
+      col += vec3(0.9, 2.0, 2.3) * (front * 1.3 + spark * 2.0) * inner + vec3(0.35, 0.95, 1.1) * flood * inner;
     }
     col += vec3(0.8, 1.45, 1.65) * uSkin * inner * pow(max(1.0 - x, 0.0), 1.4);
     if (uPulse >= 0.0 && uPulse <= 1.0) {
@@ -1124,15 +1132,16 @@ export class BreakoutView {
     const waking = this.wakeT >= 0 && this.wakeT < BOLT_T + WAKE_T;
     const wk = waking ? Math.max(-1, (this.wakeT - BOLT_T) / WAKE_T) : -1;
     // the skin: shut, gone; waking, it fills in once the rings meet; open, it stays
-    const openGoal = shut ? 0 : waking ? (wk < 0.5 ? 0 : smooth01((wk - 0.5) / 0.5)) : 1;
+    const openGoal = shut ? 0 : waking ? smooth01((wk - 0.32) / 0.4) : 1;
     this.open = waking ? openGoal : this.open + (openGoal - this.open) * Math.min(1, dt * 2);
     // the bolt: from the top of the mast to the heart of the ring; the head flies, the core follows and fades after the strike
     const top = this.mast.visible ? this.sentinel.top.getWorldPosition(this.tmpV) : null;
-    const boltOn = waking && !!top && this.wakeT < BOLT_T + 1.2;
+    const boltOn = waking && !!top && this.wakeT < BOLT_T + 0.4;
     this.bolt.visible = this.boltHead.visible = boltOn;
     if (boltOn && top) {
-      const gx = b.lane.x, gy = GATE_Y - 1.5, gz = b.lane.z;
-      const fly = smooth01(this.wakeT / BOLT_T), fade = 1 - smooth01((this.wakeT - BOLT_T) / 1.2);
+      // it strikes the top of the rim, where the charge starts round the ring (the membrane's x = 1 at its top)
+      const gx = b.lane.x, gy = GATE_Y - 1.5 + RIM_R, gz = b.lane.z;
+      const fly = smooth01(this.wakeT / BOLT_T), fade = 1 - smooth01((this.wakeT - BOLT_T) / 0.4);
       const hx = top.x + (gx - top.x) * fly, hy = top.y + (gy - top.y) * fly, hz = top.z + (gz - top.z) * fly;
       const len = Math.hypot(hx - top.x, hy - top.y, hz - top.z);
       this.bolt.position.copy(top);
@@ -1144,28 +1153,30 @@ export class BreakoutView {
       (this.boltHead.material as SpriteMaterial).opacity = this.wakeT < BOLT_T ? 0.9 : 0.9 * fade;
     }
     // the strike's flare at the ring, a short swell
-    const fl = waking && wk >= 0 ? Math.max(0, 1 - wk / 0.25) : 0;
+    const fl = waking && wk >= 0 ? Math.max(0, 1 - wk / 0.2) : 0;
+    // the ring's own strips: lit by the charge running round it, then by the ignition
+    const charge = waking && wk >= 0 ? Math.sin(Math.PI * Math.min(1, wk / 0.75)) : 0;
     this.boltFlare.visible = fl > 0.01;
     if (this.boltFlare.visible) {
-      this.boltFlare.position.set(b.lane.x, GATE_Y - 1.5, b.lane.z);
-      this.boltFlare.scale.setScalar(30 + 50 * (1 - fl));
-      (this.boltFlare.material as SpriteMaterial).opacity = 0.7 * fl;
+      this.boltFlare.position.set(b.lane.x, GATE_Y - 1.5 + RIM_R, b.lane.z);
+      this.boltFlare.scale.setScalar(14 + 26 * (1 - fl));
+      (this.boltFlare.material as SpriteMaterial).opacity = 0.8 * fl;
     }
     this.throat.rotation.x += dt * 0.2;
-    (this.lanehaze.material as SpriteMaterial).opacity = 0.022 + 0.034 * this.open + 0.1 * fl;
+    (this.lanehaze.material as SpriteMaterial).opacity = 0.022 + 0.034 * this.open + 0.08 * charge;
     (this.throat.material as MeshBasicMaterial).opacity = (1 - 0.8 * this.shut) * (0.015 + 0.025 * this.open + 0.4 * (jump?.flare ?? 0));
     // (the flat marker ring on the plane lets go as the jump begins: nothing cuts across the view)
     const away = jump ? 1 - smooth01(jump.t / 0.3) : 1;
     (this.laneRing.material as MeshBasicMaterial).opacity = (0.25 + 0.25 * this.open + 0.12 * Math.sin(this.time * 3) * this.open) * away;
     // the light strips: full when open, a dull low amber while the gate holds her (world.gateWhy), from any distance
-    (materials().strip as MeshBasicMaterial).color.copy(STRIP).multiplyScalar(0.4 + 0.45 * this.open + 0.8 * fl + 1.5 * (jump?.flare ?? 0)).lerp(HELD, this.shut * 0.85);
+    (materials().strip as MeshBasicMaterial).color.copy(STRIP).multiplyScalar(0.4 + 0.45 * this.open + 1.1 * charge + 1.5 * (jump?.flare ?? 0)).lerp(HELD, this.shut * 0.85);
     // the crossing: the skin blazes, then a ripple runs out of the ring (the waking sends one too as its rings meet)
     const skin = jump ? (0.6 + 0.4 * smooth01(jump.t / 0.2)) * (1 - smooth01((jump.t - jump.cross - 0.15) / 0.55)) : 0;
     const u = (this.membrane.material as ShaderMaterial).uniforms;
     u.uSkin!.value = skin;
     u.uOpen!.value = this.open * (jump ? 1 - smooth01((jump.t - jump.cross) / 0.6) : 1);
     u.uWake!.value = wk;
-    u.uPulse!.value = jump && jump.t > jump.cross ? (jump.t - jump.cross) / 0.9 : wk >= 0.55 ? (wk - 0.55) / 0.45 : -1;
+    u.uPulse!.value = jump && jump.t > jump.cross ? (jump.t - jump.cross) / 0.9 : wk >= 0.6 ? (wk - 0.6) / 0.4 : -1;
     u.uTime!.value = this.time;
     this.membrane.visible = skin > 0.01 || this.open > 0.01 || wk >= 0 || (jump !== null && jump.t > jump.cross && jump.t < jump.cross + 1);
     const inside = world.safe ? 0.08 : 0;

@@ -127,3 +127,32 @@ describe('the autopilot', () => {
     expect(w.setAutopilot(true)).toBe(false);
   });
 });
+
+// The owner, 19 December 2026: under a camera cut scene (World.cinematic) she is not left sitting still: the autopilot flies
+// her toward the objective, the helm waits, and it hands back when the shot ends.
+describe('the autopilot under a cut scene', () => {
+  it('takes her while the shot plays, holds against the helm, and lets go after', () => {
+    const w = story();
+    gate(w, 0, 1500);
+    const start = range(w);
+    w.cinematic = true;
+    const helm: InputFrame = { ...IDLE, turn: 1 };
+    for (let i = 0; i < 60 * 3; i++) { w.step(DT, i < 60 ? IDLE : helm); w.events.length = 0; }
+    expect(w.autopilot).toBe(true);
+    expect(range(w)).toBeLessThan(start - 20);
+    w.cinematic = false;
+    w.step(DT, IDLE);
+    expect(w.autopilot).toBe(false);
+  });
+
+  it('leaves an autopilot she switched on herself running after the shot', () => {
+    const w = story();
+    gate(w, 0, 1500);
+    expect(w.setAutopilot(true)).toBe(true);
+    w.cinematic = true;
+    for (let i = 0; i < 30; i++) w.step(DT, IDLE);
+    w.cinematic = false;
+    w.step(DT, IDLE);
+    expect(w.autopilot).toBe(true);
+  });
+});
