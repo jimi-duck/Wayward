@@ -128,8 +128,11 @@ export function storyTarget(world: World): Guide | null {
     if (relay && world.gateRelay) return { kind: 'relay', name: relay.name, x: relay.x, z: relay.z, r: relay.r };
     // the stop's story place: the beat is there, so it is the course until it is done (sim/places.ts)
     if (story && !bk.chase) return { kind: 'story', name: story.name, x: story.x, z: story.z, r: story.r };
-    // ...or in one of its areas (Mirren's Pier): the area is the course until she is in it, where its own story place leads (above); a story place still out here (Yard Nine's spilt orders) comes first
-    if (need?.at === 'area' && !bk.chase) { const a = bk.areas?.find((x) => x.script === need.area); if (a && !(here && here.x === a.x && here.z === a.z)) return { kind: 'story', name: a.name, x: a.x, z: a.z, r: AREA_ARRIVED }; }
+    // ...or in one of its areas (Mirren's Pier, Palecairn): the area's heart is the course, and stays it once she is inside, until the
+    // need is met there (its own story place leads instead, above, when it has one). A story place still out here (Yard Nine's
+    // spilt orders) comes first. (It once gave way to the gate at the area's edge, and the autopilot turned her round there, back
+    // and forth, never long enough inside for Palecairn's voices: the interaction pilot's Hollowforge stall.)
+    if (need?.at === 'area' && !bk.chase) { const a = bk.areas?.find((x) => x.script === need.area); if (a) return { kind: 'story', name: a.name, x: a.x, z: a.z, r: AREA_ARRIVED }; }
     if (lane) return { kind: 'lane', name: lane.name, x: lane.x, z: lane.z, r: lane.r };
   }
   return null;

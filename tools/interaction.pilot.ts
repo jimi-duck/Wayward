@@ -50,8 +50,11 @@ function flyStop(j: Journey, n: number): { done: boolean; name: string; secs: nu
     w.ship.invuln = 99;
     const open = w.comms ?? w.call;
     if (open) {
-      log(`- ${t.toFixed(0)} s · card **${open.def.id}** (${open.def.from ?? ''}: “${(open.def.title ?? '')}”) · answered ${open.def.choices[0]!.id}`);
-      w.answer(open.def.choices[0]!.id);
+      // the first answer she can give: one that costs what she lacks (Hollowforge's "Vent six Cyrite" with none aboard) is refused,
+      // and the card stays open, as it does for a player
+      let said = open.def.choices[0]!.id;
+      for (const c of open.def.choices) { said = c.id; w.answer(c.id); if ((w.comms ?? w.call) !== open) break; }
+      log(`- ${t.toFixed(0)} s · card **${open.def.id}** (${open.def.from ?? ''}: “${(open.def.title ?? '')}”) · answered ${said}`);
       lastResp = t;
       continue;
     }
