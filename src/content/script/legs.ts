@@ -313,6 +313,9 @@ const HOLLOWS_ROWS: Row[] = [
   objective('ha_objective', 'h_ashdeep', arrive(), 'Next: Hollowforge', 'The Seam · 6 jumps'),
   // the black-hole job is cut (story direction plan): its reading folds into the Thren story here
   radio('ha_reading', 'h_ashdeep', free(20), ANALYST[0], ANALYST[1], '“Survey reading from Ashdeep. Thren attacks on the lanes have risen every year since the Sentinels went quiet. They knew it would happen. It’s in the file they buried.”'),
+  // the reversal's cost in the world (content/script/arrivals.ts tg_escort): what is left of the ore train that went on alone
+  notice('ha_train_seen', 'h_ashdeep', free(40), 'white', 'Ore train Kestrel', 'broken up · no escort', { if: { has: ['escorts_barred'] } }),
+  radio('ha_train', 'h_ashdeep', after('ha_train_seen', 5), 'Ore train Kestrel · a survivor', 'miners', '“Twenty-five years we flew with an escort. Your Sentinels sent it home. Tell them what came instead.”', { if: { has: ['escorts_barred'] } }),
   objective('ha_gate', 'h_ashdeep', leave(), 'Jump to Hollowforge'),
 
   // 2 · Hollowforge (hub): the Thren speak, the Voice translating
