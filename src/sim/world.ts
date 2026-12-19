@@ -28,6 +28,8 @@ const THREN_SIGHT = 420;
 /** Seconds ADA-1's first word on the Thren waits after another card is answered, so two cards never open back to back. */
 const THREN_AFTER_CARD = 8;
 const THREN_MET = 'thren_met', THREN_SIGHTED = 'thren_sighted';
+/** Past the Tollgate the Covenant bars the convoys' armed escorts (content/script/arrivals.ts tg_cost): the gap between Thren swarms shrinks to this share. */
+export const ESCORTS_BARRED = 0.85;
 /** Seconds after a "Warden key accepted" notice in which the gate's own "Jump Gate open" is not said again. */
 const KEY_TOLD = 20;
 /** Seconds into a line before it counts as heard (World.rowHeard). */
@@ -1545,7 +1547,7 @@ export class World implements EncounterHost {
     this.events.push({ type: 'squad', label: 'Thren swarm' });
     // a Sentinel she convinced warns her down the lanes, as the Sentinels used to warn everyone (docs/SENTINELS.md)
     if (t - (b.swarmWarned ?? -Infinity) >= 90 && [...this.flags].some((f) => f.startsWith('relay_') && f.endsWith('_trusted')) && (b.swarmWarned = t) >= 0) this.radioLines(`swarm_warn_${Math.round(t)}`, tr(SENTINEL), 'sentinel', [tr(SWARM_WARN)], 0);
-    b.nextSwarm = t + swarmGap(thren) * this.rng.range(0.8, 1.2);
+    b.nextSwarm = t + swarmGap(thren) * (this.flags.has('escorts_barred') ? ESCORTS_BARRED : 1) * this.rng.range(0.8, 1.2);
   }
 
   /**

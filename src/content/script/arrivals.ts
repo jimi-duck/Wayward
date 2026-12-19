@@ -1,5 +1,6 @@
 import type { Row } from '../../sim/script';
 import { after, arrive, flag, free, main, notice, objective, radio, relay, SAM, wall } from './kit';
+import { core } from './core';
 
 // ── the arrivals: the road's gates, two to seven ───────────────────────────
 // Every arrival has the same five steps (docs/overhaul/BEAT_MAP.md §0.3):
@@ -68,6 +69,12 @@ export const ARRIVAL_ROWS: Row[] = [
   radio('tg_brook', 'tollgate', after('tg_cal', 3), 'Adam Brook', 'kellern', '“Halvard Brook was my grandfather. For my father, I said. It was for him too.”', { if: { has: ['brook_free'] } }),
   radio('tg_brook_b', 'tollgate', flag('warden_note_6'), 'Adam Brook', 'kellern', '“Halvard Brook was my grandfather. For my father, I said. It was for him too.”', { if: { has: ['brook_free'], not: ['field_talked'] } }),
   objective('tg_gate', 'tollgate', flag('warden_note_6'), 'Jump to Ashdeep', 'Go where the gates began. Ask what’s waiting there.'),
+  // the midpoint reversal (fresh review plan, item 14): the Covenant she is waking bars armed warships from the lanes, and that
+  // includes the escorts that kept the Thren off the convoys. Calloway's argument gets its weight; the swarms come oftener from here
+  // (sim/world.ts ESCORTS_BARRED), and Ashdeep shows the first convoy that went on alone (content/script/legs.ts ha_train).
+  radio('tg_escort', 'tollgate', after('tg_note', 8), 'Governor Idris Calloway', 'calloway', '“Your Sentinels turned back the Ninth Escort at Ashdeep. No warship crosses armed. The ore train it guarded went on alone. The Thren found it.”', { main: true }),
+  { id: 'tg_cost', stop: 'tollgate', on: after('tg_escort', 4), wall: 'escorts_barred', do: { notice: { tone: 'amber', headline: 'Escorts barred', reason: 'the Thren come oftener from here' } }, main: true },
+  core('tg_core_cost', 'tollgate', after('tg_cost', 8), '“The Covenant was never kind, Juno. It was fair. Those aren’t the same thing.”'),
 
   // ── Arrival 7 · the Seam: the Voice is the relay. It asks for the key; then ADA-1 asks what she is to Juno ──
   objective('se_obj', 'seam', arrive(), 'Open the Seam', 'The Sentinel is awake'),
