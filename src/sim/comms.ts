@@ -204,8 +204,8 @@ export interface Outcome {
   calm?: number;
   /** Days this system holds the Net out (a settlement helped, a relay broken); negative, days the Net gains here (a relay left to finish). */
   stall?: number;
-  /** Calloway's ship: she comes for a fight, or you run with her on your tail. */
-  calloway?: 'fight' | 'run';
+  /** Calloway's ship: she comes for a fight, or you run with her on your tail; or, beaten at the Threshold, she stands down. */
+  calloway?: 'fight' | 'run' | 'yield';
   /** Notice moved, by faction (a bribe that buries a report, a broadcast that makes one). */
   notice?: Partial<Record<Faction, number>>;
   /** A named captain's card (sim/captains.ts): fight, run past, pay off, or see them leave. */

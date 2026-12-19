@@ -302,6 +302,15 @@ export class Command {
     return b.hp <= 0;
   }
 
+  /** She stands down (Calloway, beaten at the Threshold): the ship breaks off and leaves, and can no longer be hurt. */
+  standDown(events: GameEvent[]): void {
+    const b = this.boss;
+    if (!b || b.leaving) return;
+    b.leaving = true;
+    b.beams = [];
+    events.push({ type: 'bossLeft', name: b.name });
+  }
+
   /** Kill bookkeeping; the world pays the bounty and the salvage. */
   killed(t: number): number {
     const b = this.boss!;

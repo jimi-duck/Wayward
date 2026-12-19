@@ -7,7 +7,7 @@ import {
 } from './arsenal';
 import { Command, JUMP_KRAIL, JUMP_SCORE, bossBounty, type Boss, type Strike, type Telegraph } from './bosses';
 import { CAPTAIN_BY_ID, captainCard, captainShips, form, turnsAway, type Report } from './captains';
-import { OFFER_AT } from '../content/calloway';
+import { OFFER_AT, PARLEY_AT } from '../content/calloway';
 import { CHATTER, type Moment } from '../content/chatter';
 import { Desk, DESK, HUSH, type Busy } from './desk';
 import { Floor, FLOOR, SCAN_LINE } from './floor';
@@ -510,6 +510,8 @@ export class World implements EncounterHost {
   private travelN = 0;
   callowayBeaten = false;
   private callowayShip = false;
+  /** She has asked for terms in this system's battle (once). */
+  private parleyed = false;
   /** Her offer (sim/calloway.ts): made this sortie. */
   offerMade = false;
   /** The story beat (sim/story.ts): played this sortie. */
@@ -593,7 +595,7 @@ export class World implements EncounterHost {
     this.ghost = null; this.ghostMade = false; this.ghostWait = 0; this.ghostAge = 0;
     this.seamT = 0;
     this.echo = null; this.stillAt = 0; this.clocksHit = 0; this.portShut = false;
-    this.callowayMet = false; this.callowayBeaten = false; this.callowayShip = false; this.offerMade = false; this.storyMade = false; this.scanned = false; this.huntDelay = 0; this.stall = 0;
+    this.callowayMet = false; this.callowayBeaten = false; this.callowayShip = false; this.parleyed = false; this.offerMade = false; this.storyMade = false; this.scanned = false; this.huntDelay = 0; this.stall = 0;
     this.captainMet = false; this.captainFighting = false; this.captainEnd = null; this.noticeDelta = {}; this.captainAt = Infinity;
     this.placeDue = this.mode === 'breakout' && !!this.sortie.place; this.placeWon = null;
     this.stage = null;
@@ -3340,7 +3342,13 @@ export class World implements EncounterHost {
         ids.push(this.spawnHostile(sp.variant, at, null, true).id);
       }
     }
-    if (b && out.calloway) {
+    if (b && out.calloway === 'yield') {
+      // beaten at the Threshold, she stands down: the Patience turns for home and her wing goes with her
+      const her = this.command.boss;
+      this.command.standDown(this.events);
+      this.callowayShip = false;
+      if (her) for (const al of this.aliens) if (al.escort) { al.fleeing = true; al.mode = 'leave'; al.vx = (al.x - her.x) * 2; al.vz = (al.z - her.z) * 2; }
+    } else if (b && out.calloway) {
       // her ship comes in; running means the whole system with her, and her field on the drive
       this.callowayShip = true;
       this.command.summon(this.runTime, 'custody', this.sortie.nemesis.hp, false, 'Calloway · CCV Patience', this.sortie.nemesis.wing);
@@ -4545,7 +4553,7 @@ export class World implements EncounterHost {
     const b = this.command.boss;
     if (!b || b.arriving || b.cloak > 0.5) return;
     if (!quiet || b.hitT <= 0) this.events.push({ type: 'bossHit', x, y, z });
-    if (!this.command.hurt(dmg, this.aliens, this.ship, this.runTime, this.rng, this.events)) return;
+    if (!this.command.hurt(dmg, this.aliens, this.ship, this.runTime, this.rng, this.events)) { this.parley(b); return; }
     const bounty = this.command.killed(this.runTime);
     this.addScore(bounty, 'capitals');
     this.kills++;
@@ -4567,6 +4575,15 @@ export class World implements EncounterHost {
     this.events.push({ type: 'salvage', faction: b.faction, tech: fresh });
     // the wing breaks off when its flagship goes
     for (const al of this.aliens) if (al.escort) { al.fleeing = true; al.mode = 'leave'; al.vx = (al.x - b.x) * 2; al.vz = (al.z - b.z) * 2; }
+  }
+
+  /** The Threshold's battle: once the Patience is burning, Calloway asks for terms (sim/calloway.ts parleyCard), once. */
+  private parley(b: Boss): void {
+    const def = this.sortie.nemesis.parley;
+    if (!def || this.parleyed || !this.callowayShip || !this.callowayMet || !b.name.startsWith('Calloway') || b.leaving) return;
+    if (b.hp <= 0 || b.hp > b.maxHp * PARLEY_AT || this.comms || this.call) return;
+    this.parleyed = true;
+    this.openComms(def);
   }
 
   /** Returns true if the rock broke. */
