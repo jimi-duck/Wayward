@@ -1,0 +1,92 @@
+/* ── the Duel on one screen (src/duel/app.ts, docs/DUEL.md) ──
+   The picker, the result and the pause card are Neon Glass sheets (.sheet > .panel, .ng-n rows); the fight's HUD is
+   two quiet halves over the split view: the score and the player's own bars top left in steel blue, the other ship
+   marked in red (threat), notices low in the middle of each half. Colours only from the tokens. */
+
+.du-view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.du-ui { position: absolute; inset: 0; pointer-events: none; }
+.du-ui .sheet { pointer-events: auto; }
+
+/* the picker */
+.du-pick-p { width: min(1120px, 100%); }
+.du-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.du-col { display: grid; gap: 8px; align-content: start; }
+.du-who { margin: 0; font: 700 15px/1 var(--font-head); letter-spacing: .14em; text-transform: uppercase; color: var(--blue-hi); }
+.du-list { display: grid; gap: 4px; }
+.du-ship { display: grid; gap: 3px; padding: 6px 14px; text-align: left; color: var(--ink); font: inherit; cursor: pointer; }
+.du-ship.on { --rim: var(--rim-ochre); --halo: var(--halo-ochre-rgb); --ng-n: var(--ngn-ochre); --ng-n-hi: var(--ngn-ochre-hi); --ng-n-press: var(--ngn-ochre-press); color: var(--ink-hi); }
+.du-ship.dim { opacity: .45; }
+.du-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.du-name { font: 700 16px/1.1 var(--font-head); letter-spacing: .04em; }
+.du-maker { font: 600 11px/1 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+.du-line { font-size: 13px; line-height: 1.35; color: var(--ink-body); }
+.du-bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.du-bar { display: grid; gap: 3px; }
+.du-bar i { font: 600 10px/1 var(--font-rail); font-style: normal; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+.du-pips { display: flex; gap: 2px; }
+.du-pips u { flex: 1; height: 4px; background: rgba(var(--ink-rgb), .16); }
+.du-pips u.on { background: var(--blue); }
+.du-ship.on .du-pips u.on { background: var(--ochre); }
+.du-ready { padding: 10px 14px; font: 700 14px/1 var(--font-head); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-hi); cursor: pointer; }
+.du-ready.on { color: var(--ochre); }
+.du-keys { margin: 0; font: 600 11px/1.4 var(--font-rail); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+
+/* the pause card and the result */
+.du-acts { display: flex; flex-wrap: wrap; gap: 10px; }
+.du-acts .ng-n { padding: 11px 18px; font: 700 14px/1 var(--font-head); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-hi); cursor: pointer; min-height: 40px; }
+.du-ctl { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; font-size: 13px; color: var(--ink-body); }
+.du-ctl > div { display: grid; gap: 4px; }
+.du-ctl b { font: 700 12px/1.2 var(--font-rail); letter-spacing: .14em; text-transform: uppercase; color: var(--blue-hi); }
+.du-res { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.du-rc { display: grid; gap: 4px; justify-items: start; color: var(--ink-body); }
+.du-big { font: 700 48px/1 var(--font-head); color: var(--ink-hi); }
+.du-dim { color: var(--ink-2); font-size: 13px; }
+
+/* the fight */
+.du-hud { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; }
+.du-hud[hidden] { display: none; }
+.du-split { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: rgba(var(--void-rgb), .9); box-shadow: 0 0 0 1px rgba(var(--blue-rgb), .18); }
+.du-half { position: relative; overflow: hidden; }
+/* a soft dark pool under each corner's text, as the game's HUD keeps (DESIGN-GUIDELINES "The world's colour") */
+.du-half::before { content: ''; position: absolute; left: 0; top: 0; width: 360px; height: 150px;
+  background: radial-gradient(ellipse at 0 0, rgba(var(--void-rgb), .62), rgba(var(--void-rgb), 0) 70%); }
+.du-score { position: absolute; left: 28px; top: 24px; display: grid; gap: 4px; }
+.du-pn { font: 600 12px/1 var(--font-rail); letter-spacing: .14em; text-transform: uppercase; color: var(--blue-hi); }
+.du-nums { font: 700 30px/1 var(--font-head); letter-spacing: .06em; color: var(--ink-hi); }
+.du-hp { position: absolute; left: 28px; top: 92px; display: grid; grid-template-columns: auto 160px; gap: 5px 10px; align-items: center; }
+.du-ml { font: 600 10px/1 var(--font-rail); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); }
+.du-meter { height: 6px; background: rgba(var(--ink-rgb), .14); }
+.du-meter i { display: block; height: 100%; transform-origin: 0 50%; transition: transform .12s linear; }
+.du-meter.hull i { background: var(--blue); }
+.du-meter.shield i { background: var(--teal); }
+.du-half.low .du-meter.hull i { background: var(--caution); }
+.du-half.dead .du-hp { opacity: .35; }
+
+/* the other ship: a red bracket on it, or a chevron at the edge pointing its way */
+.du-foe { position: absolute; left: 0; top: 0; width: 0; height: 0; display: none; }
+.du-foe.on { display: block; }
+.du-foe::before { content: ''; position: absolute; left: -15px; top: -15px; width: 26px; height: 26px; border: 2px solid var(--alert); opacity: .9;
+  clip-path: polygon(0 0, 35% 0, 35% 2px, 2px 2px, 2px 35%, 0 35%, 0 100%, 35% 100%, 35% calc(100% - 2px), 2px calc(100% - 2px), 2px 65%, 0 65%, 0 0, 100% 0, 100% 35%, calc(100% - 2px) 35%, calc(100% - 2px) 2px, 65% 2px, 65% 0, 100% 0, 100% 100%, 65% 100%, 65% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 65%, 100% 65%, 100% 100%); }
+.du-foe.edge::before { left: -10px; top: -9px; width: 0; height: 0; border: 9px solid transparent; border-left: 14px solid var(--alert); border-right: 0; clip-path: none; }
+
+/* notices: low in the middle of the half, no box, a feathered halo (the game's zone notices) */
+.du-note { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); display: grid; justify-items: center; gap: 6px;
+  padding: 14px 40px; opacity: 0; transition: opacity .25s; text-align: center; white-space: nowrap;
+  background: radial-gradient(ellipse at center, rgba(var(--void-rgb), .58), rgba(var(--void-rgb), 0) 70%); }
+.du-note.on { opacity: 1; }
+.du-note b { font: 700 26px/1 var(--font-head); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-hi); }
+.du-note span { font: 600 13px/1.2 var(--font-rail); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+.du-note.red b { color: var(--alert-text); }
+.du-note.ochre b { color: var(--ochre); }
+.du-note.teal b { color: var(--teal-bright); }
+@media (prefers-reduced-motion: reduce) { .du-note, .du-meter i { transition: none; } }
+
+/* a short window (a small laptop, a docked phone): smaller numbers, the notice lower so the ship stays clear */
+@media (max-height: 520px) {
+  .du-score { left: 18px; top: 14px; }
+  .du-nums { font-size: 22px; }
+  .du-hp { left: 18px; top: 64px; grid-template-columns: auto 120px; }
+  .du-note { bottom: 6%; padding: 10px 28px; }
+  .du-note b { font-size: 18px; }
+  .du-note span { font-size: 11px; }
+}

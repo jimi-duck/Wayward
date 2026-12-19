@@ -139,3 +139,4 @@
   .st-step { gap: 4px; padding-top: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { #start:not([hidden]), #start:not([hidden]) .st-list > .st-row { animation: none; } .st-row::before, .st-row::after { transition: none; } }
+.touch-ui #m-duel { display: none; }
