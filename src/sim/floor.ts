@@ -182,7 +182,10 @@ export class Floor {
     const answers = (l: Line) => l.at >= this.acted - 0.5 && l.at - this.acted < 3;
     const cue = this.hush ? undefined : q.find((l) => l.ev.type === 'ping' && (over(l.ev.id) || CUE.test(l.ev.id)));
     const reply = this.hush ? undefined : q.find((l) => l.reply);
-    const pick = cue ?? reply ?? hot ?? (this.hush ? q.find((l) => l.ev.type === 'storyNotice' && l.ev.headline === SCAN_LINE) : q.find((l) => !waits(l)));
+    // ...and goes ahead of older story lines: she has just reached the ferry, so Ossie speaks now, not after three lines about elsewhere
+    // (owner, 19 December 2026: Lantern Mile's ring was shown before Ossie had said a word about his chart)
+    const act = this.hush ? undefined : q.find((l) => l.kind === 'voice' && answers(l) && !waits(l));
+    const pick = cue ?? reply ?? hot ?? act ?? (this.hush ? q.find((l) => l.ev.type === 'storyNotice' && l.ev.headline === SCAN_LINE) : q.find((l) => !waits(l)));
     if (!pick) return null;
     if (pick.kind === 'voice' && !pick.reply && pick !== cue && ((now < this.quietUntil && !pick.hot) || (!pick.hot && !this.rush && (this.spaced && !answers(pick) ? now - this.lastVoice < FLOOR.spaced : !pick.scene && now - this.lastVoice < FLOOR.gap)))) return null;
     this.q.splice(this.q.indexOf(pick), 1);

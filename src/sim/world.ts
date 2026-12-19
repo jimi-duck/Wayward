@@ -2584,7 +2584,7 @@ export class World implements EncounterHost {
     this.areaAt = t;
     if (key) this.flags.add(poiFlag(key));
     if (key && into) this.dealAreaJob(key, into);
-    this.script = new Script(SCRIPT, key ?? b.def.script, this.heard, this.script?.pending() ?? [], this.scriptTimes, key ? b.def.script : undefined);
+    this.script = new Script(SCRIPT, key ?? b.def.script, this.heard, this.script?.handOver() ?? [], this.scriptTimes, key ? b.def.script : undefined);
     this.storyObjective = null;
   }
 
@@ -2605,7 +2605,8 @@ export class World implements EncounterHost {
     if (!next || this.phase !== 'play' || this.area || busy || this.call || this.comms) return;
     const stage = makeStage(next.at, next.sit, this);
     this.laterQueue.shift();
-    if (!stage) return;
+    // (a job whose call she has already had, as a scene on the way: it would never ring again, and its place would hold the marker for ever)
+    if (!stage || (stage.def.card && this.cardsSeen.has(stage.def.card))) return;
     const met = this.stage?.conclude(this);
     if (met) this.stagesMet.push(met);
     this.stage = stage;
