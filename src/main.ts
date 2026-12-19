@@ -1300,8 +1300,29 @@ function boot(review: typeof import('./review') | null): void {
     if (started && !loop.paused && !panelOpen()) setPaused(true);
   });
   el('pause-b').addEventListener('click', (e) => e.stopPropagation());
+  // a phone's menu that runs past the screen fades at the foot while more lies below it (pause.css .more)
+  const pzNav = document.querySelector<HTMLElement>('#pause .pz-nav')!;
+  const navMore = () => pzNav.classList.toggle('more', pzNav.scrollTop + pzNav.clientHeight < pzNav.scrollHeight - 2);
+  pzNav.addEventListener('scroll', navMore, { passive: true });
+  new ResizeObserver(navMore).observe(pzNav);
+  new MutationObserver(navMore).observe(el('pause'), { attributes: true, attributeFilter: ['class'] });
+  // A tap on the shade round the menu steps back a face, or resumes. Taps and drags on the menu, the panel or the tip never
+  // do: on a phone the panel scrolls under the thumb, and a resume on the landing closed it before it could (2026-12-19).
+  // It answers as the finger lifts, and only to a tap that stayed put: a drag is a scroll, not a tap.
+  const PAUSE_KEEP = '.pz-nav, .pz-panel, .pz-tip, .pz-state';
+  let shadeTap: { id: number; x: number; y: number } | undefined;
   el('pause').addEventListener('pointerdown', (e) => {
+    shadeTap = undefined;
+    if (e.target instanceof Element && e.target.closest(PAUSE_KEEP)) return;
     e.preventDefault();
+    shadeTap = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  });
+  el('pause').addEventListener('pointercancel', () => { shadeTap = undefined; });
+  el('pause').addEventListener('pointerup', (e) => {
+    const t = shadeTap;
+    shadeTap = undefined;
+    if (!t || t.id !== e.pointerId || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 12) return;
+    if (e.target instanceof Element && e.target.closest(PAUSE_KEEP)) return;
     if (settingsOpen()) showSettings(false);
     else if (logOpen()) showLog(false);
     else if (navOpen()) showNav(false);
