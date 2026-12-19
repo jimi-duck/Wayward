@@ -1,7 +1,7 @@
 import { AdditiveBlending, CanvasTexture, Color, EdgesGeometry, Group, LineBasicMaterial, LineSegments, Vector3, type Mesh, Vector4, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, type Material, type Texture } from 'three';
 import { Kit, metal, seeded, type V3 } from './kit';
 import { scratchMark } from './covenant';
-import { buildFits, FITTED, fitKey, shown } from './fitted';
+import { bow, buildFits, FITTED, fitKey, shown } from './fitted';
 import { bevelGeo, block, setBevelScale, hatch, lamp, octFaces, pipeRun, vent, type Face } from './parts';
 import { facePoint, facetPlate, roundSlab, type Facet } from './smooth';
 
@@ -509,14 +509,16 @@ function deck(k: Kit, rnd: Rnd, top: number): void {
 const HY = 0.1, HW = 0.92, HH = 0.72;
 /**
  * The hull's sections, stern to bow (Kit.loft, about HY): [x, half width, top, bottom, chamfer]. Straight through the hold, then one
- * long taper to a blunt prow: eight flat faces all the way, so she stays hard-edged, and no steps, so she reads as one body.
+ * long taper (stretched by `bow`) to a blunt chisel prow, the crown sloping down onto a flat chin as in the ship sheet: eight flat
+ * faces all the way, so she stays hard-edged, and no steps, so she reads as one body. The chamfers widen toward the bow, so the
+ * prow rounds off instead of ending in a box.
  */
 const HULL: Facet[] = [
-  [-2.45, 0.46, 0.36, 0.36, 0.5], [0.2, 0.46, 0.36, 0.36, 0.5], [0.82, 0.43, 0.34, 0.33, 0.52],
-  [1.35, 0.34, 0.27, 0.28, 0.56], [1.75, 0.22, 0.17, 0.2, 0.6], [2.04, 0.1, 0.07, 0.1, 0.64], [2.14, 0.03, 0.02, 0.04, 0.66],
+  [-2.45, 0.46, 0.36, 0.36, 0.5], [0.2, 0.46, 0.36, 0.36, 0.5], [0.82, 0.43, 0.34, 0.33, 0.54],
+  [bow(1.35), 0.34, 0.26, 0.28, 0.6], [bow(1.75), 0.22, 0.15, 0.2, 0.64], [bow(2.04), 0.12, 0.06, 0.12, 0.66], [bow(2.14), 0.07, 0.0, 0.07, 0.68],
 ];
 /** The keel: a narrow tapered spine under the hold, its fore end swept up into the chin. */
-const KEEL: Facet[] = [[-2.3, 0.23, -0.3, 0.5, 0.5], [0.35, 0.23, -0.3, 0.5, 0.5], [1.15, 0.12, -0.25, 0.42, 0.6], [1.55, 0.04, -0.22, 0.32, 0.6]];
+const KEEL: Facet[] = [[-2.3, 0.23, -0.3, 0.5, 0.5], [0.35, 0.23, -0.3, 0.5, 0.5], [bow(1.15), 0.12, -0.25, 0.42, 0.6], [bow(1.55), 0.04, -0.22, 0.32, 0.6]];
 /** How deep the armour plates stand off the hull. */
 const PLATE = 0.055;
 /** The stations straight between, as the loft has them. */
@@ -540,7 +542,7 @@ function hull(k: Kit, rnd: Rnd): void {
   k.loft('dark', HULL, [0, HY, 0]);
   k.loft('dark', KEEL, [0, HY, 0]);
   // a structural rib at each break of the plating, a little proud of the body, so the run reads in bays
-  const XS = [-2.42, -1.75, -1.1, -0.45, 0.2, 0.75, 1.25, 1.99];
+  const XS = [-2.42, -1.75, -1.1, -0.45, 0.2, 0.75, bow(1.25), bow(2.06)];
   for (const x of XS.slice(1, -1)) {
     const a = facetAt(HULL, x - 0.025), b = facetAt(HULL, x + 0.025), g = 0.016;
     k.loft('hull', [[a[0], a[1] + g, a[2] + g, a[3] + g, a[4]], [b[0], b[1] + g, b[2] + g, b[3] + g, b[4]]], [0, HY, 0]);
@@ -578,13 +580,14 @@ function hull(k: Kit, rnd: Rnd): void {
     }
   }
   // the chin: a pale plate under the prow
-  P('hull', 3, 1.2, 1.95, 0.08, 0.92, 0, 0.03);
+  P('hull', 3, bow(1.2), bow(1.95), 0.08, 0.92, 0, 0.03);
   // the nose: a sensor cap and a short probe on the tip, two headlamps under the chin, the hull number on the crown
-  k.cyl('pipe', 0.03, 0.045, 0.08, [2.17, HY - 0.01, 0], 'x', 12);
-  k.cyl('hull', 0.012, 0.012, 0.14, [2.27, HY - 0.01, 0], 'x', 6);
-  for (const face of [2, 4]) { const { p } = facePoint(HULL, face, 1.78, 0.5, 0.02); lamp(k, 'lamp', [p[0], p[1] + HY, p[2]], 0.026); }
-  const crown = (x: number): number => HY + facetAt(HULL, x)[2], slope = (crown(1.95) - crown(1.75)) / 0.2;
-  k.decal('decal', DECAL.n03, 0.16, 0.16, [1.84, crown(1.84) + PLATE + 0.008, 0], [-slope, 1, 0], FWD);
+  const tip = bow(2.14), tipY = HY - 0.035;
+  k.cyl('pipe', 0.03, 0.045, 0.08, [tip + 0.03, tipY, 0], 'x', 12);
+  k.cyl('hull', 0.012, 0.012, 0.14, [tip + 0.13, tipY, 0], 'x', 6);
+  for (const face of [2, 4]) { const { p } = facePoint(HULL, face, bow(1.78), 0.5, 0.02); lamp(k, 'lamp', [p[0], p[1] + HY, p[2]], 0.026); }
+  const crown = (x: number): number => HY + facetAt(HULL, x)[2], n03 = bow(1.7), slope = (crown(n03 + 0.1) - crown(n03 - 0.1)) / 0.2;
+  k.decal('decal', DECAL.n03, 0.16, 0.16, [n03, crown(n03) + PLATE + 0.008, 0], [-slope, 1, 0], FWD);
 
   deck(k, rnd, top);
   // small orange maintenance lights, in pairs, by hatches and ladders, never in a straight line
@@ -598,7 +601,7 @@ function hull(k: Kit, rnd: Rnd): void {
 
   // the bridge: a raked deck on a pedestal at the head of the spine, ramped up from the deck and down into the prow,
   // plated on the roof, a brow over two warm visor slits across its raked face and one down each flank
-  k.loft('dark', [[0.58, 0.2, 0.03, 0.16, 0.6], [0.78, 0.28, 0.26, 0.16, 0.5], [1.04, 0.27, 0.27, 0.18, 0.5], [1.28, 0.18, 0.12, 0.2, 0.55], [1.46, 0.09, -0.02, 0.2, 0.6], [1.66, 0.04, -0.15, 0.2, 0.6]], [0, top, 0]);
+  k.loft('dark', [[0.58, 0.2, 0.03, 0.16, 0.6], [0.78, 0.28, 0.26, 0.16, 0.5], [1.04, 0.27, 0.27, 0.18, 0.5], [1.28, 0.18, 0.12, 0.2, 0.55], [bow(1.46), 0.09, -0.02, 0.2, 0.6], [bow(1.66), 0.04, -0.15, 0.2, 0.6]], [0, top, 0]);
   k.wedge(pickAmber(rnd), [[0.78, -0.19], [1.06, -0.2], [1.14, -0.13], [1.14, 0.13], [1.06, 0.2], [0.78, 0.19]], 0.03, [0, top + 0.285, 0]);
   const rake = Math.atan2(0.15, 0.24);
   for (const [t, w] of [[0.28, 0.3], [0.6, 0.24]] as const) {

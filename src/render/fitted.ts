@@ -17,6 +17,18 @@ const sides = (f: (sd: number) => void) => { f(-1); f(1); };
 const HY = 0.1;
 const FLANK = 0.5;
 
+/**
+ * The prow's stretch: the hull runs straight to x 0.82, then the taper that once ended at x 2.14 runs on to 2.72, so she is longer and
+ * finer forward without a new body. Anything placed on the prow goes through this, so it stays on the plating; past the tip it moves
+ * forward with it.
+ */
+const BOW_FROM = 0.82, BOW_WAS = 2.14, BOW_TIP = 2.72;
+export function bow(x: number): number {
+  if (x <= BOW_FROM) return x;
+  if (x >= BOW_WAS) return x + BOW_TIP - BOW_WAS;
+  return BOW_FROM + (x - BOW_FROM) * (BOW_TIP - BOW_FROM) / (BOW_WAS - BOW_FROM);
+}
+
 /** A bolted rail along the flank: tube, muzzle ring, cradle. */
 function tube(k: Kit, sd: number, x0: number, x1: number, y: number, r = 0.065): void {
   const len = x1 - x0, mid = (x0 + x1) / 2;
@@ -58,13 +70,13 @@ export const FITTED: Record<string, Part[]> = {
     for (const z of [-0.06, 0.06]) for (const dz of [0, 1]) k.cyl('rubber', 0.032, 0.032, 0.5, [0.64, 0.67 + dz * 0.0, sd * 0.3 + z], 'x', 8);
   })],
   tp_heavy: [(k) => {
-    block(k, 'dark', [0.9, 0.08, 0.3], [1.1, -0.45, 0], [0, 0, 0], 0.02);
-    k.cyl('pipe', 0.11, 0.11, 1.3, [1.2, -0.52, 0], 'x', 12);
-    k.cyl('dark', 0.15, 0.15, 0.08, [1.85, -0.52, 0], 'x', 12);
-    k.cyl('rubber', 0.1, 0.1, 0.02, [1.9, -0.52, 0], 'x', 12);
+    block(k, 'dark', [0.9, 0.08, 0.3], [bow(1.1), -0.45, 0], [0, 0, 0], 0.02);
+    k.cyl('pipe', 0.11, 0.11, bow(1.85) - 0.55, [(bow(1.85) + 0.55) / 2, -0.52, 0], 'x', 12);
+    k.cyl('dark', 0.15, 0.15, 0.08, [bow(1.85), -0.52, 0], 'x', 12);
+    k.cyl('rubber', 0.1, 0.1, 0.02, [bow(1.85) + 0.05, -0.52, 0], 'x', 12);
   }],
   // lasers: a lens pod on the prow flank for each emitter, then on the shoulders
-  ph_emitters: [1.78, 1.5, 1.22].map((x, i) => (k: Kit) => sides((sd) => {
+  ph_emitters: [1.78, 1.5, 1.22].map(bow).map((x, i) => (k: Kit) => sides((sd) => {
     block(k, 'dark', [0.2, 0.11, 0.1], [x, HY + 0.13, sd * (0.36 + i * 0.045)], [0, sd * -0.12, 0], 0.02);
     k.cyl('pipe', 0.028, 0.034, 0.12, [x + 0.14, HY + 0.13, sd * (0.36 + i * 0.045)], 'x', 8);
     k.cyl('blue', 0.02, 0.02, 0.012, [x + 0.205, HY + 0.13, sd * (0.36 + i * 0.045)], 'x', 8);
@@ -74,12 +86,12 @@ export const FITTED: Record<string, Part[]> = {
     k.cyl('blue', 0.02, 0.02, 0.012, [x + 0.215, HY + 0.4, sd * 0.2], 'x', 8);
   }))),
   ph_cone: [(k) => {
-    k.cyl('pipe', 0.15, 0.06, 0.26, [2.36, 0.04, 0], 'x', 12, true);
-    k.cyl('dark', 0.16, 0.16, 0.03, [2.49, 0.04, 0], 'x', 12);
+    k.cyl('pipe', 0.15, 0.06, 0.26, [bow(2.36), 0.04, 0], 'x', 12, true);
+    k.cyl('dark', 0.16, 0.16, 0.03, [bow(2.49), 0.04, 0], 'x', 12);
   }],
   ph_lance: [(k) => sides((sd) => {
-    k.cyl('pipe', 0.022, 0.022, 0.7, [2.44, 0.04, sd * 0.1], 'x', 8);
-    k.cyl('dark', 0.04, 0.04, 0.06, [2.77, 0.04, sd * 0.1], 'x', 8);
+    k.cyl('pipe', 0.022, 0.022, 0.7, [bow(2.44), 0.04, sd * 0.1], 'x', 8);
+    k.cyl('dark', 0.04, 0.04, 0.06, [bow(2.77), 0.04, sd * 0.1], 'x', 8);
   })],
   // armour: primer plates over the flanks and belly; bulkheads ribbed along the shoulders
   df_armour: [
@@ -90,7 +102,7 @@ export const FITTED: Record<string, Part[]> = {
     (k) => sides((sd) => { for (const x of [-0.15, 0.1, 0.35]) block(k, 'hull', [0.05, 0.5, 0.08], [x, HY + 0.02, sd * 0.5], [0, 0, 0], 0.012); }),
     (k) => { for (const x of [-1.7, -1.2, -0.7, -0.2]) block(k, 'primer', [0.4, 0.04, 0.5], [x, -0.52, 0], [0, 0, 0], 0.015); },
   ],
-  df_fortress: [(k) => { block(k, 'primer', [1.0, 0.05, 0.4], [2.15, HY - 0.24, 0], [0, 0, 0.06], 0.02); block(k, 'dark', [0.5, 0.2, 0.06], [2.3, HY - 0.18, 0], [0, 0, 0.06], 0.02); }],
+  df_fortress: [(k) => { block(k, 'primer', [1.2, 0.05, 0.4], [bow(2.15) - 0.1, HY - 0.24, 0], [0, 0, 0.06], 0.02); block(k, 'dark', [0.5, 0.2, 0.06], [bow(2.3), HY - 0.18, 0], [0, 0, 0.06], 0.02); }],
   df_shield: [(k) => sides((sd) => {
     k.cyl('dark', 0.09, 0.11, 0.1, [1.05, 0.5, sd * 0.3], 'y', 10);
     k.cyl('blue', 0.06, 0.06, 0.02, [1.05, 0.565, sd * 0.3], 'y', 10);
@@ -105,14 +117,14 @@ export const FITTED: Record<string, Part[]> = {
   // arc and tractor
   cl_arc: [(k) => sides((sd) => { k.cyl('pipe', 0.012, 0.03, 0.5, [0.25, -0.04, sd * 1.12], 'x', 6); k.cyl('blue', 0.016, 0.016, 0.03, [0.52, -0.04, sd * 1.12], 'x', 6); })],
   ut_tractor: [
-    (k) => { k.cyl('dark', 0.12, 0.16, 0.08, [1.7, -0.33, 0], 'y', 12); k.cyl('rubber', 0.1, 0.1, 0.01, [1.7, -0.375, 0], 'y', 12); },
-    (k) => k.ring('hull', 0.2, 0.012, [1.7, -0.38, 0], 'y', 16),
-    (k) => { k.ring('hull', 0.27, 0.012, [1.7, -0.38, 0], 'y', 20); k.cyl('blue', 0.03, 0.03, 0.012, [1.7, -0.385, 0], 'y', 8); },
+    (k) => { k.cyl('dark', 0.12, 0.16, 0.08, [bow(1.7), -0.33, 0], 'y', 12); k.cyl('rubber', 0.1, 0.1, 0.01, [bow(1.7), -0.375, 0], 'y', 12); },
+    (k) => k.ring('hull', 0.2, 0.012, [bow(1.7), -0.38, 0], 'y', 16),
+    (k) => { k.ring('hull', 0.27, 0.012, [bow(1.7), -0.38, 0], 'y', 20); k.cyl('blue', 0.03, 0.03, 0.012, [bow(1.7), -0.385, 0], 'y', 8); },
   ],
   // thrusters: a manoeuvring block each at the bow, stern and shoulder
   mo_thrusters: [1.65, -2.2, 0.75].map((x) => (k: Kit) => sides((sd) => {
-    block(k, 'dark', [0.16, 0.1, 0.07], [x, HY + 0.02, sd * (x > 1.5 ? 0.3 : 0.5)], [0, 0, 0], 0.015);
-    k.cyl('rubber', 0.03, 0.04, 0.05, [x, HY + 0.02, sd * (x > 1.5 ? 0.36 : 0.56)], 'z', 8);
+    block(k, 'dark', [0.16, 0.1, 0.07], [bow(x), HY + 0.02, sd * (x > 1.5 ? 0.3 : 0.5)], [0, 0, 0], 0.015);
+    k.cyl('rubber', 0.03, 0.04, 0.05, [bow(x), HY + 0.02, sd * (x > 1.5 ? 0.36 : 0.56)], 'z', 8);
   })),
 };
 
