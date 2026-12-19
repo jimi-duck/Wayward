@@ -394,15 +394,16 @@ const LAST_ROWS: Row[] = [
   // 3, 4, 5 · Oren's three questions, one at each light
   notice('lg_notice', 'l_gap', arrive(), 'teal', 'Thin Gap', 'Oren’s first light'),
   objective('lg_objective', 'l_gap', arrive(), 'Thin Gap · the first question'),
-  // (each light's wall is the Last Lanes hub's need; the second and third wait for the one before, so the questions keep their order)
-  main('lg_oren', 'l_gap', free(10), 'story_oren_who', { wall: 'light_1' }),
+  // (each answer sets its light's flag, the Last Lanes hub's need, so the marker stays at the light until she has answered; the second
+  // and third wait for the one before, so the questions keep their order)
+  main('lg_oren', 'l_gap', free(10), 'story_oren_who'),
   objective('lg_gate', 'l_gap', leave(), 'Jump to Dimrim'),
   notice('ld_notice', 'l_dimrim', arrive(), 'teal', 'Dimrim', 'Oren’s second light'),
   objective('ld_objective', 'l_dimrim', arrive(), 'Dimrim · the second question'),
-  main('ld_oren', 'l_dimrim', free(10), 'story_oren_cost', { wall: 'light_2', if: { has: ['light_1'] } }),
+  main('ld_oren', 'l_dimrim', free(10), 'story_oren_cost', { if: { has: ['light_1'] } }),
   objective('ld_gate', 'l_dimrim', leave(), 'Jump to Lone Step'),
   ...rest('ls', 'l_step', 'Lone Step', 'The Threshold · 3 jumps'),
-  main('ls_oren', 'l_step', free(10), 'story_oren_why', { wall: 'light_3', if: { has: ['light_2'] } }),
+  main('ls_oren', 'l_step', free(10), 'story_oren_why', { if: { has: ['light_2'] } }),
   radio('ls_sam', 'l_step', after('ls_oren', 6), SAM[0], SAM[1], '“That’s the last light, Juno. Dusk Mark next, then Wane Rest, then the Threshold. Whatever you told Oren, you said it out loud.”'),
   objective('ls_gate', 'l_step', leave(), 'Jump to Dusk Mark'),
 

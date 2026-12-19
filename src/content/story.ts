@@ -800,9 +800,9 @@ export const STORY_CARDS: CardDef[] = [
     text: '“Three questions, one at each light. First: who are you, to carry that?”',
     cargo: 'A toll platform · one lit window',
     choices: [
-      { id: 'pilot', label: 'A hauler pilot', tone: 'help', hint: 'Plain and true. Oren asks the second.', win: { text: '“A start.” · the second question waits at the next light', flag: 'oren_pilot' } },
-      { id: 'heir', label: 'A Warden’s heir', tone: 'help', hint: 'Ada Aster’s granddaughter. Oren asks the second.', win: { text: '“That weighs more.” · the second question waits at the next light', flag: 'oren_heir' } },
-      { id: 'none', label: 'Say nothing', tone: 'refuse', hint: 'He may still let you pass.', win: { text: 'Oren waits, then lowers the bar' } },
+      { id: 'pilot', label: 'A hauler pilot', tone: 'help', hint: 'Plain and true. Oren asks the second.', win: { text: '“A start.” · the second question waits at the next light', flag: ['oren_pilot', 'light_1'] } },
+      { id: 'heir', label: 'A Warden’s heir', tone: 'help', hint: 'Ada Aster’s granddaughter. Oren asks the second.', win: { text: '“That weighs more.” · the second question waits at the next light', flag: ['oren_heir', 'light_1'] } },
+      { id: 'none', label: 'Say nothing', tone: 'refuse', hint: 'He may still let you pass.', win: { text: 'Oren waits, then lowers the bar', flag: 'light_1' } },
     ],
   }),
   story({
@@ -812,9 +812,9 @@ export const STORY_CARDS: CardDef[] = [
     lines: [{ if: { flag: 'brook_taken' }, text: '“A clerk, I hear. In a cell.”' }],
     cargo: 'A toll platform · one lit window',
     choices: [
-      { id: 'own', label: 'Own it', tone: 'help', hint: 'Name what you spent.', win: { text: '“Honest.” · the third question waits at the next light', flag: 'oren_owned' } },
-      { id: 'blame', label: 'Blame the Offices', tone: 'bluff', hint: 'True, but not an answer.', win: { text: '“Hm.” · the third question waits at the next light' } },
-      { id: 'none', label: 'Say nothing', tone: 'refuse', hint: 'He moves on.', win: { text: 'Oren moves on' } },
+      { id: 'own', label: 'Own it', tone: 'help', hint: 'Name what you spent.', win: { text: '“Honest.” · the third question waits at the next light', flag: ['oren_owned', 'light_2'] } },
+      { id: 'blame', label: 'Blame the Offices', tone: 'bluff', hint: 'True, but not an answer.', win: { text: '“Hm.” · the third question waits at the next light', flag: 'light_2' } },
+      { id: 'none', label: 'Say nothing', tone: 'refuse', hint: 'He moves on.', win: { text: 'Oren moves on', flag: 'light_2' } },
     ],
   }),
   story({
@@ -823,9 +823,9 @@ export const STORY_CARDS: CardDef[] = [
     text: '“Third: what’s it for? Truth, mercy or freedom. The Threshold will hold you to it.”',
     cargo: 'A toll platform · one lit window',
     choices: [
-      { id: 'truth', label: 'Truth', tone: 'help', hint: 'Say it aloud to everyone.', win: { text: '“Then say it.” · the answer is logged', flag: ['oren_asked', 'oren_truth'] } },
-      { id: 'mercy', label: 'Mercy', tone: 'help', hint: 'Spare those who only obeyed.', win: { text: '“Gentle.” · the answer is logged', flag: ['oren_asked', 'oren_mercy'] } },
-      { id: 'freedom', label: 'Freedom', tone: 'help', hint: 'Leave the Scatter its own choice.', win: { text: '“Costly.” · the answer is logged', flag: ['oren_asked', 'oren_freedom'] } },
+      { id: 'truth', label: 'Truth', tone: 'help', hint: 'Say it aloud to everyone.', win: { text: '“Then say it.” · the answer is logged', flag: ['oren_asked', 'oren_truth', 'light_3'] } },
+      { id: 'mercy', label: 'Mercy', tone: 'help', hint: 'Spare those who only obeyed.', win: { text: '“Gentle.” · the answer is logged', flag: ['oren_asked', 'oren_mercy', 'light_3'] } },
+      { id: 'freedom', label: 'Freedom', tone: 'help', hint: 'Leave the Scatter its own choice.', win: { text: '“Costly.” · the answer is logged', flag: ['oren_asked', 'oren_freedom', 'light_3'] } },
     ],
   }),
   story({
