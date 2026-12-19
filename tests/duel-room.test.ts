@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ArenaCore, SEATS, SILENT_MS, type Sock } from '../worker/duel';
+import { ArenaCore, GRACE_MS, LONE_MS, SEATS, SILENT_MS, type Sock } from '../worker/duel';
 
 class Fake implements Sock {
   got: Array<Record<string, unknown>> = [];
@@ -95,9 +95,24 @@ describe('the duel arena', () => {
     a.closed(x);
     const y = join();
     expect(y.last('start')).toBeUndefined();
-    tick(SILENT_MS + 10);
+    tick(GRACE_MS + SILENT_MS + 10);
     expect(y.last('start')).toBeDefined();
     expect(a.pilots).toBe(1);
+  });
+
+  it('gives a device time to build its fight view, and lets a lone pilot be quiet a while', () => {
+    const { a, join, tick } = arena();
+    const x = join();
+    // no controls yet: the phone is still compiling shaders
+    tick(GRACE_MS - 100);
+    expect(x.last('dropped')).toBeUndefined();
+    a.message(x, msg({ t: 'in', f: 2, i: [5], ack: [], fr: 0, adv: [] }));
+    // alone, nobody waits on it: quiet past the usual limit keeps the seat
+    tick(SILENT_MS + 1000);
+    expect(x.last('dropped')).toBeUndefined();
+    tick(LONE_MS);
+    expect(x.last('dropped')).toBeDefined();
+    expect(a.pilots).toBe(0);
   });
 
   it('gives a pilot whose connection blipped the same seat back', () => {

@@ -42,6 +42,8 @@ export function startDuel(root: HTMLElement): void {
   const ui = h('div', 'du-ui');
   // the game's own touch controls come along (the stick, the trigger, roll, reverse, the pause button)
   const touchLayer = document.getElementById('touch');
+  // the icon sprites those buttons draw from (<use href="#tb-laser">) live in the page too: keep them
+  for (const sprite of root.querySelectorAll('svg')) if (sprite.querySelector('symbol')) document.body.append(sprite);
   root.replaceChildren(canvas, ...(touchLayer ? [touchLayer] : []), ui);
   root.classList.add('du-app');
   const renderer = createRenderer(canvas, tier);
@@ -124,6 +126,11 @@ export function startDuel(root: HTMLElement): void {
     hud.hidden = s !== 'fight';
     if (s !== 'fight') { fightMenu.hidden = true; menuOpen = false; }
     document.documentElement.classList.toggle('du-flying', s === 'fight');
+    // the game's own page hides its HUD and touch controls until a run launches (main.css .prelaunch): the Duel never
+    // launches a run, so it clears that, or a phone gets no stick, buttons or pause in the fight
+    document.documentElement.classList.remove('prelaunch', 'paused', 'panel-open');
+    // every Duel ship has a second weapon (torpedo or mine): its button shows
+    document.documentElement.classList.toggle('has-torps', s === 'fight');
     if (s !== 'fight' && s !== 'over') { view?.dispose(); view = null; fit(); }
     ((ui.querySelector('.sheet:not([hidden]) .du-ready:not([disabled])') ?? ui.querySelector('.sheet:not([hidden]) button:not([disabled])')) as HTMLElement | null)?.focus();
   }
