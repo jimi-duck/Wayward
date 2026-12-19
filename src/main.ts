@@ -1168,6 +1168,7 @@ function boot(review: typeof import('./review') | null): void {
     if (world.mode !== 'arcade' || world.survival.id !== profile.arcadeSurvival) { world.restart({ survival: profile.arcadeSurvival, mode: 'arcade', carry: null }); stageSky(); }
   });
   press('m-settings', () => showStep('set'));
+  press('m-duel', () => { location.search = '?duel'; });
   press('d-back', () => showStep('menu'));
   press('s-back', () => showStep('menu'));
   press('s-saver', () => setSaver(!saver));
@@ -1416,5 +1417,7 @@ function boot(review: typeof import('./review') | null): void {
 const reviewing = new URLSearchParams(location.search).has('dev');
 // ?fingerprint prints the maths fingerprint instead of the game, to compare two devices before a duel (docs/DUEL.md).
 if (new URLSearchParams(location.search).has('fingerprint')) void import('./ui/fingerprint').then((m) => m.showFingerprint(el('app')));
+// ?duel: two players on one screen (docs/DUEL.md), its own small app
+else if (new URLSearchParams(location.search).has('duel')) void import('./duel/app').then((m) => m.startDuel(el('app')));
 else (reviewing ? import('./review') : Promise.resolve(null)).then((review) => boot(review));
 installCrashCard();

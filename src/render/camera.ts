@@ -122,6 +122,8 @@ export class CameraRig {
   private h = 1;
   private offsetY = 0;
   private pull = 1;
+  /** Stands further back for a bigger ship (the Duel's cruisers): a share of the usual distance. */
+  reach = 1;
   /** 0 in flight, 1 with the refit bay open: the camera comes in on the ship. */
   bay = 0;
   /** The jump (render/warp.ts): `lens` 0 to 1 widens the view and drops the camera low behind the ship; `lock` 0 to 1 holds it rigidly on the ship, whatever the speed. */
@@ -239,7 +241,7 @@ export class CameraRig {
       this.applyOffset();
     }
     const tanV = Math.tan(MathUtils.degToRad(vfov) / 2);
-    const dist = (Math.max(F.h / (2 * tanV), F.w / (2 * tanV * this.aspect)) + (reduceMotion ? 0 : this.recoil)) * this.zoomNow * this.pull * (1 - 0.12 * this.bay) * (1 + (reduceMotion ? 0 : WARP_PULL * lens)) * (1 + REVEAL_PULL * this.reveal) * (1 + this.arrivePull * this.arrive) * (1 + PHOTO_PULL * this.photo) * (1 + WITNESS_PULL * witness);
+    const dist = (Math.max(F.h / (2 * tanV), F.w / (2 * tanV * this.aspect)) + (reduceMotion ? 0 : this.recoil)) * this.zoomNow * this.pull * this.reach * (1 - 0.12 * this.bay) * (1 + (reduceMotion ? 0 : WARP_PULL * lens)) * (1 + REVEAL_PULL * this.reveal) * (1 + this.arrivePull * this.arrive) * (1 + PHOTO_PULL * this.photo) * (1 + WITNESS_PULL * witness);
 
     // forward along the yaw, and the camera behind and above
     const aimK = this.aim ? this.aimK : 0;

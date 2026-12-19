@@ -1,10 +1,13 @@
 import { defineConfig } from 'vitest/config';
+import { duelDevRooms } from './tools/duel-dev-rooms';
 
 /** The day the bundle was built, for the title's version line. */
 const BUILD = new Date().toISOString().slice(0, 10);
 
 export default defineConfig({
   define: { __BUILD__: JSON.stringify(BUILD) },
+  // the Duel's rooms on the dev server (production: worker/duel.ts on Cloudflare)
+  plugins: [duelDevRooms()],
   // Relative asset paths, so the same build works at a domain root
   // (play.example.com/) and under a project path (user.github.io/game/).
   base: './',
