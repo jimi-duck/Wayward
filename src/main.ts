@@ -957,7 +957,10 @@ function boot(review: typeof import('./review') | null): void {
       sector.frame(world, live && !cruising ? alpha : 1, cruising ? frameDt : dt, frameDt);
       // the jump: the HUD steps back, and the view goes pale teal at the end of it; once the sortie is over the veil lifts again, off the chart
       el('app').classList.toggle('warping', sector.jumping);
-      if (!settling && lift > 0) lift = Math.max(0, lift - frameDt / 0.7);
+      // (coming out of the wormhole the veil goes quickly, onto the throat still round her)
+      if (!settling && lift > 0) lift = Math.max(0, lift - frameDt / (sector.exiting ? 0.3 : 0.7));
+      // a camera cut scene: the autopilot flies her while it plays (World.cinematic)
+      world.cinematic = sector.cutScene;
       veil = settling ? 1 : lift > 0 ? Math.max(lift, sector.warpVeil) : world.phase === 'over' ? Math.max(0, veil - frameDt / 0.9) : sector.warpVeil;
       el('warp').style.opacity = veil.toFixed(3);
       tour?.frame();

@@ -41,7 +41,7 @@ import { hashSeed, industrial, systemSky, type Sky } from './sky';
 import { SETTINGS, settingOf, type Setting } from '../content/skies';
 import { cloudTexture, glowTexture } from './textures';
 import { Streaks } from './streaks';
-import { flare, launchFrom, lens, pose, rush, stretch, TUNNEL_SHUT, whiteout, WarpView, type Launch } from './warp';
+import { BREACH, EXIT_T, exitBack, exitLens, exitRush, exitStretch, flare, launchFrom, lens, pose, RiftView, rush, stretch, TUNNEL_SHUT, whiteout, WarpView, type Launch } from './warp';
 import { WeaponView } from './weapons';
 
 // The scene root: reads the simulation and its events, never writes them.
@@ -86,6 +86,12 @@ const ARRIVE_HOLD = 0.75;
 const ARRIVE_SWING = 3.25;
 /** Seconds the arrival holds on a story place before it swings back behind her. */
 const ARRIVE_AIM_HOLD = 2;
+/** Coming out of the wormhole: the shot stands this far round from behind her (ahead, a little to one side), looking back at the rift, and holds a beat longer. */
+const EXIT_ARCS = [152, -152, 125, -125, 0].map((d) => (d * Math.PI) / 180);
+const EXIT_HOLD = 1.1;
+/** How much further back than the chase that shot stands; and the rift's radius (metres). */
+const EXIT_PULL = 0.05;
+const RIFT_R = 19;
 /** The still world's drift: photo mode's circle (radians a second), and the pause's slow sway (radians, and its pace). */
 const ORBIT_RATE = 0.12;
 const SWAY = 0.32;
@@ -134,6 +140,10 @@ export class Sector {
   /** The last run ended in a jump; the next one opens on the arrival sweep. Seconds into that sweep, or -1. */
   private jumpSeen = false;
   private arriveT = -1;
+  /** Seconds into the way out of the wormhole (render/warp.ts exitBack), or -1; the way she leaves it, and where the rift stands. */
+  private exitT = -1;
+  private readonly exit = { dx: 1, dz: 0, x: 0, z: 0 };
+  private readonly rift: RiftView;
   /** Photo mode (main.ts): the camera circles the ship slowly. */
   photo = false;
   private orbitA = 0;
@@ -218,6 +228,7 @@ export class Sector {
     this.scars = new ScarView(this.scene);
     this.space = new SpaceView(this.scene, glow, renderer, tier.name === 'low' || tier.name === 'phone');
     this.warp = new WarpView(this.scene, glow, tier.name === 'low' ? 56 : tier.name === 'high' ? 170 : 110);
+    this.rift = new RiftView(this.scene, glow);
     this.scene.add(this.ship.root);
   }
 
@@ -242,9 +253,22 @@ export class Sector {
     return this.warpT < 0 ? 0 : whiteout(this.warpT);
   }
 
-  /** The ship is going through the ring: the HUD steps back. */
+  /** The ship is going through the ring, or still coming out of the wormhole at the far end: the HUD steps back. */
   get jumping(): boolean {
-    return this.warpT >= 0;
+    return this.warpT >= 0 || (this.exitT >= 0 && this.exitT < BREACH + 0.4);
+  }
+
+  /** She is coming out of the wormhole: the jump's veil lifts quickly, onto the throat. */
+  get exiting(): boolean {
+    return this.exitT >= 0;
+  }
+
+  /**
+   * A camera cut scene is playing: the way out of a jump and the arrival's shot, a Sentinel or a gate waking, the rename's
+   * arc. The world's autopilot flies her under one (owner, 19 December 2026; main.ts sets World.cinematic from this).
+   */
+  get cutScene(): boolean {
+    return this.exitT >= 0 || this.rig.arrive > 0.02 || this.rig.witness > 0.02 || this.rig.reveal > 0.02;
   }
 
   /** Engine colours: a cosmetic id from content/unlocks.ts. */
@@ -797,9 +821,9 @@ export class Sector {
    * the lens and the ship could fill the picture (owner, 12 December 2026: Halden's Reach). Of the arcs the rig can take, the
    * one with the least rock across the line from the lens down to her; the first, as before, when nothing is in the way.
    */
-  private openArc(world: World, s: { x: number; z: number; heading: number }): number {
-    let best = CameraRig.ARRIVE_ARCS[0]!, least = Infinity;
-    for (const arc of CameraRig.ARRIVE_ARCS) {
+  private openArc(world: World, s: { x: number; z: number; heading: number }, arcs: readonly number[]): number {
+    let best = arcs[0]!, least = Infinity;
+    for (const arc of arcs) {
       const [dx, dz, up] = this.rig.arriveShot(s.heading, arc);
       const len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len, slope = up / len;
       let cover = 0;
@@ -852,8 +876,8 @@ export class Sector {
     if (this.arriveT < 0) return 0;
     this.arriveT += dt * (inFight(world) || this.console !== null || this.reduceMotion ? 4 : 1);
     // a stop with a story place holds on it a little longer, so it is seen before anything is said (owner, 22 November 2026)
-    const k = clamp((this.arriveT - (this.rig.aim ? ARRIVE_AIM_HOLD : ARRIVE_HOLD)) / ARRIVE_SWING, 0, 1);
-    if (k >= 1) { this.arriveT = -1; return 0; }
+    const k = clamp((this.arriveT - ((this.rig.aim ? ARRIVE_AIM_HOLD : 0) + (this.exitArc ? EXIT_HOLD : this.rig.aim ? 0 : ARRIVE_HOLD))) / ARRIVE_SWING, 0, 1);
+    if (k >= 1) { this.arriveT = -1; this.exitArc = false; this.rig.arrivePull = CameraRig.ARRIVE_PULL; return 0; }
     const e = k * k * k * (k * (k * 6 - 15) + 10);
     return 1 - e;
   }
@@ -898,12 +922,17 @@ export class Sector {
     // a new run (or the next system): the camera is where the ship is, with no swoop from the last one's gate
     if (this.seenRun !== world.run) {
       this.seenRun = world.run; this.snapped = false;
-      // through a Jump Gate into a new system: a slow sweep over it first (never with reduced motion)
-      this.arriveT = this.jumpSeen && world.bk && !this.reduceMotion ? 0 : -1;
+      // through a Jump Gate into a new system: out of the wormhole first, then the sweep over it (never with reduced motion)
+      this.exitT = this.jumpSeen && world.bk && !this.reduceMotion ? 0 : -1;
+      this.arriveT = -1;
+      this.exitArc = false;
+      this.rig.arrivePull = CameraRig.ARRIVE_PULL;
       this.jumpSeen = false;
+      this.exiting0 = true;
     }
     if (this.seenWorld !== world) { this.seenWorld = world; this.reveal.reset(); this.witness.reset(); this.gateShot.reset(); this.gateOpenT = -1; this.relayLit = true; }
     const wt = this.jumpClock(world, s);
+    const et = this.exitClock(world, s, dt);
     const subject = this.subject;
     subject.x = s.x; subject.z = s.z; subject.heading = s.heading; subject.yawRate = s.yawRate;
     subject.speedFrac = Math.min(1, Math.hypot(s.vx, s.vz) / topSpeed(world.hull));
@@ -912,11 +941,13 @@ export class Sector {
     // the arrival looks at the stop's story place, if it has one in sight now
     const sp = this.arriveT >= 0 ? world.storyPlace : null;
     this.rig.aim = sp ? { x: sp.x, z: sp.z } : null;
-    if (this.arriveT === 0 && !sp) this.rig.arriveArc = this.openArc(world, s);
+    // out of a wormhole the shot looks back at the rift first, then turns to the place
+    this.rig.aimK = this.exitArc ? clamp((this.arriveT - EXIT_HOLD) / 1.4, 0, 1) : 1;
+    if (this.arriveT === 0 && (!sp || this.exitArc)) this.rig.arriveArc = this.openArc(world, s, this.exitArc ? EXIT_ARCS : CameraRig.ARRIVE_ARCS);
     this.rig.arrive = this.arriveSweep(world, dt);
     this.drift(world, uiDt);
-    this.rig.warp.lens = wt >= 0 ? lens(wt) : 0;
-    this.rig.warp.lock = wt >= 0 ? Math.min(1, wt / 0.35) : 0;
+    this.rig.warp.lens = wt >= 0 ? lens(wt) : et >= 0 ? exitLens(et) : 0;
+    this.rig.warp.lock = wt >= 0 ? Math.min(1, wt / 0.35) : et >= 0 ? 1 - clamp((et - BREACH - 0.5) / 1.2, 0, 1) : 0;
     if (wt >= 0 && !this.reduceMotion && wt < 2.4) this.rig.hum(0.28 * Math.min(1, wt / 0.6));
     // a throttle snap from low speed or a jink opens the lens for a moment (a tap at cruise barely moves it); a hard burn at speed hums through the rig (camera.ts drops both for reduced motion)
     if (wt < 0 && world.alive && world.phase === 'play') {
@@ -936,9 +967,9 @@ export class Sector {
     this.ship.root.visible = (world.alive || (!this.hullGone && this.deathAge < DEATH_HOLD + 0.3)) && (wt < 0 || whiteout(wt) < 0.97) && !this.rig.inCockpit;
     this.fx.calm = this.reduceMotion || this.lowFx;
     this.enemies.breakUp = !this.fx.calm;
-    this.ship.stretch(wt >= 0 && !this.reduceMotion ? stretch(wt) : 1);
-    this.ship.rush = wt >= 0 ? rush(wt) : 0;
-    this.rocks.hidden = wt >= TUNNEL_SHUT;
+    this.ship.stretch(wt >= 0 && !this.reduceMotion ? stretch(wt) : et >= 0 ? exitStretch(et) : 1);
+    this.ship.rush = wt >= 0 ? rush(wt) : et >= 0 ? exitRush(et) : 0;
+    this.rocks.hidden = wt >= TUNNEL_SHUT || (et >= 0 && et < BREACH - 0.1);
     // the shield's charge: only its coming back is drawn (one band up the field), never a standing rim
     this.ship.status.charged = world.powers.shield > 0 ? 1 : Math.min(1, world.shields);
     this.ship.status.cloaked = world.cloakT > 0;
@@ -977,7 +1008,9 @@ export class Sector {
     this.hazards.update(world.tele, world.strikes, world.encounter, dt, world.command.boss);
     const go = wt >= 0 && this.launch ? this.launch : null;
     this.breakout.update(world, s, this.fx, dt, go ? { t: wt, cross: go.cross, flare: flare(go, wt) } : null);
-    this.warp.update(wt, this.rig.camera, go?.dx ?? 0, go?.dz ?? 0, dt, this.reduceMotion);
+    if (et >= 0) this.warp.updateExit(et, this.rig.camera, this.exit.dx, this.exit.dz, dt, this.reduceMotion);
+    else this.warp.update(wt, this.rig.camera, go?.dx ?? 0, go?.dz ?? 0, dt, this.reduceMotion);
+    this.rift.update(et, this.exit.x, this.exit.z, this.exit.dx, this.exit.dz, RIFT_R, dt, this.reduceMotion);
     this.site.update(world, dt);
     if (dt > 0) this.ambient(world, s.heading, dt);
     // self-repair: the odd welding spark off the plating while it works
@@ -1096,6 +1129,44 @@ export class Sector {
     this.env.setSky(systemSky(seed, null, this.lastSetting));
     this.post?.setMood(this.env.mood);
   }
+
+  /**
+   * Seconds into the way out of the wormhole, or -1 (render/warp.ts). Like the jump, the ship drawn is not quite the sim's:
+   * she is held `exitBack` metres behind her real place, in the throat, then thrown clear and slowing onto it. At the breach
+   * the rift opens where she comes out, with a flash; the camera cuts ahead of her for the arrival's shot (arriveSweep).
+   */
+  private exitClock(world: World, s: ShipState, dt: number): number {
+    if (this.exitT < 0) return -1;
+    if (!world.bk || !world.alive) { this.exitT = -1; return -1; }
+    const was = this.exitT;
+    if (this.exiting0) {
+      // latched on the first frame: the way she is pointing, and the rift's place behind her
+      this.exiting0 = false;
+      const dx = Math.cos(s.heading), dz = -Math.sin(s.heading);
+      Object.assign(this.exit, { dx, dz, x: s.x - dx * (exitBack(0) + 4), z: s.z - dz * (exitBack(0) + 4) });
+    }
+    this.exitT += dt;
+    const t = this.exitT;
+    if (t >= EXIT_T) { this.exitT = -1; return -1; }
+    const back = exitBack(t);
+    s.x -= this.exit.dx * back; s.z -= this.exit.dz * back;
+    if (t < BREACH) { s.vx = this.exit.dx * 1500; s.vz = this.exit.dz * 1500; s.yawRate = 0; s.rollT = -1; s.breakT = -1; }
+    // the breach: the flash, a jolt, sparks thrown out ahead of her, and the arrival's shot from ahead of her
+    if (was < BREACH && t >= BREACH) {
+      const { x, z, dx, dz } = this.exit;
+      this.fx.flash(x, 1.5, z, 30, [0.9, 2.4, 3.0], 0.35);
+      this.fx.light(x, 2, z, [0.4, 0.9, 1], 4200, 0.9);
+      this.fx.burst(x + dx * 6, 1.5, z + dz * 6, 26, [0.8, 2.2, 2.8], 70, 0.3, 0.7);
+      this.rig.shake(0.45);
+      this.exitArc = true;
+      this.rig.arrivePull = EXIT_PULL;
+      this.arriveT = 0;
+    }
+    return t;
+  }
+  private exiting0 = false;
+  /** The arrival shot under way came out of a wormhole: it stands ahead of her and holds a beat longer. */
+  private exitArc = false;
 
   /**
    * Seconds into the jump, or -1. From the moment the drive lets go the sim

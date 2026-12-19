@@ -134,6 +134,10 @@ export class CameraRig {
   aim: { x: number; z: number } | null = null;
   /** Radians the arrival's opening shot stands round to the side; render/sector.ts picks the side the rock leaves open. */
   arriveArc = ARRIVE_ARC;
+  /** How much further back the arrival's shot stands (a share of the usual distance): a wormhole's exit stands closer, so she fills the shot. */
+  arrivePull = ARRIVE_PULL;
+  /** How far an arrival with a place to see has turned from its arc to the place, 0 to 1 (a wormhole's exit looks at the rift first). */
+  aimK = 1;
   /** 0 to 1: the Sentinel wake shot (render/witness.ts), and the mast it turns toward. */
   witness = 0;
   witnessAim: { x: number; z: number } | null = null;
@@ -182,12 +186,13 @@ export class CameraRig {
    */
   arriveShot(heading: number, arc: number): [number, number, number] {
     const F = FRAMES.chase, tanV = Math.tan(MathUtils.degToRad(F.fov) / 2);
-    const dist = Math.max(F.h / (2 * tanV), F.w / (2 * tanV * this.aspect)) * (ZOOMS[this.zoom] ?? 1) * this.pull * (1 + ARRIVE_PULL);
+    const dist = Math.max(F.h / (2 * tanV), F.w / (2 * tanV * this.aspect)) * (ZOOMS[this.zoom] ?? 1) * this.pull * (1 + this.arrivePull);
     const yaw = heading + arc, back = Math.cos(ARRIVE_ELEV) * dist;
     return [-Math.cos(yaw) * back, Math.sin(yaw) * back, Math.sin(ARRIVE_ELEV) * dist];
   }
 
   /** Arrival arcs to try, best first when nothing is in the way: round to one side, the other, or half as far. */
+  static readonly ARRIVE_PULL = ARRIVE_PULL;
   static readonly ARRIVE_ARCS = [ARRIVE_ARC, -ARRIVE_ARC, ARRIVE_ARC / 2, -ARRIVE_ARC / 2, 0];
 
   snap(s: CameraSubject): void {
@@ -234,12 +239,13 @@ export class CameraRig {
       this.applyOffset();
     }
     const tanV = Math.tan(MathUtils.degToRad(vfov) / 2);
-    const dist = (Math.max(F.h / (2 * tanV), F.w / (2 * tanV * this.aspect)) + (reduceMotion ? 0 : this.recoil)) * this.zoomNow * this.pull * (1 - 0.12 * this.bay) * (1 + (reduceMotion ? 0 : WARP_PULL * lens)) * (1 + REVEAL_PULL * this.reveal) * (1 + ARRIVE_PULL * this.arrive) * (1 + PHOTO_PULL * this.photo) * (1 + WITNESS_PULL * witness);
+    const dist = (Math.max(F.h / (2 * tanV), F.w / (2 * tanV * this.aspect)) + (reduceMotion ? 0 : this.recoil)) * this.zoomNow * this.pull * (1 - 0.12 * this.bay) * (1 + (reduceMotion ? 0 : WARP_PULL * lens)) * (1 + REVEAL_PULL * this.reveal) * (1 + this.arrivePull * this.arrive) * (1 + PHOTO_PULL * this.photo) * (1 + WITNESS_PULL * witness);
 
     // forward along the yaw, and the camera behind and above
-    let yaw = this.yaw + REVEAL_ARC * this.reveal + (this.aim ? 0 : this.arriveArc * this.arrive) + this.drift;
+    const aimK = this.aim ? this.aimK : 0;
+    let yaw = this.yaw + REVEAL_ARC * this.reveal + this.arriveArc * this.arrive * (1 - aimK) + this.drift;
     // an arrival with a place to see: the shot looks from behind her toward it, so it stands up in the picture past her
-    if (this.aim && this.arrive > 0) yaw += angleDelta(yaw, Math.atan2(-(this.aim.z - this.target.z), this.aim.x - this.target.x)) * this.arrive;
+    if (this.aim && this.arrive > 0) yaw += angleDelta(yaw, Math.atan2(-(this.aim.z - this.target.z), this.aim.x - this.target.x)) * this.arrive * aimK;
     // a Sentinel waking: the same, toward its mast
     if (this.witnessAim && witness > 0) yaw += angleDelta(yaw, Math.atan2(-(this.witnessAim.z - this.target.z), this.witnessAim.x - this.target.x)) * witness;
     const fx = Math.cos(yaw), fz = -Math.sin(yaw);

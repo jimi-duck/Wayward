@@ -16,6 +16,13 @@ Wobble is helm reversals a second. Laps (90th centile) is how much she turned, i
 | Thick field all round | 100% | 13.8 s | 1.20x | 0.00 | 0% | 0.39 | 1.87 | 0.0 |
 | Hulls crossing | 100% | 13.2 s | 1.03x | 0.02 | 2% | 0.09 | 0.48 | 0.0 |
 
+## Under a cut scene (19 December 2026)
+
+While a camera cut scene plays (the way out of a jump and the arrival's shot, a gate or Sentinel waking, the rename's arc),
+`World.cinematic` is set by main.ts from `Sector.cutScene` and the autopilot flies her toward the objective, so she is never
+left sitting still in a fight while the camera looks away. The helm waits until the shot ends (the guns stay hers); then it
+hands back, unless she had switched it on herself. An open gate as the objective is flown through. Headless pilots never set it.
+
 ## Before (12 December 2026)
 
 The same courses flown by the first autopilot (#776), which pointed the nose at the goal and let each rock ahead shove the course

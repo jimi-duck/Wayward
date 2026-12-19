@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, BackSide, CylinderGeometry, DoubleSide, Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Sprite, SpriteMaterial, ShaderMaterial, Vector3, Color,
+  AdditiveBlending, BackSide, CylinderGeometry, DoubleSide, PlaneGeometry, Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Sprite, SpriteMaterial, ShaderMaterial, Vector3, Color,
   type Scene, type Texture,
 } from 'three';
 import { clamp } from '../core/math';
@@ -109,6 +109,51 @@ export function flare(l: Launch | null, t: number): number {
   return smooth(0, Math.max(0.12, l.cross - 0.1), t) * (1 - smooth(l.cross + 0.2, l.cross + 1.6, t));
 }
 
+// ── the way out: back into real space ─────────────────────────────────────
+// The owner, 19 December 2026: the arrival should be the ship leaving the wormhole, not a pan. The next system opens on
+// the throat still round her at full speed; its light rushes up to meet her, and at the breach a rift tears open behind
+// her and throws her out into real space. She sheds the speed in a second or so while the rift folds shut behind her,
+// and the camera (render/sector.ts) cuts at the flash to stand ahead of her, looking back at the rift, then eases round
+// behind her as it always does. Like the jump, one clock (seconds since the world let go of the arrival) drives it all.
+//
+//   0.0 – 1.0   still in the throat: ribbons at full stretch, the tube round her, the light ahead swelling
+//   1.0         the breach: a flash, the rift opens behind her, she is thrown clear
+//   1.0 – 2.6   she slows to her own speed; the rift holds, then folds to a point and is gone with a last spark
+
+/** Seconds in the throat before the breach, and the whole way out. */
+export const BREACH = 1.0;
+export const EXIT_T = 3.2;
+/** How far behind the ship's real place she comes out (metres), and how long she takes to shed that lead. */
+const EXIT_BACK = 110;
+const EXIT_SLOW = 1.5;
+
+/** Metres behind her real place the ship is drawn, `t` seconds into the way out: held in the throat, then thrown clear and slowing. */
+export function exitBack(t: number): number {
+  if (t < BREACH) return EXIT_BACK;
+  const k = clamp(1 - (t - BREACH) / EXIT_SLOW, 0, 1);
+  return EXIT_BACK * k * k * k;
+}
+
+/** How fast the ship is going on the way out, 0 to 1 of the jump's top speed. */
+export const exitRush = (t: number) => 1 - smooth(BREACH - 0.05, BREACH + 0.5, t);
+/** The tube round her: full in the throat, gone just after the breach. */
+export const exitTube = (t: number) => 0.95 * (1 - smooth(BREACH - 0.12, BREACH + 0.2, t));
+/** How far the hull is drawn out: as long as she went in, snapping back as she comes out. */
+export const exitStretch = (t: number) => 1 + 0.6 * (1 - smooth(BREACH - 0.05, BREACH + 0.4, t));
+/** The camera's wide jump lens: held in the throat, let go at the breach, where the shot cuts. */
+export const exitLens = (t: number) => (t < BREACH ? 1 : 0);
+/** The rift behind her: how open (0 to 1, overshooting a little as it tears), and how bright. */
+export function rift(t: number): { open: number; glow: number } {
+  const x = t - BREACH;
+  if (x < -0.12 || x > 2.0) return { open: 0, glow: 0 };
+  // tears open in a fifth of a second (a little past full, then back), holds, folds shut from 1.0 s to 1.75 s
+  const tear = smooth(-0.12, 0.12, x), over = 0.08 * Math.sin(Math.PI * clamp(x / 0.45, 0, 1));
+  const fold = 1 - smooth(1.0, 1.75, x);
+  return { open: (tear + over) * fold, glow: smooth(-0.12, 0.02, x) * (1 - 0.55 * smooth(0.05, 0.6, x)) * (0.35 + 0.65 * fold) };
+}
+/** The last spark where the rift closes: 0 to 1 and back, about 1.75 s after the breach. */
+export const pinch = (t: number) => Math.max(0, 1 - Math.abs(t - BREACH - 1.78) / 0.2);
+
 // ── the light ─────────────────────────────────────────────────────────────
 
 const STREAK_VERT = /* glsl */ `
@@ -121,6 +166,7 @@ const STREAK_VERT = /* glsl */ `
   uniform float uRush;
   uniform float uSpan;
   uniform float uBehind;
+  uniform float uTravel;
   varying vec2 vUv;
   varying float vFade;
   varying vec3 vCol;
@@ -128,7 +174,7 @@ const STREAK_VERT = /* glsl */ `
     float ang = aSeed.x * 6.2831853;
     float rad = mix(3.5, 70.0, aSeed.y * aSeed.y);
     vec3 lat = (cos(ang) * uU + sin(ang) * uV) * rad;
-    float along = mod(aSeed.z * uSpan - dot(uCam, uDir), uSpan) - uBehind;
+    float along = mod(aSeed.z * uSpan - uTravel, uSpan) - uBehind;
     vec3 head = uCam + uDir * along + lat;
     float len = (4.0 + 56.0 * aSeed.w) * (0.1 + 1.9 * uRush);
     vec3 tail = head - uDir * len;
@@ -160,13 +206,14 @@ const STREAK_FRAG = /* glsl */ `
 const TUBE_VERT = /* glsl */ `
   uniform vec3 uCam;
   uniform vec3 uDir;
+  uniform float uTravel;
   varying float vAng;
   varying float vAlong;
   varying float vFar;
   void main() {
     vec4 w = modelMatrix * vec4(position, 1.0);
     vec3 r = w.xyz - uCam;
-    vAlong = dot(w.xyz, uDir);
+    vAlong = dot(r, uDir) + uTravel;
     vFar = clamp(dot(r, uDir) / 700.0, 0.0, 1.0);
     vAng = atan(dot(r, normalize(cross(uDir, vec3(0.0, 1.0, 0.0)))), r.y);
     gl_Position = projectionMatrix * viewMatrix * w;
@@ -203,6 +250,8 @@ export class WarpView {
   private readonly u = new Vector3(0, 1, 0);
   private readonly v = new Vector3();
   private time = 0;
+  /** Metres run on the way out that the ship does not really fly (she is held at the mouth while the throat races past). */
+  private virtual = 0;
 
   constructor(scene: Scene, glow: Texture, count: number) {
     const g = new InstancedBufferGeometry();
@@ -223,7 +272,7 @@ export class WarpView {
       vertexShader: STREAK_VERT, fragmentShader: STREAK_FRAG,
       uniforms: {
         uCam: { value: new Vector3() }, uDir: { value: this.dir }, uU: { value: this.u }, uV: { value: this.v },
-        uRush: { value: 0 }, uSpan: { value: 760 }, uBehind: { value: 40 },
+        uRush: { value: 0 }, uSpan: { value: 760 }, uBehind: { value: 40 }, uTravel: { value: 0 },
       },
       transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, toneMapped: false, fog: false,
     });
@@ -234,7 +283,7 @@ export class WarpView {
 
     this.tMat = new ShaderMaterial({
       vertexShader: TUBE_VERT, fragmentShader: TUBE_FRAG,
-      uniforms: { uCam: { value: new Vector3() }, uDir: { value: this.dir }, uOpacity: { value: 0 }, uTime: { value: 0 }, uDetail: { value: 1 } },
+      uniforms: { uCam: { value: new Vector3() }, uDir: { value: this.dir }, uOpacity: { value: 0 }, uTime: { value: 0 }, uDetail: { value: 1 }, uTravel: { value: 0 } },
       transparent: true, depthWrite: false, side: BackSide, toneMapped: false, fog: false,
     });
     // a tube along +Y by default, 700 long; turned onto the exit direction each frame
@@ -259,26 +308,54 @@ export class WarpView {
   /** Draw the light for `t` seconds into the jump (negative: nothing). */
   update(t: number, camera: { position: Vector3 }, dx: number, dz: number, dt: number, still: boolean): void {
     const on = t >= 0.25;
-    this.streaks.visible = this.tube.visible = this.core.visible = on;
+    this.show(on);
     if (!on) return;
     this.time += dt;
+    const cam = camera.position;
+    this.virtual = 0;
+    this.draw(cam, dx, dz, rush(t), smooth(0.5, TUNNEL_SHUT, t), 560, 70 + 520 * Math.pow(rush(t), 1.4), smooth(0.5, 1.6, t) * 0.9, still);
+  }
+
+  /**
+   * The way out, `t` seconds into it (render/sector.ts; negative: nothing). The throat is still round her at full speed, its
+   * light rushing up to meet her; at the breach the tube lets go and the ribbons die back as she slows into real space.
+   */
+  updateExit(t: number, camera: { position: Vector3 }, dx: number, dz: number, dt: number, still: boolean): void {
+    const on = t >= 0 && t < BREACH + 0.7;
+    this.show(on);
+    if (!on) { this.virtual = 0; return; }
+    this.time += dt;
+    const r = exitRush(t);
+    // the ship hardly moves in the throat (she is held just short of the mouth); the ribbons and the wall run on her speed
+    this.virtual += dt * TOP * r;
+    const near = smooth(0, BREACH, t);
+    this.draw(camera.position, dx, dz, r, exitTube(t), 560 - 420 * near, 200 + 420 * near * near, 0.85 * (1 - smooth(BREACH - 0.2, BREACH, t)), still);
+  }
+
+  private show(on: boolean): void {
+    this.streaks.visible = this.tube.visible = this.core.visible = on;
+  }
+
+  private draw(cam: Vector3, dx: number, dz: number, r: number, tube: number, coreAt: number, coreSize: number, coreA: number, still: boolean): void {
     this.dir.set(dx, 0, dz);
     this.v.crossVectors(this.dir, this.u).normalize();
-    const r = rush(t), cam = camera.position;
+    const travel = cam.x * dx + cam.z * dz + this.virtual;
     // less to look at with reduced motion: the tube and the light, ribbons held short
     const calm = still ? 0.35 : 1;
     this.sMat.uniforms.uRush!.value = r * calm;
+    this.sMat.uniforms.uTravel!.value = travel;
+    this.tMat.uniforms.uTravel!.value = travel;
     (this.sMat.uniforms.uCam!.value as Vector3).copy(cam);
     this.tMat.uniforms.uCam!.value.copy(cam);
     this.tMat.uniforms.uTime!.value = still ? 0 : this.time * 1.6;
-    this.tMat.uniforms.uOpacity!.value = smooth(0.5, TUNNEL_SHUT, t);
+    this.tMat.uniforms.uOpacity!.value = tube;
     // the tube lies along the exit direction, starting just behind the camera
     this.tube.position.copy(cam);
     this.tube.quaternion.setFromUnitVectors(this.u, this.dir);
-    // the light at the far end swells as the speed builds
-    this.core.position.set(cam.x + dx * 560, cam.y, cam.z + dz * 560);
-    this.core.scale.setScalar(70 + 520 * Math.pow(r, 1.4));
-    (this.core.material as SpriteMaterial).opacity = smooth(0.5, 1.6, t) * 0.9;
+    // the light at the far end
+    this.core.position.set(cam.x + dx * coreAt, cam.y, cam.z + dz * coreAt);
+    this.core.scale.setScalar(coreSize);
+    (this.core.material as SpriteMaterial).opacity = coreA;
   }
 
   dispose(): void {
@@ -287,5 +364,114 @@ export class WarpView {
     this.tube.geometry.dispose();
     this.tMat.dispose();
     (this.core.material as SpriteMaterial).dispose();
+  }
+}
+
+// ── the rift she comes out of ──────────────────────────────────────────────
+// A round tear in space standing across her path: a dark throat with the tunnel's teal filaments turning in it, a hot
+// ragged lip, a soft corona, and thin shards of light flung out at the breach. Additive light behind the ship (depth
+// tested, never written), one quad. Gone when it is shut.
+
+const RIFT_VERT = /* glsl */ `
+  varying vec2 vP;
+  void main() {
+    vP = position.xy;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const RIFT_FRAG = /* glsl */ `
+  uniform float uOpen;
+  uniform float uGlow;
+  uniform float uTime;
+  uniform float uShards;
+  varying vec2 vP;
+  float hash(float n) { return fract(sin(n) * 43758.5453); }
+  float noise(float x) { float i = floor(x), f = fract(x); return mix(hash(i), hash(i + 1.0), f * f * (3.0 - 2.0 * f)); }
+  void main() {
+    float r = length(vP), a = atan(vP.y, vP.x);
+    float R = max(uOpen, 1e-3);
+    // the lip wavers: a ragged, turning edge
+    float edge = R * (1.0 + 0.07 * (noise(a * 5.0 + uTime * 3.0) - 0.5) + 0.04 * (noise(a * 13.0 - uTime * 5.0) - 0.5));
+    float x = r / edge;
+    vec3 col = vec3(0.0);
+    if (x < 1.0) {
+      // the throat: dark at the heart, filaments spiralling in toward it, lit toward the lip
+      float spin = a * 3.0 + log(max(x, 0.02)) * 4.0 - uTime * 2.4;
+      float fil = pow(0.5 + 0.5 * sin(spin), 6.0) * smoothstep(0.05, 0.6, x);
+      vec3 deep = vec3(0.01, 0.05, 0.09);
+      col = deep * 0.4 + vec3(0.04, 0.25, 0.34) * fil * 0.12 + vec3(0.15, 0.6, 0.72) * pow(x, 14.0) * 0.4;
+      // a pale light at its far end, where she came from
+      col += vec3(0.5, 1.1, 1.3) * exp(-x * x * 40.0) * 0.12;
+    }
+    // the hot lip, and the corona round it
+    float e = (r - edge) / (0.018 + 0.012 * uGlow);
+    col += vec3(0.45, 1.0, 1.15) * exp(-e * e) * (0.55 + 0.45 * uGlow);
+    float out1 = max(r - edge, 0.0);
+    col += vec3(0.15, 0.55, 0.7) * exp(-out1 * 9.0) * 0.18 * uGlow * step(edge, r);
+    // shards flung out at the breach
+    float id = floor(a / 6.2831853 * 28.0 + 14.0);
+    float ray = pow(max(0.0, 1.0 - abs(fract(a / 6.2831853 * 28.0) - 0.5) * 9.0), 2.0);
+    float reach = edge + uShards * (0.4 + 1.1 * hash(id * 7.1));
+    float on = step(edge, r) * (1.0 - smoothstep(reach - 0.25, reach, r)) * step(0.45, hash(id));
+    col += vec3(0.6, 1.5, 1.8) * ray * on * (1.0 - uShards) * 0.6;
+    // a hole in space, not only light: the throat covers what is behind it, the lip and corona add to it
+    float hole = (1.0 - smoothstep(0.92, 1.0, x)) * 0.9 * smoothstep(0.02, 0.2, uOpen);
+    float alpha = clamp(max(hole, max(col.r, max(col.g, col.b)) * 0.8), 0.0, 1.0);
+    alpha *= step(0.001, uOpen + uGlow);
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+export class RiftView {
+  private readonly mesh: Mesh;
+  private readonly mat: ShaderMaterial;
+  private readonly spark: Sprite;
+  private readonly look = new Vector3();
+  private time = 0;
+
+  constructor(scene: Scene, glow: Texture) {
+    this.mat = new ShaderMaterial({
+      vertexShader: RIFT_VERT, fragmentShader: RIFT_FRAG,
+      uniforms: { uOpen: { value: 0 }, uGlow: { value: 0 }, uTime: { value: 0 }, uShards: { value: 0 } },
+      transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false, fog: false,
+    });
+    // a quad four rift-radii across (radius 1 in its own units), scaled to the rift's size
+    this.mesh = new Mesh(new PlaneGeometry(4, 4), this.mat);
+    this.mesh.visible = false;
+    this.mesh.frustumCulled = false;
+    // after the sky's dome (renderOrder 1000), which would otherwise paint over a hole that writes no depth
+    this.mesh.renderOrder = 1001;
+    this.spark = new Sprite(new SpriteMaterial({ map: glow, color: new Color(0.7, 1.7, 2.0), blending: AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false, fog: false }));
+    this.spark.visible = false;
+    this.spark.renderOrder = 1002;
+    scene.add(this.mesh, this.spark);
+  }
+
+  /** The rift `t` seconds into the way out, standing at (x, z) across the direction (dx, dz) she leaves it by. */
+  update(t: number, x: number, z: number, dx: number, dz: number, size: number, dt: number, still: boolean): void {
+    const r = t < 0 ? { open: 0, glow: 0 } : rift(t), sp = t < 0 ? 0 : pinch(t);
+    this.mesh.visible = r.open > 0.002 || r.glow > 0.002;
+    this.spark.visible = sp > 0.01;
+    if (!this.mesh.visible && !this.spark.visible) return;
+    this.time += still ? 0 : dt;
+    this.mesh.position.set(x, 1.5, z);
+    this.look.set(x + dx, 1.5, z + dz);
+    this.mesh.lookAt(this.look);
+    this.mesh.scale.setScalar(size);
+    const u = this.mat.uniforms;
+    u.uOpen!.value = r.open;
+    u.uGlow!.value = r.glow;
+    u.uTime!.value = this.time;
+    u.uShards!.value = clamp((t - BREACH + 0.05) / 0.6, 0, 1);
+    this.spark.position.set(x, 1.5, z);
+    this.spark.scale.setScalar(size * (0.6 + 1.6 * sp));
+    (this.spark.material as SpriteMaterial).opacity = sp;
+  }
+
+  dispose(): void {
+    this.mesh.geometry.dispose();
+    this.mat.dispose();
+    (this.spark.material as SpriteMaterial).dispose();
   }
 }
