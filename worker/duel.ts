@@ -17,8 +17,14 @@ export interface Sock { send(data: string): void; close(code?: number, reason?: 
 
 /** Pilots in the arena at once (content/duel.ts MAX_PILOTS). */
 export const SEATS = 8;
-/** A seat in the fight that sends nothing for this long is quit for it; a lost connection is held as long. */
+/** A seat in the fight that sends nothing for this long, while others are held waiting for it, is quit for it; a lost
+ *  connection is held as long. */
 export const SILENT_MS = 5_000;
+/** Alone in the arena nobody waits on you, so silence is let run this long before the seat is freed. */
+export const LONE_MS = 30_000;
+/** A device just started or handed in has its fight view to build (shaders, on a phone): its silence counts from this
+ *  much later. */
+export const GRACE_MS = 10_000;
 /** A newcomer joins this many steps after the latest controls passed on. */
 const JOIN_LEAD = 8;
 /** The devices' input delay (sim/duel/rollback.ts): the first steps are idle on every device, so a seat's own
@@ -85,7 +91,7 @@ export class ArenaCore {
         if (!t || t.state !== 'joining') return;
         post(t.sock, JSON.stringify({ t: 'snap', data: m.data }));
         t.state = 'in';
-        t.heardAt = this.now();
+        t.heardAt = this.now() + GRACE_MS;
         return;
       }
       case 'bye': this.leave(i); return;
@@ -105,7 +111,9 @@ export class ArenaCore {
     const now = this.now();
     this.seats.forEach((s, i) => {
       if (!s) return;
-      if (s.state === 'in' && now - s.heardAt >= SILENT_MS) {
+      // nobody else in or coming: nobody is held up, so a quiet pilot (a phone looking at another app) keeps its seat longer
+      const company = this.seats.some((q, j) => j !== i && q);
+      if (s.state === 'in' && now - s.heardAt >= (company ? SILENT_MS : LONE_MS)) {
         // the step after the last controls passed on: everyone has had those, so everyone quits it there
         this.relay(i, { t: 'in', s: i, f: s.last + 1, i: [IDLE_IN | QUIT], ack: [], fr: 0, adv: [], room: true });
         post(s.sock, JSON.stringify({ t: 'dropped' }));
@@ -165,7 +173,7 @@ export class ArenaCore {
     const now = this.now();
     this.seats.forEach((s, i) => {
       if (!s || ships[i] === null) return;
-      s.state = 'in'; s.last = DELAY - 1; s.heardAt = now;
+      s.state = 'in'; s.last = DELAY - 1; s.heardAt = now + GRACE_MS;
       post(s.sock, msg);
     });
     this.playing = true;

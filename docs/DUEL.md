@@ -90,7 +90,8 @@ The arena (`worker/duel.ts`, one Durable Object named "arena", `/api/duel/arena`
 answers how many are in (the Duel card shows it); a WebSocket takes one of eight seats. The first pilot in starts a
 fight at once, alone if need be; each later one drops into it; a ninth is told the arena is full. When the last pilot
 leaves the fight ends, and the next one in starts a fresh one. It passes messages on in one order and sweeps once a
-second: a seat in the fight silent for 5 s is quit for it (at the step after its last controls, so every device
+second: a seat in the fight silent for 5 s while others are in is quit for it (alone, 30 s; a device that has just
+started or been handed in gets 10 s more to build its fight view) (at the step after its last controls, so every device
 agrees) and that pilot gets "Back in". A lost socket keeps its seat that long, and the browser comes back with its
 seat token (`sessionStorage`). Locally, `tools/duel-dev-rooms.ts` serves the same arena from `npm run dev`, so tabs
 can fly together on one machine.
