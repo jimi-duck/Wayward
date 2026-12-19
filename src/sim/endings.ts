@@ -3,7 +3,7 @@ import { FEATURE_ORDER, metFlag } from '../content/features';
 import { ECHOES, echoFlag } from '../content/echoes';
 import { CHITS_PER_CYRITE } from './purse';
 import { t } from '../i18n';
-import { ENDING_BY_ID, ENDINGS, FRIEND, OREN_LINES, SCATTER, type EndingDef, type EndingId, type Need } from '../content/endings';
+import { ENDING_BY_ID, ENDINGS, FRIEND, OREN_LINES, SAM_LINES, SCATTER, type EndingDef, type EndingId, type Need } from '../content/endings';
 import { CAPTAIN_BY_ID } from './captains';
 import type { Standing } from './comms';
 import type { Faction } from './enemies';
@@ -96,8 +96,9 @@ export function epilogue(j: Journey, id: EndingId): string[] {
   const r = def.road;
   const slot = (k: 'thread' | 'person' | 'cost' | 'charter' | 'core') => r.lines.find((x) => x.slot === k && (!x.if || meets(l, x.if)))?.text;
   const oren = OREN_LINES.find((o) => l.flags.has(o.flag))?.text;
+  const sam = SAM_LINES.find((o) => l.flags.has(o.flag))?.text;
   // ADA-1's line, by what Juno chose at the Seam (sentient-ship plan), before the close
-  return [r.open, slot('thread'), slot('person'), slot('cost'), slot('charter'), oren, slot('core'), r.close].filter((x): x is string => !!x);
+  return [r.open, slot('thread'), slot('person'), sam, slot('cost'), slot('charter'), oren, slot('core'), r.close].filter((x): x is string => !!x);
 }
 
 /** The journey ran the authored road to its end (sim/road.ts): its endings read as the road's (content/endings.ts `road`). */

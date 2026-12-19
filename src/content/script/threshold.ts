@@ -2,7 +2,7 @@ import type { Comer } from '../../sim/gathering';
 import type { Row } from '../../sim/script';
 import { CPS } from './broadcasts';
 import { ALLIES } from '../waves';
-import { ANALYST, PIKE, after, free, notice, objective, radio, relay } from './kit';
+import { ANALYST, PIKE, SAM, after, flag, free, notice, objective, radio, relay } from './kit';
 
 // ── the Threshold: the last stop as a scene ───────────────────────────────
 // Wane Rest, before the last gate (docs/archive/STORY_DIRECTION.md, plan "The Threshold
@@ -40,6 +40,8 @@ export const THRESHOLD_ROWS: Row[] = [
   // 4 · Calloway: the gate is hers
   { ...notice('th_ready', STOP, after('th_gather', 40), 'teal', 'The Threshold', 'Calloway holds the gate'), main: true },
   objective('th_go', STOP, after('th_ready', 0), 'Fly to the Threshold', 'Wake the last Sentinel · Calloway holds the gate'),
+  // Sam, let go by Calloway at the gate (sim/calloway.ts: she stands aside, or the Patience is beaten here)
+  radio('th_sam_free', STOP, flag('sam_freed'), SAM[0], SAM[1], '“Juno? They opened the hatch and put me on a shuttle. No guards. I’m out. Go on, open it.”'),
   // 5 · the last relay (spaceways plan, step 7): woken under her guns, whoever came on the ring; the gate opens on it
   { id: 'th_relay', stop: STOP, on: relay(), wall: 'relay_l_wane', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'the Threshold is open' } }, main: true, urgent: true },
 ];

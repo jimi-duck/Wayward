@@ -4543,7 +4543,7 @@ export class World implements EncounterHost {
     const cap = this.survival.salvage.capital, life = this.survival.salvage.life;
     this.loot('wreck', 'crystal', this.share(this.bk ? CAPITAL_KRAIL : (26 + 8 * b.n) * ARCADE_BOUNTY, cap), b.x, b.z, 12, 0, 0, life);
     if (this.bk) { this.loot('wreck', 'cyrite', this.share(CAPITAL_CYRITE, cap), b.x, b.z, 10, 0, 0, life); this.loot('wreck', 'parts', this.share(CAPITAL_SUPPLIES, cap), b.x, b.z, 10, 0, 0, life); }
-    if (this.callowayShip && b.name.startsWith('Calloway')) { this.callowayShip = false; this.callowayBeaten = true; this.flags.add('calloway_beaten'); }
+    if (this.callowayShip && b.name.startsWith('Calloway')) { this.callowayShip = false; this.callowayBeaten = true; this.flags.add('calloway_beaten'); if (this.flags.has('sam_taken') && this.bk?.def.script === 'l_wane') this.flags.add('sam_freed'); }
     if (this.captainFighting && b.name === this.sortie.notice.captain?.ship) { this.captainFighting = false; this.captainEnd = 'beaten'; }
     for (let i = 0; i < BOSS_PLATES; i++) this.dropItem('repair', b.x, b.z);
     this.dropItem(this.cell('wreck'), b.x, b.z);

@@ -247,6 +247,8 @@ export function finaleCard(d: Dossier, hunt: { caught: number; beaten: number; h
   if (has('sig_used') && has('field_dropped')) said.push(t('“Ten years. He asked for ten years. I have spent mine making sure nobody needed them.”'));
   if (has('thread_survey_3') || has('noor_met')) said.push(t('“You have seen them now. Open the gates and they follow every full hold home.”'));
   if (has('seam_key_given')) said.push(t('“And you gave the keys to a machine that can’t say no.”'));
+  const held = has('sam_taken') && !has('sam_freed');
+  if (held) said.push(t('“Okoro is aboard. Power down and he leaves with you.”'));
   said.push(t('“The Threshold is behind me. Power down.”'));
 
   const fight = { text: 'Weapons hot on the Patience, one last time', calloway: 'fight' as const, blockade: 'pass' as const };
@@ -264,7 +266,7 @@ export function finaleCard(d: Dossier, hunt: { caught: number; beaten: number; h
   if (turned) {
     choices.push({
       id: 'stand', label: 'Thank her and go', tone: 'help', hint: 'She has stood her guns down. The Offices’ fleet has not.',
-      win: { text: 'The Patience stands aside · you spool out', blockade: 'pass', score: 4000 },
+      win: { text: 'The Patience stands aside · you spool out', blockade: 'pass', score: 4000, ...(held ? { flag: 'sam_freed' } : {}) },
     });
   }
   if (d.told > 0) {
@@ -274,7 +276,7 @@ export function finaleCard(d: Dossier, hunt: { caught: number; beaten: number; h
       id: 'archive', label: core ? 'Let her hear Ada' : 'Show her the archive', tone: 'help',
       hint: trusted > 1 ? 'She has listened before. She might now.' : trusted > 0 ? 'She might read it. She might not.' : 'Too many lies between you. She may not buy it.',
       odds: { base: ARCHIVE_BASE + ARCHIVE_TRUST * trusted },
-      win: { text: core ? 'ADA-1 plays her record of the room: her father signing. Then the Patience stands aside.' : 'She reads it all the way through. Then the Patience stands aside.', blockade: 'pass', score: 5000 },
+      win: { text: core ? 'ADA-1 plays her record of the room: her father signing. Then the Patience stands aside.' : 'She reads it all the way through. Then the Patience stands aside.', blockade: 'pass', score: 5000, ...(held ? { flag: 'sam_freed' } : {}) },
       lose: { text: '“It changes nothing.” · weapons hot', calloway: 'fight', blockade: 'pass' },
     });
   }
@@ -282,7 +284,7 @@ export function finaleCard(d: Dossier, hunt: { caught: number; beaten: number; h
     choices.push({
       id: 'owe', label: 'Pay what you owe', tone: 'help', hint: 'You took her name. Answer her one question, and she may stand aside.',
       odds: { base: 0.55 + ARCHIVE_TRUST * Math.max(0, trusted) },
-      win: { text: 'You answer. She stands aside.', blockade: 'pass', score: 3000 },
+      win: { text: 'You answer. She stands aside.', blockade: 'pass', score: 3000, ...(held ? { flag: 'sam_freed' } : {}) },
       lose: { text: '“That’s not an answer.” · weapons hot', calloway: 'fight', blockade: 'pass' },
     });
   }
@@ -290,7 +292,7 @@ export function finaleCard(d: Dossier, hunt: { caught: number; beaten: number; h
     choices.push({
       id: 'remind', label: 'Remind her how it went', tone: 'bluff', hint: t('You’ve broken her ship {times}. Her crew know it.', { times: times(hunt.beaten) }),
       odds: { base: 0.2 + 0.15 * hunt.beaten },
-      win: { text: 'Her crew will not fight you again · she holds her fire', blockade: 'pass', score: 2500 },
+      win: { text: 'Her crew will not fight you again · she holds her fire', blockade: 'pass', score: 2500, ...(held ? { flag: 'sam_freed' } : {}) },
       lose: { text: '“Once more, then.” · weapons hot', calloway: 'fight', blockade: 'pass' },
     });
   }
