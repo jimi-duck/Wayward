@@ -33,7 +33,8 @@ drawn with the game's own grown Thren hulls. Their trait `regrow` is a rule in `
 full and nothing has hit it for `shieldDelay`, the hull heals at `DUEL.regrowRate`. Balance from `DUEL_SEEDS=24 npm run
 pilot:duel` ([BALANCE-DUEL.md](BALANCE-DUEL.md)): 35-65% against each army, inside the spread the others already have.
 The Voice (machine minds) have only two hull designs, so they wait for a third. The title reads "Battle · online" and
-the cards "Battle mode"; code names stay `duel`.
+the cards "Battle mode"; code names stay `duel`. That evening the owner hid the title entry until the mode is rethought
+(`hidden` on `#m-duel`); `?duel` still opens it.
 
 ## Step 6: create and share battles (20 December 2026)
 
