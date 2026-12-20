@@ -1,14 +1,14 @@
-import { duelShip } from '../../content/duel';
+import { BATTLE, duelShip } from '../../content/duel';
 import { clamp } from '../../core/math';
 import { dcos, dhypot, dsin } from '../../core/dmath';
 import type { FlightControls } from '../controls';
 import { bearing, duelBuild, type DuelArena, type DuelPlayer, type DuelState } from './world';
 
 // ── the duel bot ───────────────────────────────────────────────────────────
-// A scripted pilot: the practice opponent and the balance pilot
-// (`npm run pilot:duel`). It reads the state like a player reads the screen,
-// goes for the nearest pilot, leads its shots, keeps the range its ship likes, rolls out of torpedo locks
-// and steers round rock. Deterministic: its only dice are the tick and the seed.
+// A scripted pilot: the arena's bots and the balance pilot (`npm run pilot:duel`). It reads the state like a player
+// reads the screen: it fights the nearest enemy it can see when one is near, and otherwise goes for the relay (to take
+// it, or to hold it); it leads its shots, keeps the range its ship likes, rolls out of torpedo locks and steers round
+// rock. Deterministic: its only dice are the tick and the seed.
 
 export interface BotStyle {
   /** 0 to 1: how well it aims and how quickly it answers. */
@@ -24,23 +24,33 @@ function dice(a: number, b: number): number {
 
 const NONE = (): FlightControls => ({ turn: 0, thrust: 0, roll: false, brk: false, rollDir: 0, fire: false, torpedo: false });
 
-/** The other pilot the bot goes for: the nearest alive one, any if none is alive. */
+/** The enemy the bot goes for: the nearest alive one it can see (a ghosted ship only very near). */
 function pickFoe(st: DuelState, i: number): DuelPlayer | null {
   const me = st.players[i]!;
   let best: DuelPlayer | null = null, bd = Infinity;
   st.players.forEach((q, j) => {
-    if (!q || j === i) return;
-    const d = (q.alive ? 0 : 1e6) + dhypot(q.s.x - me.s.x, q.s.z - me.s.z);
+    if (!q || j === i || q.team === me.team || !q.alive) return;
+    const d = dhypot(q.s.x - me.s.x, q.s.z - me.s.z);
+    if (q.ghost > 0 && d > 20) return;
     if (d < bd) { bd = d; best = q; }
   });
   return best;
 }
 
+/** How near an enemy must be for the bot to leave the relay to the others and fight. */
+const ENGAGE = 120;
+
 export function botControls(st: DuelState, arena: DuelArena, i: number, style: BotStyle = { skill: 0.7 }): FlightControls {
   const me = st.players[i];
   const c = NONE();
   if (!me || !me.alive) return c;
-  const foe = pickFoe(st, i) ?? me;
+  if (st.won >= 0) return c;
+  const near = pickFoe(st, i);
+  const foeD = near ? dhypot(near.s.x - me.s.x, near.s.z - me.s.z) : Infinity;
+  // the relay wants it: not ours, or enemies in it, and no fight close by. Ours and quiet, one bot in three keeps watch there.
+  const r = st.relay, ours = r.owner === me.team && r.in !== 2 && r.in !== 1 - me.team;
+  const toRelay = foeD > ENGAGE && (!ours || i % 3 === 0);
+  const foe = near && !toRelay ? near : me;
   const alone = foe === me;
   const s = me.s, d = duelShip(me.ship), { stats } = duelBuild(me.ship);
   const fast = d.bars.speed >= 4;
@@ -58,7 +68,23 @@ export function botControls(st: DuelState, arena: DuelArena, i: number, style: B
     aimOff = b.off + miss; aimD = b.d;
     wantD = pref;
   }
-  if (st.cell && (alone || !foe.alive || dhypot(st.cell.x - s.x, st.cell.z - s.z) < 60)) { tx = st.cell.x; tz = st.cell.z; wantD = 0; aimOff = bearing(s, tx, tz).off; }
+  let hold = false;
+  if (alone) {
+    // to the relay (anywhere in its reach), or, ours and quiet, after the nearest enemy. An enemy relay is pushed
+    // together: alone, the bot waits on its own side of the middle until a friend comes up.
+    const theirs = r.owner === 1 - me.team;
+    let friends = 0;
+    st.players.forEach((q, j) => { if (q && j !== i && q.alive && q.team === me.team && dhypot(q.s.x - s.x, q.s.z - s.z) < 70) friends++; });
+    const stage = theirs && friends === 0 && dhypot(s.x, s.z) > 130 && dhypot(s.x, s.z) < 175 && (st.tick >> 9) % 3 !== 2;
+    if (stage) { hold = true; tx = 0; tz = 0; }
+    else if (toRelay || !near) { tx = 0; tz = 0; hold = dhypot(s.x, s.z) < BATTLE.relayR * 0.6; }
+    else { tx = near.s.x; tz = near.s.z; }
+    wantD = 0;
+    aimOff = bearing(s, tx, tz).off;
+    // in the relay with nobody about: face the way the enemy will come from
+    if (hold && near) aimOff = bearing(s, near.s.x, near.s.z).off;
+  }
+  if (st.cell && (dhypot(st.cell.x - s.x, st.cell.z - s.z) < 60 && foeD > 50)) { tx = st.cell.x; tz = st.cell.z; wantD = 0; hold = false; aimOff = bearing(s, tx, tz).off; }
 
   // steer: at the target, round rock, back from the edge
   let steer = aimOff;
@@ -81,7 +107,7 @@ export function botControls(st: DuelState, arena: DuelArena, i: number, style: B
 
   const dist = !alone && foe.alive ? dhypot(foe.s.x - s.x, foe.s.z - s.z) : Infinity;
   const facing = Math.abs(aimOff) < 1.2;
-  c.thrust = wantD === 0 ? 1 : !facing ? 0.7 : dist > wantD ? 1 : dist > wantD * 0.6 ? 0.45 : 0.15;
+  c.thrust = hold ? 0.12 : wantD === 0 ? 1 : !facing ? 0.7 : dist > wantD ? 1 : dist > wantD * 0.6 ? 0.45 : 0.15;
 
   if (!alone && foe.alive && foe.protect === 0) {
     const reach = stats.laserSpeed * stats.laserLife * 0.92;
@@ -104,7 +130,7 @@ export function botControls(st: DuelState, arena: DuelArena, i: number, style: B
   // roll out of a lock: a torpedo near and closing, or fire coming in at short range
   let threat = false;
   for (const q of st.players) {
-    if (!q || q === me) continue;
+    if (!q || q === me || q.team === me.team) continue;
     for (const t of q.torps) {
       const dx = s.x - t.x, dz = s.z - t.z, dd = dhypot(dx, dz);
       if (dd < 14 && dx * t.vx + dz * t.vz > 0) { threat = true; break; }

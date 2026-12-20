@@ -1,28 +1,33 @@
 # Duel balance
 
-Written by `npm run pilot:duel`: two bots fly every pairing of the roster, 6 seeds each way round,
-5 minutes a match. Bots are not people; this finds ships that win everything, not how a duel feels.
+Written by `npm run pilot:duel`: bots fight whole battles, three a side, every pairing of armies each way round,
+24 seeds a way. First side to 20 points wins. Bots are not people: this finds an army or a ship that
+wins everything and how long a battle runs, not how one feels.
 
-**Kill share**: the row ship's share of the kills against the column ship. 50% is even.
+**Wins by pairing**
 
-| | Wayward | Interceptor | Strike fighter | Heavy cruiser | Plasma cruiser | Hunter | Mean |
-|---|---|---|---|---|---|---|---|
-| Wayward | – | 60% | 55% | 46% | 52% | 63% | 55% |
-| Interceptor | 40% | – | 51% | 38% | 51% | 44% | 45% |
-| Strike fighter | 45% | 49% | – | 52% | 52% | 59% | 51% |
-| Heavy cruiser | 54% | 62% | 48% | – | 64% | 58% | 57% |
-| Plasma cruiser | 48% | 49% | 48% | 36% | – | 53% | 47% |
-| Hunter | 37% | 56% | 41% | 42% | 47% | – | 45% |
+| Pairing | Wins | Wins |
+|---|---|---|
+| Custody v The Gutter | Custody 38% | The Gutter 63% |
+| Custody v The Office | Custody 46% | The Office 54% |
+| The Gutter v The Office | The Gutter 46% | The Office 54% |
 
-**Per ship** (against the rest of the roster): kills and deaths per match, mean life, laser hit rate, what its kills were made with.
+**Battles**: 144 finished, 0 not within 15 minutes. Mean length 189 s,
+shortest 128 s, longest 292 s; mean margin 7.9 points;
+19% of the points from the relay. At the end, ships flown by tier: 40% · 33% · 26%.
 
-| Ship | Kills / match | Deaths / match | Mean life | Laser hits | Kills by |
+**Per ship**: kills and deaths per ten minutes flown, mean life.
+
+| Ship | Army | Tier | Kills / 10 min | Deaths / 10 min | Mean life |
 |---|---|---|---|---|---|
-| Wayward | 11.9 | 9.7 | 26 s | 54% | laser 536, torpedo 175, rock 1 |
-| Interceptor | 8.9 | 11.0 | 22 s | 55% | laser 456, torpedo 76 |
-| Strike fighter | 11.3 | 10.7 | 23 s | 48% | torpedo 351, laser 324, rock 1 |
-| Heavy cruiser | 11.7 | 8.8 | 28 s | 37% | laser 651, torpedo 47, rock 4 |
-| Plasma cruiser | 9.7 | 10.9 | 22 s | 71% | laser 522, torpedo 50, rock 8 |
-| Hunter | 9.4 | 11.7 | 21 s | 58% | laser 441, mine 123, rock 1 |
+| Patrol fighter | Custody | 1 | 8.0 | 11.0 | 23 s |
+| Enforcer | Custody | 2 | 27.1 | 26.9 | 24 s |
+| Heavy cruiser | Custody | 3 | 42.1 | 17.0 | 32 s |
+| Interceptor | The Gutter | 1 | 7.8 | 12.5 | 22 s |
+| Strike fighter | The Gutter | 2 | 35.3 | 22.9 | 27 s |
+| Hunter | The Gutter | 3 | 40.4 | 20.1 | 32 s |
+| Ambush fighter | The Office | 1 | 7.7 | 10.2 | 24 s |
+| Shade | The Office | 2 | 28.7 | 24.3 | 26 s |
+| Plasma cruiser | The Office | 3 | 38.9 | 24.5 | 27 s |
 
-Run took 51 s.
+Run took 61 s.

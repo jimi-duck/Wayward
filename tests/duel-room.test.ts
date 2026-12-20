@@ -15,31 +15,32 @@ const msg = (o: object): string => JSON.stringify(o);
 function arena() {
   let now = 1000;
   const a = new ArenaCore(() => now);
-  const join = (ship = 'scout', token?: string): Fake => { const s = new Fake(); a.message(s, msg({ t: 'join', ship, token })); return s; };
+  const join = (army = 'gutter', token?: string): Fake => { const s = new Fake(); a.message(s, msg({ t: 'join', army, token })); return s; };
   return { a, join, tick: (ms: number) => { now += ms; a.sweep(); } };
 }
 
 describe('the duel arena', () => {
   it('starts a fight at once for the first pilot, alone', () => {
     const { a, join } = arena();
-    const s = join('lancer');
+    const s = join('office');
     expect(s.last('seat')?.seat).toBe(0);
     const st = s.last('start')!;
-    expect((st.ships as unknown[])[0]).toBe('lancer');
+    expect((st.ships as unknown[])[0]).toBe('o_ambush');
     expect((st.ships as unknown[]).filter(Boolean)).toHaveLength(1);
     expect(a.playing).toBe(true);
-    expect(a.status()).toEqual({ pilots: 1, max: SEATS });
+    expect(a.status()).toEqual({ pilots: 1, max: SEATS, armies: ['office', 'custody'], sides: [1, 0], sideMax: 4 });
   });
 
   it('drops later pilots into the fight with a hand-over from someone in it', () => {
     const { join } = arena();
     const first = join();
     first.got = [];
-    const second = join('warbird');
+    const second = join('office');
     expect(second.last('start')).toBeUndefined();
     const j = first.last('join')!;
     expect(j.seat).toBe(1);
-    expect(j.ship).toBe('warbird');
+    // the Office isn't in this battle (the Gutter v Custody): the side with fewer pilots, in its first ship
+    expect(j.ship).toBe('o_ambush');
     expect(second.all('join')).toHaveLength(1);
     expect(first.last('snapreq')!.to).toBe(1);
   });
@@ -120,7 +121,7 @@ describe('the duel arena', () => {
     const x = join();
     const tok = String(x.last('seat')!.token);
     a.closed(x);
-    const again = join('scout', tok);
+    const again = join('gutter', tok);
     expect(again.last('seat')!.seat).toBe(0);
     expect(again.last('seat')!.state).toBe('in');
   });
@@ -130,5 +131,12 @@ describe('the duel arena', () => {
     const x = join(), y = join();
     y.closed = true;
     expect(() => a.message(x, msg({ t: 'in', f: 2, i: [1], ack: [], fr: 0, adv: [] }))).not.toThrow();
+  });
+
+  it('keeps the sides fair: four a side at most, the rest go to the other side', () => {
+    const { a, join } = arena();
+    for (let k = 0; k < 6; k++) join('gutter');
+    expect(a.status().armies).toEqual(['gutter', 'office']);
+    expect(a.status().sides).toEqual([4, 2]);
   });
 });

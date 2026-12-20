@@ -1,7 +1,7 @@
 import {
-  AdditiveBlending, Color, CylinderGeometry, Group, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, Scene, Vector3, type WebGLRenderer,
+  AdditiveBlending, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, RingGeometry, Scene, Vector3, type WebGLRenderer,
 } from 'three';
-import { ARENA, DUEL_SHIPS, duelShip, SHIP_SLOTS, type DuelShip, type DuelShipId } from '../content/duel';
+import { ARENA, BATTLE, DUEL_SHIPS, duelShip, SHIP_SLOTS, type DuelShip, type DuelShipId } from '../content/duel';
 import { spawnAlien, type Alien, type Faction, type Shot } from '../sim/enemies';
 import { Rng } from '../sim/rng';
 import { newShip, topSpeed, type ShipState } from '../sim/ship';
@@ -32,8 +32,8 @@ import { WeaponView } from './weapons';
 // ring of Gate Sentinels (render/sentinel.ts) with a laser fence between each pair: amber, which is refusal.
 // `ShipShowcase` is the picker's: one ship turning slowly under the same sky.
 
-/** The faction whose metal and fire colour a roster ship wears. */
-const FACTION: Record<DuelShip['kind'], Faction> = { wayward: 'custody', scout: 'gutter', raptor: 'gutter', stalker: 'gutter', lancer: 'custody', warbird: 'office' };
+/** The faction whose metal and fire colour a ship wears: its army's. */
+const factionOf = (d: DuelShip): Faction => d.army;
 const TINT: Record<Faction, RGB> = { gutter: [3, 1.6, 0.5], custody: [1.4, 2, 3], office: [3, 2.4, 0.8], voice: [0.8, 2.6, 1.4], thren: [2.6, 1, 2.6] };
 /** The fence's laser: the Sentinel's amber (refusal), past 1 for the bloom. */
 const FENCE = new Color('#FFAB2E').multiplyScalar(2.2);
@@ -58,7 +58,7 @@ export interface ViewRect { x: number; y: number; w: number; h: number; }
 function makeAlien(id: DuelShipId, seat: number, rng: Rng): Alien {
   const d = duelShip(id);
   const a = spawnAlien(d.kind as Exclude<DuelShip['kind'], 'wayward'>, newShip(), 0, rng, { x: 0, y: 0, z: 0 }, { variant: d.kind });
-  a.faction = FACTION[d.kind];
+  a.faction = factionOf(d);
   a.id = 90_000 + seat;
   a.cloak = 0; a.y = a.cruiseY = 0; a.r = d.r;
   return a;
@@ -115,6 +115,54 @@ class Fence {
   }
 }
 
+/** The relay in the middle: a ring on the plane at its reach, a column of light over it, and an arc that fills as a
+ *  side takes it. Your side's colour is steel blue (your hand), the enemy's red (threat), nobody's teal (information),
+ *  contested dull gold (caution). */
+const RELAY_COLOUR = { mine: new Color('#86A9D1'), theirs: new Color('#C94A3F'), none: new Color('#39AEB7'), both: new Color('#C9AB66') };
+class Relay {
+  readonly root = new Group();
+  private readonly ringMat = new MeshBasicMaterial({ blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false, side: DoubleSide });
+  private readonly arcMat = new MeshBasicMaterial({ blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false, side: DoubleSide });
+  private readonly beamMat = new MeshBasicMaterial({ blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false, opacity: 0.35 });
+  private readonly arc: Mesh;
+  private shown = -2;
+  private t = 0;
+
+  constructor() {
+    const r = BATTLE.relayR;
+    const ring = new Mesh(new RingGeometry(r - 0.22, r + 0.22, 128), this.ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = -0.6;
+    this.arc = new Mesh(new RingGeometry(r + 0.7, r + 1.5, 128, 1, 0, 0.001), this.arcMat);
+    this.arc.rotation.x = -Math.PI / 2;
+    this.arc.position.y = -0.6;
+    // the column: tall and thin, brightest at the foot
+    const beam = new Mesh(new CylinderGeometry(0.5, 1.4, 90, 12, 1, true), this.beamMat);
+    beam.position.y = 44;
+    const core = new Mesh(new CylinderGeometry(0.18, 0.4, 90, 8, 1, true), this.arcMat);
+    core.position.y = 44;
+    this.root.add(ring, this.arc, beam, core);
+  }
+
+  update(dt: number, relay: { bal: number; owner: number; in: number }, team: number): void {
+    this.t += dt;
+    const owner = relay.owner, toMine = team === 0 ? -relay.bal : relay.bal;
+    const c = relay.in === 2 ? RELAY_COLOUR.both : owner < 0 ? RELAY_COLOUR.none : owner === team ? RELAY_COLOUR.mine : RELAY_COLOUR.theirs;
+    const pulse = relay.in === 2 ? 0.75 + 0.25 * Math.sin(this.t * 6) : 0.9 + 0.1 * Math.sin(this.t * 1.6);
+    this.ringMat.color.copy(c).multiplyScalar(2.2 * pulse);
+    this.beamMat.color.copy(c).multiplyScalar(1.4 * pulse);
+    // the arc: how far it leans each way, in that side's colour
+    const lean = Math.round(Math.abs(toMine) * 100) / 100;
+    this.arcMat.color.copy(toMine >= 0 ? RELAY_COLOUR.mine : RELAY_COLOUR.theirs).multiplyScalar(2.6);
+    if (lean !== this.shown) {
+      this.shown = lean;
+      const r = BATTLE.relayR;
+      this.arc.geometry.dispose();
+      this.arc.geometry = new RingGeometry(r + 0.7, r + 1.5, 128, 1, Math.PI / 2, Math.max(0.001, lean * Math.PI * 2));
+    }
+  }
+}
+
 export class DuelView {
   readonly scene = new Scene();
   private readonly env: Environment;
@@ -125,6 +173,7 @@ export class DuelView {
   private readonly enemies: EnemyView;
   private readonly arsenal: ArsenalView;
   private readonly fence: Fence;
+  private readonly relay = new Relay();
   private readonly pilots: Array<Pilot | null> = Array.from({ length: SHIP_SLOTS }, () => null);
   private readonly bulwarks: Bulwark[];
   private readonly sys: Systems = { mines: [], burns: [], mineT: 0, ventT: 0, arcT: 0 };
@@ -151,7 +200,7 @@ export class DuelView {
     this.enemies.fx = this.fx;
     this.arsenal = new ArsenalView(this.scene);
     this.fence = new Fence(world.arena.radius, ARENA.sentinels);
-    this.scene.add(this.fence.root);
+    this.scene.add(this.fence.root, this.relay.root);
     this.rng = new Rng(world.arena.seed);
     this.bulwarks = world.arena.rocks.map((r) => ({
       id: 50_000 + r.id, x: r.x, z: r.z, vx: 0, vz: 0, r: r.r, variant: r.id % 3,
@@ -178,7 +227,7 @@ export class DuelView {
         if (d.kind === 'wayward') { view = new ShipView(this.glow); this.scene.add(view.root); }
         else alien = makeAlien(p.ship, i, this.rng);
         // a bigger ship's camera stands further back
-        if (i === this.me) this.rig.reach = Math.max(1, d.r / duelShip('wayward').r);
+        if (i === this.me) this.rig.reach = Math.max(1, d.r / 1.5);
         this.pilots[i] = { ship: p.ship, view, alien, px: p.s.x, pz: p.s.z, ph: p.s.heading, pose: newShip(), hitT: 0 };
       }
     }
@@ -222,8 +271,8 @@ export class DuelView {
         if (e.shield) v?.view?.flareShield(true, e.x, e.z);
         this.fx.flash(e.x, 0.3, e.z, 0.9, e.shield ? [0.8, 2.2, 2.6] : [3, 1.8, 0.8], 0.12);
       } else if (e.type === 'kill') {
-        const d = duelShip(st.players[e.p]?.ship ?? this.pilots[e.p]?.ship ?? 'wayward');
-        this.fx.explode(e.x, 0, e.z, d.r * 1.3, TINT[FACTION[d.kind]], 'metal');
+        const d = duelShip(st.players[e.p]?.ship ?? this.pilots[e.p]?.ship ?? 'c_patrol');
+        this.fx.explode(e.x, 0, e.z, d.r * 1.3, TINT[factionOf(d)], 'metal');
       } else if (e.type === 'rockHit') this.fx.flash(e.x, 0.3, e.z, 0.5, [2.4, 1.8, 1.2], 0.08);
       else if (e.type === 'fenceHit') this.fx.flash(e.x, 0, e.z, 2.4, [FENCE.r, FENCE.g, FENCE.b], 0.22);
     }
@@ -265,13 +314,17 @@ export class DuelView {
         const a = v.alien;
         a.x = x; a.z = z; a.y = 0; a.face = hd; a.vx = p.s.vx; a.vz = p.s.vz;
         a.roll = p.s.rollT >= 0 ? p.s.rollT : -1; a.rollDir = p.s.rollDir;
-        a.hp = p.hull; a.maxHp = d.hull; a.hitT = v.hitT;
+        // your own hull doesn't flash white when hit: that close, it fills the screen (the shield flare and the HUD say it)
+        a.hp = p.hull; a.maxHp = d.hull; a.hitT = i === this.me ? 0 : v.hitT;
+        // a ghost roll: the enemy's ship all but gone, a friend's (and your own) only faint
+        const mine = st.players[this.me];
+        a.cloak = p.ghost > 0 ? (mine && p.team !== mine.team ? 0.46 : 0.22) : 0;
         aliens.push(a);
       }
       if (p.alive) { this.eye.x += p.s.x; this.eye.z += p.s.z; n++; }
       // this player's own Wayward fires her own lances; every other hull fires its faction's bolts
       if (d.kind === 'wayward' && i === this.me) lances.push(...p.bolts);
-      else for (const b of p.bolts) shots.push({ id: 0, x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, life: b.life, r: 0.32, faction: FACTION[d.kind], hp: 0, seek: 0, split: 0 });
+      else for (const b of p.bolts) shots.push({ id: 0, x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, life: b.life, r: 0.32, faction: factionOf(d), hp: 0, seek: 0, split: 0 });
       torps.push(...p.torps);
       this.sys.mines.push(...p.sys.mines);
     });
@@ -290,6 +343,7 @@ export class DuelView {
     this.rocks.update([], this.bulwarks, 1, dt, this.subject.x, this.subject.z);
     this.arsenal.update(this.sys, dt, cam.position);
     this.fence.update(dt, cam.position);
+    this.relay.update(dt, st.relay, st.players[this.me]?.team ?? 0);
     this.env.update(cam, this.subject.x, this.subject.z, 0, 0, dt);
     this.env.belt.group.visible = false; // the far belt would line up with the fence and read as rock on it
     if (!this.post.render(dt)) this.renderer.render(this.scene, cam);
@@ -323,7 +377,7 @@ export class ShipShowcase {
   private alien: Alien | null = null;
   private readonly pose = newShip();
   private readonly across = new Vector3();
-  private id: DuelShipId = 'wayward';
+  private id: DuelShipId = 'c_patrol';
   private turn = 0.6;
   private w = 1;
   private h = 1;
@@ -336,7 +390,7 @@ export class ShipShowcase {
     this.streaks = new Streaks(this.scene);
     this.enemies = new EnemyView(this.scene, this.glow, this.streaks);
     this.post = new Post(renderer, this.scene, this.rig.camera, tier);
-    this.show('wayward');
+    this.show('c_patrol');
   }
 
   show(id: DuelShipId): void {
@@ -344,7 +398,7 @@ export class ShipShowcase {
     this.id = id;
     if (this.wayward) { this.scene.remove(this.wayward.root); this.wayward = null; }
     this.alien = null;
-    if (id === 'wayward') { this.wayward = new ShipView(this.glow); this.scene.add(this.wayward.root); }
+    if (duelShip(id).kind === 'wayward') { this.wayward = new ShipView(this.glow); this.scene.add(this.wayward.root); }
     else this.alien = makeAlien(id, 0, this.rng);
   }
 

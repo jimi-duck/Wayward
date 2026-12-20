@@ -1,3 +1,4 @@
+import type { ArmyId } from '../content/duel';
 import type { NetMsg } from '../sim/duel/rollback';
 
 // ── the Duel's connection to the arena (worker/duel.ts) ──
@@ -26,13 +27,17 @@ function socketUrl(path: string): string {
   return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${path}`;
 }
 
+/** The arena as the menu sees it: pilots in, seats, and while a battle is on its two armies and pilots a side. */
+export interface ArenaStatus { pilots: number; max: number; armies: [ArmyId, ArmyId] | null; sides: [number, number]; sideMax: number }
+
 /** How many are in the arena now, or null when it can't be reached. */
-export async function arenaStatus(): Promise<{ pilots: number; max: number } | null> {
+export async function arenaStatus(): Promise<ArenaStatus | null> {
   try {
     const r = await fetch(PATH, { cache: 'no-store' });
     if (!r.ok) return null;
-    const j = (await r.json()) as { pilots?: unknown; max?: unknown };
-    return typeof j.pilots === 'number' && typeof j.max === 'number' ? { pilots: j.pilots, max: j.max } : null;
+    const j = (await r.json()) as Partial<ArenaStatus>;
+    if (typeof j.pilots !== 'number' || typeof j.max !== 'number') return null;
+    return { pilots: j.pilots, max: j.max, armies: Array.isArray(j.armies) ? j.armies : null, sides: Array.isArray(j.sides) ? j.sides : [0, 0], sideMax: j.sideMax ?? 4 };
   } catch {
     return null;
   }
@@ -49,7 +54,7 @@ export class ArenaLink {
   private closing = false;
 
   constructor(
-    private readonly ship: string,
+    private readonly army: ArmyId,
     private readonly onMsg: (m: RoomMsg) => void,
     private readonly onState: (s: LinkState) => void,
   ) {
@@ -76,7 +81,7 @@ export class ArenaLink {
     this.ws = ws;
     ws.onopen = () => {
       this.tries = 0;
-      ws.send(JSON.stringify({ t: 'join', token: sessionStorage.getItem(KEY) ?? undefined, ship: this.ship }));
+      ws.send(JSON.stringify({ t: 'join', token: sessionStorage.getItem(KEY) ?? undefined, army: this.army }));
     };
     ws.onmessage = (e) => {
       let m: RoomMsg;
