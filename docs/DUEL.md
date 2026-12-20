@@ -58,7 +58,11 @@ and random numbers from its own generator.
   between each pair. It is a wall: a ship that touches it is pushed back in, bounces, and takes a point of damage
   (`fenceHit`); shots and torpedoes stop at it. A knock-out on the fence or on rock goes to whoever hit that ship
   last in the 6 s before, or to nobody.
-- **Seats.** `players` has eight places; `join(seat, ship)` and `leave(seat)` change who is in. Every other live,
+- **Bots in the arena.** After the eight seats come two places for bots (`BOT_SLOTS`). With `fill` set (online:
+  `ARENA_FILL` 3) the step itself brings bots in and out so the arena holds three ships: alone you fight two, with
+  one other pilot one, from three pilots none. Their controls come from `sim/duel/bot.ts` on the state as the step
+  starts, so every device flies them alike and they cost nothing on the wire. Practice keeps its own two bots.
+- **Seats.** `players` has eight pilots' places; `join(seat, ship)` and `leave(seat)` change who is in. Every other live,
   unrolled ship is a target; blasts hurt everyone but their owner. A newcomer spawns at the clear spawn (of eight)
   farthest from everyone.
 - **Cells.** One drops near the middle at 45 s and every 75 s after: rapid fire, a shield refill, overdrive, a hull

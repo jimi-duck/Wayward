@@ -56,6 +56,8 @@ export interface RollbackOptions {
   maxAhead?: number;
   /** Steps between desync checks. */
   sumEvery?: number;
+  /** Bots keep the arena at this many ships (sim/duel/world.ts topUp); 0: none. */
+  fill?: number;
 }
 
 /** Everything a newcomer needs to step in: a confirmed state and every control known since. */
@@ -144,7 +146,7 @@ export class Rollback {
       return;
     }
     this.seed = seed;
-    this.world = new DuelWorld(seed, ships);
+    this.world = new DuelWorld(seed, ships, undefined, o.fill ?? 0);
     ships.forEach((s, seat) => {
       if (!s) return;
       this.known[seat] = this.delay;

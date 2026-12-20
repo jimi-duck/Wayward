@@ -1,7 +1,7 @@
 import {
   AdditiveBlending, Color, CylinderGeometry, Group, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, Scene, Vector3, type WebGLRenderer,
 } from 'three';
-import { ARENA, DUEL_SHIPS, duelShip, MAX_PILOTS, type DuelShip, type DuelShipId } from '../content/duel';
+import { ARENA, DUEL_SHIPS, duelShip, SHIP_SLOTS, type DuelShip, type DuelShipId } from '../content/duel';
 import { spawnAlien, type Alien, type Faction, type Shot } from '../sim/enemies';
 import { Rng } from '../sim/rng';
 import { newShip, topSpeed, type ShipState } from '../sim/ship';
@@ -125,7 +125,7 @@ export class DuelView {
   private readonly enemies: EnemyView;
   private readonly arsenal: ArsenalView;
   private readonly fence: Fence;
-  private readonly pilots: Array<Pilot | null> = Array.from({ length: MAX_PILOTS }, () => null);
+  private readonly pilots: Array<Pilot | null> = Array.from({ length: SHIP_SLOTS }, () => null);
   private readonly bulwarks: Bulwark[];
   private readonly sys: Systems = { mines: [], burns: [], mineT: 0, ventT: 0, arcT: 0 };
   private readonly eye = new Vector3();
@@ -166,7 +166,7 @@ export class DuelView {
   /** Builds or drops ship models to match who is in which seat (a pilot joins, leaves, or a seat changes hands). */
   private sync(): void {
     const ps = this.world.state.players;
-    for (let i = 0; i < MAX_PILOTS; i++) {
+    for (let i = 0; i < SHIP_SLOTS; i++) {
       const p = ps[i] ?? null, v = this.pilots[i];
       if (v && (!p || p.ship !== v.ship)) {
         if (v.view) this.scene.remove(v.view.root);

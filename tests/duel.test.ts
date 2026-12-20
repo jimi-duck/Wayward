@@ -84,4 +84,22 @@ describe('the duel', () => {
       expect(p0!.kills + p1!.kills, `${id} vs wayward`).toBeGreaterThan(1);
     }
   });
+
+  it('keeps the arena at its fill with bots, who make way for pilots', () => {
+    const w = new DuelWorld(31, ['wayward'], undefined, 3);
+    w.step([null]);
+    expect(w.seats).toEqual([0, 8, 9]);
+    w.join(1, 'lancer');
+    w.step([null, null]);
+    expect(w.seats).toEqual([0, 1, 8]);
+    w.join(2, 'scout');
+    w.step([null, null, null]);
+    expect(w.seats).toEqual([0, 1, 2]);
+    w.leave(1); w.leave(2);
+    w.step([null]);
+    expect(w.seats).toEqual([0, 8, 9]);
+    // the bots fight: in a minute and a half someone scores
+    for (let k = 0; k < 90 * 60; k++) w.step([null]);
+    expect(w.state.players.reduce((n, p) => n + (p?.kills ?? 0), 0)).toBeGreaterThan(0);
+  });
 });

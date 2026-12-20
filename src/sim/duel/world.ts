@@ -1,4 +1,5 @@
-import { ARENA, CELL_ORDER, DUEL, duelShip, MAX_PILOTS, type CellKind, type DuelShipId } from '../../content/duel';
+import { ARENA, ARENA_BOT_SKILL, BOT_SLOTS, CELL_ORDER, DUEL, DUEL_SHIPS, duelShip, MAX_PILOTS, SHIP_SLOTS, type CellKind, type DuelShipId } from '../../content/duel';
+import { botControls } from './bot';
 import { datan2, dcos, dhypot, dsin } from '../../core/dmath';
 import { BitsHash } from '../../core/fingerprint';
 import { angleDelta } from '../../core/math';
@@ -68,8 +69,10 @@ export interface DuelState {
   tick: number;
   ids: { n: number };
   rng: number;
-  /** One per seat, null while the seat is empty. */
+  /** One per seat, null while the seat is empty; the pilots' seats first, then the bots' places (content/duel.ts). */
   players: Array<DuelPlayer | null>;
+  /** Bots join until the arena holds this many ships, and leave as pilots arrive (0: no bots of their own). */
+  fill: number;
   cell: DuelCell | null;
   /** Seconds until the next cell drop, and how many have dropped. */
   cellT: number;
@@ -144,19 +147,19 @@ function newPlayer(ship: DuelShipId, at: DuelSpawn): DuelPlayer {
 }
 
 /** A duel from the seed, with a ship in each seat given (null or missing: empty). Seats start spread round the ring. */
-export function newDuel(seed: number, ships: ReadonlyArray<DuelShipId | null>): DuelState {
+export function newDuel(seed: number, ships: ReadonlyArray<DuelShipId | null>, fill = 0): DuelState {
   const arena = makeArena(seed);
   const n = arena.spawns.length;
   const seated = ships.filter((s) => s).length;
   let k = 0;
   const players: Array<DuelPlayer | null> = [];
-  for (let i = 0; i < MAX_PILOTS; i++) {
-    const ship = ships[i] ?? null;
+  for (let i = 0; i < SHIP_SLOTS; i++) {
+    const ship = i < MAX_PILOTS ? ships[i] ?? null : null;
     if (!ship) { players.push(null); continue; }
     // the seated pilots spread evenly round the spawns (two start opposite each other)
     players.push(newPlayer(ship, arena.spawns[Math.floor((k++ * n) / seated) % n]!));
   }
-  return { tick: 0, ids: { n: 10_000 }, rng: (seed * 2654435761) >>> 0, players, cell: null, cellT: DUEL.cellFirst, cellN: 0 };
+  return { tick: 0, ids: { n: 10_000 }, rng: (seed * 2654435761) >>> 0, players, fill, cell: null, cellT: DUEL.cellFirst, cellN: 0 };
 }
 
 const IDLE: FlightControls = { turn: 0, thrust: 0, roll: false, brk: false, rollDir: 0, fire: false, torpedo: false };
@@ -172,9 +175,31 @@ export class DuelWorld {
   private readonly ids = new Ids();
   private readonly scratch: GameEvent[] = [];
 
-  constructor(seed: number, ships: ReadonlyArray<DuelShipId | null>, state?: DuelState) {
+  constructor(seed: number, ships: ReadonlyArray<DuelShipId | null>, state?: DuelState, fill = 0) {
     this.arena = makeArena(seed);
-    this.state = state ?? newDuel(seed, ships);
+    this.state = state ?? newDuel(seed, ships, fill);
+  }
+
+  /** A place past the pilots' seats: a bot flies it. */
+  static isBot(i: number): boolean { return i >= MAX_PILOTS; }
+
+  /** Bots come and go so the arena holds `fill` ships: the newest leaves first. Runs inside the step, so every device
+   *  that steps the same state agrees on it. */
+  private topUp(): void {
+    const st = this.state;
+    if (!st.fill) return;
+    let pilots = 0;
+    for (let i = 0; i < MAX_PILOTS; i++) if (st.players[i]) pilots++;
+    const want = Math.max(0, Math.min(BOT_SLOTS, st.fill - pilots));
+    let bots = 0;
+    for (let i = MAX_PILOTS; i < SHIP_SLOTS; i++) if (st.players[i]) bots++;
+    for (let i = SHIP_SLOTS - 1; i >= MAX_PILOTS && bots > want; i--) if (st.players[i]) { this.leave(i); bots--; }
+    for (let i = MAX_PILOTS; i < SHIP_SLOTS && bots < want; i++) {
+      if (st.players[i]) continue;
+      // a ship from the roster, turn and turn about with the clock
+      this.join(i, DUEL_SHIPS[(st.tick + i * 3) % DUEL_SHIPS.length]!.id);
+      bots++;
+    }
   }
 
   get time(): number { return this.state.tick * DUEL_STEP; }
@@ -223,9 +248,13 @@ export class DuelWorld {
     this.ids.n = st.ids.n;
     useIds(this.ids);
     st.tick++;
+    this.topUp();
     const n = st.players.length;
-    for (let i = 0; i < n; i++) { const p = st.players[i]; if (p) this.fly(i, p, inputs[i] ?? IDLE, dt); }
-    for (let i = 0; i < n; i++) { const p = st.players[i]; if (p) this.fire(i, p, inputs[i] ?? IDLE, dt); }
+    // the bots' controls come from the state as the step starts, on every device alike
+    const ctl: Array<FlightControls | null> = [];
+    for (let i = 0; i < n; i++) ctl.push(i >= MAX_PILOTS && st.players[i] ? botControls(st, this.arena, i, { skill: ARENA_BOT_SKILL }) : inputs[i] ?? null);
+    for (let i = 0; i < n; i++) { const p = st.players[i]; if (p) this.fly(i, p, ctl[i] ?? IDLE, dt); }
+    for (let i = 0; i < n; i++) { const p = st.players[i]; if (p) this.fire(i, p, ctl[i] ?? IDLE, dt); }
     for (let i = 0; i < n; i++) { const p = st.players[i]; if (p) this.ordnance(i, p, dt); }
     this.respawns(dt);
     this.cells(dt);

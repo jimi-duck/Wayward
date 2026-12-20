@@ -1,5 +1,5 @@
 import '../styles/duel.css';
-import { CELL_NAME, DUEL_SHIPS, duelShip, MAX_PILOTS, type DuelShipId } from '../content/duel';
+import { ARENA_FILL, CELL_NAME, DUEL_SHIPS, duelShip, MAX_PILOTS, SHIP_SLOTS, type DuelShipId } from '../content/duel';
 import { FixedStepLoop } from '../core/loop';
 import { touchFirst } from '../input/device';
 import { Input } from '../input/input';
@@ -71,7 +71,9 @@ export function startDuel(root: HTMLElement): void {
   let steps = 0;
   let quitting = false;
   const world = (): DuelWorld | null => rb?.world ?? practice;
-  const pilotName = (seat: number): string => (seat === me ? t('You') : practice ? t('Bot {n}', { n: seat }) : t('Pilot {n}', { n: seat + 1 }));
+  const pilotName = (seat: number): string => (seat === me ? t('You')
+    : DuelWorld.isBot(seat) ? t('Bot {n}', { n: seat - MAX_PILOTS + 1 })
+    : practice ? t('Bot {n}', { n: seat }) : t('Pilot {n}', { n: seat + 1 }));
 
   const button = (text: string, cls: string, fn: () => void): HTMLButtonElement => {
     const b = h('button', `ng-n ${cls}`, text);
@@ -107,12 +109,14 @@ export function startDuel(root: HTMLElement): void {
   const board = h('ol', 'du-board');
   const netLine = h('span', 'du-net');
   side.append(board, netLine);
-  const markers = Array.from({ length: MAX_PILOTS }, () => h('div', 'du-foe'));
+  const markers = Array.from({ length: SHIP_SLOTS }, () => h('div', 'du-foe'));
   const note = h('div', 'du-note');
   const note1 = h('b'), note2 = h('span');
   note.append(note1, note2);
   hud.append(score, bars, side, ...markers, note);
   let noteT = 0;
+  /** The step the table was last drawn at (-1: draw it on the next frame). */
+  let boardAt = -1;
   // a toast over the sheets (a copied link, a failed connection)
   const toast = h('div', 'du-toast');
   ui.append(hud, pickSheet, enterSheet, fightMenu, overSheet, toast);
@@ -151,7 +155,7 @@ export function startDuel(root: HTMLElement): void {
   function drawPick(): void {
     const s = duelShip(ship);
     const p = panel(t('Duel'), t('The arena'), '', 'panel du-pick-p');
-    p.append(h('p', 'du-wait', t('One open arena for up to {n} pilots, everyone against everyone. Go in any time, leave any time; your kills count until you leave.', { n: MAX_PILOTS })));
+    p.append(h('p', 'du-wait', t('One open arena for up to {n} pilots, everyone against everyone. Go in any time, leave any time. Bots fly with you while it’s quiet.', { n: MAX_PILOTS })));
     p.append(countLine);
     // the carousel: previous, the ship, next
     const car = h('div', 'du-car');
@@ -195,7 +199,7 @@ export function startDuel(root: HTMLElement): void {
     countLine.textContent = status === undefined ? t('Checking the arena…')
       : status === null ? t('The arena can’t be reached just now')
       : full ? t('The arena is full ({n} of {n}) · try again in a moment', { n: status.max })
-      : status.pilots === 0 ? t('Nobody is flying right now · go in and others can join you')
+      : status.pilots === 0 ? t('Nobody else is in · bots will fly with you till someone joins')
       : status.pilots === 1 ? t('1 pilot flying now') : t('{n} pilots flying now', { n: status.pilots });
     if (goBtn) goBtn.disabled = full;
   }
@@ -268,6 +272,7 @@ export function startDuel(root: HTMLElement): void {
     view = new DuelView(renderer, tier, w, reduceMotion, seat);
     fit();
     steps = 0;
+    boardAt = -1;
     paused = false;
     quitting = false;
     name.textContent = t('You · {ship}', { ship: shipName(w.state.players[seat]?.ship ?? ship) });
@@ -281,7 +286,7 @@ export function startDuel(root: HTMLElement): void {
   function startOnline(seed: number, ships: Array<DuelShipId | null>): void {
     if (!link || link.seat === null) return;
     practice = null; held = null;
-    rb = new Rollback(seed, ships, link.seat, (m) => link?.send(m));
+    rb = new Rollback(seed, ships, link.seat, (m) => link?.send(m), { fill: ARENA_FILL });
     begin(rb.world, link.seat);
   }
 
@@ -401,13 +406,14 @@ export function startDuel(root: HTMLElement): void {
     noteT -= dt;
     if (noteT <= 0) note.classList.remove('on');
     // the table, top right: everyone's kills
-    if (steps % 15 === 0) {
+    if (steps - boardAt >= 15 || boardAt < 0 || steps < boardAt) {
+      boardAt = steps;
       board.replaceChildren(...table.map(({ p, i }) => {
         const li = h('li', i === me ? 'me' : p!.alive ? '' : 'out');
         li.append(h('span', '', pilotName(i)), h('b', '', String(p!.kills)));
         return li;
       }));
-      if (!practice && !netLine.dataset.wait && link?.state !== 'lost') setNet(table.length === 1 ? t('Alone in the arena · others can drop in any time') : '');
+      if (!practice && !netLine.dataset.wait && link?.state !== 'lost') setNet(table.every(({ i }) => i === me || DuelWorld.isBot(i)) ? t('Bots only for now · pilots can drop in') : '');
     }
     // the others: a mark on each, or a chevron at the screen's edge pointing its way
     const r = view.rect(), m = 34;
