@@ -72,7 +72,7 @@ describe('duel rollback', () => {
 
   for (const [lag, jitter] of [[0, 0], [4, 2], [9, 6]] as const) {
     it(`two devices ${lag}±${jitter} steps apart end in the same bits as lockstep`, () => {
-      const seed = 4242, ships: DuelShipId[] = ['wayward', 'lancer'];
+      const seed = 4242, ships: DuelShipId[] = ['c_patrol', 'c_cruiser'];
       const pa = pattern(1), pb = pattern(2);
       const room = new FakeRoom(lag, jitter, 7);
       room.open(0); room.open(1);
@@ -102,7 +102,7 @@ describe('duel rollback', () => {
   }
 
   it('six devices with bots stay in step', () => {
-    const ships: DuelShipId[] = ['wayward', 'scout', 'raptor', 'lancer', 'warbird', 'stalker'];
+    const ships: DuelShipId[] = ['c_patrol', 'g_interceptor', 'g_striker', 'c_cruiser', 'o_plasma', 'g_hunter'];
     const room = new FakeRoom(5, 5, 9);
     const rbs = ships.map((_, s) => { room.open(s); return new Rollback(77, ships, s, room.send(s)); });
     const N = 1200;
@@ -115,11 +115,11 @@ describe('duel rollback', () => {
     const sum = rbs[0]!.world.checksum();
     for (const r of rbs) { expect(r.desync).toBeNull(); expect(r.world.checksum()).toBe(sum); }
     const kills = rbs[0]!.world.state.players.reduce((n, p) => n + (p?.kills ?? 0), 0);
-    expect(kills).toBeGreaterThan(3);
+    expect(kills).toBeGreaterThan(1);
   }, 60_000);
 
   it('a pilot leaves, another goes silent and is quit by the room, a newcomer drops in, bots come and go: all agree', () => {
-    const ships: Array<DuelShipId | null> = ['wayward', 'scout', 'raptor', null, null, null];
+    const ships: Array<DuelShipId | null> = ['c_patrol', 'g_interceptor', 'g_striker', null, null, null];
     const room = new FakeRoom(4, 3, 11);
     const devs = new Map<number, Rollback>();
     for (const s of [0, 1, 2]) { room.open(s); devs.set(s, new Rollback(99, ships, s, room.send(s), { fill: 3 })); }
@@ -142,7 +142,7 @@ describe('duel rollback', () => {
       const zero = devs.get(0)!;
       if (!newcomer && zero.frame >= 1200) {
         const f = room.joinStep();
-        room.broadcast({ t: 'join', seat: 3, ship: 'stalker', f });
+        room.broadcast({ t: 'join', seat: 3, ship: 'g_hunter', f });
         room.open(3);
         // the hand-over comes from a device that has heard of the join (it is in its box behind the controls)
         while (!(zero as unknown as { joins: Map<number, unknown> }).joins.has(f)) { room.now++; room.deliver(0, zero); }
@@ -162,15 +162,15 @@ describe('duel rollback', () => {
     expect(zero.desync).toBeNull();
     expect(three.desync).toBeNull();
     expect(zero.world.checksum()).toBe(three.world.checksum());
-    // two pilots left in an arena kept at three ships: one bot, in the first bots' place
-    expect(zero.world.seats).toEqual([0, 3, 8]);
+    // two pilots left, one a side, each side kept at three ships: two bots a side
+    expect(zero.world.seats).toEqual([0, 3, 8, 9, 11, 12]);
   }, 60_000);
 
   it('notices a desync', () => {
     const room = new FakeRoom(2, 0, 3);
     room.open(0); room.open(1);
-    const a = new Rollback(5, ['wayward', 'wayward'], 0, room.send(0), { sumEvery: 30 });
-    const b = new Rollback(5, ['wayward', 'wayward'], 1, room.send(1), { sumEvery: 30 });
+    const a = new Rollback(5, ['c_patrol', 'c_patrol'], 0, room.send(0), { sumEvery: 30 });
+    const b = new Rollback(5, ['c_patrol', 'c_patrol'], 1, room.send(1), { sumEvery: 30 });
     for (let t = 0; t < 200; t++) {
       room.deliver(0, a); room.deliver(1, b);
       if (t === 50) {

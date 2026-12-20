@@ -1,6 +1,9 @@
 # Duel
 
-Online, everyone against everyone: one open arena for up to eight pilots, fenced by sentinels, no end until they leave. The plan is the
+Online, two armies: one open arena for up to eight pilots, four a side, bots filling each side to three, fenced by
+sentinels. First side to 20 points wins a battle (a kill is a point, holding the relay in the middle earns more), and
+the next battle starts after a short break. See "Step 5" for the battle; the steps before it built the free-for-all it
+grew out of. The plan is the
 Claude Doc claude.ai/artifact/NxoZrFvucecjos1HmWf3wX. The owner's changes to it (19 December 2026): **no upgrades**
 (each pilot picks a ship from the roster of hulls the game already has, and that is their build); **no same-screen
 play** (an earlier misreading built a split view; it was dropped unmerged); then **up to six pilots a field**, a
@@ -17,6 +20,53 @@ nothing started until two people were in the same room and both had pressed Read
 | 3 | Up to eight pilots, drop-in and leave any time, the fence, the picker | Done |
 | 4 | Phone controls, reconnects, practice against bots | Done |
 | – | Invite codes, quick match, a ready-up lobby | Built, then removed (one arena instead) |
+| 5 | Two armies, ladders of ships opened by points, the relay, a bigger arena | Done |
+
+## Step 5: two armies (20 December 2026)
+
+The owner, after trying the free-for-all: more depth, a much bigger arena, a place in the middle worth holding, a
+torpedo count, ships that feel different; then "almost Star Wars Battlefront": two armies of the game's factions,
+more kills open more powerful ships of your faction, a bot or two on your team, a battle that ends at a set score,
+respawns allowed. Arcade is untouched. The hold-point upgrade picks first sketched for "a place in the middle" were
+dropped for the ship ladder (one kind of progress, not two).
+
+- **Armies** (`content/duel.ts` `ARMIES`): Custody (armour, steady guns), the Gutter (fast, torpedoes), the Office
+  (ghost rolls, mines, plasma). Each has a ladder of three ships (`DUEL_SHIPS`, `tier`) in its own colours (the
+  enemy models of `render/enemies.ts`). The Wayward is not in the Duel: it belongs to no army.
+- **Traits.** Every ship has one, shown on the picker: roll reload (a roll racks a torpedo), long lock, bulwark (rock
+  and the fence can't hurt it, quicker shield), quick roll, paired torpedoes, minelayer, ghost roll (after a roll
+  nothing can lock or mark it until it fires), seeking plasma.
+- **A battle** (`sim/duel/world.ts`): two sides, `armies` taken from the first ships in (`armiesOf`: the first one's
+  army, then the next that differs, else the next in order). A pilot joins its army's side unless that side has four
+  pilots or the army isn't in this battle; then the side with fewer pilots, in that side's ships. No friendly fire:
+  lances, torpedoes, blasts and mines pass a side's own ships. Bots (`BOT_SLOTS` 6, three places a side) keep each side
+  at `ARENA_FILL` 3: alone you fly with two and against three.
+- **Points.** A kill is a point for the side and for the pilot. **The relay** at the centre (`BATTLE.relayR` 20): one
+  side alone in its reach turns it its way (6 s from open, quicker with more ships, twice as long from the enemy's);
+  both sides there, it holds still. The side that holds it scores a point every 15 s; the pilots who take it get 2
+  points of their own. First side to 20 wins; 9 s later the next battle starts with every pilot home in the first
+  ship. A side 5 or more behind respawns in 2.5 s, not 4.
+- **The ladder** (`UNLOCK` 0, 4, 9 points in the battle): past a step the next ship is yours at once, at the same share
+  of hull (at least half). It resets with the battle.
+- **The arena** is bigger: radius 340 (was 222), 96 rocks (was 46), 44 sentinels. Each side spawns on its own half of
+  the ring (west and east), facing the middle; the relay's reach is clear of rock. Salvage cells drop out in the
+  field, north or south of the middle, with a marker.
+- **The bot** fights the nearest enemy it can see within 120; otherwise it goes for the relay (to take it, or one in
+  three keeps watch on a held one). An enemy relay is pushed together: a lone bot waits short of the middle for a
+  friend.
+- **On screen.** The arena card shows one army at a time with its ladder (tap a ship to see it turn) and the trait of
+  the ship on show; while a battle is on, only its two armies and the pilots a side. In the fight: your army and ship,
+  kills and points, the next ship and its points, shield, hull and the second button's rack (torpedoes with the next
+  one filling, or mines left); top right the two sides' points, the relay (yours steel blue, theirs red, open teal,
+  contested gold) with how far it leans, and the table. Enemies are red brackets, friends small steel-blue marks, a
+  ghosted enemy nothing; the relay and a cell get a ring, or a chevron at the screen's edge. The phone's torpedo
+  button shows the rack too. A briefing names the battle ("A Gutter crew jumped a Custody relay…").
+- **Online**: the arena (`worker/duel.ts`) takes an army with each join, sets the battle's armies at the start, keeps
+  the sides (four at most) and reports them to the menu (`GET /api/duel/arena`: pilots, armies, sides).
+
+`npm run pilot:duel` now fights whole bot battles for every pairing of armies each way round; see
+[BALANCE-DUEL.md](BALANCE-DUEL.md). Tuned to: battles about three minutes, every pairing between 38% and 63%.
+Not measured: how it feels to people, real networks, phones and GPUs.
 
 ## Step 0: the same bits everywhere
 

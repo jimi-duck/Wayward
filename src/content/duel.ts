@@ -1,28 +1,39 @@
 import type { Stats } from '../sim/stats';
 
-// ── the Duel's ships ───────────────────────────────────────────────────────
-// Two players, one ship each, no upgrades (owner, 19 December 2026): the ship
-// you pick is your build. Every ship is one the game already flies, the
-// Wayward and the hulls of the factions, so the roster borrows their names,
-// their models (`kind`, drawn by render/enemies.ts or render/wayward.ts) and
-// their character, and the rules in sim/duel/ fly them all with the player's
-// own flight model and guns (sim/ship.ts, sim/weapons.ts). Numbers come from
-// `npm run pilot:duel` (docs/BALANCE-DUEL.md).
+// ── the Duel: two armies ───────────────────────────────────────────────────
+// A battle between two of the game's factions (owner, 20 December 2026: "almost
+// Star Wars Battlefront"). Each army flies a ladder of three of its own hulls:
+// everyone starts in the first, and points in the battle (kills, the relay)
+// open the next two. No upgrades: the ship is the build. The models are the
+// factions' own (render/enemies.ts) and the rules in sim/duel/ fly them with
+// the player's flight model and guns (sim/ship.ts, sim/weapons.ts). Numbers
+// come from `npm run pilot:duel` (docs/BALANCE-DUEL.md).
 
-export type DuelShipId = 'wayward' | 'scout' | 'raptor' | 'lancer' | 'warbird' | 'stalker';
+export type ArmyId = 'custody' | 'gutter' | 'office';
 
-/** The second button: a torpedo, a mine dropped astern, or nothing. */
+export type DuelShipId =
+  | 'c_patrol' | 'c_enforcer' | 'c_cruiser'
+  | 'g_interceptor' | 'g_striker' | 'g_hunter'
+  | 'o_ambush' | 'o_shade' | 'o_plasma';
+
+/** The second button: a torpedo, a mine dropped astern. */
 export type Second = 'torpedo' | 'mine';
+
+/** What sets a ship apart beyond its numbers. Some are only numbers (shown so the player knows); three are rules in
+ *  sim/duel/world.ts: `flush` (a roll racks a torpedo), `bulwark` (rock and the fence can't hurt it, the shield comes
+ *  back sooner), `ghost` (after a roll nothing can lock it or mark it until it fires). */
+export type TraitId = 'flush' | 'lock' | 'bulwark' | 'dash' | 'salvo' | 'mines' | 'ghost' | 'plasma';
 
 export interface DuelShip {
   id: DuelShipId;
-  /** The name on the picker. */
+  army: ArmyId;
+  /** 0, 1, 2: the army's ladder. Higher tiers open with points in a battle (UNLOCK). */
+  tier: number;
+  /** The name on the picker and the table. */
   name: string;
   /** One line: how it fights. */
   line: string;
-  /** Who builds it, for the picker's chip. */
-  maker: string;
-  /** The model drawn for it. */
+  /** The model drawn for it (render/enemies.ts), in its army's colours. */
   kind: 'wayward' | 'scout' | 'raptor' | 'lancer' | 'warbird' | 'stalker';
   /** Hull radius: what a lance must come within to hit. */
   r: number;
@@ -30,79 +41,168 @@ export interface DuelShip {
   hull: number;
   shield: number;
   second: Second;
+  trait: TraitId;
   /** Changes from the stock Wayward's stat block (sim/stats.ts BASE). */
   stats: Partial<Stats>;
   /** Picker bars, 1 to 5: speed, handling, armour, firepower. Shown, never used by the rules. */
   bars: { speed: number; handling: number; armour: number; firepower: number };
 }
 
+export const TRAITS: Record<TraitId, { name: string; line: string }> = {
+  flush: { name: 'Roll reload', line: 'Every roll racks a torpedo' },
+  lock: { name: 'Long lock', line: 'Torpedoes find a target from further off' },
+  bulwark: { name: 'Bulwark', line: 'Rock and the fence can’t hurt it; its shield comes back fast' },
+  dash: { name: 'Quick roll', line: 'Rolls twice as often and further' },
+  salvo: { name: 'Paired torpedoes', line: 'Two torpedoes leave at once' },
+  mines: { name: 'Minelayer', line: 'Drops mines astern: lead a chase over them' },
+  ghost: { name: 'Ghost roll', line: 'After a roll nothing can lock or mark it until it fires' },
+  plasma: { name: 'Seeking plasma', line: 'Heavy bolts that bend onto a target' },
+};
+
 export const DUEL_SHIPS: readonly DuelShip[] = [
+  // ── Custody: the Company's lawmen. Armour and steady guns; slow to start, hard to stop.
   {
-    id: 'wayward', name: 'Wayward', maker: 'Obedience class hauler', kind: 'wayward', line: 'All-rounder. Twin lasers and a two-torpedo rack.',
-    r: 1.4, hull: 22, shield: 6, second: 'torpedo',
-    stats: { torpedoes: true, torpRack: 2 },
-    bars: { speed: 3, handling: 3, armour: 3, firepower: 3 },
+    id: 'c_patrol', army: 'custody', tier: 0, name: 'Patrol fighter', kind: 'scout', line: 'Twin lances and a two-torpedo rack. Steady.',
+    r: 1.5, hull: 27, shield: 6, second: 'torpedo', trait: 'flush',
+    stats: { topSpeed: 1.05, accel: 1.05, turn: 1.08, laserLances: 2, laserSpread: 0.05, laserCooldown: 0.3, laserDamage: 0.85, torpedoes: true, torpRack: 2, torpReload: 4.5 },
+    bars: { speed: 3, handling: 3, armour: 2, firepower: 2 },
   },
   {
-    id: 'scout', name: 'Interceptor', maker: 'Gutter', kind: 'scout', line: 'Fastest on the field. Quick light guns, short rolls, thin skin.',
-    r: 1.5, hull: 18, shield: 4, second: 'torpedo',
-    stats: { topSpeed: 1.22, accel: 1.25, turn: 1.25, laserCooldown: 0.16, laserDamage: 1.1, rollCooldown: 0.6, torpedoes: true, torpRack: 1, torpReload: 5 },
+    id: 'c_enforcer', army: 'custody', tier: 1, name: 'Enforcer', kind: 'raptor', line: 'Heavier guns and a three-torpedo rack that locks from far off.',
+    r: 1.8, hull: 32, shield: 7, second: 'torpedo', trait: 'lock',
+    stats: { topSpeed: 1.0, accel: 1.0, turn: 0.95, laserDamage: 1.4, laserCooldown: 0.24, torpedoes: true, torpRack: 3, torpReload: 4, torpSeek: 140 },
+    bars: { speed: 3, handling: 2, armour: 3, firepower: 4 },
+  },
+  {
+    id: 'c_cruiser', army: 'custody', tier: 2, name: 'Heavy cruiser', kind: 'lancer', line: 'Slow and armoured. Three lances fan out with every shot.',
+    r: 2.6, hull: 50, shield: 12, second: 'torpedo', trait: 'bulwark',
+    stats: { topSpeed: 0.76, accel: 0.7, turn: 0.66, laserLances: 3, laserSpread: 0.085, laserCooldown: 0.4, laserDamage: 1.55, bankShot: 12, torpedoes: true, torpRack: 2, torpReload: 5 },
+    bars: { speed: 1, handling: 1, armour: 5, firepower: 5 },
+  },
+  // ── The Gutter: raiders. Fast, light, and fond of torpedoes.
+  {
+    id: 'g_interceptor', army: 'gutter', tier: 0, name: 'Interceptor', kind: 'scout', line: 'Fastest on the field. Quick light guns, thin skin.',
+    r: 1.5, hull: 27, shield: 5, second: 'torpedo', trait: 'dash',
+    stats: { topSpeed: 1.36, accel: 1.45, turn: 1.4, laserCooldown: 0.15, laserDamage: 1.05, rollCooldown: 0.5, rollKick: 0.8, torpedoes: true, torpRack: 1, torpReload: 5 },
     bars: { speed: 5, handling: 5, armour: 1, firepower: 2 },
   },
   {
-    id: 'raptor', name: 'Strike fighter', maker: 'Gutter', kind: 'raptor', line: 'Fires torpedoes in pairs. Lives on the second button.',
-    r: 1.7, hull: 20, shield: 4, second: 'torpedo',
-    stats: { topSpeed: 1.1, accel: 1.1, turn: 1.05, laserDamage: 1.15, torpedoes: true, torpRack: 3, torpSalvo: 2, torpReload: 4.2 },
-    bars: { speed: 4, handling: 3, armour: 2, firepower: 4 },
+    id: 'g_striker', army: 'gutter', tier: 1, name: 'Strike fighter', kind: 'raptor', line: 'Fires torpedoes in pairs. Lives on the second button.',
+    r: 1.7, hull: 31, shield: 6, second: 'torpedo', trait: 'salvo',
+    stats: { topSpeed: 1.18, accel: 1.2, turn: 1.1, laserDamage: 1.05, torpedoes: true, torpRack: 4, torpSalvo: 2, torpReload: 3.4, torpTurn: 4.2 },
+    bars: { speed: 4, handling: 4, armour: 2, firepower: 4 },
   },
   {
-    id: 'lancer', name: 'Heavy cruiser', maker: 'Custody', kind: 'lancer', line: 'Slow and armoured. Three lances fan out with every shot.',
-    r: 2.6, hull: 34, shield: 8, second: 'torpedo',
-    stats: { topSpeed: 0.8, accel: 0.75, turn: 0.72, laserLances: 3, laserSpread: 0.085, laserCooldown: 0.42, laserDamage: 1.35, bankShot: 13, torpedoes: true, torpRack: 1, torpReload: 6 },
-    bars: { speed: 1, handling: 1, armour: 5, firepower: 4 },
+    id: 'g_hunter', army: 'gutter', tier: 2, name: 'Hunter', kind: 'stalker', line: 'Hard-hitting guns and a mine rack. Lead them into a chase.',
+    r: 1.7, hull: 38, shield: 8, second: 'mine', trait: 'mines',
+    stats: { topSpeed: 1.22, accel: 1.3, turn: 1.2, laserDamage: 1.5, laserCooldown: 0.2, rollCooldown: 0.7, mines: true, mineMax: 5, mineDamage: 9, mineBlast: 7, mineTrigger: 4.6, mineLife: 22 },
+    bars: { speed: 4, handling: 4, armour: 3, firepower: 5 },
+  },
+  // ── The Office: quiet hunters. They strike from where you aren't looking.
+  {
+    id: 'o_ambush', army: 'office', tier: 0, name: 'Ambush fighter', kind: 'scout', line: 'Rolls out of sight. Strike, roll, strike again.',
+    r: 1.5, hull: 26, shield: 6, second: 'torpedo', trait: 'ghost',
+    stats: { topSpeed: 1.2, accel: 1.25, turn: 1.25, laserDamage: 1.25, laserCooldown: 0.22, rollCooldown: 0.8, torpedoes: true, torpRack: 1, torpReload: 5 },
+    bars: { speed: 4, handling: 4, armour: 1, firepower: 3 },
   },
   {
-    id: 'warbird', name: 'Plasma cruiser', maker: 'Office', kind: 'warbird', line: 'Slow plasma bolts that bend onto their target.',
-    r: 2.6, hull: 32, shield: 6, second: 'torpedo',
-    stats: { topSpeed: 0.86, accel: 0.85, turn: 0.82, laserHoming: 2.1, laserDamage: 2.3, laserCooldown: 0.5, laserSpeed: 68, laserLife: 1.55, bankShot: 15, torpedoes: true, torpRack: 1, torpReload: 6 },
-    bars: { speed: 2, handling: 2, armour: 4, firepower: 4 },
-  },
-  {
-    id: 'stalker', name: 'Hunter', maker: 'Gutter', kind: 'stalker', line: 'Drops mines astern. Draw them into a chase.',
-    r: 1.6, hull: 22, shield: 4, second: 'mine',
-    stats: { topSpeed: 1.08, accel: 1.15, turn: 1.12, laserDamage: 1.3, mines: true, mineMax: 4, mineDamage: 8, mineBlast: 6.5, mineTrigger: 4.2, mineLife: 20 },
+    id: 'o_shade', army: 'office', tier: 1, name: 'Shade', kind: 'stalker', line: 'Ghost roll and mines: vanish, and leave something behind.',
+    r: 1.6, hull: 31, shield: 6, second: 'mine', trait: 'ghost',
+    stats: { topSpeed: 1.15, accel: 1.2, turn: 1.15, laserDamage: 1.25, laserCooldown: 0.22, rollCooldown: 0.8, mines: true, mineMax: 4, mineDamage: 8, mineBlast: 6.5, mineTrigger: 4.2, mineLife: 20 },
     bars: { speed: 4, handling: 4, armour: 2, firepower: 3 },
+  },
+  {
+    id: 'o_plasma', army: 'office', tier: 2, name: 'Plasma cruiser', kind: 'warbird', line: 'Slow plasma bolts that bend onto their target and hit hard.',
+    r: 2.6, hull: 44, shield: 9, second: 'torpedo', trait: 'plasma',
+    stats: { topSpeed: 0.86, accel: 0.85, turn: 0.8, laserHoming: 2.6, laserDamage: 2.4, laserCooldown: 0.48, laserSpeed: 70, laserLife: 2, bankShot: 14, torpedoes: true, torpRack: 2, torpReload: 5 },
+    bars: { speed: 2, handling: 2, armour: 4, firepower: 5 },
   },
 ];
 
 export const duelShip = (id: DuelShipId): DuelShip => DUEL_SHIPS.find((s) => s.id === id) ?? DUEL_SHIPS[0]!;
 
-/** The arena: a disc of this radius, rock in a band round the middle, spawns on a ring. */
+export interface Army {
+  id: ArmyId;
+  name: string;
+  /** One line on the picker. */
+  line: string;
+  /** The ladder, tier 0 to 2. */
+  ships: readonly [DuelShipId, DuelShipId, DuelShipId];
+}
+
+export const ARMIES: Record<ArmyId, Army> = {
+  custody: { id: 'custody', name: 'Custody', line: 'The Company’s lawmen. Armour and steady guns.', ships: ['c_patrol', 'c_enforcer', 'c_cruiser'] },
+  gutter: { id: 'gutter', name: 'The Gutter', line: 'Raiders. Fast, light and fond of torpedoes.', ships: ['g_interceptor', 'g_striker', 'g_hunter'] },
+  office: { id: 'office', name: 'The Office', line: 'Quiet hunters. Cloaks, mines and plasma.', ships: ['o_ambush', 'o_shade', 'o_plasma'] },
+};
+export const ARMY_ORDER: readonly ArmyId[] = ['custody', 'gutter', 'office'];
+export const isArmy = (x: unknown): x is ArmyId => typeof x === 'string' && (ARMY_ORDER as readonly string[]).includes(x);
+
+/** Points in a battle (kills, and a share of every relay capture) that open the next ship on the ladder. */
+export const UNLOCK = [0, 4, 9] as const;
+/** The ship a pilot with these points flies. */
+export function shipFor(army: ArmyId, points: number): DuelShipId {
+  const tier = points >= UNLOCK[2] ? 2 : points >= UNLOCK[1] ? 1 : 0;
+  return ARMIES[army].ships[tier];
+}
+
+/** The two armies of a battle, from the first ships in it: the first one's army, then the next army that differs
+ *  among them, else the one after it in the order. The arena (worker/duel.ts) uses the same rule. */
+export function armiesOf(ships: ReadonlyArray<DuelShipId | null | undefined>): [ArmyId, ArmyId] {
+  const seen = ships.filter((s): s is DuelShipId => !!s).map((s) => duelShip(s).army);
+  const a = seen[0] ?? 'custody';
+  const b = seen.find((x) => x !== a) ?? ARMY_ORDER[(ARMY_ORDER.indexOf(a) + 1) % ARMY_ORDER.length]!;
+  return [a, b];
+}
+
+/** A few words on what the battle is about, by who is in it (either way round). */
+export const BRIEFS: Record<string, string> = {
+  'custody/gutter': 'A Gutter crew jumped a Custody relay. Custody want it back. Hold it, or break their ships.',
+  'custody/office': 'The Office wants Custody’s relay codes. Custody aren’t handing them over.',
+  'gutter/office': 'The Office pays the Gutter to stay off its lanes. This relay says they haven’t.',
+};
+export const briefFor = (a: ArmyId, b: ArmyId): string => BRIEFS[[a, b].sort().join('/')] ?? '';
+
+/** The arena: a disc of this radius, rock in a band round the middle, each side's spawns on its own half of a ring. */
 export const ARENA = {
-  radius: 222,
+  radius: 340,
   /** Rock: how many, and the band they sit in. */
-  rocks: 46, rockInner: 40, rockOuter: 175, rockMin: 3, rockMax: 11,
-  /** Spawn points sit on this ring; rock keeps this far clear of them. */
-  spawnRing: 195, spawns: 8, spawnClear: 26,
+  rocks: 96, rockInner: 46, rockOuter: 290, rockMin: 3, rockMax: 13,
+  /** Spawn points: this many a side, on this ring, spread this far (radians) either side of the side's home. */
+  spawnRing: 300, spawns: 5, spawnArc: 0.7, spawnClear: 26,
   /** The fence: sentinels on the edge, this many, with a laser between each pair. Nothing flies through it. */
-  sentinels: 28,
+  sentinels: 44,
 };
 
-/** How many pilots one arena takes (the room's seats). */
+/** How many pilots one arena takes (the room's seats), and at most on one side. */
 export const MAX_PILOTS = 8;
-/** Places for bots after the pilots' seats: they keep a quiet arena busy. */
-export const BOT_SLOTS = 2;
-/** Every ship place in a duel: the pilots' seats, then the bots'. */
+export const SIDE_MAX = 4;
+/** Places for bots after the pilots' seats: they keep each side at its fill. */
+export const BOT_SLOTS = 6;
+/** Every ship place in a battle: the pilots' seats, then the bots'. */
 export const SHIP_SLOTS = MAX_PILOTS + BOT_SLOTS;
-/** Online, bots keep the arena at this many ships: alone you fight two, two pilots get one, three or more none. */
+/** Bots keep each side at this many ships: alone you fly with two and against three. */
 export const ARENA_FILL = 3;
-/** How sharp the arena's bots fly (0 to 1). */
+/** How sharp the bots fly (0 to 1). */
 export const ARENA_BOT_SKILL = 0.5;
+
+/** A battle: the first side to `goal` points wins; a kill is a point, and so is every `every` seconds of holding the relay. */
+export const BATTLE = {
+  goal: 20,
+  /** The relay in the middle: its reach, seconds to take it from neutral, points while held. */
+  relayR: 20, capture: 6, every: 15,
+  /** Points to the pilots of a side that takes the relay (towards their next ship). */
+  capturePoints: 2,
+  /** Seconds between battles: the result, then everyone back to their side's spawn in their first ship. */
+  breakFor: 9,
+};
 
 /** The rules' numbers. */
 export const DUEL = {
   /** Seconds dead before the respawn, and of protection after it (no fire, no damage). */
   respawn: 4, protect: 2,
+  /** A side this many points behind comes back quicker, after this long. */
+  behindBy: 5, respawnBehind: 2.5,
   /** The shield comes back after this long without a hit, at this many points a second. */
   shieldDelay: 4, shieldRate: 2.5,
   /** A hard knock on rock: speed above which it hurts, and how much. */
@@ -115,8 +215,10 @@ export const DUEL = {
   mineGap: 1.1,
   /** A torpedo goes off within this of a hull, rock or the end of its fuse. */
   torpFuse: 1.5,
-  /** Salvage cells: the first drop, then one every this many seconds, at the centre. */
-  cellFirst: 45, cellEvery: 75, cellLife: 30, cellR: 2.2,
+  /** Ghost roll: seconds unseen after a roll. */
+  ghostFor: 3,
+  /** Salvage cells: the first drop, then one every this many seconds, somewhere in the field. */
+  cellFirst: 40, cellEvery: 55, cellLife: 30, cellR: 2.2,
   /** What a cell gives, for this many seconds. */
   rapidFor: 8, overdriveFor: 8, overdrive: 1.5,
 };

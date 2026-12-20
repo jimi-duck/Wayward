@@ -1,6 +1,8 @@
 // ── The Duel's arena (docs/DUEL.md "Online") ──
 // One arena for everyone: a Durable Object named "arena" with eight seats, a relay between them, and the starts and
-// drop-ins of the fight. It runs none of the game: every device simulates the fight and only sends the others its
+// drop-ins of the battle. Each pilot asks for an army; the first in sets the battle's two armies (content/duel.ts
+// armiesOf) and later ones join a side (the sim decides it by the same rule: their army's side unless it is full or
+// not in this battle, then the side with fewer pilots). It runs none of the game: every device simulates the fight and only sends the others its
 // controls (src/sim/duel/rollback.ts), which the arena passes on to everyone in the same order. Its jobs:
 // - the first pilot in starts a fight at once, alone if need be; later ones drop into it, until all eight seats are
 //   taken ("full"); the fight ends when the last pilot leaves, and the next one in starts a fresh one;
@@ -12,6 +14,8 @@
 // A dropped connection keeps its seat for a few seconds, so a blip comes back to the same seat with its token.
 //
 // `ArenaCore` holds the rules on plain sockets, so tests and the dev server use it without Cloudflare.
+
+import { ARMIES, armiesOf, isArmy, SIDE_MAX, type ArmyId } from '../src/content/duel';
 
 export interface Sock { send(data: string): void; close(code?: number, reason?: string): void }
 
@@ -30,13 +34,14 @@ const JOIN_LEAD = 8;
 /** The devices' input delay (sim/duel/rollback.ts): the first steps are idle on every device, so a seat's own
  *  controls start after them. */
 const DELAY = 2;
-const SHIPS = ['wayward', 'scout', 'raptor', 'lancer', 'warbird', 'stalker'];
 const IDLE_IN = 0x7f | (1 << 20);
 const QUIT = 1 << 23;
 
 type SeatState = 'joining' | 'in';
 interface Seat {
-  sock: Sock | null; token: string; ship: string; goneAt: number;
+  sock: Sock | null; token: string; army: ArmyId; goneAt: number;
+  /** The side it flies on (0 or 1), once in a battle. */
+  side: number;
   state: SeatState;
   /** The last step of this seat's controls passed on, and when it last sent any. */
   last: number; heardAt: number;
@@ -58,14 +63,31 @@ function post(sock: Sock | null, data: string): void {
 export class ArenaCore {
   readonly seats: Array<Seat | null> = Array.from({ length: SEATS }, () => null);
   playing = false;
+  /** The battle's two armies while anyone is in it. */
+  armies: [ArmyId, ArmyId] | null = null;
 
   constructor(readonly now: () => number = Date.now) {}
 
   get empty(): boolean { return this.seats.every((s) => !s); }
   /** Pilots in the arena or on their way in. */
   get pilots(): number { return this.seats.filter(Boolean).length; }
-  /** What the Duel menu shows before anyone goes in. */
-  status(): { pilots: number; max: number } { return { pilots: this.pilots, max: SEATS }; }
+  /** Pilots on each side. */
+  sides(): [number, number] {
+    const n: [number, number] = [0, 0];
+    for (const s of this.seats) if (s && s.side >= 0) n[s.side as 0 | 1]++;
+    return n;
+  }
+  /** What the Duel menu shows before anyone goes in: how many are in, and while a battle is on, its armies and sides. */
+  status(): { pilots: number; max: number; armies: [ArmyId, ArmyId] | null; sides: [number, number]; sideMax: number } {
+    return { pilots: this.pilots, max: SEATS, armies: this.playing ? this.armies : null, sides: this.sides(), sideMax: SIDE_MAX };
+  }
+
+  /** The side a newcomer of this army goes to (sim/duel/world.ts sideFor, the same rule). */
+  private sideFor(army: ArmyId): number {
+    const n = this.sides(), mine = this.armies ? this.armies.indexOf(army) : -1;
+    if (mine >= 0 && n[mine]! < SIDE_MAX) return mine;
+    return n[0] <= n[1] ? 0 : 1;
+  }
 
   message(sock: Sock, raw: string): void {
     let m: Record<string, unknown>;
@@ -139,8 +161,8 @@ export class ArenaCore {
     }
     const free = this.seats.findIndex((s) => s === null);
     if (free < 0) { post(sock, JSON.stringify({ t: 'full', max: SEATS })); sock.close(4001, 'full'); return; }
-    const ship = SHIPS.includes(String(m.ship)) ? String(m.ship) : 'wayward';
-    const s: Seat = { sock, token: token(), ship, goneAt: 0, state: 'joining', last: -1, heardAt: this.now(), askedAt: 0, askedOf: -1 };
+    const army: ArmyId = isArmy(m.army) ? m.army : 'custody';
+    const s: Seat = { sock, token: token(), army, side: -1, goneAt: 0, state: 'joining', last: -1, heardAt: this.now(), askedAt: 0, askedOf: -1 };
     this.seats[free] = s;
     post(sock, JSON.stringify({ t: 'seat', seat: free, token: s.token, state: 'joining' }));
     if (this.seats.some((q) => q?.state === 'in')) this.dropIn(free);
@@ -160,13 +182,19 @@ export class ArenaCore {
   private after(): void {
     if (this.seats.some((s) => s?.state === 'in')) return;
     this.playing = false;
+    this.armies = null;
+    for (const s of this.seats) if (s) s.side = -1;
     if (this.seats.some((s) => s?.state === 'joining' && s.sock)) this.startFresh();
   }
 
   /** Nobody in the fight: everyone waiting to join starts a new one together, from step 0. */
   private startFresh(): void {
-    const ships: Array<string | null> = this.seats.map((s) => (s?.state === 'joining' && s.sock ? s.ship : null));
+    const ships = this.seats.map((s) => (s?.state === 'joining' && s.sock ? ARMIES[s.army].ships[0] : null));
     if (!ships.some(Boolean)) return;
+    this.armies = armiesOf(ships);
+    // sides in seat order, as the sim's newDuel gives them
+    for (const s of this.seats) if (s) s.side = -1;
+    this.seats.forEach((s, i) => { if (s && ships[i]) s.side = this.sideFor(s.army); });
     const r = new Uint32Array(1);
     crypto.getRandomValues(r);
     const msg = JSON.stringify({ t: 'start', seed: r[0]! >>> 0, ships });
@@ -186,7 +214,8 @@ export class ArenaCore {
     for (const q of this.seats) if (q?.state === 'in') last = Math.max(last, q.last);
     const f = last + 1 + JOIN_LEAD;
     s.last = f - 1; s.heardAt = this.now();
-    this.relay(-1, { t: 'join', seat: i, ship: s.ship, f });
+    s.side = this.sideFor(s.army);
+    this.relay(-1, { t: 'join', seat: i, ship: ARMIES[s.army].ships[0], f });
     this.askHandover(i);
   }
 
