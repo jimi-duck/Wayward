@@ -1,15 +1,15 @@
-import type { ArmyId } from '../content/duel';
+import { BATTLE_ID, type ArmyId, type BattleSettings } from '../content/duel';
 import type { NetMsg } from '../sim/duel/rollback';
 
-// ── the Duel's connection to the arena (worker/duel.ts) ──
-// One arena for everyone. A plain GET to /api/duel/arena says how many are in it (the Duel menu); a WebSocket to the
-// same address takes a seat. The seat token is kept for the tab (sessionStorage), so a blip in the connection comes
+// ── the Duel's connection to a battle (worker/duel.ts) ──
+// Every battle has an address, /api/duel/battle/<id>: a plain GET says who is in it, a WebSocket takes a seat.
+// /api/duel/battles lists the open ones for the menu. The seat token is kept for the tab (sessionStorage), so a blip in the connection comes
 // back to the same seat. A drop is retried for as long as the arena holds the seat (a few seconds); in the fight the
 // rollback simply waits meanwhile.
 
 export type RoomMsg =
   | { t: 'seat'; seat: number; token: string; state: 'joining' | 'in' }
-  | { t: 'start'; seed: number; ships: Array<string | null> }
+  | { t: 'start'; seed: number; ships: Array<string | null>; fill?: number; goal?: number }
   | { t: 'snapreq'; to: number }
   | { t: 'snap'; data: string }
   | { t: 'dropped' }
@@ -21,23 +21,54 @@ export type LinkState = 'connecting' | 'open' | 'lost' | 'dead';
 /** The arena holds a lost seat for 5 s: try again a little past that, then give up. */
 const RETRY_FOR = 7_000;
 const KEY = 'wayward.duel.seat';
-const PATH = '/api/duel/arena';
+const path = (id: string): string => `/api/duel/battle/${id}`;
+
+/** A new battle's address: six letters and digits, no look-alikes. */
+export function newBattleId(): string {
+  const abc = 'abcdefghjkmnpqrstuvwxyz23456789', b = new Uint8Array(6);
+  crypto.getRandomValues(b);
+  return Array.from(b, (x) => abc[x % abc.length]).join('');
+}
+/** The battle a shared link names (`?duel&b=<id>`), if any. */
+export function linkedBattle(): string | null {
+  const id = new URLSearchParams(location.search).get('b');
+  return id && BATTLE_ID.test(id) ? id : null;
+}
+/** The link that brings someone straight to a battle. */
+export const battleLink = (id: string): string => `${location.origin}${location.pathname}?duel&b=${id}`;
 
 function socketUrl(path: string): string {
   return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${path}`;
 }
 
-/** The arena as the menu sees it: pilots in, seats, and while a battle is on its two armies and pilots a side. */
-export interface ArenaStatus { pilots: number; max: number; armies: [ArmyId, ArmyId] | null; sides: [number, number]; sideMax: number }
+/** A battle as the menu sees it: pilots in, seats, its settings, and while it is on its two armies and pilots a side. */
+export interface BattleInfo extends BattleSettings { id: string; pilots: number; max: number; armies: [ArmyId, ArmyId] | null; sides: [number, number]; sideMax: number }
 
-/** How many are in the arena now, or null when it can't be reached. */
-export async function arenaStatus(): Promise<ArenaStatus | null> {
+function info(id: string, j: Partial<BattleInfo>): BattleInfo | null {
+  if (typeof j.pilots !== 'number' || typeof j.max !== 'number') return null;
+  return {
+    id, pilots: j.pilots, max: j.max, armies: Array.isArray(j.armies) ? j.armies : null, sides: Array.isArray(j.sides) ? j.sides : [0, 0],
+    sideMax: j.sideMax ?? 4, fill: j.fill ?? 3, goal: j.goal ?? 20,
+  };
+}
+
+/** The open battles (someone in them), or null when the list can't be reached. */
+export async function battleList(): Promise<BattleInfo[] | null> {
   try {
-    const r = await fetch(PATH, { cache: 'no-store' });
+    const r = await fetch('/api/duel/battles', { cache: 'no-store' });
     if (!r.ok) return null;
-    const j = (await r.json()) as Partial<ArenaStatus>;
-    if (typeof j.pilots !== 'number' || typeof j.max !== 'number') return null;
-    return { pilots: j.pilots, max: j.max, armies: Array.isArray(j.armies) ? j.armies : null, sides: Array.isArray(j.sides) ? j.sides : [0, 0], sideMax: j.sideMax ?? 4 };
+    const j = (await r.json()) as Array<Partial<BattleInfo>>;
+    return Array.isArray(j) ? j.flatMap((x) => (typeof x.id === 'string' && BATTLE_ID.test(x.id) ? [info(x.id, x)] : [])).filter((x): x is BattleInfo => !!x) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** One battle's state now (a shared link's), or null when it can't be reached. */
+export async function battleStatus(id: string): Promise<BattleInfo | null> {
+  try {
+    const r = await fetch(path(id), { cache: 'no-store' });
+    return r.ok ? info(id, (await r.json()) as Partial<BattleInfo>) : null;
   } catch {
     return null;
   }
@@ -54,7 +85,10 @@ export class ArenaLink {
   private closing = false;
 
   constructor(
+    readonly id: string,
     private readonly army: ArmyId,
+    /** Sent with the join: they set the battle up if it is empty (its creator). */
+    private readonly settings: BattleSettings | null,
     private readonly onMsg: (m: RoomMsg) => void,
     private readonly onState: (s: LinkState) => void,
   ) {
@@ -70,30 +104,30 @@ export class ArenaLink {
     if (this.closing) return;
     this.closing = true;
     this.send({ t: 'bye' });
-    sessionStorage.removeItem(KEY);
+    sessionStorage.removeItem(`${KEY}.${this.id}`);
     this.ws?.close(1000, 'bye');
     this.set('dead');
   }
 
   private open(): void {
     let ws: WebSocket;
-    try { ws = new WebSocket(socketUrl(PATH)); } catch { this.set('dead'); return; }
+    try { ws = new WebSocket(socketUrl(path(this.id))); } catch { this.set('dead'); return; }
     this.ws = ws;
     ws.onopen = () => {
       this.tries = 0;
-      ws.send(JSON.stringify({ t: 'join', token: sessionStorage.getItem(KEY) ?? undefined, army: this.army }));
+      ws.send(JSON.stringify({ t: 'join', token: sessionStorage.getItem(`${KEY}.${this.id}`) ?? undefined, army: this.army, settings: this.settings ?? undefined }));
     };
     ws.onmessage = (e) => {
       let m: RoomMsg;
       try { m = JSON.parse(String(e.data)) as RoomMsg; } catch { return; }
-      if (m.t === 'seat') { this.seat = m.seat; this.seated = true; sessionStorage.setItem(KEY, m.token); this.set('open'); }
-      if (m.t === 'full' || m.t === 'dropped') { this.closing = true; sessionStorage.removeItem(KEY); }
+      if (m.t === 'seat') { this.seat = m.seat; this.seated = true; sessionStorage.setItem(`${KEY}.${this.id}`, m.token); this.set('open'); }
+      if (m.t === 'full' || m.t === 'dropped') { this.closing = true; sessionStorage.removeItem(`${KEY}.${this.id}`); }
       this.onMsg(m);
     };
     ws.onclose = (e) => {
       if (this.ws !== ws || this.closing) return;
       // replaced by another tab, full, left, or dropped: no point trying again
-      if (e.code === 4000 || e.code === 4001 || e.code === 4002 || e.code === 1000) { sessionStorage.removeItem(KEY); this.set('dead'); return; }
+      if (e.code === 4000 || e.code === 4001 || e.code === 4002 || e.code === 1000) { sessionStorage.removeItem(`${KEY}.${this.id}`); this.set('dead'); return; }
       if (this.state !== 'lost' && this.state !== 'connecting') { this.lostAt = Date.now(); this.set('lost'); }
       if (Date.now() - this.lostAt > RETRY_FOR) { this.set('dead'); return; }
       const wait = Math.min(2000, 300 * 2 ** this.tries++);

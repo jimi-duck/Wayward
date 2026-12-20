@@ -1,7 +1,8 @@
 # Duel
 
-Online, two armies: one open arena for up to eight pilots, four a side, bots filling each side to three, fenced by
-sentinels. First side to 20 points wins a battle (a kill is a point, holding the relay in the middle earns more), and
+Online, two armies: battles of up to eight pilots, four a side, fenced by sentinels. Anyone creates a battle, picks
+the bots (off, or two to four a side) and the points to win (10, 20 or 30), and it shows on everyone's list and can be
+shared as a link (see "Step 6"). The first side to the goal wins a battle (a kill is a point, holding the relay in the middle earns more), and
 the next battle starts after a short break. See "Step 5" for the battle; the steps before it built the free-for-all it
 grew out of. The plan is the
 Claude Doc claude.ai/artifact/NxoZrFvucecjos1HmWf3wX. The owner's changes to it (19 December 2026): **no upgrades**
@@ -21,6 +22,41 @@ nothing started until two people were in the same room and both had pressed Read
 | 4 | Phone controls, reconnects, practice against bots | Done |
 | – | Invite codes, quick match, a ready-up lobby | Built, then removed (one arena instead) |
 | 5 | Two armies, ladders of ships opened by points, the relay, a bigger arena | Done |
+| 6 | Create and share battles: bots and points chosen, a list of open battles, links | Done |
+| 7 | The Thren as a fourth army; the title entry renamed Battle | Done |
+
+## Step 7: the Thren, and the name Battle (20 December 2026)
+
+The owner: "the option to play as other non human ships", and the menu entry should say Battle. The Thren join as a
+fourth army (`content/duel.ts`): Mote (scout), Web layer (weaver, mines), Spine lancer (lancer, one heavy long spine),
+drawn with the game's own grown Thren hulls. Their trait `regrow` is a rule in `sim/duel/world.ts`: once the shield is
+full and nothing has hit it for `shieldDelay`, the hull heals at `DUEL.regrowRate`. Balance from `DUEL_SEEDS=24 npm run
+pilot:duel` ([BALANCE-DUEL.md](BALANCE-DUEL.md)): 35-65% against each army, inside the spread the others already have.
+The Voice (machine minds) have only two hull designs, so they wait for a third. The title reads "Battle · online" and
+the cards "Battle mode"; code names stay `duel`. That evening the owner hid the title entry until the mode is rethought
+(`hidden` on `#m-duel`); `?duel` still opens it.
+
+## Step 6: create and share battles (20 December 2026)
+
+The owner: let players choose the bots and the score a battle ends at; creating a battle lets you share it so anyone
+can join; the first menu button shows the open battles, to join one or create a new one.
+
+- **Settings** (`content/duel.ts`): `BattleSettings {fill, goal}`, `FILL_CHOICES` 0/2/3/4 a side, `GOAL_CHOICES`
+  10/20/30, `cleanSettings` keeps whatever a client sends to those. `BOT_SLOTS` is 8 (four a side: places 8-11 for the
+  first army, 12-15 for the second). The goal rides in `DuelState.goal` and the checksum, so every engine ends a battle
+  on the same point.
+- **Many battles** (`worker/duel.ts`): each battle is a `DuelRoom` named `b:<id>`; the first pilot into an empty one
+  sets its settings. Every few seconds (and on any change) a battle reports its status to one more `DuelRoom`, named
+  `list`, which keeps the open battles (`ListCore`, rows go after `LIST_TTL` 12 s without a report, or at once when
+  empty). Routes: `GET /api/duel/battles`, `GET|WS /api/duel/battle/<id>`. No new migration: it is the same class. The
+  old `/api/duel/arena` still works and is not listed. `tools/duel-dev-rooms.ts` does the same for `npm run dev`.
+- **Menu** (`duel/app.ts`): "Battles" lists the open ones (armies, pilots, goal, bots; full ones say so), refreshed every
+  4 s, with "Create a battle" (bots, points, then the army card) and "Practise offline". A link `?duel&b=<id>` puts its
+  battle first, marked "Shared with you". In a battle the menu has "Share this battle" (the phone's share sheet, else a
+  copied link), and the HUD shows the battle's own goal.
+- **Tested**: three browsers on the dev server: A creates (first to 10, two bots a side), B joins from the list, C
+  from a link; the bots made way, all three stayed in step for 4,690 frames with no desync. Shots
+  `/mnt/project-files/duel-battles-2026-12-20/`. Not measured: Durable Objects on Cloudflare, real phones and networks.
 
 ## Step 5: two armies (20 December 2026)
 

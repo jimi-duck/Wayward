@@ -1,5 +1,5 @@
-// ── The Duel's arena (docs/DUEL.md "Online") ──
-// One arena for everyone: a Durable Object named "arena" with eight seats, a relay between them, and the starts and
+// ── The Duel's battles (docs/DUEL.md "Online") ──
+// Every battle is a Durable Object of its own, named by its address (`/api/duel/battle/<id>`), with eight seats, a relay between them, and the starts and
 // drop-ins of the battle. Each pilot asks for an army; the first in sets the battle's two armies (content/duel.ts
 // armiesOf) and later ones join a side (the sim decides it by the same rule: their army's side unless it is full or
 // not in this battle, then the side with fewer pilots). It runs none of the game: every device simulates the fight and only sends the others its
@@ -13,9 +13,14 @@
 //   it passed on, so the others are not held waiting.
 // A dropped connection keeps its seat for a few seconds, so a blip comes back to the same seat with its token.
 //
-// `ArenaCore` holds the rules on plain sockets, so tests and the dev server use it without Cloudflare.
+// Whoever creates a battle sets its bots and points (`BattleSettings`, sent with the first join). Each battle tells the
+// list (`ListCore`, one more object of the same class, named "list") who is in it every few seconds; the Duel menu
+// reads the list (`GET /api/duel/battles`) to show the open battles, and a battle nobody is in drops off it.
+//
+// `ArenaCore` and `ListCore` hold the rules on plain sockets and maps, so tests and the dev server use them without
+// Cloudflare.
 
-import { ARMIES, armiesOf, isArmy, SIDE_MAX, type ArmyId } from '../src/content/duel';
+import { ARMIES, armiesOf, BATTLE_ID, cleanSettings, DEFAULT_SETTINGS, isArmy, SIDE_MAX, type ArmyId, type BattleSettings } from '../src/content/duel';
 
 export interface Sock { send(data: string): void; close(code?: number, reason?: string): void }
 
@@ -65,6 +70,8 @@ export class ArenaCore {
   playing = false;
   /** The battle's two armies while anyone is in it. */
   armies: [ArmyId, ArmyId] | null = null;
+  /** Its bots and points: the creator's, kept for as long as the battle lives. */
+  settings: BattleSettings = { ...DEFAULT_SETTINGS };
 
   constructor(readonly now: () => number = Date.now) {}
 
@@ -78,8 +85,8 @@ export class ArenaCore {
     return n;
   }
   /** What the Duel menu shows before anyone goes in: how many are in, and while a battle is on, its armies and sides. */
-  status(): { pilots: number; max: number; armies: [ArmyId, ArmyId] | null; sides: [number, number]; sideMax: number } {
-    return { pilots: this.pilots, max: SEATS, armies: this.playing ? this.armies : null, sides: this.sides(), sideMax: SIDE_MAX };
+  status(): BattleStatus {
+    return { pilots: this.pilots, max: SEATS, armies: this.playing ? this.armies : null, sides: this.sides(), sideMax: SIDE_MAX, ...this.settings };
   }
 
   /** The side a newcomer of this army goes to (sim/duel/world.ts sideFor, the same rule). */
@@ -162,6 +169,8 @@ export class ArenaCore {
     const free = this.seats.findIndex((s) => s === null);
     if (free < 0) { post(sock, JSON.stringify({ t: 'full', max: SEATS })); sock.close(4001, 'full'); return; }
     const army: ArmyId = isArmy(m.army) ? m.army : 'custody';
+    // the first one into an empty battle (its creator, or the first back after everyone left) may set it up
+    if (this.empty && m.settings) this.settings = cleanSettings(m.settings);
     const s: Seat = { sock, token: token(), army, side: -1, goneAt: 0, state: 'joining', last: -1, heardAt: this.now(), askedAt: 0, askedOf: -1 };
     this.seats[free] = s;
     post(sock, JSON.stringify({ t: 'seat', seat: free, token: s.token, state: 'joining' }));
@@ -197,7 +206,7 @@ export class ArenaCore {
     this.seats.forEach((s, i) => { if (s && ships[i]) s.side = this.sideFor(s.army); });
     const r = new Uint32Array(1);
     crypto.getRandomValues(r);
-    const msg = JSON.stringify({ t: 'start', seed: r[0]! >>> 0, ships });
+    const msg = JSON.stringify({ t: 'start', seed: r[0]! >>> 0, ships, ...this.settings });
     const now = this.now();
     this.seats.forEach((s, i) => {
       if (!s || ships[i] === null) return;
@@ -243,6 +252,33 @@ export class ArenaCore {
   }
 }
 
+/** What the menu shows of a battle. */
+export interface BattleStatus extends BattleSettings { pilots: number; max: number; armies: [ArmyId, ArmyId] | null; sides: [number, number]; sideMax: number }
+export interface BattleRow extends BattleStatus { id: string }
+
+/** A battle that hasn't reported for this long is gone from the list. */
+export const LIST_TTL = 12_000;
+/** At most this many battles on the list, the fullest first. */
+const LIST_MAX = 20;
+
+/** The open battles, as their rooms last reported them. */
+export class ListCore {
+  private readonly rows = new Map<string, { row: BattleRow; at: number }>();
+  constructor(readonly now: () => number = Date.now) {}
+
+  report(id: string, st: BattleStatus): void {
+    if (!BATTLE_ID.test(id)) return;
+    if (st.pilots <= 0) { this.rows.delete(id); return; }
+    this.rows.set(id, { row: { ...st, id }, at: this.now() });
+  }
+
+  list(): BattleRow[] {
+    const now = this.now();
+    for (const [id, r] of this.rows) if (now - r.at > LIST_TTL) this.rows.delete(id);
+    return [...this.rows.values()].map((r) => r.row).sort((a, b) => b.pilots - a.pilots || a.id.localeCompare(b.id)).slice(0, LIST_MAX);
+  }
+}
+
 // ── the Cloudflare side: thin wrappers that accept WebSockets ──
 
 interface WebSocketLike extends Sock {
@@ -265,14 +301,37 @@ function upgrade(request: Request, take: (ws: WebSocketLike) => void): Response 
   return new Response(null, { status: 101, webSocket: pair[0] } as ResponseInit);
 }
 
-/** The one arena. A plain GET answers how many are in it (the Duel menu); a WebSocket takes a seat. */
+interface RoomEnv { DUEL_ROOMS?: { idFromName(name: string): unknown; get(id: unknown): { fetch(request: Request): Promise<Response> } } }
+
+/** Report to the list at least this often while anyone is in (well inside its TTL). */
+const REPORT_EVERY = 4_000;
+
+/** One object, one of two jobs by the address it is asked at: a battle (a plain GET answers who is in it, a WebSocket
+ *  takes a seat), or the list of open battles (`/api/duel/list`: GET reads it, POST is a battle's report). */
 export class DuelRoom {
   private readonly core = new ArenaCore();
+  private readonly listCore = new ListCore();
   private armed = false;
+  /** The battle's address, learnt from the first request ("arena" for the old one address). */
+  private name = '';
+  private reported = '';
+  private reportedAt = 0;
 
-  constructor(private readonly state: AlarmState) {}
+  constructor(private readonly state: AlarmState, private readonly env: RoomEnv = {}) {}
 
-  fetch(request: Request): Response {
+  async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    if (url.pathname === '/api/duel/list') {
+      if (request.method === 'POST') {
+        try {
+          const b = (await request.json()) as { id?: unknown; status?: BattleStatus };
+          if (typeof b.id === 'string' && b.status) this.listCore.report(b.id, b.status);
+        } catch { /* not a report */ }
+        return new Response('ok');
+      }
+      return new Response(JSON.stringify(this.listCore.list()), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    }
+    this.name ||= url.pathname.match(/^\/api\/duel\/battle\/([a-z0-9]+)$/)?.[1] ?? 'arena';
     if (request.headers.get('Upgrade') !== 'websocket') {
       return new Response(JSON.stringify(this.core.status()), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     }
@@ -285,7 +344,7 @@ export class DuelRoom {
     });
   }
 
-  /** The sweep runs once a second while anyone is in the arena. */
+  /** The sweep runs once a second while anyone is in the battle. */
   private arm(): void {
     if (this.armed) return;
     this.armed = true;
@@ -295,6 +354,18 @@ export class DuelRoom {
   alarm(): void {
     this.armed = false;
     this.core.sweep();
+    this.report();
     if (!this.core.empty) this.arm();
+  }
+
+  /** Tells the list who is in, when that changed or every few seconds; an empty battle once, so it drops off. */
+  private report(): void {
+    const ns = this.env.DUEL_ROOMS;
+    if (!ns || !BATTLE_ID.test(this.name)) return;
+    const st = this.core.status(), raw = JSON.stringify(st), now = Date.now();
+    if (raw === this.reported && now - this.reportedAt < REPORT_EVERY) return;
+    this.reported = raw; this.reportedAt = now;
+    const body = JSON.stringify({ id: this.name, status: st });
+    void ns.get(ns.idFromName('list')).fetch(new Request('https://duel/api/duel/list', { method: 'POST', body })).catch(() => undefined);
   }
 }

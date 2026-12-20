@@ -1,5 +1,5 @@
 import '../styles/duel.css';
-import { ARENA_FILL, ARMIES, ARMY_ORDER, BATTLE, briefFor, CELL_NAME, duelShip, isArmy, MAX_PILOTS, SHIP_SLOTS, TRAITS, UNLOCK, type ArmyId, type DuelShipId } from '../content/duel';
+import { ARMIES, ARMY_ORDER, BATTLE, briefFor, CELL_NAME, cleanSettings, DEFAULT_SETTINGS, duelShip, FILL_CHOICES, GOAL_CHOICES, isArmy, MAX_PILOTS, SHIP_SLOTS, TRAITS, UNLOCK, type ArmyId, type BattleSettings, type DuelShipId } from '../content/duel';
 import { FixedStepLoop } from '../core/loop';
 import { touchFirst } from '../input/device';
 import { Input } from '../input/input';
@@ -11,7 +11,7 @@ import { botControls } from '../sim/duel/bot';
 import { Rollback, type NetMsg } from '../sim/duel/rollback';
 import { duelBuild, DuelWorld, type DuelEvent } from '../sim/duel/world';
 import { t } from '../i18n';
-import { ArenaLink, arenaStatus, type ArenaStatus, type LinkState, type RoomMsg } from './net';
+import { ArenaLink, battleLink, battleList, battleStatus, linkedBattle, newBattleId, type BattleInfo, type LinkState, type RoomMsg } from './net';
 
 // ── the Duel: two armies, one arena, up to eight pilots, each on their own device ─────────────
 // `?duel` (the title's "Duel"): one card says what the battle is, shows the armies one at a time (each with its ladder
@@ -20,7 +20,10 @@ import { ArenaLink, arenaStatus, type ArenaStatus, type LinkState, type RoomMsg 
 // (sim/duel/rollback.ts); the arena (worker/duel.ts) seats eight, four a side. There is no pause online, only a menu
 // over the fight. Practice is the same battle offline, all bots. docs/DUEL.md.
 
-type Screen = 'arena' | 'entering' | 'fight' | 'over';
+/** The battles (the list), a new battle's settings, the army to fly for, then in. */
+type Screen = 'arena' | 'setup' | 'pick' | 'entering' | 'fight' | 'over';
+/** What the army card's button does: join a battle, create one, or practise offline. */
+type Intent = { kind: 'join'; battle: BattleInfo } | { kind: 'create'; settings: BattleSettings } | { kind: 'practice'; settings: BattleSettings };
 
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -62,11 +65,15 @@ export function startDuel(root: HTMLElement): void {
   let view: DuelView | null = null;
   let menuOpen = false;
   let paused = false;
-  /** The arena as last asked: pilots in it and seats in all (null: not heard, or out of reach). */
-  let status: ArenaStatus | null | undefined;
+  /** The open battles as last asked (null: out of reach; undefined: not heard yet), and a shared link's battle. */
+  let battles: BattleInfo[] | null | undefined;
+  let linked: BattleInfo | null = null;
+  const linkedId = linkedBattle();
   let statusAt = 0;
-  const countLine = h('p', 'du-them-l');
-  let goBtn: HTMLButtonElement | null = null;
+  const listEl = h('div', 'du-list');
+  let intent: Intent = { kind: 'practice', settings: { ...DEFAULT_SETTINGS } };
+  const SETTINGS_KEY = 'wayward.duel.settings';
+  let settings: BattleSettings = cleanSettings(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}'));
   /** Messages that arrive while this device is joining a fight, played to the rollback once it exists. */
   let held: NetMsg[] | null = null;
   let steps = 0;
@@ -92,6 +99,8 @@ export function startDuel(root: HTMLElement): void {
     return p;
   };
 
+  const listSheet = sheet('du-pick du-left');
+  const setupSheet = sheet('du-pick du-left');
   const pickSheet = sheet('du-pick du-left');
   const enterSheet = sheet('du-enter du-left');
   const overSheet = sheet('du-over');
@@ -135,12 +144,14 @@ export function startDuel(root: HTMLElement): void {
   let boardAt = -1;
   // a toast over the sheets (a copied link, a failed connection)
   const toast = h('div', 'du-toast');
-  ui.append(hud, pickSheet, enterSheet, fightMenu, overSheet, toast);
+  ui.append(hud, listSheet, setupSheet, pickSheet, enterSheet, fightMenu, overSheet, toast);
   let toastT = 0;
 
   function show(s: Screen): void {
     screen = s;
-    pickSheet.hidden = s !== 'arena';
+    listSheet.hidden = s !== 'arena';
+    setupSheet.hidden = s !== 'setup';
+    pickSheet.hidden = s !== 'pick';
     enterSheet.hidden = s !== 'entering';
     overSheet.hidden = s !== 'over';
     hud.hidden = s !== 'fight';
@@ -155,9 +166,104 @@ export function startDuel(root: HTMLElement): void {
     ((ui.querySelector('.sheet:not([hidden]) .du-ready:not([disabled])') ?? ui.querySelector('.sheet:not([hidden]) button:not([disabled])')) as HTMLElement | null)?.focus();
   }
 
-  // ── the arena card: the armies one at a time, each with its ladder; the ship on show turns on the canvas behind ──
-  /** The armies to choose from: while a battle is on, only its two. */
-  const choices = (): readonly ArmyId[] => (status?.armies ?? ARMY_ORDER);
+  // ── the battles: the open ones to join, or a new one to create (or practise offline) ──
+  const battleName = (b: BattleInfo): string => (b.armies ? t('{a} v {b}', { a: t(ARMIES[b.armies[0]].name), b: t(ARMIES[b.armies[1]].name) }) : t('Battle {id}', { id: b.id.toUpperCase() }));
+  const settingsLine = (x: BattleSettings): string => t('First to {g} · {bots}', { g: x.goal, bots: x.fill ? t('bots fill sides to {n}', { n: x.fill }) : t('no bots') });
+  const pilotsLine = (b: BattleInfo): string => (b.pilots === 1 ? t('1 pilot') : t('{n} pilots', { n: b.pilots }));
+
+  function drawList(): void {
+    const p = panel(t('Battle mode'), t('Battles'), '', 'panel du-pick-p');
+    p.append(h('p', 'du-wait', t('Two armies, up to four pilots a side. A kill is a point, and holding the relay in the middle earns more; points open your army’s bigger ships.')));
+    listEl.className = 'du-list';
+    p.append(h('span', 'du-them-l', t('Open battles')), listEl);
+    const acts = h('div', 'du-acts');
+    acts.append(button(t('Create a battle'), 'ochre du-ready', () => openSetup()), button(t('Back'), 'dim', () => { location.search = ''; }));
+    p.append(acts);
+    listSheet.replaceChildren(p);
+    drawRows();
+  }
+
+  /** The rows of open battles, a shared link's first. Changed in place, so the card doesn't play its entrance again. */
+  function drawRows(): void {
+    const rows: BattleInfo[] = [];
+    if (linked) rows.push(linked);
+    for (const b of battles ?? []) if (b.id !== linked?.id) rows.push(b);
+    const key = JSON.stringify([linked?.id ?? null, battles === undefined ? 0 : battles === null ? 1 : 2, rows]);
+    if (listEl.dataset.key === key && listEl.childElementCount) return;
+    const focus = listSheet.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.id : undefined;
+    listEl.dataset.key = key;
+    if (!rows.length) {
+      listEl.replaceChildren(h('p', 'du-empty', battles === undefined ? t('Looking for battles…')
+        : battles === null ? t('The battles can’t be reached just now')
+        : t('No open battles right now. Create one, and share it so others can join.')));
+      return;
+    }
+    listEl.replaceChildren(...rows.map((b) => {
+      const full = b.pilots >= b.max;
+      const row = h('div', `du-row${b.id === linked?.id ? ' shared' : ''}`);
+      const words = h('div', 'du-rw');
+      words.append(h('b', '', battleName(b)), h('span', '', [b.id === linked?.id ? t('Shared with you') : '', pilotsLine(b), settingsLine(b)].filter(Boolean).join(' · ')));
+      const go = button(full ? t('Full') : t('Join'), 'du-join', () => openPick({ kind: 'join', battle: b }));
+      go.disabled = full;
+      go.dataset.id = b.id;
+      row.append(words, go);
+      return row;
+    }));
+    if (focus) (listEl.querySelector(`[data-id="${focus}"]`) as HTMLElement | null)?.focus();
+  }
+
+  /** Asks for the open battles (and a shared link's), now and every few seconds while the list is up. */
+  function poll(): void {
+    statusAt = 0;
+    void battleList().then((l) => { battles = l; drawRows(); });
+    if (linkedId) void battleStatus(linkedId).then((b) => { linked = b && b.pilots > 0 ? b : null; drawRows(); });
+  }
+
+  // ── a new battle: bots and points ──
+  function openSetup(): void {
+    const p = panel(t('Battle mode'), t('Create a battle'), '', 'panel du-pick-p');
+    const choice = <T extends number>(label: string, help: string, opts: readonly T[], now: T, name: (v: T) => string, pick: (v: T) => void): HTMLElement => {
+      const g = h('div', 'du-opt');
+      g.append(h('span', 'du-ml', label));
+      const seg = h('div', 'du-seg');
+      seg.setAttribute('role', 'radiogroup');
+      seg.setAttribute('aria-label', label);
+      for (const v of opts) {
+        const b = button(name(v), v === now ? 'on' : '', () => { pick(v); localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); openSetup(); });
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', String(v === now));
+        seg.append(b);
+      }
+      g.append(seg, h('span', 'du-help', help));
+      return g;
+    };
+    p.append(
+      choice(t('Bots'), settings.fill ? t('Bots keep each side at {n} ships and make way as pilots join', { n: settings.fill }) : t('Only pilots: you’ll wait for someone to join'),
+        FILL_CHOICES, settings.fill as (typeof FILL_CHOICES)[number], (v) => (v ? t('{n} a side', { n: v }) : t('Off')), (v) => { settings = { ...settings, fill: v }; }),
+      choice(t('Points to win'), t('A kill is a point; the relay gives one every {s} seconds', { s: BATTLE.every }),
+        GOAL_CHOICES, settings.goal as (typeof GOAL_CHOICES)[number], (v) => String(v), (v) => { settings = { ...settings, goal: v }; }),
+    );
+    const acts = h('div', 'du-acts');
+    acts.append(
+      button(t('Next: pick your army'), 'ochre du-ready', () => openPick({ kind: 'create', settings: { ...settings } })),
+      button(t('Practise offline'), '', () => openPick({ kind: 'practice', settings: { ...settings } })),
+      button(t('Back'), 'dim', () => backToArena()),
+    );
+    p.append(acts, h('p', 'du-keys', t('Anyone can join a battle you create: it shows on everyone’s list, and you can share its link')));
+    const at = setupSheet.contains(document.activeElement) ? (document.activeElement as HTMLElement).textContent : null;
+    setupSheet.replaceChildren(p);
+    show('setup');
+    if (at) ([...p.querySelectorAll('button')].find((b) => b.textContent === at) as HTMLElement | undefined)?.focus();
+  }
+
+  // ── the army card: the armies one at a time, each with its ladder; the ship on show turns on the canvas behind ──
+  /** The armies to choose from: joining a battle that is on, only its two. */
+  const choices = (): readonly ArmyId[] => (intent.kind === 'join' && intent.battle.armies ? intent.battle.armies : ARMY_ORDER);
+  function openPick(next: Intent): void {
+    intent = next;
+    drawPick();
+    show('pick');
+  }
   function setArmy(id: ArmyId, shipTier = 0): void {
     army = id;
     rung = shipTier;
@@ -174,9 +280,16 @@ export function startDuel(root: HTMLElement): void {
     const list = choices();
     if (!list.includes(army)) { army = list[0]!; rung = 0; showcase.show(ARMIES[army].ships[0]); }
     const A = ARMIES[army], s = duelShip(A.ships[rung]!);
-    const p = panel(t('Duel'), t('Two armies, one battle'), '', 'panel du-pick-p');
-    p.append(h('p', 'du-wait', t('Up to {n} pilots a side; bots fill the gaps. First side to {g} points wins: every kill is a point, and holding the relay in the middle earns more. Points open your army’s bigger ships.', { n: 4, g: BATTLE.goal })));
-    p.append(countLine);
+    const head = intent.kind === 'join' ? battleName(intent.battle) : intent.kind === 'create' ? t('Your new battle') : t('Practice');
+    const p = panel(t('Pick your army'), head, '', 'panel du-pick-p');
+    const line = h('p', 'du-them-l ok');
+    if (intent.kind === 'join') {
+      const b = intent.battle, on = b.armies, side = on ? on.indexOf(army) : -1;
+      line.textContent = on && side >= 0 ? t('{a} {x} v {y} {b} pilots · {s}', { a: t(ARMIES[on[0]].name), b: t(ARMIES[on[1]].name), x: b.sides[0], y: b.sides[1], s: settingsLine(b) })
+        : settingsLine(b);
+      if (on && side >= 0 && b.sides[side]! >= b.sideMax) line.textContent = t('{a} is full · you’d fly for {b}', { a: t(A.name), b: t(ARMIES[on[1 - side]!].name) });
+    } else line.textContent = settingsLine(intent.settings);
+    p.append(line);
     // the carousel: previous army, the army and its ladder, next
     const car = h('div', 'du-car');
     const prev = button('‹', 'du-arrow', () => stepArmy(-1));
@@ -212,56 +325,48 @@ export function startDuel(root: HTMLElement): void {
     car.append(prev, mid, next);
     p.append(car);
     const acts = h('div', 'du-acts');
-    goBtn = button(t('Join {army}', { army: t(A.name) }), 'ochre du-ready', () => enterArena());
-    acts.append(goBtn, button(t('Practise against bots'), '', () => startPractice()), button(t('Back'), 'dim', () => { location.search = ''; }));
+    const go = intent.kind === 'join' ? t('Join for {army}', { army: t(A.name) }) : intent.kind === 'create' ? t('Create and go in') : t('Start practice');
+    acts.append(button(go, 'ochre du-ready', () => go_()), button(t('Back'), 'dim', () => (intent.kind === 'join' ? backToArena() : openSetup())));
     p.append(acts, h('p', 'du-keys', touch ? t('Swipe or tap the arrows to change army') : t('← → to change army')));
     // keep the keyboard's place across the redraw: the same arrow, or the way in
     const at = pickSheet.contains(document.activeElement) ? (document.activeElement as HTMLElement).getAttribute('aria-label') ?? 'ready' : '';
     pickSheet.replaceChildren(p);
-    drawStatus();
     if (at) ((at === 'ready' ? p.querySelector('.du-ready') : p.querySelector(`[aria-label="${at}"]`)) as HTMLElement | null)?.focus();
   }
 
-  /** The card's line on who is in, and the way in shut while the arena is full. Changed in place, so the card
-   *  doesn't play its entrance again every few seconds. */
-  function drawStatus(): void {
-    const full = !!status && status.pilots >= status.max;
-    countLine.classList.toggle('ok', !!status && status.pilots > 0 && !full);
-    const on = status?.armies;
-    const sideFull = !!on && !!status && status.sides[on.indexOf(army)]! >= status.sideMax;
-    countLine.textContent = status === undefined ? t('Checking the arena…')
-      : status === null ? t('The arena can’t be reached just now')
-      : full ? t('The arena is full ({n} of {n}) · try again in a moment', { n: status.max })
-      : !on || status.pilots === 0 ? t('Nobody else is in · bots fly both sides')
-      : sideFull ? t('{a} is full · you’d fly for {b}', { a: t(ARMIES[army].name), b: t(ARMIES[on.find((x) => x !== army)!].name) })
-      : t('Battle on: {a} {x} v {y} {b} pilots', { a: t(ARMIES[on[0]].name), b: t(ARMIES[on[1]].name), x: status.sides[0], y: status.sides[1] });
-    if (goBtn) goBtn.disabled = full;
-    // a battle started or ended since the card was drawn: the armies on offer change
-    const list = choices().join();
-    if (pickSheet.dataset.list !== list) { pickSheet.dataset.list = list; if (!pickSheet.hidden) drawPick(); }
+  /** The army card's button. */
+  function go_(): void {
+    if (intent.kind === 'join') enterBattle(intent.battle.id, null);
+    else if (intent.kind === 'create') enterBattle(newBattleId(), intent.settings);
+    else startPractice(intent.settings);
   }
 
-  /** Asks the arena how many are in, now and every few seconds while the card is up. */
-  function poll(): void {
-    statusAt = 0;
-    void arenaStatus().then((st) => { status = st; drawStatus(); });
-  }
-
-  // swipe across the stage to change ship (phones)
+  // swipe across the stage to change army (phones)
   let swipeX: number | null = null;
   pickSheet.addEventListener('pointerdown', (e) => { if (!(e.target as HTMLElement).closest('button')) swipeX = e.clientX; });
   pickSheet.addEventListener('pointerup', (e) => { if (swipeX !== null && Math.abs(e.clientX - swipeX) > 40) stepArmy(e.clientX < swipeX ? 1 : -1); swipeX = null; });
+  // Tab held in a fight: the table of pilots (otherwise it shows only while you wait to respawn, and between battles)
+  let tabHeld = false;
+  window.addEventListener('keyup', (e) => { if (e.code === 'Tab') tabHeld = false; });
+  window.addEventListener('blur', () => { tabHeld = false; });
   window.addEventListener('keydown', (e) => {
-    if (screen !== 'arena') return;
+    if (e.code === 'Tab' && screen === 'fight' && !menuOpen) { e.preventDefault(); tabHeld = true; return; }
+    if (screen !== 'pick') return;
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') stepArmy(-1);
     else if (e.code === 'ArrowRight' || e.code === 'KeyD') stepArmy(1);
   });
 
-  function enterArena(): void {
+  /** The battle this device is in or going into (online), and whether it made it. */
+  let battleId = '';
+  let created = false;
+  function enterBattle(id: string, setup: BattleSettings | null): void {
     link?.leave();
     held = null;
-    link = new ArenaLink(army, onRoom, onLink);
-    const p = panel(t('Duel'), t('Entering the arena'), '', 'panel du-pick-p');
+    battleId = id;
+    created = !!setup;
+    link = new ArenaLink(id, army, setup, onRoom, onLink);
+    history.replaceState(null, '', `?duel&b=${id}`);
+    const p = panel(t('Battle mode'), setup ? t('Creating your battle') : t('Joining the battle'), '', 'panel du-pick-p');
     p.append(h('p', 'du-wait', t('Finding your place in the fight…')));
     const acts = h('div', 'du-acts');
     acts.append(button(t('Cancel'), 'dim', () => backToArena()));
@@ -272,14 +377,22 @@ export function startDuel(root: HTMLElement): void {
 
   function backToArena(): void {
     link?.leave(); link = null; rb = null; practice = null; held = null;
-    history.replaceState(null, '', '?duel');
-    drawPick();
+    history.replaceState(null, '', linkedId ? `?duel&b=${linkedId}` : '?duel');
+    drawList();
     show('arena');
     poll();
   }
 
+  /** Shares the battle's link: the phone's share sheet where there is one, else the clipboard. */
+  function share(): void {
+    const url = battleLink(battleId);
+    const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
+    if (nav.share && touch) { void nav.share({ title: t('Wayward · Battle'), text: t('Join my battle'), url }).catch(() => undefined); return; }
+    void navigator.clipboard?.writeText(url).then(() => pop(t('Link copied')), () => pop(url));
+  }
+
   function onLink(s: LinkState): void {
-    if (screen === 'entering' && s === 'dead') { link = null; pop(t('Couldn’t reach the arena · try again in a moment')); backToArena(); return; }
+    if (screen === 'entering' && s === 'dead') { link = null; pop(t('Couldn’t reach the battle · try again in a moment')); backToArena(); return; }
     if (screen !== 'fight') return;
     if (s === 'lost') setNet(t('Connection lost · reconnecting'));
     else if (s === 'open') setNet('');
@@ -294,8 +407,8 @@ export function startDuel(root: HTMLElement): void {
         if (m.t === 'join' && m.seat !== me && screen === 'fight') say(t('A pilot joins'), t(ARMIES[duelShip(m.ship).army].name), 2.4, 'teal');
         return;
       case 'seat': me = m.seat; return;
-      case 'full': link = null; status = { pilots: m.max, max: m.max, armies: status?.armies ?? null, sides: status?.sides ?? [0, 0], sideMax: status?.sideMax ?? 4 }; pop(t('The arena is full · try again in a moment')); backToArena(); return;
-      case 'start': startOnline(m.seed, m.ships as Array<DuelShipId | null>); return;
+      case 'full': link = null; pop(t('That battle is full · try another, or create one')); backToArena(); return;
+      case 'start': startOnline(m.seed, m.ships as Array<DuelShipId | null>, cleanSettings(m)); return;
       case 'snapreq': if (rb) link?.send({ t: 'snap', to: m.to, data: rb.handover() }); return;
       case 'snap': joinOnline(m.data); return;
       case 'dropped': if (screen === 'fight' && rb) { link = null; finish(t('Dropped from the arena'), t('Your device went quiet for a few seconds')); } return;
@@ -320,11 +433,12 @@ export function startDuel(root: HTMLElement): void {
     loop.paused = false;
   }
 
-  function startOnline(seed: number, ships: Array<DuelShipId | null>): void {
+  function startOnline(seed: number, ships: Array<DuelShipId | null>, set: BattleSettings): void {
     if (!link || link.seat === null) return;
     practice = null; held = null;
-    rb = new Rollback(seed, ships, link.seat, (m) => link?.send(m), { fill: ARENA_FILL });
+    rb = new Rollback(seed, ships, link.seat, (m) => link?.send(m), { fill: set.fill, goal: set.goal });
     begin(rb.world, link.seat);
+    if (created) pop(t('Battle {id} is open · share it from the menu', { id: battleId.toUpperCase() }));
   }
 
   function joinOnline(data: string): void {
@@ -337,16 +451,18 @@ export function startDuel(root: HTMLElement): void {
     begin(rb.world, link.seat);
   }
 
-  function startPractice(): void {
-    rb = null; link = null;
-    // your army against one of the other two, bots on both sides
+  function startPractice(set: BattleSettings = settings): void {
+    rb = null; link = null; battleId = '';
+    // your army against one of the other two; with bots off, practice still has them (alone there's nobody to fight)
     const others = ARMY_ORDER.filter((a) => a !== army);
     const them = others[Math.floor(Math.random() * others.length)]!;
-    practice = new DuelWorld((Math.random() * 2 ** 31) | 0, [ARMIES[army].ships[0], null, null, null, null, null, null, ARMIES[them].ships[0]], undefined, ARENA_FILL);
+    lastPractice = set;
+    practice = new DuelWorld((Math.random() * 2 ** 31) | 0, [ARMIES[army].ships[0], null, null, null, null, null, null, ARMIES[them].ships[0]], undefined, set.fill || DEFAULT_SETTINGS.fill, set.goal);
     // the opponents' placeholder pilot only set their army: bots fly that side
     practice.leave(7);
     begin(practice, 0);
   }
+  let lastPractice: BattleSettings = settings;
 
   /** The battle's opening words: who against whom, and why. */
   function brief(w: DuelWorld): void {
@@ -362,14 +478,16 @@ export function startDuel(root: HTMLElement): void {
     if (practice) { paused = on; loop.paused = on; }
     input.reset();
     if (!on) return;
-    const p = panel(practice ? t('Practice') : t('Duel'), practice ? t('All stop') : t('Still flying'),
+    const p = panel(practice ? t('Practice') : t('Battle {id}', { id: battleId.toUpperCase() }), practice ? t('All stop') : t('Still flying'),
       practice ? '' : t('The fight goes on while this is open'));
     const ctl = h('div', 'du-ctl');
     for (const l of touch
       ? [t('Left thumb: steer and throttle'), t('Right thumb: fire · torpedo or mine · roll · reverse')]
-      : [t('W A D or arrows: fly · S: break and turn'), t('Space: fire · F: torpedo or mine · Shift: roll')]) ctl.append(h('span', '', l));
+      : [t('W A D or arrows: fly · S: break and turn'), t('Space: fire · F: torpedo or mine · Shift: roll'), t('Hold Tab: the pilots')]) ctl.append(h('span', '', l));
     const acts = h('div', 'du-acts');
-    acts.append(button(t('Back to the fight'), 'ochre', () => openFightMenu(false)), button(t('Leave the duel'), 'red', () => quit()));
+    acts.append(button(t('Back to the fight'), 'ochre', () => openFightMenu(false)));
+    if (!practice && battleId) acts.append(button(t('Share this battle'), '', () => share()));
+    acts.append(button(t('Leave the battle'), 'red', () => quit()));
     p.append(ctl, acts);
     fightMenu.replaceChildren(p);
     (acts.firstElementChild as HTMLElement).focus();
@@ -401,9 +519,9 @@ export function startDuel(root: HTMLElement): void {
       list.append(li);
     }
     const acts = h('div', 'du-acts');
-    if (practice) acts.append(button(t('Again'), 'ochre', () => startPractice()));
-    if (!practice) acts.append(button(t('Back in'), 'ochre', () => { rb = null; enterArena(); }));
-    acts.append(button(t('Duel menu'), '', () => backToArena()), button(t('Back to the title'), 'dim', () => { location.search = ''; }));
+    if (practice) acts.append(button(t('Again'), 'ochre', () => startPractice(lastPractice)));
+    if (!practice && battleId) { const id = battleId; acts.append(button(t('Back in'), 'ochre', () => { rb = null; enterBattle(id, null); })); }
+    acts.append(button(t('Battle menu'), '', () => backToArena()), button(t('Back to the title'), 'dim', () => { location.search = ''; }));
     p.append(list, acts);
     overSheet.replaceChildren(p);
     rb = null;
@@ -427,14 +545,14 @@ export function startDuel(root: HTMLElement): void {
       if (e.type === 'kill') {
         const mine = w.state.players[me];
         if (e.p === me) say(t('Destroyed'), e.by !== null ? t('by {p} · back in a moment', { p: pilotName(e.by) }) : t('Back in a moment'), 3.6, 'red');
-        else if (e.by === me) say(t('Kill'), e.streak >= 3 ? t('{n} in a row', { n: e.streak }) : t('{p} · {k} kills', { p: pilotName(e.p), k: mine?.kills ?? 0 }), 2.4, 'ochre');
+        else if (e.by === me) say(t('Kill'), e.streak >= 3 ? t('{n} in a row', { n: e.streak }) : (mine?.kills ?? 0) === 1 ? t('{p} · your first', { p: pilotName(e.p) }) : t('{p} · {k} kills', { p: pilotName(e.p), k: mine?.kills ?? 0 }), 2.4, 'ochre');
       } else if (e.type === 'unlock' && e.p === me) say(t('{ship} unlocked', { ship: shipName(e.ship) }), t(TRAITS[duelShip(e.ship).trait].line), 3.4, 'ochre');
       else if (e.type === 'relay') say(e.side === team ? t('Relay taken') : t('Relay lost'), e.side === team ? t('A point every {s} seconds while you hold it', { s: BATTLE.every }) : t('{a} hold it · take it back', { a: armyName(e.side) }), 3, e.side === team ? 'teal' : 'red');
       else if (e.type === 'won') say(e.side === team ? t('Victory') : t('Defeat'), t('{a} win · next battle in a moment', { a: armyName(e.side) }), BATTLE.breakFor - 0.5, e.side === team ? 'ochre' : 'red');
       else if (e.type === 'battle') { boardAt = -1; brief(w); }
-      else if (e.type === 'cell') say(t(CELL_NAME[e.kind]), t('Salvage cell dropped · follow the marker'), 3, 'teal');
+      else if (e.type === 'cell') say(t(CELL_NAME[e.kind]), t('A pickup is out · follow the marker'), 3, 'teal');
       else if (e.type === 'cellTaken' && e.p === me) say(t(CELL_NAME[e.kind]), t('Yours'), 1.6, 'teal');
-      else if (e.type === 'leave' && e.p !== me && !DuelWorld.isBot(e.p)) say(t('{p} left', { p: pilotName(e.p) }), '', 2, '');
+      else if (e.type === 'leave' && !practice && e.p !== me && !DuelWorld.isBot(e.p)) say(t('{p} left', { p: pilotName(e.p) }), '', 2, '');
     }
   }
 
@@ -483,6 +601,8 @@ export function startDuel(root: HTMLElement): void {
       [...host.children].forEach((pip, k) => { pip.classList.toggle('on', k < have); (pip as HTMLElement).style.setProperty('--p', k === have ? fill.toFixed(2) : '0'); });
     }
     hud.classList.toggle('dead', !mine.alive);
+    // the table only when there's time to read it: waiting to respawn, between battles, the first seconds, or Tab held
+    board.classList.toggle('on', !mine.alive || st.won >= 0 || steps < 6 * 60 || tabHeld);
     hud.classList.toggle('low', mine.alive && mine.hull / d.hull < 0.34);
     if (!mine.alive) { note2.textContent = t('Back in {s}', { s: Math.max(1, Math.ceil(mine.respawn)) }); noteT = Math.max(noteT, 0.2); }
     if (st.won >= 0) { note2.textContent = t('{a} win · next battle in {s}', { a: armyName(st.won), s: Math.max(1, Math.ceil(st.breakT)) }); noteT = Math.max(noteT, 0.2); }
@@ -503,7 +623,7 @@ export function startDuel(root: HTMLElement): void {
         li.append(h('span', '', armyName(sd)), h('b', '', String(st.score[sd as 0 | 1])));
         return li;
       };
-      teams.replaceChildren(row(team), row(foe), h('span', 'du-goal', t('First to {g}', { g: BATTLE.goal })));
+      teams.replaceChildren(row(team), row(foe), h('span', 'du-goal', t('First to {g}', { g: st.goal })));
       const table = st.players.map((p, i) => ({ p, i })).filter((x) => x.p).sort((a, b) => (a.p!.team === team ? 0 : 1) - (b.p!.team === team ? 0 : 1) || b.p!.kills - a.p!.kills || a.i - b.i);
       board.replaceChildren(...table.map(({ p, i }) => {
         const li = h('li', `${i === me ? 'me ' : ''}${p!.team === team ? 'ally' : 'foe'}${p!.alive ? '' : ' out'}`);
@@ -515,7 +635,7 @@ export function startDuel(root: HTMLElement): void {
     // the others: enemies a red bracket (or a chevron at the edge), friends a small steel-blue mark, a ghosted enemy nothing
     st.players.forEach((q, i) => {
       const mk = markers[i]!;
-      if (i === me || !q || !q.alive || !mine.alive || (q.ghost > 0 && q.team !== team)) { mk.className = 'du-foe'; return; }
+      if (i === me || !q || !q.alive || (!mine.alive && i !== mine.lastBy) || (q.ghost > 0 && q.team !== team)) { mk.className = 'du-foe'; return; }
       place(mk, q.team === team ? 'du-foe ally' : 'du-foe', q.s.x, q.s.z, q.team === team && Math.hypot(q.s.x - mine.s.x, q.s.z - mine.s.z) > 160);
     });
     // the relay, and a cell while one is out, when they're far: a chevron at the edge
@@ -538,7 +658,7 @@ export function startDuel(root: HTMLElement): void {
   const loop = new FixedStepLoop({
     step: () => {
       if (toastT > 0) { toastT -= 1 / 60; if (toastT <= 0) toast.classList.remove('on'); }
-      if (screen === 'arena' && ++statusAt >= 5 * 60) poll();
+      if (screen === 'arena' && ++statusAt >= 4 * 60) poll();
       if (screen !== 'fight' || !view || quitting) return;
       const w = world();
       if (!w) return;
@@ -579,12 +699,12 @@ export function startDuel(root: HTMLElement): void {
   window.addEventListener('blur', () => { if (screen === 'fight' && practice && !menuOpen) openFightMenu(true); });
   window.addEventListener('pagehide', () => { if (rb) { rb.tick(IDLE, true); rb.flush(); } link?.leave(); });
 
-  drawPick();
+  drawList();
   show('arena');
   poll();
   loop.start();
-  if (import.meta.env.DEV) Object.assign(window, { __duel: { loop, world, view: () => view, rb: () => rb, startPractice, enterArena, showcase } });
-  // ?duel&practice goes straight into a practice fight, ?duel&enter straight into the arena
+  if (import.meta.env.DEV) Object.assign(window, { __duel: { loop, world, view: () => view, rb: () => rb, startPractice, enterBattle, openSetup, openPick, showcase, battles: () => battles } });
+  // ?duel&practice goes straight into a practice fight; ?duel&b=<id>&enter straight into that battle (made if need be)
   if (params.has('practice')) startPractice();
-  else if (params.has('enter')) enterArena();
+  else if (params.has('enter')) enterBattle(linkedId ?? 'devtest', { ...settings });
 }
