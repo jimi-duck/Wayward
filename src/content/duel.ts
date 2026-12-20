@@ -90,6 +90,14 @@ export const ARENA = {
 
 /** How many pilots one arena takes (the room's seats). */
 export const MAX_PILOTS = 8;
+/** Places for bots after the pilots' seats: they keep a quiet arena busy. */
+export const BOT_SLOTS = 2;
+/** Every ship place in a duel: the pilots' seats, then the bots'. */
+export const SHIP_SLOTS = MAX_PILOTS + BOT_SLOTS;
+/** Online, bots keep the arena at this many ships: alone you fight two, two pilots get one, three or more none. */
+export const ARENA_FILL = 3;
+/** How sharp the arena's bots fly (0 to 1). */
+export const ARENA_BOT_SKILL = 0.5;
 
 /** The rules' numbers. */
 export const DUEL = {

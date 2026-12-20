@@ -118,11 +118,11 @@ describe('duel rollback', () => {
     expect(kills).toBeGreaterThan(3);
   }, 60_000);
 
-  it('a pilot leaves, another goes silent and is quit by the room, a newcomer drops in: all agree', () => {
+  it('a pilot leaves, another goes silent and is quit by the room, a newcomer drops in, bots come and go: all agree', () => {
     const ships: Array<DuelShipId | null> = ['wayward', 'scout', 'raptor', null, null, null];
     const room = new FakeRoom(4, 3, 11);
     const devs = new Map<number, Rollback>();
-    for (const s of [0, 1, 2]) { room.open(s); devs.set(s, new Rollback(99, ships, s, room.send(s))); }
+    for (const s of [0, 1, 2]) { room.open(s); devs.set(s, new Rollback(99, ships, s, room.send(s), { fill: 3 })); }
     const plans = [pattern(1), pattern(2), pattern(3), pattern(4)];
     const N = 2400;
     let newcomer: Rollback | null = null, silentFrom = -1;
@@ -162,7 +162,8 @@ describe('duel rollback', () => {
     expect(zero.desync).toBeNull();
     expect(three.desync).toBeNull();
     expect(zero.world.checksum()).toBe(three.world.checksum());
-    expect(zero.world.seats).toEqual([0, 3]);
+    // two pilots left in an arena kept at three ships: one bot, in the first bots' place
+    expect(zero.world.seats).toEqual([0, 3, 8]);
   }, 60_000);
 
   it('notices a desync', () => {
