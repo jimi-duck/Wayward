@@ -28,7 +28,7 @@ describe('the duel arena', () => {
     expect((st.ships as unknown[])[0]).toBe('o_ambush');
     expect((st.ships as unknown[]).filter(Boolean)).toHaveLength(1);
     expect(a.playing).toBe(true);
-    expect(a.status()).toEqual({ pilots: 1, max: SEATS, armies: ['office', 'custody'], sides: [1, 0], sideMax: 4, fill: 3, goal: 20 });
+    expect(a.status()).toEqual({ pilots: 1, max: SEATS, armies: ['office', 'thren'], sides: [1, 0], sideMax: 4, fill: 3, goal: 20 });
   });
 
   it('drops later pilots into the fight with a hand-over from someone in it', () => {

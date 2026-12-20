@@ -172,7 +172,7 @@ export function startDuel(root: HTMLElement): void {
   const pilotsLine = (b: BattleInfo): string => (b.pilots === 1 ? t('1 pilot') : t('{n} pilots', { n: b.pilots }));
 
   function drawList(): void {
-    const p = panel(t('Duel'), t('Battles'), '', 'panel du-pick-p');
+    const p = panel(t('Battle mode'), t('Battles'), '', 'panel du-pick-p');
     p.append(h('p', 'du-wait', t('Two armies, up to four pilots a side. A kill is a point, and holding the relay in the middle earns more; points open your army’s bigger ships.')));
     listEl.className = 'du-list';
     p.append(h('span', 'du-them-l', t('Open battles')), listEl);
@@ -221,7 +221,7 @@ export function startDuel(root: HTMLElement): void {
 
   // ── a new battle: bots and points ──
   function openSetup(): void {
-    const p = panel(t('Duel'), t('Create a battle'), '', 'panel du-pick-p');
+    const p = panel(t('Battle mode'), t('Create a battle'), '', 'panel du-pick-p');
     const choice = <T extends number>(label: string, help: string, opts: readonly T[], now: T, name: (v: T) => string, pick: (v: T) => void): HTMLElement => {
       const g = h('div', 'du-opt');
       g.append(h('span', 'du-ml', label));
@@ -361,7 +361,7 @@ export function startDuel(root: HTMLElement): void {
     created = !!setup;
     link = new ArenaLink(id, army, setup, onRoom, onLink);
     history.replaceState(null, '', `?duel&b=${id}`);
-    const p = panel(t('Duel'), setup ? t('Creating your battle') : t('Joining the battle'), '', 'panel du-pick-p');
+    const p = panel(t('Battle mode'), setup ? t('Creating your battle') : t('Joining the battle'), '', 'panel du-pick-p');
     p.append(h('p', 'du-wait', t('Finding your place in the fight…')));
     const acts = h('div', 'du-acts');
     acts.append(button(t('Cancel'), 'dim', () => backToArena()));
@@ -382,7 +382,7 @@ export function startDuel(root: HTMLElement): void {
   function share(): void {
     const url = battleLink(battleId);
     const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
-    if (nav.share && touch) { void nav.share({ title: t('Wayward · Duel'), text: t('Join my battle'), url }).catch(() => undefined); return; }
+    if (nav.share && touch) { void nav.share({ title: t('Wayward · Battle'), text: t('Join my battle'), url }).catch(() => undefined); return; }
     void navigator.clipboard?.writeText(url).then(() => pop(t('Link copied')), () => pop(url));
   }
 
@@ -516,7 +516,7 @@ export function startDuel(root: HTMLElement): void {
     const acts = h('div', 'du-acts');
     if (practice) acts.append(button(t('Again'), 'ochre', () => startPractice(lastPractice)));
     if (!practice && battleId) { const id = battleId; acts.append(button(t('Back in'), 'ochre', () => { rb = null; enterBattle(id, null); })); }
-    acts.append(button(t('Duel menu'), '', () => backToArena()), button(t('Back to the title'), 'dim', () => { location.search = ''; }));
+    acts.append(button(t('Battle menu'), '', () => backToArena()), button(t('Back to the title'), 'dim', () => { location.search = ''; }));
     p.append(list, acts);
     overSheet.replaceChildren(p);
     rb = null;

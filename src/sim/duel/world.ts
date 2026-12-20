@@ -338,6 +338,7 @@ export class DuelWorld {
     const d = duelShip(p.ship);
     const bulwark = d.trait === 'bulwark';
     if (p.quiet > DUEL.shieldDelay * (bulwark ? 0.5 : 1) && p.shield < d.shield) p.shield = Math.min(d.shield, p.shield + DUEL.shieldRate * (bulwark ? 1.6 : 1) * dt);
+    else if (d.trait === 'regrow' && p.quiet > DUEL.shieldDelay && p.hull < d.hull) p.hull = Math.min(d.hull, p.hull + DUEL.regrowRate * dt);
     const rolling = p.s.rollT >= 0;
     stepShip(p.s, c, hull, dt);
     if (!rolling && p.s.rollT >= 0) {

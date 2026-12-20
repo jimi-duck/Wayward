@@ -23,6 +23,17 @@ nothing started until two people were in the same room and both had pressed Read
 | – | Invite codes, quick match, a ready-up lobby | Built, then removed (one arena instead) |
 | 5 | Two armies, ladders of ships opened by points, the relay, a bigger arena | Done |
 | 6 | Create and share battles: bots and points chosen, a list of open battles, links | Done |
+| 7 | The Thren as a fourth army; the title entry renamed Battle | Done |
+
+## Step 7: the Thren, and the name Battle (20 December 2026)
+
+The owner: "the option to play as other non human ships", and the menu entry should say Battle. The Thren join as a
+fourth army (`content/duel.ts`): Mote (scout), Web layer (weaver, mines), Spine lancer (lancer, one heavy long spine),
+drawn with the game's own grown Thren hulls. Their trait `regrow` is a rule in `sim/duel/world.ts`: once the shield is
+full and nothing has hit it for `shieldDelay`, the hull heals at `DUEL.regrowRate`. Balance from `DUEL_SEEDS=24 npm run
+pilot:duel` ([BALANCE-DUEL.md](BALANCE-DUEL.md)): 35-65% against each army, inside the spread the others already have.
+The Voice (machine minds) have only two hull designs, so they wait for a third. The title reads "Battle · online" and
+the cards "Battle mode"; code names stay `duel`.
 
 ## Step 6: create and share battles (20 December 2026)
 

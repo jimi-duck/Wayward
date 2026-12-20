@@ -9,20 +9,22 @@ import type { Stats } from '../sim/stats';
 // the player's flight model and guns (sim/ship.ts, sim/weapons.ts). Numbers
 // come from `npm run pilot:duel` (docs/BALANCE-DUEL.md).
 
-export type ArmyId = 'custody' | 'gutter' | 'office';
+export type ArmyId = 'custody' | 'gutter' | 'office' | 'thren';
 
 export type DuelShipId =
   | 'c_patrol' | 'c_enforcer' | 'c_cruiser'
   | 'g_interceptor' | 'g_striker' | 'g_hunter'
-  | 'o_ambush' | 'o_shade' | 'o_plasma';
+  | 'o_ambush' | 'o_shade' | 'o_plasma'
+  | 't_mote' | 't_weaver' | 't_lancer';
 
 /** The second button: a torpedo, a mine dropped astern. */
 export type Second = 'torpedo' | 'mine';
 
-/** What sets a ship apart beyond its numbers. Some are only numbers (shown so the player knows); three are rules in
+/** What sets a ship apart beyond its numbers. Some are only numbers (shown so the player knows); four are rules in
  *  sim/duel/world.ts: `flush` (a roll racks a torpedo), `bulwark` (rock and the fence can't hurt it, the shield comes
- *  back sooner), `ghost` (after a roll nothing can lock it or mark it until it fires). */
-export type TraitId = 'flush' | 'lock' | 'bulwark' | 'dash' | 'salvo' | 'mines' | 'ghost' | 'plasma';
+ *  back sooner), `ghost` (after a roll nothing can lock it or mark it until it fires), `regrow` (the Thren's grown
+ *  hull heals once its shield is full). */
+export type TraitId = 'flush' | 'lock' | 'bulwark' | 'dash' | 'salvo' | 'mines' | 'ghost' | 'plasma' | 'regrow';
 
 export interface DuelShip {
   id: DuelShipId;
@@ -34,7 +36,7 @@ export interface DuelShip {
   /** One line: how it fights. */
   line: string;
   /** The model drawn for it (render/enemies.ts), in its army's colours. */
-  kind: 'wayward' | 'scout' | 'raptor' | 'lancer' | 'warbird' | 'stalker';
+  kind: 'wayward' | 'scout' | 'raptor' | 'lancer' | 'warbird' | 'stalker' | 'weaver';
   /** Hull radius: what a lance must come within to hit. */
   r: number;
   /** Hull points, and the shield that soaks hits first and comes back after a quiet spell. */
@@ -57,6 +59,7 @@ export const TRAITS: Record<TraitId, { name: string; line: string }> = {
   mines: { name: 'Minelayer', line: 'Drops mines astern: lead a chase over them' },
   ghost: { name: 'Ghost roll', line: 'After a roll nothing can lock or mark it until it fires' },
   plasma: { name: 'Seeking plasma', line: 'Heavy bolts that bend onto a target' },
+  regrow: { name: 'Grown hull', line: 'Once its shield is full, the hull heals itself' },
 };
 
 export const DUEL_SHIPS: readonly DuelShip[] = [
@@ -117,6 +120,25 @@ export const DUEL_SHIPS: readonly DuelShip[] = [
     stats: { topSpeed: 0.86, accel: 0.85, turn: 0.8, laserHoming: 2.6, laserDamage: 2.4, laserCooldown: 0.48, laserSpeed: 70, laserLife: 2, bankShot: 14, torpedoes: true, torpRack: 2, torpReload: 5 },
     bars: { speed: 2, handling: 2, armour: 4, firepower: 5 },
   },
+  // ── The Thren: not people. Grown ships, drawn to moving Cyrite; they heal, and they swarm.
+  {
+    id: 't_mote', army: 'thren', tier: 0, name: 'Mote', kind: 'scout', line: 'A small grown fighter. Quick, light, and it heals between fights.',
+    r: 1.5, hull: 27, shield: 5, second: 'torpedo', trait: 'regrow',
+    stats: { topSpeed: 1.14, accel: 1.15, turn: 1.15, laserLances: 2, laserSpread: 0.04, laserCooldown: 0.24, laserDamage: 0.9, torpedoes: true, torpRack: 1, torpReload: 5 },
+    bars: { speed: 4, handling: 4, armour: 2, firepower: 2 },
+  },
+  {
+    id: 't_weaver', army: 'thren', tier: 1, name: 'Web layer', kind: 'weaver', line: 'Spins pods astern that burst when a ship comes close.',
+    r: 1.6, hull: 32, shield: 6, second: 'mine', trait: 'mines',
+    stats: { topSpeed: 1.1, accel: 1.15, turn: 1.1, laserDamage: 1.2, laserCooldown: 0.24, mines: true, mineMax: 5, mineDamage: 8, mineBlast: 7.5, mineTrigger: 4.8, mineLife: 22 },
+    bars: { speed: 4, handling: 3, armour: 2, firepower: 3 },
+  },
+  {
+    id: 't_lancer', army: 'thren', tier: 2, name: 'Spine lancer', kind: 'lancer', line: 'A long grown hull. One slow, heavy spine that flies far, and a hull that heals.',
+    r: 2.4, hull: 46, shield: 9, second: 'torpedo', trait: 'regrow',
+    stats: { topSpeed: 0.9, accel: 0.85, turn: 0.82, laserDamage: 2.5, laserCooldown: 0.46, laserSpeed: 140, laserLife: 1.6, bankShot: 12, torpedoes: true, torpRack: 2, torpReload: 5 },
+    bars: { speed: 2, handling: 2, armour: 4, firepower: 5 },
+  },
 ];
 
 export const duelShip = (id: DuelShipId): DuelShip => DUEL_SHIPS.find((s) => s.id === id) ?? DUEL_SHIPS[0]!;
@@ -134,8 +156,9 @@ export const ARMIES: Record<ArmyId, Army> = {
   custody: { id: 'custody', name: 'Custody', line: 'The Company’s lawmen. Armour and steady guns.', ships: ['c_patrol', 'c_enforcer', 'c_cruiser'] },
   gutter: { id: 'gutter', name: 'The Gutter', line: 'Raiders. Fast, light and fond of torpedoes.', ships: ['g_interceptor', 'g_striker', 'g_hunter'] },
   office: { id: 'office', name: 'The Office', line: 'Quiet hunters. Cloaks, mines and plasma.', ships: ['o_ambush', 'o_shade', 'o_plasma'] },
+  thren: { id: 'thren', name: 'The Thren', line: 'Not human. Grown ships that heal, swarm and lay webs.', ships: ['t_mote', 't_weaver', 't_lancer'] },
 };
-export const ARMY_ORDER: readonly ArmyId[] = ['custody', 'gutter', 'office'];
+export const ARMY_ORDER: readonly ArmyId[] = ['custody', 'gutter', 'office', 'thren'];
 export const isArmy = (x: unknown): x is ArmyId => typeof x === 'string' && (ARMY_ORDER as readonly string[]).includes(x);
 
 /** Points in a battle (kills, and a share of every relay capture) that open the next ship on the ladder. */
@@ -160,6 +183,9 @@ export const BRIEFS: Record<string, string> = {
   'custody/gutter': 'A Gutter crew jumped a Custody relay. Custody want it back. Hold it, or break their ships.',
   'custody/office': 'The Office wants Custody’s relay codes. Custody aren’t handing them over.',
   'gutter/office': 'The Office pays the Gutter to stay off its lanes. This relay says they haven’t.',
+  'custody/thren': 'A Thren swarm has found the relay’s Cyrite. Custody hold the line, or the lane goes dark.',
+  'gutter/thren': 'The Gutter hauled Cyrite past a Thren nest. The swarm followed them to the relay.',
+  'office/thren': 'The Office tried to steer a Thren swarm with a relay. It has stopped listening.',
 };
 export const briefFor = (a: ArmyId, b: ArmyId): string => BRIEFS[[a, b].sort().join('/')] ?? '';
 
@@ -220,6 +246,8 @@ export const DUEL = {
   behindBy: 5, respawnBehind: 2.5,
   /** The shield comes back after this long without a hit, at this many points a second. */
   shieldDelay: 4, shieldRate: 2.5,
+  /** The Thren's grown hull: hull points a second once the shield is full and nothing has hit it for a while. */
+  regrowRate: 1.2,
   /** A hard knock on rock: speed above which it hurts, and how much. */
   bumpSpeed: 18, bumpDamage: 1,
   /** The fence stings: this much on touching it, at most once in this many seconds. */
