@@ -466,7 +466,7 @@ export function startDuel(root: HTMLElement): void {
       shownShip = mine.ship;
       name.textContent = t('{army} · {ship}', { army: t(ARMIES[st.armies[team]!].name), ship: shipName(mine.ship) });
     }
-    nums.textContent = t('{k} kills · {p} points', { k: mine.kills, p: mine.points });
+    nums.textContent = `${mine.kills === 1 ? t('1 kill') : t('{k} kills', { k: mine.kills })} · ${mine.points === 1 ? t('1 point') : t('{p} points', { p: mine.points })}`;
     // the next ship on the ladder
     const nt = d.tier < 2 ? UNLOCK[(d.tier + 1) as 1 | 2] : 0;
     nextLine.textContent = d.tier < 2 ? t('{ship} at {n} points', { ship: shipName(ARMIES[st.armies[team]!].ships[d.tier + 1]!), n: nt }) : t('Top of the ladder');
