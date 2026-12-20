@@ -148,16 +148,16 @@ describe('the battle', () => {
   it('keeps each side at its fill with bots, who make way for pilots', () => {
     const w = new DuelWorld(31, ['c_patrol'], undefined, 3);
     w.step([null]);
-    expect(w.seats).toEqual([0, 8, 9, 11, 12, 13]);
+    expect(w.seats).toEqual([0, 8, 9, 12, 13, 14]);
     w.join(1, 'g_interceptor');
     w.step([null, null]);
-    expect(w.seats).toEqual([0, 1, 8, 9, 11, 12]);
+    expect(w.seats).toEqual([0, 1, 8, 9, 12, 13]);
     w.join(2, 'c_patrol');
     w.step([null, null, null]);
-    expect(w.seats).toEqual([0, 1, 2, 8, 11, 12]);
+    expect(w.seats).toEqual([0, 1, 2, 8, 12, 13]);
     w.leave(1); w.leave(2);
     w.step([null]);
-    expect(w.seats).toEqual([0, 8, 9, 11, 12, 13]);
+    expect(w.seats).toEqual([0, 8, 9, 12, 13, 14]);
     for (let k = 0; k < 90 * 60; k++) w.step([null]);
     expect(w.state.score[0] + w.state.score[1]).toBeGreaterThan(0);
   });
@@ -181,5 +181,17 @@ describe('the battle', () => {
     w.step([{ ...IDLE, fire: true }, IDLE]);
     expect(w.state.players[0]!.ghost).toBe(0);
     expect(DUEL_SHIPS.filter((s) => s.trait === 'ghost').every((s) => s.army === 'office')).toBe(true);
+  });
+
+  it('takes the creator’s settings: four ships a side, or none, and the points that win', () => {
+    const four = new DuelWorld(41, ['c_patrol'], undefined, 4, 10);
+    four.step([null]);
+    expect(four.seats).toEqual([0, 8, 9, 10, 12, 13, 14, 15]);
+    for (let n = 0; n < 60 * 60 * 10 && four.state.won < 0; n++) four.step([null]);
+    expect(Math.max(...four.state.score)).toBe(10);
+    const none = new DuelWorld(41, ['c_patrol', 'g_interceptor'], undefined, 0, 30);
+    none.step([null, null]);
+    expect(none.seats).toEqual([0, 1]);
+    expect(none.state.goal).toBe(30);
   });
 });

@@ -9,7 +9,7 @@ export { DuelRoom } from './duel';
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
   REPORTS?: DurableObjectNamespace;
-  /** The Duel's arena (worker/duel.ts): one Durable Object, named "arena". */
+  /** The Duel's battles (worker/duel.ts): a Durable Object a battle ("b:<id>"), one for the list ("list"). */
   DUEL_ROOMS?: DurableObjectNamespace;
 }
 interface DurableObjectNamespace { idFromName(name: string): unknown; get(id: unknown): { fetch(request: Request): Promise<Response> } }
@@ -30,10 +30,13 @@ export default {
     const url = new URL(request.url);
     const m = url.pathname.match(/^\/api\/report\/([^/]+)(?:\/(\d+))?$/);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
-    // the Duel's one arena: a WebSocket takes a seat, a plain GET says how many are in
-    if (url.pathname === '/api/duel/arena') {
+    // the Duel: the list of open battles, and each battle (a WebSocket takes a seat, a plain GET says who is in)
+    const battle = url.pathname.match(/^\/api\/duel\/battle\/([a-z0-9]{4,12})$/);
+    if (url.pathname === '/api/duel/battles' || battle || url.pathname === '/api/duel/arena') {
       if (!env.DUEL_ROOMS) return json({ error: 'duels are not set up on this deployment' }, 503);
-      return env.DUEL_ROOMS.get(env.DUEL_ROOMS.idFromName('arena')).fetch(request);
+      const ns = env.DUEL_ROOMS;
+      if (url.pathname === '/api/duel/battles') return ns.get(ns.idFromName('list')).fetch(new Request(new URL('/api/duel/list', url), { method: 'GET' }));
+      return ns.get(ns.idFromName(battle ? `b:${battle[1]}` : 'arena')).fetch(request);
     }
     if (!m || !KEY.test(m[1]!)) return json({ error: 'not found' }, 404);
     // a preview without the binding still serves the game; reports just aren't kept there

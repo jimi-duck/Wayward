@@ -76,8 +76,10 @@ export interface DuelState {
   rng: number;
   /** One per seat, null while the seat is empty; the pilots' seats first, then the bots' places (content/duel.ts). */
   players: Array<DuelPlayer | null>;
-  /** Bots join until the arena holds this many ships, and leave as pilots arrive (0: no bots of their own). */
+  /** Bots keep each side at this many ships, and leave as pilots arrive (0: no bots). */
   fill: number;
+  /** Points that win a battle. */
+  goal: number;
   cell: DuelCell | null;
   /** Seconds until the next cell drop, and how many have dropped. */
   cellT: number;
@@ -178,7 +180,7 @@ function newPlayer(ship: DuelShipId, team: number, at: DuelSpawn): DuelPlayer {
 
 /** A battle from the seed, with a ship in each seat given (null or missing: empty). The armies come from the ships
  *  (content/duel.ts armiesOf); each pilot starts on its army's side, spread over the side's spawns. */
-export function newDuel(seed: number, ships: ReadonlyArray<DuelShipId | null>, fill = 0): DuelState {
+export function newDuel(seed: number, ships: ReadonlyArray<DuelShipId | null>, fill = 0, goal: number = BATTLE.goal): DuelState {
   const arena = makeArena(seed);
   const armies = armiesOf(ships.slice(0, MAX_PILOTS));
   const players: Array<DuelPlayer | null> = [];
@@ -193,7 +195,7 @@ export function newDuel(seed: number, ships: ReadonlyArray<DuelShipId | null>, f
     players.push(newPlayer(ARMIES[armies[team]!].ships[0], team, spawns[(k[team]!++ * 2 + 2) % spawns.length]!));
   }
   return {
-    tick: 0, ids: { n: 10_000 }, rng: (seed * 2654435761) >>> 0, players, fill, cell: null, cellT: DUEL.cellFirst, cellN: 0,
+    tick: 0, ids: { n: 10_000 }, rng: (seed * 2654435761) >>> 0, players, fill, goal, cell: null, cellT: DUEL.cellFirst, cellN: 0,
     armies, score: [0, 0], relay: { bal: 0, owner: -1, held: 0, in: -1 }, won: -1, breakT: 0, battle: 1,
   };
 }
@@ -211,9 +213,9 @@ export class DuelWorld {
   private readonly ids = new Ids();
   private readonly scratch: GameEvent[] = [];
 
-  constructor(seed: number, ships: ReadonlyArray<DuelShipId | null>, state?: DuelState, fill = 0) {
+  constructor(seed: number, ships: ReadonlyArray<DuelShipId | null>, state?: DuelState, fill = 0, goal: number = BATTLE.goal) {
     this.arena = makeArena(seed);
-    this.state = state ?? newDuel(seed, ships, fill);
+    this.state = state ?? newDuel(seed, ships, fill, goal);
   }
 
   /** A place past the pilots' seats: a bot flies it. */
@@ -261,7 +263,7 @@ export class DuelWorld {
   checksum(): string {
     const h = new BitsHash(), st = this.state;
     h.add(st.tick).add(st.rng).add(st.ids.n).add(st.cellT).add(st.cell ? st.cell.life : -1);
-    h.add(st.score[0]).add(st.score[1]).add(st.relay.bal).add(st.relay.owner).add(st.relay.held).add(st.won).add(st.breakT).add(st.battle);
+    h.add(st.score[0]).add(st.score[1]).add(st.relay.bal).add(st.relay.owner).add(st.relay.held).add(st.won).add(st.breakT).add(st.battle).add(st.goal).add(st.fill);
     for (const p of st.players) {
       if (!p) { h.add(-1); continue; }
       const s = p.s;
@@ -589,7 +591,7 @@ export class DuelWorld {
   private battle(dt: number): void {
     const st = this.state;
     if (st.won < 0) {
-      const side = st.score[0] >= BATTLE.goal ? 0 : st.score[1] >= BATTLE.goal ? 1 : -1;
+      const side = st.score[0] >= st.goal ? 0 : st.score[1] >= st.goal ? 1 : -1;
       if (side < 0) return;
       st.won = side;
       st.breakT = BATTLE.breakFor;

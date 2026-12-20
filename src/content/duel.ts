@@ -177,16 +177,31 @@ export const ARENA = {
 /** How many pilots one arena takes (the room's seats), and at most on one side. */
 export const MAX_PILOTS = 8;
 export const SIDE_MAX = 4;
-/** Places for bots after the pilots' seats: they keep each side at its fill. */
-export const BOT_SLOTS = 6;
+/** Places for bots after the pilots' seats, half a side: they keep each side at its fill. */
+export const BOT_SLOTS = 8;
 /** Every ship place in a battle: the pilots' seats, then the bots'. */
 export const SHIP_SLOTS = MAX_PILOTS + BOT_SLOTS;
 /** Bots keep each side at this many ships: alone you fly with two and against three. */
 export const ARENA_FILL = 3;
+
+/** What a battle's creator chooses: bots fill each side to `fill` ships (0: no bots), and the points that win. */
+export interface BattleSettings { fill: number; goal: number }
+export const FILL_CHOICES = [0, 2, 3, 4] as const;
+export const GOAL_CHOICES = [10, 20, 30] as const;
+export const DEFAULT_SETTINGS: BattleSettings = { fill: ARENA_FILL, goal: 20 };
+/** Settings from the wire or a link, held to the choices on offer. */
+export function cleanSettings(x: unknown): BattleSettings {
+  const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
+  const fill = (FILL_CHOICES as readonly number[]).includes(Number(o.fill)) ? Number(o.fill) : DEFAULT_SETTINGS.fill;
+  const goal = (GOAL_CHOICES as readonly number[]).includes(Number(o.goal)) ? Number(o.goal) : DEFAULT_SETTINGS.goal;
+  return { fill, goal };
+}
+/** A battle's address: a few letters and digits, easy to read out. */
+export const BATTLE_ID = /^[a-z0-9]{4,12}$/;
 /** How sharp the bots fly (0 to 1). */
 export const ARENA_BOT_SKILL = 0.5;
 
-/** A battle: the first side to `goal` points wins; a kill is a point, and so is every `every` seconds of holding the relay. */
+/** A battle: the first side to its goal (the creator's choice, `BattleSettings`) wins; a kill is a point, and so is every `every` seconds of holding the relay. */
 export const BATTLE = {
   goal: 20,
   /** The relay in the middle: its reach, seconds to take it from neutral, points while held. */

@@ -163,7 +163,7 @@ describe('duel rollback', () => {
     expect(three.desync).toBeNull();
     expect(zero.world.checksum()).toBe(three.world.checksum());
     // two pilots left, one a side, each side kept at three ships: two bots a side
-    expect(zero.world.seats).toEqual([0, 3, 8, 9, 11, 12]);
+    expect(zero.world.seats).toEqual([0, 3, 8, 9, 12, 13]);
   }, 60_000);
 
   it('notices a desync', () => {

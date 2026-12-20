@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ArenaCore, GRACE_MS, LONE_MS, SEATS, SILENT_MS, type Sock } from '../worker/duel';
+import { ArenaCore, GRACE_MS, LIST_TTL, ListCore, LONE_MS, SEATS, SILENT_MS, type Sock } from '../worker/duel';
 
 class Fake implements Sock {
   got: Array<Record<string, unknown>> = [];
@@ -28,7 +28,7 @@ describe('the duel arena', () => {
     expect((st.ships as unknown[])[0]).toBe('o_ambush');
     expect((st.ships as unknown[]).filter(Boolean)).toHaveLength(1);
     expect(a.playing).toBe(true);
-    expect(a.status()).toEqual({ pilots: 1, max: SEATS, armies: ['office', 'custody'], sides: [1, 0], sideMax: 4 });
+    expect(a.status()).toEqual({ pilots: 1, max: SEATS, armies: ['office', 'custody'], sides: [1, 0], sideMax: 4, fill: 3, goal: 20 });
   });
 
   it('drops later pilots into the fight with a hand-over from someone in it', () => {
@@ -138,5 +138,36 @@ describe('the duel arena', () => {
     for (let k = 0; k < 6; k++) join('gutter');
     expect(a.status().armies).toEqual(['gutter', 'office']);
     expect(a.status().sides).toEqual([4, 2]);
+  });
+
+  it('takes its creator’s settings, sends them with the start, and keeps them while it lives', () => {
+    const { a } = arena();
+    const x = new Fake();
+    a.message(x, msg({ t: 'join', army: 'gutter', settings: { fill: 4, goal: 10 } }));
+    expect(x.last('start')).toMatchObject({ fill: 4, goal: 10 });
+    // a later pilot can't change them
+    const y = new Fake();
+    a.message(y, msg({ t: 'join', army: 'office', settings: { fill: 0, goal: 30 } }));
+    expect(a.status()).toMatchObject({ fill: 4, goal: 10 });
+    // nonsense is held to the choices on offer
+    const b = arena(), z = new Fake();
+    b.a.message(z, msg({ t: 'join', army: 'gutter', settings: { fill: 99, goal: -1 } }));
+    expect(b.a.status()).toMatchObject({ fill: 3, goal: 20 });
+  });
+});
+
+describe('the list of open battles', () => {
+  it('lists battles with pilots in, fullest first, and forgets the empty and the silent', () => {
+    let now = 0;
+    const l = new ListCore(() => now);
+    const st = (pilots: number) => ({ pilots, max: 8, armies: null, sides: [pilots, 0] as [number, number], sideMax: 4, fill: 3, goal: 20 });
+    l.report('aaaa', st(1));
+    l.report('bbbb', st(3));
+    l.report('NOPE!', st(2));
+    expect(l.list().map((r) => r.id)).toEqual(['bbbb', 'aaaa']);
+    l.report('bbbb', st(0));
+    expect(l.list().map((r) => r.id)).toEqual(['aaaa']);
+    now += LIST_TTL + 1;
+    expect(l.list()).toEqual([]);
   });
 });
