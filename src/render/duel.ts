@@ -176,6 +176,9 @@ export class DuelView {
   private readonly relay = new Relay();
   private readonly pilots: Array<Pilot | null> = Array.from({ length: SHIP_SLOTS }, () => null);
   private readonly bulwarks: Bulwark[];
+  /** The rock as drawn: a rock between the camera and your ship shrinks away (`cut` 1 drawn, 0 gone) and grows back. */
+  private readonly drawn: Bulwark[] = [];
+  private cut: number[] = [];
   private readonly sys: Systems = { mines: [], burns: [], mineT: 0, ventT: 0, arcT: 0 };
   private readonly eye = new Vector3();
   private readonly glow = glowTexture();
@@ -206,10 +209,26 @@ export class DuelView {
       id: 50_000 + r.id, x: r.x, z: r.z, vx: 0, vz: 0, r: r.r, variant: r.id % 3,
       ax: this.rng.next() - 0.5, ay: this.rng.next() - 0.5, az: this.rng.next() - 0.5, spin: 0.02 + this.rng.next() * 0.05, age: 99, hp: 1, maxHp: 1, pinned: true,
     }));
+    this.drawn = this.bulwarks.map((b) => ({ ...b }));
+    this.cut = this.bulwarks.map(() => 1);
     this.post = new Post(renderer, this.scene, this.rig.camera, tier);
     this.sync();
     const p = world.state.players[me];
     if (p) { this.subject.x = p.s.x; this.subject.z = p.s.z; this.subject.heading = p.s.heading; }
+  }
+
+  /** Rock that would stand between the camera and your ship (or right at the lens) shrinks out of the way. */
+  private clearView(cx: number, cz: number, dt: number): void {
+    const sx = this.subject.x - cx, sz = this.subject.z - cz, len2 = Math.max(1, sx * sx + sz * sz);
+    this.bulwarks.forEach((b, i) => {
+      const bx = b.x - cx, bz = b.z - cz;
+      const t = (bx * sx + bz * sz) / len2;
+      const off = t < 0 ? Math.hypot(bx, bz) : Math.hypot(bx - sx * Math.min(1, t), bz - sz * Math.min(1, t));
+      const block = Math.hypot(bx, bz) < b.r + 12 || (t > -0.15 && t < 1.05 && off < b.r * 1.15 + 2);
+      const k = this.reduceMotion ? 1 : Math.min(1, dt * 7);
+      this.cut[i] = this.cut[i]! + ((block ? 0 : 1) - this.cut[i]!) * k;
+      this.drawn[i]!.r = b.r * this.cut[i]!;
+    });
   }
 
   /** Builds or drops ship models to match who is in which seat (a pilot joins, leaves, or a seat changes hands). */
@@ -338,9 +357,20 @@ export class DuelView {
     this.streaks.end();
     this.fx.update(dt);
 
+    // waiting to respawn: the camera stays where you went down and turns, unhurried, to the ship that did it
+    const mine = st.players[this.me];
+    const by = mine && !mine.alive && mine.lastBy >= 0 ? st.players[mine.lastBy] : null;
+    if (by?.alive && !this.reduceMotion) {
+      const s = this.subject, want = Math.atan2(-(by.s.z - s.z), by.s.x - s.x);
+      let d = want - s.heading;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      s.heading += d * Math.min(1, dt * 1.8);
+      s.yawRate = 0; s.speedFrac = Math.max(0, s.speedFrac - dt);
+    }
     this.rig.update(this.subject, dt, this.reduceMotion);
     const cam = this.rig.camera;
-    this.rocks.update([], this.bulwarks, 1, dt, this.subject.x, this.subject.z);
+    this.clearView(cam.position.x, cam.position.z, dt);
+    this.rocks.update([], this.drawn, 1, dt, this.subject.x, this.subject.z);
     this.arsenal.update(this.sys, dt, cam.position);
     this.fence.update(dt, cam.position);
     this.relay.update(dt, st.relay, st.players[this.me]?.team ?? 0);

@@ -345,7 +345,12 @@ export function startDuel(root: HTMLElement): void {
   let swipeX: number | null = null;
   pickSheet.addEventListener('pointerdown', (e) => { if (!(e.target as HTMLElement).closest('button')) swipeX = e.clientX; });
   pickSheet.addEventListener('pointerup', (e) => { if (swipeX !== null && Math.abs(e.clientX - swipeX) > 40) stepArmy(e.clientX < swipeX ? 1 : -1); swipeX = null; });
+  // Tab held in a fight: the table of pilots (otherwise it shows only while you wait to respawn, and between battles)
+  let tabHeld = false;
+  window.addEventListener('keyup', (e) => { if (e.code === 'Tab') tabHeld = false; });
+  window.addEventListener('blur', () => { tabHeld = false; });
   window.addEventListener('keydown', (e) => {
+    if (e.code === 'Tab' && screen === 'fight' && !menuOpen) { e.preventDefault(); tabHeld = true; return; }
     if (screen !== 'pick') return;
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') stepArmy(-1);
     else if (e.code === 'ArrowRight' || e.code === 'KeyD') stepArmy(1);
@@ -478,7 +483,7 @@ export function startDuel(root: HTMLElement): void {
     const ctl = h('div', 'du-ctl');
     for (const l of touch
       ? [t('Left thumb: steer and throttle'), t('Right thumb: fire · torpedo or mine · roll · reverse')]
-      : [t('W A D or arrows: fly · S: break and turn'), t('Space: fire · F: torpedo or mine · Shift: roll')]) ctl.append(h('span', '', l));
+      : [t('W A D or arrows: fly · S: break and turn'), t('Space: fire · F: torpedo or mine · Shift: roll'), t('Hold Tab: the pilots')]) ctl.append(h('span', '', l));
     const acts = h('div', 'du-acts');
     acts.append(button(t('Back to the fight'), 'ochre', () => openFightMenu(false)));
     if (!practice && battleId) acts.append(button(t('Share this battle'), '', () => share()));
@@ -540,14 +545,14 @@ export function startDuel(root: HTMLElement): void {
       if (e.type === 'kill') {
         const mine = w.state.players[me];
         if (e.p === me) say(t('Destroyed'), e.by !== null ? t('by {p} · back in a moment', { p: pilotName(e.by) }) : t('Back in a moment'), 3.6, 'red');
-        else if (e.by === me) say(t('Kill'), e.streak >= 3 ? t('{n} in a row', { n: e.streak }) : t('{p} · {k} kills', { p: pilotName(e.p), k: mine?.kills ?? 0 }), 2.4, 'ochre');
+        else if (e.by === me) say(t('Kill'), e.streak >= 3 ? t('{n} in a row', { n: e.streak }) : (mine?.kills ?? 0) === 1 ? t('{p} · your first', { p: pilotName(e.p) }) : t('{p} · {k} kills', { p: pilotName(e.p), k: mine?.kills ?? 0 }), 2.4, 'ochre');
       } else if (e.type === 'unlock' && e.p === me) say(t('{ship} unlocked', { ship: shipName(e.ship) }), t(TRAITS[duelShip(e.ship).trait].line), 3.4, 'ochre');
       else if (e.type === 'relay') say(e.side === team ? t('Relay taken') : t('Relay lost'), e.side === team ? t('A point every {s} seconds while you hold it', { s: BATTLE.every }) : t('{a} hold it · take it back', { a: armyName(e.side) }), 3, e.side === team ? 'teal' : 'red');
       else if (e.type === 'won') say(e.side === team ? t('Victory') : t('Defeat'), t('{a} win · next battle in a moment', { a: armyName(e.side) }), BATTLE.breakFor - 0.5, e.side === team ? 'ochre' : 'red');
       else if (e.type === 'battle') { boardAt = -1; brief(w); }
-      else if (e.type === 'cell') say(t(CELL_NAME[e.kind]), t('Salvage cell dropped · follow the marker'), 3, 'teal');
+      else if (e.type === 'cell') say(t(CELL_NAME[e.kind]), t('A pickup is out · follow the marker'), 3, 'teal');
       else if (e.type === 'cellTaken' && e.p === me) say(t(CELL_NAME[e.kind]), t('Yours'), 1.6, 'teal');
-      else if (e.type === 'leave' && e.p !== me && !DuelWorld.isBot(e.p)) say(t('{p} left', { p: pilotName(e.p) }), '', 2, '');
+      else if (e.type === 'leave' && !practice && e.p !== me && !DuelWorld.isBot(e.p)) say(t('{p} left', { p: pilotName(e.p) }), '', 2, '');
     }
   }
 
@@ -596,6 +601,8 @@ export function startDuel(root: HTMLElement): void {
       [...host.children].forEach((pip, k) => { pip.classList.toggle('on', k < have); (pip as HTMLElement).style.setProperty('--p', k === have ? fill.toFixed(2) : '0'); });
     }
     hud.classList.toggle('dead', !mine.alive);
+    // the table only when there's time to read it: waiting to respawn, between battles, the first seconds, or Tab held
+    board.classList.toggle('on', !mine.alive || st.won >= 0 || steps < 6 * 60 || tabHeld);
     hud.classList.toggle('low', mine.alive && mine.hull / d.hull < 0.34);
     if (!mine.alive) { note2.textContent = t('Back in {s}', { s: Math.max(1, Math.ceil(mine.respawn)) }); noteT = Math.max(noteT, 0.2); }
     if (st.won >= 0) { note2.textContent = t('{a} win · next battle in {s}', { a: armyName(st.won), s: Math.max(1, Math.ceil(st.breakT)) }); noteT = Math.max(noteT, 0.2); }
@@ -628,7 +635,7 @@ export function startDuel(root: HTMLElement): void {
     // the others: enemies a red bracket (or a chevron at the edge), friends a small steel-blue mark, a ghosted enemy nothing
     st.players.forEach((q, i) => {
       const mk = markers[i]!;
-      if (i === me || !q || !q.alive || !mine.alive || (q.ghost > 0 && q.team !== team)) { mk.className = 'du-foe'; return; }
+      if (i === me || !q || !q.alive || (!mine.alive && i !== mine.lastBy) || (q.ghost > 0 && q.team !== team)) { mk.className = 'du-foe'; return; }
       place(mk, q.team === team ? 'du-foe ally' : 'du-foe', q.s.x, q.s.z, q.team === team && Math.hypot(q.s.x - mine.s.x, q.s.z - mine.s.z) > 160);
     });
     // the relay, and a cell while one is out, when they're far: a chevron at the edge
