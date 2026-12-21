@@ -1,15 +1,16 @@
 import {
-  AdditiveBlending, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, RingGeometry, Scene, Vector3, type WebGLRenderer,
+  AdditiveBlending, CircleGeometry, Color, CylinderGeometry, type Material, MeshStandardMaterial, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, RingGeometry, Scene, Vector3, type WebGLRenderer,
 } from 'three';
-import { ARENA, BATTLE, DUEL_SHIPS, duelShip, SHIP_SLOTS, type DuelShip, type DuelShipId } from '../content/duel';
+import { ARENA, DUEL_SHIPS, GATE, duelShip, SHIP_SLOTS, type DuelShip, type DuelShipId } from '../content/duel';
 import { spawnAlien, type Alien, type Faction, type Shot } from '../sim/enemies';
 import { Rng } from '../sim/rng';
 import { newShip, topSpeed, type ShipState } from '../sim/ship';
 import type { Systems } from '../sim/arsenal';
 import type { Bulwark } from '../sim/field';
-import { duelBuild, type DuelEvent, type DuelWorld } from '../sim/duel/world';
+import { bladeAngle, duelBuild, gateFace, gateX, turretAt, type DuelEvent, type DuelGate, type DuelWorld } from '../sim/duel/world';
 import type { Bolt, Torpedo } from '../sim/weapons';
 import { ArsenalView } from './arsenal';
+import { buildLane, materials } from './breakout';
 import { CameraRig, type CameraSubject } from './camera';
 import { EnemyView } from './enemies';
 import { Environment } from './environment';
@@ -115,52 +116,94 @@ class Fence {
   }
 }
 
-/** The relay in the middle: a ring on the plane at its reach, a column of light over it, and an arc that fills as a
- *  side takes it. Your side's colour is steel blue (your hand), the enemy's red (threat), nobody's teal (information),
- *  contested dull gold (caution). */
-const RELAY_COLOUR = { mine: new Color('#86A9D1'), theirs: new Color('#C94A3F'), none: new Color('#39AEB7'), both: new Color('#C9AB66') };
-class Relay {
+/** A side's colours: yours steel blue (your hand), theirs red (threat). Past 1 for the bloom. */
+const SIDE_COLOUR = { mine: new Color('#86A9D1'), theirs: new Color('#C94A3F') };
+/** The ring as built once (render/breakout.ts): each gate is a copy sharing its geometry. */
+let laneModel: Group | null = null;
+
+/**
+ * A side's jump gate (docs/DUEL.md, Gate War): the game's own ring standing upright across the x axis at `gateX`, its
+ * throat a faint skin in the side's colour, three blades turning in it (`bladeAngle`, the same sweep the sim checks), and
+ * two turrets on the ring. When the throat is shut after a breach the skin fills bright and the blades stand still.
+ */
+class GateView {
   readonly root = new Group();
-  private readonly ringMat = new MeshBasicMaterial({ blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false, side: DoubleSide });
-  private readonly arcMat = new MeshBasicMaterial({ blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false, side: DoubleSide });
-  private readonly beamMat = new MeshBasicMaterial({ blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false, opacity: 0.35 });
-  private readonly arc: Mesh;
-  private shown = -2;
+  private readonly skinMat = new MeshBasicMaterial({ blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false, side: DoubleSide, opacity: 0.12 });
+  private readonly edgeMat = new MeshBasicMaterial({ blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false, side: DoubleSide, opacity: 0.85 });
+  private readonly bladeMat: Material;
+  private readonly blades: Group[] = [];
+  readonly turrets: Group[] = [];
+  private readonly lamps: MeshBasicMaterial[] = [];
   private t = 0;
+  private hitT = 0;
 
-  constructor() {
-    const r = BATTLE.relayR;
-    const ring = new Mesh(new RingGeometry(r - 0.22, r + 0.22, 128), this.ringMat);
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = -0.6;
-    this.arc = new Mesh(new RingGeometry(r + 0.7, r + 1.5, 128, 1, 0, 0.001), this.arcMat);
-    this.arc.rotation.x = -Math.PI / 2;
-    this.arc.position.y = -0.6;
-    // the column: tall and thin, brightest at the foot
-    const beam = new Mesh(new CylinderGeometry(0.5, 1.4, 90, 12, 1, true), this.beamMat);
-    beam.position.y = 44;
-    const core = new Mesh(new CylinderGeometry(0.18, 0.4, 90, 8, 1, true), this.arcMat);
-    core.position.y = 44;
-    this.root.add(ring, this.arc, beam, core);
-  }
-
-  update(dt: number, relay: { bal: number; owner: number; in: number }, team: number): void {
-    this.t += dt;
-    const owner = relay.owner, toMine = team === 0 ? -relay.bal : relay.bal;
-    const c = relay.in === 2 ? RELAY_COLOUR.both : owner < 0 ? RELAY_COLOUR.none : owner === team ? RELAY_COLOUR.mine : RELAY_COLOUR.theirs;
-    const pulse = relay.in === 2 ? 0.75 + 0.25 * Math.sin(this.t * 6) : 0.9 + 0.1 * Math.sin(this.t * 1.6);
-    this.ringMat.color.copy(c).multiplyScalar(2.2 * pulse);
-    this.beamMat.color.copy(c).multiplyScalar(1.4 * pulse);
-    // the arc: how far it leans each way, in that side's colour
-    const lean = Math.round(Math.abs(toMine) * 100) / 100;
-    this.arcMat.color.copy(toMine >= 0 ? RELAY_COLOUR.mine : RELAY_COLOUR.theirs).multiplyScalar(2.6);
-    if (lean !== this.shown) {
-      this.shown = lean;
-      const r = BATTLE.relayR;
-      this.arc.geometry.dispose();
-      this.arc.geometry = new RingGeometry(r + 0.7, r + 1.5, 128, 1, Math.PI / 2, Math.max(0.001, lean * Math.PI * 2));
+  constructor(readonly side: number) {
+    laneModel ??= buildLane();
+    const ring = laneModel.clone();
+    ring.scale.setScalar(GATE.scale);
+    ring.rotation.z = -Math.PI / 2;
+    this.root.add(ring);
+    this.root.position.set(gateX(side), 0, 0);
+    // the skin across the throat: a disc facing along x
+    const skin = new Mesh(new CircleGeometry(GATE.throat, 48).rotateY(Math.PI / 2), this.skinMat);
+    skin.renderOrder = 2;
+    this.root.add(skin);
+    // the blades: each a wedge from the open middle to the throat's rim, as wide as the sweep the sim checks, with a lit edge
+    const base = materials().dark as MeshStandardMaterial;
+    this.bladeMat = base.clone();
+    (this.bladeMat as MeshStandardMaterial).side = DoubleSide;
+    const r0 = GATE.throat * GATE.bladeOpen, r1 = GATE.throat;
+    const wedge = new RingGeometry(r0, r1, 1, 1, -GATE.bladeArc, GATE.bladeArc * 2).rotateY(-Math.PI / 2);
+    const edge = new RingGeometry(r1 - 0.35, r1 + 0.05, 1, 1, -GATE.bladeArc, GATE.bladeArc * 2).rotateY(-Math.PI / 2);
+    const tip = new RingGeometry(r0 - 0.05, r0 + 0.3, 1, 1, -GATE.bladeArc, GATE.bladeArc * 2).rotateY(-Math.PI / 2);
+    for (let k = 0; k < GATE.blades; k++) {
+      const g = new Group();
+      g.add(new Mesh(wedge, this.bladeMat), new Mesh(edge, this.edgeMat), new Mesh(tip, this.edgeMat));
+      this.blades.push(g);
+      this.root.add(g);
+    }
+    // the turrets: a squat housing on the ring with a lamp and a barrel to the field
+    const face = gateFace(side);
+    for (let k = 0; k < 2; k++) {
+      const at = turretAt(side, k), g = new Group();
+      g.position.set(at.x - gateX(side), 0, at.z);
+      const lamp = new MeshBasicMaterial({ toneMapped: false, fog: false });
+      this.lamps.push(lamp);
+      const body = new Mesh(new CylinderGeometry(1.1, 1.4, 1.2, 10), materials().slate);
+      const barrel = new Mesh(new CylinderGeometry(0.22, 0.28, 2.4, 8), materials().dark);
+      barrel.rotation.z = Math.PI / 2;
+      barrel.position.set(face * 1.4, 0.2, 0);
+      const eye = new Mesh(new CylinderGeometry(0.5, 0.5, 0.15, 10), lamp);
+      eye.position.y = 0.7;
+      g.add(body, barrel, eye);
+      this.turrets.push(g);
+      this.root.add(g);
     }
   }
+
+  update(dt: number, gate: DuelGate, tick: number, alpha: number, mine: boolean): void {
+    this.t += dt;
+    this.hitT = Math.max(0, this.hitT - dt);
+    const c = mine ? SIDE_COLOUR.mine : SIDE_COLOUR.theirs;
+    const shut = gate.shut > 0;
+    const pulse = shut ? 0.8 + 0.2 * Math.sin(this.t * 5) : 0.9 + 0.1 * Math.sin(this.t * 1.4);
+    this.skinMat.color.copy(c).multiplyScalar((shut ? 2.6 : 1.2) * pulse + this.hitT * 6);
+    this.skinMat.opacity = shut ? 0.42 : 0.12;
+    this.edgeMat.color.copy(c).multiplyScalar(2.4 * pulse);
+    // shut: the blades fan out to cover the throat and stand still
+    const at = tick + alpha;
+    this.blades.forEach((g, k) => {
+      g.rotation.x = shut ? [0, Math.PI, Math.PI / 2][k % 3]! : bladeAngle(this.side, k, at);
+    });
+    gate.turrets.forEach((tu, k) => {
+      const g = this.turrets[k]!;
+      g.visible = tu.down <= 0;
+      this.lamps[k]!.color.copy(c).multiplyScalar(tu.cd > GATE.turretEvery - 0.12 ? 3.4 : 1.6);
+    });
+  }
+
+  /** A hit on the ring: the skin flares a moment. */
+  flare(): void { this.hitT = 0.15; }
 }
 
 export class DuelView {
@@ -173,7 +216,7 @@ export class DuelView {
   private readonly enemies: EnemyView;
   private readonly arsenal: ArsenalView;
   private readonly fence: Fence;
-  private readonly relay = new Relay();
+  private readonly gates = [new GateView(0), new GateView(1)];
   private readonly pilots: Array<Pilot | null> = Array.from({ length: SHIP_SLOTS }, () => null);
   private readonly bulwarks: Bulwark[];
   /** The rock as drawn: a rock between the camera and your ship shrinks away (`cut` 1 drawn, 0 gone) and grows back. */
@@ -203,7 +246,7 @@ export class DuelView {
     this.enemies.fx = this.fx;
     this.arsenal = new ArsenalView(this.scene);
     this.fence = new Fence(world.arena.radius, ARENA.sentinels);
-    this.scene.add(this.fence.root, this.relay.root);
+    this.scene.add(this.fence.root, ...this.gates.map((g) => g.root));
     this.rng = new Rng(world.arena.seed);
     this.bulwarks = world.arena.rocks.map((r) => ({
       id: 50_000 + r.id, x: r.x, z: r.z, vx: 0, vz: 0, r: r.r, variant: r.id % 3,
@@ -293,7 +336,21 @@ export class DuelView {
         const d = duelShip(st.players[e.p]?.ship ?? this.pilots[e.p]?.ship ?? 'c_patrol');
         this.fx.explode(e.x, 0, e.z, d.r * 1.3, TINT[factionOf(d)], 'metal');
       } else if (e.type === 'rockHit') this.fx.flash(e.x, 0.3, e.z, 0.5, [2.4, 1.8, 1.2], 0.08);
-      else if (e.type === 'fenceHit') this.fx.flash(e.x, 0, e.z, 2.4, [FENCE.r, FENCE.g, FENCE.b], 0.22);
+      else if (e.type === 'gateHit') {
+        this.gates[e.side]?.flare();
+        this.fx.flash(e.x, 0.3, e.z, e.dmg > 4 ? 2.2 : 1.1, [2.6, 2.2, 1.6], 0.14);
+        if (e.dmg > 4) this.fx.burst(e.x, 0.3, e.z, 10, [3, 2, 1], 14);
+      } else if (e.type === 'turretShot') {
+        const at = turretAt(e.side, e.k);
+        this.fx.flash(at.x + gateFace(e.side) * 2.6, 0.2, at.z, 0.9, [2.6, 1.6, 1.4], 0.1);
+      } else if (e.type === 'blade') {
+        this.fx.flash(e.x, 0.3, e.z, 2, [3, 2.2, 1.2], 0.16);
+        this.fx.burst(e.x, 0.3, e.z, 16, [3, 2.2, 1.2], 18);
+      } else if (e.type === 'breach') {
+        const gx = gateX(e.side);
+        this.fx.ring(gx, 0, 0, GATE.throat * 1.4, [1.2, 2.4, 3], 0.6);
+        this.fx.light(gx, 2, 0, [1.2, 2.2, 3], 8, 0.5);
+      } else if (e.type === 'fenceHit') this.fx.flash(e.x, 0, e.z, 2.4, [FENCE.r, FENCE.g, FENCE.b], 0.22);
     }
   }
 
@@ -348,6 +405,10 @@ export class DuelView {
       this.sys.mines.push(...p.sys.mines);
     });
     if (n) this.eye.multiplyScalar(1 / n);
+    // the gates' turret bolts, in their army's fire
+    st.gates.forEach((g, side) => {
+      for (const b of g.bolts) shots.push({ id: 0, x: b.x, y: 0, z: b.z, vx: b.vx, vy: 0, vz: b.vz, life: b.life, r: 0.36, faction: st.armies[side]!, hp: 0, seek: 0, split: 0 });
+    });
 
     this.streaks.begin();
     this.weapons.update(lances, torps, 1, this.fx, dt, this.time);
@@ -373,7 +434,8 @@ export class DuelView {
     this.rocks.update([], this.drawn, 1, dt, this.subject.x, this.subject.z);
     this.arsenal.update(this.sys, dt, cam.position);
     this.fence.update(dt, cam.position);
-    this.relay.update(dt, st.relay, st.players[this.me]?.team ?? 0);
+    const team = st.players[this.me]?.team ?? 0;
+    this.gates.forEach((g, side) => g.update(dt, st.gates[side as 0 | 1], st.tick, alpha, side === team));
     this.env.update(cam, this.subject.x, this.subject.z, 0, 0, dt);
     this.env.belt.group.visible = false; // the far belt would line up with the fence and read as rock on it
     if (!this.post.render(dt)) this.renderer.render(this.scene, cam);
