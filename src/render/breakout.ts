@@ -145,7 +145,7 @@ function spire(k: Kit, rnd: () => number, a: number, r0: number, h: number): voi
 }
 
 /** The gate: a dark armoured ring of riveted plate lying in the flight plane, teal light strips along its inner edge, spires on top, buttressed on heavy bases. Units are metres. */
-function buildLane(): Group {
+export function buildLane(): Group {
   const k = new Kit(), rnd = seeded(7731);
   const IN = 17.2, OUT = 22.4, TOP = 1.7, BOT = -2.1, N = 32, STEP = TAU / N;
   // the body: thirty-two plates round, with the seams showing, raised panels, an inner lip that carries the lights

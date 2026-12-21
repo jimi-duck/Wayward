@@ -102,21 +102,21 @@
 .du-rack i { --p: 0; flex: 0 0 18px; height: 6px; background: linear-gradient(90deg, rgba(var(--blue-rgb), .55) calc(var(--p) * 100%), rgba(var(--ink-rgb), .14) 0); }
 .du-rack i.on { background: var(--blue); }
 
-/* top right: the two sides' points, the relay, the table */
-.du-teams { display: grid; gap: 2px; justify-items: end; }
-.du-team { display: flex; gap: 12px; align-items: baseline; font: 600 12px/1.2 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; }
-.du-team b { font: 700 24px/1 var(--font-head); letter-spacing: .04em; min-width: 30px; text-align: right; }
-.du-team.mine span, .du-team.mine b { color: var(--blue-hi); }
-.du-team.theirs span, .du-team.theirs b { color: var(--alert-text); }
+/* top right: the two gates (yours first), each a name, its hull and the breaches against it; then the table */
+.du-gates { display: grid; gap: 6px; justify-items: end; }
+.du-gate { display: grid; grid-template-columns: auto auto; gap: 4px 10px; align-items: center; justify-items: end; font: 600 11px/1 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; }
+.du-gate .du-meter { width: 150px; grid-column: 1 / -1; height: 7px; }
+.du-gate .du-meter i { transform-origin: 100% 50%; }
+.du-gate.mine { color: var(--blue-hi); }
+.du-gate.mine .du-meter i { background: var(--blue); }
+.du-gate.theirs { color: var(--alert-text); }
+.du-gate.theirs .du-meter i { background: var(--alert); }
+.du-gate.alarm.mine .du-meter { box-shadow: 0 0 0 1px var(--caution); }
+.du-gate .du-shut { color: var(--teal-bright); }
+.du-pips { display: flex; gap: 3px; }
+.du-pips i { width: 10px; height: 10px; border: 1.5px solid currentColor; transform: rotate(45deg) scale(.75); }
+.du-pips i.on { background: currentColor; }
 .du-goal { font: 600 10px/1 var(--font-rail); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); }
-.du-relay { display: grid; gap: 4px; justify-items: end; font: 600 11px/1 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; color: var(--teal-bright); }
-.du-relay .du-meter { width: 110px; }
-.du-relay .du-meter i { transform-origin: 100% 50%; }
-.du-relay .du-meter i.mine { background: var(--blue); }
-.du-relay .du-meter i.theirs { background: var(--alert); }
-.du-relay.mine { color: var(--blue-hi); }
-.du-relay.theirs { color: var(--alert-text); }
-.du-relay.both { color: var(--caution); }
 .du-hud.dead .du-hp { opacity: .35; }
 .du-side { position: absolute; right: max(40px, var(--safe-r)); top: max(32px, var(--safe-t)); display: grid; gap: 8px; justify-items: end; z-index: 1; }
 .du-board { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; min-width: 150px; opacity: 0; transition: opacity .25s; }
@@ -142,12 +142,12 @@
 .du-foe.ally::before { left: -5px; top: -16px; width: 8px; height: 8px; border: 0; background: var(--blue); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); opacity: .9; }
 .du-foe.ally.edge::before { left: -7px; top: -6px; width: 0; height: 0; background: none; border: 6px solid transparent; border-left: 10px solid var(--blue); border-right: 0; clip-path: none; }
 /* the relay (teal, or its holder's colour) and a salvage cell (teal): a ring over it, a chevron at the edge */
-.du-foe.du-rm::before, .du-foe.du-cm::before { left: -9px; top: -9px; width: 14px; height: 14px; border: 2px solid var(--teal); border-radius: 50%; clip-path: none; }
-.du-foe.du-rm.mine::before { border-color: var(--blue); }
-.du-foe.du-rm.theirs::before { border-color: var(--alert); }
-.du-foe.du-rm.edge::before, .du-foe.du-cm.edge::before { left: -10px; top: -9px; width: 0; height: 0; border-radius: 0; border: 9px solid transparent; border-left: 14px solid var(--teal); border-right: 0; }
-.du-foe.du-rm.mine.edge::before { border-left-color: var(--blue); }
-.du-foe.du-rm.theirs.edge::before { border-left-color: var(--alert); }
+.du-foe.du-gm::before, .du-foe.du-cm::before { left: -9px; top: -9px; width: 14px; height: 14px; border: 2px solid var(--teal); border-radius: 50%; clip-path: none; }
+.du-foe.du-gm.mine::before { border-color: var(--blue); }
+.du-foe.du-gm.theirs::before { border-color: var(--alert); }
+.du-foe.du-gm.edge::before, .du-foe.du-cm.edge::before { left: -10px; top: -9px; width: 0; height: 0; border-radius: 0; border: 9px solid transparent; border-left: 14px solid var(--teal); border-right: 0; }
+.du-foe.du-gm.mine.edge::before { border-left-color: var(--blue); }
+.du-foe.du-gm.theirs.edge::before { border-left-color: var(--alert); }
 .du-final li.ally b { color: var(--blue-hi); }
 .du-final li.foe b { color: var(--alert-text); }
 
@@ -186,7 +186,8 @@
   .du-board { min-width: 120px; }
   .du-board li { font-size: 10px; }
   .du-board { display: none; }
-  .du-team b { font-size: 18px; }
+  .du-gate .du-meter { width: 110px; }
+  .du-gate { font-size: 10px; }
   .du-next { font-size: 9px; }
   .du-ladder .du-rung { padding: 6px 8px; min-height: 40px; }
   .du-list { max-height: 34vh; }

@@ -3,8 +3,8 @@ import type { Stats } from '../sim/stats';
 // ── the Duel: two armies ───────────────────────────────────────────────────
 // A battle between two of the game's factions (owner, 20 December 2026: "almost
 // Star Wars Battlefront"). Each army flies a ladder of three of its own hulls:
-// everyone starts in the first, and points in the battle (kills, the relay)
-// open the next two. No upgrades: the ship is the build. The models are the
+// everyone starts in the first, and points in the battle (kills, hits on the
+// enemy gate, breaches) open the next two. No upgrades: the ship is the build. The models are the
 // factions' own (render/enemies.ts) and the rules in sim/duel/ fly them with
 // the player's flight model and guns (sim/ship.ts, sim/weapons.ts). Numbers
 // come from `npm run pilot:duel` (docs/BALANCE-DUEL.md).
@@ -105,7 +105,7 @@ export const DUEL_SHIPS: readonly DuelShip[] = [
   {
     id: 'o_ambush', army: 'office', tier: 0, name: 'Ambush fighter', kind: 'scout', line: 'Rolls out of sight. Strike, roll, strike again.',
     r: 1.5, hull: 26, shield: 6, second: 'torpedo', trait: 'ghost',
-    stats: { topSpeed: 1.2, accel: 1.25, turn: 1.25, laserDamage: 1.25, laserCooldown: 0.22, rollCooldown: 0.8, torpedoes: true, torpRack: 1, torpReload: 5 },
+    stats: { topSpeed: 1.2, accel: 1.25, turn: 1.25, laserDamage: 1.25, laserCooldown: 0.22, rollCooldown: 0.8, torpedoes: true, torpRack: 2, torpReload: 5 },
     bars: { speed: 4, handling: 4, armour: 1, firepower: 3 },
   },
   {
@@ -116,7 +116,7 @@ export const DUEL_SHIPS: readonly DuelShip[] = [
   },
   {
     id: 'o_plasma', army: 'office', tier: 2, name: 'Plasma cruiser', kind: 'warbird', line: 'Slow plasma bolts that bend onto their target and hit hard.',
-    r: 2.6, hull: 44, shield: 9, second: 'torpedo', trait: 'plasma',
+    r: 2.3, hull: 44, shield: 9, second: 'torpedo', trait: 'plasma',
     stats: { topSpeed: 0.86, accel: 0.85, turn: 0.8, laserHoming: 2.6, laserDamage: 2.4, laserCooldown: 0.48, laserSpeed: 70, laserLife: 2, bankShot: 14, torpedoes: true, torpRack: 2, torpReload: 5 },
     bars: { speed: 2, handling: 2, armour: 4, firepower: 5 },
   },
@@ -161,8 +161,8 @@ export const ARMIES: Record<ArmyId, Army> = {
 export const ARMY_ORDER: readonly ArmyId[] = ['custody', 'gutter', 'office', 'thren'];
 export const isArmy = (x: unknown): x is ArmyId => typeof x === 'string' && (ARMY_ORDER as readonly string[]).includes(x);
 
-/** Points in a battle (kills, and a share of every relay capture) that open the next ship on the ladder. */
-export const UNLOCK = [0, 4, 9] as const;
+/** Points in a battle (kills, turrets, gate damage, breaches) that open the next ship on the ladder. */
+export const UNLOCK = [0, 5, 12] as const;
 /** The ship a pilot with these points flies. */
 export function shipFor(army: ArmyId, points: number): DuelShipId {
   const tier = points >= UNLOCK[2] ? 2 : points >= UNLOCK[1] ? 1 : 0;
@@ -180,12 +180,12 @@ export function armiesOf(ships: ReadonlyArray<DuelShipId | null | undefined>): [
 
 /** A few words on what the battle is about, by who is in it (either way round). */
 export const BRIEFS: Record<string, string> = {
-  'custody/gutter': 'A Gutter crew jumped a Custody relay. Custody want it back. Hold it, or break their ships.',
-  'custody/office': 'The Office wants Custody’s relay codes. Custody aren’t handing them over.',
-  'gutter/office': 'The Office pays the Gutter to stay off its lanes. This relay says they haven’t.',
-  'custody/thren': 'A Thren swarm has found the relay’s Cyrite. Custody hold the line, or the lane goes dark.',
-  'gutter/thren': 'The Gutter hauled Cyrite past a Thren nest. The swarm followed them to the relay.',
-  'office/thren': 'The Office tried to steer a Thren swarm with a relay. It has stopped listening.',
+  'custody/gutter': 'The Gutter want Custody’s gate for a smuggling lane. Custody want theirs shut for good. Break their gate first.',
+  'custody/office': 'The Office wants both gates on its books. Custody won’t sign. Whoever holds a gate holds the lane.',
+  'gutter/office': 'The Office pays the Gutter to stay off its lanes. Their gate says they haven’t. Take it from them.',
+  'custody/thren': 'A Thren swarm is growing through a jump gate. Custody shut it, or the lane is theirs.',
+  'gutter/thren': 'The Gutter hauled Cyrite past a Thren nest. Now the swarm has a gate of its own.',
+  'office/thren': 'The Office tried to steer a Thren swarm through a gate. It came out the other side.',
 };
 export const briefFor = (a: ArmyId, b: ArmyId): string => BRIEFS[[a, b].sort().join('/')] ?? '';
 
@@ -210,11 +210,13 @@ export const SHIP_SLOTS = MAX_PILOTS + BOT_SLOTS;
 /** Bots keep each side at this many ships: alone you fly with two and against three. */
 export const ARENA_FILL = 3;
 
-/** What a battle's creator chooses: bots fill each side to `fill` ships (0: no bots), and the points that win. */
+/** What a battle's creator chooses: bots fill each side to `fill` ships (0: no bots), and `goal`, each gate's strength
+ *  (its hull points: a short, standard or long battle). */
 export interface BattleSettings { fill: number; goal: number }
 export const FILL_CHOICES = [0, 2, 3, 4] as const;
-export const GOAL_CHOICES = [10, 20, 30] as const;
-export const DEFAULT_SETTINGS: BattleSettings = { fill: ARENA_FILL, goal: 20 };
+export const GOAL_CHOICES = [350, 600, 900] as const;
+export const GOAL_NAME: Record<number, string> = { 350: 'Short', 600: 'Standard', 900: 'Long' };
+export const DEFAULT_SETTINGS: BattleSettings = { fill: ARENA_FILL, goal: 600 };
 /** Settings from the wire or a link, held to the choices on offer. */
 export function cleanSettings(x: unknown): BattleSettings {
   const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
@@ -227,23 +229,50 @@ export const BATTLE_ID = /^[a-z0-9]{4,12}$/;
 /** How sharp the bots fly (0 to 1). */
 export const ARENA_BOT_SKILL = 0.5;
 
-/** A battle: the first side to its goal (the creator's choice, `BattleSettings`) wins; a kill is a point, and so is every `every` seconds of holding the relay. */
+/** A battle (owner, 21 December 2026): each army holds a jump gate at its end of the field and every ship arrives
+ *  through its own. A side wins by wearing the enemy gate down to nothing, or by flying `breaches` ships through it. */
 export const BATTLE = {
-  goal: 20,
-  /** The relay in the middle: its reach, seconds to take it from neutral, points while held. */
-  relayR: 20, capture: 6, every: 15,
-  /** Points to the pilots of a side that takes the relay (towards their next ship). */
-  capturePoints: 2,
-  /** Seconds between battles: the result, then everyone back to their side's spawn in their first ship. */
+  /** Each gate's hull points unless the creator chose otherwise (GOAL_CHOICES). */
+  goal: 600,
+  /** Ships through the enemy gate that win the battle. */
+  breaches: 3,
+  /** Points towards your next ship: a kill 1, a turret 2, a breach 3, and 1 for every `gatePoint` of damage to the gate. */
+  turretPoints: 2, breachPoints: 3, gatePoint: 100,
+  /** Seconds between battles: the result, then everyone back through their own gate in their first ship. */
   breakFor: 9,
+};
+
+/** The gates. Side 0's stands at -x, side 1's at +x, each facing the middle. In the flight plane a gate is its throat
+ *  (open water `throat` either side of the axis) between two posts (the ring's body where it meets the plane). Lances
+ *  barely mark it; torpedoes and mines bite. Turrets on the ring fire at enemies near; they can be shot out and come
+ *  back. Blades turn in the ring, covering the outer part of the throat in turn: only the middle is always open. */
+export const GATE = {
+  x: 195,
+  /** The ring is the game's own jump gate at this scale (render/breakout.ts buildLane). */
+  scale: 0.55,
+  throat: 8.6, postZ: 10.2, postR: 1.9,
+  /** Damage to the gate: lances by this much, torpedoes and mines by this much. */
+  laserMult: 0.8, blastMult: 3,
+  /** Turrets: where on the ring (z either side, x towards the field), hull, reach, rate, bolt, and the rebuild. */
+  turretZ: 13.5, turretX: 2.5, turretHp: 26, turretRange: 105, turretEvery: 0.9, turretDamage: 1.6, turretSpeed: 85, turretLife: 1.5,
+  turretRebuild: 30,
+  /** Blades: how many, how fast they turn (radians a second), the share of the throat they leave open in the middle, how
+   *  wide each blade sweeps (radians either side of lying flat in the plane), and what a touch costs. */
+  blades: 3, bladeSpin: 1.1, bladeOpen: 0.2, bladeArc: 0.3, bladeDamage: 16,
+  /** After a breach the blades close the whole throat for this long. */
+  shutFor: 18,
+  /** Spawns: this many in front of the gate, from `spawnFrom` out, spread across. */
+  spawns: 5, spawnFrom: 22, spawnSpread: 9,
+  /** Enemy ships within this of a gate set off its alarm (the HUD says so). */
+  alarmR: 90,
 };
 
 /** The rules' numbers. */
 export const DUEL = {
   /** Seconds dead before the respawn, and of protection after it (no fire, no damage). */
   respawn: 4, protect: 2,
-  /** A side this many points behind comes back quicker, after this long. */
-  behindBy: 5, respawnBehind: 2.5,
+  /** A side whose gate is this much (a share of full) weaker comes back quicker, after this long. */
+  behindBy: 0.25, respawnBehind: 2.5,
   /** The shield comes back after this long without a hit, at this many points a second. */
   shieldDelay: 4, shieldRate: 2.5,
   /** The Thren's grown hull: hull points a second once the shield is full and nothing has hit it for a while. */

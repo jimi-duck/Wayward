@@ -1,9 +1,9 @@
 # Duel
 
 Online, two armies: battles of up to eight pilots, four a side, fenced by sentinels. Anyone creates a battle, picks
-the bots (off, or two to four a side) and the points to win (10, 20 or 30), and it shows on everyone's list and can be
-shared as a link (see "Step 6"). The first side to the goal wins a battle (a kill is a point, holding the relay in the middle earns more), and
-the next battle starts after a short break. See "Step 5" for the battle; the steps before it built the free-for-all it
+the bots (off, or two to four a side) and how strong the gates are (short, standard, long), and it shows on everyone's list and can be
+shared as a link (see "Step 6"). Each army defends its own jump gate (see "Step 8"): a side wins by wearing the enemy
+gate down or by flying three ships through it, and the next battle starts after a short break. See "Step 5" for the battle; the steps before it built the free-for-all it
 grew out of. The plan is the
 Claude Doc claude.ai/artifact/NxoZrFvucecjos1HmWf3wX. The owner's changes to it (19 December 2026): **no upgrades**
 (each pilot picks a ship from the roster of hulls the game already has, and that is their build); **no same-screen
@@ -24,6 +24,34 @@ nothing started until two people were in the same room and both had pressed Read
 | 5 | Two armies, ladders of ships opened by points, the relay, a bigger arena | Done |
 | 6 | Create and share battles: bots and points chosen, a list of open battles, links | Done |
 | 7 | The Thren as a fourth army; the title entry renamed Battle | Done |
+| 8 | Gate War: each army defends a jump gate (the relay is gone) | Done; title entry still hidden |
+
+## Step 8: Gate War (21 December 2026)
+
+The owner found the relay hollow ("defending the target doesn't make sense") and picked direction C of the ideas doc
+(claude.ai/artifact/KJsUJcV7X3cBsC9mkq2TLe), changed: each army gets a jump gate to defend, reinforcements come
+through it, its health is on screen, and you win by destroying the enemy gate or flying three ships through it. The
+gate defends itself and is hard to fly through.
+
+- **The gate** (`GATE` in `content/duel.ts`, rules in `sim/duel/world.ts`): side 0's stands at -x, side 1's at +x, both
+  facing the middle; every spawn is in front of your own gate. In the flight plane it is a throat (open water
+  `GATE.throat` either side of the axis) between two solid posts. Its hull is the creator's choice (`GOAL_CHOICES`
+  350/600/900, shown Short/Standard/Long). Lances barely mark it (`laserMult`), torpedoes and mines bite (`blastMult`).
+- **Breaches**: crossing the enemy throat from the front. Three blades turn in the ring (`bladeAngle`; only the middle
+  fifth is always open): touching one bounces you back and costs `bladeDamage`. A breach scores, sends you home with
+  protection, and shuts that throat for `shutFor` seconds. `BATTLE.breaches` (3) wins.
+- **Turrets**: two on each ring fire leading bolts at enemies in reach; shot out, they come back after `turretRebuild`.
+- **Points** (open the ladder): a kill 1, a turret 2, a breach 3, and 1 for every `gatePoint` of gate damage.
+- **Bots** (`sim/duel/bot.ts`): one in four defends (`isDefender`); attackers wait for a friend, then either bomb (turret
+  first, then the gate) or line up a breach run and time the blades.
+- **Drawn** (`render/duel.ts` GateView): the game's own jump gate (`buildLane`, exported from `render/breakout.ts`) at
+  `GATE.scale`, upright across the axis, a skin in the side's colour (yours steel blue, theirs red), the blades as dark
+  wedges with lit edges in the same sweep the sim checks, turrets on the ring. A shut throat glows bright.
+- **HUD**: top right, your gate then theirs, each with its hull bar and three breach diamonds; a marker for their gate,
+  and for yours only while enemies are near it; notices for breaches, blades, turrets and "Your gate is under attack".
+
+Balance from `DUEL_SEEDS=12 npm run pilot:duel` ([BALANCE-DUEL.md](BALANCE-DUEL.md)), every seat bot-flown. Not
+measured: people playing it, real networks, phones.
 
 ## Step 7: the Thren, and the name Battle (20 December 2026)
 
