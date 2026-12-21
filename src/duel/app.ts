@@ -122,16 +122,16 @@ export function startDuel(root: HTMLElement): void {
   const nextLine = h('span', 'du-next');
   score.append(nextLine);
   const side = h('div', 'du-side');
-  // the two gates: yours on top, then theirs; each its name (and 'shut' after a breach), its hull, and the breaches against it
+  // the two sides: yours on top, then theirs; each its gate's name (sealed, shut or open), its pylons standing, its lives
   const gatesEl = h('div', 'du-gates');
   const gateRows = [0, 1].map(() => {
-    const row = h('div', 'du-gate'), label = h('span'), pips = h('span', 'du-pips'), meter = h('div', 'du-meter');
+    const row = h('div', 'du-gate'), label = h('span'), lives = h('b', 'du-lives'), pips = h('span', 'du-pips'), meter = h('div', 'du-meter');
     meter.append(h('i'));
-    pips.append(...Array.from({ length: BATTLE.breaches }, () => h('i')));
-    row.append(label, pips, meter);
-    return { row, label, pips, bar: meter.firstElementChild as HTMLElement, key: '' };
+    pips.append(h('i'), h('i'));
+    row.append(label, lives, pips, meter);
+    return { row, label, lives, pips, bar: meter.firstElementChild as HTMLElement, key: '' };
   });
-  const goalLine = h('span', 'du-goal', t('Break their gate, or fly {n} ships through it', { n: BATTLE.breaches }));
+  const goalLine = h('span', 'du-goal', t('A kill takes a life · a run through their gate takes {n}', { n: GATE.runLives }));
   gatesEl.append(gateRows[0]!.row, gateRows[1]!.row, goalLine);
   const board = h('ol', 'du-board');
   const netLine = h('span', 'du-net');
@@ -176,12 +176,12 @@ export function startDuel(root: HTMLElement): void {
 
   // ── the battles: the open ones to join, or a new one to create (or practise offline) ──
   const battleName = (b: BattleInfo): string => (b.armies ? t('{a} v {b}', { a: t(ARMIES[b.armies[0]].name), b: t(ARMIES[b.armies[1]].name) }) : t('Battle {id}', { id: b.id.toUpperCase() }));
-  const settingsLine = (x: BattleSettings): string => t('{g} gates · {bots}', { g: t(GOAL_NAME[x.goal] ?? 'Standard').toLowerCase(), bots: x.fill ? t('bots fill sides to {n}', { n: x.fill }) : t('no bots') });
+  const settingsLine = (x: BattleSettings): string => t('{g} lives · {bots}', { g: x.goal, bots: x.fill ? t('bots fill sides to {n}', { n: x.fill }) : t('no bots') });
   const pilotsLine = (b: BattleInfo): string => (b.pilots === 1 ? t('1 pilot') : t('{n} pilots', { n: b.pilots }));
 
   function drawList(): void {
     const p = panel(t('Battle mode'), t('Battles'), '', 'panel du-pick-p');
-    p.append(h('p', 'du-wait', t('Two armies, a jump gate each, up to four pilots a side. Wear their gate down, or fly three ships through it past its blades. Points open your army’s bigger ships.')));
+    p.append(h('p', 'du-wait', t('Two armies, a jump gate each, up to four pilots a side, and lives for each side. A kill takes one; a run through their gate takes five. Shoot out a pylon to open their gate. Points open your army’s bigger ships.')));
     listEl.className = 'du-list';
     p.append(h('span', 'du-them-l', t('Open battles')), listEl);
     const acts = h('div', 'du-acts');
@@ -248,8 +248,8 @@ export function startDuel(root: HTMLElement): void {
     p.append(
       choice(t('Bots'), settings.fill ? t('Bots keep each side at {n} ships and make way as pilots join', { n: settings.fill }) : t('Only pilots: you’ll wait for someone to join'),
         FILL_CHOICES, settings.fill as (typeof FILL_CHOICES)[number], (v) => (v ? t('{n} a side', { n: v }) : t('Off')), (v) => { settings = { ...settings, fill: v }; }),
-      choice(t('Gates'), t('How much the gates can take: three breaches win whatever you choose'),
-        GOAL_CHOICES, settings.goal as (typeof GOAL_CHOICES)[number], (v) => t(GOAL_NAME[v] ?? 'Standard'), (v) => { settings = { ...settings, goal: v }; }),
+      choice(t('Lives a side'), t('A kill takes one; a run through the enemy gate takes {n}', { n: GATE.runLives }),
+        GOAL_CHOICES, settings.goal as (typeof GOAL_CHOICES)[number], (v) => t('{n} · {name}', { n: v, name: t(GOAL_NAME[v] ?? 'Standard') }), (v) => { settings = { ...settings, goal: v }; }),
     );
     const acts = h('div', 'du-acts');
     acts.append(
@@ -555,16 +555,20 @@ export function startDuel(root: HTMLElement): void {
         if (e.p === me) say(t('Destroyed'), e.by !== null ? t('by {p} · back in a moment', { p: pilotName(e.by) }) : t('Back in a moment'), 3.6, 'red');
         else if (e.by === me) say(t('Kill'), e.streak >= 3 ? t('{n} in a row', { n: e.streak }) : (mine?.kills ?? 0) === 1 ? t('{p} · your first', { p: pilotName(e.p) }) : t('{p} · {k} kills', { p: pilotName(e.p), k: mine?.kills ?? 0 }), 2.4, 'ochre');
       } else if (e.type === 'unlock' && e.p === me) say(t('{ship} unlocked', { ship: shipName(e.ship) }), t(TRAITS[duelShip(e.ship).trait].line), 3.4, 'ochre');
-      else if (e.type === 'breach') {
-        const left = BATTLE.breaches - e.n, ours = e.side !== team;
-        const line = left > 0 ? (left === 1 ? t('One more wins it') : t('{n} more win it', { n: left })) : '';
-        if (e.p === me) say(t('Through their gate'), [t('Breach {n} of {m}', { n: e.n, m: BATTLE.breaches }), line].filter(Boolean).join(' · '), 3, 'ochre');
-        else say(ours ? t('{p} broke through', { p: pilotName(e.p) }) : t('Breach at your gate'), [ours ? t('Their gate shuts a while') : t('{n} of {m}', { n: e.n, m: BATTLE.breaches }), line].filter(Boolean).join(' · '), 2.8, ours ? 'teal' : 'red');
-      } else if (e.type === 'blade' && e.p === me) say(t('Blade'), t('Wait for the gap, then go through the middle'), 2.4, 'red');
+      else if (e.type === 'run') {
+        const ours = e.side !== team;
+        if (e.p === me) say(t('Through their gate'), t('{n} of their lives · back home through yours', { n: GATE.runLives }), 3, 'ochre');
+        else if (ours) say(t('{p} ran their gate', { p: pilotName(e.p) }), t('{n} of their lives · it shuts a while', { n: GATE.runLives }), 2.6, 'teal');
+        else say(t('A run through your gate'), t('{n} lives lost · stop them on the way in', { n: GATE.runLives }), 2.8, 'red');
+      } else if (e.type === 'pylonDown') {
+        const left = w.state.gates[e.side as 0 | 1].pylons.filter((p) => p.hp > 0).length;
+        if (e.side !== team) say(t('Pylon down'), left ? t('Their gate is open · run it through the middle') : t('Both down · back in {s} seconds', { s: GATE.pylonRebuild }), 2.6, 'ochre');
+        else say(t('A pylon of yours is down'), left ? t('Your gate is open to runs') : t('Both down · guard the gate'), 2.6, 'red');
+      } else if (e.type === 'blade' && e.p === me) say(e.sealed ? t('Sealed') : t('Blade'), e.sealed ? t('Shoot out one of their pylons to open it') : t('Wait for the gap, then go through the middle'), 2.4, 'red');
       else if (e.type === 'turretDown' && e.by === me) say(t('Turret down'), t('Back in {s} seconds', { s: GATE.turretRebuild }), 2, 'ochre');
-      else if (e.type === 'gateHit' && e.side === team && e.dmg > 0 && w.time - alarmAt > 14) { alarmAt = w.time; say(t('Your gate is under attack'), t('Get back and defend it'), 2.6, 'red'); }
+      else if (e.type === 'gateHit' && e.side === team && w.time - alarmAt > 14) { alarmAt = w.time; say(t('Your gate is under attack'), t('Get back and defend it'), 2.6, 'red'); }
       else if (e.type === 'won') say(e.side === team ? t('Victory') : t('Defeat'),
-        e.how === 'breach' ? t('{a} flew through · next battle in a moment', { a: armyName(e.side) }) : t('{a} broke the gate · next battle in a moment', { a: armyName(e.side) }),
+        t('{a} broke the gate · next battle in a moment', { a: armyName(e.side) }),
         BATTLE.breakFor - 0.5, e.side === team ? 'ochre' : 'red');
       else if (e.type === 'battle') { boardAt = -1; brief(w); }
       else if (e.type === 'cell') say(t(CELL_NAME[e.kind]), t('A pickup is out · follow the marker'), 3, 'teal');
@@ -625,19 +629,21 @@ export function startDuel(root: HTMLElement): void {
     if (st.won >= 0) { note2.textContent = t('{a} win · next battle in {s}', { a: armyName(st.won), s: Math.max(1, Math.ceil(st.breakT)) }); noteT = Math.max(noteT, 0.2); }
     noteT -= dt;
     if (noteT <= 0) note.classList.remove('on');
-    // the gates: hull, breaches, shut, and the alarm on yours while enemies are near it
+    // the gates: hull, shield pylons, shut, and the alarm on yours while enemies are near it or its pylons
     [team, foe].forEach((sd, k) => {
       const g = st.gates[sd as 0 | 1], row = gateRows[k]!;
       const alarm = sd === team && st.players.some((q) => q && q.alive && q.team !== team && Math.abs(q.s.x - gateX(sd)) + Math.abs(q.s.z) < GATE.alarmR);
-      const key = `${st.armies[sd]}|${g.breaches}|${g.shut > 0}|${alarm}`;
+      const up = g.pylons.map((p) => p.hp > 0);
+      const state = up.every(Boolean) ? t('Sealed') : g.shut > 0 ? t('Shut') : t('Open');
+      const key = `${st.armies[sd]}|${up.join()}|${state}|${alarm}|${g.lives}`;
       if (row.key !== key) {
         row.key = key;
         row.row.className = `du-gate ${sd === team ? 'mine' : 'theirs'}${alarm ? ' alarm' : ''}`;
-        row.label.replaceChildren(sd === team ? t('Your gate') : t('{a} gate', { a: armyName(sd) }));
-        if (g.shut > 0) row.label.append(' · ', h('span', 'du-shut', t('Shut')));
-        [...row.pips.children].forEach((p, n) => p.classList.toggle('on', n < g.breaches));
+        row.label.replaceChildren(sd === team ? t('Your gate') : t('{a} gate', { a: armyName(sd) }), ' · ', h('span', state === t('Open') ? 'du-open' : 'du-shut', state));
+        row.lives.textContent = String(g.lives);
+        [...row.pips.querySelectorAll('i')].forEach((p, n) => p.classList.toggle('on', !!up[n]));
       }
-      row.bar.style.transform = `scaleX(${Math.max(0, g.hp) / Math.max(1, st.goal)})`;
+      row.bar.style.transform = `scaleX(${Math.max(0, g.lives) / Math.max(1, st.goal)})`;
     });
     // the two sides' points, then the table
     if (steps - boardAt >= 15 || boardAt < 0 || steps < boardAt) {

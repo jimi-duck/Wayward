@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ARMIES, BATTLE, DUEL_SHIPS, GATE, UNLOCK, armiesOf, duelShip, shipFor, type DuelShipId } from '../src/content/duel';
+import { ARMIES, BATTLE, DUEL_SHIPS, GATE, UNLOCK, armiesOf, duelShip, fenceAt, shipFor, type DuelShipId } from '../src/content/duel';
 import { dhypot } from '../src/core/dmath';
 import { botControls } from '../src/sim/duel/bot';
-import { bladeAt, DuelWorld, gateFace, gateX, turretAt } from '../src/sim/duel/world';
+import { bladeAt, DuelWorld, gateFace, gateX, pylonAt, sealed, turretAt } from '../src/sim/duel/world';
 
 const IDLE = { turn: 0, thrust: 0, roll: false, brk: false, rollDir: 0 as const, fire: false, torpedo: false };
 const fight = (w: DuelWorld, steps: number, each?: (w: DuelWorld) => void) => {
@@ -51,7 +51,7 @@ describe('the battle', () => {
     fight(w, 60 * 120, (w) => {
       for (const p of w.state.players) {
         if (!p?.alive) continue;
-        expect(dhypot(p.s.x, p.s.z)).toBeLessThanOrEqual(w.arena.radius);
+        expect(fenceAt(p.s.x, p.s.z)).toBeLessThanOrEqual(1.0001);
       }
     });
   });
@@ -59,22 +59,24 @@ describe('the battle', () => {
   it('the fence holds a ship flying straight at it, and stings', () => {
     const w = new DuelWorld(3, ['g_interceptor', null]);
     const p = w.state.players[0]!;
-    p.s.x = 0; p.s.z = -300; p.s.heading = Math.PI / 2;
+    p.s.x = 0; p.s.z = -200; p.s.heading = Math.PI / 2;
     let stung = 0;
     for (let n = 0; n < 600; n++) {
       w.step([{ ...IDLE, thrust: 1 }, null]);
       stung += w.events.filter((e) => e.type === 'fenceHit').length;
       w.events.length = 0;
       const q = w.state.players[0]!;
-      if (q.alive) expect(dhypot(q.s.x, q.s.z)).toBeLessThanOrEqual(w.arena.radius);
+      if (q.alive) expect(fenceAt(q.s.x, q.s.z)).toBeLessThanOrEqual(1.0001);
     }
     expect(stung).toBeGreaterThan(0);
   });
 
-  it('lays out a bigger arena with clear spawns and clear water round each gate', () => {
+  it('lays out a long lane with clear spawns and clear water round each gate and its pylons', () => {
     const w = new DuelWorld(5, ['c_patrol']);
-    expect(w.arena.radius).toBeGreaterThan(300);
-    expect(w.arena.rocks.length).toBeGreaterThan(70);
+    expect(w.arena.long).toBeGreaterThan(w.arena.wide * 2);
+    expect(gateX(1) - gateX(0)).toBeGreaterThan(800);
+    expect(w.arena.rocks.length).toBeGreaterThan(100);
+    for (const r of w.arena.rocks) for (const side of [0, 1]) for (const k of [0, 1]) { const at = pylonAt(side, k); expect(dhypot(r.x - at.x, r.z - at.z)).toBeGreaterThan(r.r + 20); }
     for (const side of w.arena.spawns) for (const s of side) for (const r of w.arena.rocks) expect(dhypot(s.x - r.x, s.z - r.z)).toBeGreaterThan(r.r + 10);
     for (const r of w.arena.rocks) for (const side of [0, 1]) expect(dhypot(r.x - gateX(side), r.z)).toBeGreaterThan(60);
     // every spawn in front of its own gate
@@ -113,57 +115,71 @@ describe('the battle', () => {
     expect(shipFor('custody', 0)).toBe('c_patrol');
   });
 
-  it('a gate: a ship through its open middle is a breach and goes home; a blade turns it back and hurts', () => {
+  it('a gate: sealed while both pylons stand; open, a run costs that side five lives, is free to the runner and sends it home; a blade turns it back', () => {
     const w = new DuelWorld(12, ['c_patrol', 'g_interceptor']);
-    const a = w.state.players[0]!;
+    const g = w.state.gates[1];
     // side 0's ship runs at side 1's gate (at +x, facing -x) down the middle
     const fly = (z: number) => {
       const p = w.state.players[0]!;
       p.protect = 0; p.s.x = gateX(1) - 6; p.s.z = z; p.s.heading = 0; p.s.vx = 40; p.s.vz = 0;
-      for (let n = 0; n < 30; n++) { w.step([{ ...IDLE, thrust: 1 }, IDLE]); if (w.events.some((e) => e.type === 'breach' || e.type === 'blade')) break; }
+      for (let n = 0; n < 30; n++) { w.step([{ ...IDLE, thrust: 1 }, IDLE]); if (w.events.some((e) => e.type === 'run' || e.type === 'blade')) break; }
     };
+    expect(sealed(g)).toBe(true);
     fly(0);
-    expect(w.state.gates[1].breaches).toBe(1);
-    expect(w.state.players[0]!.points).toBe(BATTLE.breachPoints);
+    expect(w.events.some((e) => e.type === 'blade' && e.sealed)).toBe(true);
+    expect(g.runs).toBe(0);
+    // a pylon down opens it
+    (w as unknown as { hurtPylon: (s: number, k: number, d: number, by: number) => void }).hurtPylon(1, 0, 999, 0);
+    expect(sealed(g)).toBe(false);
+    Object.assign(w.state.players[0]!, { hull: duelShip('c_patrol').hull, shield: duelShip('c_patrol').shield });
+    const pts = w.state.players[0]!.points, hull = w.state.players[0]!.hull;
+    w.events.length = 0;
+    fly(0);
+    expect(g.runs).toBe(1);
+    expect(g.lives).toBe(w.state.goal - GATE.runLives);
+    // the run itself cost nothing (the points may open the next ship, so its hull is a share, not equal)
+    expect(w.events.some((e) => e.type === 'hit' && e.p === 0)).toBe(false);
+    void hull;
+    expect(w.state.players[0]!.points).toBe(pts + BATTLE.runPoints);
     expect((w.state.players[0]!.s.x - gateX(0)) * gateFace(0)).toBeGreaterThan(0);
     expect(Math.abs(w.state.players[0]!.s.x - gateX(0))).toBeLessThan(40);
-    // a blade over the outer throat: wait for one, and fly into it
+    // a blade over the outer throat: wait for one (and the throat to open again), and fly into it
     w.events.length = 0;
     let tick = w.state.tick;
-    while (!bladeAt(1, GATE.throat * 0.8, tick + 9)) { w.step([IDLE, IDLE]); tick = w.state.tick; }
-    const hull = w.state.players[0]!.hull + w.state.players[0]!.shield;
+    while (g.shut > 0 || !bladeAt(1, GATE.throat * 0.8, tick + 9)) { w.step([IDLE, IDLE]); tick = w.state.tick; }
+    const before = w.state.players[0]!.hull + w.state.players[0]!.shield;
     fly(GATE.throat * 0.8);
-    expect(w.state.gates[1].breaches).toBe(1);
-    expect(w.state.players[0]!.hull + w.state.players[0]!.shield).toBeLessThan(hull);
-    void a;
+    expect(g.runs).toBe(1);
+    expect(w.state.players[0]!.hull + w.state.players[0]!.shield).toBeLessThan(before);
   });
 
-  it('a gate: lances barely mark it, torpedoes bite, and its turrets fire on enemies and can be shot out', () => {
+  it('a ship lost costs its side a life', () => {
+    const w = new DuelWorld(9, ['c_patrol', 'g_interceptor']);
+    const f = w.state.players[1]!;
+    f.protect = 0;
+    (w as unknown as { hurt: (i: number, p: unknown, d: number, by: string, from: number) => void }).hurt(1, f, 999, 'laser', 0);
+    expect(w.state.gates.map((g) => g.lives)).toEqual([w.state.goal, w.state.goal - 1]);
+  });
+
+  it('a gate’s turrets fire on enemies and can be shot out, and so can its pylons; both come back', () => {
     const w = new DuelWorld(15, ['c_enforcer', 'g_interceptor']);
     const p = w.state.players[0]!, g = w.state.gates[1];
-    const full = g.hp;
-    // the turrets open up on a ship in reach
     p.protect = 0; p.s.x = gateX(1) - 60; p.s.z = 0; p.s.heading = 0;
     let shots = 0;
     for (let n = 0; n < 120; n++) { w.step([IDLE, IDLE]); shots += w.events.filter((e) => e.type === 'turretShot').length; w.events.length = 0; }
     expect(shots).toBeGreaterThan(2);
-    // a turret shot out, worth points, and back in time
-    const hurt = w as unknown as { hurtTurret: (s: number, k: number, d: number, by: number) => void; hurtGate: (s: number, d: number, by: number, x: number, z: number) => void; blast: (x: number, z: number, r: number, d: number, k: string, by: number) => void };
+    const hurt = w as unknown as { hurtTurret: (s: number, k: number, d: number, by: number) => void; hurtPylon: (s: number, k: number, d: number, by: number) => void };
     const pts = w.state.players[0]!.points;
     hurt.hurtTurret(1, 0, 999, 0);
     expect(g.turrets[0]!.hp).toBe(0);
     expect(w.state.players[0]!.points).toBe(pts + BATTLE.turretPoints);
-    for (let n = 0; n < 60 * (GATE.turretRebuild + 1); n++) w.step([null, null]);
+    hurt.hurtPylon(1, 1, 999, 0);
+    expect(g.pylons[1]!.hp).toBe(0);
+    expect(w.state.players[0]!.points).toBe(pts + BATTLE.turretPoints + BATTLE.pylonPoints);
+    for (let n = 0; n < 60 * (Math.max(GATE.turretRebuild, GATE.pylonRebuild) + 1); n++) w.step([null, null]);
     expect(w.state.gates[1].turrets[0]!.hp).toBe(GATE.turretHp);
-    // a torpedo's blast at the ring does far more than a lance at a post
-    const g1 = w.state.gates[1];
-    const before = g1.hp;
-    hurt.blast(gateX(1), 0, 9, 6, 'torpedo', 0);
-    const torp = before - g1.hp;
-    expect(torp).toBeCloseTo(6 * GATE.blastMult, 5);
-    expect(1.4 * GATE.laserMult).toBeLessThan(torp / 10);
-    expect(g1.hp).toBeLessThan(full);
-    void turretAt;
+    expect(w.state.gates[1].pylons[1]!.hp).toBe(GATE.pylonHp);
+    void turretAt; void pylonAt;
   });
 
   it('a battle ends when a gate falls, rests, and the next starts from scratch', () => {
@@ -177,7 +193,7 @@ describe('the battle', () => {
     expect(won).toBeGreaterThanOrEqual(0);
     expect(battles).toBe(2);
     expect(w.state.score).toEqual([0, 0]);
-    expect(w.state.gates.map((g) => [g.hp, g.breaches])).toEqual([[w.state.goal, 0], [w.state.goal, 0]]);
+    expect(w.state.gates.map((g) => [g.lives, g.runs, g.pylons.every((p) => p.hp === GATE.pylonHp)])).toEqual([[w.state.goal, 0, true], [w.state.goal, 0, true]]);
     for (const p of w.state.players) if (p) { expect(p.points).toBe(0); expect(duelShip(p.ship).tier).toBe(0); }
   });
 
@@ -203,12 +219,12 @@ describe('the battle', () => {
     for (const a of ids) for (const b of ids) {
       if (a === b || duelShip(a).army > duelShip(b).army) continue;
       const w = new DuelWorld(21, [a, b], undefined, 3);
-      for (let n = 0; n < 60 * 180 && w.state.won < 0; n++) w.step([null, null]);
+      for (let n = 0; n < 60 * 150 && w.state.won < 0; n++) w.step([null, null]);
       expect(w.state.score[0] + w.state.score[1], `${a} v ${b}`).toBeGreaterThan(4);
       const g = w.state.gates;
-      expect(g[0].hp < w.state.goal || g[0].breaches > 0 || g[1].hp < w.state.goal || g[1].breaches > 0, `${a} v ${b} gates`).toBe(true);
+      expect(g[0].lives < w.state.goal && g[1].lives < w.state.goal, `${a} v ${b} lives`).toBe(true);
     }
-  });
+  }, 30_000);
 
   it('a ghost roll hides the ship from locks until it fires', () => {
     const w = new DuelWorld(14, ['o_ambush', 'c_patrol']);
@@ -221,16 +237,16 @@ describe('the battle', () => {
     expect(DUEL_SHIPS.filter((s) => s.trait === 'ghost').every((s) => s.army === 'office')).toBe(true);
   });
 
-  it('takes the creator’s settings: four ships a side, or none, and the gates’ strength', () => {
-    const four = new DuelWorld(41, ['c_patrol'], undefined, 4, 500);
+  it('takes the creator’s settings: four ships a side, or none, and the lives a side', () => {
+    const four = new DuelWorld(41, ['c_patrol'], undefined, 4, 15);
     four.step([null]);
     expect(four.seats).toEqual([0, 8, 9, 10, 12, 13, 14, 15]);
-    expect(four.state.gates[0].hp).toBe(500);
+    expect(four.state.gates[0].lives).toBe(15);
     for (let n = 0; n < 60 * 60 * 15 && four.state.won < 0; n++) four.step([null]);
     expect(four.state.won).toBeGreaterThanOrEqual(0);
-    const none = new DuelWorld(41, ['c_patrol', 'g_interceptor'], undefined, 0, 1400);
+    const none = new DuelWorld(41, ['c_patrol', 'g_interceptor'], undefined, 0, 40);
     none.step([null, null]);
     expect(none.seats).toEqual([0, 1]);
-    expect(none.state.gates[1].hp).toBe(1400);
+    expect(none.state.gates[1].lives).toBe(40);
   });
 });

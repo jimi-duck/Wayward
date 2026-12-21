@@ -28,7 +28,7 @@ describe('the duel arena', () => {
     expect((st.ships as unknown[])[0]).toBe('o_ambush');
     expect((st.ships as unknown[]).filter(Boolean)).toHaveLength(1);
     expect(a.playing).toBe(true);
-    expect(a.status()).toEqual({ pilots: 1, max: SEATS, armies: ['office', 'thren'], sides: [1, 0], sideMax: 4, fill: 3, goal: 600 });
+    expect(a.status()).toEqual({ pilots: 1, max: SEATS, armies: ['office', 'thren'], sides: [1, 0], sideMax: 4, fill: 3, goal: 25 });
   });
 
   it('drops later pilots into the fight with a hand-over from someone in it', () => {
@@ -143,16 +143,16 @@ describe('the duel arena', () => {
   it('takes its creator’s settings, sends them with the start, and keeps them while it lives', () => {
     const { a } = arena();
     const x = new Fake();
-    a.message(x, msg({ t: 'join', army: 'gutter', settings: { fill: 4, goal: 350 } }));
-    expect(x.last('start')).toMatchObject({ fill: 4, goal: 350 });
+    a.message(x, msg({ t: 'join', army: 'gutter', settings: { fill: 4, goal: 15 } }));
+    expect(x.last('start')).toMatchObject({ fill: 4, goal: 15 });
     // a later pilot can't change them
     const y = new Fake();
-    a.message(y, msg({ t: 'join', army: 'office', settings: { fill: 0, goal: 900 } }));
-    expect(a.status()).toMatchObject({ fill: 4, goal: 350 });
+    a.message(y, msg({ t: 'join', army: 'office', settings: { fill: 0, goal: 40 } }));
+    expect(a.status()).toMatchObject({ fill: 4, goal: 15 });
     // nonsense is held to the choices on offer
     const b = arena(), z = new Fake();
     b.a.message(z, msg({ t: 'join', army: 'gutter', settings: { fill: 99, goal: -1 } }));
-    expect(b.a.status()).toMatchObject({ fill: 3, goal: 600 });
+    expect(b.a.status()).toMatchObject({ fill: 3, goal: 25 });
   });
 });
 
@@ -160,7 +160,7 @@ describe('the list of open battles', () => {
   it('lists battles with pilots in, fullest first, and forgets the empty and the silent', () => {
     let now = 0;
     const l = new ListCore(() => now);
-    const st = (pilots: number) => ({ pilots, max: 8, armies: null, sides: [pilots, 0] as [number, number], sideMax: 4, fill: 3, goal: 600 });
+    const st = (pilots: number) => ({ pilots, max: 8, armies: null, sides: [pilots, 0] as [number, number], sideMax: 4, fill: 3, goal: 25 });
     l.report('aaaa', st(1));
     l.report('bbbb', st(3));
     l.report('NOPE!', st(2));

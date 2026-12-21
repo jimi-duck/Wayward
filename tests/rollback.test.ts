@@ -105,7 +105,8 @@ describe('duel rollback', () => {
     const ships: DuelShipId[] = ['c_patrol', 'g_interceptor', 'g_striker', 'c_cruiser', 'o_plasma', 'g_hunter'];
     const room = new FakeRoom(5, 5, 9);
     const rbs = ships.map((_, s) => { room.open(s); return new Rollback(77, ships, s, room.send(s)); });
-    const N = 1200;
+    // 40 s: long enough on the long field for the two sides to meet
+    const N = 2400;
     for (let t = 0; rbs.some((r) => r.confirmed < N); t++) {
       rbs.forEach((r, s) => room.deliver(s, r));
       rbs.forEach((r) => { if (r.frame < N) r.tick(botControls(r.world.state, r.world.arena, r.me)); else r.flush(); });

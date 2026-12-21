@@ -1,4 +1,4 @@
-import { ARENA, ARENA_BOT_SKILL, ARMIES, armiesOf, BATTLE, BOT_SLOTS, CELL_ORDER, DUEL, duelShip, GATE, MAX_PILOTS, SHIP_SLOTS, shipFor, SIDE_MAX, type ArmyId, type CellKind, type DuelShipId } from '../../content/duel';
+import { ARENA, ARENA_BOT_SKILL, ARMIES, armiesOf, BATTLE, BOT_SLOTS, CELL_ORDER, DUEL, duelShip, fenceAt, GATE, MAX_PILOTS, SHIP_SLOTS, shipFor, SIDE_MAX, type ArmyId, type CellKind, type DuelShipId } from '../../content/duel';
 import { botControls } from './bot';
 import { datan2, dcos, dhypot, dsin } from '../../core/dmath';
 import { BitsHash } from '../../core/fingerprint';
@@ -55,7 +55,6 @@ export interface DuelPlayer {
   streak: number;
   best: number;
   /** Damage done to the enemy gate not yet turned into points. */
-  gateDmg: number;
   /** Seconds until another mine can drop. */
   mineT: number;
   /** Salvage cell effects, seconds left. */
@@ -103,12 +102,13 @@ export interface DuelRock { id: number; x: number; z: number; r: number; }
 /** A gate turret: its hull (0: shot out), seconds until it is rebuilt, seconds until it fires again. */
 export interface DuelTurret { hp: number; down: number; cd: number; }
 export interface GateBolt { x: number; z: number; vx: number; vz: number; life: number; }
-/** A side's gate: its hull, the enemy ships that have flown through it, its turrets and what they have fired. */
-export interface DuelGate { hp: number; breaches: number; turrets: DuelTurret[]; bolts: GateBolt[]; /** Seconds the throat stays shut after a breach. */ shut: number; }
+/** A side's gate and its side's lives (a ship lost costs one, an enemy run through the gate `GATE.runLives`), the
+ *  runs through it, its turrets and what they have fired, its shield pylons. */
+export interface DuelGate { lives: number; runs: number; turrets: DuelTurret[]; bolts: GateBolt[]; /** Seconds the throat stays shut after a run. */ shut: number; /** The shield pylons (hp 0: down, `down` till rebuilt). */ pylons: DuelTurret[]; }
 export interface DuelSpawn { x: number; z: number; heading: number; }
 
 /** What never changes in a duel: built from the seed, the same on every device. */
-export interface DuelArena { seed: number; rocks: readonly DuelRock[]; /** Each side's spawns: side 0 west, side 1 east. */ spawns: readonly [readonly DuelSpawn[], readonly DuelSpawn[]]; radius: number; }
+export interface DuelArena { seed: number; rocks: readonly DuelRock[]; /** Each side's spawns: side 0 west, side 1 east. */ spawns: readonly [readonly DuelSpawn[], readonly DuelSpawn[]]; /** The oval's half-length and half-width. */ long: number; wide: number; }
 
 /** A step's controls: the flight controls, nothing else. */
 export type DuelControls = FlightControls;
@@ -116,7 +116,7 @@ export type DuelControls = FlightControls;
 export type DuelEvent =
   | { type: 'shot'; p: number; x: number; z: number; heading: number; /** Lances fired. */ n: number }
   | { type: 'launch'; p: number; x: number; z: number; heading: number; second: 'torpedo' | 'mine' }
-  | { type: 'hit'; p: number; x: number; z: number; dmg: number; shield: boolean; by: 'laser' | 'torpedo' | 'mine' | 'rock' | 'fence' | 'blade' | 'turret'; from: number }
+  | { type: 'hit'; p: number; x: number; z: number; dmg: number; shield: boolean; by: 'laser' | 'torpedo' | 'mine' | 'rock' | 'fence' | 'blade' | 'turret' | 'run'; from: number }
   | { type: 'boom'; x: number; z: number; r: number; kind: 'torpedo' | 'mine' }
   | { type: 'kill'; p: number; by: number | null; x: number; z: number; streak: number }
   | { type: 'spawn'; p: number; x: number; z: number }
@@ -128,9 +128,11 @@ export type DuelEvent =
   | { type: 'turretDown'; side: number; k: number; by: number }
   | { type: 'turretUp'; side: number; k: number }
   | { type: 'turretShot'; side: number; k: number }
-  | { type: 'blade'; side: number; p: number; x: number; z: number }
-  | { type: 'breach'; side: number; p: number; n: number }
-  | { type: 'won'; side: number; how: 'gate' | 'breach' }
+  | { type: 'blade'; side: number; p: number; x: number; z: number; /** The throat was sealed (both pylons up), not a blade. */ sealed: boolean }
+  | { type: 'pylonDown'; side: number; k: number; by: number }
+  | { type: 'pylonUp'; side: number; k: number }
+  | { type: 'run'; side: number; p: number; n: number }
+  | { type: 'won'; side: number }
   | { type: 'battle'; n: number }
   | { type: 'rockHit'; x: number; z: number }
   | { type: 'fenceHit'; x: number; z: number };
@@ -154,6 +156,12 @@ export const gateFace = (side: number): number => (side === 0 ? 1 : -1);
 export function turretAt(side: number, k: number): { x: number; z: number } {
   return { x: gateX(side) + gateFace(side) * GATE.turretX, z: (k === 0 ? -1 : 1) * GATE.turretZ };
 }
+/** A shield pylon's place: out in front of the gate, k 0 on the -z side, 1 on the +z side. */
+export function pylonAt(side: number, k: number): { x: number; z: number } {
+  return { x: gateX(side) + gateFace(side) * GATE.pylonX, z: (k === 0 ? -1 : 1) * GATE.pylonZ };
+}
+/** A gate's throat is sealed while both its pylons stand: break one to open it. */
+export const sealed = (g: DuelGate): boolean => g.pylons.every((p) => p.hp > 0);
 /** The angle of blade k of a side's gate at a tick: turning in the ring's plane, 0 lying flat along +z. */
 export function bladeAngle(side: number, k: number, tick: number): number {
   return tick * DUEL_STEP * GATE.bladeSpin * (side === 0 ? 1 : -1) + (k * 2 * Math.PI) / GATE.blades + side * 0.5;
@@ -168,8 +176,8 @@ export function bladeAt(side: number, z: number, tick: number, shut = 0): boolea
   return false;
 }
 
-function newGate(hp: number): DuelGate {
-  return { hp, breaches: 0, turrets: [0, 1].map(() => ({ hp: GATE.turretHp, down: 0, cd: 0 })), bolts: [], shut: 0 };
+function newGate(lives: number): DuelGate {
+  return { lives, runs: 0, turrets: [0, 1].map(() => ({ hp: GATE.turretHp, down: 0, cd: 0 })), bolts: [], shut: 0, pylons: [0, 1].map(() => ({ hp: GATE.pylonHp, down: 0, cd: 0 })) };
 }
 
 /** Lay out the arena from the seed: each side's spawns in front of its gate, rock in a band, every spawn, gate and the
@@ -188,18 +196,19 @@ export function makeArena(seed: number): DuelArena {
   const all = [...sides[0], ...sides[1]];
   const rocks: DuelRock[] = [];
   let id = 1, tries = 0;
-  while (rocks.length < ARENA.rocks && tries++ < 6000) {
-    const a = rng.next() * Math.PI * 2;
-    // even over the band's area, not bunched in the middle
-    const d = Math.sqrt(ARENA.rockInner ** 2 + rng.next() * (ARENA.rockOuter ** 2 - ARENA.rockInner ** 2));
+  while (rocks.length < ARENA.rocks && tries++ < 8000) {
+    // even over the oval, short of the fence
+    const x = (rng.next() * 2 - 1) * ARENA.long, z = (rng.next() * 2 - 1) * ARENA.wide;
     const r = ARENA.rockMin + rng.next() * rng.next() * (ARENA.rockMax - ARENA.rockMin);
-    const x = dcos(a) * d, z = dsin(a) * d;
-    if (Math.abs(x) > GATE.x - 70 && Math.abs(z) < 75 + r) continue;
+    if (fenceAt(x, z, r) > ARENA.rockEdge) continue;
+    // clear water round each gate, its pylons and the straight run in to the throat
+    if (Math.abs(x) > GATE.x - GATE.pylonX - 40 && Math.abs(z) < GATE.pylonZ + 30 + r) continue;
+    if (Math.abs(z) < 16 + r && Math.abs(x) > GATE.x - GATE.pylonX - 120) continue;
     if (all.some((s) => dhypot(s.x - x, s.z - z) < ARENA.spawnClear + r)) continue;
     if (rocks.some((o) => dhypot(o.x - x, o.z - z) < o.r + r + 6)) continue;
     rocks.push({ id: id++, x, z, r });
   }
-  return { seed, rocks, spawns: sides, radius: ARENA.radius };
+  return { seed, rocks, spawns: sides, long: ARENA.long, wide: ARENA.wide };
 }
 
 function newPlayer(ship: DuelShipId, team: number, at: DuelSpawn): DuelPlayer {
@@ -209,7 +218,7 @@ function newPlayer(ship: DuelShipId, team: number, at: DuelSpawn): DuelPlayer {
   return {
     ship, team, points: 0, ghost: 0, s, arms: newArms(stats), sys: newSystems(), bolts: [], torps: [],
     hull: d.hull, shield: d.shield, quiet: 0, alive: true, respawn: 0, protect: DUEL.protect,
-    kills: 0, deaths: 0, streak: 0, best: 0, gateDmg: 0, mineT: 0, rapid: 0, over: 0, held: false, lastBy: -1, lastByT: 0, fenceT: 0,
+    kills: 0, deaths: 0, streak: 0, best: 0, mineT: 0, rapid: 0, over: 0, held: false, lastBy: -1, lastByT: 0, fenceT: 0,
   };
 }
 
@@ -238,8 +247,8 @@ export function newDuel(seed: number, ships: ReadonlyArray<DuelShipId | null>, f
 const IDLE: FlightControls = { turn: 0, thrust: 0, roll: false, brk: false, rollDir: 0, fire: false, torpedo: false };
 /** A seat's ship id in the weapons' target lists (negative, clear of the state's own ids). */
 const shipId = (seat: number): number => -1 - seat;
-const gateId = (side: number): number => -100 - side;
 const turretId = (side: number, k: number): number => -110 - side * 2 - k;
+const pylonId = (side: number, k: number): number => -120 - side * 2 - k;
 
 /** One battle: the arena, the state, and the step. */
 export class DuelWorld {
@@ -302,8 +311,9 @@ export class DuelWorld {
     h.add(st.tick).add(st.rng).add(st.ids.n).add(st.cellT).add(st.cell ? st.cell.life : -1);
     h.add(st.score[0]).add(st.score[1]).add(st.won).add(st.breakT).add(st.battle).add(st.goal).add(st.fill);
     for (const g of st.gates) {
-      h.add(g.hp).add(g.breaches).add(g.shut);
+      h.add(g.lives).add(g.runs).add(g.shut);
       for (const t of g.turrets) h.add(t.hp).add(t.down).add(t.cd);
+      for (const t of g.pylons) h.add(t.hp).add(t.down);
       for (const b of g.bolts) h.add(b.x).add(b.z).add(b.life);
     }
     for (const p of st.players) {
@@ -401,32 +411,37 @@ export class DuelWorld {
         if (-into > DUEL.bumpSpeed) { this.events.push({ type: 'rockHit', x: p.s.x, z: p.s.z }); if (!bulwark) this.hurt(i, p, DUEL.bumpDamage, 'rock', null); }
       }
     }
-    // the gates' posts (the ring's body where it meets the plane) are as solid as rock
+    // the gates' posts (the ring's body where it meets the plane) and their standing pylons are as solid as rock
     for (let side = 0; side < 2; side++) {
-      for (const pz of [-GATE.postZ, GATE.postZ]) {
-        const dx = p.s.x - gateX(side), dz = p.s.z - pz, dd = dhypot(dx, dz), min = GATE.postR + d.r;
+      const solid: Array<[number, number, number]> = [[gateX(side), -GATE.postZ, GATE.postR], [gateX(side), GATE.postZ, GATE.postR]];
+      this.state.gates[side]!.pylons.forEach((py, k) => { if (py.hp > 0) { const at = pylonAt(side, k); solid.push([at.x, at.z, GATE.pylonR]); } });
+      for (const [ox, oz, or] of solid) {
+        const dx = p.s.x - ox, dz = p.s.z - oz, dd = dhypot(dx, dz), min = or + d.r;
         if (dd >= min || dd < 1e-6) continue;
         const nx = dx / dd, nz = dz / dd;
-        p.s.x = gateX(side) + nx * min; p.s.z = pz + nz * min;
+        p.s.x = ox + nx * min; p.s.z = oz + nz * min;
         const into = p.s.vx * nx + p.s.vz * nz;
         if (into < 0) { p.s.vx -= into * nx * 1.4; p.s.vz -= into * nz * 1.4; }
       }
     }
-    // through the enemy gate's throat from the front: a breach, unless a blade is in the way
-    const foe = 1 - p.team, gx = gateX(foe), f = gateFace(foe);
+    // through the enemy gate's throat from the front: a run, worth `GATE.runLives` of theirs. Sealed while both their
+    // pylons stand; then the blades: either turns the ship back and hurts
+    const foe = 1 - p.team, gx = gateX(foe), f = gateFace(foe), fg = this.state.gates[foe]!;
     if ((px - gx) * f > 0 && (p.s.x - gx) * f <= 0 && Math.abs(p.s.z) < GATE.throat && this.state.won < 0) {
-      if (bladeAt(foe, p.s.z, this.state.tick, this.state.gates[foe]!.shut)) {
+      const shut = sealed(fg);
+      if (shut || bladeAt(foe, p.s.z, this.state.tick, fg.shut)) {
         p.s.x = gx + f * (d.r + 0.6);
         p.s.vx = Math.abs(p.s.vx) * f * 0.5;
-        this.events.push({ type: 'blade', side: foe, p: i, x: gx, z: p.s.z });
+        this.events.push({ type: 'blade', side: foe, p: i, x: gx, z: p.s.z, sealed: shut });
         this.hurt(i, p, GATE.bladeDamage, 'blade', null);
         if (!p.alive) return;
       } else {
-        const g = this.state.gates[foe]!;
-        g.breaches++;
-        g.shut = GATE.shutFor;
-        this.events.push({ type: 'breach', side: foe, p: i, n: g.breaches });
-        this.earn(i, p, BATTLE.breachPoints);
+        fg.runs++;
+        fg.lives = Math.max(0, fg.lives - GATE.runLives);
+        fg.shut = GATE.shutFor;
+        this.events.push({ type: 'run', side: foe, p: i, n: fg.runs });
+        this.earn(i, p, BATTLE.runPoints);
+        if (fg.lives <= 0) return;
         // thrown home: out of its own gate, as it is
         const at = this.farSpawn(i, p.team);
         p.s.x = at.x; p.s.z = at.z; p.s.heading = at.heading; p.s.vx = 0; p.s.vz = 0;
@@ -437,15 +452,20 @@ export class DuelWorld {
       }
     }
     // the fence: a wall of laser between the sentinels. Nothing passes; touching it stings and throws the ship back.
-    const dd = dhypot(p.s.x, p.s.z), max = this.arena.radius - d.r;
-    if (dd > max) {
-      const nx = p.s.x / dd, nz = p.s.z / dd;
-      p.s.x = nx * max; p.s.z = nz * max;
+    const e = fenceAt(p.s.x, p.s.z, d.r);
+    if (e > 1) {
+      // back onto the oval along the line from the middle; the push is along the oval's normal there
+      const k = 1 / Math.sqrt(e);
+      p.s.x *= k; p.s.z *= k;
+      const a = ARENA.long - d.r, b = ARENA.wide - d.r;
+      let nx = p.s.x / (a * a), nz = p.s.z / (b * b);
+      const nn = Math.max(1e-9, dhypot(nx, nz));
+      nx /= nn; nz /= nn;
       const out = p.s.vx * nx + p.s.vz * nz;
       if (out > 0) { p.s.vx -= out * nx * 1.6; p.s.vz -= out * nz * 1.6; }
       if (p.fenceT === 0) {
         p.fenceT = DUEL.fenceGap;
-        this.events.push({ type: 'fenceHit', x: nx * this.arena.radius, z: nz * this.arena.radius });
+        this.events.push({ type: 'fenceHit', x: p.s.x + nx * d.r, z: p.s.z + nz * d.r });
         if (!bulwark) this.hurt(i, p, DUEL.fenceDamage, 'fence', null);
       }
     }
@@ -464,7 +484,7 @@ export class DuelWorld {
     if (me) {
       const foe = 1 - me.team, g = this.state.gates[foe]!;
       g.turrets.forEach((t, k) => { if (t.hp > 0) { const at = turretAt(foe, k); ships.push({ id: turretId(foe, k), x: at.x, y: 0, z: at.z, vx: 0, vz: 0, r: 1.4 }); } });
-      ships.push({ id: gateId(foe), x: gateX(foe), y: 0, z: 0, vx: 0, vz: 0, r: GATE.throat * 0.6 });
+      g.pylons.forEach((t, k) => { if (t.hp > 0) { const at = pylonAt(foe, k); ships.push({ id: pylonId(foe, k), x: at.x, y: 0, z: at.z, vx: 0, vz: 0, r: GATE.pylonR }); } });
     }
     return { ships, boss: null, rocks: [] };
   }
@@ -507,7 +527,6 @@ export class DuelWorld {
   private ordnance(i: number, p: DuelPlayer, dt: number): void {
     const { stats } = duelBuild(p.ship);
     const targets = this.targets(i);
-    const edge = this.arena.radius;
     // lances
     moveBolts(p.bolts, dt, targets);
     for (let k = p.bolts.length - 1; k >= 0; k--) {
@@ -522,7 +541,7 @@ export class DuelWorld {
       }
       if (this.hitGate(i, p, b.x, b.z, b.dmg)) { p.bolts.splice(k, 1); continue; }
       if (this.inRock(b.x, b.z, 0)) { p.bolts.splice(k, 1); this.events.push({ type: 'rockHit', x: b.x, z: b.z }); }
-      else if (dhypot(b.x, b.z) > edge) p.bolts.splice(k, 1);
+      else if (fenceAt(b.x, b.z) > 1) p.bolts.splice(k, 1);
     }
     // torpedoes: off near an enemy hull, in rock, at the fence, or when the fuse runs out
     const spent = moveTorpedoes(p.torps, targets, dt);
@@ -531,7 +550,7 @@ export class DuelWorld {
       const t = p.torps[k]!;
       const j = this.shipAt(i, t.x, t.z, DUEL.torpFuse);
       const near = (j >= 0 && this.state.players[j]!.s.invuln === 0) || this.nearGate(i, t.x, t.z);
-      if (near || this.inRock(t.x, t.z, 0.4) || dhypot(t.x, t.z) > edge) { p.torps.splice(k, 1); this.blast(t.x, t.z, t.blast, t.dmg, 'torpedo', i); }
+      if (near || this.inRock(t.x, t.z, 0.4) || fenceAt(t.x, t.z) > 1) { p.torps.splice(k, 1); this.blast(t.x, t.z, t.blast, t.dmg, 'torpedo', i); }
     }
     // mines: set off by enemies only (the target list), and hurt only them
     if (p.sys.mines.length) {
@@ -549,13 +568,17 @@ export class DuelWorld {
    *  when it struck. Ships pass the field; fire does not. */
   private hitGate(i: number, p: DuelPlayer, x: number, z: number, dmg: number): boolean {
     const foe = 1 - p.team, g = this.state.gates[foe]!;
+    for (let k = 0; k < g.pylons.length; k++) {
+      const t = g.pylons[k]!, at = pylonAt(foe, k);
+      if (t.hp > 0 && dhypot(x - at.x, z - at.z) < GATE.pylonR + 0.3) { this.hurtPylon(foe, k, dmg, i); return true; }
+    }
     if (Math.abs(x - gateX(foe)) > GATE.turretZ + 4) return false;
     for (let k = 0; k < g.turrets.length; k++) {
       const t = g.turrets[k]!, at = turretAt(foe, k);
       if (t.hp > 0 && dhypot(x - at.x, z - at.z) < 1.6) { this.hurtTurret(foe, k, dmg, i); return true; }
     }
     // the ring and the field across its throat both take it: a lance anywhere across the gate strikes
-    if (Math.abs(x - gateX(foe)) < 1.4 && Math.abs(z) < GATE.postZ + GATE.postR) { this.hurtGate(foe, dmg * GATE.laserMult, i, x, z); return true; }
+    if (Math.abs(x - gateX(foe)) < 1.4 && Math.abs(z) < GATE.postZ + GATE.postR) return true;
     // a gate's own ships pass through their gate, and lances through the throat fly on
     for (const pz of [-GATE.postZ, GATE.postZ]) if (dhypot(x - gateX(p.team), z - pz) < GATE.postR) return true;
     return false;
@@ -567,6 +590,7 @@ export class DuelWorld {
     if (!me) return false;
     const foe = 1 - me.team;
     if (dhypot(x - gateX(foe), z) < GATE.postZ + 1) return true;
+    if (this.state.gates[foe]!.pylons.some((t, k) => t.hp > 0 && dhypot(x - pylonAt(foe, k).x, z - pylonAt(foe, k).z) < GATE.pylonR + 1.5)) return true;
     return this.state.gates[foe]!.turrets.some((t, k) => t.hp > 0 && dhypot(x - turretAt(foe, k).x, z - turretAt(foe, k).z) < 2.5);
   }
 
@@ -584,15 +608,18 @@ export class DuelWorld {
     if (p) this.earn(by, p, BATTLE.turretPoints);
   }
 
-  private hurtGate(side: number, dmg: number, by: number, x: number, z: number): void {
-    const g = this.state.gates[side]!;
-    if (this.state.won >= 0 || g.hp <= 0) return;
-    g.hp = Math.max(0, g.hp - dmg);
-    this.events.push({ type: 'gateHit', side, dmg, x, z });
+  private hurtPylon(side: number, k: number, dmg: number, by: number): void {
+    const t = this.state.gates[side]!.pylons[k]!;
+    if (t.hp <= 0 || this.state.won >= 0) return;
+    t.hp -= dmg;
+    const at = pylonAt(side, k);
+    this.events.push({ type: 'gateHit', side, dmg: 0, x: at.x, z: at.z });
+    if (t.hp > 0) return;
+    t.hp = 0;
+    t.down = GATE.pylonRebuild;
+    this.events.push({ type: 'pylonDown', side, k, by }, { type: 'boom', x: at.x, z: at.z, r: 6, kind: 'torpedo' });
     const p = this.state.players[by];
-    if (!p) return;
-    p.gateDmg += dmg;
-    while (p.gateDmg >= BATTLE.gatePoint) { p.gateDmg -= BATTLE.gatePoint; this.earn(by, p, 1); }
+    if (p) this.earn(by, p, BATTLE.pylonPoints);
   }
 
   /** A blast hurts every enemy ship in reach, the enemy gate if it is near and any turret in reach; its own side flies
@@ -602,8 +629,8 @@ export class DuelWorld {
     const ps = this.state.players, team = ps[by]?.team ?? -1;
     if (team >= 0) {
       const foe = 1 - team, g = this.state.gates[foe]!;
-      if (dhypot(x - gateX(foe), z) < GATE.postZ + r * 0.5) this.hurtGate(foe, dmg * GATE.blastMult, by, x, z);
       g.turrets.forEach((t, k) => { if (t.hp > 0 && dhypot(x - turretAt(foe, k).x, z - turretAt(foe, k).z) < r) this.hurtTurret(foe, k, dmg * 2, by); });
+      g.pylons.forEach((t, k) => { if (t.hp > 0 && dhypot(x - pylonAt(foe, k).x, z - pylonAt(foe, k).z) < r + GATE.pylonR) this.hurtPylon(foe, k, dmg * 2, by); });
     }
     for (let j = 0; j < ps.length; j++) {
       const q = ps[j];
@@ -613,7 +640,7 @@ export class DuelWorld {
     }
   }
 
-  private hurt(i: number, p: DuelPlayer, dmg: number, by: 'laser' | 'torpedo' | 'mine' | 'rock' | 'fence' | 'blade' | 'turret', from: number | null, x = p.s.x, z = p.s.z): void {
+  private hurt(i: number, p: DuelPlayer, dmg: number, by: 'laser' | 'torpedo' | 'mine' | 'rock' | 'fence' | 'blade' | 'turret' | 'run', from: number | null, x = p.s.x, z = p.s.z): void {
     if (!p.alive || p.protect > 0 || p.s.invuln > 0 || this.state.won >= 0) return;
     p.quiet = 0;
     if (from !== null && from !== i) { p.lastBy = from; p.lastByT = 0; }
@@ -624,7 +651,11 @@ export class DuelWorld {
     if (p.hull > 0) return;
     p.hull = 0;
     p.alive = false;
-    const gs = this.state.gates, behind = (gs[1 - p.team]!.hp - gs[p.team]!.hp) / Math.max(1, this.state.goal) >= DUEL.behindBy;
+    const gs = this.state.gates;
+    // the ship lost costs its side a life
+    const own = gs[p.team as 0 | 1];
+    own.lives = Math.max(0, own.lives - 1);
+    const behind = (gs[1 - p.team]!.lives - own.lives) / Math.max(1, this.state.goal) >= DUEL.behindBy;
     p.respawn = behind ? DUEL.respawnBehind : DUEL.respawn;
     p.deaths++;
     p.streak = 0;
@@ -688,7 +719,7 @@ export class DuelWorld {
   private respawn(i: number, p: DuelPlayer): void {
     const at = this.farSpawn(i, p.team);
     const np = newPlayer(shipFor(this.state.armies[p.team]!, p.points), p.team, at);
-    np.kills = p.kills; np.deaths = p.deaths; np.best = p.best; np.points = p.points; np.gateDmg = p.gateDmg;
+    np.kills = p.kills; np.deaths = p.deaths; np.best = p.best; np.points = p.points;
     if (duelShip(np.ship).second === 'mine') np.sys.mines = p.sys.mines;
     this.state.players[i] = np;
     this.events.push({ type: 'spawn', p: i, x: at.x, z: at.z });
@@ -714,6 +745,11 @@ export class DuelWorld {
       }
       if (st.won >= 0) continue;
       g.shut = Math.max(0, g.shut - dt);
+      g.pylons.forEach((t, k) => {
+        if (t.hp > 0) return;
+        t.down -= dt;
+        if (t.down <= 0) { t.hp = GATE.pylonHp; t.down = 0; this.events.push({ type: 'pylonUp', side, k }); }
+      });
       g.turrets.forEach((t, k) => {
         if (t.hp <= 0) {
           t.down -= dt;
@@ -745,14 +781,14 @@ export class DuelWorld {
     const st = this.state;
     if (st.won < 0) {
       const [g0, g1] = st.gates;
-      const lost = g0.hp <= 0 || g0.breaches >= BATTLE.breaches ? 0 : g1.hp <= 0 || g1.breaches >= BATTLE.breaches ? 1 : -1;
+      const lost = g0.lives <= 0 ? 0 : g1.lives <= 0 ? 1 : -1;
       if (lost < 0) return;
       const side = 1 - lost;
       st.won = side;
       st.breakT = BATTLE.breakFor;
       for (const p of st.players) if (p) { p.bolts.length = 0; p.torps.length = 0; p.sys.mines.length = 0; }
       for (const g of st.gates) g.bolts.length = 0;
-      this.events.push({ type: 'won', side, how: st.gates[lost as 0 | 1].hp <= 0 ? 'gate' : 'breach' });
+      this.events.push({ type: 'won', side });
       return;
     }
     st.breakT -= dt;
@@ -765,7 +801,7 @@ export class DuelWorld {
     for (let i = 0; i < st.players.length; i++) {
       const p = st.players[i];
       if (!p) continue;
-      p.points = 0; p.kills = 0; p.deaths = 0; p.best = 0; p.streak = 0; p.gateDmg = 0; p.sys.mines.length = 0;
+      p.points = 0; p.kills = 0; p.deaths = 0; p.best = 0; p.streak = 0; p.sys.mines.length = 0;
       this.respawn(i, p);
     }
     this.events.push({ type: 'battle', n: st.battle });
@@ -792,7 +828,7 @@ export class DuelWorld {
     let x = 0, z = 0;
     for (let k = 0; k < 30; k++) {
       x = (rng.next() - 0.5) * 120;
-      z = (rng.next() < 0.5 ? -1 : 1) * (90 + rng.next() * 140);
+      z = (rng.next() < 0.5 ? -1 : 1) * (80 + rng.next() * 130);
       if (!this.inRock(x, z, 5)) break;
     }
     st.rng = rng.state;

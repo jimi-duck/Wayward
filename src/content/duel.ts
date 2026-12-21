@@ -3,8 +3,8 @@ import type { Stats } from '../sim/stats';
 // ── the Duel: two armies ───────────────────────────────────────────────────
 // A battle between two of the game's factions (owner, 20 December 2026: "almost
 // Star Wars Battlefront"). Each army flies a ladder of three of its own hulls:
-// everyone starts in the first, and points in the battle (kills, hits on the
-// enemy gate, breaches) open the next two. No upgrades: the ship is the build. The models are the
+// everyone starts in the first, and points in the battle (kills, pylons,
+// turrets, hits and runs on the enemy gate) open the next two. No upgrades: the ship is the build. The models are the
 // factions' own (render/enemies.ts) and the rules in sim/duel/ fly them with
 // the player's flight model and guns (sim/ship.ts, sim/weapons.ts). Numbers
 // come from `npm run pilot:duel` (docs/BALANCE-DUEL.md).
@@ -67,12 +67,12 @@ export const DUEL_SHIPS: readonly DuelShip[] = [
   {
     id: 'c_patrol', army: 'custody', tier: 0, name: 'Patrol fighter', kind: 'scout', line: 'Twin lances and a two-torpedo rack. Steady.',
     r: 1.5, hull: 27, shield: 6, second: 'torpedo', trait: 'flush',
-    stats: { topSpeed: 1.05, accel: 1.05, turn: 1.08, laserLances: 2, laserSpread: 0.05, laserCooldown: 0.3, laserDamage: 0.85, torpedoes: true, torpRack: 2, torpReload: 4.5 },
+    stats: { topSpeed: 1.05, accel: 1.05, turn: 1.08, laserLances: 2, laserSpread: 0.05, laserCooldown: 0.3, laserDamage: 0.9, torpedoes: true, torpRack: 2, torpReload: 4.5 },
     bars: { speed: 3, handling: 3, armour: 2, firepower: 2 },
   },
   {
     id: 'c_enforcer', army: 'custody', tier: 1, name: 'Enforcer', kind: 'raptor', line: 'Heavier guns and a three-torpedo rack that locks from far off.',
-    r: 1.8, hull: 32, shield: 7, second: 'torpedo', trait: 'lock',
+    r: 1.8, hull: 35, shield: 7, second: 'torpedo', trait: 'lock',
     stats: { topSpeed: 1.0, accel: 1.0, turn: 0.95, laserDamage: 1.4, laserCooldown: 0.24, torpedoes: true, torpRack: 3, torpReload: 4, torpSeek: 140 },
     bars: { speed: 3, handling: 2, armour: 3, firepower: 4 },
   },
@@ -86,13 +86,13 @@ export const DUEL_SHIPS: readonly DuelShip[] = [
   {
     id: 'g_interceptor', army: 'gutter', tier: 0, name: 'Interceptor', kind: 'scout', line: 'Fastest on the field. Quick light guns, thin skin.',
     r: 1.5, hull: 27, shield: 5, second: 'torpedo', trait: 'dash',
-    stats: { topSpeed: 1.36, accel: 1.45, turn: 1.4, laserCooldown: 0.15, laserDamage: 1.05, rollCooldown: 0.5, rollKick: 0.8, torpedoes: true, torpRack: 1, torpReload: 5 },
+    stats: { topSpeed: 1.3, accel: 1.45, turn: 1.4, laserCooldown: 0.15, laserDamage: 1.05, rollCooldown: 0.5, rollKick: 0.8, torpedoes: true, torpRack: 1, torpReload: 5 },
     bars: { speed: 5, handling: 5, armour: 1, firepower: 2 },
   },
   {
     id: 'g_striker', army: 'gutter', tier: 1, name: 'Strike fighter', kind: 'raptor', line: 'Fires torpedoes in pairs. Lives on the second button.',
     r: 1.7, hull: 31, shield: 6, second: 'torpedo', trait: 'salvo',
-    stats: { topSpeed: 1.18, accel: 1.2, turn: 1.1, laserDamage: 1.05, torpedoes: true, torpRack: 4, torpSalvo: 2, torpReload: 3.4, torpTurn: 4.2 },
+    stats: { topSpeed: 1.18, accel: 1.2, turn: 1.1, laserDamage: 1.05, torpedoes: true, torpRack: 4, torpSalvo: 2, torpReload: 3.8, torpTurn: 4.2 },
     bars: { speed: 4, handling: 4, armour: 2, firepower: 4 },
   },
   {
@@ -129,7 +129,7 @@ export const DUEL_SHIPS: readonly DuelShip[] = [
   },
   {
     id: 't_weaver', army: 'thren', tier: 1, name: 'Web layer', kind: 'weaver', line: 'Spins pods astern that burst when a ship comes close.',
-    r: 1.6, hull: 32, shield: 6, second: 'mine', trait: 'mines',
+    r: 1.6, hull: 35, shield: 6, second: 'mine', trait: 'mines',
     stats: { topSpeed: 1.1, accel: 1.15, turn: 1.1, laserDamage: 1.2, laserCooldown: 0.24, mines: true, mineMax: 5, mineDamage: 8, mineBlast: 7.5, mineTrigger: 4.8, mineLife: 22 },
     bars: { speed: 4, handling: 3, armour: 2, firepower: 3 },
   },
@@ -161,7 +161,7 @@ export const ARMIES: Record<ArmyId, Army> = {
 export const ARMY_ORDER: readonly ArmyId[] = ['custody', 'gutter', 'office', 'thren'];
 export const isArmy = (x: unknown): x is ArmyId => typeof x === 'string' && (ARMY_ORDER as readonly string[]).includes(x);
 
-/** Points in a battle (kills, turrets, gate damage, breaches) that open the next ship on the ladder. */
+/** Points in a battle (kills, turrets, pylons, gate damage, runs) that open the next ship on the ladder. */
 export const UNLOCK = [0, 5, 12] as const;
 /** The ship a pilot with these points flies. */
 export function shipFor(army: ArmyId, points: number): DuelShipId {
@@ -189,16 +189,23 @@ export const BRIEFS: Record<string, string> = {
 };
 export const briefFor = (a: ArmyId, b: ArmyId): string => BRIEFS[[a, b].sort().join('/')] ?? '';
 
-/** The arena: a disc of this radius, rock in a band round the middle, each side's spawns on its own half of a ring. */
+/** The field (owner, 21 December 2026: "a longer field"): a long oval lane between the two gates, `long` from the middle
+ *  to either end and `wide` to either side, fenced by sentinels; rock scattered along it, the water round each gate and
+ *  its approach kept clear. */
 export const ARENA = {
-  radius: 340,
-  /** Rock: how many, and the band they sit in. */
-  rocks: 96, rockInner: 46, rockOuter: 290, rockMin: 3, rockMax: 13,
-  /** Spawn points: this many a side, on this ring, spread this far (radians) either side of the side's home. */
-  spawnRing: 300, spawns: 5, spawnArc: 0.7, spawnClear: 26,
-  /** The fence: sentinels on the edge, this many, with a laser between each pair. Nothing flies through it. */
-  sentinels: 44,
+  long: 540, wide: 250,
+  /** Rock: how many, how big, and how close to the fence it may sit. */
+  rocks: 130, rockMin: 3, rockMax: 14, rockEdge: 0.9,
+  /** Spawns keep this clear of rock. */
+  spawnClear: 26,
+  /** The fence: sentinels round the edge, this many, with a laser between each pair. Nothing flies through it. */
+  sentinels: 56,
 };
+/** Whether a point is past the fence (`pad` inside it), and how far out: 1 on the fence. */
+export function fenceAt(x: number, z: number, pad = 0): number {
+  const a = ARENA.long - pad, b = ARENA.wide - pad;
+  return (x * x) / (a * a) + (z * z) / (b * b);
+}
 
 /** How many pilots one arena takes (the room's seats), and at most on one side. */
 export const MAX_PILOTS = 8;
@@ -210,13 +217,13 @@ export const SHIP_SLOTS = MAX_PILOTS + BOT_SLOTS;
 /** Bots keep each side at this many ships: alone you fly with two and against three. */
 export const ARENA_FILL = 3;
 
-/** What a battle's creator chooses: bots fill each side to `fill` ships (0: no bots), and `goal`, each gate's strength
- *  (its hull points: a short, standard or long battle). */
+/** What a battle's creator chooses: bots fill each side to `fill` ships (0: no bots), and `goal`, each side's lives
+ *  (a short, standard or long battle). */
 export interface BattleSettings { fill: number; goal: number }
 export const FILL_CHOICES = [0, 2, 3, 4] as const;
-export const GOAL_CHOICES = [350, 600, 900] as const;
-export const GOAL_NAME: Record<number, string> = { 350: 'Short', 600: 'Standard', 900: 'Long' };
-export const DEFAULT_SETTINGS: BattleSettings = { fill: ARENA_FILL, goal: 600 };
+export const GOAL_CHOICES = [15, 25, 40] as const;
+export const GOAL_NAME: Record<number, string> = { 15: 'Short', 25: 'Standard', 40: 'Long' };
+export const DEFAULT_SETTINGS: BattleSettings = { fill: ARENA_FILL, goal: 25 };
 /** Settings from the wire or a link, held to the choices on offer. */
 export function cleanSettings(x: unknown): BattleSettings {
   const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
@@ -229,42 +236,44 @@ export const BATTLE_ID = /^[a-z0-9]{4,12}$/;
 /** How sharp the bots fly (0 to 1). */
 export const ARENA_BOT_SKILL = 0.5;
 
-/** A battle (owner, 21 December 2026): each army holds a jump gate at its end of the field and every ship arrives
- *  through its own. A side wins by wearing the enemy gate down to nothing, or by flying `breaches` ships through it. */
+/** A battle (owner, 21 December 2026): each army holds a jump gate at its end of the lane and every ship arrives
+ *  through its own. Each side has lives (the owner: "each team get say 25 lives"): every ship it loses costs one, and
+ *  every enemy run through its gate costs `GATE.runLives` (the run costs the runner nothing). A side out of lives loses. */
 export const BATTLE = {
-  /** Each gate's hull points unless the creator chose otherwise (GOAL_CHOICES). */
-  goal: 600,
-  /** Ships through the enemy gate that win the battle. */
-  breaches: 3,
-  /** Points towards your next ship: a kill 1, a turret 2, a breach 3, and 1 for every `gatePoint` of damage to the gate. */
-  turretPoints: 2, breachPoints: 3, gatePoint: 100,
+  /** Each side's lives unless the creator chose otherwise (GOAL_CHOICES). */
+  goal: 25,
+  /** Points towards your next ship: a kill 1, a turret 2, a pylon 2, a run 3. */
+  turretPoints: 2, pylonPoints: 2, runPoints: 3,
   /** Seconds between battles: the result, then everyone back through their own gate in their first ship. */
   breakFor: 9,
 };
 
 /** The gates. Side 0's stands at -x, side 1's at +x, each facing the middle. In the flight plane a gate is its throat
- *  (open water `throat` either side of the axis) between two posts (the ring's body where it meets the plane). Lances
- *  barely mark it; torpedoes and mines bite. Turrets on the ring fire at enemies near; they can be shot out and come
- *  back. Blades turn in the ring, covering the outer part of the throat in turn: only the middle is always open. */
+ *  (open water `throat` either side of the axis) between two posts (the ring's body where it meets the plane). The
+ *  ring itself can't be hurt. Its defences, from the field in: two shield pylons out in front (while both stand the
+ *  throat is sealed), two turrets on the ring, and blades turning in the throat (only the middle is always open). After
+ *  a run the throat shuts a while. */
 export const GATE = {
-  x: 195,
+  x: 455,
   /** The ring is the game's own jump gate at this scale (render/breakout.ts buildLane). */
   scale: 0.55,
   throat: 8.6, postZ: 10.2, postR: 1.9,
-  /** Damage to the gate: lances by this much, torpedoes and mines by this much. */
-  laserMult: 0.8, blastMult: 3,
   /** Turrets: where on the ring (z either side, x towards the field), hull, reach, rate, bolt, and the rebuild. */
-  turretZ: 13.5, turretX: 2.5, turretHp: 26, turretRange: 105, turretEvery: 0.9, turretDamage: 1.6, turretSpeed: 85, turretLife: 1.5,
+  turretZ: 13.5, turretX: 2.5, turretHp: 26, turretRange: 110, turretEvery: 0.8, turretDamage: 1.7, turretSpeed: 85, turretLife: 1.6,
   turretRebuild: 30,
+  /** Shield pylons: out in front of the gate (x towards the field, z either side), their size and hull, the rebuild. */
+  pylonX: 80, pylonZ: 46, pylonR: 2.6, pylonHp: 50, pylonRebuild: 60,
   /** Blades: how many, how fast they turn (radians a second), the share of the throat they leave open in the middle, how
    *  wide each blade sweeps (radians either side of lying flat in the plane), and what a touch costs. */
   blades: 3, bladeSpin: 1.1, bladeOpen: 0.2, bladeArc: 0.3, bladeDamage: 16,
-  /** After a breach the blades close the whole throat for this long. */
-  shutFor: 18,
+  /** A run through the throat costs the gate's side this many lives. */
+  runLives: 5,
+  /** After a run the blades close the whole throat for this long. */
+  shutFor: 10,
   /** Spawns: this many in front of the gate, from `spawnFrom` out, spread across. */
   spawns: 5, spawnFrom: 22, spawnSpread: 9,
-  /** Enemy ships within this of a gate set off its alarm (the HUD says so). */
-  alarmR: 90,
+  /** Enemy ships within this of a gate (or a pylon) set off its alarm (the HUD says so). */
+  alarmR: 140,
 };
 
 /** The rules' numbers. */
@@ -276,7 +285,7 @@ export const DUEL = {
   /** The shield comes back after this long without a hit, at this many points a second. */
   shieldDelay: 4, shieldRate: 2.5,
   /** The Thren's grown hull: hull points a second once the shield is full and nothing has hit it for a while. */
-  regrowRate: 1.2,
+  regrowRate: 1.6,
   /** A hard knock on rock: speed above which it hurts, and how much. */
   bumpSpeed: 18, bumpDamage: 1,
   /** The fence stings: this much on touching it, at most once in this many seconds. */

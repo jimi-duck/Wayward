@@ -104,7 +104,7 @@
 
 /* top right: the two gates (yours first), each a name, its hull and the breaches against it; then the table */
 .du-gates { display: grid; gap: 6px; justify-items: end; }
-.du-gate { display: grid; grid-template-columns: auto auto; gap: 4px 10px; align-items: center; justify-items: end; font: 600 11px/1 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; }
+.du-gate { display: grid; grid-template-columns: auto auto auto; gap: 4px 10px; align-items: center; justify-items: end; font: 600 11px/1 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; }
 .du-gate .du-meter { width: 150px; grid-column: 1 / -1; height: 7px; }
 .du-gate .du-meter i { transform-origin: 100% 50%; }
 .du-gate.mine { color: var(--blue-hi); }
@@ -113,6 +113,8 @@
 .du-gate.theirs .du-meter i { background: var(--alert); }
 .du-gate.alarm.mine .du-meter { box-shadow: 0 0 0 1px var(--caution); }
 .du-gate .du-shut { color: var(--teal-bright); }
+.du-gate .du-open { color: var(--caution); }
+.du-lives { font: 700 22px/1 var(--font-head); letter-spacing: .04em; min-width: 30px; text-align: right; }
 .du-pips { display: flex; gap: 3px; }
 .du-pips i { width: 10px; height: 10px; border: 1.5px solid currentColor; transform: rotate(45deg) scale(.75); }
 .du-pips i.on { background: currentColor; }
