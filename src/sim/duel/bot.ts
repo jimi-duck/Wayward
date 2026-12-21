@@ -1,13 +1,13 @@
-import { duelShip, GATE } from '../../content/duel';
+import { duelShip, fenceAt, GATE } from '../../content/duel';
 import { angleDelta, clamp } from '../../core/math';
 import { dcos, dhypot, dsin } from '../../core/dmath';
 import type { FlightControls } from '../controls';
-import { bearing, bladeAt, duelBuild, gateFace, gateX, turretAt, type DuelArena, type DuelPlayer, type DuelState } from './world';
+import { bearing, bladeAt, duelBuild, gateFace, gateX, pylonAt, turretAt, type DuelArena, type DuelPlayer, type DuelState } from './world';
 
 // ── the duel bot ───────────────────────────────────────────────────────────
 // A scripted pilot: the arena's bots and the balance pilot (`npm run pilot:duel`). It reads the state like a player
 // reads the screen. One in four minds its own gate and fights what comes near it; the rest go for the enemy gate
-// (its turrets first, then its ring with torpedoes, or a run through its throat) and fight what gets in the way. It leads its shots, keeps the range its ship likes, rolls out of torpedo locks and steers round
+// (its shield pylons first, then its turrets and ring, or a run through its throat) and fight what gets in the way. It leads its shots, keeps the range its ship likes, rolls out of torpedo locks and steers round
 // rock. Deterministic: its only dice are the tick and the seed.
 
 export interface BotStyle {
@@ -79,34 +79,34 @@ export function botControls(st: DuelState, arena: DuelArena, i: number, style: B
     wantD = pref;
     if (foe.protect === 0) { shoot = { r: duelShip(foe.ship).r }; torpAt = true; }
   } else if (defender) {
-    // on watch in front of our gate, facing the field
-    tx = ogx + of * 38; tz = (i % 8 < 4 ? -1 : 1) * 16;
+    // on watch by one of our pylons, facing the field
+    const at = pylonAt(own, i % 8 < 4 ? 0 : 1);
+    tx = at.x + of * 14; tz = at.z * 0.7;
     hold = dhypot(tx - s.x, tz - s.z) < 8;
     aimOff = hold ? bearing(s, near ? near.s.x : 0, near ? near.s.z : 0).off : bearing(s, tx, tz).off;
   } else {
     const g = st.gates[foeSide]!;
-    let tk = -1, td = Infinity;
-    g.turrets.forEach((t, k) => { if (t.hp > 0) { const at = turretAt(foeSide, k); const dd = dhypot(at.x - s.x, at.z - s.z); if (dd < td) { td = dd; tk = k; } } });
     // alone, an attacker waits short of the enemy gate for a friend to come up (but not for ever)
     let friends = 0;
     st.players.forEach((q, j) => { if (q && j !== i && q.alive && q.team === own && !isDefender(j) && dhypot(q.s.x - s.x, q.s.z - s.z) < 60) friends++; });
-    const stage = friends === 0 && along > 85 && along < 140 && (st.tick >> 9) % 3 !== 2;
-    const shut = st.gates[foeSide]!.shut > 4;
-    const plan = shut ? 'bomb' : (dice(st.battle * 7 + (me.deaths & 3), i) < (d.second === 'mine' ? 0.8 : 0.35)) ? 'breach' : 'bomb';
+    const stage = friends === 0 && along > GATE.pylonX + 60 && along < GATE.pylonX + 120 && (st.tick >> 9) % 3 !== 2;
+    // the throat is sealed while both pylons stand: break the nearest; once open, run it (between runs, while it is
+    // shut, strip a turret or the other pylon)
+    const standing = g.pylons.filter((t) => t.hp > 0).length;
+    const shut = g.shut > 2;
+    let pk = -1, pd = Infinity;
+    g.pylons.forEach((t, k) => { if (t.hp > 0) { const at = pylonAt(foeSide, k); const dd = dhypot(at.x - s.x, at.z - s.z); if (dd < pd) { pd = dd; pk = k; } } });
+    let tk = -1, td = Infinity;
+    g.turrets.forEach((t, k) => { if (t.hp > 0) { const at = turretAt(foeSide, k); const dd = dhypot(at.x - s.x, at.z - s.z); if (dd < td) { td = dd; tk = k; } } });
+    const strip = standing === 2 || (shut && (pk >= 0 || tk >= 0)) || (pk >= 0 && dice(st.battle + me.deaths, i + 5) < 0.25);
     if (stage) {
-      tx = egx + ef * 110; tz = s.z; hold = true;
+      tx = egx + ef * (GATE.pylonX + 90); tz = s.z; hold = true;
       aimOff = bearing(s, egx, 0).off;
-    } else if (tk >= 0 && plan === 'bomb') {
-      // strip the turrets first: come in to about 40 and shoot it
-      const at = turretAt(foeSide, tk);
-      tx = at.x; tz = at.z; wantD = 40;
+    } else if (strip) {
+      const at = pk >= 0 ? pylonAt(foeSide, pk) : turretAt(foeSide, tk);
+      tx = at.x; tz = at.z; wantD = 42;
       const b = bearing(s, tx, tz); aimOff = b.off; aimD = b.d;
-      shoot = { r: 1.4 }; torpAt = true;
-    } else if (plan === 'bomb') {
-      // the gate itself: lances and torpedoes into its heart
-      tx = egx; tz = 0; wantD = 55;
-      const b = bearing(s, tx, tz); aimOff = b.off; aimD = b.d;
-      shoot = { r: GATE.throat * 0.7 }; torpAt = true;
+      shoot = { r: pk >= 0 ? GATE.pylonR : 1.4 }; torpAt = true;
     } else {
       // the throat: line up in front of it, then go through. Most keep to the always-open middle; a few cut it fine.
       const lane = (dice(st.battle + me.deaths, i + 11) - 0.5) * 2 * GATE.throat * (0.2 + (1 - style.skill) * 0.4);
@@ -114,7 +114,9 @@ export function botControls(st: DuelState, arena: DuelArena, i: number, style: B
       else { tx = egx + ef * 48; tz = lane; }
       aimOff = bearing(s, tx, tz).off;
       // a clever pilot waits out a blade over its lane
-      if (along > 6 && along < 22 && Math.abs(lane) > GATE.throat * GATE.bladeOpen && bladeAt(foeSide, lane, st.tick + Math.round(along / 30 * 60), st.gates[foeSide]!.shut) && dice(st.tick >> 3, i) < style.skill) hold = true;
+      if (along > 6 && along < 22 && Math.abs(lane) > GATE.throat * GATE.bladeOpen && bladeAt(foeSide, lane, st.tick + Math.round(along / 30 * 60), g.shut) && dice(st.tick >> 3, i) < style.skill) hold = true;
+      // shoot the turrets on the way in
+      if (tk >= 0 && along > 30) { const at = turretAt(foeSide, tk), b = bearing(s, at.x, at.z); if (Math.abs(b.off) < 0.3) { aimD = b.d; shoot = { r: 1.4 }; } }
     }
   }
   if (st.cell && dhypot(st.cell.x - s.x, st.cell.z - s.z) < 60 && foeD > 50 && !running) { tx = st.cell.x; tz = st.cell.z; wantD = 0; hold = false; aimOff = bearing(s, tx, tz).off; shoot = null; }
@@ -134,8 +136,7 @@ export function botControls(st: DuelState, arena: DuelArena, i: number, style: B
       steer += (side >= 0 ? -1 : 1) * 1.4 * (1 - along / (ahead + r.r));
     }
   }
-  const fromMid = dhypot(s.x, s.z);
-  if (fromMid > arena.radius - 25) steer = bearing(s, 0, 0).off;
+  if (fenceAt(s.x, s.z, 25) > 1) steer = bearing(s, 0, 0).off;
   c.turn = clamp(-steer * 2.6, -1, 1);
 
   const dist = dhypot(tx - s.x, tz - s.z);

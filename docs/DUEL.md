@@ -2,8 +2,9 @@
 
 Online, two armies: battles of up to eight pilots, four a side, fenced by sentinels. Anyone creates a battle, picks
 the bots (off, or two to four a side) and how strong the gates are (short, standard, long), and it shows on everyone's list and can be
-shared as a link (see "Step 6"). Each army defends its own jump gate (see "Step 8"): a side wins by wearing the enemy
-gate down or by flying three ships through it, and the next battle starts after a short break. See "Step 5" for the battle; the steps before it built the free-for-all it
+shared as a link (see "Step 6"). Each army defends its own jump gate at one end of a long lane and has lives (see
+"Step 9"): a kill takes one, a run through the enemy gate takes five, and a side out of lives loses; the next battle
+starts after a short break. See "Step 5" for the battle; the steps before it built the free-for-all it
 grew out of. The plan is the
 Claude Doc claude.ai/artifact/NxoZrFvucecjos1HmWf3wX. The owner's changes to it (19 December 2026): **no upgrades**
 (each pilot picks a ship from the roster of hulls the game already has, and that is their build); **no same-screen
@@ -24,7 +25,33 @@ nothing started until two people were in the same room and both had pressed Read
 | 5 | Two armies, ladders of ships opened by points, the relay, a bigger arena | Done |
 | 6 | Create and share battles: bots and points chosen, a list of open battles, links | Done |
 | 7 | The Thren as a fourth army; the title entry renamed Battle | Done |
-| 8 | Gate War: each army defends a jump gate (the relay is gone) | Done; title entry still hidden |
+| 8 | Gate War: each army defends a jump gate (the relay is gone) | Done, then reworked in 9 |
+| 9 | A long lane, lives a side, pylons that seal the gate | Done; title entry still hidden |
+
+## Step 9: the long lane and lives (21 December 2026)
+
+The owner, after trying step 8: "it should be a longer field, harder to fly through", and runs should cost the gate
+rather than three of them ending it; then "each team get say 25 lives, a player through the gate takes 5 off and
+doesn't cost anything, each enemy ship destroyed costs one".
+
+- **The field** (`ARENA` in `content/duel.ts`) is an oval lane, `long` 540 by `wide` 250, the gates at x ±455 (910
+  apart; they were 390). `fenceAt` is the one test for the fence, in the rules, the bots and the tests. Rock is
+  scattered along it, kept clear round each gate, its pylons and the straight run in to the throat.
+- **Lives** (`DuelGate.lives`, `BATTLE.goal`): each side starts with 25 (15/25/40 to choose, shown Short/Standard/Long).
+  Every ship a side loses costs it one; every enemy run through its gate costs it `GATE.runLives` (5). Running costs
+  the runner nothing. Out of lives, a side loses. The ring itself can't be hurt any more.
+- **Pylons**: two shield pylons stand `pylonX` in front of each gate. While both stand the throat is **sealed**: a run
+  bounces off as a blade does. Shoot one out to open it; they rebuild after `pylonRebuild`. Then the blades, the
+  turrets and the shut after each run make it hard.
+- **Points**: a kill 1, a turret 2, a pylon 2, a run 3. The ladder stays at `UNLOCK` 0/5/12.
+- **Balance** (12 seeds a way): battles run about 2.5 minutes with three a side, half the lives lost to runs; pairings 33-67%.
+  On the long lane the fast Gutter ran too well: Interceptor speed 1.36 to 1.3, Strike fighter reload 3.4 to 3.8 s;
+  Custody Enforcer hull 32 to 35, Patrol lances 0.85 to 0.9; Thren Web layer hull 32 to 35, regrow 1.2 to 1.6.
+- **Bots**: attackers break a pylon first (or the other one, or a turret, while the throat is shut after a run), then run.
+- **Drawn**: each pylon is a mast with an emitter and a beam to the ring; shot out, it slumps dark and rises as it is
+  rebuilt. A sealed or shut throat glows bright with the blades stood across it.
+- **HUD**: top right, each side's lives as a number and a bar, the gate's state (Sealed, Shut, Open) and its two
+  pylons as diamonds; notices for runs, pylons and sealed throats.
 
 ## Step 8: Gate War (21 December 2026)
 

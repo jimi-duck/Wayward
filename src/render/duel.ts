@@ -7,7 +7,7 @@ import { Rng } from '../sim/rng';
 import { newShip, topSpeed, type ShipState } from '../sim/ship';
 import type { Systems } from '../sim/arsenal';
 import type { Bulwark } from '../sim/field';
-import { bladeAngle, duelBuild, gateFace, gateX, turretAt, type DuelEvent, type DuelGate, type DuelWorld } from '../sim/duel/world';
+import { bladeAngle, duelBuild, gateFace, gateX, pylonAt, turretAt, type DuelEvent, type DuelGate, type DuelWorld } from '../sim/duel/world';
 import type { Bolt, Torpedo } from '../sim/weapons';
 import { ArsenalView } from './arsenal';
 import { buildLane, materials } from './breakout';
@@ -65,21 +65,21 @@ function makeAlien(id: DuelShipId, seat: number, rng: Rng): Alien {
   return a;
 }
 
-/** The fence: Sentinels round the edge and three amber beams between each pair. */
+/** The fence: Sentinels round the oval's edge and three amber beams between each pair. */
 class Fence {
   readonly root = new Group();
   readonly towers: Sentinel[] = [];
   private readonly mat: MeshBasicMaterial;
   private t = 0;
 
-  constructor(radius: number, count: number) {
+  constructor(rx: number, rz: number, count: number) {
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2;
       const s = sentinelAt('locked');
       s.root.scale.setScalar(SENTINEL_SCALE);
-      // its scanner (where the beams leave from) at the ships' height, its face to the middle
-      s.root.position.set(Math.cos(a) * radius, -SENTINEL_LINK_Y * SENTINEL_SCALE, -Math.sin(a) * radius);
-      s.root.rotation.y = a - Math.PI / 2;
+      // its scanner (where the beams leave from) at the ships' height, its face to the middle (the oval's normal)
+      s.root.position.set(Math.cos(a) * rx, -SENTINEL_LINK_Y * SENTINEL_SCALE, -Math.sin(a) * rz);
+      s.root.rotation.y = Math.atan2(Math.sin(a) / rz, Math.cos(a) / rx) - Math.PI / 2;
       this.towers.push(s);
       this.root.add(s.root);
     }
@@ -89,7 +89,7 @@ class Fence {
     let k = 0;
     for (let i = 0; i < count; i++) {
       const a0 = (i / count) * Math.PI * 2, a1 = ((i + 1) / count) * Math.PI * 2;
-      const x0 = Math.cos(a0) * radius, z0 = -Math.sin(a0) * radius, x1 = Math.cos(a1) * radius, z1 = -Math.sin(a1) * radius;
+      const x0 = Math.cos(a0) * rx, z0 = -Math.sin(a0) * rz, x1 = Math.cos(a1) * rx, z1 = -Math.sin(a1) * rz;
       dir.set(x1 - x0, 0, z1 - z0);
       const len = dir.length();
       dir.normalize();
@@ -134,6 +134,8 @@ class GateView {
   private readonly blades: Group[] = [];
   readonly turrets: Group[] = [];
   private readonly lamps: MeshBasicMaterial[] = [];
+  /** The shield pylons out in front: each a mast, its emitter, and the beam it throws to the ring. */
+  private readonly pylons: Array<{ root: Group; mast: Group; lamp: MeshBasicMaterial; beam: Mesh; beamMat: MeshBasicMaterial }> = [];
   private t = 0;
   private hitT = 0;
 
@@ -179,13 +181,41 @@ class GateView {
       this.turrets.push(g);
       this.root.add(g);
     }
+    for (let k = 0; k < 2; k++) {
+      const at = pylonAt(side, k), root = new Group(), mast = new Group();
+      root.position.set(at.x - gateX(side), 0, at.z);
+      const lamp = new MeshBasicMaterial({ toneMapped: false, fog: false });
+      const r = GATE.pylonR;
+      const foot = new Mesh(new CylinderGeometry(r * 1.2, r * 1.5, 2.2, 8), materials().slate);
+      foot.position.y = -6;
+      const column = new Mesh(new CylinderGeometry(r * 0.55, r * 0.9, 14, 8), materials().hull);
+      const band = new Mesh(new CylinderGeometry(r * 0.95, r * 0.95, 0.5, 12), lamp);
+      const cap = new Mesh(new CylinderGeometry(r * 0.9, r * 0.4, 1.6, 8), materials().dark);
+      cap.position.y = 7.6;
+      const eye = new Mesh(new CylinderGeometry(r * 0.5, r * 0.5, 0.9, 10), lamp);
+      eye.position.y = 8.7;
+      mast.add(foot, column, band, cap, eye);
+      root.add(mast);
+      // the beam: from the emitter to the ring's rim over the throat, in the side's colour
+      const beamMat = new MeshBasicMaterial({ blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false, opacity: 0.7 });
+      const from = new Vector3(at.x - gateX(side), 8.7, at.z), to = new Vector3(0, 9.5, Math.sign(at.z) * 3);
+      const len = from.distanceTo(to);
+      const beam = new Mesh(new CylinderGeometry(0.16, 0.16, len, 6, 1, true), beamMat);
+      beam.position.copy(from).add(to).multiplyScalar(0.5);
+      beam.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), to.clone().sub(from).normalize());
+      this.root.add(root, beam);
+      this.pylons.push({ root, mast, lamp, beam, beamMat });
+    }
   }
 
   update(dt: number, gate: DuelGate, tick: number, alpha: number, mine: boolean): void {
     this.t += dt;
     this.hitT = Math.max(0, this.hitT - dt);
     const c = mine ? SIDE_COLOUR.mine : SIDE_COLOUR.theirs;
-    const shut = gate.shut > 0;
+    // sealed while both pylons stand (their beams feed the skin), shut for a while after a run: either way the skin
+    // fills bright and the blades stand across the throat
+    const up = gate.pylons.filter((p) => p.hp > 0).length;
+    const shut = gate.shut > 0 || up === 2;
     const pulse = shut ? 0.8 + 0.2 * Math.sin(this.t * 5) : 0.9 + 0.1 * Math.sin(this.t * 1.4);
     this.skinMat.color.copy(c).multiplyScalar((shut ? 2.6 : 1.2) * pulse + this.hitT * 6);
     this.skinMat.opacity = shut ? 0.42 : 0.12;
@@ -199,6 +229,17 @@ class GateView {
       const g = this.turrets[k]!;
       g.visible = tu.down <= 0;
       this.lamps[k]!.color.copy(c).multiplyScalar(tu.cd > GATE.turretEvery - 0.12 ? 3.4 : 1.6);
+    });
+    gate.pylons.forEach((py, k) => {
+      const v = this.pylons[k]!, standing = py.hp > 0;
+      // shot out: the mast slumps, dark, and rises again as it is rebuilt
+      const rise = standing ? 1 : Math.max(0.25, 1 - py.down / GATE.pylonRebuild);
+      v.mast.scale.y = standing ? 1 : rise * 0.6;
+      v.mast.rotation.z = standing ? 0 : 0.35 * (1 - rise);
+      v.lamp.color.copy(c).multiplyScalar(standing ? 2.2 * pulse : 0.15);
+      v.beam.visible = standing;
+      v.beamMat.opacity = 0.45 + 0.25 * Math.sin(this.t * 3 + k);
+      v.beamMat.color.copy(c).multiplyScalar(1.8);
     });
   }
 
@@ -245,7 +286,7 @@ export class DuelView {
     this.enemies = new EnemyView(this.scene, this.glow, this.streaks);
     this.enemies.fx = this.fx;
     this.arsenal = new ArsenalView(this.scene);
-    this.fence = new Fence(world.arena.radius, ARENA.sentinels);
+    this.fence = new Fence(world.arena.long, world.arena.wide, ARENA.sentinels);
     this.scene.add(this.fence.root, ...this.gates.map((g) => g.root));
     this.rng = new Rng(world.arena.seed);
     this.bulwarks = world.arena.rocks.map((r) => ({
@@ -346,7 +387,7 @@ export class DuelView {
       } else if (e.type === 'blade') {
         this.fx.flash(e.x, 0.3, e.z, 2, [3, 2.2, 1.2], 0.16);
         this.fx.burst(e.x, 0.3, e.z, 16, [3, 2.2, 1.2], 18);
-      } else if (e.type === 'breach') {
+      } else if (e.type === 'run') {
         const gx = gateX(e.side);
         this.fx.ring(gx, 0, 0, GATE.throat * 1.4, [1.2, 2.4, 3], 0.6);
         this.fx.light(gx, 2, 0, [1.2, 2.2, 3], 8, 0.5);
