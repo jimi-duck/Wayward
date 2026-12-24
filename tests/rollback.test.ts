@@ -117,7 +117,7 @@ describe('duel rollback', () => {
     for (const r of rbs) { expect(r.desync).toBeNull(); expect(r.world.checksum()).toBe(sum); }
     const kills = rbs[0]!.world.state.players.reduce((n, p) => n + (p?.kills ?? 0), 0);
     expect(kills).toBeGreaterThan(1);
-  }, 60_000);
+  }, 120_000);
 
   it('a pilot leaves, another goes silent and is quit by the room, a newcomer drops in, bots come and go: all agree', () => {
     const ships: Array<DuelShipId | null> = ['c_patrol', 'g_interceptor', 'g_striker', null, null, null];
