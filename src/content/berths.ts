@@ -41,7 +41,7 @@ export const BERTHS: BerthDef[] = [
     lines: [
       { who: 'Adam Brook', text: '“Adam Brook, Kellern accounts. Fuel, rations, plating, all on Kellern’s books. I don’t ask whose ship it used to be.”' },
       { who: 'Juno', text: 'The Jump Gate won’t take my ship. Why are the gates locked?' },
-      { who: 'Adam Brook', text: '“Twenty-five years now. The Continuance said a gate mind let the Thren into Varo, so only government ships could pass.”' },
+      { who: 'Adam Brook', text: '“Twenty-five years now. The Continuance said a gate mind let the Thren into Varo, so only ships with a Charter could pass.”' },
       { who: 'ADA-1', text: '“It didn’t. The first Sentinel still had Varo’s warning, and the order that switched it off.”' },
       { who: 'Adam Brook', text: '“I know. I keep Kellern’s real books, not the ones the auditors see. What was promised, what was delivered, and who was paid to keep the rest.”' },
       { who: 'Adam Brook', text: '“Take a copy. Every payment from the night the gates closed is signed L. C. I can’t tell you who that is. Ilse Marrow might.”' },

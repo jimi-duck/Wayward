@@ -4,7 +4,7 @@ import { ALIEN_TYPES, arm, leave, provoke, VARIANTS, type Alien } from './enemie
 import { ERRAND, HANDLING, HULL_NAMES } from '../content/traffic';
 import { SHIP_R } from './tuning';
 import { lockLifted } from './postjump';
-import { STRIP_HEAT, stripCharter } from './charter';
+import { BONDED_LEAVING } from './charter';
 import type { World } from './world';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 
@@ -348,8 +348,8 @@ export class Traffic {
 
   /**
    * A hull flies into the Jump Gate from the system's side and jumps: `back` units short of the gate and `off` to one side, in.
-   * The gates were locked after the Severance to all but government ships (owner, 5 December 2026), so while the gate is locked to
-   * her this is a government hull with its pass; once she opens it, the locals leave.
+   * The gates were locked after the Severance to all but ships with a Charter (owner, 5 December 2026; sim/charter.ts), so while the
+   * gate is locked to her this is a Chartered government hull; once she opens it, the Bonded locals leave.
    */
   passGate(w: World, v: string, tag: string, back: number, off: number, pace: number): Alien {
     const G = w.bk!.lane, len = this.len, dx = G.x - this.x0, dz = G.z - this.z0;
@@ -481,7 +481,7 @@ export class Traffic {
     while (this.leaving.length && w.runTime >= this.leaving[0]!) {
       const k = 3 - this.leaving.length;
       this.leaving.shift();
-      this.passGate(w, (['hauler', 'barge', 'liner'] as const)[k % 3]!, k === 1 ? 'Mining barge · leaving' : 'Hauler · leaving', LEAVE_BACK + k * 60, (k % 2 ? -1 : 1) * (160 + k * 40), 1.6);
+      this.passGate(w, (['hauler', 'barge', 'liner'] as const)[k % 3]!, k === 1 ? BONDED_LEAVING.barge : BONDED_LEAVING.hauler, LEAVE_BACK + k * 60, (k % 2 ? -1 : 1) * (160 + k * 40), 1.6);
       // the first through in twenty-five years says so, once (docs/LORE.md: the world answers when a Sentinel wakes)
       if (k === 0) w.radioLines('traffic_first_through', 'Hauler · leaving', 'frontier', [FIRST_THROUGH], 2);
     }
@@ -557,11 +557,6 @@ export class Traffic {
       p.phase = 'look'; p.since = now;
       w.events.push({ type: 'ping', id: `patrol_${this.patrolled}`, from: t('Custody patrol'), caller: 'custody', text: t('“Routine check. Hold your course.”'), moment: 'calm', system: w.sortie.name });
     } else if (p.phase === 'look' && now - p.since >= PATROL_LOOK) {
-      // a forged Charter does not survive a close look (sim/charter.ts)
-      if (stripCharter(w.flags)) {
-        b.heat = Math.min(1, b.heat + STRIP_HEAT);
-        w.events.push({ type: 'ping', id: `patrol_charter_${this.patrolled}`, from: t('Custody patrol'), caller: 'custody', text: t('“That Charter’s seal isn’t on the register. Confiscated. Contract resident Aster, noted.”'), moment: 'calm', system: w.sortie.name });
-      }
       if (b.heat >= PATROL_FLAG) {
         w.events.push({ type: 'ping', id: `patrol_flag_${this.patrolled}`, from: t('Custody patrol'), caller: 'custody', text: t('“Your hull is flagged. Stand down.”'), moment: 'calm', system: w.sortie.name });
         this.turn(w, p.al);

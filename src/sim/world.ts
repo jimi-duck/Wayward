@@ -84,7 +84,7 @@ import {
 } from './enemies';
 import type { BlastKind, GameEvent, PowerKind } from './events';
 import { CHITS_PER_CYRITE, cy, fluidPrice, refine, tankFor } from './purse';
-import { bonded, bondedPrice } from './charter';
+import { CHARTER_TAG } from './charter';
 import { beginFirstDock, PATCH_SEEN, TAUGHT, type FirstDock } from './firstdock';
 import { newTutor, settleAtBay, skipTutor, stepOf, stepTutor, LESSON_NODE, type Tutor } from './tutor';
 import { Field, ROCK_KINDS, VOLATILE_BLAST, VOLATILE_DAMAGE, type Bulwark, type Rock } from './field';
@@ -404,11 +404,7 @@ export class World implements EncounterHost {
   /** What the tank holds: nothing (see `fuel`). */
   get tankCap(): number { return 0; }
   /** A port's price for one unit of jump fluid, in Cyrite. */
-  get fluidPrice(): number { return bondedPrice(this.postedFluid, this.bondedRate); }
-  /** The price on the port's board, before any Bonded rate. */
-  get postedFluid(): number { return fluidPrice(this.prices.cyrite); }
-  /** The Bonded rate applies at this port: on the road, a Kellern port past the audit dock, no Charter (sim/charter.ts). */
-  get bondedRate(): boolean { return !!this.bk?.port && !this.bk.def.first && bonded(this.flags, this.bk.def.holder); }
+  get fluidPrice(): number { return fluidPrice(this.prices.cyrite); }
   /** Supplies aboard: the galley and the spares in one. A lane's days, the drive's wear and a plate patch draw on it. */
   supplies = 0;
   /** Seconds into patching a plate from supplies. */
@@ -2908,7 +2904,7 @@ export class World implements EncounterHost {
    * every `gap`. They wait out a pause, and a new sortie drops any still waiting.
    */
   /**
-   * The gates were locked after the Severance to all but government ships and the people who work for them, to keep jumps to a
+   * The gates were locked after the Severance to all but ships with a Charter (the government and the people who work for it, sim/charter.ts), to keep jumps to a
    * minimum after Varo, the Continuance said (owner, 5 December 2026; Varo canon 18 December 2026). So a hub's gate is locked to her, not dead: the
    * first time she comes near it while it is, a government freighter and its Custody escort go through it in front of her.
    */
@@ -2954,8 +2950,8 @@ export class World implements EncounterHost {
     if (!this.traffic) this.traffic = new Traffic(this, { n: 0, patrols: false, routes: [], busy: false });
     const dx = this.ship.x - b.lane.x, dz = this.ship.z - b.lane.z, d = dhypot(b.lane.x, b.lane.z) || 1;
     const side = (dx * (-b.lane.z / d) + dz * (b.lane.x / d)) > 0 ? -1 : 1;
-    this.traffic.passGate(this, 'freighter', 'Government freighter · gate pass', back, side * 140, 3 * pace);
-    this.traffic.passGate(this, 'enforcer', 'Custody escort · gate pass', back + 60, side * 190, 0.8 * pace * escort);
+    this.traffic.passGate(this, 'freighter', CHARTER_TAG.freighter, back, side * 140, 3 * pace);
+    this.traffic.passGate(this, 'enforcer', CHARTER_TAG.escort, back + 60, side * 190, 0.8 * pace * escort);
   }
 
   radioLines(id: string, from: string, caller: string, texts: readonly string[], delay = 0, gap = RADIO_GAP): void {

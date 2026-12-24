@@ -1,35 +1,38 @@
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BONDED_RATE, CHARTER_FORGED, CHARTER_STRIPPED, bonded, bondedPrice, stripCharter } from '../src/sim/charter';
-import { ON_ROAD } from '../src/content/road';
 import { SCRIPT } from '../src/content/script';
+import { GOV_PASS_LINE, SENTINEL_ASK, SENTINEL_CLEAR, SENTINEL_REFUSE } from '../src/sim/uplink';
+import { CHARTER_TAG } from '../src/sim/charter';
 
-// The Charter (docs/archive/STORY_DIRECTION.md §2): a yes-or-no status, felt at Kellern pumps and lost to a patrol's check.
+function files(dir: string): string[] {
+  return readdirSync(dir).flatMap((f) => {
+    const p = join(dir, f);
+    return statSync(p).isDirectory() ? files(p) : /\.ts$/.test(f) ? [p] : [];
+  });
+}
+
+/** The quoted strings of a source file, comments taken out first. */
+const strings = (src: string): string[] =>
+  [...src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').matchAll(/'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g)].map((m) => m[1] ?? m[2] ?? '');
+
+// The Charter (docs/CANON.md): the gate pass of the Chartered few. Yes or no, never a number.
 describe('the Charter', () => {
-  const road = new Set([ON_ROAD]);
-
-  it('charges the Bonded rate only on the road, at a Kellern port, without a Charter', () => {
-    expect(bonded(road, 'kellern')).toBe(true);
-    expect(bonded(road, 'holdfast')).toBe(false);
-    expect(bonded(new Set(), 'kellern')).toBe(false);
-    expect(bonded(new Set([ON_ROAD, CHARTER_FORGED]), 'kellern')).toBe(false);
+  it('is what a locked gate checks for', () => {
+    for (const line of [SENTINEL_REFUSE, SENTINEL_CLEAR, SENTINEL_ASK, GOV_PASS_LINE]) expect(line).toMatch(/Charter/);
+    expect(CHARTER_TAG.freighter).toMatch(/Chartered/);
   });
 
-  it('always costs the Bonded more, and the Chartered the posted price', () => {
-    for (const p of [1, 2, 3, 5]) {
-      expect(bondedPrice(p, true)).toBeGreaterThan(p);
-      expect(bondedPrice(p, true)).toBe(Math.ceil(p * BONDED_RATE));
-      expect(bondedPrice(p, false)).toBe(p);
+  it('is never a score, a price or a count in anything the game shows', () => {
+    const found: string[] = [];
+    for (const f of files('src')) {
+      if (f.includes(`${join('src', 'sim', 'duel')}`)) continue;
+      for (const s of strings(readFileSync(f, 'utf8'))) {
+        if (/\bChartere?d?\b|\bBonded\b/.test(s) && /(\{n\}|\d+ ?%|[+-]\d)/.test(s)) found.push(`${f}: ${s.slice(0, 80)}`);
+      }
     }
+    expect(found).toEqual([]);
   });
-
-  it('loses a forged Charter to a check, once', () => {
-    const f = new Set([ON_ROAD, CHARTER_FORGED]);
-    expect(stripCharter(f)).toBe(true);
-    expect(f.has(CHARTER_FORGED)).toBe(false);
-    expect(f.has(CHARTER_STRIPPED)).toBe(true);
-    expect(stripCharter(f)).toBe(false);
-  });
-
 });
 
 describe('the Threshold scene', () => {

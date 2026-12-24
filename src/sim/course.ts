@@ -3,7 +3,6 @@ import { GATES, LEGS, NARROWS, ROAD, type RoadStop } from '../content/road';
 import type { SystemKind } from '../content/systems';
 import { gateOf, netted, regionDef, regionsOf, viewOf, type StarSystem } from './chart';
 import { computeStats } from './build';
-import { bonded, BONDED_RATE } from './charter';
 import { fileCount } from './story';
 import { RELAY_BROADCAST } from './calloway';
 import { daysUntil, halfDays, PURSUIT } from './hunt';
@@ -39,10 +38,10 @@ export interface Course {
   road: Array<{ name: string; kind: SystemKind; state: Pip; job: boolean; day?: number; net: boolean; /** The stop's Gate Sentinel, where the network has one (sim/sofar.ts). */ sentinel?: SentinelState }>;
   /** How many stops behind her the Net's edge is (0: it holds where she is), or null when it holds nothing on this leg behind her. */
   net: number | null;
-  /** What the next stop offers: a depot, the Bonded rate there (as a markup), and whether the Net holds it. */
-  nextAt: { depot: boolean; bonded: number; net: boolean };
+  /** What the next stop offers: a depot, and whether the Net holds it. */
+  nextAt: { depot: boolean; net: boolean };
   /** What there is to do where she is: a depot to refuel at, a job pinned here. */
-  hereAt: { depot: boolean; job: boolean; bonded: number; net: boolean };
+  hereAt: { depot: boolean; job: boolean; net: boolean };
   /** The Wall's file. */
   file: { found: number; of: number };
   /** The ship's stores as the header reads them. */
@@ -149,8 +148,8 @@ export function courseView(j: Journey): Course | null {
     after: pos + 2 <= R ? stop(pos + 2) : null,
     road,
     net: edge < 0 ? null : pos - edge,
-    nextAt: { depot: !!to.port, bonded: to.port && bonded(flags, to.holder) ? Math.round((BONDED_RATE - 1) * 100) : 0, net: netted(c, to.id) },
-    hereAt: { depot: !!s.port && s.kind !== 'gate', job: pos >= 0 && !!rows[pos]?.job, bonded: s.port && s.kind !== 'gate' && bonded(flags, s.holder) ? Math.round((BONDED_RATE - 1) * 100) : 0, net: netted(c, s.id) },
+    nextAt: { depot: !!to.port, net: netted(c, to.id) },
+    hereAt: { depot: !!s.port && s.kind !== 'gate', job: pos >= 0 && !!rows[pos]?.job, net: netted(c, s.id) },
     file: fileCount(flags, c.regionSet ?? 'three'),
     stores: { plates: Math.min(j.carry.plates, max), maxPlates: max, cyrite: Math.floor(j.carry.cyrite) },
     objective: { question: hubDef?.question ?? '', steps },
