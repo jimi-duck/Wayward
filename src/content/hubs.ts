@@ -93,8 +93,9 @@ export interface HubDef {
  *   burned  · the same rig, burned out and cold (Kessel's, after it stood up)
  *   eaten   · a worked-out rig on what is left of its moon, where the Thren come to feed
  *   net     · Custody's net: buoys strung across a lane, a scan sweeping it
+ *   raided  · a hauler raiders emptied (the Cerro opening, sim/tutor.ts)
  */
-export type SightLook = 'gutted' | 'severed' | 'convoy' | 'rig' | 'burned' | 'eaten' | 'net';
+export type SightLook = 'gutted' | 'raided' | 'severed' | 'convoy' | 'rig' | 'burned' | 'eaten' | 'net';
 
 /**
  * Scenery with a story in it (docs/SENTINELS.md: in the Reach only signs of the Thren, "scarred rocks, a gutted barge"; the living-world

@@ -7,6 +7,7 @@ import { SCRIPT } from '../src/content/script';
 import { CARDS } from '../src/content/cards';
 import { pursuerOf } from '../src/sim/course';
 import { ALIEN_TYPES } from '../src/sim/enemies';
+import { PATIENCE_BEYOND, PATIENCE_SIDE, spawnPatience, stepPatience } from '../src/sim/narrows';
 
 // The Narrows on the road: approach, handshake, the note, the answer and the way on, in that order.
 
@@ -120,6 +121,43 @@ describe('the Narrows', () => {
       expect(c.win.blockade, c.id).toBeUndefined();
     }
   }, 90000);
+
+  it('brings the Patience into sight off the gate’s flank as she calls, outside the fight', () => {
+    const { w } = play(7, 'name', 150);
+    const p = w.patience!;
+    expect(p).toBeTruthy();
+    // it has come in to its hold, off the gate's side, not on top of it
+    expect(Math.hypot(p.x - p.hx, p.z - p.hz)).toBeLessThan(1);
+    const g = w.bk!.lane, off = Math.hypot(p.x - g.x, p.z - g.z);
+    expect(off).toBeGreaterThan(PATIENCE_SIDE * 0.9);
+    expect(off).toBeLessThan(PATIENCE_SIDE + PATIENCE_BEYOND + 1);
+    // nose on the Wayward, give or take its slow turn
+    const want = Math.atan2(-(w.ship.z - p.z), w.ship.x - p.x);
+    expect(Math.abs(Math.atan2(Math.sin(want - p.face), Math.cos(want - p.face)))).toBeLessThan(0.8);
+    // no hull of the fight: nothing can target it, and the blockade is the Kind Regard's
+    expect(w.aliens.some((a) => Math.hypot(a.x - p.x, a.z - p.z) < 1)).toBe(false);
+  }, 60000);
+
+  it('has no Patience in sight for a journey that reaches the Narrows with the note already read', () => {
+    const j = narrows();
+    j.carry.flags.push('warden_note_1', 'relay_narrows', 'relay_broadcast', 'clue_relay_answered');
+    const w = new World(1, { mode: 'breakout', sortie: { ...sortieDef(j), pace: { first: 1e9, calm: 1e9 } }, carry: j.carry });
+    for (let i = 0; i < Math.round(5 / STEP); i++) { w.step(STEP, NO_INPUT); w.events.length = 0; }
+    expect(w.patience).toBeNull();
+  });
+
+  it('comes in from the side away from her heading, never across her bow', () => {
+    for (const heading of [0, 1, 2, 3, 4, 5]) {
+      const gate = { x: 300, z: 0 }, ship = { x: 0, z: 0, heading };
+      const p = spawnPatience(gate, ship);
+      // her forward and the Patience's offset from the line point opposite ways (or she flies straight down it)
+      const fz = -Math.sin(heading);
+      expect(fz * p.hz, `heading ${heading}`).toBeLessThanOrEqual(1e-9);
+      const q = { ...p };
+      for (let i = 0; i < 60 * 30; i++) stepPatience(q, ship, 1 / 60);
+      expect(Math.hypot(q.x - q.hx, q.z - q.hz)).toBeLessThan(1);
+    }
+  });
 
   it('opens at once for a journey that reaches the Narrows with the note already read', () => {
     const j = narrows();

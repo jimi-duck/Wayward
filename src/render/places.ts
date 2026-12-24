@@ -468,6 +468,34 @@ function gutted(): Group {
   return g;
 }
 
+/**
+ * A hauler the raiders emptied (Cerro, on the way to the Work Bay): the broken hull, its cargo pods torn off and drifting behind it,
+ * scorched and open, one still smouldering. No Thren cuts: this is people's work, and it is two days old.
+ */
+function raided(): Group {
+  const g = new Group(), rnd = seeded(57);
+  const hull = wreck();
+  hull.scale.multiplyScalar(1.8);
+  g.add(hull);
+  const k = new Kit();
+  // the emptied pods, burst at one end, strung out behind the hull where they tore away
+  for (let i = 0; i < 7; i++) {
+    const x = -1.2 - i * 0.55 - rnd() * 0.3, y = (rnd() - 0.5) * 0.5, z = (rnd() - 0.5) * 1.4;
+    const rot: [number, number, number] = [rnd() * 3, rnd() * 3, rnd() * 3];
+    k.box(i % 3 ? 'burnt' : 'primer', [0.26, 0.16, 0.16], [x, y, z], rot);
+    k.box('dark', [0.03, 0.15, 0.15], [x + 0.12, y, z], rot);
+  }
+  // loose plate and a pod lid further out
+  for (let i = 0; i < 6; i++) k.box(rnd() < 0.5 ? 'burnt' : 'paint', [0.13, 0.012, 0.1], [-1 - rnd() * 4, (rnd() - 0.5) * 0.6, (rnd() - 0.5) * 2], [rnd() * 3, rnd() * 3, rnd() * 3]);
+  lamp(k, 'orange', [-1.5, 0.1, 0.2], 0.025);
+  // in the hull's own units: the wreck is built at 2.3 and grown by 1.8 here
+  const pods = k.build(mats(), 0.07);
+  pods.scale.setScalar(2.3 * 1.8);
+  g.add(pods);
+  return g;
+}
+
+
 /** Lights out on a built hull: every lit window, lamp and drive goes dark, as on a ship nobody has powered for years. */
 function darken(g: Group): Group {
   const m = mats(), lit = new Set<Material>([m.win!, m.lamp!, m.nav!, m.orange!, m.drive!]);
@@ -705,9 +733,9 @@ function net(): Group {
   return root;
 }
 
-const SIGHTS: Record<SightLook, () => Group> = { gutted, severed, convoy, rig: () => rig('lit'), burned: () => rig('burned'), eaten: () => rig('eaten'), net };
+const SIGHTS: Record<SightLook, () => Group> = { gutted, raided, severed, convoy, rig: () => rig('lit'), burned: () => rig('burned'), eaten: () => rig('eaten'), net };
 /** How far below the flight plane each sight hangs: hulls on it, the rigs well under it so she flies over their gantries. */
-const SIGHT_Y: Record<SightLook, number> = { gutted: -1.5, severed: -4, convoy: -2, rig: -46, burned: -46, eaten: -30, net: -2.5 };
+const SIGHT_Y: Record<SightLook, number> = { gutted: -1.5, raided: -1.5, severed: -4, convoy: -2, rig: -46, burned: -46, eaten: -30, net: -2.5 };
 
 /** A hub system's sights, built once each and placed where the breakout says (render/sector.ts updates it). */
 export class SightView {

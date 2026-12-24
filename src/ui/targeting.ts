@@ -524,8 +524,10 @@ export class Targeting {
     if (!bk) { $('ptr-lane').classList.toggle('on', false); $('ptr-port').classList.toggle('on', false); $('ptr-audit').classList.toggle('on', false); }
     const boss = world.command.boss;
     const showBoss = live && !!boss && !boss.leaving && boss.cloak < 0.5;
-    this.pointer($('ptr-cap'), $('ptr-cap-t'), sector, s.x, s.z, s.heading, showBoss ? boss! : null,
-      showBoss ? `${tr(boss!.name)} · ${range(Math.hypot(boss!.x - s.x, boss!.z - s.z))}` : '');
+    // (Calloway's ship at the Narrows, watching, takes the capital's pointer when there is no boss: sim/narrows.ts)
+    const pat = live && !showBoss ? world.patience : null;
+    this.pointer($('ptr-cap'), $('ptr-cap-t'), sector, s.x, s.z, s.heading, showBoss ? boss! : pat ? { x: pat.x, y: 0.5, z: pat.z } : null,
+      showBoss ? `${tr(boss!.name)} · ${range(Math.hypot(boss!.x - s.x, boss!.z - s.z))}` : pat ? `${tr('CCV Patience · watching')} · ${range(Math.hypot(pat.x - s.x, pat.z - s.z))}` : '');
     // the contact at Northfold: only where it points when it is off the screen, in white, with no hull to name
     const gh = live ? world.ghost : null;
     this.pointer($('ptr-unk'), $('ptr-unk-t'), sector, s.x, s.z, s.heading, gh ? { x: gh.x, y: 0.5, z: gh.z } : null, gh ? tr('Unknown · no transponder · not closing') : '');

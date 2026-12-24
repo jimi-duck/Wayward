@@ -494,7 +494,7 @@ export interface Breakout {
   hubs?: Waypoint[];
   /** A hub system's points of interest (content/hubs.ts), where each stands. */
   areas?: Array<{ script: string; name: string; word: string; line: string; lineSeen: string; sym: 'dock' | 'signal' | 'hostile'; x: number; z: number; r: number }>;
-  /** A hub system's scenery (content/hubs.ts sights), where each lies and which way it faces. */
+  /** A hub system's scenery (content/hubs.ts sights), where each lies and which way it faces; Cerro's raided hauler too (sim/tutor.ts). */
   sights?: Array<{ id: string; look: SightLook; x: number; z: number; rot: number; tag?: { name: string; line: string } }>;
   /** The company's audit dock (the first system past Cerro only): a mark to fly to, never a berth. */
   audit: Waypoint | null;

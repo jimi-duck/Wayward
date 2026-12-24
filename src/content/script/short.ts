@@ -4,6 +4,8 @@
 // the whole line: the flight shows it, the radio log (L) keeps the whole. Twelve words at the most (tests/gists.test.ts).
 
 export const SHORT: Record<string, string> = {
+  '“Nine hundred. That hauler drifting by the bay is Nell Marr’s. Raiders took her hold two days ago. You’ve no launcher: stop at the Work Bay first.”':
+    '“Raiders emptied Nell’s hold. Stop at the Work Bay first.”',
   '“Depot control. Plating and stores at posted prices. Slow into the ring to dock.”':
     '“Depot control. Plating and stores. Slow into the ring to dock.”',
   '“Ada had a watch partner the night the gates went dark. Ilse Marrow. If she’s still alive, Juno, she’ll be at Halden’s Reach. She’ll know what really happened.”':

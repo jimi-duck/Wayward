@@ -70,7 +70,7 @@
       const tr = el('tr', {},
         el('td', { textContent: new Date(r.body.t || r.at).toLocaleTimeString() }),
         el('td', { className: 'l', textContent: `${s.mode || ''} ${s.where || ''}` }),
-        el('td', { className: 'l', textContent: `${s.tier || ''}${s.scale && s.scale < 1 ? ` ×${s.scale}` : ''}` }),
+        el('td', { className: 'l', textContent: `${s.tier || ''}${s.scale && s.scale < 1 ? ` ×${s.scale}` : ''}${s.thirty ? ` · 30 (${s.thirty})` : ''}` }),
         el('td', { className: 'l', textContent: `${s.size || ''} @${s.dpr || ''}` }),
         el('td', { className: cls(w.p50Ms), textContent: fps(w.p50Ms) }),
         el('td', { textContent: w.p50Ms }), el('td', { className: cls(w.p95Ms), textContent: w.p95Ms }), el('td', { textContent: w.p99Ms }),

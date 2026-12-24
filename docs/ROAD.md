@@ -346,7 +346,13 @@ scene (owner, 13 November 2026; `sim/narrows.ts`, run by `World.stepNarrows`):
    (owner, 14 November 2026). She asks who Juno is; Juno can give her
    name, ask what she wants with Ada, or cut the channel. Nothing is
    bargained and the fight plays out whatever she answers: Calloway tells
-   Ashgrove to carry on and watches. Killing one of Ashgrove's hulls here
+   Ashgrove to carry on and watches, and the Patience is in sight while she
+   does: it comes in off the gate's flank as she calls (85 units to the side,
+   25 past the gate, on the side away from Juno's heading) and holds there,
+   nose on the Wayward (`spawnPatience`, `World.patience`; 24 December 2026).
+   It is no hull of the fight: like the ghost it lives outside `aliens`, so
+   nothing can target or hit it; the scope shows it as a hollow red square and
+   the edge pointer reads "CCV Patience · watching". Killing one of Ashgrove's hulls here
    sets `ashgrove_crossed`. Her arc after this is in
    [STORY_DIRECTION.md](archive/STORY_DIRECTION.md) §9.
 5. **The way out.** The gate opens (`narrows_gate_open`), Sam signs off.

@@ -294,9 +294,11 @@ function begin(w: World, tu: Tutor): void {
       const short = ARCADE_PRICE - w.krail - w.pickups.reduce((a, p) => a + (p.kind === 'crystal' ? p.value : 0), 0);
       if (short > 0) { const p = ahead(w, 14); dropCrystals(w.pickups, p.x, p.z, short, w.rng, 5, 0, 0, 'crystal', 3); }
     }
+    // the raiders' work, seen before it is said (story in places plan, owner 2026-11-21): a hauler adrift by the bay, hold blown open
+    if (story(w, tu)) raided(w);
     // the money, as she heads for the bay that shows it (one line at a time: owner 2026-10-31)
     if (story(w, tu)) sam(w, tu, 'bay', [
-      '“Nine hundred. Raiders have been seen near the field, and you’ve no launcher. Stop at the Work Bay first.”',
+      RAIDED_LINE,
     ]);
   } else if (id === 'haul') {
     tu.base = stock(w);
@@ -318,6 +320,21 @@ function begin(w: World, tu: Tutor): void {
     tu.alienId = -1;
   }
 }
+
+/** Sam on the hauler she passes: why the launcher, from something she can see. */
+export const RAIDED_LINE = '“Nine hundred. That hauler drifting by the bay is Nell Marr’s. Raiders took her hold two days ago. You’ve no launcher: stop at the Work Bay first.”';
+/** The raided hauler: this far along her way to the bay (a share), and this far off the line (units), so she passes close by it. */
+const RAIDED_ALONG = 0.55, RAIDED_OFF = 24;
+
+/** A hauler adrift on her way to the Work Bay, its hold blown open: the raiders' work, there before the raiders are (a sight, as a hub's). */
+function raided(w: World): void {
+  const b = w.bk, port = b?.port;
+  if (!b || !port || b.sights?.some((g) => g.id === RAIDED_ID)) return;
+  const s = w.ship, dx = port.x - s.x, dz = port.z - s.z, d = dhypot(dx, dz) || 1;
+  const x = s.x + dx * RAIDED_ALONG + (-dz / d) * RAIDED_OFF, z = s.z + dz * RAIDED_ALONG + (dx / d) * RAIDED_OFF;
+  b.sights = [...(b.sights ?? []), { id: RAIDED_ID, look: 'raided', x, z, rot: datan2(-dz, dx) + 0.7, tag: { name: 'Hauler adrift', line: 'Hold breached · raiders, two days ago' } }];
+}
+export const RAIDED_ID = 'cerro_raided';
 
 /** The Story's training holds a contract: the Arcade's does not. */
 const story = (w: World, tu: Tutor): boolean => !!w.bk && tu.steps.includes('haul');

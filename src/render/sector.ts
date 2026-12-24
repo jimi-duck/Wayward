@@ -7,6 +7,7 @@ import { clamp, lerp } from '../core/math';
 import { HOLD_MAX, JUMP_T, relayKey, relayOf, type SortieDef } from '../sim/breakout';
 import type { GameEvent } from '../sim/events';
 import { setLightLevel, setLiveryBlend, setMark } from './wayward';
+import { handshakeLight } from './handshake';
 import { RenameReveal } from './reveal';
 import { WitnessShot } from './witness';
 import { painted, YARD_ZAP } from '../sim/postjump';
@@ -1003,7 +1004,9 @@ export class Sector {
     // Ned's yard: under the sparks her lights stutter and fail, dark through the reboot; the paint and the name are done in the dark
     setMark(stolen ? 1 : 0, stolen && world.flags.has('covenant_heard'));
     const tt = this.time, zap = world.yardPhase === 2 ? Math.min(1, world.yardT / YARD_ZAP) : 0;
-    setLightLevel(world.yardPhase === 3 ? 0 : zap > 0 && Math.sin(tt * 37) * Math.sin(tt * 13) < zap * 0.8 - 0.3 ? 0.15 : 1);
+    // ADA-1 talking to a Sentinel (the relay's handshake): her lights stutter in its rhythm while the link runs (render/handshake.ts)
+    const talking = world.phase === 'play' && (world.uplinking || world.sentinelPhase === 'connect');
+    setLightLevel(world.yardPhase === 3 ? 0 : zap > 0 && Math.sin(tt * 37) * Math.sin(tt * 13) < zap * 0.8 - 0.3 ? 0.15 : talking ? handshakeLight(tt, this.reduceMotion) : 1);
     setLiveryBlend(rv.livery);
     this.rig.reveal = Math.max(rv.arc, this.sceneArc.update(this.storyScene !== null, uiDt, this.reduceMotion));
     this.watchSentinel(world, uiDt);
@@ -1014,6 +1017,7 @@ export class Sector {
     this.weapons.update(world.bolts, world.torps, alpha, this.fx, dt, this.time);
     this.enemies.eye.copy(this.rig.camera.position);
     this.echo.update(world.echoNow(), dt);
+    this.enemies.watcher = world.patience;
     this.enemies.update(world.aliens, world.review ? world.review.bosses : world.command.boss ? [world.command.boss] : [], world.shots, world.webs, alpha, dt);
     this.missileTrail(world);
     this.fx.drawStreaks(this.streaks);
