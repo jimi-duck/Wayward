@@ -2,7 +2,7 @@ import { TANK_MAX } from './purse';
 import { clamp, lerp } from '../core/math';
 import { BASE_PRICES, type Holder, type Prices, type SystemKind } from '../content/systems';
 import type { RelayTwist } from '../content/road';
-import type { HubDef } from '../content/hubs';
+import type { HubDef, SightLook } from '../content/hubs';
 import { SPLIT_MASTS } from './uplink';
 import type { Levels } from './build';
 import type { JobDef, Standing } from './comms';
@@ -494,8 +494,8 @@ export interface Breakout {
   hubs?: Waypoint[];
   /** A hub system's points of interest (content/hubs.ts), where each stands. */
   areas?: Array<{ script: string; name: string; word: string; line: string; lineSeen: string; sym: 'dock' | 'signal' | 'hostile'; x: number; z: number; r: number }>;
-  /** A hub system's scenery (content/hubs.ts sights), where each lies and which way it faces. */
-  sights?: Array<{ id: string; look: 'gutted'; x: number; z: number; rot: number; tag?: { name: string; line: string } }>;
+  /** A hub system's scenery (content/hubs.ts sights), where each lies and which way it faces; Cerro's raided hauler too (sim/tutor.ts). */
+  sights?: Array<{ id: string; look: SightLook; x: number; z: number; rot: number; tag?: { name: string; line: string } }>;
   /** The company's audit dock (the first system past Cerro only): a mark to fly to, never a berth. */
   audit: Waypoint | null;
   /** Ned's yard (the first system past Cerro only): where the hull is reprogrammed, repainted and renamed. A mark to fly to, never a berth. */

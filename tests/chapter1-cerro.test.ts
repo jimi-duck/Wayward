@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { newJourney, sortieDef, endSortie, autoCourse } from '../src/sim/journey';
 import { dueBeat } from '../src/sim/story';
 import { World } from '../src/sim/world';
-import { cargoOf, lessonOf, stepOf, LESSON_NODE } from '../src/sim/tutor';
+import { cargoOf, lessonOf, stepOf, LESSON_NODE, RAIDED_ID } from '../src/sim/tutor';
+import { siteTags } from '../src/sim/sitetags';
 import { HOLD_AT_START } from '../src/sim/contract';
 import { STEP } from '../src/core/loop';
 import type { InputFrame } from '../src/input/types';
@@ -48,6 +49,25 @@ describe('chapter one: Cerro, on every seed', () => {
     }
     expect(stepOf(w), 'the lesson moves to the work bay').toBe('bay');
     expect(w.fuel + w.cyrite).toBeGreaterThan(0);
+  });
+
+  it.each(SEEDS)('seed %i: the raiders\u2019 work is there before the raiders: a hauler adrift between her and the Work Bay, named as she passes', (seed) => {
+    const w = opening(seed);
+    w.tutor!.i = 1; w.tutor!.begun = false;
+    w.field.step = () => {};
+    run(w, 0.5);
+    const g = w.bk!.sights?.find((x) => x.id === RAIDED_ID);
+    expect(g, 'the raided hauler is out').toBeDefined();
+    const p = w.bk!.port!, d = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+    // on her way: nearer the bay than she is, and not far off the straight line
+    expect(d(g!, p)).toBeLessThan(d(w.ship, p));
+    expect(d(w.ship, g!) + d(g!, p) - d(w.ship, p)).toBeLessThan(20);
+    // once only, however often the step begins (a restart of the opening)
+    w.tutor!.begun = false; run(w, 0.2);
+    expect(w.bk!.sights!.filter((x) => x.id === RAIDED_ID)).toHaveLength(1);
+    // close by, it says what it is
+    w.ship.x = g!.x + 10; w.ship.z = g!.z;
+    expect(siteTags(w).some((s) => s.name === 'Hauler adrift')).toBe(true);
   });
 
   it.each(SEEDS)('seed %i: the work bay takes the ship, finances the launcher and sends it back out', (seed) => {

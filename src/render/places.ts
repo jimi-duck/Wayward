@@ -1,6 +1,7 @@
 import { AdditiveBlending, BoxGeometry, type BufferGeometry, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, DoubleSide, type Material, type Scene } from 'three';
 import type { World } from '../sim/world';
 import type { PlaceLook } from '../sim/places';
+import type { SightLook } from '../content/hubs';
 import { STORY_PLACES } from '../content/script/places';
 import { windowMaterial, windowRow } from './breakout';
 import { block, bracket, frameRing, hatch, lamp, oct, octFaces, panel, pipeRun, vent, type Face } from './parts';
@@ -467,7 +468,34 @@ function gutted(): Group {
   return g;
 }
 
-const SIGHTS: Record<'gutted', () => Group> = { gutted };
+/**
+ * A hauler the raiders emptied (Cerro, on the way to the Work Bay): the broken hull, its cargo pods torn off and drifting behind it,
+ * scorched and open, one still smouldering. No Thren cuts: this is people's work, and it is two days old.
+ */
+function raided(): Group {
+  const g = new Group(), rnd = seeded(57);
+  const hull = wreck();
+  hull.scale.multiplyScalar(1.8);
+  g.add(hull);
+  const k = new Kit();
+  // the emptied pods, burst at one end, strung out behind the hull where they tore away
+  for (let i = 0; i < 7; i++) {
+    const x = -1.2 - i * 0.55 - rnd() * 0.3, y = (rnd() - 0.5) * 0.5, z = (rnd() - 0.5) * 1.4;
+    const rot: [number, number, number] = [rnd() * 3, rnd() * 3, rnd() * 3];
+    k.box(i % 3 ? 'burnt' : 'primer', [0.26, 0.16, 0.16], [x, y, z], rot);
+    k.box('dark', [0.03, 0.15, 0.15], [x + 0.12, y, z], rot);
+  }
+  // loose plate and a pod lid further out
+  for (let i = 0; i < 6; i++) k.box(rnd() < 0.5 ? 'burnt' : 'paint', [0.13, 0.012, 0.1], [-1 - rnd() * 4, (rnd() - 0.5) * 0.6, (rnd() - 0.5) * 2], [rnd() * 3, rnd() * 3, rnd() * 3]);
+  lamp(k, 'orange', [-1.5, 0.1, 0.2], 0.025);
+  // in the hull's own units: the wreck is built at 2.3 and grown by 1.8 here
+  const pods = k.build(mats(), 0.07);
+  pods.scale.setScalar(2.3 * 1.8);
+  g.add(pods);
+  return g;
+}
+
+const SIGHTS: Record<SightLook, () => Group> = { gutted, raided };
 
 /** A hub system's sights, built once each and placed where the breakout says (render/sector.ts updates it). */
 export class SightView {

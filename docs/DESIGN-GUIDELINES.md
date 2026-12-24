@@ -498,3 +498,7 @@ https://claude.ai/artifact/Tn9WvvT898fXJii1ue74yw).
   site tag); so do a hub's sights (`Sight.tag`) and each dead gate, which also leaves one quiet line in the log (`World.logged`).
   A hull that works a place (`StoryPlaceDef.crew`: Dov's tug) stands by it and stays. ADA-1's first Thren card waits 8 s after
   another card is answered.
+- **No main beat on a clock** (24 December 2026, story in places plan): a main beat's chain starts at a place, a flag she set or
+  the arrival, never the first calm moment; inside a hub area the area is the place (`tests/beats-placed.test.ts`).
+- **Show, then say.** Cerro shows a hauler the raiders emptied on her way to the Work Bay (a sight, `look: 'raided'`) before Sam
+  says why she needs the launcher.
