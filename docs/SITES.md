@@ -207,6 +207,15 @@ every ring stays open: what stands is what you would hit, never the place you go
 - Ned's yard (its rock, never the pad), the relay post and mast, neutral traffic,
   the barge (9), the den (12), the seed, and a situation's site (settlement 12,
   wreck 8, and so on).
+- **Story set pieces with a body** (`PLACE_BODY`): the council's hall at Kessel
+  Hold (4.3), while it waits and after. The rigs round it and the ring are open.
+
+Hulls keep to the same rules (owner's reports, 19 December 2026): a hull is held
+out of every built thing (`World.hullVsSolids`), two hulls that overlap on the
+flight plane are eased apart (`World.hullsApart`), and the ship is pushed off a
+hull during her grace instead of passing through it. Flyovers high above the
+plane and cloaked hulls are left out. Rock meets the ship at its full radius
+(`ROCK_SOLID`), since the drawn rock reaches past it.
 
 The ship is pushed back out and its inward way is lost. A bump faster than 3
 units/s flashes the shield (`shieldHit` with source `solid`, at most every 0.5 s):

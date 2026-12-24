@@ -6,7 +6,7 @@ import { Input } from './input/input';
 import { isTablet, touchFirst } from './input/device';
 import { PAUSE_KEYS } from './input/keyboard';
 import { CAMERA_VIEWS, ZOOMS, type CameraView } from './render/camera';
-import { QualityGovernor, keptTier, saveTier, tabletRatio, tierIndex } from './render/quality';
+import { QualityGovernor, keptTier, saveTier, tabletRatio, tierIndex, TIERS } from './render/quality';
 import { CalibScreen, paced } from './ui/calib';
 import { createRenderer, fitRenderer, matchTier } from './render/renderer';
 import { DOCK_SETTLE_MS, Sector } from './render/sector';
@@ -209,6 +209,7 @@ function boot(review: typeof import('./review') | null): void {
       mode: world.mode, where: world.mode === 'breakout' ? (world.bk?.def.name ?? world.sortie.system) : world.survival.id, phase: world.phase,
       tier: quality.tier.name, scale: quality.scale, dpr: Math.round(renderer.getPixelRatio() * 100) / 100,
       size: `${canvas.width}x${canvas.height}`, paused: loop.paused,
+      thirty: saver ? 'saver' : quality.thirty ? 'governor' : null, ceiling: TIERS[quality.ceiling]?.name ?? '',
     }),
   });
   // the console's text sizes change once the web fonts arrive

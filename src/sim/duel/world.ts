@@ -9,7 +9,7 @@ import type { FlightControls } from '../controls';
 import type { GameEvent } from '../events';
 import { Ids, useIds } from '../ids';
 import { Rng } from '../rng';
-import { newShip, stepShip, type ShipState } from '../ship';
+import { newShip, stepShip, topSpeed, type ShipState } from '../ship';
 import { BASE, flightHull, type Stats } from '../stats';
 import { fireWeapons, moveBolts, moveTorpedoes, newArms, type Arms, type Bolt, type Target, type Targets, type Torpedo } from '../weapons';
 
@@ -104,7 +104,7 @@ export interface DuelTurret { hp: number; down: number; cd: number; }
 export interface GateBolt { x: number; z: number; vx: number; vz: number; life: number; }
 /** A side's gate and its side's lives (a ship lost costs one, an enemy run through the gate `GATE.runLives`), the
  *  runs through it, its turrets and what they have fired, its shield pylons. */
-export interface DuelGate { lives: number; runs: number; turrets: DuelTurret[]; bolts: GateBolt[]; /** Seconds the throat stays shut after a run. */ shut: number; /** The shield pylons (hp 0: down, `down` till rebuilt). */ pylons: DuelTurret[]; }
+export interface DuelGate { lives: number; runs: number; turrets: DuelTurret[]; bolts: GateBolt[]; /** Seconds the throat stays shut after a run. */ shut: number; /** The shield pylons (hp 0: down, `down` till rebuilt). */ pylons: DuelTurret[]; /** The gate's mines: 0 armed, else seconds until it is laid again. */ mines: number[]; }
 export interface DuelSpawn { x: number; z: number; heading: number; }
 
 /** What never changes in a duel: built from the seed, the same on every device. */
@@ -154,8 +154,21 @@ export const gateX = (side: number): number => (side === 0 ? -GATE.x : GATE.x);
 export const gateFace = (side: number): number => (side === 0 ? 1 : -1);
 /** A gate turret's place: k 0 on the -z side of the ring, 1 on the +z side, a little towards the field. */
 export function turretAt(side: number, k: number): { x: number; z: number } {
-  return { x: gateX(side) + gateFace(side) * GATE.turretX, z: (k === 0 ? -1 : 1) * GATE.turretZ };
+  const [ax, z] = GATE.turrets[k] ?? GATE.turrets[0]!;
+  return { x: gateX(side) + gateFace(side) * ax, z };
 }
+/** A gate mine's place: in rows across the approach to the throat. */
+export function gateMineAt(side: number, k: number): { x: number; z: number } {
+  const [ax, z] = GATE.mines[k] ?? GATE.mines[0]!;
+  return { x: gateX(side) + gateFace(side) * ax, z };
+}
+/** How far in front of a side's gate a point is (along its face), and whether it is in the gate's damping field. */
+export function inDamper(side: number, x: number, z: number): boolean {
+  const along = (x - gateX(side)) * gateFace(side);
+  return along > -2 && along < GATE.dampX && Math.abs(z) < GATE.dampZ;
+}
+/** What a run through a gate costs its side: a fifth of the lives the battle started with. */
+export const runLives = (goal: number): number => Math.max(1, Math.round(goal / 5));
 /** A shield pylon's place: out in front of the gate, k 0 on the -z side, 1 on the +z side. */
 export function pylonAt(side: number, k: number): { x: number; z: number } {
   return { x: gateX(side) + gateFace(side) * GATE.pylonX, z: (k === 0 ? -1 : 1) * GATE.pylonZ };
@@ -177,7 +190,7 @@ export function bladeAt(side: number, z: number, tick: number, shut = 0): boolea
 }
 
 function newGate(lives: number): DuelGate {
-  return { lives, runs: 0, turrets: [0, 1].map(() => ({ hp: GATE.turretHp, down: 0, cd: 0 })), bolts: [], shut: 0, pylons: [0, 1].map(() => ({ hp: GATE.pylonHp, down: 0, cd: 0 })) };
+  return { lives, runs: 0, turrets: GATE.turrets.map(() => ({ hp: GATE.turretHp, down: 0, cd: 0 })), bolts: [], shut: 0, pylons: [0, 1].map(() => ({ hp: GATE.pylonHp, down: 0, cd: 0 })), mines: GATE.mines.map(() => 0) };
 }
 
 /** Lay out the arena from the seed: each side's spawns in front of its gate, rock in a band, every spawn, gate and the
@@ -312,6 +325,7 @@ export class DuelWorld {
     h.add(st.score[0]).add(st.score[1]).add(st.won).add(st.breakT).add(st.battle).add(st.goal).add(st.fill);
     for (const g of st.gates) {
       h.add(g.lives).add(g.runs).add(g.shut);
+      for (const m of g.mines) h.add(m);
       for (const t of g.turrets) h.add(t.hp).add(t.down).add(t.cd);
       for (const t of g.pylons) h.add(t.hp).add(t.down);
       for (const b of g.bolts) h.add(b.x).add(b.z).add(b.life);
@@ -394,6 +408,11 @@ export class DuelWorld {
     const rolling = p.s.rollT >= 0;
     const px = p.s.x;
     stepShip(p.s, c, hull, dt);
+    // the enemy gate's damping field: no flying through it at speed
+    if (inDamper(1 - p.team, p.s.x, p.s.z)) {
+      const v = dhypot(p.s.vx, p.s.vz), cap = topSpeed(hull) * GATE.damp;
+      if (v > cap) { const k = cap / v; p.s.vx *= k; p.s.vz *= k; }
+    }
     if (!rolling && p.s.rollT >= 0) {
       // a roll starts: the traits that ride on it
       if (d.trait === 'flush' && p.arms.rack < stats.torpRack) p.arms.rack++;
@@ -437,7 +456,7 @@ export class DuelWorld {
         if (!p.alive) return;
       } else {
         fg.runs++;
-        fg.lives = Math.max(0, fg.lives - GATE.runLives);
+        fg.lives = Math.max(0, fg.lives - runLives(this.state.goal));
         fg.shut = GATE.shutFor;
         this.events.push({ type: 'run', side: foe, p: i, n: fg.runs });
         this.earn(i, p, BATTLE.runPoints);
@@ -539,7 +558,12 @@ export class DuelWorld {
         this.hurt(j, q, b.dmg, 'laser', i, b.x, b.z);
         continue;
       }
-      if (this.hitGate(i, p, b.x, b.z, b.dmg)) { p.bolts.splice(k, 1); continue; }
+      if (this.hitGate(i, p, b.x, b.z, b.dmg)) {
+        // a gate mine it set off may have caught the shooter too
+        if (!p.alive) return;
+        p.bolts.splice(k, 1);
+        continue;
+      }
       if (this.inRock(b.x, b.z, 0)) { p.bolts.splice(k, 1); this.events.push({ type: 'rockHit', x: b.x, z: b.z }); }
       else if (fenceAt(b.x, b.z) > 1) p.bolts.splice(k, 1);
     }
@@ -572,11 +596,16 @@ export class DuelWorld {
       const t = g.pylons[k]!, at = pylonAt(foe, k);
       if (t.hp > 0 && dhypot(x - at.x, z - at.z) < GATE.pylonR + 0.3) { this.hurtPylon(foe, k, dmg, i); return true; }
     }
-    if (Math.abs(x - gateX(foe)) > GATE.turretZ + 4) return false;
     for (let k = 0; k < g.turrets.length; k++) {
       const t = g.turrets[k]!, at = turretAt(foe, k);
       if (t.hp > 0 && dhypot(x - at.x, z - at.z) < 1.6) { this.hurtTurret(foe, k, dmg, i); return true; }
     }
+    // a lance sets off a gate mine it touches: a safe way to clear the approach
+    for (let k = 0; k < g.mines.length; k++) {
+      const at = gateMineAt(foe, k);
+      if (g.mines[k] === 0 && dhypot(x - at.x, z - at.z) < GATE.mineR) { this.gateMine(foe, k, i); return true; }
+    }
+    if (Math.abs(x - gateX(foe)) > GATE.postZ + 4) return false;
     // the ring and the field across its throat both take it: a lance anywhere across the gate strikes
     if (Math.abs(x - gateX(foe)) < 1.4 && Math.abs(z) < GATE.postZ + GATE.postR) return true;
     // a gate's own ships pass through their gate, and lances through the throat fly on
@@ -592,6 +621,22 @@ export class DuelWorld {
     if (dhypot(x - gateX(foe), z) < GATE.postZ + 1) return true;
     if (this.state.gates[foe]!.pylons.some((t, k) => t.hp > 0 && dhypot(x - pylonAt(foe, k).x, z - pylonAt(foe, k).z) < GATE.pylonR + 1.5)) return true;
     return this.state.gates[foe]!.turrets.some((t, k) => t.hp > 0 && dhypot(x - turretAt(foe, k).x, z - turretAt(foe, k).z) < 2.5);
+  }
+
+  /** A gate mine goes off: it hurts the enemy ships in its blast and is laid again in time. Shot by `by`, or set off
+   *  by a ship (by -1). */
+  private gateMine(side: number, k: number, by: number): void {
+    const g = this.state.gates[side]!, at = gateMineAt(side, k);
+    g.mines[k] = GATE.mineRearm;
+    this.events.push({ type: 'boom', x: at.x, z: at.z, r: GATE.mineBlast, kind: 'mine' });
+    const ps = this.state.players;
+    for (let j = 0; j < ps.length; j++) {
+      const q = ps[j];
+      if (!q || !q.alive || q.team === side) continue;
+      const d = dhypot(q.s.x - at.x, q.s.z - at.z) - duelShip(q.ship).r;
+      if (d < GATE.mineBlast) this.hurt(j, q, GATE.mineDamage * (d < GATE.mineBlast * 0.5 ? 1 : 0.6), 'mine', null, at.x, at.z);
+    }
+    void by;
   }
 
   private hurtTurret(side: number, k: number, dmg: number, by: number): void {
@@ -745,6 +790,11 @@ export class DuelWorld {
       }
       if (st.won >= 0) continue;
       g.shut = Math.max(0, g.shut - dt);
+      g.mines.forEach((m, k) => {
+        if (m > 0) { g.mines[k] = Math.max(0, m - dt); return; }
+        const at = gateMineAt(side, k);
+        if (st.players.some((q) => q && q.alive && q.team !== side && q.s.invuln === 0 && dhypot(q.s.x - at.x, q.s.z - at.z) < GATE.mineTrigger + duelShip(q.ship).r)) this.gateMine(side, k, -1);
+      });
       g.pylons.forEach((t, k) => {
         if (t.hp > 0) return;
         t.down -= dt;

@@ -44,7 +44,8 @@ switched off. The five years never ended.
 ## Twenty-five years of the Emergency
 
 - **Born where you're kept.** Your papers name the system you were born in. Only
-  government ships and the people who work for them cross a gate.
+  the Chartered (government ships and the people who work for them) cross a gate;
+  everyone else is Bonded, a *contract resident* (CANON.md "The Charter").
 - **Owned by a contract.** Company contracts run longer than lives; a breach makes
   the debt, and you, the company's. People who won't stay put are *wayward*.
 - **Watched.** The Offices of Peace listen to every open channel. Custody's

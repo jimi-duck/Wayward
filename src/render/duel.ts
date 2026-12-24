@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, CircleGeometry, Color, CylinderGeometry, type Material, MeshStandardMaterial, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, RingGeometry, Scene, Vector3, type WebGLRenderer,
+  AdditiveBlending, CircleGeometry, Color, CylinderGeometry, type Material, MeshStandardMaterial, PlaneGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, RingGeometry, Scene, Vector3, type WebGLRenderer,
 } from 'three';
 import { ARENA, DUEL_SHIPS, GATE, duelShip, SHIP_SLOTS, type DuelShip, type DuelShipId } from '../content/duel';
 import { spawnAlien, type Alien, type Faction, type Shot } from '../sim/enemies';
@@ -7,7 +7,7 @@ import { Rng } from '../sim/rng';
 import { newShip, topSpeed, type ShipState } from '../sim/ship';
 import type { Systems } from '../sim/arsenal';
 import type { Bulwark } from '../sim/field';
-import { bladeAngle, duelBuild, gateFace, gateX, pylonAt, turretAt, type DuelEvent, type DuelGate, type DuelWorld } from '../sim/duel/world';
+import { bladeAngle, duelBuild, gateFace, gateMineAt, gateX, pylonAt, turretAt, type DuelEvent, type DuelGate, type DuelWorld } from '../sim/duel/world';
 import type { Bolt, Torpedo } from '../sim/weapons';
 import { ArsenalView } from './arsenal';
 import { buildLane, materials } from './breakout';
@@ -166,7 +166,7 @@ class GateView {
     }
     // the turrets: a squat housing on the ring with a lamp and a barrel to the field
     const face = gateFace(side);
-    for (let k = 0; k < 2; k++) {
+    for (let k = 0; k < GATE.turrets.length; k++) {
       const at = turretAt(side, k), g = new Group();
       g.position.set(at.x - gateX(side), 0, at.z);
       const lamp = new MeshBasicMaterial({ toneMapped: false, fog: false });
@@ -206,7 +206,19 @@ class GateView {
       this.root.add(root, beam);
       this.pylons.push({ root, mast, lamp, beam, beamMat });
     }
+    // the damping field in front of the throat: a faint sheet on the plane with lit edges, so you can see where it
+    // slows you
+    const sheet = new Mesh(new PlaneGeometry(GATE.dampX, GATE.dampZ * 2).rotateX(-Math.PI / 2), this.dampMat);
+    sheet.position.set(face * GATE.dampX / 2, -0.8, 0);
+    for (const z of [-GATE.dampZ, GATE.dampZ]) {
+      const line = new Mesh(new PlaneGeometry(GATE.dampX, 0.35).rotateX(-Math.PI / 2), this.dampEdge);
+      line.position.set(face * GATE.dampX / 2, -0.75, z);
+      this.root.add(line);
+    }
+    this.root.add(sheet);
   }
+  private readonly dampMat = new MeshBasicMaterial({ blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false, side: DoubleSide, opacity: 0.05 });
+  private readonly dampEdge = new MeshBasicMaterial({ blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false, side: DoubleSide, opacity: 0.5 });
 
   update(dt: number, gate: DuelGate, tick: number, alpha: number, mine: boolean): void {
     this.t += dt;
@@ -220,6 +232,8 @@ class GateView {
     this.skinMat.color.copy(c).multiplyScalar((shut ? 2.6 : 1.2) * pulse + this.hitT * 6);
     this.skinMat.opacity = shut ? 0.42 : 0.12;
     this.edgeMat.color.copy(c).multiplyScalar(2.4 * pulse);
+    this.dampMat.color.copy(c);
+    this.dampEdge.color.copy(c).multiplyScalar(1.4);
     // shut: the blades fan out to cover the throat and stand still
     const at = tick + alpha;
     this.blades.forEach((g, k) => {
@@ -446,6 +460,12 @@ export class DuelView {
       this.sys.mines.push(...p.sys.mines);
     });
     if (n) this.eye.multiplyScalar(1 / n);
+    // the gates' mines, armed ones only, drawn as any mine is
+    st.gates.forEach((g, side) => g.mines.forEach((m, k) => {
+      if (m > 0) return;
+      const at = gateMineAt(side, k);
+      this.sys.mines.push({ id: 900_000 + side * 32 + k, x: at.x, z: at.z, vx: 0, vz: 0, life: 99, arm: 0, fuse: -1, boost: 1 });
+    }));
     // the gates' turret bolts, in their army's fire
     st.gates.forEach((g, side) => {
       for (const b of g.bolts) shots.push({ id: 0, x: b.x, y: 0, z: b.z, vx: b.vx, vy: 0, vz: b.vz, life: b.life, r: 0.36, faction: st.armies[side]!, hp: 0, seek: 0, split: 0 });

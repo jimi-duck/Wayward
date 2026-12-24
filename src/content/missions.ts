@@ -438,7 +438,7 @@ export const MISSION_CARDS: CardDef[] = [
   mission({
     id: 'sc_toll', kind: 'job', caller: 'miners', tier: 'important',
     from: 'Hester · Miners’ Gap', title: 'Break the Pirate Toll',
-    text: '“Hester, Miners’ Gap. We’ve no government pass, so this route is all our crews have left. Now pirates sit on it with a toll beacon. Four ships, one captain. Pay or turn back, and we can’t afford either. Take out the captain and the rest may run.”',
+    text: '“Hester, Miners’ Gap. We’ve no Charter between us, so this route is all our crews have left. Now pirates sit on it with a toll beacon. Four ships, one captain. Pay or turn back, and we can’t afford either. Take out the captain and the rest may run.”',
     thread: { chip: 'Hester’s crews', line: '“Break it, and my crews eat this month.”' },
     lines: [{ if: { flag: 'gutter_cold' }, text: 'Two Gutter scouts are with them. They may know who gave the pirates the location.' }],
     cargo: 'A toll beacon · four hulls at the gate',
