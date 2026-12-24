@@ -99,7 +99,7 @@ const CONVOY_BEHIND = 220, CONVOY_SAY = 20;
 /** Quicker than at a hub, so it is through before the raiders come; the escort keeps station with the freighter. */
 const CONVOY_PACE = 1.5, CONVOY_ESCORT = 1.3;
 /** The notice that names the convoy as it passes (owner's design note, 12 December 2026). */
-export const CONVOY_NOTICE = { headline: 'Government convoy', reason: 'cleared to cross' } as const;
+export const CONVOY_NOTICE = { headline: 'Government convoy', reason: 'Chartered · cleared to cross' } as const;
 const DEPOT_SIDE = 90;
 
 /** The Story: mine, upgrade, haul, shoot with it (the work bay for the settlement and the upgrade). The Arcade: roll, shoot, collect and fit, in flight. */

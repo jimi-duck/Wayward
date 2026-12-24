@@ -78,10 +78,10 @@ export const LANE_LINES = [
   '“Gate’s open! Haulers, form up. We’re going through.”',
   '“Warden signal on the gate. I haven’t seen that since I was a boy.”',
 ] as const;
-/** A hub's gate opened (owner, 5 December 2026): the gates were locked to everyone without a government pass, and the locals leave. */
-export const HUB_LANE_LINE = '“No pass, no papers, and the gate still opened. Haulers, form up. We’re leaving while we can.”';
-/** ADA-1, as a government ship goes through the gate that is locked to her. */
-export const GOV_PASS_LINE = '“Did you hear it? A government pass, straight through. It knows this ship too, and it won’t let us.”';
+/** A hub's gate opened (owner, 5 December 2026): the gates were locked to everyone without a Charter, and the Bonded locals leave. */
+export const HUB_LANE_LINE = '“No Charter, no papers, and the gate still opened. Haulers, form up. We’re leaving while we can.”';
+/** ADA-1, as a Chartered government ship goes through the gate that is locked to her. */
+export const GOV_PASS_LINE = '“Did you hear it? A Charter, straight through. It knows this ship too, and it won’t let us. No Charter, no crossing.”';
 /**
  * A Jump Gate's Sentinel (owner, 6 December 2026; docs/SENTINELS.md): a mind built with the gate to keep its traffic free and safe
  * under the Gate Covenant. The Wardens loaded the Continuance's emergency protocol into it, which made its rule government ships
@@ -89,15 +89,15 @@ export const GOV_PASS_LINE = '“Did you hear it? A government pass, straight th
  */
 export const SENTINEL = 'Gate Sentinel';
 /** As she comes near a gate locked to her, and a government ship goes through it in front of her. */
-export const SENTINEL_REFUSE = '“Hauler, your pass is void. Transit refused. Under the Krail emergency, this gate serves government traffic only.”';
-export const SENTINEL_CLEAR = '“Government freighter, pass verified. Transit granted. Escort, follow it through.”';
+export const SENTINEL_REFUSE = '“Hauler, no Charter on record. Transit refused. Under the Varo emergency order, this gate serves Chartered traffic only.”';
+export const SENTINEL_CLEAR = '“Government freighter, Charter verified. Transit granted. Escort, follow it through.”';
 /** As the override begins (the first stage of the uplink), and as it takes (the last). */
 export const SENTINEL_OVERRIDE = '“That’s Ada Aster’s key. I know that signal. Who’s carrying it now?”';
 export const SENTINEL_OPEN = '“Warden key accepted. Local connection established. External command lock removed.”';
 
 // ── the Sentinel's hearing (owner, 6 December 2026): connect, convince, unlock ──
 // Past the first system a Sentinel she wakes herself is not a lock to charge but an old mind to talk round. She holds close
-// with the Warden key while the link comes up (CONNECT_T): its own mind wakes, still believing the Krail emergency it was told
+// with the Warden key while the link comes up (CONNECT_T): its own mind wakes, still believing the Varo emergency it was told
 // about (docs/SENTINELS.md). It asks her what happened, and weighs her answer against what it was told and the records she has
 // found (sim/hearing.ts). It is never hostile, only mistaken. Convinced, it opens the gate itself (TRUST_T). Not, it locks down and calls Custody, and
 // she forces the override by hand (FORCE_T) while one defined wave comes for her (FORCE_WAVE_AT in). Both ways the gate opens.
@@ -114,13 +114,13 @@ export const FORCE_WAVE_AT = 7;
 export const HEAR_WAIT = 3;
 export const FORCED_HEAT = 0.25;
 /** What the HUD says as the link comes up, a step at a time (English, for t()). */
-export const CONNECT_STEPS = ['Warden key recognised', 'Local connection established', 'Government command lock removed', 'Gate restriction still active', 'Sentinel listening'] as const;
+export const CONNECT_STEPS = ['Warden key recognised', 'Local connection established', 'Government command lock removed', 'Charter rule still active', 'Sentinel listening'] as const;
 /** The Sentinel, once the link is up: awake again, still believing what it was told, and it wants to know. */
-export const SENTINEL_ASK = '“Ada Aster’s key. I can think for myself again. But I still hold the Varo emergency order. This gate is for government traffic only. I was told that would keep people alive. Was I wrong?”';
+export const SENTINEL_ASK = '“Ada Aster’s key. I can think for myself again. But I still hold the Varo emergency order. This gate is for Chartered traffic only. I was told that would keep people alive. Was I wrong?”';
 /** Juno's answer, the same everywhere: what she knows, plainly. */
-export const JUNO_ACCOUNT = '“Varo’s Sentinel saw the swarm coming, and they switched its warning off. They kept civilian ships out and let government warships through. I can show you the records.”';
+export const JUNO_ACCOUNT = '“Varo’s Sentinel saw the swarm coming, and they switched its warning off. They kept everyone without a Charter out and let government warships through. I can show you the records.”';
 /** Its verdicts, and what it says as each ends. */
-export const SENTINEL_TRUST = '“Your evidence checks out. The Varo emergency was a lie. I won’t turn another peaceful ship away. Public access is restored.”';
+export const SENTINEL_TRUST = '“Your evidence checks out. The Varo emergency was a lie. I won’t turn another peaceful ship away, Charter or not. Public access is restored.”';
 export const SENTINEL_DOUBT = '“I can’t verify that. The emergency order still stands. I’ve called Custody. Do not try to open the gate.”';
 /** A gate system's Sentinel, going by what the region's hub Sentinel recorded of her (sim/relaywake.ts). */
 export const SENTINEL_VOUCHED = '“The Sentinel at your last gate sent me the record you showed it. I’ve checked it against my own. Your account holds. I’ll restore public access.”';

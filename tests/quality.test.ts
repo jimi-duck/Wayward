@@ -30,6 +30,17 @@ describe('QualityGovernor', () => {
     expect(q.tier.name).toBe('high');
   });
 
+  it('keeps its tier through two hitches at a steady 60fps (the M1 Mac report, 19 December 2026)', () => {
+    const q = new QualityGovernor(MEDIUM, false, undefined, false, () => 2);
+    secs(q, 1 / 60, 5);
+    // a 90 ms frame and an 80 ms frame close together lift the smoothed interval past 48fps for a moment
+    let moves = feed(q, 0.09, 1) + feed(q, 1 / 60, 3) + feed(q, 0.08, 1);
+    moves += secs(q, 1 / 60, 10);
+    expect(moves).toBe(0);
+    expect(q.tier.name).toBe('medium');
+    expect(q.scale).toBe(1);
+  });
+
   it('drops one tier at a time under sustained load, then stops at low', () => {
     const q = new QualityGovernor(HIGH);
     secs(q, 1 / 40, 2.9);

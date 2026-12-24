@@ -2,7 +2,7 @@ import { duelShip, fenceAt, GATE } from '../../content/duel';
 import { angleDelta, clamp } from '../../core/math';
 import { dcos, dhypot, dsin } from '../../core/dmath';
 import type { FlightControls } from '../controls';
-import { bearing, bladeAt, duelBuild, gateFace, gateX, pylonAt, turretAt, type DuelArena, type DuelPlayer, type DuelState } from './world';
+import { bearing, bladeAt, duelBuild, gateFace, gateMineAt, gateX, pylonAt, turretAt, type DuelArena, type DuelPlayer, type DuelState } from './world';
 
 // ── the duel bot ───────────────────────────────────────────────────────────
 // A scripted pilot: the arena's bots and the balance pilot (`npm run pilot:duel`). It reads the state like a player
@@ -110,13 +110,27 @@ export function botControls(st: DuelState, arena: DuelArena, i: number, style: B
     } else {
       // the throat: line up in front of it, then go through. Most keep to the always-open middle; a few cut it fine.
       const lane = (dice(st.battle + me.deaths, i + 11) - 0.5) * 2 * GATE.throat * (0.2 + (1 - style.skill) * 0.4);
-      if (running || (along > 8 && along < 55 && Math.abs(s.z - lane) < 3)) { tx = egx - ef * 30; tz = lane; }
-      else { tx = egx + ef * 48; tz = lane; }
-      aimOff = bearing(s, tx, tz).off;
-      // a clever pilot waits out a blade over its lane
-      if (along > 6 && along < 22 && Math.abs(lane) > GATE.throat * GATE.bladeOpen && bladeAt(foeSide, lane, st.tick + Math.round(along / 30 * 60), g.shut) && dice(st.tick >> 3, i) < style.skill) hold = true;
-      // shoot the turrets on the way in
-      if (tk >= 0 && along > 30) { const at = turretAt(foeSide, tk), b = bearing(s, at.x, at.z); if (Math.abs(b.off) < 0.3) { aimD = b.d; shoot = { r: 1.4 }; } }
+      // the nearest armed mine between it and the throat, near its lane: shot first, from a safe way off
+      let mk = -1, md = Infinity;
+      g.mines.forEach((m, k) => {
+        if (m > 0) return;
+        const at = gateMineAt(foeSide, k), ma = (at.x - egx) * ef;
+        if (ma < along - 4 && Math.abs(at.z - lane) < GATE.mineTrigger + 4) { const dd = dhypot(at.x - s.x, at.z - s.z); if (dd < md) { md = dd; mk = k; } }
+      });
+      if (mk >= 0 && !running) {
+        const at = gateMineAt(foeSide, mk);
+        tx = at.x; tz = at.z; wantD = 26;
+        const b = bearing(s, tx, tz); aimOff = b.off; aimD = b.d;
+        shoot = { r: GATE.mineR }; torpAt = false;
+      } else {
+        if (running || (along > 8 && along < 55 && Math.abs(s.z - lane) < 3)) { tx = egx - ef * 30; tz = lane; }
+        else { tx = egx + ef * 48; tz = lane; }
+        aimOff = bearing(s, tx, tz).off;
+        // a clever pilot waits out a blade over its lane
+        if (along > 6 && along < 22 && Math.abs(lane) > GATE.throat * GATE.bladeOpen && bladeAt(foeSide, lane, st.tick + Math.round(along / 30 * 60), g.shut) && dice(st.tick >> 3, i) < style.skill) hold = true;
+        // shoot the turrets on the way in
+        if (tk >= 0 && along > 30) { const at = turretAt(foeSide, tk), b = bearing(s, at.x, at.z); if (Math.abs(b.off) < 0.3) { aimD = b.d; shoot = { r: 1.4 }; } }
+      }
     }
   }
   if (st.cell && dhypot(st.cell.x - s.x, st.cell.z - s.z) < 60 && foeD > 50 && !running) { tx = st.cell.x; tz = st.cell.z; wantD = 0; hold = false; aimOff = bearing(s, tx, tz).off; shoot = null; }

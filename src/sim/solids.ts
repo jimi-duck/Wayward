@@ -1,6 +1,7 @@
 import { sentinelOf } from './breakout';
 import { portStyleOf, type PortStyle } from './site';
 import type { World } from './world';
+import type { PlaceLook } from './places';
 import { datan2, dcos, dsin } from '../core/dmath';
 
 // ── solid places ──────────────────────────────────────────────────────────
@@ -26,6 +27,12 @@ export const SOLID_R = {
   /** The Dust Market's stall ring round its mast: the deck outside it is open, out to the 16-unit trading ring. */
   market: 7,
 } as const;
+
+/**
+ * A story set piece's own body at the flight plane (units), for the looks that have one: the council's hall at Kessel Hold
+ * (render/places.ts moot, its docking deck 1.55 x 2.7). The rigs moored round it and the ring she flies into stay open.
+ */
+export const PLACE_BODY: Partial<Record<PlaceLook, number>> = { moot: 4.3 };
 
 /** A part of a built thing: a circle at (x, z) in the thing's own frame (its +x, its +z), before it is turned. */
 export type Part = readonly [x: number, z: number, r: number];
@@ -83,8 +90,8 @@ export function yardRock(yard: { x: number; z: number }, from: { x: number; z: n
   return YARD_ROCK.map((k) => ({ x: yard.x + k.x * c + k.z * sn, z: yard.z - k.x * sn + k.z * c, r: k.r }));
 }
 
-/** Everything solid in the world now. */
-export function solidsOf(w: World): Solid[] {
+/** Everything solid in the world now (`wards`: with the neutral traffic, which the hulls' own spacing keeps apart from each other). */
+export function solidsOf(w: World, wards = true): Solid[] {
   const out: Solid[] = [];
   const b = w.bk;
   if (!b) return out;
@@ -92,7 +99,7 @@ export function solidsOf(w: World): Solid[] {
   if (b.audit) out.push(...placed(AUDIT, b.audit.x, b.audit.z, b.audit.face ?? 0));
   if (b.yard) out.push(...yardRock(b.yard, b.audit ?? { x: 0, z: 0 }));
   // neutral traffic (wards) is solid too: you cannot fly through a hauler, and bumping one hurts neither of you
-  for (const a of w.aliens) if (a.ward) out.push({ x: a.x, z: a.z, r: a.r * 0.9 });
+  if (wards) for (const a of w.aliens) if (a.ward) out.push({ x: a.x, z: a.z, r: a.r * 0.9 });
   const rp = w.traffic?.relayPost;
   if (rp) out.push({ x: rp.x, z: rp.z, r: SOLID_R.relayPost });
   const mast = sentinelOf(b);
@@ -105,5 +112,9 @@ export function solidsOf(w: World): Solid[] {
   const st = w.stage;
   const rs = st ? SITE_R[st.def.prop ?? ''] : undefined;
   if (st && rs) out.push({ x: st.x, z: st.z, r: rs });
+  // a set piece with a body: the one she is flying to, and the ones she has reached, which stay in the sky
+  const sp = w.storyPlace, body = sp ? PLACE_BODY[sp.def.look] : undefined;
+  if (sp && body) out.push({ x: sp.x, z: sp.z, r: body });
+  for (const p of w.spentPlaces) { const r = PLACE_BODY[p.look]; if (r && !(sp && sp.x === p.x && sp.z === p.z)) out.push({ x: p.x, z: p.z, r }); }
   return out;
 }

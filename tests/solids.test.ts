@@ -5,6 +5,7 @@ import { STEP } from '../src/core/loop';
 import { solidsOf, SOLID_R } from '../src/sim/solids';
 import { SHIP_R } from '../src/sim/tuning';
 import type { InputFrame } from '../src/input/types';
+import { spawnAlien } from '../src/sim/enemies';
 
 const input = (): InputFrame => ({ turn: 0, thrust: 0, aim: null, fire: false, torpedo: false, roll: false, brk: false, device: 'keyboard' });
 
@@ -118,5 +119,27 @@ describe('loose rock is solid in the grace after a hit', () => {
       min = Math.min(min, Math.hypot(w.ship.x - r.x, w.ship.z - r.z));
     }
     expect(min).toBeGreaterThanOrEqual(r.r * 0.88 + SHIP_R - 0.01);
+  });
+
+  it('keeps two hulls from flying through each other (owner report, 19 December 2026)', () => {
+    const w = level();
+    const a = spawnAlien('lancer', w.ship, 0, w.rng, { x: 40, y: 0, z: -60 });
+    const b = spawnAlien('lancer', w.ship, 0, w.rng, { x: 40.5, y: 0, z: -60 });
+    w.aliens.push(a, b);
+    for (let i = 0; i < 10; i++) w.step(STEP, input());
+    expect(w.aliens).toContain(a);
+    expect(w.aliens).toContain(b);
+    expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan((a.r + b.r) * 0.8);
+  });
+
+  it('holds a hull out of a built thing as it holds the ship', () => {
+    const w = level('mining');
+    const k = solidsOf(w).find((s) => s.r === SOLID_R.barge)!;
+    w.ship.x = k.x + 40; w.ship.z = k.z + 40;
+    const a = spawnAlien('lancer', w.ship, 0, w.rng, { x: k.x + 1, y: 0, z: k.z });
+    w.aliens.push(a);
+    for (let i = 0; i < 5; i++) w.step(STEP, input());
+    expect(w.aliens).toContain(a);
+    expect(Math.hypot(a.x - k.x, a.z - k.z)).toBeGreaterThan(k.r);
   });
 });
