@@ -28,7 +28,7 @@ export class Residents {
   private anchor(r: Resident): { x: number; z: number } | null {
     const b = this.w.bk;
     if (!b) return null;
-    const base = r.at === 'relay' ? relayOf(b) : b.areas?.find((a) => a.script === r.at) ?? null;
+    const base = r.at === 'relay' ? relayOf(b) : b.areas?.find((a) => a.script === r.at) ?? b.sights?.find((g) => g.id === r.at) ?? null;
     return base ? { x: base.x + r.dx, z: base.z + r.dz } : null;
   }
 

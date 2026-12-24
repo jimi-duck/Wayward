@@ -1,6 +1,7 @@
 import { AdditiveBlending, BoxGeometry, type BufferGeometry, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, DoubleSide, type Material, type Scene } from 'three';
 import type { World } from '../sim/world';
 import type { PlaceLook } from '../sim/places';
+import type { SightLook } from '../content/hubs';
 import { STORY_PLACES } from '../content/script/places';
 import { windowMaterial, windowRow } from './breakout';
 import { block, bracket, frameRing, hatch, lamp, oct, octFaces, panel, pipeRun, vent, type Face } from './parts';
@@ -467,7 +468,248 @@ function gutted(): Group {
   return g;
 }
 
-const SIGHTS: Record<'gutted', () => Group> = { gutted };
+/** Lights out on a built hull: every lit window, lamp and drive goes dark, as on a ship nobody has powered for years. */
+function darken(g: Group): Group {
+  const m = mats(), lit = new Set<Material>([m.win!, m.lamp!, m.nav!, m.orange!, m.drive!]);
+  g.traverse((o) => { if (o instanceof Mesh && lit.has(o.material as Material)) o.material = m.window!; });
+  return g;
+}
+
+/** Torn plating and a pod drifting off a hull: what broke away, in the hull's own units. */
+function debris(rnd: () => number, n: number, spread: number): Group {
+  const k = new Kit();
+  for (let i = 0; i < n; i++) {
+    const a = rnd() * Math.PI * 2, d = spread * (0.4 + rnd() * 0.8), sz = 0.15 + rnd() * 0.35;
+    k.box(rnd() < 0.5 ? 'burnt' : 'paint', [sz, 0.02, sz * (0.5 + rnd())], [Math.cos(a) * d, (rnd() - 0.5) * spread * 0.3, Math.sin(a) * d], [rnd() * 3, rnd() * 3, rnd() * 3]);
+  }
+  // a lifeboat, still sealed: a stubby banded pod, cold
+  k.cyl('primer', 0.16, 0.16, 0.5, [spread * 0.7, 0.1, spread * 0.35], 'x', 14);
+  for (const x of [-0.15, 0.15]) k.ring('dark', 0.165, 0.02, [spread * 0.7 + x, 0.1, spread * 0.35], 'x', 14);
+  k.cyl('dark', 0.1, 0.1, 0.04, [spread * 0.7 + 0.27, 0.1, spread * 0.35], 'x', 12);
+  return k.build(mats(), 0);
+}
+
+/**
+ * A passenger hull turned back at the gates on Severance night, and never home: the ferry's long body dark from end to end, rolled on
+ * its side, one flank holed and scorched where the air went, plating and a sealed lifeboat drifting off it. One amber lamp still turns
+ * over, slow, the way a distress beacon does when the cells are nearly gone. A history, not a threat: no red (brand v1.1).
+ */
+function severed(): Group {
+  const rnd = seeded(53), root = new Group();
+  const hull = darken(ferry());
+  hull.rotation.set(0.55, 0, 0.12);
+  root.add(hull);
+  // the breach: scorched plates peeled open down one flank, ribs showing
+  const k = new Kit();
+  for (let i = 0; i < 6; i++) k.box(i % 2 ? 'burnt' : 'dark', [0.5 + rnd() * 0.4, 0.03, 0.4], [-1.2 + i * 0.35, 0.3 + (rnd() - 0.5) * 0.3, 0.62 + rnd() * 0.15], [rnd() * 0.6 - 0.3, rnd() * 0.4, 0.7 + rnd() * 0.5]);
+  for (let i = 0; i < 5; i++) k.box('hull', [0.05, 0.9, 0.05], [-1.0 + i * 0.3, 0.1, 0.56]);
+  const breach = k.build(mats(), 0.07);
+  breach.scale.setScalar(2.3);
+  hull.add(breach);
+  breach.scale.setScalar(1);
+  const bits = debris(rnd, 14, 4.2);
+  bits.scale.setScalar(2.3);
+  root.add(bits);
+  // the beacon: one amber lamp, very slow, very dim
+  const beacon = new Mesh(new BoxGeometry(0.22, 0.22, 0.22), new MeshBasicMaterial({ color: new Color(1.3, 0.75, 0.25), toneMapped: false, transparent: true, depthWrite: false }));
+  beacon.position.set(2.4, 1.6, -0.3);
+  hull.add(beacon);
+  root.userData.tick = (t: number) => { (beacon.material as MeshBasicMaterial).opacity = (t % 5.5) < 0.35 ? 0.9 : 0.06; };
+  return scaled(root, 2.6);
+}
+
+/**
+ * The Drift: a loose line of old ships holding station together, nose to tail, patched with plates of every colour, their ports lit and
+ * their drives turning over at idle. They have nowhere to land, so they never fully stop: a slow pulse runs through the drive glows.
+ */
+function convoy(): Group {
+  const rnd = seeded(71), root = new Group(), drives: MeshBasicMaterial[] = [];
+  const hulls: Array<[() => Group, number, number, number, number]> = [
+    [ferry, 0, 0, 0, 1],
+    [skiff, -9, 4.5, 0.6, 1.15],
+    [ferry, -17, -2.5, -0.4, 0.85],
+    [() => tug(rnd, 1.6), -24, 3.8, 0.3, 4.2],
+    [skiff, 9.5, -3.6, -0.5, 1],
+  ];
+  for (const [make, x, z, y, k] of hulls) {
+    const g = make();
+    g.scale.multiplyScalar(k);
+    g.position.set(x, y, z);
+    g.rotation.set((rnd() - 0.5) * 0.08, (rnd() - 0.5) * 0.18, (rnd() - 0.5) * 0.08);
+    // each its own drive glow, so the idle pulse runs down the line
+    const own = (mats().drive as MeshBasicMaterial).clone();
+    g.traverse((o) => { if (o instanceof Mesh && o.material === mats().drive) o.material = own; });
+    drives.push(own);
+    root.add(g);
+  }
+  // patches: primer and odd plates on the lead ferry's flank, where the years have been mended by hand
+  const k = new Kit();
+  for (let i = 0; i < 9; i++) k.box(rnd() < 0.5 ? 'primer' : 'band', [0.35 + rnd() * 0.3, 0.22 + rnd() * 0.2, 0.02], [-1.6 + rnd() * 3.2, (rnd() - 0.3) * 0.7, 0.6 + rnd() * 0.02]);
+  const patches = k.build(mats(), 0);
+  patches.scale.setScalar(2.3);
+  root.add(patches);
+  const base = (mats().drive as MeshBasicMaterial).color.clone();
+  root.userData.tick = (t: number) => { drives.forEach((m, i) => m.color.copy(base).multiplyScalar(0.6 + 0.4 * Math.max(0, Math.sin(t * 0.8 - i * 0.9)))); };
+  return scaled(root, 2.2);
+}
+
+/** Floodlights: a pale cone from a lamp down onto the rock, additive and faint, so the work face reads as lit from the rig. */
+function flood(len: number, r: number): Mesh {
+  const m = new Mesh(new CylinderGeometry(r * 0.08, r, len, 18, 1, true), new MeshBasicMaterial({ color: new Color(0.55, 0.5, 0.4), transparent: true, opacity: 0.07, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, toneMapped: false, fog: false }));
+  m.geometry.translate(0, -len / 2, 0);
+  return m;
+}
+
+type RigState = 'lit' | 'burned' | 'eaten';
+
+/**
+ * A Kellern strip rig clamped to a moonlet, eating it down. The rock is big, the cut face flat and terraced where the cutters went in;
+ * across it stands a lattice gantry with a habitation block, a crawler on the face, a conveyor down to a hopper barge. Lit (`lit`):
+ * rows of windows like a city at night and floodlights on the face, and nobody to be seen. Burned: the same rig cold and scorched, its
+ * gantry broken. Eaten: what is left after the moon is gone, a shell of rock round a frame that has nothing left to hold.
+ */
+function rig(state: RigState): Group {
+  const rnd = seeded(state === 'lit' ? 113 : state === 'burned' ? 127 : 131), root = new Group();
+  stone ??= lavaRock(1.35, 0, 0.15, undefined, false);
+  const eaten = state === 'eaten', cold = state !== 'lit';
+  // the moonlet: one big rock, flattened along the cut; eaten, it is a thin broken crust, split in pieces
+  const R = eaten ? 18 : 32;
+  const pieces = eaten ? 4 : 1;
+  for (let i = 0; i < pieces; i++) {
+    const body = new Mesh(rockGeometry(197 + i * 13 + (state === 'burned' ? 5 : 0), 10, 3, 0.45, 4, eaten ? [1, 0.4, 0.8] : [1.15, 0.7, 1]), stone);
+    const a = (i / pieces) * Math.PI * 2;
+    body.scale.setScalar(eaten ? R * (0.45 + rnd() * 0.25) : R);
+    if (eaten) body.position.set(Math.cos(a) * R * 0.9, (rnd() - 0.5) * 6, Math.sin(a) * R * 0.9);
+    // (whole, it keeps its flattened side up, so the cut face and the gantry sit on top of it)
+    if (eaten) body.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3); else body.rotation.set(0, rnd() * 3, 0);
+    root.add(body);
+  }
+  // the frame is modelled at a tenth of its size and scaled up (FRAME), so its plating and wear read at the same grain as a hull's
+  const FRAME = 10, r = R / FRAME;
+  const k = new Kit(), hull = cold ? 'burnt' : 'hull', dark = cold ? 'burnt' : 'dark', pipe = cold ? 'burnt' : 'pipe';
+  // the cut face: terraces stepped down into the rock, dark and flat, where the cutters have been (lit: the floods fall on them)
+  if (!eaten) for (let i = 0; i < 5; i++) block(k, 'dark', [r * (1.3 - i * 0.18), 0.08, r * (0.9 - i * 0.1)], [r * 0.05, r * 0.58 - i * 0.16, 0], [0, 0, 0], 0.01);
+  // the gantry: four lattice legs on the rock, a deck across them, braced; a habitation block on the deck, a smaller plant block
+  const top = r * (eaten ? 0.9 : 0.95), half = r * 0.55, broken = new Set(state === 'burned' ? [1, 4, 6] : eaten ? [0, 3, 5, 7] : []);
+  const legs: Array<[number, number]> = [[-half, -half * 0.6], [half, -half * 0.6], [-half, half * 0.6], [half, half * 0.6]];
+  const deckY = top + 0.25, foot = top * 0.35;
+  legs.forEach(([x, z], i) => {
+    if (broken.has(i)) return;
+    // a truss: four chords and zig-zag bracing between them, all the way down to the rock
+    const w = 0.07;
+    for (const [cx, cz] of [[-w, -w], [w, -w], [w, w], [-w, w]] as const) k.box(hull, [0.025, deckY - foot, 0.025], [x + cx, (deckY + foot) / 2, z + cz]);
+    const n = 7, step = (deckY - foot) / n;
+    for (let j = 0; j < n; j++) {
+      const y0 = foot + j * step, y1 = y0 + step, s = j % 2 ? 1 : -1;
+      k.pipeTo(pipe, [x - w, y0, z + s * w], [x + w, y1, z + s * w], 0.008, 4);
+      k.pipeTo(pipe, [x + s * w, y0, z - w], [x + s * w, y1, z + w], 0.008, 4);
+    }
+    block(k, dark, [0.26, 0.06, 0.26], [x, foot, z], [0, 0, 0], 0.01);
+  });
+  for (let i = 0; i < 8; i++) {
+    if (broken.has(i)) continue;
+    const [ax, az] = legs[i % 4]!, [bx, bz] = legs[(i + 1) % 4]!, y = i < 4 ? deckY - 0.05 : foot + (deckY - foot) * 0.5;
+    k.pipeTo(pipe, [ax, y, az], [bx, y, bz], 0.022, 6);
+    if (i < 4) k.pipeTo(pipe, [ax, foot + 0.1, az], [bx, deckY - 0.1, bz], 0.014, 5);
+  }
+  // the deck: plated, with a rail of lamps, greebles of plant along it
+  block(k, dark, [half * 2.3, 0.08, half * 1.5], [0, deckY, 0], [0, 0, 0], 0.012);
+  for (let i = 0; i < 6; i++) block(k, hull, [half * 0.34, 0.012, half * 1.4], [-half * 0.95 + i * half * 0.38, deckY + 0.045, 0], [0, 0, 0], 0.004);
+  if (!eaten) k.greebles(hull, rnd, -half * 1.05, -half * 0.1, -half * 0.65, half * 0.65, deckY + 0.05, 16, 0.09);
+  const hab = eaten ? null : [half * 0.4, deckY + 0.33, -half * 0.25] as [number, number, number];
+  if (hab) {
+    block(k, cold ? 'burnt' : 'paint', [half * 1.0, 0.58, half * 0.62], hab, [0, 0, 0], 0.02);
+    block(k, cold ? 'burnt' : 'band', [half * 1.04, 0.05, half * 0.66], [hab[0], hab[1] + 0.12, hab[2]], [0, 0, 0], 0.008);
+    block(k, cold ? 'burnt' : 'primer', [half * 0.36, 0.3, half * 0.4], [-half * 0.45, deckY + 0.2, half * 0.42], [0, 0, 0], 0.015);
+    // a mast and dish, the rig's lamp on top
+    k.cyl(pipe, 0.012, 0.012, 0.6, [hab[0] + half * 0.3, hab[1] + 0.58, hab[2]], 'y', 6);
+    k.cyl(hull, 0.12, 0.02, 0.04, [hab[0] - half * 0.25, hab[1] + 0.33, hab[2]], 'y', 14);
+  }
+  // the conveyor: a boxed run from the deck down to a hopper barge standing off the rock, braced as it goes
+  const hx = r * 1.55, hz = r * 0.4, hy = top * 0.2;
+  if (!eaten) {
+    k.pipeTo(hull, [half, deckY, 0], [hx, hy + 0.12, hz], 0.045, 4);
+    for (let j = 1; j < 5; j++) { const u = j / 5; k.ring(pipe, 0.06, 0.01, [half + (hx - half) * u, deckY + (hy + 0.12 - deckY) * u, hz * u], 'x', 8); }
+    block(k, cold ? 'burnt' : 'primer', [0.62, 0.34, 0.4], [hx + 0.2, hy - 0.08, hz], [0, 0.3, 0], 0.02);
+    block(k, 'dark', [0.54, 0.04, 0.34], [hx + 0.2, hy + 0.1, hz], [0, 0.3, 0], 0.006);
+    // a crawler on the face, its cutter head down in the rock
+    block(k, hull, [0.42, 0.18, 0.26], [-r * 0.25, r * 0.62 + 0.12, r * 0.15], [0, 0.4, 0], 0.015);
+    k.cyl('dark', 0.11, 0.11, 0.28, [-r * 0.25 + 0.24, r * 0.62 + 0.08, r * 0.15], 'z', 12);
+  }
+  // burned: scorched plates hanging off the deck and the block
+  if (state === 'burned') for (let i = 0; i < 10; i++) k.box('burnt', [0.14 + rnd() * 0.12, 0.008, 0.1 + rnd() * 0.1], [(rnd() - 0.5) * half * 2, deckY - rnd() * 0.6, half * 0.75 + rnd() * 0.1], [rnd() * 1.2, rnd(), rnd() * 1.2]);
+  const frame = k.build(mats(), 0.04);
+  frame.scale.setScalar(FRAME);
+  root.add(frame);
+  if (state === 'lit' && hab) {
+    // the windows: four rows on the block, most lit, a few dark, like a city where no one is awake
+    const w = new Kit(), wx = half * 0.46, wz = half * 0.315;
+    for (const [y, dk] of [[0.16, 0.15], [0.04, 0.2], [-0.08, 0.3], [-0.2, 0.25]] as const) for (const sz of [-1, 1]) windowRow(w, rnd, [hab[0] - wx, hab[1] + y, hab[2] + sz * wz], [hab[0] + wx, hab[1] + y, hab[2] + sz * wz], 22, [0.022, 0.03, 0.006], [0, 0, 0], dk);
+    for (let i = 0; i < 12; i++) lamp(w, 'lamp', [-half * 1.1 + (i / 11) * half * 2.2, deckY + 0.06, half * 0.74], 0.012);
+    lamp(w, 'orange', [hx + 0.2, hy + 0.14, hz], 0.02);
+    lamp(w, 'orange', [hab[0] + half * 0.3, hab[1] + 0.9, hab[2]], 0.02);
+    const lit = w.build(mats(), 0);
+    lit.scale.setScalar(FRAME);
+    root.add(lit);
+    // floods from the deck onto the cut face
+    for (const [x, z] of [[-half * 0.6, 0], [half * 0.3, half * 0.3], [0, -half * 0.5]] as const) {
+      const f = flood((deckY - r * 0.62) * FRAME, 7);
+      f.position.set(x * FRAME, deckY * FRAME, z * FRAME);
+      f.rotation.z = (rnd() - 0.5) * 0.4;
+      root.add(f);
+    }
+  }
+  // the hulk turns very slowly where it hangs
+  root.userData.tick = (t: number) => { root.rotation.y = t * 0.003; };
+  return root;
+}
+
+/**
+ * Custody's net: a line of buoys strung across a lane, a cable sagging between each, their cold lamps blinking in sequence down the
+ * line, and from the middle buoy a faint scan that sweeps round. Pale steel white, never red: it is watching, not shooting.
+ */
+function net(): Group {
+  const k = new Kit(), rnd = seeded(89), n = 9, gap = 26;
+  const lamps: Mesh[] = [];
+  const lampMat = new MeshBasicMaterial({ color: new Color(1.5, 1.7, 1.9), toneMapped: false, transparent: true, depthWrite: false });
+  const root = new Group();
+  for (let i = 0; i < n; i++) {
+    const x = (i - (n - 1) / 2) * gap, y = Math.sin(i * 1.3) * 0.8;
+    // the buoy: a banded drum on a spar, a dish, fins
+    k.cyl('dark', 0.9, 0.9, 2.2, [x, y, 0], 'y', 16);
+    k.ring('pipe', 0.92, 0.12, [x, y + 0.6, 0], 'y', 18);
+    k.ring('pipe', 0.92, 0.12, [x, y - 0.6, 0], 'y', 18);
+    k.cyl('paint', 0.95, 0.95, 0.35, [x, y, 0], 'y', 16);
+    k.cyl('pipe', 0.08, 0.08, 2.6, [x, y + 2.3, 0], 'y', 6);
+    k.cyl('hull', 0.7, 0.1, 0.25, [x, y + 1.5, 0], 'y', 14);
+    for (let f = 0; f < 3; f++) { const a = (f / 3) * Math.PI * 2 + rnd(); k.box('hull', [0.08, 1.2, 0.7], [x + Math.cos(a) * 0.95, y - 0.9, Math.sin(a) * 0.95], [0, -a, 0]); }
+    const l = new Mesh(new BoxGeometry(0.35, 0.35, 0.35), lampMat.clone());
+    l.position.set(x, y + 3.7, 0);
+    lamps.push(l); root.add(l);
+    // the cable to the next one, sagging
+    if (i < n - 1) {
+      const x1 = x + gap, y1 = Math.sin((i + 1) * 1.3) * 0.8, mid: [number, number, number] = [x + gap / 2, (y + y1) / 2 - 2.2, 0];
+      k.pipeTo('pipe', [x + 0.9, y + 0.6, 0], mid, 0.07, 4); k.pipeTo('pipe', mid, [x1 - 0.9, y1 + 0.6, 0], 0.07, 4);
+    }
+  }
+  root.add(k.build(mats(), 0.08));
+  // the scan: a long thin blade of pale light turning round the middle buoy, just above the plane
+  const scan = new Mesh(new BoxGeometry(140, 0.05, 1.6), new MeshBasicMaterial({ color: new Color(0.5, 0.75, 0.85), transparent: true, opacity: 0.12, blending: AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
+  scan.geometry.translate(70, 0, 0);
+  scan.position.set(0, 1.2, 0);
+  root.add(scan);
+  root.userData.tick = (t: number) => {
+    scan.rotation.y = t * 0.35;
+    // a light runs down the line and back, one buoy at a time
+    const at = Math.abs(((t * 2.2) % (2 * (n - 1))) - (n - 1));
+    lamps.forEach((m, i) => { (m.material as MeshBasicMaterial).opacity = Math.abs(i - at) < 0.6 ? 1 : 0.18; });
+  };
+  return root;
+}
+
+const SIGHTS: Record<SightLook, () => Group> = { gutted, severed, convoy, rig: () => rig('lit'), burned: () => rig('burned'), eaten: () => rig('eaten'), net };
+/** How far below the flight plane each sight hangs: hulls on it, the rigs well under it so she flies over their gantries. */
+const SIGHT_Y: Record<SightLook, number> = { gutted: -1.5, severed: -4, convoy: -2, rig: -46, burned: -46, eaten: -30, net: -2.5 };
 
 /** A hub system's sights, built once each and placed where the breakout says (render/sector.ts updates it). */
 export class SightView {
@@ -483,8 +725,9 @@ export class SightView {
     for (const s of list) {
       let g = this.built.get(s.id);
       if (!g) { g = SIGHTS[s.look](); this.built.set(s.id, g); this.scene.add(g); }
-      g.position.set(s.x, -1.5 + 0.2 * Math.sin(this.time * 0.3), s.z);
+      g.position.set(s.x, SIGHT_Y[s.look] + 0.2 * Math.sin(this.time * 0.3), s.z);
       g.rotation.y = s.rot + this.time * 0.004;
+      (g.userData.tick as ((t: number) => void) | undefined)?.(this.time);
     }
   }
 }

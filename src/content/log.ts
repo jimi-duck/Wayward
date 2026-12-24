@@ -11,7 +11,7 @@ export const JUNO_LOG: Readonly<Record<string, string>> = {
   northfold: 'One gate open. The voice in my ship says the rest will follow.',
   halden: 'Old Wardens retire here. One of them kept paper.',
   marlow: 'Kellern counts everything. Someone here counted honestly.',
-  branford: 'Hester’s gate. Pirates want a toll, and the Net wants me.',
+  branford: 'Hester’s gate. Pirates want a toll, and Custody wants me.',
   copperline: 'Last Kellern port. After this, their books stop mattering.',
   narrows: 'My grandmother watched this gate the night they shut it.',
   // the Marches
@@ -44,7 +44,7 @@ export const JUNO_LOG: Readonly<Record<string, string>> = {
   y_nine: 'The first work order, in the Continuance’s own hand.',
   y_anvil: 'Drift cargo, drifting. The Guild says it is theirs now.',
   y_keel: 'Sam, through three Sentinels. His brother works these yards.',
-  y_torch: 'The crews may strike. Draper’s men come either way.',
+  y_torch: 'The crews may strike. Yard security comes either way.',
   y_davit: 'Whoever has been paying me is about to say hello.',
   breaker: 'One of the machines that shut the gates. Up close.',
   // the Free Ports
@@ -70,6 +70,6 @@ export const JUNO_LOG: Readonly<Record<string, string>> = {
   l_dimrim: 'What has it cost other people? I know some of the names.',
   l_step: 'What is it for? Everyone wants to hear my answer.',
   l_dusk: 'The instruments disagree here. So might Ashgrove.',
-  l_wane: 'The last quiet. Draper’s tugs are waiting ahead.',
+  l_wane: 'The last quiet. The Patience is waiting ahead.',
   threshold: 'The last Sentinel. My grandmother never got this far.',
 };
