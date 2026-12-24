@@ -389,6 +389,8 @@ Reported: still "a little bad" after the first jump. Measured by flying the Stor
 
 **Not measured:** a real phone or GPU. In software GL the first frame still takes about 7 s, now under the veil; the real cost is far smaller but not known. The hold adds that time to the jump on a slow device.
 
+**Since 24 December 2026** (`ui/veil.ts`): that hold was the "whiteout after the first jump". It was capped at 20 s, all of it a flat pale screen. Now the cap is 4 s (`SETTLE_MAX`), a hold past 0.35 s sinks to dark space (`#warp-dim`, a CSS transition, so it runs on the compositor while the page links shaders), and a veil left fully up for 1.5 s while the world flies comes down whatever held it. Measured in software GL at 1280x720, 568x320 touch and reduced motion: the veil clears every time; a single frame that compiles synchronously can still outlast the cap, and that time is now dark, not pale.
+
 ## Pass 12: the phone readout (`?perf`)
 
 The cloud has no GPU, so the cost on a phone has to be measured on the phone. Add `?perf` to the address (a branch preview or the live game) and a small panel opens top left:

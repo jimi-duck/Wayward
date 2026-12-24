@@ -64,6 +64,7 @@ import { Haptics } from './ui/haptics';
 import { DevicePrefs } from './ui/prefs';
 import { num, plural, t } from './i18n';
 import { Telemetry, snapshot } from './ui/telemetry';
+import { SETTLE_MAX, holdVeil, liftVeil, newVeil, stepVeil } from './ui/veil';
 
 /** Seconds the quality governor ignores after a new system or a closed panel. */
 const GRACE = 2;
@@ -373,10 +374,10 @@ function boot(review: typeof import('./review') | null): void {
   let sortieStart: Tally | null = null;
   /**
    * A system after a jump brings rocks, hulls and stations whose shaders the opening never used. Linked on the first frames they would
-   * freeze the view for seconds on a phone, so the arrival stays behind the jump's veil, the world held, until they are ready (or a
-   * few seconds pass, whichever is first), and the veil then lifts as it always did.
+   * freeze the view for seconds on a phone, so the arrival stays behind the jump's veil, the world held, until they are ready (or
+   * SETTLE_MAX passes, whichever is first), and the veil then lifts as it always did. A long hold sinks to dark (ui/veil.ts).
    */
-  let settling = false, lift = 0;
+  const curtain = newVeil();
   /**
    * Warm what the world now holds. A round is two frames, so the sector builds what the world holds (a station goes up a piece
    * a frame), then every program it has is linked and drawn once. Rounds go on while they find new programs, so what arrives a
@@ -386,8 +387,9 @@ function boot(review: typeof import('./review') | null): void {
     .then(() => sector.warm()).then(() => sector.warmFrame())
     .then(() => { round?.(n + 1); const now = renderer.info.programs?.length ?? 0; return now === known || n >= WARM_ROUNDS - 1 ? undefined : warmRounds(now, n + 1, round); });
   const settle = () => {
-    if (settling) return;
-    settling = true;
+    if (curtain.settling) return;
+    holdVeil(curtain, performance.now());
+    el('warp-dim').classList.add('holding');
     loop.paused = true;
     input.reset();
     const run = world.run;
@@ -395,12 +397,12 @@ function boot(review: typeof import('./review') | null): void {
     const idle = { turn: 0, thrust: 0, aim: null, fire: false, torpedo: false, roll: false, brk: false, device: 'keyboard' } as const;
     for (let i = 0; i < 12; i++) world.step(1 / 60, idle);
     const done = () => {
-      if (!settling) return;
-      settling = false;
-      lift = 1;
+      if (!curtain.settling) return;
+      liftVeil(curtain);
+      el('warp-dim').classList.remove('holding');
       if (world.run === run && !panelOpen()) { loop.paused = false; input.reset(); }
     };
-    void Promise.race([warmRounds(), new Promise((r) => setTimeout(r, 20000))]).then(done, done);
+    void Promise.race([warmRounds(), new Promise((r) => setTimeout(r, SETTLE_MAX * 1000))]).then(done, done);
   };
   /** Fly the journey's current system. */
   const startSortie = (intro = false) => {
@@ -886,7 +888,7 @@ function boot(review: typeof import('./review') | null): void {
     () => toggleAutopilot(),
   );
 
-  let lastRun: unknown = null, lastSystem = '', wasPaused = true, veil = 0;
+  let lastRun: unknown = null, lastSystem = '', wasPaused = true;
   /** The tier the renderer is set up for, so a change of drawing size alone does not rebuild it. */
   let shownTier = quality.tier;
 
@@ -958,11 +960,12 @@ function boot(review: typeof import('./review') | null): void {
       // the jump: the HUD steps back, and the view goes pale teal at the end of it; once the sortie is over the veil lifts again, off the chart
       el('app').classList.toggle('warping', sector.jumping);
       // (coming out of the wormhole the veil goes quickly, onto the throat still round her)
-      if (!settling && lift > 0) lift = Math.max(0, lift - frameDt / (sector.exiting ? 0.3 : 0.7));
       // a camera cut scene: the autopilot flies her while it plays (World.cinematic)
       world.cinematic = sector.cutScene;
-      veil = settling ? 1 : lift > 0 ? Math.max(lift, sector.warpVeil) : world.phase === 'over' ? Math.max(0, veil - frameDt / 0.9) : sector.warpVeil;
-      el('warp').style.opacity = veil.toFixed(3);
+      // (a long hold sinks to dark, and a veil left up with the world flying comes down: ui/veil.ts)
+      stepVeil(curtain, { dt: Math.min(frameDt, 0.25), now: performance.now(), warp: sector.warpVeil, exiting: sector.exiting, over: world.phase === 'over', flying: !loop.paused && world.phase === 'play' });
+      el('warp').style.opacity = curtain.veil.toFixed(3);
+      el('warp-dim').style.opacity = curtain.dim.toFixed(3);
       tour?.frame();
       hud.update(world, sector, frameDt);
       perf?.end();
@@ -982,7 +985,7 @@ function boot(review: typeof import('./review') | null): void {
       // went up to Medium in the bay and judged it again in flight: docs/PERF.md pass 26), so they are not measured
       if (!sector.drawing) { if (!loop.paused) quality.hold(GRACE); return; }
       // down at once when the frames are too slow; up only while the world is held (a pop-up, the pause card), never in flight
-      if (!loop.paused ? quality.sample(dt) : started && !settling && !bay.open && quality.stepUp()) applyQuality();
+      if (!loop.paused ? quality.sample(dt) : started && !curtain.settling && !bay.open && quality.stepUp()) applyQuality();
     },
   });
   /** The governor moved: a new drawing size, an even 30, or a new tier (new shaders). */
