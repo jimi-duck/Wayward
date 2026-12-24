@@ -382,6 +382,9 @@ const FLESH = new FleshMaterial();
 /** How much finer a capital ship's plating is cut than a fighter's. */
 const CAPITAL_GRAIN = 2.6;
 
+/** The Patience's size at the Narrows: the boss's (sim/bosses.ts BOSS_R 6, drawn at 0.85). */
+const WATCHER_R = 6 * 0.85;
+
 const FLASH = new MeshStandardMaterial({ color: 0x444444, emissive: new Color(3, 2.6, 2.2) });
 
 class HullView {
@@ -886,6 +889,9 @@ export class EnemyView {
       bv.hull.flash(boss.hitT > 0);
     }
 
+    // Calloway's ship at the Narrows (sim/narrows.ts): a capital in sight off the gate's flank, watching, no part of the fight
+    this.drawWatcher();
+
     // enemy fire: a hot slug in a glow of its faction's colour; plasma is a pulsing orb
     for (const b of shots) {
       if (b.from === 'tutor-missile') {
@@ -928,6 +934,27 @@ export class EnemyView {
       (mesh.material as LineBasicMaterial).opacity = Math.min(1, w.life);
     });
 
+  }
+
+  /** Where the Patience is at the Narrows, set by the sector before update (null: not there). */
+  watcher: { x: number; z: number; face: number } | null = null;
+  private watcherView: HullView | null = null;
+
+  private drawWatcher(): void {
+    const w = this.watcher;
+    if (!w) { if (this.watcherView) this.watcherView.root.visible = false; return; }
+    if (!this.watcherView) {
+      // the same hull the Threshold's Patience flies (makeBoss: a Custody lancer in capital plating, at the boss's size)
+      const v = new HullView('lancer', this.capitalModel('lancer', 'custody'), this.glowTex, NEON.custody);
+      v.root.scale.setScalar(WATCHER_R);
+      this.scene.add(v.root);
+      this.watcherView = v;
+    }
+    const v = this.watcherView;
+    v.root.visible = true;
+    v.root.position.set(w.x, 0, w.z);
+    v.body.rotation.set(Math.sin(this.time * 0.4) * 0.02, w.face, 0, 'YZX');
+    v.flare(this.streaks, WATCHER_R, 0.35, this.time, -7731, 1);
   }
 
   private makeBoss(b: Boss) {
