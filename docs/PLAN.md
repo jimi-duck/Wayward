@@ -43,7 +43,7 @@ is off.
 | Dev The review world | Done: `?dev` ([REVIEW.md](REVIEW.md)) |
 | V Visual overhaul | Done: one look table (`render/look.ts`), designed hulls with a faction layer, rock, Cyrite, gate and port. A device look is pending |
 | Eco The Story economy | Done, first guesses: one purse, jump fluid, supplies, the work bay ([ECONOMY.md](ECONOMY.md)). A device look is pending |
-| Up Story upgrades | Built, first guesses: endless ladders, balance parts that never run out, prices that climb with every part, hulls and jobs scaled by depth ([ECONOMY.md](ECONOMY.md), [BALANCE-UPGRADES.md](BALANCE-UPGRADES.md)). A playtest of the climb is still to do |
+| Up Story upgrades | Built, first guesses: endless ladders, balance parts that never run out, prices that climb with every part, hulls and jobs scaled by depth ([ECONOMY.md](ECONOMY.md)). Rework started 24 December 2026 (plan: claude.ai/artifact/QCeTemez3hkAnDzveiFUwt): fewer, bolder parts in six systems. Step 1 done: `pilot:upgrades` flies the road with its hubs, baseline in [BALANCE-UPGRADES.md](BALANCE-UPGRADES.md) |
 | Mis Missions | Done: seven goal kinds, 32 jobs, on a timetable so every region has them ([MISSIONS.md](MISSIONS.md)) |
 | Onb Onboarding | Done: a short lesson on every new Story journey, once in the Arcade (roll, shoot, refit); the first Story dock teaches supplies and a first upgrade (12 December 2026) ([ONBOARDING.md](ONBOARDING.md)) |
 | H The HUD | Done, pending a device look: a quieter, contextual HUD ([HUD.md](HUD.md)) |

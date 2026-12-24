@@ -1,219 +1,160 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, writeFileSync } from 'node:fs';
 import { it } from 'vitest';
-import { budgets, cost, reachable } from '../src/sim/bay';
-import { UPGRADE } from '../src/content/upgrades';
-import { endSortie, hearNews, newJourney, plot, replot, sortieDef, type Journey } from '../src/sim/journey';
+import { budgets } from '../src/sim/bay';
+import { HOLD_MAX } from '../src/sim/breakout';
+import { regionOf, sysById } from '../src/sim/chart';
+import { endSortie, newJourney, plot, sortieDef, type Journey } from '../src/sim/journey';
 import { World } from '../src/sim/world';
-import { flyWorld, type Policy, type Strategy } from './pilot';
+import { flyWorld, type Strategy } from './pilot';
 import { planRoute } from './route';
 
-// ── the upgrade economy's report ──────────────────────────────────────────
-// `npm run pilot:upgrades` folds whole eight-region journeys into
-// docs/BALANCE-UPGRADES.md: how much Cyrite is spare in each stretch of the
-// chart, what the pilot builds with it, how the gauges stand, and what the
-// journey costs a ship that builds nothing against one that keeps growing.
+// ── the upgrade economy on the road ───────────────────────────────────────
+// `npm run pilot:upgrades` flies the authored road, Cerro to the Threshold, with its hub
+// systems, the way pilot:person does (jobs taken, a while mining before each gate), once for
+// each build and seed, and writes docs/BALANCE-UPGRADES.md: what a ship has fitted and how
+// much Cyrite sits unspent at each stop, where it docked at a work bay, and what the road costs
+// a ship that fits nothing. It is the baseline the upgrade rework is measured against.
 //
-// One journey takes a long time, so they are flown in pieces:
-//   UPG_OUT=dir UPG_POLICY=none|build UPG_SEED=n  flies one journey into dir
-//   UPG_REPORT=dir                                folds every journey in dir into the report
-// UPG_LEGS caps the systems flown; UPG_STRAT=random fits at random.
+//   UPG_SEEDS=3     seeds a build (5000, 5017, 5034, ...)
+//   UPG_BUILDS=...  comma list of builds: wide, torpedo, laser, none (default all four)
+//   UPG_LOG=path    a line a stop
+//
+// Pilot numbers, not playtests: the pilot dodges better than most people and buys by a list.
 
-const OUT = process.env.UPG_OUT;
-const REPORT = process.env.UPG_REPORT;
-const ECONOMY = process.env.UPG_ECONOMY;
-const POLICY = (process.env.UPG_POLICY ?? 'build') as 'none' | 'build';
-const SEED = Number(process.env.UPG_SEED ?? 3000);
-const MAX_LEGS = Number(process.env.UPG_LEGS ?? 140);
-const STRAT = process.env.UPG_STRAT ?? 'wide';
-// 'economy' pours Cyrite into the utility branch (tractor, matrix, prospector) and keeps a laser to fight with; 'combat' into lasers and torpedoes
-const STRATEGY: Strategy = STRAT === 'economy' ? { kind: 'focus', branch: 'utility', second: 'defence' } : STRAT === 'combat' ? { kind: 'focus', branch: 'laser', second: 'torpedo' } : process.env.UPG_STRAT === 'random' ? { kind: 'random' } : process.env.UPG_STRAT === 'focus' ? { kind: 'focus', branch: 'torpedo', second: 'defence' } : { kind: 'wide' };
-/** The yard's modules the build wants, most wanted first. */
-const MODULES_WANTED = ['md_plate', 'md_projector', 'md_hardpoints', 'md_gunnery', 'md_capacitor', 'md_tractor', 'md_plate', 'md_projector'];
-const ANSWERS: Policy = 'bluff';
+const SEEDS = Number(process.env.UPG_SEEDS ?? 3);
+const LOG = process.env.UPG_LOG;
+const BUILDS: Record<string, Strategy | null> = {
+  wide: { kind: 'wide' },
+  torpedo: { kind: 'focus', branch: 'torpedo', second: 'defence' },
+  laser: { kind: 'focus', branch: 'laser', second: 'mobility' },
+  none: null,
+};
+const PICKED = (process.env.UPG_BUILDS ?? Object.keys(BUILDS).join(',')).split(',').filter((b) => b in BUILDS);
+const LEG_NAMES = ['The Reach', 'The Marches', 'The Salvage Belt', 'The Drift Deep', 'The Breaker Yards', 'The Free Ports', 'The Hollows', 'The Last Lanes'];
 
 interface Stop {
   n: number;
-  /** The purse and the tank as the sortie ended, and the levels fitted by then. */
+  name: string;
+  leg: number;
+  /** Cyrite aboard as the stop ended, and the levels fitted beyond stock. */
   purse: number;
-  fuel: number;
   built: number;
-  power: string;
-  mass: string;
-  heat: string;
+  /** Levels fitted at this stop. */
+  bought: number;
+  /** Docked at a work bay here. */
+  bay: boolean;
+  /** The purse sat at the hold's cap at some point here (income past it is lost). */
+  capped: boolean;
   time: number;
   combat: number;
   platesLost: number;
   wrecked: boolean;
-  levels: Record<string, number>;
-  /** Cyrite earned this sortie, and what the next meaningful (tier 2 or deeper) level costs at its end. */
-  earned: number;
-  nextCost: number;
+  load: string;
 }
 
-interface Saved { policy: string; strat?: string; seed: number; end: string | null; stops: Stop[] }
+interface Run { build: string; seed: number; reached: boolean; stuck: string | null; stops: Stop[] }
 
-/** The cheapest next level among nodes of tier 2 or deeper that could be fitted were the Cyrite there. */
-function nextMeaningful(w: World): number {
-  const ctx = w.bayCtx();
-  const open = reachable({ ...ctx, docked: true }).filter((n) => n.tier >= 2 && !n.id.startsWith('rx_') && !n.id.startsWith('hl_'));
-  return open.length ? Math.min(...open.map((n) => cost(n.id, (w.levels[n.id] ?? 0) + 1, false, w.levels))) : 0;
-}
+const levelsOf = (lv: Record<string, number>) => Object.values(lv).reduce((a, b) => a + b, 0);
 
-function fly(): Saved {
-  const j: Journey = newJourney(SEED, false, 'eight');
-  const stops: Stop[] = [];
-  let n = 0;
-  while (j.status !== 'over' && n < MAX_LEGS) {
+function fly(build: string, seed: number): Run {
+  const strat = BUILDS[build] ?? { kind: 'wide' as const };
+  const j: Journey = newJourney(seed, false, 'road', undefined, true);
+  const stock = levelsOf(j.carry.levels ?? {}) || 1;
+  const run: Run = { build, seed, reached: false, stuck: null, stops: [] };
+  for (let n = 0; j.status !== 'over' && n < 90; n++) {
     if (j.status === 'chart') plot(j, planRoute(j));
     const def = sortieDef(j);
-    const w = new World(SEED * 31 + n * 7 + 1, { mode: 'breakout', sortie: def, carry: j.carry });
-    const onDock = (w: World) => {
-      if (w.carry().flags.includes('news')) hearNews(j);
-      const was = j.dest, r = replot(j, planRoute(j, w.carry()));
-      if (r && j.dest !== was) w.replot(r.dest, r.jumpCost);
-    };
-    const res = flyWorld(w, SEED * 31 + n, STRATEGY, { maxTime: 1200, breakout: true, policy: ANSWERS, onDock, noShop: POLICY === 'none', modules: MODULES_WANTED });
-    if (w.phase !== 'over') break;
-    const { use, cap } = budgets(w.levels);
-    stops.push({
-      n, purse: Math.round(w.cyrite), fuel: Math.round(w.fuel), built: Object.values(w.levels).reduce((a, b) => a + b, 0) - 1,
-      power: `${use.power}/${cap.power}`, mass: `${use.mass}/${cap.mass}`, heat: `${use.heat}/${cap.heat}`,
-      time: Math.round(w.runTime), combat: Math.round(res.combat), platesLost: w.run.platesLost, wrecked: !w.run.escaped, levels: { ...w.levels },
-      earned: Math.round(w.run.cyrite), nextCost: nextMeaningful(w),
+    const leg = Math.max(0, regionOf(sysById(j.chart, j.at)));
+    const w = new World(seed * 31 + n * 7 + 1, { mode: 'breakout', sortie: def, carry: j.carry });
+    // the barrel-roll secret (world.ts chainRoll) pays 999,999 and lifts the cap; the pilot rolls often enough to find it, which says nothing about the economy
+    (w as unknown as { chainRoll: () => void }).chainRoll = () => {};
+    const before = levelsOf(w.levels);
+    let bay = false, capped = false;
+    const res = flyWorld(w, seed * 31 + n, strat, {
+      maxTime: 1800, breakout: true, policy: 'take', chase: true, linger: { cyrite: 45, secs: 180 }, noShop: BUILDS[build] === null,
+      watch: (ww) => { if (ww.docked) bay = true; if (ww.cyrite >= HOLD_MAX) capped = true; },
     });
+    if (w.phase !== 'over') { run.stuck = def.script ?? def.name; break; }
+    const { use, cap } = budgets(w.levels);
+    const s: Stop = {
+      n, name: def.script ?? def.name, leg, purse: Math.round(w.cyrite), built: levelsOf(w.levels) - stock, bought: levelsOf(w.levels) - before,
+      bay, capped, time: Math.round(w.runTime), combat: Math.round(res.combat), platesLost: w.run.platesLost, wrecked: !w.alive,
+      load: `${use.power}/${cap.power} ${use.mass}/${cap.mass} ${use.heat}/${cap.heat}`,
+    };
+    run.stops.push(s);
+    if (LOG) appendFileSync(LOG, `${build} ${seed} #${n} ${s.name} purse=${s.purse} built=${s.built} bought=${s.bought} bay=${bay} capped=${capped} lost=${s.platesLost} wrecked=${s.wrecked}\n`);
     endSortie(j, w.result());
-    n++;
   }
-  return { policy: POLICY, strat: STRAT, seed: SEED, end: j.end, stops };
+  run.reached = j.status === 'over' && j.end === 'through';
+  return run;
 }
 
 const mean = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+const range = (a: number[]) => (a.length ? (Math.min(...a) === Math.max(...a) ? `${Math.min(...a)}` : `${Math.min(...a)} to ${Math.max(...a)}`) : '');
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 
-it('flies one journey, or folds the journeys flown into the report', { timeout: 7_200_000 }, () => {
-  if (OUT) {
-    mkdirSync(OUT, { recursive: true });
-    writeFileSync(`${OUT}/${POLICY}-${STRAT}-${SEED}.json`, JSON.stringify(fly()));
-    return;
-  }
-  if (ECONOMY) return foldEconomy(ECONOMY);
-  if (!REPORT) return;
-  const runs: Saved[] = readdirSync(REPORT).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(`${REPORT}/${f}`, 'utf8')) as Saved);
-  const policies = [...new Set(runs.map((r) => r.policy))];
-  const bands = [[0, 9], [10, 19], [20, 29], [30, 39], [40, 49], [50, 59], [60, 69], [70, 79], [80, 139]] as const;
-  const rows: string[] = [];
-  for (const p of policies) {
-    const rs = runs.filter((r) => r.policy === p);
-    for (const [lo, hi] of bands) {
-      const st = rs.flatMap((r) => r.stops.filter((s) => s.n >= lo && s.n <= hi));
-      if (!st.length) continue;
-      // the purse's change from the stop before: what was spare (for "build", after the pilot spent)
-      const per = rs.flatMap((r) => r.stops.filter((s) => s.n >= lo && s.n <= hi && s.n > 0).map((s) => s.purse - r.stops[s.n - 1]!.purse));
-      rows.push(`| ${p} | ${lo + 1}-${Math.min(hi + 1, 99)} | ${rs.length} | ${mean(st.map((s) => s.purse)).toFixed(0)} | ${mean(per).toFixed(1)} | ${mean(st.map((s) => s.built)).toFixed(1)} | ${mean(st.map((s) => s.time)).toFixed(0)}s | ${pct(mean(st.map((s) => s.combat / Math.max(1, s.time))))} | ${mean(st.map((s) => s.platesLost)).toFixed(1)} | ${pct(st.filter((s) => s.wrecked).length / st.length)} |`);
-    }
-  }
-  const ends = policies.map((p) => {
-    const rs = runs.filter((r) => r.policy === p);
-    return `| ${p} | ${rs.length} | ${rs.filter((r) => r.end === 'through').length} | ${rs.filter((r) => r.end === 'captured').length} | ${rs.filter((r) => r.end === 'wrecked').length} | ${mean(rs.map((r) => r.stops.length)).toFixed(1)} |`;
+it('flies the road for each build and folds the report', { timeout: 14_400_000 }, () => {
+  const runs: Run[] = [];
+  for (const b of PICKED) for (let i = 0; i < SEEDS; i++) runs.push(fly(b, 5000 + i * 17));
+
+  const ends = PICKED.map((b) => {
+    const rs = runs.filter((r) => r.build === b);
+    const st = rs.flatMap((r) => r.stops);
+    return `| ${b} | ${rs.length} | ${rs.filter((r) => r.reached).length} | ${st.filter((s) => s.wrecked).length} | ${range(rs.map((r) => r.stops[r.stops.length - 1]?.built ?? 0))} | ${range(rs.map((r) => Math.max(0, ...r.stops.map((s) => s.purse))))} | ${st.filter((s) => s.capped).length} | ${Math.round(mean(rs.map((r) => r.stops.reduce((a, s) => a + s.time, 0))) / 60)} |`;
   });
-  const last = runs.filter((r) => r.policy === 'build').map((r) => r.stops[r.stops.length - 1]).filter((s) => !!s);
-  const md = `# Upgrade economy report
 
-Generated by \`npm run pilot:upgrades\` (see tools/upgrades.pilot.ts): whole eight-region journeys flown by
-the scripted pilot, one that fits parts at every work bay ("build") and one that fits none ("none").
+  const legs = PICKED.flatMap((b) => {
+    const rs = runs.filter((r) => r.build === b);
+    return LEG_NAMES.map((nm, leg) => {
+      const st = rs.flatMap((r) => r.stops.filter((s) => s.leg === leg));
+      if (!st.length) return '';
+      const lastOf = rs.map((r) => r.stops.filter((s) => s.leg === leg).pop()).filter((s): s is Stop => !!s);
+      return `| ${b} | ${nm} | ${mean(lastOf.map((s) => s.built)).toFixed(1)} | ${mean(lastOf.map((s) => s.purse)).toFixed(0)} | ${(st.reduce((a, s) => a + s.bought, 0) / rs.length).toFixed(1)} | ${(st.filter((s) => s.bay).length / rs.length).toFixed(1)} | ${pct(mean(st.map((s) => s.combat / Math.max(1, s.time))))} | ${(st.reduce((a, s) => a + s.platesLost, 0) / rs.length).toFixed(1)} | ${st.filter((s) => s.wrecked).length} |`;
+    }).filter(Boolean);
+  });
 
-Read it as a shape, not a verdict. The pilot dodges better than most people and does not chase jobs (their pay is on top of
-what is spare here); its "build" fits what a torpedo-and-defence ship wants, spreading over its parts, so late in the
-chart it has fitted what it wants and the purse piles up. The hulls grow tougher with depth (\`threatAt\`, 1 to 5).
+  // stop by stop for the first build that fits parts: where the purse stalls
+  const lead = PICKED.find((b) => BUILDS[b] !== null);
+  const leadRuns = runs.filter((r) => r.build === lead);
+  const names = leadRuns[0]?.stops.map((s) => s.name) ?? [];
+  const stops = names.map((nm, i) => {
+    const st = leadRuns.map((r) => r.stops[i]).filter((s): s is Stop => !!s && s.name === nm);
+    return `| ${i + 1} | ${nm} | ${st.filter((s) => s.bay).length}/${st.length} | ${range(st.map((s) => s.bought))} | ${range(st.map((s) => s.built))} | ${range(st.map((s) => s.purse))} |`;
+  });
 
-## Before and after
+  const md = `# Upgrade economy on the road
 
-Same four journeys (seeds 3000, 3013, 3026, 3039), the same wide build. "Before" is the old economy (flat tier prices, levels
-capped, hulls the same everywhere); "after" is this one (prices climb, no top level, hulls toughen to 8x, jobs pay up to 2.5x).
+Generated by \`npm run pilot:upgrades\` (tools/upgrades.pilot.ts): the scripted pilot flew the authored road,
+Cerro to the Threshold with its hub systems, ${SEEDS} seeds for each build. It takes every job, mines a while before
+each Jump Gate and fits parts by a list whenever it docks at a work bay: **wide** spreads over every system,
+**torpedo** leans on torpedoes then defence, **laser** on lasers then the drive, **none** fits nothing. Pilot numbers,
+not playtests: it dodges better than most people and buys by a list. The hold holds ${HOLD_MAX} Cyrite.
 
-| | Before | After |
-|---|---|---|
-| Parts fitted by stop 10 / 20 / 30 / 60 | 7.5 / 18.5 / 22.5 / 25 (then flat) | 2.3 / 6 / 13 / 31, still 42 at the end |
-| Purse at stop 20 / 30 / 60 | 208 / 678 / 999 (the cap) | 71 / 86 / 111 |
-| Purse at the end (stops 61+) | 999 | 420 to 690 |
-| In combat late (stops 61+) | 6 to 16% | 40 to 47% |
-| Plates lost a late sortie | about 0 | 1.0 to 1.6 |
-| A fitted ship gets through | 4 of 4 | 4 of 4 |
-| A ship that fits nothing gets through | not flown | 0 of 4 (2 wrecked out, 2 captured) |
+The report the upgrade rework (December 2026) is measured against. Its targets: a part worth buying at every dock,
+the purse under 300 at every region gate, nothing lost to the hold's cap, and a ship that fits nothing still failing.
+The report for the old eight-region chart is in [archive/BALANCE-UPGRADES-2026-11.md](archive/BALANCE-UPGRADES-2026-11.md).
 
-The purse that remains late is what is left after the pilot has bought everything it wants; it does not chase jobs, and
-it stops buying a ladder when the next level is dearer than it likes. A player has no such list.
+## Each build
 
-## How the journeys ended
-
-| Policy | Journeys | Through | Captured | Wrecked out | Systems flown |
-|---|---|---|---|---|---|
+| Build | Journeys | Reached the Threshold | Wrecks | Parts at the end | Highest purse | Stops at the cap | Minutes |
+|---|---|---|---|---|---|---|---|
 ${ends.join('\n')}
 
-## Along the chart
+## Region by region
 
-Purse and parts at the end of each stretch of systems. "Spare a stop" is how much the purse grew from one stop to the next (for "build", after the pilot spent).
+Parts and purse as each region ends (mean); bought, bay docks and plates lost are per journey over the region.
 
-| Policy | Systems | Journeys | Purse | Spare a stop | Parts fitted | Sortie | In combat | Plates lost | Wrecked |
-|---|---|---|---|---|---|---|---|---|---|
-${rows.join('\n')}
+| Build | Region | Parts | Purse | Bought | Bay docks | In combat | Plates lost | Wrecks |
+|---|---|---|---|---|---|---|---|---|
+${legs.join('\n')}
 
-## The gauges at the end of "build"
+## Stop by stop (${lead ?? 'none'})
 
-| Journey | Power | Mass | Heat |
-|---|---|---|---|
-${last.map((s, i) => `| ${i + 1} | ${s!.power} | ${s!.mass} | ${s!.heat} |`).join('\n')}
+Where it docked at a work bay, what it bought there, and the purse as it left.
+
+| # | Stop | Bay | Bought | Parts | Purse |
+|---|---|---|---|---|---|
+${stops.join('\n')}
 `;
   writeFileSync(new URL('../docs/BALANCE-UPGRADES.md', import.meta.url), md);
 });
-
-// ── the economy comparison ────────────────────────────────────────────────
-// `UPG_ECONOMY=dir` folds the "build" journeys flown with UPG_STRAT=economy and UPG_STRAT=combat into docs/BALANCE-ECONOMY.md.
-
-const ECON_IDS = new Set(['ut_tractor', 'ut_matrix', 'ut_prospector', 'ut_salvager', 'ut_scanner', 'ut_tactical', 'md_tractor']);
-const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
-
-function foldEconomy(dir: string): void {
-  const runs = readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')) as Saved).filter((r) => r.policy === 'build');
-  const strats = [...new Set(runs.map((r) => r.strat ?? 'wide'))].sort();
-  const bands = [[0, 9], [10, 19], [20, 29], [30, 39], [40, 49], [50, 59], [60, 69]] as const;
-  const econLv = (s: Stop) => sum(Object.entries(s.levels).filter(([id]) => ECON_IDS.has(id) && UPGRADE[id]).map(([, v]) => v));
-  const fightLv = (s: Stop) => sum(Object.entries(s.levels).filter(([id]) => UPGRADE[id] && !ECON_IDS.has(id) && ['weapons', 'defence'].includes(UPGRADE[id]!.cat)).map(([, v]) => v));
-  const rows: string[] = [], ends: string[] = [];
-  for (const st of strats) {
-    const rs = runs.filter((r) => (r.strat ?? 'wide') === st);
-    ends.push(`| ${st} | ${rs.length} | ${rs.filter((r) => r.end === 'through').length} | ${rs.filter((r) => r.end === 'captured').length} | ${rs.filter((r) => r.end === 'wrecked').length} | ${mean(rs.map((r) => r.stops.length)).toFixed(1)} |`);
-    for (const [lo, hi] of bands) {
-      const stops = rs.flatMap((r) => r.stops.filter((s) => s.n >= lo && s.n <= hi));
-      if (!stops.length) continue;
-      const earned = mean(stops.map((s) => s.earned)), perMin = mean(stops.map((s) => (s.earned / Math.max(1, s.time)) * 60));
-      const toNext = mean(stops.filter((s) => s.nextCost > 0).map((s) => s.nextCost / Math.max(1, s.earned)));
-      rows.push(`| ${st} | ${lo + 1}-${hi + 1} | ${earned.toFixed(0)} | ${perMin.toFixed(1)} | ${toNext.toFixed(1)} | ${mean(stops.map(econLv)).toFixed(1)} | ${mean(stops.map(fightLv)).toFixed(1)} | ${mean(stops.map((s) => s.platesLost)).toFixed(1)} | ${pct(stops.filter((s) => s.wrecked).length / stops.length)} |`);
-    }
-  }
-  const md = `# Economy report: economy-first against combat-first
-
-Generated by \`UPG_ECONOMY=dir npx vitest run --config tools/vitest.config.ts tools/upgrades.pilot.ts\` from journeys flown with
-\`UPG_STRAT=economy\` (utility first: tractor, matrix, prospector, with a laser and some defence) and \`UPG_STRAT=combat\`
-(lasers, then torpedoes). The same four seeds each, "build" policy, the first 70 systems. The pilot does not chase jobs.
-
-Read it as a shape, not a verdict: four journeys a side, a scripted pilot that dodges better than most people.
-
-## How the journeys ended
-
-| Build | Journeys | Through | Captured | Wrecked out | Systems flown |
-|---|---|---|---|---|---|
-${ends.join('\n')}
-
-## Along the chart
-
-"Earned" is Cyrite picked up in a sortie (rock and wreck drops; the tank is topped up from it first). "Stops to the next upgrade" is the cheapest tier-2-or-deeper level on
-offer divided by what one sortie earns: how many sorties of saving it takes. "Economy" and "fight" are levels fitted by the end
-of the stretch, in the utility branch and in the weapons and defence branches.
-
-| Build | Systems | Earned a sortie | Earned a minute | Stops to the next upgrade | Economy levels | Fight levels | Plates lost | Wrecked |
-|---|---|---|---|---|---|---|---|---|
-${rows.join('\n')}
-`;
-  writeFileSync('docs/BALANCE-ECONOMY.md', md);
-}
