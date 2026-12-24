@@ -8,7 +8,7 @@ run starts at the arrival through the Tollgate and ends at the jump to the Seam,
 | Way | Through | Wrecked | Stuck | Minutes (mean) | Range | Places visited (of 4) | Voices heard | Hulls that came | First hull | Clocks run (of 3) | Calloway came |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | story only | 6/6 | 0 | 0 | 3:21 | 2:52 to 3:43 | 1.0 | 6/6 | 9.7 | 1:07 | 0.0 | 0/6 |
-| everything | 1/6 | 5 | 0 | 9:22 | 9:22 to 9:22 | 2.8 | 6/6 | 19.3 | 1:34 | 0.0 | 0/6 |
+| everything | 2/6 | 4 | 0 | 9:38 | 9:27 to 9:49 | 3.5 | 6/6 | 26.3 | 1:34 | 0.0 | 0/6 |
 
 - First cut (Hollowforge's leg chase left on, so its hunt came at once on top of the hub's): story only 3/6, everything 0/6. A
   hub stop no longer takes its leg's chase (sim/journey.ts). Story only then 6/6.
@@ -19,6 +19,9 @@ run starts at the arrival through the Tollgate and ends at the jump to the Seam,
   visiting pilot parked on each place's centre, which at Gaunt Watch is the Ring's Centre's burning core, and only flew a survey
   when it took jobs; it now parks half way in and always climbs out of a survey's core (tools/pilot.ts). Story only is 6/6 in
   every run since. No chance event starts inside a hub's place now (sim/world.ts): a distress call beside the swarm gate drew the
-  Thren in. Everything is 1/6 (was 0/6), visiting 2.8 places of 4. The wrecks left: at Ghostcinder, the hub's pickets follow her
-  in and the pilot's fire at them draws the swarm, or it rams the swarm on the way in (a player can hold fire; the pilot cannot
-  tell); and Coldvault's tug strike late in a long run. Next: keep the chase out of the swarm gate, then the tug strike.
+  Thren in. Everything went to 1/6.
+- Third pass (24 December 2026). Nobody follows her into a place to see (sight: true, the swarm gate): a pursuer near it breaks off
+  and none is sent while she is in it (World.pursue). Everything is 2/6, visiting 3.5 places of 4 (was 2.8). The wrecks left are
+  late in a long run (7 to 9 minutes, Wanted about 0.35): the hub's drones and probes and Coldvault's tug strike together, and
+  once ramming a Thren drift. One picket fewer on the tug strike changed nothing, so it stays. The story-only way is the one a
+  player must get through, and it is 6/6.
