@@ -67,6 +67,9 @@
 .du-ready { min-width: 160px; }
 .du-ready.on { color: var(--ochre); }
 .du-keys { margin: 0; font: 600 11px/1.4 var(--font-rail); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+/* a Duel's pick: whose turn it is, and the clock at the line's end */
+.du-them-l:has(.du-timer) { display: flex; justify-content: space-between; gap: 12px; }
+.du-timer { color: var(--ink-hi); font-variant-numeric: tabular-nums; }
 
 /* the fight's menu and the table at the end */
 .du-ctl { display: grid; gap: 4px; font-size: 13px; color: var(--ink-body); }
@@ -104,6 +107,7 @@
 
 /* top right: the two gates (yours first), each a name, its hull and the breaches against it; then the table */
 .du-gates { display: grid; gap: 6px; justify-items: end; }
+.du-gates[hidden] { display: none; }
 .du-gate { display: grid; grid-template-columns: auto auto auto; gap: 4px 10px; align-items: center; justify-items: end; font: 600 11px/1 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; }
 .du-gate .du-meter { width: 150px; grid-column: 1 / -1; height: 7px; }
 .du-gate .du-meter i { transform-origin: 100% 50%; }
@@ -129,6 +133,10 @@
 .du-board li.ally b { color: var(--blue-hi); }
 .du-board li.foe b { color: var(--alert-text); }
 .du-board li.out { opacity: .55; }
+/* a Duel instead of the gates: you and them, a diamond for each round won; the round's clock under them */
+.du-duel .du-gate { grid-template-columns: auto auto; gap: 10px; }
+.du-clock { font: 600 12px/1 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.du-clock.closing { color: var(--caution); }
 .du-net { display: none; max-width: 300px; text-align: right; font: 600 12px/1.3 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; color: var(--caution); }
 .du-net.on { display: block; }
 /* the touch pause button sits top right on phones: the table steps left of it */

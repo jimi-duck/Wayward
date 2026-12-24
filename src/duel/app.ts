@@ -1,5 +1,5 @@
 import '../styles/duel.css';
-import { ARMIES, ARMY_ORDER, BATTLE, briefFor, CELL_NAME, cleanSettings, DEFAULT_SETTINGS, duelShip, FILL_CHOICES, GATE, GOAL_CHOICES, GOAL_NAME, isArmy, MAX_PILOTS, SHIP_SLOTS, TRAITS, UNLOCK, type ArmyId, type BattleSettings, type DuelShipId } from '../content/duel';
+import { ARMIES, ARMY_ORDER, BATTLE, briefFor, CELL_NAME, cleanSettings, DEFAULT_SETTINGS, DUEL_SHIPS, duelShip, FILL_CHOICES, GATE, GOAL_CHOICES, GOAL_NAME, isArmy, MATCH, MAX_PILOTS, pickCode, SHIP_SLOTS, TRAITS, UNLOCK, type ArmyId, type BattleSettings, type DuelShipId } from '../content/duel';
 import { FixedStepLoop } from '../core/loop';
 import { touchFirst } from '../input/device';
 import { Input } from '../input/input';
@@ -9,7 +9,7 @@ import { createRenderer, fitRenderer } from '../render/renderer';
 import { flightControls, type FlightControls } from '../sim/controls';
 import { botControls } from '../sim/duel/bot';
 import { Rollback, type NetMsg } from '../sim/duel/rollback';
-import { duelBuild, DuelWorld, gateX, runLives, type DuelEvent } from '../sim/duel/world';
+import { duelBuild, DuelWorld, gateX, runLives, type DuelControls, type DuelEvent, type MatchPhase } from '../sim/duel/world';
 import { t } from '../i18n';
 import { ArenaLink, battleLink, battleList, battleStatus, linkedBattle, newBattleId, type BattleInfo, type LinkState, type RoomMsg } from './net';
 
@@ -20,8 +20,8 @@ import { ArenaLink, battleLink, battleList, battleStatus, linkedBattle, newBattl
 // (sim/duel/rollback.ts); the arena (worker/duel.ts) seats eight, four a side. There is no pause online, only a menu
 // over the fight. Practice is the same battle offline, all bots. docs/DUEL.md.
 
-/** The battles (the list), a new battle's settings, the army to fly for, then in. */
-type Screen = 'arena' | 'setup' | 'pick' | 'entering' | 'fight' | 'over';
+/** The battles (the list), a new battle's settings (or a Duel's card), the army to fly for, then in. */
+type Screen = 'arena' | 'setup' | 'duel' | 'pick' | 'entering' | 'fight' | 'over';
 /** What the army card's button does: join a battle, create one, or practise offline. */
 type Intent = { kind: 'join'; battle: BattleInfo } | { kind: 'create'; settings: BattleSettings } | { kind: 'practice'; settings: BattleSettings };
 
@@ -33,6 +33,8 @@ const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): 
 };
 
 const ARMY_KEY = 'wayward.duel.army';
+/** The ship last picked for a Duel: the pick starts on it. */
+const SHIP_KEY = 'wayward.duel.ship';
 const IDLE: FlightControls = { turn: 0, thrust: 0, roll: false, brk: false, rollDir: 0, fire: false, torpedo: false };
 const shipName = (id: string): string => t(duelShip(id as DuelShipId).name);
 
@@ -80,8 +82,19 @@ export function startDuel(root: HTMLElement): void {
   let quitting = false;
   const world = (): DuelWorld | null => rb?.world ?? practice;
   const pilotName = (seat: number): string => (seat === me ? t('You')
-    : DuelWorld.isBot(seat) ? t('Bot {n}', { n: seat - MAX_PILOTS + 1 })
+    : DuelWorld.isBot(seat) ? (world()?.duel ? t('Bot') : t('Bot {n}', { n: seat - MAX_PILOTS + 1 }))
     : t('Pilot {n}', { n: seat + 1 }));
+  // ── a Duel's own state on this device: the ship on show in the pick, and whether it is locked in; another match wanted
+  const keptShip = localStorage.getItem(SHIP_KEY);
+  let onShow: DuelShipId = DUEL_SHIPS.find((x) => x.id === keptShip)?.id ?? DUEL_SHIPS[0]!.id;
+  let lockedIn = false;
+  let wantAgain = false;
+  let duelKey = '';
+  const duelPhase = (): MatchPhase | null => world()?.state.match?.phase ?? null;
+  /** This device's corner in a Duel, the other pilot's seat (or the bot's place), and what to call them. */
+  const myCorner = (): number => world()?.state.players[me]?.team ?? 0;
+  const themSeat = (): number => world()?.corners()[1 - myCorner()] ?? -1;
+  const themName = (): string => { const i = themSeat(); return i < 0 ? t('Them') : pilotName(i); };
   const armyName = (side: number): string => { const w = world(); return w ? t(ARMIES[w.state.armies[side]!].name) : ''; };
 
   const button = (text: string, cls: string, fn: () => void): HTMLButtonElement => {
@@ -101,6 +114,10 @@ export function startDuel(root: HTMLElement): void {
 
   const listSheet = sheet('du-pick du-left');
   const setupSheet = sheet('du-pick du-left');
+  const duelSheet = sheet('du-pick du-left');
+  // in a Duel: the pick before each round (over the ship turning), and the match's result
+  const duelPickSheet = sheet('du-pick du-left');
+  const matchSheet = sheet('du-over');
   const pickSheet = sheet('du-pick du-left');
   const enterSheet = sheet('du-enter du-left');
   const overSheet = sheet('du-over');
@@ -132,9 +149,20 @@ export function startDuel(root: HTMLElement): void {
     return { row, label, lives, pips, bar: meter.firstElementChild as HTMLElement, key: '' };
   });
   gatesEl.append(gateRows[0]!.row, gateRows[1]!.row);
+  // a Duel instead: you and them, each with the rounds won as pips; the round's clock under them
+  const duelEl = h('div', 'du-gates du-duel');
+  const duelRows = [0, 1].map(() => {
+    const row = h('div', 'du-gate'), label = h('span'), pips = h('span', 'du-pips');
+    for (let k = 0; k < MATCH.toWin; k++) pips.append(h('i'));
+    row.append(label, pips);
+    return { row, label, pips, key: '' };
+  });
+  const clockEl = h('span', 'du-clock');
+  duelEl.append(duelRows[0]!.row, duelRows[1]!.row, clockEl);
+  duelEl.hidden = true;
   const board = h('ol', 'du-board');
   const netLine = h('span', 'du-net');
-  side.append(gatesEl, board, netLine);
+  side.append(gatesEl, duelEl, board, netLine);
   const markers = Array.from({ length: SHIP_SLOTS }, () => h('div', 'du-foe'));
   const gateMarks = [h('div', 'du-foe du-gm'), h('div', 'du-foe du-gm')];
   const cellMark = h('div', 'du-foe du-cm');
@@ -151,13 +179,17 @@ export function startDuel(root: HTMLElement): void {
   let boardAt = -1;
   // a toast over the sheets (a copied link, a failed connection)
   const toast = h('div', 'du-toast');
-  ui.append(hud, listSheet, setupSheet, pickSheet, enterSheet, fightMenu, overSheet, toast);
+  ui.append(hud, listSheet, setupSheet, duelSheet, pickSheet, enterSheet, duelPickSheet, matchSheet, fightMenu, overSheet, toast);
   let toastT = 0;
 
   function show(s: Screen): void {
     screen = s;
     listSheet.hidden = s !== 'arena';
     setupSheet.hidden = s !== 'setup';
+    duelSheet.hidden = s !== 'duel';
+    duelPickSheet.hidden = true;
+    matchSheet.hidden = true;
+    duelKey = '';
     pickSheet.hidden = s !== 'pick';
     enterSheet.hidden = s !== 'entering';
     overSheet.hidden = s !== 'over';
@@ -180,11 +212,11 @@ export function startDuel(root: HTMLElement): void {
 
   function drawList(): void {
     const p = panel(t('Battle mode'), t('Battles'), '', 'panel du-pick-p');
-    p.append(h('p', 'du-wait', t('Two armies, a gate each. A kill takes a life; a run through their gate takes a fifth. Break a pylon to open it.')));
+    p.append(h('p', 'du-wait', t('Duel: one against one, first to three rounds. Battle: two armies, a gate each.')));
     listEl.className = 'du-list';
     p.append(h('span', 'du-them-l', t('Open battles')), listEl);
     const acts = h('div', 'du-acts');
-    acts.append(button(t('Create a battle'), 'ochre du-ready', () => openSetup()), button(t('Back'), 'dim', () => { location.search = ''; }));
+    acts.append(button(t('Start a duel'), 'ochre du-ready', () => openDuel()), button(t('Create a battle'), '', () => openSetup()), button(t('Back'), 'dim', () => { location.search = ''; }));
     p.append(acts);
     listSheet.replaceChildren(p);
     drawRows();
@@ -206,11 +238,13 @@ export function startDuel(root: HTMLElement): void {
       return;
     }
     listEl.replaceChildren(...rows.map((b) => {
-      const full = b.pilots >= b.max;
+      const full = b.pilots >= b.max, duel = b.mode === 'duel';
       const row = h('div', `du-row${b.id === linked?.id ? ' shared' : ''}`);
       const words = h('div', 'du-rw');
-      words.append(h('b', '', battleName(b)), h('span', '', [b.id === linked?.id ? t('Shared with you') : '', pilotsLine(b), settingsLine(b)].filter(Boolean).join(' · ')));
-      const go = button(full ? t('Full') : t('Join'), 'du-join', () => openPick({ kind: 'join', battle: b }));
+      const shared = b.id === linked?.id ? t('Shared with you') : '';
+      words.append(h('b', '', duel ? t('Duel') : battleName(b)), h('span', '', (duel ? [shared, full ? t('Two pilots in') : t('Waiting for an opponent')] : [shared, pilotsLine(b), settingsLine(b)]).filter(Boolean).join(' · ')));
+      // a Duel has no army to pick: the ship is picked inside, before each round
+      const go = button(full ? t('Full') : t('Join'), 'du-join', () => (duel ? enterBattle(b.id, null, true) : openPick({ kind: 'join', battle: b })));
       go.disabled = full;
       go.dataset.id = b.id;
       row.append(words, go);
@@ -261,6 +295,155 @@ export function startDuel(root: HTMLElement): void {
     setupSheet.replaceChildren(p);
     show('setup');
     if (at) ([...p.querySelectorAll('button')].find((b) => b.textContent === at) as HTMLElement | undefined)?.focus();
+  }
+
+  // ── a Duel: one against one, in rounds; created and shared, or practised against the bot ──
+  function openDuel(): void {
+    const p = panel(t('Battle mode'), t('Duel'), '', 'panel du-pick-p');
+    p.append(h('p', 'du-wait', t('One against one. One life a round; first to three rounds wins. Whoever loses a round picks second, and sees the winner’s ship.')));
+    const acts = h('div', 'du-acts');
+    acts.append(
+      button(t('Create and share'), 'ochre du-ready', () => enterBattle(newBattleId(), { ...DEFAULT_SETTINGS, mode: 'duel' }, true)),
+      button(t('Practise against the bot'), '', () => startPractice({ ...settings, mode: 'duel' })),
+      button(t('Back'), 'dim', () => backToArena()),
+    );
+    p.append(acts, h('p', 'du-keys', t('Until someone joins, you fly against the bot')));
+    duelSheet.replaceChildren(p);
+    show('duel');
+  }
+
+  /** The ship on show in a Duel's pick: the next or previous on the roster. */
+  function stepShip(by: number): void {
+    const i = DUEL_SHIPS.findIndex((x) => x.id === onShow);
+    onShow = DUEL_SHIPS[(Math.max(0, i) + by + DUEL_SHIPS.length) % DUEL_SHIPS.length]!.id;
+    localStorage.setItem(SHIP_KEY, onShow);
+    showcase.show(onShow);
+    pickKey = '';
+  }
+  /** Locks the ship on show in, when it is this pilot's turn. */
+  function lockIn(): void {
+    const w = world(), m = w?.state.match;
+    if (!m || m.phase !== 'pick') return;
+    const c = myCorner();
+    if (m.first >= 0 && (m.stage === 0) !== (m.first === c)) return;
+    lockedIn = true;
+    localStorage.setItem(SHIP_KEY, onShow);
+    pickKey = '';
+  }
+
+  /** The pick before a round: the roster one ship at a time, whose turn it is, the clock, Lock in. Redrawn when any of it
+   *  changes; the clock ticks in place. */
+  let pickKey = '';
+  const pickTimer = h('span', 'du-timer');
+  function drawDuelPick(): void {
+    const w = world(), m = w?.state.match, mine = w?.state.players[me];
+    if (!w || !m || !mine) return;
+    const c = mine.team as 0 | 1, o = (1 - c) as 0 | 1, them = themName();
+    const myTurn = m.first < 0 || (m.stage === 0) === (m.first === c);
+    const locked = m.locked[c] || lockedIn;
+    pickTimer.textContent = t('{s} s', { s: Math.max(0, Math.ceil(m.t)) });
+    const key = [m.round, m.stage, m.first, locked, onShow, m.first === o && m.stage === 1 ? m.picks[o] : '', them, m.wins.join()].join('|');
+    if (key === pickKey) return;
+    pickKey = key;
+    const d = duelShip(onShow);
+    // the score rides in the kicker: a phone hides the line under the title
+    const p = panel(t('Round {n} · you {a} · {p} {b}', { n: m.round, a: m.wins[c], b: m.wins[o], p: them }), t('Pick your ship'), '', 'panel du-pick-p');
+    let status: string;
+    if (m.first < 0) status = locked ? t('Locked in · waiting for {p}', { p: them }) : t('{p} can’t see your pick', { p: them });
+    else if (m.first === c) status = m.stage === 0 ? t('You won the round: pick first · {p} sees it', { p: them }) : t('Locked in · {p} is picking', { p: them });
+    else status = m.stage === 0 ? t('{p} won the round and picks first', { p: them }) : t('{p} took the {s} · your pick', { p: them, s: shipName(m.picks[o]) });
+    const line = h('p', `du-them-l${myTurn && !locked ? ' ok' : ''}`);
+    line.append(h('span', '', status), pickTimer);
+    p.append(line);
+    const car = h('div', 'du-car');
+    const prev = button('‹', 'du-arrow', () => stepShip(-1));
+    const next = button('›', 'du-arrow', () => stepShip(1));
+    prev.setAttribute('aria-label', t('Previous ship'));
+    next.setAttribute('aria-label', t('Next ship'));
+    const mid = h('div', 'du-shipcard');
+    const top = h('div', 'du-top');
+    top.append(h('b', 'du-name', t(d.name)), h('span', 'du-maker', t(ARMIES[d.army].name)));
+    const trait = h('p', 'du-line');
+    trait.append(h('b', '', t(TRAITS[d.trait].name)), document.createTextNode(` · ${t(TRAITS[d.trait].line)}`));
+    const barsEl = h('div', 'du-bars');
+    for (const [label, n] of [[t('Speed'), d.bars.speed], [t('Handling'), d.bars.handling], [t('Armour'), d.bars.armour], [t('Firepower'), d.bars.firepower]] as const) {
+      const b = h('span', 'du-bar');
+      b.append(h('i', '', label));
+      const pips = h('span', 'du-pips');
+      for (let j = 0; j < 5; j++) pips.append(h('u', j < n ? 'on' : ''));
+      b.append(pips);
+      barsEl.append(b);
+    }
+    const dots = h('div', 'du-dots');
+    for (const x of DUEL_SHIPS) dots.append(h('i', x.id === onShow ? 'on' : ''));
+    mid.append(top, trait, barsEl, dots);
+    car.append(prev, mid, next);
+    p.append(car);
+    const acts = h('div', 'du-acts');
+    const go = button(locked ? t('Locked in') : myTurn ? t('Lock in') : t('Their pick first'), 'ochre du-ready', () => lockIn());
+    go.disabled = locked || !myTurn;
+    acts.append(go, button(t('Leave'), 'dim', () => quit()));
+    p.append(acts, h('p', 'du-keys', touch ? t('Swipe or tap the arrows to change ship') : t('← → to change ship · Enter to lock in')));
+    const at = duelPickSheet.contains(document.activeElement) ? (document.activeElement as HTMLElement).getAttribute('aria-label') ?? 'ready' : 'ready';
+    duelPickSheet.replaceChildren(p);
+    ((at === 'ready' ? p.querySelector('.du-ready:not([disabled])') ?? p.querySelector('.du-arrow') : p.querySelector(`[aria-label="${at}"]`)) as HTMLElement | null)?.focus();
+  }
+
+  /** The match's result: who won, the rounds and the series, another match or leave. */
+  let matchKey = '';
+  function drawMatch(): void {
+    const w = world(), m = w?.state.match, mine = w?.state.players[me];
+    if (!w || !m || !mine) return;
+    const c = mine.team as 0 | 1, o = (1 - c) as 0 | 1, them = themName();
+    const key = [m.matchWon, wantAgain, m.again[o], them].join('|');
+    if (key === matchKey) return;
+    matchKey = key;
+    const won = m.matchWon === c;
+    // the rounds ride in the kicker and the matches in a line of their own: a phone hides the line under the title
+    const p = panel(t('Match over · {a}–{b}', { a: m.wins[c], b: m.wins[o] }), won ? t('You win the match') : t('{p} wins the match', { p: them }));
+    p.append(h('p', 'du-wait', t('Matches won: you {x} · {p} {y}', { x: m.series[c], y: m.series[o], p: them })));
+    if (m.again[o] && !wantAgain) p.append(h('p', 'du-them-l ok', t('{p} wants another', { p: them })));
+    const acts = h('div', 'du-acts');
+    const again = button(wantAgain ? t('Waiting for {p}', { p: them }) : t('Rematch'), 'ochre du-ready', () => { wantAgain = true; matchKey = ''; });
+    again.disabled = wantAgain;
+    acts.append(again, button(t('Leave'), 'dim', () => quit()));
+    p.append(acts);
+    matchSheet.replaceChildren(p);
+    (p.querySelector('.du-ready:not([disabled])') as HTMLElement | null)?.focus();
+  }
+
+  /** Step by step, with the world: a new pick starts unlocked, and a finished match hasn't asked for another yet, so a lock
+   *  from the last pick never carries into the next. */
+  function trackDuel(w: DuelWorld): void {
+    const m = w.state.match;
+    if (!m) return;
+    const key = `${m.corner.join()}|${m.series.join()}|${m.round}|${m.phase}`;
+    if (key === duelKey) return;
+    duelKey = key;
+    lockedIn = false;
+    wantAgain = false;
+    pickKey = ''; matchKey = '';
+    if (m.phase === 'pick') showcase.show(onShow);
+  }
+
+  /** Every frame in a Duel: the pick or the match's result over the fight, the count, the touch controls only in the fight. */
+  function drawDuel(): void {
+    const w = world(), m = w?.state.match;
+    if (!w || !m) return;
+    const ph = m.phase;
+    const picking = ph === 'pick';
+    duelPickSheet.hidden = !picking || menuOpen;
+    matchSheet.hidden = ph !== 'done' || menuOpen;
+    hud.hidden = picking;
+    document.documentElement.classList.toggle('du-flying', !picking && ph !== 'done');
+    if (picking) drawDuelPick();
+    else if (ph === 'done') drawMatch();
+    if (ph === 'count') {
+      note1.textContent = String(Math.max(1, Math.ceil(m.t)));
+      note2.textContent = t('Round {n}', { n: m.round });
+      note.className = 'du-note on teal';
+      noteT = Math.max(noteT, 0.2);
+    }
   }
 
   // ── the army card: the armies one at a time, each with its ladder; the ship on show turns on the canvas behind ──
@@ -352,12 +535,20 @@ export function startDuel(root: HTMLElement): void {
   let swipeX: number | null = null;
   pickSheet.addEventListener('pointerdown', (e) => { if (!(e.target as HTMLElement).closest('button')) swipeX = e.clientX; });
   pickSheet.addEventListener('pointerup', (e) => { if (swipeX !== null && Math.abs(e.clientX - swipeX) > 40) stepArmy(e.clientX < swipeX ? 1 : -1); swipeX = null; });
+  duelPickSheet.addEventListener('pointerdown', (e) => { if (!(e.target as HTMLElement).closest('button')) swipeX = e.clientX; });
+  duelPickSheet.addEventListener('pointerup', (e) => { if (swipeX !== null && Math.abs(e.clientX - swipeX) > 40) stepShip(e.clientX < swipeX ? 1 : -1); swipeX = null; });
   // Tab held in a fight: the table of pilots (otherwise it shows only while you wait to respawn, and between battles)
   let tabHeld = false;
   window.addEventListener('keyup', (e) => { if (e.code === 'Tab') tabHeld = false; });
   window.addEventListener('blur', () => { tabHeld = false; });
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Tab' && screen === 'fight' && !menuOpen) { e.preventDefault(); tabHeld = true; return; }
+    if (screen === 'fight' && !menuOpen && duelPhase() === 'pick') {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') stepShip(-1);
+      else if (e.code === 'ArrowRight' || e.code === 'KeyD') stepShip(1);
+      else if (e.code === 'Enter' && !(e.target as HTMLElement).closest?.('button')) lockIn();
+      return;
+    }
     if (screen !== 'pick') return;
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') stepArmy(-1);
     else if (e.code === 'ArrowRight' || e.code === 'KeyD') stepArmy(1);
@@ -366,14 +557,16 @@ export function startDuel(root: HTMLElement): void {
   /** The battle this device is in or going into (online), and whether it made it. */
   let battleId = '';
   let created = false;
-  function enterBattle(id: string, setup: BattleSettings | null): void {
+  let enteringDuel = false;
+  function enterBattle(id: string, setup: BattleSettings | null, duel = false): void {
+    enteringDuel = duel;
     link?.leave();
     held = null;
     battleId = id;
     created = !!setup;
     link = new ArenaLink(id, army, setup, onRoom, onLink);
     history.replaceState(null, '', `?duel&b=${id}`);
-    const p = panel(t('Battle mode'), setup ? t('Creating your battle') : t('Joining the battle'), '', 'panel du-pick-p');
+    const p = panel(t('Battle mode'), duel ? (setup ? t('Creating your duel') : t('Joining the duel')) : setup ? t('Creating your battle') : t('Joining the battle'), '', 'panel du-pick-p');
     p.append(h('p', 'du-wait', t('Finding your place in the fight…')));
     const acts = h('div', 'du-acts');
     acts.append(button(t('Cancel'), 'dim', () => backToArena()));
@@ -394,7 +587,8 @@ export function startDuel(root: HTMLElement): void {
   function share(): void {
     const url = battleLink(battleId);
     const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
-    if (nav.share && touch) { void nav.share({ title: t('Wayward · Battle'), text: t('Join my battle'), url }).catch(() => undefined); return; }
+    const duel = !!world()?.duel;
+    if (nav.share && touch) { void nav.share({ title: duel ? t('Wayward · Duel') : t('Wayward · Battle'), text: duel ? t('Fly against me') : t('Join my battle'), url }).catch(() => undefined); return; }
     void navigator.clipboard?.writeText(url).then(() => pop(t('Link copied')), () => pop(url));
   }
 
@@ -411,10 +605,10 @@ export function startDuel(root: HTMLElement): void {
       case 'in': case 'sum': case 'join':
         if (m.t === 'join' && m.seat === me && !rb) { held = []; return; }
         if (held) held.push(m as NetMsg); else rb?.receive(m as NetMsg);
-        if (m.t === 'join' && m.seat !== me && screen === 'fight') say(t('A pilot joins'), t(ARMIES[duelShip(m.ship).army].name), 2.4, 'teal');
+        if (m.t === 'join' && m.seat !== me && screen === 'fight') say(t('A pilot joins'), world()?.duel ? '' : t(ARMIES[duelShip(m.ship).army].name), 2.4, 'teal');
         return;
       case 'seat': me = m.seat; return;
-      case 'full': link = null; pop(t('That battle is full · try another, or create one')); backToArena(); return;
+      case 'full': link = null; pop(enteringDuel ? t('That duel is full · start your own') : t('That battle is full · try another, or create one')); backToArena(); return;
       case 'start': startOnline(m.seed, m.ships as Array<DuelShipId | null>, cleanSettings(m)); return;
       case 'snapreq': if (rb) link?.send({ t: 'snap', to: m.to, data: rb.handover() }); return;
       case 'snap': joinOnline(m.data); return;
@@ -435,7 +629,7 @@ export function startDuel(root: HTMLElement): void {
     shownShip = '';
     setNet('');
     show('fight');
-    brief(w);
+    if (!w.duel) brief(w);
     input.reset();
     loop.paused = false;
   }
@@ -443,9 +637,9 @@ export function startDuel(root: HTMLElement): void {
   function startOnline(seed: number, ships: Array<DuelShipId | null>, set: BattleSettings): void {
     if (!link || link.seat === null) return;
     practice = null; held = null;
-    rb = new Rollback(seed, ships, link.seat, (m) => link?.send(m), { fill: set.fill, goal: set.goal });
+    rb = new Rollback(seed, ships, link.seat, (m) => link?.send(m), { fill: set.fill, goal: set.goal, mode: set.mode });
     begin(rb.world, link.seat);
-    if (created) pop(t('Battle {id} is open · share it from the menu', { id: battleId.toUpperCase() }));
+    if (created) pop(set.mode === 'duel' ? t('Duel {id} is open · share it from the menu', { id: battleId.toUpperCase() }) : t('Battle {id} is open · share it from the menu', { id: battleId.toUpperCase() }));
   }
 
   function joinOnline(data: string): void {
@@ -460,6 +654,13 @@ export function startDuel(root: HTMLElement): void {
 
   function startPractice(set: BattleSettings = settings): void {
     rb = null; link = null; battleId = '';
+    if (set.mode === 'duel') {
+      // a Duel against the bot: it takes the other corner
+      lastPractice = set;
+      practice = new DuelWorld((Math.random() * 2 ** 31) | 0, [onShow], undefined, 1, set.goal, 'duel');
+      begin(practice, 0);
+      return;
+    }
     // your army against one of the other two; with bots off, practice still has them (alone there's nobody to fight)
     const others = ARMY_ORDER.filter((a) => a !== army);
     const them = others[Math.floor(Math.random() * others.length)]!;
@@ -485,7 +686,8 @@ export function startDuel(root: HTMLElement): void {
     if (practice) { paused = on; loop.paused = on; }
     input.reset();
     if (!on) return;
-    const p = panel(practice ? t('Practice') : t('Battle {id}', { id: battleId.toUpperCase() }), practice ? t('All stop') : t('Still flying'),
+    const duel = !!world()?.duel;
+    const p = panel(practice ? t('Practice') : duel ? t('Duel {id}', { id: battleId.toUpperCase() }) : t('Battle {id}', { id: battleId.toUpperCase() }), practice ? t('All stop') : t('Still flying'),
       practice ? '' : t('The fight goes on while this is open'));
     const ctl = h('div', 'du-ctl');
     for (const l of touch
@@ -493,8 +695,8 @@ export function startDuel(root: HTMLElement): void {
       : [t('W A D or arrows: fly · S: break and turn'), t('Space: fire · F: torpedo or mine · Shift: roll'), t('Hold Tab: the pilots')]) ctl.append(h('span', '', l));
     const acts = h('div', 'du-acts');
     acts.append(button(t('Back to the fight'), 'ochre', () => openFightMenu(false)));
-    if (!practice && battleId) acts.append(button(t('Share this battle'), '', () => share()));
-    acts.append(button(t('Leave the battle'), 'red', () => quit()));
+    if (!practice && battleId) acts.append(button(duel ? t('Share this duel') : t('Share this battle'), '', () => share()));
+    acts.append(button(duel ? t('Leave the duel') : t('Leave the battle'), 'red', () => quit()));
     p.append(ctl, acts);
     fightMenu.replaceChildren(p);
     (acts.firstElementChild as HTMLElement).focus();
@@ -517,17 +719,20 @@ export function startDuel(root: HTMLElement): void {
     const table = w.state.players.map((p, i) => ({ p, i })).filter((x) => x.p).sort((a, b) => (a.p!.team === team ? 0 : 1) - (b.p!.team === team ? 0 : 1) || b.p!.kills - a.p!.kills);
     const mins = Math.round(w.time / 60);
     const time = mins < 1 ? t('Under a minute in the arena') : mins === 1 ? t('A minute in the arena') : t('{m} minutes in the arena', { m: mins });
-    const lead = t('{a} {x} · {b} {y}', { a: armyName(team), x: sc[team as 0 | 1], b: armyName(1 - team), y: sc[(1 - team) as 0 | 1] });
+    const m = w.state.match;
+    // a Duel: the matches won each way; Gate War: the two sides' kills and the table
+    const lead = m ? t('Matches: you {x} · {p} {y}', { x: m.series[team as 0 | 1], y: m.series[(1 - team) as 0 | 1], p: themName() })
+      : t('{a} {x} · {b} {y}', { a: armyName(team), x: sc[team as 0 | 1], b: armyName(1 - team), y: sc[(1 - team) as 0 | 1] });
     const p = panel(head, lead, [line, time].filter(Boolean).join(' · '));
     const list = h('ol', 'du-final');
-    for (const { p: q, i } of table) {
+    for (const { p: q, i } of m ? [] : table) {
       const li = h('li', `${i === me ? 'me ' : ''}${q!.team === team ? 'ally' : 'foe'}`);
       li.append(h('b', '', pilotName(i)), h('span', '', shipName(q!.ship)), h('span', 'n', t('{k} kills · {d} lost', { k: q!.kills, d: q!.deaths })));
       list.append(li);
     }
     const acts = h('div', 'du-acts');
     if (practice) acts.append(button(t('Again'), 'ochre', () => startPractice(lastPractice)));
-    if (!practice && battleId) { const id = battleId; acts.append(button(t('Back in'), 'ochre', () => { rb = null; enterBattle(id, null); })); }
+    if (!practice && battleId) { const id = battleId, duel = !!m; acts.append(button(t('Back in'), 'ochre', () => { rb = null; enterBattle(id, null, duel); })); }
     acts.append(button(t('Battle menu'), '', () => backToArena()), button(t('Back to the title'), 'dim', () => { location.search = ''; }));
     p.append(list, acts);
     overSheet.replaceChildren(p);
@@ -548,6 +753,7 @@ export function startDuel(root: HTMLElement): void {
     const w = world();
     if (!w) return;
     const team = w.state.players[me]?.team ?? 0;
+    if (w.duel) { hearDuel(w, events); return; }
     for (const e of events) {
       if (e.type === 'kill') {
         const mine = w.state.players[me];
@@ -575,6 +781,23 @@ export function startDuel(root: HTMLElement): void {
       else if (e.type === 'cell') say(t(CELL_NAME[e.kind]), '', 2, 'teal');
       else if (e.type === 'cellTaken' && e.p === me) say(t(CELL_NAME[e.kind]), '', 1.4, 'teal');
       else if (e.type === 'leave' && !practice && e.p !== me && !DuelWorld.isBot(e.p)) say(t('{p} left', { p: pilotName(e.p) }), '', 2, '');
+    }
+  }
+
+  /** A Duel's notices: the fight starts, the fence closes, a round's result, a new opponent. */
+  function hearDuel(w: DuelWorld, events: DuelEvent[]): void {
+    const m = w.state.match!, c = myCorner();
+    for (const e of events) {
+      if (e.type === 'go') say(t('Fight'), '', 1.2, 'ochre');
+      else if (e.type === 'closing') say(t('The fence is closing'), '', 2.6, 'ochre');
+      else if (e.type === 'roundOver') {
+        const score = t('{a}–{b}', { a: m.wins[c as 0 | 1], b: m.wins[(1 - c) as 0 | 1] });
+        const line = e.how === 'time' ? t('Time · more ship left · {s}', { s: score }) : score;
+        if (e.corner < 0) say(t('Draw'), line, MATCH.endFor - 0.4, '');
+        else if (e.corner === c) say(t('Round to you'), line, MATCH.endFor - 0.4, 'ochre');
+        else say(t('Round to {p}', { p: themName() }), line, MATCH.endFor - 0.4, 'red');
+      } else if (e.type === 'match' && !e.again && w.state.tick > 2) say(t('New match'), t('vs {p}', { p: themName() }), 2.6, 'teal');
+      else if (e.type === 'leave' && !practice && e.p !== me && !DuelWorld.isBot(e.p)) say(t('{p} left', { p: pilotName(e.p) }), t('The bot takes their place'), 2.6, '');
     }
   }
 
@@ -606,10 +829,18 @@ export function startDuel(root: HTMLElement): void {
       shownShip = mine.ship;
       name.textContent = shipName(mine.ship);
     }
-    nums.textContent = mine.kills === 1 ? t('1 kill') : t('{k} kills', { k: mine.kills });
-    // the next ship on the ladder: points towards it, as a share
-    const nt = d.tier < 2 ? UNLOCK[(d.tier + 1) as 1 | 2] : 0;
-    nextLine.textContent = d.tier < 2 ? t('Next ship {p}/{n}', { p: mine.points, n: nt }) : '';
+    const m = st.match;
+    if (m) {
+      // a Duel: the round, and the ship you're up against
+      nums.textContent = t('Round {n}', { n: m.round });
+      const them = st.players[themSeat()];
+      nextLine.textContent = them ? t('vs {s}', { s: shipName(them.ship) }) : '';
+    } else {
+      nums.textContent = mine.kills === 1 ? t('1 kill') : t('{k} kills', { k: mine.kills });
+      // the next ship on the ladder: points towards it, as a share
+      const nt = d.tier < 2 ? UNLOCK[(d.tier + 1) as 1 | 2] : 0;
+      nextLine.textContent = d.tier < 2 ? t('Next ship {p}/{n}', { p: mine.points, n: nt }) : '';
+    }
     (hullM.firstElementChild as HTMLElement).style.transform = `scaleX(${mine.hull / d.hull})`;
     (shieldM.firstElementChild as HTMLElement).style.transform = `scaleX(${mine.shield / d.shield})`;
     // the second button's rack: torpedoes racked (the next one filling as it reloads), or mines left to lay
@@ -623,15 +854,32 @@ export function startDuel(root: HTMLElement): void {
       [...host.children].forEach((pip, k) => { pip.classList.toggle('on', k < have); (pip as HTMLElement).style.setProperty('--p', k === have ? fill.toFixed(2) : '0'); });
     }
     hud.classList.toggle('dead', !mine.alive);
-    // the table only when there's time to read it: waiting to respawn, between battles, or Tab held
-    board.classList.toggle('on', !mine.alive || st.won >= 0 || tabHeld);
+    // the table only when there's time to read it: waiting to respawn, between battles, or Tab held (a Duel has none)
+    board.classList.toggle('on', !m && (!mine.alive || st.won >= 0 || tabHeld));
     hud.classList.toggle('low', mine.alive && mine.hull / d.hull < 0.34);
-    if (!mine.alive) { note2.textContent = t('Back in {s}', { s: Math.max(1, Math.ceil(mine.respawn)) }); noteT = Math.max(noteT, 0.2); }
+    if (!m && !mine.alive) { note2.textContent = t('Back in {s}', { s: Math.max(1, Math.ceil(mine.respawn)) }); noteT = Math.max(noteT, 0.2); }
     if (st.won >= 0) { note2.textContent = t('Next in {s}', { s: Math.max(1, Math.ceil(st.breakT)) }); noteT = Math.max(noteT, 0.2); }
     noteT -= dt;
     if (noteT <= 0) note.classList.remove('on');
+    gatesEl.hidden = !!m;
+    duelEl.hidden = !m;
+    if (m) {
+      // you and them: the rounds each has won; under them the round's clock, and the fence closing
+      [team, foe].forEach((c, k) => {
+        const row = duelRows[k]!, name = k === 0 ? t('You') : themName();
+        const key = `${name}|${m.wins[c as 0 | 1]}`;
+        if (row.key === key) return;
+        row.key = key;
+        row.row.className = `du-gate ${k === 0 ? 'mine' : 'theirs'}`;
+        row.label.textContent = name;
+        [...row.pips.querySelectorAll('i')].forEach((p, n) => p.classList.toggle('on', n < m.wins[c as 0 | 1]));
+      });
+      const secs = Math.floor(m.clock), clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+      clockEl.textContent = m.phase === 'fight' ? (m.fence < 1 ? t('{c} · fence closing', { c: clock }) : clock) : '';
+      clockEl.classList.toggle('closing', m.fence < 1);
+    }
     // the gates: hull, shield pylons, shut, and the alarm on yours while enemies are near it or its pylons
-    [team, foe].forEach((sd, k) => {
+    if (!m) [team, foe].forEach((sd, k) => {
       const g = st.gates[sd as 0 | 1], row = gateRows[k]!;
       const alarm = sd === team && st.players.some((q) => q && q.alive && q.team !== team && Math.abs(q.s.x - gateX(sd)) + Math.abs(q.s.z) < GATE.alarmR);
       const up = g.pylons.map((p) => p.hp > 0);
@@ -657,7 +905,7 @@ export function startDuel(root: HTMLElement): void {
         li.append(h('span', '', `${pilotName(i)} · ${shipName(p!.ship)}`), h('b', '', String(p!.kills)));
         return li;
       }));
-      if (!practice && !netLine.dataset.wait && link?.state !== 'lost') setNet(table.every(({ i }) => i === me || DuelWorld.isBot(i)) ? t('Bots only for now · pilots can drop in') : '');
+      if (!practice && !netLine.dataset.wait && link?.state !== 'lost') setNet(table.every(({ i }) => i === me || DuelWorld.isBot(i)) ? (m ? t('Against the bot until someone joins · share from the menu') : t('Bots only for now · pilots can drop in')) : '');
     }
     // the others: enemies a red bracket (or a chevron at the edge), friends a small steel-blue mark, a ghosted enemy nothing
     st.players.forEach((q, i) => {
@@ -665,10 +913,10 @@ export function startDuel(root: HTMLElement): void {
       if (i === me || !q || !q.alive || (!mine.alive && i !== mine.lastBy) || (q.ghost > 0 && q.team !== team)) { mk.className = 'du-foe'; return; }
       place(mk, q.team === team ? 'du-foe ally' : 'du-foe', q.s.x, q.s.z, q.team === team && Math.hypot(q.s.x - mine.s.x, q.s.z - mine.s.z) > 160);
     });
-    // their gate always, when it's far; yours only while it's under attack and you're away from it
+    // their gate always, when it's far; yours only while it's under attack and you're away from it (a Duel has none)
     [foe, team].forEach((sd, k) => {
       const gx = gateX(sd), far = mine.alive && Math.hypot(mine.s.x - gx, mine.s.z) > 70;
-      const show = far && (sd === foe || gatesEl.querySelector('.du-gate.mine.alarm'));
+      const show = !m && far && (sd === foe || gatesEl.querySelector('.du-gate.mine.alarm'));
       if (show) place(gateMarks[k]!, `du-foe du-gm ${sd === team ? 'mine' : 'theirs'}`, gx, 0); else gateMarks[k]!.className = 'du-foe du-gm';
     });
     if (st.cell && mine.alive) place(cellMark, 'du-foe du-cm', st.cell.x, st.cell.z); else cellMark.className = 'du-foe du-cm';
@@ -685,6 +933,18 @@ export function startDuel(root: HTMLElement): void {
   // dev only: draw nothing, so several tabs can share one software-rendered machine in the online tests
   const blind = import.meta.env.DEV && params.has('blind');
   let waited = 0;
+  let drawnPhase: MatchPhase | null = null;
+  /** This device's controls for a step: flying, or in a Duel's pick the ship on show and the lock, after a match whether
+   *  another is wanted. */
+  function localControls(w: DuelWorld): DuelControls {
+    trackDuel(w);
+    const m = w.state.match;
+    if (m?.phase === 'pick') return { ...IDLE, pick: pickCode(onShow), ready: lockedIn || bots };
+    if (m?.phase === 'done') return { ...IDLE, ready: wantAgain || bots };
+    if (m?.phase === 'count') return IDLE;
+    if (bots) return botControls(w.state, w.arena, me, { skill: 0.55 });
+    return menuOpen ? IDLE : flightControls(input.sample());
+  }
   const loop = new FixedStepLoop({
     step: () => {
       if (toastT > 0) { toastT -= 1 / 60; if (toastT <= 0) toast.classList.remove('on'); }
@@ -701,18 +961,29 @@ export function startDuel(root: HTMLElement): void {
         if (waited === 90 && link?.state === 'open') { setNet(t('Waiting for the others')); netLine.dataset.wait = '1'; }
         if (waited === 0 && netLine.dataset.wait) { setNet(''); netLine.dataset.wait = ''; }
         if (sitOut) { rb.flush(); return; }
-        const c = bots ? botControls(w.state, w.arena, me) : menuOpen ? IDLE : flightControls(input.sample());
-        rb.tick(c);
+        rb.tick(localControls(w));
         if (rb.events.length) { view.hear(rb.events); hear(rb.events); rb.events.length = 0; }
       } else {
-        const inputs = w.state.players.map((p, i) => (!p ? null : i === me && !bots ? flightControls(input.sample()) : botControls(w.state, w.arena, i, { skill: 0.55 })));
+        const inputs = w.state.players.map((p, i) => (!p ? null : i === me ? localControls(w) : botControls(w.state, w.arena, i, { skill: 0.55 })));
         w.step(inputs);
         if (w.events.length) { view.hear(w.events); hear(w.events); w.events.length = 0; }
       }
     },
     render: (alpha, frameDt) => {
       if (blind) return;
-      if (screen === 'fight' && view && !paused) { view.render(alpha, frameDt); drawHud(frameDt); }
+      if (screen === 'fight' && view && !paused) {
+        // a Duel's pick shows the ship on show turning, as the army card does; after it, the camera starts behind the
+        // ship at its end, not where the last round ended
+        const ph = duelPhase();
+        if (ph === 'pick') showcase.render(frameDt);
+        else {
+          if (ph === 'count' && drawnPhase !== 'count') { view.render(alpha, 0); view.snap(); }
+          view.render(alpha, frameDt);
+        }
+        drawnPhase = ph;
+        drawDuel();
+        drawHud(frameDt);
+      }
       else if (screen !== 'fight' && screen !== 'over') showcase.render(frameDt);
     },
   });
@@ -720,7 +991,8 @@ export function startDuel(root: HTMLElement): void {
   function fit(): void {
     fitRenderer(renderer, tier);
     const w = canvas.clientWidth, hh = canvas.clientHeight;
-    if (view) view.resize(w, hh); else showcase.resize(w, hh);
+    showcase.resize(w, hh);
+    view?.resize(w, hh);
     // phones: the card covers the bottom, so the ship sits higher and in the middle; wide screens: right of the card
     showcase.offset = w / Math.max(1, hh) > 1.5 ? (hh <= 520 ? 0.26 : 0.2) : 0;
     if (view && paused) view.render(1, 1 / 60);
@@ -733,8 +1005,11 @@ export function startDuel(root: HTMLElement): void {
   show('arena');
   poll();
   loop.start();
-  if (import.meta.env.DEV) Object.assign(window, { __duel: { loop, world, view: () => view, rb: () => rb, startPractice, enterBattle, openSetup, openPick, showcase, battles: () => battles } });
-  // ?duel&practice goes straight into a practice fight; ?duel&b=<id>&enter straight into that battle (made if need be)
-  if (params.has('practice')) startPractice();
-  else if (params.has('enter')) enterBattle(linkedId ?? 'devtest', { ...settings });
+  if (import.meta.env.DEV) Object.assign(window, { __duel: { loop, world, view: () => view, rb: () => rb, startPractice, enterBattle, openSetup, openPick, openDuel, showcase, battles: () => battles } });
+  // ?duel&practice goes straight into a practice fight; ?duel&b=<id>&enter straight into that battle (made if need be);
+  // &mode=duel makes either a Duel
+  const asDuel = params.get('mode') === 'duel';
+  const start: BattleSettings = { ...settings, mode: asDuel ? 'duel' : settings.mode };
+  if (params.has('practice')) startPractice(start);
+  else if (params.has('enter')) enterBattle(linkedId ?? 'devtest', start, asDuel);
 }

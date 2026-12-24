@@ -28,7 +28,7 @@ describe('the duel arena', () => {
     expect((st.ships as unknown[])[0]).toBe('o_ambush');
     expect((st.ships as unknown[]).filter(Boolean)).toHaveLength(1);
     expect(a.playing).toBe(true);
-    expect(a.status()).toEqual({ pilots: 1, max: SEATS, armies: ['office', 'thren'], sides: [1, 0], sideMax: 4, fill: 3, goal: 25 });
+    expect(a.status()).toEqual({ pilots: 1, max: SEATS, armies: ['office', 'thren'], sides: [1, 0], sideMax: 4, fill: 3, goal: 25, mode: 'war' });
   });
 
   it('drops later pilots into the fight with a hand-over from someone in it', () => {
@@ -160,7 +160,7 @@ describe('the list of open battles', () => {
   it('lists battles with pilots in, fullest first, and forgets the empty and the silent', () => {
     let now = 0;
     const l = new ListCore(() => now);
-    const st = (pilots: number) => ({ pilots, max: 8, armies: null, sides: [pilots, 0] as [number, number], sideMax: 4, fill: 3, goal: 25 });
+    const st = (pilots: number) => ({ pilots, max: 8, armies: null, sides: [pilots, 0] as [number, number], sideMax: 4, fill: 3, goal: 25, mode: 'war' as const });
     l.report('aaaa', st(1));
     l.report('bbbb', st(3));
     l.report('NOPE!', st(2));

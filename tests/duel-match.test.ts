@@ -1,0 +1,288 @@
+import { describe, expect, it } from 'vitest';
+import { DUEL_FIELD, DUEL_SHIPS, fenceAt, MATCH, pickCode, pickedShip, type DuelShipId } from '../src/content/duel';
+import { botControls } from '../src/sim/duel/bot';
+import { packControls, Rollback, unpackControls, type NetMsg } from '../src/sim/duel/rollback';
+import { DuelWorld, fenceOf, type DuelControls, type DuelEvent } from '../src/sim/duel/world';
+import { Rng } from '../src/sim/rng';
+import { ArenaCore, type Sock } from '../worker/duel';
+
+// The Duel (docs/DUEL.md "The Duel"): one against one on a small mirrored field, one life a round, first to three
+// rounds. The picks travel in the pilots' controls; a bot holds a corner nobody is in.
+
+const IDLE: DuelControls = { turn: 0, thrust: 0, roll: false, brk: false, rollDir: 0, fire: false, torpedo: false };
+const STEP = 1 / 60;
+
+/** A Duel between two bots (nobody in either corner). */
+const bots = (seed: number): DuelWorld => new DuelWorld(seed, [], undefined, 1, 25, 'duel');
+/** A Duel between two pilots in seats 0 and 1. */
+const pilots = (seed: number, a: DuelShipId = 'c_cruiser', b: DuelShipId = 'c_cruiser'): DuelWorld => new DuelWorld(seed, [a, b], undefined, 1, 25, 'duel');
+
+/** Steps a world with the bots' own controls for any pilot (or the given ones), and collects the events. */
+function run(w: DuelWorld, steps: number, ctl?: (w: DuelWorld, i: number) => DuelControls | null, stop?: (w: DuelWorld, e: DuelEvent[]) => boolean): DuelEvent[] {
+  const all: DuelEvent[] = [];
+  for (let n = 0; n < steps; n++) {
+    w.step(w.state.players.map((p, i) => (!p ? null : ctl ? ctl(w, i) : botControls(w.state, w.arena, i))));
+    all.push(...w.events);
+    const e = w.events.splice(0);
+    if (stop?.(w, e)) break;
+  }
+  return all;
+}
+const steps = (secs: number): number => Math.round(secs / STEP);
+const match = (w: DuelWorld) => w.state.match!;
+
+describe('the Duel', () => {
+  it('lays its field out in mirror pairs, both ends alike', () => {
+    for (const seed of [1, 2, 3, 99]) {
+      const w = bots(seed), a = w.arena;
+      expect([a.long, a.wide]).toEqual([DUEL_FIELD.long, DUEL_FIELD.wide]);
+      expect(a.rocks).toHaveLength(DUEL_FIELD.pairs * 2);
+      for (const r of a.rocks) {
+        // each rock has its twin through the middle, and none is near either end's start
+        expect(a.rocks.some((q) => q.x === -r.x && q.z === -r.z && q.r === r.r)).toBe(true);
+        for (const s of [a.spawns[0][0]!, a.spawns[1][0]!]) expect(Math.hypot(r.x - s.x, r.z - s.z)).toBeGreaterThan(r.r + 20);
+      }
+      expect(a.spawns[0][0]).toMatchObject({ x: -DUEL_FIELD.spawnX, z: 0 });
+      expect(a.spawns[1][0]).toMatchObject({ x: DUEL_FIELD.spawnX, z: 0 });
+    }
+  });
+
+  it('plays out the same from the same seed, and replays from a snapshot to the same bits', () => {
+    const a = bots(7), b = bots(7);
+    run(a, steps(80)); run(b, steps(80));
+    expect(a.checksum()).toBe(b.checksum());
+    const snap = a.snapshot();
+    run(a, steps(30));
+    const end = a.checksum();
+    a.restore(snap);
+    run(a, steps(30));
+    expect(a.checksum()).toBe(end);
+  });
+
+  it('plays rounds to a match of first to three, then a rematch that keeps the series', () => {
+    const w = bots(5);
+    const ev = run(w, steps(900), undefined, (_, e) => e.some((x) => x.type === 'matchOver'));
+    const m = match(w);
+    const rounds = ev.filter((e) => e.type === 'roundOver');
+    expect(Math.max(...m.wins)).toBe(MATCH.toWin);
+    expect(rounds.length).toBeGreaterThanOrEqual(MATCH.toWin);
+    expect(rounds.length).toBeLessThanOrEqual(MATCH.toWin * 2 - 1 + 2);
+    expect(m.series[m.matchWon as 0 | 1]).toBe(1);
+    // each round started with a count and a go
+    expect(ev.filter((e) => e.type === 'go')).toHaveLength(rounds.length);
+    // the end, then (bots always want another) a new match: round one, nothing won, the series kept
+    const again = run(w, steps(MATCH.endFor + 1), undefined, (_, e) => e.some((x) => x.type === 'match'));
+    expect(again.find((e) => e.type === 'match')).toMatchObject({ again: true });
+    expect(match(w)).toMatchObject({ round: 1, wins: [0, 0], phase: 'pick' });
+    expect(match(w).series).toEqual(m.series);
+  });
+
+  it('keeps the ships still while they pick and count in, and lets nobody fire until the fight', () => {
+    const w = pilots(3);
+    const full: DuelControls = { ...IDLE, thrust: 1, turn: 1, fire: true, torpedo: true };
+    const at = () => w.state.players.slice(0, 2).map((p) => [p!.s.x, p!.s.z]);
+    const start = at();
+    // a second of trying to fly while picking, then both locked, then the count
+    run(w, 60, () => ({ ...full, pick: pickCode('g_striker') }));
+    expect(match(w).phase).toBe('pick');
+    expect(at()).toEqual(start);
+    run(w, 2, () => ({ ...full, pick: pickCode('g_striker'), ready: true }));
+    expect(match(w).phase).toBe('count');
+    run(w, steps(MATCH.countFor) - 10, () => full);
+    expect(match(w).phase).toBe('count');
+    expect(at()).toEqual(start);
+    expect(w.state.players.every((p) => !p || (p.bolts.length === 0 && p.torps.length === 0))).toBe(true);
+    // both in the picked ship at their ends
+    expect(w.state.players.slice(0, 2).map((p) => p!.ship)).toEqual(['g_striker', 'g_striker']);
+    run(w, 20, () => full);
+    expect(match(w).phase).toBe('fight');
+    run(w, 30, () => full);
+    expect(at()).not.toEqual(start);
+  });
+
+  it('locks a pick only with a ship on show: a lock left over from the last screen doesn’t count', () => {
+    const w = pilots(4);
+    run(w, 10, (_, i) => (i === 0 ? { ...IDLE, ready: true } : IDLE));
+    expect(match(w).locked).toEqual([false, false]);
+    run(w, 10, (_, i) => (i === 0 ? { ...IDLE, pick: pickCode('o_plasma') } : IDLE));
+    expect(match(w).locked).toEqual([false, false]);
+    expect(match(w).picks[0]).toBe('o_plasma');
+    run(w, 2, (_, i) => (i === 0 ? { ...IDLE, pick: pickCode('o_plasma'), ready: true } : IDLE));
+    expect(match(w).locked).toEqual([true, false]);
+    // locked in is locked: a change of mind after it doesn't move the pick
+    run(w, 2, (_, i) => (i === 0 ? { ...IDLE, pick: pickCode('c_patrol'), ready: true } : IDLE));
+    expect(match(w).picks[0]).toBe('o_plasma');
+  });
+
+  it('has the round’s winner pick first, and the loser pick second, seeing it', () => {
+    const w = pilots(6);
+    run(w, 2, () => ({ ...IDLE, pick: pickCode('c_cruiser'), ready: true }));
+    run(w, steps(MATCH.countFor) + 5, () => IDLE);
+    expect(match(w).phase).toBe('fight');
+    // corner 1 goes down: the round to corner 0
+    w.state.players[1]!.alive = false;
+    const ev = run(w, 1, () => IDLE);
+    expect(ev.find((e) => e.type === 'roundOver')).toMatchObject({ corner: 0, how: 'kill' });
+    expect(match(w).wins).toEqual([1, 0]);
+    run(w, steps(MATCH.endFor) + 2, () => IDLE);
+    expect(match(w)).toMatchObject({ phase: 'pick', round: 2, first: 0, stage: 0, t: expect.any(Number) });
+    // the loser can't lock in yet
+    run(w, 5, (_, i) => (i === 1 ? { ...IDLE, pick: pickCode('g_hunter'), ready: true } : { ...IDLE, pick: pickCode('t_lancer') }));
+    expect(match(w).locked).toEqual([false, false]);
+    expect(match(w).stage).toBe(0);
+    // the winner locks: the loser's turn, the winner's ship there for it to see
+    run(w, 2, (_, i) => (i === 0 ? { ...IDLE, pick: pickCode('t_lancer'), ready: true } : IDLE));
+    expect(match(w)).toMatchObject({ stage: 1, locked: [true, false] });
+    expect(match(w).picks[0]).toBe('t_lancer');
+    expect(match(w).t).toBeGreaterThan(MATCH.secondFor - 0.2);
+    // a lock still held from before its turn came doesn't count; a fresh one does
+    run(w, 2, (_, i) => (i === 1 ? { ...IDLE, pick: pickCode('g_hunter'), ready: true } : IDLE));
+    expect(match(w).phase).toBe('count');
+    expect(w.state.players.slice(0, 2).map((p) => p!.ship)).toEqual(['t_lancer', 'g_hunter']);
+  });
+
+  it('runs out the clock on a pick: the ship on show goes in', () => {
+    const w = pilots(8);
+    run(w, steps(MATCH.pickFor) + 2, (_, i) => ({ ...IDLE, pick: pickCode(i === 0 ? 'g_interceptor' : 'o_shade') }));
+    expect(match(w).phase).toBe('count');
+    expect(w.state.players.slice(0, 2).map((p) => p!.ship)).toEqual(['g_interceptor', 'o_shade']);
+  });
+
+  it('closes the fence from a minute in, and holds both ships inside it', () => {
+    const w = pilots(9);
+    run(w, 2, () => ({ ...IDLE, pick: pickCode('c_cruiser'), ready: true }));
+    run(w, steps(MATCH.countFor) + 5, () => IDLE);
+    const k: number[] = [];
+    const ev = run(w, steps(MATCH.closeBy) + 30, () => IDLE, (w) => {
+      const m = match(w);
+      if (Math.abs(m.clock - MATCH.closeFrom) < STEP / 2 || Math.abs(m.clock - (MATCH.closeFrom + MATCH.closeBy) / 2) < STEP / 2) k.push(m.fence);
+      const [fl, fw] = fenceOf(w.state, w.arena);
+      for (const p of w.state.players) if (p?.alive) expect(fenceAt(p.s.x, p.s.z, 0, fl, fw)).toBeLessThanOrEqual(1.0001);
+      return false;
+    });
+    expect(ev.some((e) => e.type === 'closing')).toBe(true);
+    expect(k[0]).toBe(1);
+    expect(k[1]).toBeCloseTo((1 + MATCH.closeTo) / 2, 2);
+    expect(match(w).fence).toBe(MATCH.closeTo);
+    expect(match(w).phase).toBe('fight');
+  });
+
+  it('gives a round that runs out of time to the one with more of their ship left', () => {
+    const w = pilots(10, 'c_cruiser', 'c_cruiser');
+    run(w, 2, () => ({ ...IDLE, pick: pickCode('c_cruiser'), ready: true }));
+    run(w, steps(MATCH.countFor) + 5, () => IDLE);
+    // shields come back; hull doesn't
+    w.state.players[0]!.hull -= 10;
+    const ev = run(w, steps(MATCH.cap) + 5, () => IDLE, (_, e) => e.some((x) => x.type === 'roundOver'));
+    expect(ev.find((e) => e.type === 'roundOver')).toMatchObject({ corner: 1, how: 'time' });
+  });
+
+  it('starts a fresh match when someone new takes a corner', () => {
+    const w = new DuelWorld(12, ['c_patrol'], undefined, 1, 25, 'duel');
+    // the bot holds the empty corner
+    run(w, 5, (w, i) => (i === 0 ? { ...IDLE, pick: pickCode('c_patrol'), ready: true } : null));
+    expect(w.corners()[1]).toBeGreaterThanOrEqual(8);
+    match(w).series = [2, 1];
+    match(w).wins = [1, 0];
+    // a pilot takes seat 1: the corner the bot held; the bot makes way
+    w.join(1, 'g_striker');
+    const ev = run(w, 2, () => IDLE);
+    expect(ev.find((e) => e.type === 'match')).toMatchObject({ again: false });
+    expect(w.corners()).toEqual([0, 1]);
+    expect(match(w)).toMatchObject({ round: 1, wins: [0, 0], series: [0, 0], phase: 'pick', first: -1 });
+    expect(w.state.players.slice(8).every((p) => !p)).toBe(true);
+  });
+
+  it('packs the pick and the lock into the controls', () => {
+    for (const s of DUEL_SHIPS) expect(pickedShip(pickCode(s.id))).toBe(s.id);
+    expect(pickedShip(0)).toBeNull();
+    const c: DuelControls = { ...IDLE, turn: 0.5, fire: true, pick: pickCode('t_weaver'), ready: true };
+    const back = unpackControls(packControls(c));
+    expect(back.pick).toBe(pickCode('t_weaver'));
+    expect(back.ready).toBe(true);
+    expect(back.fire).toBe(true);
+    expect(unpackControls(packControls(IDLE))).toMatchObject({ pick: 0, ready: false });
+  });
+});
+
+// two devices over a fake room, as tests/rollback.test.ts: every message a few steps late, in order
+class Room {
+  private readonly q = new Map<number, Array<{ at: number; m: NetMsg }>>();
+  now = 0;
+  private readonly r: Rng;
+  constructor(private readonly lag: number, private readonly jitter: number, seed: number) { this.r = new Rng(seed); }
+  open(seat: number): void { this.q.set(seat, []); }
+  send = (from: number) => (m: NetMsg): void => {
+    for (const [seat, box] of this.q) {
+      if (seat === from) continue;
+      const last = box.length ? box[box.length - 1]!.at : 0;
+      box.push({ at: Math.max(last, this.now + this.lag + Math.floor(this.r.next() * (this.jitter + 1))), m: structuredClone(m) });
+    }
+  };
+  deliver(seat: number, rb: Rollback): void {
+    const box = this.q.get(seat);
+    while (box?.length && box[0]!.at <= this.now) rb.receive(box.shift()!.m);
+  }
+}
+
+/** A pilot as the app is: picks a ship (a different one each round) and locks it in, flies as the bot, always wants
+ *  another match. */
+function pilot(seat: number, w: DuelWorld): DuelControls {
+  const m = w.state.match!;
+  if (m.phase === 'pick') return { ...IDLE, pick: ((seat * 5 + m.round * 7) % DUEL_SHIPS.length) + 1, ready: true };
+  if (m.phase === 'done') return { ...IDLE, ready: true };
+  if (m.phase === 'count') return IDLE;
+  return botControls(w.state, w.arena, seat);
+}
+
+describe('the Duel online', () => {
+  it('two devices play rounds with picks over a laggy room and stay in step', () => {
+    const room = new Room(5, 4, 21);
+    room.open(0); room.open(1);
+    const ships: DuelShipId[] = ['c_patrol', 'g_striker'];
+    const a = new Rollback(31, ships, 0, room.send(0), { fill: 1, mode: 'duel' });
+    const b = new Rollback(31, ships, 1, room.send(1), { fill: 1, mode: 'duel' });
+    const N = steps(150);
+    for (let t = 0; a.confirmed < N || b.confirmed < N; t++) {
+      room.deliver(0, a); room.deliver(1, b);
+      if (a.frame < N) a.tick(pilot(0, a.world)); else a.flush();
+      if (b.frame < N) b.tick(pilot(1, b.world)); else b.flush();
+      room.now++;
+      if (t > 20 * N) throw new Error('stuck');
+    }
+    expect(a.desync).toBeNull();
+    expect(b.desync).toBeNull();
+    expect(a.world.checksum()).toBe(b.world.checksum());
+    const m = a.world.state.match!;
+    // rounds were fought, each in the ships the pilots picked for it, and no bot came in
+    expect(m.round + m.series[0] + m.series[1]).toBeGreaterThan(2);
+    const picked = (seat: number, round: number) => DUEL_SHIPS[(seat * 5 + round * 7) % DUEL_SHIPS.length]!.id;
+    const round = m.phase === 'pick' ? m.round - 1 : m.round;
+    if (round >= 1) expect(a.world.state.players.slice(0, 2).map((p) => p!.ship)).toEqual([picked(0, round), picked(1, round)]);
+    expect(a.world.state.players.slice(2).every((p) => !p)).toBe(true);
+  }, 60_000);
+});
+
+class Fake implements Sock {
+  got: Array<Record<string, unknown>> = [];
+  closed = false;
+  send(d: string): void { this.got.push(JSON.parse(d) as Record<string, unknown>); }
+  close(): void { this.closed = true; }
+  last(t: string): Record<string, unknown> | undefined { return [...this.got].reverse().find((m) => m.t === t); }
+}
+
+describe('a Duel’s room', () => {
+  it('takes two, one a corner, then says full', () => {
+    const a = new ArenaCore(() => 1000);
+    const x = new Fake(), y = new Fake(), z = new Fake();
+    a.message(x, JSON.stringify({ t: 'join', army: 'gutter', settings: { fill: 1, goal: 25, mode: 'duel' } }));
+    expect(x.last('start')).toMatchObject({ mode: 'duel' });
+    expect(a.status()).toMatchObject({ pilots: 1, max: 2, sideMax: 1, mode: 'duel', sides: [1, 0] });
+    a.message(y, JSON.stringify({ t: 'join', army: 'gutter' }));
+    expect(y.last('seat')?.seat).toBe(1);
+    expect(a.status()).toMatchObject({ pilots: 2, sides: [1, 1] });
+    a.message(z, JSON.stringify({ t: 'join', army: 'office' }));
+    expect(z.last('full')?.max).toBe(2);
+    expect(z.closed).toBe(true);
+  });
+});

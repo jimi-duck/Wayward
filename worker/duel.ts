@@ -13,14 +13,15 @@
 //   it passed on, so the others are not held waiting.
 // A dropped connection keeps its seat for a few seconds, so a blip comes back to the same seat with its token.
 //
-// Whoever creates a battle sets its bots and points (`BattleSettings`, sent with the first join). Each battle tells the
+// Whoever creates a battle sets its kind, bots and points (`BattleSettings`, sent with the first join). A Duel takes two
+// pilots, one a corner; a third is told it is full. Each battle tells the
 // list (`ListCore`, one more object of the same class, named "list") who is in it every few seconds; the Duel menu
 // reads the list (`GET /api/duel/battles`) to show the open battles, and a battle nobody is in drops off it.
 //
 // `ArenaCore` and `ListCore` hold the rules on plain sockets and maps, so tests and the dev server use them without
 // Cloudflare.
 
-import { ARMIES, armiesOf, BATTLE_ID, cleanSettings, DEFAULT_SETTINGS, isArmy, SIDE_MAX, type ArmyId, type BattleSettings } from '../src/content/duel';
+import { ARMIES, armiesOf, BATTLE_ID, cleanSettings, DEFAULT_SETTINGS, DUEL_PILOTS, isArmy, SIDE_MAX, type ArmyId, type BattleSettings } from '../src/content/duel';
 
 export interface Sock { send(data: string): void; close(code?: number, reason?: string): void }
 
@@ -78,6 +79,8 @@ export class ArenaCore {
   get empty(): boolean { return this.seats.every((s) => !s); }
   /** Pilots in the arena or on their way in. */
   get pilots(): number { return this.seats.filter(Boolean).length; }
+  /** Pilots the battle takes: eight, or a Duel's two. */
+  get max(): number { return this.settings.mode === 'duel' ? DUEL_PILOTS : SEATS; }
   /** Pilots on each side. */
   sides(): [number, number] {
     const n: [number, number] = [0, 0];
@@ -86,12 +89,15 @@ export class ArenaCore {
   }
   /** What the Duel menu shows before anyone goes in: how many are in, and while a battle is on, its armies and sides. */
   status(): BattleStatus {
-    return { pilots: this.pilots, max: SEATS, armies: this.playing ? this.armies : null, sides: this.sides(), sideMax: SIDE_MAX, ...this.settings };
+    return { pilots: this.pilots, max: this.max, armies: this.playing ? this.armies : null, sides: this.sides(), sideMax: this.settings.mode === 'duel' ? 1 : SIDE_MAX, ...this.settings };
   }
 
   /** The side a newcomer of this army goes to (sim/duel/world.ts sideFor, the same rule). */
   private sideFor(army: ArmyId): number {
-    const n = this.sides(), mine = this.armies ? this.armies.indexOf(army) : -1;
+    const n = this.sides();
+    // a Duel: the corner nobody is in
+    if (this.settings.mode === 'duel') return n[0] <= n[1] ? 0 : 1;
+    const mine = this.armies ? this.armies.indexOf(army) : -1;
     if (mine >= 0 && n[mine]! < SIDE_MAX) return mine;
     return n[0] <= n[1] ? 0 : 1;
   }
@@ -166,11 +172,11 @@ export class ArenaCore {
       post(sock, JSON.stringify({ t: 'seat', seat: back, token: s.token, state: s.state }));
       return;
     }
-    const free = this.seats.findIndex((s) => s === null);
-    if (free < 0) { post(sock, JSON.stringify({ t: 'full', max: SEATS })); sock.close(4001, 'full'); return; }
-    const army: ArmyId = isArmy(m.army) ? m.army : 'custody';
     // the first one into an empty battle (its creator, or the first back after everyone left) may set it up
     if (this.empty && m.settings) this.settings = cleanSettings(m.settings);
+    const free = this.pilots >= this.max ? -1 : this.seats.findIndex((s) => s === null);
+    if (free < 0) { post(sock, JSON.stringify({ t: 'full', max: this.max })); sock.close(4001, 'full'); return; }
+    const army: ArmyId = isArmy(m.army) ? m.army : 'custody';
     const s: Seat = { sock, token: token(), army, side: -1, goneAt: 0, state: 'joining', last: -1, heardAt: this.now(), askedAt: 0, askedOf: -1 };
     this.seats[free] = s;
     post(sock, JSON.stringify({ t: 'seat', seat: free, token: s.token, state: 'joining' }));
