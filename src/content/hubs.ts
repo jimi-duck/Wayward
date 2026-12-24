@@ -88,10 +88,13 @@ export interface HubDef {
  * Scenery with a story in it (docs/SENTINELS.md: in the Reach only signs of the Thren, "scarred rocks, a gutted barge"): where it
  * lies (a share of the way to the gate, units off the line, + starboard), and ADA-1's one line when she first comes near.
  */
+/** How a sight is drawn (render/places.ts SIGHTS). */
+export type SightLook = 'gutted' | 'raided';
+
 export interface Sight {
   id: string;
-  /** What it is: a gutted hull with the Thren's marks on it, and rocks scored the same way round it. */
-  look: 'gutted';
+  /** What it is: a gutted hull with the Thren's marks on it, and rocks scored the same way round it; or a hauler raiders emptied. */
+  look: SightLook;
   along: number; off: number;
   say: string;
   sayR: number;
