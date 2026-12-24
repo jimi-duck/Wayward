@@ -28,6 +28,10 @@ export interface Scene {
   dpr: number;
   size: string;
   paused: boolean;
+  /** Who holds the frame rate at 30: the game's governor (an even 30 it chose), the battery saver setting, or nobody (a 30 then is the device's own cap, iOS Low Power Mode). */
+  thirty?: 'governor' | 'saver' | null;
+  /** The highest tier the governor may still try this visit. */
+  ceiling?: string;
 }
 
 export interface Window {

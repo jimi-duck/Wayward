@@ -72,7 +72,9 @@ import { Gantry, gantryBerth } from './gantry';
 import { ThrenSeed, seedBerth, seedLine, SEED_CYRITE, SEED_PARTS } from './thrseed';
 import { livingOf } from './living';
 import { GATE_OPEN, NOTE, PATIENCE, PATIENCE_AT, PATIENCE_CARD, REBOOT, REBOOTING, type NarrowsState } from './narrows';
-import { BUMP_QUIET, BUMP_SPEED, solidsOf } from './solids';
+import { BUMP_QUIET, BUMP_SPEED, solidsOf, type Solid } from './solids';
+/** The share of a rock's radius the ship collides with (see `collide`). */
+const ROCK_SOLID = 1;
 import { Den, denBerth, DEN_BOUNTY, DEN_CYRITE, DEN_HP, DEN_ID, DEN_PARTS, DEN_R } from './den';
 import { Market, marketBerth } from './market';
 import { calmWeights, live, pickEncounter, startEncounter, stepEncounter, wakeEncounter, wellPull, type Encounter, type EncounterHost, type EncounterId } from './encounters';
@@ -3671,6 +3673,8 @@ export class World implements EncounterHost {
     const safe = !!this.safe, keep = this.bk ? [...(this.bk.hubs ?? (this.bk.port ? [this.bk.port] : [])), ...(this.bk.audit ? [this.bk.audit] : []), ...held] : [];
     // the pack calls its plays before anyone moves (sim/tactics.ts)
     if (this.alive && !safe) this.pack.step(dt, this.aliens, s, this.rng);
+    // what stands in the system (the hulls themselves are kept apart below, after they move)
+    const built = this.bk ? solidsOf(this, false) : [];
     for (let i = this.aliens.length - 1; i >= 0; i--) {
       const al = this.aliens[i];
       // a hull moving can clear another from the list (a ram, a break); skip the hole
@@ -3689,6 +3693,7 @@ export class World implements EncounterHost {
       stepBeam(al, s, dt);
       this.hullVsRock(al);
       if (!this.aliens.includes(al)) continue;
+      this.hullVsSolids(al, built);
       if (well) {
         const [ax, az] = wellPull(well, al.x, al.z, 10);
         al.vx += ax * dt; al.vz += az * dt;
@@ -3709,6 +3714,46 @@ export class World implements EncounterHost {
           help.slide = al.slide;
         }
       }
+    }
+    this.hullsApart();
+  }
+
+  /**
+   * Hulls are solid to each other and to what is built (owner's reports, 19 December 2026: "ships able to pass through one
+   * another"): two that overlap on the flight plane are eased apart, half each, and a hull is held out of a station, a mast or
+   * a set piece as the ship is. Positions only: nobody is hurt, and a hull's way is kept but for what ran into the other.
+   * A flyover high above the plane, a cloaked hull and a capital ship (its own rules) are left out.
+   */
+  private hullsApart(): void {
+    const list = this.aliens.filter((a) => a.mode !== 'cross' && Math.abs(a.y) < 2 && !cloaked(a));
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i]!;
+      for (let j = i + 1; j < list.length; j++) {
+        const b = list[j]!, min = (a.r + b.r) * 0.85, dx = a.x - b.x, dz = a.z - b.z;
+        if (Math.abs(dx) >= min || Math.abs(dz) >= min) continue;
+        const d = dhypot(dx, dz);
+        if (d >= min) continue;
+        const nx = d > 0.01 ? dx / d : 1, nz = d > 0.01 ? dz / d : 0, push = (min - d) / 2;
+        a.x += nx * push; a.z += nz * push; b.x -= nx * push; b.z -= nz * push;
+        // the closing speed along the contact is lost, shared
+        const vn = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
+        if (vn < 0) { a.vx -= 0.5 * vn * nx; a.vz -= 0.5 * vn * nz; b.vx += 0.5 * vn * nx; b.vz += 0.5 * vn * nz; }
+      }
+    }
+  }
+
+  /** A hull is held out of what is built (sim/solids.ts), as the ship is. */
+  private hullVsSolids(al: Alien, built: readonly Solid[]): void {
+    if (al.mode === 'cross' || Math.abs(al.y) >= 2) return;
+    for (const k of built) {
+      const min = k.r + al.r * 0.85, dx = al.x - k.x, dz = al.z - k.z;
+      if (Math.abs(dx) >= min || Math.abs(dz) >= min) continue;
+      const d = dhypot(dx, dz) || 0.01;
+      if (d >= min) continue;
+      const nx = dx / d, nz = dz / d;
+      al.x = k.x + nx * min; al.z = k.z + nz * min;
+      const vn = al.vx * nx + al.vz * nz;
+      if (vn < 0) { al.vx -= vn * nx; al.vz -= vn * nz; }
     }
   }
 
@@ -4167,6 +4212,9 @@ export class World implements EncounterHost {
 
   // ── collisions ────────────────────────────────────────────────────────
 
+  // The ship meets a rock at its full radius, not 0.88 of it: the drawn rock reaches past r at the flight plane (render/rocks.ts,
+  // lumps out to 1.2 r), and at 0.88 she sank into it before anything happened (owner's reports, 19 December 2026).
+
   private collide(): void {
     const rocks = this.field.rocks, bulwarks = this.field.bulwarks, s = this.ship, st = this.stats;
     const inBulwark = (x: number, y: number, z: number, r: number) =>
@@ -4264,11 +4312,25 @@ export class World implements EncounterHost {
     // (a hit still needs a vulnerable ship, below). Without this a ship in its grace flew straight through a rock.
     if (s.invuln > 0 && !(st.ramjet && s.rollT >= 0) && !(this.bk && recovering(this.flags))) {
       for (const r of rocks) {
-        const dx = s.x - r.x, dz = s.z - r.z, d = dhypot(dx, dz) || 1, min = r.r * 0.88 + SHIP_R;
+        const dx = s.x - r.x, dz = s.z - r.z, d = dhypot(dx, dz) || 1, min = r.r * ROCK_SOLID + SHIP_R;
         if (d >= min) continue;
         const nx = dx / d, nz = dz / d;
         s.x = r.x + nx * min; s.z = r.z + nz * min;
         const vn = s.vx * nx + s.vz * nz;
+        if (vn < 0) { s.vx -= 1.3 * vn * nx; s.vz -= 1.3 * vn * nz; }
+      }
+    }
+
+    // a hull is solid too while she is in her grace: she is pushed off it rather than flying through it (a ram still needs a
+    // vulnerable ship, below, and a ramjet roll still rams through)
+    if (s.invuln > 0 && !(st.ramjet && s.rollT >= 0) && !(this.bk && recovering(this.flags))) {
+      for (const al of this.aliens) {
+        if (al.ward || al.mode === 'cross' || Math.abs(al.y) >= 2 || cloaked(al)) continue;
+        const dx = s.x - al.x, dz = s.z - al.z, d = dhypot(dx, dz) || 0.01, min = al.r * 0.85 + SHIP_R;
+        if (d >= min) continue;
+        const nx = dx / d, nz = dz / d;
+        s.x = al.x + nx * min; s.z = al.z + nz * min;
+        const vn = (s.vx - al.vx) * nx + (s.vz - al.vz) * nz;
         if (vn < 0) { s.vx -= 1.3 * vn * nx; s.vz -= 1.3 * vn * nz; }
       }
     }
@@ -4306,7 +4368,7 @@ export class World implements EncounterHost {
     if (this.bk && recovering(this.flags)) {
       for (const r of rocks) {
         const dx = r.x - s.x, dz = r.z - s.z, d = dhypot(dx, dz) || 1;
-        if (d < r.r * 0.88 + SHIP_R) { r.vx = (dx / d) * 8; r.vz = (dz / d) * 8; }
+        if (d < r.r * ROCK_SOLID + SHIP_R) { r.vx = (dx / d) * 8; r.vz = (dz / d) * 8; }
       }
       return;
     }
@@ -4333,7 +4395,7 @@ export class World implements EncounterHost {
     }
     // rock
     for (const r of [...rocks]) {
-      if (dhypot(s.x - r.x, s.z - r.z) >= r.r * 0.88 + SHIP_R) continue;
+      if (dhypot(s.x - r.x, s.z - r.z) >= r.r * ROCK_SOLID + SHIP_R) continue;
       // a prow breaks small and medium rock; a big rock still wins
       if (st.ramSafe && r.size > 0 && (vulnerable || r.hitT <= 0)) {
         const broke = this.damageRock(r, ramDmg, 'ram', r.x, 0, r.z);
