@@ -26,7 +26,26 @@ nothing started until two people were in the same room and both had pressed Read
 | 6 | Create and share battles: bots and points chosen, a list of open battles, links | Done |
 | 7 | The Thren as a fourth army; the title entry renamed Battle | Done |
 | 8 | Gate War: each army defends a jump gate (the relay is gone) | Done, then reworked in 9 |
-| 9 | A long lane, lives a side, pylons that seal the gate | Done; title entry still hidden |
+| 9 | A long lane, lives a side, pylons that seal the gate | Done |
+| 10 | A defended approach: mines, a damping field, four turrets; a run a fifth; less HUD text | Done; title entry still hidden |
+
+## Step 10: a defended approach, less text (21 December 2026)
+
+The owner: "less text in the UI; flying through should cause 1/5 damage, but it should be hard; gates well armed,
+mined and protected from quick fly-through; clear gameplay, more tactics rather than just flying".
+
+- **A run** costs a fifth of the lives the battle started with (`runLives(goal)`: 3, 5 or 8).
+- **Four turrets** (`GATE.turrets`): two on the ring, two out on the approach either side.
+- **Mines** (`GATE.mines`): eight in rows across the way in. An enemy within `mineTrigger` sets one off; a lance
+  clears one safely; each is laid again after `mineRearm`. Drawn as mines are.
+- **Damping field** (`inDamper`, `GATE.damp`): `dampX` out in front of the throat and `dampZ` either side, an enemy
+  flies at no more than 45% of its top speed, so a run is slow under the turrets. Drawn as a faint sheet with lit edges.
+- So a run takes a plan: break a pylon, shoot a lane through the mines, take out the turrets that cover it, then go.
+  Bots now clear mines in their lane first. Runs fell from 4.4 to about 2 a battle (a quarter of the lives lost).
+- **Less text**: no goal line or brief sentence; the HUD names your ship, kills, and "Next ship 3/5"; each side's row is
+  its army, lives and pylons, saying "Open" only when it is; notices are a word or two. The pilot table shows only
+  when dead, between battles or with Tab held.
+- Balance: Shade hull 31 to 34, Plasma cruiser bolt 2.4 to 2.7; pairings 33-67%, battles about 3.3 minutes.
 
 ## Step 9: the long lane and lives (21 December 2026)
 

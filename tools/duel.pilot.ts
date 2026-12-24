@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { it } from 'vitest';
 import { ARMIES, ARMY_ORDER, BATTLE, DUEL_SHIPS, duelShip, GATE, type ArmyId, type DuelShipId } from '../src/content/duel';
 import { botControls } from '../src/sim/duel/bot';
-import { DuelWorld } from '../src/sim/duel/world';
+import { DuelWorld, runLives } from '../src/sim/duel/world';
 
 // ── the battle pilot ───────────────────────────────────────────────────────
 // `npm run pilot:duel`: bots fight whole battles, three a side, for every pairing of armies, each way round, on the
@@ -19,7 +19,7 @@ it('flies every pairing', { timeout: 3_600_000 }, () => {
   const t0 = Date.now();
   const wins: Record<string, Record<string, [number, number]>> = {};
   const lengths: number[] = [], margins: number[] = [], runs: number[] = [], turrets: number[] = [], pylons: number[] = [];
-  let runLives = 0, allLives = 0;
+  let runLost = 0, allLives = 0;
   const per: Record<string, ShipTally> = {};
   for (const s of DUEL_SHIPS) per[s.id] = { kills: 0, deaths: 0, lives: [], flown: 0 };
   let unlocked = [0, 0, 0], pilots = 0, unfinished = 0;
@@ -41,7 +41,7 @@ it('flies every pairing', { timeout: 3_600_000 }, () => {
           }
           if (e.type === 'turretDown') downs++;
           if (e.type === 'pylonDown') pdowns++;
-          if (e.type === 'run') { runLives += GATE.runLives; allLives += GATE.runLives; }
+          if (e.type === 'run') { runLost += runLives(w.state.goal); allLives += runLives(w.state.goal); }
           if (e.type === 'kill') allLives++;
         }
         w.events.length = 0;
@@ -67,7 +67,7 @@ it('flies every pairing', { timeout: 3_600_000 }, () => {
   const lines: string[] = [];
   lines.push('# Duel balance', '');
   lines.push(`Written by \`npm run pilot:duel\`: bots fight whole battles, three a side, every pairing of armies each way round,`);
-  lines.push(`${SEEDS} seeds a way. ${BATTLE.goal} lives a side; a kill takes one, a run through the gate ${GATE.runLives}. Bots are not people: this finds an army or a ship that`);
+  lines.push(`${SEEDS} seeds a way. ${BATTLE.goal} lives a side; a kill takes one, a run through the gate ${runLives(BATTLE.goal)}. Bots are not people: this finds an army or a ship that`);
   lines.push('wins everything and how long a battle runs, not how one feels.', '');
   lines.push('**Wins by pairing**', '', '| Pairing | Wins | Wins |', '|---|---|---|');
   for (const [key, w] of Object.entries(wins)) {
@@ -76,7 +76,7 @@ it('flies every pairing', { timeout: 3_600_000 }, () => {
     lines.push(`| ${name(x)} v ${name(y)} | ${name(x)} ${pct(wx / Math.max(1, wx + wy))} | ${name(y)} ${pct(wy / Math.max(1, wx + wy))} |`);
   }
   lines.push('', `**Battles**: ${lengths.length} finished, ${unfinished} not within ${CAP / 60} minutes. Mean length ${Math.round(mean(lengths))} s,`);
-  lines.push(`shortest ${Math.round(Math.min(...lengths))} s, longest ${Math.round(Math.max(...lengths))} s. ${pct(runLives / Math.max(1, allLives))} of the lives lost to runs, the rest to kills;`);
+  lines.push(`shortest ${Math.round(Math.min(...lengths))} s, longest ${Math.round(Math.max(...lengths))} s. ${pct(runLost / Math.max(1, allLives))} of the lives lost to runs, the rest to kills;`);
   lines.push(`the winner ends with ${pct(mean(margins))} of its lives on average; ${mean(runs).toFixed(1)} runs, ${mean(pylons).toFixed(1)} pylons and ${mean(turrets).toFixed(1)} turrets shot out a battle.`);
   lines.push(`At the end, ships flown by tier: ${unlocked.map((n) => pct(n / Math.max(1, pilots))).join(' · ')}.`, '');
   lines.push('**Per ship**: kills and deaths per ten minutes flown, mean life.', '');
