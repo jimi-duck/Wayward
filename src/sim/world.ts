@@ -1360,6 +1360,17 @@ export class World implements EncounterHost {
     const b = this.bk!, s = this.ship;
     if (b.def.first && !this.stolen(t)) return;
     const cs = this.command.state;
+    // ...and nobody follows her into a place to see that something else holds (the Hollows' swarm gate): a pursuer near it breaks off,
+    // and none is sent while she is in it (a picket's fire there drew the Thren onto her on every visit, 24 December 2026)
+    if (b.def.hub) {
+      const held = b.def.hub.areas.find((a) => a.sight && a.script === this.area);
+      const at = held && b.areas?.find((a) => a.script === held.script);
+      if (at) {
+        for (const al of this.aliens) if (!al.ward && !al.civil && !al.escort && al.faction !== 'thren' && al.mode !== 'leave' && dhypot(al.x - at.x, al.z - at.z) < at.r * 1.6) leave(al);
+        b.nextPursuit = Math.max(b.nextPursuit, t + 12);
+        return;
+      }
+    }
     if (b.def.quiet || cs === 'fight' || cs === 'inbound' || cs === 'hailing' || t < b.nextPursuit) return;
     // a hub system's port is respite: nothing comes for her inside its reach (content/hubs.ts)
     if (b.def.hub && b.port && !this.portShut && dhypot(b.port.x - s.x, b.port.z - s.z) < HUB_PORT_REACH) { b.nextPursuit = t + 12; return; }
