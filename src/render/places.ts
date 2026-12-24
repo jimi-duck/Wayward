@@ -563,8 +563,8 @@ function flood(len: number, r: number): Mesh {
 type RigState = 'lit' | 'burned' | 'eaten';
 
 /**
- * A Kellern strip rig clamped to a moonlet, eating it down. The rock is big, the cut face flat and terraced where the cutters went in;
- * across it stands a lattice gantry with a habitation block, a crawler on the face, a conveyor down to a hopper barge. Lit (`lit`):
+ * A Kellern strip rig clamped to a moonlet, eating it down. The rock is big:
+ * the cutters have taken its top flat; across it stands a lattice gantry with a habitation block, a crawler on the face, a conveyor down to a hopper barge. Lit (`lit`):
  * rows of windows like a city at night and floodlights on the face, and nobody to be seen. Burned: the same rig cold and scorched, its
  * gantry broken. Eaten: what is left after the moon is gone, a shell of rock round a frame that has nothing left to hold.
  */
@@ -587,8 +587,6 @@ function rig(state: RigState): Group {
   // the frame is modelled at a tenth of its size and scaled up (FRAME), so its plating and wear read at the same grain as a hull's
   const FRAME = 10, r = R / FRAME;
   const k = new Kit(), hull = cold ? 'burnt' : 'hull', dark = cold ? 'burnt' : 'dark', pipe = cold ? 'burnt' : 'pipe';
-  // the cut face: terraces stepped down into the rock, dark and flat, where the cutters have been (lit: the floods fall on them)
-  if (!eaten) for (let i = 0; i < 5; i++) block(k, 'dark', [r * (1.3 - i * 0.18), 0.08, r * (0.9 - i * 0.1)], [r * 0.05, r * 0.58 - i * 0.16, 0], [0, 0, 0], 0.01);
   // the gantry: four lattice legs on the rock, a deck across them, braced; a habitation block on the deck, a smaller plant block
   const top = r * (eaten ? 0.9 : 0.95), half = r * 0.55, broken = new Set(state === 'burned' ? [1, 4, 6] : eaten ? [0, 3, 5, 7] : []);
   const legs: Array<[number, number]> = [[-half, -half * 0.6], [half, -half * 0.6], [-half, half * 0.6], [half, half * 0.6]];

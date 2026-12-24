@@ -142,6 +142,23 @@ A hub's Thren now rules over its stop's (`sim/journey.ts`); the Last Lanes have 
 
 The second half of the road is now all hubs: Cerro, the Reach, then one hub a region to Wane Rest and the Threshold.
 
+## What the hubs show (living-world plan, 24 December 2026)
+
+The plan "A living world, not a delivery route" (21 November 2026) wanted a world she reads by looking: the history in the sky,
+not in a card. Each hub has sights (`content/hubs.ts` `sights`, built in `render/places.ts`): scenery with nothing to do, a tag on
+the scope when she is close and one line from ADA-1 the first time.
+
+- **The Reach**: the Thren-cut barge; the *Annie Vell*, a passenger hull turned back at the gate on Severance night, dark, a lifeboat
+  drifting off it; Drift ships holding a line near the gate (seen here first, met in the Marches).
+- **The Marches**: the *Merrow Bell*, one of the twenty-three that ran for the Narrows; the Holdfast rigs Kellern burned when Kessel
+  stood up (docs/CANON.md).
+- **The Belt**: a Kellern strip rig on a moonlet, lit like a city, nobody aboard.
+- **The Deep**: a rig worked down to the last of its moon, with Thren motes feeding on the dust (a resident anchored to the sight).
+- **The Yards** and **the Last Lanes**: Custody's net, buoys strung across a lane with a scan sweeping it; the Drift again at the
+  Last Toll, come to see what she does.
+
+Big things hang below the flight plane (`SIGHT_Y`), so she flies over a rig's gantry, never into it. No red: these are history.
+
 ## Not built yet
 
 - Balance of the Hollows' optional jobs in a hub (docs/BALANCE-HUBS-HOLLOWS.md: the visiting pilot wrecks on each).
