@@ -111,7 +111,8 @@ describe('Tallyhouse and Copperline', () => {
     expect(nothing >= 0 || again >= 0).toBe(true);
     if (nothing >= 0 && again >= 0) expect(again).toBeGreaterThan(nothing);
     expect(b.cards.slice(0, 2)).toEqual(['story_ledger', 'ilse_recording']);
-  });
+    // (two 320 s flights: about 6 s on a CI runner, over vitest's 5 s default)
+  }, 20_000);
 
   it('Brook comes to Copperline whichever way the ledger went', () => {
     const bought = at(5);
