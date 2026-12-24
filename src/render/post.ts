@@ -101,6 +101,20 @@ const SUN_DIR = dirOf(SUN_AZ, SUN_EL);
 /** How strong the shafts are at most (added light, linear). */
 const SHAFTS = 0.42;
 
+/**
+ * One bad pixel in the HDR picture (a NaN, or a light past what half float holds) is a square in every level of the bloom's
+ * blur, so it flashes as a white box (owner's reports, Chrome on an M1, 19 December 2026). The bloom's first read keeps every
+ * texel finite and under a ceiling, before anything spreads it. The picture itself is not touched.
+ */
+export const BLOOM_CEILING = 64;
+function saneBloom(bloom: BloomEffect): void {
+  const m = bloom.luminanceMaterial;
+  const read = 'vec4 texel=texture2D(inputBuffer,vUv);';
+  if (!m.fragmentShader.includes(read)) return;
+  m.fragmentShader = m.fragmentShader.replace(read, `${read}texel=(any(isnan(texel))||any(isinf(texel)))?vec4(0.0):clamp(texel,0.0,${BLOOM_CEILING.toFixed(1)});`);
+  m.needsUpdate = true;
+}
+
 /** The mood for a sky: its main colour in the shadows, its sun in the lights. */
 export interface Mood { shadow: Color; light: Color }
 
@@ -125,6 +139,7 @@ export class Post {
     const bloom = new BloomEffect({ mipmapBlur: true, levels: 5, luminanceThreshold: 0.82, luminanceSmoothing: 0.14, intensity: 1.25, radius: 0.7 });
     // half resolution on every tier: mipmap blur hides it, and it is cheaper
     bloom.resolution.scale = 0.5;
+    saneBloom(bloom);
     const vignette = new VignetteEffect({ offset: 0.3, darkness: 0.62 });
     const grain = new NoiseEffect({ blendFunction: BlendFunction.OVERLAY, premultiply: false });
     grain.blendMode.opacity.value = 0.035;

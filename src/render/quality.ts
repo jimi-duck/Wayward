@@ -2,7 +2,7 @@
 // Ported from budget() in the original. Rather than guess which devices can
 // afford what, the run measures itself: a rolling average of the frame
 // interval, sampled only on frames that were really drawn (a stalled tab is
-// not a measurement), and if it settles below about 48fps for three seconds the
+// not a measurement), and if it stays below about 48fps for three seconds on end the
 // game first draws smaller (a phone, or a computer with a high-density screen:
 // SCALES, WIDE), then drops one tier.
 //
@@ -178,6 +178,8 @@ export class QualityGovernor {
   private measured = 0;
   /** Seconds still to skip. */
   private grace = 0;
+  /** Seconds the smoothed interval has stayed slow without a break: a step down needs a verdict window of it, not a moment. */
+  private slowFor = 0;
   /** Seconds of steady frames with room. */
   private steady = 0;
   /** Stalls in a row. */
@@ -365,6 +367,9 @@ export class QualityGovernor {
     // room to spare: keeping up with the display, steadily (a 30fps cap is not room)
     if (settled && this.avg <= ROOM && this.jitter < CALM) this.steady += dt;
     else this.steady = 0;
+    // slow, and staying slow: two hitches close together lift the average past SLOW for a fraction of a second, and that used
+    // to step a Mac holding a steady 60 down from Medium to Low in a few hops (owner's reports, 19 December 2026)
+    this.slowFor = this.avg > SLOW && !this.cappedAt30() ? this.slowFor + dt : 0;
     if (this.locked || !settled) return false;
     if (this.probe_) {
       const p = this.probe_;
@@ -411,7 +416,7 @@ export class QualityGovernor {
       }
       return false;
     }
-    if (this.avg <= SLOW || this.cappedAt30()) return false;
+    if (this.slowFor < (this.quick ? SETTLE_QUICK : SETTLE)) return false;
     // first draw a little smaller, which is hard to see, before giving up the look of a tier
     const list = this.scales();
     if (this.step < list.length - 1 && !this.flat) {
@@ -505,6 +510,7 @@ export class QualityGovernor {
     this.samples = 0;
     this.measured = 0;
     this.steady = 0;
+    this.slowFor = 0;
     this.long = 0;
     this.grace = Math.max(this.grace, grace);
   }

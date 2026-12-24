@@ -5,10 +5,10 @@ Krail is from wrecks / from rock. The pilot flies the same seeds every time.
 
 | Strategy | Mean time | Contacts | Krail wreck / rock | Wreck share | First refit | Refits | Score | Survived |
 |---|---|---|---|---|---|---|---|---|
-| random | 6:32 | 23.5 | 524 / 177 | 75% | 0:40 | 12.8 | 50,791 | 1/12 |
-| laser+defence | 7:10 | 26.2 | 734 / 402 | 65% | 0:40 | 17.7 | 214,024 | 1/12 |
-| torpedo+laser | 6:33 | 30.4 | 809 / 216 | 79% | 0:40 | 14.3 | 95,442 | 1/12 |
-| mine+mobility | 7:45 | 30.3 | 810 / 200 | 80% | 0:40 | 17.4 | 72,300 | 1/12 |
+| random | 7:11 | 24.5 | 557 / 188 | 75% | 0:44 | 13.8 | 54,551 | 0/12 |
+| laser+defence | 7:40 | 26.1 | 799 / 408 | 66% | 0:44 | 19.5 | 234,741 | 2/12 |
+| torpedo+laser | 6:41 | 30.3 | 855 / 243 | 78% | 0:44 | 15.8 | 119,022 | 1/12 |
+| mine+mobility | 7:24 | 25.8 | 712 / 178 | 80% | 0:44 | 15.8 | 63,735 | 1/12 |
 
 **The bay and the hull.** *Earned*: the first refit's price aboard; *offered*: the bay first open; *wait*: mean seconds from a price
 aboard to the bay open; *opens/min* and *picks/open*; *first spec*: the first specialisation; *mended*: plates the
@@ -17,21 +17,26 @@ self-repair put back; *hit→plate*: mean seconds from a plate lost to the hull 
 
 | Strategy | First refit earned | First bay | Wait | Opens/min | Picks/open | First spec | Mended | Hit→plate | Overlap |
 |---|---|---|---|---|---|---|---|---|---|
-| random | 0:37 | 0:40 | 14.9 s | 1.47 | 1.25 | 6:41 | 0.3 | 32 s | 0 s |
-| laser+defence | 0:37 | 0:40 | 16.9 s | 1.51 | 1.50 | 4:55 | 0.7 | 45 s | 1 s |
-| torpedo+laser | 0:37 | 0:40 | 13.9 s | 1.60 | 1.27 | 1:55 | 0.6 | 56 s | 0 s |
-| mine+mobility | 0:37 | 0:40 | 17.0 s | 1.67 | 1.34 | 2:56 | 0.8 | 54 s | 0 s |
+| random | 0:39 | 0:44 | 15.9 s | 1.59 | 1.20 | 6:29 | 0.7 | 46 s | 0 s |
+| laser+defence | 0:39 | 0:44 | 16.7 s | 1.66 | 1.44 | 4:48 | 0.1 | 75 s | 1 s |
+| torpedo+laser | 0:39 | 0:44 | 11.7 s | 1.78 | 1.23 | 1:58 | 0.5 | 43 s | 0 s |
+| mine+mobility | 0:39 | 0:44 | 14.7 s | 1.70 | 1.22 | 3:06 | 0.8 | 51 s | 0 s |
 
 **Capital ships and builds.** The pilot always fights a capital ship it can reach, so *avoided* tells little.
 
 | Strategy | First capital | First outcome | Builds (runs) |
 |---|---|---|---|
-| random | 3:27 | killed 9, avoided 0, escaped 0, none 0 | Torpedo boat 3, Interceptor / bulwark 1, Deep-core prospector / torpedo boat 1, Gunship 1, Shock brawler / bulwark 1, Bulwark / interceptor 1, Cone gunship 1, Evasive interceptor / torpedo boat 1, Gunship / prospector 1, Heavy torpedo boat / minelayer 1 |
-| laser+defence | 3:27 | killed 11, avoided 0, escaped 0, none 0 | Cone gunship 6, Bulwark 2, Heavy-lance gunship 2, Gunship 1, Array gunship 1 |
-| torpedo+laser | 3:27 | killed 9, avoided 0, escaped 0, none 0 | Heavy torpedo boat 5, Singularity torpedo boat 3, Precision torpedo boat 3, Heavy torpedo boat / gunship 1 |
-| mine+mobility | 3:27 | killed 12, avoided 0, escaped 0, none 0 | Minefield minelayer 7, Chain-reaction minelayer 4, Chain-reaction minelayer / interceptor 1 |
+| random | 3:27 | killed 12, avoided 0, escaped 0, none 0 | Interceptor / bulwark 2, Scanner prospector / minelayer 1, Cone gunship / torpedo boat 1, Gunship / brawler 1, Bulwark 1, Cone gunship 1, Torpedo boat / interceptor 1, Gunship 1, Gunship / prospector 1, Singularity torpedo boat 1, Torpedo boat / gunship 1 |
+| laser+defence | 3:27 | killed 12, avoided 0, escaped 0, none 0 | Cone gunship 7, Chain-lance gunship 3, Heavy-lance gunship 1, Array gunship 1 |
+| torpedo+laser | 3:27 | killed 9, avoided 0, escaped 0, none 1 | Singularity torpedo boat 3, Precision torpedo boat 3, Heavy torpedo boat / gunship 3, Heavy torpedo boat 3 |
+| mine+mobility | 3:27 | killed 12, avoided 0, escaped 0, none 0 | Minefield minelayer 6, Chain-reaction minelayer 4, Minefield minelayer / interceptor 1, Chain-reaction minelayer / interceptor 1 |
 
 ## History
+
+**24 December 2026: solid rock and hulls** (owner's device reports: "I shouldn't be able to fly through this"). Rock meets
+the ship at its full radius (was 0.88 of it) and hulls are kept apart. Not a balance change, but runs are a little shorter.
+Mean time, main / this change, same seeds: random 7:01 / 7:11, laser+defence 8:19 / 7:40, torpedo+laser 7:14 / 6:41,
+mine+mobility 7:38 / 7:24. Survived: 5/48 / 4/48. No tuning followed.
 
 **24 November 2026: balance parts never run out** (owner: "past a certain level the ship becomes very slow and
 difficult to handle, as you can no longer upgrade certain elements or they show up very rarely"). Every part adds

@@ -1153,3 +1153,22 @@ Measured on the built game in headless Chromium on the cloud machine (software G
 - Not measurable here: the long freezes the cloud machine shows after that (15 s, 7 s) are the software
   GPU drawing the sky bake and the warm frame (Chrome's trace: `Commit` waiting on `ReadPixels`), work a
   real GPU does in milliseconds. Real phones were not measured; the reports will say.
+
+## Pass 44: what the device reports said (2026-12-24)
+
+Read from the owner's reports (an iPhone, 390x844 at 3x, 180 records; an M1 MacBook in Chrome, 65 records, 6 notes):
+
+- **The Mac stepped down while holding 60.** Records show Medium at a flat 16.7 ms (p95 18 ms), then Phone, then Low
+  at 0.75 size, with no slow stretch between. The governor acted on the first frame its smoothed interval went past
+  `SLOW`, and two hitches close together (a 150 ms frame and a 230 ms frame) lift it there for a moment. A tier it
+  leaves is never tried again that visit, so the Mac played the rest on Low. Now a step down needs the smoothed interval
+  slow for a whole verdict window on end (`slowFor`, 3 s; 1 s behind the start-up screen). A really slow device still
+  steps at the same moment as before.
+- **White boxes on the Mac (Medium).** Most likely one pixel that is not a number, or past half float, in the HDR
+  picture: the bloom's blur spreads it into a square at every level. The bloom's first read now zeroes such texels and
+  holds the rest under 64 (`saneBloom`). Not reproduced in the cloud's software renderer.
+- **The iPhone sits at 30 on Low** in almost every record (p50 34 ms, CPU 5 to 6 ms), and once ran 55 fps on Low in
+  Arcade. The reports could not say whether the game held 30 (its even 30), the battery saver did, or iOS Low Power Mode
+  did. Each record's scene now carries `thirty` (`governor`, `saver` or none) and the tier `ceiling`, and the reports
+  page shows it. Real iPhone GPU time is not available (no timer query on iOS).
+- Not explained: a short freeze in Ringhold on the Mac (frames of 234 and 154 ms in flight), not reproduced here.
