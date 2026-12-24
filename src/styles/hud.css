@@ -306,6 +306,10 @@
 #rb-s { font: 500 calc(var(--fs) * .9)/1.2 var(--font-rail); letter-spacing: .2em; text-transform: uppercase; color: var(--ink); opacity: .85; }
 @media (max-height: 520px) { #reboot { padding-bottom: 14vh; } .rb-box { gap: 6px; } #rb-t { font-size: 14px; } #rb-s { font-size: 10px; } }
 #warp { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 46%, var(--ink-hi) 0%, var(--rim-cyan) 42%, var(--teal-hi) 100%); }
+/* a long hold behind the veil (the next system still loading) sinks to dark space, not a white screen (ui/veil.ts) */
+#warp-dim { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 46%, rgba(var(--void-rgb), 0.9) 0%, var(--void) 70%); }
+/* while held, the dark sinks in on the compositor (the page is busy linking shaders, frames are few); the !important beats the frame's own inline opacity */
+#warp-dim.holding { opacity: 0.94 !important; transition: opacity 0.6s ease-in-out 0.35s; }
 /* the HUD powers up when the run starts: no delay and no fill, so if it never runs the HUD is simply there */
 :root:not(.prelaunch) .hud-block { animation: hud-boot .42s var(--ez); }
 @keyframes hud-boot { from { opacity: 0; transform: translateY(6px); } }

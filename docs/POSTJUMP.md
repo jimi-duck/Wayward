@@ -176,6 +176,14 @@ cannot come back.
 system, in the desktop browser and on a phone: no grey screen once the drive starts
 to charge, with the gate in view and out of it, and with the game paused.
 
+### Update, 24 December 2026
+
+Reproduced in software GL on desktop, phone size and reduced motion: after the jump the
+page's pale veil (`#warp`) stayed fully up while the next system loaded behind it
+(`settle()` in `main.ts`), up to its 20 s cap. That is the whiteout. The hold is now capped
+at 4 s, a long hold turns dark rather than staying pale, and a veil stuck up while the world
+flies is taken down (`ui/veil.ts`, `tests/veil.test.ts`). Not seen on a real device.
+
 ### What was measured before this report
 
 An earlier reading, from my own runs, was a different thing: the page's
