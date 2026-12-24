@@ -39,6 +39,7 @@
     "pilot:variety": "vitest run --config tools/vitest.config.ts tools/variety.pilot.ts",
     "pilot:arcade": "vitest run --config tools/vitest.config.ts tools/arcade.pilot.ts",
     "pilot:duel": "vitest run --config tools/vitest.config.ts tools/duel.pilot.ts",
+    "pilot:duel-match": "vitest run --config tools/vitest.config.ts tools/duel-match.pilot.ts",
     "pilot:feel": "vitest run --config tools/vitest.config.ts tools/feel.pilot.ts",
     "pilot:capital": "vitest run --config tools/vitest.config.ts tools/capital.pilot.ts --silent=false",
     "pilot:autopilot": "vitest run --config tools/vitest.config.ts tools/autopilot.pilot.ts --silent=false",

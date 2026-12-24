@@ -201,9 +201,10 @@ export const ARENA = {
   /** The fence: sentinels round the edge, this many, with a laser between each pair. Nothing flies through it. */
   sentinels: 56,
 };
-/** Whether a point is past the fence (`pad` inside it), and how far out: 1 on the fence. */
-export function fenceAt(x: number, z: number, pad = 0): number {
-  const a = ARENA.long - pad, b = ARENA.wide - pad;
+/** Whether a point is past the fence (`pad` inside it), and how far out: 1 on the fence. The oval is the lane's unless
+ *  another is given (a Duel's field, its fence closing in). */
+export function fenceAt(x: number, z: number, pad = 0, long: number = ARENA.long, wide: number = ARENA.wide): number {
+  const a = Math.max(1, long - pad), b = Math.max(1, wide - pad);
   return (x * x) / (a * a) + (z * z) / (b * b);
 }
 
@@ -217,20 +218,66 @@ export const SHIP_SLOTS = MAX_PILOTS + BOT_SLOTS;
 /** Bots keep each side at this many ships: alone you fly with two and against three. */
 export const ARENA_FILL = 3;
 
-/** What a battle's creator chooses: bots fill each side to `fill` ships (0: no bots), and `goal`, each side's lives
- *  (a short, standard or long battle). */
-export interface BattleSettings { fill: number; goal: number }
+/** The kind of battle (owner, 24 December 2026: "more about battling it out against another player"): Gate War, two
+ *  armies with a gate each, or a Duel, one pilot against one in rounds on a small mirrored field (`MATCH`). */
+export type BattleMode = 'war' | 'duel';
+/** What a battle's creator chooses: the kind of battle; for Gate War, bots fill each side to `fill` ships (0: no bots),
+ *  and `goal`, each side's lives (a short, standard or long battle). A Duel has neither: a bot holds an empty corner. */
+export interface BattleSettings { fill: number; goal: number; mode: BattleMode }
 export const FILL_CHOICES = [0, 2, 3, 4] as const;
 export const GOAL_CHOICES = [15, 25, 40] as const;
 export const GOAL_NAME: Record<number, string> = { 15: 'Short', 25: 'Standard', 40: 'Long' };
-export const DEFAULT_SETTINGS: BattleSettings = { fill: ARENA_FILL, goal: 25 };
+export const DEFAULT_SETTINGS: BattleSettings = { fill: ARENA_FILL, goal: 25, mode: 'war' };
 /** Settings from the wire or a link, held to the choices on offer. */
 export function cleanSettings(x: unknown): BattleSettings {
   const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
   const fill = (FILL_CHOICES as readonly number[]).includes(Number(o.fill)) ? Number(o.fill) : DEFAULT_SETTINGS.fill;
   const goal = (GOAL_CHOICES as readonly number[]).includes(Number(o.goal)) ? Number(o.goal) : DEFAULT_SETTINGS.goal;
-  return { fill, goal };
+  // a Duel has no bots but the one that holds an empty corner, and no lives
+  if (o.mode === 'duel') return { fill: 1, goal: DEFAULT_SETTINGS.goal, mode: 'duel' };
+  return { fill, goal, mode: 'war' };
 }
+
+/** The Duel's field: a small oval, its rock placed in pairs mirrored through the middle so neither end has better
+ *  cover, a pilot at each end facing the other. */
+export const DUEL_FIELD = {
+  long: 200, wide: 125,
+  /** Rock: this many pairs (each rock placed twice, mirrored), how big, and how close to the fence. */
+  pairs: 13, rockMin: 3, rockMax: 10, rockEdge: 0.82,
+  /** Each pilot starts this far out along the long axis, the water round it kept clear. */
+  spawnX: 160, spawnClear: 34,
+  /** The fence: this many Sentinels round the oval. */
+  sentinels: 30,
+};
+/** Pilots in a Duel: one a corner. */
+export const DUEL_PILOTS = 2;
+/** A Duel's rounds: one life each, first to `toWin` rounds takes the match. */
+export const MATCH = {
+  toWin: 3,
+  /** Seconds to pick a ship: both at once and unseen (the first round, or after a draw), or one after the other: the
+   *  last round's winner first, then the loser, who sees what they took. */
+  pickFor: 15, firstFor: 9, secondFor: 9,
+  /** The count before a round, and the round's result after it. */
+  countFor: 3, endFor: 4,
+  /** The fence closes in from `closeFrom` seconds to `closeBy`, down to `closeTo` of its size, so nobody can stall. */
+  closeFrom: 60, closeBy: 90, closeTo: 0.3,
+  /** A round still on at `cap` seconds goes to the pilot with more of their ship left; a tie is a draw. */
+  cap: 120,
+  /** Every hit in a Duel does this much less than in Gate War: a round lasts long enough to outfly someone. */
+  armour: 3,
+};
+/** In a Duel, the share of a hit each ship takes, on top of `MATCH.armour`. Gate War's ladders make the third ship of
+ *  each army the strongest on purpose; in a Duel anyone may pick any ship, so the strong take more and the light take
+ *  less. Fitted by `npm run pilot:duel-match` (docs/BALANCE-DUEL-MATCH.md) so no ship wins most of its rounds. */
+export const DUEL_TAKES: Record<DuelShipId, number> = {
+  c_patrol: 0.95, c_enforcer: 0.92, c_cruiser: 1.57,
+  g_interceptor: 0.57, g_striker: 0.93, g_hunter: 1.29,
+  o_ambush: 0.69, o_shade: 0.97, o_plasma: 1.25,
+  t_mote: 0.81, t_weaver: 0.96, t_lancer: 1.09,
+};
+/** A ship's place in the roster, 1 up (0: none), as a Duel's pick travels in a pilot's controls; and back. */
+export const pickCode = (id: DuelShipId): number => DUEL_SHIPS.findIndex((s) => s.id === id) + 1;
+export const pickedShip = (code: number): DuelShipId | null => DUEL_SHIPS[code - 1]?.id ?? null;
 /** A battle's address: a few letters and digits, easy to read out. */
 export const BATTLE_ID = /^[a-z0-9]{4,12}$/;
 /** How sharp the bots fly (0 to 1). */

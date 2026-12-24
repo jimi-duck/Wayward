@@ -2,13 +2,14 @@ import { duelShip, fenceAt, GATE } from '../../content/duel';
 import { angleDelta, clamp } from '../../core/math';
 import { dcos, dhypot, dsin } from '../../core/dmath';
 import type { FlightControls } from '../controls';
-import { bearing, bladeAt, duelBuild, gateFace, gateMineAt, gateX, pylonAt, turretAt, type DuelArena, type DuelPlayer, type DuelState } from './world';
+import { bearing, bladeAt, duelBuild, fenceOf, gateFace, gateMineAt, gateX, pylonAt, turretAt, type DuelArena, type DuelPlayer, type DuelState } from './world';
 
 // ── the duel bot ───────────────────────────────────────────────────────────
 // A scripted pilot: the arena's bots and the balance pilot (`npm run pilot:duel`). It reads the state like a player
 // reads the screen. One in four minds its own gate and fights what comes near it; the rest go for the enemy gate
 // (its shield pylons first, then its turrets and ring, or a run through its throat) and fight what gets in the way. It leads its shots, keeps the range its ship likes, rolls out of torpedo locks and steers round
-// rock. Deterministic: its only dice are the tick and the seed.
+// rock. In a Duel it only fights: the one other ship, or the middle while it can't see it. Deterministic: its only dice
+// are the tick and the seed.
 
 export interface BotStyle {
   /** 0 to 1: how well it aims and how quickly it answers. */
@@ -48,7 +49,8 @@ export function botControls(st: DuelState, arena: DuelArena, i: number, style: B
   const me = st.players[i];
   const c = NONE();
   if (!me || !me.alive) return c;
-  if (st.won >= 0) return c;
+  const duel = st.mode === 'duel';
+  if (duel ? st.match?.phase !== 'fight' : st.won >= 0) return c;
   const s = me.s, d = duelShip(me.ship), { stats } = duelBuild(me.ship);
   const own = me.team, foeSide = 1 - own, ogx = gateX(own), of = gateFace(own), egx = gateX(foeSide), ef = gateFace(foeSide);
   const near = pickFoe(st, i);
@@ -61,7 +63,8 @@ export function botControls(st: DuelState, arena: DuelArena, i: number, style: B
   const running = along > 3 && along < 60 && Math.abs(s.z) < GATE.throat * 0.7 && Math.abs(angleDelta(s.heading, ef > 0 ? Math.PI : 0)) < 0.45;
   const defender = isDefender(i);
   let foe: DuelPlayer | null = null;
-  if (defender) foe = raider ?? (foeD < 45 ? near : null);
+  if (duel) foe = near;
+  else if (defender) foe = raider ?? (foeD < 45 ? near : null);
   else if (!running && foeD < ENGAGE) foe = near;
   const fast = d.bars.speed >= 4;
   const pref = fast ? 32 : d.second === 'mine' ? 30 : 58;
@@ -78,6 +81,10 @@ export function botControls(st: DuelState, arena: DuelArena, i: number, style: B
     aimOff = b.off + miss; aimD = b.d;
     wantD = pref;
     if (foe.protect === 0) { shoot = { r: duelShip(foe.ship).r }; torpAt = true; }
+  } else if (duel) {
+    // out of sight (a ghost roll): back to the middle, where it will turn up
+    tx = 0; tz = 0; wantD = 24;
+    aimOff = bearing(s, tx, tz).off;
   } else if (defender) {
     // on watch by one of our pylons, facing the field
     const at = pylonAt(own, i % 8 < 4 ? 0 : 1);
@@ -150,7 +157,8 @@ export function botControls(st: DuelState, arena: DuelArena, i: number, style: B
       steer += (side >= 0 ? -1 : 1) * 1.4 * (1 - along / (ahead + r.r));
     }
   }
-  if (fenceAt(s.x, s.z, 25) > 1) steer = bearing(s, 0, 0).off;
+  const [fl, fw] = fenceOf(st, arena);
+  if (fenceAt(s.x, s.z, Math.min(25, fw * 0.25), fl, fw) > 1) steer = bearing(s, 0, 0).off;
   c.turn = clamp(-steer * 2.6, -1, 1);
 
   const dist = dhypot(tx - s.x, tz - s.z);

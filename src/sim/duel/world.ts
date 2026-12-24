@@ -1,4 +1,4 @@
-import { ARENA, ARENA_BOT_SKILL, ARMIES, armiesOf, BATTLE, BOT_SLOTS, CELL_ORDER, DUEL, duelShip, fenceAt, GATE, MAX_PILOTS, SHIP_SLOTS, shipFor, SIDE_MAX, type ArmyId, type CellKind, type DuelShipId } from '../../content/duel';
+import { ARENA, ARENA_BOT_SKILL, ARMIES, armiesOf, BATTLE, BOT_SLOTS, CELL_ORDER, DUEL, DUEL_FIELD, DUEL_SHIPS, DUEL_TAKES, duelShip, fenceAt, GATE, MATCH, MAX_PILOTS, pickCode, pickedShip, SHIP_SLOTS, shipFor, SIDE_MAX, type ArmyId, type BattleMode, type CellKind, type DuelShipId } from '../../content/duel';
 import { botControls } from './bot';
 import { datan2, dcos, dhypot, dsin } from '../../core/dmath';
 import { BitsHash } from '../../core/fingerprint';
@@ -25,6 +25,10 @@ import { fireWeapons, moveBolts, moveTorpedoes, newArms, type Arms, type Bolt, t
 //
 // Pilots sit in seats 0 to 7 (the room's); bots after them, three places a side. `players[seat]` is null for an empty
 // seat. A pilot joins (`join`) or leaves (`leave`) between steps.
+//
+// The same world also runs a Duel (`mode` 'duel', owner 24 December 2026): one pilot against one on a small mirrored
+// field, no gates, in rounds of one life each (`DuelMatch`): both pick a ship, a count, the fight, the result; first to
+// three rounds takes the match. A bot holds a corner nobody is in. The picks travel in the pilots' controls.
 
 export const DUEL_STEP = 1 / 60;
 
@@ -96,6 +100,51 @@ export interface DuelState {
   breakT: number;
   /** Battles fought in this arena. */
   battle: number;
+  /** Gate War, or a Duel; and the Duel's match (null in Gate War). */
+  mode: BattleMode;
+  match: DuelMatch | null;
+}
+
+/** A Duel's stages: picking ships, the count, the fight, the round's result, the match's result. */
+export type MatchPhase = 'pick' | 'count' | 'fight' | 'end' | 'done';
+const PHASES: readonly MatchPhase[] = ['pick', 'count', 'fight', 'end', 'done'];
+/** How a round ended: a ship shot down, the clock (more ship left wins), or a draw. */
+export type RoundEnd = 'kill' | 'time' | 'draw';
+
+/** A Duel's match. The corners are the two sides: 0 starts at the west end, 1 at the east. */
+export interface DuelMatch {
+  phase: MatchPhase;
+  /** Seconds left of this stage (the fight counts up in `clock` instead). */
+  t: number;
+  /** While picking one after the other: 0 while the first corner picks, 1 while the other does. */
+  stage: number;
+  /** The round (from 1), rounds won by each corner this match, and matches won by each since these two met. */
+  round: number;
+  wins: [number, number];
+  series: [number, number];
+  /** Who sits in each corner: a pilot's seat or a bot's place (-1: nobody yet). A change starts a fresh match. */
+  corner: [number, number];
+  /** Each corner's ship for the round, and whether it is locked in. */
+  picks: [DuelShipId, DuelShipId];
+  locked: [boolean, boolean];
+  /** The corner that picks first, seen by the other: the last round's winner; -1 when both pick at once, unseen. */
+  first: number;
+  /** The last round's winner (-1: a draw or none yet) and how it ended; the match's winner once it is over (-1 till then). */
+  roundWon: number;
+  how: RoundEnd | '';
+  matchWon: number;
+  /** Seconds into the round's fight, and the fence's size now (1 to `MATCH.closeTo`). */
+  clock: number;
+  fence: number;
+  /** After the match: each corner wants another. */
+  again: [boolean, boolean];
+}
+
+function newMatch(picks: [DuelShipId, DuelShipId], series: [number, number] = [0, 0]): DuelMatch {
+  return {
+    phase: 'pick', t: MATCH.pickFor, stage: 0, round: 1, wins: [0, 0], series: [series[0], series[1]], corner: [-1, -1],
+    picks: [picks[0], picks[1]], locked: [false, false], first: -1, roundWon: -1, how: '', matchWon: -1, clock: 0, fence: 1, again: [false, false],
+  };
 }
 
 export interface DuelRock { id: number; x: number; z: number; r: number; }
@@ -110,8 +159,9 @@ export interface DuelSpawn { x: number; z: number; heading: number; }
 /** What never changes in a duel: built from the seed, the same on every device. */
 export interface DuelArena { seed: number; rocks: readonly DuelRock[]; /** Each side's spawns: side 0 west, side 1 east. */ spawns: readonly [readonly DuelSpawn[], readonly DuelSpawn[]]; /** The oval's half-length and half-width. */ long: number; wide: number; }
 
-/** A step's controls: the flight controls, nothing else. */
-export type DuelControls = FlightControls;
+/** A step's controls: the flight controls; in a Duel's pick, also the ship on show (`pickCode`, 0: none) and whether it
+ *  is locked in, and after a match whether this pilot wants another (`ready`). */
+export type DuelControls = FlightControls & { pick?: number; ready?: boolean };
 
 export type DuelEvent =
   | { type: 'shot'; p: number; x: number; z: number; heading: number; /** Lances fired. */ n: number }
@@ -135,7 +185,14 @@ export type DuelEvent =
   | { type: 'won'; side: number }
   | { type: 'battle'; n: number }
   | { type: 'rockHit'; x: number; z: number }
-  | { type: 'fenceHit'; x: number; z: number };
+  | { type: 'fenceHit'; x: number; z: number }
+  // a Duel's match: a fresh one (a new opponent, or another match), the count, the fight, a round's end, the match's
+  | { type: 'match'; again: boolean }
+  | { type: 'count'; round: number }
+  | { type: 'go'; round: number }
+  | { type: 'closing' }
+  | { type: 'roundOver'; corner: number; how: RoundEnd }
+  | { type: 'matchOver'; corner: number };
 
 const statsCache = new Map<DuelShipId, { stats: Stats; hull: Hull }>();
 /** The ship's stat block and flight hull: the stock Wayward's with the roster's changes. */
@@ -194,8 +251,9 @@ function newGate(lives: number): DuelGate {
 }
 
 /** Lay out the arena from the seed: each side's spawns in front of its gate, rock in a band, every spawn, gate and the
- *  water behind each gate kept clear. */
-export function makeArena(seed: number): DuelArena {
+ *  water behind each gate kept clear. A Duel's is its own small field (`makeField`). */
+export function makeArena(seed: number, mode: BattleMode = 'war'): DuelArena {
+  if (mode === 'duel') return makeField(seed);
   const rng = new Rng(seed ^ 0x5eed);
   const sides: [DuelSpawn[], DuelSpawn[]] = [[], []];
   for (let side = 0; side < 2; side++) {
@@ -224,6 +282,26 @@ export function makeArena(seed: number): DuelArena {
   return { seed, rocks, spawns: sides, long: ARENA.long, wide: ARENA.wide };
 }
 
+/** A Duel's field: a pilot at each end facing the other, and rock in pairs mirrored through the middle, so whichever end
+ *  you start at, the cover round you is the same. */
+export function makeField(seed: number): DuelArena {
+  const F = DUEL_FIELD, rng = new Rng(seed ^ 0xd0e1);
+  const spawns: [DuelSpawn[], DuelSpawn[]] = [[{ x: -F.spawnX, z: 0, heading: 0 }], [{ x: F.spawnX, z: 0, heading: Math.PI }]];
+  const rocks: DuelRock[] = [];
+  let id = 1, tries = 0;
+  while (rocks.length < F.pairs * 2 && tries++ < 8000) {
+    const x = (rng.next() * 2 - 1) * F.long, z = (rng.next() * 2 - 1) * F.wide;
+    const r = F.rockMin + rng.next() * rng.next() * (F.rockMax - F.rockMin);
+    if (fenceAt(x, z, r, F.long, F.wide) > F.rockEdge) continue;
+    // its twin stands at (-x, -z): the two mustn't touch, and both ends stay clear
+    if (dhypot(x, z) < r + 5) continue;
+    if (dhypot(x + F.spawnX, z) < F.spawnClear + r || dhypot(x - F.spawnX, z) < F.spawnClear + r) continue;
+    if (rocks.some((o) => dhypot(o.x - x, o.z - z) < o.r + r + 7 || dhypot(o.x + x, o.z + z) < o.r + r + 7)) continue;
+    rocks.push({ id: id++, x, z, r }, { id: id++, x: -x, z: -z, r });
+  }
+  return { seed, rocks, spawns, long: F.long, wide: F.wide };
+}
+
 function newPlayer(ship: DuelShipId, team: number, at: DuelSpawn): DuelPlayer {
   const d = duelShip(ship), { stats } = duelBuild(ship);
   const s = newShip();
@@ -237,23 +315,35 @@ function newPlayer(ship: DuelShipId, team: number, at: DuelSpawn): DuelPlayer {
 
 /** A battle from the seed, with a ship in each seat given (null or missing: empty). The armies come from the ships
  *  (content/duel.ts armiesOf); each pilot starts on its army's side, spread over the side's spawns. */
-export function newDuel(seed: number, ships: ReadonlyArray<DuelShipId | null>, fill = 0, goal: number = BATTLE.goal): DuelState {
-  const arena = makeArena(seed);
+export function newDuel(seed: number, ships: ReadonlyArray<DuelShipId | null>, fill = 0, goal: number = BATTLE.goal, mode: BattleMode = 'war'): DuelState {
+  const arena = makeArena(seed, mode);
   const armies = armiesOf(ships.slice(0, MAX_PILOTS));
   const players: Array<DuelPlayer | null> = [];
   const k = [0, 0];
+  const duel = mode === 'duel';
   for (let i = 0; i < SHIP_SLOTS; i++) {
     const ship = i < MAX_PILOTS ? ships[i] ?? null : null;
     if (!ship) { players.push(null); continue; }
+    if (duel) {
+      // a corner each, in seat order, in the ship given (the first pick replaces it); a third pilot has no corner
+      const corner: number = k[0]! === 0 ? 0 : k[1]! === 0 ? 1 : -1;
+      if (corner < 0) { players.push(null); continue; }
+      k[corner]!++;
+      players.push(newPlayer(ship, corner, arena.spawns[corner as 0 | 1][0]!));
+      continue;
+    }
     // the same rule as a join (sideFor) and the arena's (worker/duel.ts)
     let team = armies.indexOf(duelShip(ship).army);
     if (team < 0 || k[team]! >= SIDE_MAX) team = k[0]! <= k[1]! ? 0 : 1;
     const spawns = arena.spawns[team]!;
     players.push(newPlayer(ARMIES[armies[team]!].ships[0], team, spawns[(k[team]!++ * 2 + 2) % spawns.length]!));
   }
+  const first = DUEL_SHIPS[0]!.id;
+  const pick = (c: number): DuelShipId => players.find((p) => p?.team === c)?.ship ?? first;
   return {
-    tick: 0, ids: { n: 10_000 }, rng: (seed * 2654435761) >>> 0, players, fill, goal, cell: null, cellT: DUEL.cellFirst, cellN: 0,
+    tick: 0, ids: { n: 10_000 }, rng: (seed * 2654435761) >>> 0, players, fill: duel ? 1 : fill, goal, cell: null, cellT: DUEL.cellFirst, cellN: 0,
     armies, score: [0, 0], gates: [newGate(goal), newGate(goal)], won: -1, breakT: 0, battle: 1,
+    mode, match: duel ? newMatch([pick(0), pick(1)]) : null,
   };
 }
 
@@ -272,10 +362,16 @@ export class DuelWorld {
   private readonly ids = new Ids();
   private readonly scratch: GameEvent[] = [];
 
-  constructor(seed: number, ships: ReadonlyArray<DuelShipId | null>, state?: DuelState, fill = 0, goal: number = BATTLE.goal) {
-    this.arena = makeArena(seed);
-    this.state = state ?? newDuel(seed, ships, fill, goal);
+  constructor(seed: number, ships: ReadonlyArray<DuelShipId | null>, state?: DuelState, fill = 0, goal: number = BATTLE.goal, mode: BattleMode = 'war') {
+    this.state = state ?? newDuel(seed, ships, fill, goal, mode);
+    this.arena = makeArena(seed, this.state.mode);
   }
+
+  /** A Duel (one against one, in rounds), not Gate War. */
+  get duel(): boolean { return this.state.mode === 'duel'; }
+
+  /** The fence's oval now: the lane's, or a Duel's field as its fence closes in. */
+  fenceSize(): [number, number] { return fenceOf(this.state, this.arena); }
 
   /** A place past the pilots' seats: a bot flies it. */
   static isBot(i: number): boolean { return i >= MAX_PILOTS; }
@@ -323,6 +419,12 @@ export class DuelWorld {
     const h = new BitsHash(), st = this.state;
     h.add(st.tick).add(st.rng).add(st.ids.n).add(st.cellT).add(st.cell ? st.cell.life : -1);
     h.add(st.score[0]).add(st.score[1]).add(st.won).add(st.breakT).add(st.battle).add(st.goal).add(st.fill);
+    const m = st.match;
+    if (m) {
+      h.add(PHASES.indexOf(m.phase)).add(m.t).add(m.stage).add(m.round).add(m.wins[0]).add(m.wins[1]).add(m.series[0]).add(m.series[1]);
+      h.add(m.corner[0]).add(m.corner[1]).add(pickCode(m.picks[0])).add(pickCode(m.picks[1])).add(+m.locked[0]).add(+m.locked[1]);
+      h.add(m.first).add(m.roundWon).add(m.matchWon).add(m.clock).add(m.fence).add(+m.again[0]).add(+m.again[1]);
+    }
     for (const g of st.gates) {
       h.add(g.lives).add(g.runs).add(g.shut);
       for (const m of g.mines) h.add(m);
@@ -346,7 +448,10 @@ export class DuelWorld {
    *  battle; then the side with fewer pilots. A bot's place decides its side. */
   private sideFor(seat: number, ship: DuelShipId): number {
     if (DuelWorld.isBot(seat)) return DuelWorld.botSide(seat);
-    const n = this.pilotsOn(), mine = this.state.armies.indexOf(duelShip(ship).army);
+    const n = this.pilotsOn();
+    // a Duel: the corner no pilot is in
+    if (this.duel) return n[0]! <= n[1]! ? 0 : 1;
+    const mine = this.state.armies.indexOf(duelShip(ship).army);
     if (mine >= 0 && n[mine]! < SIDE_MAX) return mine;
     return n[0]! <= n[1]! ? 0 : 1;
   }
@@ -355,7 +460,8 @@ export class DuelWorld {
   join(seat: number, ship: DuelShipId): void {
     const team = this.sideFor(seat, ship);
     const at = this.farSpawn(seat, team);
-    this.state.players[seat] = newPlayer(ARMIES[this.state.armies[team]!].ships[0], team, at);
+    // a Duel's newcomer keeps the ship it came in (the next pick replaces it); in Gate War, the army's first
+    this.state.players[seat] = newPlayer(this.duel ? ship : ARMIES[this.state.armies[team]!].ships[0], team, at);
     if (this.state.won >= 0) this.state.players[seat]!.protect = this.state.breakT;
     this.events.push({ type: 'join', p: seat }, { type: 'spawn', p: seat, x: at.x, z: at.z });
   }
@@ -382,10 +488,13 @@ export class DuelWorld {
     for (let i = 0; i < n; i++) { const p = st.players[i]; if (p) this.fly(i, p, ctl[i] ?? IDLE, dt); }
     for (let i = 0; i < n; i++) { const p = st.players[i]; if (p) this.fire(i, p, ctl[i] ?? IDLE, dt); }
     for (let i = 0; i < n; i++) { const p = st.players[i]; if (p) this.ordnance(i, p, dt); }
-    this.respawns(dt);
-    this.cells(dt);
-    this.gates(dt);
-    this.battle(dt);
+    if (this.duel) this.rounds(dt, ctl);
+    else {
+      this.respawns(dt);
+      this.cells(dt);
+      this.gates(dt);
+      this.battle(dt);
+    }
     st.ids.n = this.ids.n;
   }
 
@@ -393,6 +502,9 @@ export class DuelWorld {
 
   private fly(i: number, p: DuelPlayer, c: FlightControls, dt: number): void {
     if (!p.alive) return;
+    const war = !this.duel;
+    // a Duel's ships sit at their ends while the ships are picked and counted in, and after the match
+    if (!war && !this.moving()) { p.s.vx = 0; p.s.vz = 0; return; }
     const { hull, stats } = duelBuild(p.ship);
     p.protect = Math.max(0, p.protect - dt);
     p.rapid = Math.max(0, p.rapid - dt);
@@ -409,7 +521,7 @@ export class DuelWorld {
     const px = p.s.x;
     stepShip(p.s, c, hull, dt);
     // the enemy gate's damping field: no flying through it at speed
-    if (inDamper(1 - p.team, p.s.x, p.s.z)) {
+    if (war && inDamper(1 - p.team, p.s.x, p.s.z)) {
       const v = dhypot(p.s.vx, p.s.vz), cap = topSpeed(hull) * GATE.damp;
       if (v > cap) { const k = cap / v; p.s.vx *= k; p.s.vz *= k; }
     }
@@ -431,7 +543,7 @@ export class DuelWorld {
       }
     }
     // the gates' posts (the ring's body where it meets the plane) and their standing pylons are as solid as rock
-    for (let side = 0; side < 2; side++) {
+    for (let side = 0; side < (war ? 2 : 0); side++) {
       const solid: Array<[number, number, number]> = [[gateX(side), -GATE.postZ, GATE.postR], [gateX(side), GATE.postZ, GATE.postR]];
       this.state.gates[side]!.pylons.forEach((py, k) => { if (py.hp > 0) { const at = pylonAt(side, k); solid.push([at.x, at.z, GATE.pylonR]); } });
       for (const [ox, oz, or] of solid) {
@@ -446,7 +558,7 @@ export class DuelWorld {
     // through the enemy gate's throat from the front: a run, worth `GATE.runLives` of theirs. Sealed while both their
     // pylons stand; then the blades: either turns the ship back and hurts
     const foe = 1 - p.team, gx = gateX(foe), f = gateFace(foe), fg = this.state.gates[foe]!;
-    if ((px - gx) * f > 0 && (p.s.x - gx) * f <= 0 && Math.abs(p.s.z) < GATE.throat && this.state.won < 0) {
+    if (war && (px - gx) * f > 0 && (p.s.x - gx) * f <= 0 && Math.abs(p.s.z) < GATE.throat && this.state.won < 0) {
       const shut = sealed(fg);
       if (shut || bladeAt(foe, p.s.z, this.state.tick, fg.shut)) {
         p.s.x = gx + f * (d.r + 0.6);
@@ -471,12 +583,13 @@ export class DuelWorld {
       }
     }
     // the fence: a wall of laser between the sentinels. Nothing passes; touching it stings and throws the ship back.
-    const e = fenceAt(p.s.x, p.s.z, d.r);
+    const [fl, fw] = this.fenceSize();
+    const e = fenceAt(p.s.x, p.s.z, d.r, fl, fw);
     if (e > 1) {
       // back onto the oval along the line from the middle; the push is along the oval's normal there
       const k = 1 / Math.sqrt(e);
       p.s.x *= k; p.s.z *= k;
-      const a = ARENA.long - d.r, b = ARENA.wide - d.r;
+      const a = Math.max(1, fl - d.r), b = Math.max(1, fw - d.r);
       let nx = p.s.x / (a * a), nz = p.s.z / (b * b);
       const nn = Math.max(1e-9, dhypot(nx, nz));
       nx /= nn; nz /= nn;
@@ -500,7 +613,7 @@ export class DuelWorld {
       ships.push({ id: shipId(j), x: q.s.x, y: 0, z: q.s.z, vx: q.s.vx, vz: q.s.vz, r: duelShip(q.ship).r });
     });
     // the enemy gate's turrets while they stand, then the gate itself: torpedoes go for them too
-    if (me) {
+    if (me && !this.duel) {
       const foe = 1 - me.team, g = this.state.gates[foe]!;
       g.turrets.forEach((t, k) => { if (t.hp > 0) { const at = turretAt(foe, k); ships.push({ id: turretId(foe, k), x: at.x, y: 0, z: at.z, vx: 0, vz: 0, r: 1.4 }); } });
       g.pylons.forEach((t, k) => { if (t.hp > 0) { const at = pylonAt(foe, k); ships.push({ id: pylonId(foe, k), x: at.x, y: 0, z: at.z, vx: 0, vz: 0, r: GATE.pylonR }); } });
@@ -512,7 +625,7 @@ export class DuelWorld {
     const second = c.torpedo;
     if (!p.alive) { p.held = second; return; }
     const d = duelShip(p.ship), { stats } = duelBuild(p.ship);
-    const can = p.protect === 0 && this.state.won < 0;
+    const can = p.protect === 0 && (this.duel ? this.state.match!.phase === 'fight' : this.state.won < 0);
     const mods = { rapid: p.rapid > 0, damage: p.over > 0 ? DUEL.overdrive : 1, drifting: false };
     const press = second && !p.held;
     p.held = second;
@@ -546,6 +659,7 @@ export class DuelWorld {
   private ordnance(i: number, p: DuelPlayer, dt: number): void {
     const { stats } = duelBuild(p.ship);
     const targets = this.targets(i);
+    const [fl, fw] = this.fenceSize();
     // lances
     moveBolts(p.bolts, dt, targets);
     for (let k = p.bolts.length - 1; k >= 0; k--) {
@@ -558,14 +672,14 @@ export class DuelWorld {
         this.hurt(j, q, b.dmg, 'laser', i, b.x, b.z);
         continue;
       }
-      if (this.hitGate(i, p, b.x, b.z, b.dmg)) {
+      if (!this.duel && this.hitGate(i, p, b.x, b.z, b.dmg)) {
         // a gate mine it set off may have caught the shooter too
         if (!p.alive) return;
         p.bolts.splice(k, 1);
         continue;
       }
       if (this.inRock(b.x, b.z, 0)) { p.bolts.splice(k, 1); this.events.push({ type: 'rockHit', x: b.x, z: b.z }); }
-      else if (fenceAt(b.x, b.z) > 1) p.bolts.splice(k, 1);
+      else if (fenceAt(b.x, b.z, 0, fl, fw) > 1) p.bolts.splice(k, 1);
     }
     // torpedoes: off near an enemy hull, in rock, at the fence, or when the fuse runs out
     const spent = moveTorpedoes(p.torps, targets, dt);
@@ -573,8 +687,8 @@ export class DuelWorld {
     for (let k = p.torps.length - 1; k >= 0; k--) {
       const t = p.torps[k]!;
       const j = this.shipAt(i, t.x, t.z, DUEL.torpFuse);
-      const near = (j >= 0 && this.state.players[j]!.s.invuln === 0) || this.nearGate(i, t.x, t.z);
-      if (near || this.inRock(t.x, t.z, 0.4) || fenceAt(t.x, t.z) > 1) { p.torps.splice(k, 1); this.blast(t.x, t.z, t.blast, t.dmg, 'torpedo', i); }
+      const near = (j >= 0 && this.state.players[j]!.s.invuln === 0) || (!this.duel && this.nearGate(i, t.x, t.z));
+      if (near || this.inRock(t.x, t.z, 0.4) || fenceAt(t.x, t.z, 0, fl, fw) > 1) { p.torps.splice(k, 1); this.blast(t.x, t.z, t.blast, t.dmg, 'torpedo', i); }
     }
     // mines: set off by enemies only (the target list), and hurt only them
     if (p.sys.mines.length) {
@@ -672,7 +786,7 @@ export class DuelWorld {
   private blast(x: number, z: number, r: number, dmg: number, kind: 'torpedo' | 'mine', by: number): void {
     this.events.push({ type: 'boom', x, z, r, kind });
     const ps = this.state.players, team = ps[by]?.team ?? -1;
-    if (team >= 0) {
+    if (team >= 0 && !this.duel) {
       const foe = 1 - team, g = this.state.gates[foe]!;
       g.turrets.forEach((t, k) => { if (t.hp > 0 && dhypot(x - turretAt(foe, k).x, z - turretAt(foe, k).z) < r) this.hurtTurret(foe, k, dmg * 2, by); });
       g.pylons.forEach((t, k) => { if (t.hp > 0 && dhypot(x - pylonAt(foe, k).x, z - pylonAt(foe, k).z) < r + GATE.pylonR) this.hurtPylon(foe, k, dmg * 2, by); });
@@ -686,7 +800,9 @@ export class DuelWorld {
   }
 
   private hurt(i: number, p: DuelPlayer, dmg: number, by: 'laser' | 'torpedo' | 'mine' | 'rock' | 'fence' | 'blade' | 'turret' | 'run', from: number | null, x = p.s.x, z = p.s.z): void {
-    if (!p.alive || p.protect > 0 || p.s.invuln > 0 || this.state.won >= 0) return;
+    if (!p.alive || p.protect > 0 || p.s.invuln > 0 || (this.duel ? this.state.match!.phase !== 'fight' : this.state.won >= 0)) return;
+    // a Duel's ships take hits more slowly, so a round is long enough to outfly someone; the strong a little less slowly
+    if (this.duel) dmg *= DUEL_TAKES[p.ship] / MATCH.armour;
     p.quiet = 0;
     if (from !== null && from !== i) { p.lastBy = from; p.lastByT = 0; }
     const soak = Math.min(p.shield, dmg);
@@ -697,11 +813,13 @@ export class DuelWorld {
     p.hull = 0;
     p.alive = false;
     const gs = this.state.gates;
-    // the ship lost costs its side a life
-    const own = gs[p.team as 0 | 1];
-    own.lives = Math.max(0, own.lives - 1);
-    const behind = (gs[1 - p.team]!.lives - own.lives) / Math.max(1, this.state.goal) >= DUEL.behindBy;
-    p.respawn = behind ? DUEL.respawnBehind : DUEL.respawn;
+    if (!this.duel) {
+      // the ship lost costs its side a life
+      const own = gs[p.team as 0 | 1];
+      own.lives = Math.max(0, own.lives - 1);
+      const behind = (gs[1 - p.team]!.lives - own.lives) / Math.max(1, this.state.goal) >= DUEL.behindBy;
+      p.respawn = behind ? DUEL.respawnBehind : DUEL.respawn;
+    }
     p.deaths++;
     p.streak = 0;
     p.ghost = 0;
@@ -716,7 +834,7 @@ export class DuelWorld {
       killer.streak++;
       killer.best = Math.max(killer.best, killer.streak);
       this.state.score[killer.team as 0 | 1]++;
-      this.earn(credit!, killer, 1);
+      if (!this.duel) this.earn(credit!, killer, 1);
     }
     this.events.push({ type: 'kill', p: i, by: scored ? credit : null, x: p.s.x, z: p.s.z, streak: killer?.streak ?? 0 });
   }
@@ -897,6 +1015,166 @@ export class DuelWorld {
     else p.hull = Math.min(d.hull, p.hull + d.hull * 0.4);
     this.events.push({ type: 'cellTaken', p: i, kind });
   }
+
+  // ── a Duel's rounds ──
+
+  /** Ships fly in a Duel's fight, and the survivor while the round's result shows; otherwise they wait at their ends. */
+  private moving(): boolean {
+    const ph = this.state.match?.phase;
+    return ph === 'fight' || ph === 'end';
+  }
+
+  /** Who is in each corner: a pilot's seat, else the bot's place (-1: nobody). */
+  corners(): [number, number] {
+    const at: [number, number] = [-1, -1];
+    this.state.players.forEach((p, i) => { if (p && (p.team === 0 || p.team === 1) && at[p.team] < 0) at[p.team] = i; });
+    return at;
+  }
+
+  /** The match, step by step: a fresh one when the opponent changes; the picks (from the pilots' controls; a bot picks at
+   *  once), the count, the fight and its fence, the round's result and the match's. */
+  private rounds(dt: number, ctl: ReadonlyArray<DuelControls | null>): void {
+    const st = this.state;
+    let m = st.match!;
+    const at = this.corners();
+    if (at[0] !== m.corner[0] || at[1] !== m.corner[1]) {
+      // someone new in a corner: a fresh match, the series from nothing
+      const keep = (c: number): DuelShipId => st.players[at[c]!]?.ship ?? m.picks[c as 0 | 1];
+      m = st.match = newMatch([keep(0), keep(1)]);
+      m.corner = at;
+      for (const p of st.players) if (p) { p.kills = 0; p.deaths = 0; p.best = 0; p.streak = 0; }
+      this.events.push({ type: 'match', again: false });
+      this.toPick(false);
+      return;
+    }
+    if (at[0] < 0 || at[1] < 0) return;
+    switch (m.phase) {
+      case 'pick': {
+        for (let c = 0; c < 2; c++) {
+          const i = at[c]!;
+          if (m.locked[c]) continue;
+          // the corner whose turn it isn't waits (one after the other: the first, then the other)
+          if (m.first >= 0 && (m.stage === 0) !== (c === m.first)) continue;
+          if (DuelWorld.isBot(i)) { m.picks[c as 0 | 1] = this.botPick(c); m.locked[c] = true; continue; }
+          const k = ctl[i];
+          const ship = k?.pick ? pickedShip(k.pick) : null;
+          if (ship) m.picks[c as 0 | 1] = ship;
+          // locked in only with a ship on show: a lock left over from the last screen doesn't count
+          if (ship && k?.ready) m.locked[c] = true;
+        }
+        m.t -= dt;
+        if (m.first < 0) { if ((m.locked[0] && m.locked[1]) || m.t <= 0) this.toCount(); }
+        else if (m.stage === 0) { if (m.locked[m.first] || m.t <= 0) { m.locked[m.first] = true; m.stage = 1; m.t = MATCH.secondFor; } }
+        else if (m.locked[1 - m.first] || m.t <= 0) this.toCount();
+        return;
+      }
+      case 'count':
+        m.t -= dt;
+        if (m.t <= 0) { m.phase = 'fight'; m.t = 0; m.clock = 0; this.events.push({ type: 'go', round: m.round }); }
+        return;
+      case 'fight': {
+        m.clock += dt;
+        const was = m.fence;
+        m.fence = m.clock <= MATCH.closeFrom ? 1 : Math.max(MATCH.closeTo, 1 - ((1 - MATCH.closeTo) * (m.clock - MATCH.closeFrom)) / (MATCH.closeBy - MATCH.closeFrom));
+        if (was === 1 && m.fence < 1) this.events.push({ type: 'closing' });
+        const a = st.players[at[0]]!, b = st.players[at[1]]!;
+        if (!a.alive || !b.alive) this.endRound(!a.alive && !b.alive ? -1 : a.alive ? 0 : 1, !a.alive && !b.alive ? 'draw' : 'kill');
+        else if (m.clock >= MATCH.cap) {
+          // time: the one with more of their ship left (shield and hull, as a share of the whole) takes it
+          const left = (p: DuelPlayer): number => { const d = duelShip(p.ship); return (p.hull + p.shield) / (d.hull + d.shield); };
+          const ka = left(a), kb = left(b);
+          this.endRound(ka > kb ? 0 : kb > ka ? 1 : -1, ka === kb ? 'draw' : 'time');
+        }
+        return;
+      }
+      case 'end':
+        m.t -= dt;
+        if (m.t > 0) return;
+        if (m.matchWon >= 0) { m.phase = 'done'; m.t = 0; m.again = [false, false]; for (const p of st.players) if (p) { p.s.vx = 0; p.s.vz = 0; } }
+        else this.toPick(true);
+        return;
+      case 'done':
+        for (let c = 0; c < 2; c++) {
+          const i = at[c]!;
+          if (DuelWorld.isBot(i) || ctl[i]?.ready) m.again[c] = true;
+        }
+        if (m.again[0] && m.again[1]) {
+          const next = newMatch(m.picks, m.series);
+          next.corner = m.corner;
+          st.match = next;
+          for (const p of st.players) if (p) { p.kills = 0; p.deaths = 0; p.best = 0; p.streak = 0; }
+          this.events.push({ type: 'match', again: true });
+          this.toPick(false);
+        }
+        return;
+    }
+  }
+
+  /** The picks: both at once and unseen for the first round (or after a draw), else the last round's winner first. */
+  private toPick(next: boolean): void {
+    const m = this.state.match!;
+    if (next) m.round++;
+    m.phase = 'pick';
+    m.stage = 0;
+    m.locked = [false, false];
+    m.first = m.roundWon;
+    m.t = m.first < 0 ? MATCH.pickFor : MATCH.firstFor;
+    m.fence = 1;
+    m.clock = 0;
+  }
+
+  /** A bot's ship for the round: any on the roster, by the state's own dice. */
+  private botPick(c: number): DuelShipId {
+    const rng = this.rng();
+    const ship = DUEL_SHIPS[Math.floor(rng.next() * DUEL_SHIPS.length) % DUEL_SHIPS.length]!.id;
+    this.state.rng = rng.state;
+    void c;
+    return ship;
+  }
+
+  /** Both ships new at their ends in the ships picked, still until the count runs out. */
+  private toCount(): void {
+    const st = this.state, m = st.match!;
+    m.phase = 'count';
+    m.t = MATCH.countFor;
+    m.locked = [true, true];
+    m.fence = 1;
+    m.clock = 0;
+    for (let c = 0; c < 2; c++) {
+      const i = m.corner[c]!, p = st.players[i];
+      if (!p) continue;
+      const at = this.arena.spawns[c]![0]!;
+      const np = newPlayer(m.picks[c as 0 | 1], c, at);
+      np.kills = p.kills; np.deaths = p.deaths; np.best = p.best; np.streak = p.streak;
+      np.protect = 0;
+      st.players[i] = np;
+      this.events.push({ type: 'spawn', p: i, x: at.x, z: at.z });
+    }
+    this.events.push({ type: 'count', round: m.round });
+  }
+
+  /** A round is over: to a corner (-1: a draw). First to `MATCH.toWin` takes the match. */
+  private endRound(w: number, how: RoundEnd): void {
+    const st = this.state, m = st.match!;
+    m.phase = 'end';
+    m.t = MATCH.endFor;
+    m.roundWon = w;
+    m.how = how;
+    if (w >= 0) m.wins[w as 0 | 1]++;
+    for (const p of st.players) if (p) { p.bolts.length = 0; p.torps.length = 0; p.sys.mines.length = 0; }
+    this.events.push({ type: 'roundOver', corner: w, how });
+    if (w >= 0 && m.wins[w as 0 | 1] >= MATCH.toWin) {
+      m.matchWon = w;
+      m.series[w as 0 | 1]++;
+      this.events.push({ type: 'matchOver', corner: w });
+    }
+  }
+}
+
+/** The fence's oval in a state: the arena's, shrunk while a Duel's fence closes in. */
+export function fenceOf(st: DuelState, arena: DuelArena): [number, number] {
+  const k = st.match?.fence ?? 1;
+  return [arena.long * k, arena.wide * k];
 }
 
 /** The angle from one ship to a point, and how far it is off the nose: shared by the bot and the HUD's edge marker. */
