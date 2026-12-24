@@ -74,6 +74,22 @@ from a fresh review" (claude.ai/artifact/Y2wZXCem9L4XSGUwtmA7jc).
   pods), let her hear Ada (if Juno ever told her the truth), or finish it. Flag
   `calloway_spared`; card `calloway_yield` (sim/calloway.ts `parleyCard`).
 
+## The Charter (owner, 24 December 2026)
+
+- **The gate pass is the Charter.** Since the Severance a Jump Gate lets
+  through only ships that hold one: the government, Custody, Kellern's board and
+  their families. Everyone else is **Bonded** (officially a *contract
+  resident*), kept in the system they were born in. Juno is Bonded.
+- Charters are hereditary and only move down. The *Merit Grant* is the public
+  promise of a way up; none has gone to a Bonded worker since the Severance.
+- The Varo emergency order made the Charter the only key a Sentinel would
+  accept. The Bonded queue in the work lane by a Kellern gate.
+- In play it is the gate pass and nothing else: the Sentinel checks for it, a
+  Chartered convoy goes through in front of her, broadcasts speak to "Chartered
+  citizens", and each ending says what happens to it. **It is yes or no, never a
+  score, price or count** (`tests/charter.test.ts`). No forged Charters, no
+  Bonded prices, no hearing: those stay cut (owner, 29 November 2026).
+
 ## Kessel and the Narrows
 
 - Twenty-three ships ran for the Narrows **on the night itself**; the gate

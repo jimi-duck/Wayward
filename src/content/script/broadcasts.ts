@@ -21,7 +21,7 @@ const when = (id: string, stop: string, f: string, text: string, extra: Partial<
 
 export const BROADCAST_ROWS: Row[] = [
   // ── the Reach: the core's own band ──
-  say('cps_northfold', 'northfold', '“Citizens: the outer Jump Gates stay closed while the Thren swarms roam. The Continuance thanks you for your patience.”'),
+  say('cps_northfold', 'northfold', '“Chartered citizens: the outer Jump Gates stay closed while the Thren swarms roam. Contract residents, remain in your home system. Thank you for your patience.”'),
   say('cps_halden', 'halden', '“A stolen ore hauler is on the run. Its pilot is wanted under a company contract. Report any unregistered ships.”'),
   say('cps_marlow', 'marlow', '“Kellern Mining reports record output. Gate safety work continues. The outer gates will reopen when it’s safe.”'),
   say('cps_branford', 'branford', '“Warning: an unregistered ship is tampering with Gate Sentinels. Their independent decisions helped start the Border Wars. Keep clear and report any contact to Custody.”'),
@@ -40,10 +40,10 @@ export const BROADCAST_ROWS: Row[] = [
 
   // ── the Drift Deep ──
   say('cps_ferry', 'd_ferry', '“Thren swarms are rising. Active Sentinels draw them in. Travel with an armed escort and report any lit Sentinel to Custody.”'),
-  say('cps_still', 'd_still', '“Stillwater management has been evacuated safely. Contract crews are instructed to remain at their posts.”'),
+  say('cps_still', 'd_still', '“Stillwater’s Chartered management has been evacuated safely. Bonded crews are instructed to remain at their posts.”'),
 
   // ── the Breaker Yards ──
-  say('cps_nine', 'y_nine', '“Yard Nine builds the escorts that keep the network safe. Every hand here is proud to serve.”'),
+  say('cps_nine', 'y_nine', '“Yard Nine builds the escorts that keep the network safe. Every Bonded hand here is proud to serve. Merit Grants remain open to all.”'),
 
   // ── the Free Ports ──
   say('cps_duarte', 'f_duarte', '“Commissioner Thane. Juno Aster’s so-called file is a forgery. I will prove it, on every band.”'),
