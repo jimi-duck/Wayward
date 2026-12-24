@@ -106,7 +106,7 @@ export class CoursePanel {
     const also: Node[] = [];
     const tx = (v: string) => document.createTextNode(v);
     const add = (x: Node | string) => { if (also.length) also.push(tx(' · ')); also.push(typeof x === 'string' ? tx(x) : x); };
-    if (n.depot) add(n.bonded ? `${t('Depot')} (${t('Bonded +{n}%', { n: n.bonded })})` : t('Depot'));
+    if (n.depot) add(t('Depot'));
     if (n.job) add(t('Job on offer'));
     if (c.debt && !c.debt.settled) add(`${t('Debt')} ${num(c.debt.left)} CR`);
     if (n.net) add(h('span', 'red', `▲ ${t('Net holds it')}`));

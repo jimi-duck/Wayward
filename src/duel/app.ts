@@ -9,7 +9,7 @@ import { createRenderer, fitRenderer } from '../render/renderer';
 import { flightControls, type FlightControls } from '../sim/controls';
 import { botControls } from '../sim/duel/bot';
 import { Rollback, type NetMsg } from '../sim/duel/rollback';
-import { duelBuild, DuelWorld, gateX, type DuelEvent } from '../sim/duel/world';
+import { duelBuild, DuelWorld, gateX, runLives, type DuelEvent } from '../sim/duel/world';
 import { t } from '../i18n';
 import { ArenaLink, battleLink, battleList, battleStatus, linkedBattle, newBattleId, type BattleInfo, type LinkState, type RoomMsg } from './net';
 
@@ -131,8 +131,7 @@ export function startDuel(root: HTMLElement): void {
     row.append(label, lives, pips, meter);
     return { row, label, lives, pips, bar: meter.firstElementChild as HTMLElement, key: '' };
   });
-  const goalLine = h('span', 'du-goal', t('A kill takes a life · a run through their gate takes {n}', { n: GATE.runLives }));
-  gatesEl.append(gateRows[0]!.row, gateRows[1]!.row, goalLine);
+  gatesEl.append(gateRows[0]!.row, gateRows[1]!.row);
   const board = h('ol', 'du-board');
   const netLine = h('span', 'du-net');
   side.append(gatesEl, board, netLine);
@@ -181,7 +180,7 @@ export function startDuel(root: HTMLElement): void {
 
   function drawList(): void {
     const p = panel(t('Battle mode'), t('Battles'), '', 'panel du-pick-p');
-    p.append(h('p', 'du-wait', t('Two armies, a jump gate each, up to four pilots a side, and lives for each side. A kill takes one; a run through their gate takes five. Shoot out a pylon to open their gate. Points open your army’s bigger ships.')));
+    p.append(h('p', 'du-wait', t('Two armies, a gate each. A kill takes a life; a run through their gate takes a fifth. Break a pylon to open it.')));
     listEl.className = 'du-list';
     p.append(h('span', 'du-them-l', t('Open battles')), listEl);
     const acts = h('div', 'du-acts');
@@ -248,7 +247,7 @@ export function startDuel(root: HTMLElement): void {
     p.append(
       choice(t('Bots'), settings.fill ? t('Bots keep each side at {n} ships and make way as pilots join', { n: settings.fill }) : t('Only pilots: you’ll wait for someone to join'),
         FILL_CHOICES, settings.fill as (typeof FILL_CHOICES)[number], (v) => (v ? t('{n} a side', { n: v }) : t('Off')), (v) => { settings = { ...settings, fill: v }; }),
-      choice(t('Lives a side'), t('A kill takes one; a run through the enemy gate takes {n}', { n: GATE.runLives }),
+      choice(t('Lives a side'), t('A kill takes one; a gate run takes a fifth'),
         GOAL_CHOICES, settings.goal as (typeof GOAL_CHOICES)[number], (v) => t('{n} · {name}', { n: v, name: t(GOAL_NAME[v] ?? 'Standard') }), (v) => { settings = { ...settings, goal: v }; }),
     );
     const acts = h('div', 'du-acts');
@@ -475,7 +474,7 @@ export function startDuel(root: HTMLElement): void {
   /** The battle's opening words: who against whom, and why. */
   function brief(w: DuelWorld): void {
     const [a, b] = w.state.armies;
-    say(t('{a} v {b}', { a: t(ARMIES[a].name), b: t(ARMIES[b].name) }), t(briefFor(a, b)), 5.5, 'teal');
+    say(t('{a} v {b}', { a: t(ARMIES[a].name), b: t(ARMIES[b].name) }), '', 3, 'teal');
   }
 
   // ── the menu over the fight (online it does not pause: the others are still flying) ──
@@ -552,27 +551,29 @@ export function startDuel(root: HTMLElement): void {
     for (const e of events) {
       if (e.type === 'kill') {
         const mine = w.state.players[me];
-        if (e.p === me) say(t('Destroyed'), e.by !== null ? t('by {p} · back in a moment', { p: pilotName(e.by) }) : t('Back in a moment'), 3.6, 'red');
-        else if (e.by === me) say(t('Kill'), e.streak >= 3 ? t('{n} in a row', { n: e.streak }) : (mine?.kills ?? 0) === 1 ? t('{p} · your first', { p: pilotName(e.p) }) : t('{p} · {k} kills', { p: pilotName(e.p), k: mine?.kills ?? 0 }), 2.4, 'ochre');
-      } else if (e.type === 'unlock' && e.p === me) say(t('{ship} unlocked', { ship: shipName(e.ship) }), t(TRAITS[duelShip(e.ship).trait].line), 3.4, 'ochre');
+        if (e.p === me) say(t('Destroyed'), e.by !== null ? pilotName(e.by) : '', 3.6, 'red');
+        else if (e.by === me) say(t('Kill'), e.streak >= 3 ? t('{n} in a row', { n: e.streak }) : '', 1.6, 'ochre');
+        void mine;
+      } else if (e.type === 'unlock' && e.p === me) say(shipName(e.ship), t(TRAITS[duelShip(e.ship).trait].name), 2.6, 'ochre');
       else if (e.type === 'run') {
         const ours = e.side !== team;
-        if (e.p === me) say(t('Through their gate'), t('{n} of their lives · back home through yours', { n: GATE.runLives }), 3, 'ochre');
-        else if (ours) say(t('{p} ran their gate', { p: pilotName(e.p) }), t('{n} of their lives · it shuts a while', { n: GATE.runLives }), 2.6, 'teal');
-        else say(t('A run through your gate'), t('{n} lives lost · stop them on the way in', { n: GATE.runLives }), 2.8, 'red');
+        const n = runLives(w.state.goal);
+        if (e.p === me) say(t('Gate run'), `−${n}`, 2.4, 'ochre');
+        else if (ours) say(t('Gate run'), `−${n}`, 2, 'teal');
+        else say(t('Your gate was run'), `−${n}`, 2.4, 'red');
       } else if (e.type === 'pylonDown') {
         const left = w.state.gates[e.side as 0 | 1].pylons.filter((p) => p.hp > 0).length;
-        if (e.side !== team) say(t('Pylon down'), left ? t('Their gate is open · run it through the middle') : t('Both down · back in {s} seconds', { s: GATE.pylonRebuild }), 2.6, 'ochre');
-        else say(t('A pylon of yours is down'), left ? t('Your gate is open to runs') : t('Both down · guard the gate'), 2.6, 'red');
-      } else if (e.type === 'blade' && e.p === me) say(e.sealed ? t('Sealed') : t('Blade'), e.sealed ? t('Shoot out one of their pylons to open it') : t('Wait for the gap, then go through the middle'), 2.4, 'red');
-      else if (e.type === 'turretDown' && e.by === me) say(t('Turret down'), t('Back in {s} seconds', { s: GATE.turretRebuild }), 2, 'ochre');
-      else if (e.type === 'gateHit' && e.side === team && w.time - alarmAt > 14) { alarmAt = w.time; say(t('Your gate is under attack'), t('Get back and defend it'), 2.6, 'red'); }
+        if (e.side !== team) say(left ? t('Their gate is open') : t('Both pylons down'), '', 2, 'ochre');
+        else say(left ? t('Your gate is open') : t('Both your pylons down'), '', 2, 'red');
+      } else if (e.type === 'blade' && e.p === me) say(e.sealed ? t('Sealed') : t('Blade'), e.sealed ? t('Break a pylon') : '', 1.8, 'red');
+      else if (e.type === 'turretDown' && e.by === me) say(t('Turret down'), '', 1.4, 'ochre');
+      else if (e.type === 'gateHit' && e.side === team && w.time - alarmAt > 14) { alarmAt = w.time; say(t('Gate under attack'), '', 2, 'red'); }
       else if (e.type === 'won') say(e.side === team ? t('Victory') : t('Defeat'),
-        t('{a} broke the gate · next battle in a moment', { a: armyName(e.side) }),
+        t('{a} win', { a: armyName(e.side) }),
         BATTLE.breakFor - 0.5, e.side === team ? 'ochre' : 'red');
       else if (e.type === 'battle') { boardAt = -1; brief(w); }
-      else if (e.type === 'cell') say(t(CELL_NAME[e.kind]), t('A pickup is out · follow the marker'), 3, 'teal');
-      else if (e.type === 'cellTaken' && e.p === me) say(t(CELL_NAME[e.kind]), t('Yours'), 1.6, 'teal');
+      else if (e.type === 'cell') say(t(CELL_NAME[e.kind]), '', 2, 'teal');
+      else if (e.type === 'cellTaken' && e.p === me) say(t(CELL_NAME[e.kind]), '', 1.4, 'teal');
       else if (e.type === 'leave' && !practice && e.p !== me && !DuelWorld.isBot(e.p)) say(t('{p} left', { p: pilotName(e.p) }), '', 2, '');
     }
   }
@@ -603,12 +604,12 @@ export function startDuel(root: HTMLElement): void {
     const d = duelShip(mine.ship), { stats } = duelBuild(mine.ship), team = mine.team, foe = 1 - team;
     if (shownShip !== mine.ship) {
       shownShip = mine.ship;
-      name.textContent = t('{army} · {ship}', { army: t(ARMIES[st.armies[team]!].name), ship: shipName(mine.ship) });
+      name.textContent = shipName(mine.ship);
     }
-    nums.textContent = `${mine.kills === 1 ? t('1 kill') : t('{k} kills', { k: mine.kills })} · ${mine.points === 1 ? t('1 point') : t('{p} points', { p: mine.points })}`;
-    // the next ship on the ladder
+    nums.textContent = mine.kills === 1 ? t('1 kill') : t('{k} kills', { k: mine.kills });
+    // the next ship on the ladder: points towards it, as a share
     const nt = d.tier < 2 ? UNLOCK[(d.tier + 1) as 1 | 2] : 0;
-    nextLine.textContent = d.tier < 2 ? t('{ship} at {n} points', { ship: shipName(ARMIES[st.armies[team]!].ships[d.tier + 1]!), n: nt }) : t('Top of the ladder');
+    nextLine.textContent = d.tier < 2 ? t('Next ship {p}/{n}', { p: mine.points, n: nt }) : '';
     (hullM.firstElementChild as HTMLElement).style.transform = `scaleX(${mine.hull / d.hull})`;
     (shieldM.firstElementChild as HTMLElement).style.transform = `scaleX(${mine.shield / d.shield})`;
     // the second button's rack: torpedoes racked (the next one filling as it reloads), or mines left to lay
@@ -622,11 +623,11 @@ export function startDuel(root: HTMLElement): void {
       [...host.children].forEach((pip, k) => { pip.classList.toggle('on', k < have); (pip as HTMLElement).style.setProperty('--p', k === have ? fill.toFixed(2) : '0'); });
     }
     hud.classList.toggle('dead', !mine.alive);
-    // the table only when there's time to read it: waiting to respawn, between battles, the first seconds, or Tab held
-    board.classList.toggle('on', !mine.alive || st.won >= 0 || steps < 6 * 60 || tabHeld);
+    // the table only when there's time to read it: waiting to respawn, between battles, or Tab held
+    board.classList.toggle('on', !mine.alive || st.won >= 0 || tabHeld);
     hud.classList.toggle('low', mine.alive && mine.hull / d.hull < 0.34);
     if (!mine.alive) { note2.textContent = t('Back in {s}', { s: Math.max(1, Math.ceil(mine.respawn)) }); noteT = Math.max(noteT, 0.2); }
-    if (st.won >= 0) { note2.textContent = t('{a} win · next battle in {s}', { a: armyName(st.won), s: Math.max(1, Math.ceil(st.breakT)) }); noteT = Math.max(noteT, 0.2); }
+    if (st.won >= 0) { note2.textContent = t('Next in {s}', { s: Math.max(1, Math.ceil(st.breakT)) }); noteT = Math.max(noteT, 0.2); }
     noteT -= dt;
     if (noteT <= 0) note.classList.remove('on');
     // the gates: hull, shield pylons, shut, and the alarm on yours while enemies are near it or its pylons
@@ -634,12 +635,14 @@ export function startDuel(root: HTMLElement): void {
       const g = st.gates[sd as 0 | 1], row = gateRows[k]!;
       const alarm = sd === team && st.players.some((q) => q && q.alive && q.team !== team && Math.abs(q.s.x - gateX(sd)) + Math.abs(q.s.z) < GATE.alarmR);
       const up = g.pylons.map((p) => p.hp > 0);
-      const state = up.every(Boolean) ? t('Sealed') : g.shut > 0 ? t('Shut') : t('Open');
-      const key = `${st.armies[sd]}|${up.join()}|${state}|${alarm}|${g.lives}`;
+      // only 'Open' is said: a sealed or shut gate is the usual case
+      const open = !up.every(Boolean) && g.shut <= 0;
+      const key = `${st.armies[sd]}|${up.join()}|${open}|${alarm}|${g.lives}`;
       if (row.key !== key) {
         row.key = key;
         row.row.className = `du-gate ${sd === team ? 'mine' : 'theirs'}${alarm ? ' alarm' : ''}`;
-        row.label.replaceChildren(sd === team ? t('Your gate') : t('{a} gate', { a: armyName(sd) }), ' · ', h('span', state === t('Open') ? 'du-open' : 'du-shut', state));
+        row.label.replaceChildren(armyName(sd));
+        if (open) row.label.append(' · ', h('span', 'du-open', t('Open')));
         row.lives.textContent = String(g.lives);
         [...row.pips.querySelectorAll('i')].forEach((p, n) => p.classList.toggle('on', !!up[n]));
       }

@@ -110,14 +110,14 @@ export const DUEL_SHIPS: readonly DuelShip[] = [
   },
   {
     id: 'o_shade', army: 'office', tier: 1, name: 'Shade', kind: 'stalker', line: 'Ghost roll and mines: vanish, and leave something behind.',
-    r: 1.6, hull: 31, shield: 6, second: 'mine', trait: 'ghost',
+    r: 1.6, hull: 34, shield: 6, second: 'mine', trait: 'ghost',
     stats: { topSpeed: 1.15, accel: 1.2, turn: 1.15, laserDamage: 1.25, laserCooldown: 0.22, rollCooldown: 0.8, mines: true, mineMax: 4, mineDamage: 8, mineBlast: 6.5, mineTrigger: 4.2, mineLife: 20 },
     bars: { speed: 4, handling: 4, armour: 2, firepower: 3 },
   },
   {
     id: 'o_plasma', army: 'office', tier: 2, name: 'Plasma cruiser', kind: 'warbird', line: 'Slow plasma bolts that bend onto their target and hit hard.',
     r: 2.3, hull: 44, shield: 9, second: 'torpedo', trait: 'plasma',
-    stats: { topSpeed: 0.86, accel: 0.85, turn: 0.8, laserHoming: 2.6, laserDamage: 2.4, laserCooldown: 0.48, laserSpeed: 70, laserLife: 2, bankShot: 14, torpedoes: true, torpRack: 2, torpReload: 5 },
+    stats: { topSpeed: 0.86, accel: 0.85, turn: 0.8, laserHoming: 2.6, laserDamage: 2.7, laserCooldown: 0.48, laserSpeed: 70, laserLife: 2, bankShot: 14, torpedoes: true, torpRack: 2, torpReload: 5 },
     bars: { speed: 2, handling: 2, armour: 4, firepower: 5 },
   },
   // ── The Thren: not people. Grown ships, drawn to moving Cyrite; they heal, and they swarm.
@@ -238,7 +238,8 @@ export const ARENA_BOT_SKILL = 0.5;
 
 /** A battle (owner, 21 December 2026): each army holds a jump gate at its end of the lane and every ship arrives
  *  through its own. Each side has lives (the owner: "each team get say 25 lives"): every ship it loses costs one, and
- *  every enemy run through its gate costs `GATE.runLives` (the run costs the runner nothing). A side out of lives loses. */
+ *  every enemy run through its gate costs a fifth of what it started with (`runLives`; the run costs the runner
+ *  nothing). A side out of lives loses. */
 export const BATTLE = {
   /** Each side's lives unless the creator chose otherwise (GOAL_CHOICES). */
   goal: 25,
@@ -258,16 +259,24 @@ export const GATE = {
   /** The ring is the game's own jump gate at this scale (render/breakout.ts buildLane). */
   scale: 0.55,
   throat: 8.6, postZ: 10.2, postR: 1.9,
-  /** Turrets: where on the ring (z either side, x towards the field), hull, reach, rate, bolt, and the rebuild. */
-  turretZ: 13.5, turretX: 2.5, turretHp: 26, turretRange: 110, turretEvery: 0.8, turretDamage: 1.7, turretSpeed: 85, turretLife: 1.6,
+  /** Turrets: where (out towards the field, across), two on the ring and two on the approach; hull, reach, rate, bolt,
+   *  and the rebuild. */
+  turrets: [[2.5, -13.5], [2.5, 13.5], [36, -24], [36, 24]] as ReadonlyArray<readonly [number, number]>,
+  turretHp: 26, turretRange: 110, turretEvery: 0.8, turretDamage: 1.7, turretSpeed: 85, turretLife: 1.6,
   turretRebuild: 30,
   /** Shield pylons: out in front of the gate (x towards the field, z either side), their size and hull, the rebuild. */
   pylonX: 80, pylonZ: 46, pylonR: 2.6, pylonHp: 50, pylonRebuild: 60,
   /** Blades: how many, how fast they turn (radians a second), the share of the throat they leave open in the middle, how
    *  wide each blade sweeps (radians either side of lying flat in the plane), and what a touch costs. */
   blades: 3, bladeSpin: 1.1, bladeOpen: 0.2, bladeArc: 0.3, bladeDamage: 16,
-  /** A run through the throat costs the gate's side this many lives. */
-  runLives: 5,
+  /** The approach (owner, 21 December 2026: "well armed, mined and protected from quick fly through"). Mines in rows
+   *  across the way in (out towards the field, across): set off by an enemy within `mineTrigger`, or shot; laid again
+   *  after `mineRearm`. */
+  mines: [[18, -5], [18, 5], [34, 0], [34, -11], [34, 11], [52, -6], [52, 6], [68, 0]] as ReadonlyArray<readonly [number, number]>,
+  mineR: 1.4, mineTrigger: 4.5, mineBlast: 7, mineDamage: 12, mineRearm: 25,
+  /** The damping field in front of the throat (`dampX` out, `dampZ` either side): an enemy ship in it flies at no more
+   *  than this share of its top speed. */
+  damp: 0.45, dampX: 75, dampZ: 22,
   /** After a run the blades close the whole throat for this long. */
   shutFor: 10,
   /** Spawns: this many in front of the gate, from `spawnFrom` out, spread across. */

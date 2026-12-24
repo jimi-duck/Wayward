@@ -60,7 +60,7 @@ function fly(seed: number, visit: boolean, policy: Policy): Run {
       if (process.env.HUB_DEBUG && Math.floor(ww.runTime) % 60 === 0 && Math.floor(ww.runTime - 1 / 60) % 60 !== 0) appendFileSync(process.env.HUB_DEBUG, `  ${Math.floor(ww.runTime)}s plates ${ww.plates} heat ${ww.bk!.heat.toFixed(2)} hostiles ${ww.aliens.filter((a) => ww.committed(a)).length} x ${ww.ship.x.toFixed(0)} z ${ww.ship.z.toFixed(0)} uplink ${ww.uplink.toFixed(2)}\n`); for (const a of ww.aliens) if (!seen.has(a.id) && !a.ward && !a.civil && ww.committed(a)) { seen.add(a.id); hulls++; first = Math.min(first, ww.runTime); } },
   });
   const areas = w.bk!.areas ?? [];
-  if (process.env.HUB_DEBUG && !w.alive) appendFileSync(process.env.HUB_DEBUG, `  stage ${w.stage?.def.id} st ${Math.round(w.stage?.x ?? 0)},${Math.round(w.stage?.z ?? 0)} taken ${w.stage?.taken} reads ${(w.stage?.run as unknown as {reads?: number})?.reads} enc ${w.encounter?.id} ${Math.round(w.encounter?.x ?? 0)},${Math.round(w.encounter?.z ?? 0)} near: ${w.aliens.filter((a) => Math.hypot(a.x - w.ship.x, a.z - w.ship.z) < 300).map((a) => `${a.variant ?? a.kind}${a.ward ? '(ward ' + a.ward.temper + ')' : ''}:${a.faction}`).join(' ')}\n`);
+  if (process.env.HUB_DEBUG && !w.alive) appendFileSync(process.env.HUB_DEBUG, `  stage ${w.stage?.def.id} st ${Math.round(w.stage?.x ?? 0)},${Math.round(w.stage?.z ?? 0)} taken ${w.stage?.taken} reads ${(w.stage?.run as unknown as {reads?: number})?.reads} enc ${w.encounter?.id} ${Math.round(w.encounter?.x ?? 0)},${Math.round(w.encounter?.z ?? 0)} area ${(w as unknown as {area: string}).area} near: ${w.aliens.filter((a) => Math.hypot(a.x - w.ship.x, a.z - w.ship.z) < 300).map((a) => `${a.variant ?? a.kind}${a.ward ? '(ward ' + a.ward.temper + ')' : ''}:${a.faction}${a.extra ? '+x' : ''}${a.escort ? '+e' : ''}/${a.mode}`).join(' ')}\n`);
   if (process.env.HUB_DEBUG) appendFileSync(process.env.HUB_DEBUG, `${`seed ${seed} visit ${visit} t ${w.runTime.toFixed(0)} alive ${w.alive} heat ${w.bk!.heat.toFixed(2)} hulls ${hulls} flags ${[...w.flags].filter((f) => /poi|relay|order|brook|toll/.test(f)).join(',')}`}\n`);
   return {
     time: w.runTime, through: w.alive && w.phase === 'over', wrecked: !w.alive, stuck: w.alive && w.phase !== 'over',
@@ -155,9 +155,12 @@ ${rows.join('\n')}
   visiting pilot parked on each place's centre, which at Gaunt Watch is the Ring's Centre's burning core, and only flew a survey
   when it took jobs; it now parks half way in and always climbs out of a survey's core (tools/pilot.ts). Story only is 6/6 in
   every run since. No chance event starts inside a hub's place now (sim/world.ts): a distress call beside the swarm gate drew the
-  Thren in. Everything is 1/6 (was 0/6), visiting 2.8 places of 4. The wrecks left: at Ghostcinder, the hub's pickets follow her
-  in and the pilot's fire at them draws the swarm, or it rams the swarm on the way in (a player can hold fire; the pilot cannot
-  tell); and Coldvault's tug strike late in a long run. Next: keep the chase out of the swarm gate, then the tug strike.
+  Thren in. Everything went to 1/6.
+- Third pass (24 December 2026). Nobody follows her into a place to see (sight: true, the swarm gate): a pursuer near it breaks off
+  and none is sent while she is in it (World.pursue). Everything is 2/6, visiting 3.5 places of 4 (was 2.8). The wrecks left are
+  late in a long run (7 to 9 minutes, Wanted about 0.35): the hub's drones and probes and Coldvault's tug strike together, and
+  once ramming a Thren drift. One picket fewer on the tug strike changed nothing, so it stays. The story-only way is the one a
+  player must get through, and it is 6/6.
 `;
     writeFileSync('docs/BALANCE-HUBS-HOLLOWS.md', hollows);
     console.log(hollows);

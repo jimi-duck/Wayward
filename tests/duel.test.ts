@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ARMIES, BATTLE, DUEL_SHIPS, GATE, UNLOCK, armiesOf, duelShip, fenceAt, shipFor, type DuelShipId } from '../src/content/duel';
 import { dhypot } from '../src/core/dmath';
 import { botControls } from '../src/sim/duel/bot';
-import { bladeAt, DuelWorld, gateFace, gateX, pylonAt, sealed, turretAt } from '../src/sim/duel/world';
+import { bladeAt, DuelWorld, gateFace, gateX, gateMineAt, inDamper, pylonAt, runLives, sealed, turretAt } from '../src/sim/duel/world';
 
 const IDLE = { turn: 0, thrust: 0, roll: false, brk: false, rollDir: 0 as const, fire: false, torpedo: false };
 const fight = (w: DuelWorld, steps: number, each?: (w: DuelWorld) => void) => {
@@ -115,7 +115,7 @@ describe('the battle', () => {
     expect(shipFor('custody', 0)).toBe('c_patrol');
   });
 
-  it('a gate: sealed while both pylons stand; open, a run costs that side five lives, is free to the runner and sends it home; a blade turns it back', () => {
+  it('a gate: sealed while both pylons stand; open, a run costs that side a fifth of its lives, is free to the runner and sends it home; a blade turns it back', () => {
     const w = new DuelWorld(12, ['c_patrol', 'g_interceptor']);
     const g = w.state.gates[1];
     // side 0's ship runs at side 1's gate (at +x, facing -x) down the middle
@@ -136,9 +136,9 @@ describe('the battle', () => {
     w.events.length = 0;
     fly(0);
     expect(g.runs).toBe(1);
-    expect(g.lives).toBe(w.state.goal - GATE.runLives);
+    expect(g.lives).toBe(w.state.goal - runLives(w.state.goal));
     // the run itself cost nothing (the points may open the next ship, so its hull is a share, not equal)
-    expect(w.events.some((e) => e.type === 'hit' && e.p === 0)).toBe(false);
+    expect(w.events.some((e) => e.type === 'hit' && e.p === 0 && e.by === 'run')).toBe(false);
     void hull;
     expect(w.state.players[0]!.points).toBe(pts + BATTLE.runPoints);
     expect((w.state.players[0]!.s.x - gateX(0)) * gateFace(0)).toBeGreaterThan(0);
@@ -151,6 +151,28 @@ describe('the battle', () => {
     fly(GATE.throat * 0.8);
     expect(g.runs).toBe(1);
     expect(w.state.players[0]!.hull + w.state.players[0]!.shield).toBeLessThan(before);
+  });
+
+  it('a gate’s mines go off under an enemy and are laid again; its damping field slows enemies only', () => {
+    const w = new DuelWorld(16, ['c_patrol', 'g_interceptor']);
+    const g = w.state.gates[1], at = gateMineAt(1, 3);
+    const p = w.state.players[0]!;
+    p.protect = 0; p.s.x = at.x; p.s.z = at.z; p.s.vx = 0; p.s.vz = 0;
+    const hull = p.hull + p.shield;
+    w.step([IDLE, IDLE]);
+    expect(g.mines[3]).toBeGreaterThan(0);
+    expect(w.state.players[0]!.hull + w.state.players[0]!.shield).toBeLessThan(hull);
+    for (let n = 0; n < 60 * (GATE.mineRearm + 1); n++) w.step([null, null]);
+    expect(w.state.gates[1].mines[3]).toBe(0);
+    // flat out into the damping field: held to a share of top speed
+    const q = w.state.players[0]!;
+    Object.assign(q, { alive: true, protect: 99 });
+    q.s.x = gateX(1) - 70; q.s.z = 15; q.s.heading = 0; q.s.vx = 80; q.s.vz = 0;
+    expect(inDamper(1, q.s.x, q.s.z)).toBe(true);
+    w.step([{ ...IDLE, thrust: 1 }, IDLE]);
+    expect(Math.hypot(q.s.vx, q.s.vz)).toBeLessThan(60 * GATE.damp);
+    expect(runLives(25)).toBe(5);
+    expect(runLives(40)).toBe(8);
   });
 
   it('a ship lost costs its side a life', () => {
