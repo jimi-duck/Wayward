@@ -122,7 +122,7 @@ is even if that stop is now folded in).
 ## The Hollows as one hub (`?hubs=hollows`)
 
 Through the Tollgate a hub journey goes to **Hollowforge**, a Voice foundry still running, with the rest of the Hollows folded in.
-Nothing human lives here, so there is **no dock**. Palecairn (two voices: Echo and Sable), Coldvault (Kellern's recovery tug),
+Nothing human lives here, but the foundry's berth still works: the **Foundry Berth** fits parts and sells stores, unmanned, so the long run from Yard Nine to the Last Toll has a work bay (upgrades rework, 24 December 2026). Palecairn (two voices: Echo and Sable), Coldvault (Kellern's recovery tug),
 Ghostcinder (the swarm gate, a place to see: `sight: true` deals it no job, and the Thren drift through it as residents) and Gaunt
 Watch (Noor Haddad's cutter) are places. The question on top is "What are the Thren and the Voice?". **The Jump Gate is dark**
 until she has flown by the pattern (`pattern_seen`), heard the two voices at Palecairn (`voices_heard`, whatever she answers) and
