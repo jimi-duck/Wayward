@@ -71,7 +71,7 @@ import { Barge, bargeBerth } from './barge';
 import { Gantry, gantryBerth } from './gantry';
 import { ThrenSeed, seedBerth, seedLine, SEED_CYRITE, SEED_PARTS } from './thrseed';
 import { livingOf } from './living';
-import { GATE_OPEN, NOTE, PATIENCE, PATIENCE_AT, PATIENCE_CARD, REBOOT, REBOOTING, type NarrowsState } from './narrows';
+import { GATE_OPEN, NOTE, PATIENCE, PATIENCE_AT, PATIENCE_CARD, REBOOT, REBOOTING, spawnPatience, stepPatience, type NarrowsState, type Watcher } from './narrows';
 import { BUMP_QUIET, BUMP_SPEED, solidsOf } from './solids';
 import { Den, denBerth, DEN_BOUNTY, DEN_CYRITE, DEN_HP, DEN_ID, DEN_PARTS, DEN_R } from './den';
 import { Market, marketBerth } from './market';
@@ -592,7 +592,7 @@ export class World implements EncounterHost {
     // lines still queued as she leaves go to the log, unsaid (World.unheard)
     this.floor.leave(); this.unheard.push(...this.floor.unheard.splice(0));
     this.floor = new Floor();
-    this.ghost = null; this.ghostMade = false; this.ghostWait = 0; this.ghostAge = 0;
+    this.ghost = null; this.ghostMade = false; this.ghostWait = 0; this.ghostAge = 0; this.patience = null;
     this.seamT = 0;
     this.echo = null; this.stillAt = 0; this.clocksHit = 0; this.portShut = false;
     this.callowayMet = false; this.callowayBeaten = false; this.callowayShip = false; this.parleyed = false; this.offerMade = false; this.storyMade = false; this.scanned = false; this.huntDelay = 0; this.stall = 0;
@@ -2659,6 +2659,8 @@ export class World implements EncounterHost {
   private narrowsHulls: number[] = [];
   private patienceSaid = false;
   private patienceAnswered = false;
+  /** Calloway's ship at the Narrows (sim/narrows.ts): in sight off the gate's flank once she calls, watching. */
+  patience: Watcher | null = null;
 
   /** The Narrows gate is down and its damping field with it: no safe ring, and hostile hulls come in. */
   get fieldDown(): boolean { return this.narrows === 'reboot'; }
@@ -2691,6 +2693,9 @@ export class World implements EncounterHost {
     if (!this.patienceSaid && since >= PATIENCE_AT) {
       // (no "inbound" notice: her card follows at once and says it, owner 28 November 2026)
       this.patienceSaid = true;
+      // her ship comes on the scope off the gate's flank, and stays in sight while she watches
+      const b = this.bk;
+      if (b) this.patience = spawnPatience(b.lane, this.ship);
     }
     const card = CARD_BY_ID[PATIENCE];
     if (card && this.patienceSaid && since >= PATIENCE_AT + PATIENCE_CARD && !this.cardsSeen.has(PATIENCE) && this.phase === 'play') { this.openComms(card); return; }
@@ -2835,6 +2840,7 @@ export class World implements EncounterHost {
     this.stepEcho();
     if (this.script) for (const o of this.script.step(this.scriptCtx(busy, t))) this.playOutput(o);
     if (b.def.script === 'narrows' && this.flags.has(ON_ROAD)) this.stepNarrows(t);
+    if (this.patience && this.phase === 'play') stepPatience(this.patience, s, 1 / 60);
     // the first system's docks always call when you come up on them, the depot once and the audit dock while its lock holds
     if (b.def.first && !this.docked) {
       const near = (p: { x: number; z: number } | null) => !!p && dhypot(s.x - p.x, s.z - p.z) < PORT_CALL;
