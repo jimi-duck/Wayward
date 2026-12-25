@@ -1,4 +1,5 @@
-import { UPGRADES } from '../content/upgrades';
+import { FIRST_USE } from '../content/parts';
+import { UPGRADE, UPGRADES } from '../content/upgrades';
 import { DEFAULT_SURVIVAL, SURVIVAL, type Survival, type SurvivalId } from '../content/survival';
 import type { Hull } from '../content/hulls';
 import type { InputFrame } from '../input/types';
@@ -995,7 +996,7 @@ export class World implements EncounterHost {
     if (rolling && !this.wasRolling && st.rollBurst && !cold) plasmaRing(this.sys, s, st);
     if (rolling && !this.wasRolling && st.rollFlush > 0 && this.alive) this.flush();
     if (rolling && !this.wasRolling && st.rollCloak > 0) { this.cloakT = st.rollCloak; this.events.push({ type: 'cloak', x: s.x, z: s.z }); }
-    if (rolling && !this.wasRolling && st.rollDecoy > 0 && this.alive) { this.decoy = { x: s.x, z: s.z, t: st.rollDecoy }; this.events.push({ type: 'decoy', x: s.x, z: s.z }); }
+    if (rolling && !this.wasRolling && st.rollDecoy > 0 && this.alive) { this.decoy = { x: s.x, z: s.z, t: st.rollDecoy }; this.events.push({ type: 'decoy', x: s.x, z: s.z }); this.firstUse('rg_decoy'); }
     if (rolling && !this.wasRolling && this.bk) this.chainRoll();
     this.wasRolling = rolling;
     const breaking = s.breakT >= 0;
@@ -1008,7 +1009,7 @@ export class World implements EncounterHost {
     const fm: FireMods = { rapid: this.powers.rapid > 0, damage: this.dmgMult * (this.powers.overdrive > 0 ? 1.5 : 1) * (1 + SURGE.damage * this.surgeN), drifting: drifting(s, this.hull), speed: Math.min(1, dhypot(s.vx, s.vz) / topSpeed(this.hull)) };
     let fireStats = this.sensorsDown || this.air.lock < 1 ? { ...st, torpSeek: st.torpSeek * (this.sensorsDown ? 0.6 : 1) * this.air.lock } : st;
     if (this.powers.yield > 0) fireStats = { ...fireStats, torpDamage: fireStats.torpDamage * YIELD_DAMAGE, torpBlast: fireStats.torpBlast * YIELD_BLAST };
-    if (this.lastDitching) fireStats = { ...fireStats, laserCooldown: fireStats.laserCooldown / LAST_DITCH.rate };
+    if (this.lastDitching) { fireStats = { ...fireStats, laserCooldown: fireStats.laserCooldown / LAST_DITCH.rate }; this.firstUse('gn_ditch'); }
     if (this.alive) {
       if (cold) {
         this.coldT = Math.max(0, this.coldT - dt);
@@ -3723,7 +3724,7 @@ export class World implements EncounterHost {
         const dc = this.decoy, aimAt = dc && dhypot(al.x - dc.x, al.z - dc.z) < DECOY.reach ? (decoyShip ??= { ...s, x: dc.x, z: dc.z, vx: 0, vz: 0 }) : s;
         const fired = this.shots.length;
         alienFire(al, aimAt, t, this.shots, this.field.bulwarks, this.rng, this.events, p);
-        if (st.jam > 0 && this.shots.length > fired && dhypot(al.x - s.x, al.z - s.z) < st.jam) this.jamShots(fired);
+        if (st.jam > 0 && this.shots.length > fired && dhypot(al.x - s.x, al.z - s.z) < st.jam) { this.jamShots(fired); this.firstUse('rg_scrambler'); }
       }
       stepBeam(al, s, dt);
       this.hullVsRock(al);
@@ -3983,7 +3984,7 @@ export class World implements EncounterHost {
       const b = launchTorpedo(this.torps, st, tp.x, tp.z, a, 14, null, tp.dmg * 0.35, true);
       b.y = tp.y; b.life = 0.45; b.max = 20; b.blast = tp.blast * 0.45; b.cone = 0;
     }
-    if (st.torpWell) { this.wells.push({ x: tp.x, z: tp.z, life: WELL.life, r: tp.blast + WELL.reach }); this.events.push({ type: 'well', x: tp.x, z: tp.z, r: tp.blast + WELL.reach }); }
+    if (st.torpWell) { this.wells.push({ x: tp.x, z: tp.z, life: WELL.life, r: tp.blast + WELL.reach }); this.events.push({ type: 'well', x: tp.x, z: tp.z, r: tp.blast + WELL.reach }); this.firstUse('tp_well'); }
     if (st.torpPlasma) this.sys.burns.push({ x: tp.x, z: tp.z, r: tp.blast * 0.6, life: 2.5, max: 2.5, dps: st.plasmaDps, trail: false });
     if (st.torpArc > 0) {
       const near = this.reachableHulls()
@@ -4004,6 +4005,7 @@ export class World implements EncounterHost {
     a.bank = Math.min(st.bankMax, a.bank + st.bankMax * st.rollFlush);
     if (st.torpedoes && a.rack < st.torpRack) { a.rack++; a.reload = a.rack < st.torpRack ? st.torpReload : 0; a.spacing = 0; }
     this.events.push({ type: 'flush', x: s.x, z: s.z });
+    this.firstUse('rx_flush');
   }
 
   /** Surge core: a kill stacks the surge and keeps it alive a little longer. */
@@ -4013,6 +4015,7 @@ export class World implements EncounterHost {
     this.surgeN = Math.min(n, this.surgeN + 1);
     this.surgeT = SURGE.window;
     this.events.push({ type: 'surge', n: this.surgeN, max: n, x: this.ship.x, z: this.ship.z });
+    if (this.surgeN >= 2) this.firstUse('rx_surge');
   }
 
   /** Deflectors: every rock near the ship drifts gently away from it, big or small; the bow wave cracks what drifts off ahead at speed. */
@@ -4068,6 +4071,7 @@ export class World implements EncounterHost {
     this.pdT = st.flakEvery;
     this.events.push({ type: 'arc', points: [s.x, 0.6, s.z, sh.x, sh.y, sh.z] });
     this.events.push({ type: 'flak', x: sh.x, y: sh.y, z: sh.z });
+    this.firstUse('df_flak');
   }
 
   /** Chain lances: the lance that struck `from` goes on to the nearest other hull in reach. */
@@ -4081,6 +4085,7 @@ export class World implements EncounterHost {
     if (!to) return;
     const sp = dhypot(b.vx, b.vz) || this.stats.laserSpeed, d3 = Math.max(0.5, dhypot(to.x - from.x, to.y - from.y, to.z - from.z));
     this.events.push({ type: 'arc', points: [from.x, from.y, from.z, to.x, to.y, to.z] });
+    this.firstUse('ph_chain');
     const k = sp / d3;
     this.bolts.push({
       x: from.x, y: from.y, z: from.z, vx: (to.x - from.x) * k, vy: (to.y - from.y) * k, vz: (to.z - from.z) * k, life: d3 / sp + 0.25,
@@ -4534,6 +4539,7 @@ export class World implements EncounterHost {
       al.nextShot = Math.max(al.nextShot, t + BLOWOUT.blind);
     }
     this.blast(s.x, 0.3, s.z, BLOWOUT.reach, BLOWOUT.damage * this.dmgMult, 'hazard', 'reactive', 1, false);
+    this.firstUse('hl_blowout');
   }
 
   /** The Scrambler: what a hull just fired goes wide of its line and stops seeking. */
@@ -4545,8 +4551,17 @@ export class World implements EncounterHost {
     }
   }
 
+  /** The first time a mod works: one Signal names it (content/parts.ts FIRST_USE), once a journey. */
+  private firstUse(id: string): void {
+    const flag = `mod_used:${id}`, line = FIRST_USE[id];
+    if (!line || this.flags.has(flag)) return;
+    this.flags.add(flag);
+    this.events.push({ type: 'storyNotice', tone: 'teal', headline: UPGRADE[id]?.name ?? id, reason: line });
+  }
+
   /** Reactive armour: clear the fire around the ship and knock back what is close. */
   private reactive(): void {
+    this.firstUse('df_reactive');
     const s = this.ship;
     this.shots = this.shots.filter((sh) => dhypot(sh.x - s.x, sh.z - s.z) > 16);
     this.blast(s.x, 0.3, s.z, 12, 6 * this.dmgMult, 'hazard', 'reactive', 1, false);
@@ -4555,6 +4570,7 @@ export class World implements EncounterHost {
   /** The capacitor shield: a shield breaking discharges into every hull near. */
   private arcNova(): void {
     const s = this.ship, pts: number[] = [];
+    this.firstUse('sy_arc_shield');
     for (const h of this.reachableHulls()) {
       if (dhypot(h.x - s.x, h.y, h.z - s.z) > 14) continue;
       pts.push(s.x, 0.4, s.z, h.x, h.y, h.z);
@@ -4571,7 +4587,7 @@ export class World implements EncounterHost {
       pts.push(x, y, z, h.x, h.y, h.z);
       this.hurtReachable(h, this.stats.arcDamage * 2 * this.dmgMult, 'arc');
     }
-    if (pts.length) this.events.push({ type: 'arc', points: pts });
+    if (pts.length) { this.events.push({ type: 'arc', points: pts }); this.firstUse('cl_shock'); }
   }
 
   /** Returns true if the hull was destroyed. `quiet` skips the hit flash (damage over time). */
@@ -4618,7 +4634,7 @@ export class World implements EncounterHost {
     // the Salvage frame: every so many kills, a plate from the wreck
     if (this.stats.killMend > 0 && this.alive && ++this.mendKills >= this.stats.killMend) {
       this.mendKills = 0;
-      if (this.repair(1)) this.events.push({ type: 'regen', plates: this.plates });
+      if (this.repair(1)) { this.events.push({ type: 'regen', plates: this.plates }); this.firstUse('hl_salvage'); }
     }
     if (this.bk) {
       // the Story mode: the Custody notices

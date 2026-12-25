@@ -121,6 +121,115 @@ export const FITTED: Record<string, Part[]> = {
     (k) => k.ring('hull', 0.2, 0.012, [bow(1.7), -0.38, 0], 'y', 16),
     (k) => { k.ring('hull', 0.27, 0.012, [bow(1.7), -0.38, 0], 'y', 20); k.cyl('blue', 0.03, 0.03, 0.012, [bow(1.7), -0.385, 0], 'y', 8); },
   ],
+  // ── the mods (the upgrades rework): one part each, where its slot lives on her ──
+  // guns, slot A, on the prow: chain lances wind coils round the lance pods
+  ph_chain: [(k) => sides((sd) => {
+    k.cyl('pipe', 0.026, 0.026, 0.5, [bow(2.3), 0.04, sd * 0.12], 'x', 8);
+    for (const x of [2.18, 2.42]) k.ring('pipe', 0.045, 0.01, [bow(x), 0.04, sd * 0.12], 'x', 10);
+    k.ring('blue', 0.045, 0.008, [bow(2.3), 0.04, sd * 0.12], 'x', 10);
+  })],
+  // guns, slot B, on the spine forward of the bridge
+  ph_array: [(k) => {
+    k.cyl('pipe', 0.016, 0.016, 0.26, [0.8, 0.66, 0], 'y', 6);
+    k.cyl('dark', 0.13, 0.025, 0.05, [0.8, 0.8, 0], 'y', 14);
+    k.cyl('blue', 0.022, 0.022, 0.02, [0.8, 0.83, 0], 'y', 8);
+  }],
+  ph_pierce: [(k) => {
+    k.cyl('pipe', 0.04, 0.04, 1.3, [1.05, 0.6, 0], 'x', 10);
+    k.cyl('dark', 0.065, 0.065, 0.12, [1.7, 0.6, 0], 'x', 10);
+    for (const x of [0.6, 1.05, 1.5]) block(k, 'dark', [0.08, 0.1, 0.12], [x, 0.54, 0], [0, 0, 0], 0.012);
+  }],
+  ut_tactical: [(k) => {
+    k.cyl('dark', 0.1, 0.13, 0.09, [0.8, 0.6, 0], 'y', 14);
+    k.cyl('blue', 0.05, 0.07, 0.03, [0.8, 0.66, 0], 'y', 12);
+  }],
+  gn_ditch: [(k) => sides((sd) => {
+    block(k, 'dark', [0.36, 0.12, 0.1], [0.75, 0.56, sd * 0.12], [0, 0, 0], 0.015);
+    for (const x of [0.65, 0.75, 0.85]) k.box('orange', [0.03, 0.125, 0.105], [x, 0.56, sd * 0.12]);
+  })],
+  // ordnance, slot A: a painter turret under the bow
+  tp_precision: [(k) => {
+    k.cyl('dark', 0.08, 0.11, 0.08, [bow(1.35), -0.42, 0], 'y', 12);
+    k.cyl('pipe', 0.02, 0.025, 0.24, [bow(1.35) + 0.14, -0.45, 0], 'x', 8);
+    k.cyl('blue', 0.016, 0.016, 0.01, [bow(1.35) + 0.265, -0.45, 0], 'x', 8);
+  }],
+  // ordnance, slot B, astern under the keel
+  mn_gravity: [(k) => {
+    block(k, 'dark', [0.5, 0.1, 0.36], [-2.15, -0.5, 0], [0, 0, 0], 0.02);
+    k.ring('blue', 0.13, 0.014, [-2.15, -0.57, 0], 'y', 16);
+    k.cyl('hull', 0.05, 0.05, 0.06, [-2.15, -0.58, 0], 'y', 10);
+  }],
+  tp_well: [(k) => {
+    k.cyl('dark', 0.09, 0.09, 0.09, [-1.6, -0.56, 0], 'y', 12);
+    k.ring('pipe', 0.13, 0.01, [-1.6, -0.56, 0], 'x', 16);
+    k.ring('pipe', 0.13, 0.01, [-1.6, -0.56, 0], 'z', 16);
+    k.ring('blue', 0.13, 0.008, [-1.6, -0.56, 0], 'y', 16);
+  }],
+  sy_arc_torps: [(k) => sides((sd) => { for (const x of [0.95, 1.15, 1.35]) k.ring('blue', 0.09, 0.008, [x, HY - 0.1, sd * FLANK], 'x', 12); })],
+  // drive, slot A, round the stern
+  mo_afterburner: [(k) => sides((sd) => { for (const x of [-2.25, -2.45]) block(k, 'dark', [0.12, 0.06, 0.16], [x, HY + 0.12, sd * 0.52], [0, 0, 0], 0.012); k.box('orange', [0.3, 0.012, 0.05], [-2.35, HY + 0.155, sd * 0.52]); })],
+  mo_evasion: [(k) => sides((sd) => {
+    block(k, 'dark', [0.2, 0.08, 0.12], [-1.4, HY + 0.02, sd * 0.53], [0, 0, 0], 0.015);
+    for (const y of [-0.025, 0.025]) k.cyl('rubber', 0.022, 0.03, 0.05, [-1.4, HY + 0.02 + y, sd * 0.6], 'z', 8);
+  })],
+  mo_drift: [(k) => sides((sd) => { block(k, 'hull', [0.42, 0.03, 0.22], [-2.1, -0.42, sd * 0.3], [sd * 0.35, 0, 0], 0.012); })],
+  // drive, slot B, on the stern deck
+  pl_corona: [(k) => sides((sd) => { k.cyl('pipe', 0.02, 0.02, 1.6, [-1.3, 0.5, sd * 0.4], 'x', 6); for (const x of [-2, -1.3, -0.6]) k.cyl('orange', 0.03, 0.03, 0.03, [x, 0.53, sd * 0.4], 'y', 8); })],
+  pl_wake: [(k) => sides((sd) => { block(k, 'dark', [0.3, 0.14, 0.1], [-2.35, 0.55, sd * 0.22], [0, 0, 0], 0.02); k.box('orange', [0.012, 0.08, 0.06], [-2.505, 0.55, sd * 0.22]); })],
+  // defence, slot A, on the foredeck by the shield emitters
+  df_flak: [(k) => sides((sd) => {
+    k.cyl('dark', 0.07, 0.08, 0.06, [1.35, 0.5, sd * 0.22], 'y', 10);
+    for (const dz of [-0.025, 0.025]) k.cyl('pipe', 0.012, 0.012, 0.18, [1.45, 0.53, sd * 0.22 + dz], 'x', 6);
+  })],
+  df_reactive: [(k) => sides((sd) => { for (const [x, y] of [[0.35, HY + 0.12], [0.6, HY + 0.12], [0.475, HY - 0.08]]) block(k, 'primer', [0.2, 0.16, 0.04], [x!, y!, sd * 0.515], [0, 0, 0], 0.03); })],
+  // defence, slot B
+  df_regenerative: [(k) => sides((sd) => { for (const y of [HY - 0.12, HY - 0.18]) k.box('blue', [1.1, 0.012, 0.012], [-0.4, y, sd * 0.505]); })],
+  sy_arc_shield: [(k) => sides((sd) => { k.cyl('pipe', 0.01, 0.02, 0.24, [1.05, 0.68, sd * 0.42], 'y', 6); k.cyl('blue', 0.018, 0.018, 0.02, [1.05, 0.8, sd * 0.42], 'y', 6); })],
+  // hull, slot A, on the prow and the flanks
+  mo_deflector: [(k) => sides((sd) => { block(k, 'dark', [0.3, 0.05, 0.12], [bow(1.75), -0.1, sd * 0.3], [0, sd * -0.2, 0], 0.012); k.box('blue', [0.22, 0.012, 0.02], [bow(1.75), -0.07, sd * 0.33]); })],
+  cl_ram: [(k) => { k.wedge('primer', [[0, -0.18], [0.34, -0.03], [0.34, 0.03], [0, 0.18]], 0.08, [bow(2.05), -0.12, 0]); }],
+  cl_shock: [(k) => {
+    k.wedge('primer', [[0, -0.18], [0.34, -0.03], [0.34, 0.03], [0, 0.18]], 0.08, [bow(2.05), -0.12, 0]);
+    sides((sd) => { k.cyl('pipe', 0.008, 0.016, 0.2, [bow(2.05) + 0.3, -0.12, sd * 0.07], 'x', 6); k.cyl('blue', 0.014, 0.014, 0.014, [bow(2.05) + 0.4, -0.12, sd * 0.07], 'x', 6); });
+  }],
+  hl_blowout: [(k) => sides((sd) => { plate(k, [0.5, 0.22, 0.04], [-0.35, HY + 0.12, sd * 0.5]); k.box('orange', [0.5, 0.012, 0.045], [-0.35, HY + 0.235, sd * 0.5]); })],
+  df_repair: [(k) => { block(k, 'dark', [0.3, 0.1, 0.24], [-1.25, 0.55, 0], [0, 0, 0], 0.02); k.cyl('pipe', 0.04, 0.05, 0.03, [-1.25, 0.615, 0], 'y', 10); }],
+  // hull, slot B
+  mo_bow: [(k) => { k.wedge('primer', [[0, -0.32], [0.5, -0.06], [0.5, 0.06], [0, 0.32]], 0.05, [bow(1.7), -0.3, 0]); }],
+  cl_juggernaut: [(k) => sides((sd) => { block(k, 'primer', [0.8, 0.36, 0.07], [bow(1.4), HY - 0.02, sd * 0.36], [0, sd * -0.18, 0], 0.03); })],
+  df_control: [(k) => {
+    block(k, 'dark', [0.26, 0.14, 0.2], [-1.6, 0.56, 0], [0, 0, 0], 0.02);
+    sides((sd) => k.pipeTo('pipe', [-1.6, 0.6, sd * 0.1], [-1.15, 0.52, sd * 0.2], 0.014));
+  }],
+  hl_salvage: [(k) => {
+    k.cyl('dark', 0.07, 0.09, 0.06, [-0.95, 0.53, 0.15], 'y', 10);
+    k.pipeTo('pipe', [-0.95, 0.56, 0.15], [-0.65, 0.78, 0.15], 0.022);
+    k.pipeTo('pipe', [-0.65, 0.78, 0.15], [-0.4, 0.66, 0.15], 0.018);
+    sides((sd) => k.pipeTo('dark', [-0.4, 0.66, 0.15], [-0.36, 0.6, 0.15 + sd * 0.03], 0.012));
+  }],
+  // rig, slot A, under the belly and on the aft deck
+  ut_prospector: [(k) => { k.cyl('dark', 0.08, 0.1, 0.08, [0.3, -0.46, 0], 'y', 12); k.cyl('pipe', 0.0, 0.06, 0.16, [0.3, -0.58, 0], 'y', 10); }],
+  ut_salvager: [(k) => { block(k, 'dark', [0.4, 0.08, 0.28], [0.3, -0.48, 0], [0, 0, 0], 0.02); sides((sd) => block(k, 'hull', [0.1, 0.04, 0.08], [0.3, -0.54, sd * 0.07], [0, 0, 0], 0.01)); }],
+  ut_scanner: [(k) => sides((sd) => { k.cyl('pipe', 0.008, 0.012, 0.36, [-0.6, 0.7, sd * 0.12], 'y', 6); k.cyl('blue', 0.012, 0.012, 0.012, [-0.6, 0.885, sd * 0.12], 'y', 6); })],
+  rg_scrambler: [(k) => {
+    for (const z of [-0.12, 0, 0.12]) k.cyl('pipe', 0.009, 0.012, 0.3, [-0.6, 0.67, z], 'y', 6);
+    for (const y of [0.62, 0.72]) k.box('dark', [0.02, 0.02, 0.3], [-0.6, y, 0]);
+  }],
+  ut_quiet: [(k) => sides((sd) => { for (const x of [-1.95, -2.15, -2.35]) block(k, 'rubber', [0.05, 0.3, 0.06], [x, HY + 0.05, sd * 0.56], [0, 0, 0], 0.01); })],
+  // rig, slot B, amidships on the spine
+  rx_flux: [(k) => { k.cyl('dark', 0.05, 0.05, 0.4, [-0.95, 0.56, 0], 'x', 10); for (const x of [-1.08, -0.95, -0.82]) k.ring('blue', 0.075, 0.012, [x, 0.56, 0], 'x', 12); }],
+  rx_surge: [(k) => { k.cyl('dark', 0.1, 0.1, 0.18, [-0.95, 0.6, 0], 'y', 12); k.ring('blue', 0.102, 0.01, [-0.95, 0.63, 0], 'y', 16); k.cyl('hull', 0.06, 0.06, 0.03, [-0.95, 0.7, 0], 'y', 10); }],
+  rx_flush: [(k) => sides((sd) => { k.cyl('hull', 0.06, 0.06, 0.4, [-0.95, 0.57, sd * 0.09], 'x', 10); k.cyl('dark', 0.065, 0.065, 0.03, [-0.95, 0.57, sd * 0.09], 'x', 10); })],
+  rg_decoy: [(k) => {
+    block(k, 'dark', [0.34, 0.05, 0.2], [-0.95, 0.53, 0], [0, 0, 0], 0.015);
+    k.wedge('hull', [[-0.12, -0.07], [0.12, 0], [-0.12, 0.07]], 0.05, [-0.95, 0.58, 0]);
+    k.box('orange', [0.02, 0.02, 0.02], [-1.06, 0.6, 0]);
+  }],
+  // the Reactor: a housing on the aft deck, a band of light for each step
+  rx_core: [1, 2, 3].map((i) => (k: Kit) => {
+    if (i === 1) { k.cyl('dark', 0.14, 0.16, 0.12, [-1.85, 0.56, 0], 'y', 14); k.cyl('hull', 0.1, 0.1, 0.03, [-1.85, 0.635, 0], 'y', 12); }
+    k.ring('blue', 0.155, 0.008, [-1.85, 0.5 + i * 0.03, 0], 'y', 18);
+  }),
   // thrusters: a manoeuvring block each at the bow, stern and shoulder
   mo_thrusters: [1.65, -2.2, 0.75].map((x) => (k: Kit) => sides((sd) => {
     block(k, 'dark', [0.16, 0.1, 0.07], [bow(x), HY + 0.02, sd * (x > 1.5 ? 0.3 : 0.5)], [0, 0, 0], 0.015);

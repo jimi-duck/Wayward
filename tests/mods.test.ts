@@ -92,4 +92,22 @@ describe('the new mods', () => {
     for (let i = 0; i < 60 * (DECOY.life + 0.5); i++) w.step(STEP, idle);
     expect(w.decoy).toBeNull();
   });
+
+  it('names a mod with one notice the first time it works, and never again', () => {
+    const w = quiet();
+    fit(w, { mk_hull: 4, hl_salvage: 1 });
+    w.plates = 1;
+    const told = () => w.events.filter((e) => e.type === 'storyNotice' && e.headline === 'Salvage frame').length;
+    let n = 0;
+    for (let i = 0; i < KILL_MEND * 2; i++) {
+      const al = spawnAlien('scout', w.ship, 0, w.rng, { x: 0, y: 0, z: -60 });
+      w.aliens.push(al);
+      w.events.length = 0;
+      inner(w).killAlien(al, 'laser');
+      n += told();
+    }
+    expect(w.plates).toBe(3);
+    expect(n).toBe(1);
+    expect(w.flags.has('mod_used:hl_salvage')).toBe(true);
+  });
 });

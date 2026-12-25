@@ -268,3 +268,22 @@ export function fromLegacy(old: Record<string, number>): Record<string, number> 
   for (const sys of SYSTEMS) if (mark[sys]) out[markId(sys)] = mark[sys]!;
   return out;
 }
+
+// ── the first time a mod works in flight ──────────────────────────────────
+// One short Signal names it, once a journey (or once a run in the Arcade), so
+// the player links what just happened to what they fitted (sim/world.ts `firstUse`).
+export const FIRST_USE: Record<string, string> = {
+  gn_ditch: 'Last plate · guns running hot',
+  hl_blowout: 'Panel blown · hulls thrown back',
+  hl_salvage: 'Plate mended from the wreck',
+  rg_scrambler: 'Their fire is going wide',
+  rg_decoy: 'Decoy out · their guns chase it',
+  ph_chain: 'Your lance jumped to the next hull',
+  tp_well: 'Hulls dragged into the well',
+  df_flak: 'Incoming bolt shot down',
+  df_reactive: 'Fire cleared round the hull',
+  sy_arc_shield: 'Shield break arced into them',
+  cl_shock: 'The ram arced into the hulls near',
+  rx_flush: 'Roll vented · torpedo racked',
+  rx_surge: 'Kills are stacking your damage',
+};

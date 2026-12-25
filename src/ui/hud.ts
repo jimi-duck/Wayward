@@ -389,7 +389,6 @@ export class Hud {
         case 'squad': this.note(world, t('{name} inbound', { name: t(e.label) }), 'hit'); break;
         case 'salvage': this.note(world, `${t('Salvage')}${e.tech ? ` · ${t('{f} tech recovered', { f: faction(e.faction) })}` : ''}`, 'gain'); break;
         case 'cloak': this.note(world, t('Cloak active · enemies cannot target you'), 'gain'); break;
-        case 'decoy': this.note(world, t('Decoy out · guns near it fire at it'), 'gain'); break;
         case 'shipHit':
           this.note(world, `${t('Hull damaged')} · ${damageWord(e.source)}`, 'hit');
           this.flashHit();
