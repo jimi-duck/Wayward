@@ -59,6 +59,18 @@ describe('race tracks', () => {
     }
   });
 
+  it('the scenery stands well off the lane everywhere (it isn\'t solid), panels nearest, the big things furthest', () => {
+    for (const def of TRACKS) {
+      const t = buildTrack(def);
+      for (const d of def.dress ?? []) {
+        const p = place(t, Math.round(d.at * t.n) % t.n, d.off), clear = d.kind === 'panel' ? 25 : d.kind === 'crowd' ? 40 : 50;
+        let near = Infinity;
+        for (let i = 0; i < t.n; i++) if (!t.warp[i]) near = Math.min(near, Math.hypot(p.x - t.x[i]!, p.z - t.z[i]!) - t.half[i]!);
+        expect(near, `${def.id} ${d.kind} at ${d.at}`).toBeGreaterThan(clear);
+      }
+    }
+  });
+
   it('the grid is behind the line, on the lane', () => {
     for (const def of TRACKS) {
       const t = buildTrack(def);

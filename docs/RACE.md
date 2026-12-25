@@ -3,7 +3,8 @@
 A third Battle mode beside Gate War and the Duel: three laps round a marked lane in space, six ships on the grid,
 nobody dies. Casual first: pick a track and a ship, wait for the lights, and fly. The plan is the Claude Doc
 claude.ai/artifact/8fiwbJ4ygQnTmtAVYUvg12 (owner, 25 December 2026: "fun and casual", "almost like Mario Kart";
-then "make it happen"). It lives behind `?race` until the owner has played it; the title entry waits for that.
+then "make it happen"). Since the owner's first look the same day it is on the title (Online, Race: Play now or
+Invite a friend, docs/ONLINE.md), and `?race` still opens its own menu.
 
 | Step | What | State |
 |---|---|---|
@@ -13,8 +14,9 @@ then "make it happen"). It lives behind `?race` until the owner has played it; t
 | 4 | Bots that race with items, the first pilot | Done |
 | 5 | Three more tracks | Done |
 | 6 | Online for two (the Duel's rollback and room) | Done |
-| 7 | Looks and screens, the phone layout | |
-| 8 | Tune from the pilot | |
+| 7 | Looks and screens, the phone layout | Done |
+| 8 | Tune from the pilot | Done (ship speeds) |
+| 9 | On the title; a space race to look at (the owner, 25 December: "more engaging, visually and with the space theme") | Done |
 
 ## Where it lives
 
@@ -23,7 +25,9 @@ then "make it happen"). It lives behind `?race` until the owner has played it; t
 - `src/sim/race/`: `track.ts` lays a track out from its row, `drive.ts` flies one ship a step, `world.ts` runs the
   race (`RaceWorld`, the same shape as the Duel's world: plain data, fixed steps, `checksum()`), `bot.ts` the bots.
   No Three.js, and only the `core/dmath.ts` maths, so a race steps the same on every engine (for step 6).
-- `src/render/race.ts`: the lane's marks, the ships, sparks and the camera. `src/race/app.ts`: the pick card, the
+- `src/render/race.ts`: the ships, sparks, the camera and the moments (a lens kick on a boost, a shake on a knock,
+  fireworks in the sky ahead at your finish). `src/render/racetrack.ts`: the track and the place round it (below).
+  `src/render/raceitems.ts`: the pods and what the items put on the lane. `src/race/app.ts`: the pick card, the
   HUD, the finish card and the pause card. `src/race/map.ts`: the small map. `src/styles/race.css`.
 - `src/sim/race/items.ts`: crates and the eight items. `src/race/icons.ts`: their marks.
 - `src/sim/race/room.ts`: an online room for two (`RaceRoom`), race after race. `src/race/net.ts`: the link to it.
@@ -52,6 +56,31 @@ Four tracks, each one idea:
 
 The tests also check that rock stands clear of the lane everywhere, and that strips, crates and fences sit on gentle
 lane and never in a warp; rings that would fall in a warp stand just past its exit gate.
+
+## Looks
+
+A lane in empty space has to read as a circuit, and the place round it as somewhere people came to watch.
+
+- **The lane** (`racetrack.ts` TrackMarks): one shader over the whole loop. Bright teal edge lines with a soft glow
+  either side, faint rumble chevrons just inside them leaning the way round, a thin cross line every 16 units for the
+  sense of speed, and a pulse of light that runs round the edges at 64 units a second, faster than any ship, every
+  220 units. Dark pylons stand along both edges every 14 units; their lamps flare white as the pulse runs by.
+- **The line**: a gantry of two lattice towers and a truss, a board under it with the track's name and the three
+  start lights (gold as they come on, teal at the go, as the HUD has them), a chequer band on the lane. Its light bar
+  flashes at the end of each of your laps; fireworks (teal, white and gold, never red) go up in the sky ahead of you at your finish.
+- **Checkpoints**: a segmented dark hoop round the lane, turning slowly, a teal light inside that flashes as you pass.
+- **The place** (`dress` in each track's row, Scenery): crowds of parked ships in stepped rows with cabin lights and
+  blinking nav lights (teal and steel blue), big haulers with running lights, the open game's sites and stations,
+  and holo panels (the track's name; a gold one before the hard part: the hairpin, the switchback, the gate, the
+  fences). None of it is solid; a test keeps it at least 25 units (panels), 40 (crowds) or 50 off the lane.
+- **Pods** (`raceitems.ts`): a dark emitter on the lane throwing up a column of light, a holographic cube turning in
+  it round a bright core. Taken, it breaks into light (shards, a flash, a ring); the emitter's rim charges round, and
+  the cube builds itself again from the bottom up, flickering. The slot ticks through the items like a reel and the
+  one you get lands with a small pop.
+- **Items in the world**: spiked mines with a red blink and a faint red ring for their reach; seekers a small dark dart
+  with a red light; a shield a teal bubble lit at its rim; a tow line a pulsing teal beam; webs gold, smoke grey.
+- **Speed**: the open game's dust streams past as speed streaks; the lens opens on a start boost, a mini boost, a
+  strip, a boost cell and a jump, and the view shakes a little on a knock (neither with reduced motion).
 
 ## The race
 

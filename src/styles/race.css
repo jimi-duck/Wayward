@@ -71,6 +71,13 @@
 .rc-ik { font: 400 12px/1.2 var(--font-mono); color: var(--ink-2); align-self: start; opacity: 0; }
 .rc-item.ready .rc-ik { opacity: 1; }
 .touch-ui .rc-item { display: none; }
+/* the roll ticks through the items like a reel, and the one you get lands with a small pop */
+@media (prefers-reduced-motion: no-preference) {
+  .rc-item.roll .rc-ii svg, .rc-ib svg { animation: rc-reel .08s linear; }
+  .rc-item.ready .rc-ii, #torp.on .rc-ib { animation: rc-pop .34s cubic-bezier(.2, 1.6, .4, 1); }
+}
+@keyframes rc-reel { 0% { transform: translateY(-7px); opacity: .4; } 60% { transform: none; opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes rc-pop { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
 
 /* in smoke: the edges of the view go grey */
 .rc-murk { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s; background: radial-gradient(ellipse at 50% 55%, rgba(var(--ink-rgb), 0) 30%, rgba(var(--ink-rgb), .22) 75%, rgba(var(--ink-rgb), .38)); }

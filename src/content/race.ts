@@ -1,4 +1,5 @@
 import type { PortStyle } from '../sim/site';
+import type { Prop } from './situations';
 import type { DuelShipId } from './duel';
 
 // ── Race: three laps of a short track, two pilots and bots ─────────────────
@@ -30,6 +31,14 @@ export interface RockDef { at: number; off: number; r: number }
  *  `r` units round where it stands, if `r` is given. */
 export interface PropDef { style: PortStyle; name: string; x: number; z: number; y?: number; rot: number; scale: number; r?: number }
 
+/** What stands round a track and only stands there (render/racetrack.ts Scenery), `off` units across from the centre
+ *  line at `at` (a share of the lap; negative off: left), `y` up, `turn` radians more, `scale` times its size. A crowd is
+ *  a block of parked ships watching, lamps on; a panel is a holo sign (`text`, `sub` under it, gold for a caution); a
+ *  site is one of the open game's (content/situations.ts), a station one of its ports (named by `text`). Keep it more
+ *  than 50 units off the lane: it isn't solid. */
+export type DressKind = 'crowd' | 'hauler' | 'panel' | Prop | PortStyle;
+export interface DressDef { kind: DressKind; at: number; off: number; y?: number; turn?: number; scale?: number; text?: string; sub?: string; tone?: 'teal' | 'gold' }
+
 export interface TrackDef {
   id: TrackId;
   name: string;
@@ -50,6 +59,7 @@ export interface TrackDef {
   crates: readonly number[];
   props?: readonly PropDef[];
   fences?: readonly FenceDef[];
+  dress?: readonly DressDef[];
 }
 
 /** The race's numbers. Speeds are world units a second (a ship is about 3 long); times are seconds. */
@@ -91,6 +101,8 @@ export const RACE = {
 export const ROOM = {
   /** Once one pilot in the lobby is ready, the race starts this long after even if the other isn't. */
   wait: 20,
+  /** Play now's open rooms (quick1 to quick8): the first with someone waiting, else the first empty. */
+  quick: 8,
   /** After the race ends, the finish stays on screen this long before the lobby. */
   after: 5,
   /** Bots a race can take, and the room's to begin with. */
@@ -258,6 +270,15 @@ export const TRACKS: readonly TrackDef[] = [
     crates: [0.11, 0.525, 0.79],
     // the audit dock stands in the infield, the hairpin round its arm
     props: [{ style: 'kellern', name: 'Kellern Audit Dock', x: 95, z: -122, y: -6, rot: 0.6, scale: 1.6 }],
+    // the dock's people come out to watch: berths of parked ships on the outside of the straights, a hauler or two
+    dress: [
+      { kind: 'crowd', at: 0.025, off: 60, scale: 1.2 }, { kind: 'crowd', at: 0.955, off: 62 }, { kind: 'crowd', at: 0.13, off: -70, y: -4 },
+      { kind: 'crowd', at: 0.6, off: 64, y: 2 },
+      { kind: 'panel', at: 0.07, off: 46, text: 'Kellern Ring', sub: 'Spectator berths open' },
+      { kind: 'panel', at: 0.445, off: -46, text: 'Hairpin', sub: 'Drift it', tone: 'gold' },
+      { kind: 'hauler', at: 0.2, off: 115, y: 10, scale: 1.4 }, { kind: 'hauler', at: 0.68, off: 125, y: -12 },
+      { kind: 'yard', at: 0.82, off: 95, y: -10, scale: 2 }, { kind: 'beacon', at: 0.36, off: -70, scale: 1.6 },
+    ],
   },
   {
     id: 'belt',
@@ -291,6 +312,15 @@ export const TRACKS: readonly TrackDef[] = [
       { at: 0.98, off: 52, r: 15 },
     ],
     crates: [0.1, 0.43, 0.72],
+    // a working belt: a rig and a seam being cut, a market station, miners parked on the rock to watch
+    dress: [
+      { kind: 'crowd', at: 0.02, off: 75 }, { kind: 'crowd', at: 0.7, off: 78, y: 4 },
+      { kind: 'panel', at: 0.15, off: -44, text: 'Drift Belt', sub: 'Rock close on both sides' },
+      { kind: 'panel', at: 0.46, off: 44, text: 'Switchback', sub: 'Drift or lose time', tone: 'gold' },
+      { kind: 'rig', at: 0.3, off: 90, y: -8, scale: 1.6 }, { kind: 'seam', at: 0.55, off: -90, y: -6, scale: 1.4 },
+      { kind: 'gutter', at: 0.9, off: -120, y: -10, scale: 1.2, text: 'Drift Belt Exchange' },
+      { kind: 'settlement', at: 0.42, off: 95, y: -14, scale: 1.3 },
+    ],
   },
   {
     id: 'gates',
@@ -319,6 +349,14 @@ export const TRACKS: readonly TrackDef[] = [
       { at: 0.78, off: -52, r: 13 },
     ],
     crates: [0.15, 0.49, 0.78],
+    // the old gates' keepers: a relay and a checkpoint, a wreck that didn't make the jump, crowds at the gate's mouth
+    dress: [
+      { kind: 'crowd', at: 0.02, off: 60 }, { kind: 'crowd', at: 0.52, off: 62 },
+      { kind: 'panel', at: 0.07, off: -46, text: 'Gate Loop', sub: 'Two old jump gates' },
+      { kind: 'panel', at: 0.2, off: 46, text: 'Hairpin, then the gate', sub: 'Fly through the ring', tone: 'gold' },
+      { kind: 'relay', at: 0.12, off: 85, y: -6, scale: 1.5 }, { kind: 'checkpoint', at: 0.6, off: 75, scale: 1.6 },
+      { kind: 'wreck', at: 0.8, off: 95, y: -10, scale: 1.5 }, { kind: 'hauler', at: 0.38, off: 130, y: 14, scale: 1.6 },
+    ],
   },
   {
     id: 'sentinel',
@@ -347,6 +385,15 @@ export const TRACKS: readonly TrackDef[] = [
     ],
     crates: [0.08, 0.385, 0.7],
     fences: [{ at: 0.16, period: 3, phase: 0 }, { at: 0.33, period: 2.5, phase: 1.2 }, { at: 0.86, period: 3.5, phase: 2 }],
+    // the wall's watchers: a holdfast station, a foundry, crowds by the fences
+    dress: [
+      { kind: 'crowd', at: 0.02, off: 60 }, { kind: 'crowd', at: 0.31, off: 64, y: 3 },
+      { kind: 'panel', at: 0.05, off: -46, text: 'Sentinel Run' },
+      { kind: 'panel', at: 0.12, off: 46, text: 'Fence ahead', sub: 'Take the dark side', tone: 'gold' },
+      { kind: 'holdfast', at: 0.28, off: -115, y: -10, scale: 1.2, text: 'Sentinel Watch' },
+      { kind: 'foundry', at: 0.55, off: 95, y: -8, scale: 1.4 }, { kind: 'beacon', at: 0.75, off: -75, scale: 1.6 },
+      { kind: 'hauler', at: 0.9, off: 125, y: 12, scale: 1.4 },
+    ],
   },
 ];
 
