@@ -5,11 +5,11 @@ import { artUrl } from './art';
 // ── the title's Online screen ─────────────────────────────────────────────
 // Two cards, Duel and Race, each with a live count; a pick opens two ways in, the two ways people meet: Play now (both
 // join at the same time) and Invite a friend (a link). The same for both modes. The Duel's own page (`?duel`, src/duel/app.ts) does the rest: these only
-// build its address. Race shows "Coming soon" until its first track is in (docs/ONLINE.md).
+// build its address; Race's page (`?race`, src/race/app.ts) the same (docs/ONLINE.md).
 
 export type OnlineMode = 'duel' | 'race';
-/** Whether a mode can be played yet: Race waits for its first track. */
-export const ONLINE_READY: Record<OnlineMode, boolean> = { duel: true, race: false };
+/** Whether a mode can be played yet (its card does nothing until it can). */
+export const ONLINE_READY: Record<OnlineMode, boolean> = { duel: true, race: true };
 
 /** Pilots in Duels right now (bots not counted), or null when the arena can't be reached. */
 export async function duelPilots(): Promise<number | null> {
@@ -39,16 +39,28 @@ export const duelPage = {
   own: (id: string): string => `?duel&b=${id}&enter&mode=duel`,
 };
 
+/** Race's pages: Play now finds an open race (someone waiting, else an empty one); a room of your own has a link for
+ *  the friend (`friend`, the plain room) and yours, which goes back to Online when you leave. */
+export const racePage = {
+  quick: (): string => '?race&quick&online',
+  own: (id: string): string => `?race&r=${id}&online`,
+  friend: (id: string): string => `?race&r=${id}`,
+};
+
 /**
- * An invite: a new duel's link goes out (the phone's share sheet, else the clipboard), then `go` takes you into it to
- * wait. The share is asked inside the press, where the browser still counts it as the player's. `said` shows a line.
+ * An invite: a new duel's or race room's link goes out (the phone's share sheet, else the clipboard), then `go` takes
+ * you into it to wait. The share is asked inside the press, where the browser still counts it as the player's. `said`
+ * shows a line.
  */
-export function invite(touch: boolean, go: (page: string) => void, said: (line: string) => void): void {
-  const id = newBattleId(), page = duelPage.own(id), url = `${location.origin}${location.pathname}${page}`;
+export function invite(mode: OnlineMode, touch: boolean, go: (page: string) => void, said: (line: string) => void): void {
+  const id = newBattleId();
+  const page = mode === 'race' ? racePage.own(id) : duelPage.own(id);
+  const url = `${location.origin}${location.pathname}${mode === 'race' ? racePage.friend(id) : page}`;
   const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
   if (nav.share && touch) {
-    // cancelled or sent, you go in either way: the duel's menu shares it again
-    void nav.share({ title: t('Wayward · Duel'), text: t('Fly against me'), url }).catch(() => undefined).finally(() => go(page));
+    // cancelled or sent, you go in either way: the duel's menu and the race's room share it again
+    const say = mode === 'race' ? { title: t('Wayward · Race'), text: t('Race me') } : { title: t('Wayward · Duel'), text: t('Fly against me') };
+    void nav.share({ ...say, url }).catch(() => undefined).finally(() => go(page));
     return;
   }
   const copied = navigator.clipboard?.writeText(url);

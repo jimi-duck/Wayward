@@ -1,0 +1,645 @@
+import {
+  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, type Material, Matrix4, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, Points, PointsMaterial, RepeatWrapping, RingGeometry, ShaderMaterial, Sprite, SpriteMaterial, SRGBColorSpace, type Texture, TorusGeometry, Vector3,
+} from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import type { Prop } from '../content/situations';
+import { FENCE, type DressDef } from '../content/race';
+import { t as tr } from '../i18n';
+import { fenceSide, place, type Track, type TrackFence } from '../sim/race/track';
+import { hex } from '../ui/palette';
+import { buildLane, materials, strut, truss } from './breakout';
+import { Kit, seeded } from './kit';
+import { haulerModel } from './monuments';
+import { Sentinel, sentinelAt, SENTINEL_LINK_Y } from './sentinel';
+import { BUILD } from './site';
+import { animateStation, buildStation } from './stations';
+
+// ── the race track, drawn ─────────────────────────────────────────────────
+// What makes a lane in empty space read as a circuit (docs/RACE.md "Looks"): a lit lane with a pulse of light running
+// round its edges faster than any ship, rumble chevrons inside the edges pointing the way, pylons along both edges whose
+// lamps the pulse lights as it passes; hoops at the checkpoints, a gantry over the line with the lights and the track's
+// name; gold chevron boards on the outside of the bends (caution); and the place round it: stations, rigs, spectator
+// ships parked in loose rows with their lamps on (content/race.ts `dress`). Nothing on the track is red: red is a hit.
+
+const col = (name: string, k = 1): Color => new Color(hex(name)).multiplyScalar(k);
+/** Past 1 for the bloom: the lane's lights are information (teal), the bends' boards caution (gold). */
+export const TEAL = col('teal', 1.6);
+export const GOLD = col('caution', 1.5);
+/** The Sentinel fences' beams: caution, like the Duel's fence. */
+const FENCE_RGB = col('caution', 2.2);
+/** The pulse round the lane: speed (units a second, ships top out near 45) and the gap between pulses. */
+const PULSE = { speed: 64, gap: 220, width: 5 } as const;
+
+const additive = (color: Color, extra: Partial<MeshBasicMaterial> = {}): MeshBasicMaterial =>
+  Object.assign(new MeshBasicMaterial({ color, blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }), extra);
+
+/** A chevron on a transparent ground, for the bends' boards and the strips. */
+export function chevronTexture(rows: number): Texture {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128 * rows;
+  const g = c.getContext('2d')!;
+  // a soft glow round a bright core, so it reads as light on the lane, not paint
+  for (const [blur, alpha] of [[14, 0.45], [0, 0.9]] as const) {
+    g.shadowColor = '#ffffff'; g.shadowBlur = blur;
+    g.fillStyle = `rgba(255,255,255,${alpha})`;
+    for (let r = 0; r < rows; r++) {
+      const y = r * 128;
+      g.beginPath();
+      g.moveTo(26, y + 98); g.lineTo(64, y + 42); g.lineTo(102, y + 98); g.lineTo(86, y + 98); g.lineTo(64, y + 68); g.lineTo(42, y + 98);
+      g.closePath(); g.fill();
+    }
+  }
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  tex.wrapS = tex.wrapT = RepeatWrapping;
+  return tex;
+}
+
+/** The lane, one strip round the loop: across (units, right +), the half width, the distance along. */
+function laneGeometry(t: Track, pad: number): BufferGeometry {
+  const n = t.n, step = t.len / n, pos = new Float32Array((n + 1) * 6), lane = new Float32Array((n + 1) * 6), idx: number[] = [];
+  for (let k = 0; k <= n; k++) {
+    const i = k % n, h = t.half[i]!, a = place(t, i, -h - pad), b = place(t, i, h + pad);
+    pos.set([a.x, -0.7, a.z, b.x, -0.7, b.z], k * 6);
+    lane.set([-h - pad, h, k * step, h + pad, h, k * step], k * 6);
+    // no lane through a warp
+    if (k < n && !t.warp[i] && !t.warp[(i + 1) % n]) { const o = k * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(pos, 3));
+  g.setAttribute('aLane', new BufferAttribute(lane, 3));
+  g.setIndex(idx);
+  return g;
+}
+
+/** The lane's light: edge lines and their glow, rumble chevrons inside the edges, a faint cross line every 16 units,
+ *  and the pulse running round. Additive, so it lies on whatever is under it like light on glass. */
+function laneMaterial(): ShaderMaterial {
+  return new ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uTeal: { value: TEAL.clone() } },
+    vertexShader: /* glsl */ `
+      attribute vec3 aLane;
+      varying vec3 vLane;
+      void main() {
+        vLane = aLane;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uTeal;
+      varying vec3 vLane;
+      void main() {
+        float e = vLane.y - abs(vLane.x);       // inside the edge (units); below 0 outside
+        float d = vLane.z;
+        float aa = fwidth(d) + 0.001;
+        float inside = smoothstep(-0.05, 0.05, e);
+        float line = exp(-abs(e) * 3.4) * 0.5;
+        float glow = e > 0.0 ? exp(-e / 2.2) * 0.14 : exp(e / 1.2) * 0.14;
+        // rumble chevrons just inside each edge, leaning the way round
+        float band = inside * (1.0 - smoothstep(0.7, 1.0, e));
+        float c = fract((d + e * 0.9) / 2.4);
+        float chev = band * smoothstep(0.5 - aa * 0.3, 0.5 + aa * 0.3, c) * 0.08 * clamp(1.4 - aa * 0.6, 0.0, 1.0);
+        // a thin cross line every 16 units (it reads the speed), gone where it would shimmer
+        float m = abs(fract(d / 16.0) - 0.5) * 16.0;
+        float cross = inside * (1.0 - smoothstep(0.0, 0.16 + aa, m)) * 0.03 * clamp(1.5 - aa, 0.0, 1.0);
+        // the pulse: a band of light running round the edges
+        float w = fract((d - uTime * ${PULSE.speed.toFixed(1)}) / ${PULSE.gap.toFixed(1)}) * ${PULSE.gap.toFixed(1)};
+        float q = (w - ${(PULSE.gap / 2).toFixed(1)}) / ${PULSE.width.toFixed(1)}, p = exp(-q * q); // a product: pow of a negative is NaN on a GPU
+        float pulse = p * exp(-abs(e) * 0.8) * 0.9 + p * inside * 0.035;
+        float k = line + glow + chev + cross + pulse + inside * 0.006;
+        gl_FragColor = vec4(uTeal * k, 1.0);
+      }`,
+    blending: AdditiveBlending, transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false,
+  });
+}
+
+/** How lit the pulse leaves a point `d` units round the lap at time `time` (0 to 1), as the lane shader has it. */
+function pulseAt(d: number, time: number): number {
+  const w = (((d - time * PULSE.speed) / PULSE.gap) % 1 + 1) % 1 * PULSE.gap;
+  return Math.exp(-(((w - PULSE.gap / 2) / PULSE.width) ** 2));
+}
+
+/** A pylon: a dark tapered post with a fin, its lamp on top (lamp drawn as a point). */
+function pylonGeometry(): BufferGeometry {
+  const post = new CylinderGeometry(0.16, 0.32, 1.9, 6).translate(0, -0.3, 0);
+  const fin = new BoxGeometry(0.08, 1.1, 0.7).translate(0, -0.1, 0);
+  const cap = new CylinderGeometry(0.26, 0.2, 0.18, 6).translate(0, 0.72, 0);
+  return mergeGeometries([post.toNonIndexed(), fin.toNonIndexed(), cap.toNonIndexed()])!;
+}
+
+/** The marks that make the lane: the lit lane, pylons, boards, hoops, the line and the strips. Built once. */
+export class TrackMarks {
+  readonly root = new Group();
+  private readonly lane: ShaderMaterial;
+  private readonly stripTex = chevronTexture(1);
+  private readonly stripMats: MeshBasicMaterial[] = [];
+  private readonly hoops: Array<{ frame: Group; light: MeshBasicMaterial; base: number; flash: number }> = [];
+  private readonly lamps: Points;
+  private readonly lampAt: Float32Array;
+  private readonly lampBase = TEAL.clone().multiplyScalar(0.55);
+  private readonly lampHot = new Color(1.6, 3.2, 3.2);
+  private time = 0;
+
+  constructor(private readonly track: Track, glow: Texture) {
+    const t = track, step = t.len / t.n;
+    this.lane = laneMaterial();
+    const laneMesh = new Mesh(laneGeometry(t, 3), this.lane);
+    laneMesh.frustumCulled = false;
+    this.root.add(laneMesh);
+    // pylons each side every 14 units, a lamp on each that the pulse lights
+    const every = Math.max(1, Math.round(14 / step)), spots: Array<{ x: number; z: number; d: number; h: number }> = [];
+    for (let i = 0; i < t.n; i += every) {
+      if (t.warp[i]) continue;
+      for (const s of [-1, 1]) { const p = place(t, i, s * (t.half[i]! + 1.1)); spots.push({ x: p.x, z: p.z, d: i * step, h: Math.atan2(-t.tz[i]!, t.tx[i]!) }); }
+    }
+    const pylons = new InstancedMesh(pylonGeometry(), materials().dark!, spots.length);
+    const o = new Object3D(), lp = new Float32Array(spots.length * 3), lc = new Float32Array(spots.length * 3);
+    this.lampAt = new Float32Array(spots.length);
+    spots.forEach((sp, k) => {
+      o.position.set(sp.x, -0.2, sp.z); o.rotation.set(0, sp.h, 0); o.updateMatrix();
+      pylons.setMatrixAt(k, o.matrix);
+      lp.set([sp.x, 0.72, sp.z], k * 3);
+      this.lampAt[k] = sp.d;
+    });
+    pylons.frustumCulled = false;
+    this.root.add(pylons);
+    const lg = new BufferGeometry();
+    lg.setAttribute('position', new BufferAttribute(lp, 3));
+    lg.setAttribute('color', new BufferAttribute(lc, 3));
+    this.lamps = new Points(lg, new PointsMaterial({ map: glow, size: 1.5, sizeAttenuation: true, vertexColors: true, blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
+    this.lamps.frustumCulled = false;
+    this.root.add(this.lamps);
+    // the bends' boards: gold chevrons standing on the outside, facing the racer, pointing the way the lane turns
+    const board = additive(GOLD, { map: chevronTexture(1), side: DoubleSide });
+    const boardGeo = new PlaneGeometry(3.2, 3.2);
+    const boards: Matrix4[] = [];
+    const stepB = Math.max(1, Math.round(9 / step));
+    for (let i = 0; i < t.n; i += stepB) {
+      const b = t.bend[i]!;
+      if (Math.abs(b) < 1 / 48) continue;
+      const out = b > 0 ? -1 : 1; // a right-hander's outside is on the left
+      const p = place(t, i, out * (t.half[i]! + 3.4));
+      o.position.set(p.x, 1.3, p.z);
+      o.rotation.set(0, 0, 0);
+      o.lookAt(p.x - t.tx[i]!, 1.3, p.z - t.tz[i]!);
+      o.rotateZ(b > 0 ? -Math.PI / 2 : Math.PI / 2);
+      o.updateMatrix();
+      boards.push(o.matrix.clone());
+    }
+    if (boards.length) {
+      const m = new InstancedMesh(boardGeo, board, boards.length);
+      boards.forEach((mm, k) => m.setMatrixAt(k, mm));
+      m.frustumCulled = false;
+      this.root.add(m);
+    }
+    // the hoops: a segmented frame round the lane at each checkpoint, lit inside; the line has the gantry instead
+    t.rings.forEach((ri, k) => {
+      if (k === 0) return;
+      const r = t.half[ri]! + 3.5, g = new Group();
+      const segs = 10, arc = (Math.PI * 2) / segs;
+      const parts: BufferGeometry[] = [];
+      for (let s = 0; s < segs; s++) parts.push(new TorusGeometry(r, 0.42, 6, 8, arc * 0.8).rotateZ(s * arc).toNonIndexed());
+      for (let s = 0; s < segs; s++) {
+        const a = (s + 0.9) * arc;
+        parts.push(new BoxGeometry(0.5, 1.3, 1.3).rotateZ(a).translate(Math.cos(a) * r, Math.sin(a) * r, 0).toNonIndexed());
+      }
+      const frame = new Group();
+      frame.add(new Mesh(mergeGeometries(parts)!, materials().hull!));
+      const light = additive(TEAL.clone().multiplyScalar(0.5));
+      const inner = new Mesh(new TorusGeometry(r - 0.5, 0.09, 4, 96), light);
+      g.add(frame, inner);
+      g.position.set(t.x[ri]!, 0, t.z[ri]!);
+      g.lookAt(t.x[ri]! + t.tx[ri]!, 0, t.z[ri]! + t.tz[ri]!);
+      this.root.add(g);
+      this.hoops.push({ frame, light, base: 0.5, flash: 0 });
+    });
+    // boost strips: teal chevrons on the lane that run forward, a light bar down each side
+    for (const sp of t.strips) {
+      const mat = additive(TEAL.clone().multiplyScalar(0.8), { map: this.stripTex.clone(), side: DoubleSide });
+      const len = ((sp.i1 - sp.i0 + t.n) % t.n) * step;
+      mat.map!.repeat.set(1, Math.max(1, Math.round(len / sp.w)));
+      this.stripMats.push(mat);
+      const n = ((sp.i1 - sp.i0 + t.n) % t.n) + 1, pos = new Float32Array(n * 6), uv = new Float32Array(n * 4), idx: number[] = [];
+      const rails: number[] = [];
+      for (let k = 0; k < n; k++) {
+        const i = (sp.i0 + k) % t.n, a = place(t, i, sp.off - sp.w / 2), b = place(t, i, sp.off + sp.w / 2);
+        pos.set([a.x, -0.55, a.z, b.x, -0.55, b.z], k * 6);
+        uv.set([0, k / (n - 1), 1, k / (n - 1)], k * 4); // v grows forward: the chevrons point and run the way round
+        if (k < n - 1) { const oo = k * 2; idx.push(oo, oo + 1, oo + 2, oo + 1, oo + 3, oo + 2); }
+        if (k % 2 === 0) rails.push(a.x, -0.4, a.z, b.x, -0.4, b.z);
+      }
+      const g = new BufferGeometry();
+      g.setAttribute('position', new BufferAttribute(pos, 3));
+      g.setAttribute('uv', new BufferAttribute(uv, 2));
+      g.setIndex(idx);
+      this.root.add(new Mesh(g, mat));
+      const rg = new BufferGeometry();
+      rg.setAttribute('position', new BufferAttribute(new Float32Array(rails), 3));
+      this.root.add(new Points(rg, new PointsMaterial({ map: glow, color: TEAL.clone().multiplyScalar(1.1), size: 0.9, sizeAttenuation: true, blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false })));
+    }
+  }
+
+  /** This device's ship went through checkpoint `k` (1 on: the line has the gantry). */
+  passed(k: number): void {
+    const h = this.hoops[k - 1];
+    if (h) h.flash = 1;
+  }
+
+  update(dt: number): void {
+    this.time += dt;
+    this.lane.uniforms.uTime!.value = this.time;
+    for (const m of this.stripMats) if (m.map) m.map.offset.y = -(this.time * 1.6) % 1;
+    // the pylons' lamps: a steady teal, white-hot as the pulse runs by
+    const c = this.lamps.geometry.getAttribute('color') as BufferAttribute, a = c.array as Float32Array;
+    for (let k = 0; k < this.lampAt.length; k++) {
+      const p = pulseAt(this.lampAt[k]!, this.time);
+      a[k * 3] = this.lampBase.r + (this.lampHot.r - this.lampBase.r) * p;
+      a[k * 3 + 1] = this.lampBase.g + (this.lampHot.g - this.lampBase.g) * p;
+      a[k * 3 + 2] = this.lampBase.b + (this.lampHot.b - this.lampBase.b) * p;
+    }
+    c.needsUpdate = true;
+    for (const h of this.hoops) {
+      h.flash = Math.max(0, h.flash - dt * 1.6);
+      h.frame.rotation.z += dt * 0.12;
+      h.light.color.copy(TEAL).multiplyScalar(h.base + 1.6 * h.flash);
+    }
+  }
+}
+
+// ── the gantry over the line ──────────────────────────────────────────────
+
+/** A holo panel: the text in clean caps on a dark teal glass, a hairline rim. `sub` small under it; `high` puts the
+ *  text in the top half and leaves the rest dark (the gantry's lights hang there). */
+function panelTexture(text: string, sub: string, tone: 'teal' | 'gold' = 'teal', high = false): Texture {
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 256;
+  const g = c.getContext('2d')!;
+  const ink = tone === 'gold' ? 'rgba(236, 200, 120, 0.98)' : 'rgba(205, 240, 244, 0.98)';
+  const rim = tone === 'gold' ? 'rgba(226, 180, 80, 0.75)' : 'rgba(120, 210, 220, 0.7)';
+  g.fillStyle = 'rgba(4, 16, 20, 0.82)';
+  g.fillRect(0, 0, 1024, 256);
+  g.strokeStyle = rim; g.lineWidth = 4;
+  g.strokeRect(6, 6, 1012, 244);
+  g.fillStyle = rim;
+  g.fillRect(6, 6, 1012, 10);
+  g.fillStyle = ink;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '600 112px "Barlow Condensed", "Barlow", sans-serif';
+  const letters = text.toUpperCase().split('').join(String.fromCharCode(8202));
+  g.fillText(letters, 512, high ? 78 : sub ? 118 : 132, 960);
+  if (sub) {
+    g.font = '500 44px "Barlow Condensed", "Barlow", sans-serif';
+    g.fillStyle = rim;
+    g.fillText(sub.toUpperCase(), 512, 206, 940);
+  }
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/** A chequer band across the lane at the line: white and teal squares, faint. */
+function chequerTexture(): Texture {
+  // two squares along the lane (u), eight across it (v), repeated across
+  const c = document.createElement('canvas');
+  c.width = 16; c.height = 64;
+  const g = c.getContext('2d')!;
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 2; x++) { g.fillStyle = (x + y) % 2 ? '#ffffff' : '#1c3c40'; g.fillRect(x * 8, y * 8, 8, 8); }
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  tex.wrapT = RepeatWrapping;
+  tex.magFilter = 1003; // NearestFilter
+  return tex;
+}
+
+/**
+ * The start gantry: two lattice towers either side of the line, a truss across the top with the three start lights
+ * (gold as they come on, all teal at the go, like the HUD's) and a holo panel with the track's name facing the grid, a
+ * chequer band on the lane under it. Lit white for a moment at the finish of a lap; fireworks over it at the end.
+ */
+export class Gantry {
+  readonly root = new Group();
+  /** Where it stands and how high the truss is, for the fireworks. */
+  readonly at = new Vector3();
+  readonly height: number;
+  private readonly lights: MeshBasicMaterial[] = [];
+  private readonly beam: MeshBasicMaterial;
+  private flash = 0;
+
+  constructor(track: Track, glow: Texture) {
+    const i = track.rings[0]!, h = track.half[i]! + 4.5, H = 13;
+    this.height = H;
+    const k = new Kit(), rnd = seeded(track.def.seed);
+    for (const s of [-1, 1]) {
+      const z = s * h;
+      truss(k, [0, -8, z], [0, H + 1.5, z], 1.6, 9, 3);
+      k.box('dark', [2.4, 1.2, 2.4], [0, -8.4, z]);
+      k.box('hull', [2.2, 0.6, 2.2], [0, H + 1.9, z]);
+      strut(k, 'dark', [0, H + 2.2, z], [0, H + 5.4, z], 0.08, 4);
+      k.box('lamp', [0.3, 0.3, 0.3], [0, H + 5.6, z]);
+    }
+    truss(k, [0, H, -h], [0, H, h], 1.3, 12, 4);
+    k.box('hull', [1.4, 0.5, h * 1.34], [0, H - 1.0, 0]);
+    k.greebles('dark', rnd, -0.6, 0.6, -h * 0.9, h * 0.9, H + 0.9, 14, 0.5);
+    const body = k.build(materials(), 0.3);
+    // the panel: the track's name toward the grid, and on its back the same for those who've passed
+    const name = tr(track.def.name);
+    // the name in the panel's top half, the lights in front of its bottom half: a scoreboard under the truss
+    const ph = h * 0.36, pc = H - 1.1 - ph / 2;
+    const g = new Group();
+    g.add(body);
+    for (const s of [-1, 1]) {
+      const panelMat = new MeshBasicMaterial({ map: panelTexture(name, '', 'teal', s < 0), transparent: true, toneMapped: false, depthWrite: false });
+      panelMat.color.setScalar(1.25);
+      const panel = new Mesh(new PlaneGeometry(h * 1.3, ph), panelMat);
+      panel.position.set(s * 0.7, pc, 0);
+      panel.rotation.y = s * Math.PI / 2;
+      g.add(panel);
+    }
+    // the three start lights hang under the truss
+    for (let j = 0; j < 3; j++) {
+      const m = new MeshBasicMaterial({ color: new Color(0.06, 0.07, 0.08), toneMapped: false });
+      this.lights.push(m);
+      const lamp = new Mesh(new BoxGeometry(0.5, 1.7, 1.7), m);
+      lamp.rotation.x = Math.PI / 4;
+      lamp.position.set(-1.1, pc - ph * 0.22, (j - 1) * 3.4);
+      g.add(lamp);
+    }
+    // a light bar along the truss, both faces
+    this.beam = additive(TEAL.clone().multiplyScalar(0.35), { side: DoubleSide });
+    const band = new Mesh(new PlaneGeometry(h * 2, 0.5), this.beam);
+    band.rotation.y = -Math.PI / 2;
+    band.position.set(0, H - 0.75, 0);
+    g.add(band);
+    const halo = new Sprite(new SpriteMaterial({ map: glow, color: TEAL.clone().multiplyScalar(0.4), transparent: true, blending: AdditiveBlending, depthWrite: false, opacity: 0.35 }));
+    halo.scale.setScalar(h * 2.2);
+    halo.position.set(0, H, 0);
+    g.add(halo);
+    // the chequer across the lane, a band two units deep
+    const cq = new MeshBasicMaterial({ map: chequerTexture(), transparent: true, opacity: 0.45, blending: AdditiveBlending, depthWrite: false, toneMapped: false, side: DoubleSide });
+    cq.map!.repeat.set(1, Math.max(1, Math.round(track.half[i]! / 4)));
+    const strip = new Mesh(new PlaneGeometry(2.4, track.half[i]! * 2), cq);
+    strip.rotation.x = -Math.PI / 2;
+    strip.position.set(0, -0.62, 0);
+    g.add(strip);
+    // the holder's +X is the lane's way, +Z its right (place: right = (-tz, tx))
+    g.position.set(track.x[i]!, 0, track.z[i]!);
+    g.rotation.y = Math.atan2(-track.tz[i]!, track.tx[i]!);
+    this.at.set(track.x[i]!, 0, track.z[i]!);
+    this.root.add(g);
+  }
+
+  /** The lights as the HUD shows them: how many are lit, and whether it's the go. */
+  setLights(lit: number, go: boolean): void {
+    this.lights.forEach((m, j) => {
+      if (go) m.color.copy(TEAL).multiplyScalar(1.6);
+      else if (j < lit) m.color.copy(GOLD).multiplyScalar(1.4);
+      else m.color.setRGB(0.06, 0.07, 0.08);
+    });
+  }
+
+  /** A lap done, or the line crossed at the end: the light bar under the truss flashes. */
+  hit(): void { this.flash = 1; }
+
+  update(dt: number): void {
+    this.flash = Math.max(0, this.flash - dt * 1.4);
+    this.beam.color.copy(TEAL).multiplyScalar(0.35 + 1.4 * this.flash);
+  }
+}
+
+// ── the place round the track ─────────────────────────────────────────────
+
+const SITE_KINDS: readonly Prop[] = ['settlement', 'relay', 'wreck', 'beacon', 'checkpoint', 'yard', 'foundry', 'seam', 'rig'];
+
+/** A small ship parked to watch: a hull, two pods; instanced, so a crowd costs a draw. */
+function watcherGeometry(): BufferGeometry {
+  const hull = new BoxGeometry(3.2, 0.7, 1.1);
+  const bridge = new BoxGeometry(0.9, 0.5, 0.7).translate(0.9, 0.5, 0);
+  const pods = [-1, 1].map((s) => new CylinderGeometry(0.32, 0.32, 1.6, 6).rotateZ(Math.PI / 2).translate(-0.9, -0.1, s * 0.85));
+  return mergeGeometries([hull.toNonIndexed(), bridge.toNonIndexed(), ...pods.map((p) => p.toNonIndexed())])!;
+}
+
+/** The lamps a crowd shows: warm cabin lights, and nav lights (teal and the player's blue, never red) that blink. */
+interface Blinker { k: number; beat: number; rate: number; base: Color }
+
+/** Everything that stands round the track and only stands there (content/race.ts `dress`): sites from the open game,
+ *  its stations, big haulers, crowds of parked ships and holo panels. Never solid: it stands well off the lane. */
+export class Scenery {
+  readonly root = new Group();
+  private readonly stations: Group[] = [];
+  private lamps: Points | null = null;
+  private readonly blink: Blinker[] = [];
+  private readonly panels: Array<{ mat: MeshBasicMaterial; beat: number }> = [];
+  private time = 0;
+
+  constructor(track: Track, glow: Texture) {
+    const list = track.def.dress ?? [];
+    const rnd = seeded(track.def.seed ^ 0x5ce4);
+    const crowd: Matrix4[] = [];
+    const lampPos: number[] = [];
+    const lampCol: number[] = [];
+    const o = new Object3D();
+    const warm = new Color(2.4, 1.8, 1.1), teal = TEAL.clone().multiplyScalar(1.2), blue = col('blue', 1.8);
+    for (const d of list) {
+      const i = Math.round(d.at * track.n) % track.n;
+      const p = place(track, i, d.off);
+      const face = Math.atan2(-track.tz[i]!, track.tx[i]!) + (d.turn ?? 0);
+      const y = d.y ?? 0, sc = d.scale ?? 1;
+      if (d.kind === 'crowd') {
+        // a loose block of parked ships facing the lane, rows stepped up like a stand, lamps on
+        const rows = 3, per = Math.max(3, Math.round(6 * sc));
+        for (let r = 0; r < rows; r++) for (let c = 0; c < per; c++) {
+          if (rnd() < 0.15) continue;
+          const along = (c - (per - 1) / 2) * 6.5 + (rnd() - 0.5) * 2, out = r * 6 + (rnd() - 0.5) * 1.5;
+          const side = Math.sign(d.off) || 1;
+          const q = place(track, i + Math.round(along / (track.len / track.n)), d.off + side * out);
+          o.position.set(q.x, y + r * 2.2 + (rnd() - 0.5) * 0.6, q.z);
+          // nose toward the lane (the hull's nose is +X), a little each way
+          o.rotation.set(0, Math.atan2(side * track.tx[i]!, side * track.tz[i]!) + (rnd() - 0.5) * 0.5, 0);
+          o.scale.setScalar(0.9 + rnd() * 0.5);
+          o.updateMatrix();
+          crowd.push(o.matrix.clone());
+          // a cabin light and a nav light
+          const cab = new Vector3(0.9, 0.55, 0).applyMatrix4(o.matrix), nav = new Vector3(-1.6, 0.4, 0).applyMatrix4(o.matrix);
+          lampPos.push(cab.x, cab.y, cab.z, nav.x, nav.y, nav.z);
+          lampCol.push(warm.r, warm.g, warm.b, 0, 0, 0);
+          this.blink.push({ k: lampPos.length / 3 - 1, beat: rnd() * 6, rate: 1.2 + rnd() * 1.4, base: rnd() < 0.6 ? teal : blue });
+        }
+      } else if (d.kind === 'hauler') {
+        const g = haulerModel();
+        g.scale.setScalar(34 * sc);
+        g.position.set(p.x, y, p.z);
+        g.rotation.y = face;
+        this.root.add(g);
+        // its running lights, so it reads as a ship with people aboard and not a block
+        g.updateMatrix();
+        for (const x of [-0.5, 0, 0.45]) {
+          const v = new Vector3(x, 0.1, 0).applyMatrix4(g.matrix);
+          lampPos.push(v.x, v.y, v.z); lampCol.push(0, 0, 0);
+          this.blink.push({ k: lampPos.length / 3 - 1, beat: rnd() * 6, rate: 0.8 + rnd(), base: teal });
+        }
+      } else if (d.kind === 'panel') {
+        const mat = new MeshBasicMaterial({ map: panelTexture(tr(d.text ?? track.def.name), d.sub ? tr(d.sub) : '', d.tone ?? 'teal'), transparent: true, toneMapped: false, side: DoubleSide, depthWrite: false });
+        mat.color.setScalar(1.15);
+        const g = new Group();
+        const w = 16 * sc, panel = new Mesh(new PlaneGeometry(w, w / 4), mat);
+        panel.position.y = w / 8 + 2;
+        const k = new Kit();
+        strut(k, 'dark', [-w * 0.3, -12, 0], [-w * 0.3, 2, 0], 0.25, 5);
+        strut(k, 'dark', [w * 0.3, -12, 0], [w * 0.3, 2, 0], 0.25, 5);
+        k.box('hull', [w * 1.04, 0.5, 0.5], [0, 2, 0]);
+        k.box('lamp', [0.4, 0.4, 0.4], [-w * 0.52, 2, 0]);
+        k.box('lamp', [0.4, 0.4, 0.4], [w * 0.52, 2, 0]);
+        g.add(k.build(materials(), 0.2), panel);
+        g.position.set(p.x, y, p.z);
+        // it faces the racers coming down the lane, turned a little toward the middle of it (a plane faces +Z)
+        const side = Math.sign(d.off) || 1, nx = -track.tx[i]! + side * track.tz[i]! * 0.6, nz = -track.tz[i]! - side * track.tx[i]! * 0.6;
+        g.rotation.y = Math.atan2(nx, nz) + (d.turn ?? 0);
+        this.root.add(g);
+        this.panels.push({ mat, beat: rnd() * 10 });
+      } else if ((SITE_KINDS as readonly string[]).includes(d.kind)) {
+        const g = BUILD[d.kind as Prop]().clone();
+        g.scale.setScalar(sc);
+        g.position.set(p.x, y, p.z);
+        g.rotation.y = face;
+        this.root.add(g);
+      } else {
+        const g = buildStation(d.kind as 'frontier' | 'kellern' | 'gutter' | 'holdfast' | 'guild', d.text ? tr(d.text) : '');
+        g.scale.setScalar(sc);
+        g.position.set(p.x, y, p.z);
+        g.rotation.y = face;
+        this.stations.push(g);
+        this.root.add(g);
+      }
+    }
+    if (crowd.length) {
+      const mats: Material = materials().hull!;
+      const m = new InstancedMesh(watcherGeometry(), mats, crowd.length);
+      crowd.forEach((mm, k) => m.setMatrixAt(k, mm));
+      m.frustumCulled = false;
+      this.root.add(m);
+    }
+    if (lampPos.length) {
+      const g = new BufferGeometry();
+      g.setAttribute('position', new BufferAttribute(new Float32Array(lampPos), 3));
+      g.setAttribute('color', new BufferAttribute(new Float32Array(lampCol), 3));
+      const lamps = new Points(g, new PointsMaterial({ map: glow, size: 1.3, sizeAttenuation: true, vertexColors: true, blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
+      lamps.frustumCulled = false;
+      this.root.add(lamps);
+      this.lamps = lamps;
+    }
+  }
+
+  update(dt: number): void {
+    this.time += dt;
+    for (const g of this.stations) animateStation(g, this.time, dt);
+    if (this.lamps) {
+      const c = this.lamps.geometry.getAttribute('color') as BufferAttribute, a = c.array as Float32Array;
+      for (const b of this.blink) {
+        const on = Math.sin(this.time * b.rate * Math.PI * 2 + b.beat) > 0.55 ? 1 : 0.12;
+        a[b.k * 3] = b.base.r * on; a[b.k * 3 + 1] = b.base.g * on; a[b.k * 3 + 2] = b.base.b * on;
+      }
+      c.needsUpdate = true;
+    }
+    // holo panels: steady, a faint flicker now and then
+    for (const p of this.panels) p.mat.opacity = Math.sin(this.time * 0.7 + p.beat) > 0.985 ? 0.55 : 1;
+  }
+}
+
+// ── the warps' gates and the Sentinel fences ──────────────────────────────
+
+/** A jump gate at each end of a warp: the game's ring standing across the lane, a turning skin in its throat and a soft
+ *  glow, so it reads from down the lane. Flares when a ship goes through. */
+export class GateMarks {
+  readonly root = new Group();
+  private readonly skins: Mesh[] = [];
+  private readonly mat = additive(TEAL.clone().multiplyScalar(0.55), { side: DoubleSide, opacity: 0.5 });
+  private flare = 0;
+  private t = 0;
+
+  constructor(track: Track, glow: Texture) {
+    for (const w of track.warps) for (const i of [w.i0, w.i1]) {
+      const r = track.half[i]! + 2.5, g = new Group();
+      const ring = buildLane();
+      ring.scale.setScalar((r * 1.12) / 17.2);
+      ring.rotation.z = -Math.PI / 2;
+      const skin = new Mesh(new RingGeometry(0.4, r * 1.02, 48, 2).rotateY(Math.PI / 2), this.mat);
+      skin.renderOrder = 2;
+      this.skins.push(skin);
+      const halo = new Sprite(new SpriteMaterial({ map: glow, color: TEAL.clone().multiplyScalar(0.6), transparent: true, blending: AdditiveBlending, depthWrite: false, opacity: 0.4 }));
+      halo.scale.setScalar(r * 3.4);
+      g.add(ring, skin, halo);
+      // across the lane, facing along it (the exit faces the way out)
+      g.position.set(track.x[i]!, 0, track.z[i]!);
+      g.rotation.y = Math.atan2(-track.tz[i]!, track.tx[i]!);
+      this.root.add(g);
+    }
+  }
+
+  hit(): void { this.flare = 0.6; }
+
+  update(dt: number): void {
+    this.t += dt;
+    this.flare = Math.max(0, this.flare - dt);
+    for (const sk of this.skins) sk.rotation.x = this.t * 0.8;
+    this.mat.opacity = 0.42 + 0.08 * Math.sin(this.t * 1.6) + this.flare * 0.6;
+  }
+}
+
+/** A Sentinel fence across half the lane: a Sentinel at each edge and amber beams from the edge to the middle on the side
+ *  it blocks. The beams blink in the last moment before it changes sides. */
+export class FenceMarks {
+  readonly root = new Group();
+  private readonly beams: Array<{ f: TrackFence; left: Group; right: Group; mat: MeshBasicMaterial; sheet: MeshBasicMaterial }> = [];
+  private readonly towers: Sentinel[] = [];
+
+  constructor(track: Track) {
+    for (const f of track.fences) {
+      const i = f.i, h = track.half[i]! + 1.5, mat = additive(FENCE_RGB.clone());
+      // a faint wash between the beams, so the shut half reads as a wall from down the lane
+      const sheet = additive(FENCE_RGB.clone().multiplyScalar(0.1), { side: DoubleSide });
+      const across = Math.atan2(-track.tz[i]!, track.tx[i]!);
+      for (const side of [-1, 1]) {
+        const s = sentinelAt('locked');
+        s.root.scale.setScalar(0.32);
+        const p = place(track, i, side * (h + 1));
+        s.root.position.set(p.x, -SENTINEL_LINK_Y * 0.32, p.z);
+        s.root.rotation.y = across + (side < 0 ? -Math.PI / 2 : Math.PI / 2);
+        this.towers.push(s);
+        this.root.add(s.root);
+      }
+      // each half: three beams from the edge to the centre line, across the lane (the holder's +Z is the lane's right)
+      const half = (side: number): Group => {
+        const holder = new Group();
+        for (const y of [-0.6, 0.4, 1.4]) {
+          const beam = new Mesh(new CylinderGeometry(0.07, 0.07, h, 5, 1, true), mat);
+          beam.rotation.x = Math.PI / 2;
+          beam.position.set(0, y, side * h / 2);
+          holder.add(beam);
+        }
+        const wash = new Mesh(new PlaneGeometry(h, 2.4).rotateY(Math.PI / 2), sheet);
+        wash.position.set(0, 0.4, side * h / 2);
+        holder.add(wash);
+        holder.position.set(track.x[i]!, 0, track.z[i]!);
+        holder.rotation.y = across;
+        this.root.add(holder);
+        return holder;
+      };
+      this.beams.push({ f, left: half(-1), right: half(1), mat, sheet });
+    }
+  }
+
+  update(clock: number, dt: number, eye: Vector3): void {
+    for (const b of this.beams) {
+      const { side, left } = fenceSide(b.f, clock);
+      b.left.visible = side < 0;
+      b.right.visible = side > 0;
+      const warn = left < FENCE.warn;
+      b.mat.opacity = warn ? (Math.sin(clock * 28) > 0 ? 1 : 0.25) : 0.85 + 0.15 * Math.sin(clock * 2.2);
+      b.sheet.opacity = warn ? b.mat.opacity * 0.6 : 1;
+    }
+    for (const s of this.towers) { s.detailFor(eye.distanceTo(s.root.position) / 0.32); s.update(dt); }
+  }
+}
+
+export type { DressDef };

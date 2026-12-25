@@ -205,7 +205,7 @@ export function startRace(root: HTMLElement): void {
     srow.append(sp, sc, sn);
     p.append(trow, srow);
     const acts = h('div', 'rc-acts');
-    acts.append(button(t('Race'), 'ochre rc-go', () => begin()), button(t('Race a friend'), '', () => enterRoom(newBattleId())), button(t('Back'), 'dim', () => { location.search = ''; }));
+    acts.append(button(t('Race'), 'ochre rc-go', () => begin()), button(t('Race a friend'), '', () => enterRoom(newBattleId())), button(t('Back'), 'dim', () => { location.search = fromOnline ? '?online' : ''; }));
     p.append(acts, h('p', 'rc-keys', touch ? t('Stick to steer · hold Drift in a bend, let go to boost · Boost burns the tank') : t('A D to steer · S brakes · hold Shift in a bend, let go to boost · E burns the tank')));
     const at = menuSheet.contains(document.activeElement) ? (document.activeElement as HTMLElement).getAttribute('aria-label') ?? 'go' : 'go';
     menuSheet.replaceChildren(p);
@@ -259,7 +259,15 @@ export function startRace(root: HTMLElement): void {
   const cur = (): RaceWorld | null => (rb ? rb.world.race : world);
   const racingHere = (): boolean => !rb || !!rb.world.state.seats[mySeat]?.racing;
   /** Who a racer is, on the cards: you, your friend (the other pilot online), or their ship. */
-  const who = (i: number, r: Racer): string => (i === me && racingHere() ? t('You') : rb && i < ROOM_SEATS && !r.bot ? (i === mySeat ? t('You') : t('Your friend')) : shipName(r.ship));
+  const who = (i: number, r: Racer): string => (i === me && racingHere() ? t('You') : rb && i < ROOM_SEATS && !r.bot ? (i === mySeat ? t('You') : pal()) : shipName(r.ship));
+  /** A Play now room (quick1 to quick8) holds whoever else pressed Play now: a rival, not a friend. */
+  const quick = (): boolean => /^quick\d+$/.test(roomId);
+  const pal = (): string => (quick() ? t('Your rival') : t('Your friend'));
+  const palLow = (): string => (quick() ? t('your rival') : t('your friend'));
+  /** Came in from the title's Online screen: leaving goes back there. */
+  const fromOnline = params.has('online');
+  /** Play now: looking for a room someone is waiting in. */
+  let finding = false;
 
   /** Lets go of the room's link (its own 'dead' is not a lost connection). */
   function dropLink(): void { const l = link; link = null; l?.leave(); }
@@ -268,7 +276,7 @@ export function startRace(root: HTMLElement): void {
     dropLink();
     rb = null; early = null; roomId = id;
     lobbyReady = false; wantTrack = undefined; wantBots = undefined; shownRace = -1;
-    history.replaceState(null, '', `?race&r=${id}`);
+    history.replaceState(null, '', `?race&r=${id}${fromOnline ? '&online' : ''}`);
     link = new RaceLink(id, onRoom, onLink);
     drawLobby();
     show('lobby');
@@ -279,9 +287,30 @@ export function startRace(root: HTMLElement): void {
     rb = null; early = null; roomId = '';
     loop.paused = false;
     setNet('');
+    if (fromOnline) { location.search = '?online'; return; }
     history.replaceState(null, '', '?race');
     drawMenu();
     show('menu');
+  }
+
+  /** Play now: the Play now room someone is waiting in, else an empty one, else a room of your own. Each room says how
+   *  many are in it (a plain GET); they hold two each. */
+  async function findRace(): Promise<void> {
+    finding = true; roomId = '';
+    drawLobby();
+    show('lobby');
+    const ids = Array.from({ length: ROOM.quick }, (_, k) => `quick${k + 1}`);
+    const inside = await Promise.all(ids.map(async (id) => {
+      try {
+        const r = await fetch(`/api/race/room/${id}`, { cache: 'no-store' });
+        const j = (await r.json()) as { pilots?: unknown };
+        return r.ok && typeof j.pilots === 'number' ? j.pilots : ROOM_SEATS;
+      } catch { return ROOM_SEATS; }
+    }));
+    finding = false;
+    if (screen !== 'lobby' || roomId) return;
+    const waiting = inside.indexOf(1), empty = inside.indexOf(0);
+    enterRoom(waiting >= 0 ? ids[waiting]! : empty >= 0 ? ids[empty]! : newBattleId());
   }
 
   function onLink(s: LinkState): void {
@@ -406,7 +435,7 @@ export function startRace(root: HTMLElement): void {
     // the clocks meet: the one ahead sits out a step now and then (never felt)
     const sitOut = (steps % 20 === 0 && r.shouldWait) || r.stalled;
     waited = r.stalled ? waited + 1 : 0;
-    if (waited === 90 && link?.state === 'open') setNet(t('Waiting for your friend’s connection'));
+    if (waited === 90 && link?.state === 'open') setNet(t('Waiting for {who}’s connection', { who: palLow() }));
     if (waited === 0 && netEl.textContent && link?.state === 'open') setNet('');
     if (sitOut) { r.flush(); return; }
     view?.remember();
@@ -445,11 +474,11 @@ export function startRace(root: HTMLElement): void {
   function drawLobby(): void {
     lobbySig = lobbyKey();
     const room = rb?.world, st = room?.state;
-    const p = panel(t('Race a friend'), t('Room {id}', { id: roomId.toUpperCase() }), '', 'panel rc-pick-p rc-lobby');
+    const p = panel(quick() || finding ? t('Play now') : t('Race a friend'), finding ? t('Looking for a race') : quick() ? t('Open race {n}', { n: roomId.slice(5) }) : t('Room {id}', { id: roomId.toUpperCase() }), '', 'panel rc-pick-p rc-lobby');
     const acts = h('div', 'rc-acts');
     if (!room || !st) {
       lobbyHadRoom = false;
-      p.append(h('p', 'rc-wait', link?.seat !== null && link?.seat !== undefined ? t('Joining the race…') : t('Opening the room…')));
+      p.append(h('p', 'rc-wait', finding ? t('Looking for someone to race…') : link?.seat !== null && link?.seat !== undefined ? t('Joining the race…') : t('Opening the room…')));
       acts.append(button(t('Leave'), 'dim', () => leaveRoom()));
       p.append(acts);
       lobbySheet.replaceChildren(p);
@@ -461,9 +490,9 @@ export function startRace(root: HTMLElement): void {
     const pilots = h('div', 'rc-who');
     const row = (name: string, line: string, cls: string): HTMLDivElement => { const r = h('div', `rc-pilot ${cls}`); r.append(h('b', '', name), h('span', '', line)); return r; };
     pilots.append(row(t('You'), `${shipName(ship)} · ${lobbyReady ? t('Ready') : t('Picking a ship')}`, `me${lobbyReady ? ' ready' : ''}`));
-    pilots.append(other ? row(t('Your friend'), `${shipName(other.ship)} · ${other.ready ? t('Ready') : t('Picking a ship')}`, `them${other.ready ? ' ready' : ''}`) : row(t('Your friend'), t('Not here yet · send them the link'), 'empty'));
+    pilots.append(other ? row(pal(), `${shipName(other.ship)} · ${other.ready ? t('Ready') : t('Picking a ship')}`, `them${other.ready ? ' ready' : ''}`) : row(pal(), quick() ? t('Nobody yet · anyone who picks Play now joins you') : t('Not here yet · send them the link'), 'empty'));
     p.append(pilots);
-    if (mine && other && st.races > 0) p.append(h('p', 'rc-score', t('Races won · you {a}, your friend {b}', { a: mine.won, b: other.won })));
+    if (mine && other && st.races > 0) p.append(h('p', 'rc-score', t('Races won · you {a}, {who} {b}', { a: mine.won, b: other.won, who: palLow() })));
     // the last race, short
     if (st.last) {
       const list = h('ol', 'rc-final rc-last');
@@ -472,7 +501,7 @@ export function startRace(root: HTMLElement): void {
       for (const r of st.last.rows) {
         if (short && r !== lead && (r.bot || r.seat >= ROOM_SEATS)) continue;
         const me2 = r.seat === mySeat && !r.bot;
-        const name = !r.bot && r.seat < ROOM_SEATS ? (r.seat === mySeat ? t('You') : t('Your friend')) : shipName(r.ship);
+        const name = !r.bot && r.seat < ROOM_SEATS ? (r.seat === mySeat ? t('You') : pal()) : shipName(r.ship);
         const li = h('li', me2 ? 'me' : '');
         li.append(h('b', '', ord(r.place)), h('span', '', name), h('span', 'n', ''), h('span', 'n', r.time >= 0 && lead && lead.time >= 0 ? (r === lead ? clockText(r.time) : `+${(r.time - lead.time).toFixed(1)}`) : t('Out of time')));
         list.append(li);
@@ -488,7 +517,7 @@ export function startRace(root: HTMLElement): void {
     tp.disabled = tn.disabled = !free;
     const bots = host ? wantBots ?? st.bots : st.bots;
     const tc = h('div', 'rc-card');
-    tc.append(h('span', 'rc-ml', host ? t('Track · you choose') : t('Track · your friend chooses')), h('b', 'rc-name', t(tr.name)), h('span', 'rc-sub', host ? t(tr.where) : [t(tr.where), bots ? t('{n} bots', { n: bots }) : t('No bots')].join(' · ')));
+    tc.append(h('span', 'rc-ml', host ? t('Track · you choose') : t('Track · {who} chooses', { who: palLow() })), h('b', 'rc-name', t(tr.name)), h('span', 'rc-sub', host ? t(tr.where) : [t(tr.where), bots ? t('{n} bots', { n: bots }) : t('No bots')].join(' · ')));
     trow.append(tp, tc, tn);
     const brow = h('div', 'rc-car rc-small');
     const bp = button('‹', 'rc-arrow', () => stepBots(-1)), bn = button('›', 'rc-arrow', () => stepBots(1));
@@ -509,9 +538,9 @@ export function startRace(root: HTMLElement): void {
     if (host) p.append(trow, brow, srow); else p.append(trow, srow);
     // what happens next
     const left = st.t >= 0 ? Math.ceil(st.t) : 0;
-    p.append(h('p', 'rc-wait', !other ? t('Send your friend the link. Race now and they join the next race.')
-      : lobbyReady && !other.ready ? t('Waiting for your friend · starting in {n} s', { n: left })
-      : !lobbyReady && other.ready ? t('Your friend is ready · starting in {n} s', { n: left })
+    p.append(h('p', 'rc-wait', !other ? (quick() ? t('Race now, or wait for a rival. Anyone who joins races the next one.') : t('Send your friend the link. Race now and they join the next race.'))
+      : lobbyReady && !other.ready ? t('Waiting for {who} · starting in {n} s', { n: left, who: palLow() })
+      : !lobbyReady && other.ready ? t('{who} is ready · starting in {n} s', { n: left, who: pal() })
       : t('The race starts when you’re both ready.')));
     acts.append(
       button(!other ? t('Race now') : lobbyReady ? t('Not ready') : t('Ready'), `${lobbyReady ? '' : 'ochre '}rc-go`, () => { lobbyReady = !lobbyReady; drawLobby(); }),
@@ -532,8 +561,8 @@ export function startRace(root: HTMLElement): void {
   function hear(events: readonly RoomEvent[]): void {
     const w = cur();
     for (const e of events) {
-      if (e.type === 'join' && e.p !== mySeat) { pop(t('Your friend is here')); continue; }
-      if (e.type === 'leave' && e.p !== mySeat) { pop(screen === 'lobby' ? t('Your friend left the room') : t('Your friend left · a bot flies their ship'), 3.2); continue; }
+      if (e.type === 'join' && e.p !== mySeat) { pop(quick() ? t('A rival is here') : t('Your friend is here')); continue; }
+      if (e.type === 'leave' && e.p !== mySeat) { pop(screen === 'lobby' ? t('{who} left the room', { who: pal() }) : t('{who} left · a bot flies their ship', { who: pal() }), 3.2); continue; }
       if (!w || e.type === 'start' || e.type === 'lobby') continue;
       if (e.type === 'go') say(t('Go'), '', 1.2, 'teal');
       else if (e.type === 'startBoost' && e.p === me) say(t('Go'), t('Perfect start'), 1.4, 'teal');
@@ -813,7 +842,9 @@ export function startRace(root: HTMLElement): void {
   if (params.has('seed')) seed = Number(params.get('seed')) || seed;
   drawMenu();
   // ?race&r=<id>: a friend's room
+  // ?race&quick: Play now, from the title
   const room = linkedRoom();
   if (room) enterRoom(room);
+  else if (params.has('quick')) void findRace();
   else if (params.has('go')) begin();
 }
