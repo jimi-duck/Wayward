@@ -1215,7 +1215,7 @@ function boot(review: typeof import('./review') | null): void {
     if (world.mode !== 'arcade' || world.survival.id !== profile.arcadeSurvival) { world.restart({ survival: profile.arcadeSurvival, mode: 'arcade', carry: null }); stageSky(); }
   });
   press('m-settings', () => showStep('set'));
-  // Online: the cards, then the three ways in (ui/online.ts); each way opens the Duel's own page
+  // Online: the cards, then two ways in, Play now and Invite a friend (ui/online.ts); each opens the Duel's own page
   press('m-online', () => showStep('online'));
   press('o-duel', () => { online.mode = 'duel'; showStep('way'); });
   press('o-race', () => { if (ONLINE_READY.race) { online.mode = 'race'; showStep('way'); } });
@@ -1223,11 +1223,10 @@ function boot(review: typeof import('./review') | null): void {
   press('w-back', () => showStep('online'));
   const openPage = (row: string, page: string) => go(el(row), () => { location.search = page; }, true);
   press('w-quick', () => openPage('w-quick', duelPage.quick()));
-  press('w-bots', () => openPage('w-bots', duelPage.practice()));
   press('w-invite', () => {
     if (going) return;
     el('w-invite').classList.add('st-wait');
-    invite(coarse, (page) => openPage('w-invite', page), (line) => { el('w-invite-s').textContent = line; });
+    invite(coarse, (page) => openPage('w-invite', page), (line) => { el('w-invite-s').textContent = line; el('w-invite-s').hidden = false; });
   });
   press('d-back', () => showStep('menu'));
   press('s-back', () => showStep('menu'));

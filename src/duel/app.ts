@@ -611,9 +611,10 @@ export function startDuel(root: HTMLElement): void {
 
   /** Shares the battle's link: the phone's share sheet where there is one, else the clipboard. */
   function share(): void {
-    const url = battleLink(battleId);
     const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
     const duel = !!world()?.duel;
+    // a Duel's link drops the friend straight into it, as the title's invite does
+    const url = duel ? `${battleLink(battleId)}&enter&mode=duel` : battleLink(battleId);
     if (nav.share && touch) { void nav.share({ title: duel ? t('Wayward · Duel') : t('Wayward · Battle'), text: duel ? t('Fly against me') : t('Join my battle'), url }).catch(() => undefined); return; }
     void navigator.clipboard?.writeText(url).then(() => pop(t('Link copied')), () => pop(url));
   }
@@ -665,7 +666,7 @@ export function startDuel(root: HTMLElement): void {
     practice = null; held = null;
     rb = new Rollback(seed, ships, link.seat, (m) => link?.send(m), { fill: set.fill, goal: set.goal, mode: set.mode });
     begin(rb.world, link.seat);
-    if (created) pop(set.mode === 'duel' ? t('Duel {id} is open · share it from the menu', { id: battleId.toUpperCase() }) : t('Battle {id} is open · share it from the menu', { id: battleId.toUpperCase() }));
+    if (created && !fromOnline) pop(set.mode === 'duel' ? t('Duel {id} is open · share it from the menu', { id: battleId.toUpperCase() }) : t('Battle {id} is open · share it from the menu', { id: battleId.toUpperCase() }));
   }
 
   function joinOnline(data: string): void {
@@ -1004,7 +1005,7 @@ export function startDuel(root: HTMLElement): void {
         li.append(h('span', '', `${pilotName(i)} · ${shipName(p!.ship)}`), h('b', '', String(p!.kills)));
         return li;
       }));
-      if (!practice && !netLine.dataset.wait && link?.state !== 'lost') setNet(table.every(({ i }) => i === me || DuelWorld.isBot(i)) ? (m ? t('Against the bot until someone joins · share from the menu') : t('Bots only for now · pilots can drop in')) : '');
+      if (!practice && !netLine.dataset.wait && link?.state !== 'lost') setNet(table.every(({ i }) => i === me || DuelWorld.isBot(i)) ? (m ? (fromOnline ? t('Waiting for your opponent · the bot fills in') : t('Against the bot until someone joins · share from the menu')) : t('Bots only for now · pilots can drop in')) : '');
     }
     // the others: enemies a red bracket (or a chevron at the edge), friends a small steel-blue mark, a ghosted enemy nothing
     st.players.forEach((q, i) => {
@@ -1031,6 +1032,8 @@ export function startDuel(root: HTMLElement): void {
   );
   el('pause-b').addEventListener('click', () => { if (screen === 'fight') openFightMenu(!menuOpen); });
   const bots = params.has('bots');
+  // came in from the title's Online screen (Play now, or an invite: yours or a friend's): no ids, no menus to share from
+  const fromOnline = params.get('mode') === 'duel' && (params.has('quick') || params.has('enter'));
   // a Duel's boost: E held, or the phone's boost button (added to the game's touch controls, shown only in a Duel)
   let boostKey = false, boostTouch = false;
   window.addEventListener('keydown', (e) => { if (e.code === 'KeyE') boostKey = true; });
@@ -1127,10 +1130,10 @@ export function startDuel(root: HTMLElement): void {
   show('arena');
   poll();
   loop.start();
-  if (import.meta.env.DEV) Object.assign(window, { __duel: { loop, world, view: () => view, rb: () => rb, startPractice, enterBattle, openSetup, openPick, openDuel, showcase, battles: () => battles } });
+  if (import.meta.env.DEV) Object.assign(window, { __duel: { loop, world, renderer, view: () => view, rb: () => rb, startPractice, enterBattle, openSetup, openPick, openDuel, showcase, battles: () => battles } });
   // ?duel&practice goes straight into a practice fight; ?duel&b=<id>&enter straight into that battle (made if need be);
   // &mode=duel makes either a Duel
-  const asDuel = params.get('mode') === 'duel';
+  const asDuel = fromOnline || params.get('mode') === 'duel';
   const start: BattleSettings = { ...settings, mode: asDuel ? 'duel' : settings.mode };
   if (params.has('practice')) startPractice(start);
   else if (params.has('enter')) enterBattle(linkedId ?? 'devtest', start, asDuel);
