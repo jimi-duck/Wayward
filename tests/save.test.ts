@@ -67,7 +67,8 @@ describe('a journey saved before the overcharge was removed (version 9 and older
     const back = migrate(JSON.parse(JSON.stringify(j)))!;
     expect(back.version).toBe(VERSION);
     expect(Object.keys(back.carry.levels).some((id) => id.startsWith('oc_') || id === 'sy_core_mines')).toBe(false);
-    expect(back.carry.levels).toMatchObject({ tp_bay: 1, mn_layer: 1, mo_impulse: 2 });
+    // what is left becomes Marks and a mod (save v31): the mine layer keeps its slot, so the rack climbs to Mk IV
+    expect(back.carry.levels).toMatchObject({ tp_bay: 1, mn_layer: 1, mk_drive: 1, mk_ordnance: 4 });
     // coils 40 + 60, nova 60, core-charged mines 40: 200 refunded, in chits, so 40 Cyrite
     expect(back.carry.cyrite + back.carry.fuel).toBeGreaterThanOrEqual(40);
   });
@@ -91,5 +92,35 @@ describe('a journey saved before the overcharge was removed (version 9 and older
     const j = newJourney(4);
     j.carry.cyrite = 77;
     expect(migrate(JSON.parse(JSON.stringify(j)))!.carry.cyrite).toBe(77);
+  });
+});
+
+describe('a journey saved before the parts rework (version 30 and older)', () => {
+  const at = (levels: Record<string, number>) => {
+    const j = newJourney(4) as unknown as { version: number; carry: { levels: Record<string, number> } };
+    j.version = 30;
+    j.carry.levels = levels;
+    return migrate(JSON.parse(JSON.stringify(j)))!.carry.levels;
+  };
+
+  it('makes every two levels of a system’s parts a Mark, and keeps the stock bay, the yard kit and salvaged tech', () => {
+    expect(at({ tp_bay: 1, ph_emitters: 3, ph_capacitors: 2, ph_bank: 1, md_spoofer: 1, md_ledger: 2, tech_voice: 1, rx_core: 2 }))
+      .toEqual({ tp_bay: 1, mk_guns: 3, md_spoofer: 1, md_ledger: 2, tech_voice: 1, rx_core: 2 });
+  });
+
+  it('keeps one mod a slot, with its system lifted to the Mark that opens it, and refunds nothing', () => {
+    const l = at({ tp_bay: 1, mo_impulse: 1, mo_afterburner: 1, mo_evasion: 1, df_shield: 1, df_fortress: 1 });
+    expect(l.mo_afterburner).toBe(1);
+    expect(l.mo_evasion).toBeUndefined();
+    expect(l.mk_drive).toBe(2);
+    expect(l.mk_defence).toBe(4);
+  });
+
+  it('turns a retired yard module into the Mark that stands in for it', () => {
+    expect(at({ tp_bay: 1, md_plate: 2, md_shop: 1, md_tractor: 1 })).toEqual({ tp_bay: 1, mk_hull: 3, mk_rig: 2 });
+  });
+
+  it('drops parts with nothing to stand in for them: the cooling, the frame', () => {
+    expect(at({ tp_bay: 1, rx_sinks: 3, hl_frame: 2 })).toEqual({ tp_bay: 1 });
   });
 });

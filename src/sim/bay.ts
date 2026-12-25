@@ -49,12 +49,12 @@ export type Block =
 /** The levels a node was written with: the Arcade's limit, and where the Story's ladder starts to fade (`overhaul`, sim/build.ts). */
 export const maxLevel = (id: string): number => UPGRADE[id]?.max ?? FITTING[id]?.max ?? MODULE_BY_ID[id]?.max ?? 0;
 
-/** Does the Story keep this node's ladder going past its written top? The stat upgrades, the yard modules that change the stat block, and the three balance parts. */
+/** Does the Story keep this node's ladder going past its written top? The Marks, the yard modules that change the stat block, and the Reactor. */
 export const endless = (id: string): boolean => FITTING[id] !== undefined || UPGRADE[id]?.kind === 'stat' || !!MODULE_BY_ID[id]?.stats;
 
 /**
  * The most levels of a node this mode lets you fit: no end in the Story where the ladder is endless; as written in the
- * Arcade, except the three balance parts (core, cooling, frame), which never run out, so a long run can always buy
+ * Arcade, except the Reactor, which never runs out, so a long run can always buy
  * back the speed and cooldown its parts cost.
  */
 export const limitOf = (id: string, arcade: boolean): number => ((arcade ? FITTING[id] !== undefined : endless(id)) ? Infinity : maxLevel(id));
@@ -74,17 +74,22 @@ export function built(levels: Levels): number {
 }
 
 /**
- * Cyrite for level `lv` (1 up) of a node: ARCADE_PRICE in the Arcade mode. In the Story it is the tier's price (the
- * balance parts', their own), `growth` dearer for each level of the same node already fitted, and dearer by
- * `ship` for every level fitted on the whole ship (STORY_PRICE, content/web.ts). The yard's work is in the price.
+ * Cyrite for level `lv` (1 up) of a node: ARCADE_PRICE in the Arcade mode. In the Story a Mark costs its level's
+ * price, a mod its slot's, the Reactor and the yard's kit their own climb, all dearer by `ship` for every level fitted
+ * on the whole ship (STORY_PRICE, content/web.ts). The yard's work is in the price.
  */
 export function cost(id: string, lv: number, arcade: boolean, levels: Levels = {}): number {
   const node = NODE[id];
   if (!node) return Infinity;
   if (arcade) return ARCADE_PRICE;
-  const P = STORY_PRICE, part = FITTING[id] !== undefined;
-  const base = part ? P.fitting : P.tier[Math.min(node.tier, P.tier.length - 1)]! * (node.price ?? 1);
-  return Math.max(5, Math.round((base * dpow(part ? P.fittingGrowth : P.growth, lv - 1) * (1 + P.ship * built(levels))) / 5) * 5);
+  const P = STORY_PRICE, u = UPGRADE[id];
+  let base: number;
+  if (id === 'tp_bay') base = P.bay;
+  else if (FITTING[id]) base = P.fitting * dpow(P.fittingGrowth, lv - 1);
+  else if (node.tab === 'signals' || !u) base = P.kit[Math.min(node.tier, P.kit.length - 1)]! * dpow(1.25, lv - 1);
+  else if (u.kind === 'stat') base = lv < P.mark.length ? P.mark[lv]! : P.mark[P.mark.length - 1]! * dpow(P.beyond, lv - P.mark.length + 1);
+  else base = node.tier >= 3 ? P.modB : P.modA;
+  return Math.max(5, Math.round((base * (1 + P.ship * built(levels))) / 5) * 5);
 }
 
 export { budgets, overBy } from './budgets';
@@ -156,12 +161,7 @@ export const PICKS = 3;
 function suits(id: string, ctx: BayCtx, affinity: Map<string, number>, systems: number): number {
   const { use, cap } = budgets(ctx.levels);
   const node = NODE[id]!;
-  if (FITTING[id]) {
-    // the reactor core when the drive is nearly starved; cooling or a frame once the ship runs hot or heavy
-    if (id === 'rx_core') return cap.power - use.power < 2 ? 9 : 0.2;
-    if (id === 'rx_sinks') return use.heat >= cap.heat ? 8 : 0.2;
-    return use.mass >= cap.mass ? 7 : 0.2;
-  }
+  if (FITTING[id]) return use.load >= cap.load - 1 ? 9 : 0.2;
   const u = UPGRADE[id];
   // a yard module (the Story mode): each changes how a system plays
   if (!u) return MODULE_BY_ID[id] ? 1.6 : 0.2;
@@ -169,7 +169,7 @@ function suits(id: string, ctx: BayCtx, affinity: Map<string, number>, systems: 
   if (u.kind === 'system' && systems < 2) v += 1.2;
   if (u.kind === 'spec' || u.kind === 'synergy' || u.kind === 'tech') v += 2.5;
   // a module that would run the ship over a rating (the warning lights) counts for less
-  if (use.mass + (node.draw.mass ?? 0) > cap.mass || use.heat + (node.draw.heat ?? 0) > cap.heat || use.power + (node.draw.power ?? 0) > cap.power) v *= 0.45;
+  if (use.load + (node.draw.load ?? 0) > cap.load) v *= 0.45;
   return v;
 }
 
@@ -204,9 +204,9 @@ export function quickPicks(ctx: BayCtx, n = PICKS): WebNode[] {
 // basic early, what its budgets need), nudged by a deterministic shuffle of
 // the opening so the same ship is not dealt the same cards twice. One slot
 // in three, in turn, is an explorer: it prefers a part of the ship you have
-// not touched, so a run can wander off its first idea. The reactor, heat
-// and frame fittings are not picks: they come only when the ship has run
-// out of power, cooling or frame, as the one card in the ship's slot.
+// not touched, so a run can wander off its first idea. The Reactor is not
+// a pick: it comes only when the ship runs near or over its Load rating,
+// as the one card in the ship's slot.
 
 /** Branches the ship leaves with already (lasers, and the torpedo bay): never new. */
 const STOCK_BRANCH: ReadonlySet<string> = new Set(['laser', 'torpedo']);
@@ -230,18 +230,12 @@ export const SAG = 0.25;
 /** The fitting a ship has run short of, if any: it takes the ship's slot, being the thing that stops the rest. */
 function shortOf(ctx: BayCtx): string | null {
   const { use, cap } = budgets(ctx.levels);
-  // a reactor at its limit asks first; heat and mass only count once they are over, and then every other opening, so the ship's slot is not always the same card
-  // (one that was passed over waits a few openings before it asks again)
-  // A ship run well over (a quarter past a rating, where the guns and the drive are felt to sag) is offered the fix of its
-  // worst load at every opening, passed over or not: the late run must never be left slow with no way out.
-  const over = ([['rx_core', use.power, cap.power], ['rx_sinks', use.heat, cap.heat], ['hl_frame', use.mass, cap.mass]] as const)
-    .map(([id, u, c]) => ({ id, by: overBy(u, c) })).filter((o) => o.by >= SAG).sort((a, b) => b.by - a.by);
-  if (over[0]) return over[0].id;
-  const deal = ctx.deal ?? 0, asked = (id: string) => !ctx.passed?.includes(id) || deal % 3 === 0;
-  if (cap.power - use.power < 1) return asked('rx_core') ? 'rx_core' : null;
-  if (deal % 2) return null;
-  if (use.heat > cap.heat && asked('rx_sinks')) return 'rx_sinks';
-  if (use.mass > cap.mass && asked('hl_frame')) return 'hl_frame';
+  // A ship run well over (a quarter past its rating, where the guns and the drive are felt to sag) is offered the Reactor at
+  // every opening, passed over or not: the late run must never be left slow with no way out. Near the rating it asks
+  // every other opening, and one passed over waits a few openings before it asks again.
+  if (overBy(use.load, cap.load) >= SAG) return 'rx_core';
+  const deal = ctx.deal ?? 0, asked = !ctx.passed?.includes('rx_core') || deal % 3 === 0;
+  if (cap.load - use.load < 1 && deal % 2 === 0 && asked) return 'rx_core';
   return null;
 }
 
@@ -273,8 +267,8 @@ function arcadePicks(ctx: BayCtx): WebNode[] {
       .filter((w) => !FITTING[w.id] && roleOf(w.id) === role && !out.includes(w))
       .map((w) => ({ w, v: score(w, role) }))
       .sort((a, b) => b.v - a.v || a.w.id.localeCompare(b.w.id))[0]?.w;
-    // the ship's slot, with no part left to fit, offers the cooling, frame or core that opens more
-    const spare = role === 'ship' && !best ? ['rx_sinks', 'hl_frame', 'rx_core'].map((id) => open.find((w) => w.id === id)).find(Boolean) : undefined;
+    // the ship's slot, with no part left to fit, offers the Reactor, which opens more
+    const spare = role === 'ship' && !best ? open.find((w) => w.id === 'rx_core') : undefined;
     if (best ?? spare) out.push((best ?? spare)!);
   }
   // a role with nothing left to fit: the best of what remains

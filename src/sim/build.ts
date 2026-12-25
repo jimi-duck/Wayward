@@ -1,5 +1,6 @@
 import { BRANCHES, UPGRADES, type Branch, type UpgradeDef } from '../content/upgrades';
 import { applyModules } from './modules';
+import { applyEarned } from '../content/parts';
 import { BASE, flightHull, capStats, newStats, type Stats } from './stats';
 import { thrustPerStep, topSpeed, turnPerStep } from './ship';
 import { HULL } from '../content/hulls';
@@ -43,6 +44,8 @@ export function computeStats(levels: Levels): Stats {
     const lv = levels[u.id] ?? 0;
     for (let i = 1; i <= lv; i++) applyLevel(s, u.apply, i, u.max);
   }
+  // what the ship earns: a mod's follow-up at Mk V, and the pairings of two systems
+  applyEarned(s, levels);
   applyModules(s, levels);
   return capStats(s);
 }
@@ -118,16 +121,11 @@ export function upgradeFigures(levels: Levels, id: string, arcade = true): Fig[]
   // the ship feels the budgets (sim/budgets.ts): a module that runs it hot or heavy shows it
   const at = (lv: Levels) => feelBudgets(computeStats(lv), lv);
   const out = figures(at(levels), at(next), arcade);
-  // the balance parts (frame, cores, coolant) give room, not a stat: say how much
-  const was = budgets(levels).cap, now = budgets(next).cap;
-  for (const [key, label] of ROOMS) {
-    if (now[key] === was[key]) continue;
-    out.push({ label, from: String(was[key]), to: String(now[key]), cost: false, delta: `+${now[key] - was[key]}`, minor: false, change: null });
-  }
+  // the Reactor gives room, not a stat: say how much
+  const was = budgets(levels).cap.load, now = budgets(next).cap.load;
+  if (now !== was) out.push({ label: 'Load rating', from: String(was), to: String(now), cost: false, delta: `+${now - was}`, minor: false, change: null });
   return out;
 }
-
-const ROOMS: Array<['power' | 'mass' | 'heat', string]> = [['power', 'Power room'], ['mass', 'Weight room'], ['heat', 'Cooling room']];
 
 // ── figures ───────────────────────────────────────────────────────────────
 // Every number a card can change, how to read it and which way is better.
@@ -264,6 +262,9 @@ const SPEC_PREFIX: Record<string, string> = {
   df_reactive: 'Reactive', df_regenerative: 'Regenerative',
   pl_corona: 'Corona', cl_shock: 'Shock', mo_afterburner: 'Redline', ut_prospector: 'Deep-core', ut_salvager: 'Salvager',
   ut_scanner: 'Scanner', ph_chain: 'Chain-lance', tp_well: 'Singularity',
+  mn_layer: 'Mine-laying', pl_vent: 'Plasma', ph_pierce: 'Piercing', ut_tactical: 'Tactical', sy_arc_torps: 'Arc-torpedo',
+  df_flak: 'Flak', cl_arc: 'Arc', sy_arc_shield: 'Arc-shield', mo_deflector: 'Deflector', cl_ram: 'Ramming', mo_bow: 'Bow-wave',
+  df_control: 'Control', rx_flux: 'Flux', rx_surge: 'Surge', rx_flush: 'Flush',
 };
 
 export function identity(levels: Levels): Identity {

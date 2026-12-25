@@ -22,14 +22,14 @@ describe('the ship\'s computer', () => {
     for (const w of WEB) expect(reasonOf(w.id, ctx())).toBeNull();
   });
 
-  it('recommends the reactor core when power is full, and coolant loops when hot', () => {
+  it('recommends the Reactor when the load is near its rating', () => {
     let l = stockLevels();
     for (let i = 0; i < 40 && !reasonOf('rx_core', ctx({ levels: l })); i++) {
-      const next = WEB.find((n) => !NODE[n.id]!.gives && typeof install(n.id, bctx(l)) !== 'string' && (NODE[n.id]!.draw.power ?? 0) > 0);
+      const next = WEB.find((n) => !NODE[n.id]!.gives && typeof install(n.id, bctx(l)) !== 'string' && (NODE[n.id]!.draw.load ?? 0) > 0);
       if (!next) break;
       l = fit(l, next.id, 1);
     }
-    expect(reasonOf('rx_core', ctx({ levels: l }))?.text).toBe('Top speed slipping');
+    expect(reasonOf('rx_core', ctx({ levels: l }))?.text).toBe('Load near its rating');
   });
 
   it('recommends defence when the plates are worn, and close work under pressure', () => {
@@ -64,7 +64,7 @@ describe('the ship\'s voice', () => {
   });
 
   it('calls a modified ship unauthorised, and worn plates maintenance, firmer first', () => {
-    const l = fit(stockLevels(), 'ph_emitters', 1);
+    const l = fit(stockLevels(), 'mk_guns', 1);
     expect(v(l)).toBe('unauthorised');
     expect(v(l, { plates: 1 })).toBe('maintenance');
   });

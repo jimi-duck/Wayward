@@ -76,9 +76,9 @@ it('flies the balance matrix', { timeout: 3_600_000 }, () => {
   };
   // the refit bay: what the builds spend, and how hard they press on their ratings
   const bayRow = (name: string, res: PilotResult[]) => {
-    const b = (k: 'power' | 'mass' | 'heat') => `${mean(res.map((r) => r.budget.use[k])).toFixed(1)}/${mean(res.map((r) => r.budget.cap[k])).toFixed(1)}`;
-    const over = (k: 'mass' | 'heat') => pct(res.filter((r) => r.budget.use[k] > r.budget.cap[k]).length / Math.max(1, res.length));
-    return `| ${name} | ${Math.round(mean(res.map((r) => r.run.krailSpent ?? 0)))} / ${Math.round(mean(res.map((r) => r.run.krailEarned ?? 0)))} | ${b('power')} | ${b('mass')} | ${b('heat')} | ${over('mass')} | ${over('heat')} |`;
+    const b = `${mean(res.map((r) => r.budget.use.load)).toFixed(1)}/${mean(res.map((r) => r.budget.cap.load)).toFixed(1)}`;
+    const over = pct(res.filter((r) => r.budget.use.load > r.budget.cap.load).length / Math.max(1, res.length));
+    return `| ${name} | ${Math.round(mean(res.map((r) => r.run.krailSpent ?? 0)))} / ${Math.round(mean(res.map((r) => r.run.krailEarned ?? 0)))} | ${b} | ${over} |`;
   };
   const bayRows = STRATEGIES.map((st) => bayRow(stratName(st), all.filter((r) => r.strategy === stratName(st))));
   const paceRows = STRATEGIES.map((st) => paceRow(stratName(st), all.filter((r) => r.strategy === stratName(st))));
@@ -110,13 +110,12 @@ ${paceRows.join('\n')}
 
 ## The refit bay
 
-What the builds spent of the Krail they earned, the three budgets at the
-end (drawn / rated, means), and how many runs ended over the mass or the
-heat rating (heavy ships turn and speed up slower; hot ones recharge and
-reload slower).
+What the builds spent of the Krail they earned, the Load at the end
+(drawn / rated, means), and how many runs ended over the rating (an
+overloaded ship turns, climbs and fires slower).
 
-| Strategy | Krail spent / earned | Power | Mass | Heat | Over mass | Over heat |
-|---|---|---|---|---|---|---|
+| Strategy | Krail spent / earned | Load / rating | Over the rating |
+|---|---|---|---|
 ${bayRows.join('\n')}
 
 ## Capital-ship fights

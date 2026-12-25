@@ -43,7 +43,7 @@ type View = 'picks' | Tab;
 const ROLE_NAME: Record<PickRole, string> = { weapons: 'Weapons', defence: 'Defence', ship: 'Ship' };
 
 const TAB_ICON: Record<View, string> = {
-  picks: 'tab_picks', hull: 'tab_hull', weapons: 'tab_weapons', ordnance: 'tab_ordnance', engines: 'tab_engines', defence: 'tab_defence', utility: 'tab_utility', signals: 'tab_signals', reactor: 'tab_reactor', synergies: 'tab_synergies',
+  picks: 'tab_picks', guns: 'tab_guns', ordnance: 'tab_ordnance', drive: 'tab_drive', defence: 'tab_defence', hull: 'tab_hull', rig: 'tab_rig', signals: 'tab_signals',
 };
 
 /**
@@ -53,8 +53,8 @@ const TAB_ICON: Record<View, string> = {
  */
 const ART = { w: 1735, h: 906, cx: 952, cy: 580, sw: 985, sh: 440 };
 const ZONE_AT: Partial<Record<Tab, readonly [number, number]>> = {
-  weapons: [1415, 735], ordnance: [945, 622], engines: [737, 600], defence: [963, 433], hull: [1090, 615],
-  utility: [1230, 560], signals: [777, 367], reactor: [860, 520], synergies: [1000, 545],
+  guns: [1415, 735], ordnance: [945, 622], drive: [737, 600], defence: [963, 433], hull: [1090, 615],
+  rig: [1230, 560], signals: [777, 367],
 };
 
 /** Why a module cannot be fitted, in a few words. */
@@ -68,18 +68,15 @@ const WHY: Record<Block, string> = {
   yard: 'Fitted only at a port',
   krail: 'Not enough Cyrite',
 };
-/** The three things a ship feels, which the three loads set (sim/budgets.ts): mass is acceleration, power is top speed, heat is cooldown. */
-const BUDGET_WORD: Record<keyof Budget, string> = { power: 'Top speed', mass: 'Acceleration', heat: 'Cooldown' };
-/** What the warning light says when a load is past its rating. */
-const LIGHT_WORD: Record<keyof Budget, string> = { power: 'Strained', mass: 'Sluggish', heat: 'Slow guns' };
-/** What running past a rating costs (sim/budgets.ts). */
-const OVER_WORD: Record<keyof Budget, string> = {
-  mass: 'Past the load rating: slow off the mark and slow to turn',
-  power: 'Past the reactor rating: lower top speed and slower guns',
-  heat: 'Past the cooling rating: the guns take longer to cycle',
-};
+/** The three bars along the bottom: what the ship feels, which its one load sets (sim/budgets.ts). */
+type BarKey = 'mass' | 'power' | 'heat';
+const BUDGET_WORD: Record<BarKey, string> = { power: 'Top speed', mass: 'Acceleration', heat: 'Cooldown' };
+/** What the warning light says on each bar when the load is past its rating. */
+const LIGHT_WORD: Record<BarKey, string> = { power: 'Slower', mass: 'Sluggish', heat: 'Slow guns' };
+/** What running past the rating costs (sim/budgets.ts). */
+const OVER_WORD = 'Past the Load rating: slower off the mark, at the top and to fire';
 /** The felt stat a load sets, in `felt()` (sim/build.ts), and which way is better. */
-const FELT: Record<keyof Budget, { key: 'accel' | 'speed' | 'cooldown'; lower: boolean; unit: string; abs: 'accelAbs' | 'speedAbs' | 'cooldownAbs'; dp: number }> = {
+const FELT: Record<BarKey, { key: 'accel' | 'speed' | 'cooldown'; lower: boolean; unit: string; abs: 'accelAbs' | 'speedAbs' | 'cooldownAbs'; dp: number }> = {
   mass: { key: 'accel', lower: false, unit: 'm/s²', abs: 'accelAbs', dp: 0 },
   power: { key: 'speed', lower: false, unit: 'm/s', abs: 'speedAbs', dp: 0 },
   heat: { key: 'cooldown', lower: true, unit: 's', abs: 'cooldownAbs', dp: 2 },
@@ -327,7 +324,7 @@ export class BayPanel {
     let fitted = false;
     if (w.install(id) === null) {
       const after = budgets(w.levels), moved = new Set<string>(['krail']);
-      for (const k of ['power', 'mass', 'heat'] as const) if (after.use[k] !== before.use[k] || after.cap[k] !== before.cap[k] || feltBefore[FELT[k].key] !== felt(w.levels)[FELT[k].key]) moved.add(k);
+      for (const k of ['power', 'mass', 'heat'] as const) if (after.use.load !== before.use.load || after.cap.load !== before.cap.load || feltBefore[FELT[k].key] !== felt(w.levels)[FELT[k].key]) moved.add(k);
       this.fresh = { id, moved };
       fitted = true;
       // the web's panel flashes; in the suggestions it is see-through, so the flash would only draw a stray frame
@@ -620,7 +617,7 @@ export class BayPanel {
     const nodes = WEB.filter((n) => n.tab === tab);
     const blocks = nodes.map((n) => blockOf(n.id, ctx));
     return tabMark({
-      over: (['mass', 'heat'] as const).some((k) => use[k] > cap[k] && nodes.some((n) => (w.levels[n.id] ?? 0) > 0 && (n.draw[k] ?? 0) > 0)),
+      over: use.load > cap.load && nodes.some((n) => (w.levels[n.id] ?? 0) > 0 && (n.draw.load ?? 0) > 0),
       damaged: tab === 'hull' && worn(w.plates, w.stats.maxPlates),
       ready: blocks.filter((b) => b === null).length,
       fitted: nodes.some((n) => (w.levels[n.id] ?? 0) > 0),
@@ -828,7 +825,7 @@ export class BayPanel {
       // past a rating the module says so; the bars along the bottom carry the numbers
       const { use, cap } = budgets(w.levels);
       const warn: string[] = [];
-      for (const k of ['power', 'mass', 'heat'] as const) if ((node.draw[k] ?? 0) > 0 && use[k] + node.draw[k]! > cap[k]) warn.push(t(OVER_WORD[k]));
+      if ((node.draw.load ?? 0) > 0 && use.load + node.draw.load! > cap.load) warn.push(t(OVER_WORD));
       out.push(...warn.map((x) => h('p', 'bi-warn', x)));
     }
     if (this.more) {
@@ -859,7 +856,7 @@ export class BayPanel {
     $('bay-budget').replaceChildren(...(['mass', 'power', 'heat'] as const).map((k) => {
       const { key, lower, unit, abs, dp } = FELT[k], fmt = (v: number) => `${v.toFixed(dp)}`;
       // the warning light: only once the load is past its rating. A little short of it the bar warms, with no word.
-      const share = use[k] / cap[k], state = share > 1 ? 'over' : share >= 0.8 ? 'warn' : '';
+      const share = use.load / cap.load, state = share > 1 ? 'over' : share >= 0.8 ? 'warn' : '';
       const word = state === 'over' ? LIGHT_WORD[k] : '';
       // a fit just moved this stat: it ticks from what it said to what it says now, with the old figure struck beside it
       const shownNow = fmt(now[abs]), was = this.shown[k], moved = !!this.fresh?.moved.has(k) && was !== undefined && was !== shownNow;
@@ -877,7 +874,7 @@ export class BayPanel {
         d.style.width = `${Math.abs(to - from)}%`;
         bar.append(d);
       }
-      bar.title = `${t('Load')} ${use[k]}/${cap[k]}`;
+      bar.title = `${t('Load')} ${use.load}/${cap.load}`;
       const fig = h('span', 'bb-n', shownNow);
       const val = h('b', `bb-v${moved ? ' bump' : ''}`, '', fig);
       const u = h('small', '', ` ${unit}`);
@@ -898,7 +895,7 @@ export class BayPanel {
   }
 
   /** What would lift a stat, shown on hover, focus or tap of its bar: the parts to fit, best first, and why it is held back. */
-  private liftPanel(w: World, load: keyof Budget, key: 'accel' | 'speed' | 'cooldown', over: keyof Budget | null): HTMLElement {
+  private liftPanel(w: World, load: BarKey, key: 'accel' | 'speed' | 'cooldown', over: BarKey | null): HTMLElement {
     const list = lifters(w.bayCtx(), key);
     const can = !isArcade(w);
     const rows = list.map((l) => {
@@ -907,7 +904,7 @@ export class BayPanel {
       return row;
     });
     return h('span', 'bb-lift', '', h('span', 'bb-lh', t('To raise {stat}', { stat: t(BUDGET_WORD[load]) })),
-      ...(over ? [h('span', 'bb-lw', t(OVER_WORD[over]))] : []),
+      ...(over ? [h('span', 'bb-lw', t(OVER_WORD))] : []),
       ...(rows.length ? rows : [h('span', 'bb-lw', t('Nothing in reach lifts this yet'))]));
   }
 }

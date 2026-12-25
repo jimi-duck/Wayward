@@ -128,9 +128,25 @@ export const FITTED: Record<string, Part[]> = {
   })),
 };
 
+/** The parts each Mark grew from (content/parts.ts), at the levels it carries them: what the hull shows for it. */
+function asFitted(levels: Record<string, number>): Record<string, number> {
+  const m = (id: string) => levels[id] ?? 0, half = (n: number) => Math.ceil(n / 2);
+  return {
+    ...levels,
+    ph_emitters: m('mk_guns'),
+    tp_magazine: half(m('mk_ordnance')),
+    mo_thrusters: half(m('mk_drive')),
+    df_shield: m('mk_defence') > 0 ? 1 : 0,
+    df_armour: half(m('mk_hull')),
+    df_bulkheads: Math.floor(m('mk_hull') / 2) + (m('mk_defence') >= 3 ? 1 : 0),
+    ut_tractor: m('mk_rig'),
+    mn_racks: m('mn_layer'),
+  };
+}
+
 /** How many levels of each fitting show. */
-export function shown(levels: Record<string, number>): Record<string, number> {
-  const out: Record<string, number> = {};
+export function shown(raw: Record<string, number>): Record<string, number> {
+  const out: Record<string, number> = {}, levels = asFitted(raw);
   for (const id of Object.keys(FITTED)) {
     const n = Math.min(levels[id] ?? 0, FITTED[id]!.length);
     if (n > 0) out[id] = n;

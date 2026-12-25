@@ -265,7 +265,7 @@ describe('approaches', () => {
       return al.mode;
     };
     expect(at(1)).not.toBe('patrol');
-    expect(at(computeStats({ ut_quiet: 2 }).notice)).toBe('patrol');
+    expect(at(computeStats({ ut_quiet: 1 }).notice)).toBe('patrol');
   });
 
   it('a watcher holds off beyond gun range, unfiring, before it commits', () => {
@@ -334,7 +334,7 @@ describe('the whole loop', () => {
     // the bay opens in the quiet: a heavier wave may have come in these two seconds, and the ship has dealt with it
     w.aliens = w.aliens.filter((a) => a.escort || a.extra);
     expect(w.openBay()).toBe(true);
-    expect(w.install('df_armour')).toBeNull();
+    expect(w.install('mk_hull')).toBeNull();
     w.closeBay();
     expect(w.refit).toBe(1);
     expect(w.stats.maxPlates).toBe(4);

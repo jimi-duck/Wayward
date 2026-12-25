@@ -15,6 +15,7 @@ import { SUPPLIES_MAX, holdMax } from '../sim/breakout';
 import { SCRAP_PRICE } from '../content/systems';
 import { survivalOf } from '../content/survival';
 import { atChapter } from '../sim/chapters';
+import { fromLegacy } from '../content/parts';
 import { newJourney } from '../sim/journey';
 import { regionOf } from '../sim/chart';
 import { roadRegion, stopAt } from '../sim/road';
@@ -120,6 +121,9 @@ export function migrate(raw: unknown): Journey | null {
   // 29 → 30: jump fluid left play on 28 November 2026, but the journey still banked found Cyrite into the tank first, where the next
   // system dropped it. What a save still holds there comes back to the purse, and the tank stays empty
   if (j.version < 30) emptyTank(j.carry as unknown as Record<string, unknown>);
+  // 30 → 31: the parts rework (25 December 2026): the old 110 parts become six Marks and their mods (content/parts.ts fromLegacy),
+  // with nothing refunded and nothing a Mark can stand in for lost
+  if (j.version < 31) j.carry.levels = fromLegacy(j.carry.levels ?? {});
   // ADA-1 (sentient-ship plan, owner 2026-11-27; no change of shape, so no new version): a journey that read the grandmother's old letter
   // before the ship had a voice gets her one-time card on the road (content/script/core.ts core_catchup)
   const fl = (j as Journey).carry.flags;

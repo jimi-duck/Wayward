@@ -95,7 +95,7 @@ describe('torpedoes', () => {
   it('come from a rack, one per press, and reload on the original clock', () => {
     const w = new World(1);
     w.field.rocks = [];
-    w.setLevels({ tp_bay: 1, tp_magazine: 1 });
+    w.setLevels({ tp_bay: 1, mk_ordnance: 1 });
     const rack = w.stats.torpRack;
     expect(rack).toBe(3);
     for (let i = 0; i < rack + 1; i++) { w.step(STEP, input({ torpedo: true })); run(w, TORP_SPACING + 0.05); }

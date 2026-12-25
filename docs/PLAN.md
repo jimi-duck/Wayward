@@ -14,7 +14,7 @@ the controls card and a short training run. The Arcade, the endless run the
 game grew from, stays as a mode. Three survival modes (Drifter, Prospector,
 Raider) change what the game is about. Cyrite is what you find and the money;
 a jump burns nothing since 28 November 2026, and the Thren follow the Cyrite aboard
-([ECONOMY.md](ECONOMY.md)). The journey save is at version 30 (v30, 18 December 2026: Cyrite left in the old tank goes back to the purse; `VERSION` in `sim/journey.ts`;
+([ECONOMY.md](ECONOMY.md)). The journey save is at version 31 (v31, 25 December 2026: the old parts become six Marks and their mods; `VERSION` in `sim/journey.ts`;
 `tests/docs.test.ts` keeps this line in step). All game sound
 is off.
 

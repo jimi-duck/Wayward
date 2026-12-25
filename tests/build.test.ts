@@ -17,7 +17,8 @@ describe('the refit tree', () => {
   it('is consistent: every requirement and group points at a real upgrade', () => {
     for (const u of UPGRADES) {
       for (const r of u.requires ?? []) expect(UPGRADE[r.id], `${u.id} requires ${r.id}`).toBeDefined();
-      if (u.kind === 'spec') { expect(u.group).toBeTruthy(); expect(u.needs).toBeGreaterThan(0); }
+      // a mod sits in a slot, opened by its system's Mark
+      if (u.kind === 'spec') { expect(u.group).toBeTruthy(); expect(u.requires?.[0]?.id, u.id).toMatch(/^mk_/); }
       expect(typeof u.text === 'string' ? u.text : u.text(1)).toMatch(/\.$/);
     }
   });
@@ -37,17 +38,16 @@ describe('the refit tree', () => {
     expect(s.topSpeed).toBeLessThanOrEqual(CAPS.topSpeed);
   });
 
-  it('opens systems before their upgrades, and specialisations only once a branch is deep enough', () => {
-    expect(available(UPGRADE.tp_magazine!, {}, none)).toBe(false);
-    expect(available(UPGRADE.tp_magazine!, { tp_bay: 1 }, none)).toBe(true);
-    expect(available(UPGRADE.tp_heavy!, { tp_bay: 1 }, none)).toBe(false);
-    expect(available(UPGRADE.tp_heavy!, { tp_bay: 1, tp_yield: 2 }, none)).toBe(true);
-    // one specialisation per branch
-    expect(available(UPGRADE.tp_precision!, { tp_bay: 1, tp_yield: 2, tp_heavy: 1 }, none)).toBe(false);
+  it('opens a slot at its Mark, and one mod a slot', () => {
+    expect(available(UPGRADE.tp_heavy!, { tp_bay: 1, mk_ordnance: 1 }, none)).toBe(false);
+    expect(available(UPGRADE.tp_heavy!, { tp_bay: 1, mk_ordnance: 2 }, none)).toBe(true);
+    expect(available(UPGRADE.tp_precision!, { tp_bay: 1, mk_ordnance: 2, tp_heavy: 1 }, none)).toBe(false);
+    expect(available(UPGRADE.tp_well!, { tp_bay: 1, mk_ordnance: 3, tp_heavy: 1 }, none)).toBe(false);
+    expect(available(UPGRADE.tp_well!, { tp_bay: 1, mk_ordnance: 4, tp_heavy: 1 }, none)).toBe(true);
   });
 
   it('keeps locked upgrades out until long-term progression opens them', () => {
-    const deep = { tp_bay: 1, tp_yield: 2 };
+    const deep = { tp_bay: 1, mk_ordnance: 2 };
     expect(available(UPGRADE.tp_swarm!, deep, none)).toBe(false);
     expect(available(UPGRADE.tp_swarm!, deep, new Set(['tp_swarm']))).toBe(true);
   });
@@ -55,11 +55,10 @@ describe('the refit tree', () => {
 
 describe('the figures', () => {
   it('shows every number a card changes, before and after', () => {
-    expect(upgradeFigures({}, 'ph_capacitors').map((f) => f.label)).toContain('Laser shots/sec');
-    // the balance parts give room, so their cards say how much
-    expect(upgradeFigures({}, 'hl_frame').find((f) => f.label === 'Weight room')?.delta).toBe('+4');
-    expect(upgradeFigures({}, 'rx_core').find((f) => f.label === 'Power room')?.delta).toBe('+3');
-    const rack = upgradeFigures({ tp_bay: 1, tp_yield: 1, tp_tracking: 1 }, 'tp_heavy').find((f) => f.label === 'Torpedo rack');
+    expect(upgradeFigures({}, 'mk_guns').map((f) => f.label)).toContain('Laser shots/sec');
+    // the Reactor gives room, so its card says how much
+    expect(upgradeFigures({}, 'rx_core').find((f) => f.label === 'Load rating')?.delta).toBe('+5');
+    const rack = upgradeFigures({ tp_bay: 1, mk_ordnance: 2 }, 'tp_heavy').find((f) => f.label === 'Torpedo rack');
     expect(rack?.cost).toBe(true);
     // a system switched on is never a cost
     expect(upgradeFigures({}, 'tp_bay').find((f) => f.label === 'Torpedo rack')).toMatchObject({ from: '—', cost: false });
@@ -78,14 +77,14 @@ describe('the figures', () => {
       }
     }
     // a gain where lower is better still reads as the number going down
-    const reload = upgradeFigures({ tp_bay: 1 }, 'tp_magazine').find((f) => f.label === 'Torpedo reload');
+    const reload = upgradeFigures({ tp_bay: 1 }, 'mk_ordnance').find((f) => f.label === 'Torpedo reload');
     expect(reload?.delta.startsWith('−'), 'a faster reload is a smaller number').toBe(true);
   });
 });
 
 describe('the cards', () => {
   it('show at least one gain a player can feel for every upgrade, with its systems on', () => {
-    const systems = { tp_bay: 1, mn_layer: 1, pl_vent: 1, cl_arc: 1, df_shield: 1, ph_emitters: 2 };
+    const systems = { tp_bay: 1, mn_layer: 1, pl_vent: 1, cl_arc: 1, mk_defence: 1, mk_guns: 2 };
     const bare: string[] = [];
     for (const u of UPGRADES) {
       if (u.arcade) continue;
@@ -102,12 +101,12 @@ describe('the cards', () => {
 describe('what the ship became', () => {
   it('names a build by its deepest branch and its specialisation', () => {
     expect(identity({}).title).toBe('Stock Wayward');
-    expect(identity({ tp_bay: 1, tp_yield: 2, tp_swarm: 1 }).title).toBe('Swarm torpedo boat');
-    expect(identity({ mn_layer: 1, mn_racks: 2, ph_emitters: 3, ph_capacitors: 1 }).title).toBe('Gunship / minelayer');
+    expect(identity({ tp_bay: 1, mk_ordnance: 2, tp_swarm: 1 }).title).toBe('Swarm torpedo boat');
+    expect(identity({ tp_bay: 1, mk_guns: 4, ph_lance: 1, mk_ordnance: 3 }).title).toBe('Heavy-lance gunship / torpedo boat');
   });
 
   it('counts tags across the build', () => {
-    expect(tagWeights({ tp_bay: 1, tp_yield: 2 }).get('torpedo')).toBe(3);
+    expect(tagWeights({ tp_bay: 1, mk_ordnance: 2 }).get('torpedo')).toBe(3);
   });
 });
 

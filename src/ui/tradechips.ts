@@ -13,7 +13,6 @@ interface Chip { tone: Tone; text: string; fluid?: boolean }
 /** How many chips show before the rest fold into "+N more". */
 const MAX_CHIPS = 4;
 
-const OVER = { mass: 'Mass over limit', power: 'Power over limit', heat: 'Heat over limit' } as const;
 
 const signed = (e: TradeEntry): string => {
   const pct = e.change !== null && Math.abs(e.change) >= 0.01 ? `${e.change > 0 ? '+' : '−'}${Math.round(Math.abs(e.change) * 100)}%` : e.delta;
@@ -36,7 +35,7 @@ export function chipsOf(w: World, trade: Tradeoff): Chip[] {
     const n = `${trade.jumpFluid > 0 ? '+' : '−'}${Math.abs(trade.jumpFluid)}`;
     chips.push({ tone: stuck ? 'stop' : trade.jumpFluid > 0 ? 'loss' : 'gain', fluid: true, text: stuck ? `${n} ${t('jump fluid')} · ${t("can't jump yet")}` : `${n} ${t('jump fluid')}` });
   }
-  for (const k of ['mass', 'power', 'heat'] as const) if (trade.overBudget[k]) chips.push({ tone: 'loss', text: t(OVER[k]) });
+  if (trade.overBudget) chips.push({ tone: 'loss', text: t('Over the Load rating') });
   return [...chips, ...feel, ...gains.slice(1)];
 }
 

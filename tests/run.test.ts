@@ -73,15 +73,15 @@ describe('krail and the refit bay', () => {
     const t = w.runTime;
     run(w, 1);
     expect(w.runTime).toBe(t); // the world waits
-    expect(w.install('ph_pierce')).toBe('path');
-    expect(w.install('ph_emitters')).toBeNull();
-    expect(w.levels.ph_emitters).toBe(1);
+    expect(w.install('ph_cone')).toBe('path');
+    expect(w.install('mk_guns')).toBeNull();
+    expect(w.levels.mk_guns).toBe(1);
     expect(w.krail).toBe(0);
     expect(w.refit).toBe(1);
-    expect(w.install('ph_capacitors')).toBe('krail');
+    expect(w.install('mk_drive')).toBe('krail');
     w.closeBay();
     expect(w.phase).toBe('play');
-    expect(w.install('ph_capacitors')).toBe('closed');
+    expect(w.install('mk_drive')).toBe('closed');
   });
 
   it('opens when the alert is clear; yellow alert (observed) and red alert (targeted) keep it shut', () => {
@@ -141,11 +141,11 @@ describe('krail and the refit bay', () => {
     w.krail = ARCADE_PRICE * 2 + 10;
     run(w, BAY_QUIET + 0.5);
     expect(w.phase).toBe('bay');
-    expect(w.install('ph_emitters')).toBeNull();
+    expect(w.install('mk_guns')).toBeNull();
     expect(w.krail).toBe(ARCADE_PRICE + 10);
-    expect(w.install('ph_emitters')).toBeNull(); // a second level costs the same
+    expect(w.install('mk_guns')).toBeNull(); // a second level costs the same
     expect(w.krail).toBe(10);
-    expect(w.install('ph_capacitors')).toBe('krail');
+    expect(w.install('mk_drive')).toBe('krail');
     expect(w.run.krailSpent).toBe(ARCADE_PRICE * 2);
   });
 
@@ -196,11 +196,11 @@ describe('krail and the refit bay', () => {
     run(w, BAY_QUIET + 0.5);
     expect(w.phase).toBe('bay');
     expect(w.refitsAffordable).toBe(2);
-    expect(w.install('ph_emitters')).toBeNull();
+    expect(w.install('mk_guns')).toBeNull();
     expect(w.canFitAnother()).toBe(true);
     expect(w.redeal()).toBe(true);
     expect(w.phase).toBe('bay');
-    expect(w.install('ph_emitters')).toBeNull();
+    expect(w.install('mk_guns')).toBeNull();
     expect(w.krail).toBe(0);
     expect(w.canFitAnother()).toBe(false);
     expect(w.redeal()).toBe(false);
@@ -225,7 +225,7 @@ describe('krail and the refit bay', () => {
     const w = quiet();
     w.krail = 999;
     w.openBay();
-    w.install('ph_emitters');
+    w.install('mk_guns');
     w.closeBay();
     w.restart();
     expect(w.levels).toEqual({ tp_bay: 1 });
@@ -250,8 +250,8 @@ describe('krail and the refit bay', () => {
     expect(w.openBay()).toBe(false); // the Story fits only at a work bay
     w.phase = 'dock'; w.docked = true;
     expect(w.openBay()).toBe(true);
-    expect(w.install('ph_emitters')).toBeNull();
-    expect(w.levels.ph_emitters).toBe(1);
+    expect(w.install('mk_guns')).toBeNull();
+    expect(w.levels.mk_guns).toBe(1);
     w.closeBay();
     expect(w.phase).toBe('dock');
     w.phase = 'play'; w.docked = false;
@@ -267,7 +267,7 @@ describe('krail and the refit bay', () => {
 describe('the kill chain', () => {
   it('multiplies kill score while kills keep coming, and lapses after the window', () => {
     const w = quiet();
-    w.setLevels({ ph_emitters: 5 });
+    w.setLevels({ mk_guns: 5 });
     for (let i = 0; i < 6; i++) {
       const al = parked(w, 0, -10);
       al.hp = 0.1;
@@ -287,7 +287,7 @@ describe('defence', () => {
   it('a shield charge takes a hit instead of the hull, then builds back up once the ship is left alone', () => {
     const w = quiet();
     expect(w.shields).toBe(1);
-    w.setLevels({ df_shield: 1 });
+    w.setLevels({ mk_defence: 1 });
     expect(w.shields).toBe(2);
     w.shots.push({ id: 1, x: w.ship.x, y: 0, z: w.ship.z, vx: 0, vy: 0, vz: 0, life: 1, r: 0.45, faction: 'gutter', hp: 0, seek: 0, split: 0 });
     w.step(STEP, input());
@@ -334,7 +334,7 @@ describe('defence', () => {
   it('ablative armour comes fitted whole', () => {
     const w = quiet();
     w.plates = 2;
-    w.setLevels({ df_armour: 1 });
+    w.setLevels({ mk_hull: 1 });
     expect(w.stats.maxPlates).toBe(4);
     expect(w.plates).toBe(3);
   });
@@ -395,11 +395,11 @@ describe('the systems that fire themselves', () => {
 
   it('cone lances fan out; piercing lances pass through', () => {
     const w = quiet();
-    w.setLevels({ ph_emitters: 2, ph_capacitors: 1, ph_bank: 1, ph_lenses: 1, ph_cone: 1, ph_pierce: 1 });
+    w.setLevels({ mk_guns: 4, ph_cone: 1, ph_pierce: 1 });
     w.step(STEP, input({ fire: true }));
     expect(w.bolts.length).toBe(3);
     expect(new Set(w.bolts.map((b) => Math.atan2(b.vz, b.vx).toFixed(2))).size).toBe(3);
-    expect(w.bolts.every((b) => b.pierce === 1)).toBe(true);
+    expect(w.bolts.every((b) => b.pierce === 2)).toBe(true);
   });
 });
 
@@ -634,7 +634,7 @@ describe('salvaged tech and the ship-wide stats', () => {
 
   it('the tactical computer multiplies every weapon; the economy upgrades move the drops', () => {
     const w = quiet();
-    w.setLevels({ ut_tactical: 3, ut_prospector: 1 });
+    w.setLevels({ ut_tactical: 1, ut_prospector: 1 });
     expect(w.dmgMult).toBeCloseTo(1.07 ** 3);
     expect(w.stats.crystalChance).toBeCloseTo(1.5);
   });

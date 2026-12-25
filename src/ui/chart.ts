@@ -1,6 +1,6 @@
 import { paint } from './icons';
 import type { SystemKind } from '../content/systems';
-import { overRatings, weightFuel } from '../sim/budgets';
+import { overloaded, weightFuel } from '../sim/budgets';
 import { expects, fileLines } from '../sim/calloway';
 import { QUESTIONS, WHYS } from '../content/situations';
 import { longIndex } from '../sim/situations';
@@ -127,14 +127,12 @@ export function glyph(name: string): SVGElement {
   return e;
 }
 
-/** The ship's trouble that is not about the choice: weight that costs jump fluid, and guns that cycle slowly and a strained reactor (it flies on, worse). */
+/** The ship's trouble that is not about the choice: load that costs jump fluid, and a ship run over its rating (it flies on, worse). */
 function shipTrouble(j: Journey): string[] {
   const out: string[] = [];
   const fuel = weightFuel(j.carry.levels);
   if (fuel) out.push(t('Heavy · each jump burns {n} more jump fluid', { n: fuel }));
-  const over = overRatings(j.carry.levels);
-  if (over.heat) out.push(t('Guns slow · long cooldown'));
-  if (over.power) out.push(t('Reactor strained · lower top speed'));
+  if (overloaded(j.carry.levels)) out.push(t('Overloaded · slower to turn, run and fire'));
   return out;
 }
 

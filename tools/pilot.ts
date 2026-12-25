@@ -117,7 +117,7 @@ export interface PilotResult {
   longestCalm: number;
   contacts: number;
   /** The arcade's refit bay at the end: the budgets drawn against the ratings. */
-  budget: { use: { power: number; mass: number; heat: number }; cap: { power: number; mass: number; heat: number } };
+  budget: { use: { load: number }; cap: { load: number } };
   answers: Answer[];
   /** The arcade's bay: when a refit's price was first aboard, when the bay first opened, how often it opened, the picks it took per opening, and the mean wait from a price aboard to the bay open. */
   bay: { earned: number; offered: number; opens: number; picks: number; wait: number };
@@ -166,11 +166,9 @@ const WEAPON_BRANCHES = new Set<string>(['laser', 'torpedo', 'mine', 'plasma', '
 function want(w: World, s: Strategy, id: string, modules: readonly string[] = []): number {
   if (MODULE_BY_ID[id]) { const i = modules.indexOf(id); return i < 0 || (w.bk && (w.levels[id] ?? 0) >= 3) ? -1 : 16 - i; }
   if (FITTING[id]) {
-    // a fitting when its budget is short: power nearly gone, or the ship run hot or heavy
+    // the reactor when the load is near its rating
     const { use, cap } = budgets(w.levels);
-    if (id === 'rx_core') return cap.power - use.power < 2 ? 14 : 0.5;
-    if (id === 'rx_sinks') return use.heat > cap.heat ? 13 : 0.5;
-    return use.mass > cap.mass ? 12 : 0.5;
+    return cap.load - use.load < 2 ? 14 : 0.5;
   }
   const u = UPGRADE[id]!;
   if (s.kind === 'random') return 1;

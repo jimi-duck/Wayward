@@ -12,8 +12,15 @@ export function icon(id: string): SVGSVGElement {
   return svg;
 }
 
+/** Parts with no glyph of their own borrow the closest one: each Mark the part it grew from, the new tabs the old ones. */
+const ICON_ALIAS: Record<string, string> = {
+  mk_guns: 'ph_emitters', mk_ordnance: 'tp_yield', mk_drive: 'mo_impulse', mk_defence: 'df_shield', mk_hull: 'df_armour', mk_rig: 'ut_tractor',
+  tab_guns: 'tab_weapons', tab_drive: 'tab_engines', tab_rig: 'tab_utility',
+};
+
 /** A module's own glyph (public/icons/node, cut by tools/cut-bay-icons.py): a mask, so it takes the colour around it. */
-export function nodeIcon(id: string): HTMLElement {
+export function nodeIcon(raw: string): HTMLElement {
+  const id = ICON_ALIAS[raw] ?? raw;
   const el = document.createElement('span');
   el.className = 'ico-img';
   // resolved here: a url() in a custom property is read against the stylesheet, not the page

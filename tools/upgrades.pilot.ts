@@ -79,7 +79,7 @@ function fly(build: string, seed: number): Run {
     const s: Stop = {
       n, name: def.script ?? def.name, leg, purse: Math.round(w.cyrite), built: levelsOf(w.levels) - stock, bought: levelsOf(w.levels) - before,
       bay, capped, time: Math.round(w.runTime), combat: Math.round(res.combat), platesLost: w.run.platesLost, wrecked: !w.alive,
-      load: `${use.power}/${cap.power} ${use.mass}/${cap.mass} ${use.heat}/${cap.heat}`,
+      load: `${use.load}/${cap.load}`,
     };
     run.stops.push(s);
     if (LOG) appendFileSync(LOG, `${build} ${seed} #${n} ${s.name} purse=${s.purse} built=${s.built} bought=${s.bought} bay=${bay} capped=${capped} lost=${s.platesLost} wrecked=${s.wrecked}\n`);
