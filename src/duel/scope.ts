@@ -145,6 +145,15 @@ export class DuelScope {
         g.setLineDash([]);
       }
     }
+    // the jump gates: small teal rings with a tick out of the face
+    for (const wp of arena.warps ?? []) {
+      const [x, y, out] = to(wp.x, wp.z);
+      if (out) continue;
+      g.strokeStyle = rgba(RGB.teal, 0.85); g.lineWidth = 1.3 * dpr;
+      g.beginPath(); g.arc(x, y, 3.5 * dpr, 0, Math.PI * 2); g.stroke();
+      const fa = at(wp.face) - Math.PI / 2;
+      g.beginPath(); g.moveTo(x + Math.cos(fa) * 3.5 * dpr, y + Math.sin(fa) * 3.5 * dpr); g.lineTo(x + Math.cos(fa) * 7 * dpr, y + Math.sin(fa) * 7 * dpr); g.stroke();
+    }
     // a supply drop: a teal diamond
     if (drop) {
       const [x, y] = to(drop.x, drop.z), r = 4.5 * dpr;
