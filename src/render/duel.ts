@@ -1,7 +1,7 @@
 import {
   AdditiveBlending, CircleGeometry, Color, CylinderGeometry, type Material, MeshStandardMaterial, PlaneGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, RingGeometry, Scene, Vector3, type WebGLRenderer,
 } from 'three';
-import { ARENA, DUEL_SHIPS, GATE, duelShip, SHIP_SLOTS, type DuelShip, type DuelShipId } from '../content/duel';
+import { ARENA, DUEL_FIELD, DUEL_SHIPS, GATE, duelShip, SHIP_SLOTS, type DuelShip, type DuelShipId } from '../content/duel';
 import { spawnAlien, type Alien, type Faction, type Shot } from '../sim/enemies';
 import { Rng } from '../sim/rng';
 import { newShip, topSpeed, type ShipState } from '../sim/ship';
@@ -65,28 +65,47 @@ function makeAlien(id: DuelShipId, seat: number, rng: Rng): Alien {
   return a;
 }
 
-/** The fence: Sentinels round the oval's edge and three amber beams between each pair. */
+/** The fence: Sentinels round the oval's edge and three amber beams between each pair. A Duel's closes in (`shrink`):
+ *  the Sentinels walk in towards the middle and the beams shorten between them. */
 class Fence {
   readonly root = new Group();
   readonly towers: Sentinel[] = [];
   private readonly mat: MeshBasicMaterial;
+  private readonly beams: InstancedMesh;
   private t = 0;
+  private size = 1;
 
-  constructor(rx: number, rz: number, count: number) {
+  constructor(private readonly rx: number, private readonly rz: number, private readonly count: number) {
     for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2;
       const s = sentinelAt('locked');
       s.root.scale.setScalar(SENTINEL_SCALE);
-      // its scanner (where the beams leave from) at the ships' height, its face to the middle (the oval's normal)
-      s.root.position.set(Math.cos(a) * rx, -SENTINEL_LINK_Y * SENTINEL_SCALE, -Math.sin(a) * rz);
-      s.root.rotation.y = Math.atan2(Math.sin(a) / rz, Math.cos(a) / rx) - Math.PI / 2;
       this.towers.push(s);
       this.root.add(s.root);
     }
     this.mat = new MeshBasicMaterial({ color: FENCE.clone(), blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false });
-    const beams = new InstancedMesh(new CylinderGeometry(0.09, 0.09, 1, 5, 1, true), this.mat, count * BEAMS.length);
+    this.beams = new InstancedMesh(new CylinderGeometry(0.09, 0.09, 1, 5, 1, true), this.mat, count * BEAMS.length);
+    this.beams.frustumCulled = false;
+    this.root.add(this.beams);
+    this.place(1);
+  }
+
+  /** The fence at this share of its full size. */
+  shrink(k: number): void {
+    if (Math.abs(k - this.size) < 1e-4) return;
+    this.place(k);
+  }
+
+  private place(k: number): void {
+    this.size = k;
+    const rx = this.rx * k, rz = this.rz * k, count = this.count;
+    this.towers.forEach((s, i) => {
+      const a = (i / count) * Math.PI * 2;
+      // its scanner (where the beams leave from) at the ships' height, its face to the middle (the oval's normal)
+      s.root.position.set(Math.cos(a) * rx, -SENTINEL_LINK_Y * SENTINEL_SCALE, -Math.sin(a) * rz);
+      s.root.rotation.y = Math.atan2(Math.sin(a) / rz, Math.cos(a) / rx) - Math.PI / 2;
+    });
     const m = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0), dir = new Vector3(), mid = new Vector3(), sc = new Vector3();
-    let k = 0;
+    let n = 0;
     for (let i = 0; i < count; i++) {
       const a0 = (i / count) * Math.PI * 2, a1 = ((i + 1) / count) * Math.PI * 2;
       const x0 = Math.cos(a0) * rx, z0 = -Math.sin(a0) * rz, x1 = Math.cos(a1) * rx, z1 = -Math.sin(a1) * rz;
@@ -98,11 +117,10 @@ class Fence {
         mid.set((x0 + x1) / 2, y, (z0 + z1) / 2);
         sc.set(1, len, 1);
         m.compose(mid, q, sc);
-        beams.setMatrixAt(k++, m);
+        this.beams.setMatrixAt(n++, m);
       }
     }
-    beams.frustumCulled = false;
-    this.root.add(beams);
+    this.beams.instanceMatrix.needsUpdate = true;
   }
 
   update(dt: number, cam: Vector3): void {
@@ -271,7 +289,8 @@ export class DuelView {
   private readonly enemies: EnemyView;
   private readonly arsenal: ArsenalView;
   private readonly fence: Fence;
-  private readonly gates = [new GateView(0), new GateView(1)];
+  /** Gate War's two gates (a Duel has none). */
+  private readonly gates: GateView[];
   private readonly pilots: Array<Pilot | null> = Array.from({ length: SHIP_SLOTS }, () => null);
   private readonly bulwarks: Bulwark[];
   /** The rock as drawn: a rock between the camera and your ship shrinks away (`cut` 1 drawn, 0 gone) and grows back. */
@@ -300,7 +319,8 @@ export class DuelView {
     this.enemies = new EnemyView(this.scene, this.glow, this.streaks);
     this.enemies.fx = this.fx;
     this.arsenal = new ArsenalView(this.scene);
-    this.fence = new Fence(world.arena.long, world.arena.wide, ARENA.sentinels);
+    this.fence = new Fence(world.arena.long, world.arena.wide, world.duel ? DUEL_FIELD.sentinels : ARENA.sentinels);
+    this.gates = world.duel ? [] : [new GateView(0), new GateView(1)];
     this.scene.add(this.fence.root, ...this.gates.map((g) => g.root));
     this.rng = new Rng(world.arena.seed);
     this.bulwarks = world.arena.rocks.map((r) => ({
@@ -460,8 +480,8 @@ export class DuelView {
       this.sys.mines.push(...p.sys.mines);
     });
     if (n) this.eye.multiplyScalar(1 / n);
-    // the gates' mines, armed ones only, drawn as any mine is
-    st.gates.forEach((g, side) => g.mines.forEach((m, k) => {
+    // the gates' mines, armed ones only, drawn as any mine is (Gate War's: a Duel has no gates)
+    if (!this.world.duel) st.gates.forEach((g, side) => g.mines.forEach((m, k) => {
       if (m > 0) return;
       const at = gateMineAt(side, k);
       this.sys.mines.push({ id: 900_000 + side * 32 + k, x: at.x, z: at.z, vx: 0, vz: 0, life: 99, arm: 0, fuse: -1, boost: 1 });
@@ -494,6 +514,7 @@ export class DuelView {
     this.clearView(cam.position.x, cam.position.z, dt);
     this.rocks.update([], this.drawn, 1, dt, this.subject.x, this.subject.z);
     this.arsenal.update(this.sys, dt, cam.position);
+    this.fence.shrink(st.match?.fence ?? 1);
     this.fence.update(dt, cam.position);
     const team = st.players[this.me]?.team ?? 0;
     this.gates.forEach((g, side) => g.update(dt, st.gates[side as 0 | 1], st.tick, alpha, side === team));

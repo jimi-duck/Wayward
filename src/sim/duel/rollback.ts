@@ -1,6 +1,5 @@
-import type { FlightControls } from '../controls';
-import { MAX_PILOTS, type DuelShipId } from '../../content/duel';
-import { DuelWorld, type DuelEvent, type DuelState } from './world';
+import { MAX_PILOTS, type BattleMode, type DuelShipId } from '../../content/duel';
+import { DuelWorld, type DuelControls, type DuelEvent, type DuelState } from './world';
 
 // ── rollback: up to six devices, one duel (docs/DUEL.md "Online") ──
 // Each device runs the whole duel. Only controls cross the wire, one small number per seat per step, through the
@@ -18,21 +17,24 @@ import { DuelWorld, type DuelEvent, type DuelState } from './world';
 // Every second each device sends a hash of a step all have confirmed; a mismatch is a desync, said out loud.
 // Controls are packed to whole numbers before *any* device uses them, so every sim sees the same values.
 
-/** One step's controls as a whole number: turn (8 bits), thrust (8), then roll, break, fire, torpedo, roll side (2), quit. */
-export function packControls(c: FlightControls): number {
+/** One step's controls as a whole number: turn (8 bits), thrust (8), then roll, break, fire, torpedo, roll side (2), quit;
+ *  above those a Duel's pick (4 bits: the ship on show, `pickCode`) and its lock (`ready`, 1 bit). */
+export function packControls(c: DuelControls): number {
   const turn = Math.round(Math.max(-1, Math.min(1, c.turn)) * 127) + 127;
   const thrust = Math.round(Math.max(0, Math.min(1, c.thrust)) * 255);
-  const bits = (c.roll ? 1 : 0) | (c.brk ? 2 : 0) | (c.fire ? 4 : 0) | (c.torpedo ? 8 : 0) | ((c.rollDir + 1) << 4);
-  return turn | (thrust << 8) | (bits << 16);
+  const bits = (c.roll ? 1 : 0) | (c.brk ? 2 : 0) | (c.fire ? 4 : 0) | (c.torpedo ? 8 : 0) | ((c.rollDir + 1) << 4) | (c.boost ? 64 : 0);
+  const pick = Math.max(0, Math.min(15, Math.round(c.pick ?? 0)));
+  return turn | (thrust << 8) | (bits << 16) | (pick << 24) | (c.ready ? 1 << 28 : 0);
 }
 
-export function unpackControls(n: number): FlightControls {
+export function unpackControls(n: number): DuelControls {
   const bits = (n >>> 16) & 0xff;
   return {
     turn: ((n & 0xff) - 127) / 127,
     thrust: ((n >>> 8) & 0xff) / 255,
     roll: (bits & 1) !== 0, brk: (bits & 2) !== 0, fire: (bits & 4) !== 0, torpedo: (bits & 8) !== 0,
-    rollDir: ((((bits >>> 4) & 3) - 1) as -1 | 0 | 1),
+    rollDir: ((((bits >>> 4) & 3) - 1) as -1 | 0 | 1), boost: (bits & 64) !== 0,
+    pick: (n >>> 24) & 15, ready: ((n >>> 28) & 1) !== 0,
   };
 }
 
@@ -60,6 +62,8 @@ export interface RollbackOptions {
   fill?: number;
   /** Points that win a battle. */
   goal?: number;
+  /** Gate War or a Duel. */
+  mode?: BattleMode;
 }
 
 /** Everything a newcomer needs to step in: a confirmed state and every control known since. */
@@ -148,7 +152,7 @@ export class Rollback {
       return;
     }
     this.seed = seed;
-    this.world = new DuelWorld(seed, ships, undefined, o.fill ?? 0, o.goal);
+    this.world = new DuelWorld(seed, ships, undefined, o.fill ?? 0, o.goal, o.mode ?? 'war');
     ships.forEach((s, seat) => {
       if (!s) return;
       this.known[seat] = this.delay;
@@ -185,7 +189,7 @@ export class Rollback {
   get stalled(): boolean { return this.frame - this.confirmed >= this.maxAhead; }
 
   /** One step of this device's clock with this player's controls. False when it must wait: try again next step. */
-  tick(local: FlightControls, quit = false): boolean {
+  tick(local: DuelControls, quit = false): boolean {
     if (this.stalled) { this.flush(); return false; }
     this.press(this.frame + this.delay, packControls(local) | (quit ? QUIT : 0));
     this.flush();
@@ -343,7 +347,7 @@ export class Rollback {
     const j = this.joins.get(f);
     if (j) w.join(j.seat, j.ship);
     const guesses: number[] = [];
-    const inputs: Array<FlightControls | null> = [];
+    const inputs: Array<DuelControls | null> = [];
     for (let s = 0; s < MAX_PILOTS; s++) {
       const v = w.state.players[s] ? this.controlsAt(s, f, guesses) : null;
       if (v !== null && v & QUIT) { w.leave(s); inputs.push(null); continue; }

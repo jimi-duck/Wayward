@@ -48,7 +48,7 @@ function info(id: string, j: Partial<BattleInfo>): BattleInfo | null {
   if (typeof j.pilots !== 'number' || typeof j.max !== 'number') return null;
   return {
     id, pilots: j.pilots, max: j.max, armies: Array.isArray(j.armies) ? j.armies : null, sides: Array.isArray(j.sides) ? j.sides : [0, 0],
-    sideMax: j.sideMax ?? 4, fill: j.fill ?? 3, goal: j.goal ?? 20,
+    sideMax: j.sideMax ?? 4, fill: j.fill ?? 3, goal: j.goal ?? 20, mode: j.mode === 'duel' ? 'duel' : 'war',
   };
 }
 

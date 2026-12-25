@@ -1,6 +1,7 @@
 # Duel
 
-Online, two armies: battles of up to eight pilots, four a side, fenced by sentinels. Anyone creates a battle, picks
+Two modes, both online (`?duel`; the title entry is still hidden). **The Duel** (see "Step 11"): one against one, in
+rounds, first to three, on a small mirrored field. **Gate War** (the rest of this page): battles of up to eight pilots, four a side, fenced by sentinels. Anyone creates a battle, picks
 the bots (off, or two to four a side) and how strong the gates are (short, standard, long), and it shows on everyone's list and can be
 shared as a link (see "Step 6"). Each army defends its own jump gate at one end of a long lane and has lives (see
 "Step 9"): a kill takes one, a run through the enemy gate takes five, and a side out of lives loses; the next battle
@@ -28,6 +29,55 @@ nothing started until two people were in the same room and both had pressed Read
 | 8 | Gate War: each army defends a jump gate (the relay is gone) | Done, then reworked in 9 |
 | 9 | A long lane, lives a side, pylons that seal the gate | Done |
 | 10 | A defended approach: mines, a damping field, four turrets; a run a fifth; less HUD text | Done; title entry still hidden |
+| 11 | The Duel: one against one in rounds, beside Gate War (step 1 of the player-versus-player plan) | Done; title entry still hidden |
+| 12 | The Duel about flying (plan claude.ai/artifact/DtvUPs1DFxF1WWxyWAdFzE): 1 a big field | Done |
+
+## Step 12: the Duel about flying (25 December 2026)
+
+The owner after trying step 11: still a "simple blast it out", flying isn't part of it, escaping next to impossible, the
+field much too small, the screens poor next to the real game. Measured: a ship running flat out stayed within laser
+reach 97% of the time, because the fence turned it back. The plan (Claude Doc claude.ai/artifact/DtvUPs1DFxF1WWxyWAdFzE)
+goes in six steps: a big field, boost, losing them behind rock, the real game's HUD, a bot that flies, then tuning.
+
+- **1 A big field** (`DUEL_FIELD`): 1,000 by 600 (was 400 by 250), still mirrored through the middle. A rock belt
+  across the middle with three ways through, three mirrored clusters, seven big rocks to hide behind, small rock over
+  the rest. Pilots start 840 apart, out of sight. The fence closes from 90 s to 20% by 135 s; time at 3 minutes.
+- **2 Boost** (`BOOST`): hold E (phones: the Boost button above the stick) to push along the nose up to 1.6 times top
+  speed. The tank lasts 3.5 s, refills in 7 s after a one-second wait, and the guns stay cold while it burns, so running
+  costs firing. Boost travels in the controls (bit 64 of the bits byte) and is held, so a rollback guess repeats it.
+
+## Step 11: the Duel (24 December 2026)
+
+The owner: make it "more about battling it out against another player". The plan (Claude Doc
+claude.ai/artifact/B7BV4meknCgAEQAHZKUkKz) measured Gate War with bots in the pilots' seats: the other pilot dealt only a
+quarter of the damage a pilot took, bots and the gate the rest. Its step 1, chosen by the owner, is a new mode beside
+Gate War:
+
+- **One against one** on a small oval (`DUEL_FIELD`: 200 by 125, about a third of the lane), rock laid in pairs
+  mirrored through the middle (`makeField`), so neither end has better cover. No gates, turrets, mines, cells or bots;
+  a bot holds a corner only while nobody is in it, and practice is that bot.
+- **Rounds** (`MATCH`): one life each; first to three rounds takes the match. A round is the pick, a three-second count
+  with both ships still at their ends, the fight, then four seconds of result.
+- **The pick**: all twelve ships, one on show at a time. The first round (and after a draw) both pick at once, unseen,
+  in 15 seconds; after that the last round's winner picks first (9 s) and the loser second, seeing it (9 s). The ship
+  on show when the clock runs out goes in. A pick travels in the pilot's controls (`pick` and `ready` bits beside the
+  flight controls), so it is in step on both devices like everything else; a lock needs a ship on show, so one left
+  over from the last screen doesn't count.
+- **The fence closes** from 60 seconds in, down to 30% of its size by 90 seconds. At two minutes the one with more of
+  their ship left (hull and shield, as a share of the whole) takes the round; level is a draw.
+- **Hits do a third of their damage** (`MATCH.armour` 3): with one life, rounds at full damage were over in 12 to 15
+  seconds, too quick to read anyone. Gate War's ladders make each army's third ship the strongest on purpose; anyone may
+  pick any ship in a Duel, so `DUEL_TAKES` makes the strong take more of a hit and the light less, fitted so no ship
+  wins most of its rounds against the bots. It is a first pass; the plan's step 4 balances the twelve with real games.
+- **Rematch**: after the match both press Rematch, and the matches won carry over. Someone new in the other corner
+  starts a fresh match from nothing.
+- **Online**: a Duel's room takes two (`DUEL_PILOTS`); a third is told it is full. "Start a duel" on the list makes one
+  to share as a link; until someone joins, you fly against the bot. A Duel shows on the list as "Duel", waiting or full.
+- **On screen**: your ship, the round and the ship you're up against top left; you and them with a diamond for each
+  round won, and the round's clock, top right; the count, "Fight", the fence closing and each round's result low in
+  the middle.
+- Balance: [BALANCE-DUEL-MATCH.md](BALANCE-DUEL-MATCH.md) (`npm run pilot:duel-match`, every pairing of the twelve
+  ships, each way round).
 
 ## Step 10: a defended approach, less text (21 December 2026)
 

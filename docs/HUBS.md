@@ -122,7 +122,7 @@ is even if that stop is now folded in).
 ## The Hollows as one hub (`?hubs=hollows`)
 
 Through the Tollgate a hub journey goes to **Hollowforge**, a Voice foundry still running, with the rest of the Hollows folded in.
-Nothing human lives here, so there is **no dock**. Palecairn (two voices: Echo and Sable), Coldvault (Kellern's recovery tug),
+Nothing human lives here, but the foundry's berth still works: the **Foundry Berth** fits parts and sells stores, unmanned, so the long run from Yard Nine to the Last Toll has a work bay (upgrades rework, 24 December 2026). Palecairn (two voices: Echo and Sable), Coldvault (Kellern's recovery tug),
 Ghostcinder (the swarm gate, a place to see: `sight: true` deals it no job, and the Thren drift through it as residents) and Gaunt
 Watch (Noor Haddad's cutter) are places. The question on top is "What are the Thren and the Voice?". **The Jump Gate is dark**
 until she has flown by the pattern (`pattern_seen`), heard the two voices at Palecairn (`voices_heard`, whatever she answers) and
@@ -158,6 +158,18 @@ the scope when she is close and one line from ADA-1 the first time.
   Last Toll, come to see what she does.
 
 Big things hang below the flight plane (`SIGHT_Y`), so she flies over a rig's gantry, never into it. No red: these are history.
+
+## Feats: things to do off the line (25 December 2026)
+
+Two of the plan's stop kinds, built as optional set pieces (`content/feats.ts`, rules in `sim/feats.ts`, drawn in
+`render/feats.ts`). Neither holds the gate; everything they know is in flags, so no save version.
+
+- **Triangulate** (the Deep): three old Warden listening posts on the Navigation screen. Flying past one takes its bearing and
+  draws a faint teal line; where three cross, a sealed Warden cache shows. It gives Cyrite and a repair cell.
+- **Thread the ring** (the Reach): a debris ring round the dead gate, two bands turning opposite ways, each with three gaps. A
+  chunk hits like rock (`World.strike`, damage word "Gate debris"). The breaker's plate at the core gives Cyrite and a repair
+  cell, and ADA-1 reads the yard mark on it (the Yards' question).
+- **Stand** was already in the game as defend jobs (Hold the Last Shift, the Lifeboat at Wake), so it has no feat.
 
 ## Not built yet
 

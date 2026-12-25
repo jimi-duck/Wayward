@@ -42,13 +42,15 @@ describe('the Hollows as one hub system', () => {
     expect(j.dest).toBe(gateOf(j.chart, 6).id);
   });
 
-  it('makes Hollowforge wide, with no dock and four places', () => {
+  it('makes Hollowforge wide, with the foundry berth and four places', () => {
     const { w } = hollows();
     expect(w.bk!.def.hub).toBe(HUBS.h_forge);
     expect(w.storyGoal().main).toBe(HUBS.h_forge!.question);
     const syms = Object.fromEntries(navPlaces(w).filter((p) => p.id.startsWith('poi:')).map((p) => [p.id, p.sym]));
     expect(syms).toEqual({ 'poi:h_cairn': 'signal', 'poi:h_vault': 'hostile', 'poi:h_cinder': 'hostile', 'poi:h_gaunt': 'signal' });
-    expect(navPlaces(w).find((p) => p.id === 'port')).toBeUndefined();
+    // the foundry's berth: the work bay between Yard Nine and the Last Toll (upgrades rework, 24 December 2026)
+    expect(navPlaces(w).find((p) => p.id === 'port')).toBeDefined();
+    expect(w.bk!.port?.name).toBe('Foundry Berth');
   });
 
   it('keeps the Jump Gate dark until the pattern is seen, the voices are heard and the Sentinel is awake', () => {
