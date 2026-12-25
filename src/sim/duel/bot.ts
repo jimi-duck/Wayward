@@ -190,7 +190,7 @@ export function botControls(st: DuelState, arena: DuelArena, i: number, style: B
     const behind = Math.abs(aimOff) > 1.1, near = dhypot(foe.s.x - s.x, foe.s.z - s.z);
     // past it and close: straighten out and open the range for a few seconds (a window of the clock, per bot)
     const extend = ((st.tick + i * 97) >> 7) % 2 === 0;
-    if (behind && near < 45 && extend && fenceAt(s.x, s.z, 60, fl, fw) < 1) {
+    if (behind && near < 80 && extend && fenceAt(s.x, s.z, 60, fl, fw) < 1) {
       c.turn = 0; c.thrust = 1;
       if (me.boost > 0.5 && me.s.rollT < 0) boost = true;
     }

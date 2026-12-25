@@ -265,20 +265,20 @@ export const MATCH = {
   /** The count before a round, and the round's result after it. */
   countFor: 3, endFor: 4,
   /** The fence closes in from `closeFrom` seconds to `closeBy`, down to `closeTo` of its size, so nobody can stall. */
-  closeFrom: 90, closeBy: 135, closeTo: 0.2,
+  closeFrom: 70, closeBy: 115, closeTo: 0.2,
   /** A round still on at `cap` seconds goes to the pilot with more of their ship left; a tie is a draw. */
-  cap: 180,
+  cap: 150,
   /** Every hit in a Duel does this much less than in Gate War: a round lasts long enough to outfly someone. */
-  armour: 2,
+  armour: 1.5,
 };
 /** In a Duel, the share of a hit each ship takes, on top of `MATCH.armour`. Gate War's ladders make the third ship of
  *  each army the strongest on purpose; in a Duel anyone may pick any ship, so the strong take more and the light take
  *  less. Fitted by `npm run pilot:duel-match` (docs/BALANCE-DUEL-MATCH.md) so no ship wins most of its rounds. */
 export const DUEL_TAKES: Record<DuelShipId, number> = {
-  c_patrol: 0.95, c_enforcer: 0.92, c_cruiser: 1.57,
-  g_interceptor: 0.57, g_striker: 0.93, g_hunter: 1.29,
-  o_ambush: 0.69, o_shade: 0.97, o_plasma: 1.25,
-  t_mote: 0.81, t_weaver: 0.96, t_lancer: 1.09,
+  c_patrol: 0.74, c_enforcer: 0.61, c_cruiser: 1.16,
+  g_interceptor: 1.2, g_striker: 1.0, g_hunter: 1.77,
+  o_ambush: 1.31, o_shade: 1.46, o_plasma: 0.77,
+  t_mote: 1.15, t_weaver: 1.23, t_lancer: 0.55,
 };
 /** A ship's place in the roster, 1 up (0: none), as a Duel's pick travels in a pilot's controls; and back. */
 export const pickCode = (id: DuelShipId): number => DUEL_SHIPS.findIndex((s) => s.id === id) + 1;
@@ -345,7 +345,7 @@ export const BOOST = { speed: 1.6, push: 1.8, drain: 3.5, fill: 7, wait: 1 };
 /** A Duel's sight (world.ts `sight`): the other ship is seen inside `range` with no rock between, always inside
  *  `close`, and as far as `loudRange` for `loud` seconds after it fires (boosting is quiet: a boost that gave you away
  *  made running for rock useless). Unseen, it can't be locked. */
-export const SIGHT = { range: 220, close: 40, loud: 2.5, loudRange: 600 };
+export const SIGHT = { range: 200, close: 36, loud: 2.5, loudRange: 600 };
 export const DUEL = {
   /** Seconds dead before the respawn, and of protection after it (no fire, no damage). */
   respawn: 4, protect: 2,
