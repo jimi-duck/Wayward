@@ -41,6 +41,24 @@ describe('race tracks', () => {
     expect(Math.max(...tops) / Math.min(...tops)).toBeLessThan(1.12);
   });
 
+  it('rock stands clear of the lane everywhere, and strips, crates and fences sit on gentle lane, never in a warp', () => {
+    for (const def of TRACKS) {
+      const t = buildTrack(def);
+      for (const k of t.rocks) for (let i = 0; i < t.n; i++) {
+        if (t.warp[i]) continue;
+        expect(Math.hypot(k.x - t.x[i]!, k.z - t.z[i]!) - t.half[i]! - k.r, `${def.id} rock at ${k.x.toFixed(0)},${k.z.toFixed(0)}`).toBeGreaterThan(2);
+      }
+      const gentle = (i: number, what: string): void => {
+        expect(t.warp[i], `${def.id} ${what} in a warp`).toBe(0);
+        expect(Math.abs(t.bend[i]!), `${def.id} ${what} on a bend`).toBeLessThan(1 / 60);
+      };
+      for (const sp of t.strips) { gentle(sp.i0, 'strip'); gentle(sp.i1, 'strip end'); }
+      for (const c of t.crates) gentle(c.i, 'crate');
+      for (const f of t.fences) gentle(f.i, 'fence');
+      for (const r of t.rings) expect(t.warp[r], `${def.id} ring in a warp`).toBe(0);
+    }
+  });
+
   it('the grid is behind the line, on the lane', () => {
     for (const def of TRACKS) {
       const t = buildTrack(def);

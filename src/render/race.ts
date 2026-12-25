@@ -1,16 +1,18 @@
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, NormalBlending, Object3D, OctahedronGeometry, PlaneGeometry, Points, PointsMaterial, RepeatWrapping, Scene, SRGBColorSpace, type Texture, TorusGeometry, Vector3, type WebGLRenderer,
+  AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, NormalBlending, Object3D, OctahedronGeometry, PlaneGeometry, Points, PointsMaterial, RepeatWrapping, RingGeometry, Scene, Sprite, SpriteMaterial, SRGBColorSpace, type Texture, TorusGeometry, Vector3, type WebGLRenderer,
 } from 'three';
 import { duelShip, type DuelShip, type DuelShipId } from '../content/duel';
-import { ITEM, RACE_SHIPS } from '../content/race';
+import { FENCE, ITEM, RACE_SHIPS } from '../content/race';
 import { spawnAlien, type Alien, type Faction } from '../sim/enemies';
 import type { Bulwark } from '../sim/field';
 import { stage } from '../sim/race/drive';
-import { place, type Track } from '../sim/race/track';
+import { fenceSide, place, type Track, type TrackFence } from '../sim/race/track';
 import type { RaceEvent, RaceWorld } from '../sim/race/world';
 import { Rng } from '../sim/rng';
 import { newShip } from '../sim/ship';
 import { hex } from '../ui/palette';
+import { buildLane } from './breakout';
+import { Sentinel, sentinelAt, SENTINEL_LINK_Y } from './sentinel';
 import { buildStation, animateStation } from './stations';
 import { CameraRig, type CameraSubject } from './camera';
 import { EnemyView } from './enemies';
@@ -38,6 +40,8 @@ const col = (name: string, k = 1): Color => new Color(hex(name)).multiplyScalar(
 const TEAL = col('teal', 1.6);
 const GOLD = col('caution', 1.5);
 const DRIFT_RGB: [RGB, RGB] = [[0.9, 2.4, 2.6], [1.3, 1.9, 3]];
+/** The Sentinel fences' beams: caution, like the Duel's fence. */
+const FENCE_RGB = col('caution', 2.2);
 
 interface Pilot { ship: DuelShipId; alien: Alien; px: number; pz: number; ph: number; hitT: number; }
 
@@ -57,7 +61,8 @@ function ribbon(t: Track, a: (i: number) => number, b: (i: number) => number, y:
     const i = k % n, p0 = place(t, i, a(i)), p1 = place(t, i, b(i));
     pos.set([p0.x, y, p0.z, p1.x, y, p1.z], k * 6);
     uv.set([0, k * (t.len / t.n) / 8, 1, k * (t.len / t.n) / 8], k * 4);
-    if (k < n) { const o = k * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
+    // no lane through a warp
+    if (k < n && !t.warp[i] && !t.warp[(i + 1) % n]) { const o = k * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
   }
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(pos, 3));
@@ -118,7 +123,7 @@ class TrackMarks {
     }
     // buoys: a light each side every 14 units
     const every = Math.max(1, Math.round(14 / (t.len / t.n))), pts: number[] = [];
-    for (let i = 0; i < t.n; i += every) for (const s of [-1, 1]) { const p = place(t, i, s * (t.half[i]! + 0.8)); pts.push(p.x, 0.2, p.z); }
+    for (let i = 0; i < t.n; i += every) if (!t.warp[i]) for (const s of [-1, 1]) { const p = place(t, i, s * (t.half[i]! + 0.8)); pts.push(p.x, 0.2, p.z); }
     const bg = new BufferGeometry();
     bg.setAttribute('position', new BufferAttribute(new Float32Array(pts), 3));
     this.buoyMat = new PointsMaterial({ map: glow, color: TEAL.clone().multiplyScalar(0.9), size: 1.5, sizeAttenuation: true, blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false });
@@ -208,6 +213,100 @@ function webTexture(): Texture {
   const tex = new CanvasTexture(c);
   tex.colorSpace = SRGBColorSpace;
   return tex;
+}
+
+/** A jump gate at each end of a warp: the game's ring standing across the lane, a turning skin in its throat and a soft
+ *  glow, so it reads from down the lane. Flares when a ship goes through. */
+class GateMarks {
+  readonly root = new Group();
+  private readonly skins: Mesh[] = [];
+  private readonly mat = new MeshBasicMaterial({ color: TEAL.clone().multiplyScalar(0.55), blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, side: DoubleSide, opacity: 0.5 });
+  private flare = 0;
+  private t = 0;
+
+  constructor(track: Track, glow: Texture) {
+    for (const w of track.warps) for (const i of [w.i0, w.i1]) {
+      const r = track.half[i]! + 2.5, g = new Group();
+      const ring = buildLane();
+      ring.scale.setScalar((r * 1.12) / 17.2);
+      ring.rotation.z = -Math.PI / 2;
+      const skin = new Mesh(new RingGeometry(0.4, r * 1.02, 48, 2).rotateY(Math.PI / 2), this.mat);
+      skin.renderOrder = 2;
+      this.skins.push(skin);
+      const halo = new Sprite(new SpriteMaterial({ map: glow, color: TEAL.clone().multiplyScalar(0.6), transparent: true, blending: AdditiveBlending, depthWrite: false, opacity: 0.4 }));
+      halo.scale.setScalar(r * 3.4);
+      g.add(ring, skin, halo);
+      // across the lane, facing along it (the exit faces the way out)
+      g.position.set(track.x[i]!, 0, track.z[i]!);
+      g.rotation.y = Math.atan2(-track.tz[i]!, track.tx[i]!);
+      this.root.add(g);
+    }
+  }
+
+  hit(): void { this.flare = 0.6; }
+
+  update(dt: number): void {
+    this.t += dt;
+    this.flare = Math.max(0, this.flare - dt);
+    for (const sk of this.skins) sk.rotation.x = this.t * 0.8;
+    this.mat.opacity = 0.42 + 0.08 * Math.sin(this.t * 1.6) + this.flare * 0.6;
+  }
+}
+
+/** A Sentinel fence across half the lane: a Sentinel at each edge and amber beams from the edge to the middle on the side
+ *  it blocks. The beams blink in the last moment before it changes sides. */
+class FenceMarks {
+  readonly root = new Group();
+  private readonly beams: Array<{ f: TrackFence; left: Group; right: Group; mat: MeshBasicMaterial; sheet: MeshBasicMaterial }> = [];
+  private readonly towers: Sentinel[] = [];
+
+  constructor(track: Track) {
+    for (const f of track.fences) {
+      const i = f.i, h = track.half[i]! + 1.5, mat = new MeshBasicMaterial({ color: FENCE_RGB.clone(), blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false });
+      // a faint wash between the beams, so the shut half reads as a wall from down the lane
+      const sheet = new MeshBasicMaterial({ color: FENCE_RGB.clone().multiplyScalar(0.1), blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, side: DoubleSide });
+      const across = Math.atan2(-track.tz[i]!, track.tx[i]!);
+      for (const side of [-1, 1]) {
+        const s = sentinelAt('locked');
+        s.root.scale.setScalar(0.32);
+        const p = place(track, i, side * (h + 1));
+        s.root.position.set(p.x, -SENTINEL_LINK_Y * 0.32, p.z);
+        s.root.rotation.y = across + (side < 0 ? -Math.PI / 2 : Math.PI / 2);
+        this.towers.push(s);
+        this.root.add(s.root);
+      }
+      // each half: three beams from the edge to the centre line, across the lane (the holder's +Z is the lane's right)
+      const half = (side: number): Group => {
+        const holder = new Group();
+        for (const y of [-0.6, 0.4, 1.4]) {
+          const beam = new Mesh(new CylinderGeometry(0.07, 0.07, h, 5, 1, true), mat);
+          beam.rotation.x = Math.PI / 2;
+          beam.position.set(0, y, side * h / 2);
+          holder.add(beam);
+        }
+        const wash = new Mesh(new PlaneGeometry(h, 2.4).rotateY(Math.PI / 2), sheet);
+        wash.position.set(0, 0.4, side * h / 2);
+        holder.add(wash);
+        holder.position.set(track.x[i]!, 0, track.z[i]!);
+        holder.rotation.y = across;
+        this.root.add(holder);
+        return holder;
+      };
+      this.beams.push({ f, left: half(-1), right: half(1), mat, sheet });
+    }
+  }
+
+  update(clock: number, dt: number, eye: Vector3): void {
+    for (const b of this.beams) {
+      const { side, left } = fenceSide(b.f, clock);
+      b.left.visible = side < 0;
+      b.right.visible = side > 0;
+      const warn = left < FENCE.warn;
+      b.mat.opacity = warn ? (Math.sin(clock * 28) > 0 ? 1 : 0.25) : 0.85 + 0.15 * Math.sin(clock * 2.2);
+      b.sheet.opacity = warn ? b.mat.opacity * 0.6 : 1;
+    }
+    for (const s of this.towers) { s.detailFor(eye.distanceTo(s.root.position) / 0.32); s.update(dt); }
+  }
 }
 
 const MAX_CRATES = 32, MAX_MINES = 12, MAX_WEBS = 8, MAX_SMOKE = 24, MAX_SEEKERS = 8, MAX_RINGS = 6;
@@ -342,6 +441,8 @@ export class RaceView {
   private readonly enemies: EnemyView;
   private readonly marks: TrackMarks;
   private readonly items: ItemMarks;
+  private readonly gates: GateMarks;
+  private readonly fences: FenceMarks;
   /** Where each seat's ship was drawn this frame (the items' rings and lines follow it). */
   private readonly drawn: Array<{ x: number; z: number } | null> = [];
   private readonly props: Group[] = [];
@@ -358,7 +459,7 @@ export class RaceView {
   /** A spark every few frames while drifting, a puff while boosting. */
   private sparkT = 0;
 
-  constructor(private readonly renderer: WebGLRenderer, private readonly tier: QualityTier, private readonly world: RaceWorld, private readonly reduceMotion: boolean, readonly me: number) {
+  constructor(private readonly renderer: WebGLRenderer, private readonly tier: QualityTier, public world: RaceWorld, private readonly reduceMotion: boolean, public me: number) {
     const t = world.track;
     this.env = new Environment(this.scene, renderer);
     this.env.setShadow(tier.shadow);
@@ -371,7 +472,9 @@ export class RaceView {
     this.enemies.fx = this.fx;
     this.marks = new TrackMarks(t, this.glow);
     this.items = new ItemMarks(this.glow, t);
-    this.scene.add(this.marks.root, this.items.root);
+    this.gates = new GateMarks(t, this.glow);
+    this.fences = new FenceMarks(t);
+    this.scene.add(this.marks.root, this.items.root, this.gates.root, this.fences.root);
     for (const p of t.def.props ?? []) {
       const g = buildStation(p.style, p.name);
       g.position.set(p.x, p.y ?? 0, p.z);
@@ -450,16 +553,29 @@ export class RaceView {
         if (e.item !== 'web') { this.fx.burst(e.x, 0.4, e.z, 16, [3, 1.4, 0.8], 12); this.fx.ring(e.x, 0, e.z, 5, [3, 1.3, 0.8], 0.4); }
       } else if (e.type === 'blocked') { this.fx.ring(e.x, 0, e.z, 5, [0.9, 2.4, 2.6], 0.35); this.fx.flash(e.x, 0.5, e.z, 1.6, [1.2, 2.6, 2.8], 0.14); }
       else if (e.type === 'fizzle') this.fx.flash(e.x, 0.5, e.z, 1, [2.4, 1.2, 0.8], 0.12);
+      else if (e.type === 'warp') {
+        this.gates.hit();
+        this.fx.flash(e.x0, 0.5, e.z0, 3, [0.9, 2.4, 2.6], 0.2); this.fx.flash(e.x1, 0.5, e.z1, 3.4, [0.9, 2.4, 2.6], 0.25);
+        this.fx.ring(e.x1, 0, e.z1, 8, [0.9, 2.4, 2.6], 0.5);
+        this.jumped(e.p);
+      }
       else if (e.type === 'skip') {
         this.fx.ring(e.x0, 0, e.z0, 5, [1.2, 2.2, 3], 0.4); this.fx.flash(e.x0, 0.5, e.z0, 2.2, [1.2, 2.2, 3], 0.18);
         this.fx.ring(e.x1, 0, e.z1, 7, [1.2, 2.2, 3], 0.5); this.fx.flash(e.x1, 0.5, e.z1, 2.6, [1.2, 2.2, 3], 0.2);
-        if (e.p === this.me) this.rig.snap(this.subject);
+        this.jumped(e.p);
       } else if (e.type === 'use' && (e.item === 'cell' || e.item === 'shield')) this.fx.ring(e.x, 0, e.z, 4, [0.9, 2.4, 2.6], 0.3);
       else if (e.type === 'lap' || e.type === 'finish') {
         const r = st.racers[e.p];
         if (r && e.p === this.me) this.fx.ring(r.s.x, 0, r.s.z, 10, [1.2, 2.2, 3], 0.6);
       }
     }
+  }
+
+  /** A ship that jumped (a gate, a lane skip) is drawn where it is now, not slid there; the camera cuts with this one's. */
+  private jumped(p: number): void {
+    const r = this.world.state.racers[p], v = this.pilots[p];
+    if (r && v) { v.px = r.s.x; v.pz = r.s.z; v.ph = r.s.heading; }
+    if (p === this.me) this.snap();
   }
 
   dispose(): void {
@@ -522,6 +638,8 @@ export class RaceView {
     this.rocks.update([], this.bulwarks, 1, dt, this.subject.x, this.subject.z);
     this.marks.update(this.reduceMotion ? 0 : dt);
     this.items.update(st, (i) => this.drawn[i] ?? null, dt);
+    this.gates.update(dt);
+    this.fences.update(st.clock, dt, cam.position);
     for (const k of st.items.seekers) if (spark) this.fx.spray(k.x, 0.6, k.z, 0, 0, 2, [3, 1.2, 0.7], 2, 0.2, 0.35, 3);
     for (const g of this.props) animateStation(g, this.time, dt);
     this.env.update(cam, this.subject.x, this.subject.z, 0, 0, dt);

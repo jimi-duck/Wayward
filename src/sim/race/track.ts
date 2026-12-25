@@ -36,11 +36,18 @@ export interface Track {
   rocks: TrackRock[];
   /** The crates: four across the lane in each row. */
   crates: TrackCrate[];
+  /** 1 where the line runs through a warp (no lane: a jump gate at each end), and each warp's first sample and the
+   *  first sample after it (the exit gate). */
+  warp: Uint8Array;
+  warps: TrackWarp[];
+  fences: TrackFence[];
   /** The grid's places, front first. */
   grid: GridSpot[];
 }
 
 export interface TrackCrate { x: number; z: number; i: number; lat: number }
+export interface TrackWarp { i0: number; i1: number }
+export interface TrackFence { i: number; period: number; phase: number }
 
 /** Where along the lap a racer is: the nearest sample, the distance from the line (continuous), across the lane, and
  *  how far that is from the centre line in all. */
@@ -50,16 +57,24 @@ const wrap = (i: number, n: number): number => ((i % n) + n) % n;
 
 /** The centre line as a fine polyline: the path laid down piece by piece, `close`'s two straights sized so it ends
  *  where it began. */
-function layPath(def: TrackDef): { px: number[]; pz: number[]; pw: number[]; close: [number, number] } {
-  const lay = (len: (k: number) => number, out?: { px: number[]; pz: number[]; pw: number[] }): { x: number; z: number; turned: number } => {
-    const widthOf = (seg: TrackDef['path'][number]): number => (seg[0] === 's' ? seg[2] : seg[3]);
-    let x = 0, z = 0, h = 0, w = widthOf(def.path[0]!), turned = 0;
-    out?.px.push(x); out?.pz.push(z); out?.pw.push(w);
+/** How far a piece turns, radians (plus: left). */
+function turnOf(seg: TrackDef['path'][number]): number {
+  if (seg[0] === 's') return 0;
+  if (seg[0] === 'w') return seg[2] * Math.PI / 180;
+  return (seg[0] === 'l' ? 1 : -1) * (seg[2] * Math.PI / 180);
+}
+
+function layPath(def: TrackDef): { px: number[]; pz: number[]; pw: number[]; pf: number[]; close: [number, number] } {
+  type Out = { px: number[]; pz: number[]; pw: number[]; pf: number[] };
+  const lay = (len: (k: number) => number, out?: Out): { x: number; z: number; turned: number } => {
+    const widthOf = (seg: TrackDef['path'][number], was: number): number => (seg[0] === 's' ? seg[2] : seg[0] === 'w' ? was : seg[3]);
+    let x = 0, z = 0, h = 0, w = widthOf(def.path[0]!, 26), turned = 0;
+    out?.px.push(x); out?.pz.push(z); out?.pw.push(w); out?.pf.push(0);
     def.path.forEach((seg, k) => {
-      const want = widthOf(seg), from: number = w;
-      const run = seg[0] === 's' ? len(k) : seg[1] * (seg[2] * Math.PI / 180);
+      const want = widthOf(seg, w), from: number = w;
+      const run = seg[0] === 's' ? len(k) : seg[0] === 'w' ? seg[1] : seg[1] * (seg[2] * Math.PI / 180);
       const parts = Math.max(1, Math.ceil(run / 1));
-      const turn = seg[0] === 's' ? 0 : (seg[0] === 'l' ? 1 : -1) * (seg[2] * Math.PI / 180) / parts;
+      const turn = turnOf(seg) / parts, flag = seg[0] === 'w' ? 1 : 0;
       for (let j = 1; j <= parts; j++) {
         h += turn;
         x += dcos(h) * (run / parts);
@@ -67,7 +82,7 @@ function layPath(def: TrackDef): { px: number[]; pz: number[]; pw: number[]; clo
         // the lane eases to its new width over the first 30 units of the piece
         const e = Math.min(1, (j * run / parts) / 30);
         w = from + (want - from) * e * e * (3 - 2 * e);
-        if (out) { out.px.push(x); out.pz.push(z); out.pw.push(w); }
+        if (out) { out.px.push(x); out.pz.push(z); out.pw.push(w); out.pf.push(flag); }
       }
       turned += turn * parts;
     });
@@ -79,17 +94,17 @@ function layPath(def: TrackDef): { px: number[]; pz: number[]; pw: number[]; clo
   const end = lay((k) => (k === a || k === b ? 0 : given(k)));
   const dir = (k: number): [number, number] => {
     let h = 0;
-    for (let j = 0; j < k; j++) { const seg = def.path[j]!; if (seg[0] !== 's') h += (seg[0] === 'l' ? 1 : -1) * (seg[2] * Math.PI / 180); }
+    for (let j = 0; j < k; j++) h += turnOf(def.path[j]!);
     return [dcos(h), -dsin(h)];
   };
   const [ax, az] = dir(a), [bx, bz] = dir(b);
   // la * A + lb * B = -end
   const det = ax * bz - az * bx;
   const la = (-end.x * bz + end.z * bx) / det, lb = (-ax * end.z + az * end.x) / det;
-  const out = { px: [] as number[], pz: [] as number[], pw: [] as number[] };
+  const out: Out = { px: [], pz: [], pw: [], pf: [] };
   lay((k) => (k === a ? la : k === b ? lb : given(k)), out);
   // the last point is the first again
-  out.px.pop(); out.pz.pop(); out.pw.pop();
+  out.px.pop(); out.pz.pop(); out.pw.pop(); out.pf.pop();
   return { ...out, close: [la, lb] };
 }
 
@@ -97,12 +112,12 @@ function layPath(def: TrackDef): { px: number[]; pz: number[]; pw: number[]; clo
  *  them sane). */
 export function pathCheck(def: TrackDef): { turned: number; close: [number, number] } {
   let turned = 0;
-  for (const seg of def.path) if (seg[0] !== 's') turned += (seg[0] === 'l' ? 1 : -1) * seg[2];
-  return { turned, close: layPath(def).close };
+  for (const seg of def.path) turned += turnOf(seg) * 180 / Math.PI;
+  return { turned: Math.round(turned * 1e6) / 1e6, close: layPath(def).close };
 }
 
 export function buildTrack(def: TrackDef): Track {
-  const { px: qx, pz: qz, pw: qw } = layPath(def);
+  const { px: qx, pz: qz, pw: qw, pf } = layPath(def);
   // the polyline with its running length, closed
   const px = qx.slice(), pz = qz.slice(), pw = qw.slice(), pl: number[] = [0];
   for (let i = 1; i < px.length; i++) pl.push(pl[i - 1]! + Math.sqrt((px[i]! - px[i - 1]!) ** 2 + (pz[i]! - pz[i - 1]!) ** 2));
@@ -110,7 +125,7 @@ export function buildTrack(def: TrackDef): Track {
   px.push(px[0]!); pz.push(pz[0]!); pw.push(pw[0]!); pl.push(total);
   // laid out again every STEP units, from the start line
   const n = Math.max(16, Math.round(total / STEP)), step = total / n;
-  const x = new Float64Array(n), z = new Float64Array(n), half = new Float64Array(n);
+  const x = new Float64Array(n), z = new Float64Array(n), half = new Float64Array(n), warp = new Uint8Array(n);
   const shift = Math.round(def.lineAt / step) * step;
   let q = 0;
   for (let i = 0; i < n; i++) {
@@ -121,6 +136,8 @@ export function buildTrack(def: TrackDef): Track {
     x[i] = px[q]! + (px[q + 1]! - px[q]!) * f;
     z[i] = pz[q]! + (pz[q + 1]! - pz[q]!) * f;
     half[i] = (pw[q]! + (pw[q + 1]! - pw[q]!) * f) / 2;
+    // the step from point q to q + 1 belongs to the piece that laid q + 1 (the last step closes the loop: lane)
+    warp[i] = q + 1 < pf.length ? pf[q + 1]! : 0;
   }
   const tx = new Float64Array(n), tz = new Float64Array(n), bend = new Float64Array(n);
   for (let i = 0; i < n; i++) {
@@ -132,7 +149,8 @@ export function buildTrack(def: TrackDef): Track {
   for (let i = 0; i < n; i++) {
     const a = wrap(i - 2, n), b = wrap(i + 2, n);
     const cross = tx[a]! * tz[b]! - tz[a]! * tx[b]!;
-    bend[i] = cross / (4 * step);
+    // through a warp there is nothing to turn: the gate does it
+    bend[i] = warp[a] || warp[i] || warp[b] ? 0 : cross / (4 * step);
   }
   // the racing line: toward the inside of what is coming (the bend over the next stretch), smoothed twice
   const line = new Float64Array(n);
@@ -147,8 +165,17 @@ export function buildTrack(def: TrackDef): Track {
     const was = line.slice(), r = Math.round(12 / step);
     for (let i = 0; i < n; i++) { let sum = 0; for (let k = -r; k <= r; k++) sum += was[wrap(i + k, n)]!; line[i] = sum / (2 * r + 1); }
   }
-  const track: Track = { def, n, len: total, x, z, tx, tz, half, bend, line, rings: [], strips: [], rocks: [], crates: [], grid: [] };
-  track.rings = Array.from({ length: RACE.rings }, (_, r) => Math.round((r / RACE.rings) * n) % n);
+  for (let i = 0; i < n; i++) if (warp[i]) line[i] = 0;
+  const warps: TrackWarp[] = [];
+  for (let i = 0; i < n; i++) if (warp[i] && !warp[wrap(i - 1, n)]) { let j = i; while (warp[wrap(j, n)]) j++; warps.push({ i0: i, i1: wrap(j, n) }); }
+  const fences = (def.fences ?? []).map((f) => ({ i: Math.round(f.at * n) % n, period: f.period, phase: f.phase }));
+  const track: Track = { def, n, len: total, x, z, tx, tz, half, bend, line, rings: [], strips: [], rocks: [], crates: [], warp, warps, fences, grid: [] };
+  // the rings, evenly round the lap; one that would fall in a warp stands just past its exit gate instead
+  track.rings = Array.from({ length: RACE.rings }, (_, r) => {
+    const i = Math.round((r / RACE.rings) * n) % n;
+    const w = warp[i] ? warps.find((x) => (i - x.i0 + n) % n < (x.i1 - x.i0 + n) % n) : undefined;
+    return w ? wrap(w.i1 + 3, n) : i;
+  });
   track.strips = def.strips.map((s) => {
     const i0 = Math.round(s.at * n) % n;
     return { i0, i1: wrap(i0 + Math.round(s.len / step), n), off: s.off * (half[i0]! - s.w / 2), w: s.w };
@@ -169,6 +196,18 @@ export function buildTrack(def: TrackDef): Track {
     track.grid.push({ x: at.x, z: at.z, heading: headingAt(track, i) });
   }
   return track;
+}
+
+/** The warp sample i is in, if any. */
+export function warpAt(t: Track, i: number): TrackWarp | undefined {
+  if (!t.warp[wrap(i, t.n)]) return undefined;
+  return t.warps.find((w) => (wrap(i, t.n) - w.i0 + t.n) % t.n < (w.i1 - w.i0 + t.n) % t.n);
+}
+
+/** Which half of the lane a fence blocks at race clock `clock` (-1 left, 1 right) and seconds until it changes. */
+export function fenceSide(f: TrackFence, clock: number): { side: number; left: number } {
+  const u = (clock + f.phase) / f.period, k = Math.floor(u);
+  return { side: k % 2 === 0 ? -1 : 1, left: (k + 1 - u) * f.period };
 }
 
 /** A point `off` units across the lane (right +) at sample i. */

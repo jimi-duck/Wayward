@@ -233,7 +233,7 @@ export function startRace(root: HTMLElement): void {
       else if (e.type === 'final' && e.p !== me && (w.state.racers[me]?.lap ?? 0) < RACE.laps) say(t('Final lap'), t('The leader is on it'), 2, 'ochre');
       else if (e.type === 'finish' && e.p === me) { homeAt = w.state.clock; say(ord(e.place), t('Finished · {t}', { t: clockText(e.time) }), 3, e.place === 1 ? 'ochre' : 'teal'); }
       else if (e.type === 'tow' && e.p === me) say(t('Marshal'), t('Towing you back to the lane'), 1.6, 'caution');
-      else if (e.type === 'hit' && e.p === me) say(e.item === 'web' ? t('Webbed') : t('Spun out'), t(e.item === 'mine' ? 'You hit a mine' : e.item === 'seeker' ? 'A seeker caught you' : 'Caught in a web'), 1.6, 'caution');
+      else if (e.type === 'hit' && e.p === me) say(e.item === 'web' ? t('Webbed') : t('Spun out'), t(e.item === 'mine' ? 'You hit a mine' : e.item === 'seeker' ? 'A seeker caught you' : e.item === 'fence' ? 'The fence got you' : 'Caught in a web'), 1.6, 'caution');
       else if (e.type === 'hit' && e.by === me) say(t('Got them'), t('{ship} spun out', { ship: shipName(w.state.racers[e.p]!.ship) }), 1.3, 'teal');
       else if (e.type === 'blocked' && e.p === me) say(t('Shield'), t('It took the hit'), 1.4, 'teal');
       else if (e.type === 'use' && e.item === 'seeker' && e.p !== me && w.state.items.seekers.at(-1)?.to === me) say(t('Seeker'), t('Coming for you'), 1.6, 'caution');

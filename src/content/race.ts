@@ -7,12 +7,17 @@ import type { DuelShipId } from './duel';
 // The rules live in sim/race/; the tracks, ships and numbers are here. Plan: claude.ai/artifact/8fiwbJ4ygQnTmtAVYUvg12,
 // docs/RACE.md. Numbers come from `npm run pilot:race` (docs/BALANCE-RACE.md).
 
-export type TrackId = 'kellern';
+export type TrackId = 'kellern' | 'belt' | 'gates' | 'sentinel';
 
 /** A piece of a track's centre line, laid down like a turtle from the start line racing east (sim/race/track.ts): a
- *  straight `['s', length, width]`, or a bend left or right `['l' | 'r', radius, degrees, width]`. The lane eases
- *  from one width to the next. */
-export type Seg = readonly ['s', number, number] | readonly ['l' | 'r', number, number, number];
+ *  straight `['s', length, width]`, a bend left or right `['l' | 'r', radius, degrees, width]`, or a warp
+ *  `['w', length, degrees]`: a jump gate at each end and no lane between, its length counted as flown (degrees plus
+ *  for a left turn, so the exit can face anywhere). The lane eases from one width to the next. */
+export type Seg = readonly ['s', number, number] | readonly ['l' | 'r', number, number, number] | readonly ['w', number, number];
+
+/** A Sentinel fence across half the lane at `at` (a share of the lap): it blocks the left half, then the right, each
+ *  for `period` seconds, `phase` seconds into its cycle at the go. Flying into the lit half spins a ship out. */
+export interface FenceDef { at: number; period: number; phase: number }
 
 /** A boost strip on the lane: from `at` (a share of the lap from the line) for `len` units, `off` across the lane
  *  (-1 the left edge, 1 the right), `w` wide. */
@@ -44,6 +49,7 @@ export interface TrackDef {
   /** Rows of crates across the lane, each at a share of the lap from the line. */
   crates: readonly number[];
   props?: readonly PropDef[];
+  fences?: readonly FenceDef[];
 }
 
 /** The race's numbers. Speeds are world units a second (a ship is about 3 long); times are seconds. */
@@ -79,6 +85,19 @@ export const RACE = {
   closeAfter: 25,
   /** The finish card comes up this long after this device's own finish. */
   overAfter: 2.5,
+} as const;
+
+/** An online race room (sim/race/room.ts): two pilots, race after race. */
+export const ROOM = {
+  /** Once one pilot in the lobby is ready, the race starts this long after even if the other isn't. */
+  wait: 20,
+  /** After the race ends, the finish stays on screen this long before the lobby. */
+  after: 5,
+  /** Bots a race can take, and the room's to begin with. */
+  bots: [0, 2, 4] as const,
+  botsAtFirst: 4,
+  /** A bot that takes over a pilot's ship when they leave drives this well. */
+  takeover: 0.85,
 } as const;
 
 /** How a ship drives in a race (sim/race/drive.ts). The same within a few per cent at the top, so nobody is out of it
@@ -167,6 +186,10 @@ export const BUMP = { r: 1.25, bounce: 0.5, spinAt: 30 } as const;
  *  speed, at most). */
 export const BOT = { skills: [0.6, 0.68, 0.76, 0.84, 0.9, 0.95], band: 0.05 } as const;
 
+/** The Sentinel fences: seconds of warning (the beams blink) before a fence changes sides, and the margin round the
+ *  centre line that counts as both halves. */
+export const FENCE = { warn: 0.8, margin: 1.2 } as const;
+
 /** The eight items (docs/RACE.md "Items"). */
 export type ItemId = 'cell' | 'mine' | 'shield' | 'seeker' | 'web' | 'smoke' | 'tether' | 'skip';
 export const ITEM_IDS: readonly ItemId[] = ['cell', 'mine', 'shield', 'seeker', 'web', 'smoke', 'tether', 'skip'];
@@ -232,9 +255,98 @@ export const TRACKS: readonly TrackDef[] = [
       { at: 0.62, off: 42, r: 10 }, { at: 0.66, off: -44, r: 7 }, { at: 0.8, off: 40, r: 12 },
       { at: 0.9, off: -46, r: 9 }, { at: 0.95, off: 52, r: 16 },
     ],
-    crates: [0.11, 0.5, 0.77],
+    crates: [0.11, 0.525, 0.79],
     // the audit dock stands in the infield, the hairpin round its arm
     props: [{ style: 'kellern', name: 'Kellern Audit Dock', x: 95, z: -122, y: -6, rot: 0.6, scale: 1.6 }],
+  },
+  {
+    id: 'belt',
+    name: 'Drift Belt',
+    where: 'Through the Gutter’s rock',
+    line: 'Narrow and twisting, rock close on both sides: drift or lose time',
+    seed: 0x6b3d,
+    // esses up the east side, a long right into a tight left, a switchback, then three quick bends and two esses home
+    path: [
+      ['s', 0, 26], ['l', 70, 90, 26], ['r', 44, 60, 24], ['l', 44, 100, 24], ['s', 130, 24], ['r', 55, 80, 24],
+      ['l', 34, 130, 22], ['s', 70, 22], ['l', 24, 90, 22], ['r', 24, 180, 22], ['l', 24, 90, 22], ['s', 70, 22],
+      ['l', 36, 50, 22], ['r', 32, 100, 22], ['l', 32, 140, 22], ['s', 120, 24], ['r', 44, 70, 24], ['l', 44, 70, 24],
+      ['s', 0, 24], ['l', 70, 90, 26],
+    ],
+    close: [0, 18],
+    lineAt: 150,
+    strips: [
+      { at: 0.05, len: 20, off: 0.4, w: 8 },
+      { at: 0.27, len: 20, off: -0.3, w: 8 },
+      { at: 0.84, len: 20, off: 0, w: 8 },
+    ],
+    rocks: [
+      { at: 0.13, off: -24, r: 8 }, { at: 0.17, off: 26, r: 9 }, { at: 0.22, off: -27, r: 11 }, { at: 0.31, off: 25, r: 8 },
+      { at: 0.36, off: -26, r: 10 }, { at: 0.41, off: 30, r: 14 }, { at: 0.47, off: -24, r: 7 }, { at: 0.55, off: 25, r: 9 },
+      { at: 0.6, off: -28, r: 12 }, { at: 0.66, off: 24, r: 7 }, { at: 0.7, off: -25, r: 9 }, { at: 0.76, off: 27, r: 10 },
+      { at: 0.8, off: -26, r: 8 }, { at: 0.9, off: 30, r: 13 }, { at: 0.95, off: -30, r: 11 },
+      // and the belt round it, further off
+      { at: 0.03, off: -48, r: 14 }, { at: 0.08, off: 55, r: 18 }, { at: 0.19, off: -60, r: 16 }, { at: 0.25, off: 46, r: 12 },
+      { at: 0.33, off: -50, r: 18 }, { at: 0.44, off: -44, r: 10 }, { at: 0.52, off: -50, r: 12 }, { at: 0.58, off: -52, r: 13 },
+      { at: 0.63, off: 48, r: 16 }, { at: 0.73, off: 50, r: 12 }, { at: 0.78, off: -55, r: 17 }, { at: 0.87, off: -48, r: 14 },
+      { at: 0.98, off: 52, r: 15 },
+    ],
+    crates: [0.1, 0.43, 0.72],
+  },
+  {
+    id: 'gates',
+    name: 'Gate Loop',
+    where: 'A pair of old jump gates',
+    line: 'A hairpin, then a jump gate that throws you round the corner',
+    seed: 0x2a77,
+    // up the east side, a right and a hairpin, then the gate: in heading west, out heading north; round the top, down
+    // the west side through an S and home
+    path: [
+      ['s', 0, 28], ['l', 55, 90, 28], ['s', 100, 26], ['r', 35, 90, 26], ['s', 60, 26], ['l', 30, 180, 26], ['s', 120, 26],
+      ['w', 220, -90], ['s', 60, 26], ['l', 40, 90, 26], ['s', 100, 26], ['l', 45, 90, 26], ['s', 90, 26],
+      ['r', 50, 50, 26], ['l', 50, 50, 26], ['s', 0, 26], ['l', 60, 90, 28],
+    ],
+    close: [0, 15],
+    lineAt: 160,
+    strips: [
+      { at: 0.015, len: 22, off: 0, w: 9 },
+      { at: 0.565, len: 22, off: -0.3, w: 9 },
+      { at: 0.8, len: 20, off: 0.3, w: 9 },
+    ],
+    rocks: [
+      { at: 0.2, off: 40, r: 10 }, { at: 0.33, off: 46, r: 10 }, { at: 0.6, off: 44, r: 9 }, { at: 0.72, off: -40, r: 11 },
+      { at: 0.85, off: 42, r: 14 }, { at: 0.95, off: -46, r: 9 },
+      { at: 0.1, off: -50, r: 15 }, { at: 0.28, off: 44, r: 11 }, { at: 0.52, off: -38, r: 10 }, { at: 0.66, off: 48, r: 16 },
+      { at: 0.78, off: -52, r: 13 },
+    ],
+    crates: [0.15, 0.49, 0.78],
+  },
+  {
+    id: 'sentinel',
+    name: 'Sentinel Run',
+    where: 'Along the Sentinels’ wall',
+    line: 'Long and fast, with fences that switch sides: read them early',
+    seed: 0x91c4,
+    // a fast sweeper onto the long straight, a kink, a straight into a tight left, a short right, a long left and an
+    // S onto the home straight; the fences stand on the straights
+    path: [
+      ['s', 0, 30], ['l', 80, 60, 30], ['s', 200, 28], ['l', 50, 75, 28], ['r', 60, 45, 28], ['s', 220, 28], ['l', 30, 150, 26],
+      ['s', 80, 26], ['r', 30, 90, 26], ['s', 120, 26], ['l', 40, 120, 26], ['r', 50, 45, 26], ['l', 50, 45, 26],
+      ['s', 0, 28], ['l', 70, 90, 30],
+    ],
+    close: [0, 13],
+    lineAt: 60,
+    strips: [
+      { at: 0.275, len: 22, off: 0, w: 9 },
+      { at: 0.75, len: 20, off: -0.3, w: 9 },
+    ],
+    rocks: [
+      { at: 0.18, off: 44, r: 10 }, { at: 0.4, off: 48, r: 12 }, { at: 0.52, off: 42, r: 9 }, { at: 0.75, off: -44, r: 11 },
+      { at: 0.92, off: 48, r: 13 },
+      { at: 0.05, off: -50, r: 15 }, { at: 0.26, off: 52, r: 16 }, { at: 0.47, off: -40, r: 9 }, { at: 0.6, off: 46, r: 14 },
+      { at: 0.82, off: 50, r: 12 },
+    ],
+    crates: [0.08, 0.385, 0.7],
+    fences: [{ at: 0.16, period: 3, phase: 0 }, { at: 0.33, period: 2.5, phase: 1.2 }, { at: 0.86, period: 3.5, phase: 2 }],
   },
 ];
 

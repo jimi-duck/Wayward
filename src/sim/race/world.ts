@@ -1,13 +1,13 @@
 import { duelShip, type DuelShipId } from '../../content/duel';
-import { BOOST, BOT, BUMP, RACE, RACE_SHIPS, trackDef, type ItemId, type RaceStats, type TrackId } from '../../content/race';
+import { BOOST, BOT, BUMP, FENCE, RACE, RACE_SHIPS, trackDef, type ItemId, type RaceStats, type TrackId } from '../../content/race';
 import { dcos, dhypot, dsin } from '../../core/dmath';
 import { BitsHash } from '../../core/fingerprint';
 import { Rng } from '../rng';
 import { newShip } from '../ship';
 import { raceBot } from './bot';
 import { capOf, drive, IDLE_RACE, stage, type Drive, type RaceControls } from './drive';
-import { items, newItemState, type ItemHost, type ItemState } from './items';
-import { buildTrack, gap, headingAt, nearest, place, type Track } from './track';
+import { hit, items, newItemState, type ItemHost, type ItemState } from './items';
+import { buildTrack, fenceSide, gap, headingAt, nearest, place, warpAt, type Track } from './track';
 
 // ── a race ─────────────────────────────────────────────────────────────────
 // Up to six ships on one track (docs/RACE.md): the pilots' seats first, then bots. The lights, then three laps; the
@@ -93,7 +93,8 @@ export type RaceEvent =
   | { type: 'crate'; p: number; x: number; z: number }
   | { type: 'item'; p: number; item: ItemId }
   | { type: 'use'; p: number; item: ItemId; x: number; z: number }
-  | { type: 'hit'; p: number; by: number; item: ItemId; x: number; z: number }
+  | { type: 'hit'; p: number; by: number; item: ItemId | 'fence'; x: number; z: number }
+  | { type: 'warp'; p: number; x0: number; z0: number; x1: number; z1: number }
   | { type: 'blocked'; p: number; x: number; z: number }
   | { type: 'fizzle'; x: number; z: number }
   | { type: 'skip'; p: number; x0: number; z0: number; x1: number; z1: number };
@@ -150,8 +151,9 @@ export class RaceWorld implements ItemHost {
   readonly state: RaceState;
   readonly events: RaceEvent[] = [];
 
-  constructor(trackId: TrackId, entries: ReadonlyArray<Entry | null>, seed: number, state?: RaceState) {
-    this.track = buildTrack(trackDef(state?.track ?? trackId));
+  /** A new race, or (with `state`) one already under way; `track` saves building the track again (it is the same). */
+  constructor(trackId: TrackId, entries: ReadonlyArray<Entry | null>, seed: number, state?: RaceState, track?: Track) {
+    this.track = track ?? buildTrack(trackDef(state?.track ?? trackId));
     this.state = state ?? newRace(trackId, entries, seed, this.track);
   }
 
@@ -324,9 +326,19 @@ export class RaceWorld implements ItemHost {
     if (r.tow > 0) return;
     const before = r.along;
     const on = nearest(t, r.s.x, r.s.z, r.i, 4);
+    // into a jump gate (on the lane where the warp starts): out of the other one, as fast, turned as it turned
+    const w = warpAt(t, on.i);
+    if (w && Math.abs(on.lat) <= t.half[on.i]! + 2) { this.warpThrough(i, r, w.i1, on.lat); return; }
     const step = gap(t, before, on.along);
     r.i = on.i; r.along = on.along; r.lat = on.lat;
     r.dist += step;
+    // through a Sentinel fence: the lit half spins a ship out
+    for (const f of t.fences) {
+      const fa = f.i * (t.len / t.n);
+      if (!(gap(t, before, fa) >= 0 && gap(t, on.along, fa) < 0)) continue;
+      const side = fenceSide(f, st.clock).side;
+      if (side < 0 ? on.lat < FENCE.margin : on.lat > -FENCE.margin) hit(this, i, -1, 'fence', r.s.x, r.s.z);
+    }
     // a ring flown through: it was ahead of the racer and now is behind. The search for the nearest sample moves a few
     // samples a step at most, so nobody skips across the infield to a ring further on (and far off the lane, the tow)
     const ringAt = t.rings[r.ring]! * (t.len / t.n);
@@ -367,7 +379,8 @@ export class RaceWorld implements ItemHost {
     const t = this.track;
     r.tow = RACE.towFor;
     r.towX = r.s.x; r.towZ = r.s.z; r.towH = r.s.heading;
-    r.towI = ((r.i - 8) % t.n + t.n) % t.n;
+    const w = warpAt(t, r.i);
+    r.towI = (((w ? w.i0 : r.i) - 8) % t.n + t.n) % t.n;
     r.drift = 0; r.charge = 0; r.boosting = false; r.push = 0; r.spin = 0;
     this.events.push({ type: 'tow', p: i, x: r.s.x, z: r.s.z });
   }
@@ -393,18 +406,37 @@ export class RaceWorld implements ItemHost {
     }
   }
 
-  /** Carried along the lap to sample `toI`, `lat` across, as if flown there: rings and the line count on the way. */
+  /** Carried along the lap to sample `toI`, `lat` across, as if flown there: rings, the line and gates count on the way
+   *  (a gate on the way carries it on from the far one). */
   carry(i: number, r: Racer, toI: number, lat: number): void {
     const t = this.track, speed = dhypot(r.s.vx, r.s.vz);
     const steps = Math.ceil(((toI - r.i + t.n) % t.n) / 3);
     for (let k = 1; k <= steps; k++) {
-      const j = k === steps ? toI : (r.i + 3) % t.n, h = Math.max(0, t.half[j]! - 2), p = place(t, j, Math.max(-h, Math.min(h, lat)));
+      const j = (r.i + 3) % t.n, h = Math.max(0, t.half[j]! - 2), p = place(t, j, Math.max(-h, Math.min(h, lat)));
       r.s.x = p.x; r.s.z = p.z;
       this.progress(i, r);
     }
-    r.s.heading = headingAt(t, toI);
+    r.s.heading = headingAt(t, r.i);
     r.s.vx = dcos(r.s.heading) * speed; r.s.vz = -dsin(r.s.heading) * speed;
     r.drift = 0; r.charge = 0;
+  }
+
+  /** Out of the exit gate at sample `exit`: the same speed, the same angle to the lane, the same side of it. */
+  private warpThrough(i: number, r: Racer, exit: number, lat: number): void {
+    const t = this.track, x0 = r.s.x, z0 = r.s.z;
+    const from = headingAt(t, r.i), to = headingAt(t, exit);
+    let turn = to - from;
+    turn -= Math.PI * 2 * Math.round(turn / (Math.PI * 2));
+    const h = Math.max(0, t.half[exit]! - 2), p = place(t, exit, Math.max(-h, Math.min(h, lat)));
+    const c = dcos(turn), sn = dsin(turn), vx = r.s.vx, vz = r.s.vz;
+    // turning left (heading up) turns the velocity the same way: (x, z) by the angle, with z pointing down the page
+    r.s.vx = vx * c + vz * sn; r.s.vz = -vx * sn + vz * c;
+    r.s.heading += turn;
+    r.s.x = p.x; r.s.z = p.z;
+    const along = exit * (t.len / t.n);
+    r.dist += gap(t, r.along, along) < 0 ? gap(t, r.along, along) + t.len : gap(t, r.along, along);
+    r.i = exit; r.along = along; r.lat = lat; r.off = 0;
+    this.events.push({ type: 'warp', p: i, x0, z0, x1: r.s.x, z1: r.s.z });
   }
 
   /** The race ends when every pilot is home, or a while after the first racer is (`RACE.closeAfter`). */

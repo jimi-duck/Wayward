@@ -3,7 +3,7 @@ import { ITEM, ITEM_IDS, ITEMS, type ItemId } from '../../content/race';
 import { dhypot } from '../../core/dmath';
 import type { Rng } from '../rng';
 import type { RaceControls } from './drive';
-import { gap, place, type Track } from './track';
+import { gap, place, warpAt, type Track } from './track';
 import type { RaceEvent, RaceState, Racer } from './world';
 
 // ── crates and the eight items ─────────────────────────────────────────────
@@ -62,8 +62,8 @@ export function ahead(st: RaceState, r: Racer): number {
   return -1;
 }
 
-/** A hit: spun out, unless a shield takes it. */
-function hit(h: ItemHost, p: number, by: number, item: ItemId, x: number, z: number): void {
+/** A hit (an item, or a Sentinel fence: `by` -1): spun out, unless a shield takes it. */
+export function hit(h: ItemHost, p: number, by: number, item: ItemId | 'fence', x: number, z: number): void {
   const r = h.state.racers[p];
   if (!r || r.tow > 0 || r.finish >= 0) return;
   if (r.shield > 0) { r.shield = 0; h.events.push({ type: 'blocked', p, x, z }); return; }
@@ -135,6 +135,8 @@ export function items(h: ItemHost, ctl: ReadonlyArray<RaceControls | null>, rng:
     const q = s.to >= 0 ? st.racers[s.to] : null;
     if (s.t >= ITEM.seeker.life || (q && (q.finish >= 0 || q.tow > 0))) { h.events.push({ type: 'fizzle', x: s.x, z: s.z }); return false; }
     s.along = (s.along + ITEM.seeker.speed * dt) % t.len;
+    const w = warpAt(t, Math.floor(s.along / per));
+    if (w) s.along = w.i1 * per;
     if (q) {
       const left = gap(t, s.along, q.along);
       s.lat += (q.lat - s.lat) * Math.min(1, dt * (left < 30 ? 9 : 2.5));
@@ -169,7 +171,8 @@ function use(h: ItemHost, i: number, r: Racer): void {
     }
     case 'web': {
       // thrown ahead along the lane, landing on the line the thrower is on
-      const per = t.len / t.n, j = (r.i + Math.round(ITEM.web.ahead / per)) % t.n, p = place(t, j, r.lat * 0.6);
+      const per = t.len / t.n, ahead = (r.i + Math.round(ITEM.web.ahead / per)) % t.n, w = warpAt(t, ahead);
+      const j = w ? (w.i1 + 4) % t.n : ahead, p = place(t, j, r.lat * 0.6);
       it.webs.push({ x: p.x, z: p.z, t: 0, by: i });
       break;
     }

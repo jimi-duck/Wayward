@@ -40,9 +40,16 @@ export class RaceMap {
     const o = document.createElement('canvas');
     o.width = c.width; o.height = c.height;
     const g = o.getContext('2d')!;
+    // the lane, broken where a warp jumps it (no lane between its gates)
     const path = (): void => {
       g.beginPath();
-      for (let i = 0; i <= t.n; i++) { const j = i % t.n; const x = t.x[j]! * this.k + this.ox, y = t.z[j]! * this.k + this.oz; if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+      let pen = false;
+      for (let i = 0; i <= t.n; i++) {
+        const j = i % t.n, x = t.x[j]! * this.k + this.ox, y = t.z[j]! * this.k + this.oz;
+        if (t.warp[j]) { pen = false; continue; }
+        if (pen) g.lineTo(x, y); else g.moveTo(x, y);
+        pen = true;
+      }
     };
     g.lineJoin = 'round';
     path(); g.strokeStyle = rgba(RGB.void, 0.55); g.lineWidth = 7 * dpr; g.stroke();
@@ -50,6 +57,16 @@ export class RaceMap {
     const a = place(t, 0, -t.half[0]!), b = place(t, 0, t.half[0]!);
     g.beginPath(); g.moveTo(a.x * this.k + this.ox, a.z * this.k + this.oz); g.lineTo(b.x * this.k + this.ox, b.z * this.k + this.oz);
     g.strokeStyle = rgba(RGB.white, 0.9); g.lineWidth = 2 * dpr; g.stroke();
+    // a warp's two gates, small teal rings; a fence, a short gold bar across the lane
+    for (const w of t.warps) for (const i of [w.i0, w.i1]) {
+      g.beginPath(); g.arc(t.x[i]! * this.k + this.ox, t.z[i]! * this.k + this.oz, 3.4 * dpr, 0, Math.PI * 2);
+      g.strokeStyle = rgba(RGB.teal, 0.95); g.lineWidth = 1.6 * dpr; g.stroke();
+    }
+    for (const f of t.fences) {
+      const p = place(t, f.i, -t.half[f.i]! * 1.6), q = place(t, f.i, t.half[f.i]! * 1.6);
+      g.beginPath(); g.moveTo(p.x * this.k + this.ox, p.z * this.k + this.oz); g.lineTo(q.x * this.k + this.ox, q.z * this.k + this.oz);
+      g.strokeStyle = rgba(RGB.caution, 0.95); g.lineWidth = 2 * dpr; g.stroke();
+    }
     this.outline = o;
   }
 

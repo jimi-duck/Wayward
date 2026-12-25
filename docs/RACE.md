@@ -11,7 +11,7 @@ then "make it happen"). It lives behind `?race` until the owner has played it; t
 | 2 | Racing feel: drift and its mini boost, the boost tank, slipstream, strips, the dust, bumps | Done |
 | 3 | Crates and the eight items | Done |
 | 4 | Bots that race with items, the first pilot | Done |
-| 5 | Three more tracks | |
+| 5 | Three more tracks | Done |
 | 6 | Online for two (the Duel's rollback and room) | |
 | 7 | Looks and screens, the phone layout | |
 | 8 | Tune from the pilot | |
@@ -36,8 +36,21 @@ straights whose lengths are solved so the loop ends where it began (the row's ow
 how sharply each part bends and where the racing line sits (inside a bend, wide before it), and places the rings,
 strips, rocks and the grid. The tests check every track turns a whole circle and closes with straights over 20 units.
 
-**Kellern Ring** (Kellern Yards): a long front straight into a fast left, a tight hairpin, a quick S-bend and a long
-sweeper home. About 1,850 units a lap; bots lap it in 36 to 43 seconds.
+Four tracks, each one idea:
+
+- **Kellern Ring**, round the Kellern Audit Dock (it stands in the infield): a long front straight into a fast
+  sweeper, a tight hairpin round the dock's arm, an S on the back straight, two lefts home. About 1,850 units.
+- **Drift Belt**, through the Gutter's rock: narrow (22 to 26 wide) and twisting, with rock close on both sides and a
+  switchback; drift or lose time. About 1,770 units.
+- **Gate Loop**, a pair of old jump gates: a hairpin, then a warp (`['w', length, degrees]`): you fly into one gate
+  heading west and out of the other heading north, round the corner. No lane between the gates; the warp's length
+  counts as flown, so places stay right. About 1,790 units, 220 of them the warp.
+- **Sentinel Run**, along the Sentinels' wall: long and fast, with three fences (`fences`) that block one half of the
+  lane, then the other, every few seconds. The beams blink before they change; flying into the lit half spins you out
+  (a shield takes it). About 1,690 units.
+
+The tests also check that rock stands clear of the lane everywhere, and that strips, crates and fences sit on gentle
+lane and never in a warp; rings that would fall in a warp stand just past its exit gate.
 
 ## The race
 

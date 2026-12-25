@@ -1,7 +1,7 @@
 import { ITEM, RACE_SHIPS, TURN_AT_TOP } from '../../content/race';
 import { datan2, dcos, dsin } from '../../core/dmath';
 import { IDLE_RACE, stage, type RaceControls } from './drive';
-import { aheadOf, gap, place, type Track } from './track';
+import { aheadOf, fenceSide, gap, place, type Track } from './track';
 import { ahead as aheadSeat } from './items';
 import type { RaceState, Racer } from './world';
 
@@ -20,8 +20,20 @@ export function raceBot(st: RaceState, t: Track, i: number): RaceControls {
   const hx = dcos(s.heading), hz = -dsin(s.heading);
   const v = Math.max(0, s.vx * hx + s.vz * hz), frac = Math.min(1, v / stats.top);
   // where to aim: the line a little ahead, a wander for the weaker, round whoever is in the way
-  const ti = aheadOf(t, r.i, 12 + v * 0.45);
-  let lat = t.line[ti]! * (0.55 + 0.45 * skill) + (1 - skill) * 5 * dsin(st.clock * 0.55 + i * 1.7);
+  let ti = aheadOf(t, r.i, 12 + v * 0.45);
+  // a jump gate ahead: aim through the middle of it, not along the line the warp stands for
+  const span = (ti - r.i + t.n) % t.n;
+  let gate = false;
+  for (let k = 0; k <= span; k++) { const j = (r.i + k) % t.n; if (t.warp[j]) { ti = (j + 2) % t.n; gate = true; break; } }
+  let lat = gate ? 0 : t.line[ti]! * (0.55 + 0.45 * skill) + (1 - skill) * 5 * dsin(st.clock * 0.55 + i * 1.7);
+  // a Sentinel fence coming: the half that will be open when it gets there (a weaker bot reads it as it is now)
+  for (const f of t.fences) {
+    const d = gap(t, r.along, f.i * step);
+    if (d <= 0 || d > v * 1.3 + 30) continue;
+    const when = skill > 0.75 ? st.clock + d / Math.max(12, v) : st.clock;
+    const side = fenceSide(f, when).side;
+    lat = -side * t.half[f.i]! * 0.5;
+  }
   for (let j = 0; j < st.racers.length; j++) {
     const q = st.racers[j];
     if (!q || j === i || q.tow > 0) continue;
