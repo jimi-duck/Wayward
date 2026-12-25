@@ -67,6 +67,19 @@
 .st-row[aria-pressed="true"] .st-v { color: var(--gl-blue-e1); }
 .st-row[aria-pressed="false"] .st-v { color: var(--ink-2); }
 .st-go { margin-top: 4px; }
+/* a press shows at once, before anything it starts: the bar lights under the finger (:active) and stays lit, breathing, on a row
+   whose work is under way (.st-wait: the game still arriving, a run being built, a page being opened) */
+.st-row:active::before, .st-row.st-wait::before { opacity: 1; transition-duration: 0s; }
+.st-row:active::after, .st-row.st-wait::after { opacity: 1; translate: 0 -52%; }
+.st-row:active, .st-row.st-wait { color: var(--industrial-white); }
+.st-row.st-wait::before { animation: st-wait 1.1s ease-in-out infinite alternate; }
+@keyframes st-wait { to { opacity: .55; } }
+#start.st-going { pointer-events: none; }
+/* the game still arriving: one quiet line under the list, gone once the buttons answer */
+.st-load { display: none; align-items: center; gap: 10px; margin: 0 0 0 18px; font: 600 12px/1.3 var(--font-rail); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); text-shadow: 0 1px 8px rgba(var(--black-rgb), .8); }
+.st-boot .st-load { display: flex; }
+.st-load i { width: 7px; height: 7px; border-radius: 50%; background: var(--cy); animation: st-wait 0.9s ease-in-out infinite alternate; }
+
 .st-warn { margin: 0 0 0 18px; padding: 6px 10px; border-left: 2px solid var(--caution); background: rgba(var(--shade-2-rgb), .62); font: 600 12px/1.3 var(--font-rail); letter-spacing: .1em; text-transform: uppercase; color: var(--caution); }
 .st-warn[hidden] { display: none; }
 
@@ -138,4 +151,4 @@
   .st-go { margin-top: 0; }
   .st-step { gap: 4px; padding-top: 4px; }
 }
-@media (prefers-reduced-motion: reduce) { #start:not([hidden]), #start:not([hidden]) .st-list > .st-row { animation: none; } .st-row::before, .st-row::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #start:not([hidden]), #start:not([hidden]) .st-list > .st-row { animation: none; } .st-row::before, .st-row::after { transition: none; } .st-row.st-wait::before, .st-load i { animation: none; } }

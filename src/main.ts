@@ -218,7 +218,10 @@ function boot(review: typeof import('./review') | null): void {
   // The sky of the run about to begin (Arcade makes a new one every run) is painted behind the title, after the next
   // frame has shown the card, so the first frame of play does not pay for it.
   const stageSky = () => setTimeout(() => { if (!started) sector.stageSky(world); }, 120);
-  // compile every shader behind the start card, once it has painted
+  // compile every shader behind the start card, once it has painted. The compile is sliced, so the title's buttons still answer
+  // between slices; the one frame that draws everything (Sector.warmFrame) blocks for a long moment on a phone, so it waits for
+  // the start-up screen, which draws it in its first warm round with a gauge running (calibrate, warmRounds). Drawn here, a tap
+  // on the title in the first seconds did nothing until it was done (owner, 25 December 2026).
   const booted = new Promise<unknown>((ready) => setTimeout(() => ready(sector.warm().then(() => {
     telemetry.mark('warm');
     if (started) return;
@@ -228,7 +231,6 @@ function boot(review: typeof import('./review') | null): void {
     const saved = liveJourney();
     if (saved && saved.status === 'sortie') sector.stageSortieSky(sortieDef(saved));
     else sector.stageSky(world);
-    sector.warmFrame();
   })), 60)).catch(() => {});
 
   // ── the run's stops: the bay, comms, port, report ──────────────────────
@@ -546,7 +548,7 @@ function boot(review: typeof import('./review') | null): void {
     if (!started && pick === 'arcade') { world.restart({ survival: profile.arcadeSurvival, mode: 'arcade', carry: null }); stageSky(); }
     showBrief();
     showResume();
-  }, () => launch(pick));
+  }, () => go(document.querySelector<HTMLElement>('#mods .dif[aria-checked="true"]'), () => launch(pick)));
   // Docking from flight: the port's screen waits a beat while the view settles into the station's floodlights (render/sector.ts);
   // not when coming back from the refit bay, and not with reduced motion
   let dockAt = -1, lastPhase = world.phase;
@@ -793,9 +795,9 @@ function boot(review: typeof import('./review') | null): void {
   // lock that too (Android, once fullscreen). Both need a tap, and a touch
   // only counts once it lifts, so every tap in a run asks again until it
   // holds: after a launch from a press, or after a swipe out of fullscreen.
-  const fullscreen = () => {
+  const fullscreen = (launching = false) => {
     const root = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
-    if (!started || !coarse || document.fullscreenElement) return;
+    if ((!started && !launching) || !coarse || document.fullscreenElement) return;
     try {
       const p = root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen?.();
       if (p instanceof Promise) p.then(landscape, () => {});
@@ -807,7 +809,7 @@ function boot(review: typeof import('./review') | null): void {
     const o = screen.orientation as ScreenOrientation & { lock?: (to: 'landscape') => Promise<void> };
     o?.lock?.('landscape').catch(() => {});
   };
-  window.addEventListener('pointerup', fullscreen, true);
+  window.addEventListener('pointerup', () => fullscreen(), true);
   /** Launch from the start card: the arcade, a new journey, or (`resume`) the saved one. */
   const launch = (mode: 'breakout' | 'arcade' = 'breakout', resume = false) => {
     if (started) return;
@@ -1150,11 +1152,31 @@ function boot(review: typeof import('./review') | null): void {
     if (p.a) menuEnter();
     else if (p.b) key('Escape');
   };
+  /**
+   * A row whose work takes a moment (a run built, a page opened): the row lights and breathes at once, the title stops taking
+   * presses, and the work starts once that has been painted, so a press is never followed by a still screen (title.css .st-wait).
+   */
+  let going = false;
+  function go(row: HTMLElement | null, f: () => void, leaving = false): void {
+    if (going || started) return;
+    going = true;
+    row?.classList.add('st-wait');
+    el('start').classList.add('st-going');
+    // a row that opens another page stays lit until the page goes
+    const done = () => { going = false; row?.classList.remove('st-wait'); el('start').classList.remove('st-going'); };
+    // back to this page from the one it opened (the browser's page cache): the title answers again
+    if (leaving) addEventListener('pageshow', done, { once: true });
+    // a launch asks for the whole screen inside the press itself, where the browser still counts it as the player's
+    else fullscreen(true);
+    requestAnimationFrame(() => setTimeout(() => {
+      try { f(); } finally { if (!leaving) done(); }
+    }, 0));
+  }
   const press = (id: string, f: () => void) => {
     el(id).addEventListener('click', (e) => { e.stopPropagation(); f(); });
     el(id).addEventListener('pointerdown', (e) => e.stopPropagation());
   };
-  press('m-continue', () => launch('breakout', true));
+  press('m-continue', () => go(el('m-continue'), () => launch('breakout', true)));
   press('m-journey', () => {
     pick = 'breakout';
     startOpts.arcade = false;
@@ -1172,14 +1194,14 @@ function boot(review: typeof import('./review') | null): void {
     if (world.mode !== 'arcade' || world.survival.id !== profile.arcadeSurvival) { world.restart({ survival: profile.arcadeSurvival, mode: 'arcade', carry: null }); stageSky(); }
   });
   press('m-settings', () => showStep('set'));
-  press('m-duel', () => { location.search = '?duel'; });
+  press('m-duel', () => go(el('m-duel'), () => { location.search = '?duel'; }, true));
   press('d-back', () => showStep('menu'));
   press('s-back', () => showStep('menu'));
   press('s-saver', () => setSaver(!saver));
   press('s-reports', () => { telemetry.toggle(); paintReports(); });
   press('s-reportpage', () => { window.open('/reports', '_blank', 'noopener'); });
   press('s-lefty', () => prefs.setLefty(!prefs.lefty));
-  press('s-review', () => { location.search = '?dev'; });
+  press('s-review', () => go(el('s-review'), () => { location.search = '?dev'; }, true));
   press('chapter', () => { const j = restartChapter(); if (j) { journey = j; showResume(); } });
   press('restore', () => { const j = restoreJourney(); if (j) { journey = j; showResume(); } });
   // the pointer moves the highlight the way the arrows do
@@ -1413,8 +1435,16 @@ function boot(review: typeof import('./review') | null): void {
     launch('breakout', true);
   }
   loop.start();
-  // the title's buttons answer from here: what came before was the game being built behind it
+  // the title's buttons answer from here: what came before was the game being built behind it. A press made meanwhile was kept
+  // by public/early.js; it is pressed now.
   telemetry.mark('title');
+  document.documentElement.classList.remove('st-boot');
+  const early = (window as unknown as { __stTap?: string }).__stTap;
+  if (early) {
+    const row = document.getElementById(early);
+    row?.classList.remove('st-wait');
+    if (!started && row && !row.hidden) row.click();
+  }
 }
 
 // The review world's code is fetched only for ?dev.

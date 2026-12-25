@@ -1174,3 +1174,20 @@ Read from the owner's reports (an iPhone, 390x844 at 3x, 180 records; an M1 MacB
   did. Each record's scene now carries `thirty` (`governor`, `saver` or none) and the tier `ceiling`, and the reports
   page shows it. Real iPhone GPU time is not available (no timer query on iOS).
 - Not explained: a short freeze in Ringhold on the Mac (frames of 234 and 154 ms in flight), not reproduced here.
+
+## Pass 45: a press on the title is never lost (2026-12-25)
+
+Owner: clicking the game menu "doesn't always do something". The iPhone's reports say why: the title paints at once, but its
+buttons answered only from 1.5 to 4.3 s after the page began (`title` mark), and a tap before the game's script had run had no
+listener at all, so it was dropped. A saved journey also put Continue in at the top when the script arrived, moving every
+row down under the thumb.
+
+- `public/early.js` (a classic script, as the page runs no inline script) runs with the title's markup. It marks the page
+  `st-boot`, shows Continue straight away when a journey is saved, and keeps a press: the row lights and breathes
+  (`.st-wait`) and a quiet "Getting the game ready…" line shows under the list. Boot's end presses that row.
+- Every row lights the moment it is touched (`:active`, with a touch listener so Safari shows it). A row that starts
+  something heavy (a difficulty, Continue, Dev review) stays lit and the title takes no more presses; the work starts after
+  that has been painted (`go` in main.ts). A launch still asks for full screen inside the press.
+- The title's warm-up no longer draws its one everything-frame (`Sector.warmFrame`); the start-up screen's first warm round
+  draws it anyway, with the gauge running. The sliced compile stays behind the title.
+- Not measured: real phones. The `title` and `ready` marks on the reports page will show it.
