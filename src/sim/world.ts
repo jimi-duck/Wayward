@@ -105,7 +105,7 @@ import { BASE, flightHull, type Stats } from './stats';
 import {
   BREACH_GRACE, CHAIN_WINDOW, DYING, PX, BOOST_FIRST, BOOST_CHANCE, ARCADE_BOUNTY, ARCADE_ROCK, BOOST_GAP, REPAIR_CHANCE,
   REPAIR_CHANCE_ELITE, REPAIR_GAP, BULWARK_POINTS, MINE_HP, MINE_KRAIL, ROCK_BUMP, ROCK_POINTS, ROCK_PUSH, SCORE_PER_CRYSTAL, SCORE_PER_SECOND, SHIELD_GRACE, SHIP_R, TORP_FUSE, chainMult, CHAIN, DEFLECT, SURGE, WELL,
-  BULWARK_COUNT,
+  BULWARK_COUNT, BLOWOUT, DECOY, JAM, LAST_DITCH,
 } from './tuning';
 import { SCRAP_PRICE, type Prices } from '../content/systems';
 import { ARCADE_PRICE } from '../content/web';
@@ -349,6 +349,10 @@ export class World implements EncounterHost {
   // the chain, power-ups
   /** Seconds of the roll cloak (Office tech) left. */
   cloakT = 0;
+  /** The decoy drone, left where a roll began: guns near it fire at it until `t` runs out. */
+  decoy: { x: number; z: number; t: number } | null = null;
+  /** Kills toward the Salvage frame's next plate. */
+  private mendKills = 0;
   chain = 0;
   chainT = 0;
   powers: Record<PowerKind, number> = { shield: 0, rapid: 0, yield: 0, overdrive: 0 };
@@ -875,7 +879,12 @@ export class World implements EncounterHost {
 
   /** Every weapon's damage: the build's fire control. */
   get dmgMult(): number {
-    return this.stats.dmgAll;
+    return this.stats.dmgAll * (this.lastDitching ? LAST_DITCH.damage : 1);
+  }
+
+  /** Last ditch: the mod is fitted and she is down to her last plate. */
+  get lastDitching(): boolean {
+    return this.stats.lastDitch && this.alive && this.plates <= 1;
   }
 
   /** Sensors are down (the nebula, or the Thren close by): shorter radar and locks. */
@@ -986,6 +995,7 @@ export class World implements EncounterHost {
     if (rolling && !this.wasRolling && st.rollBurst && !cold) plasmaRing(this.sys, s, st);
     if (rolling && !this.wasRolling && st.rollFlush > 0 && this.alive) this.flush();
     if (rolling && !this.wasRolling && st.rollCloak > 0) { this.cloakT = st.rollCloak; this.events.push({ type: 'cloak', x: s.x, z: s.z }); }
+    if (rolling && !this.wasRolling && st.rollDecoy > 0 && this.alive) { this.decoy = { x: s.x, z: s.z, t: st.rollDecoy }; this.events.push({ type: 'decoy', x: s.x, z: s.z }); }
     if (rolling && !this.wasRolling && this.bk) this.chainRoll();
     this.wasRolling = rolling;
     const breaking = s.breakT >= 0;
@@ -998,6 +1008,7 @@ export class World implements EncounterHost {
     const fm: FireMods = { rapid: this.powers.rapid > 0, damage: this.dmgMult * (this.powers.overdrive > 0 ? 1.5 : 1) * (1 + SURGE.damage * this.surgeN), drifting: drifting(s, this.hull), speed: Math.min(1, dhypot(s.vx, s.vz) / topSpeed(this.hull)) };
     let fireStats = this.sensorsDown || this.air.lock < 1 ? { ...st, torpSeek: st.torpSeek * (this.sensorsDown ? 0.6 : 1) * this.air.lock } : st;
     if (this.powers.yield > 0) fireStats = { ...fireStats, torpDamage: fireStats.torpDamage * YIELD_DAMAGE, torpBlast: fireStats.torpBlast * YIELD_BLAST };
+    if (this.lastDitching) fireStats = { ...fireStats, laserCooldown: fireStats.laserCooldown / LAST_DITCH.rate };
     if (this.alive) {
       if (cold) {
         this.coldT = Math.max(0, this.coldT - dt);
@@ -1762,6 +1773,7 @@ export class World implements EncounterHost {
     const st = this.stats;
     for (const k of POWERS) if (this.powers[k] > 0 && !STOCKED.has(k)) this.powers[k] = Math.max(0, this.powers[k] - dt);
     if (this.cloakT > 0) this.cloakT = Math.max(0, this.cloakT - dt);
+    if (this.decoy && (this.decoy.t -= dt) <= 0) this.decoy = null;
     if (this.repairCd > 0) this.repairCd -= dt;
     if (this.boostCd > 0) this.boostCd -= dt;
     if (this.chain > 0 && (this.chainT -= dt) <= 0) this.chain = 0;
@@ -3690,6 +3702,8 @@ export class World implements EncounterHost {
     if (this.alive && !safe) this.pack.step(dt, this.aliens, s, this.rng);
     // what stands in the system (the hulls themselves are kept apart below, after they move)
     const built = this.bk ? solidsOf(this, false) : [];
+    const st = this.stats;
+    let decoyShip: ShipState | null = null;
     for (let i = this.aliens.length - 1; i >= 0; i--) {
       const al = this.aliens[i];
       // a hull moving can clear another from the list (a ram, a break); skip the hole
@@ -3704,7 +3718,13 @@ export class World implements EncounterHost {
         al.vx *= k; al.vy *= k; al.vz *= k;
       }
       // the roll cloak: hulls lose the ship and hold their fire
-      if (this.alive && this.cloakT <= 0 && !safe) alienFire(al, s, t, this.shots, this.field.bulwarks, this.rng, this.events, p);
+      if (this.alive && this.cloakT <= 0 && !safe) {
+        // the decoy drone: a hull near it takes it for the ship
+        const dc = this.decoy, aimAt = dc && dhypot(al.x - dc.x, al.z - dc.z) < DECOY.reach ? (decoyShip ??= { ...s, x: dc.x, z: dc.z, vx: 0, vz: 0 }) : s;
+        const fired = this.shots.length;
+        alienFire(al, aimAt, t, this.shots, this.field.bulwarks, this.rng, this.events, p);
+        if (st.jam > 0 && this.shots.length > fired && dhypot(al.x - s.x, al.z - s.z) < st.jam) this.jamShots(fired);
+      }
       stepBeam(al, s, dt);
       this.hullVsRock(al);
       if (!this.aliens.includes(al)) continue;
@@ -4490,6 +4510,7 @@ export class World implements EncounterHost {
     s.invuln = st.grace;
     this.events.push({ type: 'shipHit', x: s.x, z: s.z, plates: this.plates, source, fx: at?.[0], fz: at?.[1] });
     if (st.reactive) this.reactive();
+    if (st.blowout) this.blowout();
     if (this.plates <= 0) {
       if (st.damageControl > 0 && !this.dcUsed) {
         this.dcUsed = true;
@@ -4500,6 +4521,27 @@ export class World implements EncounterHost {
       }
       this.run.cause = source;
       this.breach();
+    }
+  }
+
+  /** Blowout panels: a lost plate throws back the hulls close by, hurts them and spoils their aim a while. */
+  private blowout(): void {
+    const s = this.ship, t = this.runTime;
+    for (const al of this.aliens) {
+      const dx = al.x - s.x, dz = al.z - s.z, d = dhypot(dx, dz);
+      if (d > BLOWOUT.reach || al.kind === 'freighter') continue;
+      al.vx += (dx / (d || 1)) * BLOWOUT.push; al.vz += (dz / (d || 1)) * BLOWOUT.push;
+      al.nextShot = Math.max(al.nextShot, t + BLOWOUT.blind);
+    }
+    this.blast(s.x, 0.3, s.z, BLOWOUT.reach, BLOWOUT.damage * this.dmgMult, 'hazard', 'reactive', 1, false);
+  }
+
+  /** The Scrambler: what a hull just fired goes wide of its line and stops seeking. */
+  private jamShots(from: number): void {
+    for (let i = from; i < this.shots.length; i++) {
+      const sh = this.shots[i]!, a = (this.rng.next() - 0.5) * 2 * JAM.spread, c = dcos(a), n = dsin(a);
+      const vx = sh.vx * c - sh.vz * n, vz = sh.vx * n + sh.vz * c;
+      sh.vx = vx; sh.vz = vz; sh.seek = 0;
     }
   }
 
@@ -4573,6 +4615,11 @@ export class World implements EncounterHost {
       elite: !!al.elite, label: alienLabel(al), id: al.id,
     });
     this.salvage(al);
+    // the Salvage frame: every so many kills, a plate from the wreck
+    if (this.stats.killMend > 0 && this.alive && ++this.mendKills >= this.stats.killMend) {
+      this.mendKills = 0;
+      if (this.repair(1)) this.events.push({ type: 'regen', plates: this.plates });
+    }
     if (this.bk) {
       // the Story mode: the Custody notices
       this.bk.heat = Math.min(1, this.bk.heat + (al.faction === 'custody' ? HEAT_KILL_CUSTODY : HEAT_KILL) * this.survival.heat.kill);
@@ -4878,7 +4925,7 @@ export class World implements EncounterHost {
     this.shields = this.stats.shieldMax; this.shieldT = 0;
     this.arms = newArms(this.stats);
     this.refit = 0; this.techs = new Set();
-    this.cloakT = 0; this.chain = 0; this.chainT = 0; this.surgeN = 0; this.surgeT = 0; this.wells = []; this.pdT = 0;
+    this.cloakT = 0; this.decoy = null; this.mendKills = 0; this.chain = 0; this.chainT = 0; this.surgeN = 0; this.surgeT = 0; this.wells = []; this.pdT = 0;
     for (const k of POWERS) this.powers[k] = 0;
     this.dcUsed = false; this.sinceHit = 0; this.repairCd = 0; this.boostCd = BOOST_FIRST;
     this.theatre = 'gutter'; this.theatreT = 70; this.nextEvent = EVENT_FIRST; this.eventN = 0; this.lastEvent = null;

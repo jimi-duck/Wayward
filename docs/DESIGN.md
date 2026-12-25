@@ -487,12 +487,17 @@ plan opens a tab.
 **Six systems, Marks and mods** (`content/parts.ts`, since 25 December 2026,
 save v31). Guns, Ordnance, Drive, Defence, Hull and Rig each have one Mark
 ladder (Mk I to V, and on past V in the Story) and two slots: slot A opens at
-Mk II, slot B at Mk IV, three mods to a slot (four where the Arcade has one of
-its own: repair drones in Hull, quiet running in Rig), one mod a slot. At Mk V
+Mk II, slot B at Mk IV, three or four mods to a slot (the Arcade adds repair
+drones in Hull and quiet running in Rig), one mod a slot. At Mk V
 a mod gets its follow-up, and two systems at Mk III switch a pairing on by
 themselves (`PAIRINGS`, applied in `computeStats` by `applyEarned`). A Mark and
 a mod are built from the old part rows (`content/legacy-parts.ts`), so their
-rules still live in `sim/`. Signals is the Story's seventh tab: the yard's
+rules still live in `sim/`. Five mods are new with the rework and carry their
+own row (`own` in `MODS`): Last ditch (Guns B), Blowout panels (Hull A),
+Salvage frame (Hull B), Scrambler (Rig A) and Decoy drone (Rig B); their
+numbers are `LAST_DITCH`, `BLOWOUT`, `KILL_MEND`, `JAM` and `DECOY` in
+`sim/tuning.ts`, their rules in `World` (`tests/mods.test.ts`). A new mod
+needs a figure row in `sim/build.ts` so its card shows what it does. Signals is the Story's seventh tab: the yard's
 quiet kit and the people you know. Salvaged tech is never sold: a capital kill
 fits it (`World`, on the salvage). The bay's web (`content/web.ts`) is a tab
 per system, three columns: the Mark, slot A, slot B.
