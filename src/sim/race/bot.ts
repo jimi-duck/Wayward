@@ -1,0 +1,83 @@
+import { ITEM, RACE_SHIPS, TURN_AT_TOP } from '../../content/race';
+import { datan2, dcos, dsin } from '../../core/dmath';
+import { IDLE_RACE, stage, type RaceControls } from './drive';
+import { aheadOf, gap, place, type Track } from './track';
+import { ahead as aheadSeat } from './items';
+import type { RaceState, Racer } from './world';
+
+// ── a bot that races ───────────────────────────────────────────────────────
+// It follows the track's racing line (sim/race/track.ts `line`) a little ahead of itself, eases off or drifts when the
+// bend coming is more than it can turn at its speed, burns the tank on the straights and goes round anyone in its way.
+// Skill (content/race.ts BOT) sets how cleanly: a weaker bot wanders off the line, drifts less and wastes its boost.
+// It reads only the state, so it steps the same on every device.
+
+const wrapAngle = (a: number): number => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
+
+export function raceBot(st: RaceState, t: Track, i: number): RaceControls {
+  const r = st.racers[i];
+  if (!r || st.phase === 'count') return IDLE_RACE;
+  const s = r.s, stats = RACE_SHIPS[r.ship], skill = r.skill, step = t.len / t.n;
+  const hx = dcos(s.heading), hz = -dsin(s.heading);
+  const v = Math.max(0, s.vx * hx + s.vz * hz), frac = Math.min(1, v / stats.top);
+  // where to aim: the line a little ahead, a wander for the weaker, round whoever is in the way
+  const ti = aheadOf(t, r.i, 12 + v * 0.45);
+  let lat = t.line[ti]! * (0.55 + 0.45 * skill) + (1 - skill) * 5 * dsin(st.clock * 0.55 + i * 1.7);
+  for (let j = 0; j < st.racers.length; j++) {
+    const q = st.racers[j];
+    if (!q || j === i || q.tow > 0) continue;
+    const ahead = gap(t, r.along, q.along);
+    if (ahead > 0 && ahead < 16 && Math.abs(q.lat - lat) < 5) lat += q.lat > lat ? -7 : 7;
+  }
+  lat = Math.max(-t.half[ti]! + 3, Math.min(t.half[ti]! - 3, lat));
+  const p = place(t, ti, lat);
+  const want = datan2(-(p.z - s.z), p.x - s.x);
+  const turn = Math.max(-1, Math.min(1, -wrapAngle(want - s.heading) * 3.2));
+  // the bend coming: how fast it must turn there at this speed, against how fast it can
+  let far = 0, near = 0, nearWay = 0;
+  const reachFar = Math.round((v * 1.1 + 20) / step), reachNear = Math.round(26 / step);
+  for (let k = 0; k <= reachFar; k++) {
+    const bk = t.bend[aheadOf(t, r.i, k * step)]!, b = Math.abs(bk);
+    far = Math.max(far, b);
+    if (k <= reachNear && b > near) { near = b; nearWay = Math.sign(bk); }
+  }
+  // a ship that slides turns wider than its nose: count it
+  const have = stats.turn * (1 - (1 - TURN_AT_TOP) * frac) * (0.78 + 0.02 * stats.grip);
+  const need = v * far, needNear = v * near;
+  let drift = false;
+  if (r.drift !== 0) {
+    // hold it through the bend; let go once the charge it aims for is built and the bend is easing
+    const aim = skill > 0.8 ? 2 : 1;
+    // and never into the next bend the other way (an S): a drift only turns one way
+    drift = needNear > have * 0.45 && nearWay === r.drift && !(stage(r.charge) >= aim && needNear < have * 0.85);
+  } else drift = skill > 0.62 && need > have * 0.8 && frac > 0.55 && Math.abs(s.helm) > 0.3;
+  const brake = need > have * (drift || r.drift !== 0 ? 1.5 : 1.05) && frac > 0.45;
+  const straight = need < have * 0.45;
+  const boost = r.tank > 0.2 && (skill > 0.7 ? straight : straight && dsin(st.clock * 0.9 + i) > 0.3);
+  return { turn, thrust: brake ? 0 : 1, drift, boost, item: useItem(st, t, i, r, straight) };
+}
+
+/** When a bot uses what it holds: a boost on a straight, a mine or smoke with someone close behind, a seeker or a tow
+ *  line at the ship ahead, a shield when something comes for it. A weaker bot sits on it longer. */
+function useItem(st: RaceState, t: Track, i: number, r: Racer, straight: boolean): boolean {
+  if (!r.item || r.roll > 0 || r.itemT < 0.4 + (1 - r.skill) * 2) return false;
+  const front = aheadSeat(st, r), q = front >= 0 ? st.racers[front] : null;
+  const gapAhead = q ? gap(t, r.along, q.along) : Infinity;
+  let gapBehind = Infinity, coming = false;
+  for (let j = 0; j < st.racers.length; j++) {
+    const o = st.racers[j];
+    if (!o || j === i || o.finish >= 0) continue;
+    const b = gap(t, o.along, r.along);
+    if (b > 0) gapBehind = Math.min(gapBehind, b);
+  }
+  for (const k of st.items.seekers) if (k.to === i) coming = true;
+  const held = r.itemT;
+  switch (r.item) {
+    case 'cell': case 'skip': return straight || held > 6;
+    case 'mine': case 'smoke': return gapBehind < 20 || held > 9;
+    case 'shield': return coming || gapBehind < 12 || held > 10;
+    case 'seeker': return !!q;
+    case 'web': return (gapAhead > 10 && gapAhead < 45) || held > 10;
+    case 'tether': return (gapAhead > 18 && gapAhead < ITEM.tether.range * 0.85) || held > 12;
+  }
+  return false;
+}

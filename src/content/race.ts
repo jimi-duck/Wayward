@@ -1,0 +1,243 @@
+import type { PortStyle } from '../sim/site';
+import type { DuelShipId } from './duel';
+
+// ── Race: three laps of a short track, two pilots and bots ─────────────────
+// A kart racer in spirit (owner, 25 December 2026: "fun and casual"), in Wayward's own space: hold the line, drift
+// through the corners, boost out of them. Nobody dies: a knock spins a ship out for a moment, never ends its race.
+// The rules live in sim/race/; the tracks, ships and numbers are here. Plan: claude.ai/artifact/8fiwbJ4ygQnTmtAVYUvg12,
+// docs/RACE.md. Numbers come from `npm run pilot:race` (docs/BALANCE-RACE.md).
+
+export type TrackId = 'kellern';
+
+/** A piece of a track's centre line, laid down like a turtle from the start line racing east (sim/race/track.ts): a
+ *  straight `['s', length, width]`, or a bend left or right `['l' | 'r', radius, degrees, width]`. The lane eases
+ *  from one width to the next. */
+export type Seg = readonly ['s', number, number] | readonly ['l' | 'r', number, number, number];
+
+/** A boost strip on the lane: from `at` (a share of the lap from the line) for `len` units, `off` across the lane
+ *  (-1 the left edge, 1 the right), `w` wide. */
+export interface StripDef { at: number; len: number; off: number; w: number }
+
+/** Scenery that is also solid: a rock off the lane, `off` units from the centre line at `at` (negative: left). */
+export interface RockDef { at: number; off: number; r: number }
+
+/** A station from the open game standing by the track (render/stations.ts), in the track's own coordinates. Solid out to
+ *  `r` units round where it stands, if `r` is given. */
+export interface PropDef { style: PortStyle; name: string; x: number; z: number; y?: number; rot: number; scale: number; r?: number }
+
+export interface TrackDef {
+  id: TrackId;
+  name: string;
+  /** Where it is, in a few words, and the one idea it is built round. */
+  where: string;
+  line: string;
+  /** The sky (render/sky.ts skyFor) and anything else drawn from a seed. */
+  seed: number;
+  /** The centre line, from the start line round to it again. The bends must turn a whole circle left in all. */
+  path: readonly Seg[];
+  /** Two straights (indices in `path`, not parallel) stretched or shortened so the loop closes exactly. */
+  close: readonly [number, number];
+  /** The start line, this many units along the path from where it begins (on a straight, with room behind for the grid). */
+  lineAt: number;
+  strips: readonly StripDef[];
+  rocks: readonly RockDef[];
+  /** Rows of crates across the lane, each at a share of the lap from the line. */
+  crates: readonly number[];
+  props?: readonly PropDef[];
+}
+
+/** The race's numbers. Speeds are world units a second (a ship is about 3 long); times are seconds. */
+export const RACE = {
+  laps: 3,
+  /** Ships on the grid: the pilots' seats first, then bots. */
+  seats: 6,
+  pilots: 2,
+  /** The grid: rows this far apart behind the line, the two columns this far either side of the centre line. */
+  gridRow: 11,
+  gridSide: 6.5,
+  /** The first row starts this far behind the line. */
+  gridBack: 14,
+  /** The lights: this long from the first to the go. */
+  count: 3.6,
+  /** Thrust pressed this close before the go is a start boost; pressed earlier than `early` stalls the engines. */
+  startWindow: 0.4,
+  early: 1.4,
+  stall: 0.7,
+  startBoost: { t: 1.0, k: 1.35 },
+  /** Checkpoint rings round a lap, the line counting as the first. */
+  rings: 8,
+  /** Off the lane: space dust caps speed at this share; past `towAt` outside the edge, or `towAfter` seconds off, a
+   *  marshal drone tows the ship back to the last ring (`towFor` seconds, untouchable). */
+  dust: 0.55,
+  towAt: 48,
+  towAfter: 4,
+  towFor: 1.6,
+  /** A knock (an item, a hard bump): the ship spins out for this long and keeps this share of its speed. */
+  spin: 0.9,
+  spinKeep: 0.45,
+  /** After the first racer finishes, the rest have this long before the race ends and the order is taken as it stands. */
+  closeAfter: 25,
+  /** The finish card comes up this long after this device's own finish. */
+  overAfter: 2.5,
+} as const;
+
+/** How a ship drives in a race (sim/race/drive.ts). The same within a few per cent at the top, so nobody is out of it
+ *  on the straights; they differ in getting there, turning, sliding and shoving. */
+export interface RaceStats {
+  /** Top speed on the throttle alone. */
+  top: number;
+  /** Units a second gained each second from a standstill (it tapers to nothing at top speed). */
+  accel: number;
+  /** Radians a second at full helm, at low speed; at top speed it is `TURN_AT_TOP` of that. */
+  turn: number;
+  /** How fast a slide across the nose dies away, a second (high: on rails; low: skating). */
+  grip: number;
+  /** In a bump, how hard it shoves and how little it is shoved. */
+  weight: number;
+}
+
+/** The race's ships: every Duel ship, with its own handling. Custody grips, the Gutter is quick off the mark, the
+ *  Office slides, the Thren skate; the heavy third ship of each holds speed and wins bumps. */
+export const RACE_SHIPS: Record<DuelShipId, RaceStats> = {
+  c_patrol: { top: 41.4, accel: 30, turn: 1.77, grip: 8.3, weight: 2 },
+  c_enforcer: { top: 41.9, accel: 27, turn: 1.67, grip: 8.5, weight: 2.4 },
+  c_cruiser: { top: 43.6, accel: 21, turn: 1.43, grip: 8.8, weight: 3.2 },
+  g_interceptor: { top: 40.6, accel: 38, turn: 2.01, grip: 7.5, weight: 1.2 },
+  g_striker: { top: 41.8, accel: 32, turn: 1.8, grip: 7.5, weight: 1.8 },
+  g_hunter: { top: 42.4, accel: 29, turn: 1.7, grip: 7.4, weight: 2 },
+  o_ambush: { top: 41.6, accel: 35, turn: 1.94, grip: 6.7, weight: 1.3 },
+  o_shade: { top: 42.4, accel: 31, turn: 1.84, grip: 6.7, weight: 1.7 },
+  o_plasma: { top: 44.6, accel: 22, turn: 1.5, grip: 6.8, weight: 2.8 },
+  t_mote: { top: 41.5, accel: 36, turn: 2.04, grip: 6.2, weight: 1.1 },
+  t_weaver: { top: 42.7, accel: 30, turn: 1.9, grip: 6.2, weight: 1.6 },
+  t_lancer: { top: 44.1, accel: 23, turn: 1.56, grip: 6.4, weight: 3 },
+};
+
+/** Picker bars, 1 to 5, from the numbers above. */
+export function raceBars(id: DuelShipId): { speed: number; handling: number; grip: number; weight: number } {
+  const s = RACE_SHIPS[id];
+  const bar = (v: number, lo: number, hi: number): number => Math.max(1, Math.min(5, Math.round(1 + ((v - lo) / (hi - lo)) * 4)));
+  // speed reads as getting going and top end together: what a player feels on a lap
+  return { speed: bar(s.top + s.accel * 0.12, 45, 47.2), handling: bar(s.turn, 1.43, 2.04), grip: bar(s.grip, 6.2, 8.8), weight: bar(s.weight, 1.1, 3.2) };
+}
+
+/** Steering at top speed, as a share of the low-speed rate: fast ships don't twitch. */
+export const TURN_AT_TOP = 0.78;
+/** The brake held (thrust off), speed dies away at this rate a second; over the top speed (after a boost) at `OVER`,
+ *  and much faster in dust (`DUST_DRAG`). */
+export const BRAKE = 2.4;
+export const OVER = 1.1;
+export const DUST_DRAG = 3;
+/** A slide that dies away gives this share of itself back as speed along the nose (a carve, not a skid). */
+export const CARVE = 0.55;
+
+/** The drift (sim/race/drive.ts): hold it in a turn at speed. Grip falls to `grip` of the ship's, the turn opens to
+ *  `turn` of it, and a charge builds; let go past a stage for a mini boost. */
+export const DRIFT = {
+  /** Needs this share of top speed and this much helm to start. */
+  speed: 0.5,
+  helm: 0.3,
+  grip: 0.22,
+  turn: 1.45,
+  /** The drift always turns at least this much helm its way, and at most `wide` of full helm when steered against it. */
+  least: 0.4,
+  /** Charge gained a second, more with more helm; the two stages; the boost each gives. */
+  rate: 0.65,
+  stages: [0.9, 1.9],
+  boosts: [{ t: 0.55, k: 1.25 }, { t: 1.1, k: 1.3 }],
+  /** The tank fills this much a second while drifting. */
+  fill: 0.12,
+} as const;
+
+/** The boost tank: burns in `burn` seconds from full at `k` times top speed with `accel` more push; fills from drifts,
+ *  slipstreams and boost cells. A strip on the lane is a timed boost. */
+export const BOOST = {
+  burn: 3,
+  k: 1.38,
+  accel: 40,
+  strip: { t: 0.9, k: 1.45 },
+  /** Close behind another ship (within `range`, inside `cone` radians of its tail), the tank fills `fill` a second. */
+  slip: { range: 16, cone: 0.3, fill: 0.32 },
+} as const;
+
+/** Ships bump: radius as a share of the hull's own, and how much of the closing speed comes back. */
+export const BUMP = { r: 1.25, bounce: 0.5, spinAt: 30 } as const;
+
+/** Bots: their skills on the grid (front to back), and how much they ease off or push against a pilot (a share of
+ *  speed, at most). */
+export const BOT = { skills: [0.6, 0.68, 0.76, 0.84, 0.9, 0.95], band: 0.05 } as const;
+
+/** The eight items (docs/RACE.md "Items"). */
+export type ItemId = 'cell' | 'mine' | 'shield' | 'seeker' | 'web' | 'smoke' | 'tether' | 'skip';
+export const ITEM_IDS: readonly ItemId[] = ['cell', 'mine', 'shield', 'seeker', 'web', 'smoke', 'tether', 'skip'];
+
+/** An item: its name and what it does in a few words (the HUD), and its weight in a crate for the leader and for last
+ *  place (in between, the weight leans from one to the other). The front gets ways to defend, the back ways to catch up. */
+export interface ItemDef { name: string; does: string; first: number; last: number }
+export const ITEMS: Record<ItemId, ItemDef> = {
+  cell: { name: 'Boost cell', does: 'A burst of speed', first: 25, last: 20 },
+  mine: { name: 'Mine', does: 'Drops behind you', first: 28, last: 6 },
+  shield: { name: 'Shield', does: 'Stops one hit', first: 22, last: 4 },
+  seeker: { name: 'Seeker', does: 'Chases the ship ahead', first: 0, last: 22 },
+  web: { name: 'Web', does: 'Thrown ahead, slows a ship', first: 10, last: 12 },
+  smoke: { name: 'Smoke', does: 'A slippery cloud behind you', first: 15, last: 4 },
+  tether: { name: 'Tow line', does: 'Reels you up to the ship ahead', first: 0, last: 16 },
+  skip: { name: 'Lane skip', does: 'A short jump along the lane', first: 0, last: 16 },
+};
+
+/** The items' numbers. A crate: pick-up reach past the hull, seconds to come back, the roll before the item is ready. */
+export const ITEM = {
+  crate: { r: 2.4, back: 4, roll: 1.1 },
+  cell: { t: 1.4, k: 1.45 },
+  /** Reach, seconds on the lane, most at once on the track, dropped this far behind, harmless to its layer this long. */
+  mine: { r: 1.6, life: 30, max: 8, behind: 3.5, arm: 0.6 },
+  shield: { t: 9 },
+  /** Speed along the lane (ships top out near 45), seconds before it fizzles, the gap it hits from. */
+  seeker: { speed: 70, life: 7, reach: 2.5 },
+  /** Lands this far ahead; reach; seconds on the lane; seconds a ship crawls in it. */
+  web: { ahead: 30, r: 5, life: 14, slow: 1.3, arm: 0.6 },
+  /** A cloud's reach and life; grip inside it, as a share. */
+  smoke: { r: 7, life: 9, grip: 0.3 },
+  /** Reach to the ship ahead, longest pull, how much faster while pulled, lets go this close, then a short boost. */
+  tether: { range: 90, t: 2.8, k: 1.5, near: 8, after: 0.6 },
+  skip: { ahead: 80 },
+  /** A hit spins a ship out this long. */
+  hit: { spin: 0.9 },
+} as const;
+
+/** The tracks. Each is one idea in a place the game already has. */
+export const TRACKS: readonly TrackDef[] = [
+  {
+    id: 'kellern',
+    name: 'Kellern Ring',
+    where: 'Round the Kellern Audit Dock',
+    line: 'Wide and fast: two long sweepers and a hairpin round the dock',
+    seed: 0x4e11,
+    // a long start straight, a flat-out sweeper, a tight left that wants a drift, a dip into the infield round the
+    // dock's arm (the hairpin), an S on the back straight and two lefts home
+    path: [
+      ['s', 0, 30], ['l', 90, 90, 30], ['s', 120, 28], ['l', 26, 90, 26], ['s', 140, 28],
+      ['l', 34, 90, 26], ['s', 80, 24], ['r', 18, 180, 22], ['s', 80, 24], ['l', 34, 90, 26],
+      ['s', 150, 28], ['r', 60, 35, 28], ['l', 60, 35, 28], ['s', 90, 28], ['l', 30, 90, 26], ['s', 0, 30], ['l', 45, 90, 30],
+    ],
+    close: [0, 15],
+    lineAt: 170,
+    strips: [
+      { at: 0.06, len: 22, off: -0.35, w: 9 },
+      { at: 0.17, len: 22, off: 0.35, w: 9 },
+      { at: 0.6, len: 20, off: 0, w: 9 },
+    ],
+    rocks: [
+      { at: 0.31, off: 46, r: 9 }, { at: 0.35, off: 58, r: 14 }, { at: 0.48, off: -40, r: 8 },
+      { at: 0.62, off: 42, r: 10 }, { at: 0.66, off: -44, r: 7 }, { at: 0.8, off: 40, r: 12 },
+      { at: 0.9, off: -46, r: 9 }, { at: 0.95, off: 52, r: 16 },
+    ],
+    crates: [0.11, 0.5, 0.77],
+    // the audit dock stands in the infield, the hairpin round its arm
+    props: [{ style: 'kellern', name: 'Kellern Audit Dock', x: 95, z: -122, y: -6, rot: 0.6, scale: 1.6 }],
+  },
+];
+
+export function trackDef(id: TrackId): TrackDef {
+  return TRACKS.find((x) => x.id === id) ?? TRACKS[0]!;
+}
