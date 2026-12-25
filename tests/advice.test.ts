@@ -29,7 +29,7 @@ describe('the ship\'s computer', () => {
       if (!next) break;
       l = fit(l, next.id, 1);
     }
-    expect(reasonOf('rx_core', ctx({ levels: l }))?.text).toBe('Load near its rating');
+    expect(reasonOf('rx_core', ctx({ levels: l }))?.text).toBe('Power nearly used up');
   });
 
   it('recommends defence when the plates are worn, and close work under pressure', () => {

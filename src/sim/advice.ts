@@ -32,7 +32,7 @@ const GUARD = new Set<Branch>(['defence']);
 export function reasonOf(id: string, ctx: AdviceCtx): Advice | null {
   const node = NODE[id], u = UPGRADE[id];
   const { use, cap } = budgets(ctx.levels);
-  if (node?.gives?.load && use.load >= cap.load - 1) return { text: 'Load near its rating', rank: 0 };
+  if (node?.gives?.load && use.load >= cap.load - 1) return { text: 'Power nearly used up', rank: 0 };
   if (!u) return null;
   if (ctx.plates < ctx.maxPlates && ctx.plates <= Math.ceil(ctx.maxPlates / 2) && GUARD.has(u.branch)) return { text: 'Plates down to {n}/{max}', vars: { n: ctx.plates, max: ctx.maxPlates }, rank: 1 };
   if (ctx.pressure >= 3 && CLOSE_WORK.has(u.branch)) return { text: 'Hostiles pressing close', rank: 2 };

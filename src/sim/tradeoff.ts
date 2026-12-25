@@ -36,7 +36,7 @@ export interface Tradeoff {
 }
 
 const HANDLING = new Set(['Acceleration', 'Top speed', 'Turn rate']);
-const COOLDOWN = new Set(['Roll every', 'Laser shots/sec']);
+const COOLDOWN = new Set(['Roll cooldown', 'Fire rate']);
 
 const entry = (f: Fig): TradeEntry => ({ label: f.label, change: f.change, delta: f.delta, better: !f.cost });
 
@@ -46,7 +46,7 @@ export function tradeoff(levels: Levels, id: string, arcade: boolean): Tradeoff 
   const figs = upgradeFigures(levels, id, arcade).filter((f) => !f.minor);
   const gains: TradeEntry[] = [], handling: TradeEntry[] = [], cooldown: TradeEntry[] = [];
   for (const f of figs) {
-    if (f.label === 'Load rating') continue; // the Reactor's room is the gauge's business
+    if (f.label === 'Power') continue; // the Reactor's room is the gauge's business
     (HANDLING.has(f.label) ? handling : COOLDOWN.has(f.label) ? cooldown : gains).push(entry(f));
   }
   const was = budgets(levels), now = budgets(next), over0 = overloaded(levels), over1 = overloaded(next);

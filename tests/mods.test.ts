@@ -97,7 +97,7 @@ describe('the new mods', () => {
     const w = quiet();
     fit(w, { mk_hull: 4, hl_salvage: 1 });
     w.plates = 1;
-    const told = () => w.events.filter((e) => e.type === 'storyNotice' && e.headline === 'Salvage frame').length;
+    const told = () => w.events.filter((e) => e.type === 'storyNotice' && e.headline === 'Scavenger').length;
     let n = 0;
     for (let i = 0; i < KILL_MEND * 2; i++) {
       const al = spawnAlien('scout', w.ship, 0, w.rng, { x: 0, y: 0, z: -60 });

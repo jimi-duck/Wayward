@@ -10,23 +10,25 @@ import { MODS_OF, markId, type PartSystem } from './parts';
 // and the people you know (content/modules.ts), which the cards and the
 // endings read.
 //
-// Every part adds to one Load (sim/budgets.ts). Past the rating the ship
-// gets slower off the mark, slower at the top and slower to fire, never
-// useless; the Reactor brings it back into trim, and never for free.
+// Every part adds to one Load (sim/budgets.ts; the bay calls it Power). Past
+// the rating the ship gets slower off the mark, slower at the top and slower
+// to fire, never useless; the Reactor brings it back into trim, and never
+// for free.
 // Nothing comes out once it is in, so the bay shows what an install leaves.
 
 export type Tab = 'guns' | 'ordnance' | 'drive' | 'defence' | 'hull' | 'rig' | 'signals';
 
-export interface TabDef { name: string; /** Three words, as the reference's header. */ sub: string; }
+/** A tab's name: the system it holds, in a word. */
+export interface TabDef { name: string; }
 
 export const TABS: Record<Tab, TabDef> = {
-  guns: { name: 'Guns', sub: 'Lasers · rate · reach' },
-  ordnance: { name: 'Ordnance', sub: 'Torpedoes · mines' },
-  drive: { name: 'Drive', sub: 'Speed · handling · plasma' },
-  defence: { name: 'Defence', sub: 'Shields · flak · arcs' },
-  hull: { name: 'Hull', sub: 'Plates · prow · reactor' },
-  rig: { name: 'Rig', sub: 'Tractor · Cyrite · the core' },
-  signals: { name: 'Signals', sub: 'Stealth · sensors · contacts' },
+  guns: { name: 'Lasers' },
+  ordnance: { name: 'Torpedoes' },
+  drive: { name: 'Engines' },
+  defence: { name: 'Shields' },
+  hull: { name: 'Hull' },
+  rig: { name: 'Utility' },
+  signals: { name: 'Signals' },
 };
 export const TAB_ORDER = Object.keys(TABS) as Tab[];
 
@@ -71,7 +73,7 @@ export interface WebNode {
 export interface Fitting { id: string; name: string; text: string; max: number; }
 
 export const FITTINGS: Fitting[] = [
-  { id: 'rx_core', name: 'Reactor', text: 'A bigger reactor: more room for parts before the ship slows.', max: 3 },
+  { id: 'rx_core', name: 'Reactor', text: 'More power for your parts.', max: 3 },
 ];
 export const FITTING: Record<string, Fitting> = Object.fromEntries(FITTINGS.map((f) => [f.id, f]));
 
