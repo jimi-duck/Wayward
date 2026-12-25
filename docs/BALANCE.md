@@ -10,16 +10,16 @@ steady player", not as a ceiling.
 
 | Strategy | Mean survival | Middle half | Refits | Mean score | Plates lost / gained | Capital ships killed (mean fight) | Survived the cap |
 |---|---|---|---|---|---|---|---|
-| random | 8:57 | 7:23–11:51 | 13.1 | 87,411 | 5.1 / 1.1 | 24/42 (36s) | 0/12 |
-| laser+defence | 7:44 | 7:04–8:24 | 11.1 | 92,293 | 3.6 / 0.6 | 30/35 (30s) | 0/12 |
-| torpedo+laser | 7:17 | 6:48–7:36 | 10.5 | 75,027 | 3.3 / 0.3 | 28/36 (22s) | 0/12 |
-| mine+mobility | 9:59 | 8:33–11:45 | 15.1 | 117,594 | 4.4 / 1.4 | 33/52 (30s) | 0/12 |
-| close+defence | 9:54 | 7:22–13:51 | 19.1 | 124,031 | 5.4 / 1.6 | 31/50 (27s) | 1/12 |
-| close+laser | 7:09 | 6:38–8:50 | 15.7 | 87,511 | 4.3 / 1.3 | 27/35 (24s) | 0/12 |
-| torpedo+defence | 9:17 | 7:51–10:09 | 13.9 | 120,232 | 3.5 / 0.6 | 36/48 (32s) | 2/12 |
-| plasma+mobility | 8:55 | 7:15–10:42 | 13.6 | 81,658 | 3.8 / 0.8 | 26/41 (31s) | 0/12 |
-| defence+laser | 8:24 | 7:46–9:19 | 8.8 | 53,541 | 5.6 / 0.9 | 20/36 (34s) | 0/12 |
-| mobility+laser | 6:41 | 6:19–8:02 | 7.8 | 41,814 | 3.4 / 0.4 | 18/27 (34s) | 0/12 |
+| random | 13:07 | 15:00–15:00 | 111.3 | 1,677,536 | 1.8 / 1.3 | 72/84 (26s) | 10/12 |
+| laser+defence | 15:00 | 15:00–15:00 | 142.2 | 3,562,948 | 0.8 / 0.7 | 99/109 (24s) | 12/12 |
+| torpedo+laser | 13:29 | 15:00–15:00 | 99.5 | 2,569,539 | 1.7 / 1.2 | 85/95 (23s) | 10/12 |
+| mine+mobility | 13:16 | 15:00–15:00 | 30.1 | 173,769 | 1.2 / 0.3 | 28/65 (39s) | 10/12 |
+| close+defence | 13:48 | 15:00–15:00 | 71.4 | 740,611 | 6.2 / 5.3 | 59/81 (35s) | 10/12 |
+| close+laser | 14:04 | 15:00–15:00 | 150.7 | 2,960,970 | 2.8 / 2.3 | 92/100 (25s) | 11/12 |
+| torpedo+defence | 14:14 | 15:00–15:00 | 104.1 | 1,428,304 | 1.3 / 0.9 | 85/94 (28s) | 11/12 |
+| plasma+mobility | 12:56 | 13:45–15:00 | 36.5 | 305,010 | 2.3 / 0.8 | 32/64 (36s) | 8/12 |
+| defence+laser | 14:34 | 15:00–15:00 | 100.0 | 1,866,916 | 1.8 / 1.5 | 84/93 (32s) | 11/12 |
+| mobility+laser | 13:25 | 15:00–15:00 | 96.3 | 1,757,966 | 1.3 / 0.8 | 76/87 (27s) | 10/12 |
 
 ## Pacing
 
@@ -30,44 +30,43 @@ plates the self-repair mended.
 
 | Strategy | In a fight | In a crowd | Peak at once | Encounters | Plates self-repaired |
 |---|---|---|---|---|---|
-| random | 62% | 18% | 8.4 | 12.3 | 0.5 |
-| laser+defence | 58% | 20% | 7.8 | 11.2 | 0.3 |
-| torpedo+laser | 50% | 12% | 6.8 | 11.7 | 0.1 |
-| mine+mobility | 58% | 12% | 7.3 | 14.2 | 1.1 |
-| close+defence | 61% | 17% | 8.8 | 13.2 | 0.8 |
-| close+laser | 50% | 12% | 6.7 | 11.0 | 0.5 |
-| torpedo+defence | 60% | 15% | 6.9 | 12.9 | 0.2 |
-| plasma+mobility | 59% | 15% | 7.2 | 12.3 | 0.5 |
-| defence+laser | 64% | 23% | 8.5 | 10.7 | 0.7 |
-| mobility+laser | 58% | 19% | 7.3 | 9.5 | 0.3 |
+| random | 62% | 17% | 8.6 | 21.0 | 0.6 |
+| laser+defence | 57% | 13% | 8.9 | 24.8 | 0.3 |
+| torpedo+laser | 52% | 8% | 6.9 | 24.4 | 0.9 |
+| mine+mobility | 74% | 24% | 9.6 | 16.8 | 0.2 |
+| close+defence | 69% | 21% | 9.7 | 18.8 | 0.5 |
+| close+laser | 55% | 11% | 8.5 | 22.8 | 0.6 |
+| torpedo+defence | 59% | 12% | 9.0 | 23.5 | 0.6 |
+| plasma+mobility | 72% | 24% | 10.0 | 17.0 | 0.5 |
+| defence+laser | 64% | 17% | 8.7 | 21.3 | 1.0 |
+| mobility+laser | 60% | 13% | 7.6 | 20.6 | 0.6 |
 
 ## The refit bay
 
-What the builds spent of the Krail they earned, the three budgets at the
-end (drawn / rated, means), and how many runs ended over the mass or the
-heat rating (heavy ships turn and speed up slower; hot ones recharge and
-reload slower).
+What the builds spent of the Krail they earned, the Load at the end
+(drawn / rated, means), and how many runs ended over the rating (an
+overloaded ship turns, climbs and fires slower).
 
-| Strategy | Krail spent / earned | Power | Mass | Heat | Over mass | Over heat |
-|---|---|---|---|---|---|---|
-| random | 393 / 465 | 9.3/10.0 | 8.3/11.0 | 9.8/10.3 | 25% | 42% |
-| laser+defence | 333 / 394 | 8.9/11.8 | 2.2/8.0 | 11.7/12.7 | 0% | 8% |
-| torpedo+laser | 315 / 382 | 8.3/11.0 | 4.7/8.0 | 7.5/8.3 | 0% | 25% |
-| mine+mobility | 453 / 543 | 9.7/12.5 | 8.1/9.3 | 9.3/10.7 | 0% | 17% |
-| close+defence | 573 / 735 | 14.3/16.0 | 11.0/13.0 | 10.3/11.7 | 8% | 8% |
-| close+laser | 470 / 549 | 10.9/13.8 | 7.5/9.3 | 12.0/12.7 | 8% | 25% |
-| torpedo+defence | 418 / 526 | 11.5/13.5 | 6.0/10.0 | 7.4/9.3 | 0% | 0% |
-| plasma+mobility | 408 / 485 | 9.6/12.5 | 3.5/8.0 | 14.6/16.7 | 0% | 8% |
-| defence+laser | 265 / 318 | 10.7/12.8 | 8.0/8.0 | 4.6/8.0 | 42% | 0% |
-| mobility+laser | 233 / 267 | 9.8/13.5 | 2.1/8.0 | 8.1/10.0 | 0% | 8% |
+| Strategy | Krail spent / earned | Load / rating | Over the rating |
+|---|---|---|---|
+| random | 3340 / 3632 | 52.5/403.2 | 0% |
+| laser+defence | 4265 / 4679 | 58.6/534.0 | 0% |
+| torpedo+laser | 2985 / 3243 | 53.4/341.1 | 0% |
+| mine+mobility | 903 / 1060 | 30.3/81.5 | 0% |
+| close+defence | 2143 / 2451 | 44.8/233.6 | 0% |
+| close+laser | 4520 / 4828 | 55.4/589.0 | 0% |
+| torpedo+defence | 3123 / 3384 | 54.8/358.6 | 0% |
+| plasma+mobility | 1095 / 1252 | 34.3/99.0 | 0% |
+| defence+laser | 3000 / 3332 | 51.8/349.0 | 0% |
+| mobility+laser | 2888 / 3132 | 50.7/334.8 | 0% |
 
 ## Capital-ship fights
 
 | Outcome | Fights | Mean length | Hull left at the end | Refit at the end |
 |---|---|---|---|---|
-| killed | 273 | 30s | 0% | 7.3 |
-| escaped | 57 | 68s | 37% | 14.3 |
-| died | 72 | 31s | 51% | 13.1 |
+| killed | 712 | 28s | 0% | 40.7 |
+| escaped | 97 | 70s | 37% | 28.8 |
+| died | 63 | 26s | 61% | 83.8 |
 
 ## Where the damage comes from
 
@@ -75,42 +74,42 @@ Plates and shield charges lost, by source, across every run.
 
 | Source | Hits | Share |
 |---|---|---|
-| rock | 259 | 16% |
-| fire:stalker | 156 | 9% |
-| fire:capital:spiral | 120 | 7% |
-| fire:capital:volley | 104 | 6% |
-| web | 95 | 6% |
-| beam:drone | 93 | 6% |
-| fire:capital:ring | 81 | 5% |
-| ram:capital | 74 | 4% |
-| bulwark | 70 | 4% |
-| fire:probe | 68 | 4% |
-| fire:raptor | 60 | 4% |
-| ram:raptor | 57 | 3% |
-| fire:lancer | 53 | 3% |
-| fire:capital:shards | 50 | 3% |
-| beam:capital | 48 | 3% |
-| fire:capital:strafe | 47 | 3% |
-| fire:scout | 36 | 2% |
-| fire:plasma | 33 | 2% |
-| volatile | 27 | 2% |
-| ram:drone | 20 | 1% |
+| beam:drone | 412 | 15% |
+| rock | 226 | 8% |
+| web | 200 | 7% |
+| ram:capital | 182 | 6% |
+| beam:capital | 171 | 6% |
+| fire:capital:volley | 160 | 6% |
+| fire:capital:spiral | 149 | 5% |
+| ram:scout | 126 | 4% |
+| fire:capital:ring | 121 | 4% |
+| ram:whisper | 121 | 4% |
+| ram:raptor | 85 | 3% |
+| volatile | 71 | 3% |
+| fire:probe | 70 | 2% |
+| fire:stalker | 67 | 2% |
+| fire:lancer | 61 | 2% |
+| fire:plasma | 60 | 2% |
+| fire:capital:strafe | 59 | 2% |
+| fire:capital:shards | 58 | 2% |
+| ram:drone | 56 | 2% |
+| bulwark | 49 | 2% |
+| ram:lancer | 39 | 1% |
+| fire:scout | 35 | 1% |
+| fire:whisper | 29 | 1% |
+| ram:warbird | 26 | 1% |
+| fire:raptor | 23 | 1% |
+| ram:picket | 22 | 1% |
+| ram:weaver | 22 | 1% |
+| ram:stalker | 21 | 1% |
+| ram:probe | 21 | 1% |
+| blast | 17 | 1% |
 | ram:freighter | 15 | 1% |
-| fire:whisper | 12 | 1% |
-| ram:probe | 11 | 1% |
-| ram:scout | 11 | 1% |
-| fire:picket | 10 | 1% |
-| ram:weaver | 7 | 0% |
-| ram:lancer | 7 | 0% |
-| ram:stalker | 7 | 0% |
-| blast | 5 | 0% |
-| ram:picket | 4 | 0% |
-| ram:whisper | 4 | 0% |
-| fire:shard | 3 | 0% |
-| ram:warbird | 3 | 0% |
-| artillery | 3 | 0% |
-| lightning | 3 | 0% |
+| fire:shard | 13 | 0% |
+| fire:picket | 12 | 0% |
+| lightning | 8 | 0% |
 | ram:shard | 1 | 0% |
+| artillery | 1 | 0% |
 
 ## Health over time
 
@@ -118,27 +117,27 @@ Mean plates lost and gained per minute, among the runs still alive in that minut
 
 | Minute | Runs alive | Lost | Gained |
 |---|---|---|---|
-| 0–1 | 120 | 0.00 | 0.00 |
-| 1–2 | 120 | 0.01 | 0.00 |
-| 2–3 | 120 | 0.02 | 0.03 |
-| 3–4 | 120 | 0.42 | 0.06 |
-| 4–5 | 115 | 0.10 | 0.18 |
-| 5–6 | 114 | 0.57 | 0.09 |
-| 6–7 | 110 | 0.85 | 0.17 |
-| 7–8 | 90 | 1.28 | 0.22 |
-| 8–9 | 58 | 1.03 | 0.26 |
-| 9–10 | 36 | 1.11 | 0.03 |
-| 10–11 | 25 | 1.00 | 0.16 |
-| 11–12 | 17 | 1.12 | 0.24 |
-| 12–13 | 11 | 0.55 | 0.18 |
-| 13–14 | 10 | 1.60 | 0.00 |
-| 14–15 | 4 | 1.00 | 0.25 |
-| 15–16 | 3 | 0.00 | 0.00 |
+| 0–1 | 120 | 0.05 | 0.00 |
+| 1–2 | 120 | 0.02 | 0.02 |
+| 2–3 | 120 | 0.07 | 0.01 |
+| 3–4 | 120 | 0.47 | 0.09 |
+| 4–5 | 113 | 0.07 | 0.26 |
+| 5–6 | 113 | 0.27 | 0.14 |
+| 6–7 | 110 | 0.22 | 0.16 |
+| 7–8 | 109 | 0.28 | 0.19 |
+| 8–9 | 108 | 0.26 | 0.21 |
+| 9–10 | 107 | 0.21 | 0.11 |
+| 10–11 | 105 | 0.01 | 0.11 |
+| 11–12 | 105 | 0.13 | 0.08 |
+| 12–13 | 104 | 0.14 | 0.13 |
+| 13–14 | 104 | 0.05 | 0.08 |
+| 14–15 | 103 | 0.00 | 0.06 |
+| 15–16 | 103 | 0.00 | 0.00 |
 
 ## Pacing
 
-Refit 1 at 0:52, refit 5 at 3:39, refit 10 at 5:58, refit 15 at 7:52 (mean, of runs that got there).
+Refit 1 at 0:42, refit 5 at 3:16, refit 10 at 4:52, refit 15 at 6:17 (mean, of runs that got there).
 
-Kills by weapon: torpedo 60% · laser 15% · mine 8% · arc 7% · hazard 5% · plasma 5% · ram 1%.
+Kills by weapon: torpedo 48% · laser 41% · plasma 6% · hazard 3% · arc 1% · ram 1% · mine 0%.
 
-Ships built: Storm brawler (12) · Heavy torpedo boat (11) · Precision torpedo boat (10) · Cone gunship (9) · Minefield minelayer (8) · Corona plasma runner (8) · Redline interceptor (7) · Bulwark (6) · Shock brawler (5) · Storm brawler / bulwark (5) · Fortress bulwark (5) · Gunship (4) · Chain-reaction minelayer (4) · Array gunship (3) · Torpedo boat / plasma runner (2) · Gunship / torpedo boat (2) · Heavy torpedo boat / bulwark (2) · Reactive bulwark (2) · Drift interceptor (2) · Interceptor (2) · Bulwark / gunship (1) · Brawler / torpedo boat (1) · Plasma runner (1) · Storm brawler / gunship (1) · Shock brawler / gunship (1) · Torpedo boat (1) · Afterburner plasma runner (1) · Incendiary plasma runner / interceptor (1) · Drift interceptor / plasma runner (1) · Corona plasma runner / interceptor (1) · Evasive interceptor (1).
+Ships built: Flak bulwark / torpedo boat (14) · Reactive bulwark / torpedo boat (13) · Arc brawler / gunship (13) · Reactive bulwark / gunship (10) · Flak bulwark / gunship (9) · Reactive bulwark / interceptor (7) · Arc brawler / bulwark (5) · Redline interceptor / gunship (4) · Heavy torpedo boat / brawler (4) · Heavy torpedo boat / interceptor (4) · Flak bulwark / interceptor (4) · Drift interceptor (3) · Redline interceptor / bulwark (3) · Chain-lance gunship / torpedo boat (2) · Gunship (2) · Heavy torpedo boat / bulwark (2) · Heavy torpedo boat / gunship (2) · Evasive interceptor / bulwark (2) · Evasive interceptor / gunship (2) · Drift interceptor / bulwark (2) · Shock brawler (2) · Precision torpedo boat / interceptor (2) · Drift interceptor / gunship (2) · Redline interceptor (1) · Arc brawler / interceptor (1) · Precision torpedo boat / brawler (1) · Precision torpedo boat (1) · Heavy-lance gunship / bulwark (1) · Chain-lance gunship / interceptor (1) · Heavy-lance gunship / interceptor (1).
