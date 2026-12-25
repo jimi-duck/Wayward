@@ -9,8 +9,10 @@ import { createRenderer, fitRenderer } from '../render/renderer';
 import { flightControls, type FlightControls } from '../sim/controls';
 import { botControls } from '../sim/duel/bot';
 import { Rollback, type NetMsg } from '../sim/duel/rollback';
-import { duelBuild, DuelWorld, gateX, runLives, type DuelControls, type DuelEvent, type MatchPhase } from '../sim/duel/world';
+import { duelBuild, DuelWorld, fenceOf, gateX, runLives, type DuelControls, type DuelEvent, type DuelPlayer, type DuelState, type MatchPhase } from '../sim/duel/world';
 import { t } from '../i18n';
+import type { Stats } from '../sim/stats';
+import { DuelScope } from './scope';
 import { ArenaLink, battleLink, battleList, battleStatus, linkedBattle, newBattleId, type BattleInfo, type LinkState, type RoomMsg } from './net';
 
 // ── the Duel: two armies, one arena, up to eight pilots, each on their own device ─────────────
@@ -175,7 +177,14 @@ export function startDuel(root: HTMLElement): void {
   const note = h('div', 'du-note');
   const note1 = h('b'), note2 = h('span');
   note.append(note1, note2);
-  hud.append(score, bars, side, ...markers, ...gateMarks, cellMark, note);
+  // a Duel's instruments, after the game's own: the scope, where to aim, where a hit came from
+  const scopeEl = h('canvas', 'du-scope') as HTMLCanvasElement;
+  const scope = new DuelScope(scopeEl);
+  const leadEl = h('div', 'du-lead');
+  const hitDir = h('div', 'du-hitdir');
+  hitDir.append(h('i'));
+  let hitT = 0, hitFrom = -1;
+  hud.append(score, bars, side, ...markers, ...gateMarks, cellMark, scopeEl, leadEl, hitDir, note);
   /** When your gate last told you it was under attack (seconds of the fight), so it doesn't say so every hit. */
   let alarmAt = -99;
   let noteT = 0;
@@ -796,6 +805,7 @@ export function startDuel(root: HTMLElement): void {
   function hearDuel(w: DuelWorld, events: DuelEvent[]): void {
     const m = w.state.match!, c = myCorner();
     for (const e of events) {
+      if (e.type === 'hit' && e.p === me && e.from >= 0 && e.from !== me) { hitT = 0.9; hitFrom = e.from; }
       if (e.type === 'go') say(t('Fight'), '', 1.2, 'ochre');
       else if (e.type === 'closing') say(t('The fence is closing'), '', 2.6, 'ochre');
       else if (e.type === 'roundOver') {
@@ -807,6 +817,38 @@ export function startDuel(root: HTMLElement): void {
       } else if (e.type === 'match' && !e.again && w.state.tick > 2) say(t('New match'), t('vs {p}', { p: themName() }), 2.6, 'teal');
       else if (e.type === 'leave' && !practice && e.p !== me && !DuelWorld.isBot(e.p)) say(t('{p} left', { p: pilotName(e.p) }), t('The bot takes their place'), 2.6, '');
     }
+  }
+
+  /** A Duel's scope, the aim mark on the other ship and the arc toward where a hit came from. */
+  function instruments(st: DuelState, mine: DuelPlayer, stats: Stats, dt: number): void {
+    const w = world()!, m = st.match;
+    const on = !!m && (m.phase === 'fight' || m.phase === 'count') && mine.alive;
+    scopeEl.hidden = !on;
+    const other = on ? st.players.find((q, j) => q && j !== me) ?? null : null;
+    if (on) scope.draw(mine, other, w.arena, fenceOf(st, w.arena), stats.laserSpeed * stats.laserLife);
+    // where to aim: the other ship's lead point, while it's seen and near enough to hit
+    let lead = false;
+    if (on && other && other.alive && other.hidden === 0 && m!.phase === 'fight') {
+      const dx = other.s.x - mine.s.x, dz = other.s.z - mine.s.z, d = Math.hypot(dx, dz);
+      if (d < stats.laserSpeed * stats.laserLife * 1.3) {
+        const tt = d / stats.laserSpeed;
+        const at = view!.project(other.s.x + (other.s.vx - mine.s.vx) * tt, other.s.z + (other.s.vz - mine.s.vz) * tt);
+        if (at.ahead) { leadEl.style.transform = `translate(${at.x}px, ${at.y}px)`; lead = true; }
+      }
+    }
+    leadEl.classList.toggle('on', lead);
+    // a hit: a red arc on the edge, toward the one who fired
+    hitT = Math.max(0, hitT - dt);
+    const q = hitFrom >= 0 ? st.players[hitFrom] : null;
+    if (hitT > 0 && q && on) {
+      const at = view!.project(q.s.x, q.s.z), me2 = view!.project(mine.s.x, mine.s.z);
+      let dx = at.x - me2.x, dy = at.y - me2.y;
+      if (!at.ahead) { dx = -dx; dy = -dy; }
+      const a = Math.atan2(dy, dx);
+      hitDir.style.transform = `translate(${me2.x}px, ${me2.y}px) rotate(${a + Math.PI / 2}rad)`;
+      hitDir.style.opacity = String(Math.min(1, hitT / 0.4));
+      hitDir.classList.add('on');
+    } else hitDir.classList.remove('on');
   }
 
   /** Points to the edge marker: on screen a bracket, off it a chevron at the screen's edge pointing its way. */
@@ -852,6 +894,7 @@ export function startDuel(root: HTMLElement): void {
     (hullM.firstElementChild as HTMLElement).style.transform = `scaleX(${mine.hull / d.hull})`;
     (shieldM.firstElementChild as HTMLElement).style.transform = `scaleX(${mine.shield / d.shield})`;
     boostL.hidden = boostM.hidden = !st.match;
+    instruments(st, mine, stats, dt);
     // a Duel's sight, and word when it changes: lost them, or they've found you
     const fighting = !!m && m.phase === 'fight' && mine.alive;
     const other = fighting ? st.players.find((q, j) => q && j !== me && q.alive) : undefined;
