@@ -13,6 +13,8 @@ import { topSpeed } from '../sim/ship';
 import { duelBuild, DuelWorld, fenceOf, gateX, runLives, type DuelControls, type DuelEvent, type DuelPlayer, type DuelState, type MatchPhase } from '../sim/duel/world';
 import { t } from '../i18n';
 import type { Stats } from '../sim/stats';
+import { DuelSize } from './size';
+import { setLeanGeometry } from '../render/lean';
 import { DuelScope } from './scope';
 import { ArenaLink, battleLink, battleList, battleStatus, linkedBattle, newBattleId, type BattleInfo, type LinkState, type RoomMsg } from './net';
 
@@ -53,9 +55,20 @@ export function startDuel(root: HTMLElement): void {
   for (const sprite of root.querySelectorAll('svg')) if (sprite.querySelector('symbol')) document.body.append(sprite);
   root.replaceChildren(canvas, ...(touchLayer ? [touchLayer] : []), ui);
   root.classList.add('du-app');
+  // a phone's meshes are built lean (render/lean.ts), as the game's own are: about half the rock triangles, outline kept.
+  // Decided once, before anything is built (the Duel opens from its own page load)
+  setLeanGeometry(touch || tier.name === 'low' || tier.name === 'phone');
   const renderer = createRenderer(canvas, tier);
+  // the drawing size steps down when a round's frames run slow (a pinned ?quality leaves it alone); kept for next time
+  const sizeKey = 'wayward.duel.size';
+  const judging = !params.has('quality');
+  const size = new DuelSize(judging ? Number(localStorage.getItem(sizeKey)) : 0);
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const showcase = new ShipShowcase(renderer, tier, 0x5eed + new Date().getDate());
+  // A phone can take the GPU back (memory, a call, the page asleep). Without preventDefault the canvas stays black for
+  // good; with it three.js comes back on restore, and the field is built again (its sky and atlases are baked on the GPU).
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (screen === 'fight' && !menuOpen) openFightMenu(true); });
+  canvas.addEventListener('webglcontextrestored', () => { const w = world(); if (view && w) build(w, me); fit(); });
 
   let screen: Screen = 'arena';
   const kept = localStorage.getItem(ARMY_KEY);
@@ -198,7 +211,13 @@ export function startDuel(root: HTMLElement): void {
   let boardAt = -1;
   // a toast over the sheets (a copied link, a failed connection)
   const toast = h('div', 'du-toast');
-  ui.append(hud, listSheet, setupSheet, duelSheet, pickSheet, enterSheet, duelPickSheet, matchSheet, fightMenu, overSheet, toast);
+  // the loading cover: up while a new field's shaders compile (DuelView.warm), so a round never starts on a stutter
+  const loading = h('div', 'du-loading');
+  loading.append(h('b', '', t('Getting the field ready')));
+  loading.hidden = true;
+  /** The view's shaders are all compiled (false while `warm` runs). */
+  let warmed = true;
+  ui.append(hud, listSheet, setupSheet, duelSheet, pickSheet, enterSheet, duelPickSheet, matchSheet, fightMenu, overSheet, toast, loading);
   let toastT = 0;
 
   function show(s: Screen): void {
@@ -644,11 +663,40 @@ export function startDuel(root: HTMLElement): void {
   }
 
   // ── starting a fight ──
+  /** A new view for this field, its shaders compiling behind the cover. */
+  /** Which build is current: a newer one makes an older one's late callbacks do nothing. */
+  let buildNo = 0;
+  function build(w: DuelWorld, seat: number): void {
+    view?.dispose();
+    view = null;
+    warmed = false;
+    const no = ++buildNo;
+    const ready = () => { if (buildNo === no) warmed = true; };
+    const warm = (v: DuelView) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (buildNo !== no) return;
+      // the first draw after the links finish uploads the textures too; a failed warm only costs the stutter it was for
+      v.warm().then(ready, ready);
+      // and never a cover that stays: a link that never reports in is drawn anyway after a few seconds
+      setTimeout(ready, 8000);
+    }));
+    const make = () => {
+      if (buildNo !== no) return;
+      const v = view = new DuelView(renderer, tier, w, reduceMotion, seat);
+      fit();
+      warm(v);
+    };
+    // Outside a Duel's pick, the cover goes up and is painted before the field is built and its links start: both
+    // block the page for a moment on a phone, and it should wait on the cover, not on a frozen last frame. Under the
+    // pick card the field is built at once (the card is what's seen).
+    const cover = duelPhase() !== 'pick';
+    loading.hidden = !cover;
+    if (cover) requestAnimationFrame(() => requestAnimationFrame(make));
+    else make();
+  }
+
   function begin(w: DuelWorld, seat: number): void {
     me = seat;
-    view?.dispose();
-    view = new DuelView(renderer, tier, w, reduceMotion, seat);
-    fit();
+    build(w, seat);
     steps = 0;
     boardAt = -1;
     paused = false;
@@ -1086,6 +1134,8 @@ export function startDuel(root: HTMLElement): void {
         rb.tick(localControls(w));
         if (rb.events.length) { view.hear(rb.events); hear(rb.events); rb.events.length = 0; }
       } else {
+        // practice waits for the cover to lift (an online round can't: the cover lifts as soon as it can)
+        if (!warmed && duelPhase() !== 'pick') return;
         const inputs = w.state.players.map((p, i) => (!p ? null : i === me ? localControls(w) : botControls(w.state, w.arena, i, { skill: 0.55 })));
         w.step(inputs);
         if (w.events.length) { view.hear(w.events); hear(w.events); w.events.length = 0; }
@@ -1093,13 +1143,18 @@ export function startDuel(root: HTMLElement): void {
     },
     render: (alpha, frameDt) => {
       if (blind) return;
+      loading.hidden = !(screen === 'fight' && !warmed && duelPhase() !== 'pick');
+      if (screen === 'fight' && !loading.hidden) { size.rest(); return; }
       if (screen === 'fight' && view && !paused) {
         // a Duel's pick shows the ship on show turning, as the army card does; after it, the camera starts behind the
         // ship at its end, not where the last round ended
         const ph = duelPhase();
         // a Duel's next match is on another map: a view for it (while the pick shows, so it's never seen)
         const w = world();
-        if (w && view.arena !== w.arena) { view.dispose(); view = new DuelView(renderer, tier, w, reduceMotion, me); fit(); }
+        if (w && view.arena !== w.arena) build(w, me);
+        if (judging && (ph === 'fight' || ph === null) && !menuOpen) {
+          if (size.frame(frameDt)) { fit(); try { localStorage.setItem(sizeKey, String(size.step)); } catch { /* private mode */ } }
+        } else size.rest();
         if (ph === 'pick') showcase.render(frameDt);
         else {
           if (ph === 'count' && drawnPhase !== 'count') { view.render(alpha, 0); view.snap(); }
@@ -1114,7 +1169,7 @@ export function startDuel(root: HTMLElement): void {
   });
 
   function fit(): void {
-    fitRenderer(renderer, tier);
+    fitRenderer(renderer, tier, size.scale);
     const w = canvas.clientWidth, hh = canvas.clientHeight;
     showcase.resize(w, hh);
     view?.resize(w, hh);
