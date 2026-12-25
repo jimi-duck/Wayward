@@ -1496,5 +1496,7 @@ const reviewing = new URLSearchParams(location.search).has('dev');
 if (new URLSearchParams(location.search).has('fingerprint')) void import('./ui/fingerprint').then((m) => m.showFingerprint(el('app')));
 // ?duel: two players on one screen (docs/DUEL.md), its own small app
 else if (new URLSearchParams(location.search).has('duel')) void import('./duel/app').then((m) => m.startDuel(el('app')));
+// ?race: three laps against bots (docs/RACE.md), its own small app; the title entry waits for the owner's playtest
+else if (new URLSearchParams(location.search).has('race')) void import('./race/app').then((m) => m.startRace(el('app')));
 else (reviewing ? import('./review') : Promise.resolve(null)).then((review) => boot(review));
 installCrashCard();

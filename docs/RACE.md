@@ -1,0 +1,134 @@
+# Race
+
+A third Battle mode beside Gate War and the Duel: three laps round a marked lane in space, six ships on the grid,
+nobody dies. Casual first: pick a track and a ship, wait for the lights, and fly. The plan is the Claude Doc
+claude.ai/artifact/8fiwbJ4ygQnTmtAVYUvg12 (owner, 25 December 2026: "fun and casual", "almost like Mario Kart";
+then "make it happen"). It lives behind `?race` until the owner has played it; the title entry waits for that.
+
+| Step | What | State |
+|---|---|---|
+| 1 | One track alone: the sim, laps, places, Kellern Ring, bots, the HUD | Done |
+| 2 | Racing feel: drift and its mini boost, the boost tank, slipstream, strips, the dust, bumps | Done |
+| 3 | Crates and the eight items | Done |
+| 4 | Bots that race with items, the first pilot | Done |
+| 5 | Three more tracks | Done |
+| 6 | Online for two (the Duel's rollback and room) | Done |
+| 7 | Looks and screens, the phone layout | |
+| 8 | Tune from the pilot | |
+
+## Where it lives
+
+- `src/content/race.ts`: the numbers (`RACE`, `DRIFT`, `BOOST`, `BUMP`, `BOT`), the race stats of every ship
+  (`RACE_SHIPS`) and the tracks (`TRACKS`), each a row of straights and arcs.
+- `src/sim/race/`: `track.ts` lays a track out from its row, `drive.ts` flies one ship a step, `world.ts` runs the
+  race (`RaceWorld`, the same shape as the Duel's world: plain data, fixed steps, `checksum()`), `bot.ts` the bots.
+  No Three.js, and only the `core/dmath.ts` maths, so a race steps the same on every engine (for step 6).
+- `src/render/race.ts`: the lane's marks, the ships, sparks and the camera. `src/race/app.ts`: the pick card, the
+  HUD, the finish card and the pause card. `src/race/map.ts`: the small map. `src/styles/race.css`.
+- `src/sim/race/items.ts`: crates and the eight items. `src/race/icons.ts`: their marks.
+- `src/sim/race/room.ts`: an online room for two (`RaceRoom`), race after race. `src/race/net.ts`: the link to it.
+- Tests: `tests/race.test.ts`, `tests/race-room.test.ts`. The pilot: `tools/race.pilot.ts`.
+
+## Tracks
+
+A track is a row of pieces: `['s', length, width]` or `['l' | 'r', radius, degrees, width]`. `close` names two
+straights whose lengths are solved so the loop ends where it began (the row's own lengths for them are ignored), and
+`lineAt` puts the start line that far along, on a straight. `buildTrack` samples the line every unit or so, works out
+how sharply each part bends and where the racing line sits (inside a bend, wide before it), and places the rings,
+strips, rocks and the grid. The tests check every track turns a whole circle and closes with straights over 20 units.
+
+Four tracks, each one idea:
+
+- **Kellern Ring**, round the Kellern Audit Dock (it stands in the infield): a long front straight into a fast
+  sweeper, a tight hairpin round the dock's arm, an S on the back straight, two lefts home. About 1,850 units.
+- **Drift Belt**, through the Gutter's rock: narrow (22 to 26 wide) and twisting, with rock close on both sides and a
+  switchback; drift or lose time. About 1,770 units.
+- **Gate Loop**, a pair of old jump gates: a hairpin, then a warp (`['w', length, degrees]`): you fly into one gate
+  heading west and out of the other heading north, round the corner. No lane between the gates; the warp's length
+  counts as flown, so places stay right. About 1,790 units, 220 of them the warp.
+- **Sentinel Run**, along the Sentinels' wall: long and fast, with three fences (`fences`) that block one half of the
+  lane, then the other, every few seconds. The beams blink before they change; flying into the lit half spins you out
+  (a shield takes it). About 1,690 units.
+
+The tests also check that rock stands clear of the lane everywhere, and that strips, crates and fences sit on gentle
+lane and never in a warp; rings that would fall in a warp stand just past its exit gate.
+
+## The race
+
+- **Lights**: 3.6 seconds of count. Thrust held as they go out (in the last 0.4 s) is a start boost; held before the
+  last 1.4 s is a stall (0.7 s). Bots start well most of the time.
+- **Flying**: the throttle is always open in a race; the stick steers, S or down brakes. Each ship has a top speed,
+  acceleration, turn, grip and weight (`RACE_SHIPS`); tops sit within an eighth of each other: the heavy ships are
+  quickest on a straight, the light ones get going and turn.
+- **Drift** (Shift, the Drift button on phones): hold into a bend to slide; the turn tightens and a charge builds in
+  two stages (teal, then steel blue). Let go to cash it as a short boost. Let go too slow and the charge is lost.
+- **Boost tank** (E, the Boost button): fills from drifts and slipstream, burns at 1.38 times top speed.
+- **Slipstream**: close behind another ship, in a narrow cone, fills the tank.
+- **Strips**: teal chevrons on the lane; fly over for a push.
+- **The dust**: off the lane the ship drags and slows. Too far off, or lost, and the marshal drone tows it back to the
+  lane a little behind where it left.
+- **Bumps**: ships push each other by weight; a hard hit spins the lighter one out for a moment.
+- **Laps** count only with every ring flown in order; the ring search follows a racer a few samples a step, so nobody
+  skips across the infield.
+- **Places**: finished racers by time, then by how far round. The race closes 25 seconds after every pilot is home,
+  or when everyone is.
+- **Catch-up**: bots well ahead of the leading pilot lose a few per cent of speed, and those well behind gain it.
+
+## Items
+
+Three rows of four crates across the lane on Kellern Ring. Fly through one with empty hands and, after a roll of
+about a second, an item is ready (Space or F; the item button over Drift on a phone). A taken crate is back in 4 s.
+What you get leans on your place (`ITEMS[...].first` for the leader to `.last` for last place): the front gets ways to
+defend, the back ways to catch up, and the leader never gets a seeker or a tow line. Nothing kills: a hit spins a ship
+out for 0.9 s, and a shield takes one hit instead.
+
+| Item | Does | Leader / last |
+|---|---|---|
+| Boost cell | A burst of speed | 25 / 20 |
+| Mine | Drops behind you; one touch spins a ship out | 28 / 6 |
+| Shield | 9 s; stops one hit | 22 / 4 |
+| Seeker | Flies the lane after the ship one place ahead | 0 / 22 |
+| Web | Thrown 30 units ahead; a ship in it crawls for 1.3 s | 10 / 12 |
+| Smoke | A cloud behind you; inside, a ship slides (a third of its grip) | 15 / 4 |
+| Tow line | Hooks the ship ahead (within 90) and reels you up behind it, then a short boost | 0 / 16 |
+| Lane skip | A jump 80 units along the lane; rings on the way count | 0 / 16 |
+
+Bots use them too (`sim/race/bot.ts`): a boost on a straight, a mine or smoke with someone close behind, a seeker or
+tow line at the ship ahead, a shield when a seeker is coming. Colours follow the brand: crates and shields teal
+(information), webs gold (caution), mines and seekers red (a threat).
+
+## Online
+
+Race a friend: the card's "Race a friend" opens a room and its link (`?race&r=<id>`) brings a friend into it. A room
+is the Duel's two-seat room at its own address (`/api/race/room/<id>`, the same Durable Object class, never on the
+Duel's battle list), and the race runs on the Duel's rollback (`sim/duel/rollback.ts`, generic over its world since
+this step): every device plays the room, only controls cross the wire, and a hash every second catches a desync.
+
+- **The lobby**: each pilot shows a ship (it travels in their controls, like a Duel's pick) and readies up. The first
+  pilot in (the host) picks the track and the bots (none, two or four). The race starts when both are ready, or 20 s
+  after the first one is (`ROOM.wait`); alone, Race now starts at once.
+- **A friend who comes in during a race** watches it (the camera on the other pilot) and races the next one.
+- **A pilot who leaves** hands their ship to a bot (skill 0.85), so the race finishes as it was.
+- **After the finish** the room shows it for 5 s, then the lobby: the order, races won between you, and the next
+  track already picked.
+- In a race the drift travels on the Duel's guns bit, the item on the torpedo; lobby controls always carry a ship and
+  race controls never do, so the steps either side of a start can't be read as the other.
+- Online there is no pause: the card is a way out, and the race goes on.
+- A race room quits a silent pilot after 12 s (`RACE_SILENT_MS`; a Duel's is 5 s): the race view is built when the
+  race starts, mid-room, so a phone compiling shaders then has no start-up grace. The friend sees "Waiting for your
+  friend's connection" meanwhile. Not measured on a real phone.
+
+## Balance
+
+`npm run pilot:race` writes [BALANCE-RACE.md](BALANCE-RACE.md). The first run had the grippy Custody ships winning
+most races and the slippery Office and Thren ships none: grip now spans 6.2 to 8.8 (it was 4.6 to 9.5) and the top
+speeds were fitted so every ship wins near its share with all bots at one skill. With all four tracks the light,
+nimble ships (Interceptor, Web layer) won too often and the heavy ones too seldom, so the tops were fitted again over
+1,800 races on every track (each ship's mean place towards 3.5, four rounds): they now span 40.2 to 45.3.
+
+## Dev
+
+`?race` opens the card. `&go` skips it, `&track=kellern`, `&ship=<id>`, `&seed=<n>`. `&bots` lets a bot fly your ship
+(for screenshots; online it is also always ready). `&r=<id>` enters a room; `npm run dev` serves the rooms itself
+(`tools/duel-dev-rooms.ts`), so two tabs can race. `window.__race` has `loop`, `world()`, `rb()`, `view()`, `begin()`,
+`enterRoom(id)`, `stepN(n)`, `give(item)`.

@@ -1,0 +1,819 @@
+import '../styles/race.css';
+import { ARMIES, DUEL_SHIPS, duelShip, type DuelShipId } from '../content/duel';
+import { ITEM_IDS, ITEMS, RACE, raceBars, ROOM, TRACKS, trackDef, type ItemId, type TrackId } from '../content/race';
+import { FixedStepLoop } from '../core/loop';
+import { newBattleId } from '../duel/link';
+import { touchFirst } from '../input/device';
+import { Input } from '../input/input';
+import { ShipShowcase } from '../render/duel';
+import { TIERS, tierIndex } from '../render/quality';
+import { RaceView } from '../render/race';
+import { createRenderer, fitRenderer } from '../render/renderer';
+import { t } from '../i18n';
+import { Rollback, type NetMsg } from '../sim/duel/rollback';
+import type { DuelControls } from '../sim/duel/world';
+import { stage, IDLE_RACE, type RaceControls } from '../sim/race/drive';
+import { raceBot } from '../sim/race/bot';
+import { lobbyControls, raceToDuel, RaceRoom, ROOM_SEATS, type RoomEvent, type RoomState } from '../sim/race/room';
+import { RACE_STEP, RaceWorld, type Entry, type RaceEvent, type Racer } from '../sim/race/world';
+import { itemIcon } from './icons';
+import { RaceMap } from './map';
+import { linkedRoom, RaceLink, roomLink, type LinkState, type RoomMsg } from './net';
+
+// ── Race: the app ──────────────────────────────────────────────────────────
+// `?race`: a card to pick the track and the ship (the ship turns beside it), then the lights and three laps against five
+// bots. The HUD says where you are (place and lap, top left), the track and everyone on it (the map, top right), the
+// boost tank and a drift's charge (bottom right) and the moments (low in the middle: the lights, a lap, the last lap,
+// wrong way). The finish card has the order and the laps, and Race again, Next track or Change ship. docs/RACE.md.
+// Race a friend (`?race&r=<id>`): a room for two online (sim/race/room.ts), a lobby to pick ships and ready up, then the
+// same race over the Duel's rollback, race after race.
+
+type Screen = 'menu' | 'lobby' | 'race' | 'over';
+/** Room events the race view has no use for. */
+const ROOM_ONLY = new Set(['join', 'leave', 'start', 'lobby']);
+
+const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+};
+
+const SHIP_KEY = 'wayward.race.ship';
+const TRACK_KEY = 'wayward.race.track';
+const BEST_KEY = 'wayward.race.best';
+const shipName = (id: DuelShipId): string => t(duelShip(id).name);
+const ord = (n: number): string => t(n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : '{n}th', { n });
+/** Race time as m:ss.t */
+export function clockText(s: number): string {
+  const m = Math.floor(s / 60), r = s - m * 60;
+  return `${m}:${r < 10 ? '0' : ''}${r.toFixed(1)}`;
+}
+
+export function startRace(root: HTMLElement): void {
+  const params = new URLSearchParams(location.search);
+  const touch = touchFirst();
+  const tier = TIERS[Math.max(0, tierIndex(params.get('quality') ?? (touch ? 'phone' : 'high')))]!;
+  const canvas = h('canvas', 'rc-view');
+  const ui = h('div', 'rc-ui');
+  const touchLayer = document.getElementById('touch');
+  for (const sprite of root.querySelectorAll('svg')) if (sprite.querySelector('symbol')) document.body.append(sprite);
+  root.replaceChildren(canvas, ...(touchLayer ? [touchLayer] : []), ui);
+  root.classList.add('rc-app');
+  const renderer = createRenderer(canvas, tier);
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const showcase = new ShipShowcase(renderer, tier, 0x5eed + new Date().getDate());
+
+  let screen: Screen = 'menu';
+  const keptShip = localStorage.getItem(SHIP_KEY);
+  let ship: DuelShipId = DUEL_SHIPS.find((x) => x.id === keptShip)?.id ?? 'g_striker';
+  const keptTrack = localStorage.getItem(TRACK_KEY);
+  let trackId: TrackId = TRACKS.find((x) => x.id === keptTrack)?.id ?? TRACKS[0]!.id;
+  showcase.show(ship);
+  let world: RaceWorld | null = null;
+  let view: RaceView | null = null;
+  let me = 0;
+  let paused = false;
+  let seed = 1 + Math.floor(Math.random() * 1e6);
+  /** The race clock when this device's own finish came, for the card's delay. */
+  let homeAt = -1;
+  /** Steps since then (the race clock stops once the race is over, so the card counts its own), -1 before. */
+  let sinceHome = -1;
+  let overAt = -1;
+  const bests = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(BEST_KEY) ?? '{}') as Record<string, number>; } catch { return {}; } };
+
+  const button = (text: string, cls: string, fn: () => void): HTMLButtonElement => {
+    const b = h('button', `ng-n ${cls}`, text);
+    b.type = 'button';
+    b.addEventListener('click', fn);
+    return b;
+  };
+  const sheet = (cls: string): HTMLDivElement => { const s = h('div', `sheet ${cls}`); s.hidden = true; return s; };
+  const panel = (kick: string, title: string, sub = '', cls = 'panel'): HTMLDivElement => {
+    const p = h('div', cls);
+    const hd = h('header', 'ph');
+    hd.append(h('span', 'kick', kick), h('h2', '', title), h('span', 'sub', sub));
+    p.append(hd);
+    return p;
+  };
+  const menuSheet = sheet('rc-pick rc-left');
+  const lobbySheet = sheet('rc-pick rc-left');
+  const overSheet = sheet('rc-over');
+  const pauseSheet = sheet('rc-over');
+
+  // ── the HUD ──
+  const hud = h('div', 'rc-hud');
+  hud.hidden = true;
+  const stand = h('div', 'rc-stand');
+  const placeEl = h('b', 'rc-place'), ofEl = h('span', 'rc-of');
+  const placeRow = h('div', 'rc-prow');
+  placeRow.append(placeEl, ofEl);
+  const lapEl = h('span', 'rc-lap'), timeEl = h('span', 'rc-time');
+  stand.append(placeRow, lapEl, timeEl);
+  const mapEl = h('canvas', 'rc-map') as HTMLCanvasElement;
+  const tank = h('div', 'rc-tank');
+  const tankL = h('span', 'rc-ml', t('Boost')), tankM = h('div', 'rc-meter');
+  tankM.append(h('i'));
+  const driftEl = h('div', 'rc-drift');
+  driftEl.append(h('i'), h('i'));
+  tank.append(driftEl, tankL, tankM);
+  const lights = h('div', 'rc-lights');
+  for (let k = 0; k < 3; k++) lights.append(h('i'));
+  const note = h('div', 'rc-note');
+  const note1 = h('b'), note2 = h('span');
+  note.append(note1, note2);
+  const ahead = h('div', 'rc-ahead');
+  // the item in hand: under the standings on a keyboard (Space uses it); on a phone its button sits over Drift
+  const slot = h('div', 'rc-item');
+  const slotIcon = h('span', 'rc-ii'), slotName = h('span', 'rc-in'), slotKey = h('span', 'rc-ik', t('Space'));
+  slot.append(slotIcon, slotName, slotKey);
+  // online: the connection when it falters, and who you're watching when you came in during a race
+  const netEl = h('span', 'rc-net'), watchEl = h('span', 'rc-watch');
+  stand.append(slot, watchEl, netEl);
+  const murk = h('div', 'rc-murk');
+  hud.append(murk, stand, mapEl, tank, lights, note, ahead);
+  const toast = h('div', 'rc-toast');
+  ui.append(hud, menuSheet, lobbySheet, overSheet, pauseSheet, toast);
+  let toastT = 0;
+  function pop(text: string, secs = 2.6): void { toast.textContent = text; toast.classList.add('on'); toastT = secs; }
+  function setNet(text: string): void { netEl.textContent = text; }
+  const map = new RaceMap(mapEl);
+  let noteT = 0;
+  function say(big: string, small = '', secs = 2, tone = ''): void {
+    note1.textContent = big; note2.textContent = small;
+    note.className = `rc-note on ${tone}`;
+    noteT = secs;
+  }
+
+  function show(s: Screen): void {
+    screen = s;
+    menuSheet.hidden = s !== 'menu';
+    lobbySheet.hidden = s !== 'lobby';
+    overSheet.hidden = s !== 'over';
+    pauseSheet.hidden = true;
+    paused = false;
+    hud.hidden = s === 'menu' || s === 'lobby';
+    document.documentElement.classList.toggle('rc-flying', s === 'race');
+    if (s !== 'race') document.documentElement.classList.remove('rc-watch');
+    document.documentElement.classList.remove('prelaunch', 'paused', 'panel-open');
+    if (s === 'menu' || s === 'lobby') { view?.dispose(); view = null; world = null; fit(); }
+    if (!touch) ((ui.querySelector('.sheet:not([hidden]) .rc-go:not([disabled])') ?? ui.querySelector('.sheet:not([hidden]) button:not([disabled])')) as HTMLElement | null)?.focus();
+  }
+
+  // ── the card: track and ship ──
+  function stepShip(by: number): void {
+    const i = DUEL_SHIPS.findIndex((x) => x.id === ship);
+    ship = DUEL_SHIPS[(Math.max(0, i) + by + DUEL_SHIPS.length) % DUEL_SHIPS.length]!.id;
+    localStorage.setItem(SHIP_KEY, ship);
+    showcase.show(ship);
+    if (screen === 'lobby') drawLobby(); else drawMenu();
+  }
+  function stepTrack(by: number): void {
+    const i = TRACKS.findIndex((x) => x.id === trackId);
+    trackId = TRACKS[(Math.max(0, i) + by + TRACKS.length) % TRACKS.length]!.id;
+    localStorage.setItem(TRACK_KEY, trackId);
+    drawMenu();
+  }
+  function drawMenu(): void {
+    const tr = trackDef(trackId), d = duelShip(ship), bars = raceBars(ship);
+    const p = panel(t('Race'), t('Three laps, five bots'), '', 'panel rc-pick-p');
+    p.append(h('p', 'rc-wait', t('Hold the line, drift the bends, boost out of them. Nobody gets hurt: a knock only spins you.')));
+    // the track: one at a time between two arrows
+    const trow = h('div', 'rc-car');
+    const tp = button('‹', 'rc-arrow', () => stepTrack(-1)), tn = button('›', 'rc-arrow', () => stepTrack(1));
+    tp.setAttribute('aria-label', t('Previous track')); tn.setAttribute('aria-label', t('Next track'));
+    tp.disabled = tn.disabled = TRACKS.length < 2;
+    const tc = h('div', 'rc-card');
+    const best = bests()[trackId];
+    tc.append(h('span', 'rc-ml', t('Track')), h('b', 'rc-name', t(tr.name)), h('span', 'rc-sub', [t(tr.where), best ? t('Best lap {t}', { t: clockText(best) }) : ''].filter(Boolean).join(' · ')), h('p', 'rc-line', t(tr.line)));
+    trow.append(tp, tc, tn);
+    // the ship: one at a time, its race numbers as bars
+    const srow = h('div', 'rc-car');
+    const sp = button('‹', 'rc-arrow', () => stepShip(-1)), sn = button('›', 'rc-arrow', () => stepShip(1));
+    sp.setAttribute('aria-label', t('Previous ship')); sn.setAttribute('aria-label', t('Next ship'));
+    const sc = h('div', 'rc-card');
+    const barsEl = h('div', 'rc-bars');
+    for (const [label, n] of [[t('Speed'), bars.speed], [t('Handling'), bars.handling], [t('Grip'), bars.grip], [t('Weight'), bars.weight]] as const) {
+      const b = h('span', 'rc-bar');
+      b.append(h('i', '', label));
+      const pips = h('span', 'rc-pips');
+      for (let j = 0; j < 5; j++) pips.append(h('u', j < n ? 'on' : ''));
+      b.append(pips);
+      barsEl.append(b);
+    }
+    sc.append(h('span', 'rc-ml', t('Ship')), h('b', 'rc-name', t(d.name)), h('span', 'rc-sub', t(ARMIES[d.army].name)), barsEl);
+    srow.append(sp, sc, sn);
+    p.append(trow, srow);
+    const acts = h('div', 'rc-acts');
+    acts.append(button(t('Race'), 'ochre rc-go', () => begin()), button(t('Race a friend'), '', () => enterRoom(newBattleId())), button(t('Back'), 'dim', () => { location.search = ''; }));
+    p.append(acts, h('p', 'rc-keys', touch ? t('Stick to steer · hold Drift in a bend, let go to boost · Boost burns the tank') : t('A D to steer · S brakes · hold Shift in a bend, let go to boost · E burns the tank')));
+    const at = menuSheet.contains(document.activeElement) ? (document.activeElement as HTMLElement).getAttribute('aria-label') ?? 'go' : 'go';
+    menuSheet.replaceChildren(p);
+    if (!touch) ((at === 'go' ? p.querySelector('.rc-go') : p.querySelector(`[aria-label="${at}"]`)) as HTMLElement | null)?.focus();
+  }
+
+  /** Five bots in five other ships, a different line-up each race. */
+  function lineUp(): Entry[] {
+    const others = DUEL_SHIPS.map((x) => x.id).filter((id) => id !== ship);
+    let s = seed;
+    const pick: DuelShipId[] = [];
+    while (pick.length < RACE.seats - 1) {
+      s = (s * 1103515245 + 12345) >>> 0;
+      const id = others.splice(s % others.length, 1)[0]!;
+      pick.push(id);
+    }
+    return [{ ship, bot: false }, ...pick.map((id) => ({ ship: id, bot: true }))];
+  }
+
+  function begin(): void {
+    world = new RaceWorld(trackId, lineUp(), seed);
+    me = 0;
+    view?.dispose();
+    view = new RaceView(renderer, tier, world, reduceMotion, me);
+    map.setTrack(world.track);
+    homeAt = -1; sinceHome = -1; overAt = -1;
+    lastPlace = 0; wrongT = 0;
+    show('race');
+    fit();
+    view.render(0, 0); view.snap();
+    input.reset();
+    say(t(world.track.def.name), t('Three laps'), RACE.count - 0.6);
+  }
+
+
+  // ── online: a room for two (sim/race/room.ts) over the Duel's rollback and rooms ──
+  let link: RaceLink | null = null;
+  let rb: Rollback<RaceRoom> | null = null;
+  let roomId = '';
+  /** Messages that come before the hand-over: played into the rollback once it's here. */
+  let early: NetMsg[] | null = null;
+  let mySeat = 0;
+  /** This pilot's lobby: ready, and (the host) the track and bots asked for (undefined: as the room has them). */
+  let lobbyReady = false;
+  let wantTrack: TrackId | undefined;
+  let wantBots: number | undefined;
+  /** The room's race this device shows: a new one is noticed from the state (a rewind can take a start back). */
+  let shownRace = -1;
+  let steps = 0, waited = 0;
+  /** The race on screen: the room's online, else the one on this device. */
+  const cur = (): RaceWorld | null => (rb ? rb.world.race : world);
+  const racingHere = (): boolean => !rb || !!rb.world.state.seats[mySeat]?.racing;
+  /** Who a racer is, on the cards: you, your friend (the other pilot online), or their ship. */
+  const who = (i: number, r: Racer): string => (i === me && racingHere() ? t('You') : rb && i < ROOM_SEATS && !r.bot ? (i === mySeat ? t('You') : t('Your friend')) : shipName(r.ship));
+
+  /** Lets go of the room's link (its own 'dead' is not a lost connection). */
+  function dropLink(): void { const l = link; link = null; l?.leave(); }
+
+  function enterRoom(id: string): void {
+    dropLink();
+    rb = null; early = null; roomId = id;
+    lobbyReady = false; wantTrack = undefined; wantBots = undefined; shownRace = -1;
+    history.replaceState(null, '', `?race&r=${id}`);
+    link = new RaceLink(id, onRoom, onLink);
+    drawLobby();
+    show('lobby');
+  }
+
+  function leaveRoom(): void {
+    dropLink();
+    rb = null; early = null; roomId = '';
+    loop.paused = false;
+    setNet('');
+    history.replaceState(null, '', '?race');
+    drawMenu();
+    show('menu');
+  }
+
+  function onLink(s: LinkState): void {
+    if (s === 'dead' && link) {
+      const wasIn = !!rb;
+      link = null;
+      leaveRoom();
+      pop(wasIn ? t('Connection lost · the room couldn’t be reached again') : t('Couldn’t reach the room · try again in a moment'), 4);
+      return;
+    }
+    setNet(s === 'lost' ? t('Connection lost · reconnecting') : '');
+  }
+
+  function onRoom(m: RoomMsg): void {
+    if (import.meta.env.DEV && m.t !== 'in' && m.t !== 'sum') console.info('[room]', m.t, JSON.stringify(m).slice(0, 120));
+    switch (m.t) {
+      case 'in': case 'sum': case 'join':
+        if (m.t === 'join' && m.seat === mySeat && !rb) { early = []; return; }
+        if (early) early.push(m as NetMsg); else rb?.receive(m as NetMsg);
+        return;
+      case 'seat':
+        mySeat = m.seat;
+        // back in a seat this tab held before it reloaded: its race is gone from here, so come in afresh
+        if (m.state === 'in' && !rb && link) { const old = link; link = null; old.leave(); link = new RaceLink(old.id, onRoom, onLink); }
+        return;
+      case 'full': link = null; leaveRoom(); pop(t('That room is full · start your own'), 4); return;
+      case 'start': startRoom(m.seed, m.ships as Array<DuelShipId | null>); return;
+      case 'snapreq': if (rb) link?.send({ t: 'snap', to: m.to, data: rb.handover() }); return;
+      case 'snap': joinRoom(m.data); return;
+      case 'dropped': link = null; leaveRoom(); pop(t('Dropped from the room · your device went quiet for a few seconds'), 4); return;
+    }
+  }
+
+  /** The room this device plays: the host's track to begin with and four bots. */
+  const roomOf = (sd: number, ships: ReadonlyArray<DuelShipId | null>, state?: RoomState): RaceRoom => new RaceRoom(sd, ships, state, { track: trackId, bots: ROOM.botsAtFirst });
+
+  /** The first one in: a fresh room, in the lobby. */
+  function startRoom(sd: number, ships: Array<DuelShipId | null>): void {
+    if (!link || link.seat === null) return;
+    mySeat = link.seat; early = null;
+    rb = new Rollback<RaceRoom>(sd, ships, mySeat, (m) => link?.send(m), { world: roomOf });
+    steps = 0; waited = 0;
+    drawLobby();
+  }
+
+  /** The second one in: handed the room by the first, wherever it is (a race under way is watched). */
+  function joinRoom(data: string): void {
+    if (!link || link.seat === null) return;
+    mySeat = link.seat;
+    rb = new Rollback<RaceRoom>(0, [], mySeat, (m) => link?.send(m), { world: roomOf }, data);
+    for (const m of early ?? []) rb.receive(m);
+    early = null;
+    rb.catchUp();
+    steps = 0; waited = 0;
+    drawLobby();
+    sync();
+  }
+
+  /** Shares the room's link: the phone's share sheet where there is one, else the clipboard. */
+  function share(): void {
+    const url = roomLink(roomId);
+    const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
+    if (nav.share && touch) { void nav.share({ title: t('Wayward · Race'), text: t('Race me'), url }).catch(() => undefined); return; }
+    void navigator.clipboard?.writeText(url).then(() => pop(t('Link copied · send it to a friend')), () => pop(url, 6));
+  }
+
+  /** In a race you're watching: the other pilot, or whoever leads. */
+  function watched(room: RaceRoom): number {
+    const race = room.race!.state;
+    const other = room.state.seats.findIndex((x, i) => i !== mySeat && x?.racing);
+    return other >= 0 && race.racers[other] ? other : race.order[0] ?? 0;
+  }
+
+  /** The screen follows the room's state: a race starting (or taken back by a rewind), whose ship to follow, the lobby. */
+  function sync(): void {
+    const room = rb?.world;
+    if (!room) return;
+    const st = room.state;
+    if (st.phase === 'race' && room.race) {
+      if (shownRace !== st.races || !view) beginOnline(room);
+      const follow = st.seats[mySeat]?.racing ? mySeat : watched(room);
+      view!.world = room.race;
+      if (follow !== me) { me = follow; view!.me = follow; view!.snap(); }
+    } else if (st.phase === 'lobby' && screen !== 'lobby' && screen !== 'menu') {
+      shownRace = -1;
+      lobbyReady = false; wantTrack = undefined; wantBots = undefined;
+      drawLobby();
+      show('lobby');
+    } else if (screen === 'lobby' && lobbyKey() !== lobbySig) drawLobby();
+  }
+
+  function beginOnline(room: RaceRoom): void {
+    const w = room.race!, t0 = performance.now();
+    shownRace = room.state.races;
+    lobbyReady = false; wantTrack = undefined; wantBots = undefined;
+    me = room.state.seats[mySeat]?.racing ? mySeat : watched(room);
+    view?.dispose();
+    view = new RaceView(renderer, tier, w, reduceMotion, me);
+    map.setTrack(w.track);
+    homeAt = -1; sinceHome = -1; overAt = -1;
+    lastPlace = 0; wrongT = 0;
+    toastT = 0; toast.classList.remove('on');
+    show('race');
+    fit();
+    view.render(0, 0); view.snap();
+    input.reset();
+    say(t(w.track.def.name), room.state.seats[mySeat]?.racing ? t('Three laps') : t('Watching · you race the next one'), RACE.count - 0.6);
+    if (import.meta.env.DEV) console.info('[room] race view built in', Math.round(performance.now() - t0), 'ms');
+  }
+
+  function onlineControls(): DuelControls {
+    const room = rb!.world, st = room.state, host = room.host === mySeat;
+    if (st.phase === 'lobby') return lobbyControls(ship, lobbyReady || autopilot, host ? wantTrack : undefined, host ? wantBots : undefined);
+    const w = room.race;
+    if (!w || !st.seats[mySeat]?.racing) return raceToDuel(IDLE_RACE);
+    return raceToDuel(localControls(w));
+  }
+
+  function stepOnline(): void {
+    const r = rb!;
+    steps++;
+    // the clocks meet: the one ahead sits out a step now and then (never felt)
+    const sitOut = (steps % 20 === 0 && r.shouldWait) || r.stalled;
+    waited = r.stalled ? waited + 1 : 0;
+    if (waited === 90 && link?.state === 'open') setNet(t('Waiting for your friend’s connection'));
+    if (waited === 0 && netEl.textContent && link?.state === 'open') setNet('');
+    if (sitOut) { r.flush(); return; }
+    view?.remember();
+    r.tick(onlineControls());
+    sync();
+    if (r.events.length) {
+      const evs = r.events.slice();
+      r.events.length = 0;
+      if (view) view.hear(evs.filter((e): e is RaceEvent => !ROOM_ONLY.has(e.type)));
+      hear(evs);
+    }
+  }
+
+  // ── the lobby ──
+  let lobbySig = '';
+  /** Whether the card last drawn had the room in it (the one before only says it is opening). */
+  let lobbyHadRoom = false;
+  function lobbyKey(): string {
+    const st = rb?.world.state;
+    return JSON.stringify([!!rb, link?.state, st?.seats, st?.track, st?.bots, st && st.t >= 0 ? Math.ceil(st.t) : -1, st?.races, ship, lobbyReady, wantTrack, wantBots, mySeat]);
+  }
+  function stepRoomTrack(by: number): void {
+    const st = rb?.world.state;
+    if (!st) return;
+    const i = TRACKS.findIndex((x) => x.id === (wantTrack ?? st.track));
+    wantTrack = TRACKS[(Math.max(0, i) + by + TRACKS.length) % TRACKS.length]!.id;
+    drawLobby();
+  }
+  function stepBots(by: number): void {
+    const st = rb?.world.state;
+    if (!st) return;
+    const list = ROOM.bots as readonly number[], i = list.indexOf(wantBots ?? st.bots);
+    wantBots = list[(Math.max(0, i) + by + list.length) % list.length]!;
+    drawLobby();
+  }
+  function drawLobby(): void {
+    lobbySig = lobbyKey();
+    const room = rb?.world, st = room?.state;
+    const p = panel(t('Race a friend'), t('Room {id}', { id: roomId.toUpperCase() }), '', 'panel rc-pick-p rc-lobby');
+    const acts = h('div', 'rc-acts');
+    if (!room || !st) {
+      lobbyHadRoom = false;
+      p.append(h('p', 'rc-wait', link?.seat !== null && link?.seat !== undefined ? t('Joining the race…') : t('Opening the room…')));
+      acts.append(button(t('Leave'), 'dim', () => leaveRoom()));
+      p.append(acts);
+      lobbySheet.replaceChildren(p);
+      return;
+    }
+    const host = room.host === mySeat, mine = st.seats[mySeat];
+    const otherAt = st.seats.findIndex((x, i) => x && i !== mySeat), other = otherAt >= 0 ? st.seats[otherAt]! : null;
+    // who's here, and the score between you
+    const pilots = h('div', 'rc-who');
+    const row = (name: string, line: string, cls: string): HTMLDivElement => { const r = h('div', `rc-pilot ${cls}`); r.append(h('b', '', name), h('span', '', line)); return r; };
+    pilots.append(row(t('You'), `${shipName(ship)} · ${lobbyReady ? t('Ready') : t('Picking a ship')}`, `me${lobbyReady ? ' ready' : ''}`));
+    pilots.append(other ? row(t('Your friend'), `${shipName(other.ship)} · ${other.ready ? t('Ready') : t('Picking a ship')}`, `them${other.ready ? ' ready' : ''}`) : row(t('Your friend'), t('Not here yet · send them the link'), 'empty'));
+    p.append(pilots);
+    if (mine && other && st.races > 0) p.append(h('p', 'rc-score', t('Races won · you {a}, your friend {b}', { a: mine.won, b: other.won })));
+    // the last race, short
+    if (st.last) {
+      const list = h('ol', 'rc-final rc-last');
+      const lead = st.last.rows[0];
+      const short = matchMedia('(max-height: 520px)').matches;
+      for (const r of st.last.rows) {
+        if (short && r !== lead && (r.bot || r.seat >= ROOM_SEATS)) continue;
+        const me2 = r.seat === mySeat && !r.bot;
+        const name = !r.bot && r.seat < ROOM_SEATS ? (r.seat === mySeat ? t('You') : t('Your friend')) : shipName(r.ship);
+        const li = h('li', me2 ? 'me' : '');
+        li.append(h('b', '', ord(r.place)), h('span', '', name), h('span', 'n', ''), h('span', 'n', r.time >= 0 && lead && lead.time >= 0 ? (r === lead ? clockText(r.time) : `+${(r.time - lead.time).toFixed(1)}`) : t('Out of time')));
+        list.append(li);
+      }
+      p.append(h('span', 'rc-ml', t('Last race · {track}', { track: t(trackDef(st.last.track).name) })), list);
+    }
+    // the track and the bots: the host's to choose
+    const free = host && !lobbyReady;
+    const tr = trackDef(host ? wantTrack ?? st.track : st.track);
+    const trow = h('div', 'rc-car');
+    const tp = button('‹', 'rc-arrow', () => stepRoomTrack(-1)), tn = button('›', 'rc-arrow', () => stepRoomTrack(1));
+    tp.setAttribute('aria-label', t('Previous track')); tn.setAttribute('aria-label', t('Next track'));
+    tp.disabled = tn.disabled = !free;
+    const bots = host ? wantBots ?? st.bots : st.bots;
+    const tc = h('div', 'rc-card');
+    tc.append(h('span', 'rc-ml', host ? t('Track · you choose') : t('Track · your friend chooses')), h('b', 'rc-name', t(tr.name)), h('span', 'rc-sub', host ? t(tr.where) : [t(tr.where), bots ? t('{n} bots', { n: bots }) : t('No bots')].join(' · ')));
+    trow.append(tp, tc, tn);
+    const brow = h('div', 'rc-car rc-small');
+    const bp = button('‹', 'rc-arrow', () => stepBots(-1)), bn = button('›', 'rc-arrow', () => stepBots(1));
+    bp.setAttribute('aria-label', t('Fewer bots')); bn.setAttribute('aria-label', t('More bots'));
+    bp.disabled = bn.disabled = !free;
+    const bc = h('div', 'rc-card');
+    bc.append(h('span', 'rc-ml', t('Bots')), h('b', 'rc-name', bots ? t('{n} bots', { n: bots }) : t('Just you two')));
+    brow.append(bp, bc, bn);
+    // your ship
+    const d = duelShip(ship);
+    const srow = h('div', 'rc-car');
+    const sp = button('‹', 'rc-arrow', () => stepShip(-1)), sn = button('›', 'rc-arrow', () => stepShip(1));
+    sp.setAttribute('aria-label', t('Previous ship')); sn.setAttribute('aria-label', t('Next ship'));
+    sp.disabled = sn.disabled = lobbyReady;
+    const sc = h('div', 'rc-card');
+    sc.append(h('span', 'rc-ml', t('Your ship')), h('b', 'rc-name', t(d.name)), h('span', 'rc-sub', t(ARMIES[d.army].name)));
+    srow.append(sp, sc, sn);
+    if (host) p.append(trow, brow, srow); else p.append(trow, srow);
+    // what happens next
+    const left = st.t >= 0 ? Math.ceil(st.t) : 0;
+    p.append(h('p', 'rc-wait', !other ? t('Send your friend the link. Race now and they join the next race.')
+      : lobbyReady && !other.ready ? t('Waiting for your friend · starting in {n} s', { n: left })
+      : !lobbyReady && other.ready ? t('Your friend is ready · starting in {n} s', { n: left })
+      : t('The race starts when you’re both ready.')));
+    acts.append(
+      button(!other ? t('Race now') : lobbyReady ? t('Not ready') : t('Ready'), `${lobbyReady ? '' : 'ochre '}rc-go`, () => { lobbyReady = !lobbyReady; drawLobby(); }),
+      button(t('Share link'), '', () => share()),
+      button(t('Leave'), 'dim', () => leaveRoom()),
+    );
+    p.append(acts);
+    const at = lobbyHadRoom && lobbySheet.contains(document.activeElement) ? (document.activeElement as HTMLElement).getAttribute('aria-label') ?? (document.activeElement as HTMLElement).textContent : 'go';
+    lobbyHadRoom = true;
+    lobbySheet.replaceChildren(p);
+    const back = [...p.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === at || (!b.getAttribute('aria-label') && b.textContent === at));
+    if (!touch) ((back && !back.disabled ? back : p.querySelector('.rc-go')) as HTMLElement | null)?.focus();
+  }
+
+  // ── the race's events, as the HUD tells them ──
+  let lastPlace = 0;
+  let wrongT = 0;
+  function hear(events: readonly RoomEvent[]): void {
+    const w = cur();
+    for (const e of events) {
+      if (e.type === 'join' && e.p !== mySeat) { pop(t('Your friend is here')); continue; }
+      if (e.type === 'leave' && e.p !== mySeat) { pop(screen === 'lobby' ? t('Your friend left the room') : t('Your friend left · a bot flies their ship'), 3.2); continue; }
+      if (!w || e.type === 'start' || e.type === 'lobby') continue;
+      if (e.type === 'go') say(t('Go'), '', 1.2, 'teal');
+      else if (e.type === 'startBoost' && e.p === me) say(t('Go'), t('Perfect start'), 1.4, 'teal');
+      else if (e.type === 'stall' && e.p === me) say(t('Stalled'), t('Too early on the throttle'), 1.6, 'caution');
+      else if (e.type === 'lap' && e.p === me) say(e.lap === RACE.laps ? t('Final lap') : t('Lap {n}', { n: e.lap }), t(e.best ? 'Last lap {t} · best' : 'Last lap {t}', { t: clockText(e.time) }), 2.4, e.lap === RACE.laps ? 'ochre' : '');
+      else if (e.type === 'final' && e.p !== me && (w.state.racers[me]?.lap ?? 0) < RACE.laps) say(t('Final lap'), t('The leader is on it'), 2, 'ochre');
+      else if (!racingHere()) continue;
+      else if (e.type === 'finish' && e.p === me) home(e.place, e.time);
+      else if (e.type === 'tow' && e.p === me) say(t('Marshal'), t('Towing you back to the lane'), 1.6, 'caution');
+      else if (e.type === 'hit' && e.p === me) say(e.item === 'web' ? t('Webbed') : t('Spun out'), t(e.item === 'mine' ? 'You hit a mine' : e.item === 'seeker' ? 'A seeker caught you' : e.item === 'fence' ? 'The fence got you' : 'Caught in a web'), 1.6, 'caution');
+      else if (e.type === 'hit' && e.by === me) say(t('Got them'), t('{ship} spun out', { ship: who(e.p, w.state.racers[e.p]!) }), 1.3, 'teal');
+      else if (e.type === 'blocked' && e.p === me) say(t('Shield'), t('It took the hit'), 1.4, 'teal');
+      else if (e.type === 'use' && e.item === 'seeker' && e.p !== me && w.state.items.seekers.at(-1)?.to === me) say(t('Seeker'), t('Coming for you'), 1.6, 'caution');
+    }
+  }
+
+  /** This pilot is home: the note now, the card a moment later. Online it is read from the state too, as a rewind can
+   *  bring the finish in a step played again (whose events aren't shown twice). */
+  function home(place: number, time: number): void {
+    if (homeAt >= 0) return;
+    homeAt = time;
+    sinceHome = 0;
+    say(ord(place), t('Finished · {t}', { t: clockText(time) }), 3, place === 1 ? 'ochre' : 'teal');
+  }
+
+  /** One step of the wait between this pilot's finish and the card: true when the card is due. */
+  function overClock(): boolean {
+    if (sinceHome < 0 || overAt >= 0 || ++sinceHome < RACE.overAfter / RACE_STEP) return false;
+    overAt = homeAt;
+    return true;
+  }
+
+  /** The item slot: empty, rolling through the items, or ready. */
+  let shown = '', rollT = 0;
+  function drawItem(mine: Racer, dt: number): void {
+    const ready = mine.item !== '' && mine.roll === 0;
+    let id: ItemId | '' = ready ? mine.item : '';
+    if (mine.item && mine.roll > 0) {
+      rollT -= dt;
+      if (rollT <= 0 || !shown) { rollT = 0.08; id = ITEM_IDS[(ITEM_IDS.indexOf(shown as ItemId) + 1 + Math.floor(Math.random() * 3)) % ITEM_IDS.length]!; }
+      else id = shown as ItemId;
+    }
+    const state = ready ? 'ready' : mine.item ? 'roll' : 'empty';
+    slot.className = `rc-item ${state}`;
+    boostB.parentElement?.classList.toggle('rc-has-item', ready);
+    itemB.classList.toggle('on', ready);
+    if (id !== shown) {
+      shown = id;
+      slotIcon.innerHTML = id ? itemIcon(id) : '';
+      itemB.querySelector('.rc-ib')!.innerHTML = id && ready ? itemIcon(id) : '';
+    }
+    slotName.textContent = ready ? t(ITEMS[mine.item as ItemId].name) : '';
+    itemB.setAttribute('aria-label', ready ? t(ITEMS[mine.item as ItemId].name) : t('Item'));
+  }
+
+  function drawHud(dt: number): void {
+    const w = cur(), v = view;
+    if (!w || !v) return;
+    const st = w.state, mine = st.racers[me];
+    if (!mine) return;
+    const watching = !racingHere();
+    hud.classList.toggle('rc-watching', watching);
+    document.documentElement.classList.toggle('rc-watch', watching);
+    watchEl.textContent = watching ? t('Watching {who} · you race the next one', { who: who(me, mine) }) : '';
+    const n = st.racers.filter(Boolean).length;
+    placeEl.textContent = ord(mine.place);
+    ofEl.textContent = t('of {n}', { n });
+    if (mine.place !== lastPlace) { placeEl.classList.remove('up'); if (lastPlace && mine.place < lastPlace) { void placeEl.offsetWidth; placeEl.classList.add('up'); } lastPlace = mine.place; }
+    const lap = Math.max(1, Math.min(RACE.laps, mine.lap));
+    lapEl.textContent = mine.finish >= 0 ? t('Finished') : t('Lap {n} of {m}', { n: lap, m: RACE.laps });
+    timeEl.textContent = clockText(mine.finish >= 0 ? mine.finish : st.clock);
+    (tankM.firstElementChild as HTMLElement).style.transform = `scaleX(${mine.tank})`;
+    tankM.classList.toggle('on', mine.boosting);
+    tankM.classList.toggle('full', mine.tank > 0.99);
+    const k = mine.drift !== 0 ? stage(mine.charge) : -1;
+    driftEl.className = `rc-drift${k >= 0 ? ' on' : ''}${k >= 1 ? ' s1' : ''}${k >= 2 ? ' s2' : ''}`;
+    // the lights: three gold, then all teal at the go
+    const count = st.phase === 'count';
+    lights.classList.toggle('on', count || st.clock < 0.8);
+    const lit = count ? Math.min(3, Math.floor((RACE.count - st.t) / (RACE.count / 3.2))) : 3;
+    lights.classList.toggle('go', !count);
+    [...lights.children].forEach((el, j) => el.classList.toggle('lit', j < lit));
+    // wrong way: the nose more than a quarter turn off the lane's way, at speed, for a moment
+    const tr = w.track, i = mine.i;
+    const hx = Math.cos(mine.s.heading), hz = -Math.sin(mine.s.heading);
+    const dot = hx * tr.tx[i]! + hz * tr.tz[i]!;
+    wrongT = !watching && st.phase === 'race' && mine.finish < 0 && mine.tow === 0 && mine.spin === 0 && dot < -0.2 ? wrongT + dt : 0;
+    if (wrongT > 1.2 && noteT <= 0.3) say(t('Wrong way'), t('Turn round'), 0.6, 'caution');
+    // the racer just ahead, when it is off the screen: a thin steel-blue mark at the edge
+    const aheadSeat = mine.place > 1 ? st.order[mine.place - 2] : undefined;
+    const q = aheadSeat !== undefined ? st.racers[aheadSeat] : null;
+    if (q && mine.finish < 0) {
+      const p = v.project(q.s.x, q.s.z), r = v.rect();
+      const off = !p.ahead || p.x < 30 || p.x > r.w - 30 || p.y < 30 || p.y > r.h - 30;
+      ahead.classList.toggle('on', off);
+      if (off) {
+        const cx = r.w / 2, cy = r.h / 2;
+        let dx = p.x - cx, dy = p.y - cy;
+        if (!p.ahead) { dx = -dx; dy = -dy; }
+        const a = Math.atan2(dy, dx), m = Math.min((r.w / 2 - 40) / Math.max(1e-6, Math.abs(Math.cos(a))), (r.h / 2 - 40) / Math.max(1e-6, Math.abs(Math.sin(a))));
+        ahead.style.transform = `translate(${cx + Math.cos(a) * m}px, ${cy + Math.sin(a) * m}px) rotate(${a}rad)`;
+      }
+    } else ahead.classList.remove('on');
+    map.draw(w.state, me);
+    drawItem(mine, dt);
+    murk.classList.toggle('on', mine.murk > 0);
+    if (noteT > 0) { noteT -= dt; if (noteT <= 0) note.classList.remove('on'); }
+  }
+
+  // ── the finish ──
+  function drawOver(): void {
+    const w = cur();
+    if (!w) return;
+    const st = w.state, mine = st.racers[me]!;
+    const name = who;
+    const won = mine.place === 1;
+    const p = panel(t('{track} · three laps', { track: t(w.track.def.name) }), won ? t('You won') : t('{p} place', { p: ord(mine.place) }), '', 'panel rc-over-p');
+    const list = h('ol', 'rc-final');
+    const leader = st.racers[st.order[0]!]!;
+    st.order.forEach((seat) => {
+      const r = st.racers[seat]!;
+      const li = h('li', seat === me ? 'me' : '');
+      const gapText = r.finish >= 0 ? (r === leader ? clockText(r.finish) : `+${(r.finish - leader.finish).toFixed(1)}`) : t('Still racing');
+      li.append(h('b', '', ord(r.place)), h('span', '', name(seat, r)), h('span', 'n', r.best ? t('Best {t}', { t: clockText(r.best) }) : ''), h('span', 'n', gapText));
+      list.append(li);
+    });
+    p.append(list);
+    // this device's best lap on this track
+    const all = bests(), prev = all[w.track.def.id];
+    if (mine.best && (!prev || mine.best < prev)) { all[w.track.def.id] = mine.best; localStorage.setItem(BEST_KEY, JSON.stringify(all)); }
+    if (mine.best) p.append(h('p', 'rc-wait', !prev || mine.best < prev ? t('New best lap on this track: {t}', { t: clockText(mine.best) }) : t('Your best lap here is {t}', { t: clockText(prev) })));
+    const acts = h('div', 'rc-acts');
+    if (rb) {
+      // online the room goes back to the lobby a few seconds after the race ends
+      p.append(h('p', 'rc-wait', st.phase === 'done' ? t('Back to the room in a moment') : t('Back to the room when the race ends')));
+      acts.append(button(t('Leave the room'), 'dim', () => leaveRoom()));
+    } else {
+      acts.append(
+        button(t('Race again'), 'ochre rc-go', () => { seed++; begin(); }),
+        button(t('Next track'), '', () => { stepTrack(1); seed++; begin(); }),
+        button(t('Change ship'), 'dim', () => { drawMenu(); show('menu'); }),
+      );
+    }
+    p.append(acts);
+    overSig = overKey();
+    overSheet.replaceChildren(p);
+    show('over');
+    if (!touch) (overSheet.querySelector('.rc-go') as HTMLElement | null)?.focus();
+  }
+
+  /** The finish card online is drawn again as the others come home. */
+  let overSig = '';
+  function overKey(): string { const w = cur(); return w ? JSON.stringify([w.state.phase, w.state.order, w.state.racers.map((r) => r?.finish)]) : ''; }
+
+  function openPause(on: boolean): void {
+    if (screen !== 'race') return;
+    paused = on;
+    // online the race goes on without you: the card is only a way out
+    loop.paused = on && !rb;
+    pauseSheet.hidden = !on;
+    if (!on) return;
+    const p = panel(t('Race'), rb ? t('The race goes on') : t('Paused'), '', 'panel rc-over-p');
+    const acts = h('div', 'rc-acts');
+    if (rb) acts.append(button(t('Carry on'), 'ochre rc-go', () => openPause(false)), button(t('Leave the room'), 'dim', () => { openPause(false); leaveRoom(); }));
+    else acts.append(
+      button(t('Carry on'), 'ochre rc-go', () => openPause(false)),
+      button(t('Restart'), '', () => { openPause(false); begin(); }),
+      button(t('Leave the race'), 'dim', () => { openPause(false); loop.paused = false; drawMenu(); show('menu'); }),
+    );
+    p.append(acts);
+    pauseSheet.replaceChildren(p);
+    if (!touch) (pauseSheet.querySelector('.rc-go') as HTMLElement | null)?.focus();
+  }
+
+  // ── input ──
+  const el = (id: string): HTMLElement => document.getElementById(id) ?? h('div');
+  const input = new Input(
+    { layer: el('touch'), stick: el('stick'), knob: el('knob'), fire: el('fire'), torpedo: el('torp'), brk: el('brk'), roll: el('roll'), goal: h('div') },
+    () => { if (screen === 'race') openPause(!paused); },
+  );
+  el('pause-b').addEventListener('click', () => { if (screen === 'race') openPause(!paused); });
+  // held keys the game's input reads only as presses: the drift (Shift), the brake (S, down) and the boost (E)
+  const held = new Set<string>();
+  window.addEventListener('keydown', (e) => {
+    held.add(e.code);
+    const arrows = screen === 'menu' || (screen === 'lobby' && rb && !lobbyReady && !(document.activeElement instanceof HTMLButtonElement && document.activeElement.classList.contains('rc-arrow')));
+    if (arrows) { if (e.code === 'ArrowLeft') stepShip(-1); else if (e.code === 'ArrowRight') stepShip(1); }
+  });
+  window.addEventListener('keyup', (e) => held.delete(e.code));
+  window.addEventListener('blur', () => { held.clear(); touchDrift = false; touchBoost = false; touchItem = false; if (screen === 'race' && !paused) openPause(true); });
+  // phones: the roll button is the drift and a boost button beside it, both held; no lasers, torpedo or reverse in a race
+  let touchDrift = false, touchBoost = false;
+  const rollB = el('roll');
+  rollB.append(h('b', 'rc-bl', t('Drift')));
+  const boostB = document.createElement('button');
+  boostB.type = 'button'; boostB.id = 'boost'; boostB.tabIndex = -1; boostB.setAttribute('aria-label', t('Boost'));
+  boostB.append(h('b', '', t('Boost')));
+  el('touch').append(boostB);
+  const holdOn = (b: HTMLElement, set: (v: boolean) => void): void => {
+    let id = -1;
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); id = e.pointerId; set(true); }, { capture: true });
+    for (const ev of ['pointerup', 'pointercancel'] as const) window.addEventListener(ev, (e) => { if (e.pointerId === id) { id = -1; set(false); } });
+  };
+  // the item: the torpedo button, shown only with an item ready, the item's own mark on it
+  let touchItem = false;
+  const itemB = el('torp');
+  itemB.append(h('span', 'rc-ib'));
+  holdOn(rollB, (v) => { touchDrift = v; });
+  holdOn(boostB, (v) => { touchBoost = v; });
+  holdOn(itemB, (v) => { touchItem = v; });
+  el('touch').addEventListener('touchend', (e) => { if (e.touches.length === 0) { touchDrift = false; touchBoost = false; touchItem = false; } });
+
+  // dev: ?race&bots drives your own ship with a bot (for screenshots and the online tests)
+  let autopilot = import.meta.env.DEV && params.has('bots');
+  function localControls(w: RaceWorld): RaceControls {
+    const f = input.sample();
+    if (paused) return IDLE_RACE;
+    if (autopilot) return w.state.phase === 'count' ? { ...IDLE_RACE, thrust: w.state.t < 0.3 ? 1 : 0 } : raceBot(w.state, w.track, me);
+    // the stick's push only matters for the lights (a start boost); in the race the throttle is always open, the brake held shuts it
+    const brake = held.has('KeyS') || held.has('ArrowDown');
+    const thrust = w.state.phase === 'count' ? (f.thrust > 0.3 || held.has('KeyW') || held.has('ArrowUp') ? 1 : 0) : brake ? 0 : 1;
+    return {
+      turn: f.turn,
+      thrust,
+      drift: held.has('ShiftLeft') || held.has('ShiftRight') || touchDrift,
+      boost: held.has('KeyE') || touchBoost,
+      // used on the press (the race counts the moment it goes down): Space, F, or the item button
+      item: held.has('Space') || held.has('KeyF') || held.has('KeyJ') || touchItem,
+    };
+  }
+
+  const loop = new FixedStepLoop({
+    step: () => stepOnce(),
+    render: (alpha, frameDt) => {
+      if (toastT > 0) { toastT -= frameDt; if (toastT <= 0) toast.classList.remove('on'); }
+      if (screen !== 'menu' && screen !== 'lobby' && view) {
+        view.render(paused ? 1 : alpha, paused ? 0 : frameDt);
+        if (screen === 'race') drawHud(frameDt);
+      } else showcase.render(frameDt);
+    },
+  });
+  function stepOnce(): void {
+    if (rb) {
+      stepOnline();
+      const w = cur(), mine = w?.state.racers[me];
+      if (w && mine && racingHere() && mine.finish >= 0) home(mine.place, mine.finish);
+      if (screen === 'race' && racingHere() && overClock()) drawOver();
+      else if (screen === 'over' && overKey() !== overSig) drawOver();
+      return;
+    }
+    if (screen === 'menu' || !world || !view) return;
+    const w = world;
+    view.remember();
+    const inputs = w.state.racers.map((r, i) => (r && i === me ? localControls(w) : null));
+    w.step(inputs);
+    if (w.events.length) { view.hear(w.events); hear(w.events); w.events.length = 0; }
+    if (screen === 'race' && overClock()) drawOver();
+  }
+
+  function fit(): void {
+    fitRenderer(renderer, tier);
+    const w = canvas.clientWidth, hh = canvas.clientHeight;
+    showcase.resize(w, hh);
+    view?.resize(w, hh);
+    showcase.offset = w / Math.max(1, hh) > 1.5 ? (hh <= 520 ? 0.26 : 0.2) : 0;
+  }
+  new ResizeObserver(fit).observe(canvas);
+
+  drawMenu();
+  show('menu');
+  loop.start();
+  if (import.meta.env.DEV) Object.assign(window, { __race: { loop, world: () => cur(), rb: () => rb, view: () => view, begin, enterRoom, showcase, drawOver, openPause, stepN: (n: number) => { for (let k = 0; k < n; k++) stepOnce(); view?.snap(); noteT = Math.min(noteT, 0.01); }, auto: (on: boolean) => { autopilot = on; }, give: (id: ItemId) => { const r = world?.state.racers[me]; if (r) { r.item = id; r.roll = 0; } } } });
+  // ?race&go starts a race at once (&track=, &ship= to choose)
+  const want = params.get('track'), wantShip = params.get('ship');
+  if (want && TRACKS.some((x) => x.id === want)) trackId = want as TrackId;
+  if (wantShip && DUEL_SHIPS.some((x) => x.id === wantShip)) { ship = wantShip as DuelShipId; showcase.show(ship); }
+  if (params.has('seed')) seed = Number(params.get('seed')) || seed;
+  drawMenu();
+  // ?race&r=<id>: a friend's room
+  const room = linkedRoom();
+  if (room) enterRoom(room);
+  else if (params.has('go')) begin();
+}
