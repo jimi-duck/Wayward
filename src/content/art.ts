@@ -9,7 +9,7 @@ import { PORT_NAMES } from './systems';
 // prompt for every one. docs/ART-SLOTS.md says what each is for and how to
 // brief it; src/art/README.md says how to drop the files in.
 
-export type SlotId = 'captain' | 'contact' | 'emblem' | 'ship' | 'place' | 'ending' | 'sighting' | 'file' | 'region' | 'fleet' | 'job' | 'phenomenon' | 'gate' | 'planet' | 'debrief' | 'baybanner' | 'spec' | 'unlock' | 'survival' | 'kind' | 'memory' | 'opener' | 'relay' | 'echo' | 'berth' | 'poi' | 'chase' | 'map' | 'key' | 'expanse';
+export type SlotId = 'captain' | 'contact' | 'emblem' | 'ship' | 'place' | 'ending' | 'sighting' | 'file' | 'region' | 'fleet' | 'job' | 'phenomenon' | 'gate' | 'planet' | 'debrief' | 'baybanner' | 'spec' | 'unlock' | 'survival' | 'kind' | 'memory' | 'opener' | 'relay' | 'echo' | 'berth' | 'poi' | 'chase' | 'map' | 'key' | 'expanse' | 'online';
 
 export interface SlotDef {
   id: SlotId;
@@ -55,6 +55,8 @@ export const SLOTS: Record<SlotId, SlotDef> = {
   key:      { id: 'key',      dir: 'key',       w: 1920, h: 820,  alpha: false, shownIn: 'the Archive, across its top' },
   expanse:  { id: 'expanse',  dir: 'expanse',   w: 1280, h: 720,  alpha: false, shownIn: 'port, the banner of an Expanse hub' },
   kind:     { id: 'kind',     dir: 'kinds',     w: 1280, h: 720,  alpha: false, shownIn: 'jump chart, beside each system' },
+  // the two cards on the title's Online screen (duel, race) and its backdrop (backdrop, 1920×1080: it fills the screen)
+  online:   { id: 'online',   dir: 'online',    w: 1280, h: 720,  alpha: false, shownIn: 'title, the Online screen (a card each, and the backdrop)' },
 };
 
 /** Ada's eight memories: `memories/<n>` shows on the letter card `warden_note_<n>` (ui/comms.ts). */
@@ -198,4 +200,5 @@ export const DELIVERED: Partial<Record<SlotId, string[]>> = {
   map: ['frontier'],
   key: ['severance'],
   expanse: [...EXPANSE_KINDS],
+  online: ['duel', 'race', 'backdrop'],
 };

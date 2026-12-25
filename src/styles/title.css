@@ -152,3 +152,48 @@
   .st-step { gap: 4px; padding-top: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { #start:not([hidden]), #start:not([hidden]) .st-list > .st-row { animation: none; } .st-row::before, .st-row::after { transition: none; } .st-row.st-wait::before, .st-load i { animation: none; } }
+
+/* ── Online: a card for each mode, side by side, then the three ways in (ui/online.ts) ──
+   The cards keep the title's language: dark shade, a hairline, the steel-blue rail when picked. The picture is the
+   mode's art (src/art/online/), a quiet gradient until it arrives. Teal marks a live count; Race waits, dimmed. */
+#start.st-on .st-col { width: min(720px, 100%); }
+#start.st-on.on-art {
+  background:
+    linear-gradient(90deg, rgba(var(--shade-rgb), .7) 0%, rgba(var(--shade-rgb), .4) 40%, rgba(var(--shade-rgb), 0) 64%),
+    linear-gradient(180deg, rgba(var(--shade-rgb), .4) 0%, rgba(var(--shade-rgb), 0) 22%, rgba(var(--shade-rgb), 0) 84%, rgba(var(--shade-rgb), .5) 100%),
+    var(--online-art) 70% 50% / cover no-repeat,
+    var(--void); }
+.st-online { background: none; padding-top: 10px; }
+.on-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-left: 18px; }
+.st-row.on-card { display: grid; grid-template-columns: none; grid-template-rows: auto 1fr; align-items: start; gap: 0; padding: 0; min-height: 0;
+  border: 1px solid rgba(var(--white-rgb), .2); background: rgba(var(--shade-rgb), .78); transition: border-color .18s var(--ez); }
+.st-row.on-card::after { content: none; }
+.st-row.on-card::before { background: linear-gradient(180deg, rgba(var(--blue-deep-rgb), 0) 40%, rgba(var(--blue-deep-rgb), .8) 100%); }
+.st-row.on-card:hover, .st-row.on-card:focus, .st-row.on-card:active { border-color: var(--gl-blue-e1); }
+.on-pic { display: block; width: 100%; aspect-ratio: 16 / 9; background: center / cover no-repeat; border-bottom: 1px solid rgba(var(--white-rgb), .14); }
+#o-duel .on-pic { background-image: radial-gradient(circle at 32% 58%, rgba(var(--white-rgb), .5) 0 2px, transparent 3px), radial-gradient(circle at 68% 42%, rgba(var(--white-rgb), .5) 0 2px, transparent 3px), radial-gradient(ellipse at 32% 58%, var(--gl-blue-e1), transparent 30%), radial-gradient(ellipse at 68% 42%, var(--gl-blue-e1), transparent 30%), linear-gradient(160deg, rgba(var(--blue-deep-rgb), .5), rgba(var(--void-rgb), .95)); }
+#o-race .on-pic { background-image: radial-gradient(ellipse 46% 30% at 56% 52%, transparent 88%, var(--cy-dim) 90%, transparent 94%), radial-gradient(ellipse at 56% 52%, var(--cy-ghost), transparent 56%), linear-gradient(160deg, rgba(var(--blue-deep-rgb), .5), rgba(var(--void-rgb), .95)); }
+.on-w { display: grid; gap: 5px; padding: 12px 16px 14px; }
+.on-t { font: 500 clamp(17px, 1.55vw, 23px)/1.1 var(--font-head); letter-spacing: .22em; text-transform: uppercase; text-shadow: 0 1px 10px rgba(var(--black-rgb), .6); }
+.on-s { font: 400 13px/1.35 var(--font-display); color: var(--ink); }
+.on-n { display: inline-flex; align-items: center; gap: 8px; margin-top: 2px; font: 600 12px/1.2 var(--font-rail); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
+.on-n i { width: 7px; height: 7px; border-radius: 50%; background: rgba(var(--ink-hi-rgb), .3); }
+.on-n.on-live { color: var(--cy); }
+.on-n.on-live i { background: var(--cy); animation: st-wait 1.2s ease-in-out infinite alternate; }
+.on-soon span { padding: 3px 8px; border: 1px solid rgba(var(--white-rgb), .26); }
+.st-row.on-card[aria-disabled="true"] { cursor: default; }
+.st-row.on-card[aria-disabled="true"] .on-pic { filter: grayscale(.45) brightness(.7); }
+.st-row.on-card[aria-disabled="true"] .on-t { color: var(--ink); }
+.st-row.on-card[aria-disabled="true"]:hover, .st-row.on-card[aria-disabled="true"]:active { border-color: rgba(var(--white-rgb), .32); }
+.st-row.on-card[aria-disabled="true"]:hover::before, .st-row.on-card[aria-disabled="true"]:active::before { opacity: 0; }
+#st-ways .st-s { grid-column: 1 / -1; letter-spacing: .08em; color: var(--ink); }
+@media (max-height: 620px) {
+  #start.st-on .st-col { width: min(560px, 100%); }
+  .on-cards { gap: 10px; margin-left: 10px; }
+  .on-pic { aspect-ratio: auto; height: clamp(54px, 22vh, 110px); }
+  .on-w { gap: 3px; padding: 8px 12px 9px; }
+  .on-t { font-size: 15px; letter-spacing: .12em; }
+  .on-s { font-size: 12px; }
+  .on-n { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) { .on-n.on-live i { animation: none; } .st-row.on-card { transition: none; } }

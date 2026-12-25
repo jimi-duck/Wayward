@@ -1,6 +1,6 @@
 # Duel
 
-Two modes, both online (`?duel`; the title entry is still hidden). **The Duel** (see "Step 11"): one against one, in
+Two modes, both online (`?duel`; the title reaches the Duel through Online, docs/ONLINE.md; Gate War has no title entry). **The Duel** (see "Step 11"): one against one, in
 rounds, first to three, on a small mirrored field. **Gate War** (the rest of this page): battles of up to eight pilots, four a side, fenced by sentinels. Anyone creates a battle, picks
 the bots (off, or two to four a side) and how strong the gates are (short, standard, long), and it shows on everyone's list and can be
 shared as a link (see "Step 6"). Each army defends its own jump gate at one end of a long lane and has lives (see
@@ -261,7 +261,7 @@ full and nothing has hit it for `shieldDelay`, the hull heals at `DUEL.regrowRat
 pilot:duel` ([BALANCE-DUEL.md](BALANCE-DUEL.md)): 35-65% against each army, inside the spread the others already have.
 The Voice (machine minds) have only two hull designs, so they wait for a third. The title reads "Battle · online" and
 the cards "Battle mode"; code names stay `duel`. That evening the owner hid the title entry until the mode is rethought
-(`hidden` on `#m-duel`); `?duel` still opens it.
+(`hidden` on `#m-duel`); `?duel` still opens it. On 25 December the Duel came back on the title through Online (docs/ONLINE.md); Gate War stays off it.
 
 ## Step 6: create and share battles (20 December 2026)
 
