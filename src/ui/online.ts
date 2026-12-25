@@ -1,10 +1,10 @@
-import { battleLink, newBattleId } from '../duel/link';
+import { newBattleId } from '../duel/link';
 import { t } from '../i18n';
 import { artUrl } from './art';
 
 // ── the title's Online screen ─────────────────────────────────────────────
-// Two cards, Duel and Race, each with a live count; a pick opens three ways in (Quick match, Invite a friend, Practise
-// against bots), the same for both modes. The Duel's own page (`?duel`, src/duel/app.ts) does the rest: these only
+// Two cards, Duel and Race, each with a live count; a pick opens two ways in, the two ways people meet: Play now (both
+// join at the same time) and Invite a friend (a link). The same for both modes. The Duel's own page (`?duel`, src/duel/app.ts) does the rest: these only
 // build its address. Race shows "Coming soon" until its first track is in (docs/ONLINE.md).
 
 export type OnlineMode = 'duel' | 'race';
@@ -32,11 +32,11 @@ export function pilotsLine(n: number | null | undefined): string {
   return n === 1 ? t('1 pilot in') : t('{n} pilots in', { n });
 }
 
-/** The page a way in opens: a quick match, a new duel of your own (its id made here, for the invite), or practice. */
+/** The page a way in opens: Play now, or a duel of your own (its id made here, for the invite). The friend's link is the
+ *  same page as yours, so it drops them straight into the duel rather than onto a list. */
 export const duelPage = {
   quick: (): string => '?duel&quick&mode=duel',
   own: (id: string): string => `?duel&b=${id}&enter&mode=duel`,
-  practice: (): string => '?duel&practice&mode=duel',
 };
 
 /**
@@ -44,7 +44,7 @@ export const duelPage = {
  * wait. The share is asked inside the press, where the browser still counts it as the player's. `said` shows a line.
  */
 export function invite(touch: boolean, go: (page: string) => void, said: (line: string) => void): void {
-  const id = newBattleId(), url = battleLink(id), page = duelPage.own(id);
+  const id = newBattleId(), page = duelPage.own(id), url = `${location.origin}${location.pathname}${page}`;
   const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
   if (nav.share && touch) {
     // cancelled or sent, you go in either way: the duel's menu shares it again
@@ -53,7 +53,7 @@ export function invite(touch: boolean, go: (page: string) => void, said: (line: 
   }
   const copied = navigator.clipboard?.writeText(url);
   if (!copied) { said(url); setTimeout(() => go(page), 2400); return; }
-  void copied.then(() => said(t('Link copied · send it to a friend')), () => said(url)).finally(() => setTimeout(() => go(page), 1100));
+  void copied.then(() => said(t('Link copied')), () => said(url)).finally(() => setTimeout(() => go(page), 1100));
 }
 
 /** Puts each card's picture in place (`src/art/online/<mode>.webp`), and the screen's own backdrop; none: the plain look. */

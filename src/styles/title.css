@@ -173,7 +173,7 @@
 .on-pic { display: block; width: 100%; aspect-ratio: 16 / 9; background: center / cover no-repeat; border-bottom: 1px solid rgba(var(--white-rgb), .14); }
 #o-duel .on-pic { background-image: radial-gradient(circle at 32% 58%, rgba(var(--white-rgb), .5) 0 2px, transparent 3px), radial-gradient(circle at 68% 42%, rgba(var(--white-rgb), .5) 0 2px, transparent 3px), radial-gradient(ellipse at 32% 58%, var(--gl-blue-e1), transparent 30%), radial-gradient(ellipse at 68% 42%, var(--gl-blue-e1), transparent 30%), linear-gradient(160deg, rgba(var(--blue-deep-rgb), .5), rgba(var(--void-rgb), .95)); }
 #o-race .on-pic { background-image: radial-gradient(ellipse 46% 30% at 56% 52%, transparent 88%, var(--cy-dim) 90%, transparent 94%), radial-gradient(ellipse at 56% 52%, var(--cy-ghost), transparent 56%), linear-gradient(160deg, rgba(var(--blue-deep-rgb), .5), rgba(var(--void-rgb), .95)); }
-.on-w { display: grid; gap: 5px; padding: 12px 16px 14px; }
+.on-w { display: grid; gap: 6px; padding: 12px 16px 14px; }
 .on-t { font: 500 clamp(17px, 1.55vw, 23px)/1.1 var(--font-head); letter-spacing: .22em; text-transform: uppercase; text-shadow: 0 1px 10px rgba(var(--black-rgb), .6); }
 .on-s { font: 400 13px/1.35 var(--font-display); color: var(--ink); }
 .on-n { display: inline-flex; align-items: center; gap: 8px; margin-top: 2px; font: 600 12px/1.2 var(--font-rail); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
