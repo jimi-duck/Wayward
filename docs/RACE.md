@@ -12,7 +12,7 @@ then "make it happen"). It lives behind `?race` until the owner has played it; t
 | 3 | Crates and the eight items | Done |
 | 4 | Bots that race with items, the first pilot | Done |
 | 5 | Three more tracks | Done |
-| 6 | Online for two (the Duel's rollback and room) | |
+| 6 | Online for two (the Duel's rollback and room) | Done |
 | 7 | Looks and screens, the phone layout | |
 | 8 | Tune from the pilot | |
 
@@ -26,7 +26,8 @@ then "make it happen"). It lives behind `?race` until the owner has played it; t
 - `src/render/race.ts`: the lane's marks, the ships, sparks and the camera. `src/race/app.ts`: the pick card, the
   HUD, the finish card and the pause card. `src/race/map.ts`: the small map. `src/styles/race.css`.
 - `src/sim/race/items.ts`: crates and the eight items. `src/race/icons.ts`: their marks.
-- Tests: `tests/race.test.ts`. The pilot: `tools/race.pilot.ts`.
+- `src/sim/race/room.ts`: an online room for two (`RaceRoom`), race after race. `src/race/net.ts`: the link to it.
+- Tests: `tests/race.test.ts`, `tests/race-room.test.ts`. The pilot: `tools/race.pilot.ts`.
 
 ## Tracks
 
@@ -57,7 +58,8 @@ lane and never in a warp; rings that would fall in a warp stand just past its ex
 - **Lights**: 3.6 seconds of count. Thrust held as they go out (in the last 0.4 s) is a start boost; held before the
   last 1.4 s is a stall (0.7 s). Bots start well most of the time.
 - **Flying**: the throttle is always open in a race; the stick steers, S or down brakes. Each ship has a top speed,
-  acceleration, turn, grip and weight (`RACE_SHIPS`); tops sit within a tenth of each other, so handling decides it.
+  acceleration, turn, grip and weight (`RACE_SHIPS`); tops sit within an eighth of each other: the heavy ships are
+  quickest on a straight, the light ones get going and turn.
 - **Drift** (Shift, the Drift button on phones): hold into a bend to slide; the turn tightens and a charge builds in
   two stages (teal, then steel blue). Let go to cash it as a short boost. Let go too slow and the charge is lost.
 - **Boost tank** (E, the Boost button): fills from drifts and slipstream, burns at 1.38 times top speed.
@@ -95,13 +97,35 @@ Bots use them too (`sim/race/bot.ts`): a boost on a straight, a mine or smoke wi
 tow line at the ship ahead, a shield when a seeker is coming. Colours follow the brand: crates and shields teal
 (information), webs gold (caution), mines and seekers red (a threat).
 
+## Online
+
+Race a friend: the card's "Race a friend" opens a room and its link (`?race&r=<id>`) brings a friend into it. A room
+is the Duel's two-seat room at its own address (`/api/race/room/<id>`, the same Durable Object class, never on the
+Duel's battle list), and the race runs on the Duel's rollback (`sim/duel/rollback.ts`, generic over its world since
+this step): every device plays the room, only controls cross the wire, and a hash every second catches a desync.
+
+- **The lobby**: each pilot shows a ship (it travels in their controls, like a Duel's pick) and readies up. The first
+  pilot in (the host) picks the track and the bots (none, two or four). The race starts when both are ready, or 20 s
+  after the first one is (`ROOM.wait`); alone, Race now starts at once.
+- **A friend who comes in during a race** watches it (the camera on the other pilot) and races the next one.
+- **A pilot who leaves** hands their ship to a bot (skill 0.85), so the race finishes as it was.
+- **After the finish** the room shows it for 5 s, then the lobby: the order, races won between you, and the next
+  track already picked.
+- In a race the drift travels on the Duel's guns bit, the item on the torpedo; lobby controls always carry a ship and
+  race controls never do, so the steps either side of a start can't be read as the other.
+- Online there is no pause: the card is a way out, and the race goes on.
+
 ## Balance
 
 `npm run pilot:race` writes [BALANCE-RACE.md](BALANCE-RACE.md). The first run had the grippy Custody ships winning
 most races and the slippery Office and Thren ships none: grip now spans 6.2 to 8.8 (it was 4.6 to 9.5) and the top
-speeds were fitted so every ship wins near its share with all bots at one skill.
+speeds were fitted so every ship wins near its share with all bots at one skill. With all four tracks the light,
+nimble ships (Interceptor, Web layer) won too often and the heavy ones too seldom, so the tops were fitted again over
+1,800 races on every track (each ship's mean place towards 3.5, four rounds): they now span 40.2 to 45.3.
 
 ## Dev
 
 `?race` opens the card. `&go` skips it, `&track=kellern`, `&ship=<id>`, `&seed=<n>`. `&bots` lets a bot fly your ship
-(for screenshots). `window.__race` has `loop`, `world()`, `view()`, `begin()`, `stepN(n)`, `give(item)`.
+(for screenshots; online it is also always ready). `&r=<id>` enters a room; `npm run dev` serves the rooms itself
+(`tools/duel-dev-rooms.ts`), so two tabs can race. `window.__race` has `loop`, `world()`, `rb()`, `view()`, `begin()`,
+`enterRoom(id)`, `stepN(n)`, `give(item)`.

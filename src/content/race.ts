@@ -118,18 +118,18 @@ export interface RaceStats {
 /** The race's ships: every Duel ship, with its own handling. Custody grips, the Gutter is quick off the mark, the
  *  Office slides, the Thren skate; the heavy third ship of each holds speed and wins bumps. */
 export const RACE_SHIPS: Record<DuelShipId, RaceStats> = {
-  c_patrol: { top: 41.4, accel: 30, turn: 1.77, grip: 8.3, weight: 2 },
-  c_enforcer: { top: 41.9, accel: 27, turn: 1.67, grip: 8.5, weight: 2.4 },
-  c_cruiser: { top: 43.6, accel: 21, turn: 1.43, grip: 8.8, weight: 3.2 },
-  g_interceptor: { top: 40.6, accel: 38, turn: 2.01, grip: 7.5, weight: 1.2 },
-  g_striker: { top: 41.8, accel: 32, turn: 1.8, grip: 7.5, weight: 1.8 },
-  g_hunter: { top: 42.4, accel: 29, turn: 1.7, grip: 7.4, weight: 2 },
-  o_ambush: { top: 41.6, accel: 35, turn: 1.94, grip: 6.7, weight: 1.3 },
-  o_shade: { top: 42.4, accel: 31, turn: 1.84, grip: 6.7, weight: 1.7 },
-  o_plasma: { top: 44.6, accel: 22, turn: 1.5, grip: 6.8, weight: 2.8 },
-  t_mote: { top: 41.5, accel: 36, turn: 2.04, grip: 6.2, weight: 1.1 },
-  t_weaver: { top: 42.7, accel: 30, turn: 1.9, grip: 6.2, weight: 1.6 },
-  t_lancer: { top: 44.1, accel: 23, turn: 1.56, grip: 6.4, weight: 3 },
+  c_patrol: { top: 41.5, accel: 30, turn: 1.77, grip: 8.3, weight: 2 },
+  c_enforcer: { top: 42.3, accel: 27, turn: 1.67, grip: 8.5, weight: 2.4 },
+  c_cruiser: { top: 44, accel: 21, turn: 1.43, grip: 8.8, weight: 3.2 },
+  g_interceptor: { top: 40.2, accel: 38, turn: 2.01, grip: 7.5, weight: 1.2 },
+  g_striker: { top: 41.9, accel: 32, turn: 1.8, grip: 7.5, weight: 1.8 },
+  g_hunter: { top: 42.6, accel: 29, turn: 1.7, grip: 7.4, weight: 2 },
+  o_ambush: { top: 41.1, accel: 35, turn: 1.94, grip: 6.7, weight: 1.3 },
+  o_shade: { top: 42.1, accel: 31, turn: 1.84, grip: 6.7, weight: 1.7 },
+  o_plasma: { top: 45.3, accel: 22, turn: 1.5, grip: 6.8, weight: 2.8 },
+  t_mote: { top: 40.9, accel: 36, turn: 2.04, grip: 6.2, weight: 1.1 },
+  t_weaver: { top: 42, accel: 30, turn: 1.9, grip: 6.2, weight: 1.6 },
+  t_lancer: { top: 45, accel: 23, turn: 1.56, grip: 6.4, weight: 3 },
 };
 
 /** Picker bars, 1 to 5, from the numbers above. */
@@ -137,7 +137,7 @@ export function raceBars(id: DuelShipId): { speed: number; handling: number; gri
   const s = RACE_SHIPS[id];
   const bar = (v: number, lo: number, hi: number): number => Math.max(1, Math.min(5, Math.round(1 + ((v - lo) / (hi - lo)) * 4)));
   // speed reads as getting going and top end together: what a player feels on a lap
-  return { speed: bar(s.top + s.accel * 0.12, 45, 47.2), handling: bar(s.turn, 1.43, 2.04), grip: bar(s.grip, 6.2, 8.8), weight: bar(s.weight, 1.1, 3.2) };
+  return { speed: bar(s.top + s.accel * 0.12, 44.7, 48), handling: bar(s.turn, 1.43, 2.04), grip: bar(s.grip, 6.2, 8.8), weight: bar(s.weight, 1.1, 3.2) };
 }
 
 /** Steering at top speed, as a share of the low-speed rate: fast ships don't twitch. */

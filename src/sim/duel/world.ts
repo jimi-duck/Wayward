@@ -507,6 +507,9 @@ export class DuelWorld {
   /** Seats with a ship in them. */
   get seats(): number[] { const out: number[] = []; this.state.players.forEach((p, i) => { if (p) out.push(i); }); return out; }
 
+  /** Whether a pilot or a bot sits in a seat (the rollback reads its controls). */
+  seated(seat: number): boolean { return !!this.state.players[seat]; }
+
   /** A copy of the state to come back to. */
   snapshot(): DuelState { return structuredClone(this.state); }
   restore(s: DuelState): void { this.state = structuredClone(s); }

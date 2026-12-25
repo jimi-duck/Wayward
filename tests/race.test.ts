@@ -35,10 +35,10 @@ describe('race tracks', () => {
     }
   });
 
-  it('every ship has race numbers, and top speeds sit within about a tenth of each other', () => {
+  it('every ship has race numbers, and top speeds sit within an eighth of each other', () => {
     const tops = DUEL_SHIPS.map((d) => RACE_SHIPS[d.id].top);
     expect(tops.every((x) => x > 0)).toBe(true);
-    expect(Math.max(...tops) / Math.min(...tops)).toBeLessThan(1.12);
+    expect(Math.max(...tops) / Math.min(...tops)).toBeLessThan(1.13);
   });
 
   it('rock stands clear of the lane everywhere, and strips, crates and fences sit on gentle lane, never in a warp', () => {

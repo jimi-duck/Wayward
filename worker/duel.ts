@@ -337,7 +337,8 @@ export class DuelRoom {
       }
       return new Response(JSON.stringify(this.listCore.list()), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     }
-    this.name ||= url.pathname.match(/^\/api\/duel\/battle\/([a-z0-9]+)$/)?.[1] ?? 'arena';
+    // a race room (/api/race/room/<id>) has no list name, so it never reports to the Duel's list
+    this.name ||= url.pathname.match(/^\/api\/duel\/battle\/([a-z0-9]+)$/)?.[1] ?? (url.pathname.startsWith('/api/race/') ? '-' : 'arena');
     if (request.headers.get('Upgrade') !== 'websocket') {
       return new Response(JSON.stringify(this.core.status()), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     }

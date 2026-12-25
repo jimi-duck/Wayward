@@ -1,5 +1,5 @@
 import { MAX_PILOTS, type BattleMode, type DuelShipId } from '../../content/duel';
-import { DuelWorld, type DuelControls, type DuelEvent, type DuelState } from './world';
+import { DuelWorld, type DuelControls, type DuelState } from './world';
 
 // ── rollback: up to six devices, one duel (docs/DUEL.md "Online") ──
 // Each device runs the whole duel. Only controls cross the wire, one small number per seat per step, through the
@@ -45,13 +45,30 @@ export const QUIT = 1 << 23;
 /** One-shot presses: a guess repeats what is held, never a press. */
 const PRESSES = (1 | 2 | 8) << 16;
 
+/** What the rollback plays: a world stepped by every seat's controls, copied, put back and hashed. A Duel's by default
+ *  (DuelWorld); the Race's rooms play their own (sim/race/room.ts) through the same netcode. */
+export interface NetWorld<S = unknown, E = unknown> {
+  state: S;
+  events: E[];
+  /** Whether a pilot sits in this seat (its controls are used). */
+  seated(seat: number): boolean;
+  join(seat: number, ship: DuelShipId): void;
+  leave(seat: number): void;
+  step(inputs: ReadonlyArray<DuelControls | null>): void;
+  snapshot(): S;
+  restore(s: S): void;
+  checksum(): string;
+}
+type StateOf<W> = W extends NetWorld<infer S, unknown> ? S : never;
+type EventOf<W> = W extends NetWorld<unknown, infer E> ? E : never;
+
 /** What a device sends the others. `s` is the sender's seat; `f` is the step the first of `i` is for. */
 export type NetMsg =
   | { t: 'in'; s: number; f: number; i: number[]; ack: number[]; fr: number; adv: number[]; room?: boolean }
   | { t: 'sum'; s: number; f: number; h: string }
   | { t: 'join'; seat: number; ship: DuelShipId; f: number };
 
-export interface RollbackOptions {
+export interface RollbackOptions<W extends NetWorld = DuelWorld> {
   /** Steps between pressing and the ship answering, on every device. */
   delay?: number;
   /** How far ahead of the last step everyone agrees on a device may run before it waits. */
@@ -64,13 +81,15 @@ export interface RollbackOptions {
   goal?: number;
   /** Gate War or a Duel. */
   mode?: BattleMode;
+  /** Another world than a Duel's: new from the seed and the seats, or (with `state`) from a hand-over. */
+  world?: (seed: number, ships: ReadonlyArray<DuelShipId | null>, state?: StateOf<W>) => W;
 }
 
 /** Everything a newcomer needs to step in: a confirmed state and every control known since. */
-interface Handover {
+interface Handover<S = DuelState> {
   seed: number;
   frame: number;
-  state: DuelState;
+  state: S;
   ins: Array<[number, Array<[number, number]>]>;
   known: number[];
   joins: Array<[number, { seat: number; ship: DuelShipId }]>;
@@ -79,8 +98,8 @@ interface Handover {
 
 const NEVER = -1;
 
-export class Rollback {
-  readonly world: DuelWorld;
+export class Rollback<W extends NetWorld = DuelWorld> {
+  readonly world: W;
   readonly me: number;
   readonly delay: number;
   readonly maxAhead: number;
@@ -97,7 +116,7 @@ export class Rollback {
   /** Guesses used at each step not yet confirmed, by seat. */
   private readonly used = new Map<number, number[]>();
   /** The state with f steps done, for every f not yet confirmed. */
-  private readonly snaps = new Map<number, DuelState>();
+  private readonly snaps = new Map<number, StateOf<W>>();
   /** Steps done on this device. */
   frame = 0;
   /** Every step before this has every seat's real controls. */
@@ -114,7 +133,7 @@ export class Rollback {
   rewinds = 0;
   deepest = 0;
   /** Events from steps done for the first time (a replayed step's events are not shown twice). */
-  events: DuelEvent[] = [];
+  events: Array<EventOf<W>> = [];
   /** Sends one message to every other device (through the room). */
   send: (m: NetMsg) => void;
 
@@ -122,7 +141,7 @@ export class Rollback {
    * A duel that starts now with these seats filled (`ships[seat]`, null for empty), or one taken over from a device
    * already in it (`handover`, from that device's `handover()`).
    */
-  constructor(seed: number, ships: ReadonlyArray<DuelShipId | null>, me: number, send: (m: NetMsg) => void, o: RollbackOptions = {}, handover?: string) {
+  constructor(seed: number, ships: ReadonlyArray<DuelShipId | null>, me: number, send: (m: NetMsg) => void, o: RollbackOptions<W> = {}, handover?: string) {
     this.me = me;
     this.send = send;
     this.delay = o.delay ?? 2;
@@ -134,9 +153,9 @@ export class Rollback {
       this.known.push(Infinity); this.quits.push(Infinity);
     }
     if (handover) {
-      const h = decode(handover) as Handover;
+      const h = decode(handover) as Handover<StateOf<W>>;
       this.seed = h.seed;
-      this.world = new DuelWorld(h.seed, [], h.state);
+      this.world = o.world ? o.world(h.seed, [], h.state) : (new DuelWorld(h.seed, [], h.state as DuelState) as unknown as W);
       this.frame = this.confirmed = h.frame;
       for (const [s, rows] of h.ins) for (const [f, v] of rows) this.ins[s]!.set(f, v);
       h.known.forEach((k, s) => { this.known[s] = k === NEVER ? Infinity : k; this.theirFrame[s] = h.frame; });
@@ -148,18 +167,18 @@ export class Rollback {
         for (let k = 0; k < this.delay; k++) this.ins[me]!.set(f + k, IDLE_IN);
         this.known[me] = f + this.delay;
       }
-      this.snaps.set(this.frame, this.world.snapshot());
+      this.snaps.set(this.frame, this.world.snapshot() as StateOf<W>);
       return;
     }
     this.seed = seed;
-    this.world = new DuelWorld(seed, ships, undefined, o.fill ?? 0, o.goal, o.mode ?? 'war');
+    this.world = o.world ? o.world(seed, ships) : (new DuelWorld(seed, ships, undefined, o.fill ?? 0, o.goal, o.mode ?? 'war') as unknown as W);
     ships.forEach((s, seat) => {
       if (!s) return;
       this.known[seat] = this.delay;
       // the first `delay` steps have no one's controls: every device fills them idle
       for (let f = 0; f < this.delay; f++) this.ins[seat]!.set(f, IDLE_IN);
     });
-    this.snaps.set(0, this.world.snapshot());
+    this.snaps.set(0, this.world.snapshot() as StateOf<W>);
   }
 
   /** The other seats in the duel (joined or joining, and not gone). */
@@ -285,13 +304,13 @@ export class Rollback {
   /** For a device already in: what a newcomer needs, from this device's confirmed step. */
   handover(): string {
     const c = this.confirmed;
-    const state = this.snaps.get(c) ?? this.world.snapshot();
+    const state = this.snaps.get(c) ?? (this.world.snapshot() as StateOf<W>);
     const ins: Array<[number, Array<[number, number]>]> = [];
     this.ins.forEach((m, s) => { const rows = [...m].filter(([f]) => f >= c - 1); if (rows.length) ins.push([s, rows]); });
     const known = this.known.map((k) => (k === Infinity ? NEVER : k));
     // a seat that leaves after the confirmed step is still in for the steps between: its controls up to the quit
     this.quits.forEach((q, s) => { if (q !== Infinity && q >= c) known[s] = q + 1; });
-    const h: Handover = {
+    const h: Handover<StateOf<W>> = {
       seed: this.seed, frame: c, state, ins, known,
       joins: [...this.joins].filter(([f]) => f >= c),
       quits: this.quits.map((q) => (q === Infinity || q < c ? NEVER : q)),
@@ -349,16 +368,16 @@ export class Rollback {
     const guesses: number[] = [];
     const inputs: Array<DuelControls | null> = [];
     for (let s = 0; s < MAX_PILOTS; s++) {
-      const v = w.state.players[s] ? this.controlsAt(s, f, guesses) : null;
+      const v = w.seated(s) ? this.controlsAt(s, f, guesses) : null;
       if (v !== null && v & QUIT) { w.leave(s); inputs.push(null); continue; }
       inputs.push(v === null ? null : unpackControls(v));
     }
     if (guesses.length) this.used.set(f, guesses); else this.used.delete(f);
     w.step(inputs);
-    if (fresh) this.events.push(...w.events);
+    if (fresh) this.events.push(...(w.events as Array<EventOf<W>>));
     w.events.length = 0;
     this.frame = f + 1;
-    this.snaps.set(this.frame, w.snapshot());
+    this.snaps.set(this.frame, w.snapshot() as StateOf<W>);
   }
 
   /** Moves the confirmed line up to what everyone knows, drops what is no longer needed, and checks hashes. */
@@ -396,7 +415,7 @@ export class Rollback {
 }
 
 /** The hash of a stored state (the world's own checksum, without disturbing the state being played). */
-function hashOf(w: DuelWorld, s: DuelState): string {
+function hashOf<S>(w: NetWorld<S>, s: S): string {
   const live = w.state;
   w.state = s;
   const h = w.checksum();

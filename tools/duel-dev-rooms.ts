@@ -37,10 +37,27 @@ export function duelDevRooms(): Plugin {
         if (!BATTLE_ID.test(id)) { res.statusCode = 404; send(res, { error: 'not found' }); return; }
         send(res, battle(id).status());
       });
+      // the Race's rooms: the same rooms as a two-seat Duel, never on the list
+      const races = new Map<string, ArenaCore>();
+      // DEV_ROOM_SLOW=n runs the race rooms' clock n times slower, for screenshots on a slow software renderer (a
+      // stalled tab is not quit after 5 s)
+      const slow = Math.max(1, Number(process.env.DEV_ROOM_SLOW) || 1);
+      const raceRoom = (id: string): ArenaCore => {
+        let b = races.get(id);
+        if (!b) { b = new ArenaCore(slow > 1 ? () => Date.now() / slow : Date.now); races.set(id, b); }
+        return b;
+      };
+      setInterval(() => { for (const b of races.values()) b.sweep(); }, 1000).unref();
+      server.middlewares.use('/api/race/room/', (req, res) => {
+        const id = (req.url ?? '').replace(/^\//, '').split('?')[0]!;
+        if (!BATTLE_ID.test(id)) { res.statusCode = 404; send(res, { error: 'not found' }); return; }
+        send(res, raceRoom(id).status());
+      });
       server.httpServer?.on('upgrade', (req, socket, head) => {
-        const m = new URL(req.url ?? '', 'http://x').pathname.match(/^\/api\/duel\/battle\/([a-z0-9]{4,12})$/);
-        if (!m) return;
-        const b = battle(m[1]!);
+        const path = new URL(req.url ?? '', 'http://x').pathname;
+        const m = path.match(/^\/api\/duel\/battle\/([a-z0-9]{4,12})$/), r = path.match(/^\/api\/race\/room\/([a-z0-9]{4,12})$/);
+        if (!m && !r) return;
+        const b = m ? battle(m[1]!) : raceRoom(r![1]!);
         wss.handleUpgrade(req, socket, head, (ws) => {
           const s = wrap(ws);
           ws.on('message', (d) => b.message(s, String(d)));

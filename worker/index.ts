@@ -9,7 +9,8 @@ export { DuelRoom } from './duel';
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
   REPORTS?: DurableObjectNamespace;
-  /** The Duel's battles (worker/duel.ts): a Durable Object a battle ("b:<id>"), one for the list ("list"). */
+  /** The Duel's battles (worker/duel.ts): a Durable Object a battle ("b:<id>"), one for the list ("list"), one a race
+   *  room ("r:<id>"). */
   DUEL_ROOMS?: DurableObjectNamespace;
 }
 interface DurableObjectNamespace { idFromName(name: string): unknown; get(id: unknown): { fetch(request: Request): Promise<Response> } }
@@ -37,6 +38,12 @@ export default {
       const ns = env.DUEL_ROOMS;
       if (url.pathname === '/api/duel/battles') return ns.get(ns.idFromName('list')).fetch(new Request(new URL('/api/duel/list', url), { method: 'GET' }));
       return ns.get(ns.idFromName(battle ? `b:${battle[1]}` : 'arena')).fetch(request);
+    }
+    // the Race's rooms (docs/RACE.md "Online"): the same rooms as a two-seat Duel, at their own address, never listed
+    const race = url.pathname.match(/^\/api\/race\/room\/([a-z0-9]{4,12})$/);
+    if (race) {
+      if (!env.DUEL_ROOMS) return json({ error: 'races are not set up on this deployment' }, 503);
+      return env.DUEL_ROOMS.get(env.DUEL_ROOMS.idFromName(`r:${race[1]}`)).fetch(request);
     }
     if (!m || !KEY.test(m[1]!)) return json({ error: 'not found' }, 404);
     // a preview without the binding still serves the game; reports just aren't kept there
