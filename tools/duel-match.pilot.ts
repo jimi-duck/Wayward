@@ -22,7 +22,7 @@ it('flies every pairing of ships', { timeout: 3_600_000 }, () => {
   let closed = 0, unfinished = 0, near = 0, fought = 0, unseen = 0;
   // runs: a ship starts boosting while behind (less ship left than the other); it broke contact if it was out of sight
   // for two seconds within ten
-  let runs = 0, broke = 0;
+  let runs = 0, broke = 0, pings = 0, drops = 0, taken = 0;
   const share = (p: { ship: DuelShipId; hull: number; shield: number }) => { const d = duelShip(p.ship); return (p.hull + p.shield) / (d.hull + d.shield); };
   const corner = [0, 0];
   // round wins and losses per ship, and per pairing (row's wins against the column)
@@ -59,6 +59,9 @@ it('flies every pairing of ships', { timeout: 3_600_000 }, () => {
       wasFence = m.fence;
       for (const e of w.events) {
         if (e.type === 'go') { go = w.time; wasFence = 1; runFrom.fill(-1); }
+        if (e.type === 'ping') pings++;
+        if (e.type === 'cell') drops++;
+        if (e.type === 'cellTaken') taken++;
         if (e.type !== 'roundOver') continue;
         rounds.push(w.time - go);
         how[e.how]++;
@@ -85,7 +88,7 @@ it('flies every pairing of ships', { timeout: 3_600_000 }, () => {
   lines.push(`ship for the match. A Duel's hits do 1/${MATCH.armour} of their damage. Bots are not people: this finds how long a round runs and`);
   lines.push('a ship that wins everything, not how a duel feels.', '');
   lines.push(`**Rounds**: ${rounds.length}. Length p10 ${q(0.1)} s, median ${q(0.5)} s, p90 ${q(0.9)} s; ${pct(inBand / Math.max(1, rounds.length))} between 30 and 90 s.`);
-  lines.push(`Ended by a kill ${pct(how.kill / Math.max(1, rounds.length))}, on time ${pct(how.time / Math.max(1, rounds.length))}, drawn ${pct(how.draw / Math.max(1, rounds.length))}. The fence closed in ${pct(closed / Math.max(1, rounds.length))} of rounds. The two were within laser reach (110) ${pct(near / Math.max(1, fought))} of the fighting time, and one was out of the other's sight ${pct(unseen / Math.max(1, fought))} of it. Runs (a bot turning to run: shield low, behind): ${runs}, ${(runs / Math.max(1, rounds.length)).toFixed(1)} a round; ${pct(broke / Math.max(1, runs))} broke contact (out of sight for 2 s within 10 s).`);
+  lines.push(`Ended by a kill ${pct(how.kill / Math.max(1, rounds.length))}, on time ${pct(how.time / Math.max(1, rounds.length))}, drawn ${pct(how.draw / Math.max(1, rounds.length))}. The fence closed in ${pct(closed / Math.max(1, rounds.length))} of rounds. The two were within laser reach (110) ${pct(near / Math.max(1, fought))} of the fighting time, and one was out of the other's sight ${pct(unseen / Math.max(1, fought))} of it. Runs (a bot turning to run: shield low, behind): ${runs}, ${(runs / Math.max(1, rounds.length)).toFixed(1)} a round; ${pct(broke / Math.max(1, runs))} broke contact (out of sight for 2 s within 10 s). Radar contacts ${(pings / Math.max(1, rounds.length)).toFixed(1)} a round; supply drops ${(drops / Math.max(1, rounds.length)).toFixed(1)} a round, ${pct(taken / Math.max(1, drops))} taken.`);
   lines.push(`**Matches**: ${matches.length} finished, ${unfinished} not within ${CAP / 60} minutes; mean ${Math.round(mean(matches))} s (picks and counts included).`);
   lines.push(`**Ends**: the west end took ${pct(corner[0]! / Math.max(1, corner[0]! + corner[1]!))} of the rounds won (the field is mirrored: near half is right).`, '');
   lines.push('**Ships** (rounds won of rounds decided, against every ship but itself)', '', '| Ship | Army | Rounds won | Best against | Worst against |', '|---|---|---|---|---|');

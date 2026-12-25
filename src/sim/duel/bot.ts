@@ -1,4 +1,5 @@
-import { DUEL_FIELD, duelShip, fenceAt, GATE, SIGHT } from '../../content/duel';
+import { DUEL_FIELD, duelShip, fenceAt, GATE, RADAR, SIGHT } from '../../content/duel';
+import { topSpeed } from '../ship';
 import { angleDelta, clamp } from '../../core/math';
 import { dcos, dhypot, dsin } from '../../core/dmath';
 import type { FlightControls } from '../controls';
@@ -161,6 +162,12 @@ export function botControls(st: DuelState, arena: DuelArena, i: number, style: B
     } else if (me.boost > 0.6 && Math.abs(aimOff) < 0.35 && dhypot(tx - s.x, tz - s.z) > (foe ? 260 : 180)) boost = true;
   }
   if (st.cell && dhypot(st.cell.x - s.x, st.cell.z - s.z) < 60 && foeD > 50 && !running) { tx = st.cell.x; tz = st.cell.z; wantD = 0; hold = false; aimOff = bearing(s, tx, tz).off; shoot = null; }
+  // a Duel's supply drop: worth a detour when it's nearer than the other ship is (as far as it knows), or when hurt
+  if (duel && st.cell && foeD > 90) {
+    const other = st.players.find((q, j) => q && j !== i && q.team !== me.team && q.alive) ?? null;
+    const mine = dhypot(st.cell.x - s.x, st.cell.z - s.z), theirs = other ? dhypot(st.cell.x - other.lastX, st.cell.z - other.lastZ) : Infinity;
+    if ((mine < theirs * 0.9 && mine < 380) || (share(me) < 0.7 && mine < 250)) { tx = st.cell.x; tz = st.cell.z; wantD = 0; hold = false; aimOff = bearing(s, tx, tz).off; shoot = null; }
+  }
 
   // steer: at the target, round rock, back from the edge
   let steer = aimOff;
@@ -229,6 +236,11 @@ export function botControls(st: DuelState, arena: DuelArena, i: number, style: B
   if (!threat && foe && dist < 45 && Math.abs(bearing(foe.s, s.x, s.z).off) < 0.12) threat = dice(st.tick >> 3, i + 3) < 0.08 * style.skill;
   if (threat && s.rollCooldown === 0) { c.roll = true; c.rollDir = dice(st.tick, i) < 0.5 ? -1 : 1; }
   if (boost) { c.boost = true; c.fire = false; c.thrust = 1; }
+  // a Duel's stalk: out of sight and closing on where the other was, a careful bot slows under the radar
+  if (duel && !foe && !hold && dist < 260 && dice(st.match?.round ?? 0, i + 41) < 0.35 + style.skill * 0.5) {
+    const v = dhypot(s.vx, s.vz), top = topSpeed(duelBuild(me.ship).hull);
+    if (v > top * RADAR.quiet * 0.85) { c.thrust = 0; c.boost = false; }
+  }
   // a Duel has no roll: that button is the ship's special
   if (duel) c.roll = me.specCd === 0 && useSpecial(st, i, me, foe, style);
   return c;
@@ -253,6 +265,12 @@ export function losing(me: DuelPlayer, other: DuelPlayer, style: BotStyle, st: D
 export function cover(arena: DuelArena, me: DuelPlayer, other: DuelPlayer): { x: number; z: number } {
   const s = me.s, r0 = duelShip(me.ship).r;
   let best = { x: s.x, z: s.z }, bs = Infinity;
+  // a dust cloud near and not past the other ship: into its heart, where only a ship right alongside sees it
+  for (const k of arena.clouds ?? []) {
+    const dm = dhypot(k.x - s.x, k.z - s.z);
+    if (dm > 260 || dhypot(k.x - other.s.x, k.z - other.s.z) < k.r + 40) continue;
+    if (dm - 60 < bs) { bs = dm - 60; best = { x: k.x, z: k.z }; }
+  }
   for (const r of arena.rocks) {
     if (r.r < DUEL_FIELD.boulderMin) continue;
     const dm = dhypot(r.x - s.x, r.z - s.z);
@@ -272,7 +290,7 @@ function hunt(st: DuelState, arena: DuelArena, i: number): { x: number; z: numbe
   const me = st.players[i]!, other = st.players.find((q, j) => q && j !== i && q.team !== me.team && q.alive);
   if (!other) return { x: 0, z: 0 };
   if (other.ghost > 0) return { x: 0, z: 0 };
-  if (other.hidden < 8) return { x: other.lastX, z: other.lastZ };
+  if (other.known < 8) return { x: other.lastX, z: other.lastZ };
   const big = arena.rocks.filter((r) => r.r >= DUEL_FIELD.rockMax);
   if (!big.length) return { x: 0, z: 0 };
   const r = big[Math.floor(dice(st.tick >> 9, i + 17) * big.length)]!;

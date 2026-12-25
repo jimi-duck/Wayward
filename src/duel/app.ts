@@ -1,5 +1,5 @@
 import '../styles/duel.css';
-import { ARMIES, ARMY_ORDER, BATTLE, briefFor, CELL_NAME, cleanSettings, DEFAULT_SETTINGS, DUEL_SHIPS, duelShip, FILL_CHOICES, GATE, GOAL_CHOICES, GOAL_NAME, isArmy, MATCH, MAX_PILOTS, pickCode, SHIP_SLOTS, SPECIALS, TRAITS, UNLOCK, type ArmyId, type BattleSettings, type DuelShipId } from '../content/duel';
+import { ARMIES, ARMY_ORDER, BATTLE, briefFor, CELL_NAME, cleanSettings, DEFAULT_SETTINGS, DUEL_SHIPS, duelShip, FILL_CHOICES, GATE, GOAL_CHOICES, GOAL_NAME, isArmy, MATCH, MAX_PILOTS, pickCode, RADAR, SHIP_SLOTS, SPECIALS, TRAITS, UNLOCK, type ArmyId, type BattleSettings, type DuelShipId } from '../content/duel';
 import { FixedStepLoop } from '../core/loop';
 import { touchFirst } from '../input/device';
 import { Input } from '../input/input';
@@ -9,6 +9,7 @@ import { createRenderer, fitRenderer } from '../render/renderer';
 import { flightControls, type FlightControls } from '../sim/controls';
 import { botControls } from '../sim/duel/bot';
 import { Rollback, type NetMsg } from '../sim/duel/rollback';
+import { topSpeed } from '../sim/ship';
 import { duelBuild, DuelWorld, fenceOf, gateX, runLives, type DuelControls, type DuelEvent, type DuelPlayer, type DuelState, type MatchPhase } from '../sim/duel/world';
 import { t } from '../i18n';
 import type { Stats } from '../sim/stats';
@@ -813,6 +814,8 @@ export function startDuel(root: HTMLElement): void {
       if (e.type === 'go') say(t('Fight'), '', 1.2, 'ochre');
       else if (e.type === 'scanHit' && e.p === me) say(t('Scanned'), t('They can see you for a while'), 2, 'caution');
       else if (e.type === 'webbed' && e.p === me) say(t('Webbed'), t('Crawling, and no boost'), 2, 'caution');
+      else if (e.type === 'cell') say(t('Supply drop'), t('{k} · on the scope', { k: t(CELL_NAME[e.kind]) }), 2.2, 'teal');
+      else if (e.type === 'cellTaken') say(e.p === me ? t(CELL_NAME[e.kind]) : t('They took the drop'), e.p === me ? t('They heard that') : '', 1.8, e.p === me ? 'teal' : 'caution');
       else if (e.type === 'webbed' && e.by === me) say(t('Caught them'), '', 1.4, 'teal');
       else if (e.type === 'closing') say(t('The fence is closing'), '', 2.6, 'ochre');
       else if (e.type === 'roundOver') {
@@ -832,7 +835,7 @@ export function startDuel(root: HTMLElement): void {
     const on = !!m && (m.phase === 'fight' || m.phase === 'count') && mine.alive;
     scopeEl.hidden = !on;
     const other = on ? st.players.find((q, j) => q && j !== me) ?? null : null;
-    if (on) scope.draw(mine, other, w.arena, fenceOf(st, w.arena), stats.laserSpeed * stats.laserLife);
+    if (on) scope.draw(mine, other, w.arena, fenceOf(st, w.arena), stats.laserSpeed * stats.laserLife, st.match?.sweep ?? 0, st.cell);
     // where to aim: the other ship's lead point, while it's seen and near enough to hit
     let lead = false;
     if (on && other && other.alive && other.hidden === 0 && m!.phase === 'fight') {
@@ -921,8 +924,10 @@ export function startDuel(root: HTMLElement): void {
     const other = fighting ? st.players.find((q, j) => q && j !== me && q.alive) : undefined;
     sightEl.hidden = !fighting;
     if (fighting) {
-      sightEl.textContent = mine.hidden > 0 ? t('Out of sight') : t('Seen');
-      sightEl.className = mine.hidden > 0 ? 'du-sight hid' : 'du-sight';
+      // out of sight, whether the radar would hear you: fast, boosting or loud, out in the open
+      const loud = (Math.hypot(mine.s.vx, mine.s.vz) > topSpeed(duelBuild(mine.ship).hull) * RADAR.quiet || mine.boosting || mine.loud > 0) && !w.inDust(mine.s.x, mine.s.z);
+      sightEl.textContent = mine.hidden === 0 ? t('Seen') : mine.ping > 0 ? t('On their radar') : loud ? t('Out of sight · loud') : t('Out of sight · quiet');
+      sightEl.className = mine.hidden > 0 && mine.ping === 0 ? 'du-sight hid' : 'du-sight';
       const lost = !!other && other.hidden > 0;
       if (lost && !foeLost && noteT <= 0) say(t('Lost them'), t('Last seen marked'), 1.8, 'teal');
       if (mine.hidden === 0 && meHid > 3 && noteT <= 0) say(t('Spotted'), t('They can see you'), 1.8, 'caution');
@@ -1002,7 +1007,7 @@ export function startDuel(root: HTMLElement): void {
       const mk = markers[i]!;
       if (i === me || !q || !q.alive || (!mine.alive && i !== mine.lastBy) || (q.ghost > 0 && q.team !== team)) { mk.className = 'du-foe'; return; }
       // a Duel's other ship out of sight: a faint bracket where it was last seen
-      if (m && q.hidden > 0 && mine.alive) { mk.dataset.l = t('Last seen'); place(mk, 'du-foe lost', q.lastX, q.lastZ); return; }
+      if (m && q.hidden > 0 && mine.alive) { mk.dataset.l = q.ping > 0 ? t('Contact') : t('Last seen'); place(mk, 'du-foe lost', q.lastX, q.lastZ); return; }
       place(mk, q.team === team ? 'du-foe ally' : 'du-foe', q.s.x, q.s.z, q.team === team && Math.hypot(q.s.x - mine.s.x, q.s.z - mine.s.z) > 160);
     });
     // their gate always, when it's far; yours only while it's under attack and you're away from it (a Duel has none)

@@ -1,4 +1,4 @@
-import { ARENA, ARENA_BOT_SKILL, ARMIES, armiesOf, BATTLE, BOT_SLOTS, CELL_ORDER, DUEL, DUEL_FIELD, DUEL_SHIPS, DUEL_TAKES, BOOST, SIGHT, SPECIALS, duelShip, fenceAt, GATE, MATCH, MAX_PILOTS, pickCode, pickedShip, SHIP_SLOTS, shipFor, SIDE_MAX, type ArmyId, type BattleMode, type CellKind, type DuelShipId, type SpecialId } from '../../content/duel';
+import { ARENA, ARENA_BOT_SKILL, ARMIES, armiesOf, BATTLE, BOT_SLOTS, CELL_ORDER, DUEL, DUEL_DROP, DUEL_FIELD, DUST, RADAR, DUEL_SHIPS, DUEL_TAKES, BOOST, SIGHT, SPECIALS, duelShip, fenceAt, GATE, MATCH, MAX_PILOTS, pickCode, pickedShip, SHIP_SLOTS, shipFor, SIDE_MAX, type ArmyId, type BattleMode, type CellKind, type DuelShipId, type SpecialId } from '../../content/duel';
 import { botControls } from './bot';
 import { datan2, dcos, dhypot, dsin } from '../../core/dmath';
 import { BitsHash } from '../../core/fingerprint';
@@ -91,6 +91,10 @@ export interface DuelPlayer {
   rammed: boolean;
   slowT: number;
   scanT: number;
+  /** A Duel's radar: seconds left of showing as a contact on the other's scope (at `lastX`, `lastZ`, rough), and
+   *  seconds since the other last knew where this ship was (seen or a contact). */
+  ping: number;
+  known: number;
 }
 
 export interface DuelCell { kind: CellKind; x: number; z: number; life: number; }
@@ -161,15 +165,18 @@ export interface DuelMatch {
   /** Specials in the field: smoke clouds (seconds left), webs in flight (who threw it). */
   smokes: DuelSmoke[];
   webs: DuelWeb[];
+  /** Seconds since the radar's last sweep. */
+  sweep: number;
 }
 export interface DuelSmoke { x: number; z: number; life: number; }
+export interface DuelCloud { x: number; z: number; r: number; }
 export interface DuelWeb { x: number; z: number; vx: number; vz: number; life: number; by: number; }
 
 function newMatch(picks: [DuelShipId, DuelShipId], series: [number, number] = [0, 0]): DuelMatch {
   return {
     phase: 'pick', t: MATCH.pickFor, stage: 0, round: 1, wins: [0, 0], series: [series[0], series[1]], corner: [-1, -1],
     picks: [picks[0], picks[1]], locked: [false, false], first: -1, roundWon: -1, how: '', matchWon: -1, clock: 0, fence: 1, again: [false, false],
-    smokes: [], webs: [],
+    smokes: [], webs: [], sweep: 0,
   };
 }
 
@@ -183,7 +190,7 @@ export interface DuelGate { lives: number; runs: number; turrets: DuelTurret[]; 
 export interface DuelSpawn { x: number; z: number; heading: number; }
 
 /** What never changes in a duel: built from the seed, the same on every device. */
-export interface DuelArena { seed: number; rocks: readonly DuelRock[]; /** Each side's spawns: side 0 west, side 1 east. */ spawns: readonly [readonly DuelSpawn[], readonly DuelSpawn[]]; /** The oval's half-length and half-width. */ long: number; wide: number; }
+export interface DuelArena { seed: number; rocks: readonly DuelRock[]; /** A Duel's dust clouds (none in Gate War). */ clouds?: readonly DuelCloud[]; /** Each side's spawns: side 0 west, side 1 east. */ spawns: readonly [readonly DuelSpawn[], readonly DuelSpawn[]]; /** The oval's half-length and half-width. */ long: number; wide: number; }
 
 /** A step's controls: the flight controls; in a Duel's pick, also the ship on show (`pickCode`, 0: none) and whether it
  *  is locked in, and after a match whether this pilot wants another (`ready`). */
@@ -221,6 +228,7 @@ export type DuelEvent =
   | { type: 'special'; p: number; kind: SpecialId; x: number; z: number }
   | { type: 'webbed'; p: number; by: number; x: number; z: number }
   | { type: 'scanHit'; p: number; by: number }
+  | { type: 'ping'; p: number; x: number; z: number }
   | { type: 'matchOver'; corner: number };
 
 const statsCache = new Map<DuelShipId, { stats: Stats; hull: Hull }>();
@@ -347,7 +355,10 @@ export function makeField(seed: number): DuelArena {
   for (let n = 0, tries = 0; n < F.scatter && tries < 4000; tries++) {
     if (place(span(-1, 1) * F.long, span(-1, 1) * F.wide, F.rockMin + rng.next() * rng.next() * (F.rockMax - F.rockMin), 8)) n++;
   }
-  return { seed, rocks, spawns, long: F.long, wide: F.wide };
+  // the dust: each cloud and its twin
+  const clouds: DuelCloud[] = [];
+  for (const [x, z, r] of DUST.clouds) clouds.push({ x, z, r }, { x: -x, z: -z, r });
+  return { seed, rocks, spawns, long: F.long, wide: F.wide, clouds };
 }
 
 function newPlayer(ship: DuelShipId, team: number, at: DuelSpawn): DuelPlayer {
@@ -359,7 +370,7 @@ function newPlayer(ship: DuelShipId, team: number, at: DuelSpawn): DuelPlayer {
     hull: d.hull, shield: d.shield, quiet: 0, alive: true, respawn: 0, protect: DUEL.protect,
     kills: 0, deaths: 0, streak: 0, best: 0, mineT: 0, rapid: 0, over: 0, held: false, lastBy: -1, lastByT: 0, fenceT: 0, boost: 1, boosting: false, boostIdle: 0,
     hidden: 0, lastX: at.x, lastZ: at.z, loud: 0,
-    specCd: 0, specT: 0, rammed: false, slowT: 0, scanT: 0,
+    specCd: 0, specT: 0, rammed: false, slowT: 0, scanT: 0, ping: 0, known: 0,
   };
 }
 
@@ -474,6 +485,7 @@ export class DuelWorld {
       h.add(PHASES.indexOf(m.phase)).add(m.t).add(m.stage).add(m.round).add(m.wins[0]).add(m.wins[1]).add(m.series[0]).add(m.series[1]);
       h.add(m.corner[0]).add(m.corner[1]).add(pickCode(m.picks[0])).add(pickCode(m.picks[1])).add(+m.locked[0]).add(+m.locked[1]);
       h.add(m.first).add(m.roundWon).add(m.matchWon).add(m.clock).add(m.fence).add(+m.again[0]).add(+m.again[1]);
+      h.add(m.sweep);
       for (const k of m.smokes) h.add(k.x).add(k.z).add(k.life);
       for (const k of m.webs) h.add(k.x).add(k.z).add(k.vx).add(k.vz).add(k.life).add(k.by);
     }
@@ -487,7 +499,7 @@ export class DuelWorld {
     for (const p of st.players) {
       if (!p) { h.add(-1); continue; }
       const s = p.s;
-      h.add(s.x).add(s.z).add(s.vx).add(s.vz).add(s.heading).add(s.helm).add(s.invuln).add(p.team).add(p.points).add(p.ghost).add(p.boost).add(+p.boosting).add(p.hidden).add(p.lastX).add(p.lastZ).add(p.loud).add(p.specCd).add(p.specT).add(+p.rammed).add(p.slowT).add(p.scanT);
+      h.add(s.x).add(s.z).add(s.vx).add(s.vz).add(s.heading).add(s.helm).add(s.invuln).add(p.team).add(p.points).add(p.ghost).add(p.boost).add(+p.boosting).add(p.hidden).add(p.lastX).add(p.lastZ).add(p.loud).add(p.specCd).add(p.specT).add(+p.rammed).add(p.slowT).add(p.scanT).add(p.ping).add(p.known);
       h.add(p.hull).add(p.shield).add(p.kills).add(p.deaths).add(p.respawn).add(p.protect).add(p.arms.bank).add(p.arms.rack);
       for (const b of p.bolts) h.add(b.x).add(b.z).add(b.life);
       for (const t of p.torps) h.add(t.x).add(t.z).add(t.vy);
@@ -540,7 +552,7 @@ export class DuelWorld {
     for (let i = 0; i < n; i++) { const p = st.players[i]; if (p) this.fly(i, p, ctl[i] ?? IDLE, dt); }
     for (let i = 0; i < n; i++) { const p = st.players[i]; if (p) this.fire(i, p, ctl[i] ?? IDLE, dt); }
     for (let i = 0; i < n; i++) { const p = st.players[i]; if (p) this.ordnance(i, p, dt); }
-    if (this.duel) { this.fieldSpecials(dt); this.sight(dt); this.rounds(dt, ctl); }
+    if (this.duel) { this.fieldSpecials(dt); this.sight(dt); if (st.match?.phase === 'fight') this.cells(dt); this.rounds(dt, ctl); }
     else {
       this.respawns(dt);
       this.cells(dt);
@@ -1062,8 +1074,9 @@ export class DuelWorld {
         if (!st.cell || !p || !p.alive || dhypot(p.s.x - st.cell.x, p.s.z - st.cell.z) > DUEL.cellR + duelShip(p.ship).r) continue;
         this.take(i, p, st.cell.kind);
         st.cell = null;
+        if (this.duel) { st.cellT = DUEL_DROP.every; p.loud = SIGHT.loud; }
       }
-      if (st.cell && st.cell.life <= 0) st.cell = null;
+      if (st.cell && st.cell.life <= 0) { st.cell = null; if (this.duel) st.cellT = DUEL_DROP.every; }
       return;
     }
     st.cellT -= dt;
@@ -1072,13 +1085,14 @@ export class DuelWorld {
     // out in the field, north or south of the middle (each side as near), clear of rock
     let x = 0, z = 0;
     for (let k = 0; k < 30; k++) {
-      x = (rng.next() - 0.5) * 120;
-      z = (rng.next() < 0.5 ? -1 : 1) * (80 + rng.next() * 130);
+      // a Duel's drop: on the middle line, so neither end is nearer
+      x = this.duel ? 0 : (rng.next() - 0.5) * 120;
+      z = (rng.next() < 0.5 ? -1 : 1) * (this.duel ? 40 + rng.next() * 200 : 80 + rng.next() * 130);
       if (!this.inRock(x, z, 5)) break;
     }
     st.rng = rng.state;
     const kind = CELL_ORDER[st.cellN % CELL_ORDER.length]!;
-    st.cell = { kind, x, z, life: DUEL.cellLife };
+    st.cell = { kind, x, z, life: this.duel ? DUEL_DROP.life : DUEL.cellLife };
     st.cellN++;
     st.cellT = DUEL.cellEvery;
     this.events.push({ type: 'cell', kind, x, z });
@@ -1115,13 +1129,45 @@ export class DuelWorld {
         const q = ps[j];
         if (j === i || !q || !q.alive || q.team === p.team) continue;
         const d = dhypot(p.s.x - q.s.x, p.s.z - q.s.z);
-        // cloaked, or inside smoke (then only seen right alongside)
-        const smoked = d > 12 && (this.state.match?.smokes ?? []).some((k) => dhypot(p.s.x - k.x, p.s.z - k.z) < SMOKE_R);
+        // cloaked, or inside smoke or dust (then only seen right alongside)
+        const smoked = (d > 12 && (this.state.match?.smokes ?? []).some((k) => dhypot(p.s.x - k.x, p.s.z - k.z) < SMOKE_R)) || (d > DUST.close && this.inDust(p.s.x, p.s.z));
         const cloaked = (duelShip(p.ship).special === 'cloak' && p.specT > 0) || smoked;
         seen = p.scanT > 0 || (!cloaked && (d < SIGHT.close || (p.loud > 0 && d < SIGHT.loudRange) || (d < SIGHT.range && this.clear(q.s.x, q.s.z, p.s.x, p.s.z))));
       }
-      if (seen) { p.hidden = 0; p.lastX = p.s.x; p.lastZ = p.s.z; } else p.hidden += dt;
+      if (seen) { p.hidden = 0; p.lastX = p.s.x; p.lastZ = p.s.z; p.known = 0; } else { p.hidden += dt; p.known += dt; }
+      p.ping = Math.max(0, p.ping - dt);
     }
+    this.radar(dt);
+  }
+
+  /** In one of a Duel's dust clouds. */
+  inDust(x: number, z: number): boolean {
+    for (const c of this.arena.clouds ?? []) if (dhypot(x - c.x, z - c.z) < c.r) return true;
+    return false;
+  }
+
+  /** A Duel's radar sweep: a ship out of sight but in range, and making itself heard (fast, boosting, loud), shows as a
+   *  rough contact on the other's scope; where it was last known moves there. Quiet, in dust or smoke, cloaked: nothing. */
+  private radar(dt: number): void {
+    const m = this.state.match, ps = this.state.players;
+    if (!m || !this.moving()) return;
+    m.sweep += dt;
+    if (m.sweep < RADAR.every) return;
+    m.sweep -= RADAR.every;
+    const rng = this.rng();
+    ps.forEach((p, i) => {
+      if (!p || !p.alive || p.hidden === 0) return;
+      const top = topSpeed(duelBuild(p.ship).hull), v = dhypot(p.s.vx, p.s.vz);
+      const heard = v > top * RADAR.quiet || p.boosting || p.loud > 0;
+      const masked = this.inDust(p.s.x, p.s.z) || m.smokes.some((k) => dhypot(p.s.x - k.x, p.s.z - k.z) < SMOKE_R) || (duelShip(p.ship).special === 'cloak' && p.specT > 0);
+      const near = ps.some((q, j) => q && j !== i && q.alive && q.team !== p.team && dhypot(q.s.x - p.s.x, q.s.z - p.s.z) < RADAR.range);
+      if (!heard || masked || !near) return;
+      const a = rng.next() * Math.PI * 2, r = rng.next() * RADAR.blur;
+      p.ping = RADAR.fade; p.known = 0;
+      p.lastX = p.s.x + dcos(a) * r; p.lastZ = p.s.z + dsin(a) * r;
+      this.events.push({ type: 'ping', p: i, x: p.lastX, z: p.lastZ });
+    });
+    this.state.rng = rng.state;
   }
 
   /** No rock across the line from a to b (a rock counts a little small, so a ship can peek past its edge). */
@@ -1356,6 +1402,8 @@ export class DuelWorld {
     m.clock = 0;
     m.smokes.length = 0;
     m.webs.length = 0;
+    m.sweep = 0;
+    st.cell = null; st.cellT = DUEL_DROP.first;
     for (let c = 0; c < 2; c++) {
       const i = m.corner[c]!, p = st.players[i];
       if (!p) continue;

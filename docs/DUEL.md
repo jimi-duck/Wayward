@@ -32,6 +32,23 @@ nothing started until two people were in the same room and both had pressed Read
 | 11 | The Duel: one against one in rounds, beside Gate War (step 1 of the player-versus-player plan) | Done; title entry still hidden |
 | 12 | The Duel about flying (plan claude.ai/artifact/DtvUPs1DFxF1WWxyWAdFzE): 1 a big field | Done |
 | 13 | Every ship flies and fights its own way: a special each, handling by army, no roll or quick turn in a Duel | Done |
+| 14 | Cat and mouse: radar contacts, dust clouds, supply drops | Done |
+
+## Step 14: cat and mouse (25 December 2026)
+
+The owner: a radar, and a field that plays as cat and mouse rather than a slog.
+
+- **Radar** (`RADAR`, `DuelWorld.radar`): every 3 s a sweep. The other ship, out of sight but within 520, shows as a
+  rough red contact (up to 30 off) for 2.8 s if it goes faster than 55% of its top speed, boosts or is loud. Its
+  last-known spot moves there, so "Last seen" becomes "Contact" and the bot hunts it (`known`). Slow, in dust, in smoke
+  or cloaked: nothing. Under your bars: "Out of sight · quiet", "Out of sight · loud" or "On their radar".
+- **Dust** (`DUST`, `arena.clouds`): three mirrored pairs of clouds. Inside one you're seen only within 26 and never on
+  radar. They don't block sight lines (smoke does). None near the middle: the closing fence would make them a stalemate.
+- **Supply drops** (`DUEL_DROP`, the Gate War cells): one at a time on the middle line, 25 s in and 30 s after the last;
+  a teal crate on a beam, a diamond on the scope. Taking one is loud.
+- **Bot**: stalks under the radar when closing on a contact, hides in dust when losing, goes for a drop it's nearer to.
+- **Fence** closes from 55 s to 100 s (was 70 to 115). Pilot: median round 103 s, 10% on time, 62% of runs break
+  contact (was 38%), 5 contacts and 2 drops a round, ships 44 to 61%.
 
 ## Step 13: a special for every ship (25 December 2026)
 

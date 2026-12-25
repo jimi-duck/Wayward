@@ -287,7 +287,7 @@ export const MATCH = {
   /** The count before a round, and the round's result after it. */
   countFor: 3, endFor: 4,
   /** The fence closes in from `closeFrom` seconds to `closeBy`, down to `closeTo` of its size, so nobody can stall. */
-  closeFrom: 70, closeBy: 115, closeTo: 0.2,
+  closeFrom: 55, closeBy: 100, closeTo: 0.2,
   /** A round still on at `cap` seconds goes to the pilot with more of their ship left; a tie is a draw. */
   cap: 150,
   /** Every hit in a Duel does this much less than in Gate War: a round lasts long enough to outfly someone. */
@@ -370,6 +370,19 @@ export const BOOST = { speed: 1.6, push: 1.8, drain: 3.5, fill: 7, wait: 1 };
  *  `close`, and as far as `loudRange` for `loud` seconds after it fires (boosting is quiet: a boost that gave you away
  *  made running for rock useless). Unseen, it can't be locked. */
 export const SIGHT = { range: 200, close: 36, loud: 2.5, loudRange: 600 };
+/** A Duel's radar (owner, 25 December: a game of cat and mouse): every `every` seconds it sweeps, and a ship out of
+ *  sight but within `range` shows as a rough contact (`blur` units off) for `fade` seconds if it is going faster than
+ *  `quiet` of its top speed, boosting or loud. Slow and steady, or in dust, it stays off the scope. */
+export const RADAR = { every: 3, range: 520, quiet: 0.55, blur: 30, fade: 2.8 };
+/** Dust clouds in a Duel's field, each mirrored through the middle: x, z, radius. A ship in one is seen only within
+ *  `close`, and never shows on radar. */
+export const DUST = {
+  clouds: [[160, -110, 44], [330, 200, 38], [-60, 240, 36]] as ReadonlyArray<readonly [number, number, number]>,
+  close: 26,
+};
+/** A Duel's supply drop: one at a time, on the middle line (as far from both ends), the first `first` seconds in,
+ *  then `every` seconds after the last was taken or ran out; it waits `life` seconds. Taking one is loud. */
+export const DUEL_DROP = { first: 25, every: 30, life: 25 };
 export const DUEL = {
   /** Seconds dead before the respawn, and of protection after it (no fire, no damage). */
   respawn: 4, protect: 2,
