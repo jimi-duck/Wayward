@@ -1,6 +1,7 @@
 import {
-  AdditiveBlending, BufferAttribute, type BufferGeometry, CircleGeometry, Color, CylinderGeometry, type Material, MeshStandardMaterial, PlaneGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, RingGeometry, Scene, Sprite, SpriteMaterial, type Texture, Vector3, type WebGLRenderer,
+  AdditiveBlending, BufferAttribute, type Object3D, type BufferGeometry, CircleGeometry, Color, CylinderGeometry, type Material, MeshStandardMaterial, PlaneGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, RingGeometry, Scene, Sprite, SpriteMaterial, type Texture, Vector3, type WebGLRenderer,
 } from 'three';
+import { leanGeometry } from './lean';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ARENA, DUEL_FIELD, DUEL_SHIPS, GATE, duelMap, duelShip, SHIP_SLOTS, WARP, type DuelShip, type DuelShipId } from '../content/duel';
 import { spawnAlien, type Alien, type Faction, type Shot } from '../sim/enemies';
@@ -38,7 +39,11 @@ import { WeaponView } from './weapons';
 const factionOf = (d: DuelShip): Faction => d.army;
 const TINT: Record<Faction, RGB> = { gutter: [3, 1.6, 0.5], custody: [1.4, 2, 3], office: [3, 2.4, 0.8], voice: [0.8, 2.6, 1.4], thren: [2.6, 1, 2.6] };
 /** The fence's laser: the Sentinel's amber (refusal), past 1 for the bloom. */
-const FENCE = new Color('#FFAB2E').multiplyScalar(2.2);
+/** The fence's beams: a calm cool blue, dim and kept under the bloom, so the edge reads as a solid barrier and not a neon sign
+ *  (owner 2026-12-25: no fluorescent barriers, blue if anything). */
+const FENCE = new Color('#6F93C4').multiplyScalar(0.7);
+/** The towers' scanner, the same blue a little brighter: the old amber sweep read as a row of warning lamps. */
+const FENCE_EYE = new Color('#7FA3D4').multiplyScalar(0.9);
 /** The Sentinels stand this big against the ships (the Story's are 50 tall), sunk so the fence runs at the ships' height. */
 const SENTINEL_SCALE = 0.42;
 /** The fence's beams: heights above and below the plane the ships fly in. */
@@ -81,7 +86,8 @@ class Fence {
 
   constructor(private readonly rx: number, private readonly rz: number, private readonly count: number) {
     this.proto = sentinelAt('locked');
-    this.proto.setLevel(1, true);
+    // a phone takes the towers' far level (lean geometry, render/lean.ts): they stand at the field's edge, seldom close
+    this.proto.setLevel(leanGeometry() ? 2 : 1, true);
     this.proto.root.updateMatrixWorld(true);
     const parts = new Map<Material, BufferGeometry[]>();
     this.proto.root.traverseVisible((o) => {
@@ -96,16 +102,17 @@ class Fence {
       list.push(g);
       parts.set(m.material, list);
     });
+    const eye = new MeshBasicMaterial({ color: FENCE_EYE, toneMapped: false, fog: false });
     for (const [material, list] of parts) {
       const geo = mergeGeometries(list);
       if (!geo) continue;
-      const batch = new InstancedMesh(geo, material, count);
+      const batch = new InstancedMesh(geo, material === this.proto.scanner.material ? eye : material, count);
       batch.frustumCulled = false;
       this.batches.push(batch);
       this.root.add(batch);
     }
     this.mat = new MeshBasicMaterial({ color: FENCE.clone(), blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false });
-    this.beams = new InstancedMesh(new CylinderGeometry(0.09, 0.09, 1, 5, 1, true), this.mat, count * BEAMS.length);
+    this.beams = new InstancedMesh(new CylinderGeometry(0.13, 0.13, 1, 6, 1, true), this.mat, count * BEAMS.length);
     this.beams.frustumCulled = false;
     this.root.add(this.beams);
     this.place(1);
@@ -152,7 +159,7 @@ class Fence {
   update(dt: number): void {
     this.t += dt;
     // a slow hum in the beams, never a flicker
-    this.mat.color.copy(FENCE).multiplyScalar(0.85 + 0.15 * Math.sin(this.t * 2.2));
+    this.mat.color.copy(FENCE).multiplyScalar(0.9 + 0.1 * Math.sin(this.t * 1.6));
     this.proto.update(dt);
   }
 }
@@ -397,7 +404,7 @@ class DropView {
 class WarpView {
   readonly root = new Group();
   private readonly skin: Mesh;
-  private readonly skinMat = new MeshBasicMaterial({ color: 0x5fd8e0, blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false, side: DoubleSide, opacity: 0.22 });
+  private readonly skinMat = new MeshBasicMaterial({ color: 0x6c9cc8, blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false, side: DoubleSide, opacity: 0.1 });
   private flareT = 0;
   constructor(private readonly w: DuelWarp) {
     laneModel ??= buildLane();
@@ -406,8 +413,8 @@ class WarpView {
     ring.rotation.z = -Math.PI / 2;
     this.skin = new Mesh(new RingGeometry(0.4, WARP.throat * 1.02, 48, 2).rotateY(Math.PI / 2), this.skinMat);
     this.skin.renderOrder = 2;
-    const glow = new Sprite(new SpriteMaterial({ map: glowTexture(), color: 0x5fd8e0, transparent: true, blending: AdditiveBlending, depthWrite: false, opacity: 0.35, fog: false }));
-    glow.scale.setScalar(WARP.throat * 3.2);
+    const glow = new Sprite(new SpriteMaterial({ map: glowTexture(), color: 0x6c9cc8, transparent: true, blending: AdditiveBlending, depthWrite: false, opacity: 0.14, fog: false }));
+    glow.scale.setScalar(WARP.throat * 2.6);
     this.root.add(ring, this.skin, glow);
     this.root.position.set(w.x, 0, w.z);
     this.root.rotation.y = w.face;
@@ -417,7 +424,8 @@ class WarpView {
   update(time: number, dt = 1 / 60): void {
     this.flareT = Math.max(0, this.flareT - dt);
     this.skin.rotation.x = time * 0.8;
-    this.skinMat.opacity = 0.2 + Math.sin(time * 2.2) * 0.05 + this.flareT * 1.2;
+    // a faint shimmer across the throat, enough to show where it is: it flares when a ship goes through
+    this.skinMat.opacity = 0.09 + Math.sin(time * 1.6) * 0.025 + this.flareT * 1.0;
   }
 }
 
@@ -578,7 +586,7 @@ export class DuelView {
         const gx = gateX(e.side);
         this.fx.ring(gx, 0, 0, GATE.throat * 1.4, [1.2, 2.4, 3], 0.6);
         this.fx.light(gx, 2, 0, [1.2, 2.2, 3], 8, 0.5);
-      } else if (e.type === 'fenceHit') this.fx.flash(e.x, 0, e.z, 2.4, [FENCE.r, FENCE.g, FENCE.b], 0.22);
+      } else if (e.type === 'fenceHit') this.fx.flash(e.x, 0, e.z, 2.4, [0.9, 1.25, 1.9], 0.22);
       // a Duel's specials: a flash in the ship's colours, and a sign of what it did
       else if (e.type === 'warp') {
         this.fx.ring(e.x, 0, e.z, WARP.throat * 1.4, [0.8, 2.2, 2.6], 0.5);
@@ -592,6 +600,28 @@ export class DuelView {
         else if (e.kind !== 'cloak') this.fx.flash(e.x, 0.4, e.z, d.r * 1.6, tint, 0.2);
       } else if (e.type === 'webbed') this.fx.ring(e.x, 0, e.z, 4, [1.2, 2.6, 1.4], 0.6);
     }
+  }
+
+  /**
+   * Compile every program this field will use before it is seen, behind the loading cover: hidden things too (a drop,
+   * smoke, a flare), into the buffer the post chain really draws to. Without it the first frames of a round each stall
+   * on a phone while a shader links, which reads as a glitch at the start. Resolves once every link is done.
+   */
+  warm(): Promise<unknown> {
+    const hidden: Object3D[] = [];
+    this.scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+    const r = this.renderer, was = r.getRenderTarget();
+    let compiling: Promise<unknown>;
+    try {
+      r.setRenderTarget(this.post.composer?.inputBuffer ?? null);
+      compiling = r.compileAsync(this.scene, this.rig.camera);
+    } catch (e) {
+      compiling = Promise.reject(e);
+    } finally {
+      r.setRenderTarget(was);
+      for (const o of hidden) o.visible = false;
+    }
+    return compiling;
   }
 
   /** Let go of the GPU's copies: a new duel builds a new view. */

@@ -35,6 +35,24 @@ nothing started until two people were in the same room and both had pressed Read
 | 14 | Cat and mouse: radar contacts, dust clouds, supply drops | Done |
 | 15 | Five battle maps, a new one each match, linked by jump gates | Done |
 
+## Step 17: calm barriers, a loading cover, phones lighter (25 December 2026)
+
+The owner asked for a Duel that looks solid, with no fluorescent barriers ("blue if anything"), and found loading
+glitchy. The fence's beams are a dim steel blue kept under the bloom (`FENCE`), thicker so they read as a barrier, and
+the towers' amber scanners are blue too (`FENCE_EYE`). The jump gates' throat is a faint blue shimmer, not a bright
+teal disc. On a touch screen the square focus ring round a card's first button is gone (the rim still shows it).
+
+Loading: a field is built and its shaders compiled behind a cover ("Getting the field ready", `.du-loading`) before
+anything is drawn; the cover is painted first, so where links block the page waits on it, not on a frozen frame.
+`DuelView.warm` compiles hidden things too (drops, smoke, flares) for the post chain's buffer. Practice waits behind
+the cover; under a Duel's pick card the field is built at once. A lost WebGL context (a phone taking the GPU back) no
+longer leaves the canvas black: the menu opens and the field is built again on restore.
+
+Phones: the Duel now builds lean meshes as the game does (`setLeanGeometry`), and the fence towers take their far
+level there: 2.2M to about 1.2M triangles a frame. `duel/size.ts` draws smaller a step at a time (1 to 0.58 of the
+tier's pixel ratio) when a round's frames average under 50 a second for 2 s, climbs back after 25 s steady but never
+to a size it found slow, and keeps the step for the next visit. No real phone measured.
+
 ## Step 16: smoother frames, less health (25 December 2026)
 
 The owner found bot matches laggy and fights too long. Timing a bot match showed the simulation and the bot cost under
