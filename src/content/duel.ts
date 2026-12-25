@@ -269,7 +269,7 @@ export const MATCH = {
   /** A round still on at `cap` seconds goes to the pilot with more of their ship left; a tie is a draw. */
   cap: 180,
   /** Every hit in a Duel does this much less than in Gate War: a round lasts long enough to outfly someone. */
-  armour: 3,
+  armour: 2,
 };
 /** In a Duel, the share of a hit each ship takes, on top of `MATCH.armour`. Gate War's ladders make the third ship of
  *  each army the strongest on purpose; in a Duel anyone may pick any ship, so the strong take more and the light take
@@ -343,8 +343,9 @@ export const GATE = {
 export const BOOST = { speed: 1.6, push: 1.8, drain: 3.5, fill: 7, wait: 1 };
 
 /** A Duel's sight (world.ts `sight`): the other ship is seen inside `range` with no rock between, always inside
- *  `close`, and as far as `loudRange` for `loud` seconds after it fires or boosts. Unseen, it can't be locked. */
-export const SIGHT = { range: 300, close: 50, loud: 2.5, loudRange: 700 };
+ *  `close`, and as far as `loudRange` for `loud` seconds after it fires (boosting is quiet: a boost that gave you away
+ *  made running for rock useless). Unseen, it can't be locked. */
+export const SIGHT = { range: 220, close: 40, loud: 2.5, loudRange: 600 };
 export const DUEL = {
   /** Seconds dead before the respawn, and of protection after it (no fire, no damage). */
   respawn: 4, protect: 2,

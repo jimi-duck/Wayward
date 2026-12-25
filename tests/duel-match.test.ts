@@ -287,7 +287,7 @@ describe('the Duel online', () => {
     const ships: DuelShipId[] = ['c_patrol', 'g_striker'];
     const a = new Rollback(31, ships, 0, room.send(0), { fill: 1, mode: 'duel' });
     const b = new Rollback(31, ships, 1, room.send(1), { fill: 1, mode: 'duel' });
-    const N = steps(150);
+    const N = steps(240);
     for (let t = 0; a.confirmed < N || b.confirmed < N; t++) {
       room.deliver(0, a); room.deliver(1, b);
       if (a.frame < N) a.tick(pilot(0, a.world)); else a.flush();
