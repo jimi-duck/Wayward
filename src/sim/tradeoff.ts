@@ -1,7 +1,7 @@
 import { WEB } from '../content/web';
 import { blockOf, cost, type BayCtx } from './bay';
 import { felt, upgradeFigures, type Fig, type Levels } from './build';
-import { budgets, overRatings, weightFuel, WEIGHT_FUEL } from './budgets';
+import { budgets, overloaded, weightFuel, WEIGHT_FUEL } from './budgets';
 
 // ── the whole trade, before the button ────────────────────────────────────
 // What buying one more level of a part does, in one place: what it gains, what
@@ -30,7 +30,7 @@ export interface Tradeoff {
   /** Cyrite of jump fluid each jump costs more (or less) after this level; 0 in the Arcade, and held at `WEIGHT_FUEL.max`. */
   jumpFluid: number;
   /** The ratings this level runs past (or deeper past). */
-  overBudget: { mass: boolean; heat: boolean; power: boolean };
+  overBudget: boolean;
   /** Cyrite, as the button says. */
   price: number;
 }
@@ -46,15 +46,14 @@ export function tradeoff(levels: Levels, id: string, arcade: boolean): Tradeoff 
   const figs = upgradeFigures(levels, id, arcade).filter((f) => !f.minor);
   const gains: TradeEntry[] = [], handling: TradeEntry[] = [], cooldown: TradeEntry[] = [];
   for (const f of figs) {
-    if (f.label.endsWith(' room')) continue; // the balance parts' room is the bars' business
+    if (f.label === 'Load rating') continue; // the Reactor's room is the gauge's business
     (HANDLING.has(f.label) ? handling : COOLDOWN.has(f.label) ? cooldown : gains).push(entry(f));
   }
-  const was = budgets(levels), now = budgets(next), over0 = overRatings(levels), over1 = overRatings(next);
-  const over = (k: 'mass' | 'heat' | 'power') => over1[k] && (!over0[k] || now.use[k] > was.use[k]);
+  const was = budgets(levels), now = budgets(next), over0 = overloaded(levels), over1 = overloaded(next);
   return {
     gains, handling, cooldown,
     jumpFluid: arcade ? 0 : Math.min(WEIGHT_FUEL.max, weightFuel(next)) - weightFuel(levels),
-    overBudget: { mass: over('mass'), heat: over('heat'), power: over('power') },
+    overBudget: over1 && (!over0 || now.use.load > was.use.load),
     price: cost(id, lv + 1, arcade, levels),
   };
 }

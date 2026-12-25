@@ -7,14 +7,10 @@ import { newJourney, options, plot, sortieDef } from '../src/sim/journey';
 import { stockLevels } from '../src/sim/bay';
 
 /** A build run over the mass rating (the bay does not stop the weight). */
+/** A build run past its Load rating: 29 of 24. */
 function heavy(): Record<string, number> {
-  const levels = stockLevels();
-  for (const n of WEB) {
-    if ((n.draw.mass ?? 0) <= 0) continue;
-    levels[n.id] = 1;
-    const { use, cap } = budgets(levels);
-    if (use.mass > cap.mass + 1) break;
-  }
+  const levels = { ...stockLevels(), mk_guns: 5, mk_ordnance: 5, mk_defence: 5, mk_rig: 5, ph_lance: 1 };
+  expect(budgets(levels).use.load).toBeGreaterThan(budgets(levels).cap.load + 1);
   return levels;
 }
 
@@ -60,7 +56,7 @@ describe('a ship that is short or heavy', () => {
     expect(o.fuel).toBe(o.route.cyrite + extra);
     plot(j, o.to.id);
     const w = new World(5, { mode: 'breakout', sortie: sortieDef(j), carry: j.carry });
-    expect(w.warnings).toContain('heavy');
+    expect(w.warnings).toContain('overloaded');
     expect(w.jumpCost).toBe(sortieDef(j).jumpCost + extra);
   });
 

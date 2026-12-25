@@ -17,7 +17,7 @@ export function voiceId(c: VoiceCtx): VoiceId {
   const modified = sum(c.bay.levels) > sum(stockLevels());
   const next = cheapest(c.bay);
   const holds: Record<VoiceId, boolean> = {
-    overweight: use.mass > cap.mass,
+    overweight: use.load > cap.load,
     maintenance: worn(c.plates, c.maxPlates),
     unauthorised: modified,
     refit: !!next && c.bay.krail >= next.cost,

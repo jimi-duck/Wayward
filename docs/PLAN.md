@@ -14,7 +14,7 @@ the controls card and a short training run. The Arcade, the endless run the
 game grew from, stays as a mode. Three survival modes (Drifter, Prospector,
 Raider) change what the game is about. Cyrite is what you find and the money;
 a jump burns nothing since 28 November 2026, and the Thren follow the Cyrite aboard
-([ECONOMY.md](ECONOMY.md)). The journey save is at version 30 (v30, 18 December 2026: Cyrite left in the old tank goes back to the purse; `VERSION` in `sim/journey.ts`;
+([ECONOMY.md](ECONOMY.md)). The journey save is at version 31 (v31, 25 December 2026: the old parts become six Marks and their mods; `VERSION` in `sim/journey.ts`;
 `tests/docs.test.ts` keeps this line in step). All game sound
 is off.
 
@@ -43,7 +43,7 @@ is off.
 | Dev The review world | Done: `?dev` ([REVIEW.md](REVIEW.md)) |
 | V Visual overhaul | Done: one look table (`render/look.ts`), designed hulls with a faction layer, rock, Cyrite, gate and port. A device look is pending |
 | Eco The Story economy | Done, first guesses: one purse, jump fluid, supplies, the work bay ([ECONOMY.md](ECONOMY.md)). A device look is pending |
-| Up Story upgrades | Built, first guesses: endless ladders, balance parts that never run out, prices that climb with every part, hulls and jobs scaled by depth ([ECONOMY.md](ECONOMY.md)). Rework started 24 December 2026 (plan: claude.ai/artifact/QCeTemez3hkAnDzveiFUwt): fewer, bolder parts in six systems. Step 1 done: `pilot:upgrades` flies the road with its hubs, baseline in [BALANCE-UPGRADES.md](BALANCE-UPGRADES.md) |
+| Up Story upgrades | Built, first guesses: endless ladders, balance parts that never run out, prices that climb with every part, hulls and jobs scaled by depth ([ECONOMY.md](ECONOMY.md)). Rework started 24 December 2026 (plan: claude.ai/artifact/QCeTemez3hkAnDzveiFUwt): fewer, bolder parts in six systems. Step 1 done: `pilot:upgrades` flies the road with its hubs, baseline in [BALANCE-UPGRADES.md](BALANCE-UPGRADES.md). Step 2: the Foundry Berth, a work bay at Hollowforge. Step 3 (25 December 2026, save v31): six systems of Marks with a mod at Mk II and Mk IV, pairings, one Load rating ([DESIGN.md](DESIGN.md)); the pilot reads about as before (wide 2/3, torpedo 3/3, none 0/3 to the Threshold). Next: the bay rebuilt, mods that change play, parts on the hull, a balance pass |
 | Mis Missions | Done: seven goal kinds, 32 jobs, on a timetable so every region has them ([MISSIONS.md](MISSIONS.md)) |
 | Onb Onboarding | Done: a short lesson on every new Story journey, once in the Arcade (roll, shoot, refit); the first Story dock teaches supplies and a first upgrade (12 December 2026) ([ONBOARDING.md](ONBOARDING.md)) |
 | H The HUD | Done, pending a device look: a quieter, contextual HUD ([HUD.md](HUD.md)) |

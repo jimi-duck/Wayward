@@ -10,7 +10,7 @@ import { blockOf, cost, stockLevels, type BayCtx } from '../src/sim/bay';
 import { computeStats } from '../src/sim/build';
 import { CARD_BY_ID as CARDS_BY_ID, choiceView, sensors, yourStrength, type Ctx } from '../src/sim/comms';
 import { ECHO_DELAY, endSortie, newJourney, VERSION } from '../src/sim/journey';
-import { discounted, effects, hasFitted, mainSystem, systemMarks } from '../src/sim/modules';
+import { discounted, effects, hasFitted, mainSystem, RETIRED, systemMarks } from '../src/sim/modules';
 import { newRun } from '../src/sim/run';
 import { World } from '../src/sim/world';
 import { migrate } from '../src/meta/save';
@@ -40,41 +40,41 @@ function docked(cyrite = 100): World {
 }
 
 describe('the ship’s systems', () => {
-  it('lists modules for all four systems, each a Story node of the bay\'s web fitted at the yard', () => {
-    for (const s of SHIP_SYSTEMS) expect(MODULES.filter((m) => m.system === s).length).toBeGreaterThanOrEqual(3);
+  it('sells the signals and contacts kit at the yard, and stands a Mark in for each retired guns and rig module', () => {
     const ups = new Set(UPGRADES.map((u) => u.id));
     expect(new Set(MODULES.map((m) => m.id)).size).toBe(MODULES.length);
     for (const m of MODULES) {
       expect(ups.has(m.id)).toBe(false);
-      expect(NODE[m.id], m.id).toMatchObject({ story: true });
       for (const id of m.counts ?? []) expect(ups.has(id)).toBe(true);
+      if (m.system === 'signals' || m.system === 'contacts') expect(NODE[m.id], m.id).toMatchObject({ story: true });
+      else {
+        expect(NODE[m.id], m.id).toBeUndefined();
+        expect(ups.has(RETIRED[m.id]![0]), m.id).toBe(true);
+      }
     }
   });
 
   it('prices the yard\'s work in Cyrite, only at a port, and only in the Story mode', () => {
     const story = (x: Partial<BayCtx> = {}): BayCtx => ({ levels: stockLevels(), unlocked: new Set(), techs: new Set(), arcade: false, krail: 1000, ...x });
-    expect(blockOf('md_racks', story())).toBe('yard');
-    expect(blockOf('md_racks', story({ docked: true }))).toBeNull();
-    expect(blockOf('md_racks', story({ docked: true, krail: 1 }))).toBe('krail');
-    expect(blockOf('md_racks', { ...story({ docked: true }), arcade: true })).toBe('mode');
-    expect(cost('md_racks', 2, false)).toBeGreaterThan(cost('md_racks', 1, false));
-    // a module that changes no stat and has a written top ends there; the racks, the dock friends and the like
-    expect(blockOf('md_racks', story({ docked: true, levels: { ...stockLevels(), md_racks: 3 } }))).toBe('full');
-    // the frame is yard work in the Story mode, never in the arcade
-    expect(blockOf('hl_frame', story())).toBe('yard');
-    expect(blockOf('hl_frame', { ...story(), arcade: true })).toBeNull();
+    expect(blockOf('md_baffles', story())).toBe('yard');
+    expect(blockOf('md_baffles', story({ docked: true }))).toBeNull();
+    expect(blockOf('md_baffles', story({ docked: true, krail: 1 }))).toBe('krail');
+    expect(blockOf('md_baffles', { ...story({ docked: true }), arcade: true })).toBe('mode');
+    expect(cost('md_baffles', 2, false)).toBeGreaterThan(cost('md_baffles', 1, false));
+    // a module that changes no stat and has a written top ends there; the baffles, the dock friends and the like
+    expect(blockOf('md_baffles', story({ docked: true, levels: { ...stockLevels(), md_baffles: 2 } }))).toBe('full');
+    // a Mark is yard work in the Story mode, never in the arcade
+    expect(blockOf('mk_guns', story())).toBe('yard');
+    expect(blockOf('mk_guns', { ...story(), arcade: true })).toBeNull();
     // every Story install is work-bay work: at sea nothing fits, docked the core's early levels do
     expect(blockOf('rx_core', story({ levels: { ...stockLevels(), rx_core: 1 } }))).toBe('yard');
     expect(blockOf('rx_core', story({ docked: true, levels: { ...stockLevels(), rx_core: 1 } }))).toBeNull();
   });
 
   it('changes the stat block, the hold, the heat, the prices and what the comms open', () => {
-    const base = computeStats({});
-    const guns = computeStats({ md_hardpoints: 2, md_plate: 1 });
-    expect(guns.dmgAll).toBeCloseTo(base.dmgAll * 1.21);
-    expect(guns.maxPlates).toBe(base.maxPlates + 1);
-    const e = effects({ md_racks: 2, md_baffles: 2, md_ledger: 1, md_spoofer: 1, md_jammer: 1, md_shop: 1 });
-    expect(e.hold).toBe(8);
+    // the retired modules' work comes with the Marks: hold with the ore rig, a cheaper patch with heavy plating
+    const e = effects({ mk_rig: 2, md_baffles: 2, md_ledger: 1, md_spoofer: 1, md_jammer: 1, mk_hull: 3 });
+    expect(e.hold).toBe(4);
     expect(e.heat).toBeCloseTo(0.875 ** 2);
     expect(e.patch).toBe(1);
     expect(e.flags).toEqual(['codes']);
@@ -90,26 +90,29 @@ describe('the ship’s systems', () => {
     expect(choiceView(jam, relay, ctx(), 0).needs[0]).toContain('Jammer');
     expect(choiceView(jam, relay, ctx({ levels: { md_jammer: 1 } }), 0).ok).toBe(true);
     expect(sensors({ md_array: 1 })).toBeCloseTo(sensors({}) + 0.15);
-    expect(yourStrength({ md_hardpoints: 2 }, 3)).toBeGreaterThan(yourStrength({}, 3));
+    expect(yourStrength({ mk_guns: 4 }, 3)).toBeGreaterThan(yourStrength({}, 3));
+    // a retired module a card asks for is met by the Mark that stands in for it
+    expect(hasFitted({ mk_guns: 1 }, 'md_hardpoints')).toBe(false);
+    expect(hasFitted({ mk_guns: 2 }, 'md_hardpoints')).toBe(true);
   });
 
   it('names the system a ship is built on', () => {
     expect(mainSystem({})).toBeNull();
-    expect(mainSystem({ md_racks: 2, md_baffles: 1 })).toBe('rig');
-    expect(mainSystem({ md_racks: 1, md_baffles: 1 })).toBeNull();
-    expect(systemMarks({ md_racks: 2, md_shop: 1, md_names: 1 })).toEqual({ guns: 0, rig: 3, signals: 0, contacts: 1 });
+    expect(mainSystem({ mk_rig: 4, md_baffles: 1 })).toBe('rig');
+    expect(mainSystem({ mk_rig: 2, md_baffles: 1 })).toBeNull();
+    expect(systemMarks({ mk_rig: 2, mk_hull: 4, md_names: 1, mk_guns: 3, mk_ordnance: 2 })).toEqual({ guns: 2, rig: 3, signals: 0, contacts: 1 });
   });
 });
 
 describe('the yard', () => {
   it('fits a module in the bay at a port, paid from the one purse, and not at sea', () => {
-    const w = docked(100);
+    const w = docked(200);
     expect(w.phase).toBe('dock');
     expect(w.openBay()).toBe(true);
-    expect(w.install('md_racks')).toBeNull();
-    expect(w.levels.md_racks).toBe(1);
-    expect(w.cyrite).toBe(100 - cost('md_racks', 1, false, stockLevels()));
-    expect(w.supplyMax).toBe(SUPPLIES_MAX + 4);
+    expect(w.install('mk_rig')).toBeNull();
+    expect(w.levels.mk_rig).toBe(1);
+    expect(w.cyrite).toBe(200 - cost('mk_rig', 1, false, stockLevels()));
+    expect(w.supplyMax).toBe(SUPPLIES_MAX + 2);
     // the spoofer comes after the baffles on the web
     expect(w.install('md_spoofer')).toBe('path');
     expect(w.install('md_baffles')).toBeNull();
@@ -117,7 +120,7 @@ describe('the yard', () => {
     expect(w.flags.has('codes')).toBe(true);
     // out of chits: one purse, so the whole price is short
     w.chits = 10;
-    expect(w.install('md_plate')).toBe('krail');
+    expect(w.install('mk_hull')).toBe('krail');
     w.closeBay();
     expect(w.phase).toBe('dock');
     w.undock();
@@ -126,12 +129,12 @@ describe('the yard', () => {
     // at sea the Story bay stays shut: upgrades are a work bay's job
     expect(w.bayClosed()).toBe('away');
     expect(w.openBay()).toBe(false);
-    expect(w.carry().levels).toMatchObject({ md_racks: 1, md_spoofer: 1 });
+    expect(w.carry().levels).toMatchObject({ mk_rig: 1, md_spoofer: 1 });
   });
 
-  it('brings the modules aboard in the next system: racks, flags, a cheaper patch, a cheaper port', () => {
+  it('brings the parts aboard in the next system: hold, flags, a cheaper patch, a cheaper port', () => {
     const j = newJourney(3);
-    const w = new World(5, { mode: 'breakout', carry: { ...j.carry, levels: { md_racks: 1, md_names: 1, md_shop: 1, md_ledger: 1 } } });
+    const w = new World(5, { mode: 'breakout', carry: { ...j.carry, levels: { mk_rig: 2, md_names: 1, mk_hull: 3, md_ledger: 1 } } });
     expect(w.supplyMax).toBe(SUPPLIES_MAX + 4);
     expect(w.flags.has('gutter_friend')).toBe(true);
     expect(w.patchCost).toBe(PATCH_COST - 1);
@@ -190,8 +193,10 @@ describe('what each system opens', () => {
     ] as const) {
       const shut = view(card, choice, {});
       expect(shut.ok, `${card}.${choice}`).toBe(false);
-      expect(shut.needs.join(' '), `${card}.${choice}`).toContain(MODULE_BY_ID[id]!.name);
-      expect(view(card, choice, { [id]: 1 }).ok, `${card}.${choice}`).toBe(true);
+      // a retired module is asked for by the Mark that stands in for it, and met by it
+      const r = RETIRED[id];
+      expect(shut.needs.join(' '), `${card}.${choice}`).toContain(r ? UPGRADES.find((u) => u.id === r[0])!.name : MODULE_BY_ID[id]!.name);
+      expect(view(card, choice, r ? { [r[0]]: r[1] } : { [id]: 1 }).ok, `${card}.${choice}`).toBe(true);
     }
   });
 });

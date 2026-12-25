@@ -343,7 +343,8 @@ describe('the journey', () => {
     expect(back.carry.cyrite).toBe(17 + Math.round(9 / 5));
     expect(back.carry.fuel).toBe(0);
     expect('krail' in back.carry).toBe(false);
-    expect(back.carry.levels).toEqual({ tp_bay: 1, ph_emitters: 2 });
+    // and the parts rework (save v31) makes two laser levels the first Mark of the guns
+    expect(back.carry.levels).toEqual({ tp_bay: 1, mk_guns: 1 });
     expect('xp' in back.carry).toBe(false);
     expect(back.chart.routes.every((r) => typeof r.cyrite === 'number')).toBe(true);
     expect(back.chart.systems.every((s) => typeof s.cyrite === 'number' && (!s.port || typeof s.port.prices.cyrite === 'number'))).toBe(true);

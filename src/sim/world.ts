@@ -1,3 +1,4 @@
+import { UPGRADES } from '../content/upgrades';
 import { DEFAULT_SURVIVAL, SURVIVAL, type Survival, type SurvivalId } from '../content/survival';
 import type { Hull } from '../content/hulls';
 import type { InputFrame } from '../input/types';
@@ -109,7 +110,7 @@ import {
 import { SCRAP_PRICE, type Prices } from '../content/systems';
 import { ARCADE_PRICE } from '../content/web';
 import { blockOf, install as bayInstall, quickPicks, stockLevels, type BayCtx, type Block } from './bay';
-import { feelBudgets, overRatings, weightFuel } from './budgets';
+import { feelBudgets, overloaded, weightFuel } from './budgets';
 import { PressureWatch } from './pressure';
 import { guideTarget } from './guide';
 import { arrived, autoControls, handsOn, newAutoMemo, type AutoGoal } from './autopilot';
@@ -792,16 +793,13 @@ export class World implements EncounterHost {
   thin = false;
 
   /** What is wrong with the ship, in the order it matters: for the HUD's quiet line. */
-  get warnings(): Array<'empty' | 'low' | 'heavy' | 'hot' | 'strained'> {
-    const out: Array<'empty' | 'low' | 'heavy' | 'hot' | 'strained'> = [];
+  get warnings(): Array<'empty' | 'low' | 'overloaded'> {
+    const out: Array<'empty' | 'low' | 'overloaded'> = [];
     if (this.bk) {
       if (this.supplies <= 0) out.push('empty');
       else if (this.supplies <= LOW_SUPPLIES) out.push('low');
     }
-    const over = overRatings(this.levels);
-    if (over.mass) out.push('heavy');
-    if (over.heat) out.push('hot');
-    if (over.power) out.push('strained');
+    if (overloaded(this.levels)) out.push('overloaded');
     return out;
   }
 
@@ -4659,6 +4657,9 @@ export class World implements EncounterHost {
     this.dropItem(this.cell('wreck'), b.x, b.z);
     const fresh = !this.techs.has(b.faction);
     this.techs.add(b.faction);
+    // what the wreck gives up goes straight on the ship: salvaged tech is never bought (content/parts.ts)
+    const tech = fresh ? UPGRADES.find((u) => u.tech === b.faction && !(this.levels[u.id] ?? 0)) : undefined;
+    if (tech) { this.levels = { ...this.levels, [tech.id]: 1 }; this.refreshStats(); this.fitAboard(); }
     this.events.push({ type: 'salvage', faction: b.faction, tech: fresh });
     // the wing breaks off when its flagship goes
     for (const al of this.aliens) if (al.escort) { al.fleeing = true; al.mode = 'leave'; al.vx = (al.x - b.x) * 2; al.vz = (al.z - b.z) * 2; }

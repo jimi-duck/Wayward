@@ -9,7 +9,8 @@ import type { SystemKind } from '../content/systems';
 import { MODULE_BY_ID } from '../content/modules';
 import { UPGRADES } from '../content/upgrades';
 import type { Levels } from './build';
-import { countedBy, effects, hasFitted, systemMarks } from './modules';
+import { countedBy, effects, hasFitted, RETIRED, systemMarks } from './modules';
+import { roman } from '../content/parts';
 import type { Face } from './captains';
 import { ALIEN_TYPES, VARIANTS, type Faction } from './enemies';
 import { atLeast, type CaptainCall } from './notice';
@@ -538,7 +539,12 @@ const shipsWords = (def: CardDef) => {
   return s.map((x) => `${x.n > 1 ? `${x.n} × ` : ''}${VARIANTS[x.variant]?.label ?? x.variant}`).join(' · ');
 };
 
-const upgradeName = (id: string) => UPGRADES.find((u) => u.id === id)?.name ?? MODULE_BY_ID[id]?.name ?? id;
+const upgradeName = (id: string) => {
+  // a retired yard module is asked for by the Mark that stands in for it now
+  const r = RETIRED[id];
+  if (r) return `${UPGRADES.find((u) => u.id === r[0])!.name} Mk ${roman(r[1])}`;
+  return UPGRADES.find((u) => u.id === id)?.name ?? MODULE_BY_ID[id]?.name ?? id;
+};
 const STANDING_WORDS: Record<Standing, string> = {
   custody: 'the Custody', gutter: 'the Gutter', frontier: 'Frontier Supply', guild: 'the Dust Traders', kellern: 'Kellern Mining', miners: 'the miners',
 };

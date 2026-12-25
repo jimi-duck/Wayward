@@ -53,6 +53,10 @@ export function effects(levels: Levels): Effects {
     e.flags.push(...(m.flags ?? []));
     e.counts.push(...(m.counts ?? []));
   });
+  // what the retired rig modules did now comes with the Marks: racks with the ore rig, the shop with heavy plating
+  const rig = levels.mk_rig ?? 0, hull = levels.mk_hull ?? 0;
+  e.hold += 2 * Math.min(rig, 5);
+  if (hull >= 3) e.patch += 1;
   return e;
 }
 
@@ -64,9 +68,20 @@ export function applyModules(s: Stats, levels: Levels): void {
   }
 }
 
-/** Is this upgrade id fitted, or does a fitted module count as it? */
+/**
+ * The yard modules retired on 25 December 2026, and the Mark that stands in for each: cards, jobs and
+ * endings still ask for them by name (content/parts.ts).
+ */
+export const RETIRED: Readonly<Record<string, readonly [mark: string, at: number]>> = {
+  md_hardpoints: ['mk_guns', 2], md_gunnery: ['mk_guns', 3], md_plate: ['mk_hull', 1], md_shop: ['mk_hull', 3],
+  md_projector: ['mk_defence', 2], md_capacitor: ['mk_defence', 3], md_racks: ['mk_rig', 1], md_tractor: ['mk_rig', 2],
+};
+
+/** Is this upgrade id fitted, or does a fitted module or Mark count as it? */
 export function hasFitted(levels: Levels, id: string): boolean {
   if ((levels[id] ?? 0) > 0) return true;
+  const r = RETIRED[id];
+  if (r && (levels[r[0]] ?? 0) >= r[1]) return true;
   let yes = false;
   each(levels, (m) => { if (m.counts?.includes(id)) yes = true; });
   return yes;
@@ -87,6 +102,9 @@ export function discounted(p: Prices, levels: Levels): Prices {
 export function systemMarks(levels: Levels): Marks {
   const k = noMarks();
   each(levels, (m, mk) => { k[m.system] += mk; });
+  // guns and the rig are Marks now: half the levels of the weapons, and of the rig and hull, count
+  k.guns += Math.floor(((levels.mk_guns ?? 0) + (levels.mk_ordnance ?? 0)) / 2);
+  k.rig += Math.floor(((levels.mk_rig ?? 0) + (levels.mk_hull ?? 0)) / 2);
   return k;
 }
 

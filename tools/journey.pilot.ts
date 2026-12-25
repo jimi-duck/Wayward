@@ -61,7 +61,7 @@ function flyJourney(seed: number, strat: Strategy, policy: Policy): JourneyRun {
       const was = j.dest, r = replot(j, planRoute(j, w.carry()));
       if (r && j.dest !== was) { w.replot(r.dest, r.jumpCost); out.replots++; }
     };
-    out.stock.push({ chits: w.chits, supplies: w.supplies, thin: w.supplies <= 0, heavy: w.warnings.includes('heavy') });
+    out.stock.push({ chits: w.chits, supplies: w.supplies, thin: w.supplies <= 0, heavy: w.warnings.includes('overloaded') });
     const res = flyWorld(w, seed * 31 + n, strat, { maxTime: 1200, breakout: true, policy, onDock });
     out.combat += res.combat;
     out.rest.push({ kind: def.kind, quiet: !!def.quiet, time: w.runTime, calm: res.longestCalm, contacts: res.contacts, combat: res.combat });

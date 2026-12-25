@@ -22,19 +22,16 @@ export const STAMP: Record<Origin, string> = {
 
 /** Module id to where it came from. Anything not here has no stamp. */
 export const ORIGIN: Readonly<Record<string, Origin>> = Object.freeze({
-  // the hull: a frame that has been replaced, plates from other ships, a cutting head that has been welded back
-  hl_frame: 'repaired', df_armour: 'salvaged', cl_ram: 'repaired', df_repair: 'field', df_control: 'oem', cl_juggernaut: 'aftermarket',
+  // the hull: plates from other ships, a cutting head that has been welded back, a reactor rebuilt
+  mk_hull: 'salvaged', cl_ram: 'repaired', df_repair: 'field', df_control: 'oem', cl_juggernaut: 'aftermarket', rx_core: 'repaired',
   // guns and ordnance: the stock fit, and what was bolted on beside it
-  ph_emitters: 'oem', ph_lance: 'field', ph_cone: 'field', tp_bay: 'oem', mn_layer: 'salvaged',
+  mk_guns: 'oem', ph_lance: 'field', ph_cone: 'field', tp_bay: 'oem', mn_layer: 'salvaged',
   // the drive: pods that are not the pods she left the yard with
-  mo_thrusters: 'oem', mo_jets: 'nonoem', mo_afterburner: 'nonoem', pl_vent: 'field',
-  // defence and utility
-  df_shield: 'oem', cl_arc: 'unknown', ut_tractor: 'oem', ut_scanner: 'aftermarket',
-  // the core
-  rx_core: 'repaired',
-  // salvaged tech, and the yard's quiet kit
-  tech_gutter: 'salvaged', tech_custody: 'property', tech_office: 'property', tech_thren: 'unknown', tech_voice: 'unknown',
-  md_plate: 'salvaged', md_ghost: 'unknown',
+  mk_drive: 'nonoem', mo_afterburner: 'nonoem', pl_vent: 'field',
+  // defence and the rig
+  mk_defence: 'oem', cl_arc: 'unknown', mk_rig: 'oem', ut_scanner: 'aftermarket',
+  // the yard's quiet kit
+  md_ghost: 'unknown',
 });
 
 /** The ship's own answer to a fit, shown in the voice line for a moment. */

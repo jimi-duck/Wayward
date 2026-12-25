@@ -80,14 +80,8 @@ describe('the next jump', () => {
 
   it('asks jump fluid with the weight surcharge, not the lane’s base', () => {
     const j = arrived();
-    // a build run over the frame's mass rating
-    const levels = stockLevels();
-    for (const n of WEB) {
-      if ((n.draw.mass ?? 0) <= 0) continue;
-      levels[n.id] = 1;
-      const { use, cap } = budgets(levels);
-      if (use.mass > cap.mass + 1) break;
-    }
+    // a build run over its Load rating
+    const levels = { ...stockLevels(), mk_guns: 5, mk_ordnance: 5, mk_defence: 5, mk_rig: 5, ph_lance: 1 };
     j.carry.levels = levels;
     const extra = weightFuel(levels);
     expect(extra).toBeGreaterThan(0);

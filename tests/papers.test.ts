@@ -25,7 +25,7 @@ describe('the ship’s papers', () => {
 
   it('tells a stock ship from a modified one', () => {
     expect(papersOf(stockLevels()).modified).toBe(false);
-    expect(papersOf({ ...stockLevels(), ph_emitters: 1 }).modified).toBe(true);
+    expect(papersOf({ ...stockLevels(), mk_guns: 1 }).modified).toBe(true);
   });
 });
 
