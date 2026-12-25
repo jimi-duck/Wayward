@@ -63,6 +63,8 @@ const DUST: RGB = [1.1, 0.95, 0.85];
 const VIOLET: RGB = [2.2, 0.9, 3.6];
 const AMBER: RGB = [3.8, 2.2, 0.5];
 const SHIELD: RGB = [0.8, 1.6, 3.6];
+/** The player's own colour (brand v1.1): a muted steel blue, brightened for the bloom. */
+const STEEL: RGB = [1.1, 1.5, 2.3];
 const BOLT: RGB = [2.6, 3.2, 4.6];
 
 const rgb = (faction: string): RGB => {
@@ -507,6 +509,17 @@ export class Sector {
     });
   }
 
+  /** The decoy drone: a steel-blue beacon that blinks where the roll began, so the eye sees what the guns are chasing. */
+  private decoyT = 0;
+  private decoyBlink(world: World, dt: number): void {
+    const d = world.decoy;
+    if (!d) { this.decoyT = 0; return; }
+    if ((this.decoyT -= dt) > 0) return;
+    this.decoyT = 0.4;
+    this.fx.flash(d.x, 0.3, d.z, 2.2, STEEL, 0.18);
+    this.fx.ring(d.x, 0.15, d.z, 3, STEEL, 0.35);
+  }
+
   /** The opening's torpedo in flight: a hot tail of sparks and a thin smoke line behind it, and a glow at the head. */
   private missileTrail(world: World): void {
     for (const m of world.shots) {
@@ -646,6 +659,10 @@ export class Sector {
           this.fx.flash(e.x, 0.3, e.z, 4, SHIELD, 0.2);
           this.fx.burst(e.x, 0.3, e.z, 26, SHIELD, 12, 0.3, 0.5);
           this.rig.shake(0.35);
+          break;
+        case 'decoy':
+          this.fx.flash(e.x, 0.3, e.z, 4, STEEL, 0.25);
+          this.fx.ring(e.x, 0.15, e.z, 7, STEEL, 0.5);
           break;
         case 'damageControl':
           this.fx.ring(e.x, 0.2, e.z, 10, AMBER, 0.6);
@@ -1025,6 +1042,7 @@ export class Sector {
     this.enemies.watcher = world.patience;
     this.enemies.update(world.aliens, world.review ? world.review.bosses : world.command.boss ? [world.command.boss] : [], world.shots, world.webs, alpha, dt);
     this.missileTrail(world);
+    this.decoyBlink(world, dt);
     this.fx.drawStreaks(this.streaks);
     this.streaks.end();
     this.pickups.update(world.pickups, alpha, dt, this.fx);
