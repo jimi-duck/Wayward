@@ -1,6 +1,6 @@
 # Duel
 
-Two modes, both online (`?duel`; the title entry is still hidden). **The Duel** (see "Step 11"): one against one, in
+Two modes, both online (`?duel`; the title reaches the Duel through Online, docs/ONLINE.md; Gate War has no title entry). **The Duel** (see "Step 11"): one against one, in
 rounds, first to three, on a small mirrored field. **Gate War** (the rest of this page): battles of up to eight pilots, four a side, fenced by sentinels. Anyone creates a battle, picks
 the bots (off, or two to four a side) and how strong the gates are (short, standard, long), and it shows on everyone's list and can be
 shared as a link (see "Step 6"). Each army defends its own jump gate at one end of a long lane and has lives (see
@@ -33,6 +33,33 @@ nothing started until two people were in the same room and both had pressed Read
 | 12 | The Duel about flying (plan claude.ai/artifact/DtvUPs1DFxF1WWxyWAdFzE): 1 a big field | Done |
 | 13 | Every ship flies and fights its own way: a special each, handling by army, no roll or quick turn in a Duel | Done |
 | 14 | Cat and mouse: radar contacts, dust clouds, supply drops | Done |
+| 15 | Five battle maps, a new one each match, linked by jump gates | Done |
+
+## Step 15: battle maps and jump gates (25 December 2026)
+
+The owner: every battle map a little different, jump gates linking two places, fun like a kart battle mode but with
+real play. Maps are rows in `DUEL_MAPS` (`content/duel.ts`), laid out by `makeField(seed, map)`; everything is placed
+with its twin through the middle.
+
+| Map | What's special | Gates |
+|---|---|---|
+| The Belt | A rock belt across the middle with three ways through | One pair, corner to corner |
+| Twin Fields | A wall splits it east and west, one narrow pass in the middle; the radar hears through rock | Two pairs across the wall |
+| The Hollow | A ring of rock round a quiet middle where every drop lands, open north and south | Two pairs that drop you inside |
+| Open Sky | Wide and nearly empty, more dust: speed and the radar decide it | Two pairs linking the far corners |
+| The Lanes | Two long walls make three lanes | One pair between the outer lanes |
+
+- **A new map each match**: the first from the seed, then the next (`DuelMatch.map`); `DuelWorld.arena` lays the map
+  out again when it changes, and the app builds a new view (during the pick, so it's never seen). The pick card's kicker
+  names the map; the count names it with its line on a later match's first round; the match card says the next one.
+- **Jump gates** (`WARP`, `DuelWorld.warps`): the game's ring, small. Fly into a gate's face and you come out of its
+  partner's face, turned as the gates are, at the same speed (into the back, out of the back); 2 s before the same ship
+  can go again. Going through is loud (the radar hears it). Shots don't go through. Teal rings on the scope.
+- **Walls** (`DuelWall`): a line of rock with gaps; one through the middle is its own twin and runs to the fence.
+- **Drops**: each map's drop points; a new kind, "Special charged" (special ready, boost full).
+- **Bot** (`viaGate`): takes a gate, or Twin Fields' pass, when it's the only way across or much shorter.
+- Pilot ([BALANCE-DUEL-MATCH.md](BALANCE-DUEL-MATCH.md), now with a table per map): median round 112 s, 12% on
+  time (Open Sky 6%, Twin Fields 16%), 1 to 2 gate trips a round, ships 42 to 62% after two `DUEL_TAKES` refits.
 
 ## Step 14: cat and mouse (25 December 2026)
 
@@ -234,7 +261,7 @@ full and nothing has hit it for `shieldDelay`, the hull heals at `DUEL.regrowRat
 pilot:duel` ([BALANCE-DUEL.md](BALANCE-DUEL.md)): 35-65% against each army, inside the spread the others already have.
 The Voice (machine minds) have only two hull designs, so they wait for a third. The title reads "Battle · online" and
 the cards "Battle mode"; code names stay `duel`. That evening the owner hid the title entry until the mode is rethought
-(`hidden` on `#m-duel`); `?duel` still opens it.
+(`hidden` on `#m-duel`); `?duel` still opens it. On 25 December the Duel came back on the title through Online (docs/ONLINE.md); Gate War stays off it.
 
 ## Step 6: create and share battles (20 December 2026)
 

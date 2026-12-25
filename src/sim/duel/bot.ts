@@ -1,4 +1,4 @@
-import { DUEL_FIELD, duelShip, fenceAt, GATE, RADAR, SIGHT } from '../../content/duel';
+import { DUEL_FIELD, duelShip, fenceAt, GATE, RADAR, SIGHT, WARP } from '../../content/duel';
 import { topSpeed } from '../ship';
 import { angleDelta, clamp } from '../../core/math';
 import { dcos, dhypot, dsin } from '../../core/dmath';
@@ -169,6 +169,12 @@ export function botControls(st: DuelState, arena: DuelArena, i: number, style: B
     if ((mine < theirs * 0.9 && mine < 380) || (share(me) < 0.7 && mine < 250)) { tx = st.cell.x; tz = st.cell.z; wantD = 0; hold = false; aimOff = bearing(s, tx, tz).off; shoot = null; }
   }
 
+  // a Duel's jump gates: through one when it's the only way (a walled-off field) or a good deal shorter
+  if (duel && !(foe && foeD < 150) && !hold) {
+    const g = viaGate(arena, me, tx, tz);
+    if (g) { tx = g.x; tz = g.z; aimOff = bearing(s, tx, tz).off; if (!foe) shoot = null; }
+  }
+
   // steer: at the target, round rock, back from the edge
   let steer = aimOff;
   const ahead = 22 + dhypot(s.vx, s.vz) * 0.6;
@@ -295,6 +301,32 @@ function hunt(st: DuelState, arena: DuelArena, i: number): { x: number; z: numbe
   if (!big.length) return { x: 0, z: 0 };
   const r = big[Math.floor(dice(st.tick >> 9, i + 17) * big.length)]!;
   return { x: r.x * 0.9, z: r.z * 0.9 };
+}
+
+/** Where to fly to take a Duel's jump gate toward (tx, tz), or null to fly straight: in through a gate's face (the
+ *  ship comes out of the other's face, into the field), lining up in front of it first. */
+export function viaGate(arena: DuelArena, me: DuelPlayer, tx: number, tz: number): { x: number; z: number } | null {
+  const ws = arena.warps ?? [];
+  if (!ws.length) return null;
+  const s = me.s;
+  const direct = arena.split && Math.sign(s.x) !== Math.sign(tx) && Math.abs(tx) > 4 ? Infinity : dhypot(tx - s.x, tz - s.z);
+  let best = -1, bc = Infinity;
+  ws.forEach((w, k) => {
+    const o = ws[w.to]!;
+    if (arena.split && Math.sign(w.x) !== Math.sign(s.x)) return;
+    const c = dhypot(w.x - s.x, w.z - s.z) + dhypot(tx - o.x, tz - o.z);
+    if (c < bc) { bc = c; best = k; }
+  });
+  // a split field's narrow pass in the middle: in from this side, out the other
+  const side = Math.sign(s.x) || 1;
+  const pass = arena.split ? dhypot(s.x - side * 22, s.z) + dhypot(tx + side * 22, tz) + 20 : Infinity;
+  if (pass < bc && pass + 40 < direct * 0.85) return Math.abs(s.x) > 24 || Math.abs(s.z) > 8 ? { x: side * 22, z: 0 } : { x: -side * 30, z: 0 };
+  if (best < 0 || !(bc + 40 < direct * 0.85)) return null;
+  const w = ws[best]!, nx = dcos(w.face), nz = -dsin(w.face), rx = s.x - w.x, rz = s.z - w.z;
+  const along = rx * nx + rz * nz, lat = Math.abs(rx * nz - rz * nx);
+  // lined up in front of it: straight through; otherwise to the spot in front first
+  if (along > 0 && along < 34 && lat < WARP.throat * 0.6) return { x: w.x - nx * 10, z: w.z - nz * 10 };
+  return { x: w.x + nx * 24, z: w.z + nz * 24 };
 }
 
 /** When a bot presses its special: each in the moment it's for. `foe` is the other ship while it can be seen. */

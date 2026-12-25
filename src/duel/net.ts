@@ -1,5 +1,6 @@
 import { BATTLE_ID, type ArmyId, type BattleSettings } from '../content/duel';
 import type { NetMsg } from '../sim/duel/rollback';
+export { battleLink, newBattleId } from './link';
 
 // ── the Duel's connection to a battle (worker/duel.ts) ──
 // Every battle has an address, /api/duel/battle/<id>: a plain GET says who is in it, a WebSocket takes a seat.
@@ -23,19 +24,11 @@ const RETRY_FOR = 7_000;
 const KEY = 'wayward.duel.seat';
 const path = (id: string): string => `/api/duel/battle/${id}`;
 
-/** A new battle's address: six letters and digits, no look-alikes. */
-export function newBattleId(): string {
-  const abc = 'abcdefghjkmnpqrstuvwxyz23456789', b = new Uint8Array(6);
-  crypto.getRandomValues(b);
-  return Array.from(b, (x) => abc[x % abc.length]).join('');
-}
 /** The battle a shared link names (`?duel&b=<id>`), if any. */
 export function linkedBattle(): string | null {
   const id = new URLSearchParams(location.search).get('b');
   return id && BATTLE_ID.test(id) ? id : null;
 }
-/** The link that brings someone straight to a battle. */
-export const battleLink = (id: string): string => `${location.origin}${location.pathname}?duel&b=${id}`;
 
 function socketUrl(path: string): string {
   return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${path}`;

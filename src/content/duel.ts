@@ -260,22 +260,96 @@ export function cleanSettings(x: unknown): BattleSettings {
   return { fill, goal, mode: 'war' };
 }
 
-/** The Duel's field: a small oval, its rock placed in pairs mirrored through the middle so neither end has better
- *  cover, a pilot at each end facing the other. */
+/** Every Duel field's rock (each map's layout is in DUEL_MAPS): how big the scatter and the big rocks are, how close to
+ *  the fence, how much room is kept round each start. */
 export const DUEL_FIELD = {
-  long: 500, wide: 300,
-  /** A belt of rock across the middle, `beltW` either side of it, thinned to leave three ways through: one in the middle
-   *  and two `gapAt` out either side, each `gapHalf` wide on each side. */
-  beltW: 40, beltStep: 15, gapAt: 170, gapHalf: 32,
-  /** Clusters to thread or hide in: centres (each mirrored through the middle), rock each, spread. */
-  clusters: [[230, 150], [-210, 170], [60, 220]] as ReadonlyArray<readonly [number, number]>, clusterRocks: 9, clusterSpread: 55,
-  /** A few big rocks to hide behind, then small rock scattered over the rest; how big, how close to the fence. */
-  boulders: 7, scatter: 24, rockMin: 3, rockMax: 10, boulderMin: 15, boulderMax: 24, rockEdge: 0.86,
-  /** Each pilot starts this far out along the long axis, out of sight of the other, the space round it kept clear. */
-  spawnX: 420, spawnClear: 45,
+  rockMin: 3, rockMax: 10, boulderMin: 15, boulderMax: 24, rockEdge: 0.86,
+  spawnClear: 45,
   /** The fence: this many Sentinels round the oval. */
   sentinels: 64,
 };
+/** A rock wall in a Duel's map, from one point to another: a rock every `step`, `thick` either side of the line at random,
+ *  sized `r`; `gaps` are distances along it left open, `gapHalf` either side. Its twin through the middle comes free. */
+export interface DuelWall { from: readonly [number, number]; to: readonly [number, number]; step: number; r: readonly [number, number]; thick: number; gaps: readonly number[]; gapHalf: number }
+/** A pair of jump gates: fly into one's face and come out of the other's face, going the way it faces (`a`, `b`: the way
+ *  each face looks, as a heading). Into the back, out of the back. */
+export interface DuelGatePair { a: readonly [number, number, number]; b: readonly [number, number, number] }
+/** A Duel's battle map (owner, 25 December: every map different, jump gates between two places, "fun but real
+ *  gameplay"). Everything is placed with its twin through the middle, so neither end is better off. */
+export interface DuelMap {
+  id: DuelMapId; name: string; line: string;
+  /** The sky's palette (render/sky.ts), so each map has its own look. */
+  palette: number;
+  long: number; wide: number; spawnX: number;
+  walls: readonly DuelWall[];
+  clusters: ReadonlyArray<readonly [number, number]>; clusterRocks: number; clusterSpread: number;
+  boulders: number; scatter: number;
+  /** Dust clouds: x, z, radius. */
+  clouds: ReadonlyArray<readonly [number, number, number]>;
+  gates: readonly DuelGatePair[];
+  /** Where a supply drop can land (each with its twin). */
+  drops: ReadonlyArray<readonly [number, number]>;
+}
+export type DuelMapId = 'belt' | 'split' | 'hollow' | 'open' | 'lanes';
+const E = 0, W = Math.PI, N = Math.PI / 2, S = -Math.PI / 2;
+/** The hollow's ring of rock: an octagon, open north and south. */
+const RING = 96, RD = RING * Math.SQRT1_2;
+const ringWall = (from: [number, number], to: [number, number], gaps: number[]): DuelWall => ({ from, to, step: 8, r: [6, 8], thick: 2, gaps, gapHalf: 20 });
+export const DUEL_MAPS: readonly DuelMap[] = [
+  {
+    id: 'belt', name: 'The Belt', line: 'A rock belt across the middle with three ways through, and a gate from corner to corner',
+    palette: 0, long: 500, wide: 300, spawnX: 420,
+    walls: [{ from: [0, -300], to: [0, 300], step: 15, r: [5, 12], thick: 40, gaps: [130, 300, 470], gapHalf: 32 }],
+    clusters: [[230, 150], [-210, 170], [60, 220]], clusterRocks: 9, clusterSpread: 55, boulders: 7, scatter: 24,
+    clouds: [[160, -110, 44], [330, 200, 38], [-60, 240, 36]],
+    gates: [{ a: [-290, 170, E], b: [290, -170, W] }],
+    drops: [[0, 0], [0, 170]],
+  },
+  {
+    id: 'split', name: 'Twin Fields', line: 'Two fields walled apart: gates, or one narrow pass in the middle. The radar hears through rock',
+    palette: 7, long: 560, wide: 300, spawnX: 450,
+    walls: [{ from: [0, -300], to: [0, 300], step: 8, r: [7, 9], thick: 3, gaps: [300], gapHalf: 16 }],
+    clusters: [[250, 130], [200, -150]], clusterRocks: 8, clusterSpread: 50, boulders: 6, scatter: 22,
+    clouds: [[260, 10, 34], [120, -60, 26]],
+    gates: [{ a: [-150, 190, W], b: [150, -190, E] }, { a: [-150, -190, W], b: [150, 190, E] }],
+    drops: [[-200, 0]],
+  },
+  {
+    id: 'hollow', name: 'The Hollow', line: 'A ring of rock round a quiet middle where the drops land; two gates drop you inside',
+    palette: 8, long: 460, wide: 280, spawnX: 390,
+    walls: [
+      ringWall([RING, 0], [RD, RD], []), ringWall([RD, RD], [0, RING], [RING * 0.77]), ringWall([0, RING], [-RD, RD], [0]),
+      ringWall([-RD, RD], [-RING, 0], []),
+    ],
+    clusters: [[250, 170], [-210, 170]], clusterRocks: 8, clusterSpread: 45, boulders: 5, scatter: 26,
+    clouds: [[230, -130, 40], [-130, 200, 32]],
+    gates: [{ a: [-300, 150, W], b: [40, 0, E] }, { a: [300, -150, E], b: [-40, 0, W] }],
+    drops: [[0, 0]],
+  },
+  {
+    id: 'open', name: 'Open Sky', line: 'Wide and nearly empty: speed, the radar and dust decide it; gates link the far corners',
+    palette: 4, long: 620, wide: 340, spawnX: 540,
+    walls: [],
+    clusters: [[300, 180], [-150, -210]], clusterRocks: 7, clusterSpread: 50, boulders: 4, scatter: 16,
+    clouds: [[200, 0, 30], [380, 200, 28], [60, 230, 26], [-300, 130, 30], [130, -130, 24]],
+    gates: [{ a: [-450, 170, E], b: [450, -170, W] }, { a: [-450, -170, E], b: [450, 170, W] }],
+    drops: [[0, 0], [0, 240]],
+  },
+  {
+    id: 'lanes', name: 'The Lanes', line: 'Two long walls make three lanes; a gate links the outer two',
+    palette: 6, long: 520, wide: 300, spawnX: 440,
+    walls: [{ from: [-400, 105], to: [400, 105], step: 10, r: [5, 8], thick: 6, gaps: [200, 400, 600], gapHalf: 28 }],
+    clusters: [[220, 30], [-140, -40]], clusterRocks: 6, clusterSpread: 35, boulders: 4, scatter: 20,
+    clouds: [[250, 195, 32], [-260, 195, 28], [120, 40, 22]],
+    gates: [{ a: [0, 205, N], b: [0, -205, S] }],
+    drops: [[0, 0], [0, 200]],
+  },
+];
+export const duelMap = (i: number): DuelMap => DUEL_MAPS[((i % DUEL_MAPS.length) + DUEL_MAPS.length) % DUEL_MAPS.length]!;
+/** A Duel's jump gate: how wide its throat is (a ship within this of the middle goes through), how long before the same
+ *  ship can go through again, how far out of the other face it comes. */
+export const WARP = { throat: 7, again: 2, out: 6 };
+
 /** Pilots in a Duel: one a corner. */
 export const DUEL_PILOTS = 2;
 /** A Duel's rounds: one life each, first to `toWin` rounds takes the match. */
@@ -299,10 +373,10 @@ export const MATCH = {
  *  each army the strongest on purpose; in a Duel anyone may pick any ship, so the strong take more and the light take
  *  less. Fitted by `npm run pilot:duel-match` (docs/BALANCE-DUEL-MATCH.md) so no ship wins most of its rounds. */
 export const DUEL_TAKES: Record<DuelShipId, number> = {
-  c_patrol: 0.83, c_enforcer: 0.87, c_cruiser: 1.84,
-  g_interceptor: 0.9, g_striker: 1.26, g_hunter: 1.27,
-  o_ambush: 0.8, o_shade: 0.79, o_plasma: 1.29,
-  t_mote: 1.28, t_weaver: 0.71, t_lancer: 1.11,
+  c_patrol: 0.88, c_enforcer: 0.85, c_cruiser: 1.57,
+  g_interceptor: 0.83, g_striker: 1.33, g_hunter: 1.37,
+  o_ambush: 0.94, o_shade: 0.82, o_plasma: 1.25,
+  t_mote: 1.34, t_weaver: 0.81, t_lancer: 0.98,
 };
 /** A ship's place in the roster, 1 up (0: none), as a Duel's pick travels in a pilot's controls; and back. */
 export const pickCode = (id: DuelShipId): number => DUEL_SHIPS.findIndex((s) => s.id === id) + 1;
@@ -374,15 +448,12 @@ export const SIGHT = { range: 200, close: 36, loud: 2.5, loudRange: 600 };
  *  sight but within `range` shows as a rough contact (`blur` units off) for `fade` seconds if it is going faster than
  *  `quiet` of its top speed, boosting or loud. Slow and steady, or in dust, it stays off the scope. */
 export const RADAR = { every: 3, range: 520, quiet: 0.55, blur: 30, fade: 2.8 };
-/** Dust clouds in a Duel's field, each mirrored through the middle: x, z, radius. A ship in one is seen only within
- *  `close`, and never shows on radar. */
-export const DUST = {
-  clouds: [[160, -110, 44], [330, 200, 38], [-60, 240, 36]] as ReadonlyArray<readonly [number, number, number]>,
-  close: 26,
-};
+/** Dust clouds in a Duel's field (each map's own, in DUEL_MAPS): a ship in one is seen only within `close`, and never
+ *  shows on radar. */
+export const DUST = { close: 26 };
 /** A Duel's supply drop: one at a time, on the middle line (as far from both ends), the first `first` seconds in,
  *  then `every` seconds after the last was taken or ran out; it waits `life` seconds. Taking one is loud. */
-export const DUEL_DROP = { first: 25, every: 30, life: 25 };
+export const DUEL_DROP = { first: 25, every: 30, life: 25, order: ['charge', 'repair', 'rapid', 'shield', 'charge', 'overdrive'] as readonly CellKind[] };
 export const DUEL = {
   /** Seconds dead before the respawn, and of protection after it (no fire, no damage). */
   respawn: 4, protect: 2,
@@ -410,6 +481,6 @@ export const DUEL = {
   rapidFor: 8, overdriveFor: 8, overdrive: 1.5,
 };
 
-export type CellKind = 'shield' | 'rapid' | 'overdrive' | 'repair';
+export type CellKind = 'shield' | 'rapid' | 'overdrive' | 'repair' | 'charge';
 export const CELL_ORDER: readonly CellKind[] = ['rapid', 'shield', 'overdrive', 'repair'];
-export const CELL_NAME: Record<CellKind, string> = { shield: 'Shield cell', rapid: 'Rapid fire', overdrive: 'Overdrive', repair: 'Hull patch' };
+export const CELL_NAME: Record<CellKind, string> = { shield: 'Shield cell', rapid: 'Rapid fire', overdrive: 'Overdrive', repair: 'Hull patch', charge: 'Special charged' };

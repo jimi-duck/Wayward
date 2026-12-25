@@ -1,5 +1,5 @@
 import '../styles/duel.css';
-import { ARMIES, ARMY_ORDER, BATTLE, briefFor, CELL_NAME, cleanSettings, DEFAULT_SETTINGS, DUEL_SHIPS, duelShip, FILL_CHOICES, GATE, GOAL_CHOICES, GOAL_NAME, isArmy, MATCH, MAX_PILOTS, pickCode, RADAR, SHIP_SLOTS, SPECIALS, TRAITS, UNLOCK, type ArmyId, type BattleSettings, type DuelShipId } from '../content/duel';
+import { ARMIES, ARMY_ORDER, BATTLE, briefFor, CELL_NAME, cleanSettings, DEFAULT_SETTINGS, DUEL_SHIPS, duelShip, FILL_CHOICES, GATE, GOAL_CHOICES, GOAL_NAME, isArmy, MATCH, MAX_PILOTS, duelMap, pickCode, RADAR, SHIP_SLOTS, SPECIALS, TRAITS, UNLOCK, type ArmyId, type BattleSettings, type DuelShipId } from '../content/duel';
 import { FixedStepLoop } from '../core/loop';
 import { touchFirst } from '../input/device';
 import { Input } from '../input/input';
@@ -17,7 +17,7 @@ import { DuelScope } from './scope';
 import { ArenaLink, battleLink, battleList, battleStatus, linkedBattle, newBattleId, type BattleInfo, type LinkState, type RoomMsg } from './net';
 
 // ── the Duel: two armies, one arena, up to eight pilots, each on their own device ─────────────
-// `?duel` (the title's "Duel"): one card says what the battle is, shows the armies one at a time (each with its ladder
+// `?duel` (the title's Online screen opens it; Back returns there with `?online`): one card says what the battle is, shows the armies one at a time (each with its ladder
 // of three ships) and goes in. The first pilot in starts a battle, alone if need be, with bots on both sides; others
 // drop in and leave whenever they like. Each device runs the whole battle and only controls cross the wire
 // (sim/duel/rollback.ts); the arena (worker/duel.ts) seats eight, four a side. There is no pause online, only a menu
@@ -235,7 +235,7 @@ export function startDuel(root: HTMLElement): void {
     listEl.className = 'du-list';
     p.append(h('span', 'du-them-l', t('Open battles')), listEl);
     const acts = h('div', 'du-acts');
-    acts.append(button(t('Start a duel'), 'ochre du-ready', () => openDuel()), button(t('Create a battle'), '', () => openSetup()), button(t('Back'), 'dim', () => { location.search = ''; }));
+    acts.append(button(t('Start a duel'), 'ochre du-ready', () => openDuel()), button(t('Create a battle'), '', () => openSetup()), button(t('Back'), 'dim', () => { location.search = '?online'; }));
     p.append(acts);
     listSheet.replaceChildren(p);
     drawRows();
@@ -361,12 +361,12 @@ export function startDuel(root: HTMLElement): void {
     const myTurn = m.first < 0 || (m.stage === 0) === (m.first === c);
     const locked = m.locked[c] || lockedIn;
     pickTimer.textContent = t('{s} s', { s: Math.max(0, Math.ceil(m.t)) });
-    const key = [m.round, m.stage, m.first, locked, onShow, m.first === o && m.stage === 1 ? m.picks[o] : '', them, m.wins.join()].join('|');
+    const key = [m.round, m.stage, m.first, locked, onShow, m.first === o && m.stage === 1 ? m.picks[o] : '', them, m.wins.join(), m.map].join('|');
     if (key === pickKey) return;
     pickKey = key;
     const d = duelShip(onShow);
     // the score rides in the kicker: a phone hides the line under the title
-    const p = panel(t('Round {n} · you {a} · {p} {b}', { n: m.round, a: m.wins[c], b: m.wins[o], p: them }), t('Pick your ship'), '', 'panel du-pick-p');
+    const p = panel(t('{map} · round {n} · you {a} · {p} {b}', { map: t(duelMap(m.map).name), n: m.round, a: m.wins[c], b: m.wins[o], p: them }), t('Pick your ship'), '', 'panel du-pick-p');
     let status: string;
     if (m.first < 0) status = locked ? t('Locked in · waiting for {p}', { p: them }) : t('{p} can’t see your pick', { p: them });
     else if (m.first === c) status = m.stage === 0 ? t('You won the round: pick first · {p} sees it', { p: them }) : t('Locked in · {p} is picking', { p: them });
@@ -423,6 +423,7 @@ export function startDuel(root: HTMLElement): void {
     const p = panel(t('Match over · {a}–{b}', { a: m.wins[c], b: m.wins[o] }), won ? t('You win the match') : t('{p} wins the match', { p: them }));
     p.append(h('p', 'du-wait', t('Matches won: you {x} · {p} {y}', { x: m.series[c], y: m.series[o], p: them })));
     if (m.again[o] && !wantAgain) p.append(h('p', 'du-them-l ok', t('{p} wants another', { p: them })));
+    p.append(h('p', 'du-wait', t('Next map: {map}', { map: t(duelMap(m.map + 1).name) })));
     const acts = h('div', 'du-acts');
     const again = button(wantAgain ? t('Waiting for {p}', { p: them }) : t('Rematch'), 'ochre du-ready', () => { wantAgain = true; matchKey = ''; });
     again.disabled = wantAgain;
@@ -460,9 +461,12 @@ export function startDuel(root: HTMLElement): void {
     else if (ph === 'done') drawMatch();
     if (ph === 'count') {
       note1.textContent = String(Math.max(1, Math.ceil(m.t)));
-      note2.textContent = m.round === 1 && m.series[0] + m.series[1] === 0
+      // the first round of a match: the map and what's special about it (the very first, the keys)
+      const mp = duelMap(m.map);
+      note2.textContent = m.round === 1 && m.series[0] + m.series[1] > 0 ? `${t(mp.name)} · ${t(mp.line)}`
+        : m.round === 1
         ? (touch ? t('Round {n} · hold Boost to get away', { n: m.round }) : t('Round {n} · hold E to boost, Shift for {s}', { n: m.round, s: t(SPECIALS[duelShip(m.picks[myCorner() as 0 | 1] ?? 'c_patrol').special].name) }))
-        : t('Round {n}', { n: m.round });
+        : t('Round {n} · {map}', { n: m.round, map: t(mp.name) });
       note.className = 'du-note on teal';
       noteT = Math.max(noteT, 0.2);
     }
@@ -755,7 +759,7 @@ export function startDuel(root: HTMLElement): void {
     const acts = h('div', 'du-acts');
     if (practice) acts.append(button(t('Again'), 'ochre', () => startPractice(lastPractice)));
     if (!practice && battleId) { const id = battleId, duel = !!m; acts.append(button(t('Back in'), 'ochre', () => { rb = null; enterBattle(id, null, duel); })); }
-    acts.append(button(t('Battle menu'), '', () => backToArena()), button(t('Back to the title'), 'dim', () => { location.search = ''; }));
+    acts.append(button(t('Battle menu'), '', () => backToArena()), button(t('Back to the title'), 'dim', () => { location.search = '?online'; }));
     p.append(list, acts);
     overSheet.replaceChildren(p);
     rb = null;
@@ -1090,6 +1094,9 @@ export function startDuel(root: HTMLElement): void {
         // a Duel's pick shows the ship on show turning, as the army card does; after it, the camera starts behind the
         // ship at its end, not where the last round ended
         const ph = duelPhase();
+        // a Duel's next match is on another map: a view for it (while the pick shows, so it's never seen)
+        const w = world();
+        if (w && view.arena !== w.arena) { view.dispose(); view = new DuelView(renderer, tier, w, reduceMotion, me); fit(); }
         if (ph === 'pick') showcase.render(frameDt);
         else {
           if (ph === 'count' && drawnPhase !== 'count') { view.render(alpha, 0); view.snap(); }
@@ -1127,4 +1134,12 @@ export function startDuel(root: HTMLElement): void {
   const start: BattleSettings = { ...settings, mode: asDuel ? 'duel' : settings.mode };
   if (params.has('practice')) startPractice(start);
   else if (params.has('enter')) enterBattle(linkedId ?? 'devtest', start, asDuel);
+  // ?duel&quick&mode=duel (the title's Quick match): a duel someone is waiting in, else a new one
+  // to wait in (against the bot until someone joins)
+  else if (params.has('quick') && asDuel) {
+    void battleList().then((l) => {
+      const open = (l ?? []).find((b) => b.mode === 'duel' && b.pilots > 0 && b.pilots < b.max);
+      enterBattle(open ? open.id : newBattleId(), open ? null : { ...DEFAULT_SETTINGS, mode: 'duel' }, true);
+    });
+  }
 }

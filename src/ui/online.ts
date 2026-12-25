@@ -1,0 +1,69 @@
+import { battleLink, newBattleId } from '../duel/link';
+import { t } from '../i18n';
+import { artUrl } from './art';
+
+// ── the title's Online screen ─────────────────────────────────────────────
+// Two cards, Duel and Race, each with a live count; a pick opens three ways in (Quick match, Invite a friend, Practise
+// against bots), the same for both modes. The Duel's own page (`?duel`, src/duel/app.ts) does the rest: these only
+// build its address. Race shows "Coming soon" until its first track is in (docs/ONLINE.md).
+
+export type OnlineMode = 'duel' | 'race';
+/** Whether a mode can be played yet: Race waits for its first track. */
+export const ONLINE_READY: Record<OnlineMode, boolean> = { duel: true, race: false };
+
+/** Pilots in Duels right now (bots not counted), or null when the arena can't be reached. */
+export async function duelPilots(): Promise<number | null> {
+  try {
+    const r = await fetch('/api/duel/battles', { cache: 'no-store' });
+    if (!r.ok) return null;
+    const j = (await r.json()) as Array<{ pilots?: unknown; mode?: unknown }>;
+    if (!Array.isArray(j)) return null;
+    return j.reduce((n, b) => n + (b.mode === 'duel' && typeof b.pilots === 'number' ? b.pilots : 0), 0);
+  } catch {
+    return null;
+  }
+}
+
+/** The count line on a card. */
+export function pilotsLine(n: number | null | undefined): string {
+  if (n === undefined) return t('Looking…');
+  if (n === null) return t('Can’t reach the arena');
+  if (n === 0) return t('Nobody in right now');
+  return n === 1 ? t('1 pilot in') : t('{n} pilots in', { n });
+}
+
+/** The page a way in opens: a quick match, a new duel of your own (its id made here, for the invite), or practice. */
+export const duelPage = {
+  quick: (): string => '?duel&quick&mode=duel',
+  own: (id: string): string => `?duel&b=${id}&enter&mode=duel`,
+  practice: (): string => '?duel&practice&mode=duel',
+};
+
+/**
+ * An invite: a new duel's link goes out (the phone's share sheet, else the clipboard), then `go` takes you into it to
+ * wait. The share is asked inside the press, where the browser still counts it as the player's. `said` shows a line.
+ */
+export function invite(touch: boolean, go: (page: string) => void, said: (line: string) => void): void {
+  const id = newBattleId(), url = battleLink(id), page = duelPage.own(id);
+  const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
+  if (nav.share && touch) {
+    // cancelled or sent, you go in either way: the duel's menu shares it again
+    void nav.share({ title: t('Wayward · Duel'), text: t('Fly against me'), url }).catch(() => undefined).finally(() => go(page));
+    return;
+  }
+  const copied = navigator.clipboard?.writeText(url);
+  if (!copied) { said(url); setTimeout(() => go(page), 2400); return; }
+  void copied.then(() => said(t('Link copied · send it to a friend')), () => said(url)).finally(() => setTimeout(() => go(page), 1100));
+}
+
+/** Puts each card's picture in place (`src/art/online/<mode>.webp`), and the screen's own backdrop; none: the plain look. */
+export function placeOnlineArt(): void {
+  for (const mode of ['duel', 'race'] as const) {
+    const url = artUrl('online', mode);
+    const pic = document.querySelector<HTMLElement>(`#o-${mode} .on-pic`);
+    if (url && pic) pic.style.backgroundImage = `url("${url}")`;
+  }
+  const back = artUrl('online', 'backdrop');
+  const start = document.getElementById('start');
+  if (back && start) { start.style.setProperty('--online-art', `url("${back}")`); start.classList.add('on-art'); }
+}
