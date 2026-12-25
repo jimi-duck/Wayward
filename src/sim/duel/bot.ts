@@ -1,4 +1,4 @@
-import { DUEL_FIELD, duelShip, fenceAt, GATE } from '../../content/duel';
+import { DUEL_FIELD, duelShip, fenceAt, GATE, SIGHT } from '../../content/duel';
 import { angleDelta, clamp } from '../../core/math';
 import { dcos, dhypot, dsin } from '../../core/dmath';
 import type { FlightControls } from '../controls';
@@ -229,6 +229,8 @@ export function botControls(st: DuelState, arena: DuelArena, i: number, style: B
   if (!threat && foe && dist < 45 && Math.abs(bearing(foe.s, s.x, s.z).off) < 0.12) threat = dice(st.tick >> 3, i + 3) < 0.08 * style.skill;
   if (threat && s.rollCooldown === 0) { c.roll = true; c.rollDir = dice(st.tick, i) < 0.5 ? -1 : 1; }
   if (boost) { c.boost = true; c.fire = false; c.thrust = 1; }
+  // a Duel has no roll: that button is the ship's special
+  if (duel) c.roll = me.specCd === 0 && useSpecial(st, i, me, foe, style);
   return c;
 }
 
@@ -275,4 +277,30 @@ function hunt(st: DuelState, arena: DuelArena, i: number): { x: number; z: numbe
   if (!big.length) return { x: 0, z: 0 };
   const r = big[Math.floor(dice(st.tick >> 9, i + 17) * big.length)]!;
   return { x: r.x * 0.9, z: r.z * 0.9 };
+}
+
+/** When a bot presses its special: each in the moment it's for. `foe` is the other ship while it can be seen. */
+function useSpecial(st: DuelState, i: number, me: DuelPlayer, foe: DuelPlayer | null, style: BotStyle): boolean {
+  const d = duelShip(me.ship), s = me.s;
+  const other = st.players.find((q, j) => q && j !== i && q.team !== me.team && q.alive) ?? null;
+  if (!other || dice(st.tick >> 4, i + 41) > 0.25 + style.skill * 0.5) return false;
+  const b = foe ? bearing(s, foe.s.x, foe.s.z) : null;
+  const ahead = !!b && Math.abs(b.off) < 0.25, behind = !!b && Math.abs(b.off) > 2.4;
+  const theyFace = !!foe && Math.abs(bearing(foe.s, s.x, s.z).off) < 0.4;
+  const hurt = share(me) < 0.5;
+  switch (d.special) {
+    case 'rapid': return ahead && b!.d < 90;
+    case 'scan': return other.hidden > 3;
+    case 'wall': return theyFace && !!b && b.d < 110 && me.shield < d.shield * 0.7;
+    case 'dash': return (ahead && b!.d > 50 && b!.d < 130) || (hurt && me.hidden === 0 && !!foe && !ahead);
+    case 'salvo': return ahead && b!.d < 90 && me.arms.rack >= 2;
+    case 'minefield': return behind && b!.d < 45;
+    case 'cloak': return (hurt && me.hidden === 0) || (!!foe && b!.d > 120 && b!.d < SIGHT.range);
+    case 'smoke': return hurt && me.hidden === 0 && !!foe;
+    case 'heavy': return ahead && b!.d < 140;
+    case 'mend': return me.hull < d.hull * 0.5;
+    case 'web': return ahead && b!.d < 70;
+    case 'ram': return ahead && b!.d < 55;
+    default: return false;
+  }
 }

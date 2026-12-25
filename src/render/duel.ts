@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, CircleGeometry, Color, CylinderGeometry, type Material, MeshStandardMaterial, PlaneGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, RingGeometry, Scene, Vector3, type WebGLRenderer,
+  AdditiveBlending, CircleGeometry, Color, CylinderGeometry, type Material, MeshStandardMaterial, PlaneGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, RingGeometry, Scene, Sprite, SpriteMaterial, type Texture, Vector3, type WebGLRenderer,
 } from 'three';
 import { ARENA, DUEL_FIELD, DUEL_SHIPS, GATE, duelShip, SHIP_SLOTS, type DuelShip, type DuelShipId } from '../content/duel';
 import { spawnAlien, type Alien, type Faction, type Shot } from '../sim/enemies';
@@ -7,7 +7,7 @@ import { Rng } from '../sim/rng';
 import { newShip, topSpeed, type ShipState } from '../sim/ship';
 import type { Systems } from '../sim/arsenal';
 import type { Bulwark } from '../sim/field';
-import { bladeAngle, duelBuild, gateFace, gateMineAt, gateX, pylonAt, turretAt, type DuelEvent, type DuelGate, type DuelWorld } from '../sim/duel/world';
+import { bladeAngle, duelBuild, gateFace, gateMineAt, gateX, pylonAt, SMOKE_R, turretAt, type DuelEvent, type DuelGate, type DuelSmoke, type DuelWorld } from '../sim/duel/world';
 import type { Bolt, Torpedo } from '../sim/weapons';
 import { ArsenalView } from './arsenal';
 import { buildLane, materials } from './breakout';
@@ -279,7 +279,41 @@ class GateView {
   flare(): void { this.hitT = 0.15; }
 }
 
+/** A Duel's smoke clouds (the Shade's special): a few soft grey puffs each, slowly turning, thinning as the cloud
+ *  runs out. Normal blending, so the cloud hides what is behind it as it does in the rules. */
+class SmokeView {
+  readonly root = new Group();
+  private readonly puffs: Sprite[] = [];
+  private readonly mats: SpriteMaterial[] = [];
+  private static readonly PER = 7;
+  constructor(tex: Texture) {
+    for (let i = 0; i < 6 * SmokeView.PER; i++) {
+      const m = new SpriteMaterial({ map: tex, color: 0x5a646a, transparent: true, depthWrite: false, opacity: 0, fog: false });
+      const s = new Sprite(m);
+      s.visible = false;
+      s.renderOrder = 1001; // after the sky dome, which would paint over a cloud that writes no depth
+      this.mats.push(m); this.puffs.push(s); this.root.add(s);
+    }
+  }
+  update(smokes: readonly DuelSmoke[], time: number): void {
+    let n = 0;
+    smokes.forEach((k, c) => {
+      const fade = Math.min(1, k.life / 1.5) * Math.min(1, (10 - k.life) / 0.6 + 0.2);
+      for (let j = 0; j < SmokeView.PER && n < this.puffs.length; j++, n++) {
+        const a = (j / SmokeView.PER) * Math.PI * 2 + time * 0.08 + c, r = j === 0 ? 0 : SMOKE_R * 0.55;
+        const s = this.puffs[n]!;
+        s.visible = true;
+        s.position.set(k.x + Math.cos(a) * r, 1.5 + (j % 3) * 1.2, k.z + Math.sin(a) * r);
+        s.scale.setScalar(SMOKE_R * (j === 0 ? 2.6 : 1.9));
+        this.mats[n]!.opacity = 0.62 * fade;
+      }
+    });
+    for (; n < this.puffs.length; n++) this.puffs[n]!.visible = false;
+  }
+}
+
 export class DuelView {
+  private readonly smoke = new SmokeView(glowTexture());
   readonly scene = new Scene();
   private readonly env: Environment;
   private readonly rocks: RockView;
@@ -321,7 +355,7 @@ export class DuelView {
     this.arsenal = new ArsenalView(this.scene);
     this.fence = new Fence(world.arena.long, world.arena.wide, world.duel ? DUEL_FIELD.sentinels : ARENA.sentinels);
     this.gates = world.duel ? [] : [new GateView(0), new GateView(1)];
-    this.scene.add(this.fence.root, ...this.gates.map((g) => g.root));
+    this.scene.add(this.fence.root, ...this.gates.map((g) => g.root), this.smoke.root);
     this.rng = new Rng(world.arena.seed);
     this.bulwarks = world.arena.rocks.map((r) => ({
       id: 50_000 + r.id, x: r.x, z: r.z, vx: 0, vz: 0, r: r.r, variant: r.id % 3,
@@ -426,6 +460,14 @@ export class DuelView {
         this.fx.ring(gx, 0, 0, GATE.throat * 1.4, [1.2, 2.4, 3], 0.6);
         this.fx.light(gx, 2, 0, [1.2, 2.2, 3], 8, 0.5);
       } else if (e.type === 'fenceHit') this.fx.flash(e.x, 0, e.z, 2.4, [FENCE.r, FENCE.g, FENCE.b], 0.22);
+      // a Duel's specials: a flash in the ship's colours, and a sign of what it did
+      else if (e.type === 'special') {
+        const d = duelShip(st.players[e.p]?.ship ?? 'c_patrol'), tint = TINT[factionOf(d)];
+        if (e.kind === 'dash') this.fx.burst(e.x, 0.3, e.z, 14, tint, 16);
+        else if (e.kind === 'wall' || e.kind === 'mend') this.fx.ring(e.x, 0, e.z, d.r * 2.6, [0.8, 2.2, 2.6], 0.5);
+        else if (e.kind === 'scan') this.fx.ring(e.x, 0, e.z, 30, [0.8, 2.2, 2.6], 0.8);
+        else if (e.kind !== 'cloak') this.fx.flash(e.x, 0.4, e.z, d.r * 1.6, tint, 0.2);
+      } else if (e.type === 'webbed') this.fx.ring(e.x, 0, e.z, 4, [1.2, 2.6, 1.4], 0.6);
     }
   }
 
@@ -473,6 +515,8 @@ export class DuelView {
         // a ghost roll: the enemy's ship all but gone, a friend's (and your own) only faint
         const mine = st.players[this.me];
         a.cloak = p.ghost > 0 ? (mine && p.team !== mine.team ? 0.46 : 0.22) : 0;
+        // your own cloak (a Duel's special): faint, so you know it holds
+        if (d.special === 'cloak' && p.specT > 0) a.cloak = 0.3;
         aliens.push(a);
       }
       if (p.alive) { this.eye.x += p.s.x; this.eye.z += p.s.z; n++; }
@@ -483,6 +527,9 @@ export class DuelView {
       this.sys.mines.push(...p.sys.mines);
     });
     if (n) this.eye.multiplyScalar(1 / n);
+    // a Duel's webs in flight, in the Thren's colours; its smoke
+    for (const w of st.match?.webs ?? []) shots.push({ id: 0, x: w.x, y: 0, z: w.z, vx: w.vx, vy: 0, vz: w.vz, life: w.life, r: 0.7, faction: 'thren', hp: 0, seek: 0, split: 0 });
+    this.smoke.update(st.match?.smokes ?? [], this.time);
     // the gates' mines, armed ones only, drawn as any mine is (Gate War's: a Duel has no gates)
     if (!this.world.duel) st.gates.forEach((g, side) => g.mines.forEach((m, k) => {
       if (m > 0) return;

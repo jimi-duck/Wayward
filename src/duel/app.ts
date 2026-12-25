@@ -1,5 +1,5 @@
 import '../styles/duel.css';
-import { ARMIES, ARMY_ORDER, BATTLE, briefFor, CELL_NAME, cleanSettings, DEFAULT_SETTINGS, DUEL_SHIPS, duelShip, FILL_CHOICES, GATE, GOAL_CHOICES, GOAL_NAME, isArmy, MATCH, MAX_PILOTS, pickCode, SHIP_SLOTS, TRAITS, UNLOCK, type ArmyId, type BattleSettings, type DuelShipId } from '../content/duel';
+import { ARMIES, ARMY_ORDER, BATTLE, briefFor, CELL_NAME, cleanSettings, DEFAULT_SETTINGS, DUEL_SHIPS, duelShip, FILL_CHOICES, GATE, GOAL_CHOICES, GOAL_NAME, isArmy, MATCH, MAX_PILOTS, pickCode, SHIP_SLOTS, SPECIALS, TRAITS, UNLOCK, type ArmyId, type BattleSettings, type DuelShipId } from '../content/duel';
 import { FixedStepLoop } from '../core/loop';
 import { touchFirst } from '../input/device';
 import { Input } from '../input/input';
@@ -142,7 +142,10 @@ export function startDuel(root: HTMLElement): void {
   boostM.append(h('i'));
   // a Duel's sight: whether the other pilot can see you now
   const sightEl = h('span', 'du-sight');
-  bars.append(h('span', 'du-ml', t('Shield')), shieldM, h('span', 'du-ml', t('Hull')), hullM, rackL, rackEl, boostL, boostM, sightEl);
+  // a Duel's special: its name and key, and a bar that fills as it comes ready
+  const specL = h('span', 'du-ml du-spec'), specM = h('div', 'du-meter spec');
+  specM.append(h('i'));
+  bars.append(h('span', 'du-ml', t('Shield')), shieldM, h('span', 'du-ml', t('Hull')), hullM, rackL, rackEl, boostL, boostM, specL, specM, sightEl);
   let foeLost = false, meHid = 0;
   const nextLine = h('span', 'du-next');
   score.append(nextLine);
@@ -378,8 +381,9 @@ export function startDuel(root: HTMLElement): void {
     const mid = h('div', 'du-shipcard');
     const top = h('div', 'du-top');
     top.append(h('b', 'du-name', t(d.name)), h('span', 'du-maker', t(ARMIES[d.army].name)));
+    // a Duel's ship card names its special
     const trait = h('p', 'du-line');
-    trait.append(h('b', '', t(TRAITS[d.trait].name)), document.createTextNode(` · ${t(TRAITS[d.trait].line)}`));
+    trait.append(h('b', '', t(SPECIALS[d.special].name)), document.createTextNode(` · ${t(SPECIALS[d.special].line)}`));
     const barsEl = h('div', 'du-bars');
     for (const [label, n] of [[t('Speed'), d.bars.speed], [t('Handling'), d.bars.handling], [t('Armour'), d.bars.armour], [t('Firepower'), d.bars.firepower]] as const) {
       const b = h('span', 'du-bar');
@@ -456,7 +460,7 @@ export function startDuel(root: HTMLElement): void {
     if (ph === 'count') {
       note1.textContent = String(Math.max(1, Math.ceil(m.t)));
       note2.textContent = m.round === 1 && m.series[0] + m.series[1] === 0
-        ? (touch ? t('Round {n} · hold Boost to get away', { n: m.round }) : t('Round {n} · hold E to boost', { n: m.round }))
+        ? (touch ? t('Round {n} · hold Boost to get away', { n: m.round }) : t('Round {n} · hold E to boost, Shift for {s}', { n: m.round, s: t(SPECIALS[duelShip(m.picks[myCorner() as 0 | 1] ?? 'c_patrol').special].name) }))
         : t('Round {n}', { n: m.round });
       note.className = 'du-note on teal';
       noteT = Math.max(noteT, 0.2);
@@ -807,6 +811,9 @@ export function startDuel(root: HTMLElement): void {
     for (const e of events) {
       if (e.type === 'hit' && e.p === me && e.from >= 0 && e.from !== me) { hitT = 0.9; hitFrom = e.from; }
       if (e.type === 'go') say(t('Fight'), '', 1.2, 'ochre');
+      else if (e.type === 'scanHit' && e.p === me) say(t('Scanned'), t('They can see you for a while'), 2, 'caution');
+      else if (e.type === 'webbed' && e.p === me) say(t('Webbed'), t('Crawling, and no boost'), 2, 'caution');
+      else if (e.type === 'webbed' && e.by === me) say(t('Caught them'), '', 1.4, 'teal');
       else if (e.type === 'closing') say(t('The fence is closing'), '', 2.6, 'ochre');
       else if (e.type === 'roundOver') {
         const score = t('{a}–{b}', { a: m.wins[c as 0 | 1], b: m.wins[(1 - c) as 0 | 1] });
@@ -894,6 +901,20 @@ export function startDuel(root: HTMLElement): void {
     (hullM.firstElementChild as HTMLElement).style.transform = `scaleX(${mine.hull / d.hull})`;
     (shieldM.firstElementChild as HTMLElement).style.transform = `scaleX(${mine.shield / d.shield})`;
     boostL.hidden = boostM.hidden = !st.match;
+    specL.hidden = specM.hidden = !st.match;
+    if (st.match) {
+      const sp = SPECIALS[d.special], k = 1 - mine.specCd / sp.cooldown;
+      const label = touch ? t(sp.name) : t('{s} · Shift', { s: t(sp.name) });
+      if (specL.textContent !== label) specL.textContent = label;
+      (specM.firstElementChild as HTMLElement).style.transform = `scaleX(${k})`;
+      const ready = mine.specCd === 0;
+      specM.classList.toggle('ready', ready);
+      specM.classList.toggle('on', mine.specT > 0);
+      // the phone's roll button is the special in a Duel
+      rollB.style.setProperty('--k', String(k));
+      rollB.classList.toggle('ready', ready);
+      if (rollLabel.textContent !== t(sp.name)) rollLabel.textContent = t(sp.name);
+    }
     instruments(st, mine, stats, dt);
     // a Duel's sight, and word when it changes: lost them, or they've found you
     const fighting = !!m && m.phase === 'fight' && mine.alive;
@@ -1006,6 +1027,9 @@ export function startDuel(root: HTMLElement): void {
   window.addEventListener('keydown', (e) => { if (e.code === 'KeyE') boostKey = true; });
   window.addEventListener('keyup', (e) => { if (e.code === 'KeyE') boostKey = false; });
   window.addEventListener('blur', () => { boostKey = false; boostTouch = false; });
+  // in a Duel the roll button is the ship's special (and there is no quick turn): its name on it, filling as it comes ready
+  const rollB = el('roll'), rollLabel = h('b', 'du-rl');
+  rollB.append(rollLabel);
   const boostB = document.createElement('button');
   boostB.type = 'button'; boostB.id = 'boost'; boostB.tabIndex = -1; boostB.setAttribute('aria-label', t('Boost'));
   boostB.append(h('b', '', t('Boost')));

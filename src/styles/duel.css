@@ -198,7 +198,9 @@
 
 /* a phone held landscape: the card narrow on the left so the ship shows right of it, smaller numbers in the fight */
 @media (max-height: 520px) {
-  .du-pick-p .ph .sub, .du-keys, .du-pick-p .du-line { display: none; }
+  .du-pick-p .ph .sub, .du-keys { display: none; }
+  /* the ship's special stays: it is what sets one ship apart, so one line, cut short if need be */
+  .du-pick-p .du-line { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 11px; line-height: 1.3; }
   .du-pick-p .du-wait { font-size: 12px; line-height: 1.35; }
   .du-pick-p .du-acts { gap: 6px; }
   .du-pick-p .du-acts .ng-n { min-height: 40px; padding: 8px 12px; font-size: 11px; }
@@ -245,3 +247,15 @@
 .du-hitdir i { position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; border-radius: 50%;
   border: 3px solid transparent; border-top-color: var(--alert); filter: drop-shadow(0 0 4px rgba(var(--alert-rgb), .55)); }
 @media (max-height: 460px) { .du-hitdir i { left: -48px; top: -48px; width: 96px; height: 96px; } }
+
+/* ── a Duel's special: the bar under Boost, and the phone's roll button carrying it (no quick turn in a Duel) ── */
+.du-meter.spec i { background: var(--blue); opacity: .55; }
+.du-meter.spec.ready i { opacity: 1; background: var(--blue-hi); }
+.du-meter.spec.on i { opacity: 1; background: var(--teal-bright); }
+.du-ml.du-spec { color: var(--ink-hi); }
+.du-rl { display: none; }
+.du-flying .du-app #brk { display: none; }
+.du-flying .du-app #roll .tb-i { display: none; }
+.du-flying .du-app #roll .du-rl { display: block; position: relative; z-index: 1; max-width: 90%; text-align: center; font: 700 9px/1.1 var(--font-head); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-hi); }
+.du-flying .du-app #roll { --fill: linear-gradient(0deg, rgba(var(--blue-rgb), .55) calc(var(--k, 1) * 100%), rgba(var(--glass-ink-rgb), .7) 0); }
+.du-flying .du-app #roll.ready { --edge: var(--blue-hi); }

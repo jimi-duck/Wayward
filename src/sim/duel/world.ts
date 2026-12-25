@@ -1,4 +1,4 @@
-import { ARENA, ARENA_BOT_SKILL, ARMIES, armiesOf, BATTLE, BOT_SLOTS, CELL_ORDER, DUEL, DUEL_FIELD, DUEL_SHIPS, DUEL_TAKES, BOOST, SIGHT, duelShip, fenceAt, GATE, MATCH, MAX_PILOTS, pickCode, pickedShip, SHIP_SLOTS, shipFor, SIDE_MAX, type ArmyId, type BattleMode, type CellKind, type DuelShipId } from '../../content/duel';
+import { ARENA, ARENA_BOT_SKILL, ARMIES, armiesOf, BATTLE, BOT_SLOTS, CELL_ORDER, DUEL, DUEL_FIELD, DUEL_SHIPS, DUEL_TAKES, BOOST, SIGHT, SPECIALS, duelShip, fenceAt, GATE, MATCH, MAX_PILOTS, pickCode, pickedShip, SHIP_SLOTS, shipFor, SIDE_MAX, type ArmyId, type BattleMode, type CellKind, type DuelShipId, type SpecialId } from '../../content/duel';
 import { botControls } from './bot';
 import { datan2, dcos, dhypot, dsin } from '../../core/dmath';
 import { BitsHash } from '../../core/fingerprint';
@@ -31,6 +31,9 @@ import { fireWeapons, moveBolts, moveTorpedoes, newArms, type Arms, type Bolt, t
 // three rounds takes the match. A bot holds a corner nobody is in. The picks travel in the pilots' controls.
 
 export const DUEL_STEP = 1 / 60;
+/** A Duel's smoke cloud's radius, and what a ram does to the ship it hits. */
+export const SMOKE_R = 24;
+const RAM_DAMAGE = 6;
 
 export interface DuelPlayer {
   ship: DuelShipId;
@@ -81,6 +84,13 @@ export interface DuelPlayer {
   lastX: number;
   lastZ: number;
   loud: number;
+  /** A Duel's special (content/duel.ts SPECIALS): seconds until it is ready, seconds it still runs, whether a ram has
+   *  landed this charge; and what others' specials do to this ship: seconds slowed by a web, seconds shown by a scan. */
+  specCd: number;
+  specT: number;
+  rammed: boolean;
+  slowT: number;
+  scanT: number;
 }
 
 export interface DuelCell { kind: CellKind; x: number; z: number; life: number; }
@@ -148,12 +158,18 @@ export interface DuelMatch {
   fence: number;
   /** After the match: each corner wants another. */
   again: [boolean, boolean];
+  /** Specials in the field: smoke clouds (seconds left), webs in flight (who threw it). */
+  smokes: DuelSmoke[];
+  webs: DuelWeb[];
 }
+export interface DuelSmoke { x: number; z: number; life: number; }
+export interface DuelWeb { x: number; z: number; vx: number; vz: number; life: number; by: number; }
 
 function newMatch(picks: [DuelShipId, DuelShipId], series: [number, number] = [0, 0]): DuelMatch {
   return {
     phase: 'pick', t: MATCH.pickFor, stage: 0, round: 1, wins: [0, 0], series: [series[0], series[1]], corner: [-1, -1],
     picks: [picks[0], picks[1]], locked: [false, false], first: -1, roundWon: -1, how: '', matchWon: -1, clock: 0, fence: 1, again: [false, false],
+    smokes: [], webs: [],
   };
 }
 
@@ -176,7 +192,7 @@ export type DuelControls = FlightControls & { pick?: number; ready?: boolean; bo
 export type DuelEvent =
   | { type: 'shot'; p: number; x: number; z: number; heading: number; /** Lances fired. */ n: number }
   | { type: 'launch'; p: number; x: number; z: number; heading: number; second: 'torpedo' | 'mine' }
-  | { type: 'hit'; p: number; x: number; z: number; dmg: number; shield: boolean; by: 'laser' | 'torpedo' | 'mine' | 'rock' | 'fence' | 'blade' | 'turret' | 'run'; from: number }
+  | { type: 'hit'; p: number; x: number; z: number; dmg: number; shield: boolean; by: 'laser' | 'torpedo' | 'mine' | 'rock' | 'fence' | 'blade' | 'turret' | 'run' | 'ram'; from: number }
   | { type: 'boom'; x: number; z: number; r: number; kind: 'torpedo' | 'mine' }
   | { type: 'kill'; p: number; by: number | null; x: number; z: number; streak: number }
   | { type: 'spawn'; p: number; x: number; z: number }
@@ -202,6 +218,9 @@ export type DuelEvent =
   | { type: 'go'; round: number }
   | { type: 'closing' }
   | { type: 'roundOver'; corner: number; how: RoundEnd }
+  | { type: 'special'; p: number; kind: SpecialId; x: number; z: number }
+  | { type: 'webbed'; p: number; by: number; x: number; z: number }
+  | { type: 'scanHit'; p: number; by: number }
   | { type: 'matchOver'; corner: number };
 
 const statsCache = new Map<DuelShipId, { stats: Stats; hull: Hull }>();
@@ -340,6 +359,7 @@ function newPlayer(ship: DuelShipId, team: number, at: DuelSpawn): DuelPlayer {
     hull: d.hull, shield: d.shield, quiet: 0, alive: true, respawn: 0, protect: DUEL.protect,
     kills: 0, deaths: 0, streak: 0, best: 0, mineT: 0, rapid: 0, over: 0, held: false, lastBy: -1, lastByT: 0, fenceT: 0, boost: 1, boosting: false, boostIdle: 0,
     hidden: 0, lastX: at.x, lastZ: at.z, loud: 0,
+    specCd: 0, specT: 0, rammed: false, slowT: 0, scanT: 0,
   };
 }
 
@@ -454,6 +474,8 @@ export class DuelWorld {
       h.add(PHASES.indexOf(m.phase)).add(m.t).add(m.stage).add(m.round).add(m.wins[0]).add(m.wins[1]).add(m.series[0]).add(m.series[1]);
       h.add(m.corner[0]).add(m.corner[1]).add(pickCode(m.picks[0])).add(pickCode(m.picks[1])).add(+m.locked[0]).add(+m.locked[1]);
       h.add(m.first).add(m.roundWon).add(m.matchWon).add(m.clock).add(m.fence).add(+m.again[0]).add(+m.again[1]);
+      for (const k of m.smokes) h.add(k.x).add(k.z).add(k.life);
+      for (const k of m.webs) h.add(k.x).add(k.z).add(k.vx).add(k.vz).add(k.life).add(k.by);
     }
     for (const g of st.gates) {
       h.add(g.lives).add(g.runs).add(g.shut);
@@ -465,7 +487,7 @@ export class DuelWorld {
     for (const p of st.players) {
       if (!p) { h.add(-1); continue; }
       const s = p.s;
-      h.add(s.x).add(s.z).add(s.vx).add(s.vz).add(s.heading).add(s.helm).add(s.invuln).add(p.team).add(p.points).add(p.ghost).add(p.boost).add(+p.boosting).add(p.hidden).add(p.lastX).add(p.lastZ).add(p.loud);
+      h.add(s.x).add(s.z).add(s.vx).add(s.vz).add(s.heading).add(s.helm).add(s.invuln).add(p.team).add(p.points).add(p.ghost).add(p.boost).add(+p.boosting).add(p.hidden).add(p.lastX).add(p.lastZ).add(p.loud).add(p.specCd).add(p.specT).add(+p.rammed).add(p.slowT).add(p.scanT);
       h.add(p.hull).add(p.shield).add(p.kills).add(p.deaths).add(p.respawn).add(p.protect).add(p.arms.bank).add(p.arms.rack);
       for (const b of p.bolts) h.add(b.x).add(b.z).add(b.life);
       for (const t of p.torps) h.add(t.x).add(t.z).add(t.vy);
@@ -518,7 +540,7 @@ export class DuelWorld {
     for (let i = 0; i < n; i++) { const p = st.players[i]; if (p) this.fly(i, p, ctl[i] ?? IDLE, dt); }
     for (let i = 0; i < n; i++) { const p = st.players[i]; if (p) this.fire(i, p, ctl[i] ?? IDLE, dt); }
     for (let i = 0; i < n; i++) { const p = st.players[i]; if (p) this.ordnance(i, p, dt); }
-    if (this.duel) { this.sight(dt); this.rounds(dt, ctl); }
+    if (this.duel) { this.fieldSpecials(dt); this.sight(dt); this.rounds(dt, ctl); }
     else {
       this.respawns(dt);
       this.cells(dt);
@@ -549,8 +571,23 @@ export class DuelWorld {
     else if (d.trait === 'regrow' && p.quiet > DUEL.shieldDelay && p.hull < d.hull) p.hull = Math.min(d.hull, p.hull + DUEL.regrowRate * dt);
     const rolling = p.s.rollT >= 0;
     const px = p.s.x;
-    stepShip(p.s, c, hull, dt);
-    if (!war) this.burn(p, c, hull, dt);
+    // a Duel has no roll and no quick turn: that button is the ship's special
+    if (!war) {
+      p.specCd = Math.max(0, p.specCd - dt);
+      p.specT = Math.max(0, p.specT - dt);
+      p.slowT = Math.max(0, p.slowT - dt);
+      p.scanT = Math.max(0, p.scanT - dt);
+      if (c.roll && p.specCd === 0 && this.state.match!.phase === 'fight') this.special(i, p);
+    }
+    stepShip(p.s, war ? c : { ...c, roll: false, brk: false }, hull, dt);
+    if (!war) {
+      this.burn(p, c, hull, dt);
+      const top = topSpeed(hull);
+      // a ram: straight on at twice top speed (the helm still steers it a little)
+      if (d.special === 'ram' && p.specT > 0) { p.s.vx = dcos(p.s.heading) * top * 2; p.s.vz = -dsin(p.s.heading) * top * 2; }
+      // caught in a web: crawling
+      if (p.slowT > 0) { const v = dhypot(p.s.vx, p.s.vz), cap = top * 0.35; if (v > cap) { const k = cap / v; p.s.vx *= k; p.s.vz *= k; } }
+    }
     // the enemy gate's damping field: no flying through it at speed
     if (war && inDamper(1 - p.team, p.s.x, p.s.z)) {
       const v = dhypot(p.s.vx, p.s.vz), cap = topSpeed(hull) * GATE.damp;
@@ -663,7 +700,10 @@ export class DuelWorld {
     this.scratch.length = 0;
     const nb = p.bolts.length, nt = p.torps.length;
     fireWeapons(p.arms, p.s, { ...c, fire: can && c.fire, torpedo: can && d.second === 'torpedo' && press }, this.targets(i), stats, mods, p.bolts, p.torps, this.scratch, dt);
-    if (p.bolts.length > nb || p.torps.length > nt) p.loud = SIGHT.loud;
+    if (p.bolts.length > nb || p.torps.length > nt) {
+      p.loud = SIGHT.loud;
+      if (d.special === 'cloak') p.specT = 0;
+    }
     if (p.bolts.length > nb) { p.ghost = 0; this.events.push({ type: 'shot', p: i, x: p.s.x, z: p.s.z, heading: p.s.heading, n: p.bolts.length - nb }); }
     if (p.torps.length > nt) { p.ghost = 0; this.events.push({ type: 'launch', p: i, x: p.s.x, z: p.s.z, heading: p.s.heading, second: 'torpedo' }); }
     // mines: one per press, dropped astern, armed after half a second
@@ -831,10 +871,15 @@ export class DuelWorld {
     }
   }
 
-  private hurt(i: number, p: DuelPlayer, dmg: number, by: 'laser' | 'torpedo' | 'mine' | 'rock' | 'fence' | 'blade' | 'turret' | 'run', from: number | null, x = p.s.x, z = p.s.z): void {
+  private hurt(i: number, p: DuelPlayer, dmg: number, by: 'laser' | 'torpedo' | 'mine' | 'rock' | 'fence' | 'blade' | 'turret' | 'run' | 'ram', from: number | null, x = p.s.x, z = p.s.z): void {
     if (!p.alive || p.protect > 0 || p.s.invuln > 0 || (this.duel ? this.state.match!.phase !== 'fight' : this.state.won >= 0)) return;
     // a Duel's ships take hits more slowly, so a round is long enough to outfly someone; the strong a little less slowly
-    if (this.duel) dmg *= DUEL_TAKES[p.ship] / MATCH.armour;
+    if (this.duel) dmg *= (DUEL_TAKES[p.ship] / MATCH.armour) * (by === 'torpedo' ? MATCH.torpedo : 1);
+    // a shield wall: nothing from ahead gets through
+    if (this.duel && duelShip(p.ship).special === 'wall' && p.specT > 0 && (by === 'laser' || by === 'torpedo' || by === 'ram')) {
+      const dx = x - p.s.x, dz = z - p.s.z, dd = dhypot(dx, dz);
+      if (dd < 1e-6 || (dx * dcos(p.s.heading) - dz * dsin(p.s.heading)) / dd > 0.3) { this.events.push({ type: 'hit', p: i, x, z, dmg: 0, shield: true, by, from: from ?? -1 }); return; }
+    }
     p.quiet = 0;
     if (from !== null && from !== i) { p.lastBy = from; p.lastByT = 0; }
     const soak = Math.min(p.shield, dmg);
@@ -1070,7 +1115,10 @@ export class DuelWorld {
         const q = ps[j];
         if (j === i || !q || !q.alive || q.team === p.team) continue;
         const d = dhypot(p.s.x - q.s.x, p.s.z - q.s.z);
-        seen = d < SIGHT.close || (p.loud > 0 && d < SIGHT.loudRange) || (d < SIGHT.range && this.clear(q.s.x, q.s.z, p.s.x, p.s.z));
+        // cloaked, or inside smoke (then only seen right alongside)
+        const smoked = d > 12 && (this.state.match?.smokes ?? []).some((k) => dhypot(p.s.x - k.x, p.s.z - k.z) < SMOKE_R);
+        const cloaked = (duelShip(p.ship).special === 'cloak' && p.specT > 0) || smoked;
+        seen = p.scanT > 0 || (!cloaked && (d < SIGHT.close || (p.loud > 0 && d < SIGHT.loudRange) || (d < SIGHT.range && this.clear(q.s.x, q.s.z, p.s.x, p.s.z))));
       }
       if (seen) { p.hidden = 0; p.lastX = p.s.x; p.lastZ = p.s.z; } else p.hidden += dt;
     }
@@ -1085,11 +1133,97 @@ export class DuelWorld {
       const cx = ax + dx * t - r.x, cz = az + dz * t - r.z, rr = r.r * 0.85;
       if (cx * cx + cz * cz < rr * rr) return false;
     }
+    // a Duel's smoke: nothing sees through it (nor out of it)
+    for (const k of this.state.match?.smokes ?? []) {
+      const t = Math.max(0, Math.min(1, ((k.x - ax) * dx + (k.z - az) * dz) / len2));
+      const cx = ax + dx * t - k.x, cz = az + dz * t - k.z;
+      if (cx * cx + cz * cz < SMOKE_R * SMOKE_R) return false;
+    }
     return true;
   }
 
+  /** A Duel's special, the moment its button is pressed (content/duel.ts SPECIALS). */
+  private special(i: number, p: DuelPlayer): void {
+    const d = duelShip(p.ship), sp = SPECIALS[d.special], { stats } = duelBuild(p.ship), m = this.state.match!;
+    const s = p.s, hx = dcos(s.heading), hz = -dsin(s.heading);
+    p.specCd = sp.cooldown;
+    p.specT = sp.lasts;
+    const other = this.state.players.find((q, j) => q && j !== i && q.alive && q.team !== p.team) ?? null;
+    switch (d.special) {
+      case 'rapid': p.rapid = sp.lasts; break;
+      case 'scan': if (other) { other.scanT = sp.lasts; this.events.push({ type: 'scanHit', p: this.state.players.indexOf(other), by: i }); } break;
+      case 'dash': {
+        // forward in short hops, stopping short of rock
+        let n = 0;
+        while (n < 15 && !this.inRock(s.x + hx * 3, s.z + hz * 3, d.r)) { s.x += hx * 3; s.z += hz * 3; n++; }
+        const v = topSpeed(duelBuild(p.ship).hull) * 1.2;
+        s.vx = hx * v; s.vz = hz * v;
+        break;
+      }
+      case 'salvo': {
+        const n = p.arms.rack;
+        if (n > 0) {
+          // the whole rack in one fan
+          const nt = p.torps.length;
+          p.arms.spacing = 0;
+          fireWeapons(p.arms, s, { ...IDLE, torpedo: true }, this.targets(i), { ...stats, torpSalvo: n }, { rapid: false, damage: 1, drifting: false }, p.bolts, p.torps, this.scratch, 0);
+          p.arms.rack = 0;
+          p.arms.reload = stats.torpReload;
+          if (p.torps.length > nt) p.loud = SIGHT.loud;
+        }
+        break;
+      }
+      case 'minefield':
+        for (let k = 0; k < 4; k++) {
+          const a = s.heading + (k / 4) * Math.PI * 2 + Math.PI / 4, ax = dcos(a), az = -dsin(a);
+          p.sys.mines.push({ id: this.ids.n++, x: s.x + ax * 9, z: s.z + az * 9, vx: 0, vz: 0, life: stats.mineLife, arm: 0.8, fuse: -1, boost: 1 });
+        }
+        break;
+      case 'smoke': m.smokes.push({ x: s.x, z: s.z, life: sp.lasts }); break;
+      case 'heavy':
+        p.bolts.push({ x: s.x + hx * 3, y: 0, z: s.z + hz * 3, vx: hx * 60 + s.vx, vy: 0, vz: hz * 60 + s.vz, life: 3, dmg: stats.laserDamage * 2.5, pierce: 0, hit: [], homing: 3.2, heavy: true });
+        p.loud = SIGHT.loud;
+        break;
+      case 'mend': p.hull = Math.min(d.hull, p.hull + d.hull / 3); p.shield = d.shield; break;
+      case 'web': m.webs.push({ x: s.x + hx * 3, z: s.z + hz * 3, vx: hx * 85 + s.vx, vz: hz * 85 + s.vz, life: 1.4, by: i }); break;
+      case 'ram': p.rammed = false; break;
+      default: break;
+    }
+    this.events.push({ type: 'special', p: i, kind: d.special, x: s.x, z: s.z });
+  }
+
+  /** A Duel's specials out in the field: smoke thins away, webs fly and catch, a ram lands. */
+  private fieldSpecials(dt: number): void {
+    const m = this.state.match!, ps = this.state.players;
+    for (let k = m.smokes.length - 1; k >= 0; k--) if ((m.smokes[k]!.life -= dt) <= 0) m.smokes.splice(k, 1);
+    for (let k = m.webs.length - 1; k >= 0; k--) {
+      const w = m.webs[k]!;
+      w.x += w.vx * dt; w.z += w.vz * dt; w.life -= dt;
+      const j = this.shipAt(w.by, w.x, w.z, 2.5);
+      if (j >= 0) {
+        const q = ps[j]!;
+        q.slowT = SPECIALS.web.lasts;
+        this.events.push({ type: 'webbed', p: j, by: w.by, x: w.x, z: w.z });
+        m.webs.splice(k, 1);
+      } else if (w.life <= 0 || this.inRock(w.x, w.z, 0)) m.webs.splice(k, 1);
+    }
+    ps.forEach((p, i) => {
+      if (!p || !p.alive || duelShip(p.ship).special !== 'ram' || p.specT <= 0 || p.rammed) return;
+      const j = this.shipAt(i, p.s.x, p.s.z, duelShip(p.ship).r + 1);
+      if (j < 0) return;
+      const q = ps[j]!;
+      p.rammed = true;
+      p.specT = 0;
+      this.hurt(j, q, RAM_DAMAGE, 'ram', i, p.s.x, p.s.z);
+      // thrown aside, and the rammer stopped short
+      const dx = q.s.x - p.s.x, dz = q.s.z - p.s.z, dd = Math.max(0.5, dhypot(dx, dz));
+      q.s.vx += (dx / dd) * 25; q.s.vz += (dz / dd) * 25;
+      p.s.vx *= 0.3; p.s.vz *= 0.3;
+    });
+  }
+
   private burn(p: DuelPlayer, c: DuelControls, hull: Hull, dt: number): void {
-    p.boosting = !!c.boost && p.boost > 0 && p.s.rollT < 0;
+    p.boosting = !!c.boost && p.boost > 0 && p.s.rollT < 0 && p.slowT === 0;
     if (!p.boosting) {
       p.boostIdle += dt;
       if (p.boostIdle >= BOOST.wait) p.boost = Math.min(1, p.boost + dt / BOOST.fill);
@@ -1220,6 +1354,8 @@ export class DuelWorld {
     m.locked = [true, true];
     m.fence = 1;
     m.clock = 0;
+    m.smokes.length = 0;
+    m.webs.length = 0;
     for (let c = 0; c < 2; c++) {
       const i = m.corner[c]!, p = st.players[i];
       if (!p) continue;
