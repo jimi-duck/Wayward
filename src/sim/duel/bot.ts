@@ -33,6 +33,7 @@ function pickFoe(st: DuelState, i: number): DuelPlayer | null {
     if (!q || j === i || q.team === me.team || !q.alive) return;
     const d = dhypot(q.s.x - me.s.x, q.s.z - me.s.z);
     if (q.ghost > 0 && d > 20) return;
+    if (q.hidden > 0) return;
     if (d < bd) { bd = d; best = q; }
   });
   return best;
@@ -82,8 +83,9 @@ export function botControls(st: DuelState, arena: DuelArena, i: number, style: B
     wantD = pref;
     if (foe.protect === 0) { shoot = { r: duelShip(foe.ship).r }; torpAt = true; }
   } else if (duel) {
-    // out of sight (a ghost roll): back to the middle, where it will turn up
-    tx = 0; tz = 0; wantD = 24;
+    // out of sight: where it was last seen (a ghost roll: the middle, where it will turn up)
+    const lost = st.players.find((q, j) => q && j !== i && q.team !== me.team && q.alive);
+    tx = lost && lost.ghost === 0 ? lost.lastX : 0; tz = lost && lost.ghost === 0 ? lost.lastZ : 0; wantD = 24;
     aimOff = bearing(s, tx, tz).off;
   } else if (defender) {
     // on watch by one of our pylons, facing the field

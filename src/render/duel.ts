@@ -456,12 +456,15 @@ export class DuelView {
         const s = this.subject;
         s.x = x; s.z = z; s.heading = hd; s.yawRate = p.s.yawRate; s.speedFrac = speed;
       }
+      // a Duel's sight: the other ship out of your sight isn't drawn (the HUD keeps where it was last seen)
+      const me0 = st.players[this.me];
+      const unseen = p.hidden > 0 && !!me0 && me0.alive && p.team !== me0.team;
       if (v.view) {
-        v.view.root.visible = p.alive;
+        v.view.root.visible = p.alive && !unseen;
         Object.assign(v.pose, p.s, { x, z, heading: hd });
         v.view.speedFrac = speed;
         v.view.update(v.pose, dt, this.reduceMotion);
-      } else if (v.alien && p.alive) {
+      } else if (v.alien && p.alive && !unseen) {
         const a = v.alien;
         a.x = x; a.z = z; a.y = 0; a.face = hd; a.vx = p.s.vx; a.vz = p.s.vz;
         a.roll = p.s.rollT >= 0 ? p.s.rollT : -1; a.rollDir = p.s.rollDir;

@@ -105,11 +105,16 @@
 .du-meter[hidden], .du-ml[hidden] { display: none; }
 /* a Duel's boost button on phones: left of the torpedo button, for the right thumb (the left one is on the stick) */
 #boost { display: none; }
-.touch-ui.du-flying .du-app #boost { display: grid; place-items: center; position: absolute; width: var(--bw); aspect-ratio: 1;
+.touch-ui.du-flying .du-app #boost { display: grid; place-items: center; position: absolute; width: var(--bw); aspect-ratio: 1; isolation: isolate;
   right: calc(var(--in-r) + var(--fw) / 2 + var(--fd) * 1.95 - var(--bw) / 2); bottom: calc(var(--pb) + var(--fw) / 2 - var(--bw) / 2);
-  border: 1.5px solid var(--hud); background: rgba(var(--glass-ink-rgb), .35); color: var(--ink-hi); pointer-events: auto; touch-action: none;
-  clip-path: polygon(29% 0, 71% 0, 100% 29%, 100% 71%, 71% 100%, 29% 100%, 0 71%, 0 29%); font: 700 10px/1 var(--font-head); letter-spacing: .12em; text-transform: uppercase; }
-.touch-ui.du-flying .du-app #boost.on { background: rgba(var(--blue-rgb), .6); border-color: var(--blue-hi); }
+  border: 0; background: none; color: var(--ink-hi); pointer-events: auto; touch-action: none; padding: 0;
+  font: 700 10px/1 var(--font-head); letter-spacing: .12em; text-transform: uppercase; --edge: var(--hud); --fill: rgba(var(--glass-ink-rgb), .35); }
+/* the edge and the glass, chamfered like the game's own touch buttons */
+.du-app #boost::before, .du-app #boost::after { content: ""; position: absolute; pointer-events: none;
+  clip-path: polygon(29% 0, 71% 0, 100% 29%, 100% 71%, 71% 100%, 29% 100%, 0 71%, 0 29%); }
+.du-app #boost::before { inset: 0; z-index: -2; background: var(--edge); }
+.du-app #boost::after { inset: 1.5px; z-index: -1; background: var(--fill); }
+.touch-ui.du-flying .du-app #boost.on { --edge: var(--blue-hi); --fill: rgba(var(--blue-rgb), .38); }
 /* the second button's rack: a pip a torpedo (or mine), the next one filling as it reloads */
 .du-rack { display: flex; gap: 3px; }
 .du-rack i { --p: 0; flex: 0 0 18px; height: 6px; background: linear-gradient(90deg, rgba(var(--blue-rgb), .55) calc(var(--p) * 100%), rgba(var(--ink-rgb), .14) 0); }
@@ -158,6 +163,14 @@
 .du-foe::before { content: ''; position: absolute; left: -15px; top: -15px; width: 26px; height: 26px; border: 2px solid var(--alert); opacity: .9;
   clip-path: polygon(0 0, 35% 0, 35% 2px, 2px 2px, 2px 35%, 0 35%, 0 100%, 35% 100%, 35% calc(100% - 2px), 2px calc(100% - 2px), 2px 65%, 0 65%, 0 0, 100% 0, 100% 35%, calc(100% - 2px) 35%, calc(100% - 2px) 2px, 65% 2px, 65% 0, 100% 0, 100% 100%, 65% 100%, 65% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 65%, 100% 65%, 100% 100%); }
 .du-foe.edge::before { left: -10px; top: -9px; width: 0; height: 0; border: 9px solid transparent; border-left: 14px solid var(--alert); border-right: 0; clip-path: none; }
+/* a Duel's other ship out of sight: a faint bracket where it was last seen, with a word */
+.du-foe.lost::before { opacity: .4; }
+.du-foe.lost.edge::before { opacity: .4; }
+.du-foe.lost:not(.edge)::after { content: attr(data-l); position: absolute; left: 0; top: 16px; transform: translateX(-50%); white-space: nowrap;
+  font: 600 10px/1 var(--font-head); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); opacity: .7; }
+.du-sight { grid-column: 1 / -1; font: 600 11px/1 var(--font-head); letter-spacing: .14em; text-transform: uppercase; color: var(--caution); margin-top: 2px; }
+.du-sight.hid { color: var(--blue-hi); }
+.du-sight[hidden] { display: none; }
 /* a friend: a small steel-blue diamond over it, or a small chevron at the edge */
 .du-foe.ally::before { left: -5px; top: -16px; width: 8px; height: 8px; border: 0; background: var(--blue); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); opacity: .9; }
 .du-foe.ally.edge::before { left: -7px; top: -6px; width: 0; height: 0; background: none; border: 6px solid transparent; border-left: 10px solid var(--blue); border-right: 0; clip-path: none; }
@@ -182,6 +195,7 @@
 .du-note.red b { color: var(--alert-text); }
 .du-note.ochre b { color: var(--ochre); }
 .du-note.teal b { color: var(--teal-bright); }
+.du-note.caution b { color: var(--caution); }
 @media (prefers-reduced-motion: reduce) { .du-note, .du-meter i, .du-toast { transition: none; } }
 
 /* outside the fight the game's touch controls stay hidden; in it they are the game's own */

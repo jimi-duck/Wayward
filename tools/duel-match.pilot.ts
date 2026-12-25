@@ -19,7 +19,7 @@ it('flies every pairing of ships', { timeout: 3_600_000 }, () => {
   const t0 = Date.now();
   const rounds: number[] = [], matches: number[] = [];
   const how = { kill: 0, time: 0, draw: 0 };
-  let closed = 0, unfinished = 0, near = 0, fought = 0;
+  let closed = 0, unfinished = 0, near = 0, fought = 0, unseen = 0;
   const corner = [0, 0];
   // round wins and losses per ship, and per pairing (row's wins against the column)
   const per: Record<string, { won: number; lost: number }> = {};
@@ -41,6 +41,7 @@ it('flies every pairing of ships', { timeout: 3_600_000 }, () => {
         const [p, q] = w.state.players;
         fought++;
         if (p && q && dhypot(p.s.x - q.s.x, p.s.z - q.s.z) < 110) near++;
+        if ((p && p.hidden > 0) || (q && q.hidden > 0)) unseen++;
       }
       wasFence = m.fence;
       for (const e of w.events) {
@@ -71,7 +72,7 @@ it('flies every pairing of ships', { timeout: 3_600_000 }, () => {
   lines.push(`ship for the match. A Duel's hits do 1/${MATCH.armour} of their damage. Bots are not people: this finds how long a round runs and`);
   lines.push('a ship that wins everything, not how a duel feels.', '');
   lines.push(`**Rounds**: ${rounds.length}. Length p10 ${q(0.1)} s, median ${q(0.5)} s, p90 ${q(0.9)} s; ${pct(inBand / Math.max(1, rounds.length))} between 30 and 90 s.`);
-  lines.push(`Ended by a kill ${pct(how.kill / Math.max(1, rounds.length))}, on time ${pct(how.time / Math.max(1, rounds.length))}, drawn ${pct(how.draw / Math.max(1, rounds.length))}. The fence closed in ${pct(closed / Math.max(1, rounds.length))} of rounds. The two were within laser reach (110) ${pct(near / Math.max(1, fought))} of the fighting time.`);
+  lines.push(`Ended by a kill ${pct(how.kill / Math.max(1, rounds.length))}, on time ${pct(how.time / Math.max(1, rounds.length))}, drawn ${pct(how.draw / Math.max(1, rounds.length))}. The fence closed in ${pct(closed / Math.max(1, rounds.length))} of rounds. The two were within laser reach (110) ${pct(near / Math.max(1, fought))} of the fighting time, and one was out of the other's sight ${pct(unseen / Math.max(1, fought))} of it.`);
   lines.push(`**Matches**: ${matches.length} finished, ${unfinished} not within ${CAP / 60} minutes; mean ${Math.round(mean(matches))} s (picks and counts included).`);
   lines.push(`**Ends**: the west end took ${pct(corner[0]! / Math.max(1, corner[0]! + corner[1]!))} of the rounds won (the field is mirrored: near half is right).`, '');
   lines.push('**Ships** (rounds won of rounds decided, against every ship but itself)', '', '| Ship | Army | Rounds won | Best against | Worst against |', '|---|---|---|---|---|');

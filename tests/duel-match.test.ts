@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { DUEL_FIELD, DUEL_SHIPS, fenceAt, MATCH, pickCode, pickedShip, type DuelShipId } from '../src/content/duel';
+import { DUEL_FIELD, DUEL_SHIPS, fenceAt, MATCH, SIGHT, pickCode, pickedShip, type DuelShipId } from '../src/content/duel';
 import { botControls } from '../src/sim/duel/bot';
 import { packControls, Rollback, unpackControls, type NetMsg } from '../src/sim/duel/rollback';
-import { DuelWorld, fenceOf, type DuelControls, type DuelEvent } from '../src/sim/duel/world';
+import { DuelWorld, fenceOf, type DuelControls, type DuelEvent, type DuelPlayer } from '../src/sim/duel/world';
 import { Rng } from '../src/sim/rng';
 import { ArenaCore, type Sock } from '../worker/duel';
 
@@ -209,6 +209,32 @@ describe('the Duel', () => {
     expect(p.boosting).toBe(false);
     run(w, steps(9), (_, i) => (i === 0 ? { ...IDLE, thrust: 1 } : IDLE));
     expect(p.boost).toBe(1);
+  });
+
+  it('loses sight behind rock or past range, keeps the last place seen, and hears a shot from far off', () => {
+    const w = pilots(15, 'g_striker', 'g_striker');
+    run(w, 2, () => ({ ...IDLE, pick: pickCode('g_striker'), ready: true }));
+    run(w, steps(MATCH.countFor) + 5, () => IDLE);
+    const [a, b] = w.state.players as [DuelPlayer, DuelPlayer];
+    const park = (p: DuelPlayer, x: number, z: number) => { p.s.x = x; p.s.z = z; p.s.vx = 0; p.s.vz = 0; };
+    // a big rock between them
+    const rock = [...w.arena.rocks].sort((r, q) => q.r - r.r)[0]!;
+    park(a, rock.x - rock.r - 20, rock.z); park(b, rock.x + rock.r + 20, rock.z);
+    run(w, 3, () => IDLE);
+    expect(w.clear(a.s.x, a.s.z, b.s.x, b.s.z)).toBe(false);
+    expect(b.hidden).toBeGreaterThan(0);
+    expect(b.lastX).not.toBe(b.s.x);
+    // a shot is heard through it, a long way round
+    run(w, 20, (_, i) => (i === 1 ? { ...IDLE, fire: true } : IDLE));
+    expect(b.hidden).toBe(0);
+    expect(b.lastX).toBe(b.s.x);
+    // past range in the open: unseen once the noise dies away
+    let open: [number, number] | null = null;
+    for (let x = -300; x <= 300 && !open; x += 10) if (w.clear(x, -200, x + 60, 200)) open = [x, x + 60];
+    expect(open).not.toBeNull();
+    park(a, open![0], -200); park(b, open![1], 200);
+    run(w, steps(SIGHT.loud) + 2, () => IDLE);
+    expect(b.hidden).toBeGreaterThan(0);
   });
 
   it('packs the pick and the lock into the controls', () => {

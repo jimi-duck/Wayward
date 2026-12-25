@@ -45,6 +45,12 @@ goes in six steps: a big field, boost, losing them behind rock, the real game's 
 - **2 Boost** (`BOOST`): hold E (phones: the Boost button above the stick) to push along the nose up to 1.6 times top
   speed. The tank lasts 3.5 s, refills in 7 s after a one-second wait, and the guns stay cold while it burns, so running
   costs firing. Boost travels in the controls (bit 64 of the bits byte) and is held, so a rollback guess repeats it.
+- **3 Losing them** (`SIGHT`, world.ts `sight`): you see the other ship inside 300 with no rock across the line (a rock
+  counts at 85% of its size, so you can peek past an edge), always inside 50, and as far as 700 for 2.5 s after it fires
+  or boosts. Unseen, it isn't drawn, can't be locked (torpedoes lose it) and the HUD shows a faint bracket where it was
+  last seen; your own line reads "Seen" or "Out of sight", with "Lost them" and "Spotted" when it changes. Both devices
+  hold the whole state, so hiding is in the drawing only, not secret from a cheat. Bots hunt the last place seen.
+  Pilot: one out of the other's sight 14% of the fight; bots still never run (step 5).
 
 ## Step 11: the Duel (24 December 2026)
 
