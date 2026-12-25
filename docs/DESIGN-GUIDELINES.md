@@ -111,24 +111,23 @@ with the radio switched off and holds it to the same beats in the same time.
   wakes it plays back the night the gates closed, once, for about 18 s: the
   recorded hulls on their paths round the relay, in one pale teal ghost light
   (additive, no lamps, never written to depth, drawn 1.8x so they read). They
-  are not hulls of the fight: nothing hits them. ADA-1 says one line. The
-  chapter close waits for it.
+  are not hulls of the fight: nothing hits them. ADA-1 says one line.
 - **Named clocks** (`content/hubs.ts` `clocks`): in a hub, Wanted crossing
   a clock is a notice with the clock's name and the next one as its reason
   ("Custody alerted · Next: Calloway's cutter launches"). No text sits by the
   bar (owner, 31 October 2026); ADA-1 names the next clock when asked while
   Wanted climbs. The cutter's clock brings Calloway within 40 s; the last
   shuts the port (no docking, no respite) until Wanted falls under half.
-- **Capture** (`content/capture.ts`): a capture in a hub is not the end. The
+- **Capture** (`content/capture.ts`): a capture on the road is not the end. The
   wreck screen says she was held; the system starts again from its arrival
   with Calloway's questions first: give up the Cyrite and go quietly, or say
   nothing and fly back in with the cutter's clock already run.
 - **Episodes** (`content/chapters.ts`): a hub's arrival title card holds a
   little longer and shows the region's question under the name, in place of
-  Juno's line (the cold open). Once the hub's gate is awake and the sky has been calm for
-  `CHAPTER_CALM` seconds, a chapter close holds the world: her own answers to
-  the relay and how it took them, who stood with her, and what comes next
-  with its question. One button, "Fly on". It shows once.
+  Juno's line (the cold open). As she jumps out of the hub, a chapter close
+  shows between the two systems: her own answers to the relay and how it took
+  them, who stood with her, and what comes next with its question. One button,
+  "Fly on". It shows once, and never over a flight (25 December 2026).
 - **Ask ADA**: Q in flight, or a tap on the objective on touch. ADA-1 answers
   at once with the objective and what the Wall still lacks (the region's
   question in a hub; `sim/ask.ts`). She only says what is already on screen.

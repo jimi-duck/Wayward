@@ -422,6 +422,7 @@ chute (`yn_spill`). Four work-order canisters spill along the lane, one shown at
 with `trail`, so they may sit up to 400 units out). Taking the first aboard brings yard security: a red notice and the new
 `{ chase: true }` script output, which lifts the heat to at least 0.4 and calls the leg's pursuit within 3 s. Each canister after
 that is a teal "Work order aboard" notice; the fourth is Ben's line and the wall entry `orders_all`.
+In the Yards hub the four lie on the way from Ben Anand to Mirren's Pier (25 December 2026; they stood on one spot and came aboard at once).
 
 ## Gilt Market, the Registry launch (22 November 2026)
 

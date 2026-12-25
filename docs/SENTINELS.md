@@ -166,5 +166,12 @@ card id changes, so saves carry over.
   buffer (STORY_DIRECTION §3, Ada's notes 4 and 7 as they were).
 - Ada's readings as the case for closing the gates.
 - The Voice as the Seam's key-holder and the thing that talks to the Thren.
-- The breakers as gate-closing machines: the Yards built the gunships, and the
-  Survey wrote the protocol.
+
+## Back in, and said one way everywhere (25 December 2026)
+
+- **Thirty-one gate breakers**, built at Yard Nine for the night itself. The work order proves it, the Voice says it, and no line says
+  gunships any more.
+- **Each hub's Sentinel has seen her work.** Once she has answered, it says what it saw her do in its system and opens, or it asks
+  again if she left it unanswered (`content/board.ts`, `sim/relaywake.ts`).
+- **The First Sentinel** at the Threshold asks the question it kept for Ada: "What are the gates for?" The ending is the answer.
+- **The Lantern** is a Sentinel that refused the order, and ADA-1 says so when Juno finds it (the Deep).

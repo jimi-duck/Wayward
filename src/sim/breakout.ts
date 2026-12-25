@@ -274,6 +274,9 @@ export const HOME: SortieDef = {
   heat: 0.1, heatRate: 1, rich: 0.09, density: 1, gutter: 0.22, calls: 1, blockade: true, netted: true, calloway: Infinity, behind: Infinity, home: true, notice: QUIET, nemesis: NO_NEMESIS,
 };
 
+/** What her answers and jobs have paid or cost her since it was last banked (World.takePaid, sim/journey.ts bankAnswer): not what she mined or picked up. */
+export interface Paid { cyrite: number; supplies: number; fuel: number }
+
 /** What the Wayward carries from one sortie into the next. */
 export interface Carry {
   /** Cyrite aboard: the purse. It pays the bay, the ports and the favours; the jump does not touch it. */

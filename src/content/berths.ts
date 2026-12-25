@@ -11,6 +11,9 @@ export interface BerthLine {
   who: string;
   /** English, for t(). */
   text: string;
+  /** Said only with this flag, or only without it: what is left to do from here, as she stands (World.berthDue). */
+  has?: string;
+  not?: string;
 }
 
 export interface BerthDef {
@@ -53,15 +56,15 @@ export const BERTHS: BerthDef[] = [
     sets: ['ilse_lead', 'frag_ledger', 'brook_met', 'clue_sig_reach', 'spike_aboard'],
   },
   {
-    // Halden's Reach: Ilse comes across to the fuel dock once the paper is aboard. Her lines are the radio's, whole: Ada's tender,
-    // ADA-1 half remembering her, the lie the families were told, the paper, and the relay
+    // Halden's Reach: Ilse comes across to the fuel dock once the paper is aboard: Ada's ship up close, ADA-1 and her old watch
+    // partner, the lie the families were told, the paper, and the relay
     id: 'halden_ilse',
     stop: 'halden',
     cast: ['Ilse Marrow'],
     if: { has: ['frag_order'] },
     lines: [
-      { who: 'Ilse Marrow', text: '“That’s Ada Aster’s ship. I’d know those lights anywhere. We stood watch together the night the gates went dark. Is her old core still aboard?”' },
-      { who: 'ADA-1', text: '“Ilse. She used to cheat at cards on the long watches. I remember her voice, but not her face. Kellern’s lock took more of my memory than I thought.”' },
+      { who: 'Ilse Marrow', text: '“So this is Ada’s ship, up close. We stood a lot of watches together. Is her old core still aboard?”' },
+      { who: 'ADA-1', text: '“I’m here, Ilse. You used to cheat at cards on the long watches. Kellern’s lock took a lot of my memory, but it left me that.”' },
       { who: 'Juno', text: 'She was my grandmother.' },
       { who: 'Ilse Marrow', text: '“Before the lockdown, the Sentinels kept every gate open to peaceful ships and kept armed warships out. Ada and I were Wardens. We were meant to protect them. Then we helped lock them down.”' },
       { who: 'Ilse Marrow', text: '“They said she was lost in service. That was a lie. She didn’t die that night, Juno. Go to the Narrows. Ada left something there for you.”' },
@@ -70,18 +73,20 @@ export const BERTHS: BerthDef[] = [
     ],
     sets: ['ada_named'],
   },
-  // the Marches: Oduya comes down to the claim hall once the moot has sat. What Kessel was told, what it was, and the relay; her
-  // last line is the one the radio carried, as the moot left it (it stood with Juno, or it did not)
+  // the Marches: Oduya comes down to the claim hall once the moot has sat. What Kessel was told, what it was, and who kept
+  // the names; as the moot left it (it stood with Juno, or it did not)
   {
     id: 'kessel_oduya',
     stop: 'm_kessel',
     cast: ['Councillor Oduya'],
     if: { has: ['pact_holdfast'] },
     lines: [
-      { who: 'Councillor Oduya', text: '“Wayward, Councillor Oduya. The council is meeting at our rigs. You should know why: my mother was on an ore ship when the gates closed. ‘Lost in service’, they said.”' },
-      { who: 'ADA-1', text: '“Lost in service. That’s what they told Ilse about Ada too. Those ships were sent towards gates that were already closed.”' },
+      { who: 'Councillor Oduya', text: '“Come in, Wayward. ‘Lost in service.’ In twenty-five years that’s all anyone would tell me about my mother. You’re the first to bring proof.”' },
+      { who: 'ADA-1', text: '“That’s what they told Ilse about Ada too. Those ships were sent towards gates that were already closed.”' },
       { who: 'Juno', text: 'They were turned away. Someone signed the order. L. C.' },
-      { who: 'Councillor Oduya', text: '“Kessel Hold keeps its word. Every rig here will hear what you read. Now the Sentinel by your gate: it let those warships through. Tell it what you told us.”' },
+      { who: 'Councillor Oduya', text: '“Kessel refused the lockdown. A month later Custody’s warships came through the Rift gate and burned our rigs. Our Sentinel should have stopped them. It had been ordered not to.”' },
+      { who: 'Councillor Oduya', not: 'frag_manifests', text: '“Kessel Hold keeps its word. Every rig here will hear what you read. Now find Ma Saffi, out on the Long Walk. She kept the names of the ships they turned away.”' },
+      { who: 'Councillor Oduya', has: 'frag_manifests', not: 'relay_m_kessel', text: '“The Sentinel by your gate turned those ships away, and let Custody’s warships through. Go and tell it what Ma Saffi told you.”' },
       { who: 'Councillor Oduya', text: '“And take a rig head from our stores. My crews fitted it while we talked. It pulls ore from further off.”' },
     ],
     gift: 'mk_rig',
@@ -92,10 +97,12 @@ export const BERTHS: BerthDef[] = [
     cast: ['Councillor Oduya'],
     if: { has: ['moot_heard'], not: ['pact_holdfast'] },
     lines: [
-      { who: 'Councillor Oduya', text: '“Wayward, Councillor Oduya. The council is meeting at our rigs. You should know why: my mother was on an ore ship when the gates closed. ‘Lost in service’, they said.”' },
-      { who: 'ADA-1', text: '“Lost in service. That’s what they told Ilse about Ada too. Those ships were sent towards gates that were already closed.”' },
+      { who: 'Councillor Oduya', text: '“Come in, Wayward. ‘Lost in service.’ In twenty-five years that’s all anyone would tell me about my mother. I’d hoped you’d say more.”' },
+      { who: 'ADA-1', text: '“That’s what they told Ilse about Ada too. Those ships were sent towards gates that were already closed.”' },
       { who: 'Juno', text: 'They were turned away. Someone signed the order. L. C.' },
-      { who: 'Councillor Oduya', text: '“Keep your evidence, then. Kessel won’t stop you. The Sentinel by your gate will want answers, though, and it won’t take no for one.”' },
+      { who: 'Councillor Oduya', text: '“Kessel refused the lockdown. A month later Custody’s warships came through the Rift gate and burned our rigs. Our Sentinel should have stopped them. It had been ordered not to.”' },
+      { who: 'Councillor Oduya', not: 'frag_manifests', text: '“Keep your evidence, then. Kessel won’t stop you. But find Ma Saffi before you go, out on the Long Walk. She kept the names of the ships they turned away.”' },
+      { who: 'Councillor Oduya', has: 'frag_manifests', not: 'relay_m_kessel', text: '“The Sentinel by your gate turned those ships away, and let Custody’s warships through. Go and tell it what Ma Saffi told you.”' },
     ],
   },
   // the Salvage Belt: Kessler comes over to the Scrap Exchange once Ada's recorder is cut free. Who she was to him, ADA-1 on her

@@ -55,12 +55,16 @@ describe('the Marches as a hub system', () => {
     expect(navPlaces(w).find((p) => p.id === 'port')!.name).toBe('The Claim Hall');
   });
 
-  it('keeps the Jump Gate dark until the moot has heard her and the Sentinel is awake', () => {
+  it('keeps the Jump Gate dark until the moot has heard her, Ma Saffi has read her names and the Sentinel is awake', () => {
     const { w } = kessel();
     w.step(STEP, NO);
     expect(w.gateWhy).toBe('be heard by the council first');
     run(w, 300, () => w.flags.has('moot_heard'));
     expect(w.flags.has('moot_heard')).toBe(true);
+    // (the Sentinel asks where the ships it turned away went: only Ma Saffi's names answer that)
+    run(w, 2, () => false, false);
+    expect(w.gateWhy).toBe('hear Ma Saffi’s names first');
+    w.flags.add('frag_manifests');
     run(w, 2, () => false, false);
     expect(w.gateWhy).toBe('reactivate the Sentinel');
     w.flags.add('relay_m_kessel');
@@ -83,11 +87,11 @@ describe('the Marches as a hub system', () => {
 
   it('asks the Sentinel its handshake, plays the night back, then closes the chapter with who stood with her', () => {
     const { w } = kessel();
-    w.flags.add('moot_heard'); w.flags.add('pact_holdfast'); w.flags.add('drift_walked');
+    w.flags.add('moot_heard'); w.flags.add('pact_holdfast'); w.flags.add('drift_walked'); w.flags.add('frag_manifests');
     w.step(STEP, NO);
     const rl = w.gateRelay!;
     const seen: string[] = [];
-    let echoed = 0, shown = null as ReturnType<World['chapterDue']>;
+    let echoed = 0, shown = null as ReturnType<World['chapterPending']>;
     for (let i = 0; i < 400 / STEP && !shown; i++) {
       const open = w.comms ?? w.call;
       if (open) { seen.push(open.def.id); w.answer(open.def.id === 'board_kessel_1' ? 'routed' : open.def.id === 'board_kessel_2' ? 'custody' : open.def.choices[0]!.id); }
@@ -95,10 +99,12 @@ describe('the Marches as a hub system', () => {
       w.ship.invuln = 99;
       w.step(STEP, NO);
       echoed = Math.max(echoed, w.echoNow()?.length ?? 0);
-      shown = w.chapterDue();
+      // (read between the systems, once the night has been played back)
+      if (w.flags.has('echo_m_kessel') && !w.echoNow()) shown = w.chapterPending();
     }
     expect(w.flags.has(boardAsked('m_kessel'))).toBe(true);
-    expect(seen.filter((x) => x.startsWith('board_'))).toEqual(['board_kessel_1', 'board_kessel_2']);
+    // (it saw her walk the Drift to its gate, so the one she got wrong is asked once more: content/board.ts SEEN)
+    expect(seen.filter((x) => x.startsWith('board_'))).toEqual(['board_kessel_1', 'board_kessel_2', 'board_kessel_2']);
     expect(echoed).toBe(5);
     expect(w.flags.has('echo_m_kessel')).toBe(true);
     expect(shown).not.toBeNull();

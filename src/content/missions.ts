@@ -210,18 +210,18 @@ export const MISSIONS: SituationDef[] = [
     after: { won: { text: 'The pickets were drawn out and defeated · the gate is safer', stallNear: 1 } },
   },
   {
-    id: 'dead_drop', name: 'The Dead Drop', blurb: 'A package waits at a beacon, but someone may be watching the drop point.', group: 'frontier',
+    id: 'dead_drop', name: 'The Dead Drop', blurb: 'A drive full of names waits at a beacon, and someone may be watching it.', group: 'frontier',
     kinds: ['transit', 'mining', 'contested'], regions: [1, 6], weight: 1.0,
     prop: 'beacon',
     card: 'sc_dead_drop', at: 30, hail: 480, accept: ['fetch'],
-    goal: { kind: 'reach', hold: 4, limit: 170, line: 'Collect the package and escape the area' },
+    goal: { kind: 'reach', hold: 4, limit: 170, line: 'Collect the drive and get clear' },
     threat: { variant: 'scout', n: 2, after: 10, say: '“The drop was watched. Two hulls, coming in.”' },
     // a route sold at Kessel Hold brings the pickets in sooner
     trap: { variant: 'picket', n: 3, at: 0.62, early: { flag: 'route_sold', at: 0.4 } },
-    win: { text: 'Package recovered · the broker pays when you deliver it', chits: 140, standing: { gutter: 1 }, flag: 'drop_fetched' },
+    win: { text: 'The drive is aboard · the names go through with you', chits: 140, standing: { gutter: 1 }, flag: 'drop_fetched' },
     lose: { text: 'Someone reaches the drop before you' },
-    ignore: { text: 'You leave the package where it is' },
-    after: { won: { text: 'A package was taken from this drop point', flag: 'drop_fetched' } },
+    ignore: { text: 'You leave the drive where it is' },
+    after: { won: { text: 'The drive was taken from this drop point', flag: 'drop_fetched' } },
   },
   {
     id: 'long_walk', name: 'Escort the Hauler', blurb: 'A damaged hauler is too slow to reach the gate without an escort.', group: 'frontier',
@@ -338,7 +338,7 @@ export const MISSIONS: SituationDef[] = [
   // ══ the road's own (job rework v2, November 2026) ═════════════════════════
   // Written for one stop each (content/road.ts); weight 0, so the classic chart never deals them.
   {
-    id: 'lifeboat_wake', name: 'The Lifeboat at Wake', blurb: 'Raiders circle a Drift lifeboat with forty-one people aboard.', group: 'frontier',
+    id: 'lifeboat_wake', name: 'Anka’s Lifeboat', blurb: 'Raiders circle a Drift lifeboat with forty-one people aboard.', group: 'frontier',
     kinds: ['transit'], regions: [1, 1], weight: 0,
     actors: [act('freighter', 1, 'hold', 'meek', 'Drift lifeboat', { target: true, hp: 1.2, ring: 20 })],
     waves: [{ variant: 'scout', n: 2, at: 8 }, { variant: 'raptor', n: 1, at: 30 }],
@@ -590,13 +590,13 @@ export const MISSION_CARDS: CardDef[] = [
   }),
   mission({
     id: 'sc_dead_drop', kind: 'job', caller: 'gutter', tier: 'important',
-    from: 'A broker · no name', title: 'The Dead Drop',
-    text: '“There’s a package waiting at the beacon. Grab it and bring it back. Someone might’ve been tipped off, so watch for an ambush on the way out.”',
-    cargo: 'A beacon · one small package',
+    from: 'Owen Pike · the Quiet Line', title: 'The Dead Drop',
+    text: '“One last run, Wayward. A drive’s waiting at an old beacon: everyone Custody took at a checkpoint, by name. Carry it through that gate with you. The beacon may be watched.”',
+    cargo: 'A beacon · one small drive',
     choices: [
-      { id: 'fetch', label: 'Collect the package', tone: 'trade', hint: 'Hold position at the beacon; hostile ships may be waiting for you to leave.', win: { text: 'Heading to the beacon' } },
-      { id: 'tell', label: 'Tell Custody about the drop', tone: 'trade', hint: 'Custody pays 52 Cyrite. The Gutter will hear that you talked.', win: { text: '52 Cyrite received · the broker will remember', chits: 260, standing: { gutter: -2, custody: 1 } } },
-      { id: 'no', label: 'Leave the package', tone: 'refuse', hint: 'Do not get involved in the delivery.', win: { text: 'The broker ends the call' } },
+      { id: 'fetch', label: 'Fetch the drive', tone: 'help', hint: 'Hold position at the beacon. Hostile ships may be waiting for you to leave.', win: { text: 'Heading to the beacon' } },
+      { id: 'tell', label: 'Tell Custody about the drop', tone: 'trade', hint: 'Custody pays 52 Cyrite. The Quiet Line won’t stand with you at the end.', win: { text: '52 Cyrite received · Pike will hear of it', chits: 260, standing: { gutter: -2, custody: 1 } } },
+      { id: 'no', label: 'Leave it there', tone: 'refuse', hint: 'The names stay out here.', win: { text: 'Pike ends the call' } },
     ],
   }),
   mission({
@@ -694,20 +694,20 @@ export const MISSION_CARDS: CardDef[] = [
   }),
   mission({
     id: 'sc_cache', kind: 'job', caller: 'guild', tier: 'important',
-    thread: { chip: 'Wren ↓', line: 'These cases are Drift property.' },
+    thread: { chip: 'Long Walk ↓', line: 'These cases are Drift property. Take them and the Long Walk won’t stand with you.' },
     from: 'Guild salvage desk · open claim', title: 'The Drift Cache',
     text: '“A cargo train broke up here. Four cases still drift. Slow beside each to take it. A crew will notice the first.”',
-    cargo: 'Four cases · drifting, one crew nearby',
+    cargo: 'Four cases · Drift marks on them, one crew nearby',
     choices: [
       { id: 'recover', label: 'Pick up the cases', tone: 'help', hint: 'Slow beside each case to take it. An ore tractor reaches further and takes less time.', win: { text: 'Heading to the field' } },
       { id: 'winch', label: 'Winch them in', tone: 'trade', hint: 'Requires an ore tractor. Pull three cases in from where you float, with no crew.', needs: { fitted: 'md_tractor' }, win: { text: 'Three cases winched aboard · 64 Cyrite', chits: 320, supplies: 1, standing: { guild: 1 } } },
-      { id: 'no', label: 'Leave it', tone: 'refuse', hint: 'Let the cases drift.', win: { text: 'The desk marks the claim open' } },
+      { id: 'no', label: 'Leave it', tone: 'refuse', hint: 'Let the cases drift.', win: { text: 'The cases stay the Drift’s · the desk marks the claim open' } },
     ],
   }),
   // ══ the road's own (job rework v2) ═══════════════════════════════════
   mission({
     id: 'sc_lifeboat', kind: 'distress', caller: 'miners', tier: 'important',
-    from: 'Anka Mor · a Drift lifeboat', title: 'The Lifeboat at Wake',
+    from: 'Anka Mor · a Drift lifeboat', title: 'Anka’s Lifeboat',
     text: '“Raiders have our lifeboat. Forty-one aboard, my daughter among them. They want a ransom we can’t pay. Keep them off us until the gate.”',
     cargo: 'A lifeboat · lamps low, two raiders circling',
     choices: [
@@ -753,7 +753,7 @@ export const MISSION_CARDS: CardDef[] = [
   }),
   mission({
     id: 'sc_recovery', kind: 'warning', caller: 'kellern', tier: 'important',
-    thread: { chip: 'The Account', line: '“Foreman Draper’s order. The registry comes home, with or without the hull.”' },
+    thread: { chip: 'The Account', line: '“Kellern’s order. The registry comes home, with or without the hull.”' },
     from: 'Kellern Recovery · tug KR-9', title: 'Recovery Order',
     text: '“Recovery order on the Wayward’s registry. Heave to and hand over the key, or we take it from the hull.”',
     cargo: 'A tug · two escorts, grapples out',

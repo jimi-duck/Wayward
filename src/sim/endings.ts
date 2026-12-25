@@ -3,7 +3,7 @@ import { FEATURE_ORDER, metFlag } from '../content/features';
 import { ECHOES, echoFlag } from '../content/echoes';
 import { CHITS_PER_CYRITE } from './purse';
 import { t } from '../i18n';
-import { ENDING_BY_ID, ENDINGS, FRIEND, OREN_LINES, SAM_LINES, SCATTER, type EndingDef, type EndingId, type Need } from '../content/endings';
+import { ENDING_BY_ID, ENDINGS, FRIEND, HALF, MOST, OREN_LINES, SAM_LINES, SCATTER, type EndingDef, type EndingId, type Need } from '../content/endings';
 import { CAPTAIN_BY_ID } from './captains';
 import type { Standing } from './comms';
 import type { Faction } from './enemies';
@@ -33,14 +33,15 @@ export interface Ledger {
   notice: (f: Faction) => boolean;
   beaten: number;
   chits: number;
-  /** Pieces of the Severance's history in the file. */
+  /** Pieces of the Severance's history in the file, and how much of the whole file they are (0 to 1). */
   fragments: number;
+  file: number;
   wrecks: number;
   hardcore: boolean;
 }
 
 export function ledger(j: Journey): Ledger {
-  const standing = j.carry.standing;
+  const standing = j.carry.standing, file = fileCount(j.carry.flags, j.chart.regionSet ?? 'three');
   return {
     standing,
     flags: new Set(j.carry.flags),
@@ -50,7 +51,8 @@ export function ledger(j: Journey): Ledger {
     notice: (f) => atLeast(tier(j.notice, f), 'hunters'),
     beaten: j.hunt.beaten,
     chits: j.carry.cyrite * CHITS_PER_CYRITE,
-    fragments: fileCount(j.carry.flags).found,
+    fragments: file.found,
+    file: file.found / file.of,
     wrecks: j.wrecks,
     hardcore: j.hardcore,
   };
@@ -68,6 +70,7 @@ export function meets(l: Ledger, n: Need): boolean {
   if (n.beaten !== undefined && l.beaten < n.beaten) return false;
   if (n.chits !== undefined && l.chits < n.chits) return false;
   if (n.fragments !== undefined && l.fragments < n.fragments) return false;
+  if (n.file !== undefined && l.file < n.file) return false;
   if (n.wrecksMin !== undefined && l.wrecks < n.wrecksMin) return false;
   if (n.wrecksMax !== undefined && l.wrecks > n.wrecksMax) return false;
   if (n.hardcore !== undefined && l.hardcore !== n.hardcore) return false;
@@ -86,6 +89,12 @@ export interface Choice {
 export function choices(j: Journey): Choice[] {
   const l = ledger(j);
   return ENDINGS.map((def) => ({ def, open: def.ways.some((w) => meets(l, w)) }));
+}
+
+/** What a shut ending still needs, in words, with this journey's own count of the file. */
+export function needsOf(j: Journey, def: EndingDef): string {
+  const { found: n, of } = fileCount(j.carry.flags, j.chart.regionSet ?? 'three');
+  return t(def.needs, { n, of, most: Math.ceil(of * MOST), half: Math.ceil(of * HALF) });
 }
 
 /** The epilogue of an ending, for this journey. */
@@ -140,7 +149,7 @@ export function journeyRecord(j: Journey): JourneyRecord {
     if (c && !people.includes(`${c.rank} ${c.name}`)) people.push(`${c.rank} ${c.name}`);
   }
   const f = new Set(j.carry.flags);
-  if (f.has('stalled')) people.push('Foreman Draper');
+  if (f.has('stalled')) people.push('Kellern’s yard foreman');
   if (f.has('gutter_friend')) people.push('The crew of the Leaky Tin');
   if (f.has('owes_runner')) people.push('Tallow, a fuel runner');
   if (f.has('passengers')) people.push('The Okafor family');

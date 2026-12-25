@@ -77,7 +77,7 @@ describe('the Hollows as one hub system', () => {
     w.step(STEP, NO);
     const rl = w.gateRelay!;
     const seen: string[] = [];
-    let echoed = 0, shown = null as ReturnType<World['chapterDue']>;
+    let echoed = 0, shown = null as ReturnType<World['chapterPending']>;
     for (let i = 0; i < 600 / STEP && !shown; i++) {
       const open = w.comms ?? w.call;
       if (open) { seen.push(open.def.id); w.answer(open.def.id === 'board_hollows_1' ? 'cyrite' : open.def.id === 'board_hollows_2' ? 'echo' : open.def.choices[open.def.choices.length - 1]!.id); }
@@ -85,7 +85,8 @@ describe('the Hollows as one hub system', () => {
       w.ship.invuln = 99;
       w.step(STEP, NO);
       echoed = Math.max(echoed, w.echoNow()?.length ?? 0);
-      shown = w.chapterDue();
+      // (read between the systems, once the night has been played back)
+      if (w.flags.has('echo_h_forge') && !w.echoNow()) shown = w.chapterPending();
     }
     expect(w.flags.has(boardAsked('h_forge'))).toBe(true);
     expect(seen.filter((x) => x.startsWith('board_'))).toEqual(['board_hollows_1', 'board_hollows_2']);

@@ -1,3 +1,4 @@
+import { SITUATION_BY_ID } from '../content/situations';
 import type { Ctx, Outcome } from './comms';
 import { gains } from './gains';
 import { bounty, QUICK_BONUS } from './mission';
@@ -16,8 +17,10 @@ const ACCOUNT = THREADS.find((x) => x.id === 'account')!.jobs;
 const NONE = { cyrite: 0, supplies: 0, fuel: 0 } as unknown as Ctx;
 
 export function jobReward(job: string, win: Outcome, k: number, num: (n: number) => string): string[] {
-  // the same steps as the payout (sim/stage.ts finish): depth and job rate in `k`, then the quick bonus, the best case
-  const pay = bounty(bounty(win, k), 1 + QUICK_BONUS);
+  // the same steps as the payout (sim/stage.ts finish): depth and job rate in `k`, then the quick bonus, the best case. A job with no
+  // clock (a rig to hold, a fleet to walk) can't be done quickly, so it doesn't promise one
+  const clock = (SITUATION_BY_ID[job]?.goal.limit ?? 0) > 0;
+  const pay = clock ? bounty(bounty(win, k), 1 + QUICK_BONUS) : bounty(win, k);
   const cyrite = cy(typeof pay.chits === 'number' ? pay.chits : 0) + (typeof pay.cyrite === 'number' ? pay.cyrite : 0);
   const supplies = typeof pay.supplies === 'number' ? pay.supplies : 0;
   const rest = gains({ ...pay, chits: undefined, cyrite: undefined, supplies: undefined }, NONE, 0).map((g) => t(g));

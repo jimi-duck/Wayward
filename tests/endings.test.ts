@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ENDINGS } from '../src/content/endings';
+import { ENDING_BY_ID, ENDINGS } from '../src/content/endings';
+import { FRAGMENT_FLAGS, FRAGMENT_FLAGS_LONG } from '../src/content/story';
 import type { SortieResult } from '../src/sim/breakout';
 import { jumps } from '../src/sim/chart';
-import { choices, choose, epilogue, journeyRecord, pending } from '../src/sim/endings';
+import { choices, choose, epilogue, journeyRecord, needsOf, pending } from '../src/sim/endings';
 import { endSortie, newJourney, options, plot, type Journey } from '../src/sim/journey';
 import { raise } from '../src/sim/notice';
 import { newRun } from '../src/sim/run';
@@ -54,8 +55,7 @@ describe('the Threshold', () => {
   });
 
   it('opens each ending by what the journey built', () => {
-    expect(open(toThreshold({ levels: { md_array: 1 } }))).toContain('broadcast');
-    expect(open(toThreshold({ flags: ['freqs'], levels: { md_baffles: 1 } }))).toContain('broadcast');
+    expect(open(toThreshold({ flags: FRAGMENT_FLAGS.slice(0, 3) }))).toContain('broadcast');
     expect(open(toThreshold({ standing: { miners: 2, guild: 3 } }))).toContain('unite');
     expect(open(toThreshold({ standing: { miners: 2 } }))).not.toContain('unite');
     expect(open(toThreshold({ flags: ['calloway_told'] }))).toContain('trade');
@@ -69,9 +69,32 @@ describe('the Threshold', () => {
     // Unite: Kessel Hold and the Long Walk both, not one alone
     expect(open(toThreshold({ flags: ['pact_holdfast', 'pact_drift'] }))).toContain('unite');
     expect(open(toThreshold({ flags: ['pact_holdfast'] }))).not.toContain('unite');
-    // Broadcast: the Voice read, or the long-range array
+    // Broadcast: the Voice read it
     expect(open(toThreshold({ flags: ['voice_read'] }))).toContain('broadcast');
     expect(open(toThreshold({ flags: ['oren_truth'] }))).not.toContain('broadcast');
+  });
+
+  it('opens Broadcast with most of the file, or half of it and a Signals part, and never with a part alone', () => {
+    // (the road's file has eight pieces, and every one counts. It used to count the first four, and any Signals part opened it: 25 December 2026)
+    const road = (flags: string[], levels: Journey['carry']['levels'] = {}): string[] => {
+      const j = newJourney(7, false, 'road');
+      j.status = 'over';
+      j.end = 'through';
+      j.carry = { ...j.carry, flags: [...j.carry.flags, ...flags], levels: { ...j.carry.levels, ...levels } };
+      return open(j);
+    };
+    const late = [...FRAGMENT_FLAGS_LONG].reverse();
+    expect(road(late.slice(0, 6))).toContain('broadcast');
+    expect(road(late.slice(0, 5))).not.toContain('broadcast');
+    expect(road(late.slice(0, 4), { md_baffles: 1 })).toContain('broadcast');
+    expect(road(late.slice(0, 3), { md_baffles: 1 })).not.toContain('broadcast');
+    expect(road(['copy_warden', 'freqs', 'calloway_told'], { md_array: 1, md_jammer: 1 })).not.toContain('broadcast');
+  });
+
+  it('tells her how many pieces the shut ending still wants', () => {
+    const j = newJourney(7, false, 'road');
+    j.carry = { ...j.carry, flags: [...j.carry.flags, ...FRAGMENT_FLAGS_LONG.slice(0, 3)] };
+    expect(needsOf(j, ENDING_BY_ID.broadcast)).toBe('Needs: 6 of the 8 pieces of evidence. You have 3. Or 4 and a Signals part, or the Voice.');
   });
 
   it('shuts Trade while the Office of Peace is hunting you', () => {

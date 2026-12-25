@@ -25,12 +25,13 @@ export const BROADCAST_ROWS: Row[] = [
   say('cps_halden', 'halden', '“A stolen ore hauler is on the run. Its pilot is wanted under a company contract. Report any unregistered ships.”'),
   say('cps_marlow', 'marlow', '“Kellern Mining reports record output. Gate safety work continues. The outer gates will reopen when it’s safe.”'),
   say('cps_branford', 'branford', '“Warning: an unregistered ship is tampering with Gate Sentinels. Their independent decisions helped start the Border Wars. Keep clear and report any contact to Custody.”'),
-  when('cps_brook_taken', 'copperline', 'brook_taken', '“Kellern clerk Adam Brook has been arrested for fraud. His family is also being investigated.”'),
-  when('cps_brook_free', 'copperline', 'brook_free', '“A Custody transport was attacked near Copperline. Juno Aster is wanted for questioning.”'),
+  when('cps_brook_taken', 'halden', 'brook_taken', '“Kellern clerk Adam Brook has been arrested for fraud. His family is also being investigated.”'),
+  when('cps_brook_free', 'halden', 'brook_free', '“A Custody transport was attacked in Halden’s Reach. Juno Aster is wanted for questioning.”'),
   say('cps_ledger', 'copperline', '“We are investigating claims that Kellern’s accounts have been falsified. Do not share unverified documents.”', { if: { has: ['frag_ledger'] } }),
 
   // ── the Marches: the relays she woke carry the core's band out ──
-  say('cps_wake', 'm_wake', '“This is Commissioner Aurel Thane, Office of Public Record. Juno Aster is armed and dangerous. Do not assist her.”'),
+  // (Thane's own two were at Wake and Duarte Harbour, folded into the hubs: he speaks in the Belt and at Yard Nine now, before the Last Toll)
+  say('cps_wake', 'b_kessler', '“This is Commissioner Aurel Thane, Office of Public Record. Juno Aster is armed and dangerous. Do not assist her.”'),
   say('cps_kessel', 'm_kessel', '“The Kessel Hold incident is over. Custody acted to restore order. Claims that government ships attacked civilian rigs are false. The gates remain closed for your safety.”'),
   say('cps_tamsin', 'm_tamsin', '“A bounty stands on the stolen hauler OB-7731-A. Bring her in alive. The gates she opens are not safe.”'),
 
@@ -46,7 +47,7 @@ export const BROADCAST_ROWS: Row[] = [
   say('cps_nine', 'y_nine', '“Yard Nine builds the escorts that keep the network safe. Every Bonded hand here is proud to serve. Merit Grants remain open to all.”'),
 
   // ── the Free Ports ──
-  say('cps_duarte', 'f_duarte', '“Commissioner Thane. Juno Aster’s so-called file is a forgery. I will prove it, on every band.”'),
+  when('cps_duarte', 'y_nine', 'orders_all', '“Commissioner Thane. Juno Aster’s so-called file is a forgery. I will prove it, on every band.”'),
   say('cps_gilt', 'f_gilt', '“No convoy was fired on at a gate. Yard Nine’s records are complete. Any recordings saying otherwise are forgeries.”'),
 
   // ── the Hollows: the band thins out ──

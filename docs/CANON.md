@@ -67,7 +67,8 @@ from a fresh review" (claude.ai/artifact/Y2wZXCem9L4XSGUwtmA7jc).
   Cerro (the Seam), Custody arrests Sam for giving Juno the code. Calloway holds
   him aboard the Patience. If she stands aside at the Threshold, or the Patience
   is beaten there, he is let go; otherwise he is still held when the story ends.
-  Flags `sam_taken`, `sam_freed`.
+  Flags `sam_taken`, `sam_freed`. Until then nobody hears him on the radio; the
+  Last Toll opens with Calloway saying she has him.
 - **The Threshold is a battle** (fresh review plan, item 14): if Calloway is not
   talked aside at the gate, Juno fights the Patience. Once her hull is down to
   40% she asks for terms: let her go (she leaves with her wing, Sam with her
@@ -89,6 +90,11 @@ from a fresh review" (claude.ai/artifact/Y2wZXCem9L4XSGUwtmA7jc).
   citizens", and each ending says what happens to it. **It is yes or no, never a
   score, price or count** (`tests/charter.test.ts`). No forged Charters, no
   Bonded prices, no hearing: those stay cut (owner, 29 November 2026).
+
+## Yard Nine
+
+- The Continuance ordered **thirty-one gate breakers** built there, before the
+  night. The work order has a date, a budget and a seal.
 
 ## Kessel and the Narrows
 

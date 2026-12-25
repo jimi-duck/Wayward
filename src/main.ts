@@ -279,10 +279,19 @@ function boot(review: typeof import('./review') | null): void {
   let saveWarned = false;
   onSaveFailed(() => { if (saveWarned) return; saveWarned = true; hud.note(world, t('Could not save · storage is full or blocked'), 'hit'); });
   const radioBlocked = () => !started || (loop.paused && !callHold) || panelOpen();
-  const radioAnswer = (id: string) => {
-    const before = world.carry();
-    if (!world.answer(id)) return;
-    if (journey && world.mode === 'breakout' && journey.status === 'sortie') { bankAnswer(journey, before, world.carry()); saveJourney(journey); }
+  const radioAnswer = (id: string) => { if (world.answer(id)) keepAnswer(); };
+  /** What she has answered, done and been paid for goes into the save at once, so a closed tab does not take it back (sim/journey.ts bankAnswer). */
+  const keepAnswer = () => {
+    if (!journey || world.mode !== 'breakout' || journey.status !== 'sortie') return;
+    bankAnswer(journey, world.carry(), world.takePaid());
+    saveJourney(journey);
+  };
+  /** Everything aboard goes into the save, as a port does it: a load starts this system again with the hold as it is now. */
+  const keepAll = () => {
+    if (!journey || world.mode !== 'breakout') return;
+    checkpoint(journey, world.carry());
+    world.takePaid();
+    saveJourney(journey);
   };
 
   // ── the journey ────────────────────────────────────────────────────────
@@ -533,12 +542,12 @@ function boot(review: typeof import('./review') | null): void {
     if (out.kind === 'jumped' && j.expanse) { saveJourney(j); hud.note(world, out.lines[0] ?? '', 'ok'); return startSortie(); }
     if (out.kind === 'jumped') {
       const on = () => { if (autoCourse(j)) { saveJourney(j); return startSortie(); } return openChart(lines); };
-      // a region's close she flew past is read between the systems (content/chapters.ts)
-      const missed = world.chapterPending();
-      if (!missed) return on();
+      // a region's close is read between the systems, as she leaves its hub (content/chapters.ts)
+      const close = world.chapterPending();
+      if (!close) return on();
       loop.paused = true;
       input.reset();
-      return chapterClose.show(missed, () => { if (!j.carry.flags.includes(chapterFlag(missed.stop))) j.carry.flags.push(chapterFlag(missed.stop)); saveJourney(j); on(); });
+      return chapterClose.show(close, () => { if (!j.carry.flags.includes(chapterFlag(close.stop))) j.carry.flags.push(chapterFlag(close.stop)); saveJourney(j); on(); });
     }
     if (pending(j)) return threshold(j, lines);
     if (out.kind === 'adrift') {
@@ -595,11 +604,9 @@ function boot(review: typeof import('./review') | null): void {
       input.reset();
       shown = world.comms;
       comms.show(cardView(world.comms, world.bk?.def.name ? t(world.bk.def.name) : ''), (i) => {
-        // the answer is banked in the journey now, so a closed tab does not take it back
-        const before = world.carry();
         world.answer(i);
         if (world.redo && journey) { restartOpening(); input.reset(); return; }
-        if (journey && world.mode === 'breakout' && journey.status === 'sortie') { bankAnswer(journey, before, world.carry()); saveJourney(journey); }
+        keepAnswer();
         input.reset();
       });
     } else if (world.phase === 'dock' && !port.open && !berth.open && dockReady && world.berthDue()) {
@@ -608,7 +615,7 @@ function boot(review: typeof import('./review') | null): void {
       const b = world.berthDue()!;
       berth.show(b, world.bk?.port?.name ?? '', () => {
         world.berthSeen(b.id);
-        if (journey && world.mode === 'breakout') { checkpoint(journey, world.carry()); saveJourney(journey); }
+        keepAll();
         input.reset();
       });
     } else if (world.phase === 'dock' && !port.open && !berth.open && dockReady) {
@@ -617,8 +624,7 @@ function boot(review: typeof import('./review') | null): void {
       port.show(world, () => {
         input.reset();
         hud.note(world, `${t('Leave port')} · ${t('Saved')}`);
-        // the save at the port: a load starts this system again with the hold as it is now
-        if (journey && world.mode === 'breakout') { checkpoint(journey, world.carry()); saveJourney(journey); }
+        keepAll();
       }, () => { world.openBay(); input.reset(); }, journey && world.mode === 'breakout' && world.bk?.def.port && !world.bk.def.expanse ? courseFor(journey) : null);
     } else if (world.phase === 'over' && !reported && world.mode === 'breakout' && journey) {
       reported = true;
@@ -942,19 +948,14 @@ function boot(review: typeof import('./review') | null): void {
       hud.events(events, world);
       // a job paid at the port says so, in a pop-up that holds the world (the lane's are a quiet notice, hud.ts)
       for (const e of events) if (e.type === 'jobDone' && e.at === 'port') jobsPaid.push(e);
+      // a job done is done, and its pay hers, whatever becomes of the tab
+      if (events.some((e) => e.type === 'jobEnd') && world.alive && world.phase !== 'over') keepAnswer();
       if (jobsPaid.length && !jobDone.open && started) {
         const e = jobsPaid.shift()!;
         const was = loop.paused;
         loop.paused = true;
         input.reset();
         jobDone.show(e, () => { loop.paused = was; input.reset(); });
-      }
-      // a hub's gate is awake and the sky is calm: the region's close holds the world for a moment (content/chapters.ts)
-      const closing = started && !loop.paused && !panelOpen() && !world.call ? world.chapterDue() : null;
-      if (closing) {
-        loop.paused = true;
-        input.reset();
-        chapterClose.show(closing, () => { world.chapterSeen(closing.stop); loop.paused = false; input.reset(); });
       }
       radio.events(events);
       if (world.unheard.length) radio.unheard(world.unheard);
@@ -1344,8 +1345,7 @@ function boot(review: typeof import('./review') | null): void {
   const keepPlace = () => {
     if (!coarse || !started || !journey || world.mode !== 'breakout' || journey.status !== 'sortie') return;
     if (!world.alive || world.phase === 'over' || world.sortie.home) return;
-    checkpoint(journey, world.carry());
-    saveJourney(journey);
+    keepAll();
   };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { keepPlace(); away(); } });
   window.addEventListener('pagehide', keepPlace);

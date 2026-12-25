@@ -5,6 +5,9 @@ import { STORY_PLACES } from '../content/script/places';
  * the scene she is in is never kept waiting behind news from elsewhere (owner, 24 November 2026: voice messages out of sync). */
 export const CUES: ReadonlySet<string> = new Set(STORY_PLACES.flatMap((p) => [p.hail, p.after]).filter((x): x is string => !!x));
 
+/** Someone's word on a job she has just finished, or turned down. */
+const answersJob = (r: Row | undefined): boolean => !!r && 'radio' in r.do && r.on.on === 'flag' && r.on.flag.startsWith('job_');
+
 /** A hail's place, done: the hail leads to it, so once she is there it goes unsaid (Script.outdated). */
 const HAIL_DONE = new Map(STORY_PLACES.filter((p) => p.hail).map((p) => [p.hail!, (flags: ReadonlySet<string>) => flags.has(p.done) || (p.skip ?? []).some((f) => flags.has(f))]));
 
@@ -52,7 +55,7 @@ export type Trigger =
   | { on: 'place'; place: string };
 
 export type Output =
-  | { radio: { from: string; caller: string; text: string; /** The message in a few words, for the flight; the whole of it goes to the log (sim/floor.ts `Weight`). */ gist?: string; /** Said in step with what she is doing (talked in to a place): it goes ahead of the gap, or not at all if it waited 6 s (sim/floor.ts). */ live?: boolean; /** One turn of a conversation: it follows the line before it as soon as that line is read, not after the radio's gap (sim/floor.ts). */ scene?: boolean; /** The row it comes from (filled in by the runner), so the world can tell when it is heard. */ row?: string; /** A line a story place waits on (CUES): told next, ahead of the queue and its quiet. */ cue?: boolean; /** A main beat: the gate waits for it to be heard. */ main?: boolean } }
+  | { radio: { from: string; caller: string; text: string; /** The message in a few words, for the flight; the whole of it goes to the log (sim/floor.ts `Weight`). */ gist?: string; /** Said in step with what she is doing (talked in to a place): it goes ahead of the gap, or not at all if it waited 6 s (sim/floor.ts). */ live?: boolean; /** One turn of a conversation: it follows the line before it as soon as that line is read, not after the radio's gap (sim/floor.ts). */ scene?: boolean; /** The row it comes from (filled in by the runner), so the world can tell when it is heard. */ row?: string; /** A line a story place waits on (CUES): told next, ahead of the queue and its quiet. */ cue?: boolean; /** A main beat: the gate waits for it to be heard. */ main?: boolean; /** What someone says of a job as it ends (its row waits on a `job_` flag): it goes ahead of news from elsewhere (sim/floor.ts). */ answer?: boolean } }
   | { notice: { tone: Tone; headline: string; reason?: string; /** Raised by coming near somewhere: it says where she is, so it goes out of date like the ship's own notices. */ near?: boolean } }
   | { objective: { main?: string; quiet?: string; /** The trigger of the row that set it (filled in by the runner). */ from?: Trigger['on'] } }
   | { card: string; /** Opens in a fight (an urgent row): the gate waits on it. */ urgent?: boolean; /** Earned at a story place: it opens there and then, not when the desk next has a quiet moment (by then she has flown off). */ now?: boolean }
@@ -115,6 +118,8 @@ export const GAP = 2;
 /** Seconds: a radio row `after` a radio row by no more than this is the next turn of one conversation (`scene`). */
 export const SCENE_GAP = 3;
 export const LEAVE_R = 900;
+/** Seconds an arrival's notice may wait to be shown: past it, it goes unsaid ("Kessel Hold · the council is meeting", three minutes in, with the council long done; 25 December 2026). */
+export const ARRIVAL_STALE = 45;
 /** "Leave" fires within this of the gate: LEAVE_R, or under half the lane on a short one. */
 export function leaveR(lane?: number): number { return lane ? Math.min(LEAVE_R, lane * 0.45) : LEAVE_R; }
 
@@ -167,8 +172,10 @@ export class Script {
    * of one): a line that fired a moment ago is not a line carried over a jump, so it keeps its place and does not wait for a free moment.
    */
   handOver(): Array<string | Queued> { return [...(this.holding ? [this.holding.row] : []), ...this.queue.map((q) => ({ ...q })), ...this.released]; }
-  /** Row ids waiting, for the save. */
-  pending(): string[] { return [...(this.holding ? [this.holding.row] : []), ...this.queue.map((q) => q.id), ...this.released]; }
+  /** Row ids waiting, for the save (`answered`: whether a card has been answered; its row is heard then, though the script only counts it on its next step). */
+  pending(answered: (card: string) => boolean = () => false): string[] { return [...(this.holding && !answered(this.holding.card) ? [this.holding.row] : []), ...this.queue.map((q) => q.id), ...this.released]; }
+  /** The row of the card just answered, until the script counts it: a save made there must not bring the card back. */
+  justAnswered(answered: (card: string) => boolean): string[] { return this.holding && answered(this.holding.card) ? [this.holding.row] : []; }
   /** A card is out with the desk, not yet answered. */
   get holdingCard(): boolean { return this.holding !== null; }
   /** Whether a story line is waiting (the radio's chatter holds back for it). */
@@ -344,7 +351,8 @@ export class Script {
       case 'settle': return c.free && c.slow;
       case 'tank': return c.tank >= o.share;
       case 'near': return c.dist(o.site) <= o.within;
-      case 'after': { const at = this.playedAt.get(o.row); return at !== undefined && c.t - at >= (o.delay ?? 0); }
+      // (a row heard on an earlier visit counts from this arrival: a wreck or a closed game between the two would otherwise cut the chain for good)
+      case 'after': { const at = this.playedAt.get(o.row) ?? (this.seen.has(o.row) ? c.arrived : undefined); return at !== undefined && c.t - at >= (o.delay ?? 0); }
       case 'flag': return c.flags.has(o.flag);
       case 'pursuit': return c.pursuit <= o.days;
       case 'leave': return c.dist('gate') <= leaveR(c.lane);
@@ -367,17 +375,34 @@ export class Script {
       const follow = 'card' in d && (r.on.on === 'flag' || r.on.on === 'after') && ((!!this.holding && c.cardDone(this.holding.card)) || c.t - this.answeredAt < 1.5);
       if ('objective' in d) { out.push({ objective: { ...d.objective, from: r.on.on } }); play(r.id); } else if ('wall' in d || 'pursuit' in d || 'chase' in d) { out.push(d); play(r.id); } else this.queue.push({ id: r.id, at: c.t, carried: false, ...(follow ? { follow: true } : {}) });
     }
-    // flavour that waited too long
-    this.queue = this.queue.filter((q) => { const s = this.all.get(q.id)?.stale; return s === undefined || c.t - q.at < s; });
+    // flavour that waited too long, and an arrival's own notice once she has been here a while (the title card named the place already)
+    this.queue = this.queue.filter((q) => {
+      const r = this.all.get(q.id), s = r?.stale ?? (r && r.on.on === 'arrive' && 'notice' in r.do && !r.main ? ARRIVAL_STALE : undefined);
+      return s === undefined || c.t - q.at < s;
+    });
     // the queue, one at a time
-    if (this.holding) { if (!c.cardDone(this.holding.card)) return out; this.seen.add(this.holding.row); this.holding = null; this.last = c.t; this.answeredAt = c.t; }
+    if (this.holding) {
+      if (!c.cardDone(this.holding.card)) return out;
+      const done = this.holding.row;
+      this.seen.add(done); this.holding = null; this.last = c.t; this.answeredAt = c.t;
+      // the card that follows it may have been queued while this one waited on the desk: it is still the same scene (the Seam: Ada's seventh
+      // memory, then Sam; 25 December 2026)
+      for (const q of this.queue) { const r = this.all.get(q.id); if (r && 'card' in r.do && r.on.on === 'after' && r.on.row === done && (r.on.delay ?? 0) < 1.5) q.follow = true; }
+    }
     // a line overtaken by what she did while it waited (a backstory the council's card now tells) is dropped; a main beat never is
     this.queue = this.queue.filter((q) => !this.outdated(q.id, c.flags));
     // a cue goes first, without the gap; a card she has just earned at a story place goes ahead of everything (she is there, waiting for it)
     const cue = this.queue.findIndex((q) => CUES.has(q.id));
     if (cue > 0) this.queue.unshift(...this.queue.splice(cue, 1));
+    // people answer a job as it ends, before the news (Anka's thanks came 47 s after her lifeboat was through, behind two lines about elsewhere;
+    // 25 December 2026)
+    const thanks = this.queue.findIndex((q) => !q.carried && answersJob(this.all.get(q.id)));
+    if (thanks > 0) this.queue.unshift(...this.queue.splice(thanks, 1));
     const won = this.queue.findIndex((q) => { const r = this.all.get(q.id); return !!r && 'card' in r.do && ((r.on.on === 'place' && !q.carried) || !!q.follow); });
     if (won > 0) this.queue.unshift(...this.queue.splice(won, 1));
+    // a row carried from the last system waits for a free moment: this stop's own rows go past it meanwhile (news of the last Sentinel kept
+    // Kessel's and Yard Nine's arrival lines waiting two to three minutes behind a job; 25 December 2026)
+    if (this.queue[0]?.carried && !c.free) { const own = this.queue.findIndex((q) => !q.carried); if (own > 0) this.queue.unshift(...this.queue.splice(own, 1)); }
     const head = this.queue[0];
     if (!head || (c.t - this.last < GAP && !CUES.has(head.id) && won < 0)) return out;
     const row = this.all.get(head.id);
@@ -398,7 +423,7 @@ export class Script {
     // when that line has been read, not after the radio's gap, so a moot reads as a moot and not as four calls (23 November 2026)
     const prev = row.on.on === 'after' ? this.all.get(row.on.row) : undefined;
     const scene = 'radio' in row.do && !row.do.radio.live && row.on.on === 'after' && (row.on.delay ?? 0) <= SCENE_GAP && !!prev && 'radio' in prev.do;
-    out.push('card' in row.do && row.urgent ? { ...row.do, urgent: true } : earned ? { ...row.do, now: true } : 'radio' in row.do ? { radio: { ...row.do.radio, ...(scene ? { scene: true } : {}), ...(CUES.has(row.id) ? { cue: true } : {}), ...(row.main ? { main: true } : {}), row: row.id } } : 'notice' in row.do && row.on.on === 'near' && !row.urgent ? { notice: { ...row.do.notice, near: true } } : row.do);
+    out.push('card' in row.do && row.urgent ? { ...row.do, urgent: true } : earned ? { ...row.do, now: true } : 'radio' in row.do ? { radio: { ...row.do.radio, ...(scene ? { scene: true } : {}), ...(CUES.has(row.id) ? { cue: true } : {}), ...(row.main ? { main: true } : {}), ...(answersJob(row) ? { answer: true } : {}), row: row.id } } : 'notice' in row.do && row.on.on === 'near' && !row.urgent ? { notice: { ...row.do.notice, near: true } } : row.do);
     return out;
   }
 }

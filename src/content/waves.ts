@@ -5,6 +5,8 @@
 // the charge while it sits there. Locals she has helped fly cover at their own
 // relay. Rules live in sim/world.ts (stepRelay); these are the rows.
 
+import { ADA } from './story';
+
 export type WaveTier = 'first' | 'reach' | 'mid' | 'late';
 export interface WaveRow { variant: 'picket' | 'lancer' | 'enforcer'; n: number; /** It makes for the mast and holds the charge while it is near. */ hunter?: boolean }
 
@@ -32,7 +34,7 @@ export function waveTier(first: boolean, reach: boolean, gate: number): WaveTier
 export const WAVE_CROWD = 4;
 
 /** Locals who fly cover at a relay once she has helped them: the stop, the flag that says she did, and who speaks. */
-export interface CoverRow { stop: string; flag: string; from: string; caller: 'miners' | 'frontier'; line: string }
+export interface CoverRow { stop: string; flag: string; from: string; caller: 'miners' | 'frontier' | 'core'; line: string }
 export const COVER: readonly CoverRow[] = [
   // Hester's crews, if she broke the toll beacon on their lane (content/script/reach.ts)
   { stop: 'branford', flag: 'job_pirate_toll_won', from: 'Hester', caller: 'miners', line: '“That’s Custody on our lane. Crews, cover her. Rig guns on anything near the mast.”' },
@@ -41,17 +43,24 @@ export const COVER: readonly CoverRow[] = [
 ];
 
 /** The flags that bring an ally to the Threshold (content/script/threshold.ts, who came): each one that came flies cover at its relay. */
-export const ALLIES: readonly string[] = ['thread_line_2', 'thread_crews_3', 'job_long_walk_won', 'drift_walked', 'thread_survey_2'];
+export const ALLIES: readonly string[] = ['line_stands', 'thread_crews_3', 'job_long_walk_won', 'drift_stands', 'thread_survey_2'];
 /** Who came, said by name after the cover line, so the help matches what she did on the road. */
 export const ALLY_LINES: Readonly<Record<string, string>> = {
-  thread_line_2: '“The Quiet Line came. Pike says you kept your word.”',
+  line_stands: '“The Quiet Line came. Pike says you kept your word.”',
   thread_crews_3: '“Hester’s crews are here. Every rig that could still fly.”',
   job_long_walk_won: '“Dunne’s hauler made it. One drive, still flying.”',
-  drift_walked: '“Ma Saffi sent the Long Walk’s boats.”',
+  drift_stands: '“Ma Saffi sent the Long Walk’s boats.”',
   thread_survey_2: '“The Survey’s ships are on the ring. They want to see this.”',
 };
-/** Who says so at the Threshold's relay, once the first stage lights (its guns fire the faster for each ally there). */
-export const THRESHOLD_COVER: CoverRow = { stop: 'l_wane', flag: '', from: 'Sam Okoro', caller: 'miners', line: '“Everyone who came is on your mast, Juno. Hold the key. We hold the ring.”' };
+/**
+ * Who says so at the Threshold's relay, once the first stage lights (its guns fire the faster for each ally there): the first who can. Sam,
+ * if Calloway let him go (she took him at the Seam: content/legs.ts seam_sam); else ADA-1, unless she was let rest; else Ilse.
+ */
+export const THRESHOLD_COVER: readonly (CoverRow & { not?: string })[] = [
+  { stop: 'l_wane', flag: 'sam_freed', from: 'Sam Okoro', caller: 'miners', line: '“Everyone who came is on your mast, Juno. Hold the key. We hold the ring.”' },
+  { stop: 'l_wane', flag: '', not: 'implant_burned', from: ADA, caller: 'core', line: '“Everyone who came is on your mast, Juno. Hold the key. They’ll hold the ring.”' },
+  { stop: 'l_wane', flag: '', from: 'Ilse Marrow', caller: 'miners', line: '“It’s Ilse. Everyone who came is on your mast, Juno. Hold the key. We’ll hold the ring.”' },
+];
 
 /** Cover: how far from the mast the locals' guns reach, how often they fire, and what a shot does. */
 export const COVER_R = 160;

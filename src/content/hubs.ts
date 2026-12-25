@@ -71,6 +71,8 @@ export interface HubDef {
    * messages… makes 0 sense directly after flying in"). A hull that meets her waits here until she is near.
    */
   meet: { along: number; off: number };
+  /** Where the system's dead Jump Gate stands (the same frame), when not where every system's does (sim/scars.ts). */
+  dead?: { along: number; off: number };
   /** The rock: a share of a normal system's, and the most bulwarks at once. The flights are long, so the open space is thinner. */
   field: { density: number; bulwarks: number };
   /**
@@ -80,6 +82,11 @@ export interface HubDef {
   thren?: number;
   /** Who lives here besides the people (docs/SENTINELS.md): the Thren and the Voice, seen, not fought (sim/residents.ts). */
   residents?: Resident[];
+  /**
+   * Seconds in before any job rings here, and none is set at its places: the Last Toll opens with Calloway and ADA-1, and its places are Oren's
+   * lights (25 December 2026). Unset: the hub's own job, or its first folded stop's, rings on arrival, and the rest go to places that have none.
+   */
+  jobsFrom?: number;
   /** What the system shows of its history, to look at: nothing to do there (render/places.ts SightView). */
   sights?: Sight[];
 }
@@ -135,6 +142,8 @@ export interface Resident {
   /** ADA-1's one line when she first comes within `sayR` of it. */
   say: string;
   sayR: number;
+  /** A Wall clue she has once ADA-1 has named it. */
+  wall?: string;
 }
 
 /** The flag a stop's woken relay leaves (as sim/evidence.ts relayFlag). */
@@ -165,6 +174,8 @@ export const HUBS: Record<string, HubDef> = {
     chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.2 },
     // (past the fuel dock, where she goes first: owner, 5 December 2026)
     meet: { along: 0.6, off: -380 },
+    // (its ring of debris lay across the straight way from the dock to Ilse until 25 December 2026: now she passes it on her way to the Sentinel)
+    dead: { along: 0.75, off: -420 },
     field: { density: 0.6, bulwarks: 2 },
     // only signs of the Thren here: a far shimmer, crossing off the lanes, away from her (docs/SENTINELS.md)
     sights: [
@@ -172,7 +183,7 @@ export const HUBS: Record<string, HubDef> = {
       { id: 'hr_vell', look: 'severed', along: 0.2, off: -560, say: '“A passenger hull. The Annie Vell. Turned back at the gate the night it shut, and she never made it home. Twenty-five years out here.”', sayR: 320, tag: { name: 'Annie Vell', line: 'Turned back at the gate · Severance night' } },
       { id: 'hr_drift', look: 'convoy', along: 0.9, off: -640, say: '“Drift ships. They were between gates when the lanes shut, and no system would take them in. They’ve kept moving ever since.”', sayR: 480, tag: { name: 'The Drift', line: 'A fleet with nowhere to land' } },
     ],
-    residents: [{ variant: 'mote', n: 3, at: 'relay', dx: -520, dz: -160, act: 'pass', tag: 'A far shimmer', say: '“See that shimmer? Thren. They used to stay far out past the lanes. Not any more.”', sayR: 650 }],
+    residents: [{ variant: 'mote', n: 3, at: 'relay', dx: -520, dz: -160, act: 'pass', tag: 'A far shimmer', say: '“See that shimmer? Thren. They used to stay far out past the lanes. Not any more.”', sayR: 650, wall: 'clue_ghost' }],
   },
   // the Marches (owner, 4 December 2026: the next region as a hub): Kessel Hold's moot, with Wake, Tamsin Field, the Long Walk, Gannet
   // Reach and Sallow Port folded in; the Rift is the region's gate system, as the Narrows is the Reach's
@@ -189,6 +200,9 @@ export const HUBS: Record<string, HubDef> = {
     absorbed: ['Wake', 'Tamsin Field', 'The Long Walk', 'Gannet Reach', 'Sallow Port'],
     needs: [
       { flags: ['moot_heard'], why: 'be heard by the council first', step: 'Be heard by the council', at: 'story' },
+      // (since 25 December 2026: the Sentinel asks where the ships it turned away went, and only Ma Saffi's names answer that. Before, Kessel
+      // was the council and the gate, ninety seconds, and most players never met the fleet that is the region's set piece)
+      { flags: ['frag_manifests'], why: 'hear Ma Saffi’s names first', step: 'Hear Ma Saffi’s names on the Long Walk', at: 'area', area: 'm_walk' },
       { flags: [lit('m_kessel')], why: 'reactivate the Sentinel', step: 'Reactivate the Sentinel', at: 'relay' },
     ],
     clocks: [
@@ -302,7 +316,8 @@ export const HUBS: Record<string, HubDef> = {
       { at: 1, name: 'Kellern shuts its claim office', does: 'port' },
     ],
     chase: { first: 360, calm: 40, who: ['picket', 'lancer'], heatRate: 0.1 },
-    meet: { along: 0.5, off: -260 },
+    // (well past the pier: the work orders spill from here toward it, and need the room)
+    meet: { along: 0.6, off: -200 },
     field: { density: 0.5, bulwarks: 1 },
     thren: 0,
     // Custody's net: the hunt closing, strung across the yard's crossing for every hull to see
@@ -359,6 +374,7 @@ export const HUBS: Record<string, HubDef> = {
       { script: 'l_dusk', name: 'Dusk Mark', word: 'Pickets', line: 'The Patience’s pickets, waiting', lineSeen: 'Dusk Mark · instruments disagree', sym: 'hostile', along: 0.62, off: -1000, r: 320 },
     ],
     absorbed: ['Lastlight', 'Thin Gap', 'Dimrim', 'Lone Step', 'Dusk Mark'],
+    jobsFrom: 60,
     needs: [
       { flags: ['light_1'], why: 'answer Oren at his first light', step: 'Answer Oren at Thin Gap', at: 'area', area: 'l_gap' },
       { flags: ['light_2'], why: 'answer Oren at his second light', step: 'Answer Oren at Dimrim', at: 'area', area: 'l_dimrim' },

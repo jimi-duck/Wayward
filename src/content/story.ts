@@ -77,7 +77,7 @@ export const FRAGMENTS: Fragment[] = [
 
 export const FRAGMENT_FLAGS = FRAGMENTS.map((f) => f.flag);
 
-/** The four more the long journey's beats bring in. The endings still read the first four; these are the rest of the file. */
+/** The four more the long journey's beats bring in: its file has eight pieces, and the endings count them all (content/endings.ts). */
 const FRAGMENTS_LONG: Fragment[] = [
   { flag: 'frag_blackbox', name: 'The black box', line: 'A wreck’s recorder: the last call from the night the gates went dark.', where: 'Wrecks in the Salvage Belt keep their recorders.' },
   { flag: 'frag_charts', name: 'The charts', line: 'The old gate charts, from before the breakers.', where: 'Someone in the Drift Deep still sails by them.' },
@@ -714,7 +714,7 @@ export const STORY_CARDS: CardDef[] = [
     lines: [{ if: { flag: 'calloway_told' }, text: '“You told me the truth once. Try it again.”' }],
     cargo: 'A Continuance cutter · the field is hers',
     choices: [
-      { id: 'sign', label: 'Show the signature', tone: 'bluff', hint: 'The order, the work order, the room. All three.', needs: { flag: ['sig_paid', 'sig_built', 'sig_room'] }, win: { text: 'She reads it twice. ‘He asked for ten years.’ · the field drops', flag: ['calloway_turned', 'sig_used', 'field_dropped', 'field_talked'], hunt: 2, blockade: 'pass' } },
+      { id: 'sign', label: 'Show the signature', tone: 'bluff', hint: 'The order, the work order, the room. All three.', needs: { flag: ['sig_paid', 'sig_built', 'sig_room'] }, win: { text: 'She reads it twice. ‘He only signed for five years.’ · the field drops', flag: ['calloway_turned', 'sig_used', 'field_dropped', 'field_talked'], hunt: 2, blockade: 'pass' } },
       { id: 'line', label: 'Run it with the Line', tone: 'help', hint: 'Quill’s decoys light up inside the field.', show: { flag: 'thread_line_3' }, win: { text: 'A hundred hulls at once · the field can’t hold them', flag: ['field_dropped', 'field_line'], hunt: 1, blockade: 'pass' } },
       // the first real bargain (owner, 14 November 2026): what she has wanted since the Narrows, the rest of Ada's file
       { id: 'bargain', label: 'Give her Ada’s file', tone: 'trade', hint: 'What she has wanted since the Narrows. She reads it, and lets you through.', win: { text: 'She reads Ada’s file · the field drops', flag: ['calloway_bargain', 'calloway_told', 'field_dropped', 'field_talked'], hunt: 1, blockade: 'pass' } },
@@ -767,12 +767,14 @@ export const STORY_CARDS: CardDef[] = [
     ],
   }),
   story({
-    // the Seam (sentient-ship plan): ADA-1 tells Juno why it was her hull, and asks what she is to her. No dice: each answer is
-    // simply what Juno says. The flags are the old implant's, so the endings and Ada's last note still read them
+    // the Last Toll, with Sam just taken (the Seam until 25 December 2026): ADA-1 tells Juno the rest of why it was her hull, and asks
+    // what she is to her. Juno has known since the archive that ADA-1 put the hull on her contract because she needed her; Ada's
+    // asking is new. No dice: each answer is simply what Juno says. The flags are the old implant's, so the endings and Ada's last
+    // note still read them
     id: 'story_implant', kind: 'plea', caller: 'core', glass: 'ochre', status: 'Warden core online', quote: true, notitle: true,
     from: ADA, title: 'What am I to you?',
     letter: { head: [], sign: '' },
-    text: 'Before that gate, you should know something.\nI put this hull on your list. Years ago, from inside Kellern’s lock. Ada asked me to look after her family if I ever could. That was all I could reach.\nThe key works in any hand. You never needed me.\nSo: what am I to you?',
+    text: 'I said I put this hull on your contract because I needed you. That’s only half of it. Ada asked me to look after her family, if I ever could. A contract was all I could reach.\nSome job I’ve made of it. They’ve got Sam.\nThe key works in any hand, Juno. You never needed me for it.\nSo: what am I to you?',
     cargo: 'The Wayward · her Warden core',
     choices: [
       { id: 'keep', label: 'Stay with me', tone: 'help', hint: 'She carries on the work she and Ada started, because she wants to.',
@@ -784,14 +786,15 @@ export const STORY_CARDS: CardDef[] = [
     ],
   }),
   story({
-    id: 'story_thren', kind: 'warning', caller: 'unknown',
-    from: 'The Thren · translated by the Voice', title: 'They follow you',
-    text: '“THEY SAY: YOU CARRY OURS. THEY SAY: GIVE IT, OR BE FOLLOWED. WE ARE ONLY SAYING WHAT THEY SAY.”',
+    // (the Voice translated for them until 25 December 2026; the Thren stay strange and are never translated, docs/SENTINELS.md)
+    id: 'story_thren', kind: 'warning', caller: 'core', glass: 'ochre', status: 'Scope pattern · repeating', quote: true,
+    from: 'ADA-1 · Warden core', title: 'They follow you',
+    text: 'It’s one pulse, Juno, over and over, and it only changes when we move. It’s what’s in our hold they’re following. We could give some of it back.',
     cargo: 'No ship · a pulse in the dark',
     choices: [
       { id: 'vent', label: 'Vent six Cyrite', tone: 'pay', hint: 'Give it back.', cost: { cyrite: 6 }, win: { text: 'The pattern slows · they let you pass', flag: 'clue_cyrite', calm: 120 } },
-      { id: 'show', label: 'Show them the file', tone: 'bluff', hint: 'A gamble. They may read it as a threat.', odds: { base: 0.5 }, win: { text: 'They read it, and make room', flag: 'clue_cyrite', calm: 240, notice: { thren: -2 } }, lose: { text: 'They take it as a challenge' } },
-      { id: 'cut', label: 'Cut the channel', tone: 'refuse', hint: 'Whatever it is, it is not yours.', win: { text: 'The pulse fades' } },
+      { id: 'show', label: 'Play them Ada’s file', tone: 'bluff', hint: 'A gamble. They may take it as a threat.', odds: { base: 0.5 }, win: { text: 'The pulse stops · they make room', flag: 'clue_cyrite', calm: 240, notice: { thren: -2 } }, lose: { text: 'They take it as a challenge' } },
+      { id: 'cut', label: 'Leave them be', tone: 'refuse', hint: 'Whatever it is, it isn’t ours to guess.', win: { text: 'The pulse fades' } },
     ],
   }),
   story({

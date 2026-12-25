@@ -248,7 +248,7 @@ function ramNow(w: World): number {
 const REACT = 0.2;
 
 /** What the pilot remembers between steps: when each shot was first seen, and the current plan. */
-interface Memo { seen: Map<number, number>; plan: { heading: number; thrust: number; until: number } | null; portWait?: number; chase?: boolean; linger?: { cyrite: number; secs: number }; visit?: boolean; dwell?: Map<string, number> }
+interface Memo { seen: Map<number, number>; plan: { heading: number; thrust: number; until: number } | null; portWait?: number; chase?: boolean; linger?: { cyrite: number; secs: number }; visit?: boolean; dwell?: Map<string, number>; pin?: { x: number; z: number; at: number }; round?: { until: number; side: number } }
 
 /** Seconds the visiting pilot stays in a hub system's point of interest, for its story to come to it. */
 const DWELL = 75;
@@ -372,8 +372,10 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
   const paint = !!bk?.yard && paintAt(w);
   const nearPort = !!bk?.port && Math.hypot(bk.port.x - s.x, bk.port.z - s.z) < 120;
   if (nearPort && bk!.docks === 0) memo.portWait = (memo.portWait ?? 0) + STEP;
-  const goPort = !!bk && !!bk.port && !paint && bk.docks === 0 && (memo.portWait ?? 0) < PORT_PATIENCE
-    && (hungry || over >= 24 || (w.plates < st.maxPlates && w.supplies < PATCH_COST + 2 && over >= pr.plate));
+  // (a gate that waits for her to dock is not given up on: the pilot that sits a while in every place used its patience up beside Halden's fuel dock)
+  const mustDock = bk?.def.hub?.needs.find((n) => !n.flags.some((f) => w.flags.has(f)))?.at === 'port';
+  const goPort = !!bk && !!bk.port && !paint && bk.docks === 0 && (mustDock || ((memo.portWait ?? 0) < PORT_PATIENCE
+    && (hungry || over >= 24 || (w.plates < st.maxPlates && w.supplies < PATCH_COST + 2 && over >= pr.plate))));
   const dest = bk ? (paint ? bk.yard : goPort ? bk.port : !need ? bk.lane : null) : null;
   if (bk) {
     const wp = dest ?? bk.lane, dx = wp.x - s.x, dz = wp.z - s.z, d = Math.hypot(dx, dz) || 1;
@@ -405,7 +407,9 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
   const prefer = close ? 6 : 30;
   let tgt: { x: number; z: number; y?: number; vx: number; vz: number } | null = targets.boss;
   let td = tgt ? Math.hypot(tgt.x - s.x, tgt.z - s.z) : Infinity;
-  for (const a of targets.ships) {
+  // (the run out of Cerro is a run: told to escape to the gate, it flies there flat out and turns on nobody)
+  const running = !!bk?.chase;
+  if (!running) for (const a of targets.ships) {
     // a ward (traffic, a visitor) is not shot at: the pilot has no quarrel with it
     if (w.aliens.some((x) => x.id === (a as { id?: number }).id && x.ward)) continue;
     const d = Math.hypot(a.x - s.x, a.z - s.z);
@@ -521,7 +525,7 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
     thrust = aimD > standoff + 8 && speed < 0.5 ? 1 : speed < 0.12 ? 0.3 : 0;
   } else if (Math.hypot(ax, az) > 0.05) {
     want = Math.atan2(-az, ax);
-    thrust = speed < 0.55 ? 1 : 0;
+    thrust = speed < (running ? 1 : 0.55) ? 1 : 0;
   }
   // the look-ahead keeps the goal safe, ten times a second
   if (!memo.plan || w.time >= memo.plan.until) {
@@ -596,7 +600,7 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
     if (d < stop + 40 && v > 0.1) f.brk = true;
   }
   // a hold at the site (a wreck's log, a drop): come in and sit still
-  if (job && kind !== 'follow' && kind !== 'sneak' && kind !== 'survey' && kind !== 'recover' && kind !== 'race' && (w.stage!.def.goal.hold ?? 0) > 0) {
+  if (job && kind !== 'follow' && kind !== 'sneak' && kind !== 'survey' && kind !== 'recover' && kind !== 'race' && ((w.stage!.def.goal.hold ?? 0) > 0 || w.stage!.run?.towing)) {
     const dx = job.x - s.x, dz = job.z - s.z, d = Math.hypot(dx, dz) || 1;
     if (d < job.r * 0.7) { thrust = 0; if (v > 0.25) f.brk = true; }
   }
@@ -615,6 +619,12 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
     const g = w.stage.def.goal, rings = g.rings ?? [250, 170, 100], core = rings[rings.length - 1]! * 0.6;
     const dx = w.stage.x - s.x, dz = w.stage.z - s.z, d = Math.hypot(dx, dz) || 1;
     if (run.reads >= run.maxReads || d < core + 10) { want = Math.atan2(dz, -dx); thrust = 1; f.brk = false; }
+  }
+  // nose against the back of a dock: a person sees it and flies round, first one way, then the other
+  if (goPort) {
+    if (!memo.pin || Math.hypot(memo.pin.x - s.x, memo.pin.z - s.z) > 2) memo.pin = { x: s.x, z: s.z, at: w.time };
+    else if (thrust > 0 && w.time - memo.pin.at > 2 && !(memo.round && w.time < memo.round.until)) memo.round = { until: w.time + 3, side: -(memo.round?.side ?? -1) };
+    if (memo.round && w.time < memo.round.until) { want += memo.round.side * 1.8; thrust = 1; f.brk = false; }
   }
   const off = angleDelta(s.heading, want);
   f.turn = clamp(-off * 4, -1, 1);

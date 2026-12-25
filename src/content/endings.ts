@@ -26,6 +26,9 @@ export const SCATTER: readonly Standing[] = ['miners', 'frontier', 'guild', 'gut
 /** Standing at which someone counts as a friend. */
 export const FRIEND = 2;
 
+/** How much of the Severance file opens Broadcast by itself, and how much with a Signals part to help it carry. */
+export const MOST = 0.75, HALF = 0.5;
+
 /** One way to open an ending, or a condition on an epilogue line. Every part given must hold. */
 export interface Need {
   /** Standing with each at least this much. */
@@ -48,6 +51,8 @@ export interface Need {
   chits?: number;
   /** Pieces of the Severance's history in the file (content/story.ts), at least. */
   fragments?: number;
+  /** How much of the whole file those pieces are, at least: 1 is every one (eight on the road, four on the old charts). */
+  file?: number;
   /** Wrecks survived, at least / at most. */
   wrecksMin?: number;
   wrecksMax?: number;
@@ -59,7 +64,7 @@ export interface EndingDef {
   name: string;
   /** One line: what the choice is. */
   pitch: string;
-  /** What opens it, in words, for the panel while it is shut. */
+  /** What opens it, in words, for the panel while it is shut. `{n}`, `{of}`, `{most}` and `{half}` are pieces of the file (sim/endings.ts needsOf). */
   needs: string;
   ways: Need[];
   /** The Archive's entry for the file, once this ending is reached. */
@@ -90,11 +95,10 @@ export const SAM_LINES: Array<{ flag: string; text: string }> = [
 export const ENDINGS: EndingDef[] = [
   {
     id: 'broadcast', name: 'Broadcast', pitch: 'Wake every Sentinel at once. Let them share what they remember.',
-    needs: 'Needs: Signals 2 or the long-range array, the whole file, or the Voice.',
-    ways: [
-      { marks: { signals: 2 } }, { module: ['md_array'] }, { allFlags: ['freqs', 'calloway_told'] }, { flags: ['freqs'], marks: { signals: 1 } },
-      { fragments: 4 }, { flags: ['voice_read'] }, { flags: ['copy_warden'], marks: { signals: 1 } },
-    ],
+    // (the file is what opens it. A Signals part helps a thin one carry; it used to open the ending alone, with next to no evidence aboard,
+    // while a pilot with six pieces of eight was turned away: 25 December 2026)
+    needs: 'Needs: {most} of the {of} pieces of evidence. You have {n}. Or {half} and a Signals part, or the Voice.',
+    ways: [{ file: MOST }, { file: HALF, marks: { signals: 1 } }, { flags: ['voice_read'] }],
     file: 'SEVERANCE · the broadcast copy',
     road: {
       open: 'The First Sentinel wakes the others. Each sends what it remembers across every band, under Ada’s key.',
@@ -116,7 +120,7 @@ export const ENDINGS: EndingDef[] = [
     epilogue: [
       { text: 'The Wayward’s array points through the old gate. The file goes out on every band.' },
       { text: 'For a day nothing happens. Then the core worlds start asking what really happened at Varo.' },
-      { if: { fragments: 4 }, text: 'It goes out whole: order, ledger, manifests, keys. Nobody can call it a forgery.' },
+      { if: { file: 1 }, text: 'It goes out whole: order, ledger, manifests, keys. Nobody can call it a forgery.' },
       { if: { allFlags: ['frag_blackbox', 'frag_charts', 'frag_workorder', 'frag_witnesses'] }, text: 'And behind it, the rest: the black box, the charts, the work order, the witnesses.' },
       { if: { flags: ['copy_warden'] }, text: 'Ilse Marrow reads the order aloud on the Narrows Sentinel, where she first heard it.' },
       { if: { flags: ['voice_read'] }, text: 'The Voice carries it into every terminal that still listens.' },

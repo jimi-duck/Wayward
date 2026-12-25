@@ -21,9 +21,6 @@ export interface ChapterDef {
   next: { line: string; hub?: string; question?: string };
 }
 
-/** Seconds of calm sky (no fight, no card) before the close shows: the gate's own lines go first. */
-export const CHAPTER_CALM = 6;
-
 /** The flag a close leaves: it shows once. */
 export const chapterFlag = (stop: string): string => `chapter_${stop}`;
 

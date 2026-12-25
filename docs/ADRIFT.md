@@ -21,8 +21,11 @@ story it carries. Arcade has no journey, so none of this applies there.
   region again, with everything you had then. What you missed there is still
   out there. In the first region there is no gate save, so the journey
   begins again from Cerro with the same seed.
-- Unchanged: Hardcore ends at the first wreck. A wreck with Calloway in the
-  system is a capture (the region's risk) and ends the journey.
+- Unchanged: Hardcore ends at the first wreck. On the old chart a wreck with
+  Calloway in the system is a capture (the region's risk) and ends the journey;
+  on the road she holds you aboard the Patience and lets you go, a day later,
+  in the same system (`content/capture.ts`). At the last gate a loss is an
+  ordinary wreck: you come back to fly it again (25 December 2026).
 
 ## Where it shows
 

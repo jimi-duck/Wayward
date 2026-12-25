@@ -76,7 +76,7 @@ type Held = Extract<GameEvent, { type: 'ping' }> | Extract<GameEvent, { type: 's
 interface Line { ev: Held; kind: Kind; at: number; keep: boolean; reply: boolean; live: boolean; hot: boolean; calm: boolean; scene: boolean }
 
 /** Lines said because something just happened (sim/traffic, stage, mission, den, gantry, claim rules), not because the story reached them. */
-const REACTIVE = /^(relay_|patrol|traffic_|say_|warn_|mis_|gantry_|den_|claim_|seed_studied|paint_bay|depot_hail)/;
+const REACTIVE = /^(relay_|patrol|traffic_|say_|warn_|mis_|gantry_|den_|claim_|seed_studied|paint_bay|depot_hail|swarm_warn_)/;
 /** The opening lesson's lines (sim/tutor.ts, `train_`): each is said when the lesson reaches its step or the raiders strike, so it goes ahead of the gap; a story line is never dropped. A later beat of the same voice (`_1`) waits its turn. */
 const LESSON = /^train_.*[^\d]$/;
 /** Lines of colour tied to no moment (a hauler through a lane just opened): said when there is room, dropped like chatter when there is none. */
@@ -177,9 +177,11 @@ export class Floor {
     // fire (the script holds its own rows in a fight: sim/script.ts); the lines after it go on. A reply is said at once, and no line
     // waits longer than FLOOR.fight
     const waits = (l: Line) => now - this.lastFight < FLOOR.calm && l.kind === 'voice' && l.keep && l.calm && !l.reply && now - l.at < FLOOR.fight;
+    // (one turn of a conversation follows the line it answers, in a hub too: ADA-1 on Ilse came after Brook's plea, 25 December 2026)
     // a line made as she did something (docked, finished a place, closed a card) answers it: a hub's spacing is for the story told as
     // she flies, not for the reply to what she just did (owner, 11 December 2026: waits with nothing said after the dock and the paper)
-    const answers = (l: Line) => l.at >= this.acted - 0.5 && l.at - this.acted < 3;
+    // (so does what someone says of a job as it ends, whenever a fight lets them say it)
+    const answers = (l: Line) => (l.ev.type === 'ping' && !!l.ev.answer) || (l.at >= this.acted - 0.5 && l.at - this.acted < 3);
     const cue = this.hush ? undefined : q.find((l) => l.ev.type === 'ping' && (over(l.ev.id) || CUE.test(l.ev.id)));
     const reply = this.hush ? undefined : q.find((l) => l.reply);
     // ...and goes ahead of older story lines: she has just reached the ferry, so Ossie speaks now, not after three lines about elsewhere
@@ -187,9 +189,10 @@ export class Floor {
     const act = this.hush ? undefined : q.find((l) => l.kind === 'voice' && answers(l) && !waits(l));
     const pick = cue ?? reply ?? hot ?? act ?? (this.hush ? q.find((l) => l.ev.type === 'storyNotice' && l.ev.headline === SCAN_LINE) : q.find((l) => !waits(l)));
     if (!pick) return null;
-    if (pick.kind === 'voice' && !pick.reply && pick !== cue && ((now < this.quietUntil && !pick.hot) || (!pick.hot && !this.rush && (this.spaced && !answers(pick) ? now - this.lastVoice < FLOOR.spaced : !pick.scene && now - this.lastVoice < FLOOR.gap)))) return null;
+    if (pick.kind === 'voice' && !pick.reply && pick !== cue && ((now < this.quietUntil && !pick.hot) || (!pick.hot && !pick.scene && !this.rush && now - this.lastVoice < (this.spaced && !answers(pick) ? FLOOR.spaced : FLOOR.gap)))) return null;
     this.q.splice(this.q.indexOf(pick), 1);
-    if (pick.kind === 'voice') { const p = pick.ev as Extract<Held, { type: 'ping' }>; this.lastVoice = now; this.floorUntil = now + (weightOf(p) === 'chatter' ? CHATTER_SECS : lineSecs(p.gist ?? p.text)) + FLOOR.hold; }
+    // (chatter is a call sign for CHATTER_SECS, its words in the log: the story's next line does not wait out a gap for it)
+    if (pick.kind === 'voice') { const p = pick.ev as Extract<Held, { type: 'ping' }>; if (weightOf(p) !== 'chatter') this.lastVoice = now; this.floorUntil = now + (weightOf(p) === 'chatter' ? CHATTER_SECS : lineSecs(p.gist ?? p.text)) + FLOOR.hold; }
     else this.signalUntil = now + FLOOR.signal;
     this.log.push({ t: now, kind: pick.kind, id: pick.ev.type === 'ping' ? pick.ev.id : pick.ev.headline, wait: now - pick.at, ...(pick.reply ? { reply: true } : {}), ...(pick.kind === 'voice' && (this.rush || answers(pick)) ? { close: true } : {}) });
     this.out.add(pick.ev);

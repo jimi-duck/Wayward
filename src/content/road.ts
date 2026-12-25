@@ -35,6 +35,8 @@ export interface RoadStop {
   job?: string;
   /** The key of this stop's script (content/script/). */
   script: string;
+  /** Units from the arrival to its Jump Gate, where the scene here needs the room (absent: the chart's, 550 to 650). */
+  lane?: number;
   /** A moment of the unknown (content/situations.ts ARC) pinned to a stop with no job: one meeting a leg, at a fixed stop. A stop holds one or the other. */
   scene?: string;
 }
@@ -99,7 +101,7 @@ const DEEP: RoadStop[] = [
 const YARDS: RoadStop[] = [
   stop('landfall', 'Cutton', 'transit', 'none', 'y_cutton', { purpose: 'forty sealed in a cradle', brief: 'Custody’s breaker yards, watched hard. Forty crew are sealed in a cradle awaiting the cutters, and their radio is still on.', job: 'cradle_crew' }),
   stop('hub', 'Yard Nine', 'port', 'kellern', 'y_nine', { port: 'Kellern Claim Office', purpose: 'the first work order', brief: 'Ben Anand, a yard clerk, has the first work order for the breakers, signed in the Continuance’s own hand. Handing it over costs him his pension.', job: 'needle' }),
-  stop('work', 'Anvil Slip', 'mining', 'kellern', 'y_anvil', { purpose: 'a cargo train broke up here', brief: 'A cargo train broke up here and its cargo is drifting loose. A Guild salvage desk has an open claim, but the cargo belongs to the Drift.', job: 'drift_cache' }),
+  stop('work', 'Anvil Slip', 'mining', 'kellern', 'y_anvil', { purpose: 'a cargo train broke up here', brief: 'Kellern’s claim at the edge of the yards. A cargo train broke up here, and the salvage crews have been through what was left of it.' }),
   stop('turn', 'Keelberth', 'contested', 'kellern', 'y_keel', { purpose: 'Sam, through the Sentinels', brief: 'Sam, silent since the Narrows, reaches you through three Sentinels. The hulls coming into the yards are scarred, and his brother Eben works there.', job: 'voice_wire' }),
   stop('pressure', 'Torchwall', 'contested', 'gutter', 'y_torch', { purpose: 'the crews may strike', brief: 'The yard crews are restless. Hester’s people need a crossing cleared, and Kellern’s yard security is coming for you either way.', job: 'kill_zone' }),
   stop('reckoning', 'Davit Dock', 'port', 'frontier', 'y_davit', { port: 'Free Dock', purpose: 'something on the cradle', brief: 'A Custody yard, and something on the cradle that is not a ship. Free Dock sells you what you need before the Breaker.', scene: 'yard_hulk' }),
@@ -109,7 +111,7 @@ const YARDS: RoadStop[] = [
 const PORTS: RoadStop[] = [
   stop('landfall', 'Saltquay', 'transit', 'none', 'f_saltquay', { purpose: 'the free ports kept the names', brief: 'The Free Ports are Gutter ports where everyone trades and nobody asks. They also kept the names of the people who were in the room when the gates closed.', scene: 'voice_guide' }),
   stop('hub', 'Duarte Harbour', 'port', 'guild', 'f_duarte', { port: 'Dust Traders Exchange', purpose: 'a berth, no questions', brief: 'A Dust Traders harbour, very good manners. Nobody asks what you carry, and the refit bay is open.' }),
-  stop('work', 'Penny Cross', 'mining', 'gutter', 'f_penny', { purpose: 'something answers a full tank', brief: 'A rough mining stop. Something answers a full tank here, and the Governor’s pickets want your copy of the file.', job: 'dead_drop' }),
+  stop('work', 'Penny Cross', 'mining', 'gutter', 'f_penny', { purpose: 'something answers a full tank', brief: 'A rough mining stop. Something answers a full tank here, and the Governor’s pickets want your copy of the file.' }),
   stop('turn', 'Mirren’s Pier', 'transit', 'none', 'f_mirren', { purpose: 'forty names in a box', brief: 'Old Mirren keeps the list of everyone who was in the room when the order was read. Forty names. She will let you read them.', job: 'be_bait' }),
   stop('pressure', 'Gilt Market', 'contested', 'gutter', 'f_gilt', { purpose: 'everyone wants a copy', brief: 'A busy Gutter market, and everyone wants a look at what you carry. A Governor’s patrol is using a Sentinel here to report your position.', job: 'lose_prefect' }),
   stop('reckoning', 'Ninehaven', 'port', 'gutter', 'f_nine', { port: 'The Bent Nail', purpose: 'static on the approach', brief: 'Static on the approach plays Ada’s first note back to you. Then the Voice speaks: it built the breakers that closed the gates, and it kept the keys.', scene: 'thren_exchange' }),
@@ -118,7 +120,7 @@ const PORTS: RoadStop[] = [
 /** The Hollows: what it was for. */
 const HOLLOWS: RoadStop[] = [
   stop('landfall', 'Ashdeep', 'transit', 'none', 'h_ashdeep', { purpose: 'where the gates began', brief: 'Nothing human lives in the Hollows, only the Voice’s old foundries and the Thren’s paths. This is where the gates were first built.' }),
-  stop('hub', 'Hollowforge', 'mining', 'voice', 'h_forge', { port: 'Foundry Berth', purpose: 'a pattern on the scope', brief: 'A Voice foundry, still running. Its berth will fit parts for Cyrite and asks nothing. The pattern on the scope is the Thren speaking, with the Voice translating.' }),
+  stop('hub', 'Hollowforge', 'mining', 'voice', 'h_forge', { port: 'Foundry Berth', purpose: 'a pattern on the scope', brief: 'A Voice foundry, still running. Its berth will fit parts for Cyrite and asks nothing. Something on the scope repeats itself, and only changes when you move.' }),
   stop('work', 'Coldvault', 'contested', 'voice', 'h_vault', { purpose: 'a tug for your registry', brief: 'Kellern’s recovery tug has caught up with you. It is here to take the ship back in the company’s name, the last step of the account that began in Cerro.', job: 'recovery_order' }),
   stop('turn', 'Palecairn', 'transit', 'thren', 'h_cairn', { purpose: 'two voices want something', brief: 'Two voices want something from you. One is a fragment of the Voice asking to be freed. The other is Sable, touched by the Thren, who wants to go home.', job: 'sables_crossing' }),
   stop('pressure', 'Ghostcinder', 'contested', 'thren', 'h_cinder', { purpose: 'the swarm gate', brief: 'The swarm gate, the hardest crossing yet. The Voice’s drones are not fighting the swarm, they are opening the gates for it. Hold your course.', scene: 'foundry_both' }),
@@ -127,13 +129,13 @@ const HOLLOWS: RoadStop[] = [
 
 /** The Last Lanes: what you do with it. The Threshold follows the last row. */
 const LAST: RoadStop[] = [
-  stop('landfall', 'Lastlight', 'transit', 'none', 'l_lastlight', { purpose: 'the last Sentinel ahead', brief: 'The last stretch. One Sentinel ahead, then the Threshold, where the chase ends. Whatever you do with the file, you must decide before you get there.' }),
-  stop('hub', 'The Last Toll', 'port', 'none', 'l_toll', { port: 'The Last Toll', purpose: 'every road ends here', brief: 'Oren Lisle keeps the last toll, an archivist’s window at the end of every road. He lets you through, and asks three questions on the way, one at each light.' }),
+  stop('landfall', 'Lastlight', 'transit', 'none', 'l_lastlight', { purpose: 'the last Sentinel ahead', brief: 'The last stretch. One Sentinel ahead, then the Threshold, where the chase ends. Whatever you do with the file, you must decide before you get there.', job: 'drift_cache' }),
+  stop('hub', 'The Last Toll', 'port', 'none', 'l_toll', { port: 'The Last Toll', purpose: 'every road ends here', brief: 'Oren Lisle keeps the last toll, an archivist’s window at the end of every road. He lets you through, and asks three questions on the way, one at each light.', job: 'dead_drop' }),
   stop('work', 'Thin Gap', 'transit', 'thren', 'l_gap', { purpose: 'the first question', brief: 'Oren’s first question: who are you to carry that file? Answer as a hauler pilot, a Warden’s heir, or not at all. It is logged.' }),
   stop('turn', 'Dimrim', 'mining', 'none', 'l_dimrim', { purpose: 'the second question', brief: 'Oren’s second question: what has carrying the file cost other people? Your answer is logged, and the epilogue reads it back.' }),
   stop('breather', 'Lone Step', 'transit', 'none', 'l_step', { purpose: 'the third question', brief: 'Oren’s third question: what is the file for? Truth, mercy or freedom. Your answer is logged, and the epilogue reads it back.' }),
-  stop('pressure', 'Dusk Mark', 'contested', 'voice', 'l_dusk', { purpose: 'instruments disagree', brief: 'Instruments disagree here. Ashgrove, the Custody inspector, signals you through or flies with Draper, depending on how you treated him.', scene: 'unknown_pulse' }),
-  stop('reckoning', 'Wane Rest', 'transit', 'none', 'l_wane', { purpose: 'the Threshold is ahead', brief: 'The last quiet before the Threshold. Draper’s tugs are waiting ahead, and the Sentinels you lit may carry Sam’s voice again.' }),
+  stop('pressure', 'Dusk Mark', 'contested', 'voice', 'l_dusk', { purpose: 'instruments disagree', brief: 'Instruments disagree here. Ashgrove, the Custody inspector, signals you through or flies with the Offices’ fleet, depending on how you treated him.', scene: 'unknown_pulse' }),
+  stop('reckoning', 'Wane Rest', 'transit', 'none', 'l_wane', { lane: 1800, purpose: 'the Threshold is ahead', brief: 'The last quiet before the Threshold. The Patience holds the gate, and Sam is aboard her. Whoever you helped on the way may come and stand with you.' }),
 ];
 
 /** Every leg of the road, the Reach first (its audit dock included). */
@@ -191,7 +193,7 @@ export const LEG_RELAYS: Record<string, { twist?: RelayTwist }> = {
 };
 
 export const GATES: Array<{ script: string; purpose: string; /** What is going on at this gate, for the pause card (as RoadStop.brief). */ brief?: string }> = [
-  { script: 'narrows', purpose: NARROWS.purpose, brief: 'Custody has locked the gate. Ada’s Sentinel still answers to her key and will knock the gate offline for ninety seconds. The Governor is on her way.' },
+  { script: 'narrows', purpose: NARROWS.purpose, brief: 'Custody has locked the gate. Ada’s Sentinel still answers to her key, and it will open the gate for you. The Governor is on her way.' },
   { script: 'rift', purpose: 'a broken Sentinel, no beacons', brief: 'A broken Sentinel with no beacons, the gate between the Marches and the Belt. A Custody inspector, Ashgrove, runs a checkpoint here and wants your registry.' },
   { script: 'scrapgate', purpose: 'a gate made of ships', brief: 'A gate made of welded ship hulls. Its Sentinel answers to Ada’s key. She left another note, and this one is in her own voice.' },
   { script: 'slowdoor', purpose: 'three minutes to open', brief: 'The Slow Door takes three minutes to open, long enough for anyone behind you to catch up. Ada’s note waits at the Sentinel.' },
@@ -246,7 +248,7 @@ export const LEG_CHASES: Record<string, LegChase> = {
   b_tarik: { who: ['picket', 'picket', 'lancer'], first: 20, calm: 6, heat: 0.3, ahead: 0.6, shaken: ['vell_paid', 'vell_exposed'] },
   // the Drift Deep: Custody follows her into the swarm
   d_still: { who: ['picket', 'lancer'], ...HUNT },
-  // the Breaker Yards: Draper's yard security, sent to break the strike
+  // the Breaker Yards: Kellern's yard security, sent to break the strike
   y_torch: { who: ['whisper', 'whisper', 'picket'], ...HUNT },
   // the Free Ports: the Governor's pickets want her copy of the file. At Penny Cross, not Gilt Market:
   // Gilt's job is a sneak past a patrol, and a chase on top of a sneak cannot be won

@@ -60,6 +60,9 @@ const MISSION = new Set(['destroy', 'strike', 'defend', 'race', 'survey', 'sneak
 
 export interface StageResult { id: string; result: SitResult }
 
+/** This near the Jump Gate (units), a scene made now is laid out along the system's own course, not hers. */
+const NEAR_GATE = 200;
+
 export class Stage {
   readonly def: SituationDef;
   /** The system's chart id and the situation the chart dealt (the live one may be its tightened variant). */
@@ -96,6 +99,8 @@ export class Stage {
     const b = w.bk!;
     this.sx = w.ship.x; this.sz = w.ship.z;
     this.lx = b.lane.x; this.lz = b.lane.z;
+    // (made with her at the gate already, as Brook's chase can be, there is no course left to lay it on: the way in from the arrival is used)
+    if (dhypot(this.lx - this.sx, this.lz - this.sz) < NEAR_GATE) { this.sx = 0; this.sz = 0; }
     this.len = dhypot(this.lx - this.sx, this.lz - this.sz) || 1;
     // the port sits to one side of the line; the site takes the other (sim/sites.ts: the sky's feature is laid here too)
     // ...or, in a hub system, the place she flew into (its old stop's job, met in person)
@@ -210,7 +215,7 @@ export class Stage {
       const rings = this.early ? !w.tutor && !w.scriptHoldsJob() : near <= d.hail;
       if (this.begun && d.card && !this.offered && rings && w.phase === 'play') {
         const card = CARD_BY_ID[d.card];
-        if (card) { w.desk.offer(card, weightOf(card), now, false, true); this.offered = true; }
+        if (card) { w.desk.offer(card, weightOf(card), now, false, true, true); this.offered = true; }
       }
       // a call the desk let go stale was never heard: ring it again
       if (this.offered && !this.taken && d.card && w.phase === 'play' && !w.desk.waiting(d.card) && w.call?.def.id !== d.card && w.comms?.def.id !== d.card) this.offered = false;
@@ -455,7 +460,8 @@ export class Stage {
     this.thread(w, r === 'declined' ? 'declined' : r);
     // a goal pays only when it was taken on: a card answered some other way has paid in the card
     const goalOut = (o: Outcome | undefined): Outcome | undefined => (d.goal.kind === 'call' || !this.taken ? undefined : o);
-    const out: Outcome | undefined = r === 'won' ? goalOut(d.win) : r === 'lost' ? goalOut(d.lose) : r === 'ignored' ? d.ignore : undefined;
+    const how: Outcome | undefined = r === 'won' ? goalOut(d.win) : r === 'lost' ? goalOut(d.lose) : r === 'ignored' ? d.ignore : undefined;
+    const out = how && r === 'lost' && this.run?.why ? { ...how, text: this.run.why } : how;
     let paid = out;
     // done in under half the time allowed: a quarter more
     const quick = !!out && r === 'won' && d.goal.limit > 0 && this.clock <= d.goal.limit * QUICK;
@@ -479,11 +485,16 @@ export class Stage {
     if (r !== 'lost') for (const a of this.alive(w)) if (a.ward?.act === 'lead') a.ward.act = 'pass';
   }
 
+  /** It gives way before it has rung (she flew into a place with a job of its own): its ships go their way, and it is made anew later. */
+  giveWay(w: World): void { this.leaveAll(w); }
+
   /** The sortie is over: what came of the scene, or null if it was never met. */
   conclude(w: World): StageResult | null {
-    if (!this.result && this.begun) {
+    // (a story's own card is played by the script, so its scene neither began nor was offered here: taken on, it is met. Brook's fate was never
+    // told if she left or was wrecked with his transport still running, 25 December 2026)
+    if (!this.result && (this.begun || this.taken)) {
       // a call nobody was near enough to hear is not a scene met
-      if (this.def.card && !this.offered && !this.provoked) return null;
+      if (this.def.card && !this.offered && !this.provoked && !this.taken) return null;
       this.finish(w, this.taken || this.provoked ? 'lost' : this.def.card ? 'ignored' : 'won');
     }
     return this.result ? { id: this.at, result: this.result } : null;

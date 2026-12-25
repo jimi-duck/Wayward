@@ -10,6 +10,9 @@ const BANNED: Array<[RegExp, string]> = [
   [/Krail (shortage|reserves?|ran out|running out|ran short)/i, 'the gates never shut for want of Krail'],
   [/Day 25,571/, 'the day count is 9,131'],
   [/civic score/i, 'the Civic Score is gone from the game (2026-10-20)'],
+  [/\bDraper\b/, 'the foreman left the story with the strike; Kellern calls as Accounts'],
+  [/\bten years\b/i, 'Lucan Calloway signed for five years'],
+  [/translated by the Voice/i, 'the Thren are never translated (docs/SENTINELS.md)'],
 ];
 
 function files(dir: string): string[] {

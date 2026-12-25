@@ -64,6 +64,7 @@ export class Residents {
         // (ADA-1 names each once a journey; seen again on a later visit, it is only seen)
         if (this.w.flags.has(key)) return;
         this.w.flags.add(key);
+        if (r.wall) this.w.flags.add(r.wall);
         this.w.radioLines(key, tr(ADA), 'core', [tr(r.say)], 0);
       }
     });

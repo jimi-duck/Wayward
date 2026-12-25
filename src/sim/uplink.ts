@@ -120,6 +120,7 @@ export const SENTINEL_ASK = '“Ada Aster’s key. I can think for myself again.
 /** Juno's answer, the same everywhere: what she knows, plainly. */
 export const JUNO_ACCOUNT = '“Varo’s Sentinel saw the swarm coming, and they switched its warning off. They kept everyone without a Charter out and let government warships through. I can show you the records.”';
 /** Its verdicts, and what it says as each ends. */
+/** (a stop with no line of its own in content/sentinels.ts VERDICT: the old stops, folded into hubs) */
 export const SENTINEL_TRUST = '“Your evidence checks out. The Varo emergency was a lie. I won’t turn another peaceful ship away, Charter or not. Public access is restored.”';
 export const SENTINEL_DOUBT = '“I can’t verify that. The emergency order still stands. I’ve called Custody. Do not try to open the gate.”';
 /** A gate system's Sentinel, going by what the region's hub Sentinel recorded of her (sim/relaywake.ts). */

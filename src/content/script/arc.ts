@@ -6,6 +6,7 @@ import { card, free } from './kit';
 // makes later has a reason she has found on the way.
 
 export const ARC_ROWS: Row[] = [
-  // the Free Ports: the first offer, and it is a hook (a clean name for a question owed)
-  card('arc_name', 'f_saltquay', free(40), 'offer_identity'),
+  // the Slow Door: the first offer, and it is a hook (a clean name for a question owed, which she calls in at the Threshold). It was Saltquay's,
+  // which is folded into Yard Nine and never flown, so nobody was made it (25 December 2026); this quiet gate has no choice of its own
+  card('arc_name', 'slowdoor', free(14), 'offer_identity'),
 ];

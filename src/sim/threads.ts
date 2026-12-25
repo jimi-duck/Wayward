@@ -2,7 +2,7 @@
 // Thirty jobs, each pinned to one stop (content/road.ts). Thirteen of them are
 // the spine of four threads that run the length of the road (job rework v2,
 // docs/MISSIONS.md): the Quiet Line (Owen Pike, then Quill), Hester's crews, the
-// Survey (Noor Haddad) and the Account (Kellern Recovery, Foreman Draper's desk).
+// Survey (Noor Haddad) and the Account (Kellern Recovery).
 // The other seventeen stand alone: each is a story with its own ending, and
 // no thread counts it. Every job on the road leaves `job_<id>_<answer>` and
 // `job_<id>_<won|lost|declined|ignored>` flags (sim/stage.ts); a spine step

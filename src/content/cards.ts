@@ -201,13 +201,13 @@ const CARDS_RAW: CardDef[] = [
   },
   {
     id: 'foreman', kind: 'plea', caller: 'kellern', when: { kind: 'home', after: 70 },
-    from: 'Kellern Mining · Foreman Draper', title: 'Bring the Wayward back',
+    from: 'Kellern Mining · the yard foreman', title: 'Bring the Wayward back',
     text: '“Bring the hauler back and I’ll say you were coerced. You’ll lose wages and get a warning. Keep running, and Custody takes over.”',
     lines: [{ if: { flag: 'passengers' }, text: '“Bring the Okafor family back too.”' }],
     cargo: 'Mining office channel',
     choices: [
-      { id: 'stall', label: 'Ask for more time', tone: 'bluff', hint: 'Tell him you are considering it. He may pause the search for a while.', win: { text: 'Draper pauses the search · for now', heat: -0.12, flag: 'stalled', follow: { card: 'foreman_again', after: 70 } } },
-      { id: 'tell', label: 'Tell him about the archive', tone: 'help', hint: 'Tell him what you found and see whether he will help.', win: { text: 'Draper falls silent', standing: { miners: 1, kellern: -1 }, heat: 0.08 } },
+      { id: 'stall', label: 'Ask for more time', tone: 'bluff', hint: 'Tell him you are considering it. He may pause the search for a while.', win: { text: 'He pauses the search · for now', heat: -0.12, flag: 'stalled', follow: { card: 'foreman_again', after: 70 } } },
+      { id: 'tell', label: 'Tell him about the archive', tone: 'help', hint: 'Tell him what you found and see whether he will help.', win: { text: 'The foreman falls silent', standing: { miners: 1, kellern: -1 }, heat: 0.08 } },
       { id: 'cut', label: 'End the call', tone: 'refuse', hint: 'You have nothing more to say.', win: { text: 'Channel closed' } },
     ],
   },
@@ -861,12 +861,12 @@ const CARDS_RAW: CardDef[] = [
   },
   {
     id: 'foreman_again', kind: 'plea', caller: 'kellern', trigger: 'follow', when: { flag: 'stalled' },
-    from: 'Kellern Mining · Foreman Draper', title: 'Time is up',
+    from: 'Kellern Mining · the yard foreman', title: 'Time is up',
     text: '“I gave you time, Juno. What’s it going to be?”',
     cargo: 'Mining office channel',
     choices: [
-      { id: 'stall', label: 'Stall again', tone: 'bluff', hint: 'He might buy it twice.', odds: { base: 0.35 }, win: { text: 'Draper gives you an hour', heat: -0.05 }, lose: { text: 'Draper hands it to the Custody', heat: 0.18 } },
-      { id: 'refuse', label: 'Tell him no', tone: 'refuse', hint: 'He hands it to the Custody.', win: { text: 'Draper hands it to the Custody', heat: 0.12, unflag: 'stalled' } },
+      { id: 'stall', label: 'Stall again', tone: 'bluff', hint: 'He might buy it twice.', odds: { base: 0.35 }, win: { text: 'He gives you an hour', heat: -0.05 }, lose: { text: 'He hands it to Custody', heat: 0.18 } },
+      { id: 'refuse', label: 'Tell him no', tone: 'refuse', hint: 'He hands it to the Custody.', win: { text: 'He hands it to Custody', heat: 0.12, unflag: 'stalled' } },
     ],
   },
   {

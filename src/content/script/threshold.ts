@@ -2,43 +2,48 @@ import type { Comer } from '../../sim/gathering';
 import type { Row } from '../../sim/script';
 import { CPS } from './broadcasts';
 import { ALLIES } from '../waves';
-import { ANALYST, PIKE, SAM, after, flag, free, notice, objective, radio, relay } from './kit';
+import { LAST_CALL } from '../calloway';
+import { ANALYST, PIKE, SAM, after, arrive, flag, notice, objective, radio, relay } from './kit';
 
 // ── the Threshold: the last stop as a scene ───────────────────────────────
 // Wane Rest, before the last gate (docs/archive/STORY_DIRECTION.md, plan "The Threshold
 // as a scene"). Beats in order, one voice at a time:
 //   1 · approach: Thane's last broadcast, on every band
 //   2 · they gather: the Thren close round the gate
-//   3 · who came: one line from each ally the player built, and a rival
+//   3 · who came: every ally the player built flies in together (sim/gathering.ts), and speaks if there is room before the gate;
+//       whoever did not get to is named at the last relay (sim/relaywake.ts callCover), so each is heard once
 //   4 · Calloway holds the gate herself (her last card, sim/calloway.ts)
 //   5 · the last relay, by the gate: woken under her guns, allies on the ring (spaceways plan, step 7)
+//       (its Sentinel is the First, and it asks what Ada was afraid of: content/sentinels.ts FIRST_ASKS, sim/relaywake.ts)
 //   · Ada's note 8, and Juno's answer (ui/ending.ts)
 //   6 · the choice: the four endings, each a political future
-// The scene's last notice is a main beat: the gate holds until it has played.
 
 const STOP = 'l_wane';
-/** Who came: their lines, `d` seconds after the gathering, each only if the player built them. */
-const came = (id: string, d: number, from: string, caller: string, text: string, has: string[]): Row =>
-  radio(id, STOP, after('th_gather', d), from, caller, text, { if: { has } });
+/** One who came: their own line, only if the player built them, and unsaid once Calloway calls. */
+const came = (id: string, from: string, caller: string, text: string, has: string): Row =>
+  radio(id, STOP, after('th_gather', 4), from, caller, text, { if: { has: [has] }, until: LAST_CALL });
 
 export const THRESHOLD_ROWS: Row[] = [
   // 1 · approach
-  radio('th_thane', STOP, free(4), CPS, 'office', '“Commissioner Thane, on every band. The Scatter’s terrorist will open the last gate tonight. What follows is hers.”'),
+  radio('th_thane', STOP, arrive(4), CPS, 'office', '“Commissioner Thane, on every band. If that gate opens tonight, what follows is hers.”'),
 
-  // 2 · they gather
-  notice('th_gather', STOP, after('th_thane', 20), 'white', 'They gather', 'the Thren close round the gate'),
+  // 2 · they gather. On its own clock since 25 December 2026, not after a quiet moment for Thane: Calloway called four seconds after the
+  // arrival, the fight never let up, and nobody who came was ever heard. The lane is longer too (content/road.ts `lane`)
+  notice('th_gather', STOP, arrive(8), 'white', 'They gather', 'the Thren close round the gate'),
 
-  // 3 · who came
-  came('th_pike', 6, PIKE[0], PIKE[1], '“Pike. The Quiet Line brought forty Bonded through tonight. They wanted to see it open.”', ['thread_line_2']),
-  came('th_hester', 12, 'Hester Vane', 'miners', '“Hester. Every rig that stood with you is on this channel. We’re not leaving.”', ['thread_crews_3']),
-  came('th_walk', 18, 'The Long Walk', 'frontier', '“The Long Walk is here. We kept the names. Now we’ll keep watch.”', ['job_long_walk_won']),
-  // or the Drift she walked to the gate in the Marches (content/situations.ts drift_walk)
-  radio('th_walk_drift', STOP, after('th_gather', 18), 'The Long Walk', 'frontier', '“The Long Walk is here. We kept the names. Now we’ll keep watch.”', { if: { has: ['drift_walked'], not: ['job_long_walk_won'] } }),
-  came('th_analyst', 24, ANALYST[0], ANALYST[1], '“Unofficially: I brought the sealed reports. All of them.”', ['thread_survey_2']),
-  { id: 'th_alone', stop: STOP, on: after('th_gather', 8), if: { not: [...ALLIES] }, do: { notice: { tone: 'white', headline: 'Nobody came', reason: 'just you, and them' } } },
+  // 3 · who came: their ships first, all at once, then their words, in this order, as far as there is time for them
+  ...ALLIES.map((f, i): Row => ({ ...notice(`th_came_${i}`, STOP, after('th_gather', 4), 'teal', 'You’re not alone', 'they came to see it open'), if: { has: [f], not: ALLIES.slice(0, i) } })),
+  came('th_hester', 'Hester Vane', 'miners', '“Hester. Every rig that stood with you is here.”', 'thread_crews_3'),
+  // the Drift she walked to the gate in the Marches (content/situations.ts drift_walk), unless she took their cases since (sim/evidence.ts)
+  came('th_walk', 'Ma Saffi', 'frontier', '“The Long Walk is here. We kept the names. Now we’ll keep watch.”', 'drift_stands'),
+  came('th_pike', PIKE[0], PIKE[1], '“Pike. Forty of ours came. They wanted to see it open.”', 'line_stands'),
+  // and Dunne, whose slow hauler she saw home in the Belt (the job is called The Long Walk; the fleet is not hers)
+  came('th_dunne', 'Hauler Dunne', 'miners', '“Dunne. One drive, still flying. Wasn’t going to miss this.”', 'job_long_walk_won'),
+  came('th_analyst', ANALYST[0], ANALYST[1], '“Unofficially: I brought the sealed reports. All of them.”', 'thread_survey_2'),
+  { id: 'th_alone', stop: STOP, on: after('th_gather', 6), if: { not: [...ALLIES] }, do: { notice: { tone: 'white', headline: 'Nobody came', reason: 'just you, and them' } } },
 
   // 4 · Calloway: the gate is hers
-  { ...notice('th_ready', STOP, after('th_gather', 40), 'teal', 'The Threshold', 'Calloway holds the gate'), main: true },
+  { ...notice('th_ready', STOP, after('th_gather', 14), 'teal', 'The Threshold', 'Calloway holds the gate'), main: true },
   objective('th_go', STOP, after('th_ready', 0), 'Fly to the Threshold', 'Wake the last Sentinel · Calloway holds the gate'),
   // Sam, let go by Calloway at the gate (sim/calloway.ts: she stands aside, or the Patience is beaten here)
   radio('th_sam_free', STOP, flag('sam_freed'), SAM[0], SAM[1], '“Juno? They opened the hatch and put me on a shuttle. No guards. I’m out. Go on, open it.”'),
@@ -46,11 +51,11 @@ export const THRESHOLD_ROWS: Row[] = [
   { id: 'th_relay', stop: STOP, on: relay(), wall: 'relay_l_wane', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'the Threshold is open' } }, main: true, urgent: true },
 ];
 
-/** Who came, as hulls (sim/gathering.ts): each ally's line brings them in, and they line the lane to the gate. */
+/** Who came, as hulls (sim/gathering.ts): they fly in together once the Thren have gathered, and line the lane to the gate. */
 export const GATHERING: Comer[] = [
-  { row: 'th_pike', variant: 'liner', n: 3, tag: 'Quiet Line' },
-  { row: 'th_hester', variant: 'barge', n: 3, tag: 'Hester’s rigs' },
-  { row: 'th_walk', variant: 'hauler', n: 4, tag: 'The Long Walk' },
-  { row: 'th_walk_drift', variant: 'hauler', n: 4, tag: 'The Long Walk' },
-  { row: 'th_analyst', variant: 'liner', n: 1, tag: 'Survey Office' },
+  { flag: 'thread_crews_3', row: 'th_hester', variant: 'barge', n: 3, tag: 'Hester’s rigs' },
+  { flag: 'drift_stands', row: 'th_walk', variant: 'hauler', n: 4, tag: 'The Long Walk' },
+  { flag: 'line_stands', row: 'th_pike', variant: 'liner', n: 3, tag: 'Quiet Line' },
+  { flag: 'job_long_walk_won', row: 'th_dunne', variant: 'hauler', n: 1, tag: 'Hauler Dunne' },
+  { flag: 'thread_survey_2', row: 'th_analyst', variant: 'liner', n: 1, tag: 'Survey Office' },
 ];

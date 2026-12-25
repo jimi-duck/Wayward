@@ -9,7 +9,7 @@ import { DEFAULT_SURVIVAL, survivalOf, type SurvivalId } from '../content/surviv
 import type { RegionSet } from '../content/regions';
 import { weightFuel } from './budgets';
 import { cy } from './purse';
-import { SUPPLIES_MAX, HOME, JUMP_COST, SPOOL, SPOOL_HUNTED, holdMax, type Carry, type SortieDef, type SortieResult } from './breakout';
+import { SUPPLIES_MAX, HOME, JUMP_COST, SPOOL, SPOOL_HUNTED, holdMax, type Carry, type Paid, type SortieDef, type SortieResult } from './breakout';
 import {
   arrive, colsOf, gateOf, jumps, lanesFrom, makeChart, netted, openShortcut, placeAt, pricesAt, pushNet, regionDef, regionOf, regionsOf, routeBetween, SIGHT, sightPlaces, spreadNet, sysById,
   tierOf, viewOf, type Chart, type StarSystem,
@@ -36,7 +36,9 @@ import { endExpanse, expanseDef, type ExpanseState } from './expanse';
 import { ON_ROAD } from '../content/road';
 import { ABSORBED, HUBS, HUBS_FLAG, hubOf } from '../content/hubs';
 import { HELD_FLAG } from '../content/capture';
-import { legOf, roadRegion, scriptKey } from './road';
+import { FEATS, featBearing, featDone } from '../content/feats';
+import type { SitResult } from '../content/situations';
+import { legOf, roadRegion, scriptKey, stopAt } from './road';
 import { LEG_CHASES, REACH_RELAYS, LEG_RELAYS, type LegChase } from '../content/road';
 
 // ── the journey ───────────────────────────────────────────────────────────
@@ -60,7 +62,8 @@ import { LEG_CHASES, REACH_RELAYS, LEG_RELAYS, type LegChase } from '../content/
 // the hold and the Krail taken as the fee and half the rest. The third wreck
 // in one region (the mode's limit) is a total loss: the region is flown
 // again from its gate (main.ts, with the chapter save). A wreck with
-// Calloway in the system, or any wreck in hardcore, ends the journey. Reaching the Threshold ends the
+// Calloway in the system is a capture: on the road she is held and let go (content/capture.ts), on the
+// old chart it ends the journey, as any wreck does in hardcore. Reaching the Threshold ends the
 // region: out into the Scatter, with one choice left, what the Severance
 // file is worth (sim/endings.ts).
 //
@@ -272,6 +275,13 @@ export const here = (j: Journey): StarSystem => sysById(j.chart, j.at);
 /** The road's columns that are safe: the audit dock's system and Northfold. */
 const SAFE_COLS = 2;
 
+/** How a road job ended, by the flag it left (sim/stage.ts thread), or null while it is still to be done. */
+const ENDINGS = ['won', 'lost', 'declined', 'ignored'] as const;
+const jobEnding = (id: string, flags: readonly string[]): SitResult | null => ENDINGS.find((r) => flags.includes(`job_${id}_${r}`)) ?? null;
+
+/** What goes on in a system now. A job she has done, or turned down, is not dealt again when the game was closed before she left (25 December 2026). */
+const situationNow = (j: Journey, id: string) => { const q = liveSituation(j.chart, id); return q && jobEnding(q.id, j.carry.flags) ? null : q; };
+
 export function sortieDef(j: Journey): SortieDef {
   if (j.expanse) return expanseDef(j);
   const s = here(j);
@@ -313,12 +323,14 @@ export function sortieDef(j: Journey): SortieDef {
     rules: PROFILES[longIndex(j.chart, regionOf(s))]?.rules,
     nemesis: nemesis(j.calloway, j.hunt, { finale, offer: quiet ? null : offer, flags: j.carry.flags, was: j.hunt.hunch && j.trail.length > 1 ? hunchOf(j.chart, j.trail.slice(0, -1), j.carry.flags) : undefined }),
     story: quiet ? null : dueBeat(j),
-    situation: liveSituation(j.chart, s.id)?.id ?? null,
+    situation: situationNow(j, s.id)?.id ?? null,
     script: scriptKey(j.chart, s),
   };
   // on the road her offers are the stops' own (content/script/): one a leg at most, never dealt by the sortie
   const leg = legOf(j.chart, s);
   if (leg >= 0) def.nemesis = { ...def.nemesis, offer: null };
+  // (a stop whose scene needs the room says how long its lane is)
+  def.lane = (leg >= 0 ? stopAt(j.chart, s)?.lane : undefined) ?? def.lane;
   // a road gate: an arrival at a Warden relay, and what holds the gate there (content/script/arrivals.ts)
   if (leg >= 0 && (s.kind === 'gate' || s.kind === 'edge')) {
     def.relay = true;
@@ -360,7 +372,7 @@ export function sortieDef(j: Journey): SortieDef {
     const jobs: Record<string, { at: string; sit: string }> = {};
     for (const a of hub.areas) {
       const old = j.chart.systems.find((x) => scriptKey(j.chart, x) === a.script);
-      const sit = old && !a.sight && liveSituation(j.chart, old.id);
+      const sit = old && !a.sight && situationNow(j, old.id);
       if (old && sit) jobs[a.script] = { at: old.id, sit: sit.id };
     }
     // an old stop folded in with no place of its own keeps its job too (fresh review, 18 December 2026: Northfold, Wake and Breakwater's
@@ -368,10 +380,13 @@ export function sortieDef(j: Journey): SortieDef {
     const orphans = hub.absorbed
       .map((name) => j.chart.systems.find((x) => x.name === name))
       .filter((x): x is StarSystem => !!x && !hub.areas.some((a) => a.script === scriptKey(j.chart, x)))
-      .map((x) => ({ at: x.id, sit: liveSituation(j.chart, x.id)?.id }))
+      .map((x) => ({ at: x.id, sit: situationNow(j, x.id)?.id }))
       .filter((o): o is { at: string; sit: string } => !!o.sit);
-    if (!def.situation && orphans.length) def.arrivalJob = orphans.shift();
-    for (const a of hub.areas) if (!a.at && !a.sight && !jobs[a.script] && orphans.length) jobs[a.script] = orphans.shift()!;
+    if (hub.jobsFrom !== undefined) { if (def.situation) { orphans.unshift({ at: s.id, sit: def.situation }); def.situation = null; } }
+    else {
+      if (!def.situation && orphans.length) def.arrivalJob = orphans.shift();
+      for (const a of hub.areas) if (!a.at && !a.sight && !jobs[a.script] && orphans.length) jobs[a.script] = orphans.shift()!;
+    }
     if (orphans.length) def.laterJobs = orphans;
     def.areaJobs = jobs;
     // a hub whose own stop has no port takes the port of the place it folds in as its dock (the Belt: the Scrap Exchange)
@@ -627,15 +642,17 @@ export function endSortie(j: Journey, res: SortieResult): Outcome {
   if (res.callowayBeaten) { j.hunt.beaten++; j.hunt.delay += BEATEN_DELAY; lines.push(t('Calloway’s ship is crippled · {n} days of repairs', { n: BEATEN_DELAY })); }
   // the system's place, dealt with: it pays now, and any new lane opens from where you go next
   if (res.place) lines.push(...claim(j, s, res.carry, res.ended === 'jumped' && j.dest ? j.dest : s.id));
-  // the system's situation, met: what it did to the chart and the hunt
-  for (const met of [...(res.situations ?? []), res.situation]) {
+  // the system's situation, met: what it did to the chart and the hunt (with any job done here before the game was closed and opened again)
+  const before = Object.entries(j.chart.situations ?? {}).flatMap(([id, q]) => { const r = q.done ? null : jobEnding(q.id, res.carry.flags); return r ? [{ id, result: r }] : []; });
+  const now = [...(res.situations ?? []), res.situation];
+  for (const met of [...now, ...before.filter((x) => !now.some((m) => m?.id === x.id))]) {
     if (!met) continue;
     const flag = (f: string) => { if (!res.carry.flags.includes(f)) res.carry.flags.push(f); };
     const hunt = (d: number) => { if (d > 0) j.hunt.delay += d; else if (d < 0) huntOn(j.hunt, j.chart, j.trail, -d); };
-    const before = new Set(Object.keys(j.chart.situations ?? {}));
+    const known = new Set(Object.keys(j.chart.situations ?? {}));
     lines.push(...settle(j.chart, met.id, met.result, { at: s.id, day: j.day, flag, hunt }));
     // a follow-up situation turned up further on: its system gets the sky that fits it
-    for (const id of Object.keys(j.chart.situations ?? {})) if (!before.has(id)) composeChart(j.chart, j.seed, id);
+    for (const id of Object.keys(j.chart.situations ?? {})) if (!known.has(id)) composeChart(j.chart, j.seed, id);
   }
   const flags = new Set(res.carry.flags);
   const news = flags.delete('news');
@@ -664,9 +681,13 @@ export function endSortie(j: Journey, res: SortieResult): Outcome {
     j.lost = (j.lost ?? 0) + 1;
     // a wreck with her in the system is a capture (on the long chart, with the region's risk)
     const V = survivalOf(j.survival).voyage;
-    const taken = res.calloway && captureRoll(j, s);
-    // in a hub system a capture is a scene, not the end (content/capture.ts): she is let go back into the same system
-    if (taken && !j.hardcore && hubOf(scriptKey(j.chart, s), res.carry.flags)) {
+    const road = legOf(j.chart, s) >= 0;
+    // at the road's last gate a wreck is a wreck, whoever's guns did it: the Drift have come to watch, and they tow her clear. It used to end
+    // the journey and take the save, on the first loss, where the title promises the region again (25 December 2026)
+    const last = road && !j.hardcore && j.dest === j.chart.edge;
+    const taken = res.calloway && !last && captureRoll(j, s);
+    // on the road a capture is a scene, not the end (content/capture.ts): she is let go back into the same system
+    if (taken && !j.hardcore && road) {
       j.lost = Math.max(0, j.lost - 1);
       const c = res.carry;
       j.carry = { ...c, plates: 2, stock: { shield: 0, yield: 0 }, flags: [...c.flags.filter((f) => f !== HELD_FLAG), HELD_FLAG] };
@@ -689,7 +710,7 @@ export function endSortie(j: Journey, res: SortieResult): Outcome {
     const to = driftTo(j, s);
     const stay = to.id === s.id;
     note(j, stay ? t('Wrecked in {name} · set going again', { name: s.name }) : t('Wrecked in {name} · towed to {to}', { name: s.name, to: to.name }));
-    lines.push(stay ? t('A Drift tug found the wreck and set her going again, a little off her course.') : t('A Drift tug found the wreck and towed her to {to}.', { to: to.name }), t(V.kept > 0.5 ? 'The fee: a quarter of your Cyrite and supplies.' : 'The fee: half your Cyrite and supplies.'), t('Wrecks left in this region · {n}', { n: V.wrecks - j.lost }));
+    lines.push(last ? t('The Drift pulled the wreck out from under the Patience’s guns and set her going again.') : stay ? t('A Drift tug found the wreck and set her going again, a little off her course.') : t('A Drift tug found the wreck and towed her to {to}.', { to: to.name }), t(V.kept > 0.5 ? 'The fee: a quarter of your Cyrite and supplies.' : 'The fee: half your Cyrite and supplies.'), t('Wrecks left in this region · {n}', { n: V.wrecks - j.lost }));
     j.status = 'sortie';
     return { kind: 'adrift', lines };
   }
@@ -761,27 +782,22 @@ export function checkpoint(j: Journey, c: Carry): void {
   j.carry = { ...c, flags: [...c.flags], jobs: c.jobs.map((x) => ({ ...x })), seen: [...c.seen] };
 }
 
+/** The flags of what is found lying about (content/feats.ts): its pay is loose Cyrite, so its flag waits for a port or a jump with it. */
+const FIND_FLAGS: ReadonlySet<string> = new Set(FEATS.flatMap((f) => [featDone(f.id), ...(f.kind === 'triangulate' ? f.posts.map((_, i) => featBearing(f.id, i)) : [])]));
+
 /**
- * A comms or story answer, banked at once: what it changed in the ship's carry
- * (stock spent or won, flags, standing, cards heard, jobs) is written into the
- * journey, so a closed tab costs flight time and not the choice. Only the
- * change is applied, so the stock mined so far this sortie is not banked with it.
+ * What she has answered and done, banked at once: after each answer, and as a job ends. A closed tab costs flight time, not the
+ * choice. The stock moves by what it paid or cost her, so what she mined so far this sortie is not banked with it. The flags go in
+ * whole, with the cards and lines heard: a story place whose card was banked without the place's own flag was never there again,
+ * and the gate waited on it for good (the Aster's recorder, 25 December 2026).
  */
-export function bankAnswer(j: Journey, before: Carry, after: Carry): void {
-  const c = j.carry;
-  for (const k of ['cyrite', 'supplies'] as const) c[k] = Math.max(0, c[k] + after[k] - before[k]);
-  const diff = (a: string[], b: string[]) => a.filter((x) => !b.includes(x));
-  c.flags = [...diff(c.flags, diff(before.flags, after.flags)), ...diff(diff(after.flags, before.flags), c.flags)];
-  // every card shown so far this sortie, the one just answered among them (it was counted as seen when it opened, so a
-  // diff against `before` would miss it, and a reload would deal it again)
-  c.seen = [...c.seen, ...diff(after.seen, c.seen)];
-  for (const k of Object.keys(after.standing) as Array<keyof Carry['standing']>) {
-    const d = (after.standing[k] ?? 0) - (before.standing[k] ?? 0);
-    if (d) c.standing[k] = (c.standing[k] ?? 0) + d;
-  }
-  const key = (x: Carry['jobs'][number]) => JSON.stringify(x);
-  const had = new Set(before.jobs.map(key)), has = new Set(after.jobs.map(key));
-  c.jobs = [...c.jobs.filter((x) => !had.has(key(x)) || has.has(key(x))), ...after.jobs.filter((x) => !had.has(key(x)) && !c.jobs.some((y) => key(y) === key(x)))];
+export function bankAnswer(j: Journey, now: Carry, paid: Paid): void {
+  const c = j.carry, had = new Set(c.flags);
+  for (const k of ['cyrite', 'supplies', 'fuel'] as const) c[k] = Math.max(0, c[k] + paid[k]);
+  c.flags = now.flags.filter((f) => had.has(f) || !FIND_FLAGS.has(f));
+  c.seen = [...now.seen];
+  c.standing = { ...now.standing };
+  c.jobs = now.jobs.map((x) => ({ ...x }));
 }
 
 /** The stocks and the day, taken at the start of a sortie, to show what it changed. */

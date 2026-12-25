@@ -43,6 +43,11 @@ export function derive(flags: Set<string>): void {
   if (has('clue_sig_reach') || has('frag_order')) flags.add('sig_paid');
   if (has('clue_sig_yards') || has('clue_sig_serial')) flags.add('sig_built');
   if (has('clue_sig_ports') || has('forty_held') || has('forty_known')) flags.add('sig_room');
+  // who still stands with her at the Threshold (content/waves.ts ALLIES): a last job done against them, at the Last Toll, and they stay away.
+  // Pike's last run, done, is enough for the Quiet Line on its own: his card says as much
+  const stands = (flag: string, on: boolean) => { if (on) flags.add(flag); else flags.delete(flag); };
+  stands('line_stands', (has('thread_line_2') || has('job_dead_drop_won')) && !has('job_dead_drop_tell'));
+  stands('drift_stands', has('drift_walked') && !has('job_drift_cache_won') && !has('job_drift_cache_winch'));
   // the strike holds if she stood with the crews and Hester's people were enough to come
   if (has('crews_stood') && has('thread_crews_3')) flags.add('strike_held');
 }

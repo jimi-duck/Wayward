@@ -9,7 +9,7 @@ import {
 } from './arsenal';
 import { Command, JUMP_KRAIL, JUMP_SCORE, bossBounty, type Boss, type Strike, type Telegraph } from './bosses';
 import { CAPTAIN_BY_ID, captainCard, captainShips, form, turnsAway, type Report } from './captains';
-import { OFFER_AT, PARLEY_AT } from '../content/calloway';
+import { LAST_CALL, OFFER_AT, PARLEY_AT } from '../content/calloway';
 import { CHATTER, type Moment } from '../content/chatter';
 import { Desk, DESK, HUSH, type Busy } from './desk';
 import { Floor, FLOOR, SCAN_LINE } from './floor';
@@ -34,6 +34,8 @@ const THREN_MET = 'thren_met', THREN_SIGHTED = 'thren_sighted';
 export const ESCORTS_BARRED = 0.85;
 /** Seconds after a "Warden key accepted" notice in which the gate's own "Jump Gate open" is not said again. */
 const KEY_TOLD = 20;
+/** Seconds the ring waits after a card is answered in it, so a beat that follows that answer opens here and not a system later. */
+const RING_BEAT = 0.25;
 /** Seconds into a line before it counts as heard (World.rowHeard). */
 const HEARD = 2;
 /** Seconds a story place waits for its line to go out at the most (World.rowHeard): then it goes ahead without it. */
@@ -46,11 +48,11 @@ import { BERTHS, berthFlag, type BerthDef } from '../content/berths';
 import { ECHOES, echoFlag } from '../content/echoes';
 import { HELD_FLAG } from '../content/capture';
 import { echoPoses, type EchoPlay, type EchoPose } from './echo';
-import { CHAPTERS, chapterFlag, chapterView, CHAPTER_CALM, type ChapterView } from '../content/chapters';
+import { CHAPTERS, chapterFlag, chapterView, type ChapterView } from '../content/chapters';
 import { wallView } from './wall';
 import type { RegionSet } from '../content/regions';
 import { ledgerFor, type LedgerRow } from './contract';
-import { APPROACH, JUMP_T, BLOCKADE_AT, BLOCKADE_HP, CAPITAL_CYRITE, CAPITAL_KRAIL, CAPITAL_SUPPLIES, ROCK_KRAIL, WRECK_KRAIL, DOCK_COOL, DOCK_TIME, HEAT_CLOCK, HEAT_MINE, MINE_WORK, rockTake, TORP_YIELD, HEAT_KILL, HEAT_KILL_CUSTODY, HEAT_RATE, QUIET_COOL, JUMP_COST, PATCH_COST, PATCH_QUIET, PATCH_TIME, SPOOL, SPOOL_RUN, SPOOL_KNOCK, JAM_SPOOL, SWARM_WEAVER, SWARM_DRAWN, THREN_JAM, swarmGap, swarmSize, type Waypoint, TANK_MAX, newBreakout, pickPursuer, pursuitCap, CHASE_LANE, CHASE_FIRST, chaseCap, chaseGap, chaseHull, chaseLabel, pursuitElite, pursuitInterval, rockYield, DOCK_SPEED, YARD_CLEAR, relayOf, relayKey, laneBack, RELAY_MARK_R, SAFE_R, SAFE_HOLD, HOLD_MAX, holdMax, ROLL_SECRET, SUPPLIES_MAX, LOW_SUPPLIES, EMPTY_STORES, HOME, places, type Breakout, type Carry, type Mode, type SortieDef, type SortieResult } from './breakout';
+import { APPROACH, JUMP_T, BLOCKADE_AT, BLOCKADE_HP, CAPITAL_CYRITE, CAPITAL_KRAIL, CAPITAL_SUPPLIES, ROCK_KRAIL, WRECK_KRAIL, DOCK_COOL, DOCK_TIME, HEAT_CLOCK, HEAT_MINE, MINE_WORK, rockTake, TORP_YIELD, HEAT_KILL, HEAT_KILL_CUSTODY, HEAT_RATE, QUIET_COOL, JUMP_COST, PATCH_COST, PATCH_QUIET, PATCH_TIME, SPOOL, SPOOL_RUN, SPOOL_KNOCK, JAM_SPOOL, SWARM_WEAVER, SWARM_DRAWN, THREN_JAM, swarmGap, swarmSize, type Waypoint, TANK_MAX, newBreakout, pickPursuer, pursuitCap, CHASE_LANE, CHASE_FIRST, chaseCap, chaseGap, chaseHull, chaseLabel, pursuitElite, pursuitInterval, rockYield, DOCK_SPEED, YARD_CLEAR, relayOf, relayKey, laneBack, RELAY_MARK_R, SAFE_R, SAFE_HOLD, HOLD_MAX, holdMax, ROLL_SECRET, SUPPLIES_MAX, LOW_SUPPLIES, EMPTY_STORES, HOME, places, type Breakout, type Carry, type Paid, type Mode, type SortieDef, type SortieResult } from './breakout';
 import {
   CARD_BY_ID, COMMS_FIRST, PORT_CALL, RADIO_GAP, SLOW, amount, condOk, openCard, pickCard, refresh, resolve, theirStrength, weightOf, yourStrength, type CardDef, type Ctx, type JobDef, type Open,
   type Outcome, type Standing,
@@ -58,6 +60,7 @@ import {
 import { computeStats, identity, type Levels } from './build';
 import { flightControls, type FlightControls } from './controls';
 import { ARCADE_EDGE, STORY_EDGE, EVENT_FIRST, eventGap, NO_MODS, pressure, threatened, type Mods, type Pressure } from './director';
+import { SITUATION_BY_ID } from '../content/situations';
 import { Stage, makeStage, type StageResult } from './stage';
 import { DEPOT_LINE, lockLifted, painted, paintDue, PAINT_LINE, YARD_ZAP, YARD_REBOOT, YARD_OUT_AT, YARD_AUTO_END, YARD_DARK, YARD_BOOT, YARD_TITLE_AT, PAINTED, RENAMED, PAINTER, STOLEN, STOLEN_NOTICE, SAM_RELAY, NED_AT, NED_FOUND, PARTITION, WAKE_AFTER_NED } from './postjump';
 import { HOLD_R, RECOVERY_CONTROLS, RECOVERY_T, SAM_CALL_R, recovering, recoveryStep } from './recovery';
@@ -124,7 +127,7 @@ import { hurtMend, newMend, SELF_REPAIR, stepMend, type Mend } from './repair';
 import { discounted, effects, type Effects } from './modules';
 import { Pack } from './tactics';
 import { scarsOf, type Scars } from './scars';
-import { ALONGSIDE, alongside, fixedPlace, FOUND_R, handed, STATION, livePlace, meets, placeAt, placeDone, PLACE_CLEAR, stepHanded, stepMeet, stepPlace, stopPlaces, ESCORT_STAY, stepLeave, type Mover, type PlaceLook, type SpentPlace, type StoryPlaceDef } from './places';
+import { ALONGSIDE, alongside, besideMeet, fixedPlace, FOUND_R, handed, STATION, livePlace, meets, placeAt, placeDone, PLACE_CLEAR, stepHanded, stepMeet, stepPlace, stopPlaces, trailAt, ESCORT_STAY, stepLeave, type Mover, type PlaceLook, type SpentPlace, type StoryPlaceDef } from './places';
 import { STORY_PLACES } from '../content/script/places';
 import {
   acquire, fireWeapons, launchTorpedo, moveBolts, moveTorpedoes, newArms, type Arms, type Bolt, type FireMods, type Target, type Targets, type Torpedo,
@@ -227,6 +230,20 @@ const CRUISE_V = 13, CRUISE_R = 130;
 
 /** Seconds into a hub system before a folded stop's job may take over from a sight with no call of its own (stepLaterJobs). */
 const LATER_AFTER = 120;
+/**
+ * Room round a job's call in a hub (25 December 2026: at Yard Nine eight jobs rang, seven cards in three minutes): seconds after the last job
+ * was over or turned down, seconds after any card, and a place's own job, which she has flown to, sooner than one that finds her. And none in
+ * the mouth of an open gate: she is on her way out.
+ */
+const LATER_GAP = 45;
+const LATER_CARD = 25;
+const PLACE_GAP = 15;
+const LEAVING_R = 500;
+/** Units short of a story place, or of the next place her story needs, inside which no job rings: she is about to be told something else. */
+const DOORSTEP = 120;
+const NEXT_STEP = 300;
+/** Units a dock's own job stands off the dock (sim/stage.ts), clear of its berth and its guns-cold ring. */
+const DOCK_OFF = 170;
 
 export class World implements EncounterHost {
   readonly rng: Rng;
@@ -599,7 +616,7 @@ export class World implements EncounterHost {
     this.floor = new Floor();
     this.ghost = null; this.ghostMade = false; this.ghostWait = 0; this.ghostAge = 0; this.patience = null;
     this.seamT = 0;
-    this.echo = null; this.stillAt = 0; this.clocksHit = 0; this.portShut = false;
+    this.echo = null; this.clocksHit = 0; this.portShut = false;
     this.callowayMet = false; this.callowayBeaten = false; this.callowayShip = false; this.parleyed = false; this.offerMade = false; this.storyMade = false; this.scanned = false; this.huntDelay = 0; this.stall = 0;
     this.captainMet = false; this.captainFighting = false; this.captainEnd = null; this.noticeDelta = {}; this.captainAt = Infinity;
     this.placeDue = this.mode === 'breakout' && !!this.sortie.place; this.placeWon = null;
@@ -610,6 +627,8 @@ export class World implements EncounterHost {
     this.sceneAuto = false;
     this.areaJobsDealt.clear();
     this.laterQueue = [];
+    this.areaJobDue = null; this.storyJobDue = null; this.dealt = null; this.jobAt = -Infinity;
+    this.paid = { cyrite: 0, supplies: 0, fuel: 0 };
     this.folded = null;
     this.cordon = null;
     this.gathering = null;
@@ -643,8 +662,11 @@ export class World implements EncounterHost {
     for (const r of this.field.rocks) {
       if (r.size === 0 && this.rng.next() < 0.12 && n < most) { r.kind = 'rich'; r.hp = r.maxHp = Math.round(r.maxHp * 1.6); n++; }
     }
-    if (def.situation && !def.home) this.stage = makeStage(def.system, def.situation, this);
-    else if (def.arrivalJob && !def.home) { this.stage = makeStage(def.arrivalJob.at, def.arrivalJob.sit, this); this.folded = this.stage ? def.arrivalJob : null; }
+    if (def.situation && !def.home) {
+      this.stage = makeStage(def.system, def.situation, this);
+      // (a hub's own job is not tied to a place either: one she flies past before it rings waits its turn, stepLaterJobs)
+      if (def.hub && this.stage?.def.card) this.folded = { at: def.system, sit: def.situation };
+    } else if (def.arrivalJob && !def.home) { this.stage = makeStage(def.arrivalJob.at, def.arrivalJob.sit, this); this.folded = this.stage ? def.arrivalJob : null; }
     this.laterQueue = [...(def.laterJobs ?? [])];
     if (def.cordon && this.bk) this.cordon = new Cordon(def.cordon, this);
     { const plan = trafficPlan(this); if (plan) this.traffic = new Traffic(this, plan); }
@@ -685,14 +707,14 @@ export class World implements EncounterHost {
     this.area = null;
     this.areaAt = -1;
     this.script = def.script ? new Script(SCRIPT, def.script, this.heard, this.carryIn?.pending ?? [], this.scriptTimes) : null;
-    if (def.script === 'l_wane' && this.bk) this.gathering = new Gathering(GATHERING);
+    if (def.script === 'l_wane' && this.bk) { this.gathering = new Gathering(GATHERING); this.flags.delete(LAST_CALL); }
     this.holdAt = Infinity;
     this.gateLet = false;
     this.holdNoted = '';
     this.arrivalLine = null;
     this.nowCard = null;
     // back from the Patience (content/capture.ts): Calloway's questions come first
-    if (this.flags.has(HELD_FLAG) && this.bk?.def.hub) this.nowCard = CARD_BY_ID.calloway_held ?? null;
+    if (this.flags.has(HELD_FLAG)) this.nowCard = CARD_BY_ID.calloway_held ?? null;
     this.storyObjective = null;
     this.stock();
     this.fitAboard();
@@ -727,6 +749,9 @@ export class World implements EncounterHost {
     this.standing = { ...c.standing };
     this.jobs = c.jobs.map((j) => ({ ...j }));
     this.heard = new Set(c.seen);
+    // a story place whose beat she has heard is done, whatever the save says: until 25 December 2026 a closed game kept the beat and not the place,
+    // and a journey saved like that waits at a gate that can't open
+    for (const r of SCRIPT) if (r.on.on === 'place' && this.heard.has(r.id)) { const id = r.on.place, p = STORY_PLACES.find((x) => x.id === id); if (p) this.flags.add(p.done); }
     this.scarsIn = c.scars ?? 0;
   }
 
@@ -749,14 +774,34 @@ export class World implements EncounterHost {
 
   /** What the ship carries now, into the next system. */
   carry(): Carry {
+    const answered = (id: string) => this.cardsSeen.has(id) && !this.comms && !this.call;
     return {
       cyrite: this.cyrite, fuel: this.fuel, supplies: this.supplies, plates: this.plates, stock: { shield: this.powers.shield, yield: this.powers.yield }, levels: { ...this.levels },
       refit: this.refit, techs: [...this.techs], flags: [...this.flags], standing: { ...this.standing }, jobs: this.jobs.map((j) => ({ ...j })),
-      seen: [...new Set([...this.heard, ...this.cardsSeen])],
-      pending: this.script?.pending() ?? [],
+      seen: [...new Set([...this.heard, ...this.cardsSeen, ...(this.script?.justAnswered(answered) ?? [])])].filter(this.settled),
+      pending: this.script?.pending(answered) ?? [],
       scars: Math.round(this.scars * 100) / 100,
       hush: Math.min(HUSH, Math.round(this.runTime - this.desk.lastClose)),
     };
+  }
+
+  /**
+   * Whether a card or row heard counts as heard in the save. A story card whose own scene is still under way (Brook's chase, the Drift's walk)
+   * does not yet: a game closed in the middle of it brings the card back, and the scene with it, not a story with the scene missing.
+   */
+  private get settled(): (id: string) => boolean {
+    const st = this.stage, def = this.storyJobDue ? SITUATION_BY_ID[this.storyJobDue.sit] : st?.taken && !st.result && st.def.hail < 0 ? st.def : null;
+    const cards = new Set(def ? [def.card, ...(def.also ?? [])] : []);
+    if (!cards.size) return () => true;
+    const rows = new Set(SCRIPT.filter((r) => 'card' in r.do && cards.has(r.do.card)).map((r) => r.id));
+    return (id) => !cards.has(id) && !rows.has(id);
+  }
+
+  /** What answers and jobs have paid or cost since it was last asked (sim/journey.ts bankAnswer; a port's save takes the whole hold instead). */
+  takePaid(): Paid {
+    const p = this.paid;
+    this.paid = { cyrite: 0, supplies: 0, fuel: 0 };
+    return p;
   }
 
   /** The sortie, once it is over: what the journey needs to carry on. */
@@ -1221,9 +1266,14 @@ export class World implements EncounterHost {
     this.floor.spaced = !!this.bk?.def.hub;
     // a hub's own job calls wait until she has met its story (at most HUB_CALL_WAIT s): she flies in, looks round, meets the story, then the work
     // (and HUB_CALL_AFTER s past it, so the story's own card and lines go first)
-    const hubWaits = !!this.bk?.def.hub && !this.area && !!this.storyPlace;
-    if (hubWaits) this.hubMetAt = Infinity; else if (this.hubMetAt === Infinity) this.hubMetAt = this.runTime;
-    this.desk.waitStory = !!this.bk?.def.hub && this.runTime - this.desk.arrived < HUB_CALL_WAIT && (hubWaits || this.runTime - this.hubMetAt < HUB_CALL_AFTER);
+    // ...nor does one ring as she comes up on a story place, or in the PLACE_GAP s after it, however long she has been here (Pike's job rang a
+    // second before Ma Saffi's card, 25 December 2026)
+    const hub = this.bk?.def.hub, sp = hub ? this.storyPlace : null, hubWaits = !!sp && !this.area;
+    const atStory = !!sp && (this.mover?.id === sp.def.id || dhypot(sp.x - this.ship.x, sp.z - this.ship.z) < sp.def.r + DOORSTEP);
+    if (hubWaits || atStory) { this.hubMetAt = Infinity; this.hubMetGap = this.runTime - this.desk.arrived < HUB_CALL_WAIT && !this.area ? HUB_CALL_AFTER : PLACE_GAP; } else if (this.hubMetAt === Infinity) this.hubMetAt = this.runTime;
+    // (...nor as she comes up on the gate's next need, or on her way out of the open gate: the work comes before those, or after)
+    this.desk.waitGate = !!hub && (this.leaving || this.nextStepNear);
+    this.desk.waitStory = !!hub && (atStory || (hubWaits && this.runTime - this.desk.arrived < HUB_CALL_WAIT) || (this.hubMetAt < Infinity && this.runTime - this.hubMetAt < this.hubMetGap));
     if (!this.scanned && arriving && this.runTime >= SCAN_AT && this.phase === 'play' && b.jumpT < 0) {
       this.scanned = true;
       this.events.push({ type: 'storyNotice', tone: 'teal', headline: SCAN_LINE, reason: this.sortie.name });
@@ -1268,6 +1318,8 @@ export class World implements EncounterHost {
         // the last meeting: Calloway holds the lane to the Threshold herself
         b.blockade = 'checkpoint';
         this.callowayMet = true;
+        this.flags.add(LAST_CALL);
+        this.floor.drop((e) => e.type === 'ping' && !!this.script?.outdated(e.id, this.flags));
         this.openComms(b.def.nemesis.finale);
       } else if (b.def.blockade) {
         b.blockade = 'checkpoint';
@@ -1288,6 +1340,7 @@ export class World implements EncounterHost {
     // near the gate, the hold is told and its clock runs (she may wait short of the ring); in reach, it stops the drive
     const atGate = dl < Math.max(Math.min(HOLD_NEAR, dhypot(b.lane.x, b.lane.z) * 0.6), APPROACH, b.spoolNeed * 46);
     const gateHeld = atGate && this.gateHeld();
+    if (gateHeld) this.heldAt = this.runTime;
     // from afar the gate is just as shut: the HUD and the ring show it (quietly; the notice waits until she is near the gate)
     if (!gateHeld) this.gateWhy = atGate ? '' : (this.holdOf()?.why ?? '');
     // a gate that held her and now lets her go says so
@@ -1298,6 +1351,15 @@ export class World implements EncounterHost {
     }
     // an open gate takes her as she flies through the ring: no fluid, no charge, no wait for the radio (owner, 28 November 2026)
     if (inReach && !gateHeld && this.phase === 'play' && dl < b.lane.r) {
+      // a card answered in the ring may set off the next beat of its scene: the script has its turn before she jumps (the Seam: Ada's note, then Sam)
+      // (and so may the gate's own opening, with her already waiting in the ring)
+      if (this.runTime - Math.max(this.lastAnswered, this.heldAt) < RING_BEAT) return;
+      // a ship she has gone after is running for this very ring: a pass through it is part of the chase, not her leaving (Brook's card opened as
+      // she reached the gate, she said yes, and the way back to his transport took her out of the system; 25 December 2026)
+      if (this.stage?.taken && this.stage.def.goal.run) {
+        if (!this.chaseTold) { this.chaseTold = true; this.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Jump Gate open', reason: 'stop the transport first', main: true }); }
+        return;
+      }
       // a card of this stop already due opens here, before the jump: it is heard where it happens, not a system later (17 December 2026)
       const id = this.comms || this.call ? null : this.nowCard?.id ?? this.script?.dueAtGate(this.runTime) ?? null;
       const due = id && !this.cardsSeen.has(id) ? CARD_BY_ID[id] : undefined;
@@ -1305,6 +1367,11 @@ export class World implements EncounterHost {
       this.jump();
     }
   }
+
+  /** She crossed the open gate's ring in a chase and was told why it let her pass (once a system). */
+  private chaseTold = false;
+  /** When the gate last held her, near it. */
+  private heldAt = -Infinity;
 
   /**
    * Claimed ground (content/profiles.ts Rules.claim): time spent in a feature with something to take in it
@@ -2316,8 +2383,14 @@ export class World implements EncounterHost {
     const ar = b.areas?.find((a) => a.script === def.stop);
     if (ar) return { x: ar.x + def.off, z: ar.z + def.along * 0.5 };
     const hub = b.def.hub;
-    if (hub) { const m = meetAt(hub, b); return { x: m.x + Math.sign(def.off) * def.r * 0.5, z: m.z }; }
+    if (hub) return def.trail ? trailAt(def, meetAt(hub, b), this.trailEnd(hub, b)) : besideMeet(def, meetAt(hub, b));
     return placeAt(def, b);
+  }
+
+  /** Where a hub's trail leads: the place its story goes to next, else the gate. */
+  private trailEnd(hub: HubDef, b: Breakout): { x: number; z: number } {
+    const key = hub.needs.find((n) => n.at === 'area')?.area;
+    return b.areas?.find((a) => a.script === key) ?? b.lane;
   }
 
   get storyPlace(): { def: StoryPlaceDef; x: number; z: number; held: number; heading?: number } | null {
@@ -2348,7 +2421,7 @@ export class World implements EncounterHost {
     if (ar && this.area === def.stop) return meets(def) ? { x: ar.x, z: ar.z } : { x: ar.x + def.off, z: ar.z + def.along * 0.5 };
     // in a hub system its own story waits at the meeting point, well out from where she arrives: a hull holds there, a fixed place stands there
     const hub = b.def.hub;
-    if (hub) { const m = meetAt(hub, b); return meets(def) ? m : { x: m.x + Math.sign(def.off) * def.r * 0.5, z: m.z }; }
+    if (hub) return meets(def) ? meetAt(hub, b) : this.fixedSpot(def, b);
     const at = placeAt(def, b);
     const d = dhypot(b.lane.x, b.lane.z) || 1, fx = b.lane.x / d, fz = b.lane.z / d;
     const her = s.x * fx + s.z * fz, its = at.x * fx + at.z * fz;
@@ -2430,7 +2503,8 @@ export class World implements EncounterHost {
     // a set piece stays where it is, spent: never taken out of the sky for being reached
     if (fixedPlace(sp.def) && !this.spentPlaces.some((x) => x.id === sp.def.id || (x.look === sp.def.look && dhypot(x.x - sp.x, x.z - sp.z) < 4))) this.spent.push({ id: sp.def.id, look: sp.def.look, x: sp.x, z: sp.z });
     this.events.push({ type: 'placeDone', x: sp.x, z: sp.z, look: sp.def.look, pickup });
-    if (pickup) this.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Taken aboard', reason: sp.def.name });
+    // (a trail's pickups are counted by their own rows, one word each)
+    if (pickup && !sp.def.trail) this.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Taken aboard', reason: sp.def.name });
   }
 
   /** The hull that came alongside: it keeps pace while it has anything to hand across, a few seconds more, then peels off to port and away. */
@@ -2463,10 +2537,12 @@ export class World implements EncounterHost {
     return at === undefined || this.runTime - Math.max(at, this.desk.arrived + FLOOR.arrival) >= CUE_GRACE;
   }
 
-  /** A hull's hail has been heard, or is not coming (its row never triggered once the arrival was over and a little more). */
-  /** When she met a hub system's own story (Infinity while it still waits for her). */
+  /** When she met a hub system's own story, or was last at a story place (Infinity while one waits for her). */
   private hubMetAt = Infinity;
+  /** Seconds after that before a job may ring. */
+  private hubMetGap = HUB_CALL_AFTER;
 
+  /** A hull's hail has been heard, or is not coming (its row never triggered once the arrival was over and a little more). */
   private hailed(def: StoryPlaceDef): boolean {
     if (!def.hail) return true;
     if (this.rowHeard(def.hail)) return true;
@@ -2500,6 +2576,8 @@ export class World implements EncounterHost {
   get uplinkShown(): number { return this.relay.shown; }
   /** Whether a Sentinel was forced (it called Custody and lost the gate) rather than convinced. */
   get sentinelForced(): boolean { return this.relay.hearing && this.relay.forced; }
+  /** ...or she talked it round, and it opened the gate itself. */
+  get sentinelTrusted(): boolean { return this.relay.hearing && this.relay.trusted; }
   /** A jammed relay's static is bursting now. */
   get jammed(): boolean { return this.relay.jammed; }
   /** Why the uplink cannot run now ('' when it can), for the HUD (English, for t()). */
@@ -2599,7 +2677,10 @@ export class World implements EncounterHost {
     const s = this.ship;
     const cur = this.hereArea;
     // a little give on the way out, so she does not flicker between two scripts on the edge
-    if (cur && dhypot(cur.x - s.x, cur.z - s.z) < cur.r * 1.25) return;
+    if (cur && dhypot(cur.x - s.x, cur.z - s.z) < cur.r * 1.25) {
+      if (this.areaJobDue && !this.call) { const due = this.areaJobDue; this.areaJobDue = null; if (due === this.area) this.dealAreaJob(due, cur); }
+      return;
+    }
     const into = b.areas.find((a) => dhypot(a.x - s.x, a.z - s.z) < a.r);
     const key = into?.script ?? null;
     if (key === this.area) return;
@@ -2617,37 +2698,121 @@ export class World implements EncounterHost {
    */
   /** The hub's folded stops' jobs still to come (`laterJobs`, and an arrival job a place's job pushed aside before it rang). */
   private laterQueue: Array<{ at: string; sit: string }> = [];
+  /** A place's job that waits for the call on the line to end (dealAreaJob). */
+  private areaJobDue: string | null = null;
   /** The folded stop's job the stage is, while it is one. */
   private folded: { at: string; sit: string } | null = null;
+  /** The place whose job the stage is, while it is one (its script). */
+  private dealt: string | null = null;
+
+  /** When a job last had the channel or the sky: on the line, or under way. */
+  private jobAt = -Infinity;
+  /** A job is on the line now, or under way. */
+  private get jobOn(): boolean {
+    const st = this.stage;
+    return !!st && !st.result && (st.taken || (!!st.def.card && (this.call?.def.id === st.def.card || this.comms?.def.id === st.def.card)));
+  }
+  /** At a hub's open gate, on her way out. */
+  private get leaving(): boolean {
+    const b = this.bk, hub = b?.def.hub;
+    return !!b && !!hub && !hub.needs.some((n) => !n.flags.some((f) => this.flags.has(f))) && dhypot(b.lane.x - this.ship.x, b.lane.z - this.ship.z) < LEAVING_R;
+  }
+
+  /** She is coming up on what the gate waits for next: Oren's light, the Sentinel by the gate. It comes first, then the work. */
+  private get nextStepNear(): boolean {
+    const b = this.bk, need = b?.def.hub?.needs.find((n) => !n.flags.some((f) => this.flags.has(f)));
+    if (!b || !need) return false;
+    const a = need.at === 'area' ? b.areas?.find((x) => x.script === need.area) : undefined;
+    const at = a ?? (need.at === 'relay' ? this.gateRelay : null);
+    return !!at && dhypot(at.x - this.ship.x, at.z - this.ship.z) < (a?.r ?? 0) + NEXT_STEP;
+  }
 
   /** A hub's folded stop with no place of its own and no room on arrival: its job comes once the job before has ended, outside the places. */
   private stepLaterJobs(): void {
+    const t = this.runTime, st = this.stage;
+    if (this.jobOn) this.jobAt = t;
+    else if (this.storyJobDue && this.phase === 'play') { const { go } = this.storyJobDue; this.storyJobDue = null; go(); return; }
     const next = this.laterQueue[0];
     // a job waits for the one before to end; a sight with no call of its own (a swarm passing) gives way after two minutes
-    const busy = this.stage && !this.stage.result && (this.stage.def.card || this.runTime < LATER_AFTER);
+    // (nor does a story's own scene keep the rest waiting: its card may never come)
+    const busy = st && !st.result && (st.def.card ? st.def.hail >= 0 : t < LATER_AFTER);
     if (!next || this.phase !== 'play' || this.area || busy || this.call || this.comms) return;
+    if (t < (this.bk?.def.hub?.jobsFrom ?? 0) || t - this.jobAt < LATER_GAP || t - this.lastAnswered < LATER_CARD || this.leaving || this.nextStepNear) return;
     const stage = makeStage(next.at, next.sit, this);
     this.laterQueue.shift();
     // (a job whose call she has already had, as a scene on the way: it would never ring again, and its place would hold the marker for ever)
     if (!stage || (stage.def.card && this.cardsSeen.has(stage.def.card))) return;
-    const met = this.stage?.conclude(this);
-    if (met) this.stagesMet.push(met);
+    this.standAside();
     this.stage = stage;
     this.folded = next;
+    this.dealt = null;
+  }
+
+  /** A story card's scene, answered while another job had the sky: it starts when that one is over (storyJob). */
+  private storyJobDue: { sit: string; go: () => void } | null = null;
+  private paid: Paid = { cyrite: 0, supplies: 0, fuel: 0 };
+  /**
+   * The answer to a story card that starts a scene of its own (Brook's transport, the Drift's walk: the script plays the card, the row's `hail`
+   * is -1). The scene is set at its place, but she may have come by another way, or with a job on: then it is set here, now or as that job ends.
+   * It used to be left out, and her yes did nothing (25 December 2026).
+   */
+  private storyJob(card: string, choice: string, answered: (st: Stage) => void): boolean {
+    const jobs = this.bk?.def.areaJobs ?? {};
+    const key = Object.keys(jobs).find((k) => { const d = SITUATION_BY_ID[jobs[k]!.sit]; return d?.hail === -1 && d.card === card && !!d.accept?.includes(choice); });
+    if (!key || this.stage?.def.id === jobs[key]!.sit) return false;
+    const start = () => {
+      const a = this.bk?.areas?.find((x) => x.script === key);
+      const next = makeStage(jobs[key]!.at, jobs[key]!.sit, this, a && { x: a.x, z: a.z });
+      if (!next) return;
+      this.areaJobsDealt.add(key);
+      this.standAside();
+      this.stage = next;
+      this.folded = null;
+      this.dealt = key;
+      next.step(this, 0);
+      answered(next);
+    };
+    if (this.jobOn) this.storyJobDue = { sit: jobs[key]!.sit, go: start }; else start();
+    return true;
+  }
+
+  /** The job that has the stage gives it up to another: one not yet rung goes back in the queue, or to its place for her next visit; any other is over. */
+  private standAside(): void {
+    const cur = this.stage;
+    // Its call comes off the desk with it: left there it rang with no job behind it, and a yes did nothing (Nothing to Declare, The Warm Object,
+    // Run the Needle; 25 December 2026)
+    if (cur?.def.card && !cur.result) this.desk.withdraw(cur.def.card);
+    if (cur && (this.folded || this.dealt) && cur.rangAt === null && !cur.taken && !cur.result) {
+      cur.giveWay(this);
+      if (this.folded) this.laterQueue.unshift(this.folded); else this.areaJobsDealt.delete(this.dealt!);
+      return;
+    }
+    const met = cur?.conclude(this);
+    if (met) this.stagesMet.push(met);
   }
 
   private dealAreaJob(key: string, at: { x: number; z: number }): void {
     const job = this.bk?.def.areaJobs?.[key];
-    if (!job || this.areaJobsDealt.has(key) || (this.stage && this.stage.taken && !this.stage.result)) return;
-    const next = makeStage(job.at, job.sit, this, { x: at.x, z: at.z });
+    if (!job || this.areaJobsDealt.has(key)) return;
+    // a story card's scene with nothing of it in the sky beforehand is not set here: the card sets it as she says yes (storyJob). Brook's sat on
+    // the fuel dock's stage from her first visit and kept every other job in the system from ringing (25 December 2026)
+    const def = SITUATION_BY_ID[job.sit];
+    if (def?.hail === -1 && !(def.actors ?? []).some((a) => (a.from ?? 'site') === 'site')) return;
+    // the job before it is on the line or under way: this one is set once that is over, if she is still here (stepArea). Not on its heels
+    // either: she has flown to this one, so it comes sooner than one that finds her, but not at once
+    const cur = this.stage;
+    if (this.jobOn || this.runTime - this.jobAt < PLACE_GAP) { this.areaJobDue = key; return; }
+    // a job at the dock stands off it, on the way to the gate: a tanker can't start inside the berth, nor a cradle be held at in the middle of it
+    const b = this.bk!, port = b.port, dx = b.lane.x - at.x, dz = b.lane.z - at.z, d = dhypot(dx, dz) || 1;
+    const off = port && dhypot(port.x - at.x, port.z - at.z) < SAFE_R ? DOCK_OFF : 0;
+    const next = makeStage(job.at, job.sit, this, { x: at.x + (dx / d) * off, z: at.z + (dz / d) * off });
     if (!next) return;
     this.areaJobsDealt.add(key);
     // a folded stop's job that has not rung yet (she flew straight to a place) waits its turn again, not given way
-    const cur = this.stage;
-    if (cur && this.folded && cur.rangAt === null && !cur.taken && !cur.result) this.laterQueue.unshift(this.folded);
-    else { const met = cur?.conclude(this); if (met) this.stagesMet.push(met); }
+    this.standAside();
     this.stage = next;
     this.folded = null;
+    this.dealt = key;
   }
 
   /**
@@ -2774,11 +2939,13 @@ export class World implements EncounterHost {
     const name = this.bk?.def.name ?? '';
     // a line may carry what the flags add up to: the debt left, the relays lit
     const vars = { debt: debtLeft(this.flags), relays: relaysLit(this.flags) };
-    if ('radio' in o) this.events.push({ type: 'ping', id: `${o.radio.live ? 'say' : o.radio.cue ? 'cue' : o.radio.scene ? 'scene' : 'story'}_${o.radio.row ?? this.runTime.toFixed(1)}`, from: tr(o.radio.from), caller: o.radio.caller, text: tr(o.radio.text, vars), moment: 'calm', system: name, ...(o.radio.gist ? { gist: tr(o.radio.gist, vars) } : {}) });
+    if ('radio' in o) this.events.push({ type: 'ping', id: `${o.radio.live ? 'say' : o.radio.cue ? 'cue' : o.radio.scene ? 'scene' : 'story'}_${o.radio.row ?? this.runTime.toFixed(1)}`, from: tr(o.radio.from), caller: o.radio.caller, text: tr(o.radio.text, vars), moment: 'calm', system: name, ...(o.radio.gist ? { gist: tr(o.radio.gist, vars) } : {}), ...(o.radio.answer ? { answer: true } : {}) });
     // a stop's arrival notice names the system: the jump's title card names it already, so its reason becomes the card's kicker (23 November 2026)
     else if ('notice' in o && this.bk && o.notice.headline === this.bk.def.name && o.notice.reason && this.runTime - this.desk.arrived < 3) this.arrivalLine = { tone: o.notice.tone, reason: o.notice.reason };
     // (a Sentinel she forced did not let her through: she bypassed it, and the stop's key notice says so; owner 7 December 2026)
     else if ('notice' in o && o.notice.headline === 'Warden key accepted' && this.sentinelForced) this.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Gate controls bypassed', reason: 'public access restored', main: true });
+    // (one she convinced says so itself, "Sentinel convinced", and the gate says it is open: the key's notice was a third for the same news)
+    else if ('notice' in o && o.notice.headline === 'Warden key accepted' && this.sentinelTrusted) return;
     else if ('notice' in o) this.events.push({ type: 'storyNotice', tone: o.notice.tone, headline: o.notice.headline, reason: o.notice.reason && (o.notice.reason.includes('{') ? tr(o.notice.reason, vars) : o.notice.reason), ...(o.notice.near ? {} : { main: true }) });
     else if ('objective' in o) this.storyObjective = { main: o.objective.main && tr(o.objective.main), quiet: o.objective.quiet && tr(o.objective.quiet), from: o.objective.from };
     else if ('card' in o) {
@@ -2903,7 +3070,8 @@ export class World implements EncounterHost {
     const chained = this.wakeHerald && !this.cardsSeen.has(WAKE_BEAT);
     const jobWaits = d.eagerWaiting(), heldForLines = jobWaits && this.floor.busy(t) && !this.floor.busy(t, true);
     // (the archive's message waits for its herald to be out: the partition opens, then what is in it)
-    if (!this.call && !this.nowCard && !this.floor.busy(t, jobWaits) && !(chained && this.floor.waiting) && this.floor.mayMoment(t, chained ? 4 : jobWaits ? DESK.eager : undefined)) {
+    // (and nothing opens over the night a Sentinel plays back: at the open gate the script's own card still does)
+    if (!this.call && !this.nowCard && !this.echo && !this.floor.busy(t, jobWaits) && !(chained && this.floor.waiting) && this.floor.mayMoment(t, chained ? 4 : jobWaits ? DESK.eager : undefined)) {
       const a = d.next(busy, t, heldForLines);
       if (a) {
         const pre = a.def.trigger === 'chance' || a.def.trigger === 'follow' || a.def.trigger === 'port' || a.def.trigger === undefined;
@@ -3009,15 +3177,18 @@ export class World implements EncounterHost {
     }
   }
 
+  /** Nobody is on the radio, and nobody is waiting to be. */
+  get radioIdle(): boolean { return !this.floor.waiting && !this.floor.speaking(this.runTime); }
+
   /** The floor (sim/floor.ts): this step's radio lines and notices join the queue, and one may go out. */
   private speak(): void {
     this.floor.fight = !!this.bk && this.phase === 'play' && this.busy() === 'fight';
-    if (this.floor.fight || this.phase !== 'play') this.stillAt = this.runTime;
     // the stored message follows Ned's line: no radio chatter slips in between them
     this.floor.cardDue = this.wakeHerald && !this.cardsSeen.has(WAKE_BEAT);
     // a Sentinel listening holds its question for the story's lines: they come one after another, not a hub's twenty seconds apart
     // (and while she waits at the gate for the story to finish talking: the drive holds for it, so the hub's spacing would only keep her there)
-    this.floor.rush = this.relay.phase === 'ask' && this.phase === 'play';
+    // (and while the link comes up: she sits in the ring with nothing to do, and a line held back for its gap came as the question opened)
+    this.floor.rush = this.phase === 'play' && (this.relay.phase === 'ask' || (this.relay.phase === 'connect' && this.relay.uplinking));
     this.floor.take(this.events, this.runTime);
     // a line the story has moved past (a hail once she is beside the hull, a lead-up once its beat is done) goes unsaid
     if (this.script && this.floor.waiting) this.floor.drop((q) => q.type === 'ping' && this.script!.outdated(q.id, this.flags));
@@ -3086,6 +3257,9 @@ export class World implements EncounterHost {
     if (!this.cardsSeen.has(card) && !this.follows.some((f) => f.card === card)) this.follows.push({ card, at: this.runTime + delay });
   }
 
+  /** Whether a card is already on its way as a follow-up. */
+  followsWith(card: string): boolean { return this.follows.some((f) => f.card === card); }
+
   /** Put a card on the table: the world waits (or slows), and anyone it brings arrives. */
   openComms(def: CardDef): void {
     useIds(this.ids);
@@ -3113,7 +3287,8 @@ export class World implements EncounterHost {
   /** The berth waiting at a hub's port, if its flags are met and it has not played. */
   private berthAt(stop: string): BerthDef | null {
     const f = this.flags;
-    return BERTHS.find((b) => b.stop === stop && !f.has(berthFlag(b.id)) && (b.if.has ?? []).every((x) => f.has(x)) && !(b.if.not ?? []).some((x) => f.has(x))) ?? null;
+    const b = BERTHS.find((x) => x.stop === stop && !f.has(berthFlag(x.id)) && (x.if.has ?? []).every((y) => f.has(y)) && !(x.if.not ?? []).some((y) => f.has(y)));
+    return b ? { ...b, lines: b.lines.filter((l) => (!l.has || f.has(l.has)) && !(l.not && f.has(l.not))) } : null;
   }
 
   // ── a hub's named clocks (content/hubs.ts HubClock) ──
@@ -3159,7 +3334,8 @@ export class World implements EncounterHost {
     this.flags.add(echoFlag(def.stop));
     const dx = b.lane.x - relay.x, dz = b.lane.z - relay.z, d = dhypot(dx, dz) || 1;
     this.echo = { def, at: this.runTime, ox: relay.x, oz: relay.z, ux: dx / d, uz: dz / d };
-    this.radioLines(`core_echo_${def.stop}`, tr(ADA), 'core', [tr(def.line)], 1);
+    // (a cue: said next, while the echo is still in the sky; it came one to two and a half minutes after it, 25 December 2026)
+    this.radioLines(`cue_echo_${def.stop}`, tr(ADA), 'core', [tr(def.line)], 1);
   }
 
   /** The echo's hulls where they are now (render/echo.ts), or null. */
@@ -3167,24 +3343,10 @@ export class World implements EncounterHost {
     return this.echo ? echoPoses(this.echo, this.runTime) : null;
   }
 
-  /** When the sky was last not calm (a fight, a card): the chapter close waits CHAPTER_CALM seconds past it. */
-  private stillAt = 0;
-
   /**
-   * A hub's chapter close (content/chapters.ts), due once its dark Jump Gate is awake and the sky has been calm a while, with no
-   * line still to be said and no card or call up: what she told the relay, who stood with her, and what comes next.
+   * A hub's chapter close (content/chapters.ts), once its gate is awake: what she told the Sentinel, who stood with her, and what comes next.
+   * Read between the systems, as she leaves (it held the world in flight until 25 December 2026, and at Yard Nine it came up in the middle of a job).
    */
-  chapterDue(): ChapterView | null {
-    const b = this.bk, hub = b?.def.hub;
-    if (!b || !hub || this.phase !== 'play' || this.call || this.comms || b.jumpT >= 0) return null;
-    const def = CHAPTERS.find((c) => c.stop === hub.stop);
-    if (!def || this.flags.has(chapterFlag(def.stop)) || this.echo) return null;
-    if (hub.needs.some((n) => !n.flags.some((f) => this.flags.has(f)))) return null;
-    if (this.runTime - this.stillAt < CHAPTER_CALM || this.floor.holding || !this.floor.mayMoment(this.runTime, 0)) return null;
-    return chapterView(def, this.flags);
-  }
-
-  /** A close she flew past (through the gate before the sky was calm): shown between the systems instead, so no region ends unsaid. */
   chapterPending(): ChapterView | null {
     const hub = this.bk?.def.hub;
     const def = hub && CHAPTERS.find((c) => c.stop === hub.stop);
@@ -3192,12 +3354,8 @@ export class World implements EncounterHost {
     return chapterView(def, this.flags);
   }
 
-  /** The chapter close has been read: it never shows again, and the floor keeps its quiet after it, as after a card. */
-  chapterSeen(stop: string): void {
-    this.flags.add(chapterFlag(stop));
-    this.floor.opened(this.runTime, chapterFlag(stop));
-    this.floor.closed(this.runTime);
-  }
+  /** The chapter close has been read: it never shows again. */
+  chapterSeen(stop: string): void { this.flags.add(chapterFlag(stop)); }
 
   /** The berth has been played: it leaves its flags, and never plays again. */
   berthSeen(id: string): void {
@@ -3301,7 +3459,9 @@ export class World implements EncounterHost {
     // a timed-out default the ship cannot afford falls to the first choice it can
     if (!res && timedOut) { const ok = o.choices.find((c) => c.ok); if (ok) res = resolve(o, ok.id, x, this.rng); }
     if (!res) return false;
+    const was = { cyrite: this.cyrite, supplies: this.supplies, fuel: this.fuel };
     this.cyrite -= res.cost.cyrite; this.supplies -= res.cost.supplies; this.fuel = Math.max(0, this.fuel - res.cost.fuel);
+    this.tally(was);
     if (o === this.call) this.call = null;
     else { this.comms = null; this.phase = 'play'; }
     this.lastAnswered = this.runTime;
@@ -3312,13 +3472,17 @@ export class World implements EncounterHost {
     this.rest();
     this.run.cards.push({ id: o.def.id, choice: res.choice.id, won: res.won, t: Math.round(this.runTime) });
     this.events.push({ type: 'commsAnswer', id: o.def.id, choice: res.choice.id, text: res.outcome.text, won: res.won });
-    this.stage?.answered(this, o.def.id, res.choice.id, res.choice.tone, res.won, res.outcome);
+    const tell = (st: Stage | null) => st?.answered(this, o.def.id, res!.choice.id, res!.choice.tone, res!.won, res!.outcome);
+    if (!this.storyJob(o.def.id, res.choice.id, tell)) tell(this.stage);
     return true;
   }
 
+  /** What the stock has moved by since `was`, added to what is to be banked. */
+  private tally(was: Paid): void { for (const k of ['cyrite', 'supplies', 'fuel'] as const) this.paid[k] += this[k] - was[k]; }
+
   /** Do what an outcome says, at the card's fee. `brought`: the hulls the card brought in, for a dismissal. Returns the ids of any hulls it brings. */
   applyOutcome(out: Outcome, fee: number, brought: number[]): number[] {
-    const b = this.bk;
+    const b = this.bk, was = { cyrite: this.cyrite, supplies: this.supplies, fuel: this.fuel };
     // Cyrite found or paid: in the Story the refinery takes it into the tank first, the rest is the purse; a loss comes out of the purse
     const dCy = amount(out.cyrite, this.cyrite, fee) + amount(out.chits, this.cyrite, fee, true);
     if (b && dCy > 0) { const r = refine(this.fuel, this.cyrite, this.tankCap, dCy); this.fuel = r.fuel; this.cyrite = Math.min(holdMax(this.flags), r.purse); }
@@ -3334,6 +3498,7 @@ export class World implements EncounterHost {
       if (out.fuel > 0) { const r = refine(this.fuel, this.cyrite, this.tankCap, out.fuel); this.fuel = r.fuel; this.cyrite = Math.min(holdMax(this.flags), r.purse); }
       else this.fuel = Math.max(0, this.fuel + out.fuel);
     }
+    this.tally(was);
     if (out.hunt) this.huntDelay += out.hunt;
     if (out.stall) this.stall += out.stall;
     if (b && out.calm) b.nextSwarm = Math.max(b.nextSwarm, this.runTime + out.calm);
@@ -4602,6 +4767,8 @@ export class World implements EncounterHost {
     if (!this.aliens.includes(al)) return false;
     // a cloaked hull is out of reach of everything: shots, blasts, mines, a ram, flak, a well
     if (cloaked(al)) return false;
+    // a ship she has crippled to take in tow: what was in flight does no more harm (sim/mission.ts)
+    if (al.adrift) dmg = 0;
     // Voice hulls adapt: past a share of their hull soaked (the original's 6 of 16), half damage
     if (FACTION_TRAITS[al.faction].adapt && al.soaked >= al.maxHp * (BORG_ADAPT / 16)) dmg *= 0.5;
     if (src === 'torpedo' && al.mark > 0) dmg *= this.stats.markBonus;

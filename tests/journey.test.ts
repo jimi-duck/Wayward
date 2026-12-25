@@ -1,3 +1,4 @@
+import { FEATS, featDone } from '../src/content/feats';
 import { describe, expect, it } from 'vitest';
 import { STEP } from '../src/core/loop';
 import type { InputFrame } from '../src/input/types';
@@ -490,20 +491,21 @@ describe('a sortie in the world', () => {
 describe('banking an answer', () => {
   const copy = (c: Journey['carry']): Journey['carry'] => ({ ...c, flags: [...c.flags], seen: [...c.seen], standing: { ...c.standing }, jobs: c.jobs.map((x) => ({ ...x })) });
 
-  it('writes only what the answer changed into the journey, and survives a save', () => {
+  it('writes what the answer paid or cost, and what she has done, into the journey, and survives a save', () => {
     const j = pastBreakout();
     j.carry.cyrite = 50;
     j.status = 'sortie';
-    // the answer pays 30 Cyrite and gives a flag, standing and a heard card
-    const before = copy(j.carry);
-    const after = copy(before);
-    after.cyrite -= 30;
-    after.flags.push('frag_ledger');
-    after.seen.push('story_ledger');
-    after.standing.kellern = -1;
-    bankAnswer(j, before, after);
+    // she has mined 12 Cyrite here and reached a story place; the answer costs 30 Cyrite and gives a flag, standing and a heard card
+    const now = copy(j.carry);
+    now.cyrite += 12 - 30;
+    now.flags.push('aster_reached', 'frag_ledger');
+    now.seen.push('story_ledger');
+    now.standing.kellern = -1;
+    bankAnswer(j, now, { cyrite: -30, supplies: 0, fuel: 0 });
+    // (what she mined is not kept: that takes a port, or a jump)
     expect(j.carry.cyrite).toBe(20);
-    expect(j.carry.flags).toContain('frag_ledger');
+    // the place's own flag is kept with the card it brought: the card alone left the place gone and the gate waiting for it (25 December 2026)
+    expect(j.carry.flags).toEqual(expect.arrayContaining(['aster_reached', 'frag_ledger']));
     expect(j.carry.seen).toContain('story_ledger');
     expect(j.carry.standing.kellern).toBe(-1);
     const back = migrate(JSON.parse(JSON.stringify(j)));
@@ -515,14 +517,25 @@ describe('banking an answer', () => {
     const j = pastBreakout();
     j.carry.flags = ['news'];
     j.carry.supplies = 1;
-    const before = copy(j.carry);
-    before.supplies = 5;
-    const after = copy(before);
-    after.supplies = 0;
-    after.flags = [];
-    bankAnswer(j, before, after);
+    const now = copy(j.carry);
+    now.supplies = 0;
+    now.flags = [];
+    bankAnswer(j, now, { cyrite: 0, supplies: -5, fuel: 0 });
     expect(j.carry.supplies).toBe(0);
     expect(j.carry.flags).not.toContain('news');
+  });
+
+  it('leaves a find to be found again: its pay is loose Cyrite, and is not banked', () => {
+    const j = pastBreakout();
+    const now = copy(j.carry), find = featDone(FEATS[0]!.id);
+    now.flags.push(find, 'frag_order');
+    bankAnswer(j, now, { cyrite: 0, supplies: 0, fuel: 0 });
+    expect(j.carry.flags).toContain('frag_order');
+    expect(j.carry.flags).not.toContain(find);
+    // one already saved at a port stays found
+    j.carry.flags.push(find);
+    bankAnswer(j, now, { cyrite: 0, supplies: 0, fuel: 0 });
+    expect(j.carry.flags).toContain(find);
   });
 });
 

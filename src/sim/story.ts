@@ -20,7 +20,7 @@ export function act(j: Journey): Act {
 /** The act as a heading: "Act II · The Run". */
 export const actLine = (a: Act): string => t('Act {n} · {name}', { n: ['I', 'II', 'III'][a.n - 1]!, name: t(a.name) });
 
-/** Pieces of the file found, out of all of them (the long journey's file has eight; the endings read the first four). */
+/** Pieces of the file found, out of all of them (the long journey's file has eight). */
 export function fileCount(flags: Iterable<string>, set: RegionSet = 'three'): { found: number; of: number } {
   const f = new Set(flags), all = isLongSet(set) ? FRAGMENT_FLAGS_LONG : FRAGMENT_FLAGS;
   return { found: all.filter((x) => f.has(x)).length, of: all.length };

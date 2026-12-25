@@ -251,7 +251,7 @@ export function finaleCard(d: Dossier, hunt: { caught: number; beaten: number; h
   else if (hostile) said.push(t('“You fired on my cutter. I haven’t forgotten.”'));
   if (fleet) said.push(t('A Custody tender holds behind her, with the Offices’ fleet.'));
   // the road's last lines (docs/overhaul/SCRIPT_EN_DE.md §11): after your history with her, before the last word
-  if (has('sig_used') && has('field_dropped')) said.push(t('“Ten years. He asked for ten years. I have spent mine making sure nobody needed them.”'));
+  if (has('sig_used') && has('field_dropped')) said.push(t('“Five years. That’s all he signed for. I’ve spent my career on the other twenty.”'));
   if (has('thread_survey_3') || has('noor_met')) said.push(t('“You have seen them now. Open the gates and they follow every full hold home.”'));
   if (has('seam_key_given')) said.push(t('“And you gave the keys to a machine that can’t say no.”'));
   const held = has('sam_taken') && !has('sam_freed');

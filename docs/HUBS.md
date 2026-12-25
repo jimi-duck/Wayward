@@ -169,7 +169,33 @@ Two of the plan's stop kinds, built as optional set pieces (`content/feats.ts`, 
 - **Thread the ring** (the Reach): a debris ring round the dead gate, two bands turning opposite ways, each with three gaps. A
   chunk hits like rock (`World.strike`, damage word "Gate debris"). The breaker's plate at the core gives Cyrite and a repair
   cell, and ADA-1 reads the yard mark on it (the Yards' question).
-- **Stand** was already in the game as defend jobs (Hold the Last Shift, the Lifeboat at Wake), so it has no feat.
+- **Stand** was already in the game as defend jobs (Hold the Last Shift, Anka's Lifeboat), so it has no feat.
+
+## The order things come in (25 December 2026)
+
+The owner asked for a check that the story map is what really happens, and for better pacing. The pacing pilot
+(`npm run pilot:pacing`, [BALANCE-PACING.md](BALANCE-PACING.md)) flies the whole road and writes down every card, line, notice and
+job with its second. What it found is fixed; these are the rules that keep it so (`tests/storyflow.test.ts`,
+`tests/hubjobs.test.ts`, `tests/reload.test.ts`):
+
+- **Jobs take turns.** In a hub the next job rings 45 s after the last one ended (`LATER_GAP`), 25 s after any card
+  (`LATER_CARD`), and 15 s after a story place. None rings as she comes up on a story place or on what the gate needs next, or on
+  her way out of the open gate (`Desk.waitStory`, `Desk.waitGate`). The story's own cards still do. A hub can hold its jobs back for
+  its opening (`HubDef.jobsFrom`).
+- **A place's job is offered at its place.** With another job on the line it waits for that one; a hub's own job that she flew past
+  before it rang goes back in the queue. A yes always starts the job it answered.
+- **Story jobs.** Brook's transport and the Drift's walk are scenes a story card starts (`hail: -1` in `areaJobs`). Her yes starts
+  the scene wherever she is, after the job in hand (`World.storyJob`), along the lane to the gate. In the chase, crossing the open
+  gate does not take her out of the system.
+- **Halden's Reach** runs as one line: the fuel dock (and Pike's *Nothing to Declare*), Ilse, the order, the Sentinel's questions,
+  the night played back, then Brook's rescue as the chase out through the open gate.
+- **Yard Nine's work orders** lie on the way from Ben Anand to Mirren's Pier (`trailAt`), not on one spot.
+- **The Last Toll**: Calloway says she has Sam, Oren asks who she is, ADA-1 asks what she is to her, then Oren's other two
+  questions. Pike's last run comes after them, and the Drift's cases once the gate is open. Either can cost her someone at the
+  Threshold, and the cards say so (`line_stands`, `drift_stands` in `sim/evidence.ts`).
+- **What she has heard is saved.** Each answer and each finished job is banked with the flags it set and what it paid
+  (`sim/journey.ts` `bankAnswer`). A story card whose scene is still running comes back with the scene. Until this day a game closed
+  after Ada's recorder at Kessler's Wreck could not be finished; such a save mends itself as it loads.
 
 ## Not built yet
 
@@ -190,10 +216,10 @@ pilot through Halden's Reach; `HUB=kessel` and `HUB=belt` write [BALANCE-HUBS-MA
 - **Berth** (`content/berths.ts`): docking at the port once its flags are met opens a paused scene with the people there; the radio's long lines are said there word for word. Halden: Ilse, once the order is aboard. The objective names who waits.
 - **Board** (`content/board.ts`): coming into the gate relay's ring, ADA-1 asks the region's question as the relay's handshake, one card a blank. Right answers wake it clean; a wrong one still wakes it and raises Wanted. Halden: what shut the gates, and who signed it.
 - **Chase clocks** (`HubDef.clocks`): Halden: Custody alerted (0.5), Calloway's cutter launches (0.75, she arrives within 40 s), Kellern shuts its fuel dock (1, until Wanted < 0.5).
-- **Capture** (`content/capture.ts`): wrecked with Calloway there, she is held aboard the Patience and let go back into the same system (a day lost, not a wreck the region counts), then answers Calloway's card.
+- **Capture** (`content/capture.ts`): wrecked with Calloway there, she is held aboard the Patience and let go back into the same system (a day lost, not a wreck the region counts), then answers Calloway's card. The same on the stops between the hubs since 25 December 2026, where it ended the journey; at the last gate a loss is an ordinary wreck.
 - **Handshake on the hull** (`render/handshake.ts`, 24 December 2026): while ADA-1 talks to a Sentinel (the uplink's ring, or a hearing's link), the Wayward's lights stutter in a handshake's rhythm, two short dips and a long one every 1.6 s; with reduced motion they hold a steady 60%.
 - **Echo** (`content/echoes.ts`): as the relay wakes, Halden's plays Ada's tender and Ilse's skiff running for the gate, and Custody turning them back, as ghost hulls round the relay. Once.
-- **Cold open and close** (`content/chapters.ts`): the arrival title card carries the region's question. When the gate is awake and the sky is calm, the chapter close reads back her answers, who stood with her (Ilse, Brook, Hester's crews, by flag) and the next region's question.
+- **Cold open and close** (`content/chapters.ts`): the arrival title card carries the region's question. As she jumps out of the hub, between the two systems, the chapter close reads back her answers, who stood with her (Ilse, Brook, Hester's crews, by flag) and the next region's question. (It held the world at the open gate until 25 December 2026, over whatever was being said.)
 - **The Marches** (Kessel Hold) carry all of it: the Board asks what happened to the ships the Marches lost that night (turned away on purpose) and on whose word (L. C.'s order); Oduya's berth at the Claim Hall once the moot has sat (one of two, by `pact_holdfast`), with her mother's ship, "lost in service"; the echo plays two Kessel ore hulls turned back by a Custody picket; the close names Oduya, Ma Saffi and Hester by flag and asks the Belt's question; the Marches' people speak in flight in their short versions (`content/script/gists.ts`). Its clocks were already in.
 - **The Belt** (Kessler's Wreck) too: the Board asks where the order was signed (in the core) and who helped (Ada Aster, in her own words, from the recorder); Kessler's berth at the Scrap Exchange once the recorder is cut free (what Ada was to him, ADA-1 on her cutter, the relay that was hers); the echo plays two turned-away ships meeting something in the dark and turning back, as the Graveyard's log says, without naming it; the close names Kessler, the Dust Traders and Hauler Dunne by flag and asks the Drift Deep's question, "What shape do the closed gates make?".
 

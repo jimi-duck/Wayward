@@ -406,6 +406,8 @@ export interface Alien {
   civil?: boolean;
   /** The ship a strike job is about: a cargo ship she may lock and cripple though it flies as a ward. */
   prey?: boolean;
+  /** Engines out, waiting to be taken in tow (a strike job's target): her guns leave it alone, and a stray shot cannot finish it. */
+  adrift?: boolean;
   /** She has fired on it (and it is no job's ward): from then on it is fair game for the seeker and the arcs. */
   hunted?: boolean;
   /** A civilian that ran when traffic near it was shot: it left the ward but is still nobody's enemy. */

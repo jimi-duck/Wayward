@@ -10,8 +10,8 @@ export const SHORT: Record<string, string> = {
     '“Depot control. Plating and stores. Slow into the ring to dock.”',
   '“Ada had a watch partner the night the gates went dark. Ilse Marrow. If she’s still alive, Juno, she’ll be at Halden’s Reach. She’ll know what really happened.”':
     '“Ada’s watch partner was Ilse Marrow. She may be at Halden’s Reach.”',
-  '“Ilse. She used to cheat at cards on the long watches. I remember her voice, but not her face. Kellern’s lock took more of my memory than I thought.”':
-    '“Ilse. She cheated at cards on watch. I remember her voice.”',
+  '“The Sentinel kept a record of that night. Ada’s ship, with Ilse’s skiff beside it. I remember Ilse’s voice, but not her face. Kellern’s lock took that.”':
+    '“Ada’s ship, and Ilse’s skiff. I remember Ilse’s voice, not her face.”',
   '“Ada used to say L. C. was good at their job. I still don’t know who L. C. is. There may be another clue in a Sentinel further out.”':
     '“Who is L. C.? A Sentinel further out may know.”',
   '“That’s Custody on our lane. Crews, cover her. Rig guns on anything near the mast.”':

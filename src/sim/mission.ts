@@ -56,6 +56,8 @@ const TOW_R = 28;
 const TOW_HOLD = 2.5;
 /** A target running for the Jump Gate is through it, and out of reach, this close to the ring (units). */
 const GATE_OUT = 40;
+/** A run for the gate starts at least this far from it (units, about eighty seconds at a transport's pace), so it can be run down. */
+const RUN_MIN = 520;
 /** Foes this near a rig chew at it, this much of its hull a second each. */
 const CHEW_R = 95;
 const CHEW = 0.9;
@@ -128,6 +130,10 @@ export class Run {
   progress = 0;
   /** The share of the pay it has earned, read when the goal is finished. */
   scale = 1;
+  /** How it was lost, when that is not the way the job's row says ('' otherwise). */
+  why = '';
+  /** Its target is crippled and waits for the tow. */
+  get towing(): boolean { return this.state === 'disabled'; }
   /** What the HUD and the world mark. */
   points: Pt[] = [];
   focus: Focus;
@@ -170,6 +176,8 @@ export class Run {
   // ── spawning ───────────────────────────────────────────────────────────
   private spot(w: World, a: ActorSpec, i: number, n: number): { x: number; z: number } {
     const { x, z, ux, uz } = this.site;
+    // a runner's escort flies on its flanks
+    if (this.goal.run && this.target) { const k = (i % 2 ? -1 : 1) * (26 + 12 * Math.floor(i / 2)); return { x: this.target.x - uz * k, z: this.target.z + ux * k }; }
     if (a.from === 'ahead') {
       const d = 240 + w.rng.range(-30, 50), k = (i - (n - 1) / 2) * 34;
       return { x: w.ship.x + ux * d - uz * k, z: w.ship.z + uz * d + ux * k };
@@ -217,7 +225,10 @@ export class Run {
         if (g.run) {
           // a run for the gate: it comes in ahead of her, off to one side, and makes for the Jump Gate
           const s = w.ship, gate = w.bk!.lane;
-          this.target = this.adopted[0] ?? this.ship(w, ta, { x: s.x + ux * 260 + uz * side * 110, z: s.z + uz * 260 - ux * side * 110 }, 'pass');
+          let px = s.x + ux * 260 + uz * side * 110, pz = s.z + uz * 260 - ux * side * 110;
+          // ...or, if she is near the gate already, in from the side, across her bow (it started at the gate and was gone in two seconds, 25 December 2026)
+          if (dhypot(px - gate.x, pz - gate.z) < RUN_MIN) { px = gate.x - ux * RUN_MIN * 0.5 + uz * side * RUN_MIN * 0.87; pz = gate.z - uz * RUN_MIN * 0.5 - ux * side * RUN_MIN * 0.87; }
+          this.target = this.adopted[0] ?? this.ship(w, ta, { x: px, z: pz }, 'pass');
           this.target.prey = true;
           this.target.ward!.act = 'pass';
           this.target.ward!.hx = gate.x; this.target.ward!.hz = gate.z;
@@ -351,6 +362,7 @@ export class Run {
     if (!w.aliens.includes(tg)) {
       // gone: destroyed outright (the cargo with it, or the person aboard), or lost to the edge of the sky
       if (tg.hp <= 0 && !this.goal.run?.alive) { this.scale = this.goal.spoil ?? 0.4; return 'won'; }
+      if (tg.hp <= 0) this.why = this.goal.run?.sunk ?? '';
       return 'lost';
     }
     // a run for the gate: through it, it is out of reach
@@ -364,6 +376,8 @@ export class Run {
     if (this.state === 'on') {
       if (tg.hp <= tg.maxHp * DISABLED_AT) {
         this.state = 'disabled';
+        // (her guns went on firing at it, and Brook was lost with the transport she had just stopped; 25 December 2026)
+        tg.prey = false; tg.adrift = true;
         W.act = 'hold'; W.hx = tg.x; W.hz = tg.z;
         tg.vx = tg.vz = 0;
         tg.ax = tg.x; tg.az = tg.z;

@@ -1,5 +1,5 @@
 import { NOTE_8 } from '../content/legs';
-import { authoredEnd, choices, choose, type Choice } from '../sim/endings';
+import { authoredEnd, choices, choose, needsOf, type Choice } from '../sim/endings';
 import type { Journey } from '../sim/journey';
 import { artImg } from './art';
 import { $, GUARD, guarded, h, keys, type PadEdges } from './dom';
@@ -104,7 +104,7 @@ export class EndingPanel {
     $('en-l').replaceChildren(...this.list.map((c, i) => {
       const li = h('li', `${c.open ? 'on' : 'shut'}${i === this.sel ? ' sel' : ''}`, '',
         h('b', '', `${i + 1} · ${t(c.def.name)}`), h('span', 'kind', t(c.open ? 'open' : 'shut')),
-        h('p', '', t(c.def.pitch)), c.open ? null : h('p', 'need', t(c.def.needs)),
+        h('p', '', t(c.def.pitch)), c.open || !this.j ? null : h('p', 'need', needsOf(this.j, c.def)),
         // ADA-1's word under an ending, on the road while she is aboard 
         c.def.core && this.j && authoredEnd(this.j) && !this.j.carry.flags.includes('implant_burned') ? h('p', 'core', `${t('ADA-1')}: ${t(c.def.core)}`) : null);
       if (c.open) {
