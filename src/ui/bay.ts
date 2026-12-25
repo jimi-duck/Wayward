@@ -95,11 +95,11 @@ const endlessIn = (w: World, id: string): boolean => limitOf(id, !w.bk) === Infi
 /** A Mark of a system (content/parts.ts), not a mod: its level reads as Mk I, Mk II. */
 const isMark = (id: string): boolean => id.startsWith('mk_') && !!PART_SYSTEM[id];
 const levelWord = (w: World, id: string, lv: number): string =>
-  isMark(id) ? (lv ? `${t('Mk')} ${roman(lv)}` : t('Not fitted')) : endlessIn(w, id) ? `${t('Mk')} ${lv}` : `${t('Lv')} ${lv}/${maxLevel(id)}`;
+  isMark(id) ? (lv ? `${t('Mk')}\u00a0${roman(lv)}` : t('Not fitted')) : endlessIn(w, id) ? `${t('Mk')} ${lv}` : `${t('Lv')} ${lv}/${maxLevel(id)}`;
 /** A tab's nodes in this mode: the Story's tabs leave out the Arcade's own mods (and the Arcade shows no tabs). */
 const tabNodes = (w: World, tab: Tab): WebNode[] => WEB.filter((n) => n.tab === tab && (isArcade(w) ? !n.story : !UPGRADE[n.id]?.arcade));
 /** What a card offers: a Mark by the one it would fit next ("Laser battery Mk III"), anything else by its name. */
-const offerName = (w: World, id: string): string => (isMark(id) ? `${nameOf(id)} ${t('Mk')} ${roman((w.levels[id] ?? 0) + 1)}` : nameOf(id));
+const offerName = (w: World, id: string): string => (isMark(id) ? `${nameOf(id)} ${t('Mk')}\u00a0${roman((w.levels[id] ?? 0) + 1)}` : nameOf(id));
 
 /** What the Fit button says: the price, how much Cyrite is missing, or why not. */
 function fitWord(w: World, id: string, why: Block | null): string {

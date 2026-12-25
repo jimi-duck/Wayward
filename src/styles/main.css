@@ -835,6 +835,9 @@ html.perf-nohud #hud { visibility: hidden; }
   #bay.arcade .bay-tabs { display: none; }
   #bay.picks .pick-card { padding: 8px 10px; gap: 4px; }
   #bay.picks .bay-w { padding-top: 0; align-content: end; grid-template-rows: auto; }
+  /* two chips a card, so three cards fit under the tabs on a 320px-high phone */
+  #bay.picks .tr-row .tr-chip:nth-child(n+3), #bay.picks .tr-more { display: none; }
+  #bay.picks .pc-name { line-height: 1.05; }
 }
 @media (prefers-reduced-motion: reduce) {
   #bay-main.done, .bi-pips i.add { animation: none; }
