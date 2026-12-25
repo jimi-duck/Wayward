@@ -500,7 +500,10 @@ numbers are `LAST_DITCH`, `BLOWOUT`, `KILL_MEND`, `JAM` and `DECOY` in
 needs a figure row in `sim/build.ts` so its card shows what it does. Every mod also has a part on the
 hull (`render/fitted.ts` `FITTED`, one place per slot, so two mods never
 meet), and the first time it works in flight one Signal names it, once a
-journey (`FIRST_USE` in `content/parts.ts`, the `mod_used:<id>` flag). Signals is the Story's seventh tab: the yard's
+journey (`FIRST_USE` in `content/parts.ts`, the `mod_used:<id>` flag). Some parts
+come from the world: a berth with a `gift` (`content/berths.ts`) fits one
+Mark step free when it plays, said on a Signal (Oduya the Ore rig, Kessler
+the Laser battery, Ossie the Main drive, Anand the Hull plating). Signals is the Story's seventh tab: the yard's
 quiet kit and the people you know. Salvaged tech is never sold: a capital kill
 fits it (`World`, on the salvage). The bay's web (`content/web.ts`) is a tab
 per system, three columns: the Mark, slot A, slot B.
