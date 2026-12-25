@@ -17,7 +17,7 @@ import { DuelScope } from './scope';
 import { ArenaLink, battleLink, battleList, battleStatus, linkedBattle, newBattleId, type BattleInfo, type LinkState, type RoomMsg } from './net';
 
 // ── the Duel: two armies, one arena, up to eight pilots, each on their own device ─────────────
-// `?duel` (the title's "Duel"): one card says what the battle is, shows the armies one at a time (each with its ladder
+// `?duel` (the title's Online screen opens it; Back returns there with `?online`): one card says what the battle is, shows the armies one at a time (each with its ladder
 // of three ships) and goes in. The first pilot in starts a battle, alone if need be, with bots on both sides; others
 // drop in and leave whenever they like. Each device runs the whole battle and only controls cross the wire
 // (sim/duel/rollback.ts); the arena (worker/duel.ts) seats eight, four a side. There is no pause online, only a menu
@@ -235,7 +235,7 @@ export function startDuel(root: HTMLElement): void {
     listEl.className = 'du-list';
     p.append(h('span', 'du-them-l', t('Open battles')), listEl);
     const acts = h('div', 'du-acts');
-    acts.append(button(t('Start a duel'), 'ochre du-ready', () => openDuel()), button(t('Create a battle'), '', () => openSetup()), button(t('Back'), 'dim', () => { location.search = ''; }));
+    acts.append(button(t('Start a duel'), 'ochre du-ready', () => openDuel()), button(t('Create a battle'), '', () => openSetup()), button(t('Back'), 'dim', () => { location.search = '?online'; }));
     p.append(acts);
     listSheet.replaceChildren(p);
     drawRows();
@@ -755,7 +755,7 @@ export function startDuel(root: HTMLElement): void {
     const acts = h('div', 'du-acts');
     if (practice) acts.append(button(t('Again'), 'ochre', () => startPractice(lastPractice)));
     if (!practice && battleId) { const id = battleId, duel = !!m; acts.append(button(t('Back in'), 'ochre', () => { rb = null; enterBattle(id, null, duel); })); }
-    acts.append(button(t('Battle menu'), '', () => backToArena()), button(t('Back to the title'), 'dim', () => { location.search = ''; }));
+    acts.append(button(t('Battle menu'), '', () => backToArena()), button(t('Back to the title'), 'dim', () => { location.search = '?online'; }));
     p.append(list, acts);
     overSheet.replaceChildren(p);
     rb = null;
@@ -1127,4 +1127,12 @@ export function startDuel(root: HTMLElement): void {
   const start: BattleSettings = { ...settings, mode: asDuel ? 'duel' : settings.mode };
   if (params.has('practice')) startPractice(start);
   else if (params.has('enter')) enterBattle(linkedId ?? 'devtest', start, asDuel);
+  // ?duel&quick&mode=duel (the title's Quick match): a duel someone is waiting in, else a new one
+  // to wait in (against the bot until someone joins)
+  else if (params.has('quick') && asDuel) {
+    void battleList().then((l) => {
+      const open = (l ?? []).find((b) => b.mode === 'duel' && b.pilots > 0 && b.pilots < b.max);
+      enterBattle(open ? open.id : newBattleId(), open ? null : { ...DEFAULT_SETTINGS, mode: 'duel' }, true);
+    });
+  }
 }

@@ -302,8 +302,8 @@
           <button type="button" id="m-continue" class="st-row" hidden><span class="st-t">Continue</span></button>
           <button type="button" id="m-arcade" class="st-row"><span class="st-t">Arcade mode</span></button>
           <button type="button" id="m-journey" class="st-row"><span class="st-t">Story mode</span></button>
-          <!-- Battle: hidden by the owner (20 December 2026) until it is rethought; ?duel still opens it (docs/DUEL.md) -->
-          <button type="button" id="m-duel" class="st-row" hidden><span class="st-t">Battle · online</span></button>
+          <!-- Online: the Duel and, once its first track is in, the Race (docs/ONLINE.md). Gate War stays off the menu (?duel). -->
+          <button type="button" id="m-online" class="st-row"><span class="st-t">Online</span></button>
           <button type="button" id="m-settings" class="st-row"><span class="st-t">Settings</span></button>
         </nav>
         <!-- while the game's code arrives (public/early.js): a press waits on its row, and this says why -->
@@ -325,6 +325,33 @@
           <div class="st-list st-go">
             <button type="button" id="d-back" class="st-row"><span class="st-t">Back</span></button>
           </div>
+        </section>
+
+        <!-- Online: a card for each mode, with who is in it now (ui/online.ts) -->
+        <section class="st-step st-online" id="st-online" aria-labelledby="st-online-t" hidden>
+          <h2 class="st-h" id="st-online-t">Online</h2>
+          <div class="on-cards">
+            <button type="button" id="o-duel" class="st-row on-card">
+              <span class="on-pic" aria-hidden="true"></span>
+              <span class="on-w"><span class="on-t">Duel</span><span class="on-s">One against one · first to three rounds</span><span class="on-n" id="o-duel-n"><i aria-hidden="true"></i><span>Looking…</span></span></span>
+            </button>
+            <button type="button" id="o-race" class="st-row on-card" aria-disabled="true">
+              <span class="on-pic" aria-hidden="true"></span>
+              <span class="on-w"><span class="on-t">Race</span><span class="on-s">Three laps · items and boost</span><span class="on-n on-soon" id="o-race-n"><span>Coming soon</span></span></span>
+            </button>
+          </div>
+          <div class="st-list st-go"><button type="button" id="o-back" class="st-row"><span class="st-t">Back</span></button></div>
+        </section>
+
+        <!-- after a pick: the same three ways in for every mode -->
+        <section class="st-step" id="st-way" aria-labelledby="st-way-t" hidden>
+          <h2 class="st-h" id="st-way-t">Duel</h2>
+          <div class="st-list" id="st-ways">
+            <button type="button" id="w-quick" class="st-row"><span class="st-t">Quick match</span><span class="st-s">Fly whoever is waiting, or wait against a bot</span></button>
+            <button type="button" id="w-invite" class="st-row"><span class="st-t">Invite a friend</span><span class="st-s" id="w-invite-s">Send a link, then wait for them in the arena</span></button>
+            <button type="button" id="w-bots" class="st-row"><span class="st-t">Practise vs bots</span><span class="st-s">Offline, no waiting</span></button>
+          </div>
+          <div class="st-list st-go"><button type="button" id="w-back" class="st-row"><span class="st-t">Back</span></button></div>
         </section>
 
         <!-- Settings: the switches that matter before a run -->
