@@ -5,6 +5,8 @@ import { SITUATION_BY_ID } from '../content/situations';
 import { lockLifted, paintAt } from './postjump';
 import { storyTarget, type Guide } from './guide';
 import { dhypot } from '../core/dmath';
+import { featBearing, featDone } from '../content/feats';
+import { CACHE_R, POST_R, ringAt, spotAt } from './feats';
 
 // ── navigation: where she can go in this system, and where she is going ───
 // The owner's HUD & Navigation brief (4 December 2026; /mnt/project-files/hud-nav-brief/): the
@@ -74,6 +76,26 @@ export function navPlaces(w: World): NavPlace[] {
     if (b.port && a.x === b.port.x && a.z === b.port.z) continue;
     const seen = w.flags.has(poiFlag(a.script));
     out.push({ ...(seen ? poiPic(a.script) : {}), id: `poi:${a.script}`, sym: a.sym, name: seen ? a.name : a.word, line: seen ? a.lineSeen : a.line, x: a.x, z: a.z, r: a.r, objective: false, seen, ...(a.sym === 'hostile' ? { zone: a.r * 1.6 } : {}) });
+  }
+  // a hub's feats (sim/feats.ts): a triangulation's posts, then where they cross; a dead gate's ring
+  for (const f of w.feats.list()) {
+    const done = w.flags.has(featDone(f.id));
+    if (f.kind === 'triangulate') {
+      // the posts until all three bearings are in; then only where they cross
+      const all = f.posts.every((_, i) => w.flags.has(featBearing(f.id, i)));
+      if (!all) f.posts.forEach((p, i) => {
+        const got = w.flags.has(featBearing(f.id, i)), at = spotAt(w, p);
+        out.push({ id: `feat:${f.id}:${i}`, sym: 'signal', name: f.post.name, line: got ? f.post.lineDone : f.post.line, x: at.x, z: at.z, r: POST_R, objective: false, seen: got });
+      });
+      if (!all) continue;
+      const at = spotAt(w, f.at);
+      out.push({ id: `feat:${f.id}`, sym: 'signal', name: f.name, line: done ? f.lineDone : f.line, x: at.x, z: at.z, r: CACHE_R, objective: false, seen: done });
+    } else {
+      const at = ringAt(w);
+      if (!at) continue;
+      const seen = w.flags.has(`${f.id}_near`);
+      out.push({ id: `feat:${f.id}`, sym: 'signal', name: seen || done ? f.name : f.word, line: done ? f.lineDone : f.line, x: at.x, z: at.z, r: f.r + f.depth, objective: false, seen: done });
+    }
   }
   // a job or a call on the scope, where it is not one of the places already (a hub's place plays its old job there)
   const st = w.stage;

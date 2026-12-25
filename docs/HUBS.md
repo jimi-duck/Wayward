@@ -159,6 +159,18 @@ the scope when she is close and one line from ADA-1 the first time.
 
 Big things hang below the flight plane (`SIGHT_Y`), so she flies over a rig's gantry, never into it. No red: these are history.
 
+## Feats: things to do off the line (25 December 2026)
+
+Two of the plan's stop kinds, built as optional set pieces (`content/feats.ts`, rules in `sim/feats.ts`, drawn in
+`render/feats.ts`). Neither holds the gate; everything they know is in flags, so no save version.
+
+- **Triangulate** (the Deep): three old Warden listening posts on the Navigation screen. Flying past one takes its bearing and
+  draws a faint teal line; where three cross, a sealed Warden cache shows. It gives Cyrite and a repair cell.
+- **Thread the ring** (the Reach): a debris ring round the dead gate, two bands turning opposite ways, each with three gaps. A
+  chunk hits like rock (`World.strike`, damage word "Gate debris"). The breaker's plate at the core gives Cyrite and a repair
+  cell, and ADA-1 reads the yard mark on it (the Yards' question).
+- **Stand** was already in the game as defend jobs (Hold the Last Shift, the Lifeboat at Wake), so it has no feat.
+
 ## Not built yet
 
 - Balance of the Hollows' optional jobs in a hub (docs/BALANCE-HUBS-HOLLOWS.md: the visiting pilot wrecks on each).
