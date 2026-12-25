@@ -1,7 +1,7 @@
 import type { Plugin } from 'vite';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { BATTLE_ID } from '../src/content/duel';
-import { ArenaCore, ListCore, type Sock } from '../worker/duel';
+import { ArenaCore, ListCore, RACE_SILENT_MS, type Sock } from '../worker/duel';
 
 // `npm run dev` has no Cloudflare: this serves the Duel's battles and their list from the dev server with the same
 // rules (worker/duel.ts), so several browser tabs can fly on one machine. Production uses the Durable Objects.
@@ -44,7 +44,7 @@ export function duelDevRooms(): Plugin {
       const slow = Math.max(1, Number(process.env.DEV_ROOM_SLOW) || 1);
       const raceRoom = (id: string): ArenaCore => {
         let b = races.get(id);
-        if (!b) { b = new ArenaCore(slow > 1 ? () => Date.now() / slow : Date.now); races.set(id, b); }
+        if (!b) { b = new ArenaCore(slow > 1 ? () => Date.now() / slow : Date.now); b.silentMs = RACE_SILENT_MS; races.set(id, b); }
         return b;
       };
       setInterval(() => { for (const b of races.values()) b.sweep(); }, 1000).unref();

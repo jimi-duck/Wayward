@@ -7,6 +7,7 @@ import { raceBot } from '../src/sim/race/bot';
 import { IDLE_RACE } from '../src/sim/race/drive';
 import { lobbyControls, raceToDuel, RaceRoom, trackOf, type RoomState } from '../src/sim/race/room';
 import { Rng } from '../src/sim/rng';
+import { ArenaCore, RACE_SILENT_MS, SILENT_MS, type Sock } from '../worker/duel';
 
 // Two devices race online through the Duel's rollback over a fake room (as tests/rollback.test.ts): every message
 // arrives `lag` steps later, give or take `jitter`, in order. Each device's pilot is a bot reading its own device's
@@ -149,5 +150,29 @@ describe('race room online', () => {
 
   it('tracks are built once and kept', () => {
     expect(trackOf('kellern')).toBe(trackOf('kellern'));
+  });
+
+  it('a race room waits longer than a duel for a device that has gone quiet (its race view is built mid-room)', () => {
+    let now = 1000;
+    const a = new ArenaCore(() => now);
+    a.silentMs = RACE_SILENT_MS;
+    const heard: string[] = [];
+    const sock = (got: string[]): Sock => ({ send: (d: string) => { got.push(JSON.parse(d).t as string); }, close: () => undefined });
+    const x = sock(heard), y = sock([]);
+    a.message(x, JSON.stringify({ t: 'join', army: 'gutter', settings: { mode: 'duel' } }));
+    a.message(y, JSON.stringify({ t: 'join', army: 'gutter', settings: { mode: 'duel' } }));
+    a.message(x, JSON.stringify({ t: 'snap', to: 1, data: '{}' }));
+    a.message(x, JSON.stringify({ t: 'in', f: 2, i: [5], ack: [], fr: 0, adv: [] }));
+    a.message(y, JSON.stringify({ t: 'in', f: 20, i: [5], ack: [], fr: 0, adv: [] }));
+    // x builds its race view (a phone compiling shaders) for longer than a duel allows; y keeps sending
+    const wait = (ms: number): void => {
+      for (let k = 0; k < ms; k += 500) { now += 500; a.message(y, JSON.stringify({ t: 'in', f: 21 + now / 500, i: [5], ack: [], fr: 0, adv: [] })); a.sweep(); }
+    };
+    wait(SILENT_MS + 1000);
+    expect(heard).not.toContain('dropped');
+    wait(RACE_SILENT_MS - SILENT_MS);
+    expect(RACE_SILENT_MS).toBeGreaterThan(SILENT_MS);
+    expect(heard).toContain('dropped');
+    expect(a.pilots).toBe(1);
   });
 });

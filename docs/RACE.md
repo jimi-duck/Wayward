@@ -114,6 +114,9 @@ this step): every device plays the room, only controls cross the wire, and a has
 - In a race the drift travels on the Duel's guns bit, the item on the torpedo; lobby controls always carry a ship and
   race controls never do, so the steps either side of a start can't be read as the other.
 - Online there is no pause: the card is a way out, and the race goes on.
+- A race room quits a silent pilot after 12 s (`RACE_SILENT_MS`; a Duel's is 5 s): the race view is built when the
+  race starts, mid-room, so a phone compiling shaders then has no start-up grace. The friend sees "Waiting for your
+  friend's connection" meanwhile. Not measured on a real phone.
 
 ## Balance
 

@@ -35,6 +35,9 @@ export const LONE_MS = 30_000;
 /** A device just started or handed in has its fight view to build (shaders, on a phone): its silence counts from this
  *  much later. */
 export const GRACE_MS = 10_000;
+/** A race room's silence limit: its race view is built mid-room (when the race starts, not when the pilot came in), so a
+ *  phone compiling shaders then has no grace; a friend held up meanwhile sees "Waiting for your friend's connection". */
+export const RACE_SILENT_MS = 12_000;
 /** A newcomer joins this many steps after the latest controls passed on. */
 const JOIN_LEAD = 8;
 /** The devices' input delay (sim/duel/rollback.ts): the first steps are idle on every device, so a seat's own
@@ -73,6 +76,8 @@ export class ArenaCore {
   armies: [ArmyId, ArmyId] | null = null;
   /** Its bots and points: the creator's, kept for as long as the battle lives. */
   settings: BattleSettings = { ...DEFAULT_SETTINGS };
+  /** How long a seat in company may be silent before it is quit (a race room's is longer). */
+  silentMs = SILENT_MS;
 
   constructor(readonly now: () => number = Date.now) {}
 
@@ -148,7 +153,7 @@ export class ArenaCore {
       if (!s) return;
       // nobody else in or coming: nobody is held up, so a quiet pilot (a phone looking at another app) keeps its seat longer
       const company = this.seats.some((q, j) => j !== i && q);
-      if (s.state === 'in' && now - s.heardAt >= (company ? SILENT_MS : LONE_MS)) {
+      if (s.state === 'in' && now - s.heardAt >= (company ? this.silentMs : LONE_MS)) {
         // the step after the last controls passed on: everyone has had those, so everyone quits it there
         this.relay(i, { t: 'in', s: i, f: s.last + 1, i: [IDLE_IN | QUIT], ack: [], fr: 0, adv: [], room: true });
         post(s.sock, JSON.stringify({ t: 'dropped' }));
@@ -338,7 +343,10 @@ export class DuelRoom {
       return new Response(JSON.stringify(this.listCore.list()), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     }
     // a race room (/api/race/room/<id>) has no list name, so it never reports to the Duel's list
-    this.name ||= url.pathname.match(/^\/api\/duel\/battle\/([a-z0-9]+)$/)?.[1] ?? (url.pathname.startsWith('/api/race/') ? '-' : 'arena');
+    if (!this.name) {
+      this.name = url.pathname.match(/^\/api\/duel\/battle\/([a-z0-9]+)$/)?.[1] ?? (url.pathname.startsWith('/api/race/') ? '-' : 'arena');
+      if (this.name === '-') this.core.silentMs = RACE_SILENT_MS;
+    }
     if (request.headers.get('Upgrade') !== 'websocket') {
       return new Response(JSON.stringify(this.core.status()), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     }
