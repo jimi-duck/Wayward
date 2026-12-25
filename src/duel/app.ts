@@ -138,7 +138,10 @@ export function startDuel(root: HTMLElement): void {
   // a Duel's boost tank, under the bars
   const boostL = h('span', 'du-ml', t('Boost')), boostM = h('div', 'du-meter boost');
   boostM.append(h('i'));
-  bars.append(h('span', 'du-ml', t('Shield')), shieldM, h('span', 'du-ml', t('Hull')), hullM, rackL, rackEl, boostL, boostM);
+  // a Duel's sight: whether the other pilot can see you now
+  const sightEl = h('span', 'du-sight');
+  bars.append(h('span', 'du-ml', t('Shield')), shieldM, h('span', 'du-ml', t('Hull')), hullM, rackL, rackEl, boostL, boostM, sightEl);
+  let foeLost = false, meHid = 0;
   const nextLine = h('span', 'du-next');
   score.append(nextLine);
   const side = h('div', 'du-side');
@@ -849,6 +852,18 @@ export function startDuel(root: HTMLElement): void {
     (hullM.firstElementChild as HTMLElement).style.transform = `scaleX(${mine.hull / d.hull})`;
     (shieldM.firstElementChild as HTMLElement).style.transform = `scaleX(${mine.shield / d.shield})`;
     boostL.hidden = boostM.hidden = !st.match;
+    // a Duel's sight, and word when it changes: lost them, or they've found you
+    const fighting = !!m && m.phase === 'fight' && mine.alive;
+    const other = fighting ? st.players.find((q, j) => q && j !== me && q.alive) : undefined;
+    sightEl.hidden = !fighting;
+    if (fighting) {
+      sightEl.textContent = mine.hidden > 0 ? t('Out of sight') : t('Seen');
+      sightEl.className = mine.hidden > 0 ? 'du-sight hid' : 'du-sight';
+      const lost = !!other && other.hidden > 0;
+      if (lost && !foeLost && noteT <= 0) say(t('Lost them'), t('Last seen marked'), 1.8, 'teal');
+      if (mine.hidden === 0 && meHid > 3 && noteT <= 0) say(t('Spotted'), t('They can see you'), 1.8, 'caution');
+      foeLost = lost; meHid = mine.hidden;
+    } else { foeLost = false; meHid = 0; }
     if (st.match) {
       (boostM.firstElementChild as HTMLElement).style.transform = `scaleX(${mine.boost})`;
       boostM.classList.toggle('on', mine.boosting);
@@ -922,6 +937,8 @@ export function startDuel(root: HTMLElement): void {
     st.players.forEach((q, i) => {
       const mk = markers[i]!;
       if (i === me || !q || !q.alive || (!mine.alive && i !== mine.lastBy) || (q.ghost > 0 && q.team !== team)) { mk.className = 'du-foe'; return; }
+      // a Duel's other ship out of sight: a faint bracket where it was last seen
+      if (m && q.hidden > 0 && mine.alive) { mk.dataset.l = t('Last seen'); place(mk, 'du-foe lost', q.lastX, q.lastZ); return; }
       place(mk, q.team === team ? 'du-foe ally' : 'du-foe', q.s.x, q.s.z, q.team === team && Math.hypot(q.s.x - mine.s.x, q.s.z - mine.s.z) > 160);
     });
     // their gate always, when it's far; yours only while it's under attack and you're away from it (a Duel has none)

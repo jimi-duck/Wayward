@@ -1,4 +1,4 @@
-import { ARENA, ARENA_BOT_SKILL, ARMIES, armiesOf, BATTLE, BOT_SLOTS, CELL_ORDER, DUEL, DUEL_FIELD, DUEL_SHIPS, DUEL_TAKES, BOOST, duelShip, fenceAt, GATE, MATCH, MAX_PILOTS, pickCode, pickedShip, SHIP_SLOTS, shipFor, SIDE_MAX, type ArmyId, type BattleMode, type CellKind, type DuelShipId } from '../../content/duel';
+import { ARENA, ARENA_BOT_SKILL, ARMIES, armiesOf, BATTLE, BOT_SLOTS, CELL_ORDER, DUEL, DUEL_FIELD, DUEL_SHIPS, DUEL_TAKES, BOOST, SIGHT, duelShip, fenceAt, GATE, MATCH, MAX_PILOTS, pickCode, pickedShip, SHIP_SLOTS, shipFor, SIDE_MAX, type ArmyId, type BattleMode, type CellKind, type DuelShipId } from '../../content/duel';
 import { botControls } from './bot';
 import { datan2, dcos, dhypot, dsin } from '../../core/dmath';
 import { BitsHash } from '../../core/fingerprint';
@@ -75,6 +75,12 @@ export interface DuelPlayer {
   boost: number;
   boosting: boolean;
   boostIdle: number;
+  /** A Duel's sight: seconds this ship has been out of the other's sight (0 while seen), where it was last seen, and
+   *  seconds left of being heard (after firing or boosting) a long way off. */
+  hidden: number;
+  lastX: number;
+  lastZ: number;
+  loud: number;
 }
 
 export interface DuelCell { kind: CellKind; x: number; z: number; life: number; }
@@ -333,6 +339,7 @@ function newPlayer(ship: DuelShipId, team: number, at: DuelSpawn): DuelPlayer {
     ship, team, points: 0, ghost: 0, s, arms: newArms(stats), sys: newSystems(), bolts: [], torps: [],
     hull: d.hull, shield: d.shield, quiet: 0, alive: true, respawn: 0, protect: DUEL.protect,
     kills: 0, deaths: 0, streak: 0, best: 0, mineT: 0, rapid: 0, over: 0, held: false, lastBy: -1, lastByT: 0, fenceT: 0, boost: 1, boosting: false, boostIdle: 0,
+    hidden: 0, lastX: at.x, lastZ: at.z, loud: 0,
   };
 }
 
@@ -458,7 +465,7 @@ export class DuelWorld {
     for (const p of st.players) {
       if (!p) { h.add(-1); continue; }
       const s = p.s;
-      h.add(s.x).add(s.z).add(s.vx).add(s.vz).add(s.heading).add(s.helm).add(s.invuln).add(p.team).add(p.points).add(p.ghost).add(p.boost).add(+p.boosting);
+      h.add(s.x).add(s.z).add(s.vx).add(s.vz).add(s.heading).add(s.helm).add(s.invuln).add(p.team).add(p.points).add(p.ghost).add(p.boost).add(+p.boosting).add(p.hidden).add(p.lastX).add(p.lastZ).add(p.loud);
       h.add(p.hull).add(p.shield).add(p.kills).add(p.deaths).add(p.respawn).add(p.protect).add(p.arms.bank).add(p.arms.rack);
       for (const b of p.bolts) h.add(b.x).add(b.z).add(b.life);
       for (const t of p.torps) h.add(t.x).add(t.z).add(t.vy);
@@ -511,7 +518,7 @@ export class DuelWorld {
     for (let i = 0; i < n; i++) { const p = st.players[i]; if (p) this.fly(i, p, ctl[i] ?? IDLE, dt); }
     for (let i = 0; i < n; i++) { const p = st.players[i]; if (p) this.fire(i, p, ctl[i] ?? IDLE, dt); }
     for (let i = 0; i < n; i++) { const p = st.players[i]; if (p) this.ordnance(i, p, dt); }
-    if (this.duel) this.rounds(dt, ctl);
+    if (this.duel) { this.sight(dt); this.rounds(dt, ctl); }
     else {
       this.respawns(dt);
       this.cells(dt);
@@ -633,7 +640,7 @@ export class DuelWorld {
     const me = this.state.players[i];
     this.state.players.forEach((q, j) => {
       // a ship in a roll cannot be locked: torpedoes lose it, the gunnery computer too
-      if (j === i || !q || !q.alive || q.s.invuln > 0 || q.ghost > 0 || q.team === me?.team) return;
+      if (j === i || !q || !q.alive || q.s.invuln > 0 || q.ghost > 0 || q.hidden > 0 || q.team === me?.team) return;
       ships.push({ id: shipId(j), x: q.s.x, y: 0, z: q.s.z, vx: q.s.vx, vz: q.s.vz, r: duelShip(q.ship).r });
     });
     // the enemy gate's turrets while they stand, then the gate itself: torpedoes go for them too
@@ -656,6 +663,7 @@ export class DuelWorld {
     this.scratch.length = 0;
     const nb = p.bolts.length, nt = p.torps.length;
     fireWeapons(p.arms, p.s, { ...c, fire: can && c.fire, torpedo: can && d.second === 'torpedo' && press }, this.targets(i), stats, mods, p.bolts, p.torps, this.scratch, dt);
+    if (p.bolts.length > nb || p.torps.length > nt) p.loud = SIGHT.loud;
     if (p.bolts.length > nb) { p.ghost = 0; this.events.push({ type: 'shot', p: i, x: p.s.x, z: p.s.z, heading: p.s.heading, n: p.bolts.length - nb }); }
     if (p.torps.length > nt) { p.ghost = 0; this.events.push({ type: 'launch', p: i, x: p.s.x, z: p.s.z, heading: p.s.heading, second: 'torpedo' }); }
     // mines: one per press, dropped astern, armed after half a second
@@ -1050,6 +1058,36 @@ export class DuelWorld {
 
   /** A Duel's boost: held with fuel in the tank, a push along the nose up to `BOOST.speed` times top speed; the tank
    *  fills again once let go a moment. Above top speed without it, the ship's own drag brings it back. */
+  /** A Duel's sight: each ship is seen by the other, or not (rock between, too far), and remembered where last seen. */
+  private sight(dt: number): void {
+    const ps = this.state.players;
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i];
+      if (!p) continue;
+      p.loud = Math.max(0, p.loud - dt);
+      let seen = !p.alive || !this.moving();
+      for (let j = 0; j < ps.length && !seen; j++) {
+        const q = ps[j];
+        if (j === i || !q || !q.alive || q.team === p.team) continue;
+        const d = dhypot(p.s.x - q.s.x, p.s.z - q.s.z);
+        seen = d < SIGHT.close || (p.loud > 0 && d < SIGHT.loudRange) || (d < SIGHT.range && this.clear(q.s.x, q.s.z, p.s.x, p.s.z));
+      }
+      if (seen) { p.hidden = 0; p.lastX = p.s.x; p.lastZ = p.s.z; } else p.hidden += dt;
+    }
+  }
+
+  /** No rock across the line from a to b (a rock counts a little small, so a ship can peek past its edge). */
+  clear(ax: number, az: number, bx: number, bz: number): boolean {
+    const dx = bx - ax, dz = bz - az, len2 = dx * dx + dz * dz;
+    if (len2 < 1e-6) return true;
+    for (const r of this.arena.rocks) {
+      const t = Math.max(0, Math.min(1, ((r.x - ax) * dx + (r.z - az) * dz) / len2));
+      const cx = ax + dx * t - r.x, cz = az + dz * t - r.z, rr = r.r * 0.85;
+      if (cx * cx + cz * cz < rr * rr) return false;
+    }
+    return true;
+  }
+
   private burn(p: DuelPlayer, c: DuelControls, hull: Hull, dt: number): void {
     p.boosting = !!c.boost && p.boost > 0 && p.s.rollT < 0;
     if (!p.boosting) {
@@ -1058,6 +1096,7 @@ export class DuelWorld {
       return;
     }
     p.boostIdle = 0;
+    p.loud = SIGHT.loud;
     p.boost = Math.max(0, p.boost - dt / BOOST.drain);
     const top = topSpeed(hull), cap = top * BOOST.speed;
     p.s.vx += dcos(p.s.heading) * top * BOOST.push * dt;
