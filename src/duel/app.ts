@@ -1130,7 +1130,7 @@ export function startDuel(root: HTMLElement): void {
   show('arena');
   poll();
   loop.start();
-  if (import.meta.env.DEV) Object.assign(window, { __duel: { loop, world, view: () => view, rb: () => rb, startPractice, enterBattle, openSetup, openPick, openDuel, showcase, battles: () => battles } });
+  if (import.meta.env.DEV) Object.assign(window, { __duel: { loop, world, renderer, view: () => view, rb: () => rb, startPractice, enterBattle, openSetup, openPick, openDuel, showcase, battles: () => battles } });
   // ?duel&practice goes straight into a practice fight; ?duel&b=<id>&enter straight into that battle (made if need be);
   // &mode=duel makes either a Duel
   const asDuel = fromOnline || params.get('mode') === 'duel';

@@ -364,8 +364,8 @@ export const MATCH = {
   closeFrom: 55, closeBy: 100, closeTo: 0.2,
   /** A round still on at `cap` seconds goes to the pilot with more of their ship left; a tie is a draw. */
   cap: 150,
-  /** Every hit in a Duel does this much less than in Gate War: a round lasts long enough to outfly someone. */
-  armour: 2.2,
+  /** Every hit in a Duel is divided by this (Gate War's damage at 1). It was 2.2 and fights dragged; at 1 a round runs about a minute. */
+  armour: 1.0,
   /** And a torpedo this share again: with no roll to dodge one, every torpedo found its mark. */
   torpedo: 0.6,
 };
@@ -373,10 +373,10 @@ export const MATCH = {
  *  each army the strongest on purpose; in a Duel anyone may pick any ship, so the strong take more and the light take
  *  less. Fitted by `npm run pilot:duel-match` (docs/BALANCE-DUEL-MATCH.md) so no ship wins most of its rounds. */
 export const DUEL_TAKES: Record<DuelShipId, number> = {
-  c_patrol: 0.88, c_enforcer: 0.85, c_cruiser: 1.57,
-  g_interceptor: 0.83, g_striker: 1.33, g_hunter: 1.37,
-  o_ambush: 0.94, o_shade: 0.82, o_plasma: 1.25,
-  t_mote: 1.34, t_weaver: 0.81, t_lancer: 0.98,
+  c_patrol: 0.88, c_enforcer: 0.96, c_cruiser: 1.7,
+  g_interceptor: 0.84, g_striker: 1.46, g_hunter: 1.27,
+  o_ambush: 0.89, o_shade: 0.72, o_plasma: 1.43,
+  t_mote: 1.02, t_weaver: 0.69, t_lancer: 1.12,
 };
 /** A ship's place in the roster, 1 up (0: none), as a Duel's pick travels in a pilot's controls; and back. */
 export const pickCode = (id: DuelShipId): number => DUEL_SHIPS.findIndex((s) => s.id === id) + 1;
