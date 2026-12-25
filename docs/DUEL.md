@@ -30,6 +30,18 @@ nothing started until two people were in the same room and both had pressed Read
 | 9 | A long lane, lives a side, pylons that seal the gate | Done |
 | 10 | A defended approach: mines, a damping field, four turrets; a run a fifth; less HUD text | Done; title entry still hidden |
 | 11 | The Duel: one against one in rounds, beside Gate War (step 1 of the player-versus-player plan) | Done; title entry still hidden |
+| 12 | The Duel about flying (plan claude.ai/artifact/DtvUPs1DFxF1WWxyWAdFzE): 1 a big field | Done |
+
+## Step 12: the Duel about flying (25 December 2026)
+
+The owner after trying step 11: still a "simple blast it out", flying isn't part of it, escaping next to impossible, the
+field much too small, the screens poor next to the real game. Measured: a ship running flat out stayed within laser
+reach 97% of the time, because the fence turned it back. The plan (Claude Doc claude.ai/artifact/DtvUPs1DFxF1WWxyWAdFzE)
+goes in six steps: a big field, boost, losing them behind rock, the real game's HUD, a bot that flies, then tuning.
+
+- **1 A big field** (`DUEL_FIELD`): 1,000 by 600 (was 400 by 250), still mirrored through the middle. A rock belt
+  across the middle with three ways through, three mirrored clusters, seven big rocks to hide behind, small rock over
+  the rest. Pilots start 840 apart, out of sight. The fence closes from 90 s to 20% by 135 s; time at 3 minutes.
 
 ## Step 11: the Duel (24 December 2026)
 

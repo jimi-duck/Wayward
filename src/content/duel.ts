@@ -241,13 +241,18 @@ export function cleanSettings(x: unknown): BattleSettings {
 /** The Duel's field: a small oval, its rock placed in pairs mirrored through the middle so neither end has better
  *  cover, a pilot at each end facing the other. */
 export const DUEL_FIELD = {
-  long: 200, wide: 125,
-  /** Rock: this many pairs (each rock placed twice, mirrored), how big, and how close to the fence. */
-  pairs: 13, rockMin: 3, rockMax: 10, rockEdge: 0.82,
-  /** Each pilot starts this far out along the long axis, the water round it kept clear. */
-  spawnX: 160, spawnClear: 34,
+  long: 500, wide: 300,
+  /** A belt of rock across the middle, `beltW` either side of it, thinned to leave three ways through: one in the middle
+   *  and two `gapAt` out either side, each `gapHalf` wide on each side. */
+  beltW: 40, beltStep: 15, gapAt: 170, gapHalf: 32,
+  /** Clusters to thread or hide in: centres (each mirrored through the middle), rock each, spread. */
+  clusters: [[230, 150], [-210, 170], [60, 220]] as ReadonlyArray<readonly [number, number]>, clusterRocks: 9, clusterSpread: 55,
+  /** A few big rocks to hide behind, then small rock scattered over the rest; how big, how close to the fence. */
+  boulders: 7, scatter: 24, rockMin: 3, rockMax: 10, boulderMin: 15, boulderMax: 24, rockEdge: 0.86,
+  /** Each pilot starts this far out along the long axis, out of sight of the other, the space round it kept clear. */
+  spawnX: 420, spawnClear: 45,
   /** The fence: this many Sentinels round the oval. */
-  sentinels: 30,
+  sentinels: 64,
 };
 /** Pilots in a Duel: one a corner. */
 export const DUEL_PILOTS = 2;
@@ -260,9 +265,9 @@ export const MATCH = {
   /** The count before a round, and the round's result after it. */
   countFor: 3, endFor: 4,
   /** The fence closes in from `closeFrom` seconds to `closeBy`, down to `closeTo` of its size, so nobody can stall. */
-  closeFrom: 60, closeBy: 90, closeTo: 0.3,
+  closeFrom: 90, closeBy: 135, closeTo: 0.2,
   /** A round still on at `cap` seconds goes to the pilot with more of their ship left; a tie is a draw. */
-  cap: 120,
+  cap: 180,
   /** Every hit in a Duel does this much less than in Gate War: a round lasts long enough to outfly someone. */
   armour: 3,
 };

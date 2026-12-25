@@ -288,16 +288,35 @@ export function makeField(seed: number): DuelArena {
   const F = DUEL_FIELD, rng = new Rng(seed ^ 0xd0e1);
   const spawns: [DuelSpawn[], DuelSpawn[]] = [[{ x: -F.spawnX, z: 0, heading: 0 }], [{ x: F.spawnX, z: 0, heading: Math.PI }]];
   const rocks: DuelRock[] = [];
-  let id = 1, tries = 0;
-  while (rocks.length < F.pairs * 2 && tries++ < 8000) {
-    const x = (rng.next() * 2 - 1) * F.long, z = (rng.next() * 2 - 1) * F.wide;
-    const r = F.rockMin + rng.next() * rng.next() * (F.rockMax - F.rockMin);
-    if (fenceAt(x, z, r, F.long, F.wide) > F.rockEdge) continue;
-    // its twin stands at (-x, -z): the two mustn't touch, and both ends stay clear
-    if (dhypot(x, z) < r + 5) continue;
-    if (dhypot(x + F.spawnX, z) < F.spawnClear + r || dhypot(x - F.spawnX, z) < F.spawnClear + r) continue;
-    if (rocks.some((o) => dhypot(o.x - x, o.z - z) < o.r + r + 7 || dhypot(o.x + x, o.z + z) < o.r + r + 7)) continue;
+  let id = 1;
+  const span = (a: number, b: number): number => a + rng.next() * (b - a);
+  // a rock and its twin at (-x, -z), if both fit: inside the fence, off the middle, clear of both starts and other rock
+  const place = (x: number, z: number, r: number, gap = 6): boolean => {
+    if (fenceAt(x, z, r, F.long, F.wide) > F.rockEdge) return false;
+    if (dhypot(x, z) < r + 4) return false;
+    if (dhypot(x + F.spawnX, z) < F.spawnClear + r || dhypot(x - F.spawnX, z) < F.spawnClear + r) return false;
+    if (rocks.some((o) => dhypot(o.x - x, o.z - z) < o.r + r + gap || dhypot(o.x + x, o.z + z) < o.r + r + gap)) return false;
     rocks.push({ id: id++, x, z, r }, { id: id++, x: -x, z: -z, r });
+    return true;
+  };
+  // the belt across the middle, with three ways through
+  for (let z = 4; z < F.wide; z += F.beltStep) {
+    if (z < F.gapHalf || Math.abs(z - F.gapAt) < F.gapHalf) continue;
+    for (let k = 0; k < 2; k++) {
+      const zz = k ? -z : z;
+      if (Math.abs(zz + F.gapAt) < F.gapHalf) continue;
+      place(span(-F.beltW, F.beltW), zz + span(-4, 4), span(F.rockMin + 2, F.rockMax + 2), 3);
+    }
+  }
+  // clusters, big rocks, then the scatter
+  for (const [cx, cz] of F.clusters) for (let n = 0, tries = 0; n < F.clusterRocks && tries < 200; tries++) {
+    if (place(cx + span(-1, 1) * F.clusterSpread, cz + span(-1, 1) * F.clusterSpread * 0.7, span(F.rockMin, F.rockMax + 3), 4)) n++;
+  }
+  for (let n = 0, tries = 0; n < F.boulders && tries < 2000; tries++) {
+    if (place(span(-1, 1) * F.long, span(-1, 1) * F.wide, span(F.boulderMin, F.boulderMax), 14)) n++;
+  }
+  for (let n = 0, tries = 0; n < F.scatter && tries < 4000; tries++) {
+    if (place(span(-1, 1) * F.long, span(-1, 1) * F.wide, F.rockMin + rng.next() * rng.next() * (F.rockMax - F.rockMin), 8)) n++;
   }
   return { seed, rocks, spawns, long: F.long, wide: F.wide };
 }
