@@ -51,6 +51,12 @@ goes in six steps: a big field, boost, losing them behind rock, the real game's 
   last seen; your own line reads "Seen" or "Out of sight", with "Lost them" and "Spotted" when it changes. Both devices
   hold the whole state, so hiding is in the drawing only, not secret from a cheat. Bots hunt the last place seen.
   Pilot: one out of the other's sight 14% of the fight; bots still never run (step 5).
+- **4 The game's instruments** (`duel/scope.ts`, app.ts `instruments`): the game's sensor scope, ship-up, 420 across
+  its radius: rock, the fence's oval in caution gold, the other ship as a red arrowhead (a dashed ring where it was last
+  seen), compass ticks and a red arc toward it in laser reach. Bottom left on a desktop, top right under the rounds on
+  a phone (the stick owns the bottom left). A steel-blue aim mark on the other ship's lead point while it is seen and
+  near, and a red arc round your ship toward whoever just hit you. The phone Boost button wears the touch buttons' own
+  glass and edge (main.css).
 
 ## Step 11: the Duel (24 December 2026)
 
