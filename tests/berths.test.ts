@@ -3,6 +3,8 @@ import { BERTHS, berthFlag } from '../src/content/berths';
 import { HUBS } from '../src/content/hubs';
 import { SCRIPT } from '../src/content/script';
 import { FACE_OF } from '../src/content/faces';
+import { markId, SYSTEMS } from '../src/content/parts';
+import { World } from '../src/sim/world';
 
 // Berths (content/berths.ts): the cast face to face at a hub's port. Each plays at a hub that has a port, its lines are the
 // story's own (said in flight or on a card already, word for word), and Juno never has the last word.
@@ -29,5 +31,21 @@ describe('berths', () => {
       const fromRadio = b.lines.filter((l) => said.has(l.text)).length;
       if (!OPENS.has(b.id)) expect(fromRadio, b.id).toBeGreaterThanOrEqual(2);
     }
+  });
+
+  it('hand over a Mark step as a gift, fitted free, once', () => {
+    const gifts = BERTHS.filter((b) => b.gift);
+    expect(gifts.length).toBeGreaterThanOrEqual(4);
+    const marks = new Set(SYSTEMS.map(markId));
+    for (const b of gifts) {
+      expect(marks.has(b.gift!), b.id).toBe(true);
+      const w = new World(5);
+      const before = w.levels[b.gift!] ?? 0;
+      w.berthSeen(b.id);
+      expect(w.levels[b.gift!], b.id).toBe(before + 1);
+      expect(w.events.some((e) => e.type === 'storyNotice' && e.reason?.includes(b.cast[0]!)), b.id).toBe(true);
+    }
+    // two systems never get the same gift
+    expect(new Set(gifts.map((b) => b.gift)).size).toBe(gifts.length);
   });
 });

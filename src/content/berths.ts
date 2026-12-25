@@ -24,6 +24,8 @@ export interface BerthDef {
   lines: BerthLine[];
   /** Flags it sets once played (with `berth_<id>`). */
   sets?: string[];
+  /** A Mark step the host hands over, fitted free once played (the upgrades rework: parts from the world). The last line offers it. */
+  gift?: string;
 }
 
 /** The flag a played berth leaves. */
@@ -80,7 +82,9 @@ export const BERTHS: BerthDef[] = [
       { who: 'ADA-1', text: '“Lost in service. That’s what they told Ilse about Ada too. Those ships were sent towards gates that were already closed.”' },
       { who: 'Juno', text: 'They were turned away. Someone signed the order. L. C.' },
       { who: 'Councillor Oduya', text: '“Kessel Hold keeps its word. Every rig here will hear what you read. Now the Sentinel by your gate: it let those warships through. Tell it what you told us.”' },
+      { who: 'Councillor Oduya', text: '“And take a rig head from our stores. My crews fitted it while we talked. It pulls ore from further off.”' },
     ],
+    gift: 'mk_rig',
   },
   {
     id: 'kessel_oduya_own',
@@ -106,7 +110,9 @@ export const BERTHS: BerthDef[] = [
       { who: 'ADA-1', text: '“This was her cutter. She died out here. I kept thinking she’d come back for the ship.”' },
       { who: 'Juno', text: 'She said she helped them close the gates.' },
       { who: 'Dov Kessler', text: '“That dead Sentinel by the gate was the Aster’s, Juno. Your grandmother hid something in it before the end. Wake it before you go. She’d want that.”' },
+      { who: 'Dov Kessler', text: '“Her cutter’s lenses are still good. I’ve put them on your guns. Ada would have hated them going to scrap.”' },
     ],
+    gift: 'mk_guns',
   },
   // the Drift Deep: Ossie ties the Quiet Ferry up at Kindmere's stores once he has shown her the ring (the radio's lines, whole)
   {
@@ -119,7 +125,9 @@ export const BERTHS: BerthDef[] = [
       { who: 'ADA-1', text: '“A ring. Not a wall against the Thren. A fence round the core. Ada called it that once. I thought she was being bitter.”' },
       { who: 'Juno', text: 'Someone built the machines that shut it. The yards will know.' },
       { who: 'Ossie Raine', text: '“Wake the Sentinel on this claim and it’ll tell you the rest. Mind the warm thing in the rock. It sings when you dig.”' },
+      { who: 'Ossie Raine', text: '“The ferry’s spare thrusters are on your stern now. She’s too slow to need them. You aren’t.”' },
     ],
+    gift: 'mk_drive',
   },
   // the Yards and Free Ports: Ben Anand at the claim office once every work order is aboard (the radio's lines, whole)
   {
@@ -132,6 +140,8 @@ export const BERTHS: BerthDef[] = [
       { who: 'ADA-1', text: '“Ada taught the Wardens to load the protocol those breakers carried. Two days of classes. She said nobody asked what it was for.”' },
       { who: 'Juno', text: 'Ada said the Free Ports kept the names.' },
       { who: 'Ben Anand', text: '“Go and see Old Mirren at the pier. Her mother took the minutes that night. If anyone kept the names, it’s her.”' },
+      { who: 'Ben Anand', text: '“One more thing. Yard Nine plate, breaker grade. The fitters are bolting it on now. No charge.”' },
     ],
+    gift: 'mk_hull',
   },
 ];

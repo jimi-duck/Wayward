@@ -14,10 +14,10 @@ The report for the old eight-region chart is in [archive/BALANCE-UPGRADES-2026-1
 
 | Build | Journeys | Reached the Threshold | Wrecks | Parts at the end | Highest purse | Stops at the cap | Minutes |
 |---|---|---|---|---|---|---|---|
-| wide | 3 | 2 | 2 | 22 to 27 | 575 to 999 | 7 | 58 |
-| torpedo | 3 | 3 | 2 | 16 to 18 | 301 to 999 | 2 | 61 |
-| laser | 3 | 1 | 5 | 11 to 15 | 999 | 6 | 56 |
-| none | 3 | 0 | 7 | 0 to 1 | 999 | 11 | 65 |
+| wide | 3 | 1 | 4 | 18 to 28 | 681 to 999 | 6 | 54 |
+| torpedo | 3 | 2 | 8 | 21 to 22 | 340 to 999 | 5 | 91 |
+| laser | 3 | 1 | 3 | 15 to 17 | 999 | 12 | 59 |
+| none | 3 | 0 | 8 | 4 to 5 | 999 | 7 | 58 |
 
 ## Region by region
 
@@ -26,37 +26,37 @@ Parts and purse as each region ends (mean); bought, bay docks and plates lost ar
 | Build | Region | Parts | Purse | Bought | Bay docks | In combat | Plates lost | Wrecks |
 |---|---|---|---|---|---|---|---|---|
 | wide | The Reach | 4.3 | 55 | 4.3 | 3.7 | 11% | 1.3 | 0 |
-| wide | The Marches | 8.7 | 150 | 4.3 | 1.3 | 34% | 0.0 | 0 |
-| wide | The Salvage Belt | 13.0 | 75 | 4.3 | 2.0 | 23% | 0.3 | 0 |
-| wide | The Drift Deep | 15.0 | 72 | 2.0 | 1.3 | 13% | 0.0 | 0 |
-| wide | The Breaker Yards | 17.0 | 858 | 2.0 | 0.3 | 44% | 0.0 | 0 |
-| wide | The Free Ports | 20.0 | 413 | 3.0 | 0.7 | 69% | 1.3 | 1 |
-| wide | The Hollows | 22.3 | 292 | 2.3 | 1.0 | 15% | 0.7 | 0 |
-| wide | The Last Lanes | 24.7 | 117 | 2.3 | 1.0 | 20% | 1.3 | 1 |
+| wide | The Marches | 10.0 | 73 | 5.7 | 2.0 | 33% | 0.0 | 0 |
+| wide | The Salvage Belt | 13.3 | 145 | 3.3 | 1.0 | 37% | 0.0 | 0 |
+| wide | The Drift Deep | 16.3 | 133 | 3.0 | 1.3 | 5% | 0.0 | 0 |
+| wide | The Breaker Yards | 17.0 | 698 | 0.7 | 0.3 | 44% | 2.7 | 2 |
+| wide | The Free Ports | 21.0 | 301 | 4.0 | 1.0 | 44% | 0.7 | 0 |
+| wide | The Hollows | 22.7 | 285 | 1.7 | 1.0 | 13% | 0.3 | 0 |
+| wide | The Last Lanes | 24.7 | 105 | 2.0 | 1.0 | 12% | 2.0 | 2 |
 | torpedo | The Reach | 3.0 | 66 | 3.0 | 4.0 | 9% | 2.3 | 1 |
-| torpedo | The Marches | 8.3 | 76 | 5.3 | 2.0 | 24% | 0.3 | 0 |
-| torpedo | The Salvage Belt | 9.7 | 104 | 1.3 | 1.3 | 21% | 0.0 | 0 |
-| torpedo | The Drift Deep | 10.7 | 113 | 1.0 | 1.0 | 11% | 0.0 | 0 |
-| torpedo | The Breaker Yards | 15.0 | 153 | 4.3 | 1.0 | 28% | 2.7 | 1 |
-| torpedo | The Free Ports | 15.7 | 108 | 0.7 | 0.3 | 56% | 0.3 | 0 |
-| torpedo | The Hollows | 15.7 | 286 | 0.0 | 1.0 | 11% | 0.0 | 0 |
-| torpedo | The Last Lanes | 16.7 | 154 | 1.0 | 1.0 | 9% | 0.0 | 0 |
+| torpedo | The Marches | 9.0 | 69 | 6.0 | 2.0 | 23% | 0.0 | 0 |
+| torpedo | The Salvage Belt | 12.0 | 76 | 3.0 | 1.3 | 27% | 0.0 | 0 |
+| torpedo | The Drift Deep | 13.3 | 213 | 1.3 | 1.0 | 6% | 0.0 | 0 |
+| torpedo | The Breaker Yards | 18.3 | 436 | 5.0 | 1.0 | 24% | 0.3 | 0 |
+| torpedo | The Free Ports | 20.3 | 203 | 2.0 | 1.0 | 38% | 0.0 | 0 |
+| torpedo | The Hollows | 21.0 | 306 | 0.7 | 0.7 | 16% | 13.3 | 7 |
+| torpedo | The Last Lanes | 21.5 | 277 | 0.3 | 0.7 | 5% | 0.0 | 0 |
 | laser | The Reach | 2.0 | 61 | 2.0 | 3.7 | 11% | 2.0 | 0 |
-| laser | The Marches | 6.3 | 99 | 4.3 | 1.3 | 26% | 0.7 | 0 |
-| laser | The Salvage Belt | 7.7 | 160 | 1.3 | 1.3 | 29% | 2.0 | 0 |
-| laser | The Drift Deep | 8.3 | 240 | 0.7 | 0.3 | 20% | 0.7 | 0 |
-| laser | The Breaker Yards | 10.3 | 396 | 2.0 | 1.0 | 25% | 5.0 | 3 |
-| laser | The Free Ports | 10.7 | 418 | 0.3 | 0.7 | 45% | 2.0 | 1 |
-| laser | The Hollows | 13.0 | 402 | 1.7 | 0.7 | 18% | 0.0 | 0 |
-| laser | The Last Lanes | 14.0 | 421 | 0.7 | 0.3 | 21% | 2.0 | 1 |
+| laser | The Marches | 7.3 | 133 | 5.3 | 1.3 | 28% | 0.7 | 0 |
+| laser | The Salvage Belt | 10.3 | 146 | 3.0 | 1.3 | 27% | 1.3 | 0 |
+| laser | The Drift Deep | 11.3 | 301 | 1.0 | 0.3 | 16% | 0.0 | 0 |
+| laser | The Breaker Yards | 11.3 | 999 | 0.0 | 0.0 | 32% | 1.7 | 0 |
+| laser | The Free Ports | 14.0 | 481 | 2.7 | 0.7 | 44% | 0.0 | 0 |
+| laser | The Hollows | 14.3 | 465 | 0.3 | 0.7 | 13% | 1.7 | 1 |
+| laser | The Last Lanes | 16.3 | 318 | 2.0 | 1.0 | 12% | 2.0 | 2 |
 | none | The Reach | 0.0 | 97 | 0.0 | 3.7 | 10% | 1.7 | 0 |
-| none | The Marches | 0.7 | 325 | 0.7 | 1.7 | 42% | 3.3 | 0 |
-| none | The Salvage Belt | 0.7 | 382 | 0.0 | 1.7 | 43% | 5.0 | 1 |
-| none | The Drift Deep | 0.7 | 484 | 0.0 | 1.3 | 17% | 1.0 | 0 |
-| none | The Breaker Yards | 0.7 | 875 | 0.0 | 1.3 | 50% | 8.0 | 1 |
-| none | The Free Ports | 0.7 | 709 | 0.0 | 1.0 | 72% | 4.0 | 1 |
-| none | The Hollows | 0.7 | 598 | 0.0 | 1.0 | 24% | 2.0 | 1 |
-| none | The Last Lanes | 0.7 | 620 | 0.0 | 1.0 | 22% | 4.3 | 3 |
+| none | The Marches | 1.7 | 343 | 1.7 | 1.7 | 42% | 3.3 | 0 |
+| none | The Salvage Belt | 2.7 | 481 | 1.0 | 1.7 | 49% | 6.0 | 1 |
+| none | The Drift Deep | 3.7 | 592 | 1.0 | 1.0 | 19% | 1.0 | 0 |
+| none | The Breaker Yards | 4.3 | 883 | 0.7 | 1.0 | 45% | 6.7 | 1 |
+| none | The Free Ports | 4.3 | 566 | 0.0 | 1.3 | 72% | 7.3 | 3 |
+| none | The Hollows | 4.5 | 341 | 0.0 | 0.7 | 26% | 2.0 | 1 |
+| none | The Last Lanes | 4.5 | 420 | 0.0 | 0.7 | 46% | 3.0 | 2 |
 
 ## Stop by stop (wide)
 
@@ -68,16 +68,16 @@ Where it docked at a work bay, what it bought there, and the purse as it left.
 | 2 | audit | 3/3 | 2 | 2 | 49 to 52 |
 | 3 | halden | 3/3 | 1 to 2 | 3 to 4 | 40 to 66 |
 | 4 | narrows | 3/3 | 1 | 4 to 5 | 50 to 59 |
-| 5 | m_kessel | 3/3 | 3 | 7 to 8 | 54 to 183 |
-| 6 | rift | 1/3 | 1 to 2 | 8 to 10 | 54 to 225 |
-| 7 | b_kessler | 3/3 | 2 to 4 | 12 | 63 to 106 |
-| 8 | scrapgate | 3/3 | 1 | 13 | 57 to 96 |
-| 9 | d_lantern | 3/3 | 2 | 15 | 47 to 61 |
-| 10 | slowdoor | 1/3 | 0 | 15 | 67 to 76 |
-| 11 | y_nine | 1/3 | 0 to 6 | 15 to 21 | 534 to 999 |
-| 12 | breaker | 0/3 | 0 | 15 to 21 | 575 to 999 |
-| 13 | tollgate | 1/3 | 0 to 4 | 15 to 25 | 143 to 999 |
-| 14 | h_forge | 2/2 | 0 to 6 | 21 to 25 | 245 to 482 |
-| 15 | seam | 0/2 | 0 | 21 to 25 | 281 to 509 |
-| 16 | l_toll | 2/2 | 2 to 4 | 25 to 27 | 34 to 178 |
-| 17 | l_wane | 0/2 | 0 | 25 to 27 | 63 to 211 |
+| 5 | m_kessel | 3/3 | 4 | 8 to 9 | 51 to 99 |
+| 6 | rift | 3/3 | 1 to 2 | 9 to 11 | 61 to 98 |
+| 7 | b_kessler | 1/3 | 0 to 3 | 9 to 14 | 206 to 324 |
+| 8 | scrapgate | 2/3 | 0 to 4 | 13 to 14 | 57 to 277 |
+| 9 | d_lantern | 3/3 | 1 to 4 | 14 to 18 | 52 to 141 |
+| 10 | slowdoor | 1/3 | 0 | 14 to 18 | 115 to 163 |
+| 11 | y_nine | 0/3 | 0 | 14 to 18 | 681 to 999 |
+| 12 | breaker | 0/2 | 0 | 17 to 18 | 999 |
+| 13 | tollgate | 2/2 | 6 | 23 to 24 | 346 to 428 |
+| 14 | h_forge | 1/2 | 0 to 3 | 24 to 26 | 154 to 554 |
+| 15 | seam | 0/2 | 0 | 24 to 26 | 204 to 588 |
+| 16 | l_toll | 2/2 | 2 to 4 | 28 | 65 to 74 |
+| 17 | l_wane | 0/2 | 0 | 28 | 88 to 105 |

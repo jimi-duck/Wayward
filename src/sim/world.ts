@@ -1,4 +1,4 @@
-import { FIRST_USE } from '../content/parts';
+import { FIRST_USE, roman } from '../content/parts';
 import { UPGRADE, UPGRADES } from '../content/upgrades';
 import { DEFAULT_SURVIVAL, SURVIVAL, type Survival, type SurvivalId } from '../content/survival';
 import type { Hull } from '../content/hulls';
@@ -3204,6 +3204,13 @@ export class World implements EncounterHost {
     const b = BERTHS.find((x) => x.id === id);
     if (!b) return;
     for (const f of [berthFlag(id), ...(b.sets ?? [])]) this.flags.add(f);
+    // a gift from the host: one Mark step, fitted free, said on a Signal and traced on the hull
+    if (b.gift) {
+      const lv = (this.levels[b.gift] ?? 0) + 1;
+      this.setLevels({ ...this.levels, [b.gift]: lv });
+      this.events.push({ type: 'fitted', id: b.gift });
+      this.events.push({ type: 'storyNotice', tone: 'teal', headline: `${UPGRADE[b.gift]?.name ?? b.gift} Mk ${roman(lv)}`, reason: `A gift from ${b.cast[0]}` });
+    }
   }
 
   /**
