@@ -1,15 +1,16 @@
-import { duelShip, fenceAt, GATE } from '../../content/duel';
+import { DUEL_FIELD, duelShip, fenceAt, GATE } from '../../content/duel';
 import { angleDelta, clamp } from '../../core/math';
 import { dcos, dhypot, dsin } from '../../core/dmath';
 import type { FlightControls } from '../controls';
-import { bearing, bladeAt, duelBuild, fenceOf, gateFace, gateMineAt, gateX, pylonAt, turretAt, type DuelArena, type DuelPlayer, type DuelState } from './world';
+import { bearing, bladeAt, duelBuild, fenceOf, gateFace, gateMineAt, gateX, pylonAt, turretAt, type DuelArena, type DuelControls, type DuelPlayer, type DuelState } from './world';
 
 // ── the duel bot ───────────────────────────────────────────────────────────
 // A scripted pilot: the arena's bots and the balance pilot (`npm run pilot:duel`). It reads the state like a player
 // reads the screen. One in four minds its own gate and fights what comes near it; the rest go for the enemy gate
 // (its shield pylons first, then its turrets and ring, or a run through its throat) and fight what gets in the way. It leads its shots, keeps the range its ship likes, rolls out of torpedo locks and steers round
-// rock. In a Duel it only fights: the one other ship, or the middle while it can't see it. Deterministic: its only dice
-// are the tick and the seed.
+// rock. In a Duel it flies (`duelMind`): it hunts where the other ship was last seen, fights it when it finds it, and
+// when it's losing, runs on its boost for the nearest big rock and lies low there until its shield is back.
+// Deterministic: its only dice are the tick and the seed.
 
 export interface BotStyle {
   /** 0 to 1: how well it aims and how quickly it answers. */
@@ -46,9 +47,9 @@ const WATCH = GATE.alarmR + 20;
 /** A bot's job this battle: the third place on each side minds its own gate, the rest go for the enemy's. */
 export const isDefender = (i: number): boolean => i % 4 === 2;
 
-export function botControls(st: DuelState, arena: DuelArena, i: number, style: BotStyle = { skill: 0.7 }): FlightControls {
+export function botControls(st: DuelState, arena: DuelArena, i: number, style: BotStyle = { skill: 0.7 }): DuelControls {
   const me = st.players[i];
-  const c = NONE();
+  const c: DuelControls = NONE();
   if (!me || !me.alive) return c;
   const duel = st.mode === 'duel';
   if (duel ? st.match?.phase !== 'fight' : st.won >= 0) return c;
@@ -83,9 +84,9 @@ export function botControls(st: DuelState, arena: DuelArena, i: number, style: B
     wantD = pref;
     if (foe.protect === 0) { shoot = { r: duelShip(foe.ship).r }; torpAt = true; }
   } else if (duel) {
-    // out of sight: where it was last seen (a ghost roll: the middle, where it will turn up)
-    const lost = st.players.find((q, j) => q && j !== i && q.team !== me.team && q.alive);
-    tx = lost && lost.ghost === 0 ? lost.lastX : 0; tz = lost && lost.ghost === 0 ? lost.lastZ : 0; wantD = 24;
+    // out of sight: hunt (where it was last seen, then a sweep of the field)
+    const at = hunt(st, arena, i);
+    tx = at.x; tz = at.z; wantD = 0;
     aimOff = bearing(s, tx, tz).off;
   } else if (defender) {
     // on watch by one of our pylons, facing the field
@@ -142,6 +143,23 @@ export function botControls(st: DuelState, arena: DuelArena, i: number, style: B
       }
     }
   }
+  // a Duel: losing, it runs for cover on its boost and lies low there; healthy and far off, it boosts to close
+  let boost = false;
+  if (duel) {
+    const other = st.players.find((q, j) => q && j !== i && q.team !== me.team && q.alive) ?? null;
+    if (other && losing(me, other, style, st, i)) {
+      const at = cover(arena, me, other);
+      tx = at.x; tz = at.z; wantD = 0;
+      aimOff = bearing(s, tx, tz).off;
+      // lie low only once out of its sight; seen, keep the rock between (the point slides round it as the other moves)
+      const there = dhypot(tx - s.x, tz - s.z) < 7;
+      hold = there && me.hidden > 2;
+      // still in its sight: burn for it (not when the rock is right there, or it overshoots)
+      if (me.hidden === 0 && !there && Math.abs(aimOff) < 0.5 && dhypot(tx - s.x, tz - s.z) > 30) boost = true;
+      // fire only when it's close and lined up anyway
+      if (!(foe && aimD < 40 && Math.abs(aimOff) < 0.15)) shoot = null;
+    } else if (me.boost > 0.6 && Math.abs(aimOff) < 0.35 && dhypot(tx - s.x, tz - s.z) > (foe ? 260 : 180)) boost = true;
+  }
   if (st.cell && dhypot(st.cell.x - s.x, st.cell.z - s.z) < 60 && foeD > 50 && !running) { tx = st.cell.x; tz = st.cell.z; wantD = 0; hold = false; aimOff = bearing(s, tx, tz).off; shoot = null; }
 
   // steer: at the target, round rock, back from the edge
@@ -166,6 +184,17 @@ export function botControls(st: DuelState, arena: DuelArena, i: number, style: B
   const dist = dhypot(tx - s.x, tz - s.z);
   const facing = Math.abs(aimOff) < 1.2;
   c.thrust = hold ? 0.12 : wantD === 0 ? 1 : !facing ? 0.7 : dist > wantD ? 1 : dist > wantD * 0.6 ? 0.45 : 0.15;
+  // a Duel's fight is passes, not circling: close in, go past firing, run on out (boosting) and come round again
+  if (duel && foe && !hold) {
+    c.thrust = Math.max(c.thrust, 0.75);
+    const behind = Math.abs(aimOff) > 1.1, near = dhypot(foe.s.x - s.x, foe.s.z - s.z);
+    // past it and close: straighten out and open the range for a few seconds (a window of the clock, per bot)
+    const extend = ((st.tick + i * 97) >> 7) % 2 === 0;
+    if (behind && near < 45 && extend && fenceAt(s.x, s.z, 60, fl, fw) < 1) {
+      c.turn = 0; c.thrust = 1;
+      if (me.boost > 0.5 && me.s.rollT < 0) boost = true;
+    }
+  }
 
   if (shoot) {
     const reach = stats.laserSpeed * stats.laserLife * 0.92;
@@ -199,5 +228,51 @@ export function botControls(st: DuelState, arena: DuelArena, i: number, style: B
   }
   if (!threat && foe && dist < 45 && Math.abs(bearing(foe.s, s.x, s.z).off) < 0.12) threat = dice(st.tick >> 3, i + 3) < 0.08 * style.skill;
   if (threat && s.rollCooldown === 0) { c.roll = true; c.rollDir = dice(st.tick, i) < 0.5 ? -1 : 1; }
+  if (boost) { c.boost = true; c.fire = false; c.thrust = 1; }
   return c;
+}
+
+// ── a Duel's mind: hunt, fight, run ─────────────────────────────────────────
+
+/** Hull and shield left, as a share of the whole. */
+const share = (p: DuelPlayer): number => { const d = duelShip(p.ship); return (p.hull + p.shield) / (d.hull + d.shield); };
+
+/** Losing: its shield mostly gone and less ship left than the other's. Some bots never run (a dice a round, more of
+ *  the skilled ones run); a runner lies low until its shield is back. */
+export function losing(me: DuelPlayer, other: DuelPlayer, style: BotStyle, st: DuelState, i: number): boolean {
+  if (dice(st.match?.round ?? 0, i + 31) > 0.3 + style.skill * 0.6) return false;
+  const d = duelShip(me.ship), mine = share(me);
+  if (me.hidden > 0) return me.shield < d.shield * 0.8 && mine < 0.9;
+  return me.shield < d.shield * 0.4 && mine < share(other) - 0.05;
+}
+
+/** Where to hide from the other ship: in the shadow of a big rock near it, on the side away from the other ship; once
+ *  out of its sight, on down the shadow, putting distance between them. */
+export function cover(arena: DuelArena, me: DuelPlayer, other: DuelPlayer): { x: number; z: number } {
+  const s = me.s, r0 = duelShip(me.ship).r;
+  let best = { x: s.x, z: s.z }, bs = Infinity;
+  for (const r of arena.rocks) {
+    if (r.r < DUEL_FIELD.boulderMin) continue;
+    const dm = dhypot(r.x - s.x, r.z - s.z);
+    if (dm > 320) continue;
+    const ox = r.x - other.s.x, oz = r.z - other.s.z, od = Math.max(1, dhypot(ox, oz));
+    // a rock between them is best; one the other side of the other ship is no good
+    const toward = ((r.x - s.x) * (other.s.x - s.x) + (r.z - s.z) * (other.s.z - s.z)) / Math.max(1, dm * dhypot(other.s.x - s.x, other.s.z - s.z));
+    const score = dm + (toward > 0.3 ? 400 : 0) + Math.max(0, 120 - od);
+    if (score < bs) { bs = score; const k = (r.r + r0 + (me.hidden > 0 ? 110 : 22)) / od; best = { x: r.x + ox * k, z: r.z + oz * k }; }
+  }
+  return best;
+}
+
+/** Where to look for a ship out of sight: where it was last seen, then after eight seconds a sweep from big rock to
+ *  big rock, a new one every eight seconds or so. */
+function hunt(st: DuelState, arena: DuelArena, i: number): { x: number; z: number } {
+  const me = st.players[i]!, other = st.players.find((q, j) => q && j !== i && q.team !== me.team && q.alive);
+  if (!other) return { x: 0, z: 0 };
+  if (other.ghost > 0) return { x: 0, z: 0 };
+  if (other.hidden < 8) return { x: other.lastX, z: other.lastZ };
+  const big = arena.rocks.filter((r) => r.r >= DUEL_FIELD.rockMax);
+  if (!big.length) return { x: 0, z: 0 };
+  const r = big[Math.floor(dice(st.tick >> 9, i + 17) * big.length)]!;
+  return { x: r.x * 0.9, z: r.z * 0.9 };
 }

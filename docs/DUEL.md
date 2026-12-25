@@ -47,7 +47,7 @@ goes in six steps: a big field, boost, losing them behind rock, the real game's 
   costs firing. Boost travels in the controls (bit 64 of the bits byte) and is held, so a rollback guess repeats it.
 - **3 Losing them** (`SIGHT`, world.ts `sight`): you see the other ship inside 300 with no rock across the line (a rock
   counts at 85% of its size, so you can peek past an edge), always inside 50, and as far as 700 for 2.5 s after it fires
-  or boosts. Unseen, it isn't drawn, can't be locked (torpedoes lose it) and the HUD shows a faint bracket where it was
+  (step 5: not when it boosts). Unseen, it isn't drawn, can't be locked (torpedoes lose it) and the HUD shows a faint bracket where it was
   last seen; your own line reads "Seen" or "Out of sight", with "Lost them" and "Spotted" when it changes. Both devices
   hold the whole state, so hiding is in the drawing only, not secret from a cheat. Bots hunt the last place seen.
   Pilot: one out of the other's sight 14% of the fight; bots still never run (step 5).
@@ -57,6 +57,13 @@ goes in six steps: a big field, boost, losing them behind rock, the real game's 
   a phone (the stick owns the bottom left). A steel-blue aim mark on the other ship's lead point while it is seen and
   near, and a red arc round your ship toward whoever just hit you. The phone Boost button wears the touch buttons' own
   glass and edge (main.css).
+- **5 A bot that flies** (bot.ts `losing`, `cover`, `hunt`): out of sight it goes where the other ship was last seen,
+  then sweeps big rock to big rock; seen, it fights in passes (closes, goes past firing, then runs straight out on its
+  boost half the time and comes round again) instead of circling at point-blank range; losing (shield under 40%, less
+  ship left), some bots run on their boost for the shadow of the nearest big rock, carry on down it once out of sight
+  and lie low until the shield is back. Tuning on the way: boosting no longer gives you away (it made every run
+  useless), sight 220 (close 40, a shot heard to 600), hits do half their damage (`MATCH.armour` 2: passes land fewer
+  hits). Pilot: rounds median 103 s, 2.8 runs a round and 24% of them break contact, one out of sight 15% of the fight.
 
 ## Step 11: the Duel (24 December 2026)
 

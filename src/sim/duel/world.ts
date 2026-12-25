@@ -76,7 +76,7 @@ export interface DuelPlayer {
   boosting: boolean;
   boostIdle: number;
   /** A Duel's sight: seconds this ship has been out of the other's sight (0 while seen), where it was last seen, and
-   *  seconds left of being heard (after firing or boosting) a long way off. */
+   *  seconds left of being heard (after firing) a long way off. */
   hidden: number;
   lastX: number;
   lastZ: number;
@@ -1096,7 +1096,6 @@ export class DuelWorld {
       return;
     }
     p.boostIdle = 0;
-    p.loud = SIGHT.loud;
     p.boost = Math.max(0, p.boost - dt / BOOST.drain);
     const top = topSpeed(hull), cap = top * BOOST.speed;
     p.s.vx += dcos(p.s.heading) * top * BOOST.push * dt;
