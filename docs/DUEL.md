@@ -35,6 +35,18 @@ nothing started until two people were in the same room and both had pressed Read
 | 14 | Cat and mouse: radar contacts, dust clouds, supply drops | Done |
 | 15 | Five battle maps, a new one each match, linked by jump gates | Done |
 
+## Step 16: smoother frames, less health (25 December 2026)
+
+The owner found bot matches laggy and fights too long. Timing a bot match showed the simulation and the bot cost under
+0.1 ms a step; the drawing was the cost. The 64 fence towers were 600 of the 930 draw calls a frame: each tower is the
+game's full Sentinel with its own meshes. The fence now builds one tower, bakes its plain detail level into one geometry
+a material and draws every tower as instances of those (`Fence` in `render/duel.ts`): 255 draw calls, and the cloud's
+software renderer went from 15 to 22 ms a frame to 4 to 5 ms (phone tier, no real phone measured). Gate War's fence
+gets the same. Dust clouds use fewer, wider puffs sharing one material, which a phone's fill rate pays for.
+
+Health: `MATCH.armour` 2.2 to 1, so a hit does what it does in Gate War. The pilot's median round went from 112 s to
+65 s, ended on time 12% to 1%; `DUEL_TAKES` refitted twice (ships 42 to 66%).
+
 ## Step 15: battle maps and jump gates (25 December 2026)
 
 The owner: every battle map a little different, jump gates linking two places, fun like a kart battle mode but with

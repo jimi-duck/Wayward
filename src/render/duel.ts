@@ -1,6 +1,7 @@
 import {
-  AdditiveBlending, CircleGeometry, Color, CylinderGeometry, type Material, MeshStandardMaterial, PlaneGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, RingGeometry, Scene, Sprite, SpriteMaterial, type Texture, Vector3, type WebGLRenderer,
+  AdditiveBlending, BufferAttribute, type BufferGeometry, CircleGeometry, Color, CylinderGeometry, type Material, MeshStandardMaterial, PlaneGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, RingGeometry, Scene, Sprite, SpriteMaterial, type Texture, Vector3, type WebGLRenderer,
 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ARENA, DUEL_FIELD, DUEL_SHIPS, GATE, duelMap, duelShip, SHIP_SLOTS, WARP, type DuelShip, type DuelShipId } from '../content/duel';
 import { spawnAlien, type Alien, type Faction, type Shot } from '../sim/enemies';
 import { Rng } from '../sim/rng';
@@ -69,18 +70,39 @@ function makeAlien(id: DuelShipId, seat: number, rng: Rng): Alien {
  *  the Sentinels walk in towards the middle and the beams shorten between them. */
 class Fence {
   readonly root = new Group();
-  readonly towers: Sentinel[] = [];
+  /** One tower, never in the scene: its materials animate every copy. */
+  private readonly proto: Sentinel;
+  /** The towers, one batch a material (its plain detail level baked into one geometry each), so 64 towers cost a dozen draws, not 600. */
+  private readonly batches: InstancedMesh[] = [];
   private readonly mat: MeshBasicMaterial;
   private readonly beams: InstancedMesh;
   private t = 0;
   private size = 1;
 
   constructor(private readonly rx: number, private readonly rz: number, private readonly count: number) {
-    for (let i = 0; i < count; i++) {
-      const s = sentinelAt('locked');
-      s.root.scale.setScalar(SENTINEL_SCALE);
-      this.towers.push(s);
-      this.root.add(s.root);
+    this.proto = sentinelAt('locked');
+    this.proto.setLevel(1, true);
+    this.proto.root.updateMatrixWorld(true);
+    const parts = new Map<Material, BufferGeometry[]>();
+    this.proto.root.traverseVisible((o) => {
+      const m = o as Mesh;
+      if (!m.isMesh || Array.isArray(m.material)) return;
+      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
+      if (!g.attributes.uv) g.setAttribute('uv', new BufferAttribute(new Float32Array((g.attributes.position as BufferAttribute).count * 2), 2));
+      if (!g.attributes.normal) g.computeVertexNormals();
+      g.applyMatrix4(m.matrixWorld);
+      const list = parts.get(m.material) ?? [];
+      list.push(g);
+      parts.set(m.material, list);
+    });
+    for (const [material, list] of parts) {
+      const geo = mergeGeometries(list);
+      if (!geo) continue;
+      const batch = new InstancedMesh(geo, material, count);
+      batch.frustumCulled = false;
+      this.batches.push(batch);
+      this.root.add(batch);
     }
     this.mat = new MeshBasicMaterial({ color: FENCE.clone(), blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false });
     this.beams = new InstancedMesh(new CylinderGeometry(0.09, 0.09, 1, 5, 1, true), this.mat, count * BEAMS.length);
@@ -98,13 +120,17 @@ class Fence {
   private place(k: number): void {
     this.size = k;
     const rx = this.rx * k, rz = this.rz * k, count = this.count;
-    this.towers.forEach((s, i) => {
+    const m = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0), dir = new Vector3(), mid = new Vector3(), sc = new Vector3();
+    for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2;
       // its scanner (where the beams leave from) at the ships' height, its face to the middle (the oval's normal)
-      s.root.position.set(Math.cos(a) * rx, -SENTINEL_LINK_Y * SENTINEL_SCALE, -Math.sin(a) * rz);
-      s.root.rotation.y = Math.atan2(Math.sin(a) / rz, Math.cos(a) / rx) - Math.PI / 2;
-    });
-    const m = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0), dir = new Vector3(), mid = new Vector3(), sc = new Vector3();
+      mid.set(Math.cos(a) * rx, -SENTINEL_LINK_Y * SENTINEL_SCALE, -Math.sin(a) * rz);
+      q.setFromAxisAngle(up, Math.atan2(Math.sin(a) / rz, Math.cos(a) / rx) - Math.PI / 2);
+      sc.setScalar(SENTINEL_SCALE);
+      m.compose(mid, q, sc);
+      for (const b of this.batches) b.setMatrixAt(i, m);
+    }
+    for (const b of this.batches) b.instanceMatrix.needsUpdate = true;
     let n = 0;
     for (let i = 0; i < count; i++) {
       const a0 = (i / count) * Math.PI * 2, a1 = ((i + 1) / count) * Math.PI * 2;
@@ -123,14 +149,11 @@ class Fence {
     this.beams.instanceMatrix.needsUpdate = true;
   }
 
-  update(dt: number, cam: Vector3): void {
+  update(dt: number): void {
     this.t += dt;
     // a slow hum in the beams, never a flicker
     this.mat.color.copy(FENCE).multiplyScalar(0.85 + 0.15 * Math.sin(this.t * 2.2));
-    for (const s of this.towers) {
-      s.detailFor(cam.distanceTo(s.root.position) / SENTINEL_SCALE);
-      s.update(dt);
-    }
+    this.proto.update(dt);
   }
 }
 
@@ -318,14 +341,15 @@ class DustView {
   readonly root = new Group();
   private readonly puffs: Array<{ s: Sprite; a: number; r: number; c: DuelCloud }> = [];
   constructor(tex: Texture, clouds: readonly DuelCloud[]) {
+    // few, wide puffs sharing one material: stacked see-through sprites are what a phone's fill rate pays for
+    const m = new SpriteMaterial({ map: tex, color: 0x5c6674, transparent: true, depthWrite: false, opacity: 0.5, fog: false });
     clouds.forEach((c, ci) => {
-      const n = Math.round(6 + c.r / 6);
+      const n = Math.round(3 + c.r / 12);
       for (let j = 0; j < n; j++) {
-        const m = new SpriteMaterial({ map: tex, color: 0x5c6674, transparent: true, depthWrite: false, opacity: 0.4, fog: false });
         const s = new Sprite(m);
         s.renderOrder = 1001; // after the sky dome
         const a = (j / n) * Math.PI * 2 + ci, r = j === 0 ? 0 : c.r * (0.35 + ((j * 37) % 10) / 20);
-        s.scale.setScalar(c.r * (j === 0 ? 2.2 : 1.3 + ((j * 13) % 5) / 10));
+        s.scale.setScalar(c.r * (j === 0 ? 2.2 : 1.5 + ((j * 13) % 5) / 10));
         this.puffs.push({ s, a, r, c });
         this.root.add(s);
       }
@@ -667,7 +691,7 @@ export class DuelView {
     this.rocks.update([], this.drawn, 1, dt, this.subject.x, this.subject.z);
     this.arsenal.update(this.sys, dt, cam.position);
     this.fence.shrink(st.match?.fence ?? 1);
-    this.fence.update(dt, cam.position);
+    this.fence.update(dt);
     const team = st.players[this.me]?.team ?? 0;
     this.gates.forEach((g, side) => g.update(dt, st.gates[side as 0 | 1], st.tick, alpha, side === team));
     this.env.update(cam, this.subject.x, this.subject.z, 0, 0, dt);
