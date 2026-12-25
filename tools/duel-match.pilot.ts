@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { it } from 'vitest';
-import { ARENA_BOT_SKILL, ARMIES, DUEL_SHIPS, duelShip, MATCH, pickCode, type DuelShipId } from '../src/content/duel';
+import { ARENA_BOT_SKILL, ARMIES, DUEL_MAPS, DUEL_SHIPS, duelShip, MATCH, pickCode, type DuelShipId } from '../src/content/duel';
 import { botControls, losing } from '../src/sim/duel/bot';
 import { DuelWorld, type DuelControls } from '../src/sim/duel/world';
 import { dhypot } from '../src/core/dmath';
@@ -23,6 +23,8 @@ it('flies every pairing of ships', { timeout: 3_600_000 }, () => {
   // runs: a ship starts boosting while behind (less ship left than the other); it broke contact if it was out of sight
   // for two seconds within ten
   let runs = 0, broke = 0, pings = 0, drops = 0, taken = 0;
+  // per battle map: rounds, their lengths, how many ran out of time, trips through a jump gate, which end won
+  const maps = DUEL_MAPS.map(() => ({ lens: [] as number[], time: 0, warps: 0, west: 0 }));
   const share = (p: { ship: DuelShipId; hull: number; shield: number }) => { const d = duelShip(p.ship); return (p.hull + p.shield) / (d.hull + d.shield); };
   const corner = [0, 0];
   // round wins and losses per ship, and per pairing (row's wins against the column)
@@ -62,9 +64,13 @@ it('flies every pairing of ships', { timeout: 3_600_000 }, () => {
         if (e.type === 'ping') pings++;
         if (e.type === 'cell') drops++;
         if (e.type === 'cellTaken') taken++;
+        if (e.type === 'warp') maps[m.map]!.warps++;
         if (e.type !== 'roundOver') continue;
         rounds.push(w.time - go);
         how[e.how]++;
+        maps[m.map]!.lens.push(w.time - go);
+        if (e.how === 'time') maps[m.map]!.time++;
+        if (e.corner === 0) maps[m.map]!.west++;
         if (e.corner < 0) continue;
         corner[e.corner]!++;
         const win = ships[e.corner]!, lose = ships[1 - e.corner]!;
@@ -91,6 +97,15 @@ it('flies every pairing of ships', { timeout: 3_600_000 }, () => {
   lines.push(`Ended by a kill ${pct(how.kill / Math.max(1, rounds.length))}, on time ${pct(how.time / Math.max(1, rounds.length))}, drawn ${pct(how.draw / Math.max(1, rounds.length))}. The fence closed in ${pct(closed / Math.max(1, rounds.length))} of rounds. The two were within laser reach (110) ${pct(near / Math.max(1, fought))} of the fighting time, and one was out of the other's sight ${pct(unseen / Math.max(1, fought))} of it. Runs (a bot turning to run: shield low, behind): ${runs}, ${(runs / Math.max(1, rounds.length)).toFixed(1)} a round; ${pct(broke / Math.max(1, runs))} broke contact (out of sight for 2 s within 10 s). Radar contacts ${(pings / Math.max(1, rounds.length)).toFixed(1)} a round; supply drops ${(drops / Math.max(1, rounds.length)).toFixed(1)} a round, ${pct(taken / Math.max(1, drops))} taken.`);
   lines.push(`**Matches**: ${matches.length} finished, ${unfinished} not within ${CAP / 60} minutes; mean ${Math.round(mean(matches))} s (picks and counts included).`);
   lines.push(`**Ends**: the west end took ${pct(corner[0]! / Math.max(1, corner[0]! + corner[1]!))} of the rounds won (the field is mirrored: near half is right).`, '');
+  lines.push('**Maps** (each match moves on to the next map)');
+  lines.push('');
+  lines.push('| Map | Rounds | Median length | On time | Gate trips a round | West end won |');
+  lines.push('|---|---|---|---|---|---|');
+  DUEL_MAPS.forEach((mp, k) => {
+    const r = maps[k]!, n = Math.max(1, r.lens.length), ls = [...r.lens].sort((x, y) => x - y);
+    lines.push(`| ${mp.name} | ${r.lens.length} | ${Math.round(ls[Math.floor(ls.length / 2)] ?? 0)} s | ${pct(r.time / n)} | ${(r.warps / n).toFixed(1)} | ${pct(r.west / n)} |`);
+  });
+  lines.push('');
   lines.push('**Ships** (rounds won of rounds decided, against every ship but itself)', '', '| Ship | Army | Rounds won | Best against | Worst against |', '|---|---|---|---|---|');
   const rows = DUEL_SHIPS.map((s) => {
     let won = 0, lost = 0, best = '', worst = '', bk = -1, wk = 2;

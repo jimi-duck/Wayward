@@ -1,13 +1,13 @@
 import {
   AdditiveBlending, CircleGeometry, Color, CylinderGeometry, type Material, MeshStandardMaterial, PlaneGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, RingGeometry, Scene, Sprite, SpriteMaterial, type Texture, Vector3, type WebGLRenderer,
 } from 'three';
-import { ARENA, DUEL_FIELD, DUEL_SHIPS, GATE, duelShip, SHIP_SLOTS, type DuelShip, type DuelShipId } from '../content/duel';
+import { ARENA, DUEL_FIELD, DUEL_SHIPS, GATE, duelMap, duelShip, SHIP_SLOTS, WARP, type DuelShip, type DuelShipId } from '../content/duel';
 import { spawnAlien, type Alien, type Faction, type Shot } from '../sim/enemies';
 import { Rng } from '../sim/rng';
 import { newShip, topSpeed, type ShipState } from '../sim/ship';
 import type { Systems } from '../sim/arsenal';
 import type { Bulwark } from '../sim/field';
-import { bladeAngle, duelBuild, gateFace, gateMineAt, gateX, pylonAt, SMOKE_R, turretAt, type DuelEvent, type DuelGate, type DuelCell, type DuelCloud, type DuelSmoke, type DuelWorld } from '../sim/duel/world';
+import { bladeAngle, duelBuild, gateFace, gateMineAt, gateX, pylonAt, SMOKE_R, turretAt, type DuelEvent, type DuelGate, type DuelArena, type DuelCell, type DuelCloud, type DuelSmoke, type DuelWarp, type DuelWorld } from '../sim/duel/world';
 import type { Bolt, Torpedo } from '../sim/weapons';
 import { ArsenalView } from './arsenal';
 import { buildLane, materials } from './breakout';
@@ -368,10 +368,42 @@ class DropView {
   }
 }
 
+/** One end of a Duel's jump gate pair: the game's ring, small, standing across its face, a turning skin in its throat
+ *  and a soft glow, so it reads from across the field. Flares when a ship goes through. */
+class WarpView {
+  readonly root = new Group();
+  private readonly skin: Mesh;
+  private readonly skinMat = new MeshBasicMaterial({ color: 0x5fd8e0, blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false, side: DoubleSide, opacity: 0.22 });
+  private flareT = 0;
+  constructor(private readonly w: DuelWarp) {
+    laneModel ??= buildLane();
+    const ring = laneModel.clone();
+    ring.scale.setScalar((WARP.throat * 1.12) / 17.2);
+    ring.rotation.z = -Math.PI / 2;
+    this.skin = new Mesh(new RingGeometry(0.4, WARP.throat * 1.02, 48, 2).rotateY(Math.PI / 2), this.skinMat);
+    this.skin.renderOrder = 2;
+    const glow = new Sprite(new SpriteMaterial({ map: glowTexture(), color: 0x5fd8e0, transparent: true, blending: AdditiveBlending, depthWrite: false, opacity: 0.35, fog: false }));
+    glow.scale.setScalar(WARP.throat * 3.2);
+    this.root.add(ring, this.skin, glow);
+    this.root.position.set(w.x, 0, w.z);
+    this.root.rotation.y = w.face;
+  }
+  at(x: number, z: number): boolean { return Math.abs(x - this.w.x) < 0.5 && Math.abs(z - this.w.z) < 0.5; }
+  flare(): void { this.flareT = 0.6; }
+  update(time: number, dt = 1 / 60): void {
+    this.flareT = Math.max(0, this.flareT - dt);
+    this.skin.rotation.x = time * 0.8;
+    this.skinMat.opacity = 0.2 + Math.sin(time * 2.2) * 0.05 + this.flareT * 1.2;
+  }
+}
+
 export class DuelView {
   private readonly smoke = new SmokeView(glowTexture());
   private readonly drop = new DropView(glowTexture());
   private dust!: DustView;
+  private warps: WarpView[] = [];
+  /** The field this view was built for: a Duel's next match on another map needs a new view. */
+  readonly arena: DuelArena;
   readonly scene = new Scene();
   private readonly env: Environment;
   private readonly rocks: RockView;
@@ -402,7 +434,10 @@ export class DuelView {
   constructor(private readonly renderer: WebGLRenderer, private readonly tier: QualityTier, private readonly world: DuelWorld, private readonly reduceMotion: boolean, readonly me: number) {
     this.env = new Environment(this.scene, renderer);
     this.env.setShadow(tier.shadow);
-    this.env.setSky(skyFor(world.arena.seed, null));
+    // a Duel's map has its own sky: its palette, its own clouds
+    const map = world.duel ? duelMap(world.arena.map ?? 0) : null;
+    this.env.setSky(map ? skyFor(world.arena.seed + (world.arena.map ?? 0) * 7919, map.palette) : skyFor(world.arena.seed, null));
+    this.arena = world.arena;
     this.rocks = new RockView(this.scene);
     this.fx = new Effects(this.scene, this.glow, renderer, tier.name === 'low' || tier.name === 'phone' ? 512 : 1024);
     this.fx.setLights(tier.name !== 'low');
@@ -414,7 +449,8 @@ export class DuelView {
     this.fence = new Fence(world.arena.long, world.arena.wide, world.duel ? DUEL_FIELD.sentinels : ARENA.sentinels);
     this.gates = world.duel ? [] : [new GateView(0), new GateView(1)];
     this.dust = new DustView(glowTexture(), world.arena.clouds ?? []);
-    this.scene.add(this.fence.root, ...this.gates.map((g) => g.root), this.smoke.root, this.dust.root, this.drop.root);
+    this.warps = (world.arena.warps ?? []).map((w) => new WarpView(w));
+    this.scene.add(this.fence.root, ...this.gates.map((g) => g.root), this.smoke.root, this.dust.root, this.drop.root, ...this.warps.map((w) => w.root));
     this.rng = new Rng(world.arena.seed);
     this.bulwarks = world.arena.rocks.map((r) => ({
       id: 50_000 + r.id, x: r.x, z: r.z, vx: 0, vz: 0, r: r.r, variant: r.id % 3,
@@ -520,7 +556,11 @@ export class DuelView {
         this.fx.light(gx, 2, 0, [1.2, 2.2, 3], 8, 0.5);
       } else if (e.type === 'fenceHit') this.fx.flash(e.x, 0, e.z, 2.4, [FENCE.r, FENCE.g, FENCE.b], 0.22);
       // a Duel's specials: a flash in the ship's colours, and a sign of what it did
-      else if (e.type === 'special') {
+      else if (e.type === 'warp') {
+        this.fx.ring(e.x, 0, e.z, WARP.throat * 1.4, [0.8, 2.2, 2.6], 0.5);
+        this.fx.flash(e.tx, 0.3, e.tz, 3, [0.8, 2.2, 2.6], 0.25);
+        this.warps.forEach((v) => { if (v.at(e.x, e.z) || v.at(e.tx, e.tz)) v.flare(); });
+      } else if (e.type === 'special') {
         const d = duelShip(st.players[e.p]?.ship ?? 'c_patrol'), tint = TINT[factionOf(d)];
         if (e.kind === 'dash') this.fx.burst(e.x, 0.3, e.z, 14, tint, 16);
         else if (e.kind === 'wall' || e.kind === 'mend') this.fx.ring(e.x, 0, e.z, d.r * 2.6, [0.8, 2.2, 2.6], 0.5);
@@ -590,6 +630,7 @@ export class DuelView {
     for (const w of st.match?.webs ?? []) shots.push({ id: 0, x: w.x, y: 0, z: w.z, vx: w.vx, vy: 0, vz: w.vz, life: w.life, r: 0.7, faction: 'thren', hp: 0, seek: 0, split: 0 });
     this.smoke.update(st.match?.smokes ?? [], this.time);
     this.dust.update(this.time);
+    for (const w of this.warps) w.update(this.time);
     this.drop.update(this.world.duel ? st.cell : null, this.time);
     // the gates' mines, armed ones only, drawn as any mine is (Gate War's: a Duel has no gates)
     if (!this.world.duel) st.gates.forEach((g, side) => g.mines.forEach((m, k) => {

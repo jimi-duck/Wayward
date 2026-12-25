@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DUEL_DROP, DUEL_FIELD, DUEL_SHIPS, DUST, duelShip, fenceAt, MATCH, RADAR, SIGHT, SPECIALS, pickCode, pickedShip, type DuelShipId } from '../src/content/duel';
+import { DUEL_DROP, DUEL_MAPS, DUEL_SHIPS, DUST, duelMap, WARP, duelShip, fenceAt, MATCH, RADAR, SIGHT, SPECIALS, pickCode, pickedShip, type DuelShipId } from '../src/content/duel';
 import { botControls } from '../src/sim/duel/bot';
 import { packControls, Rollback, unpackControls, type NetMsg } from '../src/sim/duel/rollback';
 import { DuelWorld, fenceOf, type DuelControls, type DuelEvent, type DuelPlayer } from '../src/sim/duel/world';
@@ -35,16 +35,17 @@ describe('the Duel', () => {
   it('lays its field out in mirror pairs, both ends alike', () => {
     for (const seed of [1, 2, 3, 99]) {
       const w = bots(seed), a = w.arena;
-      expect([a.long, a.wide]).toEqual([DUEL_FIELD.long, DUEL_FIELD.wide]);
-      expect(a.rocks.length).toBeGreaterThan(100);
+      const map = duelMap(a.map ?? 0);
+      expect([a.long, a.wide]).toEqual([map.long, map.wide]);
+      expect(a.rocks.length).toBeGreaterThan(40);
       expect(a.rocks.length % 2).toBe(0);
       for (const r of a.rocks) {
         // each rock has its twin through the middle, and none is near either end's start
         expect(a.rocks.some((q) => q.x === -r.x && q.z === -r.z && q.r === r.r)).toBe(true);
         for (const s of [a.spawns[0][0]!, a.spawns[1][0]!]) expect(Math.hypot(r.x - s.x, r.z - s.z)).toBeGreaterThan(r.r + 20);
       }
-      expect(a.spawns[0][0]).toMatchObject({ x: -DUEL_FIELD.spawnX, z: 0 });
-      expect(a.spawns[1][0]).toMatchObject({ x: DUEL_FIELD.spawnX, z: 0 });
+      expect(a.spawns[0][0]).toMatchObject({ x: -map.spawnX, z: 0 });
+      expect(a.spawns[1][0]).toMatchObject({ x: map.spawnX, z: 0 });
     }
   });
 
@@ -195,7 +196,8 @@ describe('the Duel', () => {
   });
 
   it('boosts past top speed on a tank that runs dry and fills again, with the guns cold while it burns', () => {
-    const w = pilots(14, 'g_striker', 'g_striker');
+    // Open Sky (seed 13): a clear run from the start
+    const w = pilots(13, 'g_striker', 'g_striker');
     run(w, 2, () => ({ ...IDLE, pick: pickCode('g_striker'), ready: true }));
     run(w, steps(MATCH.countFor) + 5, () => IDLE);
     run(w, steps(3), (_, i) => (i === 0 ? { ...IDLE, thrust: 1 } : IDLE));
@@ -357,7 +359,7 @@ describe('the Duel', () => {
   it('hides a ship in dust from all but a ship right alongside, and lays the dust in mirror pairs', () => {
     const w = pilots(23, 'g_striker', 'g_striker');
     const cl = w.arena.clouds!;
-    expect(cl.length).toBe(DUST.clouds.length * 2);
+    expect(cl.length).toBe(duelMap(w.arena.map ?? 0).clouds.length * 2);
     for (const c of cl) expect(cl.some((o) => o.x === -c.x && o.z === -c.z)).toBe(true);
     run(w, 2, () => ({ ...IDLE, pick: pickCode('g_striker'), ready: true }));
     run(w, steps(MATCH.countFor) + 5, () => IDLE);
@@ -373,7 +375,7 @@ describe('the Duel', () => {
     expect(a.hidden).toBe(0);
   });
 
-  it('drops supplies on the middle line during the fight, and taking them is loud', () => {
+  it('drops supplies on the map’s drop points during the fight, and taking them is loud', () => {
     const w = pilots(24, 'g_striker', 'g_striker');
     run(w, 2, () => ({ ...IDLE, pick: pickCode('g_striker'), ready: true }));
     run(w, steps(MATCH.countFor) + 5, () => IDLE);
@@ -382,13 +384,66 @@ describe('the Duel', () => {
     const drop = ev.find((e) => e.type === 'cell');
     expect(drop).toBeDefined();
     const cell = w.state.cell!;
-    expect(cell.x).toBe(0);
+    expect(w.arena.drops!.some(([x, z]) => x === cell.x && z === cell.z)).toBe(true);
     const p = w.state.players[0]!;
     p.s.x = cell.x; p.s.z = cell.z; p.s.vx = p.s.vz = 0;
     const got = run(w, 2, () => IDLE);
     expect(got.some((e) => e.type === 'cellTaken' && e.p === 0)).toBe(true);
     expect(w.state.cell).toBeNull();
     expect(p.loud).toBeGreaterThan(0);
+  });
+
+  it('plays each match on the next map, every map mirrored with its gates paired', () => {
+    for (let k = 0; k < DUEL_MAPS.length; k++) {
+      const w = bots(k);
+      expect(w.arena.map).toBe(k);
+      const ws = w.arena.warps!;
+      expect(ws.length).toBe(DUEL_MAPS[k]!.gates.length * 2);
+      for (const g of ws) {
+        expect(ws[g.to]!.to).toBe(ws.indexOf(g));
+        // each gate's twin is a gate facing the other way
+        expect(ws.some((o) => o.x === -g.x && o.z === -g.z && Math.abs(Math.cos(o.face) + Math.cos(g.face)) < 1e-9 && Math.abs(Math.sin(o.face) + Math.sin(g.face)) < 1e-9)).toBe(true);
+        // and no rock in its throat
+        expect(w.arena.rocks.every((r) => Math.hypot(r.x - g.x, r.z - g.z) > r.r + WARP.throat)).toBe(true);
+      }
+    }
+    // a whole match between bots, then the rematch: the next map
+    const w = bots(1);
+    run(w, steps(30), undefined, (x) => x.state.match!.phase === 'fight');
+    match(w).wins = [2, 0];
+    w.state.players[w.corners()[1]]!.alive = false;
+    run(w, steps(MATCH.endFor + 2), undefined, (x) => x.state.match!.phase === 'done');
+    expect(match(w).phase).toBe('done');
+    run(w, 3);
+    expect(match(w).map).toBe(2);
+    expect(w.arena.map).toBe(2);
+  });
+
+  it('takes a ship in through one gate’s face and out of the other’s, going the way it faces, at the same speed', () => {
+    const w = pilots(1, 'g_striker', 'g_striker');
+    run(w, 2, () => ({ ...IDLE, pick: pickCode('g_striker'), ready: true }));
+    run(w, steps(MATCH.countFor) + 5, () => IDLE);
+    const [g, o] = [w.arena.warps![0]!, w.arena.warps![w.arena.warps![0]!.to]!];
+    const p = w.state.players[0]!, nx = Math.cos(g.face), nz = -Math.sin(g.face);
+    // in front of the face, flying into it
+    p.s.x = g.x + nx * 1.5; p.s.z = g.z + nz * 1.5; p.s.vx = -nx * 30; p.s.vz = -nz * 30; p.s.heading = Math.atan2(nz, -nx);
+    const ev = run(w, 2, () => IDLE);
+    expect(ev.some((e) => e.type === 'warp' && e.p === 0)).toBe(true);
+    expect(Math.hypot(p.s.x - o.x, p.s.z - o.z)).toBeLessThan(WARP.out + 2);
+    const ox = Math.cos(o.face), oz = -Math.sin(o.face);
+    expect((p.s.vx * ox + p.s.vz * oz) / Math.hypot(p.s.vx, p.s.vz)).toBeGreaterThan(0.99);
+    expect(Math.hypot(p.s.vx, p.s.vz)).toBeGreaterThan(25);
+    expect(p.loud).toBeGreaterThan(0);
+    // not straight back through
+    expect(run(w, 20, () => IDLE).some((e) => e.type === 'warp')).toBe(false);
+  });
+
+  it('walls Twin Fields apart but for a narrow pass in the middle', () => {
+    const k = DUEL_MAPS.findIndex((m) => m.id === 'split');
+    const w = bots(k);
+    expect(w.arena.split).toBe(true);
+    for (let z = -260; z <= 260; z += 20) if (Math.abs(z) > 20) expect(w.clear(-40, z, 40, z)).toBe(false);
+    expect(w.clear(-40, 0, 40, 0)).toBe(true);
   });
 
   it('packs the pick and the lock into the controls', () => {
