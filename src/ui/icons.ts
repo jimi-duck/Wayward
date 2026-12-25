@@ -16,6 +16,8 @@ export function icon(id: string): SVGSVGElement {
 const ICON_ALIAS: Record<string, string> = {
   mk_guns: 'ph_emitters', mk_ordnance: 'tp_yield', mk_drive: 'mo_impulse', mk_defence: 'df_shield', mk_hull: 'df_armour', mk_rig: 'ut_tractor',
   tab_guns: 'tab_weapons', tab_drive: 'tab_engines', tab_rig: 'tab_utility',
+  // the rework's new mods borrow the nearest glyph until they have their own
+  gn_ditch: 'alert', hl_blowout: 'md_plate', hl_salvage: 'md_shop', rg_scrambler: 'md_jammer', rg_decoy: 'md_projector',
 };
 
 /** A module's own glyph (public/icons/node, cut by tools/cut-bay-icons.py): a mask, so it takes the colour around it. */

@@ -1,4 +1,5 @@
 import type { Stats } from '../sim/stats';
+import { DECOY, JAM, KILL_MEND } from '../sim/tuning';
 import { LEGACY_BY_ID } from './legacy-parts';
 import type { Branch, UpgradeDef } from './upgrades';
 
@@ -6,8 +7,8 @@ import type { Branch, UpgradeDef } from './upgrades';
 // Six systems, each a Mark ladder and two mod slots:
 //
 //   Guns      lasers            Mk I–V · slot A at Mk II · slot B at Mk IV
-//   Ordnance  torpedoes         (pick one of three mods in each slot;
-//   Drive     drive, handling    taking one closes the other two)
+//   Ordnance  torpedoes         (pick one of three or four mods in each slot;
+//   Drive     drive, handling    taking one closes the others)
 //   Defence   shields
 //   Hull      plates, the frame  + the Reactor, which raises the Load rating
 //   Rig       tractor, Cyrite
@@ -89,6 +90,8 @@ interface ModRow {
   /** Overrides of the legacy row. */
   name?: string;
   text?: string;
+  /** A mod new in the rework, with no legacy row: its own name, words and rule. */
+  own?: { name: string; branch: Branch; cat: UpgradeDef['cat']; tags: string[]; text: string; apply: (s: Stats) => void };
 }
 
 const MODS: ModRow[] = [
@@ -99,6 +102,7 @@ const MODS: ModRow[] = [
   { id: 'ph_array', sys: 'guns', slot: 'b', follow: [['ph_fire_control', 1]] },
   { id: 'ph_pierce', sys: 'guns', slot: 'b', also: [['ph_pierce', 1]], text: 'Each lance passes through two more targets.' },
   { id: 'ut_tactical', sys: 'guns', slot: 'b', also: [['ut_tactical', 2]], text: 'All your weapons hit about a fifth harder.' },
+  { id: 'gn_ditch', sys: 'guns', slot: 'b', own: { name: 'Last ditch', branch: 'laser', cat: 'weapons', tags: ['laser', 'damage', 'rate'], text: 'On your last plate, every weapon hits 40% harder and your lasers fire a third faster.', apply: (s) => { s.lastDitch = true; } } },
   // ordnance
   { id: 'tp_heavy', sys: 'ordnance', slot: 'a', follow: [['tp_cluster', 1]] },
   { id: 'tp_swarm', sys: 'ordnance', slot: 'a', follow: [['tp_swarm_volley', 1]] },
@@ -126,20 +130,24 @@ const MODS: ModRow[] = [
   { id: 'mo_deflector', sys: 'hull', slot: 'a' },
   { id: 'cl_ram', sys: 'hull', slot: 'a', also: [['cl_ram', 1]], follow: [['cl_ram', 1]], text: 'Ramming hits hard, and a ram that destroys its target costs no hull.' },
   { id: 'cl_shock', sys: 'hull', slot: 'a' },
+  { id: 'hl_blowout', sys: 'hull', slot: 'a', own: { name: 'Blowout panels', branch: 'close', cat: 'defence', tags: ['defence', 'armour', 'control'], text: 'Losing a plate blows the panel out: hulls close by are thrown back, take a hit and lose their aim for a few seconds.', apply: (s) => { s.blowout = true; } } },
   // the Arcade's own: repair drones (the Story patches plates with supplies)
   { id: 'df_repair', sys: 'hull', slot: 'a', also: [['df_repair', 2]], text: 'Self-repair starts sooner, works faster, and mends a second plate in a quiet spell.' },
   { id: 'mo_bow', sys: 'hull', slot: 'b', also: [['mo_deflector', 1]], text: 'Rock near you drifts away, and rock shoved aside at speed cracks and gives up its Cyrite.' },
   { id: 'cl_juggernaut', sys: 'hull', slot: 'b' },
   { id: 'df_control', sys: 'hull', slot: 'b' },
+  { id: 'hl_salvage', sys: 'hull', slot: 'b', own: { name: 'Salvage frame', branch: 'close', cat: 'defence', tags: ['defence', 'armour', 'repair'], text: 'Every sixth hull you destroy mends a plate from its wreck.', apply: (s) => { s.killMend = KILL_MEND; } } },
   // rig
   { id: 'ut_prospector', sys: 'rig', slot: 'a' },
   { id: 'ut_salvager', sys: 'rig', slot: 'a' },
   { id: 'ut_scanner', sys: 'rig', slot: 'a' },
+  { id: 'rg_scrambler', sys: 'rig', slot: 'a', own: { name: 'Scrambler', branch: 'utility', cat: 'ship', tags: ['utility', 'defence', 'control'], text: 'Enemy guns close to you fire wide, and their seeking shots lose you.', apply: (s) => { s.jam = JAM.reach; } } },
   // the Arcade's own: quiet running
   { id: 'ut_quiet', sys: 'rig', slot: 'a', also: [['ut_quiet', 1]], text: 'Enemies notice you much later, and the quiet between fights lasts longer.' },
   { id: 'rx_flux', sys: 'rig', slot: 'b', also: [['rx_flux', 2]], text: 'The faster you fly, the faster your laser bank refills, a lot faster.' },
   { id: 'rx_surge', sys: 'rig', slot: 'b' },
   { id: 'rx_flush', sys: 'rig', slot: 'b' },
+  { id: 'rg_decoy', sys: 'rig', slot: 'b', own: { name: 'Decoy drone', branch: 'utility', cat: 'ship', tags: ['utility', 'evasion', 'control'], text: 'Every roll leaves a decoy behind for three seconds, and the guns near it fire at the decoy.', apply: (s) => { s.rollDecoy = DECOY.life; } } },
 ];
 
 /** The slot group a mod closes: one mod per slot. */
@@ -150,6 +158,13 @@ const markRows: UpgradeDef[] = MARKS.map((m) => ({
 }));
 
 const modRows: UpgradeDef[] = MODS.map((m) => {
+  if (m.own) {
+    const o = m.own;
+    return {
+      id: m.id, name: o.name, branch: o.branch, cat: o.cat, kind: 'spec', max: 1, tags: o.tags,
+      group: slotGroup(m.sys, m.slot), requires: [{ id: markId(m.sys), lv: SLOT_AT[m.slot] }], text: o.text, apply: o.apply,
+    } satisfies UpgradeDef;
+  }
   const base = L(m.id);
   const extra = m.also ?? [];
   return {

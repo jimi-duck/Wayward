@@ -195,3 +195,13 @@ export const DEFLECT = { reach: 8, push: 10, drift: 5 } as const;
 export const WELL = { life: 2.4, reach: 2.2, pull: 26 } as const;
 /** Chain lances: how far a lance looks for the next hull, and how much of its damage it keeps. */
 export const CHAIN = { reach: 24, keep: 0.75 } as const;
+/** Blowout panels: how far the blast reaches, its damage, the shove (units a second) and how long the hulls it hits lose their aim. */
+export const BLOWOUT = { reach: 16, damage: 8, push: 22, blind: 3 } as const;
+/** Salvage frame: kills to mend one plate. */
+export const KILL_MEND = 6;
+/** Scrambler: its reach, and how far a jammed shot is thrown off its line (radians either way). */
+export const JAM = { reach: 32, spread: 0.4 } as const;
+/** Decoy drone: how long a roll's decoy lasts, and how far from it a hull will take it for the ship. */
+export const DECOY = { life: 3, reach: 45 } as const;
+/** Last ditch: on the last plate, every weapon's damage and the laser's rate of fire. */
+export const LAST_DITCH = { damage: 1.4, rate: 1.33 } as const;

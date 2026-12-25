@@ -188,6 +188,18 @@ export interface Stats {
   /** Singularity warhead: a torpedo blast leaves a well that drags hulls and rock together. */
   torpWell: boolean;
 
+  // mods that change play (the upgrades rework, step 4; numbers in sim/tuning.ts)
+  /** Blowout panels: a lost plate throws back and blinds the hulls close by. */
+  blowout: boolean;
+  /** Salvage frame: every this many kills mend a plate; 0 for off. */
+  killMend: number;
+  /** Scrambler: enemy fire from inside this reach goes wide and loses its lock; 0 for off. */
+  jam: number;
+  /** Decoy drone: seconds a roll's decoy draws enemy fire; 0 for off. */
+  rollDecoy: number;
+  /** Last ditch: on the last plate, harder hits and faster lasers. */
+  lastDitch: boolean;
+
   // encounter control (sim/pacing.ts)
   /** Multiplier on how far off patrols and watchers notice you: lower is quieter. */
   notice: number;
@@ -225,6 +237,7 @@ export const BASE: Readonly<Stats> = Object.freeze({
   crystalChance: 1, repairChance: 1, powerTime: 1, boostRate: 1, eliteLoot: 1,
   disruptor: 0, rollCloak: 0, snare: 0,
   flux: 0, rollFlush: 0, surge: 0, deflect: 0, bowWave: 0, flakEvery: 0, flakRange: 14, laserChain: 0, torpWell: false,
+  blowout: false, killMend: 0, jam: 0, rollDecoy: 0, lastDitch: false,
   notice: 1, lull: 1,
 });
 
