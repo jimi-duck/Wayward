@@ -22,7 +22,7 @@ import { DuelWorld, type DuelControls, type DuelEvent, type DuelState } from './
 export function packControls(c: DuelControls): number {
   const turn = Math.round(Math.max(-1, Math.min(1, c.turn)) * 127) + 127;
   const thrust = Math.round(Math.max(0, Math.min(1, c.thrust)) * 255);
-  const bits = (c.roll ? 1 : 0) | (c.brk ? 2 : 0) | (c.fire ? 4 : 0) | (c.torpedo ? 8 : 0) | ((c.rollDir + 1) << 4);
+  const bits = (c.roll ? 1 : 0) | (c.brk ? 2 : 0) | (c.fire ? 4 : 0) | (c.torpedo ? 8 : 0) | ((c.rollDir + 1) << 4) | (c.boost ? 64 : 0);
   const pick = Math.max(0, Math.min(15, Math.round(c.pick ?? 0)));
   return turn | (thrust << 8) | (bits << 16) | (pick << 24) | (c.ready ? 1 << 28 : 0);
 }
@@ -33,7 +33,7 @@ export function unpackControls(n: number): DuelControls {
     turn: ((n & 0xff) - 127) / 127,
     thrust: ((n >>> 8) & 0xff) / 255,
     roll: (bits & 1) !== 0, brk: (bits & 2) !== 0, fire: (bits & 4) !== 0, torpedo: (bits & 8) !== 0,
-    rollDir: ((((bits >>> 4) & 3) - 1) as -1 | 0 | 1),
+    rollDir: ((((bits >>> 4) & 3) - 1) as -1 | 0 | 1), boost: (bits & 64) !== 0,
     pick: (n >>> 24) & 15, ready: ((n >>> 28) & 1) !== 0,
   };
 }

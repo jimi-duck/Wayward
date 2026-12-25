@@ -135,7 +135,10 @@ export function startDuel(root: HTMLElement): void {
   const hullM = h('div', 'du-meter hull'), shieldM = h('div', 'du-meter shield');
   hullM.append(h('i')); shieldM.append(h('i'));
   const rackL = h('span', 'du-ml'), rackEl = h('span', 'du-rack');
-  bars.append(h('span', 'du-ml', t('Shield')), shieldM, h('span', 'du-ml', t('Hull')), hullM, rackL, rackEl);
+  // a Duel's boost tank, under the bars
+  const boostL = h('span', 'du-ml', t('Boost')), boostM = h('div', 'du-meter boost');
+  boostM.append(h('i'));
+  bars.append(h('span', 'du-ml', t('Shield')), shieldM, h('span', 'du-ml', t('Hull')), hullM, rackL, rackEl, boostL, boostM);
   const nextLine = h('span', 'du-next');
   score.append(nextLine);
   const side = h('div', 'du-side');
@@ -440,7 +443,9 @@ export function startDuel(root: HTMLElement): void {
     else if (ph === 'done') drawMatch();
     if (ph === 'count') {
       note1.textContent = String(Math.max(1, Math.ceil(m.t)));
-      note2.textContent = t('Round {n}', { n: m.round });
+      note2.textContent = m.round === 1 && m.series[0] + m.series[1] === 0
+        ? (touch ? t('Round {n} · hold Boost to get away', { n: m.round }) : t('Round {n} · hold E to boost', { n: m.round }))
+        : t('Round {n}', { n: m.round });
       note.className = 'du-note on teal';
       noteT = Math.max(noteT, 0.2);
     }
@@ -843,6 +848,12 @@ export function startDuel(root: HTMLElement): void {
     }
     (hullM.firstElementChild as HTMLElement).style.transform = `scaleX(${mine.hull / d.hull})`;
     (shieldM.firstElementChild as HTMLElement).style.transform = `scaleX(${mine.shield / d.shield})`;
+    boostL.hidden = boostM.hidden = !st.match;
+    if (st.match) {
+      (boostM.firstElementChild as HTMLElement).style.transform = `scaleX(${mine.boost})`;
+      boostM.classList.toggle('on', mine.boosting);
+      boostB.classList.toggle('on', mine.boosting);
+    }
     // the second button's rack: torpedoes racked (the next one filling as it reloads), or mines left to lay
     const mines = d.second === 'mine';
     const cap = mines ? stats.mineMax : stats.torpRack;
@@ -930,6 +941,20 @@ export function startDuel(root: HTMLElement): void {
   );
   el('pause-b').addEventListener('click', () => { if (screen === 'fight') openFightMenu(!menuOpen); });
   const bots = params.has('bots');
+  // a Duel's boost: E held, or the phone's boost button (added to the game's touch controls, shown only in a Duel)
+  let boostKey = false, boostTouch = false;
+  window.addEventListener('keydown', (e) => { if (e.code === 'KeyE') boostKey = true; });
+  window.addEventListener('keyup', (e) => { if (e.code === 'KeyE') boostKey = false; });
+  window.addEventListener('blur', () => { boostKey = false; boostTouch = false; });
+  const boostB = document.createElement('button');
+  boostB.type = 'button'; boostB.id = 'boost'; boostB.tabIndex = -1; boostB.setAttribute('aria-label', t('Boost'));
+  boostB.append(h('b', '', t('Boost')));
+  el('touch').append(boostB);
+  // its own finger: kept from the touch layer (which would take it for the stick or a roll), let go wherever it lifts
+  let boostId = -1;
+  boostB.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); boostId = e.pointerId; boostTouch = true; });
+  for (const ev of ['pointerup', 'pointercancel'] as const) window.addEventListener(ev, (e) => { if (e.pointerId === boostId) { boostId = -1; boostTouch = false; } });
+  el('touch').addEventListener('touchend', (e) => { if (e.touches.length === 0) boostTouch = false; });
   // dev only: draw nothing, so several tabs can share one software-rendered machine in the online tests
   const blind = import.meta.env.DEV && params.has('blind');
   let waited = 0;
@@ -943,7 +968,8 @@ export function startDuel(root: HTMLElement): void {
     if (m?.phase === 'done') return { ...IDLE, ready: wantAgain || bots };
     if (m?.phase === 'count') return IDLE;
     if (bots) return botControls(w.state, w.arena, me, { skill: 0.55 });
-    return menuOpen ? IDLE : flightControls(input.sample());
+    if (menuOpen) return IDLE;
+    return m ? { ...flightControls(input.sample()), boost: boostKey || boostTouch } : flightControls(input.sample());
   }
   const loop = new FixedStepLoop({
     step: () => {
