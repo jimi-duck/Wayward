@@ -26,6 +26,26 @@ export type Second = 'torpedo' | 'mine';
  *  hull heals once its shield is full). */
 export type TraitId = 'flush' | 'lock' | 'bulwark' | 'dash' | 'salvo' | 'mines' | 'ghost' | 'plasma' | 'regrow';
 
+/** A Duel's special (owner, 25 December 2026: "every ship should have its own unique special ability"; the roll and
+ *  the quick turn are gone from a Duel). One button (the old roll key), then a cooldown. The rules live in
+ *  sim/duel/world.ts `special`. */
+export type SpecialId = 'rapid' | 'scan' | 'wall' | 'dash' | 'salvo' | 'minefield' | 'cloak' | 'smoke' | 'heavy' | 'mend' | 'web' | 'ram';
+
+export const SPECIALS: Record<SpecialId, { name: string; line: string; cooldown: number; lasts: number }> = {
+  rapid: { name: 'Rapid fire', line: 'Guns fire twice as fast for 4 seconds', cooldown: 14, lasts: 4 },
+  scan: { name: 'Scan', line: 'Shows where they are for 6 seconds, through rock and cloak', cooldown: 16, lasts: 6 },
+  wall: { name: 'Shield wall', line: 'Nothing gets through the front for 4 seconds', cooldown: 14, lasts: 4 },
+  dash: { name: 'Dash', line: 'Jumps forward in an instant', cooldown: 7, lasts: 0.3 },
+  salvo: { name: 'Full salvo', line: 'Every torpedo in the rack at once', cooldown: 16, lasts: 0 },
+  minefield: { name: 'Minefield', line: 'A ring of mines round the ship', cooldown: 18, lasts: 0 },
+  cloak: { name: 'Cloak', line: 'Gone from sight for 6 seconds, even close up; firing ends it', cooldown: 16, lasts: 6 },
+  smoke: { name: 'Smoke', line: 'A cloud nobody can see into or through, for 10 seconds', cooldown: 16, lasts: 10 },
+  heavy: { name: 'Plasma lance', line: 'One huge seeking bolt', cooldown: 12, lasts: 0 },
+  mend: { name: 'Mend', line: 'Heals a third of the hull and fills the shield', cooldown: 22, lasts: 0 },
+  web: { name: 'Web', line: 'A net: whatever it hits crawls for 4 seconds and can’t boost', cooldown: 12, lasts: 4 },
+  ram: { name: 'Ram', line: 'Charges at double speed; whatever it hits takes a beating', cooldown: 14, lasts: 1.4 },
+};
+
 export interface DuelShip {
   id: DuelShipId;
   army: ArmyId;
@@ -44,6 +64,8 @@ export interface DuelShip {
   shield: number;
   second: Second;
   trait: TraitId;
+  /** A Duel's special. */
+  special: SpecialId;
   /** Changes from the stock Wayward's stat block (sim/stats.ts BASE). */
   stats: Partial<Stats>;
   /** Picker bars, 1 to 5: speed, handling, armour, firepower. Shown, never used by the rules. */
@@ -66,77 +88,77 @@ export const DUEL_SHIPS: readonly DuelShip[] = [
   // ── Custody: the Company's lawmen. Armour and steady guns; slow to start, hard to stop.
   {
     id: 'c_patrol', army: 'custody', tier: 0, name: 'Patrol fighter', kind: 'scout', line: 'Twin lances and a two-torpedo rack. Steady.',
-    r: 1.5, hull: 27, shield: 6, second: 'torpedo', trait: 'flush',
-    stats: { topSpeed: 1.05, accel: 1.05, turn: 1.08, laserLances: 2, laserSpread: 0.05, laserCooldown: 0.3, laserDamage: 0.9, torpedoes: true, torpRack: 2, torpReload: 4.5 },
+    r: 1.5, hull: 27, shield: 6, second: 'torpedo', trait: 'flush', special: 'rapid',
+    stats: { topSpeed: 1.05, accel: 1.05, turn: 1.08, laserLances: 2, laserSpread: 0.05, laserCooldown: 0.3, laserDamage: 0.9, torpedoes: true, torpRack: 2, torpReload: 4.5, grip: 0.12 },
     bars: { speed: 3, handling: 3, armour: 2, firepower: 2 },
   },
   {
     id: 'c_enforcer', army: 'custody', tier: 1, name: 'Enforcer', kind: 'raptor', line: 'Heavier guns and a three-torpedo rack that locks from far off.',
-    r: 1.8, hull: 35, shield: 7, second: 'torpedo', trait: 'lock',
-    stats: { topSpeed: 1.0, accel: 1.0, turn: 0.95, laserDamage: 1.4, laserCooldown: 0.24, torpedoes: true, torpRack: 3, torpReload: 4, torpSeek: 140 },
+    r: 1.8, hull: 35, shield: 7, second: 'torpedo', trait: 'lock', special: 'scan',
+    stats: { topSpeed: 1.0, accel: 1.0, turn: 0.95, laserDamage: 1.4, laserCooldown: 0.24, torpedoes: true, torpRack: 3, torpReload: 4, torpSeek: 140, grip: 0.12 },
     bars: { speed: 3, handling: 2, armour: 3, firepower: 4 },
   },
   {
     id: 'c_cruiser', army: 'custody', tier: 2, name: 'Heavy cruiser', kind: 'lancer', line: 'Slow and armoured. Three lances fan out with every shot.',
-    r: 2.6, hull: 50, shield: 12, second: 'torpedo', trait: 'bulwark',
-    stats: { topSpeed: 0.76, accel: 0.7, turn: 0.66, laserLances: 3, laserSpread: 0.085, laserCooldown: 0.4, laserDamage: 1.55, bankShot: 12, torpedoes: true, torpRack: 2, torpReload: 5 },
+    r: 2.6, hull: 50, shield: 12, second: 'torpedo', trait: 'bulwark', special: 'wall',
+    stats: { topSpeed: 0.76, accel: 0.7, turn: 0.66, laserLances: 3, laserSpread: 0.085, laserCooldown: 0.4, laserDamage: 1.55, bankShot: 12, torpedoes: true, torpRack: 2, torpReload: 5, grip: 0.12 },
     bars: { speed: 1, handling: 1, armour: 5, firepower: 5 },
   },
   // ── The Gutter: raiders. Fast, light, and fond of torpedoes.
   {
     id: 'g_interceptor', army: 'gutter', tier: 0, name: 'Interceptor', kind: 'scout', line: 'Fastest on the field. Quick light guns, thin skin.',
-    r: 1.5, hull: 27, shield: 5, second: 'torpedo', trait: 'dash',
-    stats: { topSpeed: 1.3, accel: 1.45, turn: 1.4, laserCooldown: 0.15, laserDamage: 1.05, rollCooldown: 0.5, rollKick: 0.8, torpedoes: true, torpRack: 1, torpReload: 5 },
+    r: 1.5, hull: 27, shield: 5, second: 'torpedo', trait: 'dash', special: 'dash',
+    stats: { topSpeed: 1.3, accel: 1.45, turn: 1.4, laserCooldown: 0.15, laserDamage: 1.05, rollCooldown: 0.5, rollKick: 0.8, torpedoes: true, torpRack: 1, torpReload: 5, grip: 0.07 },
     bars: { speed: 5, handling: 5, armour: 1, firepower: 2 },
   },
   {
     id: 'g_striker', army: 'gutter', tier: 1, name: 'Strike fighter', kind: 'raptor', line: 'Fires torpedoes in pairs. Lives on the second button.',
-    r: 1.7, hull: 31, shield: 6, second: 'torpedo', trait: 'salvo',
-    stats: { topSpeed: 1.18, accel: 1.2, turn: 1.1, laserDamage: 1.05, torpedoes: true, torpRack: 4, torpSalvo: 2, torpReload: 3.8, torpTurn: 4.2 },
+    r: 1.7, hull: 31, shield: 6, second: 'torpedo', trait: 'salvo', special: 'salvo',
+    stats: { topSpeed: 1.18, accel: 1.2, turn: 1.1, laserDamage: 1.05, torpedoes: true, torpRack: 4, torpSalvo: 2, torpReload: 3.8, torpTurn: 4.2, grip: 0.07 },
     bars: { speed: 4, handling: 4, armour: 2, firepower: 4 },
   },
   {
     id: 'g_hunter', army: 'gutter', tier: 2, name: 'Hunter', kind: 'stalker', line: 'Hard-hitting guns and a mine rack. Lead them into a chase.',
-    r: 1.7, hull: 38, shield: 8, second: 'mine', trait: 'mines',
-    stats: { topSpeed: 1.22, accel: 1.3, turn: 1.2, laserDamage: 1.5, laserCooldown: 0.2, rollCooldown: 0.7, mines: true, mineMax: 5, mineDamage: 9, mineBlast: 7, mineTrigger: 4.6, mineLife: 22 },
+    r: 1.7, hull: 38, shield: 8, second: 'mine', trait: 'mines', special: 'minefield',
+    stats: { topSpeed: 1.22, accel: 1.3, turn: 1.2, laserDamage: 1.5, laserCooldown: 0.2, rollCooldown: 0.7, mines: true, mineMax: 5, mineDamage: 9, mineBlast: 7, mineTrigger: 4.6, mineLife: 22, grip: 0.07 },
     bars: { speed: 4, handling: 4, armour: 3, firepower: 5 },
   },
   // ── The Office: quiet hunters. They strike from where you aren't looking.
   {
     id: 'o_ambush', army: 'office', tier: 0, name: 'Ambush fighter', kind: 'scout', line: 'Rolls out of sight. Strike, roll, strike again.',
-    r: 1.5, hull: 26, shield: 6, second: 'torpedo', trait: 'ghost',
-    stats: { topSpeed: 1.2, accel: 1.25, turn: 1.25, laserDamage: 1.25, laserCooldown: 0.22, rollCooldown: 0.8, torpedoes: true, torpRack: 2, torpReload: 5 },
+    r: 1.5, hull: 26, shield: 6, second: 'torpedo', trait: 'ghost', special: 'cloak',
+    stats: { topSpeed: 1.2, accel: 1.25, turn: 1.25, laserDamage: 1.25, laserCooldown: 0.22, rollCooldown: 0.8, torpedoes: true, torpRack: 2, torpReload: 5, grip: 0.05, drift: true },
     bars: { speed: 4, handling: 4, armour: 1, firepower: 3 },
   },
   {
     id: 'o_shade', army: 'office', tier: 1, name: 'Shade', kind: 'stalker', line: 'Ghost roll and mines: vanish, and leave something behind.',
-    r: 1.6, hull: 34, shield: 6, second: 'mine', trait: 'ghost',
-    stats: { topSpeed: 1.15, accel: 1.2, turn: 1.15, laserDamage: 1.25, laserCooldown: 0.22, rollCooldown: 0.8, mines: true, mineMax: 4, mineDamage: 8, mineBlast: 6.5, mineTrigger: 4.2, mineLife: 20 },
+    r: 1.6, hull: 34, shield: 6, second: 'mine', trait: 'ghost', special: 'smoke',
+    stats: { topSpeed: 1.15, accel: 1.2, turn: 1.15, laserDamage: 1.25, laserCooldown: 0.22, rollCooldown: 0.8, mines: true, mineMax: 4, mineDamage: 8, mineBlast: 6.5, mineTrigger: 4.2, mineLife: 20, grip: 0.05, drift: true },
     bars: { speed: 4, handling: 4, armour: 2, firepower: 3 },
   },
   {
     id: 'o_plasma', army: 'office', tier: 2, name: 'Plasma cruiser', kind: 'warbird', line: 'Slow plasma bolts that bend onto their target and hit hard.',
-    r: 2.3, hull: 44, shield: 9, second: 'torpedo', trait: 'plasma',
-    stats: { topSpeed: 0.86, accel: 0.85, turn: 0.8, laserHoming: 2.6, laserDamage: 2.7, laserCooldown: 0.48, laserSpeed: 70, laserLife: 2, bankShot: 14, torpedoes: true, torpRack: 2, torpReload: 5 },
+    r: 2.3, hull: 44, shield: 9, second: 'torpedo', trait: 'plasma', special: 'heavy',
+    stats: { topSpeed: 0.86, accel: 0.85, turn: 0.8, laserHoming: 2.6, laserDamage: 2.7, laserCooldown: 0.48, laserSpeed: 70, laserLife: 2, bankShot: 14, torpedoes: true, torpRack: 2, torpReload: 5, grip: 0.05, drift: true },
     bars: { speed: 2, handling: 2, armour: 4, firepower: 5 },
   },
   // ── The Thren: not people. Grown ships, drawn to moving Cyrite; they heal, and they swarm.
   {
     id: 't_mote', army: 'thren', tier: 0, name: 'Mote', kind: 'scout', line: 'A small grown fighter. Quick, light, and it heals between fights.',
-    r: 1.5, hull: 27, shield: 5, second: 'torpedo', trait: 'regrow',
-    stats: { topSpeed: 1.14, accel: 1.15, turn: 1.15, laserLances: 2, laserSpread: 0.04, laserCooldown: 0.24, laserDamage: 0.9, torpedoes: true, torpRack: 1, torpReload: 5 },
+    r: 1.5, hull: 27, shield: 5, second: 'torpedo', trait: 'regrow', special: 'mend',
+    stats: { topSpeed: 1.14, accel: 1.15, turn: 1.15, laserLances: 2, laserSpread: 0.04, laserCooldown: 0.24, laserDamage: 0.9, torpedoes: true, torpRack: 1, torpReload: 5, grip: 0.02, drift: true },
     bars: { speed: 4, handling: 4, armour: 2, firepower: 2 },
   },
   {
     id: 't_weaver', army: 'thren', tier: 1, name: 'Web layer', kind: 'weaver', line: 'Spins pods astern that burst when a ship comes close.',
-    r: 1.6, hull: 35, shield: 6, second: 'mine', trait: 'mines',
-    stats: { topSpeed: 1.1, accel: 1.15, turn: 1.1, laserDamage: 1.2, laserCooldown: 0.24, mines: true, mineMax: 5, mineDamage: 8, mineBlast: 7.5, mineTrigger: 4.8, mineLife: 22 },
+    r: 1.6, hull: 35, shield: 6, second: 'mine', trait: 'mines', special: 'web',
+    stats: { topSpeed: 1.1, accel: 1.15, turn: 1.1, laserDamage: 1.2, laserCooldown: 0.24, mines: true, mineMax: 5, mineDamage: 8, mineBlast: 7.5, mineTrigger: 4.8, mineLife: 22, grip: 0.02, drift: true },
     bars: { speed: 4, handling: 3, armour: 2, firepower: 3 },
   },
   {
     id: 't_lancer', army: 'thren', tier: 2, name: 'Spine lancer', kind: 'lancer', line: 'A long grown hull. One slow, heavy spine that flies far, and a hull that heals.',
-    r: 2.4, hull: 46, shield: 9, second: 'torpedo', trait: 'regrow',
-    stats: { topSpeed: 0.9, accel: 0.85, turn: 0.82, laserDamage: 2.5, laserCooldown: 0.46, laserSpeed: 140, laserLife: 1.6, bankShot: 12, torpedoes: true, torpRack: 2, torpReload: 5 },
+    r: 2.4, hull: 46, shield: 9, second: 'torpedo', trait: 'regrow', special: 'ram',
+    stats: { topSpeed: 0.9, accel: 0.85, turn: 0.82, laserDamage: 2.5, laserCooldown: 0.46, laserSpeed: 140, laserLife: 1.6, bankShot: 12, torpedoes: true, torpRack: 2, torpReload: 5, grip: 0.02, drift: true },
     bars: { speed: 2, handling: 2, armour: 4, firepower: 5 },
   },
 ];
@@ -269,16 +291,18 @@ export const MATCH = {
   /** A round still on at `cap` seconds goes to the pilot with more of their ship left; a tie is a draw. */
   cap: 150,
   /** Every hit in a Duel does this much less than in Gate War: a round lasts long enough to outfly someone. */
-  armour: 1.5,
+  armour: 2.2,
+  /** And a torpedo this share again: with no roll to dodge one, every torpedo found its mark. */
+  torpedo: 0.6,
 };
 /** In a Duel, the share of a hit each ship takes, on top of `MATCH.armour`. Gate War's ladders make the third ship of
  *  each army the strongest on purpose; in a Duel anyone may pick any ship, so the strong take more and the light take
  *  less. Fitted by `npm run pilot:duel-match` (docs/BALANCE-DUEL-MATCH.md) so no ship wins most of its rounds. */
 export const DUEL_TAKES: Record<DuelShipId, number> = {
-  c_patrol: 0.74, c_enforcer: 0.61, c_cruiser: 1.16,
-  g_interceptor: 1.2, g_striker: 1.0, g_hunter: 1.77,
-  o_ambush: 1.31, o_shade: 1.46, o_plasma: 0.77,
-  t_mote: 1.15, t_weaver: 1.23, t_lancer: 0.55,
+  c_patrol: 0.83, c_enforcer: 0.87, c_cruiser: 1.84,
+  g_interceptor: 0.9, g_striker: 1.26, g_hunter: 1.27,
+  o_ambush: 0.8, o_shade: 0.79, o_plasma: 1.29,
+  t_mote: 1.28, t_weaver: 0.71, t_lancer: 1.11,
 };
 /** A ship's place in the roster, 1 up (0: none), as a Duel's pick travels in a pilot's controls; and back. */
 export const pickCode = (id: DuelShipId): number => DUEL_SHIPS.findIndex((s) => s.id === id) + 1;

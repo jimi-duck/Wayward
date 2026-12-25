@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DUEL_FIELD, DUEL_SHIPS, fenceAt, MATCH, SIGHT, pickCode, pickedShip, type DuelShipId } from '../src/content/duel';
+import { DUEL_FIELD, DUEL_SHIPS, duelShip, fenceAt, MATCH, SIGHT, SPECIALS, pickCode, pickedShip, type DuelShipId } from '../src/content/duel';
 import { botControls } from '../src/sim/duel/bot';
 import { packControls, Rollback, unpackControls, type NetMsg } from '../src/sim/duel/rollback';
 import { DuelWorld, fenceOf, type DuelControls, type DuelEvent, type DuelPlayer } from '../src/sim/duel/world';
@@ -235,6 +235,106 @@ describe('the Duel', () => {
     park(a, open![0], -200); park(b, open![1], 200);
     run(w, steps(SIGHT.loud) + 2, () => IDLE);
     expect(b.hidden).toBeGreaterThan(0);
+  });
+
+  /** Two pilots in the given ships, counted in and parked facing each other in open space, `gap` apart. */
+  function facing(a: DuelShipId, b: DuelShipId, gap = 40, seed = 21): [DuelWorld, DuelPlayer, DuelPlayer] {
+    const w = pilots(seed, a, b);
+    run(w, 2, (_, i) => ({ ...IDLE, pick: pickCode(i === 0 ? a : b), ready: true }));
+    run(w, steps(MATCH.countFor) + 5, () => IDLE);
+    const [p, q] = w.state.players as [DuelPlayer, DuelPlayer];
+    let spot: [number, number] | null = null;
+    for (let x = -200; x <= 200 && !spot; x += 7) for (let z = -100; z <= 100 && !spot; z += 9) {
+      if (w.clear(x - 30, z, x + gap + 30, z) && w.clear(x - 30, z + 12, x + gap + 30, z + 12) && w.clear(x - 30, z - 12, x + gap + 30, z - 12)) spot = [x, z];
+    }
+    expect(spot).not.toBeNull();
+    const park = (s: DuelPlayer, x: number, h: number) => { s.s.x = x; s.s.z = spot![1]; s.s.vx = 0; s.s.vz = 0; s.s.heading = h; };
+    park(p, spot![0], 0); park(q, spot![0] + gap, Math.PI);
+    return [w, p, q];
+  }
+  const press = (seat: number) => (_: DuelWorld, i: number): DuelControls => (i === seat ? { ...IDLE, roll: true } : IDLE);
+
+  it('has no roll or quick turn: the roll key is the special, and it waits its cooldown', () => {
+    const [w, p] = facing('c_patrol', 'c_patrol');
+    const ev = run(w, 1, press(0));
+    expect(p.s.rollT).toBeLessThan(0);
+    expect(ev.some((e) => e.type === 'special' && e.p === 0 && e.kind === 'rapid')).toBe(true);
+    expect(p.specCd).toBe(SPECIALS.rapid.cooldown);
+    expect(run(w, 30, press(0)).some((e) => e.type === 'special')).toBe(false);
+    run(w, steps(SPECIALS.rapid.cooldown), () => IDLE);
+    expect(p.specCd).toBe(0);
+    // the brake (the quick turn's key) changes nothing either
+    const h = p.s.heading;
+    run(w, 30, (_, i) => (i === 0 ? { ...IDLE, brk: true } : IDLE));
+    expect(p.s.heading).toBe(h);
+  });
+
+  it('gives each of the twelve ships a special of its own', () => {
+    const ids = DUEL_SHIPS.map((d) => d.special);
+    expect(new Set(ids).size).toBe(12);
+    for (const d of DUEL_SHIPS) expect(SPECIALS[d.special].cooldown).toBeGreaterThan(0);
+  });
+
+  it('scans a hidden ship into sight, and cloaks one out of it until it fires', () => {
+    const [w, p, q] = facing('c_enforcer', 'o_ambush', 120);
+    // the ambusher cloaks: the enforcer can't see it, even in the open
+    run(w, 3, press(1));
+    expect(q.hidden).toBeGreaterThan(0);
+    // the enforcer scans: seen again for the scan's length
+    const ev = run(w, 2, press(0));
+    expect(ev.some((e) => e.type === 'scanHit' && e.p === 1)).toBe(true);
+    expect(q.hidden).toBe(0);
+    // a shot ends the cloak at once
+    const [w2, , r] = facing('c_patrol', 'o_ambush', 120);
+    run(w2, 3, press(1));
+    expect(r.hidden).toBeGreaterThan(0);
+    run(w2, 2, (_, i) => (i === 1 ? { ...IDLE, fire: true } : IDLE));
+    expect(r.specT).toBe(0);
+    expect(r.hidden).toBe(0);
+  });
+
+  it('hides a ship in its own smoke, and blocks sight through the cloud', () => {
+    const [w, p, q] = facing('o_shade', 'c_patrol', 60);
+    run(w, 3, press(0));
+    expect(match(w).smokes.length).toBe(1);
+    expect(p.hidden).toBeGreaterThan(0);
+    expect(w.clear(q.s.x, q.s.z, p.s.x - 60, p.s.z)).toBe(false);
+    run(w, steps(SPECIALS.smoke.lasts) + 2, () => IDLE);
+    expect(match(w).smokes.length).toBe(0);
+  });
+
+  it('webs a ship it hits: slow, and no boost', () => {
+    const [w, , q] = facing('t_weaver', 'c_patrol', 40);
+    const ev = run(w, steps(1), press(0));
+    expect(ev.some((e) => e.type === 'webbed' && e.p === 1)).toBe(true);
+    expect(q.slowT).toBeGreaterThan(0);
+    run(w, steps(1), (_, i) => (i === 1 ? { ...IDLE, thrust: 1, boost: true } : IDLE));
+    expect(q.boosting).toBe(false);
+    const top = Math.hypot(q.s.vx, q.s.vz);
+    expect(top).toBeLessThan(15);
+  });
+
+  it('stops shots from the front with a shield wall, mends a hull, empties the rack in a salvo, dashes ahead', () => {
+    const [w, p, q] = facing('c_cruiser', 'c_patrol', 40);
+    run(w, 1, press(0));
+    const before = p.hull + p.shield;
+    run(w, steps(1.5), (_, i) => (i === 1 ? { ...IDLE, fire: true } : IDLE));
+    expect(p.hull + p.shield).toBe(before);
+    const [w2, m] = facing('t_mote', 't_mote');
+    m.hull = duelShip('t_mote').hull * 0.3; m.shield = 0;
+    run(w2, 1, press(0));
+    expect(m.hull).toBeCloseTo(duelShip('t_mote').hull * (0.3 + 1 / 3), 3);
+    expect(m.shield).toBe(duelShip('t_mote').shield);
+    const [w3, s] = facing('g_striker', 'c_patrol', 80);
+    const n = s.arms.rack, t0 = s.torps.length;
+    run(w3, 1, press(0));
+    expect(s.arms.rack).toBe(0);
+    expect(s.torps.length - t0).toBe(n);
+    const [w4, d] = facing('g_interceptor', 'c_patrol', 80);
+    const x0 = d.s.x;
+    run(w4, 1, press(0));
+    expect(d.s.x - x0).toBeGreaterThan(20);
+    void q;
   });
 
   it('packs the pick and the lock into the controls', () => {

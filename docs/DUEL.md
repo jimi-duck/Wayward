@@ -31,6 +31,40 @@ nothing started until two people were in the same room and both had pressed Read
 | 10 | A defended approach: mines, a damping field, four turrets; a run a fifth; less HUD text | Done; title entry still hidden |
 | 11 | The Duel: one against one in rounds, beside Gate War (step 1 of the player-versus-player plan) | Done; title entry still hidden |
 | 12 | The Duel about flying (plan claude.ai/artifact/DtvUPs1DFxF1WWxyWAdFzE): 1 a big field | Done |
+| 13 | Every ship flies and fights its own way: a special each, handling by army, no roll or quick turn in a Duel | Done |
+
+## Step 13: a special for every ship (25 December 2026)
+
+The owner: every ship should play and fly differently; the roll and the quick turn can go; each ship gets its own special.
+
+- **No roll, no quick turn in a Duel.** The roll key (Shift; the roll button on a phone) is the special; the brake does
+  nothing. Gate War keeps both. Same packed controls, so nothing changes on the wire.
+- **Handling by army** (`grip`, `drift` in each ship's stats, so Gate War feels it too): Custody grips the line (0.12),
+  the Gutter a little less (0.07), the Office slides (0.05, drifts), the Thren skate (0.02, drift).
+- **Specials** (`SPECIALS` in `content/duel.ts`, rules in `sim/duel/world.ts` `special()` and `fieldSpecials()`):
+
+| Ship | Special | What it does | Cooldown |
+|---|---|---|---|
+| Patrol fighter | Rapid fire | Guns at the fast rate for 4 s | 14 s |
+| Enforcer | Scan | The other ship shows wherever it is for 6 s | 16 s |
+| Heavy cruiser | Shield wall | Shots and rams from the front do nothing for 4 s | 14 s |
+| Interceptor | Dash | A jump forward, stopping short of rock | 7 s |
+| Strike fighter | Full salvo | The whole torpedo rack at once | 16 s |
+| Hunter | Minefield | Four mines in a ring round it | 18 s |
+| Ambush fighter | Cloak | Unseen for 6 s or until it fires | 16 s |
+| Shade | Smoke | A cloud (radius 24) nobody sees into or through, for 10 s | 16 s |
+| Plasma cruiser | Plasma lance | One slow homing bolt, 2.5 lasers' worth | 12 s |
+| Mote | Mend | A third of the hull back and the shield full | 22 s |
+| Web layer | Web | A thrown net: crawl at a third of top speed and no boost, 4 s | 12 s |
+| Spine lancer | Ram | Charges at twice top speed for 1.4 s; a hit knocks them away | 14 s |
+
+- **The bot** uses each when it fits (`useSpecial` in `sim/duel/bot.ts`), gated by its skill.
+- **Balance**: with no roll to dodge, torpedoes landed every time, so a Duel's torpedo does 0.6 of its damage and hits
+  1/2.2 (was 1/1.5); `DUEL_TAKES` refitted. Ships win 39 to 59% of their rounds; median round 86 s
+  ([BALANCE-DUEL-MATCH.md](BALANCE-DUEL-MATCH.md)).
+- **On screen**: the special's name and key with a bar that fills under Boost; on a phone the roll button carries the
+  special's name and fills as it comes ready, and the brake button is gone. The pick card names the special. Smoke is
+  drawn as grey puffs, webs as Thren bolts; "Scanned" and "Webbed" notices.
 
 ## Step 12: the Duel about flying (25 December 2026)
 
