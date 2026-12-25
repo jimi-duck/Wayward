@@ -480,60 +480,58 @@ locked · yellow alert"). The badge is dim with nothing to fit, amber with a
 count of the suggestions you can pay for, yellow or red when locked.
 
 **Suggested first.** The bay opens on three suggestions (`quickPicks`):
-modules that suit the build (by its tags), a reactor core, coolant loops
-or frame when that load runs high, cheaper favoured, from different tabs,
-at most one new system. Each is a card with one line, the number that
-matters and the price on its button: one tap, or 1 2 3. A player who never opens the bay still gets a coherent
-ship; one who wants to plan opens a tab: Hull, Weapons, Ordnance, Engines,
-Defence, Utility, Signals (the Story mode's), Reactor and Synergies, each a
-small web left to right by tier. A module opens
-once something it comes from is fitted, then by the upgrade's own rules
-(requires, one specialisation per group, a deep enough system). Each level
-costs Cyrite by tier in the Story mode (`STORY_PRICE`: 20, 27, 36, 48 for the
-first level; a quarter dearer for each level of the same part, and 7% dearer for
-every level already on the ship; the deep torpedo and mine modules cost 0.65
-to 0.7 of that, so ordnance builds keep pace), the same in the Arcade whatever
-the module or the level (`ARCADE_PRICE`), and loads the ship's power, mass or heat,
-against ratings of 8 each (the stock ship draws 5 power, 3 heat, 1 mass).
-The player never reads those; the bay shows what they do (`felt` in
-`sim/build.ts`, `FEEL` in `sim/budgets.ts`): mass is **Acceleration** (and a
-little top speed and helm), power is **Top speed** (and a little cooldown),
-heat is **Cooldown** (laser cycle, bank refill, torpedo reload, mines, the
-hull arc). Every module nudges its load, measured from the stock ship, so a
-ship handles a little differently with each part and nothing is refused.
-Past a rating a warning light comes on in the bay, the HUD line, the port and
-the chart (Sluggish, Strained, Slow guns) and the cost climbs faster (mass
-0.7 and 0.55 of the share over; power 0.5; heat 0.9; floors at 55 to 60%
-and half). Nothing comes out once fitted. The flight hull keeps acceleration
-and top speed apart (`flightHull`: the drag is solved to hold the top speed).
-Weapon "heat" here is the guns' cooldown; the HUD's Wanted bar is the alert
-and nothing to do with it.
+parts that suit the build (by its tags), the Reactor when the load nears its
+rating, cheaper favoured, from different tabs. Each is a card with one line,
+the number that matters and the price on its button: one tap, or 1 2 3. A
+player who never opens the bay still gets a coherent ship; one who wants to
+plan opens a tab.
 
-**Balance parts and endless ladders (the Story mode).** The reactor core
-(+3 power, draws 1 heat), the coolant loops (+4 heat, draw 1 mass) and the
-structural frame (+4 mass, draws 1 power) raise the ratings, are always open
-and have no top level (`limitOf`), so a build can always be brought back into
-trim, and never for free: each takes a little of the next gauge. Every stat
-upgrade and every yard module that changes the stat block also goes on past
-its written top (`endless`): a level past the top gives half of a written
-level, each one a tenth less than the one before (`overhaul`, `applyLevel`),
-until the ship's own limits (`CAPS` in `sim/stats.ts`) leave a further level
-nothing to change; then it reads "At its limit" (`gains`). The bay shows what
-the next level costs and the one after. The Arcade's levels stop where they
-are written, except the three balance parts, which have no top there either;
-and once a load runs a quarter past its rating (`SAG` in `sim/bay.ts`), the
-Arcade's ship card offers its fix at every opening, so a long run can always
-buy back its speed and cooldown. The bay shows it all before an
-install: the three felt stats after, the figures that would suffer in gold, and a line
-saying what running over costs. A capital ship destroyed opens her faction's
-tech in Synergies. The HUD's "[B] Open bay" lights once a module can be
-fitted.
+**Six systems, Marks and mods** (`content/parts.ts`, since 25 December 2026,
+save v31). Guns, Ordnance, Drive, Defence, Hull and Rig each have one Mark
+ladder (Mk I to V, and on past V in the Story) and two slots: slot A opens at
+Mk II, slot B at Mk IV, three mods to a slot (four where the Arcade has one of
+its own: repair drones in Hull, quiet running in Rig), one mod a slot. At Mk V
+a mod gets its follow-up, and two systems at Mk III switch a pairing on by
+themselves (`PAIRINGS`, applied in `computeStats` by `applyEarned`). A Mark and
+a mod are built from the old part rows (`content/legacy-parts.ts`), so their
+rules still live in `sim/`. Signals is the Story's seventh tab: the yard's
+quiet kit and the people you know. Salvaged tech is never sold: a capital kill
+fits it (`World`, on the salvage). The bay's web (`content/web.ts`) is a tab
+per system, three columns: the Mark, slot A, slot B.
 
-**The yard marks (the Story mode).** The ship's four systems' modules
-(`content/modules.ts`: Guns, Rig, Signals, Contacts) are nodes of the same
-web, marked `story`. They are priced like every other part (the yard's work is
-in the price). The marks fitted in each system still name the ship and open
-endings.
+**Prices** (`STORY_PRICE`): a Mark by its level (30, 45, 65, 95, 135, then
+1.4 times the one before), a slot A mod 70, a slot B mod 120, the Reactor 25
+climbing 15% a level, the yard kit by column; every level already on the ship
+adds 4% to every price. The opening's torpedo bay is 20. The Arcade charges one
+price for everything (`ARCADE_PRICE`).
+
+**One Load.** Every part draws on one Load (a Mark 1 a level, a mod 2), rated
+24, against a stock draw of 7; the Reactor adds 5 a level. The player never
+reads the number in flight; the bay shows what it does (`felt` in
+`sim/build.ts`, `FEEL` in `sim/budgets.ts`): past three quarters of the rating
+the ship is nudged a little slower off the mark, at the top, to turn and to
+fire; past the rating the warning light (Overloaded) comes on in the bay, the
+HUD line, the port and the chart, and the cost climbs faster, never below the
+floors. Nothing comes out once fitted. The flight hull keeps acceleration and
+top speed apart (`flightHull`). Weapon "heat" here is the guns' cooldown; the
+HUD's Wanted bar is the alert and nothing to do with it.
+
+**Endless ladders (the Story mode).** The Marks and the Reactor go on past
+their written top (`endless`, `limitOf`): a level past the top gives half of a
+written level, each one a tenth less than the one before (`overhaul`,
+`applyLevel`), until the ship's own limits (`CAPS` in `sim/stats.ts`) leave a
+further level nothing to change; then it reads "At its limit" (`gains`). The
+Arcade's Marks stop at V; its Reactor has no top, and once the load runs a
+quarter past its rating (`SAG` in `sim/bay.ts`) the Arcade's ship card offers
+it at every opening, so a long run can always buy back its speed. The HUD's
+"[B] Open bay" lights once a part can be fitted.
+
+**The yard marks (the Story mode).** The Signals and Contacts modules
+(`content/modules.ts`) are nodes of the same web, marked `story`. The Guns and
+Rig modules retired with the Marks; cards and endings that ask for one are met
+by the Mark that stands in for it (`RETIRED` in `sim/modules.ts`), and the
+racks' hold and the shop's cheaper patch come with the Ore rig and Hull plating
+Mk III. The marks fitted in each system still name the ship and open endings.
 
 **The ship's console** (`ui/ops.ts`, `ui/briefing.ts`). The bay and the
 pause card show the HUD's alert as one word (`◆ Clear`, `◆ Yellow alert`,
