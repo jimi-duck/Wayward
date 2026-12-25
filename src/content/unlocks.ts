@@ -41,32 +41,32 @@ const owns = (r: RunStats, id: string) => (r.build[id] ?? 0) > 0;
 
 export const UNLOCKS: UnlockDef[] = [
   {
-    id: 'u_swarm', kind: 'specialisation', name: 'Swarm launcher', grants: ['tp_swarm'],
-    text: 'A torpedo specialisation: three micro-torpedoes per press.',
+    id: 'u_swarm', kind: 'specialisation', name: 'Swarm', grants: ['tp_swarm'],
+    text: 'A torpedo mod: three small torpedoes at once.',
     hint: 'Destroy 25 ships with torpedoes in one run.',
     earned: (r) => weaponKills(r, 'torpedo') >= 25,
   },
   {
-    id: 'u_graviton', kind: 'specialisation', name: 'Graviton mines', grants: ['mn_gravity'],
-    text: 'A mine specialisation: mines that drag their targets in.',
-    hint: 'Destroy a capital ship with the mine layer fitted.',
+    id: 'u_graviton', kind: 'specialisation', name: 'Magnet mines', grants: ['mn_gravity'],
+    text: 'A torpedo mod: mines that pull ships in.',
+    hint: 'Destroy a capital ship with Mines fitted.',
     earned: (r) => r.capitals > 0 && owns(r, 'mn_layer'),
   },
   {
-    id: 'u_regenerative', kind: 'specialisation', name: 'Regenerative hull', grants: ['df_regenerative'],
-    text: 'A defence specialisation, salvaged from the Voice: a plate that grows back.',
+    id: 'u_regenerative', kind: 'specialisation', name: 'Mending hull', grants: ['df_regenerative'],
+    text: 'A shields mod, salvaged from the Voice: a hull that mends itself.',
     hint: 'Destroy a Voice foundry.',
     earned: (r) => r.capitalFactions.includes('voice'),
   },
   {
-    id: 'u_juggernaut', kind: 'specialisation', name: 'Juggernaut', grants: ['cl_juggernaut'],
-    text: 'A close-quarters specialisation: an armoured prow for ramming.',
+    id: 'u_juggernaut', kind: 'specialisation', name: 'Battering ram', grants: ['cl_juggernaut'],
+    text: 'A hull mod: an armoured prow for ramming.',
     hint: 'Destroy 12 ships by ramming them in one run.',
     earned: (r) => weaponKills(r, 'ram') >= 12,
   },
   {
     id: 'u_ramjet', kind: 'synergy', name: 'Ramjet', grants: ['sy_ramjet'],
-    text: 'A pairing: Main drive and Hull plating at Mk III. Roll into hulls to ram them untouched.',
+    text: 'A pairing: Engines and Hull at level 3. Roll into ships to ram them untouched.',
     hint: 'Reach refit 12.',
     earned: (r) => r.refit >= 12,
   },

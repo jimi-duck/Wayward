@@ -16,7 +16,7 @@ function loaded(over: number): Levels {
 describe('the trade of one more level', () => {
   it('shows a pure weapon upgrade as gains, with no handling change, no extra fluid and no rating passed', () => {
     const t = tradeoff(stockLevels(), 'mk_guns', false);
-    expect(t.gains.map((g) => g.label)).toContain('Lance damage');
+    expect(t.gains.map((g) => g.label)).toContain('Laser damage');
     expect(t.gains.every((g) => g.better)).toBe(true);
     expect(t.handling).toEqual([]);
     expect(t.jumpFluid).toBe(0);

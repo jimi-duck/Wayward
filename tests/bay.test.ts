@@ -243,7 +243,7 @@ describe('the load, felt', () => {
     expect(s.stats.bankRefill).toBeLessThan(computeStats(over).bankRefill);
     // a mod that tips the ship over shows the guns' refill as a cost
     const edge = { ...stockLevels(), mk_guns: 5, mk_ordnance: 5, mk_defence: 5, mk_rig: 2 }; // 24 of 24
-    const fig = upgradeFigures(edge, 'ph_lance').find((f) => f.label === 'Bank refill/sec');
+    const fig = upgradeFigures(edge, 'ph_lance').find((f) => f.label === 'Laser refill');
     expect(fig?.cost).toBe(true);
   });
 });
