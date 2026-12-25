@@ -64,6 +64,12 @@ goes in six steps: a big field, boost, losing them behind rock, the real game's 
   and lie low until the shield is back. Tuning on the way: boosting no longer gives you away (it made every run
   useless), sight 220 (close 40, a shot heard to 600), hits do half their damage (`MATCH.armour` 2: passes land fewer
   hits). Pilot: rounds median 103 s, 2.8 runs a round and 24% of them break contact, one out of sight 15% of the fight.
+- **6 Tuning** (from the pilot): sight 200 (close 36); the fence closes from 70 s to 20% by 115 s, time at 150 s;
+  hits do two thirds of their damage (`MATCH.armour` 1.5); bots run out to 80 apart on a pass; `DUEL_TAKES` refitted
+  (flying made the fast ships win: the interceptor took 83% of its rounds, the enforcer 25%). Pilot: rounds p10 41 /
+  median 102 / p90 150 s, 10% to time; 2.7 runs a round, 35% break contact (target a third); one out of the other's
+  sight 21% of the fight; ships 42–59%. Not met: the two are within laser reach 81% of the time (target under half).
+  Two bots that hunt well find each other fast; whether people do is for the owner's playtest.
 
 ## Step 11: the Duel (24 December 2026)
 
