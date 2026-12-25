@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DUEL_FIELD, DUEL_SHIPS, duelShip, fenceAt, MATCH, SIGHT, SPECIALS, pickCode, pickedShip, type DuelShipId } from '../src/content/duel';
+import { DUEL_DROP, DUEL_FIELD, DUEL_SHIPS, DUST, duelShip, fenceAt, MATCH, RADAR, SIGHT, SPECIALS, pickCode, pickedShip, type DuelShipId } from '../src/content/duel';
 import { botControls } from '../src/sim/duel/bot';
 import { packControls, Rollback, unpackControls, type NetMsg } from '../src/sim/duel/rollback';
 import { DuelWorld, fenceOf, type DuelControls, type DuelEvent, type DuelPlayer } from '../src/sim/duel/world';
@@ -335,6 +335,60 @@ describe('the Duel', () => {
     run(w4, 1, press(0));
     expect(d.s.x - x0).toBeGreaterThan(20);
     void q;
+  });
+
+  it('puts a loud ship out of sight on the radar as a rough contact, and leaves a quiet one off it', () => {
+    const [w, p, q] = facing('c_patrol', 'c_patrol', 40);
+    // far apart, a big rock between: out of sight
+    const rock = [...w.arena.rocks].sort((r, o) => o.r - r.r)[0]!;
+    const park = (s: DuelPlayer, x: number, vx: number) => { s.s.x = x; s.s.z = rock.z; s.s.vx = vx; s.s.vz = 0; };
+    park(p, rock.x - rock.r - 30, 0); park(q, rock.x + rock.r + 30, 0);
+    run(w, steps(RADAR.every) + 2, () => IDLE);
+    expect(q.hidden).toBeGreaterThan(0);
+    expect(q.ping).toBe(0);
+    // flat out: heard on the next sweep, somewhere near
+    const ev = run(w, steps(RADAR.every) + 2, (_, i) => (i === 1 ? { ...IDLE, thrust: 1, boost: true } : IDLE));
+    const ping = ev.find((e) => e.type === 'ping' && e.p === 1);
+    expect(ping).toBeDefined();
+    expect(q.known).toBeLessThan(RADAR.every + 0.1);
+    expect(Math.hypot(q.lastX - q.s.x, q.lastZ - q.s.z)).toBeLessThan(RADAR.blur + 15 * RADAR.every);
+  });
+
+  it('hides a ship in dust from all but a ship right alongside, and lays the dust in mirror pairs', () => {
+    const w = pilots(23, 'g_striker', 'g_striker');
+    const cl = w.arena.clouds!;
+    expect(cl.length).toBe(DUST.clouds.length * 2);
+    for (const c of cl) expect(cl.some((o) => o.x === -c.x && o.z === -c.z)).toBe(true);
+    run(w, 2, () => ({ ...IDLE, pick: pickCode('g_striker'), ready: true }));
+    run(w, steps(MATCH.countFor) + 5, () => IDLE);
+    const [a, b] = w.state.players as [DuelPlayer, DuelPlayer];
+    const c = [...cl].sort((x, y) => y.r - x.r)[0]!;
+    a.s.x = c.x; a.s.z = c.z; a.s.vx = a.s.vz = 0;
+    b.s.x = c.x + c.r + 10; b.s.z = c.z; b.s.vx = b.s.vz = 0;
+    run(w, 3, () => IDLE);
+    expect(a.hidden).toBeGreaterThan(0);
+    expect(b.hidden).toBe(0);
+    b.s.x = c.x + DUST.close - 6;
+    run(w, 3, () => IDLE);
+    expect(a.hidden).toBe(0);
+  });
+
+  it('drops supplies on the middle line during the fight, and taking them is loud', () => {
+    const w = pilots(24, 'g_striker', 'g_striker');
+    run(w, 2, () => ({ ...IDLE, pick: pickCode('g_striker'), ready: true }));
+    run(w, steps(MATCH.countFor) + 5, () => IDLE);
+    expect(w.state.cell).toBeNull();
+    const ev = run(w, steps(DUEL_DROP.first) + 5, () => IDLE);
+    const drop = ev.find((e) => e.type === 'cell');
+    expect(drop).toBeDefined();
+    const cell = w.state.cell!;
+    expect(cell.x).toBe(0);
+    const p = w.state.players[0]!;
+    p.s.x = cell.x; p.s.z = cell.z; p.s.vx = p.s.vz = 0;
+    const got = run(w, 2, () => IDLE);
+    expect(got.some((e) => e.type === 'cellTaken' && e.p === 0)).toBe(true);
+    expect(w.state.cell).toBeNull();
+    expect(p.loud).toBeGreaterThan(0);
   });
 
   it('packs the pick and the lock into the controls', () => {

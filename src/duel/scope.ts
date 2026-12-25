@@ -1,11 +1,14 @@
 import { FONT, RGB, rgba } from '../ui/palette';
-import type { DuelArena, DuelPlayer } from '../sim/duel/world';
+import { RADAR } from '../content/duel';
+import type { DuelArena, DuelCell, DuelPlayer } from '../sim/duel/world';
 
 // ── a Duel's scope ────────────────────────────────────────────────────────
 // The game's sensor scope (ui/radar.ts) for a Duel: ship-up, so left on the scope is left on the screen. Rock as dots,
 // the fence as its oval, the other ship as a red arrowhead while you can see it and a faint ring where it was last
 // seen when you can't. Round the outside, compass ticks that turn with the ship and a red arc toward the other ship
-// while it is in laser reach.
+// while it is in laser reach. The radar (owner, 25 December: cat and mouse) sweeps round every few seconds: the other
+// ship out of sight shows as a fuzzy red contact where the sweep heard it; dust clouds are soft patches; a supply drop is a
+// teal diamond, pinned to the rim when it's further out.
 
 /** Units across the scope's radius. */
 const REACH = 420;
@@ -26,7 +29,7 @@ export class DuelScope {
   }
 
   /** `fence` is the fence's half-length and half-width now; `reach` the laser's reach, for the threat arc. */
-  draw(me: DuelPlayer, foe: DuelPlayer | null, arena: DuelArena, fence: readonly [number, number], reach: number): void {
+  draw(me: DuelPlayer, foe: DuelPlayer | null, arena: DuelArena, fence: readonly [number, number], reach: number, sweep = 0, drop: DuelCell | null = null): void {
     const c = this.canvas, g = c.getContext('2d');
     if (!g || !c.width) return;
     const s = me.s, h = s.heading;
@@ -94,6 +97,23 @@ export class DuelScope {
       if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
     }
     g.stroke();
+    // dust: soft patches
+    for (const cl of arena.clouds ?? []) {
+      const [x, y] = to(cl.x, cl.z, Infinity), rr = cl.r * k;
+      if (x + rr < 0 || y + rr < 0 || x - rr > W || y - rr > W) continue;
+      const gr = g.createRadialGradient(x, y, 0, x, y, rr);
+      gr.addColorStop(0, rgba(RGB.ink, 0.2)); gr.addColorStop(1, rgba(RGB.ink, 0));
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, Math.PI * 2); g.fill();
+    }
+    // the radar's sweep: a line turning once a sweep, a faint wake behind it
+    {
+      const a = (sweep / RADAR.every) * Math.PI * 2 - Math.PI / 2;
+      for (let n = 0; n < 6; n++) {
+        const b = a - n * 0.06;
+        g.strokeStyle = rgba(RGB.teal, 0.28 * (1 - n / 6)); g.lineWidth = dpr;
+        g.beginPath(); g.moveTo(C, C); g.lineTo(C + Math.cos(b) * R, C + Math.sin(b) * R); g.stroke();
+      }
+    }
     // rock
     g.fillStyle = rgba(RGB.ink, 0.34);
     for (const r of arena.rocks) {
@@ -112,12 +132,24 @@ export class DuelScope {
         g.fillStyle = `rgb(${RGB.red})`;
         g.beginPath(); g.moveTo(0, -5 * dpr); g.lineTo(3.6 * dpr, 4 * dpr); g.lineTo(0, 2 * dpr); g.lineTo(-3.6 * dpr, 4 * dpr); g.closePath(); g.fill();
         g.restore();
+      } else if (foe.ping > 0) {
+        // a radar contact: a fuzzy red blot, fading, as rough as the sweep heard it
+        const [x, y] = to(foe.lastX, foe.lastZ), f = foe.ping / RADAR.fade, rr = (RADAR.blur * k + 4 * dpr);
+        const gr = g.createRadialGradient(x, y, 0, x, y, rr);
+        gr.addColorStop(0, rgba(RGB.red, 0.75 * f)); gr.addColorStop(1, rgba(RGB.red, 0));
+        g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, Math.PI * 2); g.fill();
       } else {
         const [x, y] = to(foe.lastX, foe.lastZ);
         g.strokeStyle = rgba(RGB.red, 0.5); g.lineWidth = dpr; g.setLineDash([2 * dpr, 2 * dpr]);
         g.beginPath(); g.arc(x, y, 4 * dpr, 0, Math.PI * 2); g.stroke();
         g.setLineDash([]);
       }
+    }
+    // a supply drop: a teal diamond
+    if (drop) {
+      const [x, y] = to(drop.x, drop.z), r = 4.5 * dpr;
+      g.strokeStyle = `rgb(${RGB.teal})`; g.lineWidth = 1.5 * dpr;
+      g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.stroke();
     }
     // you, in the middle: the player's steel blue
     g.fillStyle = `rgb(${RGB.amber})`;

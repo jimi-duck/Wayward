@@ -7,7 +7,7 @@ import { Rng } from '../sim/rng';
 import { newShip, topSpeed, type ShipState } from '../sim/ship';
 import type { Systems } from '../sim/arsenal';
 import type { Bulwark } from '../sim/field';
-import { bladeAngle, duelBuild, gateFace, gateMineAt, gateX, pylonAt, SMOKE_R, turretAt, type DuelEvent, type DuelGate, type DuelSmoke, type DuelWorld } from '../sim/duel/world';
+import { bladeAngle, duelBuild, gateFace, gateMineAt, gateX, pylonAt, SMOKE_R, turretAt, type DuelEvent, type DuelGate, type DuelCell, type DuelCloud, type DuelSmoke, type DuelWorld } from '../sim/duel/world';
 import type { Bolt, Torpedo } from '../sim/weapons';
 import { ArsenalView } from './arsenal';
 import { buildLane, materials } from './breakout';
@@ -312,8 +312,66 @@ class SmokeView {
   }
 }
 
+/** A Duel's dust clouds: slow grey-blue puffs that hang where the field says, thick enough to hide a ship in. Same
+ *  normal blending as the smoke, so the cloud covers what is inside it. */
+class DustView {
+  readonly root = new Group();
+  private readonly puffs: Array<{ s: Sprite; a: number; r: number; c: DuelCloud }> = [];
+  constructor(tex: Texture, clouds: readonly DuelCloud[]) {
+    clouds.forEach((c, ci) => {
+      const n = Math.round(6 + c.r / 6);
+      for (let j = 0; j < n; j++) {
+        const m = new SpriteMaterial({ map: tex, color: 0x5c6674, transparent: true, depthWrite: false, opacity: 0.4, fog: false });
+        const s = new Sprite(m);
+        s.renderOrder = 1001; // after the sky dome
+        const a = (j / n) * Math.PI * 2 + ci, r = j === 0 ? 0 : c.r * (0.35 + ((j * 37) % 10) / 20);
+        s.scale.setScalar(c.r * (j === 0 ? 2.2 : 1.3 + ((j * 13) % 5) / 10));
+        this.puffs.push({ s, a, r, c });
+        this.root.add(s);
+      }
+    });
+  }
+  update(time: number): void {
+    for (const p of this.puffs) {
+      const a = p.a + time * 0.03;
+      p.s.position.set(p.c.x + Math.cos(a) * p.r, 1 + (p.r % 3), p.c.z + Math.sin(a) * p.r);
+    }
+  }
+}
+
+/** A Duel's supply drop: a small teal crate turning over a beam of light, so it can be found from across the field. */
+class DropView {
+  readonly root = new Group();
+  private readonly crate: Mesh;
+  private readonly beam: Mesh;
+  private readonly glow: Sprite;
+  constructor(tex: Texture) {
+    this.crate = new Mesh(new CylinderGeometry(0, 1.4, 1.8, 4), new MeshStandardMaterial({ color: 0x3aa6a0, emissive: 0x1f8f8a, emissiveIntensity: 1.4, metalness: 0.4, roughness: 0.4 }));
+    const low = new Mesh(new CylinderGeometry(1.4, 0, 1.8, 4), this.crate.material);
+    low.position.y = -1.8;
+    this.crate.add(low);
+    this.beam = new Mesh(new CylinderGeometry(0.5, 0.5, 60, 8, 1, true), new MeshBasicMaterial({ color: 0x6fe0d8, transparent: true, opacity: 0.22, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }));
+    this.beam.position.y = 30;
+    this.glow = new Sprite(new SpriteMaterial({ map: tex, color: 0x6fe0d8, transparent: true, blending: AdditiveBlending, depthWrite: false, opacity: 0.8, fog: false }));
+    this.glow.scale.setScalar(9);
+    this.root.add(this.crate, this.beam, this.glow);
+    this.root.visible = false;
+  }
+  update(drop: DuelCell | null, time: number): void {
+    this.root.visible = !!drop;
+    if (!drop) return;
+    this.root.position.set(drop.x, 1.5, drop.z);
+    this.crate.rotation.y = time * 1.4;
+    this.crate.position.y = Math.sin(time * 2) * 0.3;
+    // blinks as it runs out
+    this.glow.material.opacity = drop.life < 5 ? (Math.sin(time * 12) > 0 ? 0.8 : 0.2) : 0.8;
+  }
+}
+
 export class DuelView {
   private readonly smoke = new SmokeView(glowTexture());
+  private readonly drop = new DropView(glowTexture());
+  private dust!: DustView;
   readonly scene = new Scene();
   private readonly env: Environment;
   private readonly rocks: RockView;
@@ -355,7 +413,8 @@ export class DuelView {
     this.arsenal = new ArsenalView(this.scene);
     this.fence = new Fence(world.arena.long, world.arena.wide, world.duel ? DUEL_FIELD.sentinels : ARENA.sentinels);
     this.gates = world.duel ? [] : [new GateView(0), new GateView(1)];
-    this.scene.add(this.fence.root, ...this.gates.map((g) => g.root), this.smoke.root);
+    this.dust = new DustView(glowTexture(), world.arena.clouds ?? []);
+    this.scene.add(this.fence.root, ...this.gates.map((g) => g.root), this.smoke.root, this.dust.root, this.drop.root);
     this.rng = new Rng(world.arena.seed);
     this.bulwarks = world.arena.rocks.map((r) => ({
       id: 50_000 + r.id, x: r.x, z: r.z, vx: 0, vz: 0, r: r.r, variant: r.id % 3,
@@ -530,6 +589,8 @@ export class DuelView {
     // a Duel's webs in flight, in the Thren's colours; its smoke
     for (const w of st.match?.webs ?? []) shots.push({ id: 0, x: w.x, y: 0, z: w.z, vx: w.vx, vy: 0, vz: w.vz, life: w.life, r: 0.7, faction: 'thren', hp: 0, seek: 0, split: 0 });
     this.smoke.update(st.match?.smokes ?? [], this.time);
+    this.dust.update(this.time);
+    this.drop.update(this.world.duel ? st.cell : null, this.time);
     // the gates' mines, armed ones only, drawn as any mine is (Gate War's: a Duel has no gates)
     if (!this.world.duel) st.gates.forEach((g, side) => g.mines.forEach((m, k) => {
       if (m > 0) return;
