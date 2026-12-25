@@ -1,10 +1,12 @@
-import { LOG, STAMP } from '../content/papers';
+import { LOG } from '../content/papers';
+import { FEEL } from '../sim/budgets';
+import { PART_SYSTEM, roman } from '../content/parts';
 import { UPGRADE } from '../content/upgrades';
 import { NODE, STOCK, TAB_ORDER, TABS, WEB, type Budget, type Tab, type WebNode } from '../content/web';
 import { blockOf, budgets, cost, limitOf, maxLevel, nodeName, nodeText, quickPicks, roleOf, type Block, type PickRole } from '../sim/bay';
 import type { Advice } from '../sim/advice';
 import { felt, upgradeFigures, type Fig } from '../sim/build';
-import { MARK_GLYPH, MARK_WORD, originOf, papersOf, tabMark, worn, type Mark } from '../sim/papers';
+import { MARK_GLYPH, MARK_WORD, tabMark, worn, type Mark } from '../sim/papers';
 import { profileOf } from '../sim/profile';
 import { stepOf } from '../sim/tutor';
 import { startHere } from '../sim/firstdock';
@@ -68,11 +70,9 @@ const WHY: Record<Block, string> = {
   yard: 'Fitted only at a port',
   krail: 'Not enough Cyrite',
 };
-/** The three bars along the bottom: what the ship feels, which its one load sets (sim/budgets.ts). */
+/** The three figures beside the Load gauge: what the ship feels, which the one load sets (sim/budgets.ts). */
 type BarKey = 'mass' | 'power' | 'heat';
 const BUDGET_WORD: Record<BarKey, string> = { power: 'Top speed', mass: 'Acceleration', heat: 'Cooldown' };
-/** What the warning light says on each bar when the load is past its rating. */
-const LIGHT_WORD: Record<BarKey, string> = { power: 'Slower', mass: 'Sluggish', heat: 'Slow guns' };
 /** What running past the rating costs (sim/budgets.ts). */
 const OVER_WORD = 'Past the Load rating: slower off the mark, at the top and to fire';
 /** The felt stat a load sets, in `felt()` (sim/build.ts), and which way is better. */
@@ -81,8 +81,6 @@ const FELT: Record<BarKey, { key: 'accel' | 'speed' | 'cooldown'; lower: boolean
   power: { key: 'speed', lower: false, unit: 'm/s', abs: 'speedAbs', dp: 0 },
   heat: { key: 'cooldown', lower: true, unit: 's', abs: 'cooldownAbs', dp: 2 },
 };
-/** The bar's scale: from 40% to 140% of the stock ship, the stock ship at 60% along. */
-const BAR = { lo: 0.4, hi: 1.4 } as const;
 
 const nameOf = (id: string) => t(nodeName(id));
 const textOf = (id: string, lv: number) => t(nodeText(id, lv));
@@ -94,7 +92,14 @@ const priceOf = (w: World, id: string): number => cost(id, (w.levels[id] ?? 0) +
 const endlessIn = (w: World, id: string): boolean => limitOf(id, !w.bk) === Infinity;
 
 /** A level as the bay writes it: "Lv 2/5", or "Mk 7" on a ladder with no top. */
-const levelWord = (w: World, id: string, lv: number): string => (endlessIn(w, id) ? `${t('Mk')} ${lv}` : `${t('Lv')} ${lv}/${maxLevel(id)}`);
+/** A Mark of a system (content/parts.ts), not a mod: its level reads as Mk I, Mk II. */
+const isMark = (id: string): boolean => id.startsWith('mk_') && !!PART_SYSTEM[id];
+const levelWord = (w: World, id: string, lv: number): string =>
+  isMark(id) ? (lv ? `${t('Mk')} ${roman(lv)}` : t('Not fitted')) : endlessIn(w, id) ? `${t('Mk')} ${lv}` : `${t('Lv')} ${lv}/${maxLevel(id)}`;
+/** A tab's nodes in this mode: the Story's tabs leave out the Arcade's own mods (and the Arcade shows no tabs). */
+const tabNodes = (w: World, tab: Tab): WebNode[] => WEB.filter((n) => n.tab === tab && (isArcade(w) ? !n.story : !UPGRADE[n.id]?.arcade));
+/** What a card offers: a Mark by the one it would fit next ("Laser battery Mk III"), anything else by its name. */
+const offerName = (w: World, id: string): string => (isMark(id) ? `${nameOf(id)} ${t('Mk')} ${roman((w.levels[id] ?? 0) + 1)}` : nameOf(id));
 
 /** What the Fit button says: the price, how much Cyrite is missing, or why not. */
 function fitWord(w: World, id: string, why: Block | null): string {
@@ -351,7 +356,6 @@ export class BayPanel {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, bay = $('bay');
     $('bay-krail').replaceChildren(paint('cyrite'), h('b', '', num(Math.floor(w.purse))), h('span', '', t('Cyrite')));
     this.budgetBar(w);
-    this.papers(w);
     [...$('bay-web').querySelectorAll('.pick-card')].forEach((c, k) => {
       const on = k === this.pick;
       c.classList.toggle('fitted', on);
@@ -388,12 +392,12 @@ export class BayPanel {
     this.render();
   }
 
-  /** The ship answers a fit in the voice line for a few seconds: accepted, or not factory spec if the part has a stamp. */
-  private answer(id: string): void {
-    const o = originOf(id), off = !!o && o !== 'oem', el = $('bay-voice');
-    el.textContent = t(off ? LOG.offSpec : LOG.accepted);
+  /** The ship answers a fit in the voice line for a few seconds. */
+  private answer(_id: string): void {
+    const el = $('bay-voice');
+    el.textContent = t(LOG.accepted);
     el.classList.toggle('log', true);
-    el.classList.toggle('off', off);
+    el.classList.toggle('off', false);
     clearTimeout(this.logT);
     this.logT = window.setTimeout(() => {
       el.classList.remove('log', 'off');
@@ -484,7 +488,6 @@ export class BayPanel {
     $('bay-ops').className = `ops ${o}`;
     $('bay-ops').textContent = opsText(o);
     $('bay-krail').replaceChildren(paint('cyrite'), h('b', '', num(Math.floor(w.purse))), h('span', '', t('Cyrite')));
-    this.papers(w);
     $('bay').classList.toggle('picks', this.view === 'picks');
     $('bay').classList.toggle('arcade', isArcade(w));
     this.tabs(w);
@@ -596,25 +599,10 @@ export class BayPanel {
     }), this.profile(w));
   }
 
-  /** The ship's papers along the foot of the web: her designation, and what the registry says of her. Quiet; desktop only. */
-  private papers(w: World): void {
-    const p = papersOf(w.levels), field = (k: string, v: string) => `${t(k)}: ${t(v)}`;
-    $('bay-papers').replaceChildren(
-      h('span', '', `${t('OB-7731-A · Fit bay 03 · Rev 14')} · ${t('Service cycle')}: 19,842 h`),
-      h('span', '', [field('Registry', 'Flagged'), field('Operator', 'Unregistered'), field('Factory profile', 'Obedience / standard'), field('Current', p.modified ? 'Modified' : 'Standard')].join(' · ')),
-    );
-  }
-
-  /** The module's origin stamp (content/papers.ts), if it has one. */
-  private stamp(id: string, cls: string): HTMLElement[] {
-    const o = originOf(id);
-    return o ? [h('span', `stamp ${cls} ${o}`, t(STAMP[o]))] : [];
-  }
-
   /** A tab's state as one mark (sim/papers.ts): the list reads like a systems console. */
   private markOf(w: World, tab: Tab): Mark {
     const { use, cap } = budgets(w.levels), ctx = w.bayCtx();
-    const nodes = WEB.filter((n) => n.tab === tab);
+    const nodes = tabNodes(w, tab);
     const blocks = nodes.map((n) => blockOf(n.id, ctx));
     return tabMark({
       over: use.load > cap.load && nodes.some((n) => (w.levels[n.id] ?? 0) > 0 && (n.draw.load ?? 0) > 0),
@@ -642,9 +630,9 @@ export class BayPanel {
       go.addEventListener('click', (e) => { e.stopPropagation(); this.pick = i; this.install(n.id); });
       card.addEventListener('click', () => this.choose(i));
       card.append(
-        this.shot(n.tab),
-        h('span', 'pc-top', '', h('span', 'pc-oct', '', nodeIcon(n.id)), h('span', 'pc-tab', t(isArcade(w) ? ROLE_NAME[roleOf(n.id)] : TABS[n.tab].name)), ...(first ? [startTag()] : why1 ? [recTag(why1)] : []), ...this.stamp(n.id, 'pc-stamp'), h('kbd', 'only-desktop', String(i + 1))),
-        h('span', 'pc-name', nameOf(n.id)),
+        artImg('spec', n.id, 'pc-pic') ?? this.shot(n.tab),
+        h('span', 'pc-top', '', h('span', 'pc-oct', '', nodeIcon(n.id)), h('span', 'pc-tab', t(isArcade(w) ? ROLE_NAME[roleOf(n.id)] : TABS[n.tab].name)), ...(first ? [startTag()] : why1 ? [recTag(why1)] : []), h('kbd', 'only-desktop', String(i + 1))),
+        h('span', 'pc-name', offerName(w, n.id)),
         max > 1 ? pips(lv, max, true) : h('span', 'pc-new', t(lv ? 'Fitted' : 'New')),
         h('span', 'pc-text', textOf(n.id, Math.min(max, lv + 1))),
         ...(why === 'full' ? [] : [tradeRow(w, n.id, true) ?? []].flat()),
@@ -722,7 +710,7 @@ export class BayPanel {
   }
 
   private web(w: World, tab: Tab): void {
-    const nodes = WEB.filter((n) => n.tab === tab);
+    const nodes = tabNodes(w, tab);
     const tiers = Math.max(...nodes.map((n) => n.tier)), rows = Math.max(...nodes.map((n) => n.row)) + 1;
     // the web takes the rows it needs from the bottom of the screen, the ship what is left above (see the CSS)
     $('bay').style.setProperty('--rows', String(Math.max(rows, 3)));
@@ -808,7 +796,7 @@ export class BayPanel {
     const adv = more && !why ? this.advice(w).get(id) : undefined;
     // a specialisation or salvaged tech has a picture, above the name (desktop; a phone's inspector keeps to the words)
     const pic = artImg('spec', id, 'bi-pic');
-    const out: HTMLElement[] = [...(pic ? [pic] : []), head, ...this.stamp(id, 'bi-stamp'), ...(adv ? [h('p', 'bi-rec', '', h('b', '', `◆ ${t('Recommended')}`))] : [])];
+    const out: HTMLElement[] = [...(pic ? [pic] : []), head, ...(adv ? [h('p', 'bi-rec', '', h('b', '', `◆ ${t('Recommended')}`))] : [])];
     if (more) {
       // what the next level does: the first gain large, the rest smaller, then only the costs a player would feel
       const figs = upgradeFigures(w.levels, id, !w.bk).filter((f) => !f.minor);
@@ -847,51 +835,65 @@ export class BayPanel {
     el.replaceChildren(...out);
   }
 
-  /** What the ship feels along the bottom: three bars, acceleration, top speed, cooldown. The selected module moves them before it is fitted. */
+  /**
+   * Along the bottom: the one Load gauge (what the parts draw against the rating, sim/budgets.ts), then what the ship
+   * feels from it, three figures. The selected part moves both before it is fitted.
+   */
   private budgetBar(w: World): void {
     const { use, cap } = budgets(w.levels), now = felt(w.levels);
     const sel = this.view === 'picks' ? this.picks()[this.pick] ?? null : this.sel ? NODE[this.sel] : null;
     const can = sel && blockOf(sel.id, w.bayCtx()) !== 'full';
-    const next = can ? felt({ ...w.levels, [sel!.id]: (w.levels[sel!.id] ?? 0) + 1 }) : null;
-    $('bay-budget').replaceChildren(...(['mass', 'power', 'heat'] as const).map((k) => {
+    const nextLevels = can ? { ...w.levels, [sel!.id]: (w.levels[sel!.id] ?? 0) + 1 } : null;
+    const next = nextLevels ? felt(nextLevels) : null, useNext = nextLevels ? budgets(nextLevels).use.load : use.load;
+    const capNext = nextLevels ? budgets(nextLevels).cap.load : cap.load;
+    $('bay-budget').replaceChildren(this.loadGauge(use.load, cap.load, useNext, capNext), ...(['mass', 'power', 'heat'] as const).map((k) => {
       const { key, lower, unit, abs, dp } = FELT[k], fmt = (v: number) => `${v.toFixed(dp)}`;
-      // the warning light: only once the load is past its rating. A little short of it the bar warms, with no word.
-      const share = use.load / cap.load, state = share > 1 ? 'over' : share >= 0.8 ? 'warn' : '';
-      const word = state === 'over' ? LIGHT_WORD[k] : '';
-      // a fit just moved this stat: it ticks from what it said to what it says now, with the old figure struck beside it
+      // a fit just moved this figure: it ticks from what it said to what it says now, with the old figure struck beside it
       const shownNow = fmt(now[abs]), was = this.shown[k], moved = !!this.fresh?.moved.has(k) && was !== undefined && was !== shownNow;
       this.shown[k] = shownNow;
-      // the bar is the stat, longer is better (cooldown is drawn as the guns' rate); the tick is the stock ship
-      const at = (v: number) => Math.round(Math.min(1, Math.max(0, ((lower ? 1 / v : v) - BAR.lo) / (BAR.hi - BAR.lo))) * 1000) / 10;
-      const from = at(now[key]), to = next ? at(next[key]) : from;
-      const bar = h('i', `bb-bar${state ? ` ${state}` : ''}`, '', h('i', 'bb-fill'), h('i', 'bb-mark'));
-      bar.style.setProperty('--at', `${from}%`);
-      bar.style.setProperty('--stock', `${at(1)}%`);
-      // what the selected module would do: teal ahead of the fill where it helps, gold over the end of it where it costs
-      if (to !== from) {
-        const d = h('i', `bb-delta ${to > from ? 'better' : 'worse'}`);
-        d.style.left = `${Math.min(from, to)}%`;
-        d.style.width = `${Math.abs(to - from)}%`;
-        bar.append(d);
-      }
-      bar.title = `${t('Load')} ${use.load}/${cap.load}`;
       const fig = h('span', 'bb-n', shownNow);
       const val = h('b', `bb-v${moved ? ' bump' : ''}`, '', fig);
-      const u = h('small', '', ` ${unit}`);
       const then = next ? fmt(next[abs]) : shownNow;
       if (moved) {
         tick(fig, was!, shownNow);
         val.prepend(h('s', 'bb-was', was!));
         setTimeout(() => this.open && this.world && this.budgetBar(this.world), 1500);
       } else if (then !== shownNow) val.append(h('em', '', ` → ${then}`));
-      val.append(u);
+      val.append(h('small', '', ` ${unit}`));
       // better (teal) or worse (gold): cooldown is better when lower
       if (then !== shownNow) val.classList.add((next![key] < now[key]) === lower ? 'better' : 'worse');
-      const lift = this.liftPanel(w, k, key, state === 'over' ? k : null);
-      const box = h('span', `bb ${k}${state ? ` ${state}` : ''}`, '', h('span', 'bb-l', t(BUDGET_WORD[k]), ...(word ? [h('span', 'bb-w', '', h('i', '', '▲'), h('span', 'bb-wt', t(word)))] : []), val), bar, lift);
+      const over = use.load > cap.load;
+      const box = h('span', `bb felt ${k}${over ? ' over' : ''}`, '', h('span', 'bb-l', t(BUDGET_WORD[k]), val), this.liftPanel(w, k, key, over ? k : null));
       box.tabIndex = 0;
       return box;
     }));
+  }
+
+  /** The Load gauge: drawn against the rating, the free share marked, the selected part's draw blinking ahead of the fill. */
+  private loadGauge(use: number, cap: number, useNext: number, capNext: number): HTMLElement {
+    // the bar runs to a quarter past the rating, so running over shows; the rating sits at 80% along, the free share before it
+    const top = Math.max(cap, capNext) * 1.25, at = (v: number) => Math.round(Math.min(1, Math.max(0, v / top)) * 1000) / 10;
+    const share = use / cap, state = share > 1 ? 'over' : share >= FEEL.free ? 'warn' : '';
+    const word = state === 'over' ? 'Overloaded' : state === 'warn' ? 'Near the rating' : '';
+    const bar = h('i', `bb-bar${state ? ` ${state}` : ''}`, '', h('i', 'bb-fill'), h('i', 'bb-mark'), h('i', 'bb-mark free'));
+    bar.style.setProperty('--at', `${at(use)}%`);
+    bar.style.setProperty('--stock', `${at(capNext)}%`);
+    bar.style.setProperty('--free', `${at(capNext * FEEL.free)}%`);
+    if (useNext !== use) {
+      const d = h('i', 'bb-delta worse');
+      d.style.left = `${Math.min(at(use), at(useNext))}%`;
+      d.style.width = `${Math.abs(at(useNext) - at(use))}%`;
+      bar.append(d);
+    }
+    // the rating is part of the reading, so it stays on a phone too (a phone drops the units' <small>)
+    const val = h('b', 'bb-v', '', h('span', 'bb-n', String(use)), h('span', 'bb-cap', `/ ${capNext}`));
+    if (useNext !== use) { val.append(h('em', '', ` → ${useNext}`)); if (useNext > capNext) val.classList.add('worse'); }
+    else if (capNext !== cap) { val.append(h('em', '', ` ${t('rating')} → ${capNext}`)); val.classList.add('better'); }
+    const lift = h('span', 'bb-lift', '', h('span', 'bb-lh', t('Load')),
+      h('span', 'bb-lw', t('Every part draws on the Load. Past three quarters of the rating the ship slows a little; past the rating it is Overloaded: slower off the mark, at the top and to fire. A Reactor in the Hull raises the rating.')));
+    const box = h('span', `bb load${state ? ` ${state}` : ''}`, '', h('span', 'bb-l', t('Load'), ...(word ? [h('span', 'bb-w', '', h('i', '', '▲'), h('span', 'bb-wt', t(word)))] : []), val), bar, lift);
+    box.tabIndex = 0;
+    return box;
   }
 
   /** What would lift a stat, shown on hover, focus or tap of its bar: the parts to fit, best first, and why it is held back. */

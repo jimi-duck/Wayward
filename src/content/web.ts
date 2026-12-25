@@ -79,10 +79,10 @@ const n = (id: string, tab: Tab, tier: number, row: number, from: string[] | nul
   ({ id, tab, tier, row, ...(from ? { from } : {}), draw: { load }, ...more });
 
 /** A system's column: its Mark, then its two slots of three mods, each slot opened by the Mark. */
-function system(tab: PartSystem, extra: WebNode[] = []): WebNode[] {
+function system(tab: PartSystem, extra: WebNode[] = [], markRow = 1): WebNode[] {
   const mk = markId(tab);
   return [
-    n(mk, tab, 1, 1, null, 1),
+    n(mk, tab, 1, markRow, null, 1),
     ...MODS_OF(tab, 'a').map((id, i) => n(id, tab, 2, i, [mk], 2)),
     ...MODS_OF(tab, 'b').map((id, i) => n(id, tab, 3, i, [mk], 2)),
     ...extra,
@@ -91,10 +91,11 @@ function system(tab: PartSystem, extra: WebNode[] = []): WebNode[] {
 
 export const WEB: WebNode[] = [
   ...system('guns'),
-  ...system('ordnance', [n('tp_bay', 'ordnance', 1, 0, null, 2)]),
+  // where the column holds a second part, the Mark stands two rows from it so their names never touch
+  ...system('ordnance', [n('tp_bay', 'ordnance', 1, 0, null, 2)], 2),
   ...system('drive'),
   ...system('defence'),
-  ...system('hull', [n('rx_core', 'hull', 1, 2, null, 0, { gives: { load: 5 } })]),
+  ...system('hull', [n('rx_core', 'hull', 1, 2, null, 0, { gives: { load: 5 } })], 0),
   ...system('rig'),
 
   // ── signals: the yard's quiet kit and the people you know (the Story mode) ──

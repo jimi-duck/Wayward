@@ -739,7 +739,7 @@ html.perf-nohud #hud { visibility: hidden; }
 .bi-go:disabled { cursor: default; border-color: var(--line); background: none; color: var(--ink-3); font-size: calc(var(--fs) * 1.05); letter-spacing: .1em; }
 
 .bay-f { grid-area: foot; }
-.bay-budget { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 6px 28px; padding: 12px 18px 14px; border: 1px solid var(--line); background: rgba(var(--glass-ink-rgb), .7); }
+.bay-budget { display: grid; grid-template-columns: minmax(0, 1.7fr) repeat(3, minmax(0, 1fr)); align-items: end; gap: 6px 28px; padding: 12px 18px 14px; border: 1px solid var(--line); background: rgba(var(--glass-ink-rgb), .7); }
 .bf-h { flex-basis: 100%; font: 600 calc(var(--fs) * .9 * 1.18)/1 var(--font-rail); letter-spacing: .14em; text-transform: uppercase; color: var(--cy); }
 
 .bb { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
@@ -827,7 +827,7 @@ html.perf-nohud #hud { visibility: hidden; }
   .pick-more { display: none; }
   /* the ship needs the room: the cards shrink to a glyph, a name and the price */
   #bay.picks .pc-rec, #bay.picks .bay-tab-h, #bay.picks .bi-pips, #bay.picks .pc-stamp, #bay.picks .pc-new { display: none; }
-  #bay.picks .pc-shot, #bay.picks .pc-text { display: none; }
+  #bay.picks .pc-shot, #bay.picks .pc-pic, #bay.picks .pc-text { display: none; }
   /* the guided first visit's Start here mark stays: it is the point of the screen (sim/firstdock.ts) */
   #bay.picks .pc-rec.pc-start { display: inline; }
 
@@ -871,6 +871,12 @@ html.perf-nohud #hud { visibility: hidden; }
 .bb-bar.warn .bb-fill { background: var(--hud); }
 .bb-bar.over .bb-fill { background: var(--caution); }
 .bb-mark { position: absolute; left: var(--stock, 60%); top: -3px; bottom: -3px; width: 1px; background: var(--ink-2); }
+/* the Load gauge: the rating is the firm tick, the free share (FEEL.free) a fainter one before it */
+.bb-mark.free { left: var(--free, 48%); top: -1px; bottom: -1px; background: var(--ink-3); }
+/* the three felt figures under the gauge's line: numbers only, the gauge carries the bar */
+.bb.felt { justify-content: flex-end; }
+.bb.felt .bb-l { font-size: calc(var(--fs) * 1.18); }
+.bb-cap { color: var(--ink-2); }
 .bb-delta { position: absolute; top: 0; bottom: 0; animation: seg-blink 1.25s ease-in-out infinite; }
 .bb-delta.better { background: var(--cy); }
 .bb-delta.worse { background: var(--caution); }
@@ -978,6 +984,10 @@ html.perf-nohud #hud { visibility: hidden; }
   background: url("../assets/wayward-menu-background.webp") var(--bx, 50%) var(--by, 50%) / 300% auto no-repeat; border-bottom: 1px solid var(--line);
   filter: saturate(.55) brightness(.7); transition: filter .2s; }
 .pick-card.sel .pc-shot { filter: none; }
+/* a mod with a picture of its own shows it, in the same window */
+.pc-pic { display: block; width: calc(100% + 32px); margin: -16px -16px 2px; height: clamp(52px, 9vh, 76px); object-fit: cover; border-bottom: 1px solid var(--line);
+  filter: saturate(.55) brightness(.7); transition: filter .2s; }
+.pick-card.sel .pc-pic { filter: none; }
 /* the picture is the card's glyph on a screen with room for it; a phone keeps the glyph */
 @media (min-height: 521px) { #bay.picks .pc-oct { display: none; } }
 /* one ring pulses on the ship, the chosen part's; the other two sit still */
