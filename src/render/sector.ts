@@ -21,6 +21,7 @@ import { BreakoutView } from './breakout';
 import { SiteView } from './site';
 import { YardView } from './yard';
 import { PlaceView, SightView } from './places';
+import { FeatView } from './feats';
 import { LeadBeacon } from './lead';
 import { ScarView } from './scars';
 import { CameraRig, type CameraSubject } from './camera';
@@ -131,6 +132,8 @@ export class Sector {
   private readonly place: PlaceView;
   /** A hub's sights: scenery with a story in it (content/hubs.ts). */
   private readonly sights: SightView;
+  /** A hub's optional set pieces: Warden posts and their cache, a dead gate's ring (sim/feats.ts). */
+  private readonly feats: FeatView;
   private readonly lead: LeadBeacon;
   private readonly scars: ScarView;
   private readonly warp: WarpView;
@@ -227,6 +230,7 @@ export class Sector {
     this.yard = new YardView(this.scene);
     this.place = new PlaceView(this.scene);
     this.sights = new SightView(this.scene);
+    this.feats = new FeatView(this.scene);
     this.lead = new LeadBeacon(this.scene);
     this.scars = new ScarView(this.scene);
     this.space = new SpaceView(this.scene, glow, renderer, tier.name === 'low' || tier.name === 'phone');
@@ -976,6 +980,7 @@ export class Sector {
     this.yard.update(world, dt, this.fx);
     this.place.update(world, dt);
     this.sights.update(world, dt);
+    this.feats.update(world, dt);
     this.lead.update(world, dt, this.reduceMotion);
     this.scars.update(world, dt);
     if (this.dyingT > 0) this.dyingT = Math.max(0, this.dyingT - dt);

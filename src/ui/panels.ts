@@ -41,7 +41,7 @@ export function damageWord(src: string): string {
 }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const DAMAGE_WORD: Record<string, string> = {
-  rock: 'Rock', bulwark: 'Bulwarks', web: 'Thren webs', volatile: 'Volatile rock', blast: 'Blasts', lightning: 'Lightning', artillery: 'Shells', anomaly: 'The anomaly',
+  rock: 'Rock', bulwark: 'Bulwarks', web: 'Thren webs', volatile: 'Volatile rock', blast: 'Blasts', lightning: 'Lightning', artillery: 'Shells', anomaly: 'The anomaly', debris: 'Gate debris',
 };
 
 /** A picture beside a found entry in the Archive, if the build has one. Entries not yet found show nothing, so nothing is given away. */

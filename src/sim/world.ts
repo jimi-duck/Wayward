@@ -62,6 +62,7 @@ import { HOLD_R, RECOVERY_CONTROLS, RECOVERY_T, SAM_CALL_R, recovering, recovery
 import { Traffic, trafficPlan } from './traffic';
 import { RelayWake } from './relaywake';
 import { Residents } from './residents';
+import { Feats } from './feats';
 import { HUB_SIGHT, Raids, layExpanse } from './expanse';
 import { Cordon } from './cordon';
 import { Gathering } from './gathering';
@@ -585,7 +586,7 @@ export class World implements EncounterHost {
     this.auditCalled = false;
     this.paintCalled = false; this.yardT = 0; this.yardAt = Infinity; this.yardBeat = 0; this.yardPhase = 0; this.wakeHerald = false; this.nedSaid = false;
     this.recoverT = 0;
-    this.placeHold = 0; this.placeHoldOf = ''; this.mover = null; this.escort = null; this.anchor = null; this.placeLast = null; this.spent = []; this.spentInit = false; this.foundSaid.clear(); this.uplink = 0; this.relay = new RelayWake(this); this.residents = new Residents(this);
+    this.placeHold = 0; this.placeHoldOf = ''; this.mover = null; this.escort = null; this.anchor = null; this.placeLast = null; this.spent = []; this.spentInit = false; this.foundSaid.clear(); this.uplink = 0; this.relay = new RelayWake(this); this.residents = new Residents(this); this.feats = new Feats(this);
     this.radioQ = [];
     // lines still queued as she leaves go to the log, unsaid (World.unheard)
     this.floor.leave(); this.unheard.push(...this.floor.unheard.splice(0));
@@ -2466,6 +2467,8 @@ export class World implements EncounterHost {
   private relay = new RelayWake(this);
   /** Who lives in a hub besides the people: the Thren and the Voice, seen, not fought (sim/residents.ts). */
   private residents = new Residents(this);
+  /** A hub's optional set pieces: three bearings to cross, a dead gate's ring to fly through (sim/feats.ts). */
+  feats = new Feats(this);
   /** The Expanse's raids and hubs (sim/expanse.ts); null elsewhere. */
   raids: Raids | null = null;
   /** A road gate's relay that she wakes herself (sim/relaywake.ts). */
@@ -2846,6 +2849,7 @@ export class World implements EncounterHost {
     else for (const [clue, sig] of SIG_CLUES) if (this.flags.has(clue)) this.flags.add(sig);
     this.stepArea(t);
     this.residents.step();
+    this.feats.step();
     this.stepEcho();
     if (this.script) for (const o of this.script.step(this.scriptCtx(busy, t))) this.playOutput(o);
     if (b.def.script === 'narrows' && this.flags.has(ON_ROAD)) this.stepNarrows(t);
@@ -4440,6 +4444,11 @@ export class World implements EncounterHost {
 
   /** Where the last blow came from (for the shield's ripple only; it changes no rule). */
   private impactAt: [number, number] | null = null;
+
+  /** Something out in a hub hits her, where she can be hit (sim/feats.ts: a dead gate's ring). */
+  strike(source: string, fromX: number, fromZ: number): void {
+    if (this.ship.invuln <= 0) this.hitShip(source, fromX, fromZ);
+  }
 
   private hitShip(source: string, fromX?: number, fromZ?: number): void {
     const s = this.ship, st = this.stats;
