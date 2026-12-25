@@ -313,8 +313,9 @@ export const HUBS: Record<string, HubDef> = {
     residents: [{ variant: 'drone', n: 2, at: 'relay', dx: 30, dz: -20, act: 'hold', tag: 'Voice drones', until: 'relay_y_nine', shy: 6, say: '“Voice drones on the Sentinel again. They know these yards. They helped build what came out of them.”', sayR: 420 }],
   },
   // the Hollows (owner, 19 December 2026, the six-region map): Hollowforge, a Voice foundry still running, with the rest of the
-  // Hollows folded in. Nothing human lives here, so there is no dock: Palecairn's two voices, Kellern's tug at Coldvault, the swarm
-  // gate at Ghostcinder and Noor's cutter at Gaunt Watch are places. Then the Seam
+  // Hollows folded in. Nothing human lives here, but the foundry's berth still works: it fits parts and sells stores, unmanned, so
+  // the long stretch from Yard Nine to the Last Toll has a work bay in it (upgrades rework, 24 December 2026). Palecairn's two voices,
+  // Kellern's tug at Coldvault, the swarm gate at Ghostcinder and Noor's cutter at Gaunt Watch are places. Then the Seam
   h_forge: {
     stop: 'h_forge',
     lane: 1800,

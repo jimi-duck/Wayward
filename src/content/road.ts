@@ -118,7 +118,7 @@ const PORTS: RoadStop[] = [
 /** The Hollows: what it was for. */
 const HOLLOWS: RoadStop[] = [
   stop('landfall', 'Ashdeep', 'transit', 'none', 'h_ashdeep', { purpose: 'where the gates began', brief: 'Nothing human lives in the Hollows, only the Voice’s old foundries and the Thren’s paths. This is where the gates were first built.' }),
-  stop('hub', 'Hollowforge', 'mining', 'voice', 'h_forge', { purpose: 'a pattern on the scope', brief: 'A Voice foundry. The pattern on the scope is the Thren speaking, with the Voice translating. They follow the Cyrite, and you carry it.' }),
+  stop('hub', 'Hollowforge', 'mining', 'voice', 'h_forge', { port: 'Foundry Berth', purpose: 'a pattern on the scope', brief: 'A Voice foundry, still running. Its berth will fit parts for Cyrite and asks nothing. The pattern on the scope is the Thren speaking, with the Voice translating.' }),
   stop('work', 'Coldvault', 'contested', 'voice', 'h_vault', { purpose: 'a tug for your registry', brief: 'Kellern’s recovery tug has caught up with you. It is here to take the ship back in the company’s name, the last step of the account that began in Cerro.', job: 'recovery_order' }),
   stop('turn', 'Palecairn', 'transit', 'thren', 'h_cairn', { purpose: 'two voices want something', brief: 'Two voices want something from you. One is a fragment of the Voice asking to be freed. The other is Sable, touched by the Thren, who wants to go home.', job: 'sables_crossing' }),
   stop('pressure', 'Ghostcinder', 'contested', 'thren', 'h_cinder', { purpose: 'the swarm gate', brief: 'The swarm gate, the hardest crossing yet. The Voice’s drones are not fighting the swarm, they are opening the gates for it. Hold your course.', scene: 'foundry_both' }),
