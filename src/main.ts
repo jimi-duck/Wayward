@@ -63,6 +63,7 @@ import { TapGuard } from './ui/tapguard';
 import { Haptics } from './ui/haptics';
 import { DevicePrefs } from './ui/prefs';
 import { num, plural, t } from './i18n';
+import { ONLINE_READY, duelPage, duelPilots, invite, pilotsLine, placeOnlineArt, type OnlineMode } from './ui/online';
 import { Telemetry, snapshot } from './ui/telemetry';
 import { SETTLE_MAX, holdVeil, liftVeil, newVeil, stepVeil } from './ui/veil';
 
@@ -293,15 +294,35 @@ function boot(review: typeof import('./review') | null): void {
   // Story mode carries on a saved journey, with a fresh one a click below.
   let pick: 'arcade' | 'breakout' = 'breakout';
   /** The title is a plain list; Arcade mode and Story mode lead to one step more (the difficulty, Normal ready), Settings to another. */
-  type Step = 'menu' | 'diff' | 'set';
+  type Step = 'menu' | 'diff' | 'set' | 'online' | 'way';
   let step: Step = 'menu';
+  /** The Online screen: the mode picked, and the Duel's live count, asked every few seconds while its card is on screen. */
+  const online = {
+    mode: 'duel' as OnlineMode,
+    timer: 0,
+    watch(on: boolean): void {
+      el('st-way-t').textContent = this.mode === 'race' ? t('Race') : t('Duel');
+      if (!on) { clearInterval(this.timer); this.timer = 0; return; }
+      if (this.timer) return;
+      const ask = () => { if (!document.hidden) void duelPilots().then((n) => { el('o-duel-n').lastElementChild!.textContent = pilotsLine(n); el('o-duel-n').classList.toggle('on-live', !!n); }); };
+      ask();
+      this.timer = window.setInterval(ask, 6000);
+    },
+  };
+  placeOnlineArt();
   const liveJourney = () => (journey && (journey.status !== 'over' || pending(journey)) ? journey : null);
   /** The rows on screen now, top to bottom: the list, or the step's own. */
-  const rows = () => [...document.querySelectorAll<HTMLElement>(step === 'menu' ? '#st-menu .st-row:not([hidden])' : step === 'diff' ? '#st-diff .st-row:not([hidden])' : '#st-set .st-row:not([hidden])')].filter((b) => !b.closest('[hidden]'));
+  const STEP_ROWS: Record<Step, string> = { menu: '#st-menu', diff: '#st-diff', set: '#st-set', online: '#st-online', way: '#st-way' };
+  const rows = () => [...document.querySelectorAll<HTMLElement>(`${STEP_ROWS[step]} .st-row:not([hidden])`)].filter((b) => !b.closest('[hidden]'));
   const paintStep = () => {
     el('st-menu').hidden = step !== 'menu';
     el('st-diff').hidden = step !== 'diff';
     el('st-set').hidden = step !== 'set';
+    el('st-online').hidden = step !== 'online';
+    el('st-way').hidden = step !== 'way';
+    // the Online screen is wider (two cards) and has its own backdrop when there is one
+    el('start').classList.toggle('st-on', step === 'online' || step === 'way');
+    online.watch(step === 'online');
     // the chapter's recap and the save notes belong to the list, not to a step
     for (const id of ['recap', 'chapter', 'save-problem', 'restore']) el(id).classList.toggle('st-quiet', step !== 'menu');
     el('st-trip').classList.toggle('st-quiet', step !== 'menu');
@@ -1194,7 +1215,20 @@ function boot(review: typeof import('./review') | null): void {
     if (world.mode !== 'arcade' || world.survival.id !== profile.arcadeSurvival) { world.restart({ survival: profile.arcadeSurvival, mode: 'arcade', carry: null }); stageSky(); }
   });
   press('m-settings', () => showStep('set'));
-  press('m-duel', () => go(el('m-duel'), () => { location.search = '?duel'; }, true));
+  // Online: the cards, then the three ways in (ui/online.ts); each way opens the Duel's own page
+  press('m-online', () => showStep('online'));
+  press('o-duel', () => { online.mode = 'duel'; showStep('way'); });
+  press('o-race', () => { if (ONLINE_READY.race) { online.mode = 'race'; showStep('way'); } });
+  press('o-back', () => showStep('menu'));
+  press('w-back', () => showStep('online'));
+  const openPage = (row: string, page: string) => go(el(row), () => { location.search = page; }, true);
+  press('w-quick', () => openPage('w-quick', duelPage.quick()));
+  press('w-bots', () => openPage('w-bots', duelPage.practice()));
+  press('w-invite', () => {
+    if (going) return;
+    el('w-invite').classList.add('st-wait');
+    invite(coarse, (page) => openPage('w-invite', page), (line) => { el('w-invite-s').textContent = line; });
+  });
   press('d-back', () => showStep('menu'));
   press('s-back', () => showStep('menu'));
   press('s-saver', () => setSaver(!saver));
@@ -1233,7 +1267,12 @@ function boot(review: typeof import('./review') | null): void {
         all[Math.max(0, Math.min(all.length - 1, at + (e.code === 'ArrowRight' ? 1 : -1)))]?.focus();
         return;
       }
-      if ((e.code === 'Escape' || e.code === 'Backspace') && step !== 'menu') { showStep('menu'); return; }
+      // the two Online cards sit side by side: Left and Right move between them
+      if (step === 'online' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight') && document.activeElement?.closest('.on-cards')) {
+        (e.code === 'ArrowRight' ? el('o-race') : el('o-duel')).focus();
+        return;
+      }
+      if ((e.code === 'Escape' || e.code === 'Backspace') && step !== 'menu') { showStep(step === 'way' ? 'online' : 'menu'); return; }
       // Enter on a focused button presses that button; with none, the first row
       if ((e.code === 'Enter' || e.code === 'Space') && !(e.target instanceof HTMLButtonElement)) menuEnter();
       return;
@@ -1439,6 +1478,11 @@ function boot(review: typeof import('./review') | null): void {
   // by public/early.js; it is pressed now.
   telemetry.mark('title');
   document.documentElement.classList.remove('st-boot');
+  // back from a Duel (`?online`): the Online screen again, and a clean address
+  if (new URLSearchParams(location.search).has('online')) {
+    history.replaceState(null, '', location.pathname);
+    if (!started) showStep('online');
+  }
   const early = (window as unknown as { __stTap?: string }).__stTap;
   if (early) {
     const row = document.getElementById(early);

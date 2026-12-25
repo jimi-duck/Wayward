@@ -24,6 +24,7 @@ finds them on its own; a picture that is not there leaves the screen as it was.
 | `baybanners/` | one per refit bay tab | 1280×720 | drawn, shown behind the ship |
 | `expanse/` | `supply`, `haven`, `market` | 1280×720 | port banner of an Expanse hub |
 | `specs/` | the bay's 24 specialisations and 5 techs (`ph_cone`, `tech_gutter`, …) | 1280×720 | drawn, shown in the inspector |
+| `online/` | `duel`, `race`, `backdrop` | 1280×720 (backdrop 1920×1080) | the title's Online screen: a card each, and the backdrop |
 
 The full list, with a prompt for each, is `docs/art/briefs.md`
 (`npm run art:brief` rewrites it). The plan, the workflow and the style rules are
