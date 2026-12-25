@@ -338,6 +338,9 @@ export const GATE = {
 };
 
 /** The rules' numbers. */
+/** A Duel's boost: held, the ship goes up to `speed` times its top speed on a tank that lasts `drain` seconds and fills
+ *  in `fill` once let go for `wait`; the guns are cold while it burns, so fleeing costs your fire. */
+export const BOOST = { speed: 1.6, push: 1.8, drain: 3.5, fill: 7, wait: 1 };
 export const DUEL = {
   /** Seconds dead before the respawn, and of protection after it (no fire, no damage). */
   respawn: 4, protect: 2,

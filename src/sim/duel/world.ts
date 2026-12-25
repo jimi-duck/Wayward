@@ -1,4 +1,4 @@
-import { ARENA, ARENA_BOT_SKILL, ARMIES, armiesOf, BATTLE, BOT_SLOTS, CELL_ORDER, DUEL, DUEL_FIELD, DUEL_SHIPS, DUEL_TAKES, duelShip, fenceAt, GATE, MATCH, MAX_PILOTS, pickCode, pickedShip, SHIP_SLOTS, shipFor, SIDE_MAX, type ArmyId, type BattleMode, type CellKind, type DuelShipId } from '../../content/duel';
+import { ARENA, ARENA_BOT_SKILL, ARMIES, armiesOf, BATTLE, BOT_SLOTS, CELL_ORDER, DUEL, DUEL_FIELD, DUEL_SHIPS, DUEL_TAKES, BOOST, duelShip, fenceAt, GATE, MATCH, MAX_PILOTS, pickCode, pickedShip, SHIP_SLOTS, shipFor, SIDE_MAX, type ArmyId, type BattleMode, type CellKind, type DuelShipId } from '../../content/duel';
 import { botControls } from './bot';
 import { datan2, dcos, dhypot, dsin } from '../../core/dmath';
 import { BitsHash } from '../../core/fingerprint';
@@ -71,6 +71,10 @@ export interface DuelPlayer {
   lastByT: number;
   /** Seconds until the fence can sting again. */
   fenceT: number;
+  /** A Duel's boost: the tank (0 to 1), burning this step, and seconds since it last burned. */
+  boost: number;
+  boosting: boolean;
+  boostIdle: number;
 }
 
 export interface DuelCell { kind: CellKind; x: number; z: number; life: number; }
@@ -161,7 +165,7 @@ export interface DuelArena { seed: number; rocks: readonly DuelRock[]; /** Each 
 
 /** A step's controls: the flight controls; in a Duel's pick, also the ship on show (`pickCode`, 0: none) and whether it
  *  is locked in, and after a match whether this pilot wants another (`ready`). */
-export type DuelControls = FlightControls & { pick?: number; ready?: boolean };
+export type DuelControls = FlightControls & { pick?: number; ready?: boolean; boost?: boolean };
 
 export type DuelEvent =
   | { type: 'shot'; p: number; x: number; z: number; heading: number; /** Lances fired. */ n: number }
@@ -328,7 +332,7 @@ function newPlayer(ship: DuelShipId, team: number, at: DuelSpawn): DuelPlayer {
   return {
     ship, team, points: 0, ghost: 0, s, arms: newArms(stats), sys: newSystems(), bolts: [], torps: [],
     hull: d.hull, shield: d.shield, quiet: 0, alive: true, respawn: 0, protect: DUEL.protect,
-    kills: 0, deaths: 0, streak: 0, best: 0, mineT: 0, rapid: 0, over: 0, held: false, lastBy: -1, lastByT: 0, fenceT: 0,
+    kills: 0, deaths: 0, streak: 0, best: 0, mineT: 0, rapid: 0, over: 0, held: false, lastBy: -1, lastByT: 0, fenceT: 0, boost: 1, boosting: false, boostIdle: 0,
   };
 }
 
@@ -454,7 +458,7 @@ export class DuelWorld {
     for (const p of st.players) {
       if (!p) { h.add(-1); continue; }
       const s = p.s;
-      h.add(s.x).add(s.z).add(s.vx).add(s.vz).add(s.heading).add(s.helm).add(s.invuln).add(p.team).add(p.points).add(p.ghost);
+      h.add(s.x).add(s.z).add(s.vx).add(s.vz).add(s.heading).add(s.helm).add(s.invuln).add(p.team).add(p.points).add(p.ghost).add(p.boost).add(+p.boosting);
       h.add(p.hull).add(p.shield).add(p.kills).add(p.deaths).add(p.respawn).add(p.protect).add(p.arms.bank).add(p.arms.rack);
       for (const b of p.bolts) h.add(b.x).add(b.z).add(b.life);
       for (const t of p.torps) h.add(t.x).add(t.z).add(t.vy);
@@ -519,7 +523,7 @@ export class DuelWorld {
 
   private rng(): Rng { const r = new Rng(); r.state = this.state.rng; return r; }
 
-  private fly(i: number, p: DuelPlayer, c: FlightControls, dt: number): void {
+  private fly(i: number, p: DuelPlayer, c: DuelControls, dt: number): void {
     if (!p.alive) return;
     const war = !this.duel;
     // a Duel's ships sit at their ends while the ships are picked and counted in, and after the match
@@ -539,6 +543,7 @@ export class DuelWorld {
     const rolling = p.s.rollT >= 0;
     const px = p.s.x;
     stepShip(p.s, c, hull, dt);
+    if (!war) this.burn(p, c, hull, dt);
     // the enemy gate's damping field: no flying through it at speed
     if (war && inDamper(1 - p.team, p.s.x, p.s.z)) {
       const v = dhypot(p.s.vx, p.s.vz), cap = topSpeed(hull) * GATE.damp;
@@ -644,7 +649,7 @@ export class DuelWorld {
     const second = c.torpedo;
     if (!p.alive) { p.held = second; return; }
     const d = duelShip(p.ship), { stats } = duelBuild(p.ship);
-    const can = p.protect === 0 && (this.duel ? this.state.match!.phase === 'fight' : this.state.won < 0);
+    const can = p.protect === 0 && !p.boosting && (this.duel ? this.state.match!.phase === 'fight' : this.state.won < 0);
     const mods = { rapid: p.rapid > 0, damage: p.over > 0 ? DUEL.overdrive : 1, drifting: false };
     const press = second && !p.held;
     p.held = second;
@@ -1041,6 +1046,24 @@ export class DuelWorld {
   private moving(): boolean {
     const ph = this.state.match?.phase;
     return ph === 'fight' || ph === 'end';
+  }
+
+  /** A Duel's boost: held with fuel in the tank, a push along the nose up to `BOOST.speed` times top speed; the tank
+   *  fills again once let go a moment. Above top speed without it, the ship's own drag brings it back. */
+  private burn(p: DuelPlayer, c: DuelControls, hull: Hull, dt: number): void {
+    p.boosting = !!c.boost && p.boost > 0 && p.s.rollT < 0;
+    if (!p.boosting) {
+      p.boostIdle += dt;
+      if (p.boostIdle >= BOOST.wait) p.boost = Math.min(1, p.boost + dt / BOOST.fill);
+      return;
+    }
+    p.boostIdle = 0;
+    p.boost = Math.max(0, p.boost - dt / BOOST.drain);
+    const top = topSpeed(hull), cap = top * BOOST.speed;
+    p.s.vx += dcos(p.s.heading) * top * BOOST.push * dt;
+    p.s.vz -= dsin(p.s.heading) * top * BOOST.push * dt;
+    const v = dhypot(p.s.vx, p.s.vz);
+    if (v > cap) { const k = cap / v; p.s.vx *= k; p.s.vz *= k; }
   }
 
   /** Who is in each corner: a pilot's seat, else the bot's place (-1: nobody). */

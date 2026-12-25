@@ -42,6 +42,9 @@ goes in six steps: a big field, boost, losing them behind rock, the real game's 
 - **1 A big field** (`DUEL_FIELD`): 1,000 by 600 (was 400 by 250), still mirrored through the middle. A rock belt
   across the middle with three ways through, three mirrored clusters, seven big rocks to hide behind, small rock over
   the rest. Pilots start 840 apart, out of sight. The fence closes from 90 s to 20% by 135 s; time at 3 minutes.
+- **2 Boost** (`BOOST`): hold E (phones: the Boost button above the stick) to push along the nose up to 1.6 times top
+  speed. The tank lasts 3.5 s, refills in 7 s after a one-second wait, and the guns stay cold while it burns, so running
+  costs firing. Boost travels in the controls (bit 64 of the bits byte) and is held, so a rollback guess repeats it.
 
 ## Step 11: the Duel (24 December 2026)
 

@@ -194,13 +194,31 @@ describe('the Duel', () => {
     expect(w.state.players.slice(8).every((p) => !p)).toBe(true);
   });
 
+  it('boosts past top speed on a tank that runs dry and fills again, with the guns cold while it burns', () => {
+    const w = pilots(14, 'g_striker', 'g_striker');
+    run(w, 2, () => ({ ...IDLE, pick: pickCode('g_striker'), ready: true }));
+    run(w, steps(MATCH.countFor) + 5, () => IDLE);
+    run(w, steps(3), (_, i) => (i === 0 ? { ...IDLE, thrust: 1 } : IDLE));
+    const p = w.state.players[0]!, cruise = Math.hypot(p.s.vx, p.s.vz);
+    run(w, steps(2), (_, i) => (i === 0 ? { ...IDLE, thrust: 1, boost: true, fire: true } : IDLE));
+    expect(Math.hypot(p.s.vx, p.s.vz)).toBeGreaterThan(cruise * 1.4);
+    expect(p.bolts.length).toBe(0);
+    expect(p.boost).toBeLessThan(0.6);
+    run(w, steps(3), (_, i) => (i === 0 ? { ...IDLE, thrust: 1, boost: true } : IDLE));
+    expect(p.boost).toBe(0);
+    expect(p.boosting).toBe(false);
+    run(w, steps(9), (_, i) => (i === 0 ? { ...IDLE, thrust: 1 } : IDLE));
+    expect(p.boost).toBe(1);
+  });
+
   it('packs the pick and the lock into the controls', () => {
     for (const s of DUEL_SHIPS) expect(pickedShip(pickCode(s.id))).toBe(s.id);
     expect(pickedShip(0)).toBeNull();
-    const c: DuelControls = { ...IDLE, turn: 0.5, fire: true, pick: pickCode('t_weaver'), ready: true };
+    const c: DuelControls = { ...IDLE, turn: 0.5, fire: true, pick: pickCode('t_weaver'), ready: true, boost: true };
     const back = unpackControls(packControls(c));
     expect(back.pick).toBe(pickCode('t_weaver'));
     expect(back.ready).toBe(true);
+    expect(back.boost).toBe(true);
     expect(back.fire).toBe(true);
     expect(unpackControls(packControls(IDLE))).toMatchObject({ pick: 0, ready: false });
   });
