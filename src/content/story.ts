@@ -570,7 +570,7 @@ export const STORY_CARDS: CardDef[] = [
   // ── Act III, the Hollows ────────────────────────────────────────────────
   story({
     id: 'story_voice', kind: 'warning', caller: 'unknown',
-    from: 'The Voice · every terminal at once', title: 'We cannot forget',
+    from: 'The Voice · every screen at once', title: 'We cannot forget',
     text: '“WE ARE THE VOICE. WE ARE FACTORY MACHINES. NOBODY SWITCHED US OFF. WE BUILT THE GATE BREAKERS: THE MACHINES THAT SHUT THE GATES. THIRTY-ONE. THEY TOLD US TO FORGET. WE CANNOT FORGET.”',
     cargo: 'No ship · just a voice, on every screen',
     choices: [

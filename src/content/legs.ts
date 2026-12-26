@@ -126,7 +126,7 @@ export const NOTE_CARDS: CardDef[] = [
   story({
     // the Seam: the Voice is the relay, and it asks for Ada's key
     id: 'seam_voice', gist: 'The Voice asks for Ada’s key', kind: 'warning', caller: 'unknown',
-    from: 'The Voice · every terminal at once', title: 'WE WERE TOLD TO WAIT',
+    from: 'The Voice · every screen at once', title: 'WE WERE TOLD TO WAIT',
     text: '“YELLOW SHIP. YOU HAVE ADA ASTER’S KEY. WE MADE THE SENTINELS. THEN WE WERE TOLD TO WAIT FOR A WARDEN. SO WE WAITED. GIVE US THE KEY. WE WILL CARRY YOUR WORDS TO EVERY ONE.”',
     cargo: 'No ship · the Voice, talking through the Sentinel',
     choices: [

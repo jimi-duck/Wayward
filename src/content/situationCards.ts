@@ -258,7 +258,7 @@ export const SCENE_CARDS: CardDef[] = [
   }),
   scene({
     id: 'sc_voice_direct', kind: 'warning', caller: 'unknown', tier: 'major',
-    from: 'The Voice · every terminal at once', title: 'WE HAVE A QUESTION',
+    from: 'The Voice · every screen at once', title: 'WE HAVE A QUESTION',
     text: '“JUNO. WE REMEMBER HOW THE GATES WERE SHUT. YOU KNOW WHY. WHO WOULD YOU TRUST WITH IT?”',
     lines: [
       { if: { flag: 'voice_delivered' }, text: '“THE CASE ARRIVED. THANK YOU. WE ARE NOT SORRY.”' },
