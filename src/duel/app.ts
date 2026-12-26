@@ -1,4 +1,5 @@
 import '../styles/duel.css';
+import { CtlCard, ctlList, duelControls } from '../ui/ctlcard';
 import { ARMIES, ARMY_ORDER, BATTLE, briefFor, CELL_NAME, cleanSettings, DEFAULT_SETTINGS, DUEL_SHIPS, duelShip, FILL_CHOICES, GATE, GOAL_CHOICES, GOAL_NAME, isArmy, MATCH, MAX_PILOTS, duelMap, pickCode, RADAR, SHIP_SLOTS, SPECIALS, TRAITS, UNLOCK, type ArmyId, type BattleSettings, type DuelShipId } from '../content/duel';
 import { FixedStepLoop } from '../core/loop';
 import { touchFirst } from '../input/device';
@@ -217,11 +218,14 @@ export function startDuel(root: HTMLElement): void {
   loading.hidden = true;
   /** The view's shaders are all compiled (false while `warm` runs). */
   let warmed = true;
-  ui.append(hud, listSheet, setupSheet, duelSheet, pickSheet, enterSheet, duelPickSheet, matchSheet, fightMenu, overSheet, toast, loading);
+  // the controls, in a corner while a ship is picked and the round counts in (ui/ctlcard.ts)
+  const ctlCard = new CtlCard();
+  ui.append(hud, listSheet, setupSheet, duelSheet, pickSheet, enterSheet, duelPickSheet, matchSheet, fightMenu, overSheet, toast, loading, ctlCard.el);
   let toastT = 0;
 
   function show(s: Screen): void {
     screen = s;
+    if (s !== 'fight') ctlCard.show(null);
     listSheet.hidden = s !== 'arena';
     setupSheet.hidden = s !== 'setup';
     duelSheet.hidden = s !== 'duel';
@@ -476,6 +480,9 @@ export function startDuel(root: HTMLElement): void {
     matchSheet.hidden = ph !== 'done' || menuOpen;
     hud.hidden = picking;
     document.documentElement.classList.toggle('du-flying', !picking && ph !== 'done');
+    // the controls while there is time to read them: the pick and the count, for the ship picked (its special on Shift)
+    const mine = picking ? onShow : m.picks[myCorner() as 0 | 1] ?? onShow;
+    ctlCard.show((picking || ph === 'count') && !menuOpen ? duelControls(touch, t(SPECIALS[duelShip(mine).special].name)) : null);
     if (picking) drawDuelPick();
     else if (ph === 'done') drawMatch();
     if (ph === 'count') {
@@ -764,8 +771,9 @@ export function startDuel(root: HTMLElement): void {
     const duel = !!world()?.duel;
     const p = panel(practice ? t('Practice') : duel ? t('Duel {id}', { id: battleId.toUpperCase() }) : t('Battle {id}', { id: battleId.toUpperCase() }), practice ? t('All stop') : t('Still flying'),
       practice ? '' : t('The fight goes on while this is open'));
-    const ctl = h('div', 'du-ctl');
-    for (const l of touch
+    const mineNow = duel ? world()?.state.match?.picks[myCorner() as 0 | 1] : undefined;
+    const ctl = duel ? ctlList(duelControls(touch, t(SPECIALS[duelShip(mineNow ?? onShow).special].name))) : h('div', 'du-ctl');
+    if (!duel) for (const l of touch
       ? [t('Left thumb: steer and throttle'), t('Right thumb: fire · torpedo or mine · roll · reverse')]
       : [t('W A D or arrows: fly · S: break and turn'), t('Space: fire · F: torpedo or mine · Shift: roll'), t('Hold Tab: the pilots')]) ctl.append(h('span', '', l));
     const acts = h('div', 'du-acts');
@@ -1081,7 +1089,7 @@ export function startDuel(root: HTMLElement): void {
   el('pause-b').addEventListener('click', () => { if (screen === 'fight') openFightMenu(!menuOpen); });
   const bots = params.has('bots');
   // came in from the title's Online screen (Play now, or an invite: yours or a friend's): no ids, no menus to share from
-  const fromOnline = params.get('mode') === 'duel' && (params.has('quick') || params.has('enter'));
+  const fromOnline = params.get('mode') === 'duel' && (params.has('quick') || params.has('enter') || params.has('practice'));
   // a Duel's boost: E held, or the phone's boost button (added to the game's touch controls, shown only in a Duel)
   let boostKey = false, boostTouch = false;
   window.addEventListener('keydown', (e) => { if (e.code === 'KeyE') boostKey = true; });
