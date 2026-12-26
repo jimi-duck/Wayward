@@ -91,6 +91,7 @@ export function raceControls(touch: boolean, pad = false, hold = false): CtlRow[
       [['LB'], t('Boost · burns the tank')],
       [['X'], t('Use your item')],
       [['A'], hold ? t('Hold to go') : t('On the last light: a flying start')],
+      [['Y'], t('Look behind')],
       [[t('Start')], t('Pause')],
     ];
   }
@@ -108,6 +109,7 @@ export function raceControls(touch: boolean, pad = false, hold = false): CtlRow[
         [['E'], t('Boost · burns the tank')],
         [[t('Space')], t('Use your item')],
         [['W'], hold ? t('Hold to go') : t('On the last light: a flying start')],
+        [['Q'], t('Look behind')],
         [[t('Esc')], t('Pause')],
       ];
 }
