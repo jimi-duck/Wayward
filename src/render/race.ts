@@ -8,7 +8,7 @@ import type { RaceEvent, RaceWorld } from '../sim/race/world';
 import { Rng } from '../sim/rng';
 import { newShip } from '../sim/ship';
 import { buildStation, animateStation } from './stations';
-import { CameraRig, type CameraSubject } from './camera';
+import { newShot, RaceCam } from './racecam';
 import { EnemyView } from './enemies';
 import { Environment } from './environment';
 import { Effects, type RGB } from './fx';
@@ -36,7 +36,7 @@ const VIEW_M = new Matrix4();
 /** The rocks' (render/rocks.ts setLod): growth within 80 units of the ship, the coarse shape past 90. */
 const ROCK_LOD = { growth: 80, far: 90 } as const;
 /** A drift's three stages: teal, then steel blue, then white hot. */
-const DRIFT_RGB: [RGB, RGB, RGB] = [[0.9, 2.4, 2.6], [1.3, 1.9, 3], [2.6, 2.7, 2.9]];
+const DRIFT_RGB: [RGB, RGB, RGB] = [[0.9, 2.4, 2.6], [1.3, 1.9, 3], [2, 2.1, 2.3]];
 /** The finish's fireworks: teal, white and the caution gold (never red). */
 const FIREWORK: RGB[] = [[0.9, 2.6, 2.8], [2.6, 2.6, 2.6], [2.8, 2.1, 0.8], [1.3, 1.9, 3]];
 
@@ -79,7 +79,7 @@ export class RaceView {
   private readonly pilots: Array<Pilot | null> = [];
   private readonly bulwarks: Bulwark[];
   private readonly glow = glowTexture();
-  private readonly rig = new CameraRig();
+  private readonly rig = new RaceCam();
   private post: Post;
   /** What the `?perf` readout has taken out of the picture (ui/perf.ts); the app shares one set across races. */
   off = new Set<PerfLayer>();
@@ -89,7 +89,9 @@ export class RaceView {
   private readonly frustum = new Frustum();
   private readonly shipBits: Object3D[] = [];
   private readonly fxBits: Object3D[] = [];
-  private readonly subject: CameraSubject = { x: 0, z: 0, heading: 0, yawRate: 0, speedFrac: 0 };
+  private readonly subject = newShot();
+  /** Looking behind (Q, a pad's Y), held. */
+  behind = false;
   private readonly eye = new Vector3();
   private time = 0;
   private w = 1;
@@ -144,7 +146,6 @@ export class RaceView {
     }));
     this.post = new Post(renderer, this.scene, this.rig.camera, tier);
     // a little further back than the open game's chase: a racer wants to see the bend coming
-    this.rig.reach = 1.85;
     for (const o of this.scene.children) this.known.add(o);
     this.sync();
     const p = world.state.racers[me];
@@ -170,7 +171,7 @@ export class RaceView {
   /** The screen's size in CSS pixels, drawn at `ratio` pixels per CSS pixel (the governor's; the tier's cap without one). */
   resize(w: number, h: number, ratio?: number): void {
     this.w = w; this.h = h;
-    this.rig.resize(w, h, 0);
+    this.rig.resize(w, h);
     this.post.setSize(w, h);
     this.rig.snap(this.subject);
     fitRenderer(this.renderer, this.tier, 1, ratio);
@@ -335,6 +336,7 @@ export class RaceView {
       if (i === this.me) {
         const s = this.subject;
         s.x = x; s.z = z; s.heading = hd; s.yawRate = r.s.yawRate; s.speedFrac = Math.min(1, speed);
+        s.drift = r.drift; s.boost = r.boosting || r.push > 0; s.size = d.r; s.behind = this.behind;
       }
       this.drawn[i] = { x, z };
       const a = v.alien;
@@ -356,7 +358,8 @@ export class RaceView {
         if (r.drift !== 0) {
           const k = stage(r.charge), rgb: RGB = k === 0 ? [1.6, 1.4, 1.1] : DRIFT_RGB[k - 1]!;
           const sx = x - hx * back - hz * r.drift * d.r * 0.6, sz = z - hz * back + hx * r.drift * d.r * 0.6;
-          this.fx.spray(sx, 0, sz, -hx, -hz, k === 0 ? 2 : 4, rgb, 9, 0.18, 0.28, 0.8);
+          // smaller off your own ship: the race camera sits close behind it
+          this.fx.spray(sx, 0, sz, -hx, -hz, k === 0 ? 2 : 3, rgb, 8, i === this.me ? 0.12 : 0.18, 0.24, 0.8);
         }
         if (r.boosting || r.push > 0) this.fx.spray(x - hx * back, 0, z - hz * back, -hx, -hz, 3, [0.9, 2.2, 2.6], 14, 0.24, 0.3, 0.25);
         if (r.tow > 0) this.fx.light(x, 4, z, [0.9, 2.4, 2.6], 3, 0.12);

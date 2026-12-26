@@ -146,12 +146,14 @@ export function startRace(root: HTMLElement): void {
   const lapEl = h('span', 'rc-lap'), timeEl = h('span', 'rc-time');
   stand.append(placeRow, lapEl, timeEl);
   const mapEl = h('canvas', 'rc-map') as HTMLCanvasElement;
+  // under the ship, where the eye already is: a drift's three stages over the boost tank
   const tank = h('div', 'rc-tank');
-  const tankL = h('span', 'rc-ml', t('Boost')), tankM = h('div', 'rc-meter');
+  const tankM = h('div', 'rc-meter');
   tankM.append(h('i'));
   const driftEl = h('div', 'rc-drift');
   driftEl.append(h('i'), h('i'), h('i'));
-  tank.append(driftEl, tankL, tankM);
+  tank.append(driftEl, tankM);
+  const behindEl = h('div', 'rc-behind', t('Looking behind'));
   const lights = h('div', 'rc-lights');
   for (let k = 0; k < 3; k++) lights.append(h('i'));
   const note = h('div', 'rc-note');
@@ -166,7 +168,7 @@ export function startRace(root: HTMLElement): void {
   const netEl = h('span', 'rc-net'), watchEl = h('span', 'rc-watch');
   stand.append(slot, watchEl, netEl);
   const murk = h('div', 'rc-murk');
-  hud.append(murk, stand, mapEl, tank, lights, note, ahead);
+  hud.append(murk, stand, mapEl, tank, lights, note, ahead, behindEl);
   const toast = h('div', 'rc-toast');
   // the controls, in a corner on the menu, in the room and on the lights (ui/ctlcard.ts)
   const ctlCard = new CtlCard();
@@ -616,7 +618,7 @@ export function startRace(root: HTMLElement): void {
       if (e.type === 'go') say(t('Go'), '', 1.2, 'teal');
       else if (e.type === 'startBoost' && e.p === me) say(t('Go'), t('Perfect start'), 1.4, 'teal');
       else if (e.type === 'stall' && e.p === me) say(t('Stalled'), t('Too early on the throttle'), 1.6, 'caution');
-      else if (e.type === 'lap' && e.p === me) say(e.lap === RACE.laps ? t('Final lap') : t('Lap {n}', { n: e.lap }), t(e.best ? 'Last lap {t} · best' : 'Last lap {t}', { t: clockText(e.time) }), 2.4, e.lap === RACE.laps ? 'ochre' : '');
+      else if (e.type === 'lap' && e.p === me) say(e.lap === RACE.laps ? t('Final lap') : t('Lap {n}', { n: e.lap }), t(e.best ? 'Last lap {t} · best' : 'Last lap {t}', { t: clockText(e.time) }), e.lap === RACE.laps ? 3 : 2.4, e.lap === RACE.laps ? 'ochre banner' : '');
       else if (e.type === 'final' && e.p !== me && (w.state.racers[me]?.lap ?? 0) < RACE.laps) say(t('Final lap'), t('The leader is on it'), 2, 'ochre');
       else if (!racingHere()) continue;
       else if (e.type === 'finish' && e.p === me) home(e.place, e.time);
@@ -684,11 +686,20 @@ export function startRace(root: HTMLElement): void {
     ofEl.textContent = t('of {n}', { n });
     if (mine.place !== lastPlace) { placeEl.classList.remove('up'); if (lastPlace && mine.place < lastPlace) { void placeEl.offsetWidth; placeEl.classList.add('up'); } lastPlace = mine.place; }
     const lap = Math.max(1, Math.min(RACE.laps, mine.lap));
-    lapEl.textContent = mine.finish >= 0 ? t('Finished') : t('Lap {n} of {m}', { n: lap, m: RACE.laps });
+    lapEl.textContent = mine.finish >= 0 ? t('Finished') : lap === RACE.laps && mine.lap > 0 ? t('Final lap') : t('Lap {n} of {m}', { n: lap, m: RACE.laps });
+    lapEl.classList.toggle('final', mine.finish < 0 && lap === RACE.laps && mine.lap > 0);
+    slotKey.textContent = padUi() ? 'X' : t('Space');
     timeEl.textContent = clockText(mine.finish >= 0 ? mine.finish : st.clock);
     (tankM.firstElementChild as HTMLElement).style.transform = `scaleX(${mine.tank})`;
     tankM.classList.toggle('on', mine.boosting);
     tankM.classList.toggle('full', mine.tank > 0.99);
+    // the tank rides under the ship: her middle on screen, down by her size there
+    const dr = duelShip(mine.ship).r, at = v.project(mine.s.x, mine.s.z);
+    const side = v.project(mine.s.x + Math.sin(mine.s.heading) * dr, mine.s.z + Math.cos(mine.s.heading) * dr);
+    const px = Math.hypot(side.x - at.x, side.y - at.y);
+    tank.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y + px * 1.2 + 10)}px)`;
+    tank.classList.toggle('off', !at.ahead || v.behind);
+    behindEl.classList.toggle('on', v.behind);
     const k = mine.drift !== 0 ? stage(mine.charge) : -1;
     driftEl.className = `rc-drift${k >= 0 ? ' on' : ''}${k >= 1 ? ' s1' : ''}${k >= 2 ? ' s2' : ''}${k >= 3 ? ' s3' : ''}`;
     // the lights: three gold, then all teal at the go
@@ -927,6 +938,7 @@ export function startRace(root: HTMLElement): void {
       navPad();
       if (toastT > 0) { toastT -= frameDt; if (toastT <= 0) toast.classList.remove('on'); }
       if (screen !== 'menu' && screen !== 'lobby' && view) {
+        view.behind = screen === 'race' && !paused && racingHere() && (held.has('KeyQ') || readRacePad().behind);
         view.render(paused ? 1 : alpha, paused ? 0 : frameDt);
         if (screen === 'race') drawHud(frameDt);
       } else showcase.render(frameDt);

@@ -18,6 +18,18 @@ Invite a friend, docs/ONLINE.md), and `?race` still opens its own menu.
 | 8 | Tune from the pilot | Done (ship speeds) |
 | 9 | On the title; a space race to look at (the owner, 25 December: "more engaging, visually and with the space theme") | Done |
 
+**The standalone game** (owner, 26 December 2026: "a solid standalone game... think Mario Kart", computer play first;
+plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two play stops for the owner):
+
+| Step | What | State |
+|---|---|---|
+| S1 | Auto quality, the `?perf` readout, device reports | Done |
+| S2 | Fewer draw calls, shaders linked behind the lights, a budget CI holds | Done |
+| S3 | Handling: rails, three-stage drift with a hop, the helm, builds, a full pad, steering help, the feel bench | Done |
+| S4 | The race camera and HUD | Done |
+| S5 to S6 | Rivals and classes; items v2. Then the owner plays for 15 minutes | Next |
+| S7 to S20 | The front door, cups, time trial, garage, ribbon lanes, sixteen tracks, pictures, sound, balance | To do |
+
 ## Where it lives
 
 - `src/content/race.ts`: the numbers (`RACE`, `DRIFT`, `BOOST`, `BUMP`, `BOT`), the race stats of every ship
@@ -25,8 +37,8 @@ Invite a friend, docs/ONLINE.md), and `?race` still opens its own menu.
 - `src/sim/race/`: `track.ts` lays a track out from its row, `drive.ts` flies one ship a step, `world.ts` runs the
   race (`RaceWorld`, the same shape as the Duel's world: plain data, fixed steps, `checksum()`), `bot.ts` the bots.
   No Three.js, and only the `core/dmath.ts` maths, so a race steps the same on every engine (for step 6).
-- `src/render/race.ts`: the ships, sparks, the camera and the moments (a lens kick on a boost, a shake on a knock,
-  fireworks in the sky ahead at your finish). `src/render/racetrack.ts`: the track and the place round it (below).
+- `src/render/race.ts`: the ships, sparks and the moments (a lens kick on a boost, a shake on a knock, fireworks in
+  the sky ahead at your finish). `src/render/racecam.ts`: the race camera (below). `src/render/racetrack.ts`: the track and the place round it (below).
   `src/render/raceitems.ts`: the pods and what the items put on the lane. `src/race/app.ts`: the pick card, the
   HUD, the finish card and the pause card. `src/race/map.ts`: the small map. `src/styles/race.css`.
 - `src/sim/race/items.ts`: crates and the eight items. `src/race/icons.ts`: their marks.
@@ -133,6 +145,19 @@ holds them, and `tools/racefeel.html` (dev server) flies one ship on a real trac
   changes only what you send, so it is fair online. Hands off, it laps Kellern Ring touching a rail twice at most.
   *Hold to accelerate* (`wayward.race.hold`): the throttle opens only with W, A, RT or the stick pushed.
 
+## Camera and HUD
+
+- **Camera** (`RaceCam`, numbers in `RACE_CAM`): lower and closer than the open game's chase camera, a bigger hull a
+  little further off. The lens widens from 60 to 72 degrees with speed and to 78 in a boost; it leans 6 degrees into
+  a drift (and a touch into any hard turn), falls back 14% for a moment when a boost kicks in, and shakes on a knock.
+  **Q** (a pad's **Y**) looks behind while held. With reduced motion the lens holds at 64 and nothing leans, falls
+  back or shakes. `tests/race-cam.test.ts` holds all of it.
+- **HUD**: place, lap and time top left (the lap reads *Final lap* in gold on the last), the item under them (its key
+  follows the device: Space or X), the map top right. A drift's three stages and the boost tank ride under your ship,
+  where the eye already is. The final lap's call is bigger, between two gold hairlines. *Looking behind* shows low
+  while Q is held; *Wrong way* and the mark for the ship ahead off screen are as before. Your cup rival's mark comes
+  with the rivals (step 5).
+
 ## Items
 
 Three rows of four crates across the lane on Kellern Ring. Fly through one with empty hands and, after a roll of
@@ -214,12 +239,13 @@ Cloud figures, 26 December 2026 (software WebGL, draws stubbed, so counts and no
 
 | Track | Draws, mean | Busiest | Triangles, most |
 | --- | --- | --- | --- |
-| Kellern Ring | 123 | 153 | 251 k |
-| Drift Belt | 150 | 183 | 360 k |
-| Gate Loop | 127 | 150 | 306 k |
-| Sentinel Run | 139 | 169 | 318 k |
+| Kellern Ring | 134 | 180 | 268 k |
+| Drift Belt | 134 | 150 | 330 k |
+| Gate Loop | 126 | 158 | 339 k |
+| Sentinel Run | 127 | 162 | 301 k |
 
-Drift Belt sits on the line: more racers on the grid need a saving first, such as a far hull in one draw.
+These are with the race camera (step 4): lower, it sees less of the far field. With the old chase camera Drift Belt
+sat on the line at 150.
 
 Before these economies the same frames were 142 to 311 draws and up to 1.1 M triangles, and shaders linked mid-race
 at 4, 10, 20 and 30 seconds. What does the saving:
