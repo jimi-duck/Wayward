@@ -10,8 +10,8 @@ import { t } from '../i18n';
 type Tone = 'gain' | 'loss' | 'stop';
 interface Chip { tone: Tone; text: string; fluid?: boolean }
 
-/** How many chips show before the rest fold into "+N more": four beside the inspector's button, two on a Suggested card. */
-const MAX_CHIPS = 4, MAX_SMALL = 2;
+/** How many chips show before the rest fold into "+N more": four beside the inspector's button, three on a Suggested card (two on a phone, main.css). */
+const MAX_CHIPS = 4, MAX_SMALL = 3;
 
 
 /** A change as a player reads it: a count by how many ("+1 Hull plates"), anything else by how much ("+25% Laser damage"). */
@@ -44,7 +44,7 @@ export function chipsOf(w: World, trade: Tradeoff): Chip[] {
 export function tradeRow(w: World, id: string, small = false): HTMLElement | null {
   const chips = chipsOf(w, tradeoff(w.levels, id, !w.bk));
   if (!chips.length) return null;
-  // a card shows the two that matter and nothing to unfold; the inspector folds the rest into "+N more"
+  // a card shows the three that matter and nothing to unfold; the inspector folds the rest into "+N more"
   if (small) chips.splice(MAX_SMALL);
   const fold = chips.length > MAX_CHIPS, shown = fold ? MAX_CHIPS - 1 : chips.length;
   const el = (c: Chip, hidden = false) => h('span', `tr-chip ${c.tone}${hidden ? ' tr-hide' : ''}`, '', ...(c.fluid ? [paint('fluid')] : []), document.createTextNode(c.text));
