@@ -750,7 +750,7 @@ export class ShipShowcase {
   private readonly enemies: EnemyView;
   private readonly streaks: Streaks;
   private readonly rig = new CameraRig();
-  private readonly post: Post;
+  private post: Post;
   private readonly glow = glowTexture();
   private readonly rng = new Rng(7);
   private wayward: ShipView | null = null;
@@ -763,7 +763,7 @@ export class ShipShowcase {
   private h = 1;
   offset = 0.2;
 
-  constructor(private readonly renderer: WebGLRenderer, private readonly tier: QualityTier, seed: number) {
+  constructor(private readonly renderer: WebGLRenderer, private tier: QualityTier, seed: number) {
     this.env = new Environment(this.scene, renderer);
     this.env.setShadow(tier.shadow);
     this.env.setSky(skyFor(seed, null));
@@ -782,11 +782,22 @@ export class ShipShowcase {
     else this.alien = makeAlien(id, 0, this.rng);
   }
 
-  resize(w: number, h: number): void {
+  /** The screen's size in CSS pixels, drawn at `ratio` pixels per CSS pixel (Race's governor; the tier's cap without one). */
+  resize(w: number, h: number, ratio?: number): void {
     this.w = w; this.h = h;
     this.rig.resize(w, h, 0);
     this.post.setSize(w, h);
-    fitRenderer(this.renderer, this.tier);
+    fitRenderer(this.renderer, this.tier, 1, ratio);
+  }
+
+  /** Race's governor moved to another tier: a new post chain and the shadow's size. */
+  setTier(tier: QualityTier): void {
+    if (tier === this.tier) return;
+    this.tier = tier;
+    this.post.composer?.dispose();
+    this.post = new Post(this.renderer, this.scene, this.rig.camera, tier);
+    this.post.setSize(this.w, this.h);
+    this.env.setShadow(tier.shadow);
   }
 
   render(dt: number): void {

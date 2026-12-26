@@ -4,12 +4,15 @@ import { ARMIES, DUEL_SHIPS, duelShip, type DuelShipId } from '../content/duel';
 import { ITEM_IDS, ITEMS, RACE, raceBars, ROOM, TRACKS, trackDef, type ItemId, type TrackId } from '../content/race';
 import { FixedStepLoop } from '../core/loop';
 import { newBattleId } from '../duel/link';
-import { touchFirst } from '../input/device';
+import { isTablet, touchFirst } from '../input/device';
 import { Input } from '../input/input';
 import { ShipShowcase } from '../render/duel';
-import { TIERS, tierIndex } from '../render/quality';
+import { TIERS, tabletRatio, tierIndex } from '../render/quality';
 import { RaceView } from '../render/race';
-import { createRenderer, fitRenderer } from '../render/renderer';
+import { createRenderer, fitRenderer, matchTier } from '../render/renderer';
+import type { PerfLayer } from '../render/sector';
+import { PerfReadout, RACE_LAYERS } from '../ui/perf';
+import { Telemetry } from '../ui/telemetry';
 import { t } from '../i18n';
 import { Rollback, type NetMsg } from '../sim/duel/rollback';
 import type { DuelControls } from '../sim/duel/world';
@@ -19,6 +22,7 @@ import { lobbyControls, raceToDuel, RaceRoom, ROOM_SEATS, type RoomEvent, type R
 import { RACE_STEP, RaceWorld, type Entry, type RaceEvent, type Racer } from '../sim/race/world';
 import { itemIcon } from './icons';
 import { RaceMap } from './map';
+import { RaceQuality, RESUME_GRACE } from './quality';
 import { linkedRoom, RaceLink, roomLink, type LinkState, type RoomMsg } from './net';
 
 // ── Race: the app ──────────────────────────────────────────────────────────
@@ -51,15 +55,27 @@ export function clockText(s: number): string {
   return `${m}:${r < 10 ? '0' : ''}${r.toFixed(1)}`;
 }
 
+/** Performance reports from the owner's devices (ui/telemetry.ts; on in Settings, kept per device): made first so it times the start. */
+const telemetry = new Telemetry();
+
 export function startRace(root: HTMLElement): void {
   const params = new URLSearchParams(location.search);
   const touch = touchFirst();
-  const tier = TIERS[Math.max(0, tierIndex(params.get('quality') ?? (touch ? 'phone' : 'high')))]!;
   const canvas = h('canvas', 'rc-view');
   const ui = h('div', 'rc-ui');
+  // ?quality=low|phone|medium|high pins a tier; otherwise Race's governor finds one and keeps it (race/quality.ts)
+  const quality = new RaceQuality({
+    pinned: tierIndex(params.get('quality')), touch, screen: () => window.devicePixelRatio || 1,
+    tablet: isTablet() ? () => tabletRatio(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight) : null,
+  });
+  /** The tier the views were built or last moved to. */
+  let tier = quality.tier;
+  /** What the `?perf` readout has taken out of the picture, shared by every race's view. */
+  const perfOff = new Set<PerfLayer>();
   const touchLayer = document.getElementById('touch');
+  const debugEl = document.getElementById('debug');
   for (const sprite of root.querySelectorAll('svg')) if (sprite.querySelector('symbol')) document.body.append(sprite);
-  root.replaceChildren(canvas, ...(touchLayer ? [touchLayer] : []), ui);
+  root.replaceChildren(canvas, ...(touchLayer ? [touchLayer] : []), ui, ...(debugEl ? [debugEl] : []));
   root.classList.add('rc-app');
   const renderer = createRenderer(canvas, tier);
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -232,16 +248,18 @@ export function startRace(root: HTMLElement): void {
   }
 
   function begin(): void {
+    telemetry.mark('launch');
     world = new RaceWorld(trackId, lineUp(), seed);
     me = 0;
     view?.dispose();
-    view = new RaceView(renderer, tier, world, reduceMotion, me);
+    view = newView(world);
     map.setTrack(world.track);
     homeAt = -1; sinceHome = -1; overAt = -1;
     lastPlace = 0; wrongT = 0;
     show('race');
     fit();
     view.render(0, 0); view.snap();
+    telemetry.mark('ready');
     input.reset();
     say(t(world.track.def.name), t('Three laps'), RACE.count - 0.6);
   }
@@ -413,8 +431,9 @@ export function startRace(root: HTMLElement): void {
     shownRace = room.state.races;
     lobbyReady = false; wantTrack = undefined; wantBots = undefined;
     me = room.state.seats[mySeat]?.racing ? mySeat : watched(room);
+    telemetry.mark('launch');
     view?.dispose();
-    view = new RaceView(renderer, tier, w, reduceMotion, me);
+    view = newView(w);
     map.setTrack(w.track);
     homeAt = -1; sinceHome = -1; overAt = -1;
     lastPlace = 0; wrongT = 0;
@@ -422,6 +441,7 @@ export function startRace(root: HTMLElement): void {
     show('race');
     fit();
     view.render(0, 0); view.snap();
+    telemetry.mark('ready');
     input.reset();
     say(t(w.track.def.name), room.state.seats[mySeat]?.racing ? t('Three laps') : t('Watching · you race the next one'), RACE.count - 0.6);
     if (import.meta.env.DEV) console.info('[room] race view built in', Math.round(performance.now() - t0), 'ms');
@@ -592,6 +612,9 @@ export function startRace(root: HTMLElement): void {
     if (homeAt >= 0) return;
     homeAt = time;
     sinceHome = 0;
+    // where the governor settled is kept for the next race, and this race's frames go to the reports as they are
+    quality.keep();
+    telemetry.cut();
     say(ord(place), t('Finished · {t}', { t: clockText(time) }), 3, place === 1 ? 'ochre' : 'teal');
   }
 
@@ -729,6 +752,7 @@ export function startRace(root: HTMLElement): void {
   function openPause(on: boolean): void {
     if (screen !== 'race') return;
     paused = on;
+    if (!on) quality.hold(RESUME_GRACE);
     // online the race goes on without you: the card is only a way out
     loop.paused = on && !rb;
     pauseSheet.hidden = !on;
@@ -803,16 +827,50 @@ export function startRace(root: HTMLElement): void {
     };
   }
 
+  /** The race on screen is in motion: what the governor judges and the reports count (not the card, a pause, the results). */
+  const racing = (): boolean => screen === 'race' && !!view && !paused;
   const loop = new FixedStepLoop({
     step: () => stepOnce(),
     render: (alpha, frameDt) => {
+      perf?.begin();
+      telemetry.begin();
       if (toastT > 0) { toastT -= frameDt; if (toastT <= 0) toast.classList.remove('on'); }
       if (screen !== 'menu' && screen !== 'lobby' && view) {
         view.render(paused ? 1 : alpha, paused ? 0 : frameDt);
         if (screen === 'race') drawHud(frameDt);
       } else showcase.render(frameDt);
+      perf?.end();
+      telemetry.end(racing());
+    },
+    measure: (raw) => {
+      if (!view) return;
+      // in motion, down at once when frames run slow; up only at a quiet moment (the pause card, the results)
+      if (racing()) { if (quality.frame(raw, cur()?.state.phase === 'count')) applyQuality(); }
+      else if ((screen === 'over' || paused) && quality.quiet()) applyQuality();
     },
   });
+
+  /** The view for a race: each race starts where the last one settled (and tries a size better on the lights). */
+  function newView(w: RaceWorld): RaceView {
+    quality.start();
+    if (quality.tier !== tier) { tier = quality.tier; matchTier(renderer, tier); showcase.setTier(tier); }
+    loop.minInterval = quality.thirty ? 1 / 30 : 0;
+    const v = new RaceView(renderer, tier, w, reduceMotion, me);
+    v.off = perfOff;
+    return v;
+  }
+
+  /** The governor moved: a new drawing size, an even 30, or a new tier (a new post chain, built at once). */
+  function applyQuality(): void {
+    if (quality.tier !== tier) {
+      tier = quality.tier;
+      matchTier(renderer, tier);
+      view?.setTier(tier);
+      showcase.setTier(tier);
+    }
+    loop.minInterval = quality.thirty ? 1 / 30 : 0;
+    fit();
+  }
   function stepOnce(): void {
     if (rb) {
       stepOnline();
@@ -832,18 +890,42 @@ export function startRace(root: HTMLElement): void {
   }
 
   function fit(): void {
-    fitRenderer(renderer, tier);
+    // the governor's drawing size; the readout's ½ res halves it
+    const ratio = quality.ratio * (perfOff.has('half') ? 0.5 : 1);
+    fitRenderer(renderer, tier, 1, ratio);
     const w = canvas.clientWidth, hh = canvas.clientHeight;
-    showcase.resize(w, hh);
-    view?.resize(w, hh);
+    showcase.resize(w, hh, ratio);
+    view?.resize(w, hh, ratio);
     showcase.offset = w / Math.max(1, hh) > 1.5 ? (hh <= 520 ? 0.26 : 0.2) : 0;
   }
   new ResizeObserver(fit).observe(canvas);
 
+  // ?perf: frame, CPU and GPU time, draws and triangles, the tier, and switches to take one layer out at a time (ui/perf.ts)
+  const perf = params.has('perf') && debugEl ? new PerfReadout(debugEl, {
+    renderer, quality: quality.gov, off: perfOff, fit, layers: RACE_LAYERS, title: 'Race',
+    scene: () => view?.scene ?? showcase.scene,
+    pin: (i) => { quality.gov.pin(i); applyQuality(); },
+    uncap: (on) => { loop.minInterval = !on && quality.thirty ? 1 / 30 : 0; },
+  }) : null;
+  telemetry.attach({
+    gl: renderer.getContext() as WebGL2RenderingContext,
+    info: renderer.info,
+    timerBusy: !!perf,
+    scene: () => {
+      const w = cur();
+      return {
+        mode: 'race', where: w ? `${w.track.def.id}${rb ? ' online' : ''}` : '', phase: w ? w.state.phase : screen,
+        tier: quality.tier.name, scale: quality.gov.scale, dpr: Math.round(renderer.getPixelRatio() * 100) / 100,
+        size: `${canvas.width}x${canvas.height}`, paused, thirty: quality.thirty ? 'governor' : null, ceiling: TIERS[quality.gov.ceiling]?.name ?? '',
+      };
+    },
+  });
+
   drawMenu();
   show('menu');
+  telemetry.mark('title');
   loop.start();
-  if (import.meta.env.DEV) Object.assign(window, { __race: { loop, world: () => cur(), rb: () => rb, view: () => view, begin, enterRoom, showcase, drawOver, openPause, stepN: (n: number) => { for (let k = 0; k < n; k++) stepOnce(); view?.snap(); noteT = Math.min(noteT, 0.01); }, auto: (on: boolean) => { autopilot = on; }, give: (id: ItemId) => { const r = world?.state.racers[me]; if (r) { r.item = id; r.roll = 0; } } } });
+  if (import.meta.env.DEV) Object.assign(window, { __race: { loop, quality, world: () => cur(), rb: () => rb, view: () => view, begin, enterRoom, showcase, drawOver, openPause, stepN: (n: number) => { for (let k = 0; k < n; k++) stepOnce(); view?.snap(); noteT = Math.min(noteT, 0.01); }, auto: (on: boolean) => { autopilot = on; }, give: (id: ItemId) => { const r = world?.state.racers[me]; if (r) { r.item = id; r.roll = 0; } } } });
   // ?race&go starts a race at once (&track=, &ship= to choose)
   const want = params.get('track'), wantShip = params.get('ship');
   if (want && TRACKS.some((x) => x.id === want)) trackId = want as TrackId;

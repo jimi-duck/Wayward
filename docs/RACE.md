@@ -155,9 +155,28 @@ speeds were fitted so every ship wins near its share with all bots at one skill.
 nimble ships (Interceptor, Web layer) won too often and the heavy ones too seldom, so the tops were fitted again over
 1,800 races on every track (each ship's mean place towards 3.5, four rounds): they now span 40.2 to 45.3.
 
+## Performance
+
+Race has its own quality governor (`race/quality.ts`, on the game's `QualityGovernor`). Each race starts where the last
+one settled on this device (`wayward.race.tier`; before the first race, the main game's `wayward.tier`) and tries one
+drawing size better while the lights count down, which is a quick verdict window. In the race it draws smaller when
+frames run slow and gives up a tier only when the sizes are spent; it climbs back only at a quiet moment (the pause
+card, the results). A tier change builds a new post chain at once (`RaceView.setTier`). Where it settled is kept at the
+finish. `?quality=` pins a tier and turns it off.
+
+With **Performance reports** on (the main game's Settings), Race sends records to the same reports as the open game:
+`mode` is `race`, `where` the track (`kellern online` in a room), only frames of a race in motion count (not the card,
+a pause or the results), and each finish sends the race's last window at once. Start-up phases are `title` (the card),
+`launch` and `ready` (the view built and drawn once).
+
+`?perf` shows the readout (`ui/perf.ts`) with Race's own switches: Post, Shadow, Sky, Stars, Rocks, Track (lane,
+hoops, gantry, fence, scenery, stations), Items (pods and items), Ships, Effects, HUD and half size. A software-raster
+frame on Kellern Ring, 640 x 360 on High (cloud, 26 December 2026): about 180 draws and 590 k triangles; taking the
+ships out saved about 100 draws, the most of any layer.
+
 ## Dev
 
 `?race` opens the card. `&go` skips it, `&track=kellern`, `&ship=<id>`, `&seed=<n>`. `&bots` lets a bot fly your ship
-(for screenshots; online it is also always ready). `&r=<id>` enters a room; `npm run dev` serves the rooms itself
-(`tools/duel-dev-rooms.ts`), so two tabs can race. `window.__race` has `loop`, `world()`, `rb()`, `view()`, `begin()`,
+(for screenshots; online it is also always ready). `&perf` shows the readout, `&quality=high` pins a tier. `&r=<id>` enters a room; `npm run dev` serves the rooms itself
+(`tools/duel-dev-rooms.ts`), so two tabs can race. `window.__race` has `loop`, `quality`, `world()`, `rb()`, `view()`, `begin()`,
 `enterRoom(id)`, `stepN(n)`, `give(item)`.

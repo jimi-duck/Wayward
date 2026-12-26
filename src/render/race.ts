@@ -1,4 +1,4 @@
-import { Group, Scene, Vector3, type WebGLRenderer } from 'three';
+import { Group, Scene, Vector3, type Object3D, type WebGLRenderer } from 'three';
 import { duelShip, type DuelShip, type DuelShipId } from '../content/duel';
 import { RACE, RACE_SHIPS } from '../content/race';
 import { spawnAlien, type Alien, type Faction } from '../sim/enemies';
@@ -17,6 +17,8 @@ import type { QualityTier } from './quality';
 import { ItemMarks } from './raceitems';
 import { FenceMarks, Gantry, GateMarks, Scenery, TrackMarks } from './racetrack';
 import { fitRenderer } from './renderer';
+import { rendererTone } from './tone';
+import type { PerfLayer } from './sector';
 import { RockView } from './rocks';
 import { skyFor } from './sky';
 import { Streaks } from './streaks';
@@ -70,7 +72,13 @@ export class RaceView {
   private readonly bulwarks: Bulwark[];
   private readonly glow = glowTexture();
   private readonly rig = new CameraRig();
-  private readonly post: Post;
+  private post: Post;
+  /** What the `?perf` readout has taken out of the picture (ui/perf.ts); the app shares one set across races. */
+  off = new Set<PerfLayer>();
+  /** The scene's own objects once built: anything added later (a ship's hull on its first frame, a pooled light) is a ship's or an effect's. */
+  private readonly known = new Set<Object3D>();
+  private readonly shipBits: Object3D[] = [];
+  private readonly fxBits: Object3D[] = [];
   private readonly subject: CameraSubject = { x: 0, z: 0, heading: 0, yawRate: 0, speedFrac: 0 };
   private readonly eye = new Vector3();
   private time = 0;
@@ -79,17 +87,22 @@ export class RaceView {
   /** A spark every few frames while drifting, a puff while boosting. */
   private sparkT = 0;
 
-  constructor(private readonly renderer: WebGLRenderer, private readonly tier: QualityTier, public world: RaceWorld, private readonly reduceMotion: boolean, public me: number) {
+  constructor(private readonly renderer: WebGLRenderer, private tier: QualityTier, public world: RaceWorld, private readonly reduceMotion: boolean, public me: number) {
     const t = world.track;
     this.env = new Environment(this.scene, renderer);
     this.env.setShadow(tier.shadow);
     this.env.setSky(skyFor(t.def.seed, null));
     this.rocks = new RockView(this.scene);
+    const added = (since: number): Object3D[] => this.scene.children.slice(since);
+    let n = this.scene.children.length;
     this.fx = new Effects(this.scene, this.glow, renderer, tier.name === 'low' || tier.name === 'phone' ? 512 : 1024);
     this.fx.setLights(tier.name !== 'low');
     this.streaks = new Streaks(this.scene);
+    this.fxBits.push(...added(n));
+    n = this.scene.children.length;
     this.enemies = new EnemyView(this.scene, this.glow, this.streaks);
     this.enemies.fx = this.fx;
+    this.shipBits.push(...added(n));
     this.marks = new TrackMarks(t, this.glow);
     this.items = new ItemMarks(this.glow, t);
     this.gates = new GateMarks(t, this.glow);
@@ -113,6 +126,7 @@ export class RaceView {
     this.post = new Post(renderer, this.scene, this.rig.camera, tier);
     // a little further back than the open game's chase: a racer wants to see the bend coming
     this.rig.reach = 1.85;
+    for (const o of this.scene.children) this.known.add(o);
     this.sync();
     const p = world.state.racers[me];
     if (p) { this.subject.x = p.s.x; this.subject.z = p.s.z; this.subject.heading = p.s.heading; }
@@ -134,12 +148,24 @@ export class RaceView {
     this.world.state.racers.forEach((r, i) => { const v = this.pilots[i]; if (r && v) { v.px = r.s.x; v.pz = r.s.z; v.ph = r.s.heading; } });
   }
 
-  resize(w: number, h: number): void {
+  /** The screen's size in CSS pixels, drawn at `ratio` pixels per CSS pixel (the governor's; the tier's cap without one). */
+  resize(w: number, h: number, ratio?: number): void {
     this.w = w; this.h = h;
     this.rig.resize(w, h, 0);
     this.post.setSize(w, h);
     this.rig.snap(this.subject);
-    fitRenderer(this.renderer, this.tier);
+    fitRenderer(this.renderer, this.tier, 1, ratio);
+  }
+
+  /** The governor moved to another tier: a new post chain, the shadow's size and the effects' lights (race/quality.ts). */
+  setTier(tier: QualityTier): void {
+    if (tier === this.tier) return;
+    this.tier = tier;
+    this.post.composer?.dispose();
+    this.post = new Post(this.renderer, this.scene, this.rig.camera, tier);
+    this.post.setSize(this.w, this.h);
+    this.env.setShadow(tier.shadow);
+    this.fx.setLights(tier.name !== 'low');
   }
 
   rect(): ViewRect { return { x: 0, y: 0, w: this.w, h: this.h }; }
@@ -309,7 +335,38 @@ export class RaceView {
     // the dust streams past at speed, as in the open game
     this.env.update(cam, this.subject.x, this.subject.z, mine ? mine.s.vx : 0, mine ? mine.s.vz : 0, dt);
     this.env.belt.group.visible = false;
+    if (this.off.size) { this.drawProbed(dt); return; }
     if (!this.post.render(dt)) this.renderer.render(this.scene, cam);
+  }
+
+  /** The frame with the readout's layers taken out: hidden for this draw only, the shadow map left as it was, or no post chain. */
+  private drawProbed(dt: number): void {
+    const r = this.renderer;
+    if (this.off.has('scene')) { r.setRenderTarget(null); r.clear(); return; }
+    const hidden: Object3D[] = [];
+    for (const l of this.off) for (const o of this.layerOf(l)) if (o.visible) { o.visible = false; hidden.push(o); }
+    const auto = r.shadowMap.autoUpdate, tone = r.toneMapping;
+    if (this.off.has('shadow')) r.shadowMap.autoUpdate = false;
+    if (this.off.has('post') || !this.post.render(dt)) {
+      r.toneMapping = rendererTone();
+      r.render(this.scene, this.rig.camera);
+    }
+    r.shadowMap.autoUpdate = auto;
+    r.toneMapping = tone;
+    for (const o of hidden) o.visible = true;
+  }
+
+  private layerOf(l: PerfLayer): readonly Object3D[] {
+    switch (l) {
+      case 'sky': return this.env.probe.sky;
+      case 'far': return this.env.probe.far;
+      case 'rocks': return this.rocks.probe();
+      case 'track': return [this.marks.root, this.gates.root, this.fences.root, this.gantry.root, this.scenery.root, ...this.props];
+      case 'items': return [this.items.root];
+      case 'ships': return [...this.shipBits, ...this.scene.children.filter((o) => !this.known.has(o))];
+      case 'fx': return this.fxBits;
+      default: return [];
+    }
   }
 }
 

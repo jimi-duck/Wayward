@@ -217,6 +217,11 @@ export class Telemetry {
     if (now - this.started >= WINDOW_S * 1000) this.flush(false);
   }
 
+  /** Send the window so far now (Race, at a finish: each race's frames go in records of their own). */
+  cut(): void {
+    this.flush(false);
+  }
+
   private collect(): void {
     const gl = this.hooks?.gl;
     if (!gl || !this.ext || !this.pending.length) return;

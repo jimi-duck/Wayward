@@ -104,8 +104,8 @@ const SWAY_RATE = 0.16;
 const DEATH_HOLD = 1.45;
 
 /** What the phone readout (`?perf`, ui/perf.ts) can take out of the frame, one at a time, to see what it costs. */
-/** `scene` off draws nothing but a clear: what the browser costs a frame with a canvas and no picture. */
-export type PerfLayer = 'post' | 'shadow' | 'sky' | 'far' | 'rocks' | 'debris' | 'hud' | 'half' | 'scene';
+/** `scene` off draws nothing but a clear: what the browser costs a frame with a canvas and no picture. The last four are Race's (render/race.ts). */
+export type PerfLayer = 'post' | 'shadow' | 'sky' | 'far' | 'rocks' | 'debris' | 'hud' | 'half' | 'scene' | 'track' | 'items' | 'ships' | 'fx';
 
 export class Sector {
   readonly scene = new Scene();
