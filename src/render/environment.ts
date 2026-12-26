@@ -98,6 +98,8 @@ export class Environment {
   private readonly fog: FogExp2;
   private readonly parallax = new Parallax();
   private far: FarBodies | null = null;
+  /** Race (thinFar): the far sky in fewer draws, kept through a change of sky. */
+  private lean = false;
   private sky: Sky | null = null;
   private heroAim = typeof location !== 'undefined' && new URLSearchParams(location.search).has('hero');
   private baked: WebGLRenderTarget | null = null;
@@ -287,6 +289,7 @@ export class Environment {
     // the planet takes its light from the key's quarter of the sky
     this.far = new FarBodies(sky, new Vector3(-44, 22, -10));
     this.stars.add(this.far.group);
+    if (this.lean) this.far.mergeWorks();
     this.parallax.setSky(sky);
     this.field.setSky(sky);
     this.phenomena.setSky(sky);
@@ -376,7 +379,9 @@ export class Environment {
 
   /** Race (render/race.ts): half the far rock clusters, which ride past slowly behind a lane full of its own (every nebula wisp kept). */
   thinFar(): void {
+    this.lean = true;
     this.parallax.thinRocks();
+    this.far?.mergeWorks();
   }
 
   /** Low tier: half the stars and no wisp layer over the cloud (the detail tile is baked the first time a better tier asks). */

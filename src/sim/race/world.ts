@@ -1,5 +1,5 @@
 import { duelShip, type DuelShipId } from '../../content/duel';
-import { BOOST, BOT, BUMP, FENCE, RACE, RACE_SHIPS, RAIL, trackDef, type ItemId, type RaceStats, type TrackId } from '../../content/race';
+import { BOOST, BOT, BUMP, CLASSES, FENCE, RACE, RACE_SHIPS, RAIL, rivalDef, trackDef, type ClassId, type ItemId, type RaceStats, type RivalId, type StyleId, type TrackId } from '../../content/race';
 import { datan2, dcos, dhypot, dsin } from '../../core/dmath';
 import { BitsHash } from '../../core/fingerprint';
 import { Rng } from '../rng';
@@ -23,6 +23,9 @@ export interface Racer extends Drive {
   /** A bot drives it (a pilot's ship is driven by a bot too once it has finished). */
   bot: boolean;
   skill: number;
+  /** The rival flying it ('' none) and how they race (content/race.ts STYLES). */
+  rival: RivalId | '';
+  style: StyleId;
   /** The nearest sample (a search hint), distance from the line along the lap, across the lane (right +). */
   i: number;
   along: number;
@@ -78,6 +81,12 @@ export interface RaceState {
   final: boolean;
   rng: number;
   items: ItemState;
+  /** The class: every ship's top speed and pickup times `speed`. */
+  cls: ClassId;
+  speed: number;
+  /** The cup rival's seat and the pilot it hunts (its seekers go for them): -1 for none. */
+  rival: number;
+  hunt: number;
 }
 
 export type RaceEvent =
@@ -104,7 +113,10 @@ export type RaceEvent =
   | { type: 'skip'; p: number; x0: number; z0: number; x1: number; z1: number };
 
 /** Who sits in a seat: the ship, and whether a bot drives it. */
-export interface Entry { ship: DuelShipId; bot: boolean }
+/** A seat on the grid: its ship, whether a bot drives it, and for a bot its skill and the rival flying it (if named). */
+export interface Entry { ship: DuelShipId; bot: boolean; skill?: number; rival?: RivalId }
+/** A race's class (every ship's speed, content/race.ts CLASSES) and the cup rival: the seat that hunts a pilot. */
+export interface RaceOpts { cls?: ClassId; rival?: number; hunt?: number }
 
 const stats = (id: DuelShipId): RaceStats => RACE_SHIPS[id];
 
@@ -113,7 +125,7 @@ function newRacer(e: Entry, skill: number, at: { x: number; z: number; heading: 
   s.x = at.x; s.z = at.z; s.heading = at.heading;
   return {
     s, tank: 0, boosting: false, push: 0, pushK: 1, drift: 0, charge: 0, hop: 0, spin: 0, safe: 0, stall: 0, slow: 0, murk: 0, dusty: false,
-    ship: e.ship, bot: e.bot, skill, i, along, lat: 0, dist, lap: 0, ring: 0, lapAt: 0, laps: [], best: 0,
+    ship: e.ship, bot: e.bot, skill, rival: e.rival ?? '', style: e.rival ? rivalDef(e.rival)?.style ?? 'plain' : 'plain', i, along, lat: 0, dist, lap: 0, ring: 0, lapAt: 0, laps: [], best: 0,
     scrape: 0, off: 0, tow: 0, towX: 0, towZ: 0, towH: 0, towI: 0, slip: false, pressAt: -1, finish: -1, place: 1,
     item: '', roll: 0, itemT: 0, itemHeld: false, shield: 0, tether: 0, tetherTo: -1,
   };
@@ -121,7 +133,7 @@ function newRacer(e: Entry, skill: number, at: { x: number; z: number; heading: 
 
 /** A race from the line-up: seats in order (null: empty). Bots take the front of the grid, pilots the back, so there
  *  is someone to pass from the first corner. */
-export function newRace(trackId: TrackId, entries: ReadonlyArray<Entry | null>, seed: number, track: Track = buildTrack(trackDef(trackId))): RaceState {
+export function newRace(trackId: TrackId, entries: ReadonlyArray<Entry | null>, seed: number, track: Track = buildTrack(trackDef(trackId)), opts: RaceOpts = {}): RaceState {
   const racers: Array<Racer | null> = entries.map(() => null);
   const seats = entries.map((e, i) => ({ e, i })).filter((x) => x.e);
   // front of the grid first: bots in seat order, then pilots
@@ -130,10 +142,15 @@ export function newRace(trackId: TrackId, entries: ReadonlyArray<Entry | null>, 
   lineUp.forEach(({ e, i }, spot) => {
     const at = track.grid[Math.min(spot, track.grid.length - 1)]!;
     const on = nearest(track, at.x, at.z, 0, track.n);
-    const skill = e!.bot ? BOT.skills[Math.min(BOT.skills.length - 1, botN++)]! : 1;
+    const skill = !e!.bot ? 1 : e!.skill ?? BOT.skills[Math.min(BOT.skills.length - 1, botN)]!;
+    if (e!.bot) botN++;
     racers[i] = newRacer(e!, skill, at, on.i, on.along, gap(track, 0, on.along));
   });
-  const st: RaceState = { tick: 0, track: trackId, phase: 'count', t: RACE.count, clock: 0, racers, order: [], first: -1, final: false, rng: seed >>> 0, items: newItemState(track) };
+  const cls = opts.cls ?? 'pilot';
+  const st: RaceState = {
+    tick: 0, track: trackId, phase: 'count', t: RACE.count, clock: 0, racers, order: [], first: -1, final: false, rng: seed >>> 0, items: newItemState(track),
+    cls, speed: CLASSES[cls].speed, rival: opts.rival ?? -1, hunt: opts.hunt ?? -1,
+  };
   order(st);
   return st;
 }
@@ -156,9 +173,9 @@ export class RaceWorld implements ItemHost {
   readonly events: RaceEvent[] = [];
 
   /** A new race, or (with `state`) one already under way; `track` saves building the track again (it is the same). */
-  constructor(trackId: TrackId, entries: ReadonlyArray<Entry | null>, seed: number, state?: RaceState, track?: Track) {
+  constructor(trackId: TrackId, entries: ReadonlyArray<Entry | null>, seed: number, state?: RaceState, track?: Track, opts?: RaceOpts) {
     this.track = track ?? buildTrack(trackDef(state?.track ?? trackId));
-    this.state = state ?? newRace(trackId, entries, seed, this.track);
+    this.state = state ?? newRace(trackId, entries, seed, this.track, opts);
   }
 
   /** Seats a pilot (not a bot) sits in. */
@@ -199,7 +216,8 @@ export class RaceWorld implements ItemHost {
       if (st.t <= 0) this.go();
       return;
     }
-    if (st.phase === 'race') st.clock += dt;
+    // the clock runs on once the race is done, so the field still out finishes on its own times, not on the moment you did
+    st.clock += dt;
     const ctl = st.racers.map((r, i) => (r ? this.controls(i, r, inputs[i] ?? null) : null));
     const rng = this.rng();
     items(this, ctl, rng, dt);
@@ -208,7 +226,7 @@ export class RaceWorld implements ItemHost {
       if (!r) return;
       if (r.tow > 0) { this.towing(r); return; }
       this.slipstream(i, r);
-      const base = stats(r.ship), k = this.band(r);
+      const base = stats(r.ship), k = this.band(r) * st.speed;
       const drifting = r.drift !== 0, charged = stage(r.charge);
       drive(r, ctl[i]!, k === 1 ? base : { ...base, top: base.top * k, accel: base.accel * k }, dt);
       if (drifting && r.drift === 0 && charged > 0 && !ctl[i]!.drift) this.events.push({ type: 'mini', p: i, stage: charged });
@@ -498,7 +516,7 @@ export class RaceWorld implements ItemHost {
   /** A fingerprint of the whole state, for the online race's desync check and the determinism tests. */
   checksum(): string {
     const h = new BitsHash(), st = this.state;
-    h.add(st.tick).add(st.t).add(st.clock).add(st.first).add(st.rng).add(+st.final).add(['count', 'race', 'done'].indexOf(st.phase));
+    h.add(st.tick).add(st.t).add(st.clock).add(st.first).add(st.rng).add(+st.final).add(['count', 'race', 'done'].indexOf(st.phase)).add(st.speed).add(st.rival).add(st.hunt);
     for (const r of st.racers) {
       if (!r) { h.add(-1); continue; }
       const s = r.s;

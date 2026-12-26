@@ -1,7 +1,7 @@
 import '../styles/race.css';
 import { CtlCard, ctlList, raceControls } from '../ui/ctlcard';
 import { ARMIES, DUEL_SHIPS, duelShip, type DuelShipId } from '../content/duel';
-import { ITEM_IDS, ITEMS, RACE, RACE_SHIPS, raceBars, ROOM, TRACKS, trackDef, type Build, type ItemId, type TrackId } from '../content/race';
+import { CLASS_IDS, CLASSES, ITEM_IDS, ITEMS, RACE, RACE_SHIPS, raceBars, rivalDef, RIVALS, ROOM, TRACKS, trackDef, type Build, type ClassId, type ItemId, type RivalDef, type TrackId } from '../content/race';
 import { FixedStepLoop } from '../core/loop';
 import { newBattleId } from '../duel/link';
 import { isTablet, touchFirst } from '../input/device';
@@ -57,6 +57,7 @@ const BEST_KEY = 'wayward.race.best';
 /** Settings on the pause card: steering help, and the throttle held rather than always open ('1' on). */
 const ASSIST_KEY = 'wayward.race.assist';
 const HOLD_KEY = 'wayward.race.hold';
+const CLASS_KEY = 'wayward.race.class';
 const shipName = (id: DuelShipId): string => t(duelShip(id).name);
 const ord = (n: number): string => t(n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : '{n}th', { n });
 /** Race time as m:ss.t */
@@ -74,7 +75,10 @@ export function startRace(root: HTMLElement): void {
   const canvas = h('canvas', 'rc-view');
   const ui = h('div', 'rc-ui');
   const padUi = (): boolean => document.documentElement.classList.contains('pad-ui');
-  let steerHelp = localStorage.getItem(ASSIST_KEY) === '1';
+  const keptClass = localStorage.getItem(CLASS_KEY) as ClassId | null;
+  let cls: ClassId = keptClass && keptClass in CLASSES ? keptClass : 'pilot';
+  /** Steering help: as the pilot set it, or on at Cadet until they do. */
+  const steerHelp = (): boolean => { const v = localStorage.getItem(ASSIST_KEY); return v === null ? cls === 'cadet' : v === '1'; };
   let holdGo = localStorage.getItem(HOLD_KEY) === '1';
   /** The controls for what is being played with: keys, a pad, or the phone's buttons. */
   const ctls = (): ReturnType<typeof raceControls> => raceControls(touch && !padUi(), padUi(), holdGo);
@@ -115,6 +119,8 @@ export function startRace(root: HTMLElement): void {
   /** Steps since then (the race clock stops once the race is over, so the card counts its own), -1 before. */
   let sinceHome = -1;
   let overAt = -1;
+  /** Best laps by track, and by class past Pilot (a Pilot lap keeps the track's own key, as before classes). */
+  const bestKey = (id: TrackId): string => (cls === 'pilot' ? id : `${id}.${cls}`);
   const bests = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(BEST_KEY) ?? '{}') as Record<string, number>; } catch { return {}; } };
 
   const button = (text: string, cls: string, fn: () => void): HTMLButtonElement => {
@@ -154,6 +160,9 @@ export function startRace(root: HTMLElement): void {
   driftEl.append(h('i'), h('i'), h('i'));
   tank.append(driftEl, tankM);
   const behindEl = h('div', 'rc-behind', t('Looking behind'));
+  // the cup rival: their name and a small mark over their ship while it is in sight
+  const rivalEl = h('div', 'rc-rival'), rivalName = h('span');
+  rivalEl.append(rivalName, h('i'));
   const lights = h('div', 'rc-lights');
   for (let k = 0; k < 3; k++) lights.append(h('i'));
   const note = h('div', 'rc-note');
@@ -168,7 +177,7 @@ export function startRace(root: HTMLElement): void {
   const netEl = h('span', 'rc-net'), watchEl = h('span', 'rc-watch');
   stand.append(slot, watchEl, netEl);
   const murk = h('div', 'rc-murk');
-  hud.append(murk, stand, mapEl, tank, lights, note, ahead, behindEl);
+  hud.append(murk, stand, mapEl, tank, rivalEl, lights, note, ahead, behindEl);
   const toast = h('div', 'rc-toast');
   // the controls, in a corner on the menu, in the room and on the lights (ui/ctlcard.ts)
   const ctlCard = new CtlCard();
@@ -209,6 +218,12 @@ export function startRace(root: HTMLElement): void {
     showcase.show(ship);
     if (screen === 'lobby') drawLobby(); else drawMenu();
   }
+  function stepClass(by: number): void {
+    const i = CLASS_IDS.indexOf(cls);
+    cls = CLASS_IDS[(Math.max(0, i) + by + CLASS_IDS.length) % CLASS_IDS.length]!;
+    localStorage.setItem(CLASS_KEY, cls);
+    drawMenu();
+  }
   function stepTrack(by: number): void {
     const i = TRACKS.findIndex((x) => x.id === trackId);
     trackId = TRACKS[(Math.max(0, i) + by + TRACKS.length) % TRACKS.length]!.id;
@@ -217,7 +232,7 @@ export function startRace(root: HTMLElement): void {
   }
   function drawMenu(): void {
     const tr = trackDef(trackId), d = duelShip(ship), bars = raceBars(ship);
-    const p = panel(t('Race'), t('Three laps, five bots'), '', 'panel rc-pick-p');
+    const p = panel(t('Race'), t('Three laps, seven rivals'), '', 'panel rc-pick-p');
     p.append(touch ? ctlList(ctls(), t('Controls'), true) : h('p', 'rc-wait', t('Hold the line, drift the bends, boost out of them. Nobody gets hurt: a knock only spins you.')));
     // the track: one at a time between two arrows
     const trow = h('div', 'rc-car');
@@ -225,7 +240,7 @@ export function startRace(root: HTMLElement): void {
     tp.setAttribute('aria-label', t('Previous track')); tn.setAttribute('aria-label', t('Next track'));
     tp.disabled = tn.disabled = TRACKS.length < 2;
     const tc = h('div', 'rc-card');
-    const best = bests()[trackId];
+    const best = bests()[bestKey(trackId)];
     tc.append(h('span', 'rc-ml', t('Track')), h('b', 'rc-name', t(tr.name)), h('span', 'rc-sub', [t(tr.where), best ? t('Best lap {t}', { t: clockText(best) }) : ''].filter(Boolean).join(' · ')), h('p', 'rc-line', t(tr.line)));
     trow.append(tp, tc, tn);
     // the ship: one at a time, its race numbers as bars
@@ -244,7 +259,15 @@ export function startRace(root: HTMLElement): void {
     }
     sc.append(h('span', 'rc-ml', t('Ship')), h('b', 'rc-name', t(d.name)), h('span', 'rc-sub', `${t(ARMIES[d.army].name)} · ${t(BUILD_NAME[RACE_SHIPS[ship].build])}`), barsEl);
     srow.append(sp, sc, sn);
-    p.append(trow, srow);
+    // the class: how fast, and how sharp the rivals
+    const crow = h('div', 'rc-car rc-cls');
+    const cp = button('‹', 'rc-arrow', () => stepClass(-1)), cn = button('›', 'rc-arrow', () => stepClass(1));
+    cp.setAttribute('aria-label', t('Previous class')); cn.setAttribute('aria-label', t('Next class'));
+    const cc = h('div', 'rc-card');
+    const C = CLASSES[cls];
+    cc.append(h('span', 'rc-ml', t('Class')), h('b', 'rc-name', t(C.name)), h('span', 'rc-sub', t('{n}% speed', { n: Math.round(C.speed * 100) })), h('p', 'rc-line', t(C.line)));
+    crow.append(cp, cc, cn);
+    p.append(trow, srow, crow);
     const acts = h('div', 'rc-acts');
     // from the title's Online screen, a friend's race is that screen's other way in (Share a link): here only the race itself
     acts.append(button(t('Race'), 'ochre rc-go', () => begin()), ...(fromOnline ? [] : [button(t('Race a friend'), '', () => enterRoom(newBattleId()))]), button(t('Back'), 'dim', () => { location.search = fromOnline ? '?online' : ''; }));
@@ -254,22 +277,25 @@ export function startRace(root: HTMLElement): void {
     if (!touch) ((at === 'go' ? p.querySelector('.rc-go') : p.querySelector(`[aria-label="${at}"]`)) as HTMLElement | null)?.focus();
   }
 
-  /** Five bots in five other ships, a different line-up each race. */
-  function lineUp(): Entry[] {
-    const others = DUEL_SHIPS.map((x) => x.id).filter((id) => id !== ship);
+  /** Seven rivals (The Nine only at Ace, and always there), a different field each race. Their skills spread over the
+   *  class's range, weakest at the front of the grid; the cup rival lines up last, beside you, and is the sharpest. */
+  function lineUp(): { entries: Entry[]; rival: number } {
+    const C = CLASSES[cls], n = RACE.seats - 1;
     let s = seed;
-    const pick: DuelShipId[] = [];
-    while (pick.length < RACE.seats - 1) {
-      s = (s * 1103515245 + 12345) >>> 0;
-      const id = others.splice(s % others.length, 1)[0]!;
-      pick.push(id);
-    }
-    return [{ ship, bot: false }, ...pick.map((id) => ({ ship: id, bot: true }))];
+    const next = (k: number): number => { s = (s * 1103515245 + 12345) >>> 0; return s % k; };
+    const pool = RIVALS.filter((x) => !x.ace);
+    const pick: RivalDef[] = cls === 'ace' ? RIVALS.filter((x) => x.ace) : [];
+    while (pick.length < n && pool.length) pick.push(pool.splice(next(pool.length), 1)[0]!);
+    const cup = pick.splice(next(pick.length), 1)[0]!;
+    const field = pick.map((x, k) => ({ ship: x.ship, bot: true, skill: C.skills[0] + (C.skills[1] - C.skills[0]) * (k / Math.max(1, n - 1)), rival: x.id }));
+    const entries: Entry[] = [{ ship, bot: false }, ...field, { ship: cup.ship, bot: true, skill: C.skills[1], rival: cup.id }];
+    return { entries, rival: entries.length - 1 };
   }
 
   function begin(): void {
     telemetry.mark('launch');
-    world = new RaceWorld(trackId, lineUp(), seed);
+    const up = lineUp();
+    world = new RaceWorld(trackId, up.entries, seed, undefined, undefined, { cls, rival: up.rival, hunt: 0 });
     me = 0;
     view?.dispose();
     view = newView(world);
@@ -305,7 +331,7 @@ export function startRace(root: HTMLElement): void {
   const cur = (): RaceWorld | null => (rb ? rb.world.race : world);
   const racingHere = (): boolean => !rb || !!rb.world.state.seats[mySeat]?.racing;
   /** Who a racer is, on the cards: you, your friend (the other pilot online), or their ship. */
-  const who = (i: number, r: Racer): string => (i === me && racingHere() ? t('You') : rb && i < ROOM_SEATS && !r.bot ? (i === mySeat ? t('You') : pal()) : shipName(r.ship));
+  const who = (i: number, r: Racer): string => (i === me && racingHere() ? t('You') : rb && i < ROOM_SEATS && !r.bot ? (i === mySeat ? t('You') : pal()) : r.rival ? t(rivalDef(r.rival)?.name ?? '') : shipName(r.ship));
   /** A Play now room (quick1 to quick8) holds whoever else pressed Play now: a rival, not a friend. */
   const quick = (): boolean => /^quick\d+$/.test(roomId);
   const pal = (): string => (quick() ? t('Your rival') : t('Your friend'));
@@ -700,6 +726,15 @@ export function startRace(root: HTMLElement): void {
     tank.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y + px * 1.2 + 10)}px)`;
     tank.classList.toggle('off', !at.ahead || v.behind);
     behindEl.classList.toggle('on', v.behind);
+    const rv = st.rival >= 0 && st.rival !== me ? st.racers[st.rival] : null;
+    let seen = false;
+    if (rv && !watching && rv.finish < 0) {
+      const rr = duelShip(rv.ship).r, rp = v.project(rv.s.x, rv.s.z, rr + 0.5), R = v.rect();
+      seen = rp.ahead && Math.hypot(rv.s.x - mine.s.x, rv.s.z - mine.s.z) < 260 && rp.x > 40 && rp.x < R.w - 40 && rp.y > 40 && rp.y < R.h - 40;
+      if (seen) rivalEl.style.transform = `translate(${Math.round(rp.x)}px, ${Math.round(rp.y)}px)`;
+      rivalName.textContent = rv.rival ? t(rivalDef(rv.rival)?.name ?? '') : '';
+    }
+    rivalEl.classList.toggle('on', seen);
     const k = mine.drift !== 0 ? stage(mine.charge) : -1;
     driftEl.className = `rc-drift${k >= 0 ? ' on' : ''}${k >= 1 ? ' s1' : ''}${k >= 2 ? ' s2' : ''}${k >= 3 ? ' s3' : ''}`;
     // the lights: three gold, then all teal at the go
@@ -749,15 +784,15 @@ export function startRace(root: HTMLElement): void {
     const leader = st.racers[st.order[0]!]!;
     st.order.forEach((seat) => {
       const r = st.racers[seat]!;
-      const li = h('li', seat === me ? 'me' : '');
+      const li = h('li', seat === me ? 'me' : seat === st.rival ? 'rival' : '');
       const gapText = r.finish >= 0 ? (r === leader ? clockText(r.finish) : `+${(r.finish - leader.finish).toFixed(1)}`) : t('Still racing');
       li.append(h('b', '', ord(r.place)), h('span', '', name(seat, r)), h('span', 'n', r.best ? t('Best {t}', { t: clockText(r.best) }) : ''), h('span', 'n', gapText));
       list.append(li);
     });
     p.append(list);
     // this device's best lap on this track
-    const all = bests(), prev = all[w.track.def.id];
-    if (mine.best && (!prev || mine.best < prev)) { all[w.track.def.id] = mine.best; localStorage.setItem(BEST_KEY, JSON.stringify(all)); }
+    const key = rb ? w.track.def.id : bestKey(w.track.def.id), all = bests(), prev = all[key];
+    if (mine.best && (!prev || mine.best < prev)) { all[key] = mine.best; localStorage.setItem(BEST_KEY, JSON.stringify(all)); }
     if (mine.best) p.append(h('p', 'rc-wait', !prev || mine.best < prev ? t('New best lap on this track: {t}', { t: clockText(mine.best) }) : t('Your best lap here is {t}', { t: clockText(prev) })));
     const acts = h('div', 'rc-acts');
     if (rb) {
@@ -796,7 +831,7 @@ export function startRace(root: HTMLElement): void {
       return b;
     };
     box.append(
-      opt(t('Steering help'), t('Keeps you off the rails'), () => steerHelp, (v) => { steerHelp = v; localStorage.setItem(ASSIST_KEY, v ? '1' : '0'); }),
+      opt(t('Steering help'), t('Keeps you off the rails'), steerHelp, (v) => { localStorage.setItem(ASSIST_KEY, v ? '1' : '0'); }),
       opt(t('Hold to accelerate'), touch ? t('Push the stick to go') : t('W or RT to go'), () => holdGo, (v) => { holdGo = v; localStorage.setItem(HOLD_KEY, v ? '1' : '0'); }),
     );
     return box;
@@ -866,7 +901,7 @@ export function startRace(root: HTMLElement): void {
   // dev: ?race&bots drives your own ship with a bot (for screenshots and the online tests)
   let autopilot = import.meta.env.DEV && params.has('bots');
   function localControls(w: RaceWorld): RaceControls {
-    const f = input.sample(), pad = readRacePad();
+    const f = input.sample(), pad = readRacePad(), helpNow = steerHelp();
     if (paused) return IDLE_RACE;
     if (autopilot) return w.state.phase === 'count' ? { ...IDLE_RACE, thrust: w.state.t < 0.3 ? 1 : 0 } : raceBot(w.state, w.track, me);
     // the throttle is always open and the brake held shuts it; W, RT or the stick's push count on the lights (a flying
@@ -884,7 +919,7 @@ export function startRace(root: HTMLElement): void {
       item: held.has('Space') || held.has('KeyF') || held.has('KeyJ') || touchItem || pad.item,
     };
     const mine = w.state.racers[me];
-    return steerHelp && mine && w.state.phase === 'race' ? assist(w.track, mine, c) : c;
+    return helpNow && mine && w.state.phase === 'race' ? assist(w.track, mine, c) : c;
   }
 
   // ── a pad on the menus and the pause card: the d-pad or stick moves between the buttons, A presses, B goes back ──

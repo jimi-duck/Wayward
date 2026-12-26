@@ -1,17 +1,19 @@
 import { writeFileSync } from 'node:fs';
 import { it } from 'vitest';
 import { ARMIES, DUEL_SHIPS, duelShip, type DuelShipId } from '../src/content/duel';
-import { ITEM_IDS, ITEMS, RACE, TRACKS, type ItemId, type TrackId } from '../src/content/race';
+import { CLASSES, ITEM_IDS, ITEMS, RACE, RIVALS, TRACKS, type ClassId, type ItemId, type TrackId } from '../src/content/race';
 import { Rng } from '../src/sim/rng';
-import { RaceWorld, type Entry } from '../src/sim/race/world';
+import { RaceWorld, type Entry, type RaceOpts } from '../src/sim/race/world';
 
 // ── the race pilot ─────────────────────────────────────────────────────────
-// `npm run pilot:race`: six bots race whole races on every track and write docs/BALANCE-RACE.md. Two sets:
-//  · a race as it plays: the bots' skills spread as on the grid (content/race.ts BOT), ships drawn at random. How long a
-//    race runs, how often the lead changes, how often the race is won from fourth or lower at the last lap, how much
-//    time is spent off the lane, the items, the tows.
+// `npm run pilot:race`: eight bots race whole races on every track and write docs/BALANCE-RACE.md. Three sets:
+//  · a race as it plays at Pilot class: the seven rivals with their styles and skills spread over the class (the cup
+//    rival sharpest, as app.ts lines them up), and a stand-in for you at the back of the grid (skill 0.85, your ship
+//    drawn at random). How long a race runs, how often the lead changes, how often the race is won from fourth or
+//    lower at the last lap, how much time is spent off the lane, the items, the tows.
+//  · the classes: the same field at Cadet and Ace, for how long a race runs.
 //  · the ships: every bot at one skill, line-ups drawn at random, so what is left is the ship. Each ship's share of the
-//    wins against the races it was in (a fair share is one in six), and its mean place.
+//    wins against the races it was in (a fair share is one in eight), and its mean place.
 // Bots are not people: this finds a race that drags, a ship that wins everything and items that never matter, not fun.
 // RACE_SEEDS (default 24) races a track a set.
 
@@ -34,9 +36,25 @@ interface Tally {
 }
 const tally = (): Tally => ({ races: 0, unfinished: 0, length: [], leads: [], fromBack: 0, spunLeader: 0, dusty: 0, steps: 0, tows: 0, uses: {}, hits: {}, blocked: 0, crates: 0, gaps: [] });
 
-function race(track: TrackId, ships: DuelShipId[], seed: number, skill: number | null, t: Tally, per?: Record<string, { won: number; in: number; places: number }>): void {
-  const entries: Entry[] = ships.map((ship) => ({ ship, bot: true }));
-  const w = new RaceWorld(track, entries, seed);
+/** The field as the game lines it up at a class: seven rivals by seed, the cup rival last and sharpest, your stand-in. */
+function rivals(cls: ClassId, rng: Rng): { entries: Entry[]; opts: RaceOpts } {
+  const C = CLASSES[cls], pool = RIVALS.filter((x) => !x.ace);
+  const pick = cls === 'ace' ? RIVALS.filter((x) => x.ace) : [];
+  while (pick.length < RACE.seats - 1) pick.push(pool.splice(Math.floor(rng.next() * pool.length), 1)[0]!);
+  const cup = pick.splice(Math.floor(rng.next() * pick.length), 1)[0]!;
+  const n = RACE.seats - 1;
+  const you = DUEL_SHIPS[Math.floor(rng.next() * DUEL_SHIPS.length)]!.id;
+  const entries: Entry[] = [
+    { ship: you, bot: true, skill: 0.85 },
+    ...pick.map((x, k) => ({ ship: x.ship, bot: true, skill: C.skills[0] + (C.skills[1] - C.skills[0]) * (k / Math.max(1, n - 1)), rival: x.id })),
+    { ship: cup.ship, bot: true, skill: C.skills[1], rival: cup.id },
+  ];
+  return { entries, opts: { cls, rival: entries.length - 1, hunt: 0 } };
+}
+
+function race(track: TrackId, field: DuelShipId[] | { entries: Entry[]; opts: RaceOpts }, seed: number, skill: number | null, t: Tally, per?: Record<string, { won: number; in: number; places: number }>): void {
+  const entries: Entry[] = Array.isArray(field) ? field.map((ship) => ({ ship, bot: true })) : field.entries;
+  const w = new RaceWorld(track, entries, seed, undefined, undefined, Array.isArray(field) ? {} : field.opts);
   if (skill !== null) for (const r of w.state.racers) if (r) r.skill = skill;
   let leader = -1, leads = 0, atFinal: number[] | null = null;
   for (let k = 0; k < CAP && w.state.phase !== 'done'; k++) {
@@ -78,9 +96,11 @@ it('races every track', { timeout: 3_600_000 }, () => {
   for (const d of DUEL_SHIPS) per[d.id] = { won: 0, in: 0, places: 0 };
   const all = tally();
   const tracks: Array<{ id: TrackId; t: Tally }> = [];
+  const byClass: Record<'cadet' | 'ace', Tally> = { cadet: tally(), ace: tally() };
   for (const def of TRACKS) {
     const t = tally(), rng = new Rng(0xace + def.seed);
-    for (let s = 0; s < SEEDS; s++) race(def.id, lineUp(rng), 1000 + s * 7919, null, t);
+    for (let s = 0; s < SEEDS; s++) race(def.id, rivals('pilot', rng), 1000 + s * 7919, null, t);
+    for (const cls of ['cadet', 'ace'] as const) for (let s = 0; s < SEEDS / 2; s++) race(def.id, rivals(cls, rng), 3000 + s * 7919, null, byClass[cls]);
     // the ships: one skill for all
     const ships = tally();
     for (let s = 0; s < SEEDS * 2; s++) race(def.id, lineUp(rng), 5000 + s * 104729, 0.85, ships, per);
@@ -94,10 +114,11 @@ it('races every track', { timeout: 3_600_000 }, () => {
   }
   const fin = (t: Tally): number => t.races - t.unfinished;
   rows.push('# Race balance', '');
-  rows.push(`Written by \`npm run pilot:race\`: six bots race whole races (${RACE.laps} laps) on every track, ${SEEDS} races a track with the`);
-  rows.push('skills spread as on the grid and ships drawn at random, then twice as many with every bot at one skill (0.85) for the');
-  rows.push('ship table. Bots are not people: this finds a race that drags, a ship that wins everything and items that never');
-  rows.push('matter, not whether it is fun. Targets from the plan in brackets.', '');
+  rows.push(`Written by \`npm run pilot:race\`: eight bots race whole races (${RACE.laps} laps) on every track. ${SEEDS} races a track at Pilot`);
+  rows.push('class with the seven rivals as the game lines them up and a stand-in for you at the back; half as many at Cadet and');
+  rows.push('at Ace; then twice as many with every bot at one skill (0.85) and ships drawn at random, for the ship table. Bots');
+  rows.push('are not people: this finds a race that drags, a ship that wins everything and items that never matter, not');
+  rows.push('whether it is fun. Targets from the plan in brackets.', '');
   rows.push('| Track | Races | Winner home (median, p10 to p90) | Lead changes (median) | Won from 4th or lower at the last lap | 1st to 2nd (median) | Off the lane | Tows a race |');
   rows.push('|---|---|---|---|---|---|---|---|');
   for (const { id, t } of tracks) {
@@ -107,10 +128,11 @@ it('races every track', { timeout: 3_600_000 }, () => {
   rows.push('', `**All tracks** (targets in brackets): winner home median ${q(all.length, 0.5).toFixed(0)} s (120 to 180); lead changes median ${q(all.leads, 0.5)} (3 or more);`);
   rows.push(`won from 4th or lower at the last lap ${pct(all.fromBack, fin(all))} (10 to 20%); off the lane ${pct(all.dusty, all.steps)} (under 5%);`);
   rows.push(`the leader spun out on the last lap ${(all.spunLeader / Math.max(1, fin(all))).toFixed(2)} times a race (under 1).`, '');
+  rows.push('**Classes**, all tracks: winner home median ' + (['cadet', 'ace'] as const).map((c) => `${CLASSES[c].name} ${q(byClass[c].length, 0.5).toFixed(0)} s (${fin(byClass[c])} of ${byClass[c].races} finished, lead changes ${q(byClass[c].leads, 0.5)})`).join(', ') + `; Pilot ${q(all.length, 0.5).toFixed(0)} s.`, '');
   rows.push('**Items**, a race on average: crates taken ' + (all.crates / Math.max(1, all.races)).toFixed(1) + ', shields that took a hit ' + (all.blocked / Math.max(1, all.races)).toFixed(1) + '.', '');
   rows.push('| Item | Used a race | Hits a race | Weight first / last |', '|---|---|---|---|');
   for (const id of ITEM_IDS as readonly ItemId[]) rows.push(`| ${ITEMS[id].name} | ${((all.uses[id] ?? 0) / Math.max(1, all.races)).toFixed(1)} | ${all.hits[id] !== undefined ? ((all.hits[id]! / Math.max(1, all.races)).toFixed(1)) : '–'} | ${ITEMS[id].first} / ${ITEMS[id].last} |`);
-  rows.push('', '**Ships** (every bot at one skill; a fair share of wins is 17%, target 12 to 22%)', '');
+  rows.push('', `**Ships** (every bot at one skill; a fair share of wins is ${Math.round(100 / RACE.seats)}%, target 9 to 16%: the plan's 12 to 22% was for six on the grid)`, '');
   rows.push('| Ship | Army | Races | Wins | Mean place |', '|---|---|---|---|---|');
   const shipRows = DUEL_SHIPS.map((d) => ({ d, p: per[d.id]! })).sort((a, b) => b.p.won / Math.max(1, b.p.in) - a.p.won / Math.max(1, a.p.in));
   for (const { d, p } of shipRows) rows.push(`| ${duelShip(d.id).name} | ${ARMIES[d.army].name} | ${p.in} | ${pct(p.won, p.in)} | ${(p.places / Math.max(1, p.in)).toFixed(1)} |`);

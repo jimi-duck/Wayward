@@ -27,7 +27,8 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 | S2 | Fewer draw calls, shaders linked behind the lights, a budget CI holds | Done |
 | S3 | Handling: rails, three-stage drift with a hop, the helm, builds, a full pad, steering help, the feel bench | Done |
 | S4 | The race camera and HUD | Done |
-| S5 to S6 | Rivals and classes; items v2. Then the owner plays for 15 minutes | Next |
+| S5 | Rivals and classes: eight on the grid, the captains as rivals, Cadet, Pilot and Ace, a cup rival | Done |
+| S6 | Items v2. Then the owner plays for 15 minutes | Next |
 | S7 to S20 | The front door, cups, time trial, garage, ribbon lanes, sixteen tracks, pictures, sound, balance | To do |
 
 ## Where it lives
@@ -118,8 +119,42 @@ A lane in empty space has to read as a circuit, and the place round it as somewh
 - **Laps** count only with every ring flown in order; the ring search follows a racer a few samples a step, so nobody
   skips across the infield.
 - **Places**: finished racers by time, then by how far round. The race closes 25 seconds after every pilot is home,
-  or when everyone is.
+  or when everyone is. The clock runs on once it closes, so the field still out finishes on its own times.
 - **Catch-up**: bots well ahead of the leading pilot lose a few per cent of speed, and those well behind gain it.
+
+## Rivals and classes
+
+Eight on the grid: you and seven rivals, all bots with names. The rivals are the game's own captains
+(`content/race.ts` `RIVALS`, each a `captain` id from `content/captains.ts`), each in a ship of the race and with a
+style of their own (`STYLES`, read by `sim/race/bot.ts`):
+
+| Rival | Ship | Style |
+| --- | --- | --- |
+| Miles Vance | Enforcer | Clean: holds the racing line, wanders little |
+| Hale Sorensen | Heavy cruiser | Blocks: takes the inside of the next bend when a ship is close behind |
+| Brennan Kade | Strike fighter | Trigger: uses an item the moment it has one |
+| Vera Hask | Interceptor | Dives: cuts the apex, brakes late, uses more of the lane |
+| Ashgrove | Shade | Careful: keeps a shield for a seeker, stays inside, brakes early |
+| Quiet Pell | Ambush fighter | Late: saves the tank, the boost cell and the lane skip for the last lap |
+| The Loom | Web layer | Odd: takes the bends on the outside |
+| The Nine | Plasma cruiser | Champion: clean and quick through the apex; only at Ace, and always there |
+
+Each race draws a different field from the seed. Their skills spread over the class's range, weakest at the front
+of the grid; the **cup rival** lines up last, beside you, and is the sharpest. Its name rides over its ship while it
+is within 260 units and on screen, it is teal in the finish list, and its seekers lock on to you whenever you are
+ahead of it (`RaceState.hunt`; the cups in step 8 make this the rival of a whole cup).
+
+**Classes** (`CLASSES`, chosen on the card, kept in `wayward.race.class`): every ship's drive is scaled by the class,
+and so are the rivals' skills.
+
+| Class | Speed | Rivals' skill | Notes |
+| --- | --- | --- | --- |
+| Cadet | 85% | 0.45 to 0.7 | Steering help starts on |
+| Pilot | 100% | 0.6 to 0.9 | The race as it was |
+| Ace | 115% | 0.8 to 1 | The Nine in the field |
+
+Best laps are kept per class (Pilot keeps the old key). `tests/race-rivals.test.ts` holds the grid, the class speeds,
+that eight at every class on every track take every bend without a tow, the hunt and Pell's late items.
 
 ## Handling
 
@@ -155,8 +190,8 @@ holds them, and `tools/racefeel.html` (dev server) flies one ship on a real trac
 - **HUD**: place, lap and time top left (the lap reads *Final lap* in gold on the last), the item under them (its key
   follows the device: Space or X), the map top right. A drift's three stages and the boost tank ride under your ship,
   where the eye already is. The final lap's call is bigger, between two gold hairlines. *Looking behind* shows low
-  while Q is held; *Wrong way* and the mark for the ship ahead off screen are as before. Your cup rival's mark comes
-  with the rivals (step 5).
+  while Q is held; *Wrong way* and the mark for the ship ahead off screen are as before. Your cup rival's name rides
+  over its ship (see Rivals and classes).
 
 ## Items
 
@@ -214,6 +249,11 @@ With the rails (step 3 of the standalone plan) grip counts for more, and the gri
 grip now spans 6.4 to 8.5, and every ship wins 13 to 20% of races. Nobody leaves the lane now; winners come home
 in 98 s (was 103).
 
+With eight on the grid (step 5) a fair share of wins is 12.5%: every ship wins 8 to 15% with all bots at one skill.
+The race as it plays (the rivals at Pilot) changes lead 7 times and is won from fourth or lower at the last lap 10% of
+the time; winners come home in 115 s at Cadet, 98 at Pilot and 91 at Ace. The Strike fighter sits lowest (8%), but a
+nudge to its top speed sent it to 21%, so it stays.
+
 ## Performance
 
 Race has its own quality governor (`race/quality.ts`, on the game's `QualityGovernor`). Each race starts where the last
@@ -235,17 +275,17 @@ hoops, gantry, fence, scenery, stations), Items (pods and items), Ships, Effects
 1600 x 900 and counts a frame at the start and every ten seconds of the first two laps, across every pass. CI runs it
 with `--budget` and fails a track over **150 draw calls on average, 220 in its busiest frame, 500 k triangles in any
 frame, or any shader program linked after the start**. `--by` shows what each readout layer costs in the same frame.
-Cloud figures, 26 December 2026 (software WebGL, draws stubbed, so counts and not times):
+Cloud figures, 26 December 2026, eight on the grid (software WebGL, draws stubbed, so counts and not times):
 
 | Track | Draws, mean | Busiest | Triangles, most |
 | --- | --- | --- | --- |
-| Kellern Ring | 134 | 180 | 268 k |
-| Drift Belt | 134 | 150 | 330 k |
-| Gate Loop | 126 | 158 | 339 k |
-| Sentinel Run | 127 | 162 | 301 k |
+| Kellern Ring | 116 | 147 | 247 k |
+| Drift Belt | 141 | 164 | 350 k |
+| Gate Loop | 126 | 159 | 341 k |
+| Sentinel Run | 137 | 162 | 307 k |
 
-These are with the race camera (step 4): lower, it sees less of the far field. With the old chase camera Drift Belt
-sat on the line at 150.
+Two more ships put Drift Belt at 160 and Sentinel Run at 152; the tinted merges below brought them back. With six
+and the race camera (step 4) they were 134 and 127.
 
 Before these economies the same frames were 142 to 311 draws and up to 1.1 M triangles, and shaders linked mid-race
 at 4, 10, 20 and 30 seconds. What does the saving:
@@ -259,7 +299,12 @@ at 4, 10, 20 and 30 seconds. What does the saving:
   draws), the start lights (one), the lane rocks (`RockView.batchBulwarks`, one draw a shape, each rock culled against
   the view with a margin for its shadow).
 - **Hull economies** (`HullLod`): a hull behind the camera isn't drawn, only those within 30 units cast a shadow and
-  then only their big parts, and the small parts (patches, trim) go past 60 units.
+  then only their big parts, and past 60 units the small parts (patches, trim) go and the rest is two draws: the
+  plating, and the lamps.
+- **Tinted merges** (`render/tint.ts`): coats that differ only in colour (the same shader, maps and glow) become one
+  mesh with each coat's colour on its vertices. Far hulls use it, and so do the dead hulks under the lane, the far
+  landmarks, and the scenery bake (there also the same roughness and metalness to a tenth, since a station can pass
+  close; a strobe, a neon or a flickering panel keeps its own mesh).
 - **Rock economies** (`RockView.setLod`): fungus and coral only within 80 units, a coarse shape past 90.
 - **Far sky**: half the far rock clusters, and nebula wisps out of view aren't drawn (every one kept).
 

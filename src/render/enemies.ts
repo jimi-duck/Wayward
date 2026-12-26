@@ -9,6 +9,7 @@ import {
   ALIEN_ORDER, ALIEN_TYPES, BEAM_FIRE, BEAM_LEN, INDIE, JINK_ROLL, type Alien, type AlienKind, type EliteId, type Faction, type Shot, type Web,
 } from '../sim/enemies';
 import { instancedCaster } from './casters';
+import { farPart } from './tint';
 import { Kit, metal, seeded, SPIN_LOOP, SPIN_TIME, spinShader, type V3 } from './kit';
 import { GLOW, HULL_LOOK, LIVERIES } from './look';
 import { FleshMaterial } from './living';
@@ -496,13 +497,16 @@ const MAX_BATCH = 48;
 const MINOR = new Set(['patch', 'trim']);
 /** Parts whose shadow nobody would miss (the small ones and the lights), left out of the shadow map under a HullLod. */
 const SHADOWLESS = new Set(['patch', 'trim', 'glow', 'lamp']);
+/** A far hull's parts drawn together (HullLod.far): the plating in one draw, the lights in another, each part's tint carried per vertex. */
+const FAR_MERGE = [['hull', 'paint', 'dark'], ['glow', 'lamp']];
 
 /**
  * Race's economies for the batched hulls (render/race.ts), off in the open game: a batch is culled against the view
- * from its hulls' own bounds, casts a shadow only with a hull within `shadow` of the camera, and drops its small parts
- * when every hull in it is further than `far`.
+ * from its hulls' own bounds, casts a shadow only with a hull within `shadow` of the camera, and when every hull in it
+ * is further than `far` drops its small parts and draws the rest as two (farHull).
  */
 export interface HullLod { shadow: number; far: number }
+
 const WHITE = new Color(1, 1, 1), SOOT = new Color();
 
 /**
@@ -517,8 +521,25 @@ class HullBatch {
   private readonly counts = [0, 0];
   /** The nearest hull to the camera this frame (HullLod), in world units. */
   private near = Infinity;
-  constructor(scene: Scene, readonly model: Model, readonly colour: Color) {
+  /** The far hull (HullLod.far), built only where a HullLod asks: merged parts, and the names of the parts they stand for. */
+  private readonly far: InstancedMesh[] = [];
+  private readonly merged = new Set<string>();
+  constructor(scene: Scene, readonly model: Model, readonly colour: Color, lod = false) {
     const src = model.root.children as Mesh[];
+    if (lod) for (const names of FAR_MERGE) {
+      const part = farPart(src, names);
+      if (!part) continue;
+      const im = new InstancedMesh(part.geo, part.mat, MAX_BATCH);
+      im.name = 'far';
+      im.count = 0;
+      im.visible = false;
+      im.receiveShadow = true;
+      im.castShadow = false;
+      im.setColorAt(0, WHITE);
+      scene.add(im);
+      this.far.push(im);
+      for (const n of part.names) this.merged.add(n);
+    }
     this.sets = [0, 1].map((flash) => src.map((m) => {
       const im = new InstancedMesh(m.geometry, flash ? FLASH : (m.material as Material), MAX_BATCH);
       im.name = m.name;
@@ -555,11 +576,21 @@ class HullBatch {
     const t = Math.min(1, Math.max(0, (0.9 - left) / 0.7));
     SOOT.setScalar(1 - 0.55 * t * t * (3 - 2 * t));
     for (const im of this.sets[k]!) { im.setMatrixAt(i, m); im.setColorAt(i, SOOT); }
+    if (!flash) for (const im of this.far) { im.setMatrixAt(i, m); im.setColorAt(i, SOOT); }
     this.counts[k] = i + 1;
     return true;
   }
 
   end(lod: HullLod | null = null): void {
+    const far = !!lod && this.near > lod.far;
+    for (const im of this.far) {
+      im.count = this.counts[0]!;
+      im.visible = far && im.count > 0;
+      if (!im.visible) continue;
+      im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      im.computeBoundingSphere();
+    }
     for (const k of [0, 1]) {
       for (const im of this.sets[k]!) {
         im.count = this.counts[k]!;
@@ -567,7 +598,7 @@ class HullBatch {
         im.instanceMatrix.needsUpdate = true;
         if (im.instanceColor) im.instanceColor.needsUpdate = true;
         if (!lod || !im.visible) continue;
-        if (MINOR.has(im.name) && this.near > lod.far) { im.visible = false; continue; }
+        if (far && (MINOR.has(im.name) || (k === 0 && this.merged.has(im.name)))) { im.visible = false; continue; }
         im.castShadow = this.near <= lod.shadow && !SHADOWLESS.has(im.name);
         // bounds from this frame's hulls, so a batch behind the camera is not drawn at all
         im.computeBoundingSphere();
@@ -578,7 +609,7 @@ class HullBatch {
 
   /** Throwaway instanced meshes on the same materials, for compiling their programs ahead of play. */
   gallery(): InstancedMesh[] {
-    return this.sets.flat().map((im) => {
+    return [...this.sets.flat(), ...this.far].map((im) => {
       const w = new InstancedMesh(im.geometry, im.material, 1);
       w.setColorAt(0, WHITE);
       w.frustumCulled = false;
@@ -770,7 +801,7 @@ export class EnemyView {
   private batch(kind: AlienKind, faction: Faction, al?: Alien): HullBatch {
     const key = al ? this.keyOf(al) : `${kind}:${faction}`;
     let b = this.batches.get(key);
-    if (!b) { b = new HullBatch(this.scene, al ? this.modelOf(al) : this.model(kind, faction), NEON[faction]); this.batches.set(key, b); }
+    if (!b) { b = new HullBatch(this.scene, al ? this.modelOf(al) : this.model(kind, faction), NEON[faction], !!this.lod); this.batches.set(key, b); }
     return b;
   }
 

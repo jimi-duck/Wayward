@@ -65,8 +65,8 @@ export interface TrackDef {
 /** The race's numbers. Speeds are world units a second (a ship is about 3 long); times are seconds. */
 export const RACE = {
   laps: 3,
-  /** Ships on the grid: the pilots' seats first, then bots. */
-  seats: 6,
+  /** Ships on the grid: the pilots' seats first, then bots (an online room takes fewer). */
+  seats: 8,
   pilots: 2,
   /** The grid: rows this far apart behind the line, the two columns this far either side of the centre line. */
   gridRow: 11,
@@ -221,7 +221,56 @@ export const BUMP = { r: 1.25, bounce: 0.5, spinAt: 30 } as const;
 
 /** Bots: their skills on the grid (front to back), and how much they ease off or push against a pilot (a share of
  *  speed, at most). */
-export const BOT = { skills: [0.6, 0.68, 0.76, 0.84, 0.9, 0.95], band: 0.05 } as const;
+/** Bots: their skills on the grid when no class sets them (an online room), front first, and the most the honest
+ *  catch-up may change a bot's speed far ahead of or behind the leading pilot (sim/race/world.ts `band`). */
+export const BOT = { skills: [0.6, 0.66, 0.72, 0.78, 0.84, 0.9, 0.95], band: 0.03 } as const;
+
+/** The speed classes: every ship's top speed and pickup times `speed`, the rivals' skills spread over `skills`, and
+ *  steering help on at first at Cadet (until the pilot sets it). */
+export type ClassId = 'cadet' | 'pilot' | 'ace';
+export const CLASS_IDS: readonly ClassId[] = ['cadet', 'pilot', 'ace'];
+export interface ClassDef { name: string; line: string; speed: number; skills: readonly [number, number] }
+export const CLASSES: Record<ClassId, ClassDef> = {
+  cadet: { name: 'Cadet', line: 'Slower, and the rivals go easy on you', speed: 0.85, skills: [0.45, 0.7] },
+  pilot: { name: 'Pilot', line: 'The race as it should be', speed: 1, skills: [0.6, 0.9] },
+  ace: { name: 'Ace', line: 'Faster, and the rivals are sharp', speed: 1.15, skills: [0.8, 1] },
+};
+
+/** How a rival races (sim/race/bot.ts), on top of its skill: how far into the racing line it takes a bend (`apex`), how
+ *  much it wanders off it (`wander`), how much of its turn it trusts before it brakes (`brake`), how far it keeps from
+ *  the rails (`lane`), how long it sits on an item (`wait`, a share of the usual), whether it keeps a shield for a
+ *  seeker (`keep`), saves the tank and boost items for the last lap (`late`), holds the inside with a ship close behind
+ *  (`block`), or takes the outside of the bends (`odd`). */
+export type StyleId = 'plain' | 'clean' | 'block' | 'trigger' | 'dive' | 'careful' | 'late' | 'odd' | 'champion';
+export interface StyleDef { apex: number; wander: number; brake: number; lane: number; wait: number; keep: boolean; late: boolean; block: boolean; odd: boolean }
+const style = (o: Partial<StyleDef>): StyleDef => ({ apex: 1, wander: 1, brake: 1, lane: 3, wait: 1, keep: false, late: false, block: false, odd: false, ...o });
+export const STYLES: Record<StyleId, StyleDef> = {
+  plain: style({}),
+  clean: style({ wander: 0.3 }),
+  block: style({ block: true }),
+  trigger: style({ wait: 0 }),
+  dive: style({ apex: 1.15, brake: 1.06, lane: 2 }),
+  careful: style({ keep: true, lane: 5, brake: 0.95 }),
+  late: style({ late: true }),
+  odd: style({ odd: true }),
+  champion: style({ wander: 0.2, apex: 1.05 }),
+};
+
+/** The rivals: the game's own captains (content/captains.ts `captain` gives the face), each in a ship of their side and
+ *  with a way of racing. The Nine only races at Ace. */
+export type RivalId = 'vance' | 'sorensen' | 'kade' | 'hask' | 'ashgrove' | 'pell' | 'loom' | 'nine';
+export interface RivalDef { id: RivalId; name: string; captain: string; ship: DuelShipId; style: StyleId; line: string; ace?: true }
+export const RIVALS: readonly RivalDef[] = [
+  { id: 'vance', name: 'Miles Vance', captain: 'vance', ship: 'c_enforcer', style: 'clean', line: 'Clean lines, hardly ever makes a mistake' },
+  { id: 'sorensen', name: 'Hale Sorensen', captain: 'sorensen', ship: 'c_cruiser', style: 'block', line: 'Holds the inside and wins the bumps' },
+  { id: 'kade', name: 'Brennan Kade', captain: 'kade', ship: 'g_striker', style: 'trigger', line: 'Uses every item the second it turns up' },
+  { id: 'hask', name: 'Vera Hask', captain: 'vex', ship: 'g_interceptor', style: 'dive', line: 'Dives up the inside and takes risks' },
+  { id: 'ashgrove', name: 'Ashgrove', captain: 'ashgrove', ship: 'o_shade', style: 'careful', line: 'Careful: saves a shield, never leaves the lane' },
+  { id: 'pell', name: 'Quiet Pell', captain: 'pell', ship: 'o_ambush', style: 'late', line: 'Sits behind you and waits for the last lap' },
+  { id: 'loom', name: 'The Loom', captain: 'loom', ship: 't_weaver', style: 'odd', line: 'Odd lines nobody else takes' },
+  { id: 'nine', name: 'The Nine', captain: 'chorus', ship: 'o_plasma', style: 'champion', line: 'The champion', ace: true },
+];
+export const rivalDef = (id: string): RivalDef | undefined => RIVALS.find((x) => x.id === id);
 
 /** The Sentinel fences: seconds of warning (the beams blink) before a fence changes sides, and the margin round the
  *  centre line that counts as both halves. */

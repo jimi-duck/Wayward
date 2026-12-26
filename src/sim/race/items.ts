@@ -166,7 +166,9 @@ function use(h: ItemHost, i: number, r: Racer): void {
       r.shield = ITEM.shield.t;
       break;
     case 'seeker': {
-      const to = ahead(st, r);
+      // the cup rival's go for the pilot it hunts, when that pilot is anywhere ahead
+      const prey = st.rival === i && st.hunt >= 0 ? st.racers[st.hunt] : null;
+      const to = prey && prey.finish < 0 && prey.place < r.place ? st.hunt : ahead(st, r);
       it.seekers.push({ x: r.s.x, z: r.s.z, along: r.along, lat: r.lat, t: 0, by: i, to });
       break;
     }

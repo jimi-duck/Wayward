@@ -1,4 +1,4 @@
-import { ITEM, RACE_SHIPS, TURN_AT_TOP } from '../../content/race';
+import { ITEM, RACE, RACE_SHIPS, STYLES, TURN_AT_TOP } from '../../content/race';
 import { datan2, dcos, dsin } from '../../core/dmath';
 import { IDLE_RACE, stage, type RaceControls } from './drive';
 import { aheadOf, fenceSide, gap, place, type Track } from './track';
@@ -16,16 +16,24 @@ const wrapAngle = (a: number): number => a - Math.PI * 2 * Math.round(a / (Math.
 export function raceBot(st: RaceState, t: Track, i: number): RaceControls {
   const r = st.racers[i];
   if (!r || st.phase === 'count') return IDLE_RACE;
-  const s = r.s, stats = RACE_SHIPS[r.ship], skill = r.skill, step = t.len / t.n;
+  const s = r.s, stats = RACE_SHIPS[r.ship], skill = r.skill, step = t.len / t.n, S = STYLES[r.style];
   const hx = dcos(s.heading), hz = -dsin(s.heading);
-  const v = Math.max(0, s.vx * hx + s.vz * hz), frac = Math.min(1, v / stats.top);
+  const v = Math.max(0, s.vx * hx + s.vz * hz), frac = Math.min(1, v / (stats.top * st.speed));
   // where to aim: the line a little ahead, a wander for the weaker, round whoever is in the way
   let ti = aheadOf(t, r.i, 12 + v * 0.45);
   // a jump gate ahead: aim through the middle of it, not along the line the warp stands for
   const span = (ti - r.i + t.n) % t.n;
   let gate = false;
   for (let k = 0; k <= span; k++) { const j = (r.i + k) % t.n; if (t.warp[j]) { ti = (j + 2) % t.n; gate = true; break; } }
-  let lat = gate ? 0 : t.line[ti]! * (0.55 + 0.45 * skill) + (1 - skill) * 5 * dsin(st.clock * 0.55 + i * 1.7);
+  // the line through the bend, as far into it as the rival's style takes it (or the outside, for an odd one)
+  const into = t.line[ti]! * (0.55 + 0.45 * skill) * S.apex;
+  let lat = gate ? 0 : (S.odd ? -into * 0.4 : into) + (1 - skill) * 5 * S.wander * dsin(st.clock * 0.55 + i * 1.7);
+  // holding the inside of the next bend with a ship close behind
+  if (S.block && !gate) {
+    let close = false;
+    for (let j = 0; j < st.racers.length; j++) { const q = st.racers[j]; if (q && j !== i) { const b = gap(t, q.along, r.along); if (b > 0 && b < 14) close = true; } }
+    if (close) { const bk = t.bend[aheadOf(t, r.i, 30)]!; if (bk !== 0) lat = Math.sign(bk) * t.half[ti]! * 0.55; }
+  }
   // a Sentinel fence coming: the half that will be open when it gets there (a weaker bot reads it as it is now)
   for (const f of t.fences) {
     const d = gap(t, r.along, f.i * step);
@@ -40,7 +48,7 @@ export function raceBot(st: RaceState, t: Track, i: number): RaceControls {
     const ahead = gap(t, r.along, q.along);
     if (ahead > 0 && ahead < 16 && Math.abs(q.lat - lat) < 5) lat += q.lat > lat ? -7 : 7;
   }
-  lat = Math.max(-t.half[ti]! + 3, Math.min(t.half[ti]! - 3, lat));
+  lat = Math.max(-t.half[ti]! + S.lane, Math.min(t.half[ti]! - S.lane, lat));
   const p = place(t, ti, lat);
   const want = datan2(-(p.z - s.z), p.x - s.x);
   const turn = Math.max(-1, Math.min(1, -wrapAngle(want - s.heading) * 3.2));
@@ -62,16 +70,19 @@ export function raceBot(st: RaceState, t: Track, i: number): RaceControls {
     // and never into the next bend the other way (an S): a drift only turns one way
     drift = needNear > have * 0.45 && nearWay === r.drift && !(stage(r.charge) >= aim && needNear < have * 0.85);
   } else drift = skill > 0.62 && need > have * 0.8 && frac > 0.55 && Math.abs(s.helm) > 0.3;
-  const brake = need > have * (drift || r.drift !== 0 ? 1.5 : 1.05) && frac > 0.45;
+  const brake = need > have * (drift || r.drift !== 0 ? 1.5 : 1.05) * S.brake && frac > 0.45;
   const straight = need < have * 0.45;
-  const boost = r.tank > 0.2 && (skill > 0.7 ? straight : straight && dsin(st.clock * 0.9 + i) > 0.3);
+  // a late racer saves the tank for the last lap
+  const saving = S.late && r.lap < RACE.laps;
+  const boost = !saving && r.tank > 0.2 && (skill > 0.7 ? straight : straight && dsin(st.clock * 0.9 + i) > 0.3);
   return { turn, thrust: brake ? 0 : 1, drift, boost, item: useItem(st, t, i, r, straight) };
 }
 
 /** When a bot uses what it holds: a boost on a straight, a mine or smoke with someone close behind, a seeker or a tow
  *  line at the ship ahead, a shield when something comes for it. A weaker bot sits on it longer. */
 function useItem(st: RaceState, t: Track, i: number, r: Racer, straight: boolean): boolean {
-  if (!r.item || r.roll > 0 || r.itemT < 0.4 + (1 - r.skill) * 2) return false;
+  const S = STYLES[r.style];
+  if (!r.item || r.roll > 0 || r.itemT < (0.4 + (1 - r.skill) * 2) * S.wait) return false;
   const front = aheadSeat(st, r), q = front >= 0 ? st.racers[front] : null;
   const gapAhead = q ? gap(t, r.along, q.along) : Infinity;
   let gapBehind = Infinity, coming = false;
@@ -83,10 +94,12 @@ function useItem(st: RaceState, t: Track, i: number, r: Racer, straight: boolean
   }
   for (const k of st.items.seekers) if (k.to === i) coming = true;
   const held = r.itemT;
+  // a trigger-happy rival uses it the moment it turns up (a seeker or a tow line still needs someone ahead)
+  if (S.wait === 0) return (r.item !== 'seeker' && r.item !== 'tether') || !!q;
   switch (r.item) {
-    case 'cell': case 'skip': return straight || held > 6;
+    case 'cell': case 'skip': return S.late && r.lap < RACE.laps ? false : straight || held > 6;
     case 'mine': case 'smoke': return gapBehind < 20 || held > 9;
-    case 'shield': return coming || gapBehind < 12 || held > 10;
+    case 'shield': return S.keep ? coming : coming || gapBehind < 12 || held > 10;
     case 'seeker': return !!q;
     case 'web': return (gapAhead > 10 && gapAhead < 45) || held > 10;
     case 'tether': return (gapAhead > 18 && gapAhead < ITEM.tether.range * 0.85) || held > 12;

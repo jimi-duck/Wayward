@@ -1,5 +1,6 @@
 import { AdditiveBlending, BackSide, CanvasTexture, Color, DoubleSide, Euler, EquirectangularReflectionMapping, Group, IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, LinearFilter, Mesh, MirroredRepeatWrapping, MeshStandardMaterial, Object3D, OrthographicCamera, PlaneGeometry, Quaternion, RepeatWrapping, RingGeometry, Scene, ShaderMaterial, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, Vector4, WebGLRenderTarget, type Camera, type Texture, type WebGLRenderer } from 'three';
 import { BEACON_CLOCK, farWorks } from './farworks';
+import { mergeAlike, mergeParts } from './tint';
 import { hulkModel } from './space';
 import { lavaRock, rockGeometry as stoneGeometry } from './rocks';
 import { glowTexture } from './textures';
@@ -1187,6 +1188,13 @@ export class FarBodies {
   private readonly ghosts: { s: Sprite; t: number }[] = [];
   private glare: Sprite | null = null;
   private readonly gv = new Vector3();
+  /** The far landmarks (render/farworks.ts), merged by material already; mergeWorks draws alike ones together. */
+  private works: Group | null = null;
+
+  /** Race (Environment.thinFar): the landmarks' materials that differ only in colour drawn as one (render/tint.ts). */
+  mergeWorks(): void {
+    if (this.works) mergeAlike(this.works);
+  }
 
   /** Facing the sun (`fwd` the camera's forward): the glare swells a little and the flare's ghosts show. */
   face(fwd: Vector3): void {
@@ -1325,7 +1333,8 @@ export class FarBodies {
       this.ghosts.push({ s: g, t });
       this.group.add(g);
     }
-    this.group.add(glare, rays, flare, spike, farWorks(sky, D));
+    this.works = farWorks(sky, D);
+    this.group.add(glare, rays, flare, spike, this.works);
     if (look) this.addSetting(sky, look, D, at);
     this.group.traverse((o) => { o.renderOrder = -3; o.frustumCulled = false; });
   }
@@ -1434,6 +1443,9 @@ const DEBRIS_BOX = 260;
 const HULK_BOX = 1100;
 
 /** Nearer stars, nebula wisps far below the plane, and debris under the field: things that slide past at their own depth. */
+/** A dead hulk's coats in two draws for the race (Parallax.thinRocks): the plating, and the lamps. */
+const HULK_MERGE = [['hull', 'paint', 'patch', 'dark', 'trim', 'crystal'], ['lamp', 'glow', 'violet']];
+
 export class Parallax {
   readonly group = new Group();
   private readonly wisps: { s: Sprite; alpha: number; x: number; y: number; z: number; turn: number }[] = [];
@@ -1483,11 +1495,13 @@ export class Parallax {
   }
 
   /**
-   * Race (Environment.thinFar): half the far rocks, every wisp kept but only those in view drawn. A sprite's square fits
-   * its culling ball however it is turned, so none is cut short at the edge.
+   * Race (Environment.thinFar, after setSky): half the far rocks, the hulks merged, every wisp kept but only those in view
+   * drawn. A sprite's square fits its culling ball however it is turned, so none is cut short at the edge.
    */
   thinRocks(): void {
     this.far.count = FAR_ROCKS >> 1;
+    // the dead hulks in two draws each, the plating and the lamps (render/tint.ts): seven coats seen from far below
+    for (const h of this.hulks) mergeParts(h.g, HULK_MERGE);
     this.cullWisps = true;
     for (const w of this.wisps) w.s.frustumCulled = true;
     this.farX = NaN;
@@ -1504,6 +1518,7 @@ export class Parallax {
       const g = hulkModel(Math.floor(hr() * 5)), size = 34 + hr() * 30;
       g.scale.setScalar(size);
       g.quaternion.setFromEuler(new Euler(hr() * 6, hr() * 6, hr() * 6));
+      if (this.cullWisps) mergeParts(g, HULK_MERGE);
       // a fraction of a degree a second, each its own way round
       this.hulks.push({ g, x: hr() * HULK_BOX, y: -95 - hr() * 90, z: hr() * HULK_BOX, ax: new Vector3(hr() - 0.5, hr() - 0.5, hr() - 0.5).normalize(), spin: (0.004 + hr() * 0.008) * (hr() < 0.5 ? -1 : 1), phase: hr() * 6 });
       this.group.add(g);
