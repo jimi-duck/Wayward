@@ -1187,7 +1187,13 @@ function boot(review: typeof import('./review') | null): void {
     // a row that opens another page stays lit until the page goes
     const done = () => { going = false; row?.classList.remove('st-wait'); el('start').classList.remove('st-going'); };
     // back to this page from the one it opened (the browser's page cache): the title answers again
-    if (leaving) addEventListener('pageshow', done, { once: true });
+    if (leaving) addEventListener('pageshow', () => {
+      done();
+      if (!document.documentElement.classList.contains('st-away')) return;
+      document.documentElement.classList.remove('st-away');
+      el('calib').classList.remove('on', 'idle', 'locked');
+      el('start').hidden = false;
+    }, { once: true });
     // a launch asks for the whole screen inside the press itself, where the browser still counts it as the player's
     else fullscreen(true);
     requestAnimationFrame(() => setTimeout(() => {
@@ -1222,7 +1228,12 @@ function boot(review: typeof import('./review') | null): void {
   press('o-race', () => { if (ONLINE_READY.race) { online.mode = 'race'; showStep('way'); } });
   press('o-back', () => showStep('menu'));
   press('w-back', () => showStep('online'));
-  const openPage = (row: string, page: string) => go(el(row), () => { location.search = page; }, true);
+  // an online game is its own page: the loading screen goes up at once and stays up until that page's own screen is ready,
+  // so the menu never shows on the way (public/early.js __stAway)
+  const openPage = (row: string, page: string) => go(el(row), () => {
+    (window as unknown as { __stAway?: (what: string) => void }).__stAway?.(online.mode);
+    location.search = page;
+  }, true);
   press('w-quick', () => openPage('w-quick', online.mode === 'race' ? racePage.quick() : duelPage.quick()));
   press('w-invite', () => {
     if (going) return;

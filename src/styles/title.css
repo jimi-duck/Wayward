@@ -20,6 +20,8 @@
   /* rows that do not fit a short screen or a small window scroll */
   overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
 #start[hidden] { display: none; }
+/* on the way into an online game the loading screen stands in for the title (public/early.js) */
+.st-away #start { display: none; }
 /* the page fades in as a whole (a plate with its own opacity would stop seeing the art), the rows slide in after it */
 #start:not([hidden]) { animation: st-fade .5s var(--ez) both; }
 @keyframes st-fade { from { opacity: 0; } }

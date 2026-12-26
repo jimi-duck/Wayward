@@ -20,3 +20,11 @@ exactly those two and as few words as possible.
   screen again.
 - **Gate War** stays off the menu (`?duel` still lists it, and offline practice lives there).
 - **Backdrop.** `src/art/online/backdrop` (1920×1080) replaces the title art while the Online screen is up.
+
+## On the way in (2026-12-26)
+
+The Duel and the Race are their own pages, and the title is plain HTML, so it used to show again while the next page
+loaded. Owner: use the loading state instead. `public/early.js` (in the head, before the first paint) marks a `?duel` or
+`?race` page `st-away`: the title stays hidden and the start-up screen shows "Joining the duel" or "Joining the race" with
+an indeterminate shimmer (no percentage, no tip) until the mode's app replaces `#app`. Play now and Invite a friend put the
+same screen up the moment they leave the title (`__stAway`), and coming back with the browser's Back takes it down.

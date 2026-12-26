@@ -34,6 +34,8 @@
   <!-- the title's art and its main face start downloading with the page, not once the stylesheet has been read -->
   <link rel="preload" as="image" type="image/webp" href="./src/assets/wayward-title-background.webp">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="./src/assets/fonts/space-grotesk-latin-wght.woff2">
+  <!-- before the first paint: an online game's page shows the loading screen, and a press on the title is kept (public/early.js) -->
+  <script src="/early.js"></script>
   <link rel="stylesheet" href="./src/styles/main.css">
   <link rel="stylesheet" href="./src/styles/hud.css">
   <link rel="stylesheet" href="./src/styles/title.css">
@@ -388,9 +390,6 @@
         <div id="records" class="records"></div>
       </footer>
     </div>
-
-    <!-- before the game's code: a press on the title is kept, not lost (public/early.js) -->
-    <script src="/early.js"></script>
 
     <!-- The Archive (once the logbook): journeys, endings, files and people carried between journeys, and what progression has opened. -->
     <div id="logbook" class="sheet" role="dialog" aria-modal="true" aria-labelledby="logbook-t" hidden>
