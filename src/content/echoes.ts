@@ -43,7 +43,7 @@ export const ECHOES: EchoDef[] = [
     // cutter lays alongside the tender as she goes (the order, carried out). The Wall already holds all of it; now she sees it.
     stop: 'halden',
     secs: 18,
-    line: '“The Sentinel kept a record of that night. Ada’s ship was there, with Ilse’s skiff beside it.”',
+    line: '“The Sentinel kept a record of that night. Ada’s ship, with Ilse’s skiff beside it. I remember Ilse’s voice, but not her face. Kellern’s lock took that.”',
     actors: [
       { kind: 'freighter', faction: 'custody', who: 'Ada Aster’s tender',
         path: [[0, -110, -16], [7, -40, -14], [10, -18, -12], [13, -26, -30], [18, -95, -70]] },

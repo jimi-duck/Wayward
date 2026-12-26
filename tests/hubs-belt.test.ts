@@ -70,7 +70,7 @@ describe('the Salvage Belt as a hub system', () => {
     w.step(STEP, NO);
     const rl = w.gateRelay!;
     const seen: string[] = [];
-    let echoed = 0, shown = null as ReturnType<World['chapterDue']>;
+    let echoed = 0, shown = null as ReturnType<World['chapterPending']>;
     for (let i = 0; i < 400 / STEP && !shown; i++) {
       const open = w.comms ?? w.call;
       if (open) { seen.push(open.def.id); w.answer(open.def.id === 'board_belt_1' ? 'core' : open.def.id === 'board_belt_2' ? 'ada' : open.def.choices[0]!.id); }
@@ -78,7 +78,8 @@ describe('the Salvage Belt as a hub system', () => {
       w.ship.invuln = 99;
       w.step(STEP, NO);
       echoed = Math.max(echoed, w.echoNow()?.length ?? 0);
-      shown = w.chapterDue();
+      // (read between the systems, once the night has been played back)
+      if (w.flags.has('echo_b_kessler') && !w.echoNow()) shown = w.chapterPending();
     }
     expect(w.flags.has(boardAsked('b_kessler'))).toBe(true);
     expect(seen.filter((x) => x.startsWith('board_'))).toEqual(['board_belt_1', 'board_belt_2']);

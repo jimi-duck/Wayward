@@ -4,7 +4,7 @@ import { HUBS } from './hubs';
 // ── a region's close: the episode's last page ─────────────────────────────
 // Story delivery plan, pillar 6 (owner, 4 December 2026). When a hub's dark
 // Jump Gate is awake and the sky is calm, a close card holds the world for a
-// moment: what Juno told the relay (her own answers on the Board, and how it
+// moment: what Juno told the Sentinel (her own answers on the Board, and how it
 // took them), who stood with her, and where the road goes next with the
 // question waiting there. Nothing on it is new story: it is what she did.
 
@@ -13,16 +13,13 @@ export interface ChapterDef {
   stop: string;
   /** English, for t(): the region's name. */
   region: string;
-  /** Who stood with her: shown when the flag is set, the person's name and what they did. */
-  stood: Array<{ flag: string; who: string; did: string }>;
+  /** Who stood with her: shown when the flag is set (and none of `not`), the person's name and what they did. */
+  stood: Array<{ flag: string; not?: string[]; who: string; did: string }>;
   /** English, for t(): the line when nobody did. */
   alone: string;
   /** Where the road goes next, and the question waiting there: the next hub's (content/hubs.ts), or its own. */
   next: { line: string; hub?: string; question?: string };
 }
-
-/** Seconds of calm sky (no fight, no card) before the close shows: the gate's own lines go first. */
-export const CHAPTER_CALM = 6;
 
 /** The flag a close leaves: it shows once. */
 export const chapterFlag = (stop: string): string => `chapter_${stop}`;
@@ -33,7 +30,10 @@ export const CHAPTERS: ChapterDef[] = [
     region: 'Halden’s Reach',
     stood: [
       { flag: 'ilse_met', who: 'Ilse Marrow', did: 'kept the paper twenty-five years, and gave it to you' },
-      { flag: 'brook_met', who: 'Adam Brook', did: 'got Kellern’s books out, and will pay for it' },
+      // his arrest is the way out of the Reach (content/hubs.ts), so the close knows how it went
+      { flag: 'brook_free', who: 'Adam Brook', did: 'got Kellern’s books out, and you got him out' },
+      { flag: 'brook_taken', who: 'Adam Brook', did: 'got Kellern’s books out, and went to a cell for it' },
+      { flag: 'brook_met', not: ['brook_free', 'brook_taken'], who: 'Adam Brook', did: 'got Kellern’s books out, and will pay for it' },
       { flag: 'job_pirate_toll_won', who: 'Hester', did: 'put her crews on the Sentinel when Custody came' },
     ],
     alone: 'Nobody, this time. You flew it on your own.',
@@ -44,7 +44,7 @@ export const CHAPTERS: ChapterDef[] = [
     region: 'The Marches',
     stood: [
       { flag: 'pact_holdfast', who: 'Councillor Oduya', did: 'heard your evidence, and sent crews to the Sentinel' },
-      { flag: 'drift_walked', who: 'Ma Saffi', did: 'gave you the names of the lost ships, and helped the fleet reach the gate' },
+      { flag: 'drift_walked', who: 'Ma Saffi', did: 'gave you the names of the lost ships, and walked her fleet to the gate with you' },
       { flag: 'job_missing_shift_won', who: 'Hester', did: 'helped bring nine people home, and put you on her list' },
     ],
     alone: 'No one stood with you this time. The Marches watched you leave.',
@@ -111,7 +111,7 @@ export interface ChapterView {
   stop: string;
   region: string;
   question: string;
-  /** Each blank of the Board she answered: what she said, and whether the relay believed it. */
+  /** Each blank of the Board she answered: what she said, and whether the Sentinel believed it. */
   told: Array<{ said: string; right: boolean }>;
   stood: Array<{ who: string; did: string }>;
   alone: string;
@@ -131,7 +131,7 @@ export function chapterView(def: ChapterDef, flags: ReadonlySet<string>): Chapte
     region: def.region,
     question: HUBS[def.stop]?.question ?? '',
     told,
-    stood: def.stood.filter((s) => flags.has(s.flag)).map(({ who, did }) => ({ who, did })),
+    stood: def.stood.filter((s) => flags.has(s.flag) && !s.not?.some((f) => flags.has(f))).map(({ who, did }) => ({ who, did })),
     alone: def.alone,
     next: def.next.line,
     nextQuestion: def.next.question ?? (def.next.hub ? HUBS[def.next.hub]?.question : undefined) ?? '',

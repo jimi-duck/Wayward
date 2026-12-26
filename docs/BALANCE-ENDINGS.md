@@ -1,6 +1,11 @@
 # Endings: which ones real journeys open
 
 > **18 December 2026:** Seal and Sell are cut (docs/CANON.md). Four endings remain: Broadcast, Unite, Trade, Vanish. Their rows below are history.
+>
+> **25 December 2026:** Broadcast now opens on the evidence she carries: six of the road's eight pieces, or four and a Signals part, or
+> the Voice (`content/endings.ts` `MOST`, `HALF`). It used to open on one Signals part with next to no evidence, and stay shut to a
+> pilot with six pieces. The table below was flown before that, on the old chart; what a journey down the road opens is in
+> [BALANCE-PACING.md](BALANCE-PACING.md).
 
 `npm run pilot:endings` (4 journeys per lean and policy). Each journey
 leans on one ship system and fits what it can of it at every port.

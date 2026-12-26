@@ -161,7 +161,8 @@ seven hours.
   little every day, faster into systems with Cyrite to take and harder
   where two or three netted systems press on one (`spreadNet`). Its pace
   is set to catch a pilot who keeps moving now and then.
-  A netted system has a blockade at its Jump Gate (the checkpoint card),
+  A netted system has a blockade at its Jump Gate (the checkpoint card; not
+  on the story's road, whose gates have scenes of their own),
   starts a quarter hotter, heats faster, scans you at its port, marks its
   prices up (by 40%) and gets fewer friendly
   calls. Some answers stall it in a system for days (help a holdout, break
@@ -186,10 +187,11 @@ seven hours.
   another system of the same region, adrift, with the hold gone and half the
   Cyrite and supplies. The mode's wreck limit per region is a total loss: the
   region starts again from its gate save. A wreck with Calloway in the
-  system is a capture and ends the journey; in hardcore the first wreck
-  does. See [ADRIFT.md](ADRIFT.md).
-- **Through.** Reach the Threshold and the journey ends in one of the
-  one of the four endings (`content/endings.ts`). The panel lists every system flown, how it ended, the Cyrite in
+  system is a capture: she holds you aboard the Patience, asks her questions
+  and lets you go ([HUBS.md](HUBS.md)). Only in hardcore does the first wreck
+  end the journey. See [ADRIFT.md](ADRIFT.md).
+- **Through.** Reach the Threshold and the journey ends in one of
+  the four endings (`content/endings.ts`). The panel lists every system flown, how it ended, the Cyrite in
   and out, and where Calloway caught up.
 - **The save** (`meta/save.ts`): versioned, in localStorage, written
   whenever the chart is open and when you cast off from a port. Continue on
@@ -406,7 +408,7 @@ fills at any speed. Done, it stays alongside as `World.escort` while it hands an
 **pickup** that is not on a trail is handed across (`handed`): it flies from the hull to her. A **pass** is a fixed place (wreck,
 buoy, light, set piece) on her line to the gate, about a third of the way and close enough to the line that flying at the gate
 passes through its ring (`placeAt`, `ON_LINE`); one that comes up after she is past its spot stands ahead of her instead. Yard
-Nine's work orders are a trail, taken as she flies near (`TRAIL_R`). `sim/places.ts` has the rules; the world shows one
+Nine's work orders are a trail, taken as she flies near (`TRAIL_R`), laid out toward the place the story goes to next (`trailAt`). `sim/places.ts` has the rules; the world shows one
 place at a time (`World.storyPlace`): on the scope, as an edge pointer, as the guide's course and as the HUD objective (its verb, the
 range, then the seconds left as the ring fills). `show` and `after` hold a place back until a flag or a line that points to it;
 `skip` retires it when the beat came another way.

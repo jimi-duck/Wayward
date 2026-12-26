@@ -397,7 +397,7 @@ export class Hud {
           break;
         case 'bossWarn':
           this.note(world, t('{name} inbound', { name: t(e.name) }), 'hit');
-          this.banner(t(e.hails ? 'Continuance signal' : 'Contact'), t(e.name), t(e.hails ? 'Capital ship approaching' : 'Cloak dropping · no warning received'), 2.6, e.hails ? 'caution corp' : 'caution');
+          this.banner(t(e.hails ? 'Continuance signal' : 'Contact'), t(e.name), t(e.hails || e.told ? 'Capital ship approaching' : 'Cloak dropping · no warning received'), 2.6, e.hails ? 'caution corp' : 'caution');
           break;
         case 'bossSighted':
           this.note(world, t('{name} spotted', { name: t(e.name) }), 'hit');

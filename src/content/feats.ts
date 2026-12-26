@@ -13,7 +13,7 @@ import type { PickupKind } from '../sim/pickups';
 //
 // The third kind the plan named, "stand" (hold a rig or a ferry while its crew
 // get clear), was already in the game as defend jobs: Hold the Last Shift and
-// the Lifeboat at Wake (content/missions.ts).
+// Anka's Lifeboat (content/missions.ts).
 
 /** A spot in a hub: a share of the way to the Jump Gate, and units off the line (+ starboard). */
 export interface Spot { along: number; off: number }

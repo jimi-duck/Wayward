@@ -56,7 +56,8 @@ export type GameEvent =
   | { type: 'cloak'; x: number; z: number }
   | { type: 'decoy'; x: number; z: number }
   | { type: 'break'; x: number; z: number }
-  | { type: 'bossWarn'; name: string; faction: string; hails: boolean }
+  /** `told`: she comes on the heels of her own card, so nobody says there was no warning. */
+  | { type: 'bossWarn'; name: string; faction: string; hails: boolean; told: boolean }
   | { type: 'hail'; name: string; faction: string }
   | { type: 'bossEvaded'; name: string; faction: string }
   | { type: 'bossSighted'; name: string; faction: string; x: number; z: number; r: number }
@@ -117,7 +118,7 @@ export type GameEvent =
   | { type: 'call'; id: string; tier: 'important' | 'routine'; kind: string; from: string; title: string; seconds: number }
   | { type: 'callEnd'; id: string; lapsed: boolean }
   /** A line on the radio: no answer asked. */
-  | { type: 'ping'; id: string; from: string; caller: string; text: string; moment: string; system: string; /** A person's message in a few words, for the flight (sim/floor.ts `Weight`); the whole of it goes to the log. */ gist?: string }
+  | { type: 'ping'; id: string; from: string; caller: string; text: string; moment: string; system: string; /** A person's message in a few words, for the flight (sim/floor.ts `Weight`); the whole of it goes to the log. */ gist?: string; /** Said of a job as it ends (sim/script.ts `answer`). */ answer?: boolean; /** The script row this one answers (sim/script.ts `scene`): it is said straight after it. */ lead?: string }
   /** A story row's notice, low centre (ui/notify.ts): teal, amber, red or white. */
   | { type: 'storyNotice'; tone: 'teal' | 'amber' | 'red' | 'white'; headline: string; reason?: string; /** Told by the story script: never dropped as out of date (only the ship's own status notices are). */ main?: boolean }
   /** Ned's yard, the beats of the work done (outside the floor: the moment is timed by the work): 0 reprogrammed, 1 repainted, 2 the name as a title card. */

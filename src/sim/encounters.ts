@@ -386,6 +386,14 @@ function finish(e: Encounter, h: EncounterHost, success: boolean): true {
   return true;
 }
 
+/** A chance event gives the sector's one marker to a job she has just taken (World.yieldMarker): it is over, nothing won or lost, with no banner over the job's own. */
+export function standDown(e: Encounter, h: EncounterHost): void {
+  if (e.id === 'rich_field') { h.field.richBoost = 0; h.field.density = 1; }
+  // two sides still at each other break it off
+  if (e.fight) for (const a of h.aliens) if (a.mode === 'brawl' && (e.fight.a.includes(a.id) || e.fight.b.includes(a.id))) leave(a);
+  e.done = true;
+}
+
 /** The anomaly's pull on something at (x, z), as an acceleration. */
 export function wellPull(e: Encounter, x: number, z: number, strength: number): [number, number] {
   const dx = e.x - x, dz = e.z - z, d = dhypot(dx, dz) || 1;

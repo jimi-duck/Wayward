@@ -173,8 +173,18 @@ interface Patrol { al: Alien[]; phase: 'in' | 'look' | 'out'; since: number; sid
 
 const now_ = (w: World): number => w.runTime;
 
-/** The first local hauler through a gate she woke (owner, 11 December 2026). */
-export const FIRST_THROUGH = '“First ship through this gate in twenty-five years. My mother was born on the other side of it. Thank you, Wayward.”';
+/**
+ * The first of a hub's locals out through the gate she opened (owner, 11 December 2026), a different one at each: they all said the same line
+ * until 25 December 2026. Nothing human lives in the Hollows, so nobody speaks at Hollowforge.
+ */
+export const FIRST_THROUGH: Record<string, string> = {
+  halden: '“First ship through this gate in twenty-five years. My mother was born on the other side of it. Thank you, Wayward.”',
+  m_kessel: '“My dad had a berth booked through this gate, the week it shut. I’ve still got the ticket. Let’s see if they’ll honour it.”',
+  b_kessler: '“Salvage barge, going through. I’ve only ever seen the wrecks that didn’t make it. Thank you, Wayward.”',
+  d_lantern: '“Twenty-five years we’ve gone round this gate. My lot have come up on deck to watch. Nobody’s saying a word.”',
+  y_nine: '“Yard barge, forty hands aboard, and not a Charter between us. Kellern can post our wages.”',
+  l_toll: '“Nine years in Oren’s queue, and he’s just waved us through. He’s out of the window, waving. I didn’t know he had arms.”',
+};
 
 export class Traffic {
   private hulls: Hull[] = [];
@@ -483,7 +493,8 @@ export class Traffic {
       this.leaving.shift();
       this.passGate(w, (['hauler', 'barge', 'liner'] as const)[k % 3]!, k === 1 ? BONDED_LEAVING.barge : BONDED_LEAVING.hauler, LEAVE_BACK + k * 60, (k % 2 ? -1 : 1) * (160 + k * 40), 1.6);
       // the first through in twenty-five years says so, once (docs/LORE.md: the world answers when a Sentinel wakes)
-      if (k === 0) w.radioLines('traffic_first_through', 'Hauler · leaving', 'frontier', [FIRST_THROUGH], 2);
+      const line = FIRST_THROUGH[w.bk?.def.hub?.stop ?? ''];
+      if (k === 0 && line) w.radioLines('traffic_first_through', 'Hauler · leaving', 'frontier', [line], 2);
     }
     // the lane, once a relay has opened it
     if (this.laneOpen && w.runTime >= this.nextArrival) {

@@ -72,6 +72,8 @@ export interface Ask {
   port?: boolean;
   /** A scene's call (sim/stage.ts): it is the point of the system, so it waits for a shorter quiet than a chance call. */
   eager?: boolean;
+  /** A job's call, not a card of the story's own. */
+  job?: boolean;
 }
 
 const RANK: Record<Weight, number> = { major: 3, important: 2, routine: 1, ambient: 0 };
@@ -105,16 +107,20 @@ export class Desk {
   readonly chain = new Set<string>();
 
   /** Ask to be heard. Offered twice, heard once. */
-  offer(def: CardDef, tier: Weight, now: number, port = false, eager = false): void {
+  offer(def: CardDef, tier: Weight, now: number, port = false, eager = false, job = false): void {
     if (this.queue.some((a) => a.def.id === def.id)) return;
-    this.queue.push({ def, tier, at: now, port, eager });
+    this.queue.push({ def, tier, at: now, port, eager, job });
   }
 
-  /** Whether a scene's call (a job) is waiting: the floor lets it follow a card sooner. */
-  eagerWaiting(): boolean { return this.queue.some((a) => a.eager); }
+  /** Whether a scene's call (a job) is about to ring: the story's next line lets it go first. One held back for the story does not hold the story
+   * back in turn (Oren's third question never came while a job's call waited for her to be done with him; 25 December 2026). */
+  eagerWaiting(): boolean { return this.queue.some((a) => a.eager && !(a.job && (this.waitGate || this.waitStory))); }
 
   /** Whether a card is waiting its turn. */
   waiting(id: string): boolean { return this.queue.some((a) => a.def.id === id); }
+
+  /** A card that waits is taken back: what it would ask about is not there any more (a job that gave way to the place she flew into). */
+  withdraw(id: string): void { this.queue = this.queue.filter((a) => a.def.id !== id); }
 
   /** What is the player doing. Call every step. */
   watch(busy: Busy, now: number): void {
@@ -130,10 +136,13 @@ export class Desk {
 
   /** In a hub system, while its own story still waits for her at the meeting point: no call rings before the story has been met (set by the world). */
   waitStory = false;
+  /** She is on the doorstep of what the gate needs next, or on her way out of the open gate: no job rings there. The story's own cards do (Brook's,
+   * once Halden's Sentinel is awake). Set by the world. */
+  waitGate = false;
 
   /** Whether a card of this weight may open now. */
-  may(tier: Weight, busy: Busy, now: number, eager = false, chain = false): boolean {
-    if (busy === 'transit' || busy === 'fight' || (this.waitStory && tier !== 'ambient')) return false;
+  may(tier: Weight, busy: Busy, now: number, eager = false, chain = false, job = false): boolean {
+    if (busy === 'transit' || busy === 'fight' || (this.waitStory && tier !== 'ambient') || (job && this.waitGate)) return false;
     if (tier === 'ambient') return true;
     // a scene's call is the point of the system: it rings over mining and tight flying too (the world is paused while it is up), never over a fight
     if ((busy !== 'free' && !(eager && (busy === 'mining' || busy === 'tight'))) || (tier !== 'major' && now - this.arrived < (eager ? DESK.arriveCall : DESK.arrive))) return false;
@@ -150,7 +159,7 @@ export class Desk {
   next(busy: Busy, now: number, eagerOnly = false): Ask | null {
     const order = [...this.queue].filter((a) => !eagerOnly || a.eager).sort((a, b) => RANK[b.tier] - RANK[a.tier] || a.at - b.at);
     const top = order[0] && RANK[order[0].tier];
-    const pick = order.find((a) => (RANK[a.tier] === top || a.eager) && this.may(a.tier, busy, now, a.eager, this.chain.has(a.def.id)));
+    const pick = order.find((a) => (RANK[a.tier] === top || a.eager) && this.may(a.tier, busy, now, a.eager, this.chain.has(a.def.id), a.job));
     if (!pick) return null;
     this.queue.splice(this.queue.indexOf(pick), 1);
     return pick;

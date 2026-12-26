@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { BERTHS, berthFlag } from '../src/content/berths';
+import { BERTHS, berthFlag, berthLines } from '../src/content/berths';
 import { HUBS } from '../src/content/hubs';
 import { SCRIPT } from '../src/content/script';
 import { FACE_OF } from '../src/content/faces';
 import { markId, SYSTEMS } from '../src/content/parts';
 import { World } from '../src/sim/world';
 
-// Berths (content/berths.ts): the cast face to face at a hub's port. Each plays at a hub that has a port, its lines are the
-// story's own (said in flight or on a card already, word for word), and Juno never has the last word.
+// Berths (content/berths.ts): the cast face to face at a hub's port. Each plays at a hub that has a port, goes on from what the radio
+// said on the way in (she has heard it a minute ago), never sends her to do what she has done, and Juno never has the last word.
 
 const said = new Set<string>(SCRIPT.flatMap((r) => ('radio' in r.do ? [r.do.radio.text] : [])));
 
@@ -25,11 +25,29 @@ describe('berths', () => {
     }
   });
 
-  it('end on someone else, and use the long lines the radio carried', () => {
+  it('end on someone else, and never say again what the radio said', () => {
     for (const b of BERTHS) {
       expect(b.lines[b.lines.length - 1]!.who, b.id).not.toBe('Juno');
-      const fromRadio = b.lines.filter((l) => said.has(l.text)).length;
-      if (!OPENS.has(b.id)) expect(fromRadio, b.id).toBeGreaterThanOrEqual(2);
+      expect(b.lines.filter((l) => said.has(l.text)).map((l) => l.text), b.id).toEqual([]);
+    }
+  });
+
+  // Dov, Ossie and Oduya sent her to wake a Sentinel she had woken, and Anand to a list she had read (33 of 38 visits, 25 December 2026)
+  it('know what she has done: nobody sends her to a Sentinel that is awake, to names she has, or to a list she has read', () => {
+    const FIRST = /\b(wake|waking|Ask the Sentinel|before you talk to it|Go and read them|Old Mirren has)\b/i;
+    for (const b of BERTHS) {
+      if (OPENS.has(b.id)) continue;
+      const needs = b.if.has ?? [];
+      const before = berthLines(b, new Set(needs));
+      const after = berthLines(b, new Set([...needs, 'frag_manifests', 'frag_witnesses', `relay_${b.stop}`]));
+      expect(before.some((l) => FIRST.test(l.text)), `${b.id}: says what is left to do`).toBe(true);
+      expect(after.filter((l) => l.who !== 'Juno' && /\b(go and|Ask the|Find Ma|Old Mirren has|can wake)\b/i.test(l.text)).map((l) => l.text), b.id).toEqual([]);
+      for (const lines of [before, after]) {
+        expect(lines.length, b.id).toBeGreaterThanOrEqual(4);
+        expect(lines[lines.length - 1]!.who, b.id).not.toBe('Juno');
+        // a flag never leaves her talking to herself, nor two buttons in a row
+        for (let i = 1; i < lines.length; i++) expect(lines[i]!.who === 'Juno' && lines[i - 1]!.who === 'Juno', b.id).toBe(false);
+      }
     }
   });
 

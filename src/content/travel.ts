@@ -35,7 +35,7 @@ export const TRAVEL: Record<string, TravelBeat[]> = {
     beat('h_sam_long', SAM, '“Long way across, this one. Dad used to say the Reach was built for people who like their own company.”', '“Shout if you want me. I’m not going anywhere.”'),
     beat('h_tug', ['Ore tug Bessa', 'miners'], '“Bessa to Kellern dock, running heavy, second barge has no transponder. Yes, again. No, I don’t want to talk about it.”'),
     beat('h_lights', CORE, '“That freighter on the long scan is running Varo lights. Every hull built since the Emergency carries them. They were meant for mourning. Mostly they mean obey.”'),
-    beat('h_sam_ilse', SAM, '“Ilse’s been on that dock twenty-five years and never once asked where a hull has been. Remember that if she asks you.”'),
+    beat('h_sam_ilse', SAM, '“Ilse’s been out at that hospice twenty-five years, and never once asked where a hull has been. Remember that if she asks about yours.”'),
   ],
   m_kessel: [
     beat('k_curfew', BROADCAST, '“Kessel Hold: rig curfew holds from second shift. More than six people near a mast will be treated as unrest.”'),
@@ -56,15 +56,15 @@ export const TRAVEL: Record<string, TravelBeat[]> = {
     beat('d_survey', ['Survey Office · an analyst', 'office'], '“The warm thing has moved again. Toward the claim’s gate, not away. I’ve stopped putting that in reports. They come back sealed.”'),
   ],
   y_nine: [
-    beat('y_yard', BROADCAST, '“Yard Nine builds the escorts that keep the network safe. Every shift here is a shift for Varo. Stay home. Stay safe.”'),
+    beat('y_yard', BROADCAST, '“Every shift at Yard Nine is a shift for Varo. Absence is reported. Stay at your station. Stay safe.”'),
     beat('y_crane', ['Crane Six', 'kellern'], '“Six to slip control. That yellow hauler’s been round the yard twice. Do I log it, or do I not see it? Not seeing it.”'),
     beat('y_ada', CORE, '“Ada brought me here once for a refit. She wouldn’t look at the slips. I thought she hated the noise.”'),
     beat('y_port', ['Duarte Harbour', 'guild'], '“Duarte Harbour, berths open, prices fair, manners expected. Whatever you’re carrying, we haven’t asked.”'),
   ],
   h_forge: [
-    beat('hw_net', BROADCAST, '“Signal degraded. The Hollows are closed to all traffic under the Varo safety measures. Turn back. Stay safe.”'),
-    beat('hw_ore', ['Ore train Kestrel', 'miners'], '“Kestrel, limping home. If you’re carrying Cyrite out here, run cold and run quiet. They hear it.”'),
-    beat('hw_ada', CORE, '“Ada never came this far. She said the Hollows weren’t hers to see. I think she was afraid of what the foundry would say.”'),
+    beat('hw_net', BROADCAST, '“The Hollows are closed to all traffic under the Varo safety measures. This message repeats. This message—”'),
+    beat('hw_ore', ['Ore train Kestrel', 'miners'], '“Last car of the Kestrel, limping home. If you’re carrying Cyrite out here, run cold and run quiet. They hear it.”'),
+    beat('hw_ada', CORE, '“Ada only came through here once, the night the gates shut, and she didn’t stop. I think she was afraid of what the foundry would say.”'),
     beat('hw_voice', ['Unknown · a foundry channel', 'voice'], '“WE SEE THE YELLOW HULL. WE ARE ONLY WATCHING. FOR NOW, WE ARE ONLY WATCHING.”'),
     beat('hw_berth', ['Foundry Berth', 'voice'], '“BERTH OPEN. WE FIT WHAT IS PAID FOR. WE DO NOT ASK WHAT IT IS FOR.”'),
   ],
@@ -72,6 +72,6 @@ export const TRAVEL: Record<string, TravelBeat[]> = {
     beat('lt_net', BROADCAST, '“The Last Lanes are closed to all traffic. Any hull approaching the Threshold will be treated as hostile. Stay home. Stay safe.”'),
     beat('lt_buoy', ['Oren’s buoy', 'guild'], '“Toll light, burning. Three lights, three questions, one road. Answer or don’t. It is written down either way.”'),
     beat('lt_ada', CORE, '“Ada and I came out this way the night the gates shut. I don’t remember the lights. I remember her hands.”'),
-    beat('lt_patience', ['The Patience · a picket', 'office'], '“Picket two, holding at Dusk Mark. Yellow hauler on the scope. The Commander says let her come.”'),
+    beat('lt_patience', ['The Patience · a picket', 'office'], '“Picket two, holding at Dusk Mark. Yellow hauler on the scope. The Governor says let her come.”'),
   ],
 };

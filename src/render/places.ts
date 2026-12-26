@@ -495,6 +495,70 @@ function raided(): Group {
   return g;
 }
 
+/**
+ * The ore train Kestrel, after the Thren (Hollowforge): her tug at the head, cut open, and the hopper cars she was pulling torn off their
+ * couplings and strung out behind her, each scored in the same long straight gouges, the ore spilled between them. The last car still has its
+ * lamps: somebody is alive in there. No escort lies beside her, because there was no escort.
+ */
+function train(): Group {
+  const root = new Group(), rnd = seeded(83), scale = 4.4;
+  const head = wreck();
+  head.scale.multiplyScalar(1.9);
+  for (const side of [-1, 1]) for (let i = 0; i < 2; i++) {
+    const cut = new Mesh(new BoxGeometry(1.3 - i * 0.2, 0.018, 0.02), SCAR);
+    cut.position.set(0.9 - i * 0.1, 0.2 - i * 0.22, side * 0.5);
+    cut.rotation.z = -0.07 * side;
+    head.add(cut);
+  }
+  root.add(head);
+  // the cars: an open hopper on a spine, ribbed and banded, no two lying the same way any more
+  const L = 1.7, W = 0.72, H = 0.56, n = 6;
+  for (let c = 0; c < n; c++) {
+    const last = c === n - 1, k = new Kit(), skin = last ? 'paint' : c % 2 ? 'burnt' : 'primer';
+    k.box('dark', [L + 0.3, 0.09, 0.16], [0, -H / 2 - 0.08, 0]);
+    for (const sz of [-1, 1]) {
+      // a side wall, one of them torn short where the cut went through
+      const len = !last && sz > 0 ? L * (0.45 + rnd() * 0.25) : L;
+      block(k, skin, [len, H, 0.05], [(L - len) / -2, 0, sz * W / 2], [sz * 0.12, 0, 0], 0.012);
+      for (let i = 0; i < 6; i++) if (-L / 2 + 0.12 + i * 0.29 < -L / 2 + len) k.box('hull', [0.05, H + 0.05, 0.07], [-L / 2 + 0.12 + i * 0.29, 0, sz * (W / 2 + 0.03)], [sz * 0.12, 0, 0]);
+      k.box('band', [len, 0.04, 0.06], [(L - len) / -2, H / 2 - 0.04, sz * (W / 2 + 0.03)], [sz * 0.12, 0, 0]);
+    }
+    for (const sx of [-1, 1]) block(k, skin, [0.05, H, W], [sx * L / 2, 0, 0], [0, 0, 0], 0.012);
+    k.box('dark', [L - 0.1, 0.04, W - 0.08], [0, -H / 2 + 0.02, 0]);
+    // its coupling, snapped
+    k.cyl('pipe', 0.035, 0.035, 0.24 + rnd() * 0.2, [L / 2 + 0.2, -H / 2 - 0.08, 0], 'x', 8);
+    if (last) {
+      // the brakeman's cabin on its end, lit
+      block(k, 'paint', [0.42, 0.42, 0.6], [-L / 2 - 0.24, 0.02, 0], [0, 0, 0], 0.02);
+      windowRow(k, rnd, [-L / 2 - 0.4, 0.08, 0.305], [-L / 2 - 0.08, 0.08, 0.305], 3, [0.08, 0.07, 0.01], [0, 0, 0], 0);
+      windowRow(k, rnd, [-L / 2 - 0.4, 0.08, -0.305], [-L / 2 - 0.08, 0.08, -0.305], 3, [0.08, 0.07, 0.01], [0, 0, 0], 0);
+      lamp(k, 'orange', [-L / 2 - 0.24, 0.27, 0], 0.03);
+    }
+    const car = k.build(mats(), 0.05), x = -4.6 - c * 2.7;
+    car.scale.setScalar(scale);
+    car.position.set(x * scale, (rnd() - 0.5) * 5, (Math.sin(c * 1.4) * 1.1 + (rnd() - 0.5)) * scale);
+    car.rotation.set(last ? 0.1 : (rnd() - 0.5) * 1.6, (rnd() - 0.5) * (last ? 0.4 : 1.5), last ? -0.05 : (rnd() - 0.5) * 0.9);
+    if (!last) for (let i = 0; i < 2; i++) {
+      const cut = new Mesh(new BoxGeometry(L * 0.8, 0.02, 0.02), SCAR);
+      cut.position.set(-0.05, 0.1 - i * 0.2, -(W / 2 + 0.07));
+      cut.rotation.z = 0.09;
+      car.add(cut);
+    }
+    root.add(car);
+    // what she carried, spilled down the line
+    for (let i = 0; i < (last ? 0 : 3); i++) {
+      const rock = scarredRock(rnd, 0.7 + rnd() * 1.3, c + i);
+      rock.position.set((x + 1.2 + rnd() * 1.4) * scale, (rnd() - 0.5) * 4, (rnd() - 0.5) * 3.4 * scale);
+      rock.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
+      root.add(rock);
+    }
+  }
+  const bits = debris(rnd, 16, 5);
+  bits.scale.setScalar(2.4);
+  bits.position.set(-6 * scale, 0, 0);
+  root.add(bits);
+  return root;
+}
 
 /** Lights out on a built hull: every lit window, lamp and drive goes dark, as on a ship nobody has powered for years. */
 function darken(g: Group): Group {
@@ -733,9 +797,9 @@ function net(): Group {
   return root;
 }
 
-const SIGHTS: Record<SightLook, () => Group> = { gutted, raided, severed, convoy, rig: () => rig('lit'), burned: () => rig('burned'), eaten: () => rig('eaten'), net };
+const SIGHTS: Record<SightLook, () => Group> = { gutted, raided, severed, convoy, rig: () => rig('lit'), burned: () => rig('burned'), eaten: () => rig('eaten'), net, train };
 /** How far below the flight plane each sight hangs: hulls on it, the rigs well under it so she flies over their gantries. */
-const SIGHT_Y: Record<SightLook, number> = { gutted: -1.5, raided: -1.5, severed: -4, convoy: -2, rig: -46, burned: -46, eaten: -30, net: -2.5 };
+const SIGHT_Y: Record<SightLook, number> = { gutted: -1.5, raided: -1.5, severed: -4, convoy: -2, rig: -46, burned: -46, eaten: -30, net: -2.5, train: -3 };
 
 /** A hub system's sights, built once each and placed where the breakout says (render/sector.ts updates it). */
 export class SightView {

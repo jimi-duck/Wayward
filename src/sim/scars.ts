@@ -60,14 +60,15 @@ export const OVERS: readonly string[] = [
 ];
 
 /** The story's leftover marks for a system: from the stop, its holder and the course (start at 0, 0; the live gate at `lane`). */
-export function scarsOf(b: Pick<Breakout, 'lane' | 'port'> & { def: { script?: string; holder?: string } }, flags: ReadonlySet<string>): Scars {
+export function scarsOf(b: Pick<Breakout, 'lane' | 'port'> & { def: { script?: string; holder?: string; hub?: { dead?: { along: number; off: number } } } }, flags: ReadonlySet<string>): Scars {
   const leg = legOf(b.def.script);
   if (leg < 0) return { dead: null, queue: null, board: null };
   const { x: lx, z: lz } = b.lane;
   const d = dhypot(lx, lz) || 1, fx = lx / d, fz = lz / d, rx = -fz, rz = fx;
   const yaw = datan2(-fz, fx);
-  // the dead gate: a little off the line to port, past the story's places, under the plane where she flies over its edge
-  const dead = { x: lx * 0.55 - rx * 230, z: lz * 0.55 - rz * 230, yaw: yaw + 0.6 };
+  // the dead gate: a little off the line to port, past the story's places, under the plane where she flies over its edge (a hub may set its own spot)
+  const spot = b.def.hub?.dead ?? { along: 0.55, off: -230 };
+  const dead = { x: lx * spot.along + rx * spot.off, z: lz * spot.along + rz * spot.off, yaw: yaw + 0.6 };
   // the work lane: starboard of the live gate, running back toward her as she comes in
   const queue = b.def.holder === 'kellern' ? { x: lx - fx * 40 + rx * 70, z: lz - fz * 40 + rz * 70, yaw, n: 6 } : null;
   const line = SLOGANS[leg % SLOGANS.length]!;

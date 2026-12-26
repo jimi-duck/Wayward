@@ -81,7 +81,7 @@ describe('the Last Lanes as one hub system', () => {
     w.step(STEP, NO);
     const rl = w.gateRelay!;
     const seen: string[] = [];
-    let echoed = 0, shown = null as ReturnType<World['chapterDue']>;
+    let echoed = 0, shown = null as ReturnType<World['chapterPending']>;
     for (let i = 0; i < 600 / STEP && !shown; i++) {
       const open = w.comms ?? w.call;
       if (open) { seen.push(open.def.id); w.answer(open.def.id === 'board_last_1' ? 'keys' : open.def.id === 'board_last_2' ? 'people' : open.def.choices[open.def.choices.length - 1]!.id); }
@@ -89,7 +89,8 @@ describe('the Last Lanes as one hub system', () => {
       w.ship.invuln = 99;
       w.step(STEP, NO);
       echoed = Math.max(echoed, w.echoNow()?.length ?? 0);
-      shown = w.chapterDue();
+      // (read between the systems, once the night has been played back)
+      if (w.flags.has('echo_l_toll') && !w.echoNow()) shown = w.chapterPending();
     }
     expect(w.flags.has(boardAsked('l_toll'))).toBe(true);
     expect([...new Set(seen.filter((x) => x.startsWith('board_')))]).toEqual(['board_last_1', 'board_last_2']);

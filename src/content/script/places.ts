@@ -30,11 +30,11 @@ export const STORY_PLACES: StoryPlaceDef[] = [
   { id: 'dm_ferry', stop: 'd_lantern', name: 'The Quiet Ferry', look: 'ferry', along: 60, off: 34, act: { hold: 3 }, r: 26, done: 'ossie_alongside', hail: 'dm_ossie_hail', skip: ['ring_seen'], show: 'ossie_lead', verb: 'Ossie Raine’s ferry is coming alongside' },
   // Yard Nine: Ben Anand's tender, off the claim office where nobody can listen
   // ...then the breaker line (the Yards' set piece, living-world plan): security purges the archive down the yard's chute, and the
-  // other work orders spill along the line of half-built breakers, one after another, toward the gate
-  { id: 'yn_order1', stop: 'y_nine', name: 'Work order BY9-002', look: 'canister', along: 130, off: -40, act: { pickup: true }, r: 3, done: 'order_1', show: 'frag_workorder', after: 'yn_spill', verb: 'Take work order 1 of 4 aboard', trail: true },
-  { id: 'yn_order2', stop: 'y_nine', name: 'Work order BY9-003', look: 'canister', along: 210, off: 36, act: { pickup: true }, r: 3, done: 'order_2', show: 'order_1', verb: 'Take work order 2 of 4 aboard', trail: true },
-  { id: 'yn_order3', stop: 'y_nine', name: 'Work order BY9-004', look: 'canister', along: 290, off: -32, act: { pickup: true }, r: 3, done: 'order_3', show: 'order_2', verb: 'Take work order 3 of 4 aboard', trail: true },
-  { id: 'yn_order4', stop: 'y_nine', name: 'Work order BY9-005', look: 'canister', along: 370, off: 40, act: { pickup: true }, r: 3, done: 'order_4', show: 'order_3', verb: 'Take work order 4 of 4 aboard', trail: true },
+  // other work orders spill out behind the tender, one after another, on her way to Mirren's Pier (sim/places.ts trailAt)
+  { id: 'yn_order1', stop: 'y_nine', name: 'Work order BY9-002', look: 'canister', along: 115, off: -40, act: { pickup: true }, r: 3, done: 'order_1', show: 'frag_workorder', after: 'yn_spill', verb: 'Take work order 1 of 4 aboard', trail: true },
+  { id: 'yn_order2', stop: 'y_nine', name: 'Work order BY9-003', look: 'canister', along: 230, off: 36, act: { pickup: true }, r: 3, done: 'order_2', show: 'order_1', verb: 'Take work order 2 of 4 aboard', trail: true },
+  { id: 'yn_order3', stop: 'y_nine', name: 'Work order BY9-004', look: 'canister', along: 345, off: -32, act: { pickup: true }, r: 3, done: 'order_3', show: 'order_2', verb: 'Take work order 3 of 4 aboard', trail: true },
+  { id: 'yn_order4', stop: 'y_nine', name: 'Work order BY9-005', look: 'canister', along: 460, off: 40, act: { pickup: true }, r: 3, done: 'order_4', show: 'order_3', verb: 'Take work order 4 of 4 aboard', trail: true },
   { id: 'yn_anand', stop: 'y_nine', name: 'Ben Anand’s tender', look: 'skiff', along: 60, off: -32, act: { hold: 3 }, r: 16, done: 'anand_alongside', skip: ['frag_workorder'], verb: 'Anand’s tender is coming alongside' },
   // Mirren's Pier: the old pier boat where she keeps the box
   { id: 'fm_mirren', stop: 'f_mirren', name: 'Old Mirren’s boat', look: 'skiff', along: 60, off: -32, act: { hold: 3 }, r: 16, done: 'mirren_alongside', skip: ['frag_witnesses'], verb: 'Old Mirren’s boat is coming alongside' },

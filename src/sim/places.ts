@@ -84,6 +84,19 @@ export function placeAt(def: StoryPlaceDef, b: Pick<Breakout, 'lane'>): { x: num
 /** How far along her line to the gate a fixed place stands (units). */
 export const ON_LINE: readonly [number, number] = [150, 210];
 
+/** In a hub, a set piece stands just off the meeting point (content/hubs.ts meetAt). */
+export const besideMeet = (def: StoryPlaceDef, meet: { x: number; z: number }): { x: number; z: number } => ({ x: meet.x + Math.sign(def.off) * def.r * 0.5, z: meet.z });
+
+/**
+ * In a hub, a trail runs from the meeting point toward the place the story goes to next, `along` units out: she takes each on her way there
+ * (Yard Nine's work orders, to Mirren's Pier; all four stood on one spot and came aboard in a tenth of a second, 25 December 2026).
+ */
+export function trailAt(def: StoryPlaceDef, meet: { x: number; z: number }, to: { x: number; z: number }): { x: number; z: number } {
+  const dx = to.x - meet.x, dz = to.z - meet.z, d = dhypot(dx, dz) || 1, fx = dx / d, fz = dz / d;
+  const a = Math.min(def.along, d * 0.75), off = Math.sign(def.off) * Math.min(Math.abs(def.off), TRAIL_R * 0.5);
+  return { x: meet.x + fx * a - fz * off, z: meet.z + fz * a + fx * off };
+}
+
 /** A hull that comes to her: it flies out, pulls alongside and keeps pace (owner, 23 November 2026: "the story comes to you"). */
 export const meets = (p: StoryPlaceDef): boolean => 'hold' in p.act && (p.look === 'skiff' || p.look === 'ferry');
 /** A set piece that stands where it is (a wreck, the council's rigs, a broken Sentinel): reached, it stays in the sky, spent. */

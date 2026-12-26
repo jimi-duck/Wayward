@@ -102,7 +102,7 @@ export interface Goal {
    * Missions (strike): the target comes in ahead of the ship and runs for the Jump Gate, where it is out of reach; sunk, what it
    * carries is lost with it (a person aboard), so it is not won at all.
    */
-  run?: { gate: true; alive: true };
+  run?: { gate: true; alive: true; /** What is said when she sinks it. */ sunk?: string };
 }
 
 /** What a situation does to the chart when it is over. */
@@ -318,7 +318,7 @@ export const SITUATIONS: SituationDef[] = [
       act('picket', 2, 'pass', 'hostile', 'Transport escort', { foe: true, from: 'ahead' }),
     ],
     card: 'story_brook_road', also: ['story_brook_declined'], at: 1e9, hail: -1, accept: ['rescue'],
-    goal: { kind: 'strike', hold: 0, limit: 150, line: 'Cripple Brook’s transport', run: { gate: true, alive: true } },
+    goal: { kind: 'strike', hold: 0, limit: 150, line: 'Cripple Brook’s transport', run: { gate: true, alive: true, sunk: 'The transport breaks up · Custody picks up Brook’s pod' } },
     win: { text: 'Brook is aboard · Custody marks you', flag: 'brook_free', standing: { custody: -1 } },
     lose: { text: 'The transport makes the Jump Gate · Brook is taken', flag: 'brook_taken' },
     ignore: { text: 'The transport goes on without you · Brook is taken', flag: 'brook_taken' },
@@ -337,7 +337,7 @@ export const SITUATIONS: SituationDef[] = [
       { variant: 'picket', n: 2, at: 12, say: '“Kellern security. They want the Drift off the lane.”' },
       { variant: 'picket', n: 3, at: 42, say: '“More of them, from ahead. Stay with the fleet.”' },
     ],
-    win: { text: 'The Drift make the lane', flag: 'drift_walked', standing: { miners: 1 } },
+    win: { text: 'Kellern turns back · the Drift’s way to the gate is clear', flag: 'drift_walked', standing: { miners: 1 } },
     lose: { text: 'The Drift are scattered · no hull made the lane', flag: 'drift_scattered' },
     ignore: { text: 'The Drift walk on without you' },
     say: [{ on: 'won', from: 'Ma Saffi', text: '“Every hull we brought, we count. Today the count was yours too.”' }],

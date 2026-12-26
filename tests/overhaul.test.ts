@@ -363,7 +363,7 @@ describe('the endings on the road', () => {
 describe('Calloway at the Threshold', () => {
   it('adds the road’s lines after your history and before her last word', () => {
     const c = finaleCard(newDossier(), { caught: 1, beaten: 0 }, ['sig_used', 'field_dropped', 'noor_met', 'seam_key_given']);
-    expect(c.text).toContain('He asked for ten years.');
+    expect(c.text).toContain('Five years. That’s all he signed for.');
     expect(c.text).toContain('every full hold home');
     expect(c.text).toContain('a machine that can’t say no');
     expect(c.text.endsWith('“The Threshold is behind me. Power down.”')).toBe(true);

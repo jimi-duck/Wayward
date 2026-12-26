@@ -49,7 +49,11 @@ export function ringChunks(def: RingDef, t: number, cx: number, cz: number): { x
   return out;
 }
 
+/** Seconds after a chunk hits her before another can: a slip into the band costs one plate, not the ship. */
+export const STRUCK_T = 2.5;
+
 export class Feats {
+  private struck = -Infinity;
   constructor(private readonly w: World) {}
 
   /** This system's feats. */
@@ -100,12 +104,14 @@ export class Feats {
     const w = this.w, s = w.ship, c = ringAt(w);
     if (!c) return;
     const d = dhypot(c.x - s.x, c.z - s.z), near = `${f.id}_near`;
-    if (!w.flags.has(near) && d < RING_SAY_R) { w.flags.add(near); this.say(near, f.sayNear); }
+    // (in a quiet moment only: on the straight way to Ilse it came between her hail, her paper and what Sam made of it, 25 December 2026; the ring
+    // is named on the scope either way)
+    if (!w.flags.has(near) && d < RING_SAY_R && !w.storyPlace && w.radioIdle) { w.flags.add(near); this.say(near, f.sayNear); }
     if (d < CORE_R && !w.flags.has(featDone(f.id))) return this.finish(f, c.x, c.z);
-    // only near the band is a chunk worth looking for
-    if (Math.abs(d - f.r) > f.depth + 6 || s.invuln > 0) return;
+    // only near the band is a chunk worth looking for (and one knock at a time: she has STRUCK_T to get out of its way before the next)
+    if (Math.abs(d - f.r) > f.depth + 6 || s.invuln > 0 || w.runTime - this.struck < STRUCK_T) return;
     for (const k of ringChunks(f, w.runTime, c.x, c.z)) {
-      if (dhypot(k.x - s.x, k.z - s.z) < CHUNK_R * k.s + SHIP_R) { w.strike('debris', k.x, k.z); return; }
+      if (dhypot(k.x - s.x, k.z - s.z) < CHUNK_R * k.s + SHIP_R) { this.struck = w.runTime; w.strike('debris', k.x, k.z); return; }
     }
   }
 }

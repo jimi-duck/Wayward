@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STEP } from '../src/core/loop';
+import { CHAPTERS, chapterView } from '../src/content/chapters';
 import { HUBS, poiFlag } from '../src/content/hubs';
 import { gateOf, sysById } from '../src/sim/chart';
 import { hubsOn, joinHubs, newJourney, options, sortieDef, type Journey } from '../src/sim/journey';
@@ -10,7 +11,8 @@ import { SCRIPT } from '../src/content/script';
 import { bearing, hubBoard } from '../src/sim/hubboard';
 import { courseGuide, navPlaces, setCourse } from '../src/sim/nav';
 import { guideTarget, storyTarget } from '../src/sim/guide';
-import { boardAsked, SEEN, seenOf } from '../src/content/board';
+import { BOARDS, boardAsked, boardFlag, SEEN, seenOf } from '../src/content/board';
+import { CARD_BY_ID } from '../src/sim/comms';
 
 const RIGHT: Record<string, string> = { board_halden_1: 'order', board_halden_2: 'lc' };
 
@@ -137,15 +139,17 @@ describe('the Reach as a hub system', () => {
     run(w, 2, () => false, false);
     expect(w.stage?.def.id).toBe('pirate_toll');
     expect(Math.hypot(w.stage!.x - gap.x, w.stage!.z - gap.z)).toBeLessThan(1);
-    // on to the dock: the toll, never taken, gives way to Brook's transport there
+    // on to the dock: Brook's transport is there on the chart, but it is a story's own scene, and waits for his card (25 December 2026)
     const dock = w.bk!.areas!.find((a) => a.script === 'copperline')!;
+    expect(w.bk!.def.areaJobs?.copperline?.sit).toBe('brook_transport');
     w.ship.x = dock.x; w.ship.z = dock.z;
     run(w, 2, () => false, false);
-    expect(w.stage?.def.id).toBe('brook_transport');
+    expect(w.stage?.def.id).toBe('pirate_toll');
     // back at the Gap, the toll is not dealt twice
+    const toll = w.stage;
     w.ship.x = gap.x; w.ship.z = gap.z;
     run(w, 2, () => false, false);
-    expect(w.stage?.def.id).toBe('brook_transport');
+    expect(w.stage).toBe(toll);
   });
 
   it('lists what the dark gate needs, and where, with the places not yet visited', () => {
@@ -238,8 +242,8 @@ describe('the Reach as a hub system', () => {
         w.ship.x = rl.x + 3; w.ship.z = rl.z; w.ship.vx = w.ship.vz = 0; w.ship.invuln = 99;
         w.step(STEP, NO);
       }
-      // (content/sentinels.ts: queued once the gate opens, said when the floor has room)
-      const said = () => w.floor.log.some((l) => l.id === 'sentinel_memory_halden') || (w.floor as unknown as { q: Array<{ ev: { id?: string } }> }).q.some((l) => l.ev.id === 'sentinel_memory_halden');
+      // (content/sentinels.ts VERDICT: its own words as it lets her through, this Sentinel's and no other's)
+      const said = () => w.floor.log.some((l) => l.id === 'now_sentinel_trust') || (w.floor as unknown as { q: Array<{ ev: { id?: string } }> }).q.some((l) => l.ev.id === 'now_sentinel_trust');
       for (let i = 0; i < 30 / STEP && !said(); i++) { const o = w.comms ?? w.call; if (o) w.answer(o.def.choices[0]!.id); w.ship.invuln = 99; w.step(STEP, NO); }
       expect(said()).toBe(!wrong);
     }
@@ -282,8 +286,6 @@ describe('the Reach as a hub system', () => {
     const poses = w.echoNow()!;
     expect(poses.length).toBe(4);
     for (const p of poses) expect(Math.hypot(p.x - rl.x, p.z - rl.z)).toBeLessThan(400);
-    // the close waits for it
-    expect(w.chapterDue()).toBeNull();
     for (let i = 0; i < 20 / STEP; i++) { const o = w.comms ?? w.call; if (o) w.answer(o.def.choices[0]!.id); w.step(STEP, NO); }
     expect(w.echoNow()).toBeNull();
     expect(w.flags.has('echo_halden')).toBe(true);
@@ -292,33 +294,39 @@ describe('the Reach as a hub system', () => {
     expect(w.echo).toBeNull();
   });
 
-  it('closes the chapter once the gate is awake and the sky is calm: her own answers, who stood with her, and what comes next', () => {
+  it('closes the chapter once the gate is awake, between the systems: her own answers, who stood with her, and what comes next', () => {
     const w = halden();
     w.flags.add('frag_order'); w.flags.add('order_aboard'); w.flags.add('ilse_met');
     w.step(STEP, NO);
     // not before the gate is awake
     for (let i = 0; i < 10 / STEP; i++) w.step(STEP, NO);
-    expect(w.chapterDue()).toBeNull();
     expect(w.chapterPending()).toBeNull();
     const rl = w.gateRelay!;
-    let shown = null as ReturnType<World['chapterDue']>;
+    let shown = null as ReturnType<World['chapterPending']>;
     for (let i = 0; i < 300 / STEP && !shown; i++) {
       const open = w.comms ?? w.call;
       if (open) w.answer(open.def.id === 'board_halden_2' ? 'ada' : open.def.id.startsWith('board_') ? RIGHT[open.def.id]! : open.def.choices[0]!.id);
       if (!w.flags.has('relay_halden')) { w.ship.x = rl.x + 3; w.ship.z = rl.z; w.ship.vx = w.ship.vz = 0; }
       w.ship.invuln = 99;
       w.step(STEP, NO);
-      shown = w.chapterDue();
+      shown = w.chapterPending();
     }
     expect(shown).not.toBeNull();
     expect(shown!.question).toBe(HUBS.halden!.question);
     expect(shown!.told).toEqual([{ said: 'No. Varo’s warning was switched off by order.', right: true }, { said: 'Ada Aster', right: false }]);
     expect(shown!.stood.map((s) => s.who)).toEqual(['Ilse Marrow']);
     expect(shown!.nextQuestion).toBe(HUBS.m_kessel!.question);
-    expect(w.chapterPending()?.stop).toBe('halden');
+    expect(shown!.stop).toBe('halden');
     w.chapterSeen('halden');
-    expect(w.chapterDue()).toBeNull();
     expect(w.chapterPending()).toBeNull();
+  });
+
+  it('says at the close how it went for Brook, whose rescue is the way out of the Reach', () => {
+    const def = CHAPTERS.find((c) => c.stop === 'halden')!;
+    const brook = (...flags: string[]) => chapterView(def, new Set(['brook_met', ...flags])).stood.map((s) => s.did);
+    expect(brook()).toEqual([expect.stringContaining('will pay for it')]);
+    expect(brook('brook_free')).toEqual([expect.stringContaining('you got him out')]);
+    expect(brook('brook_taken')).toEqual([expect.stringContaining('went to a cell')]);
   });
 
   it('has Ilse wait at the fuel dock once the order is aboard, once', () => {
@@ -369,6 +377,16 @@ describe('what the Sentinel saw', () => {
     return { w, cards: cards.filter((c) => c.id.startsWith('board_')) };
   }
 
+  it('moves its right answer about, but never puts both of a hub’s first: a mashed key talks no Sentinel round', () => {
+    const place = (id: string) => CARD_BY_ID[id]!.choices.findIndex((c) => [c.win.flag ?? []].flat().includes(boardFlag(id, true)));
+    const all = BOARDS.flatMap((b) => b.cards.map(place));
+    expect(all.every((i) => i === 0 || i === 1)).toBe(true);
+    // (it was the second answer every time, 14 of 14, until 25 December 2026)
+    expect(all.filter((i) => i === 0).length).toBeGreaterThanOrEqual(5);
+    expect(all.filter((i) => i === 1).length).toBeGreaterThanOrEqual(5);
+    for (const b of BOARDS) expect(b.cards.some((c) => place(c) > 0), b.stop).toBe(true);
+  });
+
   it('says what it saw before its first question, and asks a wrong answer again once', () => {
     // the second answer wrong the first time, right the second
     const { w, cards } = hear(['job_pirate_toll_won'], (id, n) => (id === 'board_halden_1' ? RIGHT[id]! : n === 1 ? 'ada' : RIGHT[id]!));
@@ -388,8 +406,9 @@ describe('what the Sentinel saw', () => {
   });
 
   it('logs a dark answer over a good one, and keeps every line short', () => {
-    expect(seenOf('m_kessel', new Set(['job_drift_walk_won', 'job_missing_shift_tell', 'job_missing_shift_won']))).toEqual({ dark: true, line: SEEN.m_kessel!.find((r) => r.job === 'missing_shift')!.logged });
-    expect(seenOf('m_kessel', new Set(['job_drift_walk_won']))!.dark).toBe(false);
+    // (the Drift's walk is the story's own scene: its flag is the scene's, not a job's)
+    expect(seenOf('m_kessel', new Set(['drift_walked', 'job_missing_shift_tell', 'job_missing_shift_won']))).toEqual({ dark: true, line: SEEN.m_kessel!.find((r) => r.job === 'missing_shift')!.logged });
+    expect(seenOf('m_kessel', new Set(['drift_walked']))!.dark).toBe(false);
     expect(seenOf('m_kessel', new Set())).toBeNull();
     for (const rows of Object.values(SEEN)) for (const r of rows) for (const l of [r.saw, r.logged ?? '']) expect(l.split(/\s+/).length).toBeLessThanOrEqual(16);
   });

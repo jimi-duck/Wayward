@@ -36,8 +36,11 @@ export const TRICKS: Record<string, Trick> = {
   'calloway_last:dark': 'dark',
 };
 
-/** Answers that told her the truth, or met her halfway: what trust is made of. */
-export const TOLD = new Set(['calloway:answer', 'calloway_word:ask', 'offer_home:answer', 'offer_meet:accept', 'offer_info:tell', 'offer_see:tell', 'story_calloway_narrows:name', 'calloway_file:truth']);
+/** Set as her last call goes up, at the gate to the Threshold: a line still waiting before it goes unsaid (content/script/threshold.ts). */
+export const LAST_CALL = 'calloway_last_call';
+
+/** Answers that told her the truth, or met her halfway: what trust is made of. (Ada's file, given to her at the Tollgate, is the truth her father hid.) */
+export const TOLD = new Set(['calloway:answer', 'calloway_word:ask', 'offer_home:answer', 'offer_meet:accept', 'offer_info:tell', 'offer_see:tell', 'story_calloway_narrows:name', 'calloway_file:truth', 'story_tollgate:bargain', 'story_tollgate:sign']);
 
 /** Each time she has seen a trick, its odds fall by this much. A spoof works less well the second time. */
 export const LEARN = 0.15;

@@ -63,8 +63,24 @@ describe('the Yards and Free Ports as one hub system', () => {
     run(w, 5, () => false, () => null);
     expect(w.gateWhy).toBe('read the Forty at Mirren’s Pier first');
     const pier = navPlaces(w).find((p) => p.id === 'poi:f_mirren')!;
-    // the pier is the course and the board's step points at it: nothing else leads her there
     expect(hubBoard(w)!.now!.at).toMatchObject({ x: pier.x, z: pier.z });
+    // the other work orders lie on the way there, one after another, each taken as she comes to it (all four stood on one spot and came
+    // aboard in a tenth of a second, 25 December 2026)
+    let left = Infinity;
+    for (const n of [1, 2, 3, 4]) {
+      run(w, 20, () => w.storyPlace?.def.id === `yn_order${n}`, () => null);
+      const at = w.storyPlace!, togo = Math.hypot(at.x - pier.x, at.z - pier.z);
+      expect(at.def.id).toBe(`yn_order${n}`);
+      expect(left - togo).toBeGreaterThan(100);
+      left = togo;
+      expect(guideTarget(w)).toMatchObject({ x: at.x, z: at.z });
+      expect(w.flags.has(`order_${n}`)).toBe(false);
+      w.ship.x = at.x + 3; w.ship.z = at.z; w.ship.vx = w.ship.vz = 0;
+      run(w, 1, () => w.flags.has(`order_${n}`), () => null);
+      expect(w.flags.has(`order_${n}`)).toBe(true);
+    }
+    // ...and the pier is the course from there: nothing else leads her
+    run(w, 1, () => false, () => null);
     expect(guideTarget(w)).toMatchObject({ x: pier.x, z: pier.z });
     // into the pier, then to Mirren's boat when it comes out
     run(w, 400, () => w.flags.has('frag_witnesses'), () => w.storyPlace ?? { x: pier.x, z: pier.z });
@@ -79,7 +95,7 @@ describe('the Yards and Free Ports as one hub system', () => {
     w.step(STEP, NO);
     const rl = w.gateRelay!;
     const seen: string[] = [];
-    let echoed = 0, shown = null as ReturnType<World['chapterDue']>;
+    let echoed = 0, shown = null as ReturnType<World['chapterPending']>;
     for (let i = 0; i < 500 / STEP && !shown; i++) {
       const open = w.comms ?? w.call;
       if (open) { seen.push(open.def.id); w.answer(open.def.id === 'board_yards_1' ? 'gates' : open.def.id === 'board_yards_2' ? 'forty' : open.def.choices[0]!.id); }
@@ -87,7 +103,8 @@ describe('the Yards and Free Ports as one hub system', () => {
       w.ship.invuln = 99;
       w.step(STEP, NO);
       echoed = Math.max(echoed, w.echoNow()?.length ?? 0);
-      shown = w.chapterDue();
+      // (read between the systems, once the night has been played back)
+      if (w.flags.has('echo_y_nine') && !w.echoNow()) shown = w.chapterPending();
     }
     expect(w.flags.has(boardAsked('y_nine'))).toBe(true);
     expect(seen.filter((x) => x.startsWith('board_'))).toEqual(['board_yards_1', 'board_yards_2']);

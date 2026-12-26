@@ -8,8 +8,10 @@ import type { CardDef, ChoiceDef } from '../sim/comms';
 // Each answer is something the story has already told her by then (the Wall's rows up to this hub: content/wall.ts), so a player
 // who listened can answer without reading every item. Both right and it believes her: it opens the gate itself. Fewer,
 // and it refuses and calls Custody: she forces the override (sim/relaywake.ts stepHearing). She is never locked out. The right
-// answer is never first (the first is marked when the card opens, so a mashed key is a guess). The Sentinel wakes believing the
-// Continuance's story (docs/SENTINELS.md), so each question says what it was told and asks whether that is true.
+// answer moves about (it was always the second, which a player learns by the third Sentinel: 25 December 2026), and no hub has both of
+// its right answers first: the first is marked when the card opens, and a mashed key must not talk a Sentinel round
+// (tests/hubs.test.ts). The Sentinel wakes believing the Continuance's story (docs/SENTINELS.md), so each question says what it was
+// told and asks whether that is true.
 
 /** Right answers out of a hub's two it needs to believe her (both: owner, 6 December 2026, two questions). */
 export const BOARD_TRUST = 2;
@@ -33,7 +35,7 @@ const TITLE = 'The Sentinel wants answers';
 export const BOARD_FORCE = 'force';
 const SENTINEL = 'Gate Sentinel';
 
-/** One of a Sentinel's questions: two answers, `right` the true one (never first), and the override. The last one has no `next`. */
+/** One of a Sentinel's questions: two answers, `right` the true one, and the override. The last one has no `next`. */
 function blank(id: string, step: string, text: string, answers: Array<[id: string, label: string]>, right: string, next?: string): CardDef {
   return {
     id, kind: 'warning', caller: 'sentinel', trigger: 'story', glass: 'cyan', status: step, quote: true,
@@ -65,11 +67,11 @@ export const BOARD_CARDS: CardDef[] = [
     [['neglect', 'Yes. The gate mind failed.'], ['order', 'No. Varo’s warning was switched off by order.']], 'order', 'board_halden_2'),
   blank('board_halden_2', 'Question 2 of 2',
     '“Then who ordered me to lock the gate?”',
-    [['ada', 'Ada Aster'], ['lc', 'Someone who signs as L. C.']], 'lc'),
+    [['lc', 'Someone who signs as L. C.'], ['ada', 'Ada Aster']], 'lc'),
   // the Marches: the manifests, and Ada's own memory at the Narrows
   blank('board_kessel_1', 'Question 1 of 2',
     '“Ada Aster’s key. I turned ships away the night this gate closed. I was told they’d reach safety by another route. Did they?”',
-    [['lost', 'Yes. They all got home safely.'], ['routed', 'No. They were sent towards gates that were already closed.']], 'routed', 'board_kessel_2'),
+    [['routed', 'No. They were sent towards gates that were already closed.'], ['lost', 'Yes. They all got home safely.']], 'routed', 'board_kessel_2'),
   blank('board_kessel_2', 'Question 2 of 2',
     '“The Narrows Sentinel went quiet that night. I was told it failed. Was it overridden? Who did it?”',
     [['custody', 'Custody, from outside'], ['ada', 'Its own watch officer, Ada Aster']], 'ada'),
@@ -79,7 +81,7 @@ export const BOARD_CARDS: CardDef[] = [
     [['narrows', 'The Narrows'], ['core', 'The core']], 'core', 'board_belt_2'),
   blank('board_belt_2', 'Question 2 of 2',
     '“I was told no Warden would lock a Sentinel. But someone did. Who was it?”',
-    [['custody', 'No Warden. Custody did it alone'], ['ada', 'Ada Aster, in her own words']], 'ada'),
+    [['ada', 'Ada Aster, in her own words'], ['custody', 'No Warden. Custody did it alone']], 'ada'),
   // the Drift Deep: Ossie Raine's chart, every closure on one curve
   blank('board_deep_1', 'Question 1 of 2',
     '“Ada Aster’s key. I was told the gates fell one by one, wherever a swarm came near. Is that how it happened?”',
@@ -90,7 +92,7 @@ export const BOARD_CARDS: CardDef[] = [
   // the Yards and Free Ports: the work orders, and Mirren's list
   blank('board_yards_1', 'Question 1 of 2',
     '“Ada Aster’s key. I was told the breakers were built to clear wrecks from the lanes. Is that what they were for?”',
-    [['wrecks', 'Yes. They cleared the lanes.'], ['gates', 'No. They were built to shut the gates.']], 'gates', 'board_yards_2'),
+    [['gates', 'No. They were built to shut the gates.'], ['wrecks', 'Yes. They cleared the lanes.']], 'gates', 'board_yards_2'),
   blank('board_yards_2', 'Question 2 of 2',
     '“I was told nobody chose this. That it simply happened, in a panic. Was anyone in the room when it was decided?”',
     [['nobody', 'No one. It just happened.'], ['forty', 'Forty people. Mirren kept their names.']], 'forty'),
@@ -100,11 +102,11 @@ export const BOARD_CARDS: CardDef[] = [
     [['hunger', 'Yes. They eat what they find.'], ['cyrite', 'No. They follow moving Cyrite.']], 'cyrite', 'board_hollows_2'),
   blank('board_hollows_2', 'Question 2 of 2',
     '“I was told the Voice is a dead foundry, nothing in it but drones. Is anyone still in there?”',
-    [['nothing', 'No. Only machines.'], ['echo', 'Yes. A shard of it spoke to me.']], 'echo'),
+    [['echo', 'Yes. A shard of it spoke to me.'], ['nothing', 'No. Only machines.']], 'echo'),
   // the Last Lanes: what the Wardens did that night, and who waits past the last gate
   blank('board_last_1', 'Question 1 of 2',
     '“Ada Aster’s key. I was told the Wardens shut the gates to save us from another Varo. Is that what they did?”',
-    [['saved', 'Yes. They saved us.'], ['keys', 'No. The Continuance used their keys.']], 'keys', 'board_last_2'),
+    [['keys', 'No. The Continuance used their keys.'], ['saved', 'Yes. They saved us.']], 'keys', 'board_last_2'),
   blank('board_last_2', 'Question 2 of 2',
     '“I was told nothing lies past the Threshold but the edge. Is anyone out there?”',
     [['nobody', 'No one. It’s the edge.'], ['people', 'Yes. Everyone the gates shut out.']], 'people'),
@@ -152,11 +154,11 @@ const done = (job: string, ...answers: string[]): string[] => answers.length ? a
 export const SEEN: Record<string, SeenDef[]> = {
   halden: [
     { job: 'pirate_toll', good: done('pirate_toll'), dark: [], saw: 'I watched you break the toll at Miners’ Gap. Those crews can reach my gate again.' },
-    { job: 'brook_transport', good: done('brook_transport'), dark: [], saw: 'I watched you stop a Custody transport. The clerk aboard is free.' },
   ],
   m_kessel: [
+    // (the story's own scene, so its flag is the scene's)
+    { job: 'drift_walk', good: ['drift_walked'], dark: [], saw: 'You walked the Drift fleet to my gate. I counted every ship.' },
     { job: 'keep_distance', good: done('keep_distance', 'record'), dark: done('keep_distance', 'sell'), saw: 'You recorded the patrol’s loop. Families will get past that checkpoint.', logged: 'You sold the patrol’s timing. Families paid for that. I logged it.' },
-    { job: 'drift_walk', good: done('drift_walk'), dark: [], saw: 'You walked the Drift fleet to my gate. I counted every ship.' },
     { job: 'missing_shift', good: done('missing_shift', 'search'), dark: done('missing_shift', 'tell'), saw: 'You found the missing shift in the wrecks. Nine people came home.', logged: 'You reported the missing miners to Custody. I logged it.' },
     { job: 'wanted', good: done('wanted', 'warn'), dark: done('wanted', 'bring'), saw: 'You warned Brannock instead of taking the bounty. I saw that.', logged: 'You hunted Brannock for Kellern’s bounty. I logged it.' },
     { job: 'heavy_tanker', good: done('heavy_tanker', 'warn'), dark: done('heavy_tanker', 'strike'), saw: 'You warned the tanker instead of robbing it for Kellern.', logged: 'You went after a tanker for Kellern. I logged it.' },
@@ -173,11 +175,15 @@ export const SEEN: Record<string, SeenDef[]> = {
   ],
   y_nine: [
     { job: 'cradle_crew', good: done('cradle_crew'), dark: done('cradle_crew', 'fuel'), saw: 'You cut forty crew out of a sealed cradle. I counted them out.', logged: 'You took the cradle crew’s stores and left them sealed in. I logged it.' },
-    { job: 'dead_drop', good: done('dead_drop'), dark: [], saw: 'You cleared Pike’s drop before the pickets reached it.' },
+    { job: 'kill_zone', good: done('kill_zone'), dark: [], saw: 'You cleared the crossing at Torchwall. Hester’s crews got through.' },
   ],
   h_forge: [
     { job: 'recovery_order', good: done('recovery_order'), dark: [], saw: 'You beat Kellern’s tug at Coldvault. The registry is still yours.' },
     { job: 'sables_crossing', good: done('sables_crossing'), dark: [], saw: 'You took Sable through the swarm gate. The Thren let you both pass.' },
+  ],
+  l_toll: [
+    { job: 'dead_drop', good: done('dead_drop'), dark: done('dead_drop', 'tell'), saw: 'You carried Pike’s names out past the pickets. I counted every one.', logged: 'You sold Pike’s drop to Custody. I logged it.' },
+    { job: 'drift_cache', good: done('drift_cache', 'no'), dark: done('drift_cache', 'recover', 'winch'), saw: 'You left the Drift’s cases where they lay. I saw that.', logged: 'You took cases that belong to the Drift. I logged it.' },
   ],
 };
 

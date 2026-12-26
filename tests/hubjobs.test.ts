@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import { STEP } from '../src/core/loop';
+import { SITUATIONS, SITUATION_BY_ID } from '../src/content/situations';
+import { sortieDef } from '../src/sim/journey';
+import { HUB_PICKS, journeyAtHub, type HubPick } from '../src/sim/skip';
+import { World } from '../src/sim/world';
+
+// A hub's jobs as she flies round it (sim/world.ts: its own, one at each place, the rest by radio). A yes always starts the job she
+// was offered, whatever she did first: until 25 December 2026 a place's job could take the running one's stage and leave its call on the desk,
+// and a yes to it did nothing (Nothing to Declare, The Warm Object, Run the Needle; the Drift's walk and Brook's chase, if a job was on).
+
+const NO = { turn: 0, thrust: 0, aim: null, fire: false, torpedo: false, roll: false, brk: false, device: 'keyboard' } as const;
+
+/** The situations a card is the call of. */
+const JOBS_OF = new Map<string, string[]>();
+for (const s of SITUATIONS) for (const c of [s.card, ...(s.also ?? [])]) if (c) JOBS_OF.set(c, [...(JOBS_OF.get(c) ?? []), s.id]);
+
+interface Offer { t: number; card: string; stage?: string; started: boolean; onJob: boolean }
+interface Call { t: number; card: string; stage?: string }
+
+/** Fly a hub's places in this order, 20 s at each and round again until `secs`, saying yes to every job and the first thing to every other card. */
+function errands(pick: HubPick, order: 'near' | 'far', secs: number, say: Record<string, string> = {}, done: (calls: Call[]) => boolean = () => false): { w: World; offers: Offer[]; calls: Call[] } {
+  const j = journeyAtHub(7, undefined, pick);
+  j.status = 'sortie';
+  const w = new World(11, { mode: 'breakout', sortie: { ...sortieDef(j), pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, blockade: false, thren: 0, calloway: Infinity }, carry: j.carry });
+  const offers: Offer[] = [], calls: Call[] = [], b = w.bk!;
+  const spots = [...(b.port ? [b.port] : []), ...(b.areas ?? [])].map((p) => ({ x: p.x + 60, z: p.z + 60 }));
+  if (order === 'far') spots.reverse();
+  let ended = 0;
+  for (let n = 0; w.runTime < secs && !done(calls); n++) for (let i = 0, p = spots[n % spots.length]!; i < 20 / STEP; i++) {
+    w.ship.x = p.x; w.ship.z = p.z; w.ship.vx = w.ship.vz = 0; w.ship.invuln = 99;
+    const open = w.comms ?? w.call;
+    if (open) {
+      const jobs = JOBS_OF.get(open.def.id), yes = jobs?.flatMap((id) => SITUATION_BY_ID[id]!.accept ?? []).find((c) => open.choices.some((x) => x.id === c && x.ok));
+      const o: Offer = { t: w.runTime, card: open.def.id, onJob: !!w.stage?.taken && !w.stage.result, stage: w.stage?.def.id, started: false };
+      if (jobs) calls.push({ t: o.t, card: o.card, stage: o.stage });
+      w.answer(say[open.def.id] ?? yes ?? open.choices.find((x) => x.ok)!.id);
+      if (jobs && yes && !say[open.def.id]) {
+        for (let k = 0; k < 0.5 / STEP && !o.started; k++) { w.ship.invuln = 99; w.step(STEP, NO); o.started = !!w.stage?.taken && jobs.includes(w.stage.def.id); }
+        offers.push(o);
+        ended = w.runTime + 6;
+      }
+    }
+    // (done for her after six seconds: what matters here is that it began)
+    if (w.stage?.taken && !w.stage.result && w.runTime > ended) (w.stage as unknown as { finish(x: World, r: string): void }).finish(w, 'won');
+    w.step(STEP, NO);
+  }
+  return { w, offers, calls };
+}
+
+describe('a hub’s jobs', () => {
+  for (const pick of HUB_PICKS) it(`start when she says yes, whichever way round she flies ${pick}`, () => {
+    let met = 0;
+    for (const order of ['near', 'far'] as const) {
+      const { offers } = errands(pick, order, pick === 'last' ? 200 : 120);
+      met += offers.length;
+      for (const o of offers) {
+        // on a job already, the next one's call never comes (a story scene's card may: it waits its turn, tests/driftwalk.test.ts)
+        if (o.onJob) continue;
+        expect(o.started, `${order}: ${o.card} (stage ${o.stage}, ${o.t.toFixed(0)} s)`).toBe(true);
+      }
+      const calls = offers.filter((o) => SITUATION_BY_ID[JOBS_OF.get(o.card)![0]!]!.hail >= 0);
+      expect(calls.filter((o) => o.onJob).map((o) => o.card), order).toEqual([]);
+      // and never two in one breath
+      for (let k = 1; k < calls.length; k++) expect(calls[k]!.t - calls[k - 1]!.t, `${order}: ${calls[k]!.card} after ${calls[k - 1]!.card}`).toBeGreaterThan(12);
+    }
+    expect(met).toBeGreaterThan(0);
+  }, 30_000);
+
+  // Room between the jobs is no good if the last ones never come: at Lantern Mile two of the five were never heard, and Palecairn's job kept
+  // Hollowforge's waiting for ever if she took Echo and not Sable (26 December 2026)
+  for (const pick of HUB_PICKS) it(`all ring in the end, with room between them, at ${pick}`, () => {
+    const j = journeyAtHub(7, undefined, pick), def = sortieDef(j);
+    const all = [def.situation, def.arrivalJob?.sit, ...(def.laterJobs ?? []).map((o) => o.sit), ...Object.values(def.areaJobs ?? {}).map((o) => o.sit)]
+      .filter((id): id is string => !!id && !!SITUATION_BY_ID[id]!.card && SITUATION_BY_ID[id]!.hail >= 0 && !SITUATION_BY_ID[id]!.needs);
+    expect(all.length).toBeGreaterThan(1);
+    const left = (calls: Call[]) => all.filter((id) => !calls.some((c) => c.stage === id));
+    const { calls } = errands(pick, 'near', 900, {}, (c) => !left(c).length);
+    expect(left(calls), calls.map((c) => `${c.stage} ${c.t.toFixed(0)}`).join(', ')).toEqual([]);
+  }, 60_000);
+
+  it('count the wait for the next one from her answer, when the job is over with it', () => {
+    // she warns the barges about the payroll, which ends that job at once
+    const { calls } = errands('deep', 'near', 600, { sc_payroll: 'warn' });
+    const k = calls.findIndex((c) => c.card === 'sc_payroll');
+    expect(k).toBeGreaterThan(-1);
+    expect(calls[k + 1]!.t - calls[k]!.t).toBeGreaterThan(14);
+    const later = calls.slice(k + 1).find((c) => c.card === 'sc_lane_signal');
+    if (later && later === calls[k + 1]) expect(later.t - calls[k]!.t).toBeGreaterThan(44);
+  }, 30_000);
+});

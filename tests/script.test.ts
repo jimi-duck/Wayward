@@ -174,7 +174,7 @@ describe('Northfold plays from data', () => {
   });
 });
 
-describe('Kessel Hold Sentinel call after the moot', () => {
+describe('Oduya’s word after the moot', () => {
   const play = (answer: 'read' | 'no') => {
     const flags = new Set<string>();
     const s = new Script(SCRIPT, 'm_kessel', new Set());
@@ -189,10 +189,13 @@ describe('Kessel Hold Sentinel call after the moot', () => {
   };
   it('says the given line when she read it to them', () => {
     expect(play('read')).toContain('Kessel Hold keeps its word');
-    expect(play('read')).not.toContain('won’t take no');
+    expect(play('read')).not.toContain('Keep your evidence, then');
   });
   it('says the own-hands line when she did not', () => {
-    expect(play('no')).toContain('won’t take no');
+    expect(play('no')).toContain('Keep your evidence, then');
+  });
+  it('sends her to Ma Saffi either way, whose names the Sentinel asks for', () => {
+    for (const a of ['read', 'no'] as const) expect(play(a)).toContain('find Ma Saffi');
   });
 });
 
@@ -214,6 +217,7 @@ describe('Oren’s three questions on the Last Lanes', () => {
     expect(dealt('l_dimrim')).toEqual([]);
   });
   it('introduces him at the Last Toll without asking', () => {
+    // (ADA-1 has a question of her own out there, once, on the way from the first light to the second: tests/samtaken.test.ts)
     expect(dealt('l_toll')).toEqual([]);
   });
 });

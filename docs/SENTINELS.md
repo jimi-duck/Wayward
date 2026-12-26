@@ -131,9 +131,10 @@ chance. Dark outweighs good.
   Accord from the other side. It is met on the way and is not the finale.
 - **Seen in the hubs** (`content/hubs.ts` residents, `sim/residents.ts`): a far
   shimmer of three motes off the Reach's Sentinel, drifting away once ADA-1 names
-  it; two Voice drones at Kessel Hold's Sentinel, scattering as she comes; a weaver
-  nesting at the Belt's Graveyard. Each is wary (turns only if shot) and named once
-  by ADA-1. The Reach also has a sight (`HubDef.sights`, `render/places.ts` SightView): a
+  it, on the way from the fuel dock to Ilse; two Voice drones at Kessel Hold's Sentinel, scattering as she comes; a weaver
+  nesting at the Belt's Graveyard; six motes on the Slow Door's gate, between the hubs
+  (`GATE_RESIDENTS`), and no swarm comes there unless she fires on them. Each is wary
+  (turns only if shot) and named once by ADA-1. The Reach also has a sight (`HubDef.sights`, `render/places.ts` SightView): a
   gutted barge off the line, its flanks cut in long straight gouges with a faint violet
   in them, and the field's rock round it scored the same way; ADA-1 names it once.
 
@@ -166,5 +167,12 @@ card id changes, so saves carry over.
   buffer (STORY_DIRECTION §3, Ada's notes 4 and 7 as they were).
 - Ada's readings as the case for closing the gates.
 - The Voice as the Seam's key-holder and the thing that talks to the Thren.
-- The breakers as gate-closing machines: the Yards built the gunships, and the
-  Survey wrote the protocol.
+
+## Back in, and said one way everywhere (25 December 2026)
+
+- **Thirty-one gate breakers**, built at Yard Nine for the night itself. The work order proves it, the Voice says it, and no line says
+  gunships any more.
+- **Each hub's Sentinel has seen her work.** Once she has answered, it says what it saw her do in its system and opens, or it asks
+  again if she left it unanswered (`content/board.ts`, `sim/relaywake.ts`).
+- **The First Sentinel** at the Threshold asks the question it kept for Ada: "What are the gates for?" The ending is the answer.
+- **The Lantern** is a Sentinel that refused the order, and ADA-1 says so when Juno finds it (the Deep).

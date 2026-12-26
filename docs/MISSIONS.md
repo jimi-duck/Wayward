@@ -30,7 +30,7 @@ costs nothing) and at least one other way to settle it:
 | Be the bait | Marches to Hollows | `destroy` three Custody pickets | warn the pickets (405) |
 | The dead drop | Marches to Hollows | `reach` a package; the trap springs early if `route_sold` | tell the Custody (260) |
 | The long walk | Marches to Hollows | `follow` a crippled hauler to the lane | a tractor takes her in |
-| Finders keepers | Belt onward | `race` four marks against a rival salvor | a spoofer takes half (300) |
+| Finders keepers | Belt onward (on the road: Hollowforge, by radio) | `race` four marks against a rival salvor at 0.75 of her top speed (0.9 until 26 December 2026, when the pilot won one in ten) | a spoofer takes half (300) |
 | The Warm Object | Belt onward | `survey` two rings round an uncharted warm object; sets `saw_object`, `thren_curious` | sell the bearing (330) |
 | The Sentinel that said no | Belt onward | `reach` a dark Sentinel, powered down for refusing the order, that says your ship's name | jam it |
 | Missing payroll | Marches to Hollows | `strike` a courier with a month of wages | warn the barges |
@@ -85,6 +85,21 @@ A hub's Sentinel remembers what she did in its system's jobs and says so before 
 first question; a job done well earns one second chance, a dark answer none
 (`content/board.ts` SEEN, docs/SENTINELS.md). Every hub job's call names a local and
 one link to the lockdown: no pass, a gate closed to them, Custody's warships.
+
+## A yes always gets a fair start (25 December 2026)
+
+The pacing pilot ([BALANCE-PACING.md](BALANCE-PACING.md)) lost jobs for reasons no player could see. The rules since then
+(`sim/stage.ts`, `tests/missions.test.ts`):
+
+- **A ship she is to follow waits for her.** She says yes from wherever she has got to, so the lead holds and the clock with it until
+  she comes alongside, for up to 75 s (`JOIN_BY`). Only after that can falling 14 s behind lose it. Eighteen of forty-six flights
+  used to lose Tarik in the first fourteen seconds, before they could reach him.
+- **The job's people are there, and whole, as she says yes** (`Stage.muster`), whatever rock, raider or stray shot met them while the
+  call waited its turn.
+- **A taken job has the marker** (`World.yieldMarker`). A distress call or a nebula used to keep it until it ran out, so "deliver the
+  parts before time runs out" had nowhere to fly to.
+- **Only a job's own ships can lose it.** A shot at some other scene's guard no longer ends the job she is on, and the guards of a
+  job that is over go their way.
 
 ## How often, and how you know
 

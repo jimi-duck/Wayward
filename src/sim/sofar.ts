@@ -63,7 +63,9 @@ export function storySoFar(flags: Iterable<string>, name: (script: string) => st
   const known = wall.rows.filter((r) => r.found).map((r) => r.item.proves).reverse().slice(0, 4);
   const hunters: string[] = [];
   if (have.has('ship_stolen')) hunters.push('Custody, for the stolen hauler');
-  if ([...have].some((f) => f.startsWith('calloway_'))) hunters.push('Governor Idris Calloway. Her father signed the order.');
+  // (L. C. is her father only once Juno has read it: on Mirren's list, or in the minutes at the Tollgate)
+  const father = ['clue_sig_ports', 'warden_note_6', 'sig_used'].some((f) => have.has(f));
+  if ([...have].some((f) => f.startsWith('calloway_'))) hunters.push(father ? 'Governor Idris Calloway. Her father signed the order.' : 'Governor Idris Calloway, for the gates you’ve opened');
   if (have.has('lease_broken')) hunters.push('Kellern Recovery, for the debt');
   return { world, sentinels: met ? sentinels : [], awake, of: NETWORK.length, known, lead: wall.lead, hunters };
 }

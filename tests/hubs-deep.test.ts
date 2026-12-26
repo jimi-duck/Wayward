@@ -86,7 +86,7 @@ describe('the Drift Deep as a hub system', () => {
     w.step(STEP, NO);
     const rl = w.gateRelay!;
     const seen: string[] = [];
-    let echoed = 0, shown = null as ReturnType<World['chapterDue']>;
+    let echoed = 0, shown = null as ReturnType<World['chapterPending']>;
     for (let i = 0; i < 500 / STEP && !shown; i++) {
       const open = w.comms ?? w.call;
       if (open) { seen.push(open.def.id); w.answer(open.def.id === 'board_deep_1' ? 'ring' : open.def.id === 'board_deep_2' ? 'people' : open.def.choices[0]!.id); }
@@ -94,7 +94,8 @@ describe('the Drift Deep as a hub system', () => {
       w.ship.invuln = 99;
       w.step(STEP, NO);
       echoed = Math.max(echoed, w.echoNow()?.length ?? 0);
-      shown = w.chapterDue();
+      // (read between the systems, once the night has been played back)
+      if (w.flags.has('echo_d_lantern') && !w.echoNow()) shown = w.chapterPending();
     }
     expect(w.flags.has(boardAsked('d_lantern'))).toBe(true);
     expect(seen.filter((x) => x.startsWith('board_'))).toEqual(['board_deep_1', 'board_deep_2']);

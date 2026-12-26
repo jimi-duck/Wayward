@@ -5,7 +5,8 @@ import { laneBack, relayKey, relayOf } from './breakout';
 import { painted, SAM_RELAY } from './postjump';
 import { ADA } from '../content/story';
 import { CORE_FIRST, CORE_SHIPS } from '../content/script/core';
-import { MEMORY, MEMORY_AT, WORD_FORCED, WORD_TRUSTED } from '../content/sentinels';
+import { GATHERING } from '../content/script/threshold';
+import { FIRST_ASKS, FIRST_OPENS, VERDICT, WORD_FORCED, WORD_TRUSTED } from '../content/sentinels';
 import { passedWord } from './sofar';
 import { topSpeed } from './ship';
 import { Traffic } from './traffic';
@@ -49,15 +50,21 @@ export class RelayWake {
     return relayOf(b);
   }
 
-  /** The board's first question, if this hub has one she has not been asked: opened now. True when it opened. */
+  /**
+   * The next of this hub's questions she has not answered: opened now. True when it opened. An answer brings the next question itself
+   * (its card's `follow`), so this opens the first, and any a wreck or a closed game cut short: the Sentinel would listen for ever for
+   * an answer it had never asked for (25 December 2026, a pilot lost its journey to it at Hollowforge).
+   */
   private askBoard(): boolean {
     const stop = this.w.bk?.def.hub?.stop, board = stop ? BOARDS.find((x) => x.stop === stop) : undefined;
-    if (!board || this.w.flags.has(boardAsked(board.stop))) return false;
-    const card = CARD_BY_ID[board.cards[0]!];
-    if (!card) return false;
-    this.w.flags.add(boardAsked(board.stop));
+    if (!board || boardForced(board, this.w.flags)) return false;
+    const next = board.cards.find((c) => !this.w.flags.has(boardFlag(c, true)) && !this.w.flags.has(boardFlag(c, false)));
+    const card = next ? CARD_BY_ID[next] : undefined;
+    if (!next || !card || this.w.followsWith(next)) return false;
     // (it says first what it saw her do in its system's jobs: content/board.ts SEEN)
-    const seen = seenOf(board.stop, this.w.flags);
+    const first = !this.w.flags.has(boardAsked(board.stop));
+    this.w.flags.add(boardAsked(board.stop));
+    const seen = first ? seenOf(board.stop, this.w.flags) : null;
     this.w.openComms(seen ? said(card, seen.line) : card);
     return true;
   }
@@ -151,13 +158,12 @@ export class RelayWake {
       this.w.radioLines('core_first', tr(ADA), 'core', [tr(CORE_FIRST)], 6);
     }
     // past the first system the gate's Sentinel speaks for itself: the key overrides its lock, and then it lifts its rule
-    if (!this.hearing && !b.def.first && (b.def.hub || !reach) && r.stage === 1) this.w.radioLines('sentinel_override', tr(SENTINEL), 'sentinel', [tr(SENTINEL_OVERRIDE)], 1);
+    // (the Threshold's is the First Sentinel: it has a question of its own, asked over the fight for its mast)
+    if (!this.hearing && !b.def.first && (b.def.hub || !reach) && r.stage === 1) this.w.radioLines(last ? 'cue_first_sentinel' : 'sentinel_override', tr(last ? 'The First Sentinel' : SENTINEL), 'sentinel', [tr(last ? FIRST_ASKS : SENTINEL_OVERRIDE)], 1);
     // (a convinced Sentinel opens the gate in its own words; a forced one says it has lost the gate)
     // (a Sentinel that heard her out has said so in its verdict: its stage-one words would come after it, out of order; owner, 11 December 2026)
-    if (!b.def.first && r.stage === 3 && !(this.hearing && !this.forced)) this.w.radioLines('sentinel_open', tr(SENTINEL), 'sentinel', [tr(this.hearing && this.forced ? SENTINEL_LOCKOUT : SENTINEL_OPEN)], 1);
-    // ...and, convinced, it gives back what it saw the night the gates locked (content/sentinels.ts; docs/LORE.md)
-    const memory = b.def.script ? MEMORY[b.def.script] : undefined;
-    if (!b.def.first && r.stage === 3 && memory && !this.forced) this.w.radioLines(`sentinel_memory_${b.def.script}`, tr(SENTINEL), 'sentinel', [tr(memory)], MEMORY_AT);
+    // (what it saw the night the gates locked is in that verdict: content/sentinels.ts VERDICT)
+    if (!b.def.first && r.stage === 3 && !(this.hearing && !this.forced)) this.w.radioLines(last ? 'cue_first_opens' : 'sentinel_open', tr(last ? 'The First Sentinel' : SENTINEL), 'sentinel', [tr(last ? FIRST_OPENS : this.hearing && this.forced ? SENTINEL_LOCKOUT : SENTINEL_OPEN)], 1);
     // the network passes word down the line: the next Sentinel has heard her name from the last (once it has one to pass)
     // (a Sentinel that hears her out says it as it wakes, before its verdict: stepHearing)
     if (!b.def.first && r.stage === 1 && !this.hearing) this.passWord(4);
@@ -210,10 +216,12 @@ export class RelayWake {
     if (this.cover) return;
     // (at the Threshold, everyone who came: their guns fire the faster for each)
     this.allies = last ? ALLIES.filter((f) => this.w.flags.has(f)).length : 1;
-    const c = last ? (this.allies ? THRESHOLD_COVER : undefined) : COVER.find((x) => x.stop === b.def.script && this.w.flags.has(x.flag));
+    const c = last ? (this.allies ? THRESHOLD_COVER.find((x) => (!x.flag || this.w.flags.has(x.flag)) && !(x.not && this.w.flags.has(x.not))) : undefined) : COVER.find((x) => x.stop === b.def.script && this.w.flags.has(x.flag));
     if (c) {
       this.cover = c;
-      const named = last ? ALLIES.filter((f) => this.w.flags.has(f)).map((f) => tr(ALLY_LINES[f]!)) : [];
+      // (whoever spoke for themselves on the way in is not named again: content/script/threshold.ts)
+      const spoke = (f: string) => { const row = GATHERING.find((g) => g.flag === f)?.row; return !!row && this.w.floor.log.some((l) => l.id === `story_${row}`); };
+      const named = last ? ALLIES.filter((f) => this.w.flags.has(f) && !spoke(f)).map((f) => tr(ALLY_LINES[f]!)) : [];
       this.w.radioLines(`cover_${c.stop}`, tr(c.from), c.caller, [tr(c.line), ...named], 2);
     }
   }
@@ -224,6 +232,8 @@ export class RelayWake {
   private asked = false;
   private forceT = -1;
   private waitT = 0;
+  /** The wait before this sortie's first question is over (heldBack). */
+  private waited = false;
   private forceWave = false;
 
   /** This Sentinel is talked round, not charged: every one past the first system, but the Threshold's and one its locals wake. */
@@ -269,7 +279,7 @@ export class RelayWake {
    */
   private heldBack(dt: number): boolean {
     this.waitT += dt;
-    this.w.dropRadio((id) => /^(sentinel_refuse|gov_pass|resident_)/.test(id));
+    this.w.dropRadio((id) => /^(cue_gate_pass|scene_gov_pass|resident_)/.test(id));
     // a job's call still ringing is put back and rings again after the questions: neither waits out the other's countdown
     if (this.w.call) this.w.holdCall();
     // (it no longer waits for queued lines: they follow its question, owner 14 December 2026, radio is never a blocker)
@@ -299,7 +309,9 @@ export class RelayWake {
       if (this.uplinking && !this.uplinkBlock) {
         this.link = Math.min(1, this.link + dt / CONNECT_T);
         if (this.link >= 1) {
-          this.w.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Sentinel awake', reason: 'it still believes the lockdown · convince it', main: true });
+          // (a hub's Sentinel puts its first question at once, and one that has the last hub's word is convinced already: the notice came up
+          // after the answers, still saying "convince it"; 25 December 2026)
+          if (!BOARDS.some((x) => x.stop === this.w.bk!.def.hub?.stop) && !this.w.flags.has(HUB_TRUSTED)) this.w.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Sentinel awake', reason: 'it still believes the lockdown · convince it', main: true });
           this.passWord(1);
         }
       }
@@ -313,7 +325,8 @@ export class RelayWake {
     let vouched = false, flagged = false;
     if (board) {
       // (it waits for the story's lines in flight, at most HEAR_WAIT s: its first question never cuts a voice off)
-      if (!this.w.flags.has(boardAsked(board.stop)) && this.heldBack(dt)) return false;
+      if (!this.waited && this.heldBack(dt)) return false;
+      this.waited = true;
       if (this.askBoard()) return false;
       // (the override, taken at any question, ends the questions: no answer can make up for it)
       const gaveUp = boardForced(board, this.w.flags);
@@ -345,7 +358,7 @@ export class RelayWake {
     if (believed) {
       this.w.flags.add(`${key}_trusted`);
       if (board) { this.w.flags.add(HUB_TRUSTED); this.w.flags.delete(HUB_FORCED); }
-      this.w.radioLines('now_sentinel_trust', tr(SENTINEL), 'sentinel', [tr(vouched ? SENTINEL_VOUCHED : SENTINEL_TRUST)], 0.5);
+      this.w.radioLines('now_sentinel_trust', tr(SENTINEL), 'sentinel', [tr(VERDICT[b.def.script ?? ''] ?? (vouched ? SENTINEL_VOUCHED : SENTINEL_TRUST))], 0.5);
       this.w.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Sentinel convinced', reason: 'it is opening the gate', main: true });
     } else {
       this.w.flags.add(`${key}_forced`);
@@ -576,7 +589,7 @@ export class RelayWake {
   private openLane(voice: boolean): void {
     this.laneOpened = true;
     // what was said of a shut gate is out of date once it opens: a Sentinel refusing her, a government pass, drones picking at a dead mast
-    this.w.dropRadio((id) => /^(sentinel_refuse|gov_pass|resident_|sentinel_override|sentinel_word)/.test(id));
+    this.w.dropRadio((id) => /^(cue_gate_pass|scene_gov_pass|resident_|sentinel_override|sentinel_word)/.test(id));
     if (!this.w.traffic) this.w.traffic = new Traffic(this.w, { n: 0, patrols: false, routes: [], busy: false });
     this.w.traffic.openLane(this.w);
     if (!voice) return;

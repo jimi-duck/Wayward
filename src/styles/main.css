@@ -339,11 +339,11 @@ html.btn-small #touch { --sw: clamp(90px, 26vh, 116px); --fw: clamp(68px, 20vh, 
 .ar-p { margin: 0; font: 400 12px/1.5 var(--font-display); color: var(--ink-2); }
 .ar-j:empty::after, .ar-p:empty::after { content: 'Nothing yet.'; font: 400 12px/1.4 var(--font-display); color: var(--ink-3); }
 
-/* the Threshold: four endings, the shut ones dimmed, then the epilogue */
+/* the Threshold: four endings, the shut ones dimmed but for what they needed (it is the one thing there to read), then the epilogue */
 .ends li.on { cursor: pointer; }
 .ends li.sel { border-left-color: var(--hud); background: rgba(var(--blue-rgb), .08); }
-.ends li.shut { opacity: .55; }
-.ends li .need { color: var(--ink-3); font-style: italic; }
+.ends li.shut > :not(.need) { opacity: .6; }
+.ends li .need { color: var(--ink-2); }
 .ends li .core { color: var(--ochre); }
 .ends:empty { display: none; }
 .en-epi { display: grid; gap: 10px; }

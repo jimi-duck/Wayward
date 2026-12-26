@@ -48,9 +48,8 @@ const run = (w: World, secs: number, input = FULL) => {
 
 /** Answer the card on the table as the app does: the change is banked into the journey at once. */
 function answer(j: Journey, w: World, id: string): void {
-  const before = w.carry();
   expect(w.answer(id)).toBe(true);
-  bankAnswer(j, before, w.carry());
+  bankAnswer(j, w.carry(), w.takePaid());
 }
 
 /** To the breach notice, and its answer. */

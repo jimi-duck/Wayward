@@ -24,8 +24,9 @@ import { LEGS, ROAD } from '../content/road';
 // ── the journey save ──────────────────────────────────────────────────────
 // A journey outlives a run, so it is kept in localStorage: written whenever
 // the chart is open (between systems), at every dock (the hold as it was
-// when the clamps went on) and after every answered card (only what the
-// answer changed: sim/journey.ts bankAnswer). A load starts the current system's sortie from
+// when the clamps went on), when a phone hides the page, and after every answered
+// card and finished job (what she has heard and done, and what that paid; the rest of
+// the hold waits for a dock: sim/journey.ts bankAnswer). A load starts the current system's sortie from
 // the top with what the save carries. Through the Threshold it is kept until
 // the Severance file's fate is chosen, so a reload comes back to the choice. The save carries a version, and
 // `migrate` brings an old one up to date, or refuses it if it cannot.

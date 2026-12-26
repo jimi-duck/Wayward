@@ -122,7 +122,7 @@ code carries it.
     hulls wrecked the pilot three times running.
   - **The Drift Deep.** Lantern Mile gains a **jammed** relay: bursts of static (5 s in every 14, `JAM_CYCLE`,
     `JAM_QUIET`) crackle down the mast as arcs and hold the charge ("Wait for the static to pass"); it runs
-    between them. The Survey analyst points to it. The Slow Door keeps its own three-minute scene.
+    between them. The Survey analyst points to it. The Slow Door keeps its own scene (its three minutes went on 28 November 2026).
   - **The Breaker Yards.** Keelberth's relay (Sam calls through it) is **hungry**: its core drinks
     `HUNGRY_FEED` (8) jump fluid over a wake, and starves on a dry tank ("Feed the core: fill the tank"); she
     mines to feed it. The Breaker keeps its own fight.
@@ -153,7 +153,8 @@ code carries it.
     ("Warden key accepted · the Threshold is open").
   - **The gate opens with the relay** (owner, 25 November 2026). Once a stop's relay is awake its gate waits at most
     10 s (`LIT_HOLD` in `sim/world.ts`, was 90) for a beat still owed, such as Ada's note on the wake; anything not yet
-    started is carried to the next stop. The first system's gate opens on the wake itself.
+    started is carried to the next stop, unless its scene is under way: a main card whose line before it has been told opens in the
+    ring (`Script.nextAtGate`, 25 December 2026). The first system's gate opens on the wake itself.
   - **Balance** (step 7). A relay's wave only tops the hostile hulls already on her up to four (`WAVE_CROWD`,
     hunters first): a system already hot (a checkpoint she ran from, a chase) sends fewer. Before this the
     run policy wrecked three times at the Rift, where Ashgrove's lancers and two waves came together; now
@@ -166,6 +167,13 @@ code carries it.
   ring at once, then one every 28 s up to three more than the system's own traffic (`Traffic.openLane`,
   `LANE_GAP`), and a hauler captain says so on the radio a few seconds after the key (`LANE_LINES`, one
   per gate in turn). A reload finds the lane open, without the voice. Not at the Narrows.
+
+## Who holds each gate
+
+Four road gates open with a checkpoint card (`sim/journey.ts` `gateCheck`). If it turns bad, who comes is who the card names
+(`GATE_SHIPS` in `content/legs.ts`): Ashgrove's *Kind Regard* at the Rift, three Offices pickets and nothing bigger at the
+Scrapgate, *CCV Vigilance* at the Breaker, *CCV Prudence* at the Tollgate. Until 25 December 2026 all four were the *CCV Diligence*,
+sunk at the Rift and back a system later. Fighting Ashgrove at the Rift counts as firing on his people, so he says so at Dusk Mark.
 
 ## Continuance Public Service
 
@@ -207,7 +215,7 @@ The Unite ending is a confederation with no governor, and it remembers the Saint
 
 ## The rising Thren
 
-Mining draws them ([STORY_DIRECTION.md](archive/STORY_DIRECTION.md) §3), and each leg meets them a little closer: the Slow Door (motes on the gate), Low Harrow (folklore, a scored hull), Saltmarsh (a river of motes), Stillwater, Cradle Gap (a breaker holding a knot), Lucky Haven (people who live with them), Hollowforge and Ghostcinder, then the Threshold.
+Mining draws them ([STORY_DIRECTION.md](archive/STORY_DIRECTION.md) §3), and each leg meets them a little closer: the Slow Door (motes on the gate, which leave a quiet ship alone: `sim/residents.ts` `truce`), Low Harrow (folklore, a scored hull), Saltmarsh (a river of motes), Stillwater, Cradle Gap (a breaker holding a knot), Lucky Haven (people who live with them), Hollowforge and Ghostcinder, then the Threshold.
 
 - **Gunfire draws more.** A shot with a Thren hull within `THREN_JAM` brings the next knot within `SWARM_DRAWN` (12 s; `sim/world.ts gunfireDraws`) and sets `thren_drawn` and `thren_drawn_<stop>`. The first time, a notice says "They answer".
 - **Stillwater** (`thren_still`, a main card from Hester): vent ten of Juno's Cyrite (`still_vented`), vent the rig's hold so Kellern docks forty contracts (`still_rig_vented`), or fight six motes and a web layer (`still_fought`). Venting holds the swarm off for 120 s.
@@ -282,7 +290,7 @@ Cut for room (story direction plan): the Survey's black-hole job at Ashdeep (an 
 
 ## A chase on every leg
 
-Since 16 November 2026 (owner: a chase on every leg, at a fixed stop that is never a breather) each leg has one hunted stop, listed in `LEG_CHASES` in `content/road.ts`: Branford, Gannet Rigs, Kiln and Tarik's Lamps, Stillwater, Torch Yard, Penny Cross (not Gilt Market, whose job is a sneak past a patrol), the Forge (Ghostcinder is a no-fire crossing, so the Hollows chase sits one stop on) and Dusk Lanes. A chased stop sets its own first pursuit, calm, heat and hulls from ahead (`sim/journey.ts chaseAt`), and its named captain stands down so the two never stack. A red arrival notice names who hunts her (`content/script/chase.ts`). Only the Belt chase can be shaken (`shaken` flags).
+Since 16 November 2026 (owner: a chase on every leg, at a fixed stop that is never a breather) each leg has one hunted stop, listed in `LEG_CHASES` in `content/road.ts`: Branford, Gannet Rigs, Kiln and Tarik's Lamps, Stillwater, Torch Yard, Penny Cross (not Gilt Market, whose job is a sneak past a patrol), the Forge (Ghostcinder is a no-fire crossing, so the Hollows chase sits one stop on) and Dusk Lanes. A chased stop sets its own first pursuit, calm, heat and hulls from ahead (`sim/journey.ts chaseAt`), and its named captain stands down so the two never stack. A red arrival notice names who hunts her (`content/script/chase.ts`). (In the hubs these stops are places: no leg chase, and no notice of one.) Only the Belt chase can be shaken (`shaken` flags).
 
 ## Under fire (17 November 2026)
 
@@ -337,13 +345,18 @@ scene (owner, 13 November 2026; `sim/narrows.ts`, run by `World.stepNarrows`):
 1. **Locked.** Custody has locked the Jump Gate (Ashgrove says so on the
    radio); the objective is Ada's relay (`RELAY_OFF` in `sim/breakout.ts`).
    There is no checkpoint card here: Ashgrove's first card is at the Rift.
-2. **The key.** At the mast, "Warden key accepted" and Ada's first note.
+   (Nor does the Net deal one of its own at any stop of the road since 25 December 2026, `sortieDef`: it only ever caught the first
+   three systems past Cerro, where a wreck had cost her the days, and put a capital ship at Ringhold's gate against a ship with nothing
+   fitted, or a card between Ilse's order and the Sentinel's questions. The Net still starts a system hotter.)
+2. **The key.** At the mast, "Warden key accepted" and Ada's first note. If she is at the ring before the note is due, it opens there
+   and Calloway's card right after it (`Script.nextAtGate`): one journey in six flew past both (25 December 2026).
 3. **Gate open, field down.** As the note closes, her key opens the gate at
    once (`GATE_OPEN`, owner 28 November 2026: there is no reboot timer to wait out). The damping field stays off
    while the scene runs (`World.fieldDown`: no safe ring, hostile hulls come in), and the Kind
    Regard and two pickets come for her. (Before 28 November this was a 90 s reboot.)
-4. **The Patience.** About 2.5 s after the key (`PATIENCE_AT` 1 s, card 1.5 s later), Calloway's card: their first meeting
-   (owner, 14 November 2026). She asks who Juno is; Juno can give her
+4. **The Patience.** About 2.5 s after the note (`PATIENCE_AT` 1 s, card 1.5 s later), or as she reaches the open ring if that is
+   sooner, Calloway's card: their first meeting (owner, 14 November 2026). It never opens over the jump: until 25 December 2026 it
+   mostly did, as she is in the ring when the note closes. She asks who Juno is; Juno can give her
    name, ask what she wants with Ada, or cut the channel. Nothing is
    bargained and the fight plays out whatever she answers: Calloway tells
    Ashgrove to carry on and watches, and the Patience is in sight while she
@@ -355,7 +368,8 @@ scene (owner, 13 November 2026; `sim/narrows.ts`, run by `World.stepNarrows`):
    the edge pointer reads "CCV Patience · watching". Killing one of Ashgrove's hulls here
    sets `ashgrove_crossed`. Her arc after this is in
    [STORY_DIRECTION.md](archive/STORY_DIRECTION.md) §9.
-5. **The way out.** The gate opens (`narrows_gate_open`), Sam signs off.
+5. **The way out.** Sam says goodbye on the way in, before the key (`nr_sam_1`): nobody ever heard it at the open gate. His last words
+   (`nr_sam_last`) go out as Calloway's call closes and run over the jump, and Kessel Hold opens with "Signal lost · Sam Okoro".
 
 Script rows marked `urgent` play during the fight. `npm run pilot:narrows`
 flies the scene alone on a starter fit (8 seeds a policy, 13 November 2026):
@@ -422,6 +436,7 @@ chute (`yn_spill`). Four work-order canisters spill along the lane, one shown at
 with `trail`, so they may sit up to 400 units out). Taking the first aboard brings yard security: a red notice and the new
 `{ chase: true }` script output, which lifts the heat to at least 0.4 and calls the leg's pursuit within 3 s. Each canister after
 that is a teal "Work order aboard" notice; the fourth is Ben's line and the wall entry `orders_all`.
+In the Yards hub the four lie on the way from Ben Anand to Mirren's Pier (25 December 2026; they stood on one spot and came aboard at once).
 
 ## Gilt Market, the Registry launch (22 November 2026)
 

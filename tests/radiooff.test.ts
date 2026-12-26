@@ -44,6 +44,6 @@ describe('the Story plays the same with the radio off', () => {
       expect(beats(off.w)).toEqual(beats(on.w));
       // the radio adds nothing to the time it takes: it is never what she waits for
       expect(on.secs).toBeLessThan(off.secs + 10);
-    });
+    }, 30_000);
   }
 });

@@ -210,18 +210,18 @@ export const MISSIONS: SituationDef[] = [
     after: { won: { text: 'The pickets were drawn out and defeated · the gate is safer', stallNear: 1 } },
   },
   {
-    id: 'dead_drop', name: 'The Dead Drop', blurb: 'A package waits at a beacon, but someone may be watching the drop point.', group: 'frontier',
+    id: 'dead_drop', name: 'The Dead Drop', blurb: 'A drive full of names waits at a beacon, and someone may be watching it.', group: 'frontier',
     kinds: ['transit', 'mining', 'contested'], regions: [1, 6], weight: 1.0,
     prop: 'beacon',
     card: 'sc_dead_drop', at: 30, hail: 480, accept: ['fetch'],
-    goal: { kind: 'reach', hold: 4, limit: 170, line: 'Collect the package and escape the area' },
+    goal: { kind: 'reach', hold: 4, limit: 170, line: 'Collect the drive and get clear' },
     threat: { variant: 'scout', n: 2, after: 10, say: '“The drop was watched. Two hulls, coming in.”' },
     // a route sold at Kessel Hold brings the pickets in sooner
     trap: { variant: 'picket', n: 3, at: 0.62, early: { flag: 'route_sold', at: 0.4 } },
-    win: { text: 'Package recovered · the broker pays when you deliver it', chits: 140, standing: { gutter: 1 }, flag: 'drop_fetched' },
+    win: { text: 'The drive is aboard · the names go through with you', chits: 140, standing: { gutter: 1 }, flag: 'drop_fetched' },
     lose: { text: 'Someone reaches the drop before you' },
-    ignore: { text: 'You leave the package where it is' },
-    after: { won: { text: 'A package was taken from this drop point', flag: 'drop_fetched' } },
+    ignore: { text: 'You leave the drive where it is' },
+    after: { won: { text: 'The drive was taken from this drop point', flag: 'drop_fetched' } },
   },
   {
     id: 'long_walk', name: 'Escort the Hauler', blurb: 'A damaged hauler is too slow to reach the gate without an escort.', group: 'frontier',
@@ -241,7 +241,8 @@ export const MISSIONS: SituationDef[] = [
     prop: 'wreck',
     actors: [act('scout', 1, 'hold', 'meek', 'Rival salvor', { target: true, ring: 20 })],
     card: 'sc_finders', at: 25, hail: 460, accept: ['race'],
-    goal: { kind: 'race', hold: 0, limit: 120, line: 'Reach all four markers before the rival', beacons: 4, pace: 0.9 },
+    // (0.9 until 26 December 2026: the pilot won one race in ten, by a second; at 0.75 it wins eight)
+    goal: { kind: 'race', hold: 0, limit: 120, line: 'Reach all four markers before the rival', beacons: 4, pace: 0.75 },
     threat: { variant: 'raptor', n: 2, after: 25, say: '“Salvagers. They saw the beacons first.”' },
     win: { text: 'You reach the claim first · the salvage is yours', chits: 150, supplies: 3, standing: { guild: 1 } },
     lose: { text: 'The rival reaches the claim first' },
@@ -338,7 +339,7 @@ export const MISSIONS: SituationDef[] = [
   // ══ the road's own (job rework v2, November 2026) ═════════════════════════
   // Written for one stop each (content/road.ts); weight 0, so the classic chart never deals them.
   {
-    id: 'lifeboat_wake', name: 'The Lifeboat at Wake', blurb: 'Raiders circle a Drift lifeboat with forty-one people aboard.', group: 'frontier',
+    id: 'lifeboat_wake', name: 'Anka’s Lifeboat', blurb: 'Raiders circle a Drift lifeboat with forty-one people aboard.', group: 'frontier',
     kinds: ['transit'], regions: [1, 1], weight: 0,
     actors: [act('freighter', 1, 'hold', 'meek', 'Drift lifeboat', { target: true, hp: 1.2, ring: 20 })],
     waves: [{ variant: 'scout', n: 2, at: 8 }, { variant: 'raptor', n: 1, at: 30 }],
@@ -347,7 +348,7 @@ export const MISSIONS: SituationDef[] = [
     win: { text: 'The lifeboat is through · Anka’s daughter waves from the hatch', chits: 110, standing: { miners: 2 }, flag: 'lifeboat_saved' },
     lose: { text: 'The lifeboat is taken · the passengers are led away', standing: { miners: -1 } },
     ignore: { text: 'You let the lifeboat fend for itself' },
-    after: { won: { text: 'A Drift lifeboat came through Wake · forty-one names', flag: 'lifeboat_saved' } },
+    after: { won: { text: 'A Drift lifeboat came through Kessel Hold · forty-one names', flag: 'lifeboat_saved' } },
   },
   {
     id: 'ransom_crew', name: 'The Ransom Crew', blurb: 'A Gutter crew holds a Guild dockhand’s son for forty Cyrite.', group: 'frontier',
@@ -590,13 +591,13 @@ export const MISSION_CARDS: CardDef[] = [
   }),
   mission({
     id: 'sc_dead_drop', kind: 'job', caller: 'gutter', tier: 'important',
-    from: 'A broker · no name', title: 'The Dead Drop',
-    text: '“There’s a package waiting at the beacon. Grab it and bring it back. Someone might’ve been tipped off, so watch for an ambush on the way out.”',
-    cargo: 'A beacon · one small package',
+    from: 'Owen Pike · the Quiet Line', title: 'The Dead Drop',
+    text: '“One last run, Wayward. A drive’s waiting at an old beacon: everyone Custody took at a checkpoint, by name. Carry it through that gate with you. The beacon may be watched.”',
+    cargo: 'A beacon · one small drive',
     choices: [
-      { id: 'fetch', label: 'Collect the package', tone: 'trade', hint: 'Hold position at the beacon; hostile ships may be waiting for you to leave.', win: { text: 'Heading to the beacon' } },
-      { id: 'tell', label: 'Tell Custody about the drop', tone: 'trade', hint: 'Custody pays 52 Cyrite. The Gutter will hear that you talked.', win: { text: '52 Cyrite received · the broker will remember', chits: 260, standing: { gutter: -2, custody: 1 } } },
-      { id: 'no', label: 'Leave the package', tone: 'refuse', hint: 'Do not get involved in the delivery.', win: { text: 'The broker ends the call' } },
+      { id: 'fetch', label: 'Fetch the drive', tone: 'help', hint: 'Hold position at the beacon. Hostile ships may be waiting for you to leave.', win: { text: 'Heading to the beacon' } },
+      { id: 'tell', label: 'Tell Custody about the drop', tone: 'trade', hint: 'Custody pays 52 Cyrite. The Quiet Line won’t stand with you at the end.', win: { text: '52 Cyrite received · Pike will hear of it', chits: 260, standing: { gutter: -2, custody: 1 } } },
+      { id: 'no', label: 'Leave it there', tone: 'refuse', hint: 'The names stay out here.', win: { text: 'Pike ends the call' } },
     ],
   }),
   mission({
@@ -658,7 +659,7 @@ export const MISSION_CARDS: CardDef[] = [
   }),
   mission({
     id: 'sc_filter', kind: 'plea', caller: 'miners', tier: 'important',
-    lines: [{ if: { flag: 'tanker_taken' }, text: '“The tanker with our new filters never came. Someone took her at Sallow Port.”' }],
+    lines: [{ if: { flag: 'tanker_taken' }, text: '“The tanker with our new filters never came. Someone took her off Kessel Hold.”' }],
     from: 'Settlement steward', title: 'One Filter Left',
     text: '“Breakwater settlement. Our last air filter is dying, and since the gates closed nobody sends parts. Two supplies of parts in ninety seconds, or we start counting breaths.”',
     cargo: 'A settlement · lamps low, a filter running hot',
@@ -672,7 +673,7 @@ export const MISSION_CARDS: CardDef[] = [
     id: 'sc_witness', kind: 'plea', caller: 'frontier', tier: 'important',
     thread: { chip: 'Quiet Line', line: '“Pike’s witness. Get them out and the Line owes you.”' },
     from: 'Brother Orrin', title: 'Get the Witness Out',
-    text: '“I kept the log of what Custody did at Northfold. Their warships came through a gate nobody else may use. They know I have it, and they’re coming. Keep me alive for a minute.”',
+    text: '“I kept the log of what Custody did at Kessel Hold. Their warships came through a gate nobody else may use. They know I have it, and they’re coming. Keep me alive for a minute.”',
     cargo: 'A freighter · a log nobody should have',
     choices: [
       { id: 'guard', label: 'Protect the witness', tone: 'help', hint: 'Keep the witness alive for 60 seconds. Two waves of pickets.', win: { text: 'Heading to the freighter' } },
@@ -694,20 +695,20 @@ export const MISSION_CARDS: CardDef[] = [
   }),
   mission({
     id: 'sc_cache', kind: 'job', caller: 'guild', tier: 'important',
-    thread: { chip: 'Wren ↓', line: 'These cases are Drift property.' },
+    thread: { chip: 'Long Walk ↓', line: 'These cases are Drift property. Take them and the Long Walk won’t stand with you.' },
     from: 'Guild salvage desk · open claim', title: 'The Drift Cache',
     text: '“A cargo train broke up here. Four cases still drift. Slow beside each to take it. A crew will notice the first.”',
-    cargo: 'Four cases · drifting, one crew nearby',
+    cargo: 'Four cases · Drift marks on them, one crew nearby',
     choices: [
       { id: 'recover', label: 'Pick up the cases', tone: 'help', hint: 'Slow beside each case to take it. An ore tractor reaches further and takes less time.', win: { text: 'Heading to the field' } },
       { id: 'winch', label: 'Winch them in', tone: 'trade', hint: 'Requires an ore tractor. Pull three cases in from where you float, with no crew.', needs: { fitted: 'md_tractor' }, win: { text: 'Three cases winched aboard · 64 Cyrite', chits: 320, supplies: 1, standing: { guild: 1 } } },
-      { id: 'no', label: 'Leave it', tone: 'refuse', hint: 'Let the cases drift.', win: { text: 'The desk marks the claim open' } },
+      { id: 'no', label: 'Leave it', tone: 'refuse', hint: 'Let the cases drift.', win: { text: 'The cases stay the Drift’s · the desk marks the claim open' } },
     ],
   }),
   // ══ the road's own (job rework v2) ═══════════════════════════════════
   mission({
     id: 'sc_lifeboat', kind: 'distress', caller: 'miners', tier: 'important',
-    from: 'Anka Mor · a Drift lifeboat', title: 'The Lifeboat at Wake',
+    from: 'Anka Mor · a Drift lifeboat', title: 'Anka’s Lifeboat',
     text: '“Raiders have our lifeboat. Forty-one aboard, my daughter among them. They want a ransom we can’t pay. Keep them off us until the gate.”',
     cargo: 'A lifeboat · lamps low, two raiders circling',
     choices: [
@@ -720,7 +721,7 @@ export const MISSION_CARDS: CardDef[] = [
     id: 'sc_ransom', kind: 'job', caller: 'guild', tier: 'important',
     from: 'Dust Traders dispatch · the Exchange', title: 'The Ransom Crew',
     text: '“A Gutter crew took a Guild dockhand’s son. They want forty Cyrite, and nobody here can leave the Belt to raise it. Find their ship. Get the boy out alive.”',
-    lines: [{ if: { flag: 'lifeboat_ransomed' }, text: '“They’re bolder since Wake. Somebody paid them there.”' }],
+    lines: [{ if: { flag: 'lifeboat_ransomed' }, text: '“They’re bolder since that lifeboat. Somebody paid them.”' }],
     cargo: 'A raider · a Guild transponder, badly spoofed',
     choices: [
       { id: 'take', label: 'Cripple the ship, take the boy', tone: 'help', hint: 'Disable its engines, then close in. Sink it and the boy goes with it.', win: { text: 'You turn for the ransom ship' } },
@@ -753,7 +754,7 @@ export const MISSION_CARDS: CardDef[] = [
   }),
   mission({
     id: 'sc_recovery', kind: 'warning', caller: 'kellern', tier: 'important',
-    thread: { chip: 'The Account', line: '“Foreman Draper’s order. The registry comes home, with or without the hull.”' },
+    thread: { chip: 'The Account', line: '“Kellern’s order. The registry comes home, with or without the hull.”' },
     from: 'Kellern Recovery · tug KR-9', title: 'Recovery Order',
     text: '“Recovery order on the Wayward’s registry. Heave to and hand over the key, or we take it from the hull.”',
     cargo: 'A tug · two escorts, grapples out',

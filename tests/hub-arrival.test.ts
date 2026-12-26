@@ -7,6 +7,7 @@ import { World } from '../src/sim/world';
 import { FLOOR, weightOf } from '../src/sim/floor';
 import { storyTarget } from '../src/sim/guide';
 import { relayKey } from '../src/sim/breakout';
+import { SENTINEL_REFUSE, SENTINEL_REFUSE_AGAIN } from '../src/sim/uplink';
 
 // Flying into a hub system (owner, 5 December 2026: "bombarded with messages… makes 0 sense directly after flying in"): its story
 // waits at a meeting point well out from the arrival, no job call rings before she has met it, and its lines come spread out.
@@ -84,9 +85,9 @@ describe('flying into a hub system', () => {
     expect(met - from).toBeGreaterThan(20);
     expect(cards[0]?.[1]).toBe('story_order');
     for (let k = 1; k < voices.length; k++) if (voices[k]! - voices[k - 1]! < FLOOR.spaced - 0.1) {
-      // only a hand-over's cue, or the answer to what she just did, may follow closely
+      // only a hand-over's cue, the next turn of a conversation, or the answer to what she just did, may follow closely
       const entry = w.floor.log.find((l) => l.t === voices[k])!, id = entry.id;
-      expect(!!entry.close || id.startsWith('cue_') || id.startsWith('radio_') || weightOf({ type: 'ping', id, from: '', text: '' } as never) === 'minor').toBe(true);
+      expect(!!entry.close || id.startsWith('cue_') || id.startsWith('scene_') || id.startsWith('radio_') || weightOf({ type: 'ping', id, from: '', text: '' } as never) === 'minor').toBe(true);
     }
   });
 });
@@ -111,6 +112,29 @@ describe('a hub answers what she did where she did it', () => {
       w.events.length = 0;
     }
     expect(heard - from).toBeLessThan(8);
+  });
+});
+
+describe('the first living Thren', () => {
+  // queued behind the Sentinel's own lines, ADA-1's word on the shimmer went stale unheard in every flight (26 December 2026)
+  it('ADA-1 names the far shimmer on the way from the fuel dock to Ilse, before the order is read', () => {
+    const w = halden();
+    const p = w.bk!.port!, m = meetAt(HUBS.halden!, w.bk!);
+    for (let i = 0; i < 12 / STEP; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
+    w.ship.x = p.x; w.ship.z = p.z; w.ship.vx = w.ship.vz = 0;
+    for (let i = 0; i < 3 / STEP && w.phase !== 'dock'; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
+    w.berthSeen(w.berthDue()!.id);
+    w.undock();
+    // straight there at a cruise, as the pilot flies it
+    const d = Math.hypot(m.x - p.x, m.z - p.z), n = Math.round(d / 27 / STEP);
+    for (let i = 0; i < n + 20 / STEP && !w.comms; i++) {
+      const f = Math.min(1, i / n);
+      w.ship.x = p.x + (m.x - p.x) * f; w.ship.z = p.z + (m.z - p.z) * f; w.ship.vx = w.ship.vz = 0; w.ship.invuln = 99;
+      w.step(STEP, NO);
+    }
+    expect(w.comms?.def.id).toBe('story_order');
+    expect(w.floor.log.some((l) => l.id === 'resident_halden_0')).toBe(true);
+    expect(w.flags.has('clue_ghost')).toBe(true);
   });
 });
 
@@ -151,6 +175,28 @@ describe('a gate locked to her, not dead', () => {
     expect(w.flags.has('gov_pass_seen')).toBe(true);
     // the gate itself is still locked to her
     expect(w.gateWhy).not.toBe('');
+    // the gate says so as they go through, ahead of whoever was waiting to speak, and ADA-1 straight after it (25 December 2026: both were
+    // dropped at the first gate, and the gate's two long lines came at four later ones)
+    const said = w.floor.log.filter((l) => l.kind === 'voice');
+    const gate = said.findIndex((l) => l.id === 'cue_gate_pass');
+    expect(gate).toBeGreaterThanOrEqual(0);
+    expect(said[gate]!.t).toBeLessThan(12);
+    expect(said[gate + 1]?.id).toBe('scene_gov_pass');
+  });
+
+  it('says it once in full: at a later gate, a few words and nothing from ADA-1', () => {
+    const w = halden();
+    w.flags.add('gov_pass_seen');
+    const L = w.bk!.lane, d = Math.hypot(L.x, L.z);
+    w.ship.x = L.x - (L.x / d) * 400; w.ship.z = L.z - (L.z / d) * 400; w.ship.vx = w.ship.vz = 0;
+    const words: string[] = [];
+    for (let i = 0; i < 40 / STEP; i++) {
+      w.ship.invuln = 99; w.ship.vx = w.ship.vz = 0; w.step(STEP, NO);
+      for (const e of w.events) if (e.type === 'ping' && /gate_pass|gov_pass/.test(e.id)) words.push(e.text);
+      w.events.length = 0;
+    }
+    expect(words).toEqual([SENTINEL_REFUSE_AGAIN]);
+    expect(SENTINEL_REFUSE_AGAIN.length).toBeLessThan(SENTINEL_REFUSE.length);
   });
 
   it('opens for everyone once she wakes it: the locals leave through it', () => {

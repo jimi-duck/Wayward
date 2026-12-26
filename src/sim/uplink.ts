@@ -88,9 +88,13 @@ export const GOV_PASS_LINE = '“Did you hear it? A Charter, straight through. I
  * only and fed it the official story. Ada's Warden key wakes its own mind; it still believes the story until she convinces it.
  */
 export const SENTINEL = 'Gate Sentinel';
-/** As she comes near a gate locked to her, and a government ship goes through it in front of her. */
-export const SENTINEL_REFUSE = '“Hauler, no Charter on record. Transit refused. Under the Varo emergency order, this gate serves Chartered traffic only.”';
-export const SENTINEL_CLEAR = '“Government freighter, Charter verified. Transit granted. Escort, follow it through.”';
+/**
+ * As she comes near a gate locked to her, and a government ship goes through it in front of her: both halves of the rule in one breath, said
+ * while they go through. (As two long lines it was dropped behind Ilse at the first gate, then heard in full at four later ones; 25 December 2026.)
+ */
+export const SENTINEL_REFUSE = '“Freighter, Charter verified. Transit granted. Hauler, no Charter. Transit refused.”';
+/** ...and at every locked gate after the first: she knows the rule. */
+export const SENTINEL_REFUSE_AGAIN = '“Charter verified, go through. Hauler, refused.”';
 /** As the override begins (the first stage of the uplink), and as it takes (the last). */
 export const SENTINEL_OVERRIDE = '“That’s Ada Aster’s key. I know that signal. Who’s carrying it now?”';
 export const SENTINEL_OPEN = '“Warden key accepted. Local connection established. External command lock removed.”';
@@ -120,6 +124,7 @@ export const SENTINEL_ASK = '“Ada Aster’s key. I can think for myself again.
 /** Juno's answer, the same everywhere: what she knows, plainly. */
 export const JUNO_ACCOUNT = '“Varo’s Sentinel saw the swarm coming, and they switched its warning off. They kept everyone without a Charter out and let government warships through. I can show you the records.”';
 /** Its verdicts, and what it says as each ends. */
+/** (a stop with no line of its own in content/sentinels.ts VERDICT: the old stops, folded into hubs) */
 export const SENTINEL_TRUST = '“Your evidence checks out. The Varo emergency was a lie. I won’t turn another peaceful ship away, Charter or not. Public access is restored.”';
 export const SENTINEL_DOUBT = '“I can’t verify that. The emergency order still stands. I’ve called Custody. Do not try to open the gate.”';
 /** A gate system's Sentinel, going by what the region's hub Sentinel recorded of her (sim/relaywake.ts). */
@@ -130,4 +135,6 @@ export const HUB_TRUSTED = 'sentinels_hub_trusted';
 export const HUB_FORCED = 'sentinels_hub_forced';
 /** A convinced Sentinel's warning as a Thren swarm closes (sim/world.ts swarm): the Covenant's old courtesy. */
 export const SWARM_WARN = '“Thren swarm closing on you, Wayward. Keep moving. Don’t let them pin you down.”';
+/** ...and after the first time, a few words, from another Sentinel each time (the same three sentences came five times a journey; 25 December 2026). */
+export const SWARM_WARN_AGAIN = ['“Thren behind you, Wayward. Keep moving.”', '“They’ve found your Cyrite again. Don’t stop for them.”', '“Swarm inbound, Wayward. Don’t let them close.”'] as const;
 export const SENTINEL_LOCKOUT = '“You’ve ripped the gate controls away from me. I can’t see the lanes any more.”';

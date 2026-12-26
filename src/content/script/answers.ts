@@ -5,7 +5,7 @@ import { ADA } from '../story';
 
 // ── the world answers when a Sentinel wakes (docs/LORE.md, owner 11 December 2026) ──
 // The Lantern, the pirate signal that reads the Covenant every night at 02:14, reads her deed at the next stop; the
-// Continuance's broadcasts crack; Governor Idris Calloway hears what the Sentinels say of her father. One line a stop
+// Continuance's broadcasts crack; Governor Idris Calloway hears what the Sentinels say of the order. One line a stop
 // at most from each voice, flavour that waits for a quiet sky and is dropped if it waits too long.
 
 export const LANTERN = 'Lantern · 02:14';
@@ -23,10 +23,11 @@ export const ANSWER_ROWS: Row[] = [
   // the regime's voice cracks: a threat, then a broadcast cut off mid-word
   cps('cps_capital', 'rift', 'relay_m_kessel', '“Contact with a Gate Sentinel is now a capital offence. Report any ship near a Sentinel’s mast.”'),
   cps('cps_cut', 'scrapgate', 'relay_b_kessler', '“Citizens, the outer gates remain closed for your safe—”'),
-  // the Governor hears the Sentinels read her father's order back
-  idris('idris_narrows', 'm_kessel', 'relay_narrows', '“The Narrows Sentinel reads my father’s order to anyone who asks. I’ve heard it three times now. Stop waking them, Aster.”'),
+  // the Governor hears the Sentinels read the order back (whose order it was, Juno learns at Mirren's Pier: she never says)
+  idris('idris_narrows', 'm_kessel', 'relay_narrows', '“The Narrows Sentinel reads that order out to anyone who asks. I’ve heard it three times now. Stop waking them, Aster.”'),
   idris('idris_kessel', 'b_kessler', 'relay_m_kessel', '“Kessel’s Sentinel says eleven warships. Our records say four. One of them is lying, and it isn’t the machine, is it?”'),
-  // the Lantern's secret, at Keelberth (the Sentinel That Said No, missions.ts voice_wire): the voice that kept hope alive was a Sentinel
-  radio('lan_secret', 'y_keel', flag('voice_asked'), 'The Sentinel That Said No', 'sentinel', '“Every night at 02:14 I read the Covenant on the last frequency they left me. They called me the Lantern. I never knew if anyone heard.”'),
-  radio('lan_secret_ada', 'y_keel', after('lan_secret', 1), ADA, 'core', '“It’s the Lantern, Juno. It was a Sentinel all along. Twenty-five years offline, and it never stopped reading.”'),
+  // the Lantern's secret, at Yard Nine (the Sentinel That Said No, missions.ts voice_wire, was Keelberth's): the voice that kept hope alive was
+  // a Sentinel
+  radio('lan_secret', 'y_nine', flag('voice_asked'), 'The Sentinel That Said No', 'sentinel', '“Every night at 02:14 I read the Covenant on the last frequency they left me. They called me the Lantern. I never knew if anyone heard.”'),
+  radio('lan_secret_ada', 'y_nine', after('lan_secret', 1), ADA, 'core', '“It’s the Lantern, Juno. It was a Sentinel all along. Twenty-five years offline, and it never stopped reading.”'),
 ];
