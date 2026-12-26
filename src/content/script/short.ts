@@ -52,16 +52,16 @@ export const SHORT: Record<string, string> = {
   // ── what the Sentinels kept of that night (content/echoes.ts) ──
   '“Look. That’s Arthur’s memory of that night. That’s Ada’s ship, and Ilse’s beside it. I remember Ilse’s voice, but not her face. They took that off me.”':
     '“That’s Arthur’s memory of that night. Ada’s ship, and Ilse’s beside it.”',
-  '“This is Dot’s memory. Two of the ships that got turned away. They met something out here, and turned back again.”':
-    '“Dot’s memory. Two ships that got turned away. Something turned them back.”',
+  '“This is Betty’s memory. Two of the ships that got turned away. They met something out here, and turned back again.”':
+    '“Betty’s memory. Two ships that got turned away. Something turned them back.”',
   '“This one’s Walter’s. A Drift fleet comes to a shut gate. So off they go, to look for one that isn’t.”':
     '“Walter’s memory. A Drift fleet, looking for a gate that isn’t shut.”',
-  '“This is what Reg saw. The breakers going out, one after another. And every gate they got to went dark.”':
-    '“Reg saw this. The breakers going out, and gate after gate dark.”',
-  '“Mabel’s memory. The day the Varo convoy left: Cyrite from this factory, a government escort, and the swarm right behind them.”':
-    '“Mabel’s memory. The Varo convoy leaving, and the swarm right behind it.”',
-  '“Vera kept this one. The last ship out that night was us, Juno. Me and Ada, running past the lights, and every gate shutting behind us.”':
-    '“Vera’s memory. That’s us, Juno. Me and Ada, the last ship out.”',
+  '“This is what Ernest saw. The breakers going out, one after another. And every gate they got to went dark.”':
+    '“Ernest saw this. The breakers going out, and gate after gate dark.”',
+  '“Hilda’s memory. The day the Varo convoy left: Cyrite from this factory, a government escort, and the swarm right behind them.”':
+    '“Hilda’s memory. The Varo convoy leaving, and the swarm right behind it.”',
+  '“Florence kept this one. The last ship out that night was us, Juno. Me and Ada, running past the lights, and every gate shutting behind us.”':
+    '“Florence’s memory. That’s us, Juno. Me and Ada, the last ship out.”',
   // ── the long runs between places (content/travel.ts) ──
   '“Bit of a trek, this one. Dad used to say Halden’s Reach was made for people who like their own company.”':
     '“Bit of a trek, this one. Dad said it suits loners.”',

@@ -153,9 +153,10 @@ with the radio switched off and holds it to the same beats in the same time.
 
 A Moment is drawn in one of three templates (`ui/comms.ts`), all Neon Glass:
 
-- **Document**: a written message. A mail head (To, From, Kept in), the
+- **Document**: a written message. One quiet line on who wrote it and who kept
+  it (no labels, so each part reads by itself: "A note from Ada Aster"), the
   writer's paragraphs and sign-off, one action. Ada's notes; ADA-1's two cards
-  (her wake and the Seam) use it with no mail head.
+  (her wake and the Seam) use it without that line.
 - **Channel**: a person speaking. Their face, name and channel, a title, then
   their words. Any card from someone with a portrait.
 - **Decision**: a situation. A title and its words, the read (strength,

@@ -5,6 +5,7 @@ import { NEON_CSS } from './colors';
 import { artImg } from './art';
 import { CALLOWAY_ID, CONTACTS, HUB_REGION, PLACE_SCENES, memoryOf } from '../content/art';
 import { BOARDS } from '../content/board';
+import { faceOf } from '../content/faces';
 import { faceSvg } from './face';
 import { $, GUARD, guarded, h, keys, type PadEdges } from './dom';
 import { INK } from './palette';
@@ -85,12 +86,14 @@ const NO_ART: ArtRef = { portrait: null, emblem: null, ship: null };
 
 /** The pictures a card could show, worked out from the card alone. */
 export function artOf(d: Open['def']): ArtRef {
-  const person = d.id.startsWith('captain:') ? d.id.slice(8) : d.caller === 'calloway' ? CALLOWAY_ID : null;
+  const captain = d.id.startsWith('captain:') ? d.id.slice(8) : d.caller === 'calloway' ? CALLOWAY_ID : null;
   const contact = d.id in CONTACTS ? CONTACTS[d.id] ?? d.id : null;
+  // whoever the card says is calling, by name, before the picture drawn for the card itself: the Governor looked like somebody else at the Tollgate
+  const portrait: ArtRef['portrait'] = captain ? ['captain', captain] : faceOf(d.from) ?? (contact ? ['contact', contact] : null);
   const emblem = d.caller === 'calloway' ? 'office' : d.caller !== 'unknown' && d.caller !== 'captain' ? d.caller
     : /^The Voice/.test(d.from) ? 'voice' : /^The Thren/.test(d.from) ? 'thren' : null;
   const board = BOARDS.find((b) => b.cards.includes(d.id));
-  return { relay: board ? HUB_REGION[board.stop] ?? null : null, memory: memoryOf(d.id), scene: PLACE_SCENES[d.id] ?? null, portrait: person ? ['captain', person] : contact ? ['contact', contact] : null, emblem, ship: d.ships?.[0]?.variant ?? null, owned: d.ships?.[0] ? `${d.ships[0].variant}-${d.caller}` : null, scarred: (d.scars ?? 0) > 0 };
+  return { relay: board ? HUB_REGION[board.stop] ?? null : null, memory: memoryOf(d.id), scene: PLACE_SCENES[d.id] ?? null, portrait, emblem, ship: d.ships?.[0]?.variant ?? null, owned: d.ships?.[0] ? `${d.ships[0].variant}-${d.caller}` : null, scarred: (d.scars ?? 0) > 0 };
 }
 
 const CALLER_CSS: Record<Caller, string> = {

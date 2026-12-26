@@ -66,7 +66,7 @@ export const ARRIVAL_ROWS: Row[] = [
   objective('tg_obj', 'tollgate', arrive(), 'The Tollgate', 'Calloway’s field · no guns, no jump'),
   { id: 'tg_hand', stop: 'tollgate', on: arrive(4), wall: 'relay_tollgate', do: { notice: { tone: 'teal', headline: 'Ada’s key works', reason: 'the Sentinel’s stuck in her field' } } },
   // its Sentinel has had the order in its memory all along: what Juno is about to show Calloway
-  radio('tg_sentinel', 'tollgate', after('tg_hand', 1), 'Harold · Gate Sentinel', 'sentinel', MEMORY.tollgate!, { until: 'field_dropped' }),
+  radio('tg_sentinel', 'tollgate', after('tg_hand', 1), 'Norman · Gate Sentinel', 'sentinel', MEMORY.tollgate!, { until: 'field_dropped' }),
   wall('tg_room', 'tollgate', after('tg_hand'), 'forty_known', { if: { not: ['forty_held'] } }),
   main('tg_note', 'tollgate', flag('field_dropped'), 'warden_note_6', { wall: 'rec_minutes' }),
   // what Calloway says as Ada's memory closes comes first, then Brook: she is through the ring a quarter of a minute later

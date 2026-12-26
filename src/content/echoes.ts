@@ -60,7 +60,7 @@ export const ECHOES: EchoDef[] = [
     // turn back into the dark, one of them Oduya's mother's (the moot already holds it; Ma Saffi counted twenty-three)
     stop: 'm_kessel',
     secs: 16,
-    line: '“Stan kept that night as well. Two ore ships, and Custody waiting for them at the gate.”',
+    line: '“Frank kept that night as well. Two ore ships, and Custody waiting for them at the gate.”',
     actors: [
       { kind: 'freighter', faction: 'office', who: 'A Kessel ore ship',
         path: [[0, -115, -22], [6, -45, -20], [9, -30, -24], [12, -50, -60], [16, -120, -100]] },
@@ -79,7 +79,7 @@ export const ECHOES: EchoDef[] = [
     // turn back (the Graveyard's log says as much: a ship met something out here and turned back). What it was stays unsaid
     stop: 'b_kessler',
     secs: 16,
-    line: '“This is Dot’s memory. Two of the ships that got turned away. They met something out here, and turned back again.”',
+    line: '“This is Betty’s memory. Two of the ships that got turned away. They met something out here, and turned back again.”',
     actors: [
       { kind: 'freighter', faction: 'gutter', who: 'A ship turned away at the Narrows',
         path: [[0, -120, -20], [6, -50, -18], [9, -30, -16], [12, -55, -55], [16, -125, -95]] },
@@ -110,7 +110,7 @@ export const ECHOES: EchoDef[] = [
     // the Yards: the night itself, the breakers go out from the slips in a line toward the gates, with Custody beside them
     stop: 'y_nine',
     secs: 16,
-    line: '“This is what Reg saw. The breakers going out, one after another. And every gate they got to went dark.”',
+    line: '“This is what Ernest saw. The breakers going out, one after another. And every gate they got to went dark.”',
     actors: [
       { kind: 'freighter', faction: 'custody', who: 'Breaker BY9-001',
         path: [[0, -100, -30], [6, -20, -30], [10, 40, -30], [14, 100, -30], [16, 130, -30]] },
@@ -126,7 +126,7 @@ export const ECHOES: EchoDef[] = [
     // the Hollows: the Varo convoy leaves the foundry with its Cyrite under escort, and the Thren follow it out (docs/CANON.md)
     stop: 'h_forge',
     secs: 16,
-    line: '“Mabel’s memory. The day the Varo convoy left: Cyrite from this factory, a government escort, and the swarm right behind them.”',
+    line: '“Hilda’s memory. The day the Varo convoy left: Cyrite from this factory, a government escort, and the swarm right behind them.”',
     actors: [
       { kind: 'freighter', faction: 'custody', who: 'Varo convoy, first ship',
         path: [[0, -90, -20], [6, -10, -20], [10, 50, -20], [14, 110, -20], [16, 140, -20]] },
@@ -142,7 +142,7 @@ export const ECHOES: EchoDef[] = [
     // the Last Lanes: the night's last crossing, Ada's tender running out past the lights with Custody behind, the gate shut after her
     stop: 'l_toll',
     secs: 16,
-    line: '“Vera kept this one. The last ship out that night was us, Juno. Me and Ada, running past the lights, and every gate shutting behind us.”',
+    line: '“Florence kept this one. The last ship out that night was us, Juno. Me and Ada, running past the lights, and every gate shutting behind us.”',
     actors: [
       { kind: 'freighter', faction: 'custody', who: 'Ada’s ship (the Wayward, now)',
         path: [[0, -60, 0], [6, 20, 0], [10, 70, 0], [14, 120, 0], [16, 150, 0]] },

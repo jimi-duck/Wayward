@@ -24,6 +24,10 @@ introduced. Story and game may change to make the words make sense.
   name needs a row there.
 - **A message says who's talking.** A few words sit beside the name ("Ossie Raine", "runs the ferry"). They come from the
   caller's own name after the middle dot, or from `ROLE_OF` in `content/faces.ts`.
+- **One person, one face.** A card or a radio line shows the picture that goes with the name (`faceOf` in `content/faces.ts`), and the
+  words match it: Ossie Raine is "she". `tests/faces.test.ts` holds this.
+- **Names that share a place don't look alike.** No Dot beside Dov, no Vera near Varo. Check a new name against everyone in the same region
+  before it goes in.
 - **A goal says who somebody is:** "Meet Ossie Raine, who runs the ferry", never "See Ossie Raine's map" before they've
   spoken.
 - **A card calls a ship part what the bay calls it:** Jammer, Fake ID, Tractor. Don't write "Needs a jammer" in a hint.

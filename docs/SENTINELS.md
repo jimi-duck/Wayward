@@ -30,18 +30,18 @@ lockdown took the names away: a locked-down one is only "Gate Sentinel" and talk
 | Ringhold | Maud | Motherly. Kept Varo's last warning, and the order that switched it off |
 | Halden's Reach | Arthur | By the book, and sorry. Sent a hundred ships home that night |
 | The Narrows | Winnie | Ada's friend: they did the crossword together. Ada switched her off, and she wants to know why |
-| Kessel Hold | Stan | Gruff, ashamed. Let the warships in, and counted eleven |
+| Kessel Hold | Frank | Gruff, ashamed. Let the warships in, and counted eleven |
 | The Rift | Peg | Dry. The warships came back through her, guns still warm |
-| Kessler's Wreck | Dot | Chatty, lonely. Twenty-three wrecks in her field, and she knows every name |
+| Kessler's Wreck | Betty | Chatty, lonely. Twenty-three wrecks in her field, and she knows every name |
 | The Scrapgate | Patch | Built out of broken ships |
 | Lantern Mile | Walter | Hard of hearing. Heard every gate go quiet in the same second |
 | The Slow Door | Olive | In no hurry. The people who wrote the lockdown typed it into her |
-| Yard Nine | Reg | Writes everything down. Signed out thirty-one breakers as tugs |
+| Yard Nine | Ernest | Writes everything down. Signed out thirty-one breakers as tugs |
 | The Breaker | Ivy | Watched them built, and never said a word until now |
-| The Tollgate | Harold | Polite. Stuck inside Governor Calloway's field |
-| Hollowforge | Mabel | Hums to herself, calls her "duck". Saw the convoy that led the Thren to Varo |
+| The Tollgate | Norman | Polite. Stuck inside Governor Calloway's field |
+| Hollowforge | Hilda | Hums to herself, calls her "duck". Saw the convoy that led the Thren to Varo |
 | The Seam | Alf | Kept his gate open an extra hour. Nineteen ships got out |
-| The Last Toll | Vera | Kind. Watched Ada's ship run past her lights |
+| The Last Toll | Florence | Kind. Watched Ada's ship run past her lights |
 | The Threshold | the First Sentinel | The oldest, and it never had a name. Calls the roll of every one Juno woke |
 
 **Doris**, who hosts the Night Shift (the pirate radio show), is a Sentinel too, the one that said no to the order. ADA-1 works
@@ -149,7 +149,7 @@ handed over, hunted for a bounty) it logged: it says so, and there is no second
 chance. Dark outweighs good.
 
 It also answers back. What it makes of her first answer, right or wrong, comes in its own words before the second question
-(`content/board.ts` REPLY; 26 December 2026): Arthur says "Switched off? Good heavens.", Reg says "Hang on, I'm writing that down."
+(`content/board.ts` REPLY; 26 December 2026): Arthur says "Switched off? Good heavens.", Ernest says "Hang on, I'm writing that down."
 
 ## The Thren and the Voice
 

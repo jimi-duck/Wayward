@@ -22,13 +22,13 @@ export const PERSONALITIES: Record<Personality, PersonalityDef> = {
 
 export const CAPTAINS: CaptainDef[] = [
   {
-    id: 'vance', name: 'Isla Vance', rank: 'Captain', ship: 'Reprimand', faction: 'custody', personality: 'duelist',
+    id: 'vance', name: 'Miles Vance', rank: 'Captain', ship: 'Reprimand', faction: 'custody', personality: 'duelist',
     face: { skin: '#c99a7a', hair: 'crop', hairColour: '#d8d2c4', eye: 'none', mark: 'none', jaw: 'square' },
     lines: {
       hail: '“Wayward? Captain Vance, of the Reprimand. I don’t shoot people in the back. So turn round and go home, or come and have it out.”',
       ambush: '“No speeches this time, Wayward.” The Reprimand comes out from behind a rock, guns lit.',
       bargain: '',
-      leave: 'Vance keeps her distance, writes down which way you went, and lets you go.',
+      leave: 'Vance keeps his distance, writes down which way you went, and lets you go.',
       back: {
         won: '“Last time cost you a ship, and here you are again. I respect that. A bit.”',
         scarred: '“You blew up my ship. I had to be fished out in a pod. Let’s finish it.”',

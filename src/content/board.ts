@@ -83,16 +83,16 @@ export const BOARD_CARDS: CardDef[] = [
   blank('halden', 'board_halden_2', 'Question 2 of 2',
     '“I had an order to lock this gate, signed at the bottom. All very proper. Do you know whose order it was?”',
     [['lc', 'Someone who signs as L. C.'], ['ada', 'Ada Aster']], 'lc'),
-  // Kessel Hold · Stan, gruff and ashamed: the lost ships, and Ada's own memory at the Narrows
+  // Kessel Hold · Frank, gruff and ashamed: the lost ships, and Ada's own memory at the Narrows
   blank('m_kessel', 'board_kessel_1', 'Question 1 of 2',
-    '“Stan, the miners called me. I turned ships away the night this gate shut. They told me there was another way home, and everyone got there safe. Did they?”',
+    '“Frank, the miners called me. I turned ships away the night this gate shut. They told me there was another way home, and everyone got there safe. Did they?”',
     [['routed', 'No. None of them made it home.'], ['lost', 'Yes. They all got home safe.']], 'routed', 'board_kessel_2'),
   blank('m_kessel', 'board_kessel_2', 'Question 2 of 2',
     '“Winnie at the Narrows was the first of us to go quiet. They told me she broke down. Somebody switched her off, didn’t they? Who was it?”',
     [['custody', 'Custody did it, from outside.'], ['ada', 'Ada Aster, her own Warden.']], 'ada'),
-  // Kessler's Wreck · Dot, who never stops talking: Ada's last call from her wreck
+  // Kessler's Wreck · Betty, who never stops talking: Ada's last call from her wreck
   blank('b_kessler', 'board_belt_1', 'Question 1 of 2',
-    '“I’m Dot, love. Ada used to park up next to me and talk for hours. Locked down like I was, I never heard a word. They told me folk out here asked for the gates to be shut. Did they?”',
+    '“I’m Betty, love. Ada used to park up next to me and talk for hours. Locked down like I was, I never heard a word. They told me folk out here asked for the gates to be shut. Did they?”',
     [['narrows', 'Yes. They asked for it.'], ['core', 'No. The order came from the core.']], 'core', 'board_belt_2'),
   blank('b_kessler', 'board_belt_2', 'Question 2 of 2',
     '“And they told me no Warden would ever lock up a Sentinel. They looked after us. But somebody did it, love. Who?”',
@@ -104,23 +104,23 @@ export const BOARD_CARDS: CardDef[] = [
   blank('d_lantern', 'board_deep_2', 'Question 2 of 2',
     '“Well, a ring’s got an inside. They said it was there to keep the Thren out of the core. What was it keeping out, then?”',
     [['thren', 'The Thren.'], ['people', 'Everyone who doesn’t live there.']], 'people'),
-  // Yard Nine · Reg, who writes everything down: the work orders, and Mirren's list
+  // Yard Nine · Ernest, who writes everything down: the work orders, and Mirren's list
   blank('y_nine', 'board_yards_1', 'Question 1 of 2',
-    '“Reg. I keep the book here. Everything in, everything out. They told me those big machines, the gate breakers, were for clearing wrecks. Were they?”',
+    '“Ernest. I keep the book here. Everything in, everything out. They told me those big machines, the gate breakers, were for clearing wrecks. Were they?”',
     [['gates', 'No. They were built to shut gates.'], ['wrecks', 'Yes. They cleared wrecks.']], 'gates', 'board_yards_2'),
   blank('y_nine', 'board_yards_2', 'Question 2 of 2',
     '“They told me nobody planned any of it. One bad night, everyone in a panic. So was there anybody in the room when it was decided?”',
     [['nobody', 'Nobody. It just happened.'], ['forty', 'Forty people. Mirren’s got their names.']], 'forty'),
-  // Hollowforge · Mabel, who sings: what the Thren follow, and what is left in the Voice
+  // Hollowforge · Hilda, who sings: what the Thren follow, and what is left in the Voice
   blank('h_forge', 'board_hollows_1', 'Question 1 of 2',
-    '“I’m Mabel, duck. Don’t mind the singing, it passes the time. They told me the Thren just eat whatever’s in front of them. So Varo was plain bad luck. Was it?”',
+    '“I’m Hilda, duck. Don’t mind the singing, it passes the time. They told me the Thren just eat whatever’s in front of them. So Varo was plain bad luck. Was it?”',
     [['hunger', 'Yes. They eat whatever they find.'], ['cyrite', 'No. They follow Cyrite. They were led.']], 'cyrite', 'board_hollows_2'),
   blank('h_forge', 'board_hollows_2', 'Question 2 of 2',
     '“That old factory next door made me, you know. They told me the Voice is long gone, and it’s only machines ticking over. Is there anybody still in there?”',
     [['echo', 'Yes. I’ve talked to one of them.'], ['nothing', 'No. Only machines.']], 'echo'),
-  // the Last Toll · Vera, who kept the light on: what the Wardens did that night, and who waits past the last gate
+  // the Last Toll · Florence, who kept the light on: what the Wardens did that night, and who waits past the last gate
   blank('l_toll', 'board_last_1', 'Question 1 of 2',
-    '“I’m Vera, sweetheart. Come in out of the cold. They told me the Wardens shut the gates to save us all from another Varo. Is that how it was?”',
+    '“I’m Florence, sweetheart. Come in out of the cold. They told me the Wardens shut the gates to save us all from another Varo. Is that how it was?”',
     [['keys', 'No. The government used their keys.'], ['saved', 'Yes. They saved us.']], 'keys', 'board_last_2'),
   blank('l_toll', 'board_last_2', 'Question 2 of 2',
     '“They told me there’s nothing past the last gate. Just the edge. But I hear things at night. Is there anyone out there?”',

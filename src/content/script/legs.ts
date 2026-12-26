@@ -136,8 +136,8 @@ const BELT_ROWS: Row[] = [
   notice('bk_wall', 'b_kessler', after('bk_box'), 'teal', 'New evidence', 'Ada’s last message', { wall: 'ada_died' }),
   radio('bk_after', 'b_kessler', after('bk_wall', 2), 'Dov Kessler', 'miners', '“Ada’s granddaughter! Well, I never. We cut up wrecks together for years, and she never once said she had family. I’ll paint her name on the gate.”'),
   // Aster's relay in Kessler's yard (spaceways plan, step 6): Dov points to it once the wreck has spoken
-  radio('bk_relay_say', 'b_kessler', flag('aster_reached'), 'Dov Kessler', 'miners', '“See that Sentinel by the gate? We call her Dot. Your grandmother used to park up next to her and chat for hours. Go and wake her, Juno. She’d like that.”', { until: 'relay_b_kessler' }),
-  { id: 'bk_relay', stop: 'b_kessler', on: relay(), wall: 'relay_b_kessler', do: { notice: { tone: 'teal', headline: 'Ada’s key works', reason: 'Dot’s gate is open' } }, main: true, urgent: true },
+  radio('bk_relay_say', 'b_kessler', flag('aster_reached'), 'Dov Kessler', 'miners', '“See that Sentinel by the gate? We call her Betty. Your grandmother used to park up next to her and chat for hours. Go and wake her, Juno. She’d like that.”', { until: 'relay_b_kessler' }),
+  { id: 'bk_relay', stop: 'b_kessler', on: relay(), wall: 'relay_b_kessler', do: { notice: { tone: 'teal', headline: 'Ada’s key works', reason: 'Betty’s gate is open' } }, main: true, urgent: true },
   objective('bk_gate', 'b_kessler', leave(), 'Jump to Kiln'),
 
   // 5 · Saltmarsh (breather): the first sighting, a river of motes; it turns toward a full tank

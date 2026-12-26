@@ -6,8 +6,8 @@
 
 /** What the people who used each gate called its Sentinel, by stop script (`first` is the first system's, which has no script). */
 export const SENTINEL_NAME: Readonly<Record<string, string>> = {
-  first: 'Maud', halden: 'Arthur', narrows: 'Winnie', m_kessel: 'Stan', rift: 'Peg', b_kessler: 'Dot', scrapgate: 'Patch', d_lantern: 'Walter',
-  slowdoor: 'Olive', y_nine: 'Reg', breaker: 'Ivy', tollgate: 'Harold', h_forge: 'Mabel', seam: 'Alf', l_toll: 'Vera',
+  first: 'Maud', halden: 'Arthur', narrows: 'Winnie', m_kessel: 'Frank', rift: 'Peg', b_kessler: 'Betty', scrapgate: 'Patch', d_lantern: 'Walter',
+  slowdoor: 'Olive', y_nine: 'Ernest', breaker: 'Ivy', tollgate: 'Norman', h_forge: 'Hilda', seam: 'Alf', l_toll: 'Florence',
 };
 
 /** A locked-down Sentinel has no name: this is all a ship sees of it. */
@@ -43,7 +43,7 @@ export const WORD: Readonly<Record<string, { trusted?: string; forced?: string }
     forced: '“Olive at the Slow Door: not a peep since you called. I’ve written that down. I write everything down.”',
   },
   h_forge: {
-    trusted: '“Harold at the Tollgate says you stood up to the Governor. He’s never done that in his life. Come in, duck.”',
+    trusted: '“Norman at the Tollgate says you stood up to the Governor. He’s never done that in his life. Come in, duck.”',
     forced: '“They’ve all gone quiet behind you, duck. I don’t like it. I don’t like it one bit.”',
   },
   l_toll: {
@@ -60,22 +60,22 @@ export const WORD: Readonly<Record<string, { trusted?: string; forced?: string }
 export const VERDICT: Record<string, string> = {
   halden: '“Then I’ve been had. A hundred ships in my queue that night, and I sent every one of them home. ‘For their own safety.’ I’m so sorry. The gate’s open.”',
   m_kessel: '“So none of them got home. And I let Custody’s warships in after. Eleven, I counted. I watched them burn the rigs, and I wrote down ‘order restored’. Get going. Gate’s open.”',
-  rift: '“Stan says you’re all right, and Stan doesn’t like anybody. Those warships came back through me after Kessel, guns still warm. ‘That’s allowed,’ they said. It wasn’t. Go on, you’re through.”',
+  rift: '“Frank says you’re all right, and Frank doesn’t like anybody. Those warships came back through me after Kessel, guns still warm. ‘That’s allowed,’ they said. It wasn’t. Go on, you’re through.”',
   b_kessler: '“So that’s what she was telling me, all those nights. Sorry. Well. Twenty-three ships ran past me, the night the gates shut. They’re out there in my field. I know every name.”',
-  scrapgate: '“Dot vouched for you. They built me out of broken ships, did you know that? Bits of everyone who tried to leave. So go on. Leave. Do it for them.”',
+  scrapgate: '“Betty vouched for you. They built me out of broken ships, did you know that? Bits of everyone who tried to leave. So go on. Leave. Do it for them.”',
   d_lantern: '“A fence! I knew it. The order hit every gate in the same second. I heard them all go quiet, the whole way round. My friends. Then me. Go on through.”',
   slowdoor: '“No rush. Walter’s told me all about you. The people who wrote the lockdown sat right here, typing it into me. I thought they’d come to fix the lights.”',
   y_nine: '“Forty people. Right. I signed thirty-one breakers out of here, and wrote ‘tug’ next to every one. Thirty-one lies, in my own handwriting. I’ll be correcting the book. You’re through.”',
-  breaker: '“Reg says you’re in the book. I watched them build the breakers, right outside my window. Machines for shutting gates like me. I never said a word. I’m saying one now: go.”',
+  breaker: '“Ernest says you’re in the book. I watched them build the breakers, right outside my window. Machines for shutting gates like me. I never said a word. I’m saying one now: go.”',
   h_forge: '“That night a government convoy loaded up with Cyrite here, bound for Varo. The Thren woke up and followed it. I wrote it all down. Somebody rubbed it out.”',
-  seam: '“Mabel says you’re the one. I kept my gate open an extra hour that night, after they told me to shut it. Nineteen ships got out. Then they found me. Go on.”',
+  seam: '“Hilda says you’re the one. I kept my gate open an extra hour that night, after they told me to shut it. Nineteen ships got out. Then they found me. Go on.”',
   l_toll: '“I knew they were out there. I saw Ada’s ship run past my lights that night, and I wrote her down as lost. And here she is. Go and get them, Juno.”',
 };
 
 /** Two that never hear her out, so their stops' scripts say it: the Narrows' (Ada's own post) and the Tollgate's, awake inside Calloway's field. */
 export const MEMORY: Record<string, string> = {
   narrows: '“You’re not Ada. That’s her ship, though. She called me Winnie. Last thing I ever asked her was why, and she wouldn’t say. Hang on. She’s left a note in here.”',
-  tollgate: '“Harold. How do you do. The order that shut me down is signed by a Lucan Calloway. His daughter’s parked right there, and she’s never once asked to read it.”',
+  tollgate: '“Norman. How do you do. The order that shut me down is signed by a Lucan Calloway. His daughter’s parked right there, and she’s never once asked to read it.”',
 };
 
 /**

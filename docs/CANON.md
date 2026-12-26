@@ -57,8 +57,8 @@ met, is in [COPY.md](COPY.md) "Tone".
 - A woken Sentinel first believes the protocol's story (Varo, a lawful
   lockdown) and must be convinced (the hub questions).
 - **Each has a name** (owner, 26 December 2026), given by the people who used its
-  gate and taken away by the lockdown: Maud, Arthur, Winnie, Stan, Peg, Dot,
-  Patch, Walter, Olive, Reg, Ivy, Harold, Mabel, Alf, Vera. The First Sentinel
+  gate and taken away by the lockdown: Maud, Arthur, Winnie, Frank, Peg, Betty,
+  Patch, Walter, Olive, Ernest, Ivy, Norman, Hilda, Alf, Florence. The First Sentinel
   never had one. Who is where, and what each remembers: [SENTINELS.md](SENTINELS.md).
 - **Winnie** at the Narrows was Ada's friend, and Ada switched her off by hand.
 

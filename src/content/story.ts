@@ -487,7 +487,7 @@ export const STORY_CARDS: CardDef[] = [
     // Ada's first note, in the archive's written-message style (the card's own layout, as story_wake)
     id: 'warden_note_1', herald: { headline: 'Ada’s memory', reason: 'kept safe by Winnie' }, kind: 'warning', caller: 'unknown', glass: 'cyan', status: 'Read only', quote: true, notitle: true,
     from: 'Ada Aster · found by ADA-1', title: 'Ada’s memory 1 of 8',
-    letter: { head: [['To', 'Whoever wakes her up'], ['From', 'Ada Aster, Warden at the Narrows'], ['Kept by', 'Winnie, the Narrows Sentinel']], sign: '— A.' },
+    letter: { head: [['From', 'A note from Ada Aster, Warden at the Narrows'], ['Kept by', 'kept safe by Winnie, the Narrows Sentinel']], sign: '— A.' },
     text: 'I was the Warden here. The Sentinel’s called Winnie. We did the crossword together, every night shift. There’s one we never finished.\nThe night they shut the gates, I put the new rules in with my own key. Then I switched her off. She asked me why, and I couldn’t look at her.\nI thought it would bring peace. I’d buried too many friends in the wars between the systems.\nThey said the Sentinel at Varo went wrong. It didn’t, and I found out too late.\nI’ve left my story with eight of the Sentinels on this road. Wake them up, and they’ll pass it on.\nFind the Drift next: the families nobody would let land. They know who we turned away.',
     cargo: 'The Wayward · a note a Sentinel kept',
     choices: [
@@ -619,7 +619,7 @@ export const STORY_CARDS: CardDef[] = [
     cargo: 'The Quiet Ferry · forty passengers',
     choices: [
       { id: 'expose', label: 'Tell everyone', tone: 'fight', hint: 'The passengers chuck him off. Calloway loses a day.', win: { text: 'The spy’s off the ferry · Calloway loses a day', flag: ['agent_exposed', 'clue_agent'], hunt: 1 } },
-      { id: 'shield', label: 'Let him be', tone: 'help', hint: 'He reports home. Ossie keeps his licence.', win: { text: 'The spy stays on board · the ferry carries on', flag: 'agent_shielded' } },
+      { id: 'shield', label: 'Let him be', tone: 'help', hint: 'He reports home. Ossie keeps her licence.', win: { text: 'The spy stays on board · the ferry carries on', flag: 'agent_shielded' } },
       { id: 'use', label: 'Feed him a story', tone: 'bluff', hint: 'A gamble. Either they chase the wrong ship, or they find you.', odds: { base: 0.5 }, win: { text: 'The spy takes your made-up story home', flag: ['agent_used', 'clue_agent'], hunt: 2 }, lose: { text: 'He sees right through it', flag: 'agent_exposed', heat: 0.1 } },
     ],
   }),

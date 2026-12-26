@@ -19,7 +19,8 @@ function note(n: number, w: { gist: string; from: string; title: string; kept: s
   return story({
     id: `warden_note_${n}`, gist: w.gist, herald: memoryHerald(w.kept), kind: 'warning', caller: 'unknown', glass: 'cyan', status: 'Read only', quote: true, notitle: true,
     from: w.from, title: w.title,
-    letter: { head: [['To', 'Whoever wakes her up'], ['From', 'A. Aster'], ['Kept by', w.kept]], sign: '— A.' },
+    // one quiet line and no labels (styles/neon.css), so each part says what it is
+    letter: { head: [['From', 'A note from Ada Aster'], ['Kept by', `kept safe by ${w.kept}`]], sign: '— A.' },
     text: lines.join('\n'),
     cargo: 'The Wayward · a note a Sentinel kept',
     choices: [{ id: 'close', label: 'Close the note', tone: 'help', hint: '', win: { text: w.close, flag: `warden_note_${n}` } }],
@@ -37,7 +38,7 @@ export const NOTE_CARDS: CardDef[] = [
     // the Scrapgate: not a note but Ada's own voice on the relay, with its transcript
     id: 'warden_note_3', gist: 'Ada’s voice, saved by a Sentinel', herald: memoryHerald('Patch, the Scrapgate Sentinel'), kind: 'warning', caller: 'unknown', glass: 'cyan', status: 'Recording', quote: true, notitle: true,
     from: 'Found by ADA-1 · Ada’s memory 3 of 8', title: 'Ada’s voice',
-    letter: { head: [['From', 'Ada Aster, recorded'], ['Kept by', 'Patch, the Scrapgate Sentinel']], sign: '— Ada' },
+    letter: { head: [['From', 'A recording of Ada Aster'], ['Kept by', 'kept safe by Patch, the Scrapgate Sentinel']], sign: '— Ada' },
     text: [
       '“Is this on? Right. This is Ada. I was on duty the night it happened. Every Warden had to hand in their key, and they had to hand it in to me.”',
       '“Ilse gave me hers and said, ‘Don’t lose it.’ I didn’t lose it. I didn’t hand it in, either.”',
@@ -62,11 +63,11 @@ export const NOTE_CARDS: CardDef[] = [
     'Two days of classes, in a nice room with good coffee. Nobody asked what it was for. Nor did I.',
     'And I was in the room when they signed it. That’s the next one. I’ve left it at the Tollgate. It took me a while to write.',
   ]),
-  note(6, { gist: 'Ada’s sixth note · the room', from: 'Found by ADA-1 · Ada’s memory 6 of 8', title: 'Ada’s memory 6 of 8', kept: 'Harold, the Tollgate Sentinel', close: 'Ada’s memory 6 of 8 · saved in the file' }, [
+  note(6, { gist: 'Ada’s sixth note · the room', from: 'Found by ADA-1 · Ada’s memory 6 of 8', title: 'Ada’s memory 6 of 8', kept: 'Norman, the Tollgate Sentinel', close: 'Ada’s memory 6 of 8 · saved in the file' }, [
     'Forty of us were in the room. Halvard Brook and I were the only two Wardens. The wars between the systems had only just finished. We’d all buried somebody.',
     'Lucan Calloway wanted one government, one fleet and no more wars. The lockdown would last five years, he said. Then he signed it. L. C.',
     'Three people made sure those five years never ended: the boss of Kellern, the head of Custody and the chief at the Survey Office.',
-    'I said yes because I wanted the funerals to stop. They didn’t stop. They just happened where nobody could see.',
+    'I said yes because I wanted the funerals to stop. They didn’t. They just happened out of sight.',
     'I’ve been saying sorry to the Sentinels ever since.',
     'Next is Hollowforge, the old factory where the Sentinels were made. Something in there’s still awake. Go and talk to it.',
   ]),
