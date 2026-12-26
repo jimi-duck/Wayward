@@ -18,6 +18,13 @@ const ICON_ALIAS: Record<string, string> = {
   tab_guns: 'tab_weapons', tab_drive: 'tab_engines', tab_rig: 'tab_utility',
   // the rework's new mods borrow the nearest glyph until they have their own
   gn_ditch: 'alert', hl_blowout: 'md_plate', hl_salvage: 'md_shop', rg_scrambler: 'md_jammer', rg_decoy: 'md_projector',
+  // each way a Mark's level is taken wears the old card it stands for
+  wy_guns_hard: 'ph_emitters', wy_guns_fast: 'ph_capacitors', wy_guns_far: 'ph_lenses',
+  wy_ord_blast: 'tp_yield', wy_ord_rack: 'tp_magazine', wy_ord_seek: 'tp_tracking',
+  wy_drv_thrust: 'mo_impulse', wy_drv_turn: 'mo_thrusters', wy_drv_roll: 'mo_jets',
+  wy_def_deep: 'df_shield', wy_def_quick: 'df_regen',
+  wy_hull_plate: 'df_armour', wy_hull_bulk: 'df_bulkheads', wy_hull_ram: 'cl_ram',
+  wy_rig_reach: 'ut_tractor', wy_rig_rich: 'ut_matrix', wy_rig_drill: 'ut_prospector',
 };
 
 /** A module's own glyph (public/icons/node, cut by tools/cut-bay-icons.py): a mask, so it takes the colour around it. */

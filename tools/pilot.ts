@@ -13,7 +13,7 @@ import { paintAt } from '../src/sim/postjump';
 import type { Tone } from '../src/sim/comms';
 import type { RunStats } from '../src/sim/run';
 import type { GameEvent } from '../src/sim/events';
-import { blockOf, budgets, cost, reachable } from '../src/sim/bay';
+import { blockOf, budgets, cost, reachable, wayFor } from '../src/sim/bay';
 import { live } from '../src/sim/encounters';
 import { ARCADE_PRICE, FITTING } from '../src/content/web';
 import { MODULE_BY_ID } from '../src/content/modules';
@@ -214,6 +214,8 @@ function shop(w: World, s: Strategy, rngPick: () => number, modules: readonly st
       const why = blockOf(best.id, ctx);
       pick = why === null ? best.id : null;
     }
+    // a Mark's level is taken one of its ways: the pilot spreads them (sim/bay.ts wayFor)
+    if (pick && pick.startsWith('mk_')) pick = wayFor(pick, ctx) ?? pick;
     // away from a port, keep back the Krail the next wanted yard module will cost, as a player saving for the yard would
     if (pick && !MODULE_BY_ID[pick] && !w.docked && w.purse - price(w, pick) < saveFor(w, modules)) break;
     if (!pick || w.install(pick)) break;

@@ -3,6 +3,7 @@ import { UPGRADES } from '../src/content/upgrades';
 import { NODE, STORY_PRICE, WEB } from '../src/content/web';
 import { blockOf, budgets, built, cost, endless, install, limitOf, maxLevel, stockLevels, type BayCtx } from '../src/sim/bay';
 import { computeStats, gains, overhaul } from '../src/sim/build';
+import { bump, waysOf } from '../src/content/parts';
 import { depthOf, DEPTH, bountyAt, newJourney, sortieDef, threatAt } from '../src/sim/journey';
 import { bounty } from '../src/sim/mission';
 import { threatened, NO_MODS } from '../src/sim/director';
@@ -80,10 +81,17 @@ describe('endless ladders', () => {
   });
 
   it('stop where a further Mark would change nothing: the plates have a physical limit', () => {
-    let l = { ...stockLevels(), mk_hull: 5 };
-    while (gains(l, 'mk_hull') && l.mk_hull < 60) l = { ...l, mk_hull: l.mk_hull + 1 };
+    // every way the hull's levels can go, taken while it still changes the ship, until none does
+    let l: Record<string, number> = { ...stockLevels(), mk_hull: 5 };
+    for (let k = 0; k < 60; k++) {
+      const way = waysOf('hull').find((y) => gains(l, y.id));
+      if (way) l = bump(l, way.id);
+      else if (gains(l, 'mk_hull')) l = bump(l, 'mk_hull');
+      else break;
+    }
     expect(l.mk_hull).toBeLessThan(60);
     expect(blockOf('mk_hull', story({ levels: l }))).toBe('full');
+    for (const y of waysOf('hull')) expect(blockOf(y.id, story({ levels: l }))).toBe('full');
   });
 
   it('keep the Reactor open however many are fitted, each giving more rating than it draws', () => {

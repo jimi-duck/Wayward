@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { UPGRADES, UPGRADE } from '../src/content/upgrades';
 import { MODULES } from '../src/content/modules';
+import { isWay, markOfWay } from '../src/content/parts';
 import { ARCADE_PRICE, FITTING, FITTINGS, NODE, RATINGS, STOCK_DRAW, TAB_ORDER, TABS, WEB } from '../src/content/web';
 import { blockOf, budgets, cheapest, cost, install, maxLevel, PICKS, quickPicks, reachable, roleOf, stockLevels, type BayCtx } from '../src/sim/bay';
 import { lifters } from '../src/sim/tradeoff';
@@ -316,9 +317,9 @@ describe('the Arcade’s three picks', () => {
   });
 
   it('turns the explorer to a new branch: a part of the ship with nothing fitted', () => {
-    // opening 1: the defence card explores, so with a shield fitted it turns to the hull
+    // opening 1: the defence card explores, so with a shield fitted it turns to the hull (dealt as one of its ways)
     const card = quickPicks(ctx({ deal: 1, levels: { ...stockLevels(), mk_defence: 1 } }))[1]!;
-    expect(UPGRADE[card.id]?.branch).toBe('close');
+    expect(UPGRADE[isWay(card.id) ? markOfWay(card.id) : card.id]?.branch).toBe('close');
   });
 
   it('is kept by the world: the bay deals afresh once it has shut', () => {

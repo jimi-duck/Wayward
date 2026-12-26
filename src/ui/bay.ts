@@ -1,6 +1,6 @@
 import { LOG } from '../content/papers';
 import { FEEL } from '../sim/budgets';
-import { FOLLOW_AT, MOD_SLOT, PART_SYSTEM, markId, type PartSystem } from '../content/parts';
+import { FOLLOW_AT, MOD_SLOT, PART_SYSTEM, WAY, bump, freeLevels, isWay, markId, markOfWay, waysOf, type PartSystem } from '../content/parts';
 import { UPGRADE } from '../content/upgrades';
 import { NODE, STOCK, TAB_ORDER, TABS, WEB, type Budget, type Tab, type WebNode } from '../content/web';
 import { blockOf, budgets, cost, limitOf, maxLevel, nodeName, nodeText, quickPicks, roleOf, type Block, type PickRole } from '../sim/bay';
@@ -35,6 +35,11 @@ import { num, t } from '../i18n';
 //               what it grows into at level 5, what the ship becomes. Taking one
 //               asks once more (it closes the others for the journey), then
 //               the others close in front of you. A Mark shows the road ahead.
+//
+//   a way     · every level of a Mark is taken one of two or three ways
+//               (content/parts.ts WAYS: "Harder hits", "Faster fire"): the
+//               Mark opens them as cards, like a fork, but nothing closes.
+//               The Arcade deals a way on its card instead.
 //
 // The player sees levels, never Mk or numerals, and no rows of figures on a
 // card: a part's two lines say what it gives and takes (owner, 26 December
@@ -97,6 +102,24 @@ const textOf = (id: string, lv: number) => t(nodeText(id, lv));
 
 /** The price of the next level, in Cyrite. */
 const priceOf = (w: World, id: string): number => cost(id, (w.levels[id] ?? 0) + 1, !w.bk, w.levels);
+/** A part's place in the web: a way stands where its Mark does. */
+const nodeOf = (id: string): WebNode | undefined => NODE[id] ?? (isWay(id) ? NODE[markOfWay(id)] : undefined);
+/** A Mark's ways as cards, each standing where the Mark does. */
+const wayNodes = (sys: PartSystem): WebNode[] => waysOf(sys).map((y) => ({ ...NODE[markId(sys)]!, id: y.id }));
+/** "harder hits, faster fire or longer reach": a Mark's ways in a line. */
+const wayList = (sys: PartSystem): string => {
+  const names = waysOf(sys).map((y) => t(y.name).toLowerCase());
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} ${t('or')} ${names[names.length - 1]}` : names.join('');
+};
+/** What a Mark's card says before its way is chosen. */
+const howText = (sys: PartSystem): string => t('Choose how: {ways}.', { ways: wayList(sys) });
+/** The ways a Mark's levels went, in a line ("Harder hits ×2 · Faster fire"), or null before any. */
+function takenWays(w: World, sys: PartSystem): string | null {
+  const parts = waysOf(sys).filter((y) => (w.levels[y.id] ?? 0) > 0).map((y) => `${t(y.name)}${(w.levels[y.id] ?? 0) > 1 ? ` ×${w.levels[y.id]}` : ''}`);
+  const free = freeLevels(w.levels, sys);
+  if (free) parts.push(`${t('All-round')}${free > 1 ? ` ×${free}` : ''}`);
+  return parts.length ? parts.join(' · ') : null;
+}
 
 /** Does this node's ladder go on for ever here (the Story's stat upgrades and balance parts)? Its level reads "Level 7", with no top. */
 const endlessIn = (w: World, id: string): boolean => limitOf(id, !w.bk) === Infinity;
@@ -237,8 +260,8 @@ export class BayPanel {
   /** The choice the ship link was last drawn for. */
   private linked = '';
   private linkTry = 0;
-  /** The fork open as cards (the Story): a system's slot, its mods side by side (sim/choices.ts). */
-  private fork: { sys: PartSystem; slot: Slot } | null = null;
+  /** The fork open as cards (the Story): a system's slot, its mods side by side (sim/choices.ts); or `way`, the ways its Mark's next level can go. */
+  private fork: { sys: PartSystem; slot: Slot | 'way' } | null = null;
   /** A choice pressed once: the next press takes it. Forgotten after a few seconds or on a move. */
   private armed: string | null = null;
   private armT = 0;
@@ -278,19 +301,20 @@ export class BayPanel {
   private cards(): WebNode[] {
     const w = this.world;
     if (!w) return [];
+    if (this.fork?.slot === 'way') return wayNodes(this.fork.sys);
     if (this.fork) return fork(this.fork.sys, this.fork.slot, w.levels, isArcade(w)).mods.map((id) => NODE[id]).filter((n): n is WebNode => !!n);
     return quickPicks(w.bayCtx());
   }
 
-  /** Lay a fork's mods out side by side, the one asked about (or the first that can be taken) selected. */
-  private openFork(sys: PartSystem, slot: Slot, id?: string): void {
+  /** Lay a fork's mods (or a Mark's ways) out side by side, the one asked about (or the first that can be taken) selected. */
+  private openFork(sys: PartSystem, slot: Slot | 'way', id?: string): void {
     const w = this.world;
     if (!w || isArcade(w)) return;
     this.view = sys;
     this.fork = { sys, slot };
     this.disarm();
     const nodes = this.cards(), ctx = w.bayCtx();
-    const at = id ? nodes.findIndex((n) => n.id === id) : nodes.findIndex((n) => (w.levels[n.id] ?? 0) > 0 || blockOf(n.id, ctx) === null);
+    const at = id ? nodes.findIndex((n) => n.id === id) : nodes.findIndex((n) => (slot !== 'way' && (w.levels[n.id] ?? 0) > 0) || blockOf(n.id, ctx) === null);
     this.pick = Math.max(0, at);
     this.render();
   }
@@ -392,7 +416,8 @@ export class BayPanel {
     this.disarm();
     this.view = view;
     this.pick = 0;
-    if (from && w && view === from.sys) {
+    if (from && w && view === from.sys && from.slot === 'way') { this.sel = markId(from.sys); return this.render(); }
+    if (from && w && view === from.sys && from.slot !== 'way') {
       const f = fork(from.sys, from.slot, w.levels, isArcade(w));
       this.sel = f.chosen ?? f.mods[0] ?? this.first(view);
       return this.render();
@@ -442,11 +467,20 @@ export class BayPanel {
     if (this.sel) this.install(this.sel);
   }
 
+  /** A Mark in the Story is fitted one of its ways: its button lays them out. True when it did. */
+  private ways(id: string): boolean {
+    const w = this.world, sys = PART_SYSTEM[id];
+    if (!w || isArcade(w) || !sys || !isMark(id)) return false;
+    this.openFork(sys, 'way');
+    return true;
+  }
+
   private fitPick(i: number): void {
     const p = this.cards()[i], w = this.world;
     if (!p || !w) return;
     // a suggested mod is one of a choice: its card opens the choice, so the others are seen before one closes them
     if (!this.fork && asks(w, p.id)) { const f = forkOf(p.id, w.levels, false)!; return this.openFork(f.sys, f.slot, p.id); }
+    if (!this.fork && this.ways(p.id)) return;
     if (this.fork && i !== this.pick) { this.pick = i; this.disarm(); }
     this.install(p.id);
   }
@@ -454,6 +488,7 @@ export class BayPanel {
   private install(id: string): void {
     const w = this.world;
     if (!w || this.closing) return;
+    if (this.ways(id)) return;
     // a choice asks once more: taking it closes the others for the journey
     if (asks(w, id) && blockOf(id, w.bayCtx()) === null && this.armed !== id) return this.arm(id);
     this.disarm();
@@ -558,7 +593,7 @@ export class BayPanel {
   private installFx(id: string, from: number, to: number): void {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     this.countKrail(from, to, 520);
-    const bay = $('bay'), ring = this.rings.get(NODE[id]!.tab);
+    const bay = $('bay'), ring = this.rings.get(nodeOf(id)!.tab);
     bay.classList.remove('warm');
     void bay.offsetWidth;
     bay.classList.add('warm');
@@ -659,7 +694,7 @@ export class BayPanel {
     $('bay').classList.toggle('fork', !!this.fork);
     $('bay').classList.toggle('arcade', isArcade(w));
     this.tabs(w);
-    if (this.fork) { uncoach(); this.forkView(w); }
+    if (this.fork) { uncoach(); if (this.fork.slot === 'way') this.wayView(w); else this.forkView(w); }
     else if (this.view === 'picks') this.suggested(w);
     else { uncoach(); this.web(w, this.view); this.inspector(w); }
     // after layout: the line from the chosen card to its part of the ship
@@ -792,7 +827,7 @@ export class BayPanel {
         ? h('span', 'pc-stake closes', '', h('b', '', t('Closes')), h('span', '', ` ${others.map(nameOf).join(' · ')}`))
         : h('span', 'pc-stake choose', '', h('i', '', STEP_GLYPH.choose), h('span', '', ` ${t('One of {n} · the others close', { n: others.length + 1 })}`))];
     }
-    const a = ahead(w, id);
+    const a = ahead(w, isWay(id) ? markOfWay(id) : id);
     return a?.now ? [h('span', `pc-stake ${a.kind}`, '', h('i', '', STEP_GLYPH[a.kind]), h('span', '', ` ${a.text}`))] : [];
   }
 
@@ -802,7 +837,9 @@ export class BayPanel {
     this.pick = Math.min(this.pick, Math.max(0, picks.length - 1));
     const ctx = w.bayCtx();
     const cards = picks.map((n, i) => {
-      const lv = w.levels[n.id] ?? 0, max = maxLevel(n.id), why = blockOf(n.id, ctx);
+      // a way (the Arcade's card for a Mark) reads as its Mark's level; a Mark in the Story asks how
+      const way = WAY[n.id], mk = way ? markOfWay(n.id) : n.id, how = !way && isMark(n.id) && !isArcade(w);
+      const lv = w.levels[mk] ?? 0, max = maxLevel(mk), why = blockOf(n.id, ctx);
       const why1 = w.advise(n.id), first = n.id === start;
       const card = h('div', `pick-card${why ? ' short' : ' ready'}${first ? ' start' : ''}${i === this.pick ? ' sel' : ''}`);
       const go = h('button', 'pc-go', '') as HTMLButtonElement;
@@ -811,7 +848,7 @@ export class BayPanel {
       // a mod that is one of a choice: its card opens the choice, so the others are seen before one closes them
       const choice = asks(w, n.id), others = closes(n.id, w.levels, isArcade(w));
       // the Arcade's cards say Fit and nothing else: the price gates when the bay opens, it is not part of the choice
-      go.append(document.createTextNode(choice && (!why || why === 'krail') ? t('Compare all {n}', { n: others.length + 1 }) : isArcade(w) && (!why || why === 'krail') ? t('Fit') : fitWord(w, n.id, why)));
+      go.append(document.createTextNode(choice && (!why || why === 'krail') ? t('Compare all {n}', { n: others.length + 1 }) : isArcade(w) && (!why || why === 'krail') ? t('Fit') : how && !why ? `${t('Choose how')} · ${num(priceOf(w, n.id))} ${t('Cyrite')}` : fitWord(w, n.id, why)));
       if (choice) go.disabled = false;
       go.addEventListener('click', (e) => { e.stopPropagation(); this.pick = i; this.fitPick(i); });
       card.addEventListener('click', () => this.choose(i));
@@ -819,8 +856,8 @@ export class BayPanel {
         artImg('spec', n.id, 'pc-pic') ?? this.shot(n.tab),
         h('span', 'pc-top', '', h('span', 'pc-oct', '', nodeIcon(n.id)), h('span', 'pc-tab', t(isArcade(w) ? ROLE_NAME[roleOf(n.id)] : TABS[n.tab].name)), ...(first ? [startTag()] : why1 ? [recTag(why1)] : []), h('kbd', 'only-desktop', String(i + 1))),
         h('span', 'pc-name', nameOf(n.id)),
-        max > 1 ? h('span', 'pc-lvl', '', pips(lv, max, true), h('small', '', isMark(n.id) || endlessIn(w, n.id) ? t('Level {n}', { n: lv + 1 }) : t('Level {n} of {m}', { n: lv + 1, m: max }))) : h('span', 'pc-new', t(lv ? 'Fitted' : 'New')),
-        h('span', 'pc-text', textOf(n.id, Math.min(max, lv + 1))),
+        max > 1 ? h('span', 'pc-lvl', '', pips(lv, max, true), h('small', '', way ? `${nameOf(mk)} · ${lvl(lv + 1)}` : isMark(n.id) || endlessIn(w, n.id) ? t('Level {n}', { n: lv + 1 }) : t('Level {n} of {m}', { n: lv + 1, m: max }))) : h('span', 'pc-new', t(lv ? 'Fitted' : 'New')),
+        h('span', 'pc-text', how ? howText(PART_SYSTEM[n.id]!) : textOf(n.id, Math.min(max, lv + 1))),
         ...this.stakes(w, n.id, others),
         ...this.overWarn(w, n.id, why),
         go,
@@ -851,7 +888,7 @@ export class BayPanel {
    * the name it gives the ship. Choose asks once more; once one is taken the others close and the tab returns.
    */
   private forkView(w: World): void {
-    const { sys, slot } = this.fork!, f = fork(sys, slot, w.levels, false), ctx = w.bayCtx(), recs = this.advice(w);
+    const sys = this.fork!.sys, slot = this.fork!.slot as Slot, f = fork(sys, slot, w.levels, false), ctx = w.bayCtx(), recs = this.advice(w);
     const nodes = this.cards();
     this.pick = Math.min(this.pick, Math.max(0, nodes.length - 1));
     const back = h('button', 'bw-back', '', h('span', 'bw-ar', '‹'), h('span', '', t(TABS[sys].name))) as HTMLButtonElement;
@@ -878,6 +915,48 @@ export class BayPanel {
         ...(grow ? [h('span', 'pc-stake grow', '', h('i', '', STEP_GLYPH.grow), h('span', '', ` ${Lvl(FOLLOW_AT)}: ${t(grow)}`))] : []),
         ...(turns ? [h('span', 'pc-becomes', '', h('small', '', t('Ship becomes')), h('b', '', turns))] : []),
         ...(mine || shut ? [] : this.overWarn(w, id, why)),
+        go,
+      );
+      return card;
+    });
+    const row = h('div', 'pick-row', '', ...cards);
+    row.style.setProperty('--n', String(cards.length));
+    $('bay-web').replaceChildren(row);
+    $('bay-insp').replaceChildren();
+  }
+
+  /**
+   * A Mark's ways as cards (the Story): the next level, taken one of two or three ways. Each says what it does and how
+   * often it has been taken; nothing closes, so one tap fits it. Then the tab returns, the Mark selected.
+   */
+  private wayView(w: World): void {
+    const sys = this.fork!.sys, mk = markId(sys), lv = w.levels[mk] ?? 0, ctx = w.bayCtx();
+    const nodes = this.cards();
+    this.pick = Math.min(this.pick, Math.max(0, nodes.length - 1));
+    const back = h('button', 'bw-back', '', h('span', 'bw-ar', '‹'), h('span', '', t(TABS[sys].name))) as HTMLButtonElement;
+    back.type = 'button';
+    back.setAttribute('aria-label', t('Back to {tab}', { tab: t(TABS[sys].name) }));
+    back.addEventListener('click', (e) => { e.stopPropagation(); this.go(sys); });
+    // what rides on this level (a choice it opens, a pairing, a growth), else the ask itself
+    const a = ahead(w, mk), sub = a?.now ? a.text : t('Choose how to take it');
+    $('bay-tab-h').replaceChildren(back, paint(TAB_ICON[sys]), h('span', 'bw-n', `${nameOf(mk)} · ${lvl(lv + 1)}`), h('span', `bw-s lit${a?.now ? ` ${a.kind}` : ''}`, sub));
+    const cards = nodes.map((n, i) => {
+      const id = n.id, y = WAY[id]!, why = blockOf(id, ctx), had = w.levels[id] ?? 0;
+      const card = h('div', `pick-card fork-card way-card${why === 'full' ? ' closed' : why ? ' short' : ' ready'}${i === this.pick ? ' sel' : ''}`);
+      const go = h('button', 'pc-go', '') as HTMLButtonElement;
+      go.type = 'button';
+      go.disabled = !!why;
+      go.textContent = why === 'full' ? t('As far as it goes') : fitWord(w, id, why);
+      go.addEventListener('click', (e) => { e.stopPropagation(); this.fitPick(i); });
+      card.addEventListener('click', () => this.choose(i));
+      card.append(
+        // the way's own glyph where a mod has its picture: the three cards would otherwise show the same part of the ship
+        h('span', 'pc-glyph', '', nodeIcon(id)),
+        h('span', 'pc-top', '', h('span', 'pc-oct', '', nodeIcon(id)), h('span', 'pc-tab', t('{n} of {m}', { n: i + 1, m: nodes.length })), h('kbd', 'only-desktop', String(i + 1))),
+        h('span', 'pc-name', t(y.name)),
+        h('span', 'pc-text', t(y.text)),
+        h('span', `pc-had${had ? ' on' : ''}`, had ? (had > 1 ? t('Taken {n} times', { n: had }) : t('Taken once')) : t('Not taken yet')),
+        ...(why === 'full' ? [] : this.overWarn(w, id, why)),
         go,
       );
       return card;
@@ -1068,8 +1147,12 @@ export class BayPanel {
     // a specialisation or salvaged tech has a picture, above the name (desktop; a phone's inspector keeps to the words)
     const pic = artImg('spec', id, 'bi-pic');
     const out: HTMLElement[] = [...(pic ? [pic] : []), head, ...(mark ? [road(w, id)] : []), ...(adv ? [h('p', 'bi-rec', '', h('b', '', `◆ ${t('Recommended')}`))] : [])];
-    // what it does, in words: what this level adds, or what a mod gives and takes (the figures wait behind Details)
-    out.push(h('p', 'bi-effect', textOf(id, mod ? 1 : next)));
+    // what it does, in words: what this level adds, or what a mod gives and takes (the figures wait behind Details);
+    // a Mark in the Story asks how its next level goes, and says how the levels so far went
+    const how = mark && !arcade;
+    const went = how ? takenWays(w, PART_SYSTEM[id]!) : null;
+    if (went) out.push(h('p', 'bi-ways', '', h('b', '', t('Your levels')), h('span', '', went)));
+    out.push(h('p', 'bi-effect', how ? howText(PART_SYSTEM[id]!) : textOf(id, mod ? 1 : next)));
     // a Mark: what the next one leads to (a choice, a pairing, a mod that grows)
     const road1 = mark && more ? ahead(w, id) : null;
     if (road1) out.push(h('p', `bi-next ${road1.kind}${road1.now ? ' now' : ''}`, '', h('i', '', STEP_GLYPH[road1.kind]), h('span', '', road1.text)));
@@ -1097,7 +1180,7 @@ export class BayPanel {
     if (this.more) {
       const note = UPGRADE[id]?.note;
       // the figures, for whoever wants them: what the next level changes, from and to
-      const figs = more ? upgradeFigures(w.levels, id, !w.bk).filter((f) => !f.minor) : [];
+      const figs = more && !how ? upgradeFigures(w.levels, id, !w.bk).filter((f) => !f.minor) : [];
       const line = (f: Fig) => h('p', `bi-fig ${f.cost ? 'cost' : 'gain'}`, '', h('span', 'bi-fl', t(f.label)), h('span', 'bi-fv', `${f.from} → ${f.to}`));
       out.push(h('div', 'bi-more', '',
         ...(adv ? [h('p', 'bi-why', t(adv.text, adv.vars))] : []),
@@ -1108,7 +1191,7 @@ export class BayPanel {
     const btn = h('button', `bi-go${armed ? ' armed' : ''}`, '') as HTMLButtonElement;
     btn.type = 'button';
     btn.disabled = !!why;
-    btn.textContent = mod && lv ? `✓ ${t('Chosen')}` : fitWord(w, id, why, armed);
+    btn.textContent = mod && lv ? `✓ ${t('Chosen')}` : how && !why ? `${t('Choose how')} · ${num(priceOf(w, id))} ${t('Cyrite')}` : fitWord(w, id, why, armed);
     btn.addEventListener('click', (e) => { e.stopPropagation(); this.install(id); });
     // the climb: what the level after this one will cost, so a ladder that never ends still shows where it goes
     if (more && endlessIn(w, id)) out.push(h('p', 'bi-then', t('The next one costs {n} Cyrite', { n: num(cost(id, lv + 2, false, { ...w.levels, [id]: lv + 1 })) })));
@@ -1125,8 +1208,10 @@ export class BayPanel {
     const { use, cap } = budgets(w.levels), now = felt(w.levels);
     const sel = this.deck ? this.cards()[this.pick] ?? null : this.sel ? NODE[this.sel] : null;
     const can = sel && blockOf(sel.id, w.bayCtx()) !== 'full';
-    const nextLevels = can ? { ...w.levels, [sel!.id]: (w.levels[sel!.id] ?? 0) + 1 } : null;
-    const next = nextLevels ? felt(nextLevels) : null, useNext = nextLevels ? budgets(nextLevels).use.load : use.load;
+    const nextLevels = can ? bump(w.levels, sel!.id) : null;
+    // a Mark in the Story is taken one of its ways: its Load is known, what the ship feels waits for the way
+    const how = !!sel && isMark(sel.id) && !isArcade(w);
+    const next = nextLevels && !how ? felt(nextLevels) : null, useNext = nextLevels ? budgets(nextLevels).use.load : use.load;
     const capNext = nextLevels ? budgets(nextLevels).cap.load : cap.load;
     $('bay-budget').replaceChildren(this.loadGauge(use.load, cap.load, useNext, capNext), ...(['mass', 'power', 'heat'] as const).map((k) => {
       const { key, lower, unit, abs, dp } = FELT[k], fmt = (v: number) => `${v.toFixed(dp)}`;
