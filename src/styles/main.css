@@ -339,11 +339,11 @@ html.btn-small #touch { --sw: clamp(90px, 26vh, 116px); --fw: clamp(68px, 20vh, 
 .ar-p { margin: 0; font: 400 12px/1.5 var(--font-display); color: var(--ink-2); }
 .ar-j:empty::after, .ar-p:empty::after { content: 'Nothing yet.'; font: 400 12px/1.4 var(--font-display); color: var(--ink-3); }
 
-/* the Threshold: four endings, the shut ones dimmed, then the epilogue */
+/* the Threshold: four endings, the shut ones dimmed but for what they needed (it is the one thing there to read), then the epilogue */
 .ends li.on { cursor: pointer; }
 .ends li.sel { border-left-color: var(--hud); background: rgba(var(--blue-rgb), .08); }
-.ends li.shut { opacity: .55; }
-.ends li .need { color: var(--ink-3); font-style: italic; }
+.ends li.shut > :not(.need) { opacity: .6; }
+.ends li .need { color: var(--ink-2); }
 .ends li .core { color: var(--ochre); }
 .ends:empty { display: none; }
 .en-epi { display: grid; gap: 10px; }
@@ -1425,27 +1425,140 @@ html.photo #hud, html.photo #pause, html.photo #touch, html.photo #pause-b, html
   .coach span { font-size: 12px; line-height: 1.3; }
 }
 
-/* ── the plain bay (25–26 December 2026): plain names, the same look ────────
-   A system's two mod columns say when they open; a ladder card counts past its pips. */
-.bay-col { position: absolute; top: 0; translate: -50% calc(-100% - 10px); white-space: nowrap; pointer-events: none;
-  font: 600 max(10px, calc(var(--fs) * .95))/1 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
-.bay-col.lit { color: var(--cy); }
-.pc-pips { display: flex; align-items: center; gap: 8px; }
-.pc-lv { font: 600 max(10px, calc(var(--fs) * 1.05))/1 var(--font-rail); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); }
+/* ── choices in the bay (26 December 2026) ────────────────────────────────
+   A system's forks (sim/choices.ts): each mod column says when its choice opens, that it is waiting, or that it is
+   made; a closed mod goes dark; a fork opens as cards; a choice asks once more in dull gold (it closes the others). */
+.bay-col { position: absolute; top: 0; z-index: 2; translate: -50% calc(-100% - 8px); display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; white-space: nowrap;
+  border: 1px solid transparent; background: none; color: var(--ink-3); font: 600 max(10px, calc(var(--fs) * .95))/1 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; }
+.bay-col .bc-dot { font-style: normal; font-size: .9em; opacity: .6; }
+.bay-col.lit { color: var(--cy); border-color: var(--cy-dim); background: rgba(var(--glass-ink-rgb), .8); cursor: pointer; }
+.bay-col.lit .bc-dot { opacity: 1; animation: hud-blink 1.4s ease-in-out infinite; }
+.bay-col.done { color: var(--hud-hi); cursor: pointer; }
+.bay-col.done .bc-dot { opacity: 1; }
+.bay-col .bc-go { font-size: 1.3em; line-height: .7; }
+.bay-col.lit:hover, .bay-col.lit:focus-visible { border-color: var(--cy); background: var(--cy-ghost); }
+.bay-col.done:hover, .bay-col.done:focus-visible { border-color: var(--hud-mid); }
 /* a long name takes two lines under its node rather than losing its end */
-.bn-name { white-space: normal; text-align: center; line-height: 1.1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.bn-name { max-width: 104px; white-space: normal; text-align: center; line-height: 1.1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+/* a choice waiting: its mods breathe in teal */
+.bay-node.fork .bn-oct { box-shadow: none; animation: fork-glow 1.8s ease-in-out infinite; }
+@keyframes fork-glow { 50% { filter: drop-shadow(0 0 6px var(--cy)); } }
+/* a mod its fork has closed: dark, struck through, no price */
+.bay-node.closed { opacity: .32; }
+.bay-node.closed .bn-name { text-decoration: line-through; text-decoration-color: var(--ink-3); }
+.bay-node.closed:hover .bn-oct { transform: none; }
+.bay-node.shut { animation: node-shut .9s var(--ez) both; }
+@keyframes node-shut { from { opacity: 1; } 40% { opacity: 1; } to { opacity: .32; } }
+.bay-links .conduit.closed { stroke: rgba(var(--white-rgb), .03); }
+.bay-links .wire.closed { stroke: rgba(var(--white-rgb), .08); stroke-dasharray: 2 5; }
+/* a Mark's road, Mk I to V: the steps that open a choice, pair or grow a mod named under their numeral */
+.bi-road { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+.bi-road i { display: grid; justify-items: center; gap: 4px; padding: 5px 2px 4px; border-top: 3px solid rgba(var(--white-rgb), .12); font-style: normal; }
+.bi-road i b { font: 600 calc(var(--fs) * 1.1)/1 var(--font-rail); letter-spacing: .08em; color: var(--ink-3); }
+.bi-road i small i { font-style: normal; }
+.bi-road i small { min-height: 1em; font: 600 max(10px, calc(var(--fs) * .85))/1 var(--font-rail); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); white-space: nowrap; }
+.bi-road i.on { border-top-color: var(--hud); }
+.bi-road i.on b { color: var(--ink); }
+.bi-road i.add { border-top-color: var(--hud-mid); animation: hud-blink 1.2s ease-in-out infinite; }
+.bi-road i.choose small, .bi-road i.pair small { color: var(--cy); }
+.bi-road i.grow small { color: var(--hud-hi); }
+/* what the next Mark leads to; what a mod grows into, pairs with, closes; the name the ship would go by */
+.bi-next { margin: 0; display: flex; gap: 8px; align-items: baseline; font: 400 13px/1.4 var(--font-display); color: var(--ink-2); }
+.bi-next i { flex: none; width: 1em; font-style: normal; text-align: center; color: var(--cy); }
+.bi-next.grow i { color: var(--hud-hi); }
+.bi-next.now { color: var(--ink); }
+.bi-next.now.choose span { color: var(--cy); font-weight: 600; }
+.bi-closes { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 8px; padding: 6px 8px; border-left: 2px solid var(--caution); background: rgba(var(--caution-deep-rgb), .35);
+  font: 400 13px/1.35 var(--font-display); color: var(--ink); }
+.bi-closes b { font: 600 calc(var(--fs) * .95 * 1.18)/1.35 var(--font-rail); letter-spacing: .1em; text-transform: uppercase; color: var(--caution); }
+.bi-closes.shut { border-left-color: var(--hud); background: var(--hud-ghost); }
+.bi-closes.shut b { color: var(--hud-hi); }
+.bi-lv.mine { color: var(--hud-hi); }
+.bi-lv.shut { color: var(--ink-3); }
+.bi-becomes, .pc-becomes { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.bi-becomes small, .pc-becomes small { font: 600 max(10px, calc(var(--fs) * .95))/1.2 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.bi-becomes b, .pc-becomes b { font: 700 14px/1.2 var(--font-head); letter-spacing: .08em; text-transform: uppercase; color: var(--hud-hi); }
+/* pressed once: the button asks to confirm in dull gold (it closes the others for the journey) */
+.bi-go.armed, .pc-go.armed, .fork-card.armed .pc-go { border-color: var(--caution); background: rgba(var(--caution-deep-rgb), .55); color: var(--caution); }
+.bi-go.armed:hover, .fork-card.armed .pc-go:hover { background: rgba(var(--caution-deep-rgb), .8); }
+/* a card's stake: one of a choice, what it closes, what the Mark leads to, what a mod grows into */
+.pc-stake { font: 600 max(10px, calc(var(--fs) * .95 * 1.18))/1.35 var(--font-rail); letter-spacing: .06em; color: var(--ink-2); }
+.pc-stake i { font-style: normal; color: var(--cy); }
+.pc-stake.choose span, .pc-stake.pair span { color: var(--cy); }
+.pc-stake.grow i { color: var(--hud-hi); }
+.pc-stake.closes b { color: var(--caution); letter-spacing: .1em; text-transform: uppercase; }
+/* a fork's cards: as many as it has, the one taken lit, the others closed */
+#bay.fork .pick-row { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); }
+.fork-card .pc-text { min-height: 0; }
+.fork-card.closed { opacity: .3; scale: .97; transition: opacity .5s ease-out, scale .5s ease-out; }
+.fork-card.closed .pc-name { text-decoration: line-through; text-decoration-color: var(--ink-3); }
+.fork-card.fitted { border-color: var(--hud); box-shadow: inset 0 3px 0 var(--hud), 0 0 18px var(--hud-ghost); }
+.fork-card.fitted .pc-go:disabled { background: var(--hud); border-color: var(--hud-hi); color: var(--on-blue); }
+.bw-back { align-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 8px; border: 1px solid var(--line); background: rgba(var(--glass-ink-rgb), .7); color: var(--ink-2);
+  font: 600 calc(var(--fs) * 1.05)/1 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
+.bw-back .bw-ar { font-size: 1.4em; line-height: .6; }
+.bw-back:hover, .bw-back:focus-visible { border-color: var(--hud); color: var(--hud-hi); }
+.bw-s.lit { color: var(--cy); }
+/* the profile: the choices made, and the name the selected part would give */
+.pf-pick { display: flex; gap: 6px; align-items: baseline; font: 600 calc(var(--fs) * 1.05 * 1.18)/1.3 var(--font-rail); letter-spacing: .06em; color: var(--ink); }
+.pf-pick i { font-style: normal; font-size: .8em; color: var(--hud-hi); }
+.pf-next { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: baseline; }
+.pf-next small { font: 600 max(10px, calc(var(--fs) * .85 * 1.18))/1 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.pf-next b { font: 700 13px/1.15 var(--font-head); letter-spacing: .1em; text-transform: uppercase; color: var(--cy); }
+@media (prefers-reduced-motion: reduce) { .bay-col.lit .bc-dot, .bay-node.fork .bn-oct, .bi-road i.add { animation: none; } .bay-node.shut { animation: none; } .fork-card.closed { transition: none; scale: 1; } }
+/* the column labels need a line above the web */
+#bay:not(.picks) .bay-web { margin-top: 24px; }
+/* a mod column reads as a list: the name beside its node (the node's middle stays on the wire) */
+@media (min-height: 521px) {
+  .bay-node.side { --o: 42px; width: max-content; max-width: 200px; grid-template-columns: var(--o) auto; justify-items: start; align-items: center; column-gap: 8px; row-gap: 3px; translate: calc(var(--o) / -2) -50%; }
+  #bay.dense .bay-node.side { --o: 34px; }
+  .bay-node.side .bn-oct { grid-column: 1; grid-row: 1 / span 3; }
+  .bay-node.side .bi-pips { display: none; }
+  .bay-node.side .bn-name { grid-column: 2; max-width: 150px; text-align: left; }
+  .bay-node.side .bn-tag, .bay-node.side .bn-cost { grid-column: 2; }
+  .bay-node.side.sel::before { top: 50%; left: calc(var(--o) / 2); translate: -50% -50%; }
+  .bay-node.side.rec::after { left: calc(var(--o) - 6px); }
+  .bay-col { translate: calc(var(--o, 42px) / -2 - 9px) calc(-100% - 8px); }
+  #bay.dense .bay-col { --o: 34px; }
+}
+/* a mod's picture is a strip, so what rides on the choice stays above the button */
+.bi-pic { aspect-ratio: 21 / 9; }
+@media (min-height: 521px) { .bay-insp { gap: 10px; } }
+/* the button stays in reach under a tall inspector */
+.bi-buy { position: sticky; bottom: 0; padding-top: 6px; background: linear-gradient(transparent, rgba(var(--glass-ink-rgb), .96) 10px); }
+@media (max-height: 520px) { .bn-name { display: none; } #bay:not(.picks) .bay-web { margin-top: 14px; } }
+.bay-col .bc-mk { display: none; }
 @media (max-width: 900px), (max-height: 520px) {
-  #bay.picks .pc-pips { display: none; }
-  .bc-more { display: none; }
-  .bn-name { display: none; }
-  /* the tab strip above already names the open tab: its row goes to the column labels */
-  #bay:not(.picks) .bay-tab-h { display: none; }
+  .bay-col { translate: -50% calc(-100% - 2px); padding: 2px 5px; }
+  .bay-col .bc-go, .bay-col .bc-pre, .bay-col .bc-w { display: none; }
+  .bay-col .bc-mk { display: inline; }
+}
+/* a phone on its side: the tab strip names the open tab, so its row goes to the column labels; the inspector keeps
+   to the name, what it does, what it closes and the button, so the button never covers the words */
+@media (max-height: 520px) {
+  #bay:not(.picks) .bay-tab-h, #bay:not(.picks) .bay-legend { display: none; }
   #bay:not(.picks) .bay-w { grid-template-rows: minmax(0, 1fr); }
-  #bay:not(.picks) .bay-web { margin-top: 16px; }
-  .bay-col { translate: -50% calc(-100% - 4px); }
-  .bi-rec, .bi-then { display: none; }
-  /* four to a column: the price waits for the inspector, so it never sits on the node below */
+  #bay:not(.picks) .bay-web { margin-top: 18px; }
   #bay.dense .bn-cost { display: none; }
-  /* the inspector keeps the line and the one change that matters, so the button never covers them */
-  .bi-fig { display: none; }
+  /* the suggestions keep their two chips: the button says Compare where a card is one of a choice */
+  #bay.picks:not(.fork) .pc-stake { display: none; }
+  .bay-insp .tr-row, .bi-becomes, .bi-next, .bi-rec, .bi-fig, .bi-then { display: none; }
+  .bi-effect, .bi-closes { font-size: 12px; line-height: 1.3; }
+  .bi-closes { display: block; padding: 4px 6px; }
+  .bi-closes b { margin-right: 6px; }
+  .bi-road i small i { display: none; }
+}
+/* a phone on its side: a fork's cards keep to the name, what it does and the button; the back button stands in for the tab strip */
+@media (max-height: 520px) {
+  #bay.fork .bay-tabs { display: none; }
+  #bay.picks.fork .bay-tab-h { display: flex; align-items: center; gap: 8px; }
+  #bay.fork .bay-tab-h > .ico { display: none; }
+  #bay.fork .bw-n { font-size: 15px; letter-spacing: .1em; }
+  #bay.fork .bw-back { padding: 0 10px; min-height: 32px; }
+  #bay.fork .pc-pic, #bay.fork .pc-shot, #bay.fork .pc-top, #bay.fork .pc-stake, #bay.fork .pc-becomes, #bay.fork .tr-row { display: none; }
+  #bay.picks.fork .pc-text { display: block; font-size: 12px; line-height: 1.3; }
+  #bay.fork .pick-row { gap: 6px; }
+  #bay.fork .pick-card { padding: 8px 9px; }
+  #bay.fork .pc-name { font-size: 14px; }
+  #bay.fork .pc-go { padding: 6px; font-size: 11px; }
 }

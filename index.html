@@ -412,7 +412,7 @@
     </div>
 
     <!-- The refit bay: building the ship, after the reference board. Tabs left, the tab's web
-         centre, the inspector right, the Power gauge and what the ship feels along the bottom. -->
+         centre, the inspector right, the Load gauge and what the ship feels along the bottom. -->
     <div id="bay" class="sheet" role="dialog" aria-modal="true" aria-labelledby="bay-t" hidden>
       <!-- the ship: the painted Wayward of the title art, fitted to the room (ui/bay.ts placeArt) -->
       <!-- the tab's painted backdrop (art slot baybanner), two layers so a change of tab cross-fades -->
@@ -421,6 +421,7 @@
       <div class="bay">
         <header class="bay-h">
           <span class="bay-k"><svg class="ico"><use href="#i-hull"/></svg><span><b id="bay-t">Refit bay</b><small id="bay-voice"></small></span></span>
+          <span class="ops" id="bay-ops"></span>
           <span class="bay-krail" id="bay-krail"></span>
           <button type="button" id="bay-x"><kbd class="only-desktop">B</kbd> Launch</button>
         </header>
