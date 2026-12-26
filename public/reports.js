@@ -59,7 +59,7 @@
     const load = list.map((r) => r.body.load).find(Boolean);
     const p50 = median(wins.map((r) => r.body.window.p50Ms)), p95 = Math.max(0, ...wins.map((r) => r.body.window.p95Ms));
     const gpus = wins.map((r) => r.body.window.gpuMs).filter((v) => v != null);
-    const head = el('h3', { textContent: `${when(list[0].at)} · ${short(dev.ua || '')} · ${dev.screen || ''}` });
+    const head = el('h3', { textContent: `${when(list[0].at)} · ${short(dev.ua || '')} · ${dev.screen || ''}${dev.build ? ` · build ${dev.build}` : ''}` });
     const sub = el('p', { className: 'note', textContent: `${dev.gpu || '?'} · ${dev.cores || '?'} cores${dev.memory ? ` · ${dev.memory} GB` : ''} · ${wins.length * 30 >= 60 ? `${Math.round(wins.length / 2)} min` : `${wins.length * 30} s`} of play · median ${fps(p50)} fps · worst 95th ${p95} ms${gpus.length ? ` · GPU ${median(gpus).toFixed(1)} ms` : ' · no GPU timer'}` });
     const box = el('div', { className: 'sess' }, head, sub);
     if (load) box.append(el('p', { className: 'note', textContent: `Start-up (ms from page load): script ${load.script ?? '–'} · title answers ${load.title ?? '–'} · shaders warm ${load.warm ?? '–'} · launch ${load.launch ?? '–'} · ready ${load.ready ?? '–'} · first flight ${load.flight ?? '–'}` }));

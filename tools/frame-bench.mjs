@@ -7,7 +7,10 @@
 //                                 [--profile out.cpuprofile] [--json out.json] [--nostub]
 // Also: --alloc out.heapprofile (game garbage), --burst (frames back to back), --why (what restyled the page),
 // --switches / --programs / --scene / --draws (three.js state), --gpu (software raster time, needs --nostub),
-// --freeze --shots 20,44 --shotdir dir (identical frames to compare pixels before and after a change).
+// --freeze --shots 20,44 --shotdir dir (identical frames to compare pixels before and after a change),
+// --overdraw (fragments shaded a pixel in the run's last frame, all draws and see-through only: pass 46),
+// --overdraw-by (the see-through fragments split by material, dearest first), --query hdr=half (added to the page's
+// address).
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -61,6 +64,8 @@ try {
       let u = 0x51ed27;
       const uuid = () => { u = (u + 0x6d2b79f5) | 0; let t = Math.imul(u ^ (u >>> 15), 1 | u); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
       Math.random = () => (/generateUUID/.test(new Error().stack ?? '') ? uuid() : next());
+      // the run's world starts from the same point of the sequence whatever the title drew before it (its frames draw on it too)
+      globalThis.__reseed = () => { r = 0x2f6b1d; };
       if (!stub) return;
       for (const P of [WebGL2RenderingContext.prototype]) for (const n of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer']) P[n] = function () {};
     }, STUB);
@@ -68,16 +73,20 @@ try {
     page.setDefaultTimeout(600000);
     const errs = [];
     page.on('pageerror', (e) => errs.push(e.message));
-    await page.goto(`${base}?debug=1&quality=${tier}&lang=en`, { waitUntil: 'load' });
+    await page.goto(`${base}?debug=1&quality=${tier}&lang=en${arg('query', '') ? '&' + arg('query', '') : ''}`, { waitUntil: 'load' });
     await page.waitForFunction(() => !!window.wayward, null, { timeout: 120000 });
-    await page.waitForTimeout(6000);
-    // --freeze: no frame is drawn between the page's warm-up and the bench, so two runs draw the same frames from the same state
+    // --freeze: no frame is drawn between the page's start and the bench, so two runs draw the same frames from the same
+    // state; stopped at once, since the title's own frames draw on Math.random and a busy machine draws fewer of them
     if (flag('freeze')) await page.evaluate(() => window.wayward.loop.stop());
+    await page.waitForTimeout(6000);
     await page.evaluate((m) => {
+      globalThis.__reseed?.();
       const w = window.wayward;
       if (m === 'arcade') { w.launch('arcade'); w.world.restart({ survival: w.world.survival.id, mode: 'arcade', carry: null }); }
       else w.launch('breakout');
     }, mode);
+    // --freeze in Arcade: one fixed sky (the arcade draws a new one each run, from a sequence the title's frames also draw on)
+    if (flag('freeze') && mode === 'arcade') await page.evaluate(() => import('/src/render/sky.ts').then((m) => window.wayward.sector.setBackdrop(m.systemSky(424242, null, null))));
     if (!flag('freeze')) await page.waitForTimeout(3000);
     const cdp = await ctx.newCDPSession(page);
     await page.evaluate(() => import('/tools/framebench.ts').then((m) => { window.__bench = m; }));
@@ -88,6 +97,8 @@ try {
     if (PROFILE) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 200 }); await cdp.send('Profiler.start'); }
     if (ALLOC) { await cdp.send('HeapProfiler.enable'); await cdp.send('HeapProfiler.startSampling', { samplingInterval: 4096, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true }); }
     const res = await page.evaluate((o) => window.__bench.bench(o), { seconds: SECS, seed: SEED, stub: false, paced: PACED, switches: flag('switches'), gpu: flag('gpu'), shots: arg('shots', '').split(',').filter(Boolean).map(Number) });
+    if (flag('overdraw')) for (const see of [false, true]) console.log(`  overdraw ${await page.evaluate((x) => window.__bench.overdraw(x), see)}`);
+    if (flag('overdraw-by')) console.log('  see-through overdraw by material:\n    ' + (await page.evaluate(() => window.__bench.overdrawBy())).join('\n    '));
     if (flag('scene')) console.log((await page.evaluate(() => window.__bench.sceneStats())).join('\n'));
     if (flag('switches')) console.log((await page.evaluate(() => window.__bench.sharedPrograms())).join('\n'));
     if (flag('programs')) console.log((await page.evaluate(() => window.__bench.programs())).join('\n'));

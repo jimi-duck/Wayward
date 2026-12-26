@@ -2,7 +2,8 @@ import {
   Effect, EffectAttribute, BlendFunction, BloomEffect, BrightnessContrastEffect, EffectComposer, EffectPass, FXAAEffect, HueSaturationEffect, NoiseEffect, RenderPass, SMAAEffect, SMAAPreset,
   ToneMappingEffect, VignetteEffect,
 } from 'postprocessing';
-import { Color, HalfFloatType, Uniform, Vector2, Vector3, type Camera, type Scene, type WebGLRenderer } from 'three';
+import { Color, Uniform, Vector2, Vector3, type Camera, type Scene, type WebGLRenderer } from 'three';
+import { hdrType } from './hdrformat';
 import { dirOf, SUN_AZ, SUN_EL } from './sky';
 import type { QualityTier } from './quality';
 import { postTone } from './tone';
@@ -115,6 +116,24 @@ function saneBloom(bloom: BloomEffect): void {
   m.needsUpdate = true;
 }
 
+/**
+ * The last pass writes eight bits a channel, and a dark sky's long smooth gradients (a nebula's edge, the vignette, the sun's
+ * glare) fall into visible steps there. A dither of one step either way, shaped like a triangle (two noises summed), breaks
+ * the steps up for good without a visible pattern or any grain of its own: it is under the smallest change the screen can
+ * show. It is added after the colour is encoded for the screen, as the last thing the frame does, and it is still (the
+ * same at a pixel every frame), so nothing shimmers. Interleaved gradient noise (Jimenez 2014) from the pixel's place.
+ */
+const DITHER = /* glsl */ `{
+  float dA = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  float dB = fract(52.9829189 * fract(dot(gl_FragCoord.xy + vec2(5.588238, 2.1416), vec2(0.06711056, 0.00583715))));
+  gl_FragColor.rgb += (dA + dB - 1.0) / 255.0;
+}`;
+function dither(pass: EffectPass): void {
+  const m = pass.fullscreenMaterial as unknown as { onBeforeCompile: (s: { fragmentShader: string }) => void; customProgramCacheKey: () => string };
+  m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', DITHER); };
+  m.customProgramCacheKey = () => 'wayward-dither';
+}
+
 /** The mood for a sky: its main colour in the shadows, its sun in the lights. */
 export interface Mood { shadow: Color; light: Color }
 
@@ -133,7 +152,8 @@ export class Post {
       this.composer = null;
       return;
     }
-    this.composer = new EffectComposer(renderer, { frameBufferType: HalfFloatType, multisampling: 0 });
+    // the HDR pictures in four bytes a pixel where the browser can, eight (half float) where not (render/hdrformat.ts)
+    this.composer = new EffectComposer(renderer, { frameBufferType: hdrType(renderer), multisampling: 0 });
     this.composer.addPass(new RenderPass(scene, camera));
     // five blur levels, not the default eight: the last three are a few pixels across at half size and add little but passes
     const bloom = new BloomEffect({ mipmapBlur: true, levels: 5, luminanceThreshold: 0.82, luminanceSmoothing: 0.14, intensity: 1.25, radius: 0.7 });
@@ -163,7 +183,9 @@ export class Post {
     // on the HDR picture a small bright light (a spark, a lamp) is one hot pixel: less sub-pixel blending keeps it whole
     if (fx) fx.subpixelQuality = 0.5;
     const aa = smaa ?? fx;
-    this.composer.addPass(new EffectPass(camera, ...(aa ? [aa] : []), bloom, this.mood, vignette, grain, grade, contrast, tone, new FilmEffect()));
+    const last = new EffectPass(camera, ...(aa ? [aa] : []), bloom, this.mood, vignette, grain, grade, contrast, tone, new FilmEffect());
+    dither(last);
+    this.composer.addPass(last);
   }
 
   setMood(m: Mood): void {

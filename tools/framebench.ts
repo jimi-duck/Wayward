@@ -14,7 +14,8 @@
 // machine's CPU, not a phone's; the counts (draws, programs, garbage) carry over.
 import { flySteps } from './pilot';
 import type { World } from '../src/sim/world';
-import type { WebGLRenderer } from 'three';
+import { AddEquation, Color, CustomBlending, NoToneMapping, OneFactor, Vector2, WebGLRenderTarget } from 'three';
+import type { Blending, BlendingDstFactor, BlendingEquation, BlendingSrcFactor, Camera, Material, Object3D, Scene, WebGLRenderer } from 'three';
 
 interface Handle {
   world: World;
@@ -245,4 +246,105 @@ export function sceneStats(): string[] {
   });
   const n = new Map<string, number>(); for (const l of lights) n.set(l, (n.get(l) ?? 0) + 1);
   return [`objects ${objects}, visible ${visible}, matrixAutoUpdate ${auto}`, `visible lights ${lights.length}:`, ...[...n].map(([k, c]) => `  ${c}x ${k}`)];
+}
+
+/**
+ * Overdraw (docs/PERF.md pass 46): how many times each pixel of the current view is shaded. Every material in the scene
+ * draws as it does in play (its own vertex shader, depth test, discards and draw order), but its last line writes 1/255
+ * with additive blending into a plain 8-bit picture at the drawing size, so a pixel's red is the number of fragments that
+ * passed the depth test there. `see`: only the see-through draws count (opaque ones still fill the depth, writing
+ * nothing). Real GPUs reject hidden opaque pixels early, much as the depth test does here.
+ */
+export function overdraw(see = false): string {
+  const W = (window as unknown as { wayward: { sector: { scene: Scene; camera: Camera }; renderer: WebGLRenderer } }).wayward;
+  const r = W.renderer, size = r.getDrawingBufferSize(new Vector2());
+  const c = countOverdraw(r, W.sector.scene, W.sector.camera, size.x, size.y, see ? (m) => m.transparent : null);
+  return `${see ? 'see-through' : 'all draws'} ${c.line}`;
+}
+
+/**
+ * The see-through overdraw split by material (pass 46): each see-through material counted on its own, the rest filling
+ * the depth only. The dearest first, as the share of every see-through fragment in the view, with where it hangs.
+ */
+export function overdrawBy(top = 12): string[] {
+  const W = (window as unknown as { wayward: { sector: { scene: Scene; camera: Camera }; renderer: WebGLRenderer } }).wayward;
+  const r = W.renderer, size = r.getDrawingBufferSize(new Vector2()), scene = W.sector.scene;
+  const where = new Map<Material, string>();
+  scene.traverse((o) => {
+    let v = true; for (let p: Object3D | null = o; p; p = p.parent) if (!p.visible) { v = false; break; }
+    const mats = (o as unknown as { material?: Material | Material[] }).material;
+    for (const m of Array.isArray(mats) ? mats : mats ? [mats] : []) {
+      if (!m.transparent || !v || where.has(m)) continue;
+      const path: string[] = []; for (let p: Object3D | null = o; p && path.length < 3; p = p.parent) path.push(p.name || p.type);
+      // unnamed shader materials are told apart by their first uniforms, sprites by their texture's size
+      const u = Object.keys((m as unknown as { uniforms?: Record<string, unknown> }).uniforms ?? {}).filter((k) => k.startsWith('u')).slice(0, 3).join(',');
+      const g = (o as unknown as { geometry?: { type?: string } }).geometry?.type ?? '';
+      where.set(m, `${m.type}${m.name ? ' ' + m.name : ''}${u ? ' {' + u + '}' : ''} ${g} [${path.join('<')}]`);
+    }
+  });
+  const rows: Array<[string, number]> = [];
+  let all = 0;
+  for (const [m, label] of where) {
+    const c = countOverdraw(r, scene, W.sector.camera, size.x, size.y, (x) => x === m);
+    if (c.sum > 0) rows.push([label, c.sum]);
+    all += c.sum;
+  }
+  rows.sort((a, b) => b[1] - a[1]);
+  const px = size.x * size.y;
+  return rows.slice(0, top).map(([k, n]) => `${(n / all * 100).toFixed(1).padStart(5)}%  ${(n / px).toFixed(2)} a pixel  ${k}`);
+}
+
+const COUNT_LINE = 'gl_FragColor = vec4( 1.0 / 255.0, 0.0, 0.0, 1.0 );';
+
+function countOverdraw(r: WebGLRenderer, scene: Scene, camera: Camera, w: number, h: number, counts: ((m: Material) => boolean) | null): { line: string; sum: number } {
+  type Hook = (s: { fragmentShader: string }, r: WebGLRenderer) => void;
+  const kept: Array<{ m: Material; hook: Hook; key: () => string; blending: Blending; src: BlendingSrcFactor; dst: BlendingDstFactor; eq: BlendingEquation; colorWrite: boolean }> = [];
+  const seen = new Set<Material>();
+  scene.traverse((o) => {
+    const mats = (o as unknown as { material?: Material | Material[] }).material;
+    for (const m of Array.isArray(mats) ? mats : mats ? [mats] : []) {
+      if (seen.has(m)) continue;
+      seen.add(m);
+      const hook = m.onBeforeCompile as unknown as Hook, key = m.customProgramCacheKey;
+      kept.push({ m, hook, key, blending: m.blending, src: m.blendSrc as BlendingSrcFactor, dst: m.blendDst, eq: m.blendEquation, colorWrite: m.colorWrite });
+      (m as unknown as { onBeforeCompile: Hook }).onBeforeCompile = function (this: Material, s, rr) {
+        hook.call(this, s, rr);
+        const f = s.fragmentShader;
+        // the built-in shaders end on the dither chunk; our own on main's closing brace
+        if (f.includes('#include <dithering_fragment>')) s.fragmentShader = f.replace('#include <dithering_fragment>', COUNT_LINE);
+        else { const i = f.lastIndexOf('}'); s.fragmentShader = `${f.slice(0, i)}\n${COUNT_LINE}\n}${f.slice(i + 1)}`; }
+      };
+      m.customProgramCacheKey = function (this: Material) { return `${key.call(this)}|overdraw`; };
+      m.blending = CustomBlending; m.blendSrc = OneFactor; m.blendDst = OneFactor; m.blendEquation = AddEquation;
+      if (counts && !counts(m)) m.colorWrite = false;
+      m.needsUpdate = true;
+    }
+  });
+  const target = new WebGLRenderTarget(w, h, { depthBuffer: true });
+  const prev = { target: r.getRenderTarget(), tone: r.toneMapping, auto: r.autoClear, shadow: r.shadowMap.autoUpdate, bg: scene.background, alpha: r.getClearAlpha(), clear: r.getClearColor(new Color()) };
+  try {
+    r.setRenderTarget(target);
+    r.toneMapping = NoToneMapping; r.shadowMap.autoUpdate = false; r.autoClear = true;
+    scene.background = null;
+    r.setClearColor(0x000000, 0);
+    r.render(scene, camera);
+    const px = new Uint8Array(w * h * 4);
+    r.readRenderTargetPixels(target, 0, 0, w, h, px);
+    const hist = new Array<number>(256).fill(0);
+    let sum = 0;
+    for (let i = 0; i < w * h; i++) { const n = px[i * 4]!; hist[n]!++; sum += n; }
+    const n = w * h, at = (p: number) => { let c = 0; for (let k = 0; k < 256; k++) { c += hist[k]!; if (c >= n * p) return k; } return 255; };
+    const over = (k: number) => (hist.slice(k).reduce((a, b) => a + b, 0) / n * 100).toFixed(1);
+    return { sum, line: `${w}x${h}: mean ${(sum / n).toFixed(2)} fragments a pixel, p50 ${at(0.5)}, p90 ${at(0.9)}, p99 ${at(0.99)}, max ${at(1)}; pixels with none ${(hist[0]! / n * 100).toFixed(1)}%, >=4 ${over(4)}%, >=8 ${over(8)}%, >=16 ${over(16)}%` };
+  } finally {
+    r.setRenderTarget(prev.target);
+    r.toneMapping = prev.tone; r.autoClear = prev.auto; r.shadowMap.autoUpdate = prev.shadow; scene.background = prev.bg;
+    r.setClearColor(prev.clear, prev.alpha);
+    target.dispose();
+    for (const k of kept) {
+      (k.m as unknown as { onBeforeCompile: Hook }).onBeforeCompile = k.hook; k.m.customProgramCacheKey = k.key;
+      k.m.blending = k.blending; k.m.blendSrc = k.src; k.m.blendDst = k.dst; k.m.blendEquation = k.eq; k.m.colorWrite = k.colorWrite;
+      k.m.needsUpdate = true;
+    }
+  }
 }
