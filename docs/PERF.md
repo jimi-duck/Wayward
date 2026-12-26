@@ -1296,3 +1296,25 @@ break-up, the living mats' dots and grain, and the base noise's top two octaves.
   maths steps per call; not measured on one.
 - **Low keeps its plain stone.** The plan was to turn the fine grain on for Low too, now that it is cheaper. It still cost
   Low about 2.5% (162, 163, 164 ms against 167, 169, 166), and the owner's iPhone plays on Low, so Low stays as it was.
+
+## Pass 51: what the visuals plan left out, and why (2026-12-26)
+
+Passes 46 to 50 built six of the plan's steps. These were looked at and dropped:
+
+- **The grade in one colour cube.** The last pass's grade (mood, hue and saturation, contrast, tone map, film) is about 80
+  maths steps a pixel, a tenth of a millisecond or so on a laptop or phone GPU; a 32-cube look-up would save part of that
+  and add a texture and its rebuild on every sky change. The mood is already set per system. Not worth the change.
+- **Contact-hardening shadows** (sharp near the caster, soft far off). They need the shadow map read as plain depth, a
+  second sampler beside three.js's hardware compare one; not possible without replacing three.js's shadow code.
+- **Lens-like bloom weights.** The bloom has been tight since pass 13 (five levels, threshold 0.82); nothing to gain.
+- **High at a lower pixel ratio with a sharpen (CAS).** It would save about a third of High's pixels, but High's ratio of
+  2 was the owner's choice for the look (2026-11-18), and the sharpen can't share the last pass with SMAA (the effect
+  library takes one neighbour-reading effect a pass), so it would add a full-screen pass of its own.
+- **Gas at half size.** The overdraw count (pass 46) puts the gas banks (render/gas.ts) first among see-through layers:
+  in the Story's first system on desktop, 3.2 of the 3.9 see-through fragments a pixel. But each is cheap (one atlas read,
+  a few dozen maths steps). Drawing them small means a depth-aware off-screen pass and an upscale: two more passes, a
+  render-target switch mid-frame (costly on a tile GPU) and halos round rock edges. If the gas ever needs to cost less,
+  trimming each billboard's empty corners (an eight-sided card in place of a square) is the cheaper first step.
+
+Desktop overdraw, Story's first system: all draws 4.9 a pixel, see-through 3.9. Phone Arcade: 3.7 and 2.7, with one
+sprite layer at 1.0 of that.
