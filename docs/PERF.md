@@ -1278,3 +1278,21 @@ colour, the relief and roughness, the fine close-up relief and the wear's scratc
   1,178 ms before, 990 and 1,066 after (about −10 to −14%); pixels 0.3% more than 2 of 255 apart. Phone (which had no
   shafts) 423 and 434 ms before, 448 and 447 after: the shafts cost Phone about 4% while the sun is in view, nothing
   otherwise. Not measured on a real GPU.
+
+## Pass 50: the rocks' fine grain from a baked noise volume (2026-12-26)
+
+The rock shader (render/rocks.ts) worked out about 22 simplex noise calls a pixel, each some forty maths steps. Ten of them
+are fine grain that only shows close in: the pores, granules and crumble, the small craters, the speckle, the geode's facet
+break-up, the living mats' dots and grain, and the base noise's top two octaves.
+
+- Those ten now read one small volume of gradient noise instead (render/noise3d.ts: 64 texels a side, one byte each, 256 KB,
+  wrapping every 16 units, made once on the page in about 27 ms here). Its spread is scaled to the simplex noise's
+  (standard deviation 0.373), so every threshold tuned on the simplex keeps its meaning. The broad forms (cracks, crests,
+  strata, large craters, the base noise's first octaves) keep the simplex, as a texel of the volume is too coarse for them.
+- **Look:** the same stone and the same layout; the close grain is a little smoother and the strata read slightly cleaner
+  (rocks bench close-up and bulwark, about 11% of pixels more than 8 of 255 apart, all in the fine grain).
+- **Software raster**, frozen Arcade frame: desktop 824 to 813 ms, phone 350 to 347 ms (about −1%: rocks fill a small part
+  of that frame, and SwiftShader's trilinear 3D read is itself costly). On a GPU a texture read replaces about forty
+  maths steps per call; not measured on one.
+- **Low keeps its plain stone.** The plan was to turn the fine grain on for Low too, now that it is cheaper. It still cost
+  Low about 2.5% (162, 163, 164 ms against 167, 169, 166), and the owner's iPhone plays on Low, so Low stays as it was.
