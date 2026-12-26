@@ -236,6 +236,10 @@
 .cb-head { position: absolute; left: 0; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
   background: radial-gradient(circle, #fff3d6 0 18%, rgba(var(--ochre-rgb), .7) 32%, rgba(var(--ochre-rgb), 0) 70%); transition: opacity .5s ease; }
 #calib.idle .cb-head { opacity: 0; }
+/* on the way into an online game (public/early.js __stAway): no count to give, so no percentage and no tip, just the shimmer */
+.st-away #cb-p, .st-away .cb-foot { display: none; }
+.st-away #calib { opacity: 1; visibility: visible; }
+.st-away .cb-row { padding-left: 0; }
 #cb-p { min-width: 4ch; text-align: left; font: 500 clamp(13px, .4vw + 9px, 18px)/1 var(--font-rail); color: var(--ink-hi); font-variant-numeric: tabular-nums; transition: color .5s ease; }
 /* what the ship is doing, beside a turning dashed ring */
 .cb-scan { display: flex; align-items: center; gap: 12px; margin-top: clamp(2px, 1vh, 12px); padding: .7em 1.6em .7em 1.1em;
