@@ -3,8 +3,8 @@ import { MODS_OF, markId, type PartSystem } from './parts';
 // ── the refit bay's web ───────────────────────────────────────────────────
 // Every part the Wayward can fit, laid out for the bay: a tab per system
 // (content/parts.ts), read left to right. Column 1 is the system's Mark
-// ladder (Mk I to V, and on past V in the Story); column 2 its slot A mods,
-// open at Mk II; column 3 its slot B mods, open at Mk IV. One mod per slot.
+// ladder (levels 1 to 5, and on past V in the Story); column 2 its slot A mods,
+// open at level 2; column 3 its slot B mods, open at level 4. One mod per slot.
 // The Hull tab also holds the Reactor, the one part that raises the ship's
 // Load rating; the Signals tab (the Story only) holds the yard's quiet kit
 // and the people you know (content/modules.ts), which the cards and the
@@ -41,7 +41,7 @@ export const STOCK_DRAW: Readonly<Budget> = Object.freeze({ load: 5 });
 export const STOCK: Readonly<Record<string, number>> = Object.freeze({ tp_bay: 1 });
 
 /**
- * The Story's prices, in Cyrite (sim/bay.ts `cost`). A Mark costs `mark` by its level (past Mk V, `beyond` times the one
+ * The Story's prices, in Cyrite (sim/bay.ts `cost`). A Mark costs `mark` by its level (past level 5, `beyond` times the one
  * before); a slot A mod `modA`, a slot B mod `modB`; the Reactor starts at `fitting` and climbs by `fittingGrowth`. Every
  * level already fitted on the ship adds `ship` to every price, so a bigger ship is dearer to grow. The yard's kit (the
  * Signals tab) costs `kit` by its column. The torpedo bay, which the opening's work bay fits on the company's account, costs `bay`.

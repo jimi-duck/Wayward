@@ -1,6 +1,6 @@
 import { LOG } from '../content/papers';
 import { FEEL } from '../sim/budgets';
-import { FOLLOW_AT, MOD_SLOT, PART_SYSTEM, markId, roman, type PartSystem } from '../content/parts';
+import { FOLLOW_AT, MOD_SLOT, PART_SYSTEM, markId, type PartSystem } from '../content/parts';
 import { UPGRADE } from '../content/upgrades';
 import { NODE, STOCK, TAB_ORDER, TABS, WEB, type Budget, type Tab, type WebNode } from '../content/web';
 import { blockOf, budgets, cost, limitOf, maxLevel, nodeName, nodeText, quickPicks, roleOf, type Block, type PickRole } from '../sim/bay';
@@ -18,8 +18,7 @@ import { icon, nodeIcon, paint } from './icons';
 import { artImg, artUrl } from './art';
 import { opsOf, opsText } from './ops';
 import { tick } from './tick';
-import { tradeRow } from './tradechips';
-import { lifters } from '../sim/tradeoff';
+import { lifters, tradeoff } from '../sim/tradeoff';
 import { num, t } from '../i18n';
 
 // ── the refit bay ─────────────────────────────────────────────────────────
@@ -30,12 +29,16 @@ import { num, t } from '../i18n';
 //   the tabs  · for whoever wants to build: each part of the ship as a small
 //               web, left to right by tier (fitted amber, ready teal with its
 //               price, the rest dimmed), and an inspector on the right.
-//   a choice  · the Story's forks (sim/choices.ts): at Mk II and Mk IV a
-//               system opens one mod of three or four. The tab's column says
+//   a choice  · the Story's forks (sim/choices.ts): at level 2 and level 4
+//               a system opens one mod of three or four. The tab's column says
 //               so, and opens the mods side by side as cards: what each does,
-//               what it grows into at Mk V, what the ship becomes. Taking one
+//               what it grows into at level 5, what the ship becomes. Taking one
 //               asks once more (it closes the others for the journey), then
 //               the others close in front of you. A Mark shows the road ahead.
+//
+// The player sees levels, never Mk or numerals, and no rows of figures on a
+// card: a part's two lines say what it gives and takes (owner, 26 December
+// 2026). The figures are in the inspector, for whoever wants them.
 //
 // In the Arcade mode only the suggestions are open ("Pick one"): the tabs are
 // shown, locked, as what the Story mode has. Same screen, nothing to explore.
@@ -95,23 +98,23 @@ const textOf = (id: string, lv: number) => t(nodeText(id, lv));
 /** The price of the next level, in Cyrite. */
 const priceOf = (w: World, id: string): number => cost(id, (w.levels[id] ?? 0) + 1, !w.bk, w.levels);
 
-/** Does this node's ladder go on for ever here (the Story's stat upgrades and balance parts)? Its level reads "Mk 7", with no top. */
+/** Does this node's ladder go on for ever here (the Story's stat upgrades and balance parts)? Its level reads "Level 7", with no top. */
 const endlessIn = (w: World, id: string): boolean => limitOf(id, !w.bk) === Infinity;
 
-/** A level as the bay writes it: "Lv 2/5", or "Mk 7" on a ladder with no top. */
-/** A Mark of a system (content/parts.ts), not a mod: its level reads as Mk I, Mk II. */
+/** A Mark of a system (content/parts.ts), not a mod: one ladder of levels. */
 const isMark = (id: string): boolean => id.startsWith('mk_') && !!PART_SYSTEM[id];
+/** A level as the bay writes it: "Level 2", "Level 2 of 3", or Not fitted. */
 const levelWord = (w: World, id: string, lv: number): string =>
-  isMark(id) ? (lv ? `${t('Mk')}\u00a0${roman(lv)}` : t('Not fitted')) : endlessIn(w, id) ? `${t('Mk')} ${lv}` : `${t('Lv')} ${lv}/${maxLevel(id)}`;
+  !lv && isMark(id) ? t('Not fitted') : isMark(id) || endlessIn(w, id) ? t('Level {n}', { n: lv }) : t('Level {n} of {m}', { n: lv, m: maxLevel(id) });
 /** A tab's nodes in this mode: the Story's tabs leave out the Arcade's own mods (and the Arcade shows no tabs). */
 const tabNodes = (w: World, tab: Tab): WebNode[] => WEB.filter((n) => n.tab === tab && (isArcade(w) ? !n.story : !UPGRADE[n.id]?.arcade));
-/** What a card offers: a Mark by the one it would fit next ("Laser battery Mk III"), anything else by its name. */
-const offerName = (w: World, id: string): string => (isMark(id) ? `${nameOf(id)} ${t('Mk')}\u00a0${roman((w.levels[id] ?? 0) + 1)}` : nameOf(id));
 
 /** A mod (content/parts.ts): one of a fork's three or four, taken once, closing the others. */
 const isMod = (id: string): boolean => !!MOD_SLOT[id];
-/** A Mark's level as the bay writes it: "Mk II". */
-const mk = (n: number): string => `${t('Mk')}\u00a0${roman(n)}`;
+/** A Mark's level inside a line: "level 2". */
+const lvl = (n: number): string => t('level {n}', { n });
+/** The same at the start of a line: "Level 2". */
+const Lvl = (n: number): string => t('Level {n}', { n });
 /** The marks beside a milestone: a choice, a pairing, a mod that grows. */
 const STEP_GLYPH: Record<Milestone['kind'], string> = { choose: '◆', pair: '+', grow: '★' };
 
@@ -124,7 +127,7 @@ function whyWord(w: World, id: string, why: Block): string {
     const taken = closedBy(id, w.levels, isArcade(w));
     if (taken) return t('Closed · you chose {name}', { name: nameOf(taken) });
     const short = UPGRADE[id]?.requires?.find((r) => (w.levels[r.id] ?? 0) < (r.lv ?? 1));
-    if (short) return isMark(short.id) ? t('Needs {name} {mk}', { name: nameOf(short.id), mk: mk(short.lv ?? 1) }) : t('Needs {name}', { name: nameOf(short.id) });
+    if (short) return isMark(short.id) ? t('Needs {name} {mk}', { name: nameOf(short.id), mk: lvl(short.lv ?? 1) }) : t('Needs {name}', { name: nameOf(short.id) });
   }
   return t(WHY[why]);
 }
@@ -139,8 +142,8 @@ function fitWord(w: World, id: string, why: Block | null, armed = false): string
   return `${t('Fit')} · ${num(priceOf(w, id))} ${t('Cyrite')}`;
 }
 
-/** A Mark's level written for its other half of a pairing: "Main drive Mk III", or a mod's name. */
-const halfName = (o: { id: string; lv?: number }): string => (isMark(o.id) ? `${nameOf(o.id)} ${mk(o.lv ?? 1)}` : nameOf(o.id));
+/** A Mark's level written for its other half of a pairing: "Main drive level 3", or a mod's name. */
+const halfName = (o: { id: string; lv?: number }): string => (isMark(o.id) ? `${nameOf(o.id)} ${lvl(o.lv ?? 1)}` : nameOf(o.id));
 
 /**
  * What a system's ladder leads to next, in a line: the choice the next Mark opens, the pairing it makes, the mods it
@@ -152,20 +155,20 @@ function ahead(w: World, id: string): { kind: Milestone['kind']; text: string; n
   const lv = w.levels[id] ?? 0;
   const next = milestones(sys, w.levels, isArcade(w)).find((m) => m.at > lv && !(m.kind === 'choose' && m.fork!.chosen) && !(m.kind === 'grow' && !m.grows!.length));
   if (!next) return null;
-  const now = next.at === lv + 1, at = mk(next.at);
+  const now = next.at === lv + 1, at = Lvl(next.at);
   if (next.kind === 'choose') return { kind: 'choose', now, text: now ? t('{mk} opens a choice: one of {n} mods', { mk: at, n: next.fork!.mods.length }) : t('{mk} opens a choice', { mk: at }) };
   if (next.kind === 'pair') { const p = next.pairs![0]!; return { kind: 'pair', now, text: t('{mk} pairs with {other}: {name}', { mk: at, other: halfName(p.other), name: t(p.pairing.name) }) }; }
   return { kind: 'grow', now, text: t('{mk}: your {name} grows', { mk: at, name: nameOf(next.grows![0]!) }) };
 }
 
-/** A Mark's road, Mk I to V: each step lit once fitted, the next one blinking, the steps that open a choice, pair or grow named. */
+/** A Mark's road, levels 1 to 5: each step lit once fitted, the next one blinking, the steps that open a choice, pair or grow named. */
 function road(w: World, id: string): HTMLElement {
   const sys = PART_SYSTEM[id]!, lv = w.levels[id] ?? 0, steps = milestones(sys, w.levels, isArcade(w));
   const el = h('span', 'bi-road');
   for (let k = 1; k <= 5; k++) {
     const m = steps.find((x) => x.at === k);
     const word = !m ? '' : m.kind === 'choose' ? (m.fork!.chosen ? 'Chosen' : 'Choice') : m.kind === 'pair' ? 'Pairs' : 'Grows';
-    el.append(h('i', `${k <= lv ? 'on' : k === lv + 1 ? 'add' : ''}${m ? ` ${m.kind}` : ''}`, '', h('b', '', roman(k)), h('small', '', '', ...(word ? [h('i', '', `${STEP_GLYPH[m!.kind]} `), document.createTextNode(t(word))] : []))));
+    el.append(h('i', `${k <= lv ? 'on' : k === lv + 1 ? 'add' : ''}${m ? ` ${m.kind}` : ''}`, '', h('b', '', String(k)), h('small', '', '', ...(word ? [h('i', '', `${STEP_GLYPH[m!.kind]} `), document.createTextNode(t(word))] : []))));
   }
   return el;
 }
@@ -815,11 +818,11 @@ export class BayPanel {
       card.append(
         artImg('spec', n.id, 'pc-pic') ?? this.shot(n.tab),
         h('span', 'pc-top', '', h('span', 'pc-oct', '', nodeIcon(n.id)), h('span', 'pc-tab', t(isArcade(w) ? ROLE_NAME[roleOf(n.id)] : TABS[n.tab].name)), ...(first ? [startTag()] : why1 ? [recTag(why1)] : []), h('kbd', 'only-desktop', String(i + 1))),
-        h('span', 'pc-name', offerName(w, n.id)),
-        max > 1 ? pips(lv, max, true) : h('span', 'pc-new', t(lv ? 'Fitted' : 'New')),
+        h('span', 'pc-name', nameOf(n.id)),
+        max > 1 ? h('span', 'pc-lvl', '', pips(lv, max, true), h('small', '', isMark(n.id) || endlessIn(w, n.id) ? t('Level {n}', { n: lv + 1 }) : t('Level {n} of {m}', { n: lv + 1, m: max }))) : h('span', 'pc-new', t(lv ? 'Fitted' : 'New')),
         h('span', 'pc-text', textOf(n.id, Math.min(max, lv + 1))),
         ...this.stakes(w, n.id, others),
-        ...(why === 'full' ? [] : [tradeRow(w, n.id, true) ?? []].flat()),
+        ...this.overWarn(w, n.id, why),
         go,
       );
       return card;
@@ -837,8 +840,14 @@ export class BayPanel {
     else uncoach();
   }
 
+  /** A card's one caution: the part would take the ship past its Load rating (sim/tradeoff.ts). */
+  private overWarn(w: World, id: string, why: Block | null): HTMLElement[] {
+    if (why === 'full' || !tradeoff(w.levels, id, !w.bk).overBudget) return [];
+    return [h('span', 'pc-warn', t('Past the Load rating'))];
+  }
+
   /**
-   * A fork as cards (the Story): the slot's mods side by side, each with what it does, what it grows into at Mk V and
+   * A fork as cards (the Story): the slot's mods side by side, each with what it does, what it grows into at level 5 and
    * the name it gives the ship. Choose asks once more; once one is taken the others close and the tab returns.
    */
   private forkView(w: World): void {
@@ -849,8 +858,8 @@ export class BayPanel {
     back.type = 'button';
     back.setAttribute('aria-label', t('Back to {tab}', { tab: t(TABS[sys].name) }));
     back.addEventListener('click', (e) => { e.stopPropagation(); this.go(sys); });
-    const sub = f.chosen ? t('Chosen · the others are closed') : !f.open ? t('Opens at {mk}', { mk: mk(f.at) }) : t('Choose one · the other {n} close', { n: f.mods.length - 1 });
-    $('bay-tab-h').replaceChildren(back, paint(TAB_ICON[sys]), h('span', 'bw-n', `${nameOf(markId(sys))} ${mk(f.at)}`), h('span', `bw-s${f.open ? ' lit' : ''}`, sub));
+    const sub = f.chosen ? t('Chosen · the others are closed') : !f.open ? t('Opens at {mk}', { mk: lvl(f.at) }) : t('Choose one · the other {n} close', { n: f.mods.length - 1 });
+    $('bay-tab-h').replaceChildren(back, paint(TAB_ICON[sys]), h('span', 'bw-n', `${nameOf(markId(sys))} · ${lvl(f.at)}`), h('span', `bw-s${f.open ? ' lit' : ''}`, sub));
     const cards = nodes.map((n, i) => {
       const id = n.id, why = blockOf(id, ctx), mine = f.chosen === id, shut = !!f.chosen && !mine, armed = this.armed === id;
       const card = h('div', `pick-card fork-card${mine ? ' fitted' : shut ? ' closed' : why ? ' short' : ' ready'}${i === this.pick ? ' sel' : ''}${armed ? ' armed' : ''}`);
@@ -866,9 +875,9 @@ export class BayPanel {
         h('span', 'pc-top', '', h('span', 'pc-oct', '', nodeIcon(id)), h('span', 'pc-tab', t('{n} of {m}', { n: i + 1, m: nodes.length })), ...(adv ? [recTag(adv)] : []), h('kbd', 'only-desktop', String(i + 1))),
         h('span', 'pc-name', nameOf(id)),
         h('span', 'pc-text', textOf(id, 1)),
-        ...(grow ? [h('span', 'pc-stake grow', '', h('i', '', STEP_GLYPH.grow), h('span', '', ` ${mk(FOLLOW_AT)}: ${t(grow)}`))] : []),
+        ...(grow ? [h('span', 'pc-stake grow', '', h('i', '', STEP_GLYPH.grow), h('span', '', ` ${Lvl(FOLLOW_AT)}: ${t(grow)}`))] : []),
         ...(turns ? [h('span', 'pc-becomes', '', h('small', '', t('Ship becomes')), h('b', '', turns))] : []),
-        ...(why === 'full' || mine || shut ? [] : [tradeRow(w, id, true) ?? []].flat()),
+        ...(mine || shut ? [] : this.overWarn(w, id, why)),
         go,
       );
       return card;
@@ -989,11 +998,11 @@ export class BayPanel {
     const sys = tab === 'signals' ? null : tab as PartSystem, arcade = isArcade(w);
     for (const [k, slot] of (sys ? (['a', 'b'] as const) : []).entries()) {
       const f = fork(sys!, slot, w.levels, arcade), state = f.chosen ? 'done' : f.open ? 'lit' : 'wait';
-      // "Opens at Mk IV", "Mk II · choose one", "Mk II · chosen": a phone keeps the Mark alone, its colour saying which
-      const word = f.chosen ? [null, t('{mk} · chosen', { mk: mk(f.at) })] : f.open ? [null, t('{mk} · choose one', { mk: mk(f.at) })] : [t('Opens at'), mk(f.at)];
+      // "Opens at level 4", "Level 2 · choose one", "Level 2 · chosen": a phone keeps the level alone, its colour saying which
+      const word = f.chosen ? [null, t('{mk} · chosen', { mk: Lvl(f.at) })] : f.open ? [null, t('{mk} · choose one', { mk: Lvl(f.at) })] : [t('Opens at'), lvl(f.at)];
       const live = !arcade && state !== 'wait';
       const col = h(live ? 'button' : 'span', `bay-col ${state}`, '', h('i', 'bc-dot', STEP_GLYPH.choose),
-        ...(word[0] ? [h('span', 'bc-pre', `${word[0]} `)] : []), h('span', 'bc-w', word[1]!), h('span', 'bc-mk', mk(f.at)), ...(live ? [h('span', 'bc-go', '›')] : []));
+        ...(word[0] ? [h('span', 'bc-pre', `${word[0]} `)] : []), h('span', 'bc-w', word[1]!), h('span', 'bc-mk', Lvl(f.at)), ...(live ? [h('span', 'bc-go', '›')] : []));
       col.setAttribute('aria-label', `${word[0] ? `${word[0]} ` : ''}${word[1]}`);
       col.style.left = `${colX(k + 2)}%`;
       if (live) {
@@ -1032,7 +1041,7 @@ export class BayPanel {
 
   /**
    * The selected module: its name and level, what each figure changes, what it draws, and Fit with its price. A mod says
-   * what it does first, then what rides on it: what it grows into at Mk V, what it pairs with, what it closes, what the
+   * what it does first, then what rides on it: what it grows into at level 5, what it pairs with, what it closes, what the
    * ship becomes. A Mark shows its road and what the next one leads to. The paragraph, the advice and the note sit behind (i).
    */
   private inspector(w: World): void {
@@ -1059,27 +1068,14 @@ export class BayPanel {
     // a specialisation or salvaged tech has a picture, above the name (desktop; a phone's inspector keeps to the words)
     const pic = artImg('spec', id, 'bi-pic');
     const out: HTMLElement[] = [...(pic ? [pic] : []), head, ...(mark ? [road(w, id)] : []), ...(adv ? [h('p', 'bi-rec', '', h('b', '', `◆ ${t('Recommended')}`))] : [])];
-    // a mod is what it does: the sentence comes first
-    if (mod) out.push(h('p', 'bi-effect', textOf(id, 1)));
-    // a mod's numbers are its chips by the button; anything else shows what its next level changes
-    if (more && !mod) {
-      // what the next level does: the first gain large, the rest smaller, then only the costs a player would feel
-      const figs = upgradeFigures(w.levels, id, !w.bk).filter((f) => !f.minor);
-      const gains = figs.filter((f) => !f.cost), costs = figs.filter((f) => f.cost);
-      const main = gains[0];
-      const line = (f: Fig, cls: string) => h('p', `bi-fig ${cls}`, '', h('span', 'bi-fl', t(f.label)), h('span', 'bi-fv', `${f.from} → ${f.to}`));
-      if (main) out.push(h('div', 'bi-figs', '',
-        h('p', 'bi-main', '', h('b', '', main.change !== null && Math.abs(main.change) >= 0.01 ? `${main.change > 0 ? '+' : '−'}${Math.round(Math.abs(main.change) * 100)}%` : main.delta), h('span', '', t(main.label))),
-        ...gains.slice(1, 3).map((f) => line(f, 'gain')), ...costs.slice(0, 2).map((f) => line(f, 'cost'))));
-      // no figure to show (a signal or a story part): say what it does, not nothing
-      else out.push(h('p', 'bi-effect', textOf(id, next)));
-    }
+    // what it does, in words: what this level adds, or what a mod gives and takes (the figures wait behind Details)
+    out.push(h('p', 'bi-effect', textOf(id, mod ? 1 : next)));
     // a Mark: what the next one leads to (a choice, a pairing, a mod that grows)
     const road1 = mark && more ? ahead(w, id) : null;
     if (road1) out.push(h('p', `bi-next ${road1.kind}${road1.now ? ' now' : ''}`, '', h('i', '', STEP_GLYPH[road1.kind]), h('span', '', road1.text)));
     if (mod) {
       const g = growth(id), grown = !!lv && (w.levels[markId(PART_SYSTEM[id]!)] ?? 0) >= FOLLOW_AT;
-      if (g && !taken) out.push(h('p', 'bi-next grow', '', h('i', '', STEP_GLYPH.grow), h('span', '', grown ? t('Grown: {text}', { text: t(g) }) : `${mk(FOLLOW_AT)}: ${t(g)}`)));
+      if (g && !taken) out.push(h('p', 'bi-next grow', '', h('i', '', STEP_GLYPH.grow), h('span', '', grown ? t('Grown: {text}', { text: t(g) }) : `${Lvl(FOLLOW_AT)}: ${t(g)}`)));
       for (const p of taken ? [] : pairsOf(id)) out.push(h('p', 'bi-next pair', '', h('i', '', STEP_GLYPH.pair), h('span', '', t('With {other}: {name}', { other: halfName(p.other), name: t(p.pairing.name) }))));
     }
     // the name the ship would go by (sim/build.ts identity)
@@ -1100,9 +1096,12 @@ export class BayPanel {
     }
     if (this.more) {
       const note = UPGRADE[id]?.note;
+      // the figures, for whoever wants them: what the next level changes, from and to
+      const figs = more ? upgradeFigures(w.levels, id, !w.bk).filter((f) => !f.minor) : [];
+      const line = (f: Fig) => h('p', `bi-fig ${f.cost ? 'cost' : 'gain'}`, '', h('span', 'bi-fl', t(f.label)), h('span', 'bi-fv', `${f.from} → ${f.to}`));
       out.push(h('div', 'bi-more', '',
         ...(adv ? [h('p', 'bi-why', t(adv.text, adv.vars))] : []),
-        ...(mod ? [] : [h('p', 'bi-text', textOf(id, next))]),
+        ...(figs.length ? [h('div', 'bi-figs', '', ...figs.slice(0, 6).map(line))] : []),
         ...(note && !mod ? [h('p', 'bi-note', t(note))] : [])));
     }
     const armed = this.armed === id;
@@ -1114,7 +1113,7 @@ export class BayPanel {
     // the climb: what the level after this one will cost, so a ladder that never ends still shows where it goes
     if (more && endlessIn(w, id)) out.push(h('p', 'bi-then', t('The next one costs {n} Cyrite', { n: num(cost(id, lv + 2, false, { ...w.levels, [id]: lv + 1 })) })));
     // the whole trade beside the button: what it gives, what it takes, what each jump will cost
-    out.push(h('div', 'bi-buy', '', why === 'full' ? null : tradeRow(w, id), btn));
+    out.push(h('div', 'bi-buy', '', btn));
     el.replaceChildren(...out);
   }
 

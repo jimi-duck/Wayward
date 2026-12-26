@@ -692,9 +692,6 @@ html.perf-nohud #hud { visibility: hidden; }
 .bi-pips i.on { background: var(--hud); }
 .bi-pips i.add { background: var(--hud); opacity: .45; animation: hud-blink 1.2s ease-in-out infinite; }
 .bi-figs { display: grid; gap: 3px; }
-.bi-main { margin: 0; display: flex; align-items: baseline; gap: 8px; }
-.bi-main b { font: 600 24px/1 var(--font-rail); color: var(--teal, var(--teal-hi)); }
-.bi-main span { font: 600 12px/1.2 var(--font-rail); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
 .bi-fig { margin: 0; display: flex; justify-content: space-between; gap: 8px; font: 400 12px/1.3 var(--font-display); color: var(--ink-2); }
 .bi-fig.cost .bi-fv { color: var(--caution); }
 .bi-text { margin: 0; font: 400 14px/1.45 var(--font-display); color: var(--ink); }
@@ -719,20 +716,10 @@ html.perf-nohud #hud { visibility: hidden; }
 
 .bi-then { margin: 0; font: 600 calc(var(--fs) * 1.1)/1.3 var(--font-rail); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
 .bi-buy { display: flex; flex-direction: column; gap: 8px; }
-/* the trade chips: blue gives, gold takes, red only where the next jump cannot be paid; small on the Suggested cards */
-.tr-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-.tr-chip, .tr-more { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border: 1px solid var(--c, var(--hud)); color: var(--c, var(--hud-hi));
-  background: rgba(var(--void-rgb), .35); font: 600 max(11px, calc(var(--fs) * 1.02))/1.1 var(--font-rail); letter-spacing: .06em; text-transform: uppercase; }
-.tr-chip.gain { --c: var(--blue-hi); border-color: var(--hud); }
-.tr-chip.loss { --c: var(--caution); }
-.tr-chip.stop { --c: var(--alert-text); border-color: var(--alert); background: rgba(var(--threat-deep-rgb), .55); }
-.tr-chip .ico { width: 13px; height: 13px; }
-.tr-more { --c: var(--ink-2); border-style: dashed; border-color: var(--ink-3); cursor: pointer; }
-.tr-hide { display: none; }
-.tr-row.open .tr-hide, .tr-row:hover .tr-hide, .tr-row:focus-within .tr-hide, .tr-row:has(+ .bi-go:focus-visible) .tr-hide, .pick-card:focus-within .tr-hide { display: inline-flex; }
-.tr-row.open .tr-more, .tr-row:hover .tr-more, .tr-row:focus-within .tr-more, .tr-row:has(+ .bi-go:focus-visible) .tr-more, .pick-card:focus-within .tr-more { display: none; }
-.tr-row.small { gap: 4px; }
-.tr-row.small .tr-chip, .tr-row.small .tr-more { padding: 2px 5px; font-size: max(10px, calc(var(--fs) * .92)); }
+/* a card's level (pips and "Level 3") and its one caution: past the Load rating (the words carry the rest, 26 December 2026) */
+.pc-lvl { display: flex; align-items: center; gap: 8px; }
+.pc-lvl small { font: 600 max(10px, calc(var(--fs) * 1.02))/1 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+.pc-warn { font: 600 max(10px, calc(var(--fs) * 1.02))/1.2 var(--font-rail); letter-spacing: .08em; text-transform: uppercase; color: var(--caution); }
 .bi-go { padding: 12px; border: 1px solid var(--hud); background: var(--hud-ghost); color: var(--hud-hi); cursor: pointer;
   font: 700 calc(var(--fs) * 1.35)/1.2 var(--font-rail); letter-spacing: .16em; text-transform: uppercase; }
 .bi-go:not(:disabled):hover { background: var(--hud-dim); }
@@ -828,9 +815,10 @@ html.perf-nohud #hud { visibility: hidden; }
   .pick-card { padding: 10px 12px; gap: 6px; }
   .pc-text { font-size: 12.5px; }
   .pick-more { display: none; }
-  /* the ship needs the room: the cards shrink to a glyph, a name and the price */
-  #bay.picks .pc-rec, #bay.picks .bay-tab-h, #bay.picks .bi-pips, #bay.picks .pc-stamp, #bay.picks .pc-new { display: none; }
-  #bay.picks .pc-shot, #bay.picks .pc-pic, #bay.picks .pc-text { display: none; }
+  /* the ship needs the room: the cards keep to a glyph, the name, its two lines and the price */
+  #bay.picks .pc-rec, #bay.picks .bay-tab-h, #bay.picks .bi-pips, #bay.picks .pc-stamp, #bay.picks .pc-new, #bay.picks .pc-lvl { display: none; }
+  #bay.picks .pc-shot, #bay.picks .pc-pic { display: none; }
+  #bay.picks .pc-text { min-height: 0; font-size: 12px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   /* the guided first visit's Start here mark stays: it is the point of the screen (sim/firstdock.ts) */
   #bay.picks .pc-rec.pc-start { display: inline; }
 
@@ -838,8 +826,6 @@ html.perf-nohud #hud { visibility: hidden; }
   #bay.arcade .bay-tabs { display: none; }
   #bay.picks .pick-card { padding: 8px 10px; gap: 4px; }
   #bay.picks .bay-w { padding-top: 0; align-content: end; grid-template-rows: auto; }
-  /* two chips a card, so three cards fit under the tabs on a 320px-high phone */
-  #bay.picks .tr-row .tr-chip:nth-child(n+3), #bay.picks .tr-more { display: none; }
   #bay.picks .pc-name { line-height: 1.05; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1540,9 +1526,9 @@ html.photo #hud, html.photo #pause, html.photo #touch, html.photo #pause-b, html
   #bay:not(.picks) .bay-w { grid-template-rows: minmax(0, 1fr); }
   #bay:not(.picks) .bay-web { margin-top: 18px; }
   #bay.dense .bn-cost { display: none; }
-  /* the suggestions keep their two chips: the button says Compare where a card is one of a choice */
+  /* the suggestions keep to their words: the button says Compare where a card is one of a choice */
   #bay.picks:not(.fork) .pc-stake { display: none; }
-  .bay-insp .tr-row, .bi-becomes, .bi-next, .bi-rec, .bi-fig, .bi-then { display: none; }
+  .bi-becomes, .bi-next, .bi-rec, .bi-fig, .bi-then { display: none; }
   .bi-effect, .bi-closes { font-size: 12px; line-height: 1.3; }
   .bi-closes { display: block; padding: 4px 6px; }
   .bi-closes b { margin-right: 6px; }
@@ -1555,7 +1541,7 @@ html.photo #hud, html.photo #pause, html.photo #touch, html.photo #pause-b, html
   #bay.fork .bay-tab-h > .ico { display: none; }
   #bay.fork .bw-n { font-size: 15px; letter-spacing: .1em; }
   #bay.fork .bw-back { padding: 0 10px; min-height: 32px; }
-  #bay.fork .pc-pic, #bay.fork .pc-shot, #bay.fork .pc-top, #bay.fork .pc-stake, #bay.fork .pc-becomes, #bay.fork .tr-row { display: none; }
+  #bay.fork .pc-pic, #bay.fork .pc-shot, #bay.fork .pc-top, #bay.fork .pc-stake, #bay.fork .pc-becomes { display: none; }
   #bay.picks.fork .pc-text { display: block; font-size: 12px; line-height: 1.3; }
   #bay.fork .pick-row { gap: 6px; }
   #bay.fork .pick-card { padding: 8px 9px; }

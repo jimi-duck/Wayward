@@ -3,9 +3,9 @@ import { UPGRADE } from '../content/upgrades';
 import { identity, type Levels } from './build';
 
 // ── the choices in the bay ────────────────────────────────────────────────
-// Each system's Mark ladder opens two forks: at Mk II one mod of three
-// (slot A), at Mk IV one of three or four (slot B). Taking one closes the
-// others for the journey (or the run). At Mk III two systems pair; at Mk V
+// Each system's Mark ladder opens two forks: at level 2 one mod of three
+// (slot A), at level 4 one of three or four (slot B). Taking one closes the
+// others for the journey (or the run). At level 3 two systems pair; at level 5
 // the mods you took grow. The bay reads it all from here, so a choice shows
 // what it closes, what it grows into and what the ship becomes before it is
 // made (owner, 26 December 2026: "more like my choices are important").
@@ -57,7 +57,7 @@ export function closedBy(id: string, levels: Levels, arcade: boolean): string | 
   return f?.chosen && f.chosen !== id ? f.chosen : null;
 }
 
-/** What a mod grows into at Mk V of its system, in a sentence, or null. */
+/** What a mod grows into at level 5 of its system, in a sentence, or null. */
 export const growth = (id: string): string | null => GROWS[id] ?? null;
 
 /** The pairings a part is one half of, with the other half. */
@@ -77,7 +77,7 @@ export interface Milestone {
   grows?: string[];
 }
 
-/** The steps of a system's ladder that open a choice, pair it or grow its mods, Mk I to V. */
+/** The steps of a system's ladder that open a choice, pair it or grow its mods, levels 1 to 5. */
 export function milestones(sys: PartSystem, levels: Levels, arcade: boolean): Milestone[] {
   const out: Milestone[] = [];
   const a = fork(sys, 'a', levels, arcade), b = fork(sys, 'b', levels, arcade);

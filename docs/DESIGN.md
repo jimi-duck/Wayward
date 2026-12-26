@@ -315,7 +315,7 @@ next one (`World.restart` with a `SortieDef` and the `Carry`).
 | The first system past Cerro: its places, ambient traffic, guards | `postJump()` in `sim/postjump.ts`, `ROUTES` in `sim/traffic.ts`, the three hulls in `VARIANTS` | `Traffic` (`sim/traffic.ts`), `guideTarget` (`sim/guide.ts`), drawn in `render/breakout.ts` (`buildAudit`) and `render/sky.ts` (`industrial`); see [POSTJUMP.md](POSTJUMP.md) |
 | Adrift and total loss: the per-region wreck count, the tow, the restart | `Journey.lost`, `voyage.wrecks` in `content/survival.ts`, `driftTo` in `sim/journey.ts`, `regionLost` in `main.ts`, `ui/adrift.ts`; see [ADRIFT.md](ADRIFT.md) |
 | The journey | `content/systems.ts` (system kinds, names, prices) | `sim/journey.ts` (the loop, `sortieDef`, `endSortie`), `sim/chart.ts` (the region, lanes, the Net), `sim/hunt.ts` (Calloway), `sim/forks.ts` (what each lane out asks and offers), `meta/save.ts`, `ui/chart.ts` (the jump chart, [CHART.md](CHART.md)) |
-| The trade of a part (chips beside Fit) | the figures in `sim/build.ts`, the loads in `sim/budgets.ts` | `sim/tradeoff.ts` (`tradeoff`: gains, handling, cooldown, extra jump fluid, ratings passed), `ui/tradechips.ts`, shown in `ui/bay.ts` |
+| The trade of a part (in its words; the figures behind Details) | the part's `text` in `content/parts.ts`, the figures in `sim/build.ts`, the loads in `sim/budgets.ts` | `sim/tradeoff.ts` (`tradeoff`: gains, handling, cooldown, ratings passed), shown in `ui/bay.ts` |
 | Wanted and Calloway warnings | none (no meter) | `sim/pressure.ts` (`PressureWatch`: events on threshold crossings, debounced, on `World.events`), `Nemesis.was` and `expects` in `sim/calloway.ts`; words in `ui/pressure.ts`; Wanted's callout in `ui/hud.ts`, her line in `ui/radio.ts`, her chip in `ui/chart.ts` and `ui/course.ts` |
 | Jump ready / lost | none | `sim/jumpready.ts` (`JumpWatch`), `World.stepBreakout`; the banner, pulses and gate ping in `ui/hud.ts`, `ui/radar.ts` |
 | Score and the record | `sim/run.ts`, `sim/tuning.ts` | `World.addScore`, `World.finish` |
@@ -488,10 +488,10 @@ plan opens a tab.
 
 **Six systems, Marks and mods** (`content/parts.ts`, since 25 December 2026,
 save v31). Guns, Ordnance, Drive, Defence, Hull and Rig each have one Mark
-ladder (Mk I to V, and on past V in the Story) and two slots: slot A opens at
-Mk II, slot B at Mk IV, three or four mods to a slot (the Arcade adds repair
-drones in Hull and quiet running in Rig), one mod a slot. At Mk V
-a mod gets its follow-up, and two systems at Mk III switch a pairing on by
+ladder (levels 1 to 5, and on past 5 in the Story) and two slots: slot A opens at
+level 2, slot B at level 4, three or four mods to a slot (the Arcade adds repair
+drones in Hull and quiet running in Rig), one mod a slot. At level 5
+a mod gets its follow-up, and two systems at level 3 switch a pairing on by
 themselves (`PAIRINGS`, applied in `computeStats` by `applyEarned`). A Mark and
 a mod are built from the old part rows (`content/legacy-parts.ts`), so their
 rules still live in `sim/`. Five mods are new with the rework and carry their
@@ -513,17 +513,27 @@ per system, three columns: the Mark, slot A, slot B.
 **Choices that matter** (`sim/choices.ts`, 26 December 2026; the owner wanted
 choices to feel important, in the bay's first look). A slot is a fork: one mod
 of three or four, the others closed for the journey. Over each mod column the
-web says "Opens at Mk II", "Mk II · choose one" (teal, the mods breathe) or
-"Mk II · chosen"; a closed mod goes dark and struck through. "Choose one" lays
+web says "Opens at level 2", "Level 2 · choose one" (teal, the mods breathe) or
+"Level 2 · chosen"; a closed mod goes dark and struck through. "Choose one" lays
 the fork out as cards, side by side: what each does, what it grows into at
-Mk V (`GROWS` in `content/parts.ts`), the name the ship would go by (`becomes`,
-from `identity` in `sim/build.ts`: "Swarm torpedo boat") and its chips. In the
+level 5 (`GROWS` in `content/parts.ts`), the name the ship would go by (`becomes`,
+from `identity` in `sim/build.ts`: "Swarm torpedo boat"). In the
 Story a choice asks once more ("Confirm · closes the other 2", in dull gold);
 a suggested mod's card says Compare all 3 and opens the fork. A Mark shows its
-road (Mk I to V, the choices, pairing and growth named) and what the next one
+road (levels 1 to 5, the choices, pairing and growth named) and what the next one
 leads to, and its suggestion says so when the next Mark opens a choice. The
 profile on the left is the identity name and the mods chosen. The Arcade keeps
 its quick pick, with a line saying what a mod closes.
+
+**The words do the work** (owner, 26 December 2026). The player sees levels
+("Laser battery", pips, "Level 3"), never Mk or numerals, and a card shows no
+row of figures. A Mark's `text` is a function of the level being bought, so its
+two lines say what that level adds ("Bigger blasts, quicker reloads and room
+for one more torpedo"); a mod's says what it gives and, where it has one, what
+it costs ("Huge blasts, but the rack holds one fewer and reloads slower"). The
+one caution on a card is "Past the Load rating" (`overBudget` in
+`sim/tradeoff.ts`). The figures, from and to, wait behind the inspector's
+Details. A new Mark or mod writes its cost into its words.
 
 **Prices** (`STORY_PRICE`): a Mark by its level (30, 45, 65, 95, 135, then
 1.4 times the one before), a slot A mod 70, a slot B mod 120, the Reactor 25
@@ -557,7 +567,7 @@ it at every opening, so a long run can always buy back its speed. The HUD's
 Rig modules retired with the Marks; cards and endings that ask for one are met
 by the Mark that stands in for it (`RETIRED` in `sim/modules.ts`), and the
 racks' hold and the shop's cheaper patch come with the Ore rig and Hull plating
-Mk III. The marks fitted in each system still name the ship and open endings.
+level 3. The marks fitted in each system still name the ship and open endings.
 
 **The ship's console** (`ui/ops.ts`, `ui/briefing.ts`). The bay and the
 pause card show the HUD's alert as one word (`◆ Clear`, `◆ Yellow alert`,
