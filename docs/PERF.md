@@ -1259,3 +1259,20 @@ colour, the relief and roughness, the fine close-up relief and the wear's scratc
   close-up (tools/enemies.html?view=close&kind=scout): 3.4% of pixels more than 8 apart, the plating a little crisper.
   SwiftShader runs both sides of a branch only where pixels disagree, which here they don't, so the saving is likely of
   the same order on a GPU; not measured on one.
+
+## Pass 49: the sun's shafts at a quarter size, and High's shadow map at 2048 (2026-12-26)
+
+- **Shafts, small.** The shafts marched 22 reads from every pixel of the frame (where the sun could reach it). Shafts have
+  no sharp edges, so they are now worked out at a quarter of the picture's width and height: one pass gathers the bright
+  parts (16 reads a small pixel, one for each pixel of the frame), one marches 40 steps toward the sun over that, with a
+  still per-pixel offset that hides the steps, into a small half-float picture; the last pass reads it once, smoothed, and
+  adds it where the depth says the scene is far. About a sixteenth of the reads. It joins the last pass (after the
+  bloom), so its own full-screen pass is gone. With the sun out of view the two small passes are skipped, as before.
+- **Shafts on Phone.** At that price they now run on every tier with the post chain (Phone and Medium too, as High did).
+- **Shadow map 2048 on High** (was 4096). three.js's filter takes five turned samples, each a hardware 2x2 compare; the
+  filter radius is now set in texels for the map's size (1.75 at 2048), so the edge keeps the same softness in the world.
+  A quarter of the shadow map's pixels are drawn and cleared every frame.
+- **Facing the sun** (frozen Arcade frame, ship turned to the sun, software raster, median of 16 frames): High 1,152 and
+  1,178 ms before, 990 and 1,066 after (about −10 to −14%); pixels 0.3% more than 2 of 255 apart. Phone (which had no
+  shafts) 423 and 434 ms before, 448 and 447 after: the shafts cost Phone about 4% while the sun is in view, nothing
+  otherwise. Not measured on a real GPU.
