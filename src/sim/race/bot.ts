@@ -58,7 +58,7 @@ export function raceBot(st: RaceState, t: Track, i: number): RaceControls {
   let drift = false;
   if (r.drift !== 0) {
     // hold it through the bend; let go once the charge it aims for is built and the bend is easing
-    const aim = skill > 0.8 ? 2 : 1;
+    const aim = skill > 0.9 ? 3 : skill > 0.8 ? 2 : 1;
     // and never into the next bend the other way (an S): a drift only turns one way
     drift = needNear > have * 0.45 && nearWay === r.drift && !(stage(r.charge) >= aim && needNear < have * 0.85);
   } else drift = skill > 0.62 && need > have * 0.8 && frac > 0.55 && Math.abs(s.helm) > 0.3;

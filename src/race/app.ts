@@ -1,7 +1,7 @@
 import '../styles/race.css';
 import { CtlCard, ctlList, raceControls } from '../ui/ctlcard';
 import { ARMIES, DUEL_SHIPS, duelShip, type DuelShipId } from '../content/duel';
-import { ITEM_IDS, ITEMS, RACE, raceBars, ROOM, TRACKS, trackDef, type ItemId, type TrackId } from '../content/race';
+import { ITEM_IDS, ITEMS, RACE, RACE_SHIPS, raceBars, ROOM, TRACKS, trackDef, type Build, type ItemId, type TrackId } from '../content/race';
 import { FixedStepLoop } from '../core/loop';
 import { newBattleId } from '../duel/link';
 import { isTablet, touchFirst } from '../input/device';
@@ -18,13 +18,19 @@ import { t } from '../i18n';
 import { Rollback, type NetMsg } from '../sim/duel/rollback';
 import type { DuelControls } from '../sim/duel/world';
 import { stage, IDLE_RACE, type RaceControls } from '../sim/race/drive';
+import { assist } from '../sim/race/assist';
 import { raceBot } from '../sim/race/bot';
 import { lobbyControls, raceToDuel, RaceRoom, ROOM_SEATS, type RoomEvent, type RoomState } from '../sim/race/room';
 import { RACE_STEP, RaceWorld, type Entry, type RaceEvent, type Racer } from '../sim/race/world';
 import { itemIcon } from './icons';
+import { readRacePad } from './pad';
+import { PadNav } from '../ui/dom';
 import { RaceMap } from './map';
 import { RaceQuality, RESUME_GRACE } from './quality';
 import { linkedRoom, RaceLink, roomLink, type LinkState, type RoomMsg } from './net';
+
+/** A ship's build on its card. */
+const BUILD_NAME: Record<Build, string> = { light: 'Light', medium: 'Medium', heavy: 'Heavy' };
 
 // ── Race: the app ──────────────────────────────────────────────────────────
 // `?race`: a card to pick the track and the ship (the ship turns beside it), then the lights and three laps against five
@@ -48,6 +54,9 @@ const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): 
 const SHIP_KEY = 'wayward.race.ship';
 const TRACK_KEY = 'wayward.race.track';
 const BEST_KEY = 'wayward.race.best';
+/** Settings on the pause card: steering help, and the throttle held rather than always open ('1' on). */
+const ASSIST_KEY = 'wayward.race.assist';
+const HOLD_KEY = 'wayward.race.hold';
 const shipName = (id: DuelShipId): string => t(duelShip(id).name);
 const ord = (n: number): string => t(n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : '{n}th', { n });
 /** Race time as m:ss.t */
@@ -64,6 +73,11 @@ export function startRace(root: HTMLElement): void {
   const touch = touchFirst();
   const canvas = h('canvas', 'rc-view');
   const ui = h('div', 'rc-ui');
+  const padUi = (): boolean => document.documentElement.classList.contains('pad-ui');
+  let steerHelp = localStorage.getItem(ASSIST_KEY) === '1';
+  let holdGo = localStorage.getItem(HOLD_KEY) === '1';
+  /** The controls for what is being played with: keys, a pad, or the phone's buttons. */
+  const ctls = (): ReturnType<typeof raceControls> => raceControls(touch && !padUi(), padUi(), holdGo);
   // ?quality=low|phone|medium|high pins a tier; otherwise Race's governor finds one and keeps it (race/quality.ts)
   const quality = new RaceQuality({
     pinned: tierIndex(params.get('quality')), touch, screen: () => window.devicePixelRatio || 1,
@@ -136,7 +150,7 @@ export function startRace(root: HTMLElement): void {
   const tankL = h('span', 'rc-ml', t('Boost')), tankM = h('div', 'rc-meter');
   tankM.append(h('i'));
   const driftEl = h('div', 'rc-drift');
-  driftEl.append(h('i'), h('i'));
+  driftEl.append(h('i'), h('i'), h('i'));
   tank.append(driftEl, tankL, tankM);
   const lights = h('div', 'rc-lights');
   for (let k = 0; k < 3; k++) lights.append(h('i'));
@@ -171,7 +185,7 @@ export function startRace(root: HTMLElement): void {
   function show(s: Screen): void {
     screen = s;
     // a phone has no room beside the menu or the room: there the controls sit in the card itself (drawMenu, drawLobby)
-    ctlCard.show(!touch && (s === 'menu' || s === 'lobby') ? raceControls(touch) : null);
+    ctlCard.show(!touch && (s === 'menu' || s === 'lobby') ? ctls() : null);
     menuSheet.hidden = s !== 'menu';
     lobbySheet.hidden = s !== 'lobby';
     overSheet.hidden = s !== 'over';
@@ -202,7 +216,7 @@ export function startRace(root: HTMLElement): void {
   function drawMenu(): void {
     const tr = trackDef(trackId), d = duelShip(ship), bars = raceBars(ship);
     const p = panel(t('Race'), t('Three laps, five bots'), '', 'panel rc-pick-p');
-    p.append(touch ? ctlList(raceControls(true), t('Controls'), true) : h('p', 'rc-wait', t('Hold the line, drift the bends, boost out of them. Nobody gets hurt: a knock only spins you.')));
+    p.append(touch ? ctlList(ctls(), t('Controls'), true) : h('p', 'rc-wait', t('Hold the line, drift the bends, boost out of them. Nobody gets hurt: a knock only spins you.')));
     // the track: one at a time between two arrows
     const trow = h('div', 'rc-car');
     const tp = button('‹', 'rc-arrow', () => stepTrack(-1)), tn = button('›', 'rc-arrow', () => stepTrack(1));
@@ -218,7 +232,7 @@ export function startRace(root: HTMLElement): void {
     sp.setAttribute('aria-label', t('Previous ship')); sn.setAttribute('aria-label', t('Next ship'));
     const sc = h('div', 'rc-card');
     const barsEl = h('div', 'rc-bars');
-    for (const [label, n] of [[t('Speed'), bars.speed], [t('Handling'), bars.handling], [t('Grip'), bars.grip], [t('Weight'), bars.weight]] as const) {
+    for (const [label, n] of [[t('Speed'), bars.speed], [t('Pickup'), bars.accel], [t('Handling'), bars.handling], [t('Drift'), bars.drift], [t('Weight'), bars.weight]] as const) {
       const b = h('span', 'rc-bar');
       b.append(h('i', '', label));
       const pips = h('span', 'rc-pips');
@@ -226,7 +240,7 @@ export function startRace(root: HTMLElement): void {
       b.append(pips);
       barsEl.append(b);
     }
-    sc.append(h('span', 'rc-ml', t('Ship')), h('b', 'rc-name', t(d.name)), h('span', 'rc-sub', t(ARMIES[d.army].name)), barsEl);
+    sc.append(h('span', 'rc-ml', t('Ship')), h('b', 'rc-name', t(d.name)), h('span', 'rc-sub', `${t(ARMIES[d.army].name)} · ${t(BUILD_NAME[RACE_SHIPS[ship].build])}`), barsEl);
     srow.append(sp, sc, sn);
     p.append(trow, srow);
     const acts = h('div', 'rc-acts');
@@ -582,7 +596,7 @@ export function startRace(root: HTMLElement): void {
       button(t('Leave'), 'dim', () => leaveRoom()),
     );
     p.append(acts);
-    if (touch) p.append(ctlList(raceControls(true), t('Controls'), true));
+    if (touch) p.append(ctlList(ctls(), t('Controls'), true));
     const at = lobbyHadRoom && lobbySheet.contains(document.activeElement) ? (document.activeElement as HTMLElement).getAttribute('aria-label') ?? (document.activeElement as HTMLElement).textContent : 'go';
     lobbyHadRoom = true;
     lobbySheet.replaceChildren(p);
@@ -676,14 +690,14 @@ export function startRace(root: HTMLElement): void {
     tankM.classList.toggle('on', mine.boosting);
     tankM.classList.toggle('full', mine.tank > 0.99);
     const k = mine.drift !== 0 ? stage(mine.charge) : -1;
-    driftEl.className = `rc-drift${k >= 0 ? ' on' : ''}${k >= 1 ? ' s1' : ''}${k >= 2 ? ' s2' : ''}`;
+    driftEl.className = `rc-drift${k >= 0 ? ' on' : ''}${k >= 1 ? ' s1' : ''}${k >= 2 ? ' s2' : ''}${k >= 3 ? ' s3' : ''}`;
     // the lights: three gold, then all teal at the go
     const count = st.phase === 'count';
     lights.classList.toggle('on', count || st.clock < 0.8);
     const lit = count ? Math.min(3, Math.floor((RACE.count - st.t) / (RACE.count / 3.2))) : 3;
     lights.classList.toggle('go', !count);
     // the controls stay up on the lights, and go as the race does
-    if (screen === 'race') ctlCard.show(count && !watching ? raceControls(touch) : null);
+    if (screen === 'race') ctlCard.show(count && !watching ? ctls() : null);
     [...lights.children].forEach((el, j) => el.classList.toggle('lit', j < lit));
     // wrong way: the nose more than a quarter turn off the lane's way, at speed, for a moment
     const tr = w.track, i = mine.i;
@@ -757,8 +771,30 @@ export function startRace(root: HTMLElement): void {
   let overSig = '';
   function overKey(): string { const w = cur(); return w ? JSON.stringify([w.state.phase, w.state.order, w.state.racers.map((r) => r?.finish)]) : ''; }
 
+  /** The pause card's two settings, each a button that says what it is and whether it is on. */
+  function options(): HTMLElement {
+    const box = h('div', 'rc-opts');
+    const opt = (label: string, note: string, get: () => boolean, set: (v: boolean) => void): HTMLButtonElement => {
+      const b = button('', 'rc-opt', () => { set(!get()); paint(); openPause(true); (pauseSheet.querySelector(`[data-opt="${label}"]`) as HTMLElement | null)?.focus(); });
+      b.dataset.opt = label;
+      const paint = (): void => {
+        b.replaceChildren(h('span', 'rc-opt-l', label), h('span', 'rc-opt-n', note), h('b', 'rc-opt-v', get() ? t('On') : t('Off')));
+        b.setAttribute('aria-pressed', String(get()));
+      };
+      paint();
+      return b;
+    };
+    box.append(
+      opt(t('Steering help'), t('Keeps you off the rails'), () => steerHelp, (v) => { steerHelp = v; localStorage.setItem(ASSIST_KEY, v ? '1' : '0'); }),
+      opt(t('Hold to accelerate'), touch ? t('Push the stick to go') : t('W or RT to go'), () => holdGo, (v) => { holdGo = v; localStorage.setItem(HOLD_KEY, v ? '1' : '0'); }),
+    );
+    return box;
+  }
+
+  let pausedAt = 0;
   function openPause(on: boolean): void {
     if (screen !== 'race') return;
+    if (on && !paused) pausedAt = performance.now();
     paused = on;
     if (!on) quality.hold(RESUME_GRACE);
     // online the race goes on without you: the card is only a way out
@@ -773,7 +809,7 @@ export function startRace(root: HTMLElement): void {
       button(t('Restart'), '', () => { openPause(false); begin(); }),
       button(t('Leave the race'), 'dim', () => { openPause(false); loop.paused = false; drawMenu(); show('menu'); }),
     );
-    p.append(ctlList(raceControls(touch)), acts);
+    p.append(options(), ctlList(ctls()), acts);
     pauseSheet.replaceChildren(p);
     if (!touch) (pauseSheet.querySelector('.rc-go') as HTMLElement | null)?.focus();
   }
@@ -819,20 +855,66 @@ export function startRace(root: HTMLElement): void {
   // dev: ?race&bots drives your own ship with a bot (for screenshots and the online tests)
   let autopilot = import.meta.env.DEV && params.has('bots');
   function localControls(w: RaceWorld): RaceControls {
-    const f = input.sample();
+    const f = input.sample(), pad = readRacePad();
     if (paused) return IDLE_RACE;
     if (autopilot) return w.state.phase === 'count' ? { ...IDLE_RACE, thrust: w.state.t < 0.3 ? 1 : 0 } : raceBot(w.state, w.track, me);
-    // the stick's push only matters for the lights (a start boost); in the race the throttle is always open, the brake held shuts it
-    const brake = held.has('KeyS') || held.has('ArrowDown');
-    const thrust = w.state.phase === 'count' ? (f.thrust > 0.3 || held.has('KeyW') || held.has('ArrowUp') ? 1 : 0) : brake ? 0 : 1;
-    return {
-      turn: f.turn,
+    // the throttle is always open and the brake held shuts it; W, RT or the stick's push count on the lights (a flying
+    // start), and all the time with "Hold to accelerate" on
+    const brake = held.has('KeyS') || held.has('ArrowDown') || pad.brake;
+    const go = f.thrust > 0.3 || pad.accel > 0.3 || held.has('KeyW') || held.has('ArrowUp');
+    const thrust = w.state.phase === 'count' ? (go ? 1 : 0) : brake ? 0 : holdGo ? (go ? 1 : 0) : 1;
+    const c: RaceControls = {
+      // keys, the d-pad and the phone's stick (input/input.ts), with the pad's stick as an analogue steer
+      turn: Math.max(-1, Math.min(1, f.turn + pad.stick)),
       thrust,
-      drift: held.has('ShiftLeft') || held.has('ShiftRight') || touchDrift,
-      boost: held.has('KeyE') || touchBoost,
-      // used on the press (the race counts the moment it goes down): Space, F, or the item button
-      item: held.has('Space') || held.has('KeyF') || held.has('KeyJ') || touchItem,
+      drift: held.has('ShiftLeft') || held.has('ShiftRight') || touchDrift || pad.drift,
+      boost: held.has('KeyE') || touchBoost || pad.boost,
+      // used on the press (the race counts the moment it goes down): Space, F, the item button, Y or LB
+      item: held.has('Space') || held.has('KeyF') || held.has('KeyJ') || touchItem || pad.item,
     };
+    const mine = w.state.racers[me];
+    return steerHelp && mine && w.state.phase === 'race' ? assist(w.track, mine, c) : c;
+  }
+
+  // ── a pad on the menus and the pause card: the d-pad or stick moves between the buttons, A presses, B goes back ──
+  const nav = new PadNav();
+  const padButtons = (): HTMLButtonElement[] =>
+    [...ui.querySelectorAll<HTMLButtonElement>('.sheet:not([hidden]) button:not([disabled])')].filter((b) => b.offsetParent !== null);
+  function moveFocus(dx: number, dy: number): void {
+    const all = padButtons(), at = document.activeElement;
+    if (!(at instanceof HTMLButtonElement) || !all.includes(at)) { (ui.querySelector('.sheet:not([hidden]) .rc-go:not([disabled])') as HTMLElement | null ?? all[0])?.focus(); return; }
+    const a = at.getBoundingClientRect(), ax = a.x + a.width / 2, ay = a.y + a.height / 2;
+    let best: HTMLButtonElement | null = null, score = Infinity;
+    for (const b of all) {
+      if (b === at) continue;
+      const r = b.getBoundingClientRect(), x = r.x + r.width / 2 - ax, y = r.y + r.height / 2 - ay;
+      const ahead = x * dx + y * dy, side = Math.abs(x * dy - y * dx);
+      if (ahead <= 4) continue;
+      const k = ahead + side * 2;
+      if (k < score) { score = k; best = b; }
+    }
+    best?.focus();
+  }
+  function navPad(): void {
+    const e = nav.poll();
+    if (!(e.left || e.right || e.up || e.down || e.a || e.b || e.lb || e.rb || e.start)) return;
+    document.documentElement.classList.add('pad-ui');
+    if (screen === 'race' && !paused) return;
+    // Start pauses in the race (input/input.ts); on the card it carries on, once the press that opened it has passed
+    if (e.start) { if (paused && performance.now() - pausedAt > 250) openPause(false); return; }
+    if (e.b) {
+      if (paused) { openPause(false); return; }
+      [...padButtons()].reverse().find((b) => b.classList.contains('dim'))?.click();
+      return;
+    }
+    if (screen === 'menu' && (e.lb || e.rb)) { stepShip(e.lb ? -1 : 1); return; }
+    if (e.a) {
+      const at = document.activeElement;
+      if (at instanceof HTMLButtonElement && padButtons().includes(at)) at.click();
+      else moveFocus(0, 0);
+      return;
+    }
+    moveFocus(e.left ? -1 : e.right ? 1 : 0, e.up ? -1 : e.down ? 1 : 0);
   }
 
   /** The race on screen is in motion: what the governor judges and the reports count (not the card, a pause, the results). */
@@ -842,6 +924,7 @@ export function startRace(root: HTMLElement): void {
     render: (alpha, frameDt) => {
       perf?.begin();
       telemetry.begin();
+      navPad();
       if (toastT > 0) { toastT -= frameDt; if (toastT <= 0) toast.classList.remove('on'); }
       if (screen !== 'menu' && screen !== 'lobby' && view) {
         view.render(paused ? 1 : alpha, paused ? 0 : frameDt);

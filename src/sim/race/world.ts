@@ -1,6 +1,6 @@
 import { duelShip, type DuelShipId } from '../../content/duel';
-import { BOOST, BOT, BUMP, FENCE, RACE, RACE_SHIPS, trackDef, type ItemId, type RaceStats, type TrackId } from '../../content/race';
-import { dcos, dhypot, dsin } from '../../core/dmath';
+import { BOOST, BOT, BUMP, FENCE, RACE, RACE_SHIPS, RAIL, trackDef, type ItemId, type RaceStats, type TrackId } from '../../content/race';
+import { datan2, dcos, dhypot, dsin } from '../../core/dmath';
 import { BitsHash } from '../../core/fingerprint';
 import { Rng } from '../rng';
 import { newShip } from '../ship';
@@ -11,8 +11,9 @@ import { buildTrack, fenceSide, gap, headingAt, nearest, place, warpAt, type Tra
 
 // ── a race ─────────────────────────────────────────────────────────────────
 // Up to six ships on one track (docs/RACE.md): the pilots' seats first, then bots. The lights, then three laps; the
-// rings round the lap make sure a lap is flown, and a racer's place is how far round it is. Off the lane, dust holds a
-// ship back; far off, a marshal drone tows it back to the line. Nobody dies. The state is plain data and every step
+// rings round the lap make sure a lap is flown, and a racer's place is how far round it is. The lane's edges are rails:
+// a brush costs some speed and turns the ship back in. Should a ship ever end up off the lane, dust holds it back and
+// a marshal drone tows it back to the line. Nobody dies. The state is plain data and every step
 // is the same on every device (dmath, one seeded Rng), so bots, pilots and an online race all play it alike.
 
 export const RACE_STEP = 1 / 60;
@@ -34,6 +35,8 @@ export interface Racer extends Drive {
   lapAt: number;
   laps: number[];
   best: number;
+  /** Seconds before a rail can cost speed again (RAIL.again): a long scrape costs once. */
+  scrape: number;
   /** Seconds off the lane in a row; a tow in progress (seconds left), from where, to which sample. */
   off: number;
   tow: number;
@@ -88,6 +91,7 @@ export type RaceEvent =
   | { type: 'tow'; p: number; x: number; z: number }
   | { type: 'bump'; p: number; q: number; x: number; z: number; hard: number }
   | { type: 'rock'; p: number; x: number; z: number; hard: number }
+  | { type: 'rail'; p: number; x: number; z: number; hard: number }
   | { type: 'strip'; p: number }
   | { type: 'mini'; p: number; stage: number }
   | { type: 'crate'; p: number; x: number; z: number }
@@ -108,9 +112,9 @@ function newRacer(e: Entry, skill: number, at: { x: number; z: number; heading: 
   const s = newShip();
   s.x = at.x; s.z = at.z; s.heading = at.heading;
   return {
-    s, tank: 0, boosting: false, push: 0, pushK: 1, drift: 0, charge: 0, spin: 0, stall: 0, slow: 0, murk: 0, dusty: false,
+    s, tank: 0, boosting: false, push: 0, pushK: 1, drift: 0, charge: 0, hop: 0, spin: 0, safe: 0, stall: 0, slow: 0, murk: 0, dusty: false,
     ship: e.ship, bot: e.bot, skill, i, along, lat: 0, dist, lap: 0, ring: 0, lapAt: 0, laps: [], best: 0,
-    off: 0, tow: 0, towX: 0, towZ: 0, towH: 0, towI: 0, slip: false, pressAt: -1, finish: -1, place: 1,
+    scrape: 0, off: 0, tow: 0, towX: 0, towZ: 0, towH: 0, towI: 0, slip: false, pressAt: -1, finish: -1, place: 1,
     item: '', roll: 0, itemT: 0, itemHeld: false, shield: 0, tether: 0, tetherTo: -1,
   };
 }
@@ -329,6 +333,7 @@ export class RaceWorld implements ItemHost {
     // into a jump gate (on the lane where the warp starts): out of the other one, as fast, turned as it turned
     const w = warpAt(t, on.i);
     if (w && Math.abs(on.lat) <= t.half[on.i]! + 2) { this.warpThrough(i, r, w.i1, on.lat); return; }
+    if (!t.warp[on.i]) this.rail(i, r, on);
     const step = gap(t, before, on.along);
     r.i = on.i; r.along = on.along; r.lat = on.lat;
     r.dist += step;
@@ -350,6 +355,45 @@ export class RaceWorld implements ItemHost {
     r.dusty = Math.abs(on.lat) > half;
     r.off = r.dusty ? r.off + RACE_STEP : 0;
     if (st.phase !== 'count' && (Math.abs(on.lat) > half + RACE.towAt || r.off > RACE.towAfter)) this.startTow(i, r);
+  }
+
+  /**
+   * The lane's edge is a rail (RAIL): a ship past it is put back on it, the slide into it bounces back in, a nose
+   * pointing out turns back along the lane, and a fresh touch costs speed by how steeply it came in (sparks).
+   */
+  private rail(i: number, r: Racer, on: { i: number; lat: number }): void {
+    r.scrape = Math.max(0, r.scrape - RACE_STEP);
+    const t = this.track, rad = duelShip(r.ship).r, edge = t.half[on.i]! - rad;
+    if (Math.abs(on.lat) <= edge) return;
+    const side = on.lat > 0 ? 1 : -1, s = r.s;
+    const tx = t.tx[on.i]!, tz = t.tz[on.i]!, ox = -tz * side, oz = tx * side;
+    // back onto the rail
+    const over = Math.abs(on.lat) - edge;
+    s.x -= ox * over; s.z -= oz * over;
+    on.lat = side * edge;
+    // the velocity along the lane and out across it
+    let along = s.vx * tx + s.vz * tz, out = s.vx * ox + s.vz * oz;
+    if (out > 0) {
+      // a drift pressed into a rail builds nothing: the charge goes, so a rail is no free way to stage three
+      if (r.drift !== 0) r.charge = 0;
+      if (r.scrape === 0) {
+        const ang = datan2(out, Math.max(1e-6, Math.abs(along)));
+        const loss = RAIL.loss[0] + (RAIL.loss[1] - RAIL.loss[0]) * Math.min(1, ang / RAIL.angle);
+        along *= 1 - loss;
+        this.events.push({ type: 'rail', p: i, x: s.x + ox * rad, z: s.z + oz * rad, hard: out });
+      }
+      out = -Math.max(RAIL.nudge, out * RAIL.bounce);
+      s.vx = tx * along + ox * out; s.vz = tz * along + oz * out;
+    }
+    r.scrape = RAIL.again;
+    // a nose pointing out of the lane turns part of the way back along it
+    const hx = dcos(s.heading), hz = -dsin(s.heading);
+    if (hx * ox + hz * oz > 0) {
+      const lane = datan2(-tz * (along >= 0 ? 1 : -1), tx * (along >= 0 ? 1 : -1));
+      let dh = lane - s.heading;
+      dh -= Math.PI * 2 * Math.round(dh / (Math.PI * 2));
+      s.heading += dh * RAIL.turn;
+    }
   }
 
   /** Over the line with every ring flown: the first time starts lap one, the last ends the race. */
@@ -459,7 +503,7 @@ export class RaceWorld implements ItemHost {
       if (!r) { h.add(-1); continue; }
       const s = r.s;
       h.add(s.x).add(s.z).add(s.vx).add(s.vz).add(s.heading).add(s.helm);
-      h.add(r.tank).add(r.push).add(r.pushK).add(r.drift).add(r.charge).add(r.spin).add(r.stall).add(r.slow);
+      h.add(r.tank).add(r.push).add(r.pushK).add(r.drift).add(r.charge).add(r.hop).add(r.spin).add(r.safe).add(r.stall).add(r.slow).add(r.scrape);
       h.add(r.i).add(r.along).add(r.lat).add(r.dist).add(r.lap).add(r.ring).add(r.lapAt).add(r.best).add(r.off).add(r.tow).add(r.finish).add(r.place);
       h.add(r.item ? r.item.length + r.item.charCodeAt(0) : 0).add(r.roll).add(r.itemT).add(r.shield).add(r.tether).add(r.tetherTo).add(r.murk);
     }

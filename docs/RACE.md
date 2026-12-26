@@ -31,7 +31,9 @@ Invite a friend, docs/ONLINE.md), and `?race` still opens its own menu.
   HUD, the finish card and the pause card. `src/race/map.ts`: the small map. `src/styles/race.css`.
 - `src/sim/race/items.ts`: crates and the eight items. `src/race/icons.ts`: their marks.
 - `src/sim/race/room.ts`: an online room for two (`RaceRoom`), race after race. `src/race/net.ts`: the link to it.
-- Tests: `tests/race.test.ts`, `tests/race-room.test.ts`. The pilot: `tools/race.pilot.ts`.
+- `src/sim/race/assist.ts`: steering help. `src/race/pad.ts`: a pad in a race.
+- Tests: `tests/race.test.ts`, `tests/race-feel.test.ts` (the handling numbers below), `tests/race-room.test.ts`.
+  The pilot: `tools/race.pilot.ts`. The feel bench: `tools/racefeel.html`.
 
 ## Tracks
 
@@ -87,10 +89,14 @@ A lane in empty space has to read as a circuit, and the place round it as somewh
 - **Lights**: 3.6 seconds of count. Thrust held as they go out (in the last 0.4 s) is a start boost; held before the
   last 1.4 s is a stall (0.7 s). Bots start well most of the time.
 - **Flying**: the throttle is always open in a race; the stick steers, S or down brakes. Each ship has a top speed,
-  acceleration, turn, grip and weight (`RACE_SHIPS`); tops sit within an eighth of each other: the heavy ships are
-  quickest on a straight, the light ones get going and turn.
-- **Drift** (Shift, the Drift button on phones): hold into a bend to slide; the turn tightens and a charge builds in
-  two stages (teal, then steel blue). Let go to cash it as a short boost. Let go too slow and the charge is lost.
+  pickup, turn, grip and weight (`RACE_SHIPS`); tops sit within an eighth of each other: the heavy ships are
+  quickest on a straight, the light ones get going and turn. The picker shows the build (light, medium, heavy).
+- **Drift** (Shift, A or RB, the Drift button on phones): hold into a bend; the ship hops into the slide, the turn
+  tightens and a charge builds in three stages (teal, steel blue, white). Let go past one for a mini boost that grows
+  with each. Let go too slow and the charge is lost.
+- **Rails**: the lane has walls. A touch costs speed by its angle and turns the nose back along the lane; a drift
+  pressed into a rail loses its charge.
+- **Hit**: a mine, seeker or bump spins a ship for 0.7 s, then nothing lands on it for a second (a soft teal glow).
 - **Boost tank** (E, the Boost button): fills from drifts and slipstream, burns at 1.38 times top speed.
 - **Slipstream**: close behind another ship, in a narrow cone, fills the tank.
 - **Strips**: teal chevrons on the lane; fly over for a push.
@@ -102,6 +108,29 @@ A lane in empty space has to read as a circuit, and the place round it as somewh
 - **Places**: finished racers by time, then by how far round. The race closes 25 seconds after every pilot is home,
   or when everyone is.
 - **Catch-up**: bots well ahead of the leading pilot lose a few per cent of speed, and those well behind gain it.
+
+## Handling
+
+The numbers live in `HELM`, `DRIFT`, `RAIL`, `TO_NINETY` and `ASSIST` (`src/content/race.ts`); `tests/race-feel.test.ts`
+holds them, and `tools/racefeel.html` (dev server) flies one ship on a real track with them on sliders.
+
+| What | Number |
+| --- | --- |
+| 0 to 90% of top speed | light 2.5 s, medium 3, heavy 3.5 |
+| Steer | turns the next step; full helm in 0.12 s, back to the middle in 0.06 s, the other way at once |
+| Drift stages | 0.7, 1.5 and 2.5 s of a neutral drift; boosts of 0.5, 0.9 and 1.4 s |
+| Drift hop | 0.28 s, drawn as a lift; the hull leans into every turn, harder in a drift |
+| Spin-out | 0.7 s, then a second untouchable |
+| Rails | a graze costs 10% of the speed along the lane, a hit at 30 degrees or more 25%; once per scrape |
+
+- **Pads** (standard mapping): the left stick steers (dead zone 0.12, a gentle curve), the d-pad too; A or RB drift,
+  X boost, Y or LB item, B or LT brake, RT on the lights, Start pauses. On the cards the d-pad or stick moves between
+  buttons, A presses, B goes back, LB and RB change ship on the pick card. The controls card shows the pad's buttons
+  once a pad is used.
+- **Pause card settings**, kept on the device: *Steering help* (`wayward.race.assist`, off at first): with the stick
+  left alone the ship follows the lane and keeps off the rails, and a push into a rail it is on is softened. It
+  changes only what you send, so it is fair online. Hands off, it laps Kellern Ring touching a rail twice at most.
+  *Hold to accelerate* (`wayward.race.hold`): the throttle opens only with W, RT or the stick pushed.
 
 ## Items
 
@@ -154,6 +183,10 @@ most races and the slippery Office and Thren ships none: grip now spans 6.2 to 8
 speeds were fitted so every ship wins near its share with all bots at one skill. With all four tracks the light,
 nimble ships (Interceptor, Web layer) won too often and the heavy ones too seldom, so the tops were fitted again over
 1,800 races on every track (each ship's mean place towards 3.5, four rounds): they now span 40.2 to 45.3.
+
+With the rails (step 3 of the standalone plan) grip counts for more, and the grippy Custody ships won up to 28%:
+grip now spans 6.4 to 8.5, and every ship wins 13 to 20% of races. Nobody leaves the lane now; winners come home
+in 98 s (was 103).
 
 ## Performance
 
