@@ -25,15 +25,15 @@ export interface HullLook {
 // colour sits on plates, so a silhouette shows its construction.
 export const HULL_LOOK: Record<Faction, HullLook> = {
   // Custody: navy enamel on gunmetal, lighter navy panels (was a pale grey-white that washed the hulls out, owner 2026-11-21), orange warning decals
-  custody: { base: 0x232830, paint: 0x1f3a5f, patch: 0x34506e, under: 0x1a1e25, trim: 0xd8672a, worn: 0.16 },
+  custody: { base: 0x575d67, paint: 0x34598a, patch: 0x4d6d92, under: 0x40454e, trim: 0xd8672a, worn: 0.16 },
   // Gutter: oxidised iron, rust plate, scuffed industrial yellow, hazard stripes
-  gutter: { base: 0x3a3532, paint: 0xa84b1b, patch: 0xc9941f, under: 0x2a2522, trim: 0xd99b26, worn: 0.35 },
+  gutter: { base: 0x5e5853, paint: 0xa84b1b, patch: 0xc9941f, under: 0x4a4540, trim: 0xd99b26, worn: 0.35 },
   // Office: carbon composite and cold slate, a cold-white diagnostic line, nothing else
-  office: { base: 0x18191c, paint: 0x30333a, patch: 0x3c3f47, under: 0x0e0e10, trim: 0xe6eaf0, worn: 0.12 },
+  office: { base: 0x404349, paint: 0x565a62, patch: 0x666a73, under: 0x313338, trim: 0xe6eaf0, worn: 0.12 },
   // Voice: blackened iron with tarnished brass, a furnace-orange seam
-  voice: { base: 0x1c1917, paint: 0x8c6d3b, patch: 0x5a4627, under: 0x120f0e, trim: 0xc4501a, worn: 0.8 },
+  voice: { base: 0x48413b, paint: 0x9a7a44, patch: 0x6e5832, under: 0x37312c, trim: 0xc4501a, worn: 0.8 },
   // Thren: obsidian under violet and pearl teal, magenta in the veins
-  thren: { base: 0x17111f, paint: 0x3b185f, patch: 0x0e8388, under: 0x100b18, trim: 0xe024c3, worn: 0.3 },
+  thren: { base: 0x3a2f48, paint: 0x52287f, patch: 0x0e8388, under: 0x2e253a, trim: 0xe024c3, worn: 0.3 },
 };
 
 /**
@@ -42,15 +42,15 @@ export const HULL_LOOK: Record<Faction, HullLook> = {
  */
 export const LIVERIES: HullLook[] = [
   // cream and teal over graphite, an amber stripe
-  { base: 0x34373c, paint: 0xcfc6ae, patch: 0x2f6f78, under: 0x1e2024, trim: 0xc9963a, worn: 0.22 },
+  { base: 0x55585e, paint: 0xcfc6ae, patch: 0x2f6f78, under: 0x3e4045, trim: 0xc9963a, worn: 0.22 },
   // ochre and bone on charcoal
-  { base: 0x2e3034, paint: 0xb8862e, patch: 0xc9bfa5, under: 0x1c1d20, trim: 0x2a2c30, worn: 0.28 },
+  { base: 0x505257, paint: 0xb8862e, patch: 0xc9bfa5, under: 0x3c3d41, trim: 0x2a2c30, worn: 0.28 },
   // white with a teal band
-  { base: 0x3a3d42, paint: 0xd8d8d2, patch: 0x3c7d86, under: 0x202226, trim: 0x8a9096, worn: 0.16 },
+  { base: 0x5a5e64, paint: 0xd8d8d2, patch: 0x3c7d86, under: 0x404348, trim: 0x8a9096, worn: 0.16 },
   // forest green and bone, brass trim
-  { base: 0x2f332f, paint: 0x4c6a4f, patch: 0xcfc6ae, under: 0x1b1e1b, trim: 0xb8862e, worn: 0.3 },
+  { base: 0x515651, paint: 0x587a5b, patch: 0xcfc6ae, under: 0x3b403b, trim: 0xb8862e, worn: 0.3 },
   // slate blue with an orange band
-  { base: 0x30343a, paint: 0x5a6f88, patch: 0xc77a2e, under: 0x1c1f24, trim: 0xd8d2c0, worn: 0.24 },
+  { base: 0x52565d, paint: 0x667d98, patch: 0xc77a2e, under: 0x3c4047, trim: 0xd8d2c0, worn: 0.24 },
 ];
 
 /** Emissive ceilings (linear, before tone mapping). Nothing but a weapon or a drive goes above `core`. */

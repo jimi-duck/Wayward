@@ -69,6 +69,13 @@ difficulty preview.
 - **One table.** Faction paint, trim, wear and emissive ceilings are in
   `render/look.ts` (`HULL_LOOK`). Hull, rock, gate and pickup materials read
   from it, so one frame never mixes glossy and matt at random.
+- **Paint as bright as real paint.** No coat or bare structure in `HULL_LOOK`
+  or `LIVERIES` goes below about sRGB 0x2e (a dark paint reflects 3 to 4% of
+  the light; below that a hull is a black cut-out in shadow). A painted hull
+  is barely metallic (`FEEL` in `render/enemies.ts`, 0.05 to 0.35): a dark
+  colour on a metal reflects almost nothing, which read as black. Darkness
+  comes from the light and the faction's coat, not from the albedo
+  (26 December 2026).
 - **The Wayward is the bar**: painted coat chipped to dark metal, panel seams,
   stencils, hot engines. Enemy hulls (`render/hulls.ts`) follow it, with the
   faction told by the coat, the trim and the engines: Gutter lopsided and

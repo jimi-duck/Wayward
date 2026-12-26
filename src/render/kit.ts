@@ -381,7 +381,11 @@ export function metal(o: MetalOptions): MeshStandardMaterial {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float kitRim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
         totalEmissiveRadiance += uRim * uRimK * kitRim * (0.5 + 0.5 * metalnessFactor);
-        ${o.engine ? 'totalEmissiveRadiance += uEngine * diffuseColor.rgb * (1.0 - smoothstep(-1.0, -0.1, vKitP.x / uKitScale)) * 0.9;' : ''}`)
+        ${o.engine ? (o.shade
+          ? 'totalEmissiveRadiance += uEngine * diffuseColor.rgb * (1.0 - smoothstep(-1.0, -0.1, vKitP.x / uKitScale)) * 0.9;'
+          // another ship's drives light only the stern faces that look back at them, not the whole aft half (which lit every
+          // scratch on a Voice ring green)
+          : 'totalEmissiveRadiance += uEngine * diffuseColor.rgb * smoothstep(-0.55, -1.0, vKitP.x / uKitScale) * max(0.0, -normalize(vKitN).x) * 1.4;') : ''}`)
       .replace('#include <map_fragment>', `
         vec3 kitW = pow(abs(normalize(vKitN)), vec3(4.0)); kitW /= (kitW.x + kitW.y + kitW.z);
         vec4 kitC = kitRead(map, vKitP, kitW);
