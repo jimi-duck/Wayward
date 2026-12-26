@@ -38,6 +38,11 @@
   document.addEventListener('touchstart', function () {}, { passive: true });
   var read = function () {
     if (away) { window.__stAway(away); return; }
+    // Online (the Duel and the Race) stays off the live site's menu for now (owner, 26 December 2026): previews, local
+    // builds and a link back from an online game (?online) show it. docs/ONLINE.md
+    var live = location.hostname === 'wayward.jimi-duck.workers.dev';
+    var online = document.getElementById('m-online');
+    if (online && (!live || /[?&]online(&|=|$)/.test(q))) online.hidden = false;
     // a saved journey puts Continue at the top: shown now, so the rows do not jump down under a thumb when the game arrives
     try {
       var raw = localStorage.getItem('wayward.journey');
