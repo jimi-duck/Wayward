@@ -8,7 +8,7 @@ const ALL = new Set(UPGRADES.map((u) => u.id));
 const story = (levels: Record<string, number>): BayCtx => ({ levels, unlocked: ALL, techs: new Set(), arcade: false, krail: 1e9, docked: true });
 
 describe('the choices in the bay', () => {
-  it('gives every system two forks of at least three mods each, opening at Mk II and Mk IV', () => {
+  it('gives every system two forks of at least three mods each, opening at level 2 and level 4', () => {
     for (const arcade of [false, true]) {
       const all = forks(stockLevels(), arcade);
       expect(all).toHaveLength(SYSTEMS.length * 2);

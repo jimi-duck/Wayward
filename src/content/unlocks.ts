@@ -66,7 +66,7 @@ export const UNLOCKS: UnlockDef[] = [
   },
   {
     id: 'u_ramjet', kind: 'synergy', name: 'Ramjet', grants: ['sy_ramjet'],
-    text: 'A pairing: Main drive and Hull plating at Mk III. Roll into hulls to ram them untouched.',
+    text: 'A pairing: Main drive and Hull plating at level 3. Roll into hulls to ram them untouched.',
     hint: 'Reach refit 12.',
     earned: (r) => r.refit >= 12,
   },

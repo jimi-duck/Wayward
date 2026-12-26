@@ -95,7 +95,7 @@ describe('the bay’s rules', () => {
     expect(blockOf('ph_cone', ctx())).toBe('path');
     const r = install('mk_guns', ctx());
     expect(typeof r).not.toBe('string');
-    // the path is open; the slot still waits for Mk II
+    // the path is open; the slot still waits for level 2
     const one = (r as { levels: Record<string, number> }).levels;
     expect(blockOf('ph_cone', ctx({ levels: one }))).toBe('needs');
     expect(blockOf('ph_cone', ctx({ levels: { ...one, mk_guns: 2 } }))).toBeNull();
@@ -118,7 +118,7 @@ describe('the bay’s rules', () => {
     expect(cheapest(ctx({ krail: 0 }))?.cost).toBe(ARCADE_PRICE);
   });
 
-  it('keeps the slots’ rules: one mod a slot, slot A at Mk II, slot B at Mk IV', () => {
+  it('keeps the slots’ rules: one mod a slot, slot A at level 2, slot B at level 4', () => {
     const two = { ...stockLevels(), mk_guns: 2 };
     expect(blockOf('ph_lance', ctx({ levels: two }))).toBeNull();
     expect(blockOf('ph_array', ctx({ levels: two }))).toBe('needs');

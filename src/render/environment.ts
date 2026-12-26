@@ -361,8 +361,10 @@ export class Environment {
     this.key.castShadow = size > 0;
     if (sh.mapSize.x !== size && size > 0) {
       sh.mapSize.set(size, size);
-      // a finer map gets a wider filter in texels, so the edge stays soft by the same small amount in the world
-      sh.radius = size >= 4096 ? 3.5 : 2;
+      // High's edge is the same small softness in the world at any map size (3.5 texels of a 4096 map, 1.75 of a 2048 one); a
+      // smaller map keeps its own 2 texels. High drew 4096 until pass 49: three.js's filter (five turned samples, each a
+      // hardware 2x2 compare) at 2048 gives the same edge, and a quarter of the map is drawn every frame.
+      sh.radius = size >= 2048 ? 3.5 * size / 4096 : 2;
       sh.map?.dispose();
       sh.map = null;
     }

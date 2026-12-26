@@ -1,8 +1,8 @@
 import {
-  Effect, EffectAttribute, BlendFunction, BloomEffect, BrightnessContrastEffect, EffectComposer, EffectPass, FXAAEffect, HueSaturationEffect, NoiseEffect, RenderPass, SMAAEffect, SMAAPreset,
+  Effect, EffectAttribute, BlendFunction, BloomEffect, BrightnessContrastEffect, EffectComposer, EffectPass, FXAAEffect, HueSaturationEffect, NoiseEffect, RenderPass, ShaderPass, SMAAEffect, SMAAPreset,
   ToneMappingEffect, VignetteEffect,
 } from 'postprocessing';
-import { Color, Uniform, Vector2, Vector3, type Camera, type Scene, type WebGLRenderer } from 'three';
+import { Color, HalfFloatType, LinearFilter, ShaderMaterial, Uniform, UnsignedByteType, Vector2, Vector3, WebGLRenderTarget, type Camera, type Scene, type WebGLRenderer } from 'three';
 import { hdrType } from './hdrformat';
 import { dirOf, SUN_AZ, SUN_EL } from './sky';
 import type { QualityTier } from './quality';
@@ -62,38 +62,109 @@ class FilmEffect extends Effect {
 }
 
 /**
- * Light that travels (space plan step 3): shafts from the sun across the picture. A short march from each pixel toward
- * the sun's place on screen gathers what is bright on the way (the star, its glare, gas lit behind it); whatever dark
- * stands in between (rock, a hull) breaks the march, so a rock against the sun throws a shadow shaft through the haze.
- * Added light, held small and well under the bloom line, and only on what is far off (past a few hundred metres, by
- * depth): a near rock is never washed over. It fades out as the sun leaves the view. High and Medium only.
+ * Light that travels (space plan step 3): shafts from the sun across the picture. A march from each point toward the sun's
+ * place on screen gathers what is bright on the way (the star, its glare, gas lit behind it); whatever dark stands in
+ * between (rock, a hull) breaks the march, so a rock against the sun throws a shadow shaft through the haze. Added light,
+ * held small and well under the bloom line, and only on what is far off (past a few hundred metres, by depth): a near rock
+ * is never washed over. It fades out as the sun leaves the view.
+ *
+ * Shafts have no sharp edges, so they are worked out at a quarter of the picture's width and height (docs/PERF.md pass 49):
+ * the bright parts are gathered into a small picture (16 reads a small pixel, one per pixel of the frame), the march runs
+ * over that with 40 steps (it was 22 over the whole frame), and the last pass reads the result once, smoothed, and adds it
+ * where the depth says the scene is far. About a sixteenth of the work, with no stepping in the rays. Every tier with the
+ * post chain (Phone too, since it is now cheap).
  */
+const RAY_STEPS = 40;
+/** Each step's weight falls by this: the 22-step march's 0.94, spread over the longer march's finer steps. */
+const RAY_DECAY = Math.pow(0.94, 22 / RAY_STEPS);
+/** The small pictures are this many times smaller than the frame each way. */
+const RAY_DOWN = 4;
+
+const FULLSCREEN_VERT = /* glsl */ `varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 1.0, 1.0); }`;
+
 class ShaftsEffect extends Effect {
+  private readonly bright = new WebGLRenderTarget(1, 1, { depthBuffer: false, type: UnsignedByteType, minFilter: LinearFilter, magFilter: LinearFilter });
+  // the rays are faint, so they keep half float: eight bits would band them once the last pass stretches them four times over
+  private readonly rays = new WebGLRenderTarget(1, 1, { depthBuffer: false, type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter });
+  private readonly gather: ShaderPass;
+  private readonly march: ShaderPass;
+  private readonly marchMat: ShaderMaterial;
+  /** Off while the sun is out of view: the small passes are skipped and the last pass adds nothing. */
+  active = false;
+
   constructor() {
     super('Shafts', /* glsl */ `
-      uniform vec2 uSun; uniform float uOn; uniform vec3 uTint;
+      uniform sampler2D uRays; uniform vec2 uSun; uniform float uOn; uniform vec3 uTint;
       void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
-        float fall = 1.0 - smoothstep(0.05, 0.95, length((uv - uSun) * vec2(aspect, 1.0)));
         // the shafts hang in the distance: nothing within a few hundred metres (a near rock, the ship) is hazed over
         float far = smoothstep(0.9995, 0.99995, depth);
-        // a pixel the shafts cannot reach (far from the sun on screen, or near) skips the march: the same picture,
-        // without 22 reads on most of the screen (docs/PERF.md pass 18)
-        if (fall * far * uOn <= 0.0) { outputColor = inputColor; return; }
-        vec2 step = (uv - uSun) * (0.8 / 22.0);
-        vec2 p = uv;
-        float acc = 0.0, w = 1.0;
-        for (int i = 0; i < 22; i++) {
-          p -= step;
-          vec3 c = texture2D(inputBuffer, clamp(p, vec2(0.001), vec2(0.999))).rgb;
-          acc += smoothstep(0.7, 2.2, dot(c, vec3(0.2126, 0.7152, 0.0722))) * w;
-          w *= 0.94;
-        }
-        acc /= 22.0;
-        outputColor = vec4(inputColor.rgb + uTint * acc * fall * uOn * far, inputColor.a);
+        float fall = 1.0 - smoothstep(0.05, 0.95, length((uv - uSun) * vec2(aspect, 1.0)));
+        outputColor = vec4(inputColor.rgb + uTint * texture2D(uRays, uv).r * fall * uOn * far, inputColor.a);
       }`, {
-      attributes: EffectAttribute.CONVOLUTION | EffectAttribute.DEPTH,
-      uniforms: new Map<string, Uniform>([['uSun', new Uniform(new Vector2(0.5, 0.5))], ['uOn', new Uniform(0)], ['uTint', new Uniform(new Vector3(0.4, 0.36, 0.3))]]),
+      attributes: EffectAttribute.DEPTH,
+      uniforms: new Map<string, Uniform>([['uRays', new Uniform(null)], ['uSun', new Uniform(new Vector2(0.5, 0.5))], ['uOn', new Uniform(0)], ['uTint', new Uniform(new Vector3(0.4, 0.36, 0.3))]]),
     });
+    this.uniforms.get('uRays')!.value = this.rays.texture;
+    // the bright parts of the frame, one read for each of its pixels, into a picture a quarter the size each way
+    this.gather = new ShaderPass(new ShaderMaterial({
+      uniforms: { inputBuffer: { value: null }, uTexel: { value: new Vector2() } },
+      vertexShader: FULLSCREEN_VERT,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D inputBuffer; uniform vec2 uTexel; varying vec2 vUv;
+        void main() {
+          float b = 0.0;
+          for (int y = 0; y < ${RAY_DOWN}; y++) for (int x = 0; x < ${RAY_DOWN}; x++) {
+            vec3 c = texture2D(inputBuffer, vUv + (vec2(float(x), float(y)) - ${((RAY_DOWN - 1) / 2).toFixed(1)}) * uTexel).rgb;
+            b += smoothstep(0.7, 2.2, dot(c, vec3(0.2126, 0.7152, 0.0722)));
+          }
+          gl_FragColor = vec4(b / ${(RAY_DOWN * RAY_DOWN).toFixed(1)}, 0.0, 0.0, 1.0);
+        }`,
+      depthTest: false, depthWrite: false,
+    }));
+    // the march toward the sun, over the small picture; a still, per-pixel offset of the start hides the steps
+    this.marchMat = new ShaderMaterial({
+      uniforms: { inputBuffer: { value: null }, uSun: this.uniforms.get('uSun')!, uAspect: { value: 1 } },
+      vertexShader: FULLSCREEN_VERT,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D inputBuffer; uniform vec2 uSun; uniform float uAspect; varying vec2 vUv;
+        void main() {
+          float fall = 1.0 - smoothstep(0.05, 0.95, length((vUv - uSun) * vec2(uAspect, 1.0)));
+          if (fall <= 0.0) { gl_FragColor = vec4(0.0); return; }
+          vec2 step = (vUv - uSun) * (0.8 / ${RAY_STEPS.toFixed(1)});
+          float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+          vec2 p = vUv - step * (j - 0.5);
+          float acc = 0.0, w = 1.0;
+          for (int i = 0; i < ${RAY_STEPS}; i++) {
+            p -= step;
+            acc += texture2D(inputBuffer, clamp(p, vec2(0.001), vec2(0.999))).r * w;
+            w *= ${RAY_DECAY.toFixed(5)};
+          }
+          gl_FragColor = vec4(acc / ${RAY_STEPS.toFixed(1)}, 0.0, 0.0, 1.0);
+        }`,
+      depthTest: false, depthWrite: false,
+    });
+    this.march = new ShaderPass(this.marchMat);
+  }
+
+  override update(renderer: WebGLRenderer, inputBuffer: WebGLRenderTarget): void {
+    if (!this.active) return;
+    const m = this.gather.fullscreenMaterial as ShaderMaterial;
+    (m.uniforms.uTexel!.value as Vector2).set(1 / inputBuffer.width, 1 / inputBuffer.height);
+    this.gather.render(renderer, inputBuffer, this.bright);
+    this.march.render(renderer, this.bright, this.rays);
+  }
+
+  override setSize(width: number, height: number): void {
+    const w = Math.max(1, Math.ceil(width / RAY_DOWN)), h = Math.max(1, Math.ceil(height / RAY_DOWN));
+    this.bright.setSize(w, h);
+    this.rays.setSize(w, h);
+    this.marchMat.uniforms.uAspect!.value = width / Math.max(1, height);
+  }
+
+  override dispose(): void {
+    this.bright.dispose(); this.rays.dispose();
+    this.gather.dispose(); this.march.dispose();
+    super.dispose();
   }
 }
 
@@ -141,7 +212,6 @@ export class Post {
   readonly composer: EffectComposer | null;
   private readonly mood = new MoodEffect();
   private shafts: ShaftsEffect | null = null;
-  private shaftsPass: EffectPass | null = null;
   private readonly camera: Camera;
   private readonly sunAt = new Vector3();
   private readonly fwd = new Vector3();
@@ -168,12 +238,8 @@ export class Post {
     const contrast = new BrightnessContrastEffect({ contrast: 0.06 });
     const tone = new ToneMappingEffect({ mode: postTone() });
     const fxaa = tier.smaa === 'low' && touchFirst();
-    // the sun's shafts on Medium and High, before the bloom, so the brightest of them glow like the rest of the light
-    if (tier.name === 'medium' || tier.name === 'high') {
-      this.shafts = new ShaftsEffect();
-      this.shaftsPass = new EffectPass(camera, this.shafts);
-      this.composer.addPass(this.shaftsPass);
-    }
+    // the sun's shafts, worked out small and added in the last pass, after the bloom has gathered its light
+    this.shafts = new ShaftsEffect();
     // The edge smoothing rides first in the last pass, on the picture as the scene (and the shafts) drew it, so that pass
     // draws straight to the screen. A touch screen's is FXAA (one full-screen pass fewer, the costliest kind on a phone's or
     // tablet's tile GPU: docs/PERF.md pass 32); a computer's SMAA joins it the same way since pass 41, where it had a
@@ -183,7 +249,7 @@ export class Post {
     // on the HDR picture a small bright light (a spark, a lamp) is one hot pixel: less sub-pixel blending keeps it whole
     if (fx) fx.subpixelQuality = 0.5;
     const aa = smaa ?? fx;
-    const last = new EffectPass(camera, ...(aa ? [aa] : []), bloom, this.mood, vignette, grain, grade, contrast, tone, new FilmEffect());
+    const last = new EffectPass(camera, ...(aa ? [aa] : []), bloom, this.shafts, this.mood, vignette, grain, grade, contrast, tone, new FilmEffect());
     dither(last);
     this.composer.addPass(last);
   }
@@ -205,18 +271,19 @@ export class Post {
     const on = facing <= 0 ? 0 : Math.min(1, facing * 4) * (1 - Math.min(1, Math.max(0, (off - 1.1) / 0.6)));
     (this.shafts.uniforms.get('uSun')!.value as Vector2).set(this.sunAt.x * 0.5 + 0.5, this.sunAt.y * 0.5 + 0.5);
     this.shafts.uniforms.get('uOn')!.value = on;
-    // with the sun out of view the pass adds nothing (uOn 0): skip it, a full-screen march of 22 reads a pixel saved
-    // on most frames (docs/PERF.md, pass 17); the picture is the same
-    this.shaftsPass!.enabled = on > 0;
+    // with the sun out of view nothing is added (uOn 0): the small passes are skipped (docs/PERF.md, pass 17)
+    this.shafts.active = on > 0;
   }
 
   setSize(width: number, height: number): void {
     this.composer?.setSize(width, height, false);
   }
 
-  render(dt: number): boolean {
+  /** `warm`: the warm-up's frame, which runs the shafts' small passes whatever the sun does, so their programs link behind the title. */
+  render(dt: number, warm = false): boolean {
     if (!this.composer) return false;
     this.aimShafts();
+    if (warm && this.shafts) this.shafts.active = true;
     this.composer.render(dt);
     return true;
   }

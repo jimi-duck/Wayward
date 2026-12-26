@@ -67,7 +67,7 @@ describe('a journey saved before the overcharge was removed (version 9 and older
     const back = migrate(JSON.parse(JSON.stringify(j)))!;
     expect(back.version).toBe(VERSION);
     expect(Object.keys(back.carry.levels).some((id) => id.startsWith('oc_') || id === 'sy_core_mines')).toBe(false);
-    // what is left becomes Marks and a mod (save v31): the mine layer keeps its slot, so the rack climbs to Mk IV
+    // what is left becomes Marks and a mod (save v31): the mine layer keeps its slot, so the rack climbs to level 4
     expect(back.carry.levels).toMatchObject({ tp_bay: 1, mn_layer: 1, mk_drive: 1, mk_ordnance: 4 });
     // coils 40 + 60, nova 60, core-charged mines 40: 200 refunded, in chits, so 40 Cyrite
     expect(back.carry.cyrite + back.carry.fuel).toBeGreaterThanOrEqual(40);

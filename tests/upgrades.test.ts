@@ -12,15 +12,15 @@ const ALL = new Set(UPGRADES.map((u) => u.id));
 const story = (o: Partial<BayCtx> = {}): BayCtx => ({ levels: stockLevels(), unlocked: ALL, techs: new Set(), arcade: false, docked: true, krail: 1e9, ...o });
 
 describe('the Story’s prices', () => {
-  it('start well above the Arcade’s and rise with every Mark, past Mk V too', () => {
+  it('start well above the Arcade’s and rise with every Mark, past level 5 too', () => {
     expect(cost('mk_guns', 1, false)).toBeGreaterThanOrEqual(STORY_PRICE.mark[1]);
     let last = 0;
     for (let lv = 1; lv <= 10; lv++) {
       const c = cost('mk_guns', lv, false);
-      expect(c, `Mk ${lv}`).toBeGreaterThan(last);
+      expect(c, `level ${lv}`).toBeGreaterThan(last);
       last = c;
     }
-    // past Mk V each Mark is `beyond` times the one before, within the five-Cyrite rounding
+    // past level 5 each Mark is `beyond` times the one before, within the five-Cyrite rounding
     expect(cost('mk_guns', 7, false)).toBeGreaterThan(cost('mk_guns', 6, false) * STORY_PRICE.beyond * 0.95);
   });
 
@@ -58,7 +58,7 @@ describe('endless ladders', () => {
     for (const id of ['tp_bay', 'ph_cone', 'md_spoofer']) expect(limitOf(id, false), id).toBe(maxLevel(id));
   });
 
-  it('fit past Mk V in the Story, never in the Arcade', () => {
+  it('fit past level 5 in the Story, never in the Arcade', () => {
     const top = maxLevel('mk_guns');
     expect(top).toBe(5);
     const levels = { ...stockLevels(), mk_guns: top };
