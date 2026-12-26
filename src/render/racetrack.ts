@@ -491,10 +491,21 @@ export function movingParts(root: Object3D): Set<Object3D> {
 }
 
 /** Bake a group of stations (render/bake.ts): the still parts by cell, and each turning ring or craft in itself, so it turns as one mesh a material. */
-export function bakeStations(root: Object3D): void {
+export function bakeStations(root: Object3D, own: ReadonlySet<Material> | null = null): void {
   const moving = movingParts(root);
-  bakeStill(root, BAKE_CELL, moving);
-  for (const part of moving) bakeStill(part, Infinity, new Set([...moving].filter((o) => o !== part)));
+  const tint = own ? { own: new Set([...own, ...animated(root)]) } : null;
+  bakeStill(root, BAKE_CELL, moving, tint);
+  for (const part of moving) bakeStill(part, Infinity, new Set([...moving].filter((o) => o !== part)), tint);
+}
+
+/** The materials any station under `root` changes as it runs (StationAnim: the strobe, the neon), kept out of a tinted bake. */
+function animated(root: Object3D): Set<Material> {
+  const out = new Set<Material>();
+  root.traverse((o) => {
+    const a = o.userData.anim as StationAnim | undefined;
+    if (a) { out.add(a.strobe); if (a.neon) out.add(a.neon); }
+  });
+  return out;
 }
 
 export class Scenery {
@@ -602,7 +613,8 @@ export class Scenery {
       this.lamps = lamps;
     }
     // the dressing never moves but for the stations' turning parts: baked into a draw a material per section of track
-    bakeStations(this.root);
+    // and coats that differ only in colour share a draw (render/tint.ts), but for the panels, which flicker
+    bakeStations(this.root, new Set(this.panels.map((p) => p.mat)));
   }
 
   update(dt: number): void {

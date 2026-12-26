@@ -137,7 +137,7 @@ export class RaceView {
       this.props.push(g);
       stations.add(g);
     }
-    bakeStations(stations);
+    bakeStations(stations, new Set());
     this.scene.add(stations);
     const rng = new Rng(t.def.seed);
     this.bulwarks = t.rocks.map((r, k) => ({
@@ -332,7 +332,7 @@ export class RaceView {
       if (!r || !v) return;
       const d = duelShip(r.ship);
       const x = v.px + (r.s.x - v.px) * alpha, z = v.pz + (r.s.z - v.pz) * alpha, hd = v.ph + (r.s.heading - v.ph) * alpha;
-      const speed = Math.min(1.4, Math.hypot(r.s.vx, r.s.vz) / RACE_SHIPS[r.ship].top);
+      const speed = Math.min(1.4, Math.hypot(r.s.vx, r.s.vz) / (RACE_SHIPS[r.ship].top * st.speed));
       if (i === this.me) {
         const s = this.subject;
         s.x = x; s.z = z; s.heading = hd; s.yawRate = r.s.yawRate; s.speedFrac = Math.min(1, speed);
