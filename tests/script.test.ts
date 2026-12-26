@@ -188,11 +188,11 @@ describe('Oduya’s word after the moot', () => {
     return said.join(' | ');
   };
   it('says the given line when she read it to them', () => {
-    expect(play('read')).toContain('Kessel Hold keeps its word');
-    expect(play('read')).not.toContain('Keep your evidence, then');
+    expect(play('read')).toContain('Kessel’s with you');
+    expect(play('read')).not.toContain('Keep it, then');
   });
   it('says the own-hands line when she did not', () => {
-    expect(play('no')).toContain('Keep your evidence, then');
+    expect(play('no')).toContain('Keep it, then');
   });
   it('sends her to Ma Saffi either way, whose names the Sentinel asks for', () => {
     for (const a of ['read', 'no'] as const) expect(play(a)).toContain('find Ma Saffi');

@@ -98,6 +98,6 @@ describe('the Last Lanes as one hub system', () => {
     expect(shown!.question).toBe(HUBS.l_toll!.question);
     expect(shown!.told.every((x) => x.right)).toBe(true);
     expect(shown!.stood.map((s) => s.who)).toEqual(['Oren Lisle']);
-    expect(shown!.nextQuestion).toBe('Who comes with you through the last gate?');
+    expect(shown!.nextQuestion).toBe('Who’s coming with you through the last gate?');
   });
 });

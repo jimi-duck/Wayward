@@ -75,7 +75,7 @@ export class Cordon {
       const al = w.spawnHostile('picket', { x: p.x, y: w.rng.range(-1, 1), z: p.z }, null, true);
       al.canCloak = false; al.cloak = 0; al.mode = 'drift'; al.escort = false; al.job = true;
       al.ax = p.x; al.az = p.z;
-      al.ward = { act: 'hold', temper: 'territorial', hx: p.x, hz: p.z, ring: CORDON_SCAN, warned: 0, tag: 'Custody picket' };
+      al.ward = { act: 'hold', temper: 'territorial', hx: p.x, hz: p.z, ring: CORDON_SCAN, warned: 0, tag: 'Custody patrol' };
       this.hulls.push(al);
     }
     if (def.escort) {
@@ -85,7 +85,7 @@ export class Cordon {
       const al = w.spawnHostile('hauler', { x: lx, y: 0, z: lz }, null, true);
       al.canCloak = false; al.cloak = 0; al.mode = 'drift'; al.escort = false; al.job = true; al.civil = true;
       al.ax = lx; al.az = lz;
-      al.ward = { act: 'pass', temper: 'meek', hx: lx, hz: lz, ring: 20, warned: 0, tag: 'Registry launch' };
+      al.ward = { act: 'pass', temper: 'meek', hx: lx, hz: lz, ring: 20, warned: 0, tag: 'Government boat' };
       this.launch = al;
     }
   }

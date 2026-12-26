@@ -16,4 +16,4 @@ export const CHARTER_TAG = {
 } as const;
 
 /** How it labels the Bonded leaving once she opens a gate. */
-export const BONDED_LEAVING = { hauler: 'Bonded hauler · leaving', barge: 'Bonded barge · leaving' } as const;
+export const BONDED_LEAVING = { hauler: 'Hauler · free to leave', barge: 'Barge · free to leave' } as const;

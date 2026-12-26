@@ -7,7 +7,8 @@ import type { GameEvent } from '../sim/events';
 import { artOf, oddsWord } from './comms';
 import { artImg, artUrl } from './art';
 import { CALLOWAY_ID } from '../content/art';
-import { FACE_OF } from '../content/faces';
+import { ADA } from '../content/story';
+import { FACE_OF, ROLE_OF } from '../content/faces';
 import { paint } from './icons';
 import { NEON_CSS } from './colors';
 import { $, h } from './dom';
@@ -193,14 +194,19 @@ export class Radio {
     if (!e) { box.hidden = true; return; }
     const w = weightOf(e);
     box.dataset.w = w;
-    // ADA-1 is aboard, not on a channel: her core pulse in place of the signal trace
-    box.classList.toggle('core', w === 'core');
-    const colour = CALLER_CSS[e.caller as Caller] ?? INK.white2;
     const [name, ...role] = t(e.from).split(' · ');
+    // ADA-1 is aboard, not on a channel: her core pulse in place of the signal trace (calling out what the scope shows, too: World.lookout)
+    const hers = w === 'core' || name === t(ADA).split(' · ')[0];
+    box.classList.toggle('core', hers);
+    const colour = CALLER_CSS[hers ? 'core' : e.caller as Caller] ?? INK.white2;
     const gist = w !== 'chatter' && e.gist ? e.gist : null;
     // a person's message reads as one: who left it, then what it says; the band's talk is a call sign
     $('rdl-from').textContent = w === 'story' ? name! : w === 'chatter' ? [name, ...role].join(' · ') : t(e.from);
     $('rdl-from').style.color = colour;
+    // who they are, small beside it: nobody has to remember twenty names (content/faces.ts)
+    const what = w === 'story' ? role.join(' · ') || t(ROLE_OF[name!.trim()] ?? '') : '';
+    $('rdl-role').textContent = what;
+    $('rdl-role').hidden = !what;
     $('rdl-text').textContent = w === 'chatter' ? '' : gist ?? t(e.text);
     $('rdl-text').hidden = w === 'chatter';
     // no hint line under it (owner, 5 December 2026: it took up too much room); the log (L) keeps every line whole

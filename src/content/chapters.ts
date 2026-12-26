@@ -1,5 +1,6 @@
 import { BOARD_CARDS, BOARDS, boardFlag, boardPick } from './board';
 import { HUBS } from './hubs';
+import { sentinelName } from './sentinels';
 
 // ── a region's close: the episode's last page ─────────────────────────────
 // Story delivery plan, pillar 6 (owner, 4 December 2026). When a hub's dark
@@ -29,25 +30,25 @@ export const CHAPTERS: ChapterDef[] = [
     stop: 'halden',
     region: 'Halden’s Reach',
     stood: [
-      { flag: 'ilse_met', who: 'Ilse Marrow', did: 'kept the paper twenty-five years, and gave it to you' },
+      { flag: 'ilse_met', who: 'Ilse Marrow', did: 'kept that paper for twenty-five years, and gave it to you' },
       // his arrest is the way out of the Reach (content/hubs.ts), so the close knows how it went
       { flag: 'brook_free', who: 'Adam Brook', did: 'got Kellern’s books out, and you got him out' },
-      { flag: 'brook_taken', who: 'Adam Brook', did: 'got Kellern’s books out, and went to a cell for it' },
-      { flag: 'brook_met', not: ['brook_free', 'brook_taken'], who: 'Adam Brook', did: 'got Kellern’s books out, and will pay for it' },
-      { flag: 'job_pirate_toll_won', who: 'Hester', did: 'put her crews on the Sentinel when Custody came' },
+      { flag: 'brook_taken', who: 'Adam Brook', did: 'got Kellern’s books out, and got locked up for it' },
+      { flag: 'brook_met', not: ['brook_free', 'brook_taken'], who: 'Adam Brook', did: 'got Kellern’s books out, and he’ll pay for it' },
+      { flag: 'job_pirate_toll_won', who: 'Hester', did: 'sent her crews to help you when Custody came' },
     ],
-    alone: 'Nobody, this time. You flew it on your own.',
-    next: { line: 'The Narrows, then the Marches', hub: 'm_kessel' },
+    alone: 'Nobody, this time. You did it on your own.',
+    next: { line: 'The Narrows, then Kessel Hold', hub: 'm_kessel' },
   },
   {
     stop: 'm_kessel',
     region: 'The Marches',
     stood: [
-      { flag: 'pact_holdfast', who: 'Councillor Oduya', did: 'heard your evidence, and sent crews to the Sentinel' },
-      { flag: 'drift_walked', who: 'Ma Saffi', did: 'gave you the names of the lost ships, and walked her fleet to the gate with you' },
-      { flag: 'job_missing_shift_won', who: 'Hester', did: 'helped bring nine people home, and put you on her list' },
+      { flag: 'pact_holdfast', who: 'Councillor Oduya', did: 'heard you out, and sent crews to the Sentinel' },
+      { flag: 'drift_walked', who: 'Ma Saffi', did: 'gave you the names of the lost ships, and walked the Drift to the gate with you' },
+      { flag: 'job_missing_shift_won', who: 'Hester', did: 'helped you bring nine people home, and put you on her list' },
     ],
-    alone: 'No one stood with you this time. The Marches watched you leave.',
+    alone: 'Nobody stood with you this time. The Marches watched you go.',
     next: { line: 'The Rift, then the Salvage Belt', hub: 'b_kessler' },
   },
   {
@@ -55,21 +56,21 @@ export const CHAPTERS: ChapterDef[] = [
     region: 'The Salvage Belt',
     stood: [
       { flag: 'kessler_met', who: 'Dov Kessler', did: 'cut Ada’s recorder free with you' },
-      { flag: 'job_ransom_crew_won', who: 'The Dust Traders', did: 'got their boy back, and kept a berth for you' },
-      { flag: 'job_long_walk_won', who: 'Hauler Dunne', did: 'got home on one drive, with you beside him' },
+      { flag: 'job_ransom_crew_won', who: 'The Dust Traders', did: 'got their lad back, and saved you a berth' },
+      { flag: 'job_long_walk_won', who: 'Hauler Dunne', did: 'got home on one engine, with you beside him' },
     ],
-    alone: 'No one stood with you this time. The Belt let you go.',
+    alone: 'Nobody stood with you this time. The Belt let you go.',
     next: { line: 'The Scrapgate, then the Drift Deep', hub: 'd_lantern' },
   },
   {
     stop: 'd_lantern',
     region: 'The Drift Deep',
     stood: [
-      { flag: 'ring_seen', who: 'Ossie Raine', did: 'kept twenty-five years of marks, and showed you the ring' },
-      { flag: 'rig_held', who: 'Hester', did: 'held her own rig with you through the last shift' },
-      { flag: 'job_missing_payroll_warn', who: 'The barge crews', did: 'got their month of wages home because you warned them' },
+      { flag: 'ring_seen', who: 'Ossie Raine', did: 'marked every shut gate for twenty-five years, and showed you the ring' },
+      { flag: 'rig_held', who: 'Hester', did: 'held her own rig with you, right to the end of the shift' },
+      { flag: 'job_missing_payroll_warn', who: 'The barge crews', did: 'got their wages home, because you warned them' },
     ],
-    alone: 'No one stood with you this time. The Drift moved on.',
+    alone: 'Nobody stood with you this time. The Deep went quiet behind you.',
     next: { line: 'The Slow Door, then the Yards and Free Ports', hub: 'y_nine' },
   },
   {
@@ -77,38 +78,40 @@ export const CHAPTERS: ChapterDef[] = [
     region: 'The Yards and Free Ports',
     stood: [
       { flag: 'frag_workorder', who: 'Ben Anand', did: 'gave you the first work order, and his pension with it' },
-      { flag: 'forty_held', who: 'Old Mirren', did: 'let you read her mother’s list of the Forty' },
-      { flag: 'job_cradle_crew_won', who: 'Joss Peller', did: 'got forty crew out of a sealed cradle with you' },
+      { flag: 'forty_held', who: 'Old Mirren', did: 'let you read her mother’s list of the forty' },
+      { flag: 'job_cradle_crew_won', who: 'Joss Peller', did: 'got everyone out of a locked dock, with your help' },
     ],
-    alone: 'No one stood with you this time. The yards kept working.',
+    alone: 'Nobody stood with you this time. The yards kept working.',
     next: { line: 'The Breaker and the Tollgate, then the Hollows', hub: 'h_forge' },
   },
   {
     stop: 'h_forge',
     region: 'The Hollows',
     stood: [
-      { flag: 'echo_trust', who: 'Echo', did: 'broke from the Voice to jam it for you' },
-      { flag: 'sable_trust', who: 'Sable', did: 'guided you past the swarm' },
-      { flag: 'noor_truth', who: 'Noor Haddad', did: 'held the Governor back a day' },
+      { flag: 'echo_trust', who: 'Echo', did: 'broke away from the Voice, and kept it off your back' },
+      { flag: 'sable_trust', who: 'Sable', did: 'got you past the swarm' },
+      { flag: 'noor_truth', who: 'Noor Haddad', did: 'held the Governor up for a day' },
     ],
-    alone: 'No one stood with you this time. The foundry kept working.',
+    alone: 'Nobody stood with you this time. The factory kept working.',
     next: { line: 'The Seam, then the Last Lanes', hub: 'l_toll' },
   },
   {
     stop: 'l_toll',
     region: 'The Last Lanes',
     stood: [
-      { flag: 'oren_asked', who: 'Oren Lisle', did: 'heard your three answers and wrote them down' },
-      { flag: 'ashgrove_clean', who: 'Inspector Ashgrove', did: 'signed you through at Dusk Mark' },
+      { flag: 'oren_asked', who: 'Oren Lisle', did: 'asked you three questions, and wrote down the answers' },
+      { flag: 'ashgrove_clean', who: 'Inspector Ashgrove', did: 'waved you through at Dusk Mark, and put it in writing' },
     ],
-    alone: 'No one stood with you this time. The lights kept burning.',
-    next: { line: 'Wane Rest, then the Threshold', question: 'Who comes with you through the last gate?' },
+    alone: 'Nobody stood with you this time. The lights stayed on.',
+    next: { line: 'Wane Rest, then the last gate', question: 'Who’s coming with you through the last gate?' },
   },
 ];
 
 /** What the close card shows, read off the flags. */
 export interface ChapterView {
   stop: string;
+  /** The Sentinel she told it to, by name. */
+  sentinel: string;
   region: string;
   question: string;
   /** Each blank of the Board she answered: what she said, and whether the Sentinel believed it. */
@@ -128,6 +131,7 @@ export function chapterView(def: ChapterDef, flags: ReadonlySet<string>): Chapte
   });
   return {
     stop: def.stop,
+    sentinel: sentinelName(def.stop),
     region: def.region,
     question: HUBS[def.stop]?.question ?? '',
     told,

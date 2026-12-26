@@ -545,7 +545,7 @@ const upgradeName = (id: string) => {
   return UPGRADES.find((u) => u.id === id)?.name ?? MODULE_BY_ID[id]?.name ?? id;
 };
 const STANDING_WORDS: Record<Standing, string> = {
-  custody: 'the Custody', gutter: 'the Gutter', frontier: 'Frontier Supply', guild: 'the Dust Traders', kellern: 'Kellern Mining', miners: 'the miners',
+  custody: 'Custody', gutter: 'the gangs', frontier: 'Frontier Supply', guild: 'the Dust Traders', kellern: 'Kellern Mining', miners: 'the miners',
 };
 const standingName = (s: Standing) => STANDING_WORDS[s];
 

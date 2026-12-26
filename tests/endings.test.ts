@@ -94,7 +94,7 @@ describe('the Threshold', () => {
   it('tells her how many pieces the shut ending still wants', () => {
     const j = newJourney(7, false, 'road');
     j.carry = { ...j.carry, flags: [...j.carry.flags, ...FRAGMENT_FLAGS_LONG.slice(0, 3)] };
-    expect(needsOf(j, ENDING_BY_ID.broadcast)).toBe('Needs: 6 of the 8 pieces of evidence. You have 3. Or 4 and a Signals part, or the Voice.');
+    expect(needsOf(j, ENDING_BY_ID.broadcast)).toBe('Needs: 6 of the 8 pieces of evidence (you’ve got 3). Or 4 and a Signals part. Or the Voice’s help.');
   });
 
   it('shuts Trade while the Office of Peace is hunting you', () => {

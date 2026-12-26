@@ -22,7 +22,7 @@ export interface Thread {
 export const THREADS: Thread[] = [
   { id: 'line', name: 'Quiet Line', contact: 'Owen Pike', jobs: ['nothing_to_declare', 'the_witness', 'lose_prefect'] },
   { id: 'crews', name: 'Hester’s crews', contact: 'Hester Vane', jobs: ['pirate_toll', 'missing_shift', 'last_shift', 'kill_zone'] },
-  { id: 'survey', name: 'The Survey', contact: 'a Survey analyst', jobs: ['wreck_remembered', 'voice_wire', 'ring_centre'] },
+  { id: 'survey', name: 'The Survey Office', contact: 'a Survey Office scientist', jobs: ['wreck_remembered', 'voice_wire', 'ring_centre'] },
   { id: 'account', name: 'The Account', contact: 'Kellern Recovery · Accounts', jobs: ['wanted', 'heavy_tanker', 'recovery_order'] },
 ];
 

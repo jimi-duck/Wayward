@@ -27,7 +27,7 @@ export const ERRAND: Readonly<Record<string, string>> = {
   'dock-in': 'Inbound to {port}',
   moored: 'Moored at {port}',
   'cast-off': 'Leaving {port}',
-  harbour: 'Harbour tender · {port}',
+  harbour: 'Harbour boat · {port}',
   through: 'In from the Jump Gate',
   jump: 'Bound for the Jump Gate',
   clear: 'Clearing the area',

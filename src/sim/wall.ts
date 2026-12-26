@@ -44,7 +44,7 @@ export function wallView(flags: Iterable<string>, at: number, set: RegionSet = '
   const spine = mine.filter((w) => w.kind === 'fragment');
   const behind = spine.find((w) => !have.has(w.flag) && w.at <= at);
   const latest = found[found.length - 1] ?? null;
-  const lead = behind ? t('Still open · {ask}', { ask: t(behind.ask) }) : latest ? t(latest.lead) : t('Fly the first jump and see what the archive holds.');
+  const lead = behind ? t('Still open · {ask}', { ask: t(behind.ask) }) : latest ? t(latest.lead) : t('Make the first jump and see what the ship’s been keeping.');
   const fragments = spine;
   return {
     rows: [...found.map((item) => ({ item, found: true })), ...open.map((item) => ({ item, found: false }))],

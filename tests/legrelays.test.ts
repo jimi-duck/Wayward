@@ -198,7 +198,7 @@ describe('the Hollows’ Sentinel', () => {
       for (let k = w.aliens.length - 1; k >= 0; k--) if (!w.aliens[k]!.ward) w.aliens.splice(k, 1);
       const open = w.comms ?? w.call; if (open) w.answer(open.def.choices[0]!.id);
     }
-    expect(w.uplinkLine).toBe('Waking it loud · the Thren hear');
+    expect(w.uplinkLine).toBe('Too loud · the Thren can hear');
     expect((w.uplink - u1) / 10).toBeGreaterThan((quiet / 6) * 1.5);
     expect(motes).toBeGreaterThan(0);
   });
@@ -214,7 +214,7 @@ describe('the Last Lanes’ Sentinel', () => {
     expect(many.chorus).toBeLessThanOrEqual(CHORUS_MAX);
     for (const w of [none, many]) { hold(w, FLOOR.arrival + 0.5, -300, 0); hold(w, 6, -15, 0); }
     expect(many.uplink / none.uplink).toBeCloseTo(many.chorus, 1);
-    expect(many.uplinkLine).toBe('Waking it · your Sentinels answer');
+    expect(many.uplinkLine).toBe('Waking up · the others are helping');
   });
 });
 

@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GISTS } from '../src/content/script/gists';
 import { SCRIPT } from '../src/content/script';
@@ -29,5 +31,12 @@ describe('gists', () => {
       expect(words(short), short).toBeLessThanOrEqual(12);
       expect(words(short), short).toBeLessThan(words(line));
     }
+  });
+
+  it('short versions stand for a line that is still in the game', () => {
+    // a rewritten line leaves its key behind, and the flight then shows the whole of it (eleven had, by 26 December 2026)
+    const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(join(dir, f.name)) : f.name.endsWith('.ts') && f.name !== 'short.ts' ? [join(dir, f.name)] : []));
+    const all = ['src/content', 'src/sim'].flatMap(files).map((f) => readFileSync(f, 'utf8')).join('\n');
+    for (const line of Object.keys(SHORT)) expect(all.includes(line), line).toBe(true);
   });
 });

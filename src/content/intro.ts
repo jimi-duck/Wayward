@@ -1,8 +1,8 @@
 // ── the intro: the cold open before a new Story's first flight (ui/intro.ts) ──
-// The Continuance's broadcast, then the Lantern cutting in over it, then Juno: about a minute (owner's copy, 12 December 2026,
+// The government's broadcast, then Doris on the Night Shift cutting in over it, then Juno: about a minute (owner's copy, 12 December 2026,
 // cut to three beats and the Varo lie by the review of 18 December 2026; docs/CANON.md). The world, the lie and the Sentinels in five beats, before the first job. Shown once when a new Story starts; any key or tap moves on.
 
-/** Whose voice a beat is in: the regime (cyan, flat), the Lantern (ochre), or the title card on her. */
+/** Whose voice a beat is in: the government (cyan, flat), the Night Shift (ochre; `lantern` is its old name), or the title card on her. */
 export type IntroVoice = 'cps' | 'lantern' | 'her';
 
 export interface IntroBeat {
@@ -14,14 +14,14 @@ export interface IntroBeat {
 }
 
 export const INTRO: IntroBeat[] = [
-  { voice: 'cps', kick: 'Continuance Public Service · Day 9,131 of the Emergency', lines: [
-    'Attention, citizens. Twenty-five years ago a gate mind let a Thren swarm into Varo. Forty thousand died.',
-    'Since that night every Jump Gate answers to the Continuance. Stay in your home system.',
+  { voice: 'cps', kick: 'Government broadcast · Day 9,131 of the Emergency', lines: [
+    'Attention, citizens. Twenty-five years ago the machine that ran Varo’s gate, a Sentinel, let in an alien swarm: the Thren. Forty thousand died.',
+    'Since that night, every Jump Gate answers to your government. Stay in your home system.',
     'Your contract is your purpose. Complete it.',
   ] },
-  { voice: 'lantern', kick: 'Pirate transmission · unregistered frequency', lines: [
-    'If the gates are so dangerous, why do their warships still cross?',
-    'The Sentinel at Varo saw the swarm coming. Someone switched its warning off.',
+  { voice: 'lantern', kick: 'Pirate radio · the Night Shift', lines: [
+    'Evening, night owls. Doris here, on the Night Shift: the station the government can’t find.',
+    'Varo’s Sentinel never went wrong. It saw the swarm coming, and somebody switched its warning off.',
   ] },
   { voice: 'her', kick: 'Cerro system', lines: [
     'Juno Aster',

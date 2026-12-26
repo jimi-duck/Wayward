@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Wayward">
-  <meta name="description" content="Wayward: a stolen ore hauler, a file the Continuance wants back, and the way out. Collect Cyrite, refit, and stay one step ahead.">
+  <meta name="description" content="Wayward: a stolen ore hauler, a file the government wants back, and the way out. Collect Cyrite, refit, and stay one step ahead.">
   <title>Wayward</title>
   <!-- Added to the Home Screen, the game opens with no browser bars: on iPhone
        that is the only way to the whole screen. -->
@@ -23,13 +23,13 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://wayward.jimi-duck.workers.dev/">
   <meta property="og:title" content="Wayward">
-  <meta property="og:description" content="A stolen ore hauler, a file the Continuance wants back, and the way out.">
+  <meta property="og:description" content="A stolen ore hauler, a file the government wants back, and the way out.">
   <meta property="og:image" content="https://wayward.jimi-duck.workers.dev/og-image.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Wayward">
-  <meta name="twitter:description" content="A stolen ore hauler, a file the Continuance wants back, and the way out.">
+  <meta name="twitter:description" content="A stolen ore hauler, a file the government wants back, and the way out.">
   <meta name="twitter:image" content="https://wayward.jimi-duck.workers.dev/og-image.jpg">
   <!-- the title's art and its main face start downloading with the page, not once the stylesheet has been read -->
   <link rel="preload" as="image" type="image/webp" href="./src/assets/wayward-title-background.webp">
@@ -222,12 +222,12 @@
       <!-- upper centre: the alert, or the most important thing out there (one at a time reads best) -->
       <div id="centre">
         <section id="boss" class="glass" aria-live="polite">
-          <div class="boss-h"><b id="boss-name">Ironmaw</b><span id="boss-cls">Gutter capital ship</span></div>
+          <div class="boss-h"><b id="boss-name">Ironmaw</b><span id="boss-cls">Gang capital ship</span></div>
           <div class="boss-bar"><i class="ticks" id="boss-hp"></i></div>
           <div class="boss-f"><span id="boss-hull">Hull 100%</span><span id="boss-phase">Phase 1/3</span><span id="boss-fuse">Fuse 42s</span></div>
         </section>
         <section id="tgt-card" class="glass">
-          <span class="tc-b"><span class="tc-n"><b id="tgt-name">Interceptor</b><span id="tgt-lock">Lock</span></span><span class="tc-s" id="tgt-sub">Gutter</span><span class="tc-s tc-e" id="tgt-errand" hidden></span>
+          <span class="tc-b"><span class="tc-n"><b id="tgt-name">Interceptor</b><span id="tgt-lock">Lock</span></span><span class="tc-s" id="tgt-sub">Gang</span><span class="tc-s tc-e" id="tgt-errand" hidden></span>
             <span class="tc-int"><span id="tgt-int-k">Hull</span><i id="tgt-int"></i><b id="tgt-int-v">100%</b></span></span>
         </section>
       </div>
@@ -399,7 +399,7 @@
         <div class="ar-body">
           <figure id="ar-key" class="ar-key" hidden></figure>
           <h3>The file</h3><ul id="ar-e" class="unlocks"></ul>
-          <h3>The Severance</h3><ul id="ar-s" class="unlocks"></ul>
+          <h3>Evidence</h3><ul id="ar-s" class="unlocks"></ul>
           <h3>Echoes</h3><ul id="ar-x" class="unlocks"></ul>
           <h3>Sightings</h3><ul id="ar-o" class="unlocks"></ul>
           <h3>Phenomena</h3><ul id="ar-f" class="unlocks"></ul>
@@ -456,7 +456,7 @@
         </div>
         <div id="rd-timer" class="rd-timer"><i></i></div>
       </div>
-      <div id="rd-line" class="rd-line" hidden aria-live="polite"><i class="tx-wave" aria-hidden="true"></i><b id="rdl-from"></b><span id="rdl-text"></span><small id="rdl-more" class="rdl-more" hidden></small></div>
+      <div id="rd-line" class="rd-line" hidden aria-live="polite"><i class="tx-wave" aria-hidden="true"></i><b id="rdl-from"></b><em id="rdl-role" class="rdl-role" hidden></em><span id="rdl-text"></span><small id="rdl-more" class="rdl-more" hidden></small></div>
     </div>
 
 <!-- Comms: whoever opens a channel to the ship, and the arcade's capital-ship hail: the hail card (ui/comms.ts,
@@ -538,13 +538,14 @@
       </div>
     </div>
 
-    <!-- The Threshold: what the Severance file is worth, then the epilogue. -->
+    <!-- The Threshold: what she does with the file, then the epilogue. -->
     <div id="ending" class="sheet" role="dialog" aria-modal="true" aria-labelledby="en-t" hidden>
       <div class="panel narrow ending">
-        <header class="ph row"><div class="ph"><span class="kick" id="en-k">The Threshold</span><h2 id="en-t">What is the Severance file worth?</h2><span class="sub" id="en-s"></span></div><button type="button" id="en-on" hidden>Fly on · the Expanse</button><button type="button" id="en-go" hidden>Go on</button></header>
+        <header class="ph row"><div class="ph"><span class="kick" id="en-k">The Threshold</span><h2 id="en-t">What do you tell them?</h2><span class="sub" id="en-s"></span></div></header>
         <ul id="en-l" class="unlocks ends"></ul>
         <div id="en-epi" class="en-epi"></div>
-        <footer class="pf"><span class="keys" data-i18n="html"><kbd>1</kbd>–<kbd>4</kbd> to choose · arrows then <kbd>Enter</kbd> · controller: <kbd>A</kbd></span></footer>
+        <!-- (the way on is under the words, not over them: Juno's answer to Ada's last note was read before the note, 26 December 2026) -->
+        <footer class="pf"><span class="keys" id="en-keys" data-i18n="html"><kbd>1</kbd>–<kbd>4</kbd> to choose · arrows then <kbd>Enter</kbd> · controller: <kbd>A</kbd></span><button type="button" id="en-on" hidden>Fly on · the Expanse</button><button type="button" id="en-go" hidden>Go on</button></footer>
       </div>
     </div>
 
@@ -595,7 +596,7 @@
         </header>
         <div class="ch-body">
           <div class="ch-mapw">
-            <svg id="ch-map" class="ch-map" viewBox="0 0 640 340" preserveAspectRatio="xMidYMid meet" role="img" aria-label="The chart shows systems, jump lanes, the Net and Calloway’s last known position."></svg>
+            <svg id="ch-map" class="ch-map" viewBox="0 0 640 340" preserveAspectRatio="xMidYMid meet" role="img" aria-label="The map shows systems, jump lanes, how far Custody has got and Calloway’s last known position."></svg>
           </div>
           <div class="ch-side"><h3 id="ch-lh" class="ch-lh">Choose your next jump</h3><div id="ch-list" class="ch-list" role="radiogroup" aria-labelledby="ch-lh"></div></div>
         </div>
@@ -606,7 +607,7 @@
           <details id="ch-more" class="ch-more" hidden><summary id="ch-more-s"></summary><ul id="ch-more-l" class="ch-news"></ul></details>
           <div id="ch-stat" class="ch-stat"></div>
         </details>
-        <details id="ch-wall" class="ch-intel ch-wall"><summary><span id="ch-wall-s">Wall</span></summary>
+        <details id="ch-wall" class="ch-intel ch-wall"><summary><span id="ch-wall-s">Evidence</span></summary>
           <p id="ch-wall-lead" class="ch-goal"></p>
           <ul id="ch-wall-l" class="ch-wall-l"></ul>
         </details>
@@ -615,7 +616,7 @@
           <div id="ch-sum" class="ch-sum"></div>
           <div class="ch-warn"><ul id="ch-alerts" class="ch-alerts"></ul><p id="ch-why" class="ch-why" hidden></p></div>
           <div class="ch-acts"><button type="button" id="ch-jump">Jump</button></div>
-          <p class="ch-hint"><span class="keys" data-i18n="html"><kbd>1</kbd>–<kbd>3</kbd> · <kbd>Enter</kbd> · <kbd>W</kbd> Wall</span></p>
+          <p class="ch-hint"><span class="keys" data-i18n="html"><kbd>1</kbd>–<kbd>3</kbd> · <kbd>Enter</kbd> · <kbd>W</kbd> Evidence</span></p>
         </footer>
       </div>
     </div>
@@ -638,7 +639,7 @@
               <li data-k="route"><i class="lg route"></i><span>Route</span></li>
               <li data-k="flown"><i class="lg flown"></i><span>Flown</span></li>
               <li data-k="known"><i class="lg known"></i><span>Known lane</span></li>
-              <li data-k="net"><i class="lg net"></i><span>Continuance Net</span></li>
+              <li data-k="net"><i class="lg net"></i><span>Custody control</span></li>
               <li data-k="gate"><i class="lg gate"></i><span>Jump Gate</span></li>
               <li data-k="awake"><i class="lg sent"></i><span>Sentinel awake</span></li>
               <li data-k="off"><i class="lg sent off"></i><span>Sentinel offline</span></li>
@@ -657,7 +658,7 @@
             </div>
           </aside>
         </div>
-        <details id="co-wall" class="ch-intel ch-wall co-wall"><summary><span id="co-wall-s">Wall</span></summary>
+        <details id="co-wall" class="ch-intel ch-wall co-wall"><summary><span id="co-wall-s">Evidence</span></summary>
           <p id="co-wall-lead" class="ch-goal"></p>
           <ul id="co-wall-l" class="ch-wall-l"></ul>
         </details>

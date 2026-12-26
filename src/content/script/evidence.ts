@@ -9,5 +9,5 @@ import { ANALYST, free, radio } from './kit';
 
 export const EVIDENCE_ROWS: Row[] = [
   // Lantern Mile: the Survey, off the record
-  radio('ev_survey', 'd_lantern', free(30), ANALYST[0], ANALYST[1], '“Off the record: our readings rise with extraction. Every year. Every report gets sealed.”', { wall: 'clue_survey' }),
+  radio('ev_survey', 'd_lantern', free(30), ANALYST[0], ANALYST[1], '“Off the record? The more Cyrite we dig up, the more Thren turn up. Every single year. And every report about it gets locked in a drawer.”', { wall: 'clue_survey' }),
 ];

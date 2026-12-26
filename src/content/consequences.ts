@@ -27,16 +27,16 @@ export interface Consequence {
 
 export const CONSEQUENCES: Consequence[] = [
   {
-    flag: 'pact_holdfast', chips: ['Free plates at Holdfasts', '−Guild prices'], plates: { holdfast: 0, guild: 1.25 },
+    flag: 'pact_holdfast', chips: ['Free repairs from the miners', '−Dust Trader prices'], plates: { holdfast: 0, guild: 1.25 },
     lines: [
-      { holder: 'holdfast', text: 'Kessel Hold patches your plates for free' },
-      { holder: 'guild', text: 'The Guild marks plates up · you stood with the Holdfasts' },
+      { holder: 'holdfast', text: 'The miners patch your hull for free' },
+      { holder: 'guild', text: 'The Dust Traders charge you more · you stood with the miners' },
     ],
   },
   {
-    flag: 'pact_drift', chips: ['Calm near the Drift', '−Gutter hunters'], near: { here: 'drift', heat: -0.1, elsewhere: 0.1 },
-    lines: [{ here: 'drift', text: 'The Long Walk keeps watch · the Custody holds off' }],
+    flag: 'pact_drift', chips: ['Quieter near the Drift', '−Raiders after you'], near: { here: 'drift', heat: -0.1, elsewhere: 0.1 },
+    lines: [{ here: 'drift', text: 'The Long Walk keeps watch · Custody stays away' }],
   },
-  { flag: 'broker', chips: ['−Gutter hunters'], ahead: 0.15, lines: [] },
-  { flag: 'lane_keys', chips: ['Calloway delayed', '−Voice hunters'], delay: 1, aheadAt: { voice: 0.15, thren: 0.15 }, lines: [] },
+  { flag: 'broker', chips: ['−Raiders after you'], ahead: 0.15, lines: [] },
+  { flag: 'lane_keys', chips: ['Calloway delayed', '−Voice drones after you'], delay: 1, aheadAt: { voice: 0.15, thren: 0.15 }, lines: [] },
 ];

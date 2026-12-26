@@ -78,7 +78,7 @@ export const FACTIONS: Record<Faction, FactionDef> = {
     station: 36, wing: 'scout', wingN: 3, wingHp: 0.85,
   },
   custody: {
-    at: 90, hull: 'lancer', names: ['CCV Diligence', 'CCV Vigilance', 'CCV Patience', 'CCV Temperance'], hp: 0.8, fuse: 62, bounty: 1,
+    at: 90, hull: 'lancer', names: ['Diligence', 'Vigilance', 'Patience', 'Temperance'], hp: 0.8, fuse: 62, bounty: 1,
     cycles: [['spiral', 'volley', 'ring'], ['spiral', 'artillery', 'volley', 'ring'], ['artillery', 'spiral', 'artillery', 'ring']],
     station: 46, wing: 'lancer', wingN: 3, wingHp: 0.85,
   },
@@ -88,7 +88,7 @@ export const FACTIONS: Record<Faction, FactionDef> = {
     station: 38, wing: 'warbird', wingN: 2, wingHp: 0.85,
   },
   voice: {
-    at: 400, hull: 'drone', names: ['Foundry Seven', 'Mother Lathe', 'Foundry Thirty', 'The Hesse Choir'], hp: 1.15, fuse: 72, bounty: 1.3,
+    at: 400, hull: 'drone', names: ['Factory Seven', 'Mother Lathe', 'Factory Thirty', 'The Hesse Choir'], hp: 1.15, fuse: 72, bounty: 1.3,
     cycles: [['beams', 'tractor', 'ring'], ['beams', 'launch', 'tractor', 'ring'], ['beams', 'tractor', 'launch', 'beams', 'ring']],
     station: 34, wing: 'drone', wingN: 4, wingHp: 0.3,
   },

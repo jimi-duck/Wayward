@@ -30,8 +30,8 @@ export const TAG_R = 240;
 const HOLDER_LINE: Record<ReturnType<typeof portStyleOf>, string> = {
   frontier: 'Frontier Supply · stores and refits',
   kellern: 'Kellern Company · fuel, claims, checks',
-  gutter: 'Gutter port · no questions asked',
-  holdfast: 'Holdfast hub · guarded by flak',
+  gutter: 'Gang port · no questions asked',
+  holdfast: 'Mining town · guarded by flak',
   guild: 'Dust Traders · goods from anywhere',
 };
 
@@ -45,13 +45,13 @@ export function siteTags(w: World): SiteTag[] {
     const shut = w.portMood === 'shut';
     out.push({ x: b.port.x + 17, z: b.port.z - 6, y: 6, name: b.port.name, line: shut ? t('Shield up · fight at the ring') : t(HOLDER_LINE[portStyleOf(b.def.holder)]), warn: shut });
   }
-  if (b.audit && !lockLifted(w.flags) && near(b.audit.x, b.audit.z)) out.push({ x: b.audit.x, z: b.audit.z, y: 6, name: b.audit.name, line: t('Company checkpoint · hulls are inspected'), warn: true });
+  if (b.audit && !lockLifted(w.flags) && near(b.audit.x, b.audit.z)) out.push({ x: b.audit.x, z: b.audit.z, y: 6, name: b.audit.name, line: t('Company checkpoint · ships are inspected'), warn: true });
   const g = w.gantry;
   if (g && near(g.x, g.z)) {
     const line = g.state === 'working' ? t('Mending · hold still on the pad')
       : g.state === 'spent' ? t('Spent · no mends left')
         : g.state === 'shut' ? t('Locked · fight in range')
-          : g.state === 'refuses' ? t('Won’t service a flagged hull')
+          : g.state === 'refuses' ? t('Won’t mend a wanted ship')
             : g.state === 'full' ? t('Plating full · nothing to mend')
               : t('Stop on the pad · mends a plate ({n} left)', { n: String(g.uses) });
     out.push({ x: g.x, z: g.z, y: 3, name: t('Repair gantry'), line, warn: g.state === 'shut' || g.state === 'refuses' });
@@ -75,7 +75,7 @@ export function siteTags(w: World): SiteTag[] {
   const rp = w.traffic?.relayPost;
   if (rp && near(rp.x, rp.z)) {
     const off = w.runTime < rp.jammedUntil;
-    out.push({ x: rp.x, z: rp.z, y: 4, name: t('Custody relay post'), line: off ? t('Offline · jammed') : t('Reports flagged hulls · hover close to jam'), warn: !off });
+    out.push({ x: rp.x, z: rp.z, y: 4, name: t('Custody lookout'), line: off ? t('Offline · jammed') : t('Reports wanted ships · get close to jam it'), warn: !off });
   }
   // a story place whose beat has played: still there, and it says what came of it (owner, 17 December 2026: interacted objects stay, in
   // a state that fits), never while the place is live (its own mark names it then)
@@ -89,6 +89,6 @@ export function siteTags(w: World): SiteTag[] {
   for (const g of b.sights ?? []) if (g.tag && near(g.x, g.z)) out.push({ x: g.x, z: g.z, y: 4, name: t(g.tag.name), line: t(g.tag.line) });
   // the dead gate (sim/scars.ts): one of the gates shut on Severance night
   const dead = w.severance.dead;
-  if (dead && near(dead.x, dead.z)) out.push({ x: dead.x, z: dead.z, y: 2, name: t('Dead Jump Gate'), line: t('Shut on Severance night') });
+  if (dead && near(dead.x, dead.z)) out.push({ x: dead.x, z: dead.z, y: 2, name: t('Dead Jump Gate'), line: t('Shut since the lockdown') });
   return out.sort((p, q) => dhypot(p.x - s.x, p.z - s.z) - dhypot(q.x - s.x, q.z - s.z));
 }

@@ -63,12 +63,12 @@ export const PROFILES: RegionProfile[] = [
   { // 1 the Marches
     expanses: { veil: 0.7, scrap: 1.1, open: 0.5, front: 0.15 }, ambient: [1, 2],
     lean: { breakers: 1.8, seam: 1.5, graveyard: 0.8, shroud: 1.1, veil: 0.7 },
-    rules: { claim: { after: 24, warn: 'Holdfast marker · this seam is claimed', card: 'claim_holdfast' } },
+    rules: { claim: { after: 24, warn: 'Miners’ marker · this rock is claimed', card: 'claim_holdfast' } },
   },
   { // 2 the Salvage Belt
     expanses: { scrap: 1.6, yards: 1, veil: 0.2, open: 0.25 }, ambient: [1, 2],
     lean: { graveyard: 2.2, breakers: 1.6, works: 2, seam: 1.2, shroud: 0.9 },
-    rules: { claim: { after: 16, warn: 'Claim buoy · this wreck field is staked', card: 'claim_guild' } },
+    rules: { claim: { after: 16, warn: 'Claim buoy · this wreck field is taken', card: 'claim_guild' } },
   },
   { // 3 the Drift Deep
     expanses: { front: 1.3, veil: 0.7, open: 0.8, shoals: 0.15 }, ambient: [1, 2],

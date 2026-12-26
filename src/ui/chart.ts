@@ -39,7 +39,7 @@ export const NS = 'http://www.w3.org/2000/svg';
 /** The map is drawn in screen pixels: its box is measured when it is drawn. */
 const FALLBACK = { w: 640, h: 320 };
 export const KIND_WORD: Record<SystemKind, string> = {
-  home: 'Home', port: 'Port', mining: 'Mining', contested: 'Contested', transit: 'Transit', gate: 'Gate', edge: 'The last gate',
+  home: 'Home', port: 'Port', mining: 'Mining', contested: 'Contested', transit: 'Open space', gate: 'Gate', edge: 'The last gate',
 };
 /** A lane's style, in words (sim/lanes.ts). */
 const STANCE_WORD: Record<Stance, string> = { quiet: 'Quiet', watched: 'Watched', hostile: 'Hostile' };
@@ -140,13 +140,13 @@ function shipTrouble(j: Journey): string[] {
 export function fillWall(j: Journey, to: { s: HTMLElement; lead: HTMLElement; list: HTMLElement }): void {
   const set = j.chart.regionSet ?? 'three';
   const v = wallView(j.carry.flags, wallRegion(j.trail.length, viewOf(j.chart, j.at), set), set);
-  to.s.textContent = `${t('Wall')} · ${t('File {n}/{of}', { n: v.file.found, of: v.file.of })}`;
+  to.s.textContent = `${t('Evidence')} · ${v.file.found}/${v.file.of}`;
   to.lead.textContent = v.lead;
   to.list.replaceChildren(...v.rows.map(({ item: w, found }) => found
-    ? h('li', 'found', '', h('b', '', t(w.name)), h('span', 'tag', t(w.certainty === 'fact' ? 'Fact' : 'Inference')),
-        h('p', '', `${t('Proves')} · ${t(w.proves)}`), h('p', '', `${t('Not yet proved')} · ${t(w.not)}`),
-        ...(w.says ? [h('p', 'says', `${t('They say')} · ${t(w.says)}`)] : []),
-        ...(v.ties[w.flag]?.length ? [h('p', 'ties', `${t('Ties to')} · ${v.ties[w.flag]!.map((n) => t(n)).join(', ')}`)] : []))
+    ? h('li', 'found', '', h('b', '', t(w.name)), h('span', 'tag', t(w.certainty === 'fact' ? 'Fact' : 'Best guess')),
+        h('p', '', `${t('What it proves')} · ${t(w.proves)}`), h('p', '', `${t('What it doesn’t')} · ${t(w.not)}`),
+        ...(w.says ? [h('p', 'says', `${t('The official line')} · ${t(w.says)}`)] : []),
+        ...(v.ties[w.flag]?.length ? [h('p', 'ties', `${t('Goes with')} · ${v.ties[w.flag]!.map((n) => t(n)).join(', ')}`)] : []))
     : h('li', 'open', '', h('b', '', t(w.name)), h('p', '', `${t('Still open')} · ${t(w.ask)}`))));
 }
 
@@ -160,7 +160,7 @@ export function storeCells(j: Journey, short: boolean): HTMLElement[] {
   return [
     cell('fluid', t('Jump fluid'), String(Math.floor(c.fuel)), tank, t('Jump fluid: the drive burns it to jump. The ship refines what you mine into the tank first.')),
     cell('cyrite', t('Cyrite'), num(c.cyrite), '', t('Cyrite is your money, for upgrades and ports. What the tank cannot hold stays Cyrite.')),
-    cell('supplies', t('Supplies'), String(c.supplies), food, t('Supplies: the lane’s days, the drive’s wear and hull patches. Run out and a jump costs a plate.')),
+    cell('supplies', t('Supplies'), String(c.supplies), food, t('Supplies get used up on every jump, for food and repairs. Run out, and a jump costs you a hull plate.')),
     cell('hull', t('Hull'), String(c.plates), hull, t('Hull plates: each is one hit the Wayward can take.')),
   ];
 }
@@ -241,7 +241,7 @@ export class ChartPanel {
     $('ch-k').textContent = end ? `${t('Journey ended')} · ${t('day {n}', { n: Math.floor(j.day) + 1 })}`
       : out.kind === 'lost' ? [t('Total loss'), rn].filter(Boolean).join(' · ')
       : [t('Wreck {n} of {of}', { n: j.lost, of: survivalOf(j.survival).voyage.wrecks }), rn].filter(Boolean).join(' · ');
-    $('ch-t').textContent = out.kind === 'through' ? t('Into the Scatter') : out.kind === 'captured' ? t('Taken by Calloway') : out.kind === 'wrecked' ? t('The Wayward is lost') : out.kind === 'lost' ? t('The region starts again') : `${t('Adrift')} · ${s.name}`;
+    $('ch-t').textContent = out.kind === 'through' ? t('Through the last gate') : out.kind === 'captured' ? t('Taken by Calloway') : out.kind === 'wrecked' ? t('The Wayward is lost') : out.kind === 'lost' ? t('The region starts again') : `${t('Adrift')} · ${s.name}`;
     const legs = j.legs.filter((l) => l.ended === 'jumped').length;
     $('ch-s').textContent = end
       ? [plural(legs, '{n} jump', '{n} jumps'), days(Math.round(j.day)), plural(j.wrecks, '{n} wreck', '{n} wrecks'), plural(j.hunt.caught, 'Calloway caught you once', 'Calloway caught you {n} times'), `${t('score')} ${num(j.score)}`].join(' · ')
@@ -388,7 +388,7 @@ export class ChartPanel {
    */
   private alerts(j: Journey): Array<{ text: string; hot?: boolean }> {
     const out: Array<{ text: string; hot?: boolean }> = [];
-    if (netted(j.chart, j.at)) out.push({ text: t('Net holds this system'), hot: true });
+    if (netted(j.chart, j.at)) out.push({ text: t('Custody holds this system'), hot: true });
     const gap = behind(j.hunt, j.trail);
     if (j.trail.length > 1 && gap <= 1) out.push({ text: gap === 0 ? t('Calloway is here') : t('Calloway one jump behind'), hot: true });
     return out.slice(0, 2);
@@ -473,7 +473,7 @@ export class ChartPanel {
       fleetAt(j.chart, s.id) ? `${t('Drift fleet')} · ${s.name}` : '', threnAt(j.chart, s.id) >= THREN_ABOUT ? `Thren · ${s.name}` : '', raided(j.chart, s.id) ? `${t('raided')} · ${s.name}` : '',
     ]).filter(Boolean);
     $('ch-stat').replaceChildren(
-      h('p', 'ch-act', actLine(act(j)), h('span', 'ch-filec', t('File {n}/{of}', { n: file.found, of: file.of }))),
+      h('p', 'ch-act', actLine(act(j)), h('span', 'ch-filec', t('Evidence {n}/{of}', { n: file.found, of: file.of }))),
       ...regionAsks(j.chart, j.at),
       ...shipTrouble(j).map((l) => h('p', 'ch-warn', l)),
       h('p', 'ch-goal', `${t('Goal')} · ${t('Reach {name}', { name: goalOf(j.chart, j.at).name })}`),
@@ -481,7 +481,7 @@ export class ChartPanel {
         ? `Calloway · ${t('Not on your trail yet')}`
         : `Calloway · ${t('last seen {where}', { where: seen ? sysById(j.chart, seen).name : t('unknown') })}, ${ago ? plural(ago, '{n} day ago', '{n} days ago') : t('today')} · ${gap === 0 ? t('in this system') : plural(gap, 'About {n} jump behind', 'About {n} jumps behind')}`),
       ...fileLines(j.calloway, j.hunt.hunch).map((l) => h('p', 'ch-file', t(l))),
-      h('p', 'ch-netl', `${t('The Net')} · ${plural(netN, '{n} system', '{n} systems')} · ${t('as of day {n}', { n: Math.floor(j.chart.seenDay) + 1 })}`),
+      h('p', 'ch-netl', `${t('Custody')} · ${plural(netN, '{n} system', '{n} systems')} · ${t('as of day {n}', { n: Math.floor(j.chart.seenDay) + 1 })}`),
       ...(moving.length ? [h('p', 'ch-netl', moving.join(' · '))] : []),
       ...readout(j.notice, c.standing).map((l) => h('p', `ch-notice t-${l.tier}`, noticeText(l, j.day))),
     );

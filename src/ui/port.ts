@@ -108,7 +108,7 @@ export class PortPanel {
     const planet = banner && world.bk?.def.name ? artImg('planet', planetOf(world.bk.def.name), 'port-planet') : null;
     $('port-art').replaceChildren(...(banner ? [banner] : []), ...(planet ? [planet] : []));
     // where this is (the system) and what the port asks of the crew
-    $('port-s').textContent = [world.bk?.def.name ? t(world.bk.def.name) : '', t(world.bk?.def.netted ? 'Implant scans required' : 'No implant checks')].filter(Boolean).join(' · ');
+    $('port-s').textContent = [world.bk?.def.name ? t(world.bk.def.name) : '', t(world.bk?.def.netted ? 'Custody checks IDs here' : 'Nobody checks your ID')].filter(Boolean).join(' · ');
     const x = $('port-x');
     x.onclick = guarded(this.opened, () => this.leave());
     x.onpointerdown = (e) => e.stopPropagation();

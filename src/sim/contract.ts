@@ -102,9 +102,9 @@ function seizedLedger(): LedgerRow[] {
 /** The registry's notice once the lock is lifted: what changed, and what did not. */
 function renameLedger(): LedgerRow[] {
   return [
-    { k: 'Registry status', v: 'Unregistered', tone: 'warn' },
+    { k: 'Ship’s papers', v: 'Unregistered', tone: 'warn' },
     { k: 'Owner lock', v: 'Lifted', tone: 'warn' },
-    { k: 'Hull finish', v: 'Grey → Ochre', tone: 'warn' },
+    { k: 'Paint', v: 'Grey → Yellow', tone: 'warn' },
   ];
 }
 

@@ -19,13 +19,13 @@ import { CAPTURE_CARDS } from './capture';
 
 /** Flags a choice can need, in words. */
 export const FLAGS: Record<string, string> = {
-  codes: 'forged registry codes',
+  codes: 'forged ID codes',
   codes_passed: 'a registration that has passed a scan',
   fee_known: 'word that the lane captain takes fees',
-  freqs: 'the Office frequency list',
+  freqs: 'the Governor’s radio list',
   forger_known: 'a name at Frontier Supply',
   news: 'fresh news of the lanes',
-  gutter_friend: 'a friend in the Gutter',
+  gutter_friend: 'a friend in the gangs',
   clue_sig_reach: 'the initials on the authorisation',
   clue_sig_yards: 'the Governor’s cipher',
   clue_sig_ports: 'Lucan Calloway’s signature',
@@ -39,8 +39,8 @@ const CARDS_RAW: CardDef[] = [
   // ── the checkpoint: the Jump Gate ──────────────────────────────────────
   {
     id: 'checkpoint', kind: 'checkpoint', caller: 'custody', trigger: 'lane',
-    from: 'Custody blockade · Jump Gate', title: 'Your ship does not match its registry',
-    text: '“Hauler, your transponder says Obedience Heavy. The ship in front of me doesn’t. Hold position for inspection.”',
+    from: 'Custody blockade · Jump Gate', title: 'Your ship doesn’t match its papers',
+    text: '“Hauler, your ID says Obedience Heavy. The ship in front of me doesn’t. Hold position for inspection.”',
     lines: [
       { if: { heatMin: 0.7 }, text: 'Your ship is flagged across the system.' },
       { if: { heatMax: 0.3 }, text: 'She sounds bored. She has not been told who you are yet.' },
@@ -49,23 +49,23 @@ const CARDS_RAW: CardDef[] = [
       { if: { flag: 'fee_known' }, text: 'You heard she can be handled.' },
       { if: { notice: ['custody', 'toll'] }, text: 'There is already a surcharge on your record.' },
     ],
-    ships: [{ variant: 'lancer', n: 1 }, { variant: 'picket', n: 2 }], cargo: 'Custody blockade cutter, full magazines',
+    ships: [{ variant: 'lancer', n: 1 }, { variant: 'picket', n: 2 }], cargo: 'Custody patrol ship, fully armed',
     // three ways through, three kinds of risk: fly, hack or bluff. A fight is what a failed run or scan turns into, not a button.
     choices: [
       {
         id: 'run', label: 'Run the checkpoint', tone: 'run', hint: 'Break for the jump gate before they can lock you down.',
         risk: 'High risk · pursuit likely',
-        win: { text: 'You break through the blockade · the system is alerted', blockade: 'run' },
+        win: { text: 'You break through · the whole system knows', blockade: 'run' },
       },
       {
-        id: 'spoof', label: 'Spoof the transponder', tone: 'bluff', hint: 'Send a false registry and hope their first scan accepts it.',
+        id: 'spoof', label: 'Fake your ID signal', tone: 'bluff', hint: 'Send a false ID and hope their first scan falls for it.',
         show: { flag: 'codes' }, odds: { base: 0.8, heat: -0.25, flags: { codes_bad: -0.6, freqs: 0.1 } },
         risk: 'Forged credentials · scan may fail',
-        win: { text: 'The registration matches · she lets you through', blockade: 'pass', heat: -0.1, flag: 'codes_passed' },
+        win: { text: 'The papers match · she lets you through', blockade: 'pass', heat: -0.1, flag: 'codes_passed' },
         lose: { text: 'The codes are flagged · she opens fire', blockade: 'fight', heat: 0.1 },
       },
       {
-        id: 'rig', label: 'Spoof the transponder', tone: 'bluff', hint: 'Use supplies to build a false registry and hope their first scan accepts it.',
+        id: 'rig', label: 'Fake your ID signal', tone: 'bluff', hint: 'Use supplies to rig up a false ID and hope their first scan falls for it.',
         show: { noFlag: 'codes' }, cost: { supplies: 5 }, odds: { base: 0.45, heat: -0.3, flags: { freqs: 0.2 }, fitted: { ut_scanner: 0.1, tech_custody: 0.3 } },
         risk: 'Technical gamble · scan may fail',
         win: { text: 'The false registration holds · you reach the lane', blockade: 'pass' },
@@ -141,14 +141,14 @@ const CARDS_RAW: CardDef[] = [
   },
   {
     id: 'ares_tender', kind: 'trade', caller: 'frontier', when: { after: 90, chits: 45 }, repeat: true,
-    from: 'Ares Drive · service tender', title: 'Supplies or an instant repair',
+    from: 'Ares Drive · repair boat', title: 'Supplies or an instant repair',
     text: '“Ares Drive, spares and service. Nine Cyrite gets you six supplies, or eight gets you a hull plate on the spot.”',
-    lines: [{ if: { hurt: true }, text: 'Your hull has two breaches. The tender crew can see the damage.' }],
-    ships: [{ variant: 'freighter', n: 1 }], cargo: 'Service tender · spares racks',
+    lines: [{ if: { hurt: true }, text: 'Your hull has two breaches. The repair crew can see the damage.' }],
+    ships: [{ variant: 'freighter', n: 1 }], cargo: 'Repair boat · racks of spares',
     choices: [
       { id: 'parts', label: 'Buy 6 supplies · 9 Cyrite', tone: 'trade', hint: 'Use supplies to repair hull damage when you are safe.', cost: { chits: 45 }, win: { text: '6 supplies added to your hold', supplies: 6 } },
       { id: 'patch', label: 'Repair one hull plate', tone: 'pay', hint: 'Pay 8 Cyrite for an immediate repair.', show: { hurt: true }, cost: { chits: 40 }, win: { text: 'Ares Drive repairs one hull plate', plates: 1 } },
-      { id: 'no', label: 'Decline', tone: 'refuse', hint: 'Keep your resources for later.', win: { text: 'The service tender moves on' } },
+      { id: 'no', label: 'Decline', tone: 'refuse', hint: 'Keep your resources for later.', win: { text: 'The repair boat moves on' } },
     ],
   },
   {
@@ -169,15 +169,15 @@ const CARDS_RAW: CardDef[] = [
   {
     id: 'forger', kind: 'trade', caller: 'unknown', when: { flag: 'forger_known', noFlag: 'codes' }, weight: 3,
     from: 'A name at Frontier Supply', title: 'Forged codes for sale',
-    text: '“Registry codes from a hauler the company wrote off. They should pass a lane scan, but I wouldn’t bet my ship on them. Eight Cyrite.”',
+    text: '“ID codes from a hauler the company wrote off. They should pass a lane scan, but I wouldn’t bet my ship on them. Eight Cyrite.”',
     cargo: 'A data spike, warm from somebody’s pocket',
     truths: [
-      { id: 'real', weight: 3, read: 'The checksum matches an Obedience-class registry.' },
+      { id: 'real', weight: 3, read: 'The codes match an Obedience-class ship.' },
       { id: 'fake', weight: 1, read: 'The checksum has been patched by hand.' },
     ],
     choices: [
       {
-        id: 'buy', label: 'Buy the codes', tone: 'pay', hint: 'These codes make a transponder spoof more likely to work.', cost: { chits: 40 }, loseIf: ['fake'],
+        id: 'buy', label: 'Buy the codes', tone: 'pay', hint: 'These codes make a fake ID more likely to work.', cost: { chits: 40 }, loseIf: ['fake'],
         win: { text: 'Forged registration codes loaded', flag: 'codes' },
         lose: { text: 'Codes loaded · something does not match', flag: ['codes', 'codes_bad'] },
       },
@@ -207,13 +207,13 @@ const CARDS_RAW: CardDef[] = [
     cargo: 'Mining office channel',
     choices: [
       { id: 'stall', label: 'Ask for more time', tone: 'bluff', hint: 'Tell him you are considering it. He may pause the search for a while.', win: { text: 'He pauses the search · for now', heat: -0.12, flag: 'stalled', follow: { card: 'foreman_again', after: 70 } } },
-      { id: 'tell', label: 'Tell him about the archive', tone: 'help', hint: 'Tell him what you found and see whether he will help.', win: { text: 'The foreman falls silent', standing: { miners: 1, kellern: -1 }, heat: 0.08 } },
+      { id: 'tell', label: 'Tell him what you found', tone: 'help', hint: 'Tell him what you found and see whether he will help.', win: { text: 'The foreman falls silent', standing: { miners: 1, kellern: -1 }, heat: 0.08 } },
       { id: 'cut', label: 'End the call', tone: 'refuse', hint: 'You have nothing more to say.', win: { text: 'Channel closed' } },
     ],
   },
   {
     id: 'hungry_crew', kind: 'plea', caller: 'gutter', when: { after: 50, cyrite: 4 }, repeat: true,
-    from: 'Gutter crew · the Leaky Tin', title: 'A crew running out of power',
+    from: 'A gang crew · the Leaky Tin', title: 'A crew running out of power',
     text: '“Our reactor’s dying, and so are we. Three Cyrite would get us to the belt. Help us and we won’t forget it.”',
     ships: [{ variant: 'scout', n: 2 }], cargo: 'Two fighters running on fumes',
     truths: [
@@ -222,13 +222,13 @@ const CARDS_RAW: CardDef[] = [
     ],
     choices: [
       {
-        id: 'give', label: 'Give them 3 Cyrite', tone: 'help', hint: 'Help them now and gain goodwill with the Gutter.', cost: { cyrite: 3 }, loseIf: ['bait'],
-        win: { text: 'The Leaky Tin limps away · the Gutter remembers your help', standing: { gutter: 2 }, flag: 'gutter_friend' },
+        id: 'give', label: 'Give them 3 Cyrite', tone: 'help', hint: 'Help them now and the gangs will owe you one.', cost: { cyrite: 3 }, loseIf: ['bait'],
+        win: { text: 'The Leaky Tin limps away · the gangs will remember that', standing: { gutter: 2 }, flag: 'gutter_friend' },
         lose: { text: 'They take the Cyrite, then turn their guns on you', spawn: [{ variant: 'scout', n: 2, from: 'ahead' }] },
       },
       {
         id: 'shop', label: 'Repair their recycler', tone: 'help', hint: 'Use 2 supplies instead of giving away Cyrite.', needs: { fitted: 'md_shop' }, cost: { supplies: 2 }, loseIf: ['bait'],
-        win: { text: 'Recycler repaired · you gain a Gutter contact', standing: { gutter: 2 }, flag: 'gutter_friend' },
+        win: { text: 'Recycler repaired · you’ve got a contact in the gangs', standing: { gutter: 2 }, flag: 'gutter_friend' },
         lose: { text: 'It was a trap · they rush you', spawn: [{ variant: 'scout', n: 2, from: 'ahead' }] },
       },
       { id: 'no', label: 'Keep your Cyrite', tone: 'refuse', hint: 'Keep it for the bay.', win: { text: 'The Leaky Tin drifts away' } },
@@ -254,7 +254,7 @@ const CARDS_RAW: CardDef[] = [
     text: '“Our ship is grounded, but this crate has to reach the next dock. Carry it and we’ll pay sixty, plus our goodwill.”',
     cargo: 'Fuel dock stores · running low',
     choices: [
-      { id: 'take', label: 'Accept delivery job', tone: 'help', hint: 'Deliver the sealed crate to the next dock for 60 and improved standing.', win: { text: 'Job accepted · deliver the crate to the next dock', job: { id: 'haul', text: 'Deliver the sealed crate to the next dock', at: 'port', pay: { text: 'Crate delivered · payment received', chits: 60, standing: { frontier: 1 } } } } },
+      { id: 'take', label: 'Accept delivery job', tone: 'help', hint: 'Deliver the sealed crate to the next dock for 60 and improved standing.', win: { text: 'Job accepted · deliver the crate to the next dock', job: { id: 'haul', text: 'Deliver the sealed crate to the next dock', at: 'port', pay: { text: 'Crate delivered · you’ve been paid', chits: 60, standing: { frontier: 1 } } } } },
       { id: 'no', label: 'Decline', tone: 'refuse', hint: 'Keep your time and cargo space free.', win: { text: 'The stores desk closes the offer' } },
     ],
   },
@@ -270,7 +270,7 @@ const CARDS_RAW: CardDef[] = [
   },
   {
     id: 'courier', kind: 'job', caller: 'guild', when: { after: 55 }, repeat: true,
-    from: 'Dust Traders Guild · courier', title: 'Deliver a sealed case',
+    from: 'Dust Traders · courier', title: 'Deliver a sealed case',
     text: '“Take this case to the far side of the lane. Don’t open it. Eight Cyrite now, the rest when you arrive.”',
     cargo: 'A case, sealed, heavier than it looks',
     truths: [
@@ -280,20 +280,20 @@ const CARDS_RAW: CardDef[] = [
     choices: [
       {
         id: 'take', label: 'Take the delivery', tone: 'help', hint: 'Receive 8 Cyrite now and the rest after you cross the lane.', loseIf: ['tracker'],
-        win: { text: 'Case loaded · 8 Cyrite received', cyrite: 8, flag: 'case', job: { id: 'case', text: 'Deliver the sealed case through the lane', at: 'lane', pay: { text: 'Case delivered · the Guild pays the balance', score: 2500, standing: { guild: 2 }, unflag: 'case' } } },
-        lose: { text: 'Case loaded · 8 Cyrite received', cyrite: 8, flag: 'case', follow: { card: 'tracker_found', after: 30 }, job: { id: 'case', text: 'Deliver the sealed case through the lane', at: 'lane', pay: { text: 'Case delivered · the Guild pays the balance', score: 2500, standing: { guild: 2 }, unflag: 'case' } } },
+        win: { text: 'Case loaded · 8 Cyrite received', cyrite: 8, flag: 'case', job: { id: 'case', text: 'Deliver the sealed case through the lane', at: 'lane', pay: { text: 'Case delivered · the Dust Traders pay the balance', score: 2500, standing: { guild: 2 }, unflag: 'case' } } },
+        lose: { text: 'Case loaded · 8 Cyrite received', cyrite: 8, flag: 'case', follow: { card: 'tracker_found', after: 30 }, job: { id: 'case', text: 'Deliver the sealed case through the lane', at: 'lane', pay: { text: 'Case delivered · the Dust Traders pay the balance', score: 2500, standing: { guild: 2 }, unflag: 'case' } } },
       },
-      { id: 'no', label: 'Decline', tone: 'refuse', hint: 'Do not take responsibility for the case.', win: { text: 'The Guild finds another courier' } },
+      { id: 'no', label: 'Decline', tone: 'refuse', hint: 'Do not take responsibility for the case.', win: { text: 'The Dust Traders find another courier' } },
     ],
   },
   {
     id: 'decoy', kind: 'job', caller: 'gutter', when: { kind: 'home', after: 140, heatMax: 0.75 },
-    from: 'Gutter fixer · Mags', title: 'Draw the patrol away',
-    text: '“We need to slip past the moon. Turn your transponder on and draw the patrols away. We’ll pay ten Cyrite.”',
+    from: 'Gang fixer · Mags', title: 'Draw the patrol away',
+    text: '“We need to slip past the moon. Turn your ID signal on and draw the patrols away. We’ll pay ten Cyrite.”',
     lines: [{ if: { flag: 'gutter_friend' }, text: '“The Leaky Tin says you can be trusted.”' }],
     cargo: 'Fixer’s channel',
     choices: [
-      { id: 'take', label: 'Act as the decoy', tone: 'help', hint: 'Earn 10 Cyrite, but every nearby patrol will know your position.', win: { text: 'Transponder on · 10 Cyrite promised · patrols closing in', cyrite: 10, heat: 0.18, standing: { gutter: 1 } } },
+      { id: 'take', label: 'Act as the decoy', tone: 'help', hint: 'Earn 10 Cyrite, but every nearby patrol will know your position.', win: { text: 'ID signal on · 10 Cyrite promised · patrols closing in', cyrite: 10, heat: 0.18, standing: { gutter: 1 } } },
       { id: 'no', label: 'Stay hidden', tone: 'refuse', hint: 'Refuse to draw the patrols toward you.', win: { text: 'Mags shrugs and ends the call' } },
     ],
   },
@@ -306,7 +306,7 @@ const CARDS_RAW: CardDef[] = [
     cargo: 'A private channel',
     truths: [
       { id: 'true', weight: 3, read: 'Sol’s channel is secure.' },
-      { id: 'plant', weight: 1, read: 'Sol’s signal is routed through an Offices of Peace Sentinel.' },
+      { id: 'plant', weight: 1, read: 'Sol’s signal is coming through a Custody listening post.' },
     ],
     choices: [
       {
@@ -342,16 +342,16 @@ const CARDS_RAW: CardDef[] = [
   },
   {
     id: 'calloway', kind: 'warning', caller: 'calloway', when: { after: 150 }, weight: 2, face: CALLOWAY_FACE,
-    from: 'Governor Idris Calloway · Offices of Peace', title: 'Come home, Juno',
-    text: '“Juno, Idris Calloway. I’m not your enemy. That archive isn’t worth your life. Tell me where you’re going.”',
+    from: 'Governor Idris Calloway · aboard the Patience', title: 'Come home, Juno',
+    text: '“Juno, Idris Calloway. I’m not your enemy. That file isn’t worth your life. Tell me where you’re going.”',
     lines: [
       { if: { flag: 'passengers' }, text: '“And the Okafors. They have children, Juno.”' },
       { if: { heatMin: 0.7 }, text: '“That’s a lot of noise for someone trying to disappear.”' },
     ],
-    cargo: 'A Governor’s channel · priority override',
+    cargo: 'On the Governor’s own channel',
     choices: [
       { id: 'lie', label: 'Give her a false heading', tone: 'bluff', hint: 'Send her toward the wrong lane.', odds: { base: 0.5, heat: -0.3, learn: 'lie' }, win: { text: 'Calloway redirects her search', heat: -0.15, hunt: 1, flag: 'calloway_lied' }, lose: { text: '“You were always a poor liar.”', heat: 0.1, hunt: -0.5, flag: 'calloway_lied' } },
-      { id: 'answer', label: 'Tell her the truth', tone: 'help', hint: 'Tell her what you found in the archive and see how she responds.', win: { text: 'A long silence on the channel', heat: 0.05, score: 500, flag: 'calloway_told' } },
+      { id: 'answer', label: 'Tell her the truth', tone: 'help', hint: 'Tell her what you found and see how she takes it.', win: { text: 'A long silence', heat: 0.05, score: 500, flag: 'calloway_told' } },
       { id: 'silence', label: 'Stay silent', tone: 'refuse', hint: 'She is using the call to locate you.', win: { text: 'You end the call before she can locate you', heat: 0.03 } },
     ],
   },
@@ -359,7 +359,7 @@ const CARDS_RAW: CardDef[] = [
   // ── shakedowns ──────────────────────────────────────────────────────────
   {
     id: 'gutter_toll', kind: 'shakedown', caller: 'gutter', when: { after: 75 }, weight: 1.3, repeat: true,
-    from: 'Raiders · the Hollow Saints', title: 'Cyrite or your hull',
+    from: 'Raiders · the Hollow Saints', title: 'Cyrite, or we take the ship',
     text: '“Nice hauler. Four Cyrite and you keep it.”',
     lines: [
       { if: { flag: 'gutter_friend' }, text: 'Their leader hesitates: the Leaky Tin vouched for you.' },
@@ -367,18 +367,18 @@ const CARDS_RAW: CardDef[] = [
     ships: [{ variant: 'raptor', n: 2 }, { variant: 'scout', n: 1 }], cargo: 'Raiders · empty holds, full guns',
     choices: [
       { id: 'pay', label: 'Pay four Cyrite', tone: 'pay', hint: 'Cheap, if you have it.', cost: { cyrite: 4 }, win: { text: 'The Saints take their toll and go' } },
-      { id: 'friend', label: 'Name the Leaky Tin', tone: 'bluff', hint: 'A friend in the Gutter vouches for you.', needs: { flag: 'gutter_friend' }, win: { text: 'The Saints let you pass', standing: { gutter: 1 } } },
+      { id: 'friend', label: 'Name the Leaky Tin', tone: 'bluff', hint: 'A friend in the gangs vouches for you.', needs: { flag: 'gutter_friend' }, win: { text: 'The Saints let you pass', standing: { gutter: 1 } } },
       {
         id: 'bay', label: 'Open the torpedo bay', tone: 'bluff', hint: 'Show them what a hauler can carry.', needs: { fitted: 'tp_bay' }, odds: { base: 0.7, fitted: { tp_heavy: 0.15, tp_swarm: 0.15 } },
         win: { text: 'The Saints think better of it' },
         lose: { text: 'They call it · weapons hot', spawn: [{ variant: 'raptor', n: 2 }, { variant: 'scout', n: 1 }] },
       },
-      { id: 'fight', label: 'Fight', tone: 'fight', hint: 'Three hulls, and they ram.', win: { text: 'Weapons hot on the Saints', spawn: [{ variant: 'raptor', n: 2 }, { variant: 'scout', n: 1 }], standing: { gutter: -1 } } },
+      { id: 'fight', label: 'Fight', tone: 'fight', hint: 'Three ships, and they ram.', win: { text: 'Weapons hot on the Saints', spawn: [{ variant: 'raptor', n: 2 }, { variant: 'scout', n: 1 }], standing: { gutter: -1 } } },
     ],
   },
   {
     id: 'picket_fine', kind: 'shakedown', caller: 'custody', when: { after: 60, heatMax: 0.55, netted: true }, repeat: true,
-    from: 'Custody picket · PF-226', title: 'Unlicensed cutting',
+    from: 'Custody patrol · PF-226', title: 'Unlicensed cutting',
     text: '“You’re mining without a Kellern licence. {fee} Cyrite, now. Or we do this at the moon.”',
     lines: [{ if: { heatMax: 0.25 }, text: 'He hasn’t matched your ship to the notice. He just wants money.' }],
     ships: [{ variant: 'picket', n: 2 }], cargo: 'Patrol pair · a pilot with a quota',
@@ -393,7 +393,7 @@ const CARDS_RAW: CardDef[] = [
       {
         id: 'bluff', label: '“You’re out of your sector”', tone: 'bluff', hint: 'Pull rank you do not have.', odds: { base: 0.55, heat: -0.6, standing: { custody: 0.1 } },
         win: { text: 'PF-226 checks his chart and backs off' },
-        lose: { text: 'He checks your hull instead · weapons hot', spawn: [{ variant: 'picket', n: 2 }], heat: 0.08 },
+        lose: { text: 'He has a look at your ship instead · weapons hot', spawn: [{ variant: 'picket', n: 2 }], heat: 0.08 },
       },
       {
         id: 'mounts', label: 'Run out the hardpoints', tone: 'fight', hint: 'Show your guns.', needs: { fitted: 'md_hardpoints' }, odds: { base: 0.7, heat: -0.2, fitted: { md_plate: 0.1 } },
@@ -413,16 +413,16 @@ const CARDS_RAW: CardDef[] = [
       { id: 'hand', label: 'Hand it over', tone: 'pay', hint: 'Half your Cyrite, and they forget you.', cost: { chits: 'half' }, win: { text: 'Cyrite surrendered · logged as recovered', heat: -0.05, standing: { kellern: 1 } } },
       { id: 'bribe', label: 'Pay them off', tone: 'pay', hint: 'Company men are paid badly.', cost: { chits: 'fee' }, win: { text: 'Paid off · they never saw you' } },
       { id: 'racks', label: 'Stow most of it', tone: 'pay', hint: 'The racks have a false floor. They find two Cyrite and no more.', needs: { fitted: 'md_racks' }, win: { text: 'They find a little · you keep the rest', chits: -10, heat: -0.05, standing: { kellern: 1 } } },
-      { id: 'fight', label: 'Fight', tone: 'fight', hint: 'An enforcer and a picket.', win: { text: 'Weapons hot on the claim enforcers', spawn: [{ variant: 'enforcer', n: 1 }, { variant: 'picket', n: 1 }], heat: 0.05, standing: { kellern: -1 } } },
+      { id: 'fight', label: 'Fight', tone: 'fight', hint: 'An enforcer and a patrol ship.', win: { text: 'Weapons hot on the claim enforcers', spawn: [{ variant: 'enforcer', n: 1 }, { variant: 'picket', n: 1 }], heat: 0.05, standing: { kellern: -1 } } },
     ],
   },
   {
     id: 'office_ambush', kind: 'shakedown', caller: 'office', when: { after: 160, heatMin: 0.35 }, repeat: true,
-    from: 'Offices of Peace · unregistered', title: 'Cut your drive',
-    text: 'Three hulls decloak around you. “Wayward. Cut your drive and surrender the Cyrite.”',
+    from: 'The Governor’s office · unmarked ship', title: 'Cut your drive',
+    text: 'Three ships, out of nowhere, all round you. “Wayward. Engines off. Hand over the Cyrite.”',
     ships: [{ variant: 'whisper', n: 3 }], cargo: 'Ambush fighters · no markings',
     slow: { timeout: 2.5, default: 'fight' },
-    arrive: { text: 'Ambush · three hulls decloak', spawn: [{ variant: 'whisper', n: 3, from: 'around' }] },
+    arrive: { text: 'Ambush · three ships, out of nowhere', spawn: [{ variant: 'whisper', n: 3, from: 'around' }] },
     choices: [
       { id: 'surrender', label: 'Surrender half the Cyrite', tone: 'pay', hint: 'They take it and vanish.', cost: { cyrite: 'half' }, win: { text: 'Cyrite surrendered · they cloak and go', dismiss: true } },
       { id: 'fight', label: 'Fight', tone: 'fight', hint: 'Three fighters that hit from cloak.', win: { text: 'Weapons hot' } },
@@ -470,18 +470,18 @@ const CARDS_RAW: CardDef[] = [
   },
   {
     id: 'distress_freighter', kind: 'distress', caller: 'guild', when: { after: 100 }, repeat: true,
-    from: 'Guild freighter · Long Reckoning', title: 'Raiders on us',
-    text: '“Gutter raiders on our tail. We can’t outrun them. Anyone with guns, please.”',
-    lines: [{ if: { standing: ['guild', 1] }, text: '“Wayward? The Guild knows you.”' }],
+    from: 'Dust Traders freighter · Long Reckoning', title: 'Raiders on us',
+    text: '“Raiders on our tail. We can’t outrun them. Anyone with guns, please.”',
+    lines: [{ if: { standing: ['guild', 1] }, text: '“Wayward? The Dust Traders know you.”' }],
     ships: [{ variant: 'scout', n: 2 }, { variant: 'raptor', n: 1 }], cargo: 'Freighter, full · raiders, empty',
     choices: [
-      { id: 'help', label: 'Drive them off', tone: 'fight', hint: 'Three raiders. The Guild pays its debts.', win: { text: 'Engaging the raiders', spawn: [{ variant: 'scout', n: 2, from: 'ahead' }, { variant: 'raptor', n: 1, from: 'ahead' }], follow: { card: 'freighter_thanks', after: 35 }, standing: { gutter: -1 } } },
+      { id: 'help', label: 'Drive them off', tone: 'fight', hint: 'Three raiders. The Dust Traders pay their debts.', win: { text: 'Engaging the raiders', spawn: [{ variant: 'scout', n: 2, from: 'ahead' }, { variant: 'raptor', n: 1, from: 'ahead' }], follow: { card: 'freighter_thanks', after: 35 }, standing: { gutter: -1 } } },
       { id: 'no', label: 'Keep your distance', tone: 'refuse', hint: 'You cannot save everyone.', win: { text: 'The Long Reckoning’s call goes silent', standing: { guild: -1 } } },
     ],
   },
   {
     id: 'distress_custody', kind: 'distress', caller: 'custody', when: { after: 130 }, repeat: true,
-    from: 'Custody picket · PF-301, crippled', title: 'Help us',
+    from: 'Custody patrol · PF-301, crippled', title: 'Help us',
     text: '“Any ship. PF-301, drive gone, air failing. Two aboard.” They’re Custody. They’re dying.',
     cargo: 'A crippled patrol fighter',
     truths: [
@@ -492,7 +492,7 @@ const CARDS_RAW: CardDef[] = [
       {
         id: 'rescue', label: 'Rescue them', tone: 'help', hint: 'Custody who owe you might be worth something.', loseIf: ['report'],
         win: { text: 'PF-301’s crew aboard · they will not forget it', heat: -0.12, standing: { custody: 2 } },
-        lose: { text: 'Rescued · and they logged your hull', heat: 0.1, standing: { custody: 1 } },
+        lose: { text: 'Rescued · and they’ve made a note of your ship', heat: 0.1, standing: { custody: 1 } },
       },
       { id: 'strip', label: 'Strip the wreck', tone: 'trade', hint: 'Custody stores are good stores.', win: { text: 'Wreck stripped · five supplies', supplies: 5, heat: 0.08, standing: { custody: -1 } } },
       { id: 'no', label: 'Leave them', tone: 'refuse', hint: 'Someone will come for them. Someone always does.', win: { text: 'You leave PF-301 to its own' } },
@@ -535,7 +535,7 @@ const CARDS_RAW: CardDef[] = [
   {
     id: 'rumour_forger', kind: 'rumour', caller: 'unknown', when: { kind: 'home', after: 45, noFlag: ['forger_known', 'codes'] },
     from: 'Bar talk on the port band', title: 'Someone does papers',
-    text: '“...a woman at Frontier Supply does registry codes, if you can pay.”',
+    text: '“...a woman at Frontier Supply does ID codes, if you can pay.”',
     cargo: 'Overheard',
     choices: [
       { id: 'note', label: 'Remember the name', tone: 'trade', hint: 'She may call later.', win: { text: 'A name at Frontier Supply', flag: 'forger_known' } },
@@ -545,7 +545,7 @@ const CARDS_RAW: CardDef[] = [
   },
   {
     id: 'rumour_captain', kind: 'rumour', caller: 'guild', when: { kind: 'home', after: 65, noFlag: 'fee_known' },
-    from: 'A Guild pilot', title: 'The lane captain',
+    from: 'A Dust Traders pilot', title: 'The lane captain',
     text: '“The captain at the Jump Gate? Some say she takes fees. Some say she hanged the last pilot who tried.”',
     cargo: 'Gossip',
     truths: [
@@ -560,31 +560,31 @@ const CARDS_RAW: CardDef[] = [
   {
     id: 'rumour_prefect', kind: 'rumour', caller: 'miners', when: { kind: 'home', after: 95 },
     from: 'Ore buyer’s chatter', title: 'A Governor came through',
-    text: '“A Governor came to the moon this morning. Offices of Peace. Asked for you by name. Calloway.”',
+    text: '“The Governor came to the moon this morning. Asked for you by name. Calloway.”',
     cargo: 'Gossip, frightened',
     choices: [
       { id: 'ask', label: 'Ask what she asked', tone: 'trade', hint: 'One Cyrite loosens a tongue.', cost: { chits: 5 }, win: { text: 'She asked where your family lives', flag: 'calloway_known' } },
-      { id: 'quiet', label: 'Go quiet a while', tone: 'refuse', hint: 'Cut the transponder chatter.', win: { text: 'Running dark', heat: -0.05 } },
+      { id: 'quiet', label: 'Go quiet a while', tone: 'refuse', hint: 'Keep your ID signal quiet.', win: { text: 'Running dark', heat: -0.05 } },
     ],
   },
 
   // ── the journey: Calloway in the system, open lanes, the Net, food ──────
   {
     id: 'calloway_here', kind: 'warning', caller: 'calloway', trigger: 'hunt', repeat: true, face: CALLOWAY_FACE,
-    from: 'Governor Idris Calloway · CCV Patience', title: 'There you are',
+    from: 'Governor Idris Calloway · aboard the Patience', title: 'There you are',
     text: '“Juno. I’ve been one system behind you for days. My warrant opens every gate you have to break. I’m tired. Power down and nobody else gets hurt.”',
     lines: [
       { if: { flag: 'calloway_beaten' }, text: 'Her ship still carries the scars of the last time.' },
       { if: { flag: 'calloway_told' }, text: '“I read what you sent me. I want to hear it from you, in person.”' },
       { if: { flag: 'calloway_lied' }, text: '“You sent me the wrong way once. Not again.”' },
-      { if: { netted: true }, text: 'The Net holds this system. Every buoy is hers.' },
+      { if: { netted: true }, text: 'Custody holds this system. Every buoy is hers.' },
       { if: { wise: ['bluff', 1] }, text: '“And don’t tell me the file’s out. I checked last time.”' },
-      { if: { wise: ['run', 2] }, text: 'An interdictor flies with her. She has watched you run too often.' },
+      { if: { wise: ['run', 2] }, text: 'One of her ships can stop you jumping. She’s seen you run too often.' },
       { if: { hunch: 'straight' }, text: '“You never turn aside. So I stopped following and started waiting.”' },
     ],
-    ships: [{ variant: 'lancer', n: 1 }, { variant: 'enforcer', n: 2 }], cargo: 'Offices of Peace cutter · full magazines · a Governor aboard',
+    ships: [{ variant: 'lancer', n: 1 }, { variant: 'enforcer', n: 2 }], cargo: 'Calloway’s ship · fully armed · the Governor’s on board',
     truths: [
-      { id: 'patient', weight: 2, read: 'Her wing holds back · she wants you alive' },
+      { id: 'patient', weight: 2, read: 'Her ships are holding back · she wants you alive' },
       { id: 'tired', weight: 1, read: 'Her drive is running hot · she has pushed hard to get here', boost: { if: { flag: 'calloway_beaten' }, mult: 2 } },
     ],
     choices: [
@@ -594,7 +594,7 @@ const CARDS_RAW: CardDef[] = [
         win: { text: 'Weapons hot on the Patience', calloway: 'fight' },
       },
       {
-        id: 'run', label: 'Outrun her', tone: 'run', hint: 'She chases and her field slows your drive. Make the lane and she’s a system behind again.',
+        id: 'run', label: 'Outrun her', tone: 'run', hint: 'She’ll chase you, and her field slows your jump. Get through the gate and she’s a system behind again.',
         win: { text: 'Running · the Patience is on your tail', calloway: 'run' },
       },
       {
@@ -607,85 +607,85 @@ const CARDS_RAW: CardDef[] = [
   },
   {
     id: 'calloway_word', kind: 'warning', caller: 'calloway', when: { after: 40, hunted: 1 }, weight: 2, repeat: true, face: CALLOWAY_FACE,
-    from: 'Governor Idris Calloway · Offices of Peace', title: 'One system behind',
+    from: 'Governor Idris Calloway · aboard the Patience', title: 'One system behind',
     text: '“I’m one lane behind you, Juno. Every system you stop in, I stop in.”',
     lines: [
       { if: { flag: 'calloway_told' }, text: '“I keep thinking about what you told me. It doesn’t change my job.”' },
-      { if: { netted: true }, text: '“And the Net is already here. Where do you think you’re going?”' },
+      { if: { netted: true }, text: '“And Custody’s already here. Where do you think you’re going?”' },
       { if: { wise: ['lie', 2] }, text: '“Whatever heading you send, I’ll check twice. You’ve lied before.”' },
       { if: { hunch: 'port' }, text: '“You like ports, Juno. So do I. I’ve been reading their dock logs.”' },
       { if: { hunch: 'mining' }, text: '“Another rock field? You’re a creature of habit.”' },
       { if: { hunch: 'contested' }, text: '“You always go where the shooting is. Like following a flare.”' },
       { if: { hunch: 'transit' }, text: '“The quiet lanes again. I’ve stopped asking where you went.”' },
     ],
-    cargo: 'A Governor’s channel · priority override',
+    cargo: 'On the Governor’s own channel',
     choices: [
-      { id: 'lie', label: 'Send her a false heading', tone: 'bluff', hint: 'She checks it. Each lie that holds costs her a day.', odds: { base: 0.45, heat: -0.2, learn: 'lie' }, win: { text: 'She turns for the wrong lane', hunt: 1, flag: 'calloway_lied' }, lose: { text: '“Wrong lane, Juno.” · she pushes harder', hunt: -0.5, flag: 'calloway_lied' } },
+      { id: 'lie', label: 'Send her the wrong way', tone: 'bluff', hint: 'She’ll check. Every time she buys it, she loses a day.', odds: { base: 0.45, heat: -0.2, learn: 'lie' }, win: { text: 'She turns for the wrong lane', hunt: 1, flag: 'calloway_lied' }, lose: { text: '“Wrong lane, Juno.” · she pushes harder', hunt: -0.5, flag: 'calloway_lied' } },
       { id: 'ask', label: 'Ask what she believes', tone: 'help', hint: 'She might tell you. She might be stalling.', win: { text: '“That it holds. That it has to.” · a long silence', score: 400, flag: 'calloway_told', heat: 0.04 } },
-      { id: 'silence', label: 'Cut the channel', tone: 'refuse', hint: 'Every second you listen, she triangulates.', win: { text: 'Channel cut' } },
+      { id: 'silence', label: 'Cut the channel', tone: 'refuse', hint: 'Every second you listen, she’s working out where you are.', win: { text: 'Channel cut' } },
     ],
   },
   {
     id: 'lane_toll', kind: 'shakedown', caller: 'gutter', trigger: 'toll', when: { netted: false, kind: ['contested', 'mining', 'transit', 'port'] }, repeat: true,
-    from: 'Raiders · the Lane Wardens', title: 'This lane has a keeper',
+    from: 'Raiders · they run this lane', title: 'Oi. You pay to use this',
     text: '“Nobody uses the old lane without paying. {fee} Cyrite, and you’re through.”',
     lines: [
       { if: { standing: ['gutter', 1] }, text: '“You’re the one who helped the Leaky Tin. Maybe half.”' },
-      { if: { kind: 'contested' }, text: 'Two more raiders sit in the lane’s shadow.' },
-      { if: { notice: ['gutter', 'toll'] }, text: '“And the price is up for a crew-killer.”' },
+      { if: { kind: 'contested' }, text: 'There are two more of them, hanging back.' },
+      { if: { notice: ['gutter', 'toll'] }, text: '“And it costs more if you’ve been killing our mates.”' },
     ],
-    ships: [{ variant: 'raptor', n: 1 }, { variant: 'scout', n: 2 }], cargo: 'Raiders · light hulls, heavy guns',
+    ships: [{ variant: 'raptor', n: 1 }, { variant: 'scout', n: 2 }], cargo: 'Raiders · small ships, big guns',
     fee: { base: 25 },
     truths: [
       { id: 'greedy', weight: 2, read: 'Their guns are cold · they just want paying' },
       { id: 'hungry', weight: 1, read: 'Their guns are warm · they will take the ship if they can', boost: { if: { kind: 'contested' }, mult: 2 } },
     ],
     choices: [
-      { id: 'pay', label: 'Pay the toll', tone: 'pay', hint: 'Cyrite, and through.', cost: { chits: 'fee' }, loseIf: ['hungry'], win: { text: 'Toll paid · the Wardens wave you on', standing: { gutter: 1 } }, lose: { text: 'They take the Cyrite and the guns come up anyway', spawn: [{ variant: 'raptor', n: 1, from: 'ahead' }, { variant: 'scout', n: 2, from: 'ahead' }] } },
-      { id: 'talk', label: 'Name a friend', tone: 'bluff', hint: 'Someone in the Gutter owes you, maybe.', odds: { base: 0.3, standing: { gutter: 0.25 }, flags: { gutter_friend: 0.3 } }, win: { text: '“Go on, then.” · through for nothing' }, lose: { text: '“Never heard of them.” · weapons hot', spawn: [{ variant: 'raptor', n: 1, from: 'ahead' }, { variant: 'scout', n: 2, from: 'ahead' }] } },
-      { id: 'account', label: 'Bill the Guild', tone: 'trade', hint: 'Free passage.', needs: { fitted: 'md_ledger' }, win: { text: 'Billed · through', standing: { guild: 1 } } },
-      { id: 'fight', label: 'Clear the lane', tone: 'fight', hint: 'Three light hulls between you and the jump.', win: { text: 'Clearing the lane', spawn: [{ variant: 'raptor', n: 1, from: 'ahead' }, { variant: 'scout', n: 2, from: 'ahead' }], standing: { gutter: -1 } } },
+      { id: 'pay', label: 'Pay the toll', tone: 'pay', hint: 'Cyrite, and through.', cost: { chits: 'fee' }, loseIf: ['hungry'], win: { text: 'Toll paid · they wave you on', standing: { gutter: 1 } }, lose: { text: 'They take the Cyrite and the guns come up anyway', spawn: [{ variant: 'raptor', n: 1, from: 'ahead' }, { variant: 'scout', n: 2, from: 'ahead' }] } },
+      { id: 'talk', label: 'Name a friend', tone: 'bluff', hint: 'Someone in the gangs owes you, maybe.', odds: { base: 0.3, standing: { gutter: 0.25 }, flags: { gutter_friend: 0.3 } }, win: { text: '“Go on, then.” · through for nothing' }, lose: { text: '“Never heard of them.” · weapons hot', spawn: [{ variant: 'raptor', n: 1, from: 'ahead' }, { variant: 'scout', n: 2, from: 'ahead' }] } },
+      { id: 'account', label: 'Bill the Dust Traders', tone: 'trade', hint: 'Free passage.', needs: { fitted: 'md_ledger' }, win: { text: 'Billed · through', standing: { guild: 1 } } },
+      { id: 'fight', label: 'Clear the lane', tone: 'fight', hint: 'Three small ships between you and the gate.', win: { text: 'Clearing the lane', spawn: [{ variant: 'raptor', n: 1, from: 'ahead' }, { variant: 'scout', n: 2, from: 'ahead' }], standing: { gutter: -1 } } },
     ],
   },
   {
     id: 'claim_holdfast', kind: 'shakedown', caller: 'frontier', trigger: 'offer', repeat: true,
-    from: 'Holdfast crew · claim tender', title: 'This seam is staked',
-    text: '“You’re working a Holdfast seam. {fee} Cyrite for the rock you have taken, or you leave it.”',
+    from: 'A mining crew · claim boat', title: 'This seam is staked',
+    text: '“That’s our rock you’re working. {fee} Cyrite for what you’ve taken, or you leave it.”',
     lines: [{ if: { standing: ['frontier', 1] }, text: '“You’re known here. Pay the short rate.”' }],
-    ships: [{ variant: 'scout', n: 2 }], cargo: 'Holdfast crew · light hulls',
+    ships: [{ variant: 'scout', n: 2 }], cargo: 'A mining crew · light ships',
     fee: { base: 20 },
     choices: [
       { id: 'pay', label: 'Pay the claim', tone: 'pay', hint: 'Cyrite, and the seam is yours to leave.', cost: { chits: 'fee' }, win: { text: 'Claim paid · the crew turns back, and the tally is on file', standing: { frontier: 1 }, flag: 'claim_paid_frontier' } },
-      { id: 'codes', label: 'Show forged claim codes', tone: 'bluff', hint: 'Passes for a Holdfast licence.', needs: { flag: 'codes' }, odds: { base: 0.7, flags: { codes_bad: -0.6 } }, win: { text: 'Codes accepted · the crew stands down' }, lose: { text: '“That licence is a year old.” · weapons hot', spawn: [{ variant: 'scout', n: 2, from: 'around' }] } },
+      { id: 'codes', label: 'Show forged claim codes', tone: 'bluff', hint: 'Passes for a mining licence.', needs: { flag: 'codes' }, odds: { base: 0.7, flags: { codes_bad: -0.6 } }, win: { text: 'Codes accepted · the crew stands down' }, lose: { text: '“That licence is a year old.” · weapons hot', spawn: [{ variant: 'scout', n: 2, from: 'around' }] } },
       { id: 'friend', label: 'Name a friend', tone: 'bluff', hint: 'Someone in the Frontier vouches, maybe.', odds: { base: 0.25, standing: { frontier: 0.3 } }, win: { text: '“Fine. Work quickly.” · left alone' }, lose: { text: '“Never heard of them.” · weapons hot', spawn: [{ variant: 'scout', n: 2, from: 'around' }] } },
-      { id: 'fight', label: 'Drive them off', tone: 'fight', hint: 'Two light hulls, close.', win: { text: 'Crew engaged', spawn: [{ variant: 'scout', n: 2, from: 'around' }], standing: { frontier: -1 }, flag: 'claim_fought_frontier' } },
+      { id: 'fight', label: 'Drive them off', tone: 'fight', hint: 'Two small ships, close.', win: { text: 'Crew engaged', spawn: [{ variant: 'scout', n: 2, from: 'around' }], standing: { frontier: -1 }, flag: 'claim_fought_frontier' } },
     ],
   },
   {
     id: 'claim_guild', kind: 'shakedown', caller: 'guild', trigger: 'offer', repeat: true,
-    from: 'Salvage crew · claim cutter', title: 'This field is staked',
-    text: '“Wreck field is under claim. {fee} Cyrite for what you have lifted, or the cutters clear you out.”',
-    lines: [{ if: { standing: ['guild', 1] }, text: '“Guild papers? Then it’s only a fee.”' }],
-    ships: [{ variant: 'raptor', n: 2 }], cargo: 'Salvage crew · fast cutters',
+    from: 'Salvage crew · claim ship', title: 'This field is staked',
+    text: '“This wreck field’s claimed. {fee} Cyrite for what you’ve lifted, or we clear you out.”',
+    lines: [{ if: { standing: ['guild', 1] }, text: '“Dust Traders papers? Then it’s only a fee.”' }],
+    ships: [{ variant: 'raptor', n: 2 }], cargo: 'Salvage crew · fast ships',
     fee: { base: 30 },
     choices: [
-      { id: 'pay', label: 'Pay the claim', tone: 'pay', hint: 'Cyrite, and the field is theirs.', cost: { chits: 'fee' }, win: { text: 'Claim paid · the cutters peel away, and the tally is on file', standing: { guild: 1 }, flag: 'claim_paid_guild' } },
-      { id: 'account', label: 'Bill the Guild', tone: 'trade', hint: 'Your ledger covers it.', needs: { fitted: 'md_ledger' }, win: { text: 'Billed · the cutters peel away, and the tally is on file', standing: { guild: 1 }, flag: 'claim_paid_guild' } },
-      { id: 'codes', label: 'Show forged claim codes', tone: 'bluff', hint: 'Passes for a salvage licence.', needs: { flag: 'codes' }, odds: { base: 0.7, flags: { codes_bad: -0.6 } }, win: { text: 'Codes accepted · the cutters stand down' }, lose: { text: '“Not in our register.” · weapons hot', spawn: [{ variant: 'raptor', n: 2, from: 'around' }] } },
-      { id: 'fight', label: 'Drive them off', tone: 'fight', hint: 'Two fast cutters.', win: { text: 'Cutters engaged', spawn: [{ variant: 'raptor', n: 2, from: 'around' }], standing: { guild: -1 }, flag: 'claim_fought_guild' } },
+      { id: 'pay', label: 'Pay the claim', tone: 'pay', hint: 'Cyrite, and the field is theirs.', cost: { chits: 'fee' }, win: { text: 'Claim paid · they peel away, and the bill’s on file', standing: { guild: 1 }, flag: 'claim_paid_guild' } },
+      { id: 'account', label: 'Bill the Dust Traders', tone: 'trade', hint: 'Your ledger covers it.', needs: { fitted: 'md_ledger' }, win: { text: 'Billed · they peel away, and the bill’s on file', standing: { guild: 1 }, flag: 'claim_paid_guild' } },
+      { id: 'codes', label: 'Show forged claim codes', tone: 'bluff', hint: 'Passes for a salvage licence.', needs: { flag: 'codes' }, odds: { base: 0.7, flags: { codes_bad: -0.6 } }, win: { text: 'Codes accepted · they stand down' }, lose: { text: '“Not in our register.” · weapons hot', spawn: [{ variant: 'raptor', n: 2, from: 'around' }] } },
+      { id: 'fight', label: 'Drive them off', tone: 'fight', hint: 'Two fast ships.', win: { text: 'Fight on', spawn: [{ variant: 'raptor', n: 2, from: 'around' }], standing: { guild: -1 }, flag: 'claim_fought_guild' } },
     ],
   },
   {
     id: 'port_scan', kind: 'checkpoint', caller: 'custody', trigger: 'port', when: { netted: true, kind: ['port', 'mining', 'contested'] }, repeat: true,
     from: 'Custody port authority', title: 'Scan before the clamps',
-    text: '“Continuance order: every ship gets scanned before docking. Hold position.”',
+    text: '“Government order: every ship gets scanned before docking. Hold position.”',
     lines: [
-      { if: { heatMin: 0.5 }, text: 'Your hull is on their board already.' },
+      { if: { heatMin: 0.5 }, text: 'Your ship’s on their board already.' },
       { if: { flag: 'codes' }, text: 'Forged registration codes loaded.' },
     ],
     cargo: 'Port scanner · a Custody clerk', fee: { base: 30, heat: 40 },
     truths: [
-      { id: 'lazy', weight: 1.2, read: 'The clerk has waved through twelve hulls in an hour' },
+      { id: 'lazy', weight: 1.2, read: 'The clerk has waved through twelve ships in an hour' },
       { id: 'sharp', weight: 1, read: 'A Custody analyst is reading the scans as they come' },
     ],
     choices: [
@@ -722,7 +722,7 @@ const CARDS_RAW: CardDef[] = [
   {
     id: 'audit_hail', kind: 'rumour', caller: 'custody', trigger: 'scene', tier: 'major',
     from: 'Kellern Audit Dock', title: 'Hold for audit',
-    text: '“Audit dock. Your hull is on the company’s list. Hold off the arch while the clerks find your file.”',
+    text: '“Audit dock. Your ship’s on the company’s list. Wait there while we find your file.”',
     cargo: 'Audit dock · a clerk and a scanning arch',
     choices: [
       { id: 'hold', label: 'Hold off the arch', tone: 'refuse', hint: 'Wait for the clerks.', win: { text: 'Holding · the clerks are slow' } },
@@ -733,10 +733,10 @@ const CARDS_RAW: CardDef[] = [
     id: 'port_news', kind: 'rumour', caller: 'frontier', trigger: 'port', when: { netted: false, kind: ['port', 'mining', 'contested'] }, repeat: true,
     from: 'Dockmaster', title: 'Who came through',
     text: '“Welcome in. You look like you want to know who’s been asking around.”',
-    lines: [{ if: { hunted: 1 }, text: '“A Governor’s cutter came through the next system over. Yesterday, maybe.”' }],
+    lines: [{ if: { hunted: 1 }, text: '“The Governor’s ship came through the next system over. Yesterday, maybe.”' }],
     cargo: 'Dock office · the gossip of every lane',
     choices: [
-      { id: 'buy', label: 'Buy the news', tone: 'trade', hint: 'Where the Governor is, and where the Net has reached.', cost: { chits: 10 }, win: { text: 'The dockmaster tells you who has passed through', flag: 'news' } },
+      { id: 'buy', label: 'Buy the news', tone: 'trade', hint: 'Where the Governor is, and how far Custody’s got.', cost: { chits: 10 }, win: { text: 'The dockmaster tells you who has passed through', flag: 'news' } },
       { id: 'no', label: 'Just dock', tone: 'refuse', hint: 'You will find out soon enough.', win: { text: 'Clamps on' } },
     ],
   },
@@ -761,15 +761,15 @@ const CARDS_RAW: CardDef[] = [
     ships: [{ variant: 'freighter', n: 2 }], cargo: 'A Drift fleet · stores, spares, rumours',
     choices: [
       { id: 'food', label: 'Buy two supplies', tone: 'trade', hint: 'Three Cyrite for two.', cost: { chits: 15 }, win: { text: 'Two crates aboard', supplies: 2, standing: { miners: 1 } } },
-      { id: 'news', label: 'Ask about the lanes', tone: 'trade', hint: 'One Cyrite: where the Net is, and who follows you.', cost: { chits: 5 }, win: { text: 'The Drift tell you what they have seen', flag: 'news' } },
+      { id: 'news', label: 'Ask about the lanes', tone: 'trade', hint: 'One Cyrite: where Custody is, and who’s after you.', cost: { chits: 5 }, win: { text: 'The Drift tell you what they have seen', flag: 'news' } },
       { id: 'trail', label: 'Ask them to lie for you', tone: 'help', hint: 'If the Governor asks the fleet, they send her the wrong way.', needs: { standing: ['miners', 2] }, odds: { base: 0.95, learn: 'fleet' }, win: { text: 'The Long Walk will tell her you went the other way', hunt: 1 }, lose: { text: 'The Governor has heard that story from a Drift fleet before' } },
       { id: 'no', label: 'Pass by', tone: 'refuse', hint: 'Keep moving.', win: { text: 'The fleet drifts on' } },
     ],
   },
   {
     id: 'holdout', kind: 'plea', caller: 'miners', when: { after: 60, netted: false, kind: ['mining', 'port', 'contested'] }, weight: 1.2, boost: { if: { here: 'holdfast' }, mult: 3 }, repeat: true,
-    from: 'A claim settlement · the Holdfast', title: 'Help us hold out',
-    text: '“Custody surveyors came through this morning. When the Net gets here, we lose everything. Some Cyrite for our shield would keep them out a while.”',
+    from: 'A mining settlement', title: 'Help us hold out',
+    text: '“Custody surveyors came through this morning. When Custody moves in, we lose everything. Some Cyrite for our shield would keep them out a while.”',
     lines: [{ if: { standing: ['miners', 2] }, text: '“The miners say you’re one of us.”' }],
     cargo: 'A settlement · forty people, one generator',
     truths: [
@@ -777,26 +777,26 @@ const CARDS_RAW: CardDef[] = [
       { id: 'sold', weight: 1, read: 'Their comms are full of Custody traffic' },
     ],
     choices: [
-      { id: 'krail', label: 'Give six Cyrite', tone: 'help', hint: 'The Net stalls here for days. The Cyrite is gone.', cost: { cyrite: 6 }, loseIf: ['sold'], win: { text: 'The generator lights · the Net will stall here', stall: 3, standing: { miners: 2 }, score: 1500 }, lose: { text: 'They take the Cyrite and sell your position', heat: 0.2, hunt: -0.5 } },
-      { id: 'parts', label: 'Give five supplies', tone: 'help', hint: 'Not as good as Cyrite, but it holds a while.', cost: { supplies: 5 }, win: { text: 'Supplies across · they will hold a little longer', stall: 1.5, standing: { miners: 1 } } },
-      { id: 'no', label: 'You cannot help', tone: 'refuse', hint: 'Everybody out here needs something.', win: { text: 'The channel closes' } },
+      { id: 'krail', label: 'Give six Cyrite', tone: 'help', hint: 'Keeps Custody out for days. You won’t see the Cyrite again.', cost: { cyrite: 6 }, loseIf: ['sold'], win: { text: 'The generator lights · that’ll keep Custody out a while', stall: 3, standing: { miners: 2 }, score: 1500 }, lose: { text: 'They take the Cyrite and sell your position', heat: 0.2, hunt: -0.5 } },
+      { id: 'parts', label: 'Give five supplies', tone: 'help', hint: 'Not as good as Cyrite, but it holds a while.', cost: { supplies: 5 }, win: { text: 'Supplies across · they’ll hold on a bit longer', stall: 1.5, standing: { miners: 1 } } },
+      { id: 'no', label: 'Say you can’t help', tone: 'refuse', hint: 'Everybody out here needs something.', win: { text: 'The channel closes' } },
     ],
   },
   // the Scatter's own (sim/scatter.ts): who is in the system decides
   {
     id: 'voice_ask', kind: 'shakedown', caller: 'unknown', when: { after: 40, here: 'voice' }, weight: 2, repeat: true,
-    from: 'The Voice', title: 'A foundry asks',
+    from: 'The Voice', title: 'A factory asks',
     text: '“Metal. For passage.”',
-    ships: [{ variant: 'drone', n: 1 }, { variant: 'probe', n: 1 }], cargo: 'A foundry · its keepers',
+    ships: [{ variant: 'drone', n: 1 }, { variant: 'probe', n: 1 }], cargo: 'A factory · its keepers',
     choices: [
-      { id: 'ore', label: 'Give six Cyrite', tone: 'pay', hint: 'They let you pass.', cost: { chits: 30 }, win: { text: 'The foundry takes the Cyrite · you may pass', notice: { voice: -3 } } },
-      { id: 'parts', label: 'Give four supplies', tone: 'trade', hint: 'They want what you are made of.', cost: { supplies: 4 }, win: { text: 'The foundry takes the supplies · you may pass', notice: { voice: -3 } } },
+      { id: 'ore', label: 'Give six Cyrite', tone: 'pay', hint: 'They let you pass.', cost: { chits: 30 }, win: { text: 'The factory takes the Cyrite · you may pass', notice: { voice: -3 } } },
+      { id: 'parts', label: 'Give four supplies', tone: 'trade', hint: 'They want what you are made of.', cost: { supplies: 4 }, win: { text: 'The factory takes the supplies · you may pass', notice: { voice: -3 } } },
       { id: 'no', label: 'Refuse', tone: 'fight', hint: 'The keepers come for you.', win: { text: 'The keepers come', spawn: [{ variant: 'drone', n: 1, from: 'ahead' }, { variant: 'probe', n: 1, from: 'ahead' }] } },
     ],
   },
   {
     id: 'gutter_raid', kind: 'shakedown', caller: 'gutter', when: { after: 35, here: 'raid' }, weight: 2, repeat: true,
-    from: 'Gutter raiders', title: 'A raid on',
+    from: 'Gang raiders', title: 'A raid on',
     text: '“Keep out of it, hauler. Or join in.”',
     ships: [{ variant: 'raptor', n: 1 }, { variant: 'scout', n: 2 }], cargo: 'A raiding party · fresh plunder',
     choices: [
@@ -807,28 +807,28 @@ const CARDS_RAW: CardDef[] = [
   },
   {
     id: 'relay', kind: 'warning', caller: 'custody', when: { after: 50, netted: false, kind: ['mining', 'transit', 'contested', 'port'] }, repeat: true,
-    from: 'Your own sensors', title: 'A survey relay',
-    text: 'A Custody Sentinel is mapping this system for the Net. Two pickets guard it. When it’s done, the Net comes.',
-    ships: [{ variant: 'picket', n: 2 }], cargo: 'Survey relay · two pickets',
+    from: 'Your own sensors', title: 'A survey station',
+    text: 'A Custody survey station is mapping this system. Two patrol ships guard it. When it’s done, Custody moves in.',
+    ships: [{ variant: 'picket', n: 2 }], cargo: 'Survey station · two patrol ships',
     choices: [
-      { id: 'break', label: 'Break the Sentinel', tone: 'fight', hint: 'The Net stalls here, and every patrol in the system hears it.', win: { text: 'Sentinel broken · the pickets come for you', stall: 2.5, heat: 0.18, spawn: [{ variant: 'picket', n: 2, from: 'ahead' }] } },
-      { id: 'jam', label: 'Jam it', tone: 'bluff', hint: 'Garble its survey. Quieter, and shorter.', needs: { fitted: ['ut_scanner', 'tech_office', 'tech_custody'] }, odds: { base: 0.75 }, win: { text: 'The survey reads garbage · the Net will wait', stall: 1.5 }, lose: { text: 'The Sentinel flags the jamming', heat: 0.12 } },
-      { id: 'gutter', label: 'Point the Gutter at it', tone: 'trade', hint: 'Four Cyrite and a Gutter crew strips it. Slower than doing it yourself.', cost: { chits: 20 }, win: { text: 'A Gutter crew takes the Sentinel apart · the Net will wait', stall: 1.5, standing: { gutter: 1 } } },
-      { id: 'leave', label: 'Leave it', tone: 'refuse', hint: 'Not your fight. When it’s done, the Net comes here.', win: { text: 'You leave the Sentinel to its work · the Net is coming', stall: -4 } },
+      { id: 'break', label: 'Break the station', tone: 'fight', hint: 'Keeps Custody out for a while. Every patrol in the system hears it.', win: { text: 'Station broken · the patrol ships come for you', stall: 2.5, heat: 0.18, spawn: [{ variant: 'picket', n: 2, from: 'ahead' }] } },
+      { id: 'jam', label: 'Jam it', tone: 'bluff', hint: 'Garble its survey. Quieter, and shorter.', needs: { fitted: ['ut_scanner', 'tech_office', 'tech_custody'] }, odds: { base: 0.75 }, win: { text: 'The survey’s all rubbish now · Custody will have to wait', stall: 1.5 }, lose: { text: 'The station spots the jamming', heat: 0.12 } },
+      { id: 'gutter', label: 'Point the gangs at it', tone: 'trade', hint: 'Four Cyrite and a gang crew strips it. Slower than doing it yourself.', cost: { chits: 20 }, win: { text: 'A gang crew takes the station apart · Custody will have to wait', stall: 1.5, standing: { gutter: 1 } } },
+      { id: 'leave', label: 'Leave it', tone: 'refuse', hint: 'Not your fight. When it’s done, Custody moves in.', win: { text: 'You leave the station to it · Custody’s on the way', stall: -4 } },
     ],
   },
   {
     id: 'false_trail', kind: 'trade', caller: 'guild', when: { after: 45, kind: ['port', 'contested', 'mining'] }, repeat: true,
-    from: 'Dust Traders Guild · flight clerk', title: 'A flight plan, filed',
+    from: 'Dust Traders · flight clerk', title: 'A flight plan, filed',
     text: '“{fee} Cyrite and I file a flight plan for a lane you’re not taking. Anyone asking gets the wrong answer.”',
     lines: [
       { if: { hunted: 1 }, text: '“Someone is asking after you already.”' },
       { if: { wise: ['plan', 1] }, text: '“A Governor came through checking our filings. She knows the trick.”' },
     ],
-    cargo: 'A Guild flight office', fee: { base: 25 },
+    cargo: 'A Dust Traders flight office', fee: { base: 25 },
     truths: [
-      { id: 'honest', weight: 3, read: 'Guild-licensed · files a hundred plans a day' },
-      { id: 'informer', weight: 1, read: 'The clerk’s other line is to the Offices of Peace' },
+      { id: 'honest', weight: 3, read: 'Licensed · files a hundred plans a day' },
+      { id: 'informer', weight: 1, read: 'The clerk’s other line goes straight to Custody' },
     ],
     choices: [
       { id: 'pay', label: 'File the false plan', tone: 'pay', hint: 'A day and a half, if the clerk is honest.', cost: { chits: 'fee' }, loseIf: ['informer'], odds: { base: 0.95, learn: 'plan' }, win: { text: 'Plan filed · a false trail', hunt: 1.5, standing: { guild: 1 } }, lose: { text: 'The plan is filed, and your real heading with it', hunt: -0.5, heat: 0.1 } },
@@ -876,14 +876,14 @@ const CARDS_RAW: CardDef[] = [
     cargo: 'One sealed case',
     choices: [
       { id: 'dump', label: 'Dump the case', tone: 'refuse', hint: 'Keep the Cyrite, lose the job.', win: { text: 'Case jettisoned · the tracker goes with it', unflag: 'case', drop: 'case', heat: -0.05 } },
-      { id: 'open', label: 'Open it and pull the tracker', tone: 'bluff', hint: 'The Guild will know you looked.', odds: { base: 0.6, fitted: { ut_scanner: 0.25 } }, win: { text: 'Tracker pulled · the case is quiet', standing: { guild: -1 } }, lose: { text: 'Pulling it sets off an alarm · the case is slag', heat: 0.15, unflag: 'case', drop: 'case' } },
+      { id: 'open', label: 'Open it and pull the tracker', tone: 'bluff', hint: 'The Dust Traders will know you looked.', odds: { base: 0.6, fitted: { ut_scanner: 0.25 } }, win: { text: 'Tracker pulled · the case is quiet', standing: { guild: -1 } }, lose: { text: 'Pulling it sets off an alarm · the case is slag', heat: 0.15, unflag: 'case', drop: 'case' } },
       { id: 'keep', label: 'Keep it as it is', tone: 'help', hint: 'You made a promise.', win: { text: 'The case keeps pinging', heat: 0.18 } },
     ],
   },
   {
     id: 'freighter_thanks', kind: 'trade', caller: 'guild', trigger: 'follow',
-    from: 'Guild freighter · Long Reckoning', title: 'The Guild pays its debts',
-    text: '“Long Reckoning here, still in one piece thanks to you. Take this. I’ll make sure the Guild hears your name.”',
+    from: 'Dust Traders freighter · Long Reckoning', title: 'The Dust Traders pay their debts',
+    text: '“Long Reckoning here, still in one piece thanks to you. Take this. I’ll make sure the Dust Traders hear your name.”',
     cargo: 'A freighter, grateful',
     choices: [
       { id: 'krail', label: 'Take the Cyrite', tone: 'trade', hint: 'Eight Cyrite.', win: { text: 'Eight Cyrite from the Long Reckoning', cyrite: 8, standing: { guild: 2 } } },
@@ -904,7 +904,7 @@ const CARDS_RAW: CardDef[] = [
   // ── notice: the factions that have marked you ──────────────────────────
   {
     id: 'custody_bulletin', kind: 'warning', caller: 'custody', when: { after: 30, notice: ['custody', 'warning'] }, weight: 1.2, repeat: true,
-    from: 'Custody bulletin · all channels', title: 'Report this hull',
+    from: 'Custody bulletin · all channels', title: 'Report this ship',
     text: '“All traffic: stolen Obedience-class hauler. Pilot armed and dangerous. Report sightings to Custody.”',
     lines: [
       { if: { notice: ['custody', 'hunters'] }, text: 'There’s a bounty on it now, and the names of the hunters after it.' },
@@ -919,13 +919,13 @@ const CARDS_RAW: CardDef[] = [
   },
   {
     id: 'gutter_word', kind: 'warning', caller: 'gutter', when: { after: 30, notice: ['gutter', 'warning'] }, weight: 1.2, repeat: true,
-    from: 'The Gutter band · a voice you do not know', title: 'Crews talk',
+    from: 'The gangs’ radio band · a voice you don’t know', title: 'Crews talk',
     text: '“So you’re the one killing crews. Somebody will want paying for that.”',
     lines: [
       { if: { notice: ['gutter', 'hunters'] }, text: '“There’s a price on your ship in every bar from here to the Threshold.”' },
       { if: { standing: ['gutter', 1] }, text: '“Some say you did right by the Leaky Tin. Not enough of them.”' },
     ],
-    cargo: 'The Gutter band · rumour and threat',
+    cargo: 'The gangs’ radio band · rumour and threat',
     choices: [
       { id: 'pay', label: 'Pay blood money', tone: 'pay', hint: 'Cyrite to the families. It buys some quiet.', cost: { chits: 20 }, win: { text: 'Blood money paid', notice: { gutter: -4 }, standing: { gutter: 1 } } },
       { id: 'boast', label: '“Tell them to come and try”', tone: 'fight', hint: 'They will.', win: { text: 'The band goes quiet · then very busy', notice: { gutter: 2 }, spawn: [{ variant: 'raptor', n: 1, from: 'ahead' }] } },
@@ -972,8 +972,8 @@ function withBasics(c: CardDef): CardDef {
   });
   if (!has('bluff')) add.push({
     id: 'basic_talk', label: 'Talk your way through', tone: 'bluff', hint: 'No cost, and no promise. They may not buy it.', risk: 'Bluff · may fail', odds: { base: 0.3, heat: -0.25 },
-    win: gate ? { text: '“Mind how you go.” · cleared', blockade: 'pass' } : { text: '“Go on, then.” · they let you through' },
-    lose: gate ? { text: '“Not today.” · weapons warm', blockade: 'fight', heat: 0.1 } : { text: '“Not likely.” · weapons warm', spawn: crew, heat: 0.05 },
+    win: gate ? { text: '“Mind how you go.” · you’re through', blockade: 'pass' } : { text: '“Go on, then.” · they let you through' },
+    lose: gate ? { text: '“Not today.” · their guns are up', blockade: 'fight', heat: 0.1 } : { text: '“Not likely.” · weapons warm', spawn: crew, heat: 0.05 },
   });
   // six answers at most (tests/comms.test.ts): a plain refusal is only a run by another name, so it makes room
   let own = c.choices;

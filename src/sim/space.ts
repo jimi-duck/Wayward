@@ -403,7 +403,7 @@ export const REPORT_TEXT: Record<ReportKind, string> = {
   jam: 'Navigation interference',
   pull: 'Gravity pull',
   drag: 'Heavy going',
-  conceal: 'Hidden from hulls',
+  conceal: 'Hidden from other ships',
   steady: 'Navigation steady',
 };
 

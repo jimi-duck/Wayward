@@ -433,7 +433,7 @@ export class Run {
     // a hull lost stays lost: the scope says so, once each
     const was = this.fleet.length;
     this.fleet = this.alive(w, this.fleet);
-    if (this.fleet.length < was) w.events.push({ type: 'ping', id: `mis_${this.def.id}_lost${this.fleet.length}`, from: t('Scope'), caller: 'unknown', text: t('“We lost one. {n} left.”', { n: this.fleet.length }), moment: 'calm', system: w.sortie.name });
+    if (this.fleet.length < was) w.events.push({ type: 'ping', id: `mis_${this.def.id}_lost${this.fleet.length}`, from: w.lookout, caller: 'unknown', text: t('“We lost one. {n} left.”', { n: this.fleet.length }), moment: 'calm', system: w.sortie.name });
     if (!this.fleet.length) return 'lost';
     this.waveOn(w);
     // the fleet's middle; it walks on to the gate while she keeps up, and waits for her when she does not
@@ -475,7 +475,7 @@ export class Run {
       const wv = waves[this.waves]!;
       this.foe(w, { variant: wv.variant, n: wv.n + depthExtra(w.sortie.threat), act: 'pass', temper: 'hostile', tag: 'Raider', foe: true, from: 'ahead' });
       this.waves++;
-      w.events.push({ type: 'ping', id: `mis_${this.def.id}_w${this.waves}`, from: t('Scope'), caller: 'unknown', text: t(wv.say ?? '“Hostiles inbound on the rig.”'), moment: 'calm', system: w.sortie.name });
+      w.events.push({ type: 'ping', id: `mis_${this.def.id}_w${this.waves}`, from: w.lookout, caller: 'unknown', text: t(wv.say ?? '“More of them, coming in now.”'), moment: 'calm', system: w.sortie.name });
     }
   }
 
@@ -525,7 +525,7 @@ export class Run {
     // readings: each ring held for a moment, inside to out
     if (this.reads < this.maxReads) {
       const ring = rings[this.reads]!;
-      if (d < ring) { this.hold += dt; if (this.hold >= READ_HOLD) { this.reads++; this.hold = 0; w.events.push({ type: 'ping', id: `mis_${this.def.id}_r${this.reads}`, from: t('Survey'), caller: 'unknown', text: t('“Reading {n} logged.”', { n: this.reads }), moment: 'calm', system: w.sortie.name }); } }
+      if (d < ring) { this.hold += dt; if (this.hold >= READ_HOLD) { this.reads++; this.hold = 0; w.events.push({ type: 'ping', id: `mis_${this.def.id}_r${this.reads}`, from: w.lookout, caller: 'unknown', text: t('“That’s reading {n}. Got it.”', { n: this.reads }), moment: 'calm', system: w.sortie.name }); } }
       else this.hold = Math.max(0, this.hold - dt);
     }
     this.progress = this.maxReads ? (this.reads + Math.min(1, this.hold / READ_HOLD)) / this.maxReads : 0;
@@ -550,11 +550,11 @@ export class Run {
     if (best < reach && w.stageSlow()) this.hold += dt; else this.hold = Math.max(0, this.hold - dt * 0.6);
     if (this.hold >= need) {
       pts[on]!.on = false; this.hold = 0; this.reads++;
-      w.events.push({ type: 'ping', id: `mis_${this.def.id}_c${this.reads}`, from: t('Scope'), caller: 'unknown', text: t('“Case {n}/{m} aboard.”', { n: this.reads, m: pts.length }), moment: 'calm', system: w.sortie.name });
+      w.events.push({ type: 'ping', id: `mis_${this.def.id}_c${this.reads}`, from: w.lookout, caller: 'unknown', text: t('“Case {n} of {m}, on board.”', { n: this.reads, m: pts.length }), moment: 'calm', system: w.sortie.name });
       // the first one is noticed
       if (this.reads === 1) {
         for (const a of this.def.actors ?? []) if (a.foe) this.foe(w, a);
-        w.events.push({ type: 'ping', id: `mis_${this.def.id}_crew`, from: t('Scope'), caller: 'unknown', text: t('“A salvage crew is closing on the field.”'), moment: 'calm', system: w.sortie.name });
+        w.events.push({ type: 'ping', id: `mis_${this.def.id}_crew`, from: w.lookout, caller: 'unknown', text: t('“Scrap crew on the way. They want those cases too.”'), moment: 'calm', system: w.sortie.name });
       }
       if (this.reads >= pts.length) { this.scale = 1; for (const f of this.foes) leave(f); return 'won'; }
     }

@@ -91,11 +91,14 @@ with the radio switched off and holds it to the same beats in the same time.
   (`sim/floor.ts` weightOf), and `ui/radio.ts` draws it so:
   - `core`: ADA-1, in her ochre, with the core's lamps.
   - `story`: a person of the story leaves a message: their face (FACE_OF),
-    their name and, where it has one, the short version in their own words
-    (`content/script/gists.ts`, 12 words at most, `tests/gists.test.ts`),
-    marked "Message · full text in the log". Larger type than the rest.
+    their name, who they are in a few small words beside it ("Ossie Raine",
+    "runs the ferry": `ROLE_OF` in `content/faces.ts`, or whatever follows the
+    middle dot in the caller's name; owner, 26 December 2026) and, where it has
+    one, the short version in their own words (`content/script/gists.ts`, 12
+    words at most, `tests/gists.test.ts`). Larger type than the rest.
   - `minor`: a line said because something happened (a patrol, a mission's
-    scope): small and plain, no face.
+    scope): small and plain, no face. What the scope shows is ADA-1's to say
+    (`World.lookout`), in her ochre, once she is awake.
   - `chatter`: talk on the band: the call sign only, its words in the log.
 - **Berths** (`content/berths.ts`, `ui/berth.ts`): docking at a hub's port
   can open a berth scene, paused, with the people there face to face. It

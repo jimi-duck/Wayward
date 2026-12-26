@@ -34,14 +34,14 @@ describe('berths', () => {
 
   // Dov, Ossie and Oduya sent her to wake a Sentinel she had woken, and Anand to a list she had read (33 of 38 visits, 25 December 2026)
   it('know what she has done: nobody sends her to a Sentinel that is awake, to names she has, or to a list she has read', () => {
-    const FIRST = /\b(wake|waking|Ask the Sentinel|before you talk to it|Go and read them|Old Mirren has)\b/i;
+    const FIRST = /\b(wake|waking|Ma Saffi first|Ask the Sentinel|Old Mirren)\b/i;
     for (const b of BERTHS) {
       if (OPENS.has(b.id)) continue;
       const needs = b.if.has ?? [];
       const before = berthLines(b, new Set(needs));
       const after = berthLines(b, new Set([...needs, 'frag_manifests', 'frag_witnesses', `relay_${b.stop}`]));
       expect(before.some((l) => FIRST.test(l.text)), `${b.id}: says what is left to do`).toBe(true);
-      expect(after.filter((l) => l.who !== 'Juno' && /\b(go and|Ask the|Find Ma|Old Mirren has|can wake)\b/i.test(l.text)).map((l) => l.text), b.id).toEqual([]);
+      expect(after.filter((l) => l.who !== 'Juno' && /\b(go and|Ask the|Ma Saffi first|Old Mirren’s got|wake him|wake her)\b/i.test(l.text)).map((l) => l.text), b.id).toEqual([]);
       for (const lines of [before, after]) {
         expect(lines.length, b.id).toBeGreaterThanOrEqual(4);
         expect(lines[lines.length - 1]!.who, b.id).not.toBe('Juno');

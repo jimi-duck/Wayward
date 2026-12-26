@@ -505,7 +505,7 @@ export function replot(j: Journey, to: string): { dest: string; jumpCost: number
   if (j.status !== 'sortie' || !s.port || s.kind === 'home' || !routeBetween(j.chart, s.id, to) || !onward(j, sysById(j.chart, to))) return false;
   const route = routeBetween(j.chart, s.id, to);
   if (!route) return false;
-  if (to !== j.dest) note(j, t('Re-plotted for {name}', { name: sysById(j.chart, to).name }));
+  if (to !== j.dest) note(j, t('New course: {name}', { name: sysById(j.chart, to).name }));
   j.dest = to;
   return { dest: sysById(j.chart, to).name, jumpCost: route.cyrite };
 }
@@ -575,7 +575,7 @@ function claim(j: Journey, s: StarSystem, c: Carry, from: string): string[] {
       break;
     }
     case 'favour': bank(c, cy(PLACE_CHITS)); lines.push(t('+{n} Cyrite · favours owed', { n: cy(PLACE_CHITS) })); break;
-    case 'info': hearNews(j); sightPlaces(j.chart, s.id, 3); lines.push(t('The Net’s edge, and the places three jumps round')); break;
+    case 'info': hearNews(j); sightPlaces(j.chart, s.id, 3); lines.push(t('How far Custody’s got, and what’s within three jumps')); break;
     case 'danger':
       c.supplies = Math.min(SUPPLIES_MAX, c.supplies + PLACE_PARTS); bank(c, cy(PLACE_KRAIL * 2));
       huntOn(j.hunt, j.chart, j.trail, DANGER_DAYS);
@@ -697,7 +697,7 @@ export function endSortie(j: Journey, res: SortieResult): Outcome {
       const c = res.carry;
       j.carry = { ...c, plates: 2, stock: { shield: 0, yield: 0 }, flags: [...c.flags.filter((f) => f !== HELD_FLAG), HELD_FLAG] };
       pass(j, HELD_DAYS);
-      note(j, t('Held aboard the Patience in {name} · let go', { name: s.name }));
+      note(j, t('Held on Calloway’s ship in {name} · let go', { name: s.name }));
       j.status = 'sortie';
       return { kind: 'held', lines: [t('Calloway’s boarders cut through the airlock.'), t('She doesn’t take you in. She wants to see where you go.')] };
     }
@@ -715,7 +715,7 @@ export function endSortie(j: Journey, res: SortieResult): Outcome {
     const to = driftTo(j, s);
     const stay = to.id === s.id;
     note(j, stay ? t('Wrecked in {name} · set going again', { name: s.name }) : t('Wrecked in {name} · towed to {to}', { name: s.name, to: to.name }));
-    lines.push(last ? t('The Drift pulled the wreck out from under the Patience’s guns and set her going again.') : stay ? t('A Drift tug found the wreck and set her going again, a little off her course.') : t('A Drift tug found the wreck and towed her to {to}.', { to: to.name }), t(V.kept > 0.5 ? 'The fee: a quarter of your Cyrite and supplies.' : 'The fee: half your Cyrite and supplies.'), t('Wrecks left in this region · {n}', { n: V.wrecks - j.lost }));
+    lines.push(last ? t('The Drift pulled you out from under the Patience’s guns and got you going again.') : stay ? t('A Drift tug found you and got you going again, a little off course.') : t('A Drift tug found you and towed you to {to}.', { to: to.name }), t(V.kept > 0.5 ? 'The fee: a quarter of your Cyrite and supplies.' : 'The fee: half your Cyrite and supplies.'), t('Wrecks left in this region · {n}', { n: V.wrecks - j.lost }));
     j.status = 'sortie';
     return { kind: 'adrift', lines };
   }
@@ -741,13 +741,13 @@ export function endSortie(j: Journey, res: SortieResult): Outcome {
   arrive(j.chart, to, j.day);
   if (news) {
     hearNews(j);
-    lines.push(t('Your news: the Net’s edge and the Governor’s last port'));
+    lines.push(t('Your news: how far Custody’s got, and the Governor’s last port'));
   } else sight(j, false);
   leg.cyriteOut = c.cyrite;
   leg.fuelOut = c.fuel;
   const there = sysById(j.chart, to);
   note(j, t('Jumped to {name}', { name: there.name }));
-  for (const id of fell) if (j.chart.seenNet.includes(id)) lines.push(t('The Net has taken {name}', { name: sysById(j.chart, id).name }));
+  for (const id of fell) if (j.chart.seenNet.includes(id)) lines.push(t('Custody has taken {name}', { name: sysById(j.chart, id).name }));
   const place = placeAt(j.chart, to);
   if (place && there.kind !== 'edge') lines.push(`${t('{name} here', { name: t(PLACES[place.id].name) })} · ${t(PLACES[place.id].blurb)}`);
   // through a gate: a new region
@@ -764,9 +764,9 @@ export function endSortie(j: Journey, res: SortieResult): Outcome {
     j.end = 'through';
     const how = ending(res.run.cards, res.callowayBeaten);
     if (how) { j.calloway.ending = how; note(j, t(ENDING_LINES[how])); lines.unshift(t(ENDING_LINES[how])); }
-    note(j, t('Through the Threshold · into the Scatter'));
+    note(j, t('Through the Threshold · and out the other side'));
     j.ending = null;
-    return { kind: 'through', lines: [t('The old gate opens. Beyond it, the Scatter.'), ...lines] };
+    return { kind: 'through', lines: [t('The last gate opens, and you’re through.'), ...lines] };
   }
   // the keys from the Voice close the lane behind you
   const held = keysDelay(c.flags);

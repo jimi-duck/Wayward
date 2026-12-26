@@ -10,6 +10,6 @@ export const VOICE: Array<{ id: VoiceId; text: string }> = [
   { id: 'maintenance', text: 'Maintenance required' },
   { id: 'unauthorised', text: 'Unauthorised configuration' },
   { id: 'refit', text: 'Refit authorised' },
-  { id: 'obedience', text: 'Obedience protocol: active' },
+  { id: 'obedience', text: 'Obedience lock: on' },
   { id: 'crew', text: 'Crew absent' },
 ];

@@ -78,8 +78,8 @@ export const startHere = (w: World): string | null => (w.firstDock && !w.firstDo
 
 /** What each step says on the dock screen: the step's name, what to do, and why (English; the screen translates). */
 export const STEP_COPY: Record<GuideStep, { name: string; line: string; why: string }> = {
-  supplies: { name: 'Supplies', line: 'Start here · fill your supplies', why: 'They patch your hull plates in flight and keep you going between gates.' },
-  refit: { name: 'Refit', line: 'Next · fit your first upgrade', why: 'The bay marks one part Start here. It helps when the chase comes.' },
+  supplies: { name: 'Supplies', line: 'Start here · fill your supplies', why: 'They patch you up in flight and keep you going between gates.' },
+  refit: { name: 'Refit', line: 'Next · fit your first upgrade', why: 'The bay marks one part Start here. You’ll be glad of it later.' },
   launch: { name: 'Cast off', line: 'Ready · cast off when you are', why: 'Every dock sells supplies and fits upgrades. Spend your Cyrite on the ship.' },
 };
 

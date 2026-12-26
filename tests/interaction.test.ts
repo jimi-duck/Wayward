@@ -87,15 +87,15 @@ describe('the script at the Jump Gate', () => {
 });
 
 describe('places that answer when she flies close (exploration pass, 18 December 2026)', () => {
-  it('the Aster’s wreck says what came of it once the recorder is aboard, close by only', async () => {
+  it('Ada’s old wreck says what came of it once the recorder is aboard, close by only', async () => {
     const { siteTags } = await import('../src/sim/sitetags');
     const w = belt();
     run(w, 300, () => w.flags.has('frag_blackbox'));
     const wreck = w.spentPlaces.find((p) => p.look === 'wreck')!;
     w.ship.x = wreck.x + 20; w.ship.z = wreck.z;
-    expect(siteTags(w).find((g) => g.name === 'The Aster’s wreck')?.line).toBe('Recorder cut free · it’s in your file');
+    expect(siteTags(w).find((g) => g.name === 'Ada’s old wreck')?.line).toBe('Recorder cut free · it’s in your file');
     w.ship.x = wreck.x + 600;
-    expect(siteTags(w).some((g) => g.name === 'The Aster’s wreck')).toBe(false);
+    expect(siteTags(w).some((g) => g.name === 'Ada’s old wreck')).toBe(false);
   });
 
   it('ADA-1’s first word on the Thren never opens straight after another card', () => {

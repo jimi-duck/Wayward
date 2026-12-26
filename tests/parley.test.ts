@@ -64,7 +64,7 @@ describe('the Threshold battle', () => {
     battle(w);
     const b = w.command.boss!;
     hit(w, b.maxHp * (1 - PARLEY_AT) + 0.01);
-    expect(w.comms?.def.text).toContain('Okoro');
+    expect(w.comms?.def.text).toContain('Sam’s with them');
     expect(w.answer('spare')).toBe(true);
     expect(w.flags.has('sam_freed')).toBe(true);
     expect(w.flags.has('calloway_spared')).toBe(true);

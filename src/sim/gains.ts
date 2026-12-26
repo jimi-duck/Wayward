@@ -15,20 +15,20 @@ import { cy } from './purse';
 export const MAX_GAINS = 3;
 
 const STANDING_SHORT: Record<Standing, string> = {
-  custody: 'Custody', gutter: 'Gutter', frontier: 'Frontier', guild: 'Guild', kellern: 'Kellern', miners: 'Miners',
+  custody: 'Custody', gutter: 'Gangs', frontier: 'Frontier', guild: 'Dust Traders', kellern: 'Kellern', miners: 'Miners',
 };
 /** Flags worth naming: what the player now holds. */
 const FLAG_SHORT: Record<string, string> = {
-  codes: 'Forged codes', freqs: 'Office codes', news: 'Lane news', fee_known: 'Intel', forger_known: 'Intel', gutter_friend: 'Gutter friend',
+  codes: 'Forged codes', freqs: 'Custody’s codes', news: 'Lane news', fee_known: 'Intel', forger_known: 'Intel', gutter_friend: 'Gang friend',
 };
 /** The story's flags (content/story.ts): what a beat's answer puts in your hands, named first. */
 const STORY_SHORT: Record<string, string> = {
-  frag_order: 'File +1', frag_ledger: 'File +1', frag_manifests: 'File +1', frag_keys: 'File +1',
-  frag_blackbox: 'File +1', frag_charts: 'File +1', frag_workorder: 'File +1', frag_witnesses: 'File +1',
+  frag_order: 'Evidence +1', frag_ledger: 'Evidence +1', frag_manifests: 'Evidence +1', frag_keys: 'Evidence +1',
+  frag_blackbox: 'Evidence +1', frag_charts: 'Evidence +1', frag_workorder: 'Evidence +1', frag_witnesses: 'Evidence +1',
   copy_warden: 'Copy out', voice_read: 'Copy out',
-  clue_archive_log: 'Wall +1', clue_agent: 'Wall +1', clue_scarred: 'Wall +1', clue_cyrite: 'Wall +1',
-  clue_sig_reach: 'Wall +1', clue_sig_yards: 'Wall +1', clue_sig_ports: 'Wall +1', clue_reserves: 'Wall +1',
-  tam_codes: 'Forged codes', lease_financed: 'On the lease', ship_stolen: 'Hull stolen',
+  clue_archive_log: 'Evidence +1', clue_cyrite: 'Evidence +1', clue_reserves: 'Evidence +1',
+  clue_sig_reach: 'Evidence +1', clue_sig_yards: 'Evidence +1', clue_sig_ports: 'Evidence +1',
+  tam_codes: 'Forged codes', lease_financed: 'On the lease', ship_stolen: 'Ship stolen',
 };
 const WHAT: Array<[keyof Cost, string]> = [['cyrite', 'Cyrite'], ['supplies', 'supplies']];
 
@@ -68,7 +68,7 @@ export function gains(o: Outcome, x: Ctx, fee: number, paid: Partial<Record<keyo
   for (const f of [o.flag ?? []].flat()) if (FLAG_SHORT[f] && !out.includes(FLAG_SHORT[f]!)) out.push(FLAG_SHORT[f]!);
   // the hunt and the Net
   if (o.hunt) out.push(o.hunt > 0 ? 'Calloway delayed' : 'Calloway closer');
-  if (o.stall) out.push(o.stall > 0 ? 'Net held off' : 'Net spreads');
+  if (o.stall) out.push(o.stall > 0 ? 'Custody held off' : 'Custody spreads');
   // how you stand
   for (const [s, n] of Object.entries(o.standing ?? {}) as Array<[Standing, number]>) if (n) out.push(`${n > 0 ? '+' : '−'}${STANDING_SHORT[s]}`);
   const notice = Object.values(o.notice ?? {} as Partial<Record<Faction, number>>).reduce((a, n) => a + (n ?? 0), 0);

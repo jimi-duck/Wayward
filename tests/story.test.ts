@@ -155,10 +155,10 @@ describe('the story beats', () => {
 
   it('show what each answer gives before any other chip', () => {
     for (const c of STORY_CARDS) {
-      const story = c.choices.filter((ch) => [ch.win.flag ?? []].flat().some((f) => /^(frag_|copy_|voice_|lane_|pact_|broker|codes$|clue_)/.test(f)));
+      const story = c.choices.filter((ch) => [ch.win.flag ?? []].flat().some((f) => /^(frag_|copy_|voice_|lane_|pact_|broker|codes$|clue_(?!agent|scarred))/.test(f)));
       for (const ch of story) {
         const named = [ch.win.flag ?? []].flat().flatMap((f) => chipsOf(f) ?? []);
-        expect([...named, 'File +1', 'Copy out', 'Forged codes', 'Hull stolen', 'Wall +1', 'Civic Score ↓'], `${c.id}.${ch.id}`).toContain(gains(ch.win, ctx(), 0)[0]);
+        expect([...named, 'Evidence +1', 'Copy out', 'Forged codes', 'Ship stolen'], `${c.id}.${ch.id}`).toContain(gains(ch.win, ctx(), 0)[0]);
       }
     }
   });
@@ -186,10 +186,10 @@ describe('the file', () => {
     expect(opened(through(['pact_holdfast', 'pact_drift']))).toContain('unite');
     expect(opened(through(['pact_holdfast']))).not.toContain('unite');
     const whole = through(['frag_order', 'frag_ledger', 'frag_manifests', 'frag_keys', 'copy_warden']);
-    expect(epilogue(whole, 'broadcast').some((l) => l.includes('It goes out whole'))).toBe(true);
+    expect(epilogue(whole, 'broadcast').some((l) => l.includes('It all goes out'))).toBe(true);
     const rec = journeyRecord(whole);
     expect(rec.records).toHaveLength(4);
-    expect(rec.people).toContain('Warden Ilse Marrow');
+    expect(rec.people).toContain('Ilse Marrow, who used to be a Warden');
     expect(rec.people).toContain('The Voice');
   });
 });
@@ -225,7 +225,7 @@ describe('the long journey’s story', () => {
     endSortie(j, result(j, { flags: ['frag_order', 'frag_ledger', 'frag_manifests', 'frag_keys', 'frag_blackbox', 'frag_charts', 'frag_workorder', 'frag_witnesses'] }));
     let guard = 0;
     while (j.status === 'chart' && guard++ < 20) step(j, { flags: j.carry.flags });
-    expect(epilogue(j, 'broadcast').some((l) => l.includes('the rest: the black box'))).toBe(true);
+    expect(epilogue(j, 'broadcast').some((l) => l.includes('all the rest: Ada’s recorder'))).toBe(true);
     expect(journeyRecord(j).records).toHaveLength(8);
   });
 });

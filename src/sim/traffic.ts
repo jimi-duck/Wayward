@@ -525,7 +525,7 @@ export class Traffic {
     if (r.jam >= RELAY_JAM_T) {
       r.jam = 0; r.lock = 0; r.jammedUntil = now + RELAY_JAMMED;
       b.heat = Math.min(1, b.heat + 0.03);
-      w.events.push({ type: 'ping', id: `relay_jam_${this.patrolled}`, from: t('Relay post'), caller: 'custody', text: t('“Relay post offline. Signal lost.”'), moment: 'calm', system: w.sortie.name });
+      w.events.push({ type: 'ping', id: `relay_jam_${this.patrolled}`, from: t('Custody lookout'), caller: 'custody', text: t('“Lookout offline. Signal lost.”'), moment: 'calm', system: w.sortie.name });
       return;
     }
     // scanning: a flagged hull in reach
@@ -533,7 +533,7 @@ export class Traffic {
     if (r.lock >= RELAY_LOCK_T && now - r.calledAt > RELAY_GAP) {
       r.lock = 0; r.calledAt = now;
       if (!this.patrol) { this.nextPatrol = now; this.patrolled = Math.min(this.patrolled, PATROL_MAX - 1); }
-      w.events.push({ type: 'ping', id: `relay_call_${Math.floor(now)}`, from: t('Relay post'), caller: 'custody', text: t('“Flagged hull in range. Patrol routed.”'), moment: 'calm', system: w.sortie.name });
+      w.events.push({ type: 'ping', id: `relay_call_${Math.floor(now)}`, from: t('Custody lookout'), caller: 'custody', text: t('“Wanted ship in range. Patrol’s on its way.”'), moment: 'calm', system: w.sortie.name });
     }
   }
 
@@ -569,7 +569,7 @@ export class Traffic {
       w.events.push({ type: 'ping', id: `patrol_${this.patrolled}`, from: t('Custody patrol'), caller: 'custody', text: t('“Routine check. Hold your course.”'), moment: 'calm', system: w.sortie.name });
     } else if (p.phase === 'look' && now - p.since >= PATROL_LOOK) {
       if (b.heat >= PATROL_FLAG) {
-        w.events.push({ type: 'ping', id: `patrol_flag_${this.patrolled}`, from: t('Custody patrol'), caller: 'custody', text: t('“Your hull is flagged. Stand down.”'), moment: 'calm', system: w.sortie.name });
+        w.events.push({ type: 'ping', id: `patrol_flag_${this.patrolled}`, from: t('Custody patrol'), caller: 'custody', text: t('“You’re wanted. Stand down.”'), moment: 'calm', system: w.sortie.name });
         this.turn(w, p.al);
       } else this.part(w, p.al);
     }
@@ -748,7 +748,7 @@ export class Traffic {
     if (!alarm) {
       if (now - this.warnAt > 12) {
         this.warnAt = now;
-        w.events.push({ type: 'ping', id: `traffic_warn_${Math.floor(now)}`, from: t('Dock control'), caller: 'custody', text: t('“Cease fire. That hull is armed and answering. Your registry is flagged.”'), moment: 'calm', system: w.sortie.name });
+        w.events.push({ type: 'ping', id: `traffic_warn_${Math.floor(now)}`, from: t('Dock control'), caller: 'custody', text: t('“Cease fire! That ship’s armed and shooting back, and we’ve got your number.”'), moment: 'calm', system: w.sortie.name });
       }
       return;
     }
@@ -757,7 +757,7 @@ export class Traffic {
     const n = Math.min(busy ? (this.kills >= 1 ? 5 : 4) : this.kills >= 2 ? 3 : 2, (busy ? FIRST_SECURITY_MAX : SECURITY_MAX) - this.security.length);
     if (n <= 0) return;
     this.pending.push({ at: now + SECURITY_DELAY, n });
-    w.events.push({ type: 'ping', id: `traffic_call_${Math.floor(now)}`, from: t('Dock security'), caller: 'custody', text: t('“Fire on civilian traffic. Patrol is on its way. Stand down.”'), moment: 'calm', system: w.sortie.name });
+    w.events.push({ type: 'ping', id: `traffic_call_${Math.floor(now)}`, from: t('Dock security'), caller: 'custody', text: t('“You’re shooting at civilians! Patrol’s on its way. Stand down.”'), moment: 'calm', system: w.sortie.name });
   }
 
   /** The guards leave the nearer dock, and are held out of the ship's reach to start. */

@@ -109,4 +109,4 @@ export function seedBerth(x0: number, z0: number, heading: number, lane: number,
   return { x: x0 + fx * lane * 0.5 + rx * side * 120, z: z0 + fz * lane * 0.5 + rz * side * 120 };
 }
 
-export const seedLine = () => t('“Growth stilled. It answers to nothing here. Logged.”');
+export const seedLine = () => t('“It’s stopped growing. I don’t think it’s listening to anybody. I’ve made a note.”');

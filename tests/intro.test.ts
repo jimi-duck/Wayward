@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { BEAT_REST, INTRO, lineHold } from '../src/content/intro';
 
-// the intro (owner, 11 December 2026; docs/LORE.md): the regime first, then the Lantern, then Juno; short enough to read
+// the intro (owner, 11 December 2026; docs/LORE.md): the government first, then the Night Shift, then Juno; short enough to read
 describe('the intro', () => {
-  it('runs broadcast, Lantern, then her, in lines a player can read', () => {
-    // the broadcast's beats, then the Lantern's, then her title card (owner's copy, 12 December 2026)
+  it('runs broadcast, Night Shift, then her, in lines a player can read', () => {
+    // the broadcast's beats, then the Night Shift's (`lantern`), then her title card (owner's copy, 12 December 2026)
     const order = INTRO.map((b) => b.voice).join(' ');
     expect(order).toMatch(/^(cps )+(lantern )+her$/);
     for (const b of INTRO) {

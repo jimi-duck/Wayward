@@ -58,10 +58,10 @@ function fly(i: number, card: string, answer: string, secs = 240): { pings: stri
 describe('the replies', () => {
   it('Pike answers a refusal and a sale', () => {
     const no = fly(1, 'sc_declare', 'no');
-    expect(no.pings).toContain('“No offence taken. The Quiet Line has waited twenty-five years for the gates to open. We can wait for you too.”');
+    expect(no.pings).toContain('“Fair enough. The name’s Pike, of the Quiet Line. We smuggle folk past the gates. If you change your mind, we’ll be about.”');
     const sold = fly(1, 'sc_declare', 'sell');
-    expect(sold.pings).toContain('“Custody paid you thirty-five for my medicine. The hospice paid the rest, in people. I hope the Cyrite keeps you warm.”');
-    expect(sold.pings).not.toContain('“The medicine reached the hospice, and nobody saw you do it. People out here will live because of that. I’ll call again, Wayward.”');
+    expect(sold.pings).toContain('“Thirty-five Cyrite, Custody paid you for that medicine. The hospice is paying the rest. In people. Hope it was worth it.”');
+    expect(sold.pings).not.toContain('“The medicine got through, and nobody saw a thing. You’ve saved lives today. Owen Pike, from the Quiet Line: we smuggle folk past the gates. I’ll be in touch.”');
   });
 
   it('hester answers a refusal at Miners’ Gap', () => {

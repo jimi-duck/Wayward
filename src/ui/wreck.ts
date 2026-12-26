@@ -37,7 +37,7 @@ export class WreckScreen {
     const held = out.kind === 'held';
     box.classList.toggle('held', held);
     $('wk-k').textContent = (lost || held ? [rn] : [t('Wreck {n} of {of}', { n: j.lost, of: V.wrecks }), rn]).filter(Boolean).join(' · ');
-    $('wk-t').textContent = t(lost ? 'Total loss' : held ? 'Held aboard the Patience' : 'Adrift');
+    $('wk-t').textContent = t(lost ? 'Total loss' : held ? 'Held on Calloway’s ship' : 'Adrift');
     $('wk-s').textContent = lost ? t('Too many wrecks in this region · restart the region') : held ? `${here(j).name} · ${t('Let go a day later, back where she was taken.')}` : `${here(j).name} · ${t('She flies again from here, a day later. A share of the stores gone.')}`;
     // what happened, as the journey told it; the wrecks-left line becomes the rule under it
     const left = V.wrecks - j.lost;

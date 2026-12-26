@@ -65,11 +65,11 @@ export const PLACES: Record<PlaceId, PlaceDef> = {
   },
   gravity_well: {
     id: 'gravity_well', name: 'Gravity well', blurb: 'Something heavy and unseen. It bends the lanes around it.', plays: 'anomaly',
-    text: 'Gravity well · ride the pull, not the core', reward: 'shortcut', done: 'The well bent a lane · a new route on the chart',
+    text: 'Gravity well · ride the pull, but keep out of the middle', reward: 'shortcut', done: 'The well bent a lane · a new route on the map',
     kinds: ['transit', 'mining'], regions: [0, 2], weight: 0.8, far: true,
   },
   derelict: {
-    id: 'derelict', name: 'Derelict hulk', blurb: 'A dead ship on the old charts. Somebody else may be waiting by it.', plays: 'derelict',
+    id: 'derelict', name: 'Derelict hulk', blurb: 'A dead ship on the old maps. Somebody else may be waiting by it.', plays: 'derelict',
     text: 'Salvage it, if you dare', reward: 'parts', done: 'Parts and kit stripped from the hulk',
     kinds: ['mining', 'transit', 'contested', 'port'], regions: [0, 2], weight: 1.1, far: false,
   },
@@ -84,8 +84,8 @@ export const PLACES: Record<PlaceId, PlaceDef> = {
     kinds: ['transit', 'mining', 'contested', 'port'], regions: [0, 1], weight: 1, far: false,
   },
   relay_ruin: {
-    id: 'relay_ruin', name: 'Dead relay', blurb: 'An old survey relay, dark. Its memory may not be.', plays: 'distress',
-    text: 'Hold at the Sentinel while it wakes', reward: 'info', done: 'The Sentinel’s memory: the Net, and what lies around you',
+    id: 'relay_ruin', name: 'Dead Sentinel', blurb: 'An old Sentinel, gone dark. Its memory might still work.', plays: 'distress',
+    text: 'Hold at the Sentinel while it wakes', reward: 'info', done: 'What the Sentinel remembers: where Custody is, and what’s around you',
     kinds: ['transit', 'mining', 'contested'], regions: [0, 1], weight: 0.9, far: false,
   },
   strange_signal: {
@@ -94,13 +94,13 @@ export const PLACES: Record<PlaceId, PlaceDef> = {
     kinds: ['transit', 'mining', 'contested'], regions: [1, 2], weight: 0.8, far: false,
   },
   voice_foundry: {
-    id: 'voice_foundry', name: 'Voice foundry', blurb: 'Machinery the Voice left running. Rich, and watched.', plays: 'derelict',
-    text: 'Strip the foundry · its keepers are close', reward: 'danger', done: 'Foundry stock aboard · word of it travels',
+    id: 'voice_foundry', name: 'Voice factory', blurb: 'Machines the Voice left running. Rich, and watched.', plays: 'derelict',
+    text: 'Strip the factory · its keepers are close', reward: 'danger', done: 'Factory parts on board · word gets about',
     kinds: ['mining', 'contested'], regions: [2, 2], weight: 0.8, far: false,
   },
   thren_lane: {
-    id: 'thren_lane', name: 'Thren lane', blurb: 'A lane no human cut. Things move along it.', plays: 'anomaly',
-    text: 'The Thren lane pulls · hold your course', reward: 'shortcut', done: 'The Thren lane runs on · a new route on the chart',
+    id: 'thren_lane', name: 'Thren lane', blurb: 'A lane no human made. Things move along it.', plays: 'anomaly',
+    text: 'The Thren lane pulls · hold your course', reward: 'shortcut', done: 'The Thren lane runs on · a new route on the map',
     kinds: ['transit', 'contested', 'mining'], regions: [2, 2], weight: 1, far: false,
   },
 };

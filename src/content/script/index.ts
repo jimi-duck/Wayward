@@ -30,5 +30,7 @@ function hubReplies(rows: Row[]): Row[] {
 
 /** A person's line carries its short version for the flight (gists.ts). */
 function withGists(rows: Row[]): Row[] {
-  return rows.map((r) => (GISTS[r.id] && 'radio' in r.do ? { ...r, do: { radio: { ...r.do.radio, gist: GISTS[r.id] } } } : r));
+  // (a folded stop's reply plays under its own id with `_hub` on the end, and is the same line)
+  const gist = (id: string) => GISTS[id] ?? GISTS[id.replace(/_hub$/, '')];
+  return rows.map((r) => (gist(r.id) && 'radio' in r.do ? { ...r, do: { radio: { ...r.do.radio, gist: gist(r.id) } } } : r));
 }

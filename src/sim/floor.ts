@@ -190,7 +190,7 @@ export class Floor {
     // (owner, 19 December 2026: Lantern Mile's ring was shown before Ossie had said a word about his chart)
     const act = this.hush ? undefined : q.find((l) => l.kind === 'voice' && answers(l) && !waits(l));
     // the next turn of the conversation on the radio: news that was waiting does not come between a line and its answer (Oduya on what was done
-    // to Kessel waited behind the Lantern, and the council's card overtook it; 25 December 2026)
+    // to Kessel waited behind the Night Shift, and the council's card overtook it; 25 December 2026)
     const turn = this.hush ? undefined : q.find((l) => l.ev.type === 'ping' && !!l.ev.lead && l.ev.lead === this.lastRow && !waits(l));
     const pick = cue ?? reply ?? hot ?? turn ?? act ?? (this.hush ? q.find((l) => l.ev.type === 'storyNotice' && l.ev.headline === SCAN_LINE) : q.find((l) => !waits(l)));
     if (!pick) return null;

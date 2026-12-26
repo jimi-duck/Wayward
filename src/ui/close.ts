@@ -25,7 +25,7 @@ export class ClosePanel {
     $('cc-q').textContent = t(v.question);
     $('cc-told-s').hidden = !v.told.length;
     $('cc-told').replaceChildren(...v.told.map((a) => h('li', a.right ? 'right' : 'wrong', '',
-      h('span', 'cc-said', t(a.said)), h('span', 'cc-took', t(a.right ? 'It believed you' : 'It shouted')))));
+      h('span', 'cc-said', t(a.said)), h('span', 'cc-took', t(a.right ? '{name} believed you' : '{name} called Custody', { name: t(v.sentinel) })))));
     $('cc-stood').replaceChildren(...(v.stood.length
       ? v.stood.map((s) => h('li', '', '', FACE_OF[s.who] ? artImg('contact', FACE_OF[s.who]!, 'cc-face') : h('i', 'cc-blank', t(s.who).slice(0, 1)),
         h('p', '', '', h('b', '', t(s.who)), document.createTextNode(` ${t(s.did)}`))))

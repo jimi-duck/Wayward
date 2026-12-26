@@ -18,7 +18,38 @@ Aster helped, believing one government would bring peace, and spent the rest of
 her life sorry. The Wayward is her plan to wake the network again. Juno is not a
 chosen one: she is flying her grandmother's ship and trying to make it right.
 
+## Each one is somebody (owner, 26 December 2026)
+
+The owner found the Sentinels "slightly lacking", so each one now has a name, a voice and its own memory of the night
+(`content/sentinels.ts`; their questions are in `content/board.ts`). The people who used a gate named its Sentinel. The
+lockdown took the names away: a locked-down one is only "Gate Sentinel" and talks like a machine. Once it believes her it is
+"Arthur · Gate Sentinel" again, and it passes word of her down the line, so the next one has heard of her.
+
+| Gate | Name | What they're like, and what they remember |
+|---|---|---|
+| Ringhold | Maud | Motherly. Kept Varo's last warning, and the order that switched it off |
+| Halden's Reach | Arthur | By the book, and sorry. Sent a hundred ships home that night |
+| The Narrows | Winnie | Ada's friend: they did the crossword together. Ada switched her off, and she wants to know why |
+| Kessel Hold | Stan | Gruff, ashamed. Let the warships in, and counted eleven |
+| The Rift | Peg | Dry. The warships came back through her, guns still warm |
+| Kessler's Wreck | Dot | Chatty, lonely. Twenty-three wrecks in her field, and she knows every name |
+| The Scrapgate | Patch | Built out of broken ships |
+| Lantern Mile | Walter | Hard of hearing. Heard every gate go quiet in the same second |
+| The Slow Door | Olive | In no hurry. The people who wrote the lockdown typed it into her |
+| Yard Nine | Reg | Writes everything down. Signed out thirty-one breakers as tugs |
+| The Breaker | Ivy | Watched them built, and never said a word until now |
+| The Tollgate | Harold | Polite. Stuck inside Governor Calloway's field |
+| Hollowforge | Mabel | Hums to herself, calls her "duck". Saw the convoy that led the Thren to Varo |
+| The Seam | Alf | Kept his gate open an extra hour. Nineteen ships got out |
+| The Last Toll | Vera | Kind. Watched Ada's ship run past her lights |
+| The Threshold | the First Sentinel | The oldest, and it never had a name. Calls the roll of every one Juno woke |
+
+**Doris**, who hosts the Night Shift (the pirate radio show), is a Sentinel too, the one that said no to the order. ADA-1 works
+it out at the Slow Door: "She's a Sentinel, Juno. Twenty-five years on the night shift.
+
 ## The Gate Covenant
+
+(The player reads "the Promise". [COPY.md](COPY.md) has the full list of plain names.)
 
 When the Accord hung the Jump Gates, each gate got a Sentinel: an intelligent
 mind whose one duty is to protect the people using it. Every Sentinel keeps
@@ -78,7 +109,7 @@ The attending Warden that night. She believed one government would end the
 Border Wars, so she collected the Wardens' keys and switched off the Narrows
 Sentinel herself. It asked her why; she didn't answer. Then she saw what the
 Continuance did with the gates: Kessel burning, a convoy fired on at a gate. She
-kept copies of eight keys in her tender's mind, ADA-1, and spent about 45 years
+kept copies of eight keys in her tender's mind, ADA-1, and spent twenty years
 hiding her memories in Sentinels and planning: wake the network one Sentinel at a
 time, and at the Threshold the First Sentinel can give the Covenant back to every
 gate at once. She died at Kessler's wreck. Her guilt is the keys and the switch,
@@ -94,7 +125,7 @@ not "readings that made the case".
 - **How they talk.** Calm, precise, a little formal, warm underneath. Short
   sentences. "I", never "this unit". While they still believe the official story
   they sound like the Continuance: flat, polite, amber. Once convinced, their own
-  voice comes back: teal and human.
+  voice comes back: teal, human, and a bit gossipy (the table above).
 - **Connect, convince, unlock** (mechanics unchanged; `sim/relaywake.ts`):
   - Her key wakes the Sentinel's own mind, but its memory of the last twenty-five
     years is the Continuance's version. It asks her what happened because it
@@ -175,4 +206,4 @@ card id changes, so saves carry over.
 - **Each hub's Sentinel has seen her work.** Once she has answered, it says what it saw her do in its system and opens, or it asks
   again if she left it unanswered (`content/board.ts`, `sim/relaywake.ts`).
 - **The First Sentinel** at the Threshold asks the question it kept for Ada: "What are the gates for?" The ending is the answer.
-- **The Lantern** is a Sentinel that refused the order, and ADA-1 says so when Juno finds it (the Deep).
+- **The Lantern** (the Night Shift, and Doris, since 26 December) is a Sentinel that refused the order.

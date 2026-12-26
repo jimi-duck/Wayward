@@ -30,9 +30,9 @@ const THREN_SIGHT = 420;
 /** Seconds ADA-1's first word on the Thren waits after another card is answered, so two cards never open back to back. */
 const THREN_AFTER_CARD = 8;
 const THREN_MET = 'thren_met', THREN_SIGHTED = 'thren_sighted';
-/** Past the Tollgate the Covenant bars the convoys' armed escorts (content/script/arrivals.ts tg_cost): the gap between Thren swarms shrinks to this share. */
+/** Past the Tollgate the Promise bars the convoys' armed escorts (content/script/arrivals.ts tg_cost): the gap between Thren swarms shrinks to this share. */
 export const ESCORTS_BARRED = 0.85;
-/** Seconds after a "Warden key accepted" notice in which the gate's own "Jump Gate open" is not said again. */
+/** Seconds after a "Ada’s key works" notice in which the gate's own "Jump Gate open" is not said again. */
 const KEY_TOLD = 20;
 /** Seconds the ring waits after a card is answered in it, so a beat that follows that answer opens here and not a system later. */
 const RING_BEAT = 0.25;
@@ -43,6 +43,7 @@ const CUE_GRACE = 3;
 import { GATHERING } from '../content/script/threshold';
 import { TRAVEL, TRAVEL_GAP, TRAVEL_SPEED, travelFlag } from '../content/travel';
 import { ADA, CERRO_BEATS, CORE_MET, OPENING_AT, SAM_BEAT, STORY_AT, WAKE_BEAT } from '../content/story';
+import { RESTING } from '../content/script/core';
 import { askLine } from './ask';
 import { BERTHS, berthFlag, berthLines, type BerthDef } from '../content/berths';
 import { ECHOES, echoFlag } from '../content/echoes';
@@ -63,6 +64,8 @@ import { flightControls, type FlightControls } from './controls';
 import { ARCADE_EDGE, STORY_EDGE, EVENT_FIRST, eventGap, NO_MODS, pressure, threatened, type Mods, type Pressure } from './director';
 import { SITUATION_BY_ID } from '../content/situations';
 import { Stage, makeStage, type StageResult } from './stage';
+import { sentinelFrom } from '../content/sentinels';
+import { awakeSentinels } from './sofar';
 import { DEPOT_LINE, lockLifted, painted, paintDue, PAINT_LINE, YARD_ZAP, YARD_REBOOT, YARD_OUT_AT, YARD_AUTO_END, YARD_DARK, YARD_BOOT, YARD_TITLE_AT, PAINTED, RENAMED, PAINTER, STOLEN, STOLEN_NOTICE, SAM_RELAY, NED_AT, NED_FOUND, PARTITION, WAKE_AFTER_NED } from './postjump';
 import { HOLD_R, RECOVERY_CONTROLS, RECOVERY_T, SAM_CALL_R, recovering, recoveryStep } from './recovery';
 import { Traffic, trafficPlan } from './traffic';
@@ -1349,8 +1352,8 @@ export class World implements EncounterHost {
     // a gate that held her and now lets her go says so
     if (atGate && !gateHeld && this.holdNoted && this.holdNoted !== 'open') {
       this.holdNoted = 'open';
-      // (a stop's own "Warden key accepted" a moment ago already said the gate is open: one notice, not two)
-      if (!this.floor.log.some((l) => l.kind === 'signal' && (l.id === 'Warden key accepted' || l.id === 'Gate controls bypassed') && this.runTime - l.t < KEY_TOLD)) this.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Jump Gate open', reason: 'fly through' });
+      // (a stop's own "Ada’s key works" a moment ago already said the gate is open: one notice, not two)
+      if (!this.floor.log.some((l) => l.kind === 'signal' && (l.id === 'Ada’s key works' || l.id === 'Gate controls bypassed') && this.runTime - l.t < KEY_TOLD)) this.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Jump Gate open', reason: 'fly through' });
     }
     // an open gate takes her as she flies through the ring: no fluid, no charge, no wait for the radio (owner, 28 November 2026)
     if (inReach && !gateHeld && this.phase === 'play' && dl < b.lane.r) {
@@ -1401,7 +1404,7 @@ export class World implements EncounterHost {
     const who = rule.card === 'claim_guild' ? 'guild' : 'frontier';
     // a paid claim stands for the rest of the region; a crew that was fought comes sooner next time
     if (this.flags.has(`claim_paid_${who}`)) {
-      if (rich && !this.claimNoted) { this.claimNoted = true; this.events.push({ type: 'ping', id: `claim_${this.sortie.system}_ok`, from: tr('Scope'), caller: 'unknown', text: tr('Claim paid · the tally stands'), moment: 'calm', system: this.sortie.name }); }
+      if (rich && !this.claimNoted) { this.claimNoted = true; this.events.push({ type: 'ping', id: `claim_${this.sortie.system}_ok`, from: tr('Scope'), caller: 'unknown', text: tr('Already paid · help yourself'), moment: 'calm', system: this.sortie.name }); }
       return;
     }
     const grudge = this.flags.has(`claim_fought_${who}`) ? 0.6 : 1;
@@ -1663,7 +1666,7 @@ export class World implements EncounterHost {
     const told = [...this.flags].filter((f) => f.startsWith('relay_') && f.endsWith('_trusted')).length;
     if (told && t - (b.swarmWarned ?? -Infinity) >= 90) {
       b.swarmWarned = t;
-      this.radioLines(`swarm_warn_${Math.round(t)}`, tr(SENTINEL), 'sentinel', [tr(this.flags.has(SWARM_TOLD) ? SWARM_WARN_AGAIN[told % SWARM_WARN_AGAIN.length]! : SWARM_WARN)], 0);
+      this.radioLines(`swarm_warn_${Math.round(t)}`, tr(sentinelFrom(awakeSentinels(this.flags).at(-1))), 'sentinel', [tr(this.flags.has(SWARM_TOLD) ? SWARM_WARN_AGAIN[told % SWARM_WARN_AGAIN.length]! : SWARM_WARN)], 0);
       this.flags.add(SWARM_TOLD);
     }
     b.nextSwarm = t + swarmGap(thren) * (this.flags.has('escorts_barred') ? ESCORTS_BARRED : 1) * this.rng.range(0.8, 1.2);
@@ -2268,7 +2271,7 @@ export class World implements EncounterHost {
       this.holdNoted = kind;
       // with the Warden key in, the gate is resetting: say so, so a gate that will not take her yet is never a mystery (the owner, 31 October 2026)
       this.events.push(h.resetting
-        ? { type: 'storyNotice', tone: 'amber', headline: 'Jump Gate resetting', reason: 'Warden key accepted · opens in a moment' }
+        ? { type: 'storyNotice', tone: 'amber', headline: 'Jump Gate resetting', reason: 'Ada’s key works · opens in a moment' }
         : { type: 'storyNotice', tone: 'amber', headline: b.def.hub ? 'Jump Gate locked' : 'Jump Gate holding', reason: tr(h.why, { who: this.gateWho }) });
     }
     this.gateWhy = h.why;
@@ -2466,7 +2469,7 @@ export class World implements EncounterHost {
     const dead = this.severance.dead;
     if (!dead || dhypot(this.ship.x - dead.x, this.ship.z - dead.z) > DEAD_GATE_SEEN_R) return;
     // each one she passes leaves a line in the log: where, and when it was shut (the lore, docs/LORE.md), nothing said aloud
-    if (!this.deadLogged) { this.deadLogged = true; this.logged.push({ from: tr('Scope'), caller: 'unknown', text: tr('Dead Jump Gate · {system} · shut on Severance night, twenty-five years ago', { system: this.bk?.def.name ?? '' }) }); }
+    if (!this.deadLogged) { this.deadLogged = true; this.logged.push({ from: tr('Scope'), caller: 'unknown', text: tr('Dead Jump Gate · {system} · shut since the lockdown, twenty-five years ago', { system: this.bk?.def.name ?? '' }) }); }
     // (named on the scope only: the notice channel is kept for what she has to do, owner 5 December 2026)
     this.flags.add(DEAD_GATE_SEEN);
   }
@@ -2978,9 +2981,9 @@ export class World implements EncounterHost {
     // a stop's arrival notice names the system: the jump's title card names it already, so its reason becomes the card's kicker (23 November 2026)
     else if ('notice' in o && this.bk && o.notice.headline === this.bk.def.name && o.notice.reason && this.runTime - this.desk.arrived < 3) this.arrivalLine = { tone: o.notice.tone, reason: o.notice.reason };
     // (a Sentinel she forced did not let her through: she bypassed it, and the stop's key notice says so; owner 7 December 2026)
-    else if ('notice' in o && o.notice.headline === 'Warden key accepted' && this.sentinelForced) this.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Gate controls bypassed', reason: 'public access restored', main: true });
+    else if ('notice' in o && o.notice.headline === 'Ada’s key works' && this.sentinelForced) this.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Gate controls bypassed', reason: 'public access restored', main: true });
     // (one she convinced says so itself, "Sentinel convinced", and the gate says it is open: the key's notice was a third for the same news)
-    else if ('notice' in o && o.notice.headline === 'Warden key accepted' && this.sentinelTrusted) return;
+    else if ('notice' in o && o.notice.headline === 'Ada’s key works' && this.sentinelTrusted) return;
     else if ('notice' in o) this.events.push({ type: 'storyNotice', tone: o.notice.tone, headline: o.notice.headline, reason: o.notice.reason && (o.notice.reason.includes('{') ? tr(o.notice.reason, vars) : o.notice.reason), ...(o.notice.near ? {} : { main: true }) });
     else if ('objective' in o) this.storyObjective = { main: o.objective.main && tr(o.objective.main), quiet: o.objective.quiet && tr(o.objective.quiet), from: o.objective.from };
     else if ('card' in o) {
@@ -3473,6 +3476,9 @@ export class World implements EncounterHost {
     return next;
   }
 
+  /** Who calls out what the scope shows: ADA-1, once she is awake (owner, 26 December 2026: no voice nobody has introduced), or the scope itself. */
+  get lookout(): string { return this.flags.has(CORE_MET) && !this.flags.has(RESTING) ? tr(ADA) : tr('Scope'); }
+
   askAda(at: number, set: RegionSet): boolean {
     if (!this.bk || this.phase !== 'play' || this.call || !this.flags.has(CORE_MET)) return false;
     const v = wallView(this.flags, at, set);
@@ -3574,7 +3580,7 @@ export class World implements EncounterHost {
     } else if (b && out.calloway) {
       // her ship comes in; running means the whole system with her, and her field on the drive
       this.callowayShip = true;
-      this.command.summon(this.runTime, 'custody', this.sortie.nemesis.hp, false, 'Calloway · CCV Patience', this.sortie.nemesis.wing);
+      this.command.summon(this.runTime, 'custody', this.sortie.nemesis.hp, false, 'Calloway · the Patience', this.sortie.nemesis.wing);
       if (out.calloway === 'run') { b.spoolNeed = Math.max(b.spoolNeed, SPOOL * SPOOL_RUN); b.heat = 1; b.nextPursuit = this.runTime; this.run.capitalsEvaded++; }
     }
     const cap = this.sortie.notice.captain, cdef = cap && CAPTAIN_BY_ID[cap.id];
@@ -5025,7 +5031,7 @@ export class World implements EncounterHost {
   studySeed(d: ThrenSeed): void {
     this.loot('rock', 'cyrite', SEED_CYRITE, d.x, d.z, 6);
     this.loot('rock', 'parts', SEED_PARTS, d.x, d.z, 6);
-    this.events.push({ type: 'ping', id: 'seed_studied', from: tr('Scope'), caller: 'unknown', text: seedLine(), moment: 'calm', system: this.sortie.name });
+    this.events.push({ type: 'ping', id: 'seed_studied', from: this.lookout, caller: 'unknown', text: seedLine(), moment: 'calm', system: this.sortie.name });
   }
 
   /** Seconds before the next bump flash. */

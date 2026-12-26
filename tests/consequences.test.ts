@@ -81,7 +81,7 @@ describe('consequences', () => {
   });
 
   it('say in the log where the Holdfast pact bites', () => {
-    expect(arrival(['pact_holdfast'], { holder: 'holdfast', here: [], port: true })).toEqual(['Kessel Hold patches your plates for free']);
+    expect(arrival(['pact_holdfast'], { holder: 'holdfast', here: [], port: true })).toEqual(['The miners patch your hull for free']);
     expect(arrival(['pact_holdfast'], { holder: 'holdfast', here: [], port: false })).toEqual([]);
   });
 });

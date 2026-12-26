@@ -172,7 +172,7 @@ export function remember(n: Notice, id: string, report: Report, day: number, sta
   // a fall can leave the faction still at the top: the next captain takes it up
   if (tier(n, f) === 'captain' && !captainOf(n, f)) {
     const next = nameCaptain(n, f);
-    if (next) lines.push(tr('{name} of the {ship} takes up your file', { name: CAPTAIN_BY_ID[next.id]!.name, ship: CAPTAIN_BY_ID[next.id]!.ship }));
+    if (next) lines.push(tr('{name} of the {ship} is on your case now', { name: CAPTAIN_BY_ID[next.id]!.name, ship: CAPTAIN_BY_ID[next.id]!.ship }));
   }
   return lines;
 }

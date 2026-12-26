@@ -17,9 +17,9 @@ import { after, card, flag, free } from './kit';
 // think…", then "I don't think Ada would agree with me."
 
 /** Her first words back on the network, as the first relay wakes (sim/relaywake.ts): the record the old letter used to carry. */
-export const CORE_FIRST = '“This Sentinel still holds Varo’s last broadcast. A swarm warning, and an order blocking it, in the same hour. The gate mind didn’t fail, Juno. They silenced it.”';
+export const CORE_FIRST = '“It’s kept Varo’s last message, Juno. Their Sentinel saw the Thren coming and sent a warning. The same hour, an order switched it off. It never went wrong. They gagged it.”';
 /** ADA-1 as the first relay's waves come for it (owner's copy, 28 November 2026). */
-export const CORE_SHIPS = '“Ships incoming. They’ve seen the Sentinel coming back. Hold position, Juno. We need to finish before they shut it down.”';
+export const CORE_SHIPS = '“Company. That’s Custody: government police, with warships. They’ve seen the Sentinel waking up. Stay close, Juno. We’re nearly there.”';
 
 /** Set when Juno let her rest at the Seam (the old implant's flag): she says nothing after it. */
 export const RESTING = 'implant_burned';
@@ -38,29 +38,30 @@ export const core = (id: string, stop: string, on: Row['on'], text: string, extr
 export const CORE_ROWS: Row[] = [
   // ── Act II · the Reach: alone, and out of practice. Sam is still the warm voice; she speaks after him, one line a stop ──
   // Northfold: the lead the old letter used to give, then the ghost
-  core('nf_core_ilse', 'northfold', free(8), '“Ada had a watch partner the night the gates went dark. Ilse Marrow. If she’s still alive, Juno, she’ll be at Halden’s Reach. She’ll know what really happened.”'),
-  core('nf_core_ghost', 'northfold', after('nf_sam_g1', 3), '“That isn’t a Sentinel echo, Juno. I know what those look like. Something is out there, and it’s keeping its distance.”', { stale: CORE_STALE }),
+  core('nf_core_ilse', 'northfold', free(8), '“Ada had a partner on watch, the night the gates shut. Ilse Marrow. If she’s still with us, Juno, she’ll be at Halden’s Reach. She’ll know what really happened.”'),
+  core('nf_core_ghost', 'northfold', after('nf_sam_g1', 3), '“That’s not a Sentinel, Juno. Something’s out there, and it’s keeping its distance.”', { stale: CORE_STALE }),
   // (Halden's Reach: Ilse half remembered, as the Sentinel plays the night back: content/echoes.ts)
   // Tallyhouse: the initials, then the logs
-  core('ml_core_lc', 'marlow', after('ml_sam_1', 4), '“Ada used to say L. C. was good at their job. I still don’t know who L. C. is. There may be another clue in a Sentinel further out.”', { if: { has: ['clue_order_sig'] }, stale: CORE_STALE }),
+  core('ml_core_lc', 'marlow', after('ml_sam_1', 4), '“L. C. Ada only ever said they were good with people. She didn’t mean it nicely. I never found out who it was. Somebody further out must know.”', { if: { has: ['clue_order_sig'] }, stale: CORE_STALE }),
 
   // (the Narrows, her old watch, is told by its own Sentinel: narrows.ts nr_sentinel)
 
   // ── Act II · the Marches and the Belt: remembering (her first line was Wake's, which is folded into Kessel Hold). Sam is gone, so she is the voice aboard; the Belt holds Ada's death ──
-  core('mw_core', 'm_kessel', free(45), '“No Sam past the Narrows, Juno. Just me. Twenty-five years these systems have been on their own. I’ve had five years alone myself. I’m out of practice at company.”', { stale: CORE_STALE }),
+  core('mw_core', 'm_kessel', free(45), '“No Sam out here, Juno. Just me. I’d been on my own five years before you turned up, so I’m a bit rusty at company. Bear with me.”', { stale: CORE_STALE }),
   // a gate relay gives back three things: Ada's note, the record (a Wall row, set by the note's row) and her own memory of it
-  core('ri_core_note', 'rift', after('ri_note', 3), '“She says she never read the names out. She did. To me.”'),
-  core('bk_core_cutter', 'b_kessler', after('bk_after', 4), '“This was her cutter. She died out here. I kept thinking she’d come back for the ship.”'),
-  core('sg_core_note', 'scrapgate', after('sg_note', 3), '“She asked if I minded carrying them. Nobody had asked me anything before.”'),
+  core('ri_core_note', 'rift', after('ri_note', 3), '“She says she never read the names out. She did, you know. To me.”'),
+  core('bk_core_cutter', 'b_kessler', after('bk_after', 4), '“That was her other ship. She died out here, Juno. I kept thinking she’d come back for me.”'),
+  core('sg_core_note', 'scrapgate', after('sg_note', 3), '“She asked if I minded carrying it. The key. Nobody had ever asked me anything before.”'),
 
   // ── the Drift Deep and the Breaker Yards: questioning. "Ada used to say" turns into "I used to think" ──
-  core('dm_core_jam', 'd_lantern', after('dm_relay_say', 10), '“That isn’t static. Something’s singing over me.”', { stale: CORE_STALE, until: 'relay_d_lantern' }),
-  core('sd_core_note', 'slowdoor', after('sd_note', 3), '“Ada used to say the fence kept people safe. I used to think she believed it.”'),
+  core('dm_core_jam', 'd_lantern', after('dm_relay_say', 10), '“That’s not static. Something out there’s singing over the top of me.”', { stale: CORE_STALE, until: 'relay_d_lantern' }),
+  core('sd_core_note', 'slowdoor', after('sd_note', 3), '“Ada used to tell people the fence kept them safe. I used to think she believed it.”'),
+  core('sd_core_doris', 'slowdoor', after('sd_heard', 2), '“Maud. Arthur. Doris. Oh, you clever old thing. She’s a Sentinel, Juno. Twenty-five years on the night shift.”'),
   // Keelberth: she carries Sam's voice down the relays she woke (his card follows), then the thirsty relay
-  core('yk_core_voice', 'y_keel', free(2), '“Juno, the Sentinels we woke are talking to each other again. I can carry a voice down them now. Someone’s asking for you.”'),
-  core('yk_core_tank', 'y_keel', after('yk_relay_say', 4), '“This one drinks Cyrite as it wakes. Keep some aboard.”', { stale: CORE_STALE }),
+  core('yk_core_voice', 'y_keel', free(2), '“Juno, the Sentinels we woke are chatting to each other again. They can pass calls along now. Somebody’s asking for you.”'),
+  core('yk_core_tank', 'y_keel', after('yk_relay_say', 4), '“This one drinks Cyrite when it wakes up. Keep some on board.”', { stale: CORE_STALE }),
   // (said as the memory closes: the gate is open and she is often at it, so three seconds later was mid-jump, and unheard)
-  core('br_core_note', 'breaker', flag('warden_note_5'), '“I checked her sums before she carried them in. They were right. That’s the worst part.”', { urgent: true, cue: 'now' }),
+  core('br_core_note', 'breaker', flag('warden_note_5'), '“I helped her write those lessons. We thought it was for repairs. We were very good at it. That’s the worst part.”', { urgent: true, cue: 'now' }),
 
   // ── the Free Ports: what Ada was afraid of ──
   core('fm_core_dark', 'f_mirren', flag('relay_dark_f_mirren'), '“I used to think Ada was always right about Sentinels. Leave it dark.”', { stale: CORE_STALE }),
@@ -71,7 +72,7 @@ export const CORE_ROWS: Row[] = [
   // (her line on note 7, and her question to Juno, are at the Last Toll: legs.ts se_core_note, se_implant)
 
   // ── Act III · the Last Lanes and the Threshold: the network opens ──
-  core('ll_core_chorus', 'l_toll', after('lt_relay', 4), '“I spent so long watching the universe go by. I’d forgotten what being part of it felt like.”', { if: { not: [RESTING] }, stale: CORE_STALE }),
+  core('ll_core_chorus', 'l_toll', after('lt_winnie', 2), '“I spent so long watching the universe go by. I’d forgotten what being part of it felt like.”', { if: { not: [RESTING] }, stale: CORE_STALE }),
   // (at the Threshold the First Sentinel has the last word: content/sentinels.ts FIRST_ASKS)
 
   // a save that read the grandmother's old letter before ADA-1 had a voice (meta/save.ts marks it on load): she says who she is, once, at the

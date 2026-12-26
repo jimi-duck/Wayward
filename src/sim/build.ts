@@ -208,7 +208,7 @@ export const FIGURES: FigDef[] = [
   { label: 'Magnet pull', get: (s) => +s.mineGravity, fmt: dash(() => t('On')) },
   { label: 'Shootable mines', get: (s) => +s.mineDetonate, fmt: dash(() => t('On')) },
   { label: 'Plasma clouds', get: (s) => +s.torpPlasma, fmt: dash(() => t('On')) },
-  { label: 'Shock blasts', get: (s) => s.torpArc, fmt: dash((v) => t('{n} hulls', { n: v })) },
+  { label: 'Shock blasts', get: (s) => s.torpArc, fmt: dash((v) => t('{n} ships', { n: v })) },
   { label: 'Plasma ring', get: (s) => +s.rollBurst, fmt: dash(() => t('On')) },
   { label: 'Plasma skin', get: (s) => +s.plasmaCorona, fmt: dash(() => t('On')) },
   { label: 'Reactive armour', get: (s) => +s.reactive, fmt: dash(() => t('On')) },

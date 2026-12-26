@@ -5,7 +5,7 @@ import { t } from '../i18n';
 // this system's heat, has no words: the Wanted bar pulses (ui/hud.ts).
 
 /** The system kinds her read can name, as a phrase. */
-const KIND: Record<string, string> = { mining: 'mining systems', port: 'port systems', transit: 'transit systems', contested: 'contested systems' };
+const KIND: Record<string, string> = { mining: 'mining systems', port: 'port systems', transit: 'empty systems', contested: 'contested systems' };
 
 /** Her line, in the comms strip: the route, never the ships. */
 export function callowayText(e: Extract<PressureEvent, { type: 'callowayReads' | 'callowayClose' | 'callowayLost' }>): string {

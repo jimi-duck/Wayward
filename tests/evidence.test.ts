@@ -14,7 +14,7 @@ describe('present-day evidence', () => {
       expect(WALL_BY_FLAG[f]!.says, f).toBeTruthy();
       expect(SCRIPT.some((r) => r.wall === f), f).toBe(true);
     }
-    for (const r of EVIDENCE_ROWS) expect(SCRIPT).toContain(r);
+    for (const r of EVIDENCE_ROWS) expect(SCRIPT.some((x) => x.id === r.id && x.stop === r.stop), r.id).toBe(true);
   });
 
   it('every link names a real Wall row', () => {

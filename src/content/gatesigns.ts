@@ -46,49 +46,49 @@ function add(cat: SignCat, lines: readonly string[], row: SignRow = {}, per: Rec
 
 // A. Official Continuance broadcasts
 add('official', [
-  'The Severance keeps you safe',
+  'The lockdown keeps you safe',
   'The gates are closed. The systems are secure.',
-  'Order through separation.',
-  'The Continuance protects what remains.',
-  'Unauthorised transit endangers everyone.',
-  'Stability is the price of survival.',
-  'Trust the closure. Trust the Continuance.',
-  'The old gates brought only chaos.',
-  'Your safety is our highest priority.',
-  'Separation today. Security tomorrow.',
+  'Closed gates. Safe homes.',
+  'The government looks after what’s left.',
+  'No Charter? Thank you for waiting.',
+  'A quiet life is worth the wait.',
+  'Trust the lockdown. Trust your government.',
+  'The old gates only brought trouble.',
+  'Your safety is all we think about.',
+  'Stay home today. Be safe tomorrow.',
 ]);
 // the billboard of each leg, as it always stood by its gate (sim/scars.ts)
 SLOGANS.forEach((line, leg) => { if (leg > 0) add('official', [line], { w: 4, legs: [leg, leg] }); });
 
 // B. Defaced government broadcasts: the official line, altered
 add('defaced', [
-  'The Severance keeps you [safe|prisoners]',
-  'The gates are closed. [The systems are secure.|We are left to die.]',
-  '[Order|Tyranny] through separation.',
-  'The Continuance [protects|abandoned] what remains.',
-  '[Stability is the price of survival.|How many must die for your stability?]',
-  '[Trust the closure. Trust the Continuance.|Trust was the first thing they stole.]',
-  'The old gates brought [only chaos|us together].',
-  'Your [safety|silence] is our highest priority.',
+  'The lockdown keeps you [safe|prisoners]',
+  'The gates are closed. [The systems are secure.|We’re left to rot.]',
+  'Closed gates. [Safe|Empty] homes.',
+  'The government [looks after|forgot] what’s left.',
+  '[A quiet life is worth the wait.|How long are we meant to wait?]',
+  '[Trust the lockdown. Trust your government.|We did that last time.]',
+  'The old gates only brought [trouble|us together].',
+  'Your [safety|silence] is all we think about.',
 ]);
 
 // C. Angry resistance broadcasts
 add('resistance', [
-  'You closed the gates. You left us to die.',
-  'Twenty-five years. How many more must suffer?',
-  'The Continuance is not your saviour.',
-  'They have walls. We have nothing.',
-  'We did not consent to the Severance.',
-  'You cannot govern people you have abandoned.',
+  'You shut the gates. You left us out here.',
+  'Twenty-five years. How much longer?',
+  'The government never saved anybody.',
+  'They’ve got the core. We’ve got the bill.',
+  'Nobody asked us about the lockdown.',
+  'You can’t run a place you walked away from.',
   'The gates belong to everyone.',
   'They took our future and called it peace.',
-  'No one elected you to seal our fate.',
-  'We remember who closed the gates.',
-  'The Continuance feeds while we starve.',
-  'Your order is built on our suffering.',
-  'We were not sacrificed. We were betrayed.',
-  'They closed the gates. They opened the graves.',
-  'You cannot bury the truth forever.',
+  'Nobody voted for this.',
+  'We remember who shut the gates.',
+  'The core eats. We queue.',
+  'They sleep well. We don’t.',
+  'They said five years.',
+  'They shut the gates. We dug the graves.',
+  'You can’t lock up the truth for ever.',
 ], {}, { 10: { relays: 1 }, 11: { relays: 1 }, 13: { relays: 2 }, 14: { relays: 2 } });
 // what the Scatter writes over each leg's billboard once Ada's key has spoken (sim/scars.ts)
 OVERS.forEach((line, i) => { if (i > 0 && !SIGNS.some((s) => s.text === line)) add('resistance', [line], { needs: 'relay_broadcast', w: 3, legs: [i, i === 6 ? 7 : i] }); });
@@ -96,15 +96,15 @@ OVERS.forEach((line, i) => { if (i > 0 && !SIGNS.some((s) => s.text === line)) a
 // D. Varo, and the hidden truth (the group keeps its old id, krail). Each one waits for its place in the proof: the record first, the rest as relays wake
 add('krail', [
   'Varo saw them coming. They knew.',
-  'There was no failure. There was a decision.',
-  'The gate mind warned them. They switched it off.',
-  'How many systems died for a lie?',
-  'Who ordered the Severance?',
+  'Nothing went wrong at Varo. Somebody decided it.',
+  'The Sentinel warned them. They switched it off.',
+  'How many of us died for a lie?',
+  'Who ordered the lockdown?',
   'Find Varo’s warning. Find the truth.',
-  'The gates were not broken. They were silenced.',
-  'It wasn’t the gate mind. It was the order.',
+  'The gates aren’t broken. They’re gagged.',
+  'It wasn’t the Sentinel. It was the order.',
   'Ask the Wardens what really happened.',
-  'The records still exist. They can’t hide them all.',
+  'It’s all written down somewhere. They can’t hide the lot.',
 ], { needs: 'clue_reserves' }, {
   1: { relays: 2 }, 2: { relays: 3 }, 3: { relays: 4 }, 6: { relays: 5 }, 7: { relays: 6, w: 2 }, 8: { relays: 3 }, 9: { relays: 4 },
   // two questions anyone could scrawl, before she has seen a single record
@@ -113,46 +113,46 @@ add('krail', [
 
 // E. Civilian transmissions
 add('civilian', [
-  'My son was born after the closure. He has never seen my face.',
-  'We waited for help. No one came.',
-  'Three generations. Still no way home.',
+  'My son was born after the lockdown. He’s never seen his dad.',
+  'We waited for help. Nobody came.',
+  'Twenty-five years. Still can’t get home.',
   'My family is on the other side.',
-  'We sent 42 distress calls. None were answered.',
-  'They promised the closure was temporary.',
-  'How do you explain a closed universe to a child?',
-  'We are still here. Why did you forget us?',
+  'We sent 42 distress calls. Nobody answered.',
+  'They said it was only for a bit.',
+  'How do you explain a shut gate to a child?',
+  'We’re still here. Did you forget us?',
   'Last transmission from Halden. Please, anyone.',
-  'We used to be neighbours. Now we are strangers.',
+  'We used to be neighbours. Now we’re strangers.',
 ], {}, { 8: { legs: [0, 1] } });
 
 // F. Automated Warden messages: a gate still running its first protocol
 add('warden', [
   'Warden authority required.',
-  'Sentinel network offline.',
-  'Transit permission denied.',
-  'Network closure protocol active.',
-  'No valid Warden response.',
-  'Last authorized transit: 70 years ago.',
-  'Emergency channel available. No response received.',
-  'Gate status: sealed.',
-  'Network handshake failed.',
-  'Waiting for Warden authorization.',
+  'Sentinels offline.',
+  'Crossing refused.',
+  'Lockdown in force.',
+  'No Warden on duty.',
+  'Last ship through: 25 years ago.',
+  'Emergency channel open. Nobody’s answered yet.',
+  'This gate is locked.',
+  'Can’t reach the other gates.',
+  'Waiting for a Warden.',
 ], {}, {
   // true only while this gate's own relay sleeps
   1: { gate: 'dark' }, 2: { gate: 'dark' }, 4: { gate: 'dark' }, 7: { gate: 'dark' }, 8: { gate: 'dark' }, 9: { gate: 'dark' },
 });
-add('warden', ['Warden key accepted. Sentinel online.', 'Sentinel online. Awaiting network.'], { gate: 'lit' });
+add('warden', ['Ada’s key works. Sentinel online.', 'Sentinel online. Calling the others.'], { gate: 'lit' });
 
 // G. Rare transmissions: found, not met. A removed message may come back, much later
 add('rare', [
   'We used to be able to go home.',
-  'The Wardens did not abandon you.',
-  'Somebody still has the keys.',
-  'They can close a gate. They cannot erase a memory.',
-  'Please respond. My daughter is on the other side.',
-  'This message has been flagged for removal.',
-  'Message removed by order of the Continuance.',
-  'Message restored. We are still here.',
+  'The Wardens never forgot you.',
+  'Somebody’s still got the key.',
+  'You can shut a gate. You can’t shut us up.',
+  'Please answer. My daughter’s on the other side.',
+  'This message will be removed.',
+  'Message removed by the government.',
+  'Message put back. We’re still here.',
 ], { w: 1 }, {
   0: { look: 'civilian' },
   1: { look: 'resistance', relays: 3 },

@@ -11,6 +11,11 @@ not instructions. `tests/canon.test.ts` keeps the older story's words out of
 the game. Decided in the fresh review, "Plan the next weeks
 from a fresh review" (claude.ai/artifact/Y2wZXCem9L4XSGUwtmA7jc).
 
+**Words.** This page and the code use the older names (the Severance, the Continuance, the Scatter, the Gate Covenant, the
+Lantern). Since 26 December 2026 the player never reads them: they read "the lockdown", "the government", "the outer
+systems", "the Promise" and "the Night Shift". The full list, and the rule that everything is introduced where it is first
+met, is in [COPY.md](COPY.md) "Tone".
+
 ## Time
 
 - **The Severance was twenty-five years ago.** Broadcasts open with *Day 9,131
@@ -47,9 +52,15 @@ from a fresh review" (claude.ai/artifact/Y2wZXCem9L4XSGUwtmA7jc).
 - On the night, the Wardens loaded the Continuance's emergency protocol with
   their own keys (**overridden**, not destroyed). Sentinels that refused were
   **shut down**. The Lantern is the Sentinel That Said No, switched off but not
-  wiped.
+  wiped: she is **Doris**, who has hosted the Night Shift, a pirate radio show,
+  for twenty-five years.
 - A woken Sentinel first believes the protocol's story (Varo, a lawful
   lockdown) and must be convinced (the hub questions).
+- **Each has a name** (owner, 26 December 2026), given by the people who used its
+  gate and taken away by the lockdown: Maud, Arthur, Winnie, Stan, Peg, Dot,
+  Patch, Walter, Olive, Reg, Ivy, Harold, Mabel, Alf, Vera. The First Sentinel
+  never had one. Who is where, and what each remembers: [SENTINELS.md](SENTINELS.md).
+- **Winnie** at the Narrows was Ada's friend, and Ada switched her off by hand.
 
 ## Juno, the ship and ADA-1
 

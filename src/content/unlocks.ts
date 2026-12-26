@@ -55,7 +55,7 @@ export const UNLOCKS: UnlockDef[] = [
   {
     id: 'u_regenerative', kind: 'specialisation', name: 'Mending hull', grants: ['df_regenerative'],
     text: 'A shields mod, salvaged from the Voice: a hull that mends itself.',
-    hint: 'Destroy a Voice foundry.',
+    hint: 'Destroy a Voice factory.',
     earned: (r) => r.capitalFactions.includes('voice'),
   },
   {

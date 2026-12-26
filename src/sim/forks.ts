@@ -126,7 +126,7 @@ export function forks(j: Journey): Fork[] {
     let say: string;
     if (s.id === goal.id) say = t('The gate: jump on and this region is behind you.');
     else if (o.shadow) say = t('Calloway was last seen here, so expect him close.');
-    else if (o.netted) say = t('The Net holds it: expect a blockade and a hard fight.');
+    else if (o.netted) say = t('Custody holds it: expect a blockade and a hard fight.');
     else if (s.kind === 'contested') say = t('Patrols and raiders hold it: expect a fight.');
     else if (st === 'hostile') say = t('Raiders or Thren are about: expect a fight.');
     else if (hazard) say = t('Rough flying: a hazard sits in the way.');
