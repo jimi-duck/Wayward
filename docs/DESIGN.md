@@ -487,18 +487,16 @@ player who never opens the bay still gets a coherent ship; one who wants to
 plan opens a tab.
 
 **Six systems, Marks and mods** (`content/parts.ts`, since 25 December 2026,
-save v31). Guns, Ordnance, Drive, Defence, Hull and Rig (the bay calls them
-Lasers, Torpedoes, Engines, Shields, Hull and Utility) each have one Mark
-ladder (Mk I to V in the code, "level 1 to 5" on screen, and on past 5 in the
-Story) and two slots: slot A opens at level 2, slot B at level 4, three or four
-mods to a slot (the Arcade adds repair drones in Hull and quiet running in
-Rig), one mod a slot. At level 5 a mod gets its follow-up, and two systems at
-level 3 switch a pairing on by
+save v31). Guns, Ordnance, Drive, Defence, Hull and Rig each have one Mark
+ladder (Mk I to V, and on past V in the Story) and two slots: slot A opens at
+Mk II, slot B at Mk IV, three or four mods to a slot (the Arcade adds repair
+drones in Hull and quiet running in Rig), one mod a slot. At Mk V
+a mod gets its follow-up, and two systems at Mk III switch a pairing on by
 themselves (`PAIRINGS`, applied in `computeStats` by `applyEarned`). A Mark and
 a mod are built from the old part rows (`content/legacy-parts.ts`), so their
 rules still live in `sim/`. Five mods are new with the rework and carry their
-own row (`own` in `MODS`): Last stand (Guns B), Blowout panels (Hull A),
-Scavenger (Hull B), Scrambler (Rig A) and Decoy drone (Rig B); their
+own row (`own` in `MODS`): Last ditch (Guns B), Blowout panels (Hull A),
+Salvage frame (Hull B), Scrambler (Rig A) and Decoy drone (Rig B); their
 numbers are `LAST_DITCH`, `BLOWOUT`, `KILL_MEND`, `JAM` and `DECOY` in
 `sim/tuning.ts`, their rules in `World` (`tests/mods.test.ts`). A new mod
 needs a figure row in `sim/build.ts` so its card shows what it does. Every mod also has a part on the
@@ -506,29 +504,26 @@ hull (`render/fitted.ts` `FITTED`, one place per slot, so two mods never
 meet), and the first time it works in flight one Signal names it, once a
 journey (`FIRST_USE` in `content/parts.ts`, the `mod_used:<id>` flag). Some parts
 come from the world: a berth with a `gift` (`content/berths.ts`) fits one
-Mark step free when it plays, said on a Signal (Oduya the Tractor, Kessler
-the Lasers, Ossie the Engines, Anand the Hull). Signals is the Story's seventh tab: the yard's
+Mark step free when it plays, said on a Signal (Oduya the Ore rig, Kessler
+the Laser battery, Ossie the Main drive, Anand the Hull plating). Signals is the Story's seventh tab: the yard's
 quiet kit and the people you know. Salvaged tech is never sold: a capital kill
 fits it (`World`, on the salvage). The bay's web (`content/web.ts`) is a tab
-per system, three columns: the Mark, slot A, slot B; the two mod columns are
-labelled with the level they open at and "pick one".
+per system, three columns: the Mark, slot A, slot B.
 
-**Plain words in the bay** (25 December 2026, the owner: "less text heavy",
-"Mk steps aren't really necessary"; then 26 December: "a little too basic
-now", so halfway back). A Mark is named for its system (Lasers, not Laser
-battery) and its level shows as pips and a number ("Level 2 → 3"); no roman
-numerals anywhere a player reads. A mod's name says what it does, with some
-character where a plain word read flat (Spread shot, Auto-aim, Ram prow,
-Slipstream), and its line is one short sentence. Kept from before: the ship's
-voice under the title, three-word tab subtitles, the legend, the ship profile
-("Your ship") and the three figures beside the Power gauge (acceleration, top
-speed, fire rate in shots a second), each with what would raise it. Cut for
-good: the alert word, the "Mk" labels and the repeated chips in the inspector.
-A card shows three chips (two on a phone); the inspector shows the line, the
-biggest change, up to three more and two costs, what the next level will cost,
-and a button that says "Buy · 75 Cyrite", or why not by name ("Needs Lasers
-level 2", "You picked Spread shot"). A count reads as a count ("+1 Torpedoes
-held"), anything else as a share.
+**Choices that matter** (`sim/choices.ts`, 26 December 2026; the owner wanted
+choices to feel important, in the bay's first look). A slot is a fork: one mod
+of three or four, the others closed for the journey. Over each mod column the
+web says "Opens at Mk II", "Mk II · choose one" (teal, the mods breathe) or
+"Mk II · chosen"; a closed mod goes dark and struck through. "Choose one" lays
+the fork out as cards, side by side: what each does, what it grows into at
+Mk V (`GROWS` in `content/parts.ts`), the name the ship would go by (`becomes`,
+from `identity` in `sim/build.ts`: "Swarm torpedo boat") and its chips. In the
+Story a choice asks once more ("Confirm · closes the other 2", in dull gold);
+a suggested mod's card says Compare all 3 and opens the fork. A Mark shows its
+road (Mk I to V, the choices, pairing and growth named) and what the next one
+leads to, and its suggestion says so when the next Mark opens a choice. The
+profile on the left is the identity name and the mods chosen. The Arcade keeps
+its quick pick, with a line saying what a mod closes.
 
 **Prices** (`STORY_PRICE`): a Mark by its level (30, 45, 65, 95, 135, then
 1.4 times the one before), a slot A mod 70, a slot B mod 120, the Reactor 25
@@ -536,7 +531,7 @@ climbing 15% a level, the yard kit by column; every level already on the ship
 adds 4% to every price. The opening's torpedo bay is 20. The Arcade charges one
 price for everything (`ARCADE_PRICE`).
 
-**One Load** (shown as Power). Every part draws on one Load (a Mark 1 a level, a mod 2), rated
+**One Load.** Every part draws on one Load (a Mark 1 a level, a mod 2), rated
 24, against a stock draw of 7; the Reactor adds 5 a level. The player never
 reads the number in flight; the bay shows what it does (`felt` in
 `sim/build.ts`, `FEEL` in `sim/budgets.ts`): past three quarters of the rating
@@ -561,8 +556,8 @@ it at every opening, so a long run can always buy back its speed. The HUD's
 (`content/modules.ts`) are nodes of the same web, marked `story`. The Guns and
 Rig modules retired with the Marks; cards and endings that ask for one are met
 by the Mark that stands in for it (`RETIRED` in `sim/modules.ts`), and the
-racks' hold and the shop's cheaper patch come with the Tractor and Hull at
-level 3. The marks fitted in each system still name the ship and open endings.
+racks' hold and the shop's cheaper patch come with the Ore rig and Hull plating
+Mk III. The marks fitted in each system still name the ship and open endings.
 
 **The ship's console** (`ui/ops.ts`, `ui/briefing.ts`). The bay and the
 pause card show the HUD's alert as one word (`◆ Clear`, `◆ Yellow alert`,

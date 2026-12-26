@@ -700,7 +700,7 @@ export const MISSION_CARDS: CardDef[] = [
     text: '“Dust Traders, lost property. A cargo train broke up out here, and there’s four cases still floating about. Finders keepers. Be quick, though. Another crew’s bound to turn up.”',
     cargo: 'Four cases · Drift marks on them, one crew nearby',
     choices: [
-      { id: 'recover', label: 'Pick up the cases', tone: 'help', hint: 'Slow down next to each one. A stronger Tractor makes it quicker.', win: { text: 'You go after the cases' } },
+      { id: 'recover', label: 'Pick up the cases', tone: 'help', hint: 'Slow down next to each one. A better ore rig makes it quicker.', win: { text: 'You go after the cases' } },
       { id: 'winch', label: 'Winch them in', tone: 'trade', hint: 'Three cases, from where you are, and nobody sees.', needs: { fitted: 'md_tractor' }, win: { text: 'Three cases on board · 64 Cyrite', chits: 320, supplies: 1, standing: { guild: 1 } } },
       { id: 'no', label: 'Leave them', tone: 'refuse', hint: 'They’re not yours.', win: { text: 'The cases stay put, for whoever they belong to' } },
     ],

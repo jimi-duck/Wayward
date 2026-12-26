@@ -6,7 +6,7 @@
 export type VoiceId = 'overweight' | 'maintenance' | 'unauthorised' | 'refit' | 'obedience' | 'crew';
 
 export const VOICE: Array<{ id: VoiceId; text: string }> = [
-  { id: 'overweight', text: 'Power limit exceeded' },
+  { id: 'overweight', text: 'Load limit exceeded' },
   { id: 'maintenance', text: 'Maintenance required' },
   { id: 'unauthorised', text: 'Unauthorised configuration' },
   { id: 'refit', text: 'Refit authorised' },

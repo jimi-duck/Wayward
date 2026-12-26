@@ -47,34 +47,34 @@ interface MarkRow { sys: PartSystem; name: string; branch: Branch; cat: UpgradeD
 
 const MARKS: MarkRow[] = [
   {
-    sys: 'guns', name: 'Lasers', branch: 'laser', cat: 'weapons', tags: ['laser', 'damage', 'rate'],
-    text: 'Hit harder and fire faster.',
+    sys: 'guns', name: 'Laser battery', branch: 'laser', cat: 'weapons', tags: ['laser', 'damage', 'rate'],
+    text: 'Your lasers hit harder and fire faster.',
     // every Mark: harder and faster; every second: a bigger bank and longer reach
     apply: (s, lv) => { run(s, 'ph_emitters', lv); run(s, 'ph_capacitors', lv); if (lv % 2 === 0) { run(s, 'ph_bank', lv / 2); run(s, 'ph_lenses', lv / 2); } },
   },
   {
-    sys: 'ordnance', name: 'Torpedoes', branch: 'torpedo', cat: 'weapons', tags: ['torpedo', 'damage', 'tracking'],
-    text: 'Bigger blasts, and more torpedoes or better homing.',
+    sys: 'ordnance', name: 'Torpedo rack', branch: 'torpedo', cat: 'weapons', tags: ['torpedo', 'damage', 'tracking'],
+    text: 'Your torpedoes hit harder, and the rack holds more or tracks better.',
     apply: (s, lv) => { run(s, 'tp_yield', lv); if (lv % 2) run(s, 'tp_magazine', (lv + 1) / 2); else run(s, 'tp_tracking', lv / 2); },
   },
   {
-    sys: 'drive', name: 'Engines', branch: 'mobility', cat: 'ship', tags: ['mobility', 'speed', 'evasion'],
-    text: 'Faster off the mark, and tighter turns.',
+    sys: 'drive', name: 'Main drive', branch: 'mobility', cat: 'ship', tags: ['mobility', 'speed', 'evasion'],
+    text: 'You get up to speed faster and turn tighter.',
     apply: (s, lv) => { run(s, 'mo_impulse', lv); if (lv % 2) run(s, 'mo_thrusters', (lv + 1) / 2); else { run(s, 'mo_dampers', Math.min(2, lv / 2)); run(s, 'mo_jets', lv / 2); } },
   },
   {
-    sys: 'defence', name: 'Shields', branch: 'defence', cat: 'defence', tags: ['defence', 'shield'],
-    text: 'Your shield comes back sooner and faster.',
+    sys: 'defence', name: 'Shield', branch: 'defence', cat: 'defence', tags: ['defence', 'shield'],
+    text: 'Your shield recharges sooner and faster; Mk I adds a second charge.',
     apply: (s, lv) => { if (lv === 1) run(s, 'df_shield', 1); run(s, 'df_regen', lv); if (lv === 3) run(s, 'df_bulkheads', 1); },
   },
   {
-    sys: 'hull', name: 'Hull', branch: 'close', cat: 'defence', tags: ['defence', 'armour'],
-    text: 'More plates, and longer safe after a hit.',
+    sys: 'hull', name: 'Hull plating', branch: 'close', cat: 'defence', tags: ['defence', 'armour'],
+    text: 'Odd Marks add a hull plate; even Marks keep you untouchable longer after a hit.',
     apply: (s, lv) => { if (lv % 2) run(s, 'df_armour', 1); else run(s, 'df_bulkheads', lv / 2); },
   },
   {
-    sys: 'rig', name: 'Tractor', branch: 'utility', cat: 'ship', tags: ['utility', 'xp'],
-    text: 'Pull Cyrite in from further away, and get more of it.',
+    sys: 'rig', name: 'Ore rig', branch: 'utility', cat: 'ship', tags: ['utility', 'xp'],
+    text: 'You pull Cyrite in from further away; even Marks make every pickup worth more.',
     apply: (s, lv) => { run(s, 'ut_tractor', lv); if (lv % 2 === 0) run(s, 'ut_matrix', lv / 2); },
   },
 ];
@@ -87,6 +87,8 @@ interface ModRow {
   also?: Array<[string, number]>;
   /** At Mk V of its system: these legacy rows too. */
   follow?: Array<[string, number]>;
+  /** What the follow-up does, for the bay, where the legacy row's own words will not do. */
+  grows?: string;
   /** Overrides of the legacy row. */
   name?: string;
   text?: string;
@@ -96,58 +98,58 @@ interface ModRow {
 
 const MODS: ModRow[] = [
   // guns
-  { id: 'ph_cone', sys: 'guns', slot: 'a', follow: [['ph_cone_wide', 1]], name: 'Spread shot', text: 'Every shot fans out into three.' },
-  { id: 'ph_lance', sys: 'guns', slot: 'a', follow: [['ph_lance_cap', 2]], name: 'Heavy laser', text: 'Slow, heavy shots that punch through a line.' },
-  { id: 'ph_chain', sys: 'guns', slot: 'a', follow: [['ph_chain_link', 1]], name: 'Chain laser', text: 'A hit jumps on to the next ship nearby.' },
-  { id: 'ph_array', sys: 'guns', slot: 'b', follow: [['ph_fire_control', 1]], name: 'Auto-aim', text: 'Your shots bend onto the nearest ship ahead.' },
-  { id: 'ph_pierce', sys: 'guns', slot: 'b', also: [['ph_pierce', 1]], name: 'Piercing shots', text: 'Each shot goes through two more targets.' },
-  { id: 'ut_tactical', sys: 'guns', slot: 'b', also: [['ut_tactical', 2]], name: 'Tactical computer', text: 'Every weapon hits a fifth harder.' },
-  { id: 'gn_ditch', sys: 'guns', slot: 'b', own: { name: 'Last stand', branch: 'laser', cat: 'weapons', tags: ['laser', 'damage', 'rate'], text: 'On your last plate, hit harder and fire faster.', apply: (s) => { s.lastDitch = true; } } },
+  { id: 'ph_cone', sys: 'guns', slot: 'a', follow: [['ph_cone_wide', 1]] },
+  { id: 'ph_lance', sys: 'guns', slot: 'a', follow: [['ph_lance_cap', 2]] },
+  { id: 'ph_chain', sys: 'guns', slot: 'a', follow: [['ph_chain_link', 1]] },
+  { id: 'ph_array', sys: 'guns', slot: 'b', follow: [['ph_fire_control', 1]] },
+  { id: 'ph_pierce', sys: 'guns', slot: 'b', also: [['ph_pierce', 1]], text: 'Each lance passes through two more targets.' },
+  { id: 'ut_tactical', sys: 'guns', slot: 'b', also: [['ut_tactical', 2]], text: 'All your weapons hit about a fifth harder.' },
+  { id: 'gn_ditch', sys: 'guns', slot: 'b', own: { name: 'Last ditch', branch: 'laser', cat: 'weapons', tags: ['laser', 'damage', 'rate'], text: 'On your last plate, every weapon hits 40% harder and your lasers fire a third faster.', apply: (s) => { s.lastDitch = true; } } },
   // ordnance
-  { id: 'tp_heavy', sys: 'ordnance', slot: 'a', follow: [['tp_cluster', 1]], name: 'Heavy warheads', text: 'Each torpedo makes a much bigger blast.' },
-  { id: 'tp_swarm', sys: 'ordnance', slot: 'a', follow: [['tp_swarm_volley', 1]], name: 'Swarm launcher', text: 'Fire three small torpedoes at once.' },
-  { id: 'tp_precision', sys: 'ordnance', slot: 'a', follow: [['tp_painter', 1]], name: 'Smart torpedoes', text: 'They lock on in any direction, fly faster and hit harder.' },
-  { id: 'tp_well', sys: 'ordnance', slot: 'b', name: 'Gravity well', text: 'Each blast drags ships and rock together.' },
-  { id: 'mn_layer', sys: 'ordnance', slot: 'b', also: [['mn_yield', 2], ['mn_racks', 1]], follow: [['mn_seekers', 1]], name: 'Mine layer', text: 'Drop mines behind you when under attack.' },
+  { id: 'tp_heavy', sys: 'ordnance', slot: 'a', follow: [['tp_cluster', 1]] },
+  { id: 'tp_swarm', sys: 'ordnance', slot: 'a', follow: [['tp_swarm_volley', 1]] },
+  { id: 'tp_precision', sys: 'ordnance', slot: 'a', follow: [['tp_painter', 1]] },
+  { id: 'tp_well', sys: 'ordnance', slot: 'b' },
+  { id: 'mn_layer', sys: 'ordnance', slot: 'b', also: [['mn_yield', 2], ['mn_racks', 1]], follow: [['mn_seekers', 1]], name: 'Mine layer' },
   // the Arcade's Graviton unlock: a mine layer whose mines drag hulls in
-  { id: 'mn_gravity', sys: 'ordnance', slot: 'b', also: [['mn_layer', 1], ['mn_yield', 2], ['mn_racks', 1]], name: 'Magnet mines', text: 'Mines behind you that pull ships in.' },
-  { id: 'sy_arc_torps', sys: 'ordnance', slot: 'b', name: 'Shock torpedoes', text: 'Each blast zaps up to three ships nearby.' },
+  { id: 'mn_gravity', sys: 'ordnance', slot: 'b', also: [['mn_layer', 1], ['mn_yield', 2], ['mn_racks', 1]] },
+  { id: 'sy_arc_torps', sys: 'ordnance', slot: 'b' },
   // drive
-  { id: 'mo_afterburner', sys: 'drive', slot: 'a', name: 'Afterburner', text: 'A much higher top speed.' },
-  { id: 'mo_evasion', sys: 'drive', slot: 'a', name: 'Evasive roll', text: 'Your roll keeps you safe for longer.' },
-  { id: 'mo_drift', sys: 'drive', slot: 'a', name: 'Drift drive', text: 'Off the throttle you keep your speed, turn faster and hit harder.' },
-  { id: 'pl_vent', sys: 'drive', slot: 'b', also: [['pl_heat', 1], ['pl_flow', 1]], follow: [['pl_ignite', 1]], name: 'Plasma trail', text: 'Your engines leave a burning trail.' },
-  { id: 'pl_corona', sys: 'drive', slot: 'b', name: 'Plasma skin', text: 'While you thrust, anything you brush burns.' },
-  { id: 'pl_wake', sys: 'drive', slot: 'b', name: 'Plasma ring', text: 'Each roll leaves a ring of fire, and rolls come back sooner.' },
+  { id: 'mo_afterburner', sys: 'drive', slot: 'a' },
+  { id: 'mo_evasion', sys: 'drive', slot: 'a' },
+  { id: 'mo_drift', sys: 'drive', slot: 'a' },
+  { id: 'pl_vent', sys: 'drive', slot: 'b', also: [['pl_heat', 1], ['pl_flow', 1]], follow: [['pl_ignite', 1]], name: 'Plasma vent' },
+  { id: 'pl_corona', sys: 'drive', slot: 'b' },
+  { id: 'pl_wake', sys: 'drive', slot: 'b' },
   // defence
-  { id: 'df_flak', sys: 'defence', slot: 'a', also: [['df_flak_rate', 1]], follow: [['df_flak_rate', 2]], name: 'Flak turret', text: 'Shoots down enemy bolts that get close.' },
-  { id: 'cl_arc', sys: 'defence', slot: 'a', also: [['cl_arc_power', 1]], follow: [['cl_arc_reach', 1]], name: 'Lightning field', text: 'Lightning hits anything close to you.' },
-  { id: 'df_reactive', sys: 'defence', slot: 'a', name: 'Reactive armour', text: 'Losing a plate or a shield clears the fire around you.' },
-  { id: 'df_fortress', sys: 'defence', slot: 'b', name: 'Fortress', text: 'An extra plate and shield charge, but a lower top speed.' },
-  { id: 'df_regenerative', sys: 'defence', slot: 'b', name: 'Mending hull', text: 'Your hull mends itself faster, even in a fight.' },
-  { id: 'sy_arc_shield', sys: 'defence', slot: 'b', name: 'Shock shield', text: 'When your shield breaks, it zaps every ship nearby.' },
+  { id: 'df_flak', sys: 'defence', slot: 'a', also: [['df_flak_rate', 1]], follow: [['df_flak_rate', 2]] },
+  { id: 'cl_arc', sys: 'defence', slot: 'a', also: [['cl_arc_power', 1]], follow: [['cl_arc_reach', 1]] },
+  { id: 'df_reactive', sys: 'defence', slot: 'a' },
+  { id: 'df_fortress', sys: 'defence', slot: 'b' },
+  { id: 'df_regenerative', sys: 'defence', slot: 'b' },
+  { id: 'sy_arc_shield', sys: 'defence', slot: 'b' },
   // hull
-  { id: 'mo_deflector', sys: 'hull', slot: 'a', name: 'Deflectors', text: 'Rock near you drifts out of your way.' },
-  { id: 'cl_ram', sys: 'hull', slot: 'a', also: [['cl_ram', 1]], follow: [['cl_ram', 1]], name: 'Ram prow', text: 'Ramming hits hard, and a ram that kills costs no hull.' },
-  { id: 'cl_shock', sys: 'hull', slot: 'a', name: 'Shock prow', text: 'Every ram zaps the ships near your target.' },
-  { id: 'hl_blowout', sys: 'hull', slot: 'a', own: { name: 'Blowout panels', branch: 'close', cat: 'defence', tags: ['defence', 'armour', 'control'], text: 'Lose a plate and the ships nearby are thrown back and stunned.', apply: (s) => { s.blowout = true; } } },
+  { id: 'mo_deflector', sys: 'hull', slot: 'a' },
+  { id: 'cl_ram', sys: 'hull', slot: 'a', also: [['cl_ram', 1]], follow: [['cl_ram', 1]], grows: 'Your rams hit harder still.', text: 'Ramming hits hard, and a ram that destroys its target costs no hull.' },
+  { id: 'cl_shock', sys: 'hull', slot: 'a' },
+  { id: 'hl_blowout', sys: 'hull', slot: 'a', own: { name: 'Blowout panels', branch: 'close', cat: 'defence', tags: ['defence', 'armour', 'control'], text: 'Losing a plate blows the panel out: hulls close by are thrown back, take a hit and lose their aim for a few seconds.', apply: (s) => { s.blowout = true; } } },
   // the Arcade's own: repair drones (the Story patches plates with supplies)
-  { id: 'df_repair', sys: 'hull', slot: 'a', also: [['df_repair', 2]], name: 'Repair drones', text: 'Repairs start sooner, go faster and mend more.' },
-  { id: 'mo_bow', sys: 'hull', slot: 'b', also: [['mo_deflector', 1]], name: 'Rock breaker', text: 'Rock you push aside at speed cracks open for Cyrite.' },
-  { id: 'cl_juggernaut', sys: 'hull', slot: 'b', name: 'Battering ram', text: 'An extra plate, and rams hit nearly twice as hard.' },
-  { id: 'df_control', sys: 'hull', slot: 'b', name: 'Second chance', text: 'Once, a hit that would wreck you leaves you one plate.' },
-  { id: 'hl_salvage', sys: 'hull', slot: 'b', own: { name: 'Scavenger', branch: 'close', cat: 'defence', tags: ['defence', 'armour', 'repair'], text: 'Every sixth kill mends a plate.', apply: (s) => { s.killMend = KILL_MEND; } } },
+  { id: 'df_repair', sys: 'hull', slot: 'a', also: [['df_repair', 2]], text: 'Self-repair starts sooner, works faster, and mends a second plate in a quiet spell.' },
+  { id: 'mo_bow', sys: 'hull', slot: 'b', also: [['mo_deflector', 1]], text: 'Rock near you drifts away, and rock shoved aside at speed cracks and gives up its Cyrite.' },
+  { id: 'cl_juggernaut', sys: 'hull', slot: 'b' },
+  { id: 'df_control', sys: 'hull', slot: 'b' },
+  { id: 'hl_salvage', sys: 'hull', slot: 'b', own: { name: 'Salvage frame', branch: 'close', cat: 'defence', tags: ['defence', 'armour', 'repair'], text: 'Every sixth hull you destroy mends a plate from its wreck.', apply: (s) => { s.killMend = KILL_MEND; } } },
   // rig
-  { id: 'ut_prospector', sys: 'rig', slot: 'a', name: 'Prospector', text: 'Rock gives up Cyrite more often.' },
-  { id: 'ut_salvager', sys: 'rig', slot: 'a', name: 'Salvage drones', text: 'Repairs turn up more often, and boosters last longer.' },
-  { id: 'ut_scanner', sys: 'rig', slot: 'a', name: 'Loot scanner', text: 'More boosters, and elites drop twice the Cyrite.' },
-  { id: 'rg_scrambler', sys: 'rig', slot: 'a', own: { name: 'Scrambler', branch: 'utility', cat: 'ship', tags: ['utility', 'defence', 'control'], text: 'Nearby guns miss, and homing shots lose you.', apply: (s) => { s.jam = JAM.reach; } } },
+  { id: 'ut_prospector', sys: 'rig', slot: 'a' },
+  { id: 'ut_salvager', sys: 'rig', slot: 'a' },
+  { id: 'ut_scanner', sys: 'rig', slot: 'a' },
+  { id: 'rg_scrambler', sys: 'rig', slot: 'a', own: { name: 'Scrambler', branch: 'utility', cat: 'ship', tags: ['utility', 'defence', 'control'], text: 'Enemy guns close to you fire wide, and their seeking shots lose you.', apply: (s) => { s.jam = JAM.reach; } } },
   // the Arcade's own: quiet running
-  { id: 'ut_quiet', sys: 'rig', slot: 'a', also: [['ut_quiet', 1]], name: 'Quiet running', text: 'Enemies spot you later, and calm spells last longer.' },
-  { id: 'rx_flux', sys: 'rig', slot: 'b', also: [['rx_flux', 2]], name: 'Slipstream', text: 'The faster you fly, the faster your lasers refill.' },
-  { id: 'rx_surge', sys: 'rig', slot: 'b', name: 'Surge core', text: 'Quick kills stack extra damage for a few seconds.' },
-  { id: 'rx_flush', sys: 'rig', slot: 'b', name: 'Coolant flush', text: 'Each roll refills half your lasers and loads a torpedo.' },
-  { id: 'rg_decoy', sys: 'rig', slot: 'b', own: { name: 'Decoy drone', branch: 'utility', cat: 'ship', tags: ['utility', 'evasion', 'control'], text: 'Each roll leaves a decoy that nearby guns shoot at.', apply: (s) => { s.rollDecoy = DECOY.life; } } },
+  { id: 'ut_quiet', sys: 'rig', slot: 'a', also: [['ut_quiet', 1]], text: 'Enemies notice you much later, and the quiet between fights lasts longer.' },
+  { id: 'rx_flux', sys: 'rig', slot: 'b', also: [['rx_flux', 2]], text: 'The faster you fly, the faster your laser bank refills, a lot faster.' },
+  { id: 'rx_surge', sys: 'rig', slot: 'b' },
+  { id: 'rx_flush', sys: 'rig', slot: 'b' },
+  { id: 'rg_decoy', sys: 'rig', slot: 'b', own: { name: 'Decoy drone', branch: 'utility', cat: 'ship', tags: ['utility', 'evasion', 'control'], text: 'Every roll leaves a decoy behind for three seconds, and the guns near it fire at the decoy.', apply: (s) => { s.rollDecoy = DECOY.life; } } },
 ];
 
 /** The slot group a mod closes: one mod per slot. */
@@ -172,7 +174,7 @@ const modRows: UpgradeDef[] = MODS.map((m) => {
     group: slotGroup(m.sys, m.slot), requires: [{ id: markId(m.sys), lv: SLOT_AT[m.slot] }],
     ...(base.locked ? { locked: true } : {}), ...(base.arcade ? { arcade: true } : {}), ...(base.system ? { system: base.system } : {}),
     text: m.text ?? (typeof base.text === 'string' ? base.text : base.text(1)),
-    ...(m.follow ? { note: `Gets stronger at level ${FOLLOW_AT}.` } : base.note ? { note: base.note } : {}),
+    ...(m.follow ? { note: `At Mk V: ${m.follow.map(([id]) => L(id).name.toLowerCase()).join(', ')}.` } : base.note ? { note: base.note } : {}),
     apply: (s: Stats) => { base.apply(s, 1); for (const [id, n] of extra) run(s, id, id === m.id ? 2 : 1, id === m.id ? 1 + n : n); },
   };
 });
@@ -205,6 +207,11 @@ export const MODS_OF = (sys: PartSystem, slot: 'a' | 'b'): string[] => MODS.filt
 
 /** Follow-ups at Mk V: mod id → the legacy rows it adds. */
 export const FOLLOWS: Record<string, Array<[string, number]>> = Object.fromEntries(MODS.filter((m) => m.follow).map((m) => [m.id, m.follow!]));
+/** What each follow-up does, in a sentence (the bay shows it before the mod is chosen): mod id → words. */
+export const GROWS: Record<string, string> = Object.fromEntries(MODS.filter((m) => m.follow).map((m) => {
+  const row = L(m.follow![0]![0]);
+  return [m.id, m.grows ?? (typeof row.text === 'string' ? row.text : row.text(1))];
+}));
 
 // ── pairings ──────────────────────────────────────────────────────────────
 // Two systems at Mk III, or a mod and a Mark: the bonus switches on by itself.
@@ -231,6 +238,9 @@ export function applyEarned(s: Stats, levels: Record<string, number>): void {
   }
   for (const p of PAIRINGS) if (pairingOn(p, levels)) p.apply(s);
 }
+
+/** Roman numerals for the Marks. */
+export const roman = (n: number): string => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] ?? String(n);
 
 // ── old saves ─────────────────────────────────────────────────────────────
 // Save v31 (25 December 2026): a ship fitted from the old 110-part list is refitted

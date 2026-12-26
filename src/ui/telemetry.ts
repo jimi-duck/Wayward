@@ -161,6 +161,8 @@ export class Telemetry {
       screen: `${screen.width}x${screen.height}@${(devicePixelRatio || 1).toFixed(2)}`,
       touch: matchMedia('(pointer: coarse)').matches,
       timer: !!this.ext,
+      // which build played: a change's before and after, side by side on the reports page
+      build: typeof __COMMIT__ === 'string' ? __COMMIT__ : 'dev',
     };
   }
 

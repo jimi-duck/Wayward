@@ -55,19 +55,19 @@ describe('the refit tree', () => {
 
 describe('the figures', () => {
   it('shows every number a card changes, before and after', () => {
-    expect(upgradeFigures({}, 'mk_guns').map((f) => f.label)).toContain('Fire rate');
+    expect(upgradeFigures({}, 'mk_guns').map((f) => f.label)).toContain('Laser shots/sec');
     // the Reactor gives room, so its card says how much
-    expect(upgradeFigures({}, 'rx_core').find((f) => f.label === 'Power')?.delta).toBe('+5');
-    const rack = upgradeFigures({ tp_bay: 1, mk_ordnance: 2 }, 'tp_heavy').find((f) => f.label === 'Torpedoes held');
+    expect(upgradeFigures({}, 'rx_core').find((f) => f.label === 'Load rating')?.delta).toBe('+5');
+    const rack = upgradeFigures({ tp_bay: 1, mk_ordnance: 2 }, 'tp_heavy').find((f) => f.label === 'Torpedo rack');
     expect(rack?.cost).toBe(true);
     // a system switched on is never a cost
-    expect(upgradeFigures({}, 'tp_bay').find((f) => f.label === 'Torpedoes held')).toMatchObject({ from: '—', cost: false });
+    expect(upgradeFigures({}, 'tp_bay').find((f) => f.label === 'Torpedo rack')).toMatchObject({ from: '—', cost: false });
     expect(upgradeFigures({}, 'ut_tactical').map((f) => f.label)).toContain('All weapon damage');
   });
 
   it('gives each figure one signed change in its own unit, for the delta chips', () => {
     // a system switched on: from nothing to the new value, so the change is the value
-    const rack = upgradeFigures({}, 'tp_bay').find((f) => f.label === 'Torpedoes held')!;
+    const rack = upgradeFigures({}, 'tp_bay').find((f) => f.label === 'Torpedo rack')!;
     expect(rack.delta).toBe(`+${rack.to}`);
     // every figure of every upgrade reads as a sign and a number, or the new value where the change rounds to nothing
     for (const u of UPGRADES) {

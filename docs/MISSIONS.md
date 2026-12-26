@@ -165,7 +165,7 @@ scene on that card's own outcome and never on the goal's.
 | `race` | beacons laid ahead; the rival flies the same course; three-second countdown |
 | `survey` | a pull and navigation noise inside 330 units; a reading is 2.2 s inside a ring; the core scorches a plate every 1.6 s |
 | `sneak` | patrols orbit the site; time inside a patrol's 62 units builds exposure, a Fake ID, Ghost echo or Baffles slow it; full and the patrols turn |
-| `recover` | four cases drift round a wreck field; slow beside each to take it (a stronger Tractor reaches further and takes less time); a salvage crew comes after the first; time out with some aboard pays for those |
+| `recover` | four cases drift round a wreck field; slow beside each to take it (a better ore rig reaches further and takes less time); a salvage crew comes after the first; time out with some aboard pays for those |
 
 Mission hulls carry `Alien.job` so the sector does not cull them beyond 210
 units, and the HUD shows `Stage.status` under the objective line.

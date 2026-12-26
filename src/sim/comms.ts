@@ -10,6 +10,7 @@ import { MODULE_BY_ID } from '../content/modules';
 import { UPGRADES } from '../content/upgrades';
 import type { Levels } from './build';
 import { countedBy, effects, hasFitted, RETIRED, systemMarks } from './modules';
+import { roman } from '../content/parts';
 import type { Face } from './captains';
 import { ALIEN_TYPES, VARIANTS, type Faction } from './enemies';
 import { atLeast, type CaptainCall } from './notice';
@@ -553,7 +554,7 @@ const shipsWords = (def: CardDef) => {
 const upgradeName = (id: string) => {
   // a retired yard module is asked for by the Mark that stands in for it now
   const r = RETIRED[id];
-  if (r) return `${UPGRADES.find((u) => u.id === r[0])!.name} level ${r[1]}`;
+  if (r) return `${UPGRADES.find((u) => u.id === r[0])!.name} Mk ${roman(r[1])}`;
   return UPGRADES.find((u) => u.id === id)?.name ?? MODULE_BY_ID[id]?.name ?? id;
 };
 const STANDING_WORDS: Record<Standing, string> = {

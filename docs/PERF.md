@@ -1191,3 +1191,71 @@ row down under the thumb.
 - The title's warm-up no longer draws its one everything-frame (`Sector.warmFrame`); the start-up screen's first warm round
   draws it anyway, with the gauge running. The sliced compile stays behind the title.
 - Not measured: real phones. The `title` and `ready` marks on the reports page will show it.
+
+## Pass 46: counting what each pixel costs (2026-12-26)
+
+The first step of the visuals plan (better looks at no extra cost) is a way to tell before and after apart.
+
+- **Overdraw.** `node tools/frame-bench.mjs --nostub --freeze --overdraw` counts how many fragments the run's last frame
+  shades at each pixel: every material is swapped for one that adds one step to an 8-bit picture, and the result is read
+  back as a histogram. `--overdraw-by` splits the see-through part by material. Frozen frames, before any change here:
+
+  | Scene | All draws | See-through only |
+  |---|---|---|
+  | Desktop, Arcade | 2.75 a pixel | 1.64 |
+  | Desktop, Story (first system) | 5.56 | 4.51 |
+  | Phone, Arcade | 3.75 | 2.69 |
+  | Phone, Story | 4.49 | |
+
+  In the Story's first system the sky dome (about 1.1 a pixel) and the sprites (about 1.0) are the dearest see-through
+  layers.
+- **Same world before and after.** `--freeze` now stops the loop as soon as the page has started, and the run's random
+  numbers start again from the same point at launch: the title's frames drew on them, and a busier machine drew fewer
+  frames, so two runs of one build flew different worlds (134 against 152 draws). In Arcade the bench also pins one sky,
+  as the arcade picks a new one each run. Two runs now draw the same frame; only the particles' sparks move.
+- `--query` adds to the page's address (`--query hdr=half`).
+- **Build tag.** Each device report now carries the build's commit (`__COMMIT__`, from Cloudflare's or GitHub's
+  variables, else git), and the reports page shows it, so a report from before a change can be told from one after.
+
+## Pass 47: the HDR picture in half the bytes, and a dither (2026-12-26)
+
+- **Packed HDR.** The post chain's pictures (the scene and the bloom's five blur levels) were half float, eight bytes a
+  pixel. They are now R11F_G11F_B10F where WebGL 2 offers `EXT_color_buffer_float` (render/hdrformat.ts): four bytes, the
+  same range of light, no alpha (the chain never reads it). Every full-screen pass moves half the bytes; on a phone's or
+  tablet's tile GPU, moving pictures to and from memory is a large part of what a full-screen pass costs. A browser that
+  can't draw into it keeps half float, as does `?hdr=half`.
+- **Dither.** The last pass ends with a still triangular dither of one 8-bit step (interleaved gradient noise), after the
+  colour is encoded for the screen, so the dark sky's long gradients don't fall into steps. Still, so nothing shimmers.
+- **Same picture.** Frozen desktop Arcade frame, before against after: mean difference 0.6 of 255, 4.3% of pixels more
+  than 2 apart, 0.5% more than 8 (the sparks, which move between runs anyway). Side by side, no difference shows.
+- **Software raster times** (median of 50 frames; the cloud's SwiftShader, not a real GPU):
+
+  | Frame | Before | Packed + dither | Half float + dither |
+  |---|---|---|---|
+  | Desktop, Arcade | 892 ms | 875 ms | |
+  | Phone, Arcade (three runs) | 319, 325, 318 ms | 380, 395, 364 ms | 337, 325, 320 ms |
+
+  The dither costs nothing measurable. The packed format is about 15% slower in software on the phone frame: SwiftShader
+  packs and unpacks each texel in code, where a GPU stores the format as it is (it is the usual HDR target on Mali, Adreno
+  and Apple GPUs). Memory traffic, which is what the format saves, is not something software raster can show. Kept for
+  that reason; the build tag on the device reports (pass 46) is how to see what it does on the owner's iPhone and Mac.
+
+## Pass 48: a flat plate reads its plating once (2026-12-26)
+
+The kit's metal (render/kit.ts) projected its plating three ways and blended them by the normal: three reads each of the
+colour, the relief and roughness, the fine close-up relief and the wear's scratches, twelve in all for every hull pixel.
+
+- **One read on a flat plate.** When a hull is built, each triangle whose vertex normals all lie along its face normal gets
+  its best projection axis (`kitAx`, per triangle, so the whole 2x2 pixel block takes one branch). Those take one read
+  of each texture, four in all; curved parts (bells, drums) and meshes not built by the kit keep the three-way blend. On
+  the Wayward 56% of the kit's vertices are on flat plates. A tilted plate also loses the faint second image of its
+  plating that the blend gave it.
+- **Spent on looks:** the relief's own normals now widen the highlight where they turn faster than a pixel can show
+  (specular anti-aliasing, as three.js does for the mesh's normals), so plating far off or at a grazing angle doesn't
+  sparkle; and the sky's reflection stays out of seams and recesses (the baked occlusion and the plating's grooves), so
+  they read as deep instead of glowing at a grazing angle. The sun's own light is unchanged.
+- **Same frozen Arcade frame** (software raster, median of 50): desktop 849 to 766 ms (−10%), phone 320 to 303 ms (−5%).
+  Pixels: 1.9% more than 2 of 255 apart, 0.6% more than 8 (mostly the sparks, which move between runs). The scout
+  close-up (tools/enemies.html?view=close&kind=scout): 3.4% of pixels more than 8 apart, the plating a little crisper.
+  SwiftShader runs both sides of a branch only where pixels disagree, which here they don't, so the saving is likely of
+  the same order on a GPU; not measured on one.
