@@ -250,6 +250,47 @@ export const PERTURB = /* glsl */ `
   }`;
 
 /**
+ * One read of a plating texture (docs/PERF.md pass 48). A flat plate is projected straight along its own best axis, chosen
+ * once when the hull is built (`kitAx`: 1, 2, 3 for x, y, z), so it takes one read where the three-way blend took three,
+ * and shows no faint second image of the plating on an angled plate. A curved part (a bell, a drum) and any mesh not built
+ * by the kit (`kitAx` 0, or no USE_KITAX) keep the three-way blend. `kitAx` is the same over a whole triangle, so every pixel of
+ * a 2x2 block takes the same branch and the texture's mip level stays defined.
+ */
+export const PLATE_READ = /* glsl */ `
+  vec4 kitRead(sampler2D t, vec3 p, vec3 w) {
+    if (vKitAx > 0.5) return texture2D(t, vKitAx < 1.5 ? p.zy : vKitAx < 2.5 ? p.xz : p.xy);
+    return texture2D(t, p.zy) * w.x + texture2D(t, p.xz) * w.y + texture2D(t, p.xy) * w.z;
+  }`;
+
+/** A plate whose vertex normals all lie within this of its face normal is flat (one projection); anything else is curved. */
+const FLAT_DOT = 0.9995;
+
+/** `kitAx` for each vertex of a triangle list: the flat triangles' best projection axis (1 x, 2 y, 3 z), 0 for curved ones. */
+export function plateAxes(g: BufferGeometry): Float32Array {
+  const p = g.attributes.position!.array, nrm = g.attributes.normal?.array, n = g.attributes.position!.count;
+  const ax = new Float32Array(n);
+  if (!nrm) return ax;
+  for (let t = 0; t + 2 < n; t += 3) {
+    const a = t * 3, b = a + 3, c = a + 6;
+    const ux = p[b]! - p[a]!, uy = p[b + 1]! - p[a + 1]!, uz = p[b + 2]! - p[a + 2]!;
+    const vx = p[c]! - p[a]!, vy = p[c + 1]! - p[a + 1]!, vz = p[c + 2]! - p[a + 2]!;
+    let fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx;
+    const fl = Math.hypot(fx, fy, fz);
+    if (fl < 1e-12) continue;
+    fx /= fl; fy /= fl; fz /= fl;
+    let flat = true;
+    for (let k = 0; k < 3 && flat; k++) {
+      const i = (t + k) * 3, nl = Math.hypot(nrm[i]!, nrm[i + 1]!, nrm[i + 2]!) || 1;
+      flat = Math.abs((nrm[i]! * fx + nrm[i + 1]! * fy + nrm[i + 2]! * fz) / nl) >= FLAT_DOT;
+    }
+    if (!flat) continue;
+    const X = Math.abs(fx), Y = Math.abs(fy), Z = Math.abs(fz);
+    ax[t] = ax[t + 1] = ax[t + 2] = X >= Y && X >= Z ? 1 : Y >= Z ? 2 : 3;
+  }
+  return ax;
+}
+
+/**
  * Turning parts (a Voice drum, a gimbal cage): seconds of game time, shared by every kit material. A part spins about its
  * model's +X axis at the rate it was built with (`Kit.spin`), in the vertex shader, so it costs no draw and no upload.
  * Time wraps at SPIN_LOOP and rates are whole turns per loop, so the wrap never shows.
@@ -329,22 +370,23 @@ export function metal(o: MetalOptions): MeshStandardMaterial {
     shader.uniforms.uKitStrength = { value: strength };
     spinShader(shader);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vKitP; varying vec3 vKitN; uniform float uKitScale;\n#ifdef USE_KITOCC\nattribute float kitOcc;\n#endif\nvarying float vKitOcc;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKitP = position * uKitScale; vKitN = normal;\n#ifdef USE_KITOCC\nvKitOcc = kitOcc;\n#else\nvKitOcc = 0.0;\n#endif');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vKitP; varying vec3 vKitN; uniform float uKitScale;\n#ifdef USE_KITOCC\nattribute float kitOcc;\n#endif\nvarying float vKitOcc;\n#ifdef USE_KITAX\nattribute float kitAx;\n#endif\nflat varying float vKitAx;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKitP = position * uKitScale; vKitN = normal;\n#ifdef USE_KITAX\nvKitAx = kitAx;\n#else\nvKitAx = 0.0;\n#endif\n#ifdef USE_KITOCC\nvKitOcc = kitOcc;\n#else\nvKitOcc = 0.0;\n#endif');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vKitP; varying vec3 vKitN; varying float vKitOcc; uniform sampler2D uKitBump; uniform float uKitStrength;
+        varying vec3 vKitP; varying vec3 vKitN; varying float vKitOcc; flat varying float vKitAx; uniform sampler2D uKitBump; uniform float uKitStrength;
         uniform vec3 uRim; uniform float uRimK; uniform float uKitScale;${o.engine ? ' uniform vec3 uEngine;' : ''}
-        ${PERTURB}`)
+        ${PERTURB}
+        ${PLATE_READ}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float kitRim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
         totalEmissiveRadiance += uRim * uRimK * kitRim * (0.5 + 0.5 * metalnessFactor);
         ${o.engine ? 'totalEmissiveRadiance += uEngine * diffuseColor.rgb * (1.0 - smoothstep(-1.0, -0.1, vKitP.x / uKitScale)) * 0.9;' : ''}`)
       .replace('#include <map_fragment>', `
         vec3 kitW = pow(abs(normalize(vKitN)), vec3(4.0)); kitW /= (kitW.x + kitW.y + kitW.z);
-        vec4 kitC = texture2D(map, vKitP.zy) * kitW.x + texture2D(map, vKitP.xz) * kitW.y + texture2D(map, vKitP.xy) * kitW.z;
-        // the height (r) and the roughness (g) in one read a face, not two
-        vec2 kitHR = texture2D(uKitBump, vKitP.zy).rg * kitW.x + texture2D(uKitBump, vKitP.xz).rg * kitW.y + texture2D(uKitBump, vKitP.xy).rg * kitW.z;
+        vec4 kitC = kitRead(map, vKitP, kitW);
+        // the height (r) and the roughness (g) in one read
+        vec2 kitHR = kitRead(uKitBump, vKitP, kitW).rg;
         float kitH = kitHR.x;
         diffuseColor *= kitC;
         // grooves and seams hold shadow and grime; raised edges stay clean and catch the light
@@ -364,16 +406,26 @@ export function metal(o: MetalOptions): MeshStandardMaterial {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         // close up, a finer relief from the same map at seven times the scale, faded out by screen size before it shimmers
         vec3 kitD = vKitP * 7.0;
-        float kitHD = texture2D(uKitBump, kitD.zy).r * kitW.x + texture2D(uKitBump, kitD.xz).r * kitW.y + texture2D(uKitBump, kitD.xy).r * kitW.z;
+        float kitHD = kitRead(uKitBump, kitD, kitW).r;
         float kitNear = 1.0 - smoothstep(0.08, 0.35, length(fwidth(kitD)));
         float kitBump = (kitH + (kitHD - 0.5) * 0.18 * kitNear) * uKitStrength;
         // kit:bump
-        normal = kitPerturb(-vViewPosition, normal, kitBump, faceDirection);`);
+        normal = kitPerturb(-vViewPosition, normal, kitBump, faceDirection);
+        // highlights that hold still: where the relief turns faster than a pixel can show (a hull far off, plating at a grazing
+        // angle), the surface reads a little rougher instead of sparkling (Kaplanyan and Hoffman 2016). three.js already does
+        // this for the mesh's own normals; this adds the relief's.
+        vec3 kitDn = fwidth(normal);
+        float kitA2 = pow(roughnessFactor, 4.0) + min(0.5 * dot(kitDn, kitDn), 0.18);
+        roughnessFactor = sqrt(sqrt(kitA2));`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        // the sky's reflection stays out of the seams and recesses (the baked occlusion and the plating's grooves), so they read
+        // as deep instead of glowing at a grazing angle; the sun's own light is unchanged
+        reflectedLight.indirectSpecular *= (1.0 - 0.75 * vKitOcc) * (1.0 - 0.45 * kitCavity);`);
     if (worn > 0) wearShader(shader, painted, !!o.shade);
   };
   // the scale and the bump strength are uniforms, not part of the shader text, so they stay out of the key: every hull size then shares
   // one program, and none of them is first linked on the frame it comes into view
-  m.customProgramCacheKey = () => `kit-metal8-${worn > 0 ? 1 : 0}-${painted}-${o.engine ? 1 : 0}-${o.shade ? 1 : 0}`;
+  m.customProgramCacheKey = () => `kit-metal9-${worn > 0 ? 1 : 0}-${painted}-${o.engine ? 1 : 0}-${o.shade ? 1 : 0}`;
   return m;
 }
 
@@ -405,7 +457,7 @@ function wearShader(shader: { vertexShader: string; fragmentShader: string }, pa
     .replace('diffuseColor *= kitC;', `diffuseColor *= kitC;
       vec3 wp = vKitM;
       float wEdge = vWear.x, wTone = vWear.y;
-      float wScr = texture2D(uWearTex, wp.zy * 0.9).r * kitW.x + texture2D(uWearTex, wp.xz * 0.9).r * kitW.y + texture2D(uWearTex, wp.xy * 0.9).r * kitW.z;
+      float wScr = kitRead(uWearTex, wp * 0.9, kitW).r;
       vec2 wDent = wCells(wp * 2.8, 0.55);
       float wN = wFbm(wp * 7.0);
       float wLow = wFbm(wp * 1.4 + 1.7);
@@ -800,7 +852,9 @@ export class Kit {
       merged.computeBoundingSphere();
       // every kit mesh carries the occlusion attribute (zero where none was baked), so the metal shader can read it
       if (!merged.attributes.kitOcc) merged.setAttribute('kitOcc', new BufferAttribute(new Float32Array(merged.attributes.position!.count), 1));
-      if ((mat as MeshStandardMaterial).isMeshStandardMaterial) (mat as MeshStandardMaterial).defines = { ...(mat as MeshStandardMaterial).defines, USE_KITOCC: '' };
+      // each flat plate's projection axis, so the plating takes one read there (PLATE_READ)
+      merged.setAttribute('kitAx', new BufferAttribute(plateAxes(merged), 1));
+      if ((mat as MeshStandardMaterial).isMeshStandardMaterial) (mat as MeshStandardMaterial).defines = { ...(mat as MeshStandardMaterial).defines, USE_KITOCC: '', USE_KITAX: '' };
       // a material that turns parts (spinShader) is shared by hulls that have none: those read a zero rate
       if (mat.userData.kitSpin) {
         if (!merged.attributes.kitSpin) merged.setAttribute('kitSpin', new BufferAttribute(new Float32Array(merged.attributes.position!.count), 1));

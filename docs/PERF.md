@@ -1239,3 +1239,23 @@ The first step of the visuals plan (better looks at no extra cost) is a way to t
   packs and unpacks each texel in code, where a GPU stores the format as it is (it is the usual HDR target on Mali, Adreno
   and Apple GPUs). Memory traffic, which is what the format saves, is not something software raster can show. Kept for
   that reason; the build tag on the device reports (pass 46) is how to see what it does on the owner's iPhone and Mac.
+
+## Pass 48: a flat plate reads its plating once (2026-12-26)
+
+The kit's metal (render/kit.ts) projected its plating three ways and blended them by the normal: three reads each of the
+colour, the relief and roughness, the fine close-up relief and the wear's scratches, twelve in all for every hull pixel.
+
+- **One read on a flat plate.** When a hull is built, each triangle whose vertex normals all lie along its face normal gets
+  its best projection axis (`kitAx`, per triangle, so the whole 2x2 pixel block takes one branch). Those take one read
+  of each texture, four in all; curved parts (bells, drums) and meshes not built by the kit keep the three-way blend. On
+  the Wayward 56% of the kit's vertices are on flat plates. A tilted plate also loses the faint second image of its
+  plating that the blend gave it.
+- **Spent on looks:** the relief's own normals now widen the highlight where they turn faster than a pixel can show
+  (specular anti-aliasing, as three.js does for the mesh's normals), so plating far off or at a grazing angle doesn't
+  sparkle; and the sky's reflection stays out of seams and recesses (the baked occlusion and the plating's grooves), so
+  they read as deep instead of glowing at a grazing angle. The sun's own light is unchanged.
+- **Same frozen Arcade frame** (software raster, median of 50): desktop 849 to 766 ms (−10%), phone 320 to 303 ms (−5%).
+  Pixels: 1.9% more than 2 of 255 apart, 0.6% more than 8 (mostly the sparks, which move between runs). The scout
+  close-up (tools/enemies.html?view=close&kind=scout): 3.4% of pixels more than 8 apart, the plating a little crisper.
+  SwiftShader runs both sides of a branch only where pixels disagree, which here they don't, so the saving is likely of
+  the same order on a GPU; not measured on one.
