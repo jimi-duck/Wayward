@@ -41,7 +41,7 @@ const owns = (r: RunStats, id: string) => (r.build[id] ?? 0) > 0;
 
 export const UNLOCKS: UnlockDef[] = [
   {
-    id: 'u_swarm', kind: 'specialisation', name: 'Swarm launcher', grants: ['tp_swarm'],
+    id: 'u_swarm', kind: 'specialisation', name: 'Swarm', grants: ['tp_swarm'],
     text: 'A torpedo mod: three small torpedoes at once.',
     hint: 'Destroy 25 ships with torpedoes in one run.',
     earned: (r) => weaponKills(r, 'torpedo') >= 25,
@@ -49,7 +49,7 @@ export const UNLOCKS: UnlockDef[] = [
   {
     id: 'u_graviton', kind: 'specialisation', name: 'Magnet mines', grants: ['mn_gravity'],
     text: 'A torpedo mod: mines that pull ships in.',
-    hint: 'Destroy a capital ship with the Mine layer fitted.',
+    hint: 'Destroy a capital ship with Mines fitted.',
     earned: (r) => r.capitals > 0 && owns(r, 'mn_layer'),
   },
   {

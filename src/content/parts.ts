@@ -98,24 +98,24 @@ const MODS: ModRow[] = [
   // guns
   { id: 'ph_cone', sys: 'guns', slot: 'a', follow: [['ph_cone_wide', 1]], name: 'Spread shot', text: 'Every shot fans out into three.' },
   { id: 'ph_lance', sys: 'guns', slot: 'a', follow: [['ph_lance_cap', 2]], name: 'Heavy laser', text: 'Slow, heavy shots that punch through a line.' },
-  { id: 'ph_chain', sys: 'guns', slot: 'a', follow: [['ph_chain_link', 1]], name: 'Chain laser', text: 'A hit jumps on to the next ship nearby.' },
+  { id: 'ph_chain', sys: 'guns', slot: 'a', follow: [['ph_chain_link', 1]], name: 'Chain shot', text: 'A hit jumps on to the next ship nearby.' },
   { id: 'ph_array', sys: 'guns', slot: 'b', follow: [['ph_fire_control', 1]], name: 'Auto-aim', text: 'Your shots bend onto the nearest ship ahead.' },
   { id: 'ph_pierce', sys: 'guns', slot: 'b', also: [['ph_pierce', 1]], name: 'Piercing shots', text: 'Each shot goes through two more targets.' },
-  { id: 'ut_tactical', sys: 'guns', slot: 'b', also: [['ut_tactical', 2]], name: 'Tactical computer', text: 'Every weapon hits a fifth harder.' },
+  { id: 'ut_tactical', sys: 'guns', slot: 'b', also: [['ut_tactical', 2]], name: 'Damage boost', text: 'Every weapon hits a fifth harder.' },
   { id: 'gn_ditch', sys: 'guns', slot: 'b', own: { name: 'Last stand', branch: 'laser', cat: 'weapons', tags: ['laser', 'damage', 'rate'], text: 'On your last plate, hit harder and fire faster.', apply: (s) => { s.lastDitch = true; } } },
   // ordnance
-  { id: 'tp_heavy', sys: 'ordnance', slot: 'a', follow: [['tp_cluster', 1]], name: 'Heavy warheads', text: 'Each torpedo makes a much bigger blast.' },
-  { id: 'tp_swarm', sys: 'ordnance', slot: 'a', follow: [['tp_swarm_volley', 1]], name: 'Swarm launcher', text: 'Fire three small torpedoes at once.' },
+  { id: 'tp_heavy', sys: 'ordnance', slot: 'a', follow: [['tp_cluster', 1]], name: 'Big warheads', text: 'Each torpedo makes a much bigger blast.' },
+  { id: 'tp_swarm', sys: 'ordnance', slot: 'a', follow: [['tp_swarm_volley', 1]], name: 'Swarm', text: 'Fire three small torpedoes at once.' },
   { id: 'tp_precision', sys: 'ordnance', slot: 'a', follow: [['tp_painter', 1]], name: 'Smart torpedoes', text: 'They lock on in any direction, fly faster and hit harder.' },
   { id: 'tp_well', sys: 'ordnance', slot: 'b', name: 'Gravity well', text: 'Each blast drags ships and rock together.' },
-  { id: 'mn_layer', sys: 'ordnance', slot: 'b', also: [['mn_yield', 2], ['mn_racks', 1]], follow: [['mn_seekers', 1]], name: 'Mine layer', text: 'Drop mines behind you when under attack.' },
+  { id: 'mn_layer', sys: 'ordnance', slot: 'b', also: [['mn_yield', 2], ['mn_racks', 1]], follow: [['mn_seekers', 1]], name: 'Mines', text: 'Drop mines behind you when under attack.' },
   // the Arcade's Graviton unlock: a mine layer whose mines drag hulls in
   { id: 'mn_gravity', sys: 'ordnance', slot: 'b', also: [['mn_layer', 1], ['mn_yield', 2], ['mn_racks', 1]], name: 'Magnet mines', text: 'Mines behind you that pull ships in.' },
   { id: 'sy_arc_torps', sys: 'ordnance', slot: 'b', name: 'Shock torpedoes', text: 'Each blast zaps up to three ships nearby.' },
   // drive
   { id: 'mo_afterburner', sys: 'drive', slot: 'a', name: 'Afterburner', text: 'A much higher top speed.' },
-  { id: 'mo_evasion', sys: 'drive', slot: 'a', name: 'Evasive roll', text: 'Your roll keeps you safe for longer.' },
-  { id: 'mo_drift', sys: 'drive', slot: 'a', name: 'Drift drive', text: 'Off the throttle you keep your speed, turn faster and hit harder.' },
+  { id: 'mo_evasion', sys: 'drive', slot: 'a', name: 'Long roll', text: 'Your roll keeps you safe for longer.' },
+  { id: 'mo_drift', sys: 'drive', slot: 'a', name: 'Drift', text: 'Off the throttle you keep your speed, turn faster and hit harder.' },
   { id: 'pl_vent', sys: 'drive', slot: 'b', also: [['pl_heat', 1], ['pl_flow', 1]], follow: [['pl_ignite', 1]], name: 'Plasma trail', text: 'Your engines leave a burning trail.' },
   { id: 'pl_corona', sys: 'drive', slot: 'b', name: 'Plasma skin', text: 'While you thrust, anything you brush burns.' },
   { id: 'pl_wake', sys: 'drive', slot: 'b', name: 'Plasma ring', text: 'Each roll leaves a ring of fire, and rolls come back sooner.' },
@@ -128,9 +128,9 @@ const MODS: ModRow[] = [
   { id: 'sy_arc_shield', sys: 'defence', slot: 'b', name: 'Shock shield', text: 'When your shield breaks, it zaps every ship nearby.' },
   // hull
   { id: 'mo_deflector', sys: 'hull', slot: 'a', name: 'Deflectors', text: 'Rock near you drifts out of your way.' },
-  { id: 'cl_ram', sys: 'hull', slot: 'a', also: [['cl_ram', 1]], follow: [['cl_ram', 1]], name: 'Ram prow', text: 'Ramming hits hard, and a ram that kills costs no hull.' },
-  { id: 'cl_shock', sys: 'hull', slot: 'a', name: 'Shock prow', text: 'Every ram zaps the ships near your target.' },
-  { id: 'hl_blowout', sys: 'hull', slot: 'a', own: { name: 'Blowout panels', branch: 'close', cat: 'defence', tags: ['defence', 'armour', 'control'], text: 'Lose a plate and the ships nearby are thrown back and stunned.', apply: (s) => { s.blowout = true; } } },
+  { id: 'cl_ram', sys: 'hull', slot: 'a', also: [['cl_ram', 1]], follow: [['cl_ram', 1]], name: 'Ram', text: 'Ramming hits hard, and a ram that kills costs no hull.' },
+  { id: 'cl_shock', sys: 'hull', slot: 'a', name: 'Shock ram', text: 'Every ram zaps the ships near your target.' },
+  { id: 'hl_blowout', sys: 'hull', slot: 'a', own: { name: 'Blowout', branch: 'close', cat: 'defence', tags: ['defence', 'armour', 'control'], text: 'Lose a plate and the ships nearby are thrown back and stunned.', apply: (s) => { s.blowout = true; } } },
   // the Arcade's own: repair drones (the Story patches plates with supplies)
   { id: 'df_repair', sys: 'hull', slot: 'a', also: [['df_repair', 2]], name: 'Repair drones', text: 'Repairs start sooner, go faster and mend more.' },
   { id: 'mo_bow', sys: 'hull', slot: 'b', also: [['mo_deflector', 1]], name: 'Rock breaker', text: 'Rock you push aside at speed cracks open for Cyrite.' },
@@ -139,15 +139,15 @@ const MODS: ModRow[] = [
   { id: 'hl_salvage', sys: 'hull', slot: 'b', own: { name: 'Scavenger', branch: 'close', cat: 'defence', tags: ['defence', 'armour', 'repair'], text: 'Every sixth kill mends a plate.', apply: (s) => { s.killMend = KILL_MEND; } } },
   // rig
   { id: 'ut_prospector', sys: 'rig', slot: 'a', name: 'Prospector', text: 'Rock gives up Cyrite more often.' },
-  { id: 'ut_salvager', sys: 'rig', slot: 'a', name: 'Salvage drones', text: 'Repairs turn up more often, and boosters last longer.' },
+  { id: 'ut_salvager', sys: 'rig', slot: 'a', name: 'Repair finder', text: 'Repairs turn up more often, and boosters last longer.' },
   { id: 'ut_scanner', sys: 'rig', slot: 'a', name: 'Loot scanner', text: 'More boosters, and elites drop twice the Cyrite.' },
   { id: 'rg_scrambler', sys: 'rig', slot: 'a', own: { name: 'Scrambler', branch: 'utility', cat: 'ship', tags: ['utility', 'defence', 'control'], text: 'Nearby guns miss, and homing shots lose you.', apply: (s) => { s.jam = JAM.reach; } } },
   // the Arcade's own: quiet running
   { id: 'ut_quiet', sys: 'rig', slot: 'a', also: [['ut_quiet', 1]], name: 'Quiet running', text: 'Enemies spot you later, and calm spells last longer.' },
-  { id: 'rx_flux', sys: 'rig', slot: 'b', also: [['rx_flux', 2]], name: 'Slipstream', text: 'The faster you fly, the faster your lasers refill.' },
-  { id: 'rx_surge', sys: 'rig', slot: 'b', name: 'Surge core', text: 'Quick kills stack extra damage for a few seconds.' },
-  { id: 'rx_flush', sys: 'rig', slot: 'b', name: 'Coolant flush', text: 'Each roll refills half your lasers and loads a torpedo.' },
-  { id: 'rg_decoy', sys: 'rig', slot: 'b', own: { name: 'Decoy drone', branch: 'utility', cat: 'ship', tags: ['utility', 'evasion', 'control'], text: 'Each roll leaves a decoy that nearby guns shoot at.', apply: (s) => { s.rollDecoy = DECOY.life; } } },
+  { id: 'rx_flux', sys: 'rig', slot: 'b', also: [['rx_flux', 2]], name: 'Speed charge', text: 'The faster you fly, the faster your lasers refill.' },
+  { id: 'rx_surge', sys: 'rig', slot: 'b', name: 'Kill streak', text: 'Quick kills stack extra damage for a few seconds.' },
+  { id: 'rx_flush', sys: 'rig', slot: 'b', name: 'Roll reload', text: 'Each roll refills half your lasers and loads a torpedo.' },
+  { id: 'rg_decoy', sys: 'rig', slot: 'b', own: { name: 'Decoy', branch: 'utility', cat: 'ship', tags: ['utility', 'evasion', 'control'], text: 'Each roll leaves a decoy that nearby guns shoot at.', apply: (s) => { s.rollDecoy = DECOY.life; } } },
 ];
 
 /** The slot group a mod closes: one mod per slot. */

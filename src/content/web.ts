@@ -18,17 +18,17 @@ import { MODS_OF, markId, type PartSystem } from './parts';
 
 export type Tab = 'guns' | 'ordnance' | 'drive' | 'defence' | 'hull' | 'rig' | 'signals';
 
-/** A tab's name (the system it holds, in a word) and three plain words for what is in it. */
-export interface TabDef { name: string; sub: string; }
+/** A tab's name: the system it holds, in a word. */
+export interface TabDef { name: string; }
 
 export const TABS: Record<Tab, TabDef> = {
-  guns: { name: 'Lasers', sub: 'Damage · fire rate · range' },
-  ordnance: { name: 'Torpedoes', sub: 'Blasts · homing · mines' },
-  drive: { name: 'Engines', sub: 'Speed · turning · plasma' },
-  defence: { name: 'Shields', sub: 'Shield · flak · lightning' },
-  hull: { name: 'Hull', sub: 'Plates · rams · reactor' },
-  rig: { name: 'Utility', sub: 'Tractor · finds · tricks' },
-  signals: { name: 'Signals', sub: 'Stealth · sensors · contacts' },
+  guns: { name: 'Lasers' },
+  ordnance: { name: 'Torpedoes' },
+  drive: { name: 'Engines' },
+  defence: { name: 'Shields' },
+  hull: { name: 'Hull' },
+  rig: { name: 'Utility' },
+  signals: { name: 'Signals' },
 };
 export const TAB_ORDER = Object.keys(TABS) as Tab[];
 
