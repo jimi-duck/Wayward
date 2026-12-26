@@ -167,14 +167,15 @@ describe('race pad and steering help', () => {
     expect(half).toBeLessThan(0.5);
     expect(stickTurn(-0.56)).toBeCloseTo(-half, 9);
     const b = (on: number[], rt = 0, lt = 0) => Array.from({ length: 17 }, (_, i) => ({ pressed: on.includes(i), value: i === 7 ? rt : i === 6 ? lt : on.includes(i) ? 1 : 0 }));
-    expect(padRace([0.8, 0], b([0]))).toMatchObject({ drift: true, boost: false, item: false, brake: false });
-    expect(padRace([0, 0], b([5])).drift).toBe(true);
-    expect(padRace([0, 0], b([2])).boost).toBe(true);
-    expect(padRace([0, 0], b([3])).item).toBe(true);
-    expect(padRace([0, 0], b([4])).item).toBe(true);
+    // as the plan's controls table: RB drift, LB boost, X item, Y look behind, B or LT brake, A or RT accelerate
+    expect(padRace([0.8, 0], b([5]))).toMatchObject({ drift: true, boost: false, item: false, brake: false, behind: false });
+    expect(padRace([0, 0], b([4])).boost).toBe(true);
+    expect(padRace([0, 0], b([2])).item).toBe(true);
+    expect(padRace([0, 0], b([3])).behind).toBe(true);
     expect(padRace([0, 0], b([1])).brake).toBe(true);
     expect(padRace([0, 0], b([], 0, 0.8)).brake).toBe(true);
     expect(padRace([0, 0], b([], 0.9)).accel).toBeCloseTo(0.9);
+    expect(padRace([0, 0], b([0])).accel).toBe(1);
   });
 
   it('hands off with steering help, a ship gets round Kellern Ring off the rails', () => {

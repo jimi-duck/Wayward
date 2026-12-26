@@ -1,21 +1,23 @@
-// A pad in a race. The left stick steers, with a small dead zone and a curve so a light push trims the line; the d-pad
-// steers too (input/input.ts merges it). A or RB drifts, X boosts, Y or LB uses the item, B or LT brakes, RT
-// accelerates (on the lights, or always with "Hold to accelerate" on). Start pauses (input/input.ts). Standard mapping.
+// A pad in a race, as the plan's controls table has it. The left stick steers, with a small dead zone and a curve so a
+// light push trims the line; the d-pad steers too (input/input.ts merges it). RB drifts, LB boosts, X uses the item, Y
+// looks behind, B or LT brakes, A or RT accelerates (on the lights, or always with "Hold to accelerate" on). Start
+// pauses (input/input.ts). Standard mapping.
 
 export interface RacePad {
   /** The stick's steer, -1 to 1, after the dead zone and the curve. */
   stick: number;
-  /** RT, 0 to 1. */
+  /** A or RT, 0 to 1. */
   accel: number;
   brake: boolean;
   drift: boolean;
   boost: boolean;
   item: boolean;
+  behind: boolean;
 }
 
 export const PAD_DEAD = 0.12;
 export const PAD_CURVE = 1.5;
-const NONE: RacePad = { stick: 0, accel: 0, brake: false, drift: false, boost: false, item: false };
+const NONE: RacePad = { stick: 0, accel: 0, brake: false, drift: false, boost: false, item: false, behind: false };
 
 /** The stick's x as a steer: nothing inside the dead zone, then the curve from 0 to 1. */
 export function stickTurn(x: number): number {
@@ -32,11 +34,12 @@ export function padRace(axes: readonly number[], buttons: readonly Button[]): Ra
   const value = (i: number): number => buttons[i]?.value ?? (on(i) ? 1 : 0);
   return {
     stick: stickTurn(axes[0] ?? 0),
-    accel: value(7),
+    accel: Math.max(value(7), on(0) ? 1 : 0),
     brake: on(1) || value(6) > 0.3,
-    drift: on(0) || on(5),
-    boost: on(2),
-    item: on(3) || on(4),
+    drift: on(5),
+    boost: on(4),
+    item: on(2),
+    behind: on(3),
   };
 }
 

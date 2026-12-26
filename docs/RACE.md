@@ -91,7 +91,7 @@ A lane in empty space has to read as a circuit, and the place round it as somewh
 - **Flying**: the throttle is always open in a race; the stick steers, S or down brakes. Each ship has a top speed,
   pickup, turn, grip and weight (`RACE_SHIPS`); tops sit within an eighth of each other: the heavy ships are
   quickest on a straight, the light ones get going and turn. The picker shows the build (light, medium, heavy).
-- **Drift** (Shift, A or RB, the Drift button on phones): hold into a bend; the ship hops into the slide, the turn
+- **Drift** (Shift, RB, the Drift button on phones): hold into a bend; the ship hops into the slide, the turn
   tightens and a charge builds in three stages (teal, steel blue, white). Let go past one for a mini boost that grows
   with each. Let go too slow and the charge is lost.
 - **Rails**: the lane has walls. A touch costs speed by its angle and turns the nose back along the lane; a drift
@@ -123,14 +123,15 @@ holds them, and `tools/racefeel.html` (dev server) flies one ship on a real trac
 | Spin-out | 0.7 s, then a second untouchable |
 | Rails | a graze costs 10% of the speed along the lane, a hit at 30 degrees or more 25%; once per scrape |
 
-- **Pads** (standard mapping): the left stick steers (dead zone 0.12, a gentle curve), the d-pad too; A or RB drift,
-  X boost, Y or LB item, B or LT brake, RT on the lights, Start pauses. On the cards the d-pad or stick moves between
+- **Pads** (standard mapping, as the plan's controls table): the left stick steers (dead zone 0.12, a gentle curve),
+  the d-pad too; RB drift, LB boost, X item, B or LT brake, A or RT on the lights (and to go with Hold to accelerate),
+  Start pauses. Y is kept for looking behind. On the cards the d-pad or stick moves between
   buttons, A presses, B goes back, LB and RB change ship on the pick card. The controls card shows the pad's buttons
   once a pad is used.
 - **Pause card settings**, kept on the device: *Steering help* (`wayward.race.assist`, off at first): with the stick
   left alone the ship follows the lane and keeps off the rails, and a push into a rail it is on is softened. It
   changes only what you send, so it is fair online. Hands off, it laps Kellern Ring touching a rail twice at most.
-  *Hold to accelerate* (`wayward.race.hold`): the throttle opens only with W, RT or the stick pushed.
+  *Hold to accelerate* (`wayward.race.hold`): the throttle opens only with W, A, RT or the stick pushed.
 
 ## Items
 

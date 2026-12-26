@@ -87,10 +87,10 @@ export function raceControls(touch: boolean, pad = false, hold = false): CtlRow[
     return [
       [[t('Stick')], t('Steer')],
       [['B'], t('Brake')],
-      [['A'], t('Hold in a bend, let go to boost')],
-      [['X'], t('Boost · burns the tank')],
-      [['Y'], t('Use your item')],
-      [['RT'], hold ? t('Hold to go') : t('On the last light: a flying start')],
+      [['RB'], t('Hold in a bend, let go to boost')],
+      [['LB'], t('Boost · burns the tank')],
+      [['X'], t('Use your item')],
+      [['A'], hold ? t('Hold to go') : t('On the last light: a flying start')],
       [[t('Start')], t('Pause')],
     ];
   }

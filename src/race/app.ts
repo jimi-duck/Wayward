@@ -869,7 +869,7 @@ export function startRace(root: HTMLElement): void {
       thrust,
       drift: held.has('ShiftLeft') || held.has('ShiftRight') || touchDrift || pad.drift,
       boost: held.has('KeyE') || touchBoost || pad.boost,
-      // used on the press (the race counts the moment it goes down): Space, F, the item button, Y or LB
+      // used on the press (the race counts the moment it goes down): Space, F, the item button, X
       item: held.has('Space') || held.has('KeyF') || held.has('KeyJ') || touchItem || pad.item,
     };
     const mine = w.state.racers[me];
