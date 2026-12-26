@@ -193,7 +193,7 @@ export const HUBS: Record<string, HubDef> = {
       { id: 'hr_vell', look: 'severed', along: 0.2, off: -560, say: '“A passenger hull. The Annie Vell. Turned back at the gate the night it shut, and she never made it home. Twenty-five years out here.”', sayR: 320, tag: { name: 'Annie Vell', line: 'Turned back at the gate · Severance night' } },
       { id: 'hr_drift', look: 'convoy', along: 0.9, off: -640, say: '“Drift ships. They were between gates when the lanes shut, and no system would take them in. They’ve kept moving ever since.”', sayR: 480, tag: { name: 'The Drift', line: 'A fleet with nowhere to land' } },
     ],
-    residents: [{ variant: 'mote', n: 3, at: 'relay', dx: -520, dz: -160, act: 'pass', tag: 'A far shimmer', say: '“See that shimmer? Thren. They used to stay far out past the lanes. Not any more.”', sayR: 650, wall: 'clue_ghost' }],
+    residents: [{ variant: 'mote', n: 3, at: 'relay', dx: -520, dz: 300, act: 'pass', tag: 'A far shimmer', say: '“See that shimmer? Thren. They used to stay far out past the lanes. Not any more.”', sayR: 800, wall: 'clue_ghost' }],
   },
   // the Marches (owner, 4 December 2026: the next region as a hub): Kessel Hold's moot, with Wake, Tamsin Field, the Long Walk, Gannet
   // Reach and Sallow Port folded in; the Rift is the region's gate system, as the Narrows is the Reach's

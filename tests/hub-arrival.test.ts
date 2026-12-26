@@ -115,6 +115,29 @@ describe('a hub answers what she did where she did it', () => {
   });
 });
 
+describe('the first living Thren', () => {
+  // queued behind the Sentinel's own lines, ADA-1's word on the shimmer went stale unheard in every flight (26 December 2026)
+  it('ADA-1 names the far shimmer on the way from the fuel dock to Ilse, before the order is read', () => {
+    const w = halden();
+    const p = w.bk!.port!, m = meetAt(HUBS.halden!, w.bk!);
+    for (let i = 0; i < 12 / STEP; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
+    w.ship.x = p.x; w.ship.z = p.z; w.ship.vx = w.ship.vz = 0;
+    for (let i = 0; i < 3 / STEP && w.phase !== 'dock'; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
+    w.berthSeen(w.berthDue()!.id);
+    w.undock();
+    // straight there at a cruise, as the pilot flies it
+    const d = Math.hypot(m.x - p.x, m.z - p.z), n = Math.round(d / 27 / STEP);
+    for (let i = 0; i < n + 20 / STEP && !w.comms; i++) {
+      const f = Math.min(1, i / n);
+      w.ship.x = p.x + (m.x - p.x) * f; w.ship.z = p.z + (m.z - p.z) * f; w.ship.vx = w.ship.vz = 0; w.ship.invuln = 99;
+      w.step(STEP, NO);
+    }
+    expect(w.comms?.def.id).toBe('story_order');
+    expect(w.floor.log.some((l) => l.id === 'resident_halden_0')).toBe(true);
+    expect(w.flags.has('clue_ghost')).toBe(true);
+  });
+});
+
 describe('how far a hub system makes her fly', () => {
   // owner, 5 December 2026: "I don't think someone should ever need to fly over 20 km for an objective"
   it('keeps every place within 20 km of every other, and of the arrival', () => {
