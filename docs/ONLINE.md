@@ -28,3 +28,9 @@ loaded. Owner: use the loading state instead. `public/early.js` (in the head, be
 `?race` page `st-away`: the title stays hidden and the start-up screen shows "Joining the duel" or "Joining the race" with
 an indeterminate shimmer (no percentage, no tip) until the mode's app replaces `#app`. Play now and Invite a friend put the
 same screen up the moment they leave the title (`__stAway`), and coming back with the browser's Back takes it down.
+
+## Off the live menu for now (2026-12-26)
+
+Owner: hide Online on the live version for now. `#m-online` is hidden in `index.html`; `public/early.js` shows it on
+any other host (Cloudflare previews, local builds) and on the live site only with `?online` (the way back from a duel
+or race). The Duel and Race pages still open from a link.
