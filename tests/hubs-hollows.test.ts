@@ -50,13 +50,13 @@ describe('the Hollows as one hub system', () => {
     expect(syms).toEqual({ 'poi:h_cairn': 'signal', 'poi:h_vault': 'hostile', 'poi:h_cinder': 'hostile', 'poi:h_gaunt': 'signal' });
     // the foundry's berth: the work bay between Yard Nine and the Last Toll (upgrades rework, 24 December 2026)
     expect(navPlaces(w).find((p) => p.id === 'port')).toBeDefined();
-    expect(w.bk!.port?.name).toBe('Foundry Berth');
+    expect(w.bk!.port?.name).toBe('The Factory Dock');
   });
 
   it('keeps the Jump Gate dark until the pattern is seen, the voices are heard and the Sentinel is awake', () => {
     const { w } = hollows();
     w.step(STEP, NO);
-    expect(w.gateWhy).toBe('fly by the pattern first');
+    expect(w.gateWhy).toBe('check the strange signal first');
     run(w, 400, () => w.flags.has('pattern_seen'));
     expect(w.flags.has('pattern_seen')).toBe(true);
     run(w, 5, () => false, () => null);

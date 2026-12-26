@@ -91,11 +91,14 @@ with the radio switched off and holds it to the same beats in the same time.
   (`sim/floor.ts` weightOf), and `ui/radio.ts` draws it so:
   - `core`: ADA-1, in her ochre, with the core's lamps.
   - `story`: a person of the story leaves a message: their face (FACE_OF),
-    their name and, where it has one, the short version in their own words
-    (`content/script/gists.ts`, 12 words at most, `tests/gists.test.ts`),
-    marked "Message · full text in the log". Larger type than the rest.
+    their name, who they are in a few small words beside it ("Ossie Raine",
+    "runs the ferry": `ROLE_OF` in `content/faces.ts`, or whatever follows the
+    middle dot in the caller's name; owner, 26 December 2026) and, where it has
+    one, the short version in their own words (`content/script/gists.ts`, 12
+    words at most, `tests/gists.test.ts`). Larger type than the rest.
   - `minor`: a line said because something happened (a patrol, a mission's
-    scope): small and plain, no face.
+    scope): small and plain, no face. What the scope shows is ADA-1's to say
+    (`World.lookout`), in her ochre, once she is awake.
   - `chatter`: talk on the band: the call sign only, its words in the log.
 - **Berths** (`content/berths.ts`, `ui/berth.ts`): docking at a hub's port
   can open a berth scene, paused, with the people there face to face. It
@@ -150,9 +153,10 @@ with the radio switched off and holds it to the same beats in the same time.
 
 A Moment is drawn in one of three templates (`ui/comms.ts`), all Neon Glass:
 
-- **Document**: a written message. A mail head (To, From, Kept in), the
+- **Document**: a written message. One quiet line on who wrote it and who kept
+  it (no labels, so each part reads by itself: "A note from Ada Aster"), the
   writer's paragraphs and sign-off, one action. Ada's notes; ADA-1's two cards
-  (her wake and the Seam) use it with no mail head.
+  (her wake and the Seam) use it without that line.
 - **Channel**: a person speaking. Their face, name and channel, a title, then
   their words. Any card from someone with a portrait.
 - **Decision**: a situation. A title and its words, the read (strength,

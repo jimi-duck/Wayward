@@ -2,7 +2,7 @@ import { Box3, BoxGeometry, Color, Group, Mesh, MeshStandardMaterial, Raycaster,
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ── the rebels' mark ───────────────────────────────────────────────────────
-// docs/LORE.md: three short strokes inside a ring, the Covenant's three rules
+// docs/LORE.md: three short strokes inside a ring, the Promise's three rules
 // inside a gate. Scratched on hull plates, dock walls and the backs of permits;
 // owning it is a crime. Drawn by hand, so a little crooked, never a logo.
 // The Sentinel's own lit one is in render/sentinel.ts.

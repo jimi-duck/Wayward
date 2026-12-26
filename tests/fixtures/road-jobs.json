@@ -3,7 +3,7 @@
     {
       "id": "pirate_toll",
       "name": "Break the Pirate Toll",
-      "blurb": "A pirate toll beacon is blocking the gate. The Gutter says it had nothing to do with it.",
+      "blurb": "Pirates have put a toll on the only gate the miners can use. The gangs say it’s not them.",
       "group": "frontier",
       "kinds": [
         "transit",
@@ -41,7 +41,7 @@
           "n": 2,
           "act": "pass",
           "temper": "hostile",
-          "tag": "Gutter scout",
+          "tag": "Gang scout",
           "foe": true,
           "ring": 120,
           "when": "gutter_cold"
@@ -61,7 +61,7 @@
         "spoil": 0.7
       },
       "win": {
-        "text": "Toll beacon destroyed · the gate is clear",
+        "text": "No more toll · the gate’s clear",
         "chits": 110,
         "standing": {
           "frontier": 1,
@@ -72,15 +72,15 @@
         }
       },
       "lose": {
-        "text": "The toll remains · the crew know your ship",
+        "text": "The toll’s still there · and they know your ship",
         "heat": 0.05
       },
       "ignore": {
-        "text": "You take another route · the toll stays in place"
+        "text": "You go another way · the toll stays put"
       },
       "after": {
         "won": {
-          "text": "The toll is gone · supplies cost less here",
+          "text": "The toll’s gone · supplies cost less here",
           "market": {
             "supplies": 0.85,
             "days": 12
@@ -88,7 +88,7 @@
           "flag": "toll_broken"
         },
         "lost": {
-          "text": "The toll remains · prices rise here",
+          "text": "The toll’s still there · prices go up here",
           "market": {
             "supplies": 1.2,
             "days": 8
@@ -99,7 +99,7 @@
     {
       "id": "nothing_to_declare",
       "name": "Nothing to Declare",
-      "blurb": "A runner needs medicine carried through a Custody patrol to the hospice ring.",
+      "blurb": "The hospice needs medicine, and Custody won’t let it through.",
       "group": "frontier",
       "kinds": [
         "port",
@@ -133,17 +133,17 @@
         "kind": "sneak",
         "hold": 0,
         "limit": 200,
-        "line": "Reach the drop point without being detected"
+        "line": "Get to the drop point without being seen"
       },
       "win": {
-        "text": "Medicine delivered · no patrol saw you",
+        "text": "Medicine delivered · nobody saw you",
         "chits": 130,
         "standing": {
           "gutter": 2
         }
       },
       "lose": {
-        "text": "The patrol spots you and moves in",
+        "text": "The patrol’s seen you",
         "standing": {
           "gutter": -1
         },
@@ -152,15 +152,15 @@
         }
       },
       "ignore": {
-        "text": "You take another route around the patrol"
+        "text": "You go another way round the patrol"
       },
       "after": {
         "won": {
-          "text": "Medicine reached the hospice ring · the Gutter remembers",
+          "text": "The hospice got its medicine · the gangs remember that",
           "flag": "drop_made"
         },
         "lost": {
-          "text": "The patrol caught the drop · the gate is under tighter watch",
+          "text": "The patrol caught the drop · now they watch the gate closer",
           "pushNear": 0.5
         }
       }
@@ -168,7 +168,7 @@
     {
       "id": "follow_cyrite",
       "name": "Follow the Cyrite Vein",
-      "blurb": "A prospector found a vein, and Gutter scouts want it.",
+      "blurb": "A prospector’s found some Cyrite, and gang scouts want it.",
       "group": "frontier",
       "kinds": [
         "mining",
@@ -201,28 +201,28 @@
         "kind": "follow",
         "hold": 25,
         "limit": 90,
-        "line": "Guard the prospector to her vein"
+        "line": "Guard the prospector until she gets there"
       },
       "threat": {
         "variant": "scout",
         "n": 2,
         "after": 12,
-        "say": "“Gutter scouts on her tail. They want the vein.”"
+        "say": "“Gang scouts on her tail. They want what she’s found.”"
       },
       "win": {
-        "text": "The prospector reaches her vein · she shares the find",
+        "text": "She gets there · and shares what she finds",
         "chits": 90,
         "flag": "vein_found"
       },
       "lose": {
-        "text": "You lose sight of the prospector in the dust"
+        "text": "You lose her in the dust"
       },
       "ignore": {
-        "text": "The prospector continues without you"
+        "text": "The prospector goes on without you"
       },
       "after": {
         "won": {
-          "text": "A rich vein was found here · nearby rocks yield more Cyrite for a while",
+          "text": "There’s good Cyrite here · the rocks give more for a while",
           "market": {
             "cyrite": 0.9,
             "days": 8
@@ -241,36 +241,36 @@
       "tier": "important",
       "from": "Hester · Miners’ Gap",
       "title": "Break the Pirate Toll",
-      "text": "“Hester, Miners’ Gap. We’ve no Charter between us, so this route is all our crews have left. Now pirates sit on it with a toll beacon. Four ships, one captain. Pay or turn back, and we can’t afford either. Take out the captain and the rest may run.”",
+      "text": "“I’m Hester. I look after the mining crews out here. They won’t give us gate passes, so this little gate’s all we’ve got, and now pirates have stuck a toll on it. Four ships, one captain. Take the captain out, and the rest’ll probably leg it.”",
       "lines": [
         {
           "if": {
             "flag": "gutter_cold"
           },
-          "text": "Two Gutter scouts are with them. They may know who gave the pirates the location."
+          "text": "Two gang scouts are with them. Somebody told the pirates where to sit."
         }
       ],
-      "cargo": "A toll beacon · four hulls at the gate",
+      "cargo": "A toll beacon · four ships at the gate",
       "choices": [
         {
           "id": "break",
-          "label": "Attack the toll crew",
+          "label": "Take on the pirates",
           "tone": "fight",
-          "hint": "Four ships are guarding the beacon. Take out their captain and the others may scatter.",
+          "hint": "Four ships round the beacon. Take out the captain, and the rest may scatter.",
           "win": {
             "text": "Heading to the beacon"
           }
         },
         {
           "id": "jam",
-          "label": "Jam their communications",
+          "label": "Jam their radios",
           "tone": "bluff",
-          "hint": "You’ll need a jammer. Block their calls and slip past unseen.",
+          "hint": "Cut off their calls, and slip past unseen.",
           "needs": {
             "fitted": "md_jammer"
           },
           "win": {
-            "text": "Their beacon goes quiet · you slip past",
+            "text": "Their radios go quiet · you slip past",
             "standing": {
               "gutter": -1
             }
@@ -278,11 +278,11 @@
         },
         {
           "id": "no",
-          "label": "Take another route",
+          "label": "Go another way",
           "tone": "refuse",
-          "hint": "Leave the toll beacon for now.",
+          "hint": "Leave the toll where it is, for now.",
           "win": {
-            "text": "Dispatch logs it"
+            "text": "Hester sighs, and hangs up"
           }
         }
       ]
@@ -294,27 +294,27 @@
       "kind": "job",
       "caller": "gutter",
       "tier": "important",
-      "from": "A runner · no name",
+      "from": "A runner · no name given",
       "title": "Nothing to Declare",
-      "text": "“Custody is holding the hospice ring’s medicine at the patrol line, Wayward. People are dying while it sits there. Three ships sweeping. Slip between them, hold at the drop, then get out.”",
-      "cargo": "A patrol · three hulls, a crate of medicine",
+      "text": "“There’s a crate of medicine for the hospice, and Custody won’t let it through. People are dying while it sits there, Wayward. Three ships on patrol. Sneak it past them, drop it off, and get out.”",
+      "cargo": "A patrol · three ships, one crate of medicine",
       "choices": [
         {
           "id": "drop",
-          "label": "Carry the medicine through",
+          "label": "Sneak the medicine through",
           "tone": "help",
-          "hint": "Avoid detection. A spoofer, ghost echo or baffles can slow the patrol’s exposure meter.",
+          "hint": "Don’t get spotted. Baffles, a Fake ID or a Ghost echo all help.",
           "win": {
             "text": "Heading to the drop point"
           }
         },
         {
           "id": "sell",
-          "label": "Sell the drop to Custody",
+          "label": "Tell Custody about it",
           "tone": "trade",
-          "hint": "Custody pays 35 Cyrite. The hospice goes without, and the Gutter will know.",
+          "hint": "Custody pays 35 Cyrite. The hospice goes without, and the gangs will know.",
           "win": {
-            "text": "35 Cyrite received · the runner will remember",
+            "text": "35 Cyrite · the runner won’t forget it",
             "chits": 175,
             "standing": {
               "gutter": -2
@@ -324,11 +324,11 @@
         },
         {
           "id": "no",
-          "label": "Decline the job",
+          "label": "Turn it down",
           "tone": "refuse",
-          "hint": "Keep your hold clear of the package.",
+          "hint": "Keep out of it.",
           "win": {
-            "text": "The runner ends the call and moves on"
+            "text": "The runner hangs up"
           }
         }
       ]
@@ -342,25 +342,25 @@
       "tier": "routine",
       "from": "A prospector",
       "title": "Follow the Cyrite Vein",
-      "text": "“I found a Cyrite vein, the first in years out here, and the Gutter found me. Stay on my wing until I’m there and I’ll share it.”",
-      "cargo": "A prospector · slow, sure of herself",
+      "text": "“I’ve found some Cyrite. First in years out here! And now a gang’s found me. Stay on my wing until I get there, and I’ll go halves with you.”",
+      "cargo": "A prospector · slow, and sure of herself",
       "choices": [
         {
           "id": "follow",
           "label": "Guard the prospector",
           "tone": "help",
-          "hint": "Stay on her wing to the vein. Keep the Gutter scouts off her.",
+          "hint": "Stay on her wing. Keep the gang scouts off her.",
           "win": {
             "text": "She leads the way"
           }
         },
         {
           "id": "rob",
-          "label": "Take her find",
+          "label": "Take it off her",
           "tone": "fight",
-          "hint": "By force: 24 Cyrite. She fights back, and the miners will hear.",
+          "hint": "By force: 24 Cyrite. She fights back, and the miners will hear about it.",
           "win": {
-            "text": "Her find is yours · 24 Cyrite · the miners will hear",
+            "text": "24 Cyrite · and the miners will hear about it",
             "chits": 120,
             "flag": "prospector_robbed",
             "standing": {
@@ -371,11 +371,11 @@
         },
         {
           "id": "no",
-          "label": "Decline and continue alone",
+          "label": "Turn it down",
           "tone": "refuse",
-          "hint": "Search for a vein yourself.",
+          "hint": "Find your own Cyrite.",
           "win": {
-            "text": "The prospector ends the call"
+            "text": "The prospector hangs up"
           }
         }
       ]

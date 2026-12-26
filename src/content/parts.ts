@@ -182,8 +182,17 @@ const modRows: UpgradeDef[] = MODS.map((m) => {
   };
 });
 
-/** Salvaged tech: fitted when its faction's capital ship is destroyed, never dealt. */
-const techRows: UpgradeDef[] = ['tech_gutter', 'tech_custody', 'tech_office', 'tech_voice', 'tech_thren'].map((id) => ({ ...L(id) }));
+/** Salvaged tech, in the player's words: whose ship it came off, and what it does (copy review, 26 December 2026). */
+const TECH: Record<string, { name: string; text: string; note?: string }> = {
+  tech_gutter: { name: 'Gang scatterguns', text: 'Every fourth laser shot hits three times as hard.' },
+  tech_custody: { name: 'Custody lenses', text: 'Your lasers reach further and go through one more target. Torpedo blasts are wider.' },
+  tech_office: { name: 'Secret police cloak', text: 'Roll, and enemies lose sight of you for a moment.', note: 'The big ships aren’t fooled.' },
+  tech_voice: { name: 'Voice shield', text: 'Your shield comes back sooner and faster.' },
+  tech_thren: { name: 'Thren snares', text: 'Anything your torpedoes and mines catch slows right down.' },
+};
+
+/** Fitted when its faction's capital ship is destroyed, never dealt. */
+const techRows: UpgradeDef[] = Object.entries(TECH).map(([id, words]) => ({ ...L(id), ...words }));
 
 /** Everything that can sit on the ship: the Marks, the mods, salvaged tech. */
 /** The torpedo bay every ship leaves with (content/web.ts STOCK); the opening fits it at the work bay. */
@@ -282,16 +291,16 @@ export function fromLegacy(old: Record<string, number>): Record<string, number> 
 // the player links what just happened to what they fitted (sim/world.ts `firstUse`).
 export const FIRST_USE: Record<string, string> = {
   gn_ditch: 'Last plate · guns running hot',
-  hl_blowout: 'Panel blown · hulls thrown back',
+  hl_blowout: 'Panel blown · ships thrown back',
   hl_salvage: 'Plate mended from the wreck',
   rg_scrambler: 'Their fire is going wide',
   rg_decoy: 'Decoy out · their guns chase it',
-  ph_chain: 'Your lance jumped to the next hull',
-  tp_well: 'Hulls dragged into the well',
+  ph_chain: 'Your lance jumped to the next ship',
+  tp_well: 'Ships dragged into the well',
   df_flak: 'Incoming bolt shot down',
   df_reactive: 'Fire cleared round the hull',
   sy_arc_shield: 'Shield break arced into them',
-  cl_shock: 'The ram arced into the hulls near',
+  cl_shock: 'The ram shocked every ship close by',
   rx_flush: 'Roll vented · torpedo racked',
   rx_surge: 'Kills are stacking your damage',
 };

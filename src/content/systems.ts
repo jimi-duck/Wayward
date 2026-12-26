@@ -71,7 +71,7 @@ export const SYSTEMS: Record<SystemKind, SystemTemplate> = {
     cyrite: [0.1, 0.35], supplies: [0, 0], port: 0, lane: [1500, 1900], rich: 0.06, density: 0.65, gutter: 0.25, heat: 0.04, heatRate: 0.75, calls: 1.5, pace: { first: 60, calm: 14 },
   },
   contested: {
-    kind: 'contested', blurb: 'Gutter crews and Custody patrols, both looking for a prize.', holders: ['gutter'],
+    kind: 'contested', blurb: 'Raiders and Custody patrols, both looking for a prize.', holders: ['gutter'],
     cyrite: [0.35, 0.75], supplies: [0.2, 0.5], port: 0.75, lane: [2300, 2800], rich: 0.1, density: 1.05, gutter: 0.55, heat: 0.18, heatRate: 1.15, calls: 0.8, pace: { first: 38, calm: 8 },
   },
   gate: {
@@ -79,7 +79,7 @@ export const SYSTEMS: Record<SystemKind, SystemTemplate> = {
     cyrite: [0.25, 0.45], supplies: [0, 0.2], port: 1, lane: [2200, 2500], rich: 0.08, density: 0.9, gutter: 0.35, heat: 0.12, heatRate: 1.05, calls: 0.9, pace: { first: 45, calm: 10 },
   },
   edge: {
-    kind: 'edge', blurb: 'The last lane the old charts know. Beyond it, the Scatter.', holders: ['none'],
+    kind: 'edge', blurb: 'The last lane on the old maps. Past it, nobody knows.', holders: ['none'],
     cyrite: [0.2, 0.4], supplies: [0, 0], port: 0, lane: [2400, 2400], rich: 0.08, density: 0.9, gutter: 0.3, heat: 0.1, heatRate: 1, calls: 1, pace: { first: 45, calm: 10 },
   },
 };
@@ -96,9 +96,9 @@ export const EDGE_NAME = 'The Threshold';
 export const PORT_NAMES: Record<Holder, string[]> = {
   kellern: ['Kellern Fuel Dock', 'Kellern Claim Office'],
   frontier: ['Frontier Supply', 'Frontier Supply Depot'],
-  guild: ['Dust Traders Exchange', 'Guild Hall'],
-  gutter: ['The Bent Nail', 'Salvage Barge'],
-  holdfast: ['Holdfast Stores', 'The Claim Hall'],
+  guild: ['The Dust Exchange', 'The Dust Hall'],
+  gutter: ['The Bent Nail', 'Scrap Barge'],
+  holdfast: ['Miners’ Stores', 'The Claim Hall'],
   voice: [],
   thren: [],
   none: ['Free Dock', 'Claim Shack'],
@@ -117,6 +117,6 @@ export const HOLDER_PRICES: Record<Holder, Partial<Record<keyof Prices, number>>
 };
 
 export const HOLDER_NAMES: Record<Holder, string> = {
-  kellern: 'Kellern Mining', frontier: 'Frontier Supply', guild: 'the Dust Traders', gutter: 'the Gutter', holdfast: 'a Holdfast',
+  kellern: 'Kellern Mining', frontier: 'Frontier Supply', guild: 'the Dust Traders', gutter: 'the gangs', holdfast: 'a mining town',
   voice: 'the Voice', thren: 'the Thren', none: 'nobody',
 };

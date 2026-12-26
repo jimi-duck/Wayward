@@ -283,7 +283,7 @@ export const TRACKS: readonly TrackDef[] = [
   {
     id: 'belt',
     name: 'Drift Belt',
-    where: 'Through the Gutter’s rock',
+    where: 'Through the gangs’ rock',
     line: 'Narrow and twisting, rock close on both sides: drift or lose time',
     seed: 0x6b3d,
     // esses up the east side, a long right into a tight left, a switchback, then three quick bends and two esses home

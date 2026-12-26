@@ -32,7 +32,7 @@ export function askLine(a: AskFrom): string {
   if (a.goal) parts.push(sentence(a.goal));
   if (a.clock) parts.push(t('Your wanted level is rising. Next: {c}.', { c: t(a.clock) }));
   else if (a.question) parts.push(t('We need to find out: {q}', { q: low(t(a.question)) }));
-  else if (a.open) parts.push(t('We still need: {q}', { q: low(t(a.open.ask)) }));
+  else if (a.open) parts.push(t('We still don’t know: {q}', { q: low(t(a.open.ask)) }));
   else if (a.latest && a.latest.lead !== 'None yet.') parts.push(sentence(t(a.latest.lead)));
   if (!parts.length) parts.push(t('Nothing new, Juno. Keep flying. I’m listening.'));
   return `“${parts.join(' ')}”`;

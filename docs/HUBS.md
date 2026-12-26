@@ -73,7 +73,7 @@ The same shape one region on (owner, 4 December 2026: carry on with the regions)
 straight to **Kessel Hold**, 4,200 units to the gate. Wake, Tamsin Field, the Long Walk, Gannet Reach and Sallow Port are folded
 in: the Claim Hall is the system's dock and plays Sallow Port's script; Tamsin Field (Gutter raiders, the offer on her debt) and
 Gannet Reach (Kellern boarding the Holdfast rigs) are hostile places; the Long Walk (Ma Saffi's fleet) is a signal. Wake has no
-place, as Northfold has none. The question on top is "Who will stand with you?". **The Jump Gate is dark** until the moot has
+place, as Northfold has none. The question on top is "Who will stand by you?". **The Jump Gate is dark** until the moot has
 heard her (`moot_heard`, whatever she answers) and Kessel's relay is awake (`relay_m_kessel`, its `given` twist: the Holdfast crews
 wake it if the moot stood with her). Then the Rift, the region's gate system, as before.
 
@@ -86,7 +86,7 @@ One region further (owner, 5 December 2026). Through the Rift, a hub journey goe
 the gate, where Ada's cutter lies. Breakwater, the Scrap Exchange, the Graveyard, Kiln and Tarik's Lamps are folded in: the Scrap
 Exchange is the system's dock (Kessler's Wreck has no port of its own, so the hub takes the Exchange's prices and plays its script
 there); the Graveyard (a wreck that kept its log) and Tarik's Lamps (Dunne's slow hauler) are signals; Kiln (Gutter ships and
-pickets, someone selling routes) is hostile. Breakwater has no place. The question on top is "Who helped close the gates?".
+pickets, someone selling routes) is hostile. Breakwater has no place. The question on top is "Who helped shut the gates?".
 **The Jump Gate is dark** until Dov Kessler has cut Ada's recorder free with her (`frag_blackbox`, at the Aster's wreck on the
 line) and the relay by the gate is awake (`relay_b_kessler`). Then the Scrapgate, the region's gate system, as before. The chase
 is gentler than the Marches' (heat rate 0.15, rock 55%, one bulwark).
@@ -96,7 +96,7 @@ is gentler than the Marches' (heat rate 0.15, rock 55%, one bulwark).
 The second half to the owner's six-region map (19 December 2026): the Deep joins the Belt's region (the Drift Belt) as its second
 system, so it shares the region's opener, relay card and dark gate pictures. Through the Scrapgate, a hub journey goes straight to
 **Lantern Mile**, 1,800 units to the gate, where the warm thing in the rock jams the claim's Sentinel. Longwater, the Quiet Ferry,
-Ninth Fold, Hushlight, Stillwater and Kindmere are folded in: Kindmere's Holdfast Stores are the system's dock; Hushlight (a quiet
+Ninth Fold, Hushlight, Stillwater and Kindmere are folded in: Kindmere Stores are the system's dock; Hushlight (a quiet
 Sentinel) is a signal and Stillwater (Hester's own rig) is hostile; Longwater, the Quiet Ferry and Ninth Fold have no place (Ninth
 Fold's stolen payroll and Longwater's stray signal come by radio; the Quiet Ferry's race for a wreck went to Hollowforge on 26 December
 2026, because five jobs with room between them were too many here). The question on top is "What shape do the closed gates make?". **The Jump Gate is dark** until
@@ -111,7 +111,7 @@ The owner's six-region map makes the Breaker Yards and the Free Ports one region
 goes to **Yard Nine**, where Ben Anand has the first work order and the rest spill down the yard's chute. Every other stop of the
 Yards and of the Free Ports is folded in: Kellern's claim office is the dock; **Mirren's Pier** (Old Mirren's box: the Forty),
 **Ninehaven** (the singing Sentinel, and the Voice) and Torchwall (yard security, the strike) are places. The question on top is
-"Who built the gate breakers, and who gave the order?". **The Jump Gate is dark** until the first work order is aboard
+"Who built the machines that shut the gates, and who ordered them?". **The Jump Gate is dark** until the first work order is aboard
 (`frag_workorder`), Mirren's list is read (`frag_witnesses`) and Yard Nine's own Sentinel is awake (`relay_y_nine`). Then the
 Breaker and the Tollgate, the region's two gates, one after the other: the Free Ports have no stop left between them
 (`sim/journey.ts` foldedRegions lays that lane). The pier need names its place (`at: 'area'`, `area: 'f_mirren'`), so the board's
@@ -123,7 +123,7 @@ is even if that stop is now folded in).
 ## The Hollows as one hub (`?hubs=hollows`)
 
 Through the Tollgate a hub journey goes to **Hollowforge**, a Voice foundry still running, with the rest of the Hollows folded in.
-Nothing human lives here, but the foundry's berth still works: the **Foundry Berth** fits parts and sells stores, unmanned, so the long run from Yard Nine to the Last Toll has a work bay (upgrades rework, 24 December 2026). Palecairn (two voices: Echo and Sable), Coldvault (Kellern's recovery tug),
+Nothing human lives here, but the foundry's berth still works: the **Factory Dock** fits parts and sells stores, unmanned, so the long run from Yard Nine to the Last Toll has a work bay (upgrades rework, 24 December 2026). Palecairn (two voices: Echo and Sable), Coldvault (Kellern's recovery tug),
 Ghostcinder (the swarm gate, a place to see: `sight: true` deals it no job, and the Thren drift through it as residents) and Gaunt
 Watch (Noor Haddad's cutter) are places. The question on top is "What are the Thren and the Voice?". **The Jump Gate is dark**
 until she has flown by the pattern (`pattern_seen`), heard the two voices at Palecairn (`voices_heard`, whatever she answers) and
@@ -137,7 +137,7 @@ own chase grows with time. The echo is the Varo convoy leaving the foundry with 
 
 Through the Seam a hub journey goes to **the Last Toll**, Oren Lisle's window, with Lastlight and his three lights folded in. Thin
 Gap, Dimrim and Lone Step are places along the way, one question at each; Dusk Mark (the Patience's pickets, Ashgrove) is the
-fourth. The question on top is "What will you do with the file?". **The Jump Gate is dark** until she has answered Oren at each
+fourth. The question on top is "What will you do with what you know?". **The Jump Gate is dark** until she has answered Oren at each
 light (`light_1` to `light_3`, the walls of his three card rows; each waits for the one before, so the questions keep their order
 whichever light she reaches first) and woken the Toll's chorus Sentinel (`relay_l_toll`, Lastlight's twist). Then **Wane Rest**,
 still a stop of its own, and the Threshold. The echo is the night's last crossing: Ada's tender running out past the lights.
@@ -169,7 +169,7 @@ Two of the plan's stop kinds, built as optional set pieces (`content/feats.ts`, 
 `render/feats.ts`). Neither holds the gate; everything they know is in flags, so no save version.
 
 - **Triangulate** (the Deep): three old Warden listening posts on the Navigation screen. Flying past one takes its bearing and
-  draws a faint teal line; where three cross, a sealed Warden cache shows. It gives Cyrite and a repair cell.
+  draws a faint teal line; where three cross, a sealed Warden stash shows. It gives Cyrite and a repair cell.
 - **Thread the ring** (the Reach): a debris ring round the dead gate, two bands turning opposite ways, each with three gaps. A
   chunk hits like rock (`World.strike`, damage word "Gate debris"). The breaker's plate at the core gives Cyrite and a repair
   cell, and ADA-1 reads the yard mark on it (the Yards' question).

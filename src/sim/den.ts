@@ -111,7 +111,7 @@ export class Den {
     this.waves++;
     this.shown = true;
     const first = this.waves === 1;
-    if (first) this.say(w, t('“Unregistered dock. Raiders launching.”'));
+    if (first) this.say(w, t('“Somebody’s at the door, lads. Get out there.”'));
     for (let i = 0; i < (first ? DEN_WAVE_FIRST : DEN_WAVE); i++) this.launch(w, 'scout', i);
   }
 
@@ -144,7 +144,7 @@ export class Den {
     const al = w.spawnHostile('scout', { x: s.x + dcos(a) * DEN_FLANK_R, y: 0, z: s.z + dsin(a) * DEN_FLANK_R });
     al.extra = true;
     this.sent.add(al.id);
-    this.say(w, t('“Wing round your flank!”'));
+    this.say(w, t('“Get round the side of her!”'));
   }
 
   /** Crushed once: it cuts its lights and slips away to a second den. */

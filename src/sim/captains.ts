@@ -163,8 +163,8 @@ export function form(def: CaptainDef, m: CaptainMemory): Form {
   const moods: string[] = [];
   if (grudge) moods.push(t('a grudge: no deals, no warning'));
   if (bold) moods.push(t('bold: they beat you once'));
-  if (m.escaped) moods.push(t('wary: a bigger wing'));
-  if (m.evaded) moods.push(t('wise to running'));
+  if (m.escaped) moods.push(t('wary: brings more ships'));
+  if (m.evaded) moods.push(t('knows you’ll run'));
   if (m.bargained && !grudge) moods.push(t('expects paying'));
   if (m.left && !grudge && !bold) moods.push(t('won’t turn away twice'));
   return {
@@ -195,7 +195,7 @@ export function captainCard(def: CaptainDef, m: CaptainMemory, you: number, them
   const text = [opening, f.approach === 'ambush' && back ? back : null, f.fee !== null ? def.lines.bargain : null].filter((l): l is string => !!l).map((l) => t(l)).join(' ');
   const choices: ChoiceDef[] = [
     {
-      id: 'fight', label: 'Fight', tone: 'fight', hint: t('The {ship} and its wing. Break it for a wreck to pick over.', { ship: f.ship }),
+      id: 'fight', label: 'Fight', tone: 'fight', hint: t('The {ship} and its escorts. Beat it, and there’s a wreck to pick over.', { ship: f.ship }),
       win: { text: t('Weapons hot on the {ship}', { ship: f.ship }), captain: 'fight' },
     },
     {
@@ -210,8 +210,8 @@ export function captainCard(def: CaptainDef, m: CaptainMemory, you: number, them
   // A captain who deals is talked round with Cyrite; one with little nerve is talked round by your guns; the rest hardly listen.
   if (f.fee !== null) {
     choices.push({
-      id: 'talk', label: 'Talk your way past', tone: 'pay', hint: m.bargained ? t('{name} will deal. The price went up.', { name: def.name }) : t('{name} will deal: Cyrite, and the {ship} stands off.', { name: def.name, ship: f.ship }),
-      cost: { chits: 'fee' }, win: { text: t('{name} takes the Cyrite and stands off', { name: def.name }), captain: 'pay' },
+      id: 'talk', label: 'Talk your way past', tone: 'pay', hint: m.bargained ? t('{name} will deal. The price went up.', { name: def.name }) : t('{name} will deal: pay up, and the {ship} leaves you alone.', { name: def.name, ship: f.ship }),
+      cost: { chits: 'fee' }, win: { text: t('{name} takes the Cyrite and leaves you alone', { name: def.name }), captain: 'pay' },
     });
   } else {
     // the stronger you are against the ship, the likelier the captain turns away

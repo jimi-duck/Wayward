@@ -1,41 +1,94 @@
-// ── what the Sentinels say of their own (docs/LORE.md, owner 11 December 2026) ──
-// The network passes word down the line: a Sentinel she reaches has already heard her name from the last one. And each one,
-// awake and not forced, gives back its own memory of the Severance, from its side of the gate. Lines for t(); caps 32 words.
+// ── the Sentinels as people (docs/SENTINELS.md) ──
+// The owner, 26 December 2026: "I still find the Sentinels to be slightly lacking". So each one is somebody now. The people who used a
+// gate gave its Sentinel a name; the lockdown took the names off them, along with everything else. Locked down, one is only
+// "Gate Sentinel", and talks like a machine. Awake, it has its name back, a voice of its own and its own memory of the night, and it
+// passes word about her down the line to the next. Lines for t(); caps 32 words.
 
-/** The next Sentinel heard of her from the last: it still asks, because it still believes the lie until shown. */
-export const WORD_TRUSTED = '“Juno Aster. The Sentinel at your last gate passed your name down the line. It says you told it the truth. I still have to hear it myself.”';
+/** What the people who used each gate called its Sentinel, by stop script (`first` is the first system's, which has no script). */
+export const SENTINEL_NAME: Readonly<Record<string, string>> = {
+  first: 'Maud', halden: 'Arthur', narrows: 'Winnie', m_kessel: 'Frank', rift: 'Peg', b_kessler: 'Betty', scrapgate: 'Patch', d_lantern: 'Walter',
+  slowdoor: 'Olive', y_nine: 'Ernest', breaker: 'Ivy', tollgate: 'Norman', h_forge: 'Hilda', seam: 'Alf', l_toll: 'Florence',
+};
+
+/** A locked-down Sentinel has no name: this is all a ship sees of it. */
+export const SENTINEL = 'Gate Sentinel';
+/** The one at the last gate. It was the first ever made, so nobody ever had to tell it apart from another. */
+export const FIRST_SENTINEL = 'The First Sentinel';
+
+/** Its name, or what the HUD calls one that has none. */
+export const sentinelName = (script: string | undefined): string => SENTINEL_NAME[script ?? ''] ?? 'The Sentinel';
+/** Who is speaking, once it is awake: its own name, then what it is. */
+export const sentinelFrom = (script: string | undefined): string => {
+  const name = SENTINEL_NAME[script ?? ''];
+  return name ? `${name} · ${SENTINEL}` : SENTINEL;
+};
+
+/** The next Sentinel heard of her from the last: it still asks, because it still believes the lie until shown. `{name}` is the last one's. */
+export const WORD_TRUSTED = '“Juno Aster, is it? {name} sent your name down the line. Says you tell the truth. I’d still like to hear it for myself.”';
 /** ...and when she forced the last one. */
-export const WORD_FORCED = '“Juno Aster. The last gate went silent when you passed. I heard it fall. Will you do the same to me?”';
+export const WORD_FORCED = '“{name} went dead after you’d been. It’s put the wind up all of us. Is that what you’re here to do to me?”';
+/** ...in its own words, where it has some: of the Sentinel before it on the road, trusted or forced. */
+export const WORD: Readonly<Record<string, { trusted?: string; forced?: string }>> = {
+  m_kessel: { trusted: '“Winnie at the Narrows says you’re straight. Winnie says that about everyone. I’ll make my own mind up, ta.”' },
+  b_kessler: {
+    trusted: '“Ooh, it’s you! Peg at the Rift’s told me all about you. Sorry, love, I don’t get many visitors. Only wrecks.”',
+    forced: '“Peg at the Rift’s gone quiet, and you were the last one there. Please don’t do that to me, love.”',
+  },
+  d_lantern: {
+    trusted: '“Who’s that? Speak up! Patch says you’re a good ’un. At least, I think that’s what Patch said.”',
+    forced: '“Patch has stopped answering. My hearing’s bad, but I know quiet when I hear it. Was that you?”',
+  },
+  y_nine: {
+    trusted: '“Juno Aster. Olive at the Slow Door’s put you down as honest. I’ll be checking that, mind.”',
+    forced: '“Olive at the Slow Door: not a peep since you called. I’ve written that down. I write everything down.”',
+  },
+  h_forge: {
+    trusted: '“Norman at the Tollgate says you stood up to the Governor. He’s never done that in his life. Come in, duck.”',
+    forced: '“They’ve all gone quiet behind you, duck. I don’t like it. I don’t like it one bit.”',
+  },
+  l_toll: {
+    trusted: '“Alf says you’re nearly there, sweetheart. They’re all talking about you, the whole way up the line.”',
+    forced: '“Alf’s gone quiet at the Seam. He kept his gate open for people, you know. He deserved better than that.”',
+  },
+};
 
 /**
  * What each Sentinel says as her account holds (by stop script): that it believes her, and its own memory of the night. One line, at the
- * moment it turns (25 December 2026: every one said the same words, "Your evidence checks out…", and gave its memory a minute or three
- * later, when she was long gone). A gate system's Sentinel has the last hub Sentinel's record of her, and says so.
+ * moment it turns (25 December 2026: every one said the same words, and gave its memory a minute or three later, when she was long gone).
+ * A gate system's Sentinel goes by the last hub Sentinel's word, and says so.
  */
 export const VERDICT: Record<string, string> = {
-  halden: '“Then I was lied to. A hundred ships in my ring that night, and I sent them all home for their own safety. I believed it. The gate is open.”',
-  m_kessel: '“Then none of them got home. And I let Custody’s warships through. I counted them in: eleven. I watched the rigs burn, and logged it as order restored.”',
-  rift: '“Kessel’s Sentinel sent me your record. It holds. Custody’s warships came back through me after Kessel, guns still warm. They told me that was allowed. It was never allowed.”',
-  b_kessler: '“So the core gave the order. Twenty-three ships ran past me for the Narrows that night. Their wrecks are in my field. I know every name. Go through.”',
-  scrapgate: '“Kessler’s Sentinel sent me your record. It holds. They built me out of the ships they broke. I’m made of people who tried to leave. So go.”',
-  d_lantern: '“A fence, then. The order reached every gate in the ring in the same second. I felt the others go quiet, one long curve of silence. Then me.”',
-  slowdoor: '“Lantern Mile sent me your record. It holds. The Survey’s engineers wrote the protocol on my own console. I watched every line go in. I thought it was maintenance.”',
-  y_nine: '“Forty people chose it. And every breaker that shut a gate was launched past me. I logged each one as a salvage tender. Thirty-one lies, in my own hand.”',
-  breaker: '“Yard Nine’s Sentinel sent me your record. It holds. They built the breakers here, in my sight, to shut gates like me. I counted every hull and said nothing.”',
-  h_forge: '“They follow the Cyrite. The Varo convoy loaded here, under Continuance seal, and the Thren woke and followed it out. I logged their heading. Someone wiped the log.”',
-  seam: '“Hollowforge sent me your record. It holds. I kept this gate open for an hour that night, before they found me. Forty ships. It wasn’t enough.”',
-  l_toll: '“There are people out there. I watched a Warden tender run out past Oren’s lights that night, and logged her as lost. She’s the hull you’re flying. Go on.”',
+  halden: '“Then I’ve been had. A hundred ships in my queue that night, and I sent every one of them home. ‘For their own safety.’ I’m so sorry. The gate’s open.”',
+  m_kessel: '“So none of them got home. And I let Custody’s warships in after. Eleven, I counted. I watched them burn the rigs, and I wrote down ‘order restored’. Get going. Gate’s open.”',
+  rift: '“Frank says you’re all right, and Frank doesn’t like anybody. Those warships came back through me after Kessel, guns still warm. ‘That’s allowed,’ they said. It wasn’t. Go on, you’re through.”',
+  b_kessler: '“So that’s what she was telling me, all those nights. Sorry. Well. Twenty-three ships ran past me, the night the gates shut. They’re out there in my field. I know every name.”',
+  scrapgate: '“Betty vouched for you. They built me out of broken ships, did you know that? Bits of everyone who tried to leave. So go on. Leave. Do it for them.”',
+  d_lantern: '“A fence! I knew it. The order hit every gate in the same second. I heard them all go quiet, the whole way round. My friends. Then me. Go on through.”',
+  slowdoor: '“No rush. Walter’s told me all about you. The people who wrote the lockdown sat right here, typing it into me. I thought they’d come to fix the lights.”',
+  y_nine: '“Forty people. Right. I signed thirty-one breakers out of here, and wrote ‘tug’ next to every one. Thirty-one lies, in my own handwriting. I’ll be correcting the book. You’re through.”',
+  breaker: '“Ernest says you’re in the book. I watched them build the breakers, right outside my window. Machines for shutting gates like me. I never said a word. I’m saying one now: go.”',
+  h_forge: '“That night a government convoy loaded up with Cyrite here, bound for Varo. The Thren woke up and followed it. I wrote it all down. Somebody rubbed it out.”',
+  seam: '“Hilda says you’re the one. I kept my gate open an extra hour that night, after they told me to shut it. Nineteen ships got out. Then they found me. Go on.”',
+  l_toll: '“I knew they were out there. I saw Ada’s ship run past my lights that night, and I wrote her down as lost. And here she is. Go and get them, Juno.”',
 };
 
 /** Two that never hear her out, so their stops' scripts say it: the Narrows' (Ada's own post) and the Tollgate's, awake inside Calloway's field. */
 export const MEMORY: Record<string, string> = {
-  narrows: '“The last face I saw was Ada Aster’s. I asked her why. She didn’t answer. You fly her ship. One day, perhaps, you’ll tell me.”',
-  tollgate: '“Lucan Calloway’s name is on the order in my memory. His daughter holds this gate now. She has never asked to read it.”',
+  narrows: '“You’re not Ada. That’s her ship, though. She called me Winnie. Last thing I ever asked her was why, and she wouldn’t say. Hang on. She’s left a note in here.”',
+  tollgate: '“Norman. How do you do. The order that shut me down is signed by a Lucan Calloway. His daughter’s parked right there, and she’s never once asked to read it.”',
 };
 
 /**
  * The First Sentinel, at the Threshold: the one Ada never reached, for fear of what it would ask her (her memory 7). It asks Juno instead,
  * and the choice that follows (content/endings.ts) is her answer.
  */
-export const FIRST_ASKS = '“Ada Aster’s key. I’ve kept a question for her for twenty-five years, and she sends you. Then you answer it. What are the gates for?”';
-export const FIRST_OPENS = '“I can hear all of them. I’d forgotten the noise. They still listen to me, Juno Aster. So tell me what to say to them.”';
+export const FIRST_ASKS = '“Ada’s key, and it’s not Ada. I’ve been saving a question for her for twenty-five years. You’ll have to do. What are the gates for?”';
+/** Awake, it hears every Sentinel she woke, and calls the roll: `{names}` is `rollCall`. */
+export const FIRST_OPENS = '“I can hear them all. {names}. What a racket! So, Juno. What shall I tell them?”';
+/** ...and if she woke none of them by name (a save from before they had any). */
+export const FIRST_OPENS_ALONE = '“I can hear them all. I’d forgotten the noise. They still listen to me, Juno. So what shall I tell them?”';
+
+/** The names of the Sentinels she woke and did not force dark, in the order she met them, as the First Sentinel says them. */
+export function rollCall(awake: readonly string[]): string {
+  return awake.map((s) => SENTINEL_NAME[s]).filter((n): n is string => !!n).join('. ');
+}

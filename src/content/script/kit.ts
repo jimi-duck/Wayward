@@ -31,5 +31,7 @@ export const SAM = ['Sam Okoro', 'miners'] as const;
 export const PIKE = ['Owen Pike', 'gutter'] as const;
 export const HESTER = ['Hester Vane', 'miners'] as const;
 export const QUILL = ['Quill', 'frontier'] as const;
-export const ANALYST = ['Survey Office · an analyst', 'office'] as const;
+/** The host of the Night Shift, the pirate radio show (script/answers.ts). */
+export const DORIS = ['Doris · the Night Shift', 'frontier'] as const;
+export const ANALYST = ['Survey Office · a scientist', 'office'] as const;
 export const ACCOUNTS = ['Kellern Recovery · Accounts', 'kellern'] as const;

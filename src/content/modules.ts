@@ -133,8 +133,8 @@ export const MODULES: ModuleDef[] = [
     counts: ['ut_scanner'],
   },
   {
-    id: 'md_spoofer', name: 'Transponder spoofer', system: 'signals', max: 1,
-    text: 'Forged codes, every system.',
+    id: 'md_spoofer', name: 'Fake ID', system: 'signals', max: 1,
+    text: 'Forged codes in every system.',
     flags: ['codes'],
   },
   {
@@ -145,13 +145,13 @@ export const MODULES: ModuleDef[] = [
 
   // ── contacts ──────────────────────────────────────────────────────────
   {
-    id: 'md_ledger', name: 'Guild ledger', system: 'contacts', max: 2,
+    id: 'md_ledger', name: 'Trade card', system: 'contacts', max: 2,
     text: 'Ports cost 10% less.',
     discount: 0.1,
   },
   {
-    id: 'md_names', name: 'Names in the Gutter', system: 'contacts', max: 1,
-    text: 'A friend in the Gutter.',
+    id: 'md_names', name: 'Friends in the gangs', system: 'contacts', max: 1,
+    text: 'A friend in the gangs.',
     flags: ['gutter_friend'],
   },
   {

@@ -313,7 +313,7 @@ describe('the Reach as a hub system', () => {
     }
     expect(shown).not.toBeNull();
     expect(shown!.question).toBe(HUBS.halden!.question);
-    expect(shown!.told).toEqual([{ said: 'No. Varo’s warning was switched off by order.', right: true }, { said: 'Ada Aster', right: false }]);
+    expect(shown!.told).toEqual([{ said: 'No. Somebody switched off its warning.', right: true }, { said: 'Ada Aster', right: false }]);
     expect(shown!.stood.map((s) => s.who)).toEqual(['Ilse Marrow']);
     expect(shown!.nextQuestion).toBe(HUBS.m_kessel!.question);
     expect(shown!.stop).toBe('halden');
@@ -324,9 +324,9 @@ describe('the Reach as a hub system', () => {
   it('says at the close how it went for Brook, whose rescue is the way out of the Reach', () => {
     const def = CHAPTERS.find((c) => c.stop === 'halden')!;
     const brook = (...flags: string[]) => chapterView(def, new Set(['brook_met', ...flags])).stood.map((s) => s.did);
-    expect(brook()).toEqual([expect.stringContaining('will pay for it')]);
+    expect(brook()).toEqual([expect.stringContaining('’ll pay for it')]);
     expect(brook('brook_free')).toEqual([expect.stringContaining('you got him out')]);
-    expect(brook('brook_taken')).toEqual([expect.stringContaining('went to a cell')]);
+    expect(brook('brook_taken')).toEqual([expect.stringContaining('got locked up for it')]);
   });
 
   it('has Ilse wait at the fuel dock once the order is aboard, once', () => {
@@ -392,7 +392,7 @@ describe('what the Sentinel saw', () => {
     const { w, cards } = hear(['job_pirate_toll_won'], (id, n) => (id === 'board_halden_1' ? RIGHT[id]! : n === 1 ? 'ada' : RIGHT[id]!));
     expect(cards.map((c) => c.id)).toEqual(['board_halden_1', 'board_halden_2', 'board_halden_2']);
     expect(cards[0]!.text).toContain('Miners’ Gap');
-    expect(cards[2]!.text).toContain('I’ll ask once more');
+    expect(cards[2]!.text).toContain('I’ll ask you once more');
     expect(w.flags.has('relay_halden_trusted')).toBe(true);
   });
 
@@ -403,6 +403,17 @@ describe('what the Sentinel saw', () => {
     const both = hear(['job_pirate_toll_won'], (id) => (id === 'board_halden_1' ? 'neglect' : 'ada'));
     expect(both.cards.length).toBe(2);
     expect(both.w.flags.has('relay_halden_forced')).toBe(true);
+  });
+
+  it('makes something of her first answer in its own words before it asks the next thing, right or wrong', () => {
+    const right = hear([], (id) => RIGHT[id]!), wrong = hear([], (id) => (id === 'board_halden_1' ? 'neglect' : 'ada'));
+    expect(right.cards[1]!.text).toMatch(/^“Switched off\? Good heavens\./);
+    expect(wrong.cards[1]!.text).toMatch(/^“Yes\. That’s what the letter said\./);
+    // each Sentinel has a pair of its own (they all said "That's not what I was told · go on" until 26 December 2026)
+    const all = BOARDS.flatMap((b) => CARD_BY_ID[b.cards[0]!]!.choices.flatMap((c) => c.win.follow?.said ?? []));
+    expect(all.length).toBe(BOARDS.length * 2);
+    expect(new Set(all).size).toBe(all.length);
+    for (const l of all) expect(l.split(/\s+/).length, l).toBeLessThanOrEqual(16);
   });
 
   it('logs a dark answer over a good one, and keeps every line short', () => {

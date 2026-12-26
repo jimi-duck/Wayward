@@ -476,7 +476,7 @@ function boot(review: typeof import('./review') | null): void {
     return {
       lanes: () => options(j).map((o) => ({
         id: o.to.id, name: o.to.name, cyrite: o.fuel, days: o.route.days,
-        note: [o.netted ? t('the Net controls this system') : '', o.shadow ? t('Calloway was last seen there') : '', o.to.kind === 'edge' ? t('the way out') : ''].filter(Boolean).join(' · '),
+        note: [o.netted ? t('Custody holds this system') : '', o.shadow ? t('Calloway was last seen there') : '', o.to.kind === 'edge' ? t('the way out') : ''].filter(Boolean).join(' · '),
       })),
       current: () => j.dest,
     };
@@ -895,7 +895,7 @@ function boot(review: typeof import('./review') | null): void {
     } else if (pending(journey)) return threshold(journey, [t('Journey resumed · you have passed the Threshold')]);
     else if (journey.status === 'chart') return openChart([t('Journey resumed · drive cooled; plot your next jump')]);
     startSortie(fresh);
-    // a new journey opens on the intro (content/intro.ts: the regime's broadcast, the Lantern, Juno; owner, 11 December
+    // a new journey opens on the intro (content/intro.ts: the government's broadcast, the Night Shift, Juno; owner, 11 December
     // 2026) over the game itself: the world held, the HUD away, and she flies herself round Cerro under it (World.cruise; owner,
     // 11 December 2026). Then the helm is hers and the opening's lesson begins ahead of her (sheet A), no card first
     // ...only once the start-up screen has gone (owner, 11 December 2026: the intro never covers the loading screen)

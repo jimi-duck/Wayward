@@ -74,7 +74,7 @@ describe('the Narrows', () => {
     return { w, log, seen };
   }
 
-  const ORDER = ['say:Inspector Ash', 'say:Your grandmot', 'notice:Warden key accepted', 'card:warden_note_1', 'say:That gate was', 'card:story_calloway_narrows', 'say:It’s open! Go', 'say:Kind Regard', 'notice:Signal lost'];
+  const ORDER = ['say:Inspector Ash', 'say:This was your', 'notice:Ada’s key works', 'say:You’re not Ad', 'card:warden_note_1', 'say:You’ve just o', 'card:story_calloway_narrows', 'say:It’s open! Go', 'say:Kind Regard', 'notice:Signal lost'];
   const inOrder = (log: string[]) => {
     const at = (s: string) => log.findIndex((l) => l.startsWith(s));
     for (const o of ORDER) expect(at(o), `${o} in ${log.join(' | ')}`).toBeGreaterThanOrEqual(0);
@@ -96,7 +96,7 @@ describe('the Narrows', () => {
     expect(pursuerOf([...w.flags])).toBe('calloway');
     // no checkpoint card, and the gate's old "holding" notice never repeats the reboot's own
     expect(log.some((l) => l === 'card:narrows_checkpoint' || l === 'card:checkpoint')).toBe(false);
-    expect(log.slice(log.indexOf('notice:Warden key accepted')).filter((l) => l === 'notice:Jump Gate holding')).toEqual([]);
+    expect(log.slice(log.indexOf('notice:Ada’s key works')).filter((l) => l === 'notice:Jump Gate holding')).toEqual([]);
   }, 60000);
 
   // she is in the ring by the time Ada's note closes: Calloway's card opened over the jump, and Sam's goodbye was never heard (25 December 2026)

@@ -259,7 +259,7 @@ export class Raids {
     });
     this.on.push({ ids, size: hulls.length, downed: 0 });
     this.n++;
-    w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Raiders inbound', reason: tr('{n} hulls', { n: hulls.length }), main: true });
+    w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Raiders inbound', reason: tr('{n} ships', { n: hulls.length }), main: true });
     if (!this.said) { this.said = true; w.radioLines('raid_first', tr('Hub Control'), 'frontier', [tr(RAID_FIRST)], 2.5); }
     this.next = now + raidGap(this.sector, this.n);
   }

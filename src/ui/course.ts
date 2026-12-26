@@ -75,7 +75,7 @@ export class CoursePanel {
     // the chapter's question, not a goal chip: the map and the panel already say where and how far (owner, 12 December 2026)
     $('co-chips').replaceChildren(
       ...(c.objective.question ? [h('p', 'co-q', t(c.objective.question))] : []),
-      ...(c.net === null ? [] : [h('span', 'co-chip net', c.net === 0 ? `▲ ${t('Net holds this system')}` : `▲ ${plural(c.net, 'Net {n} system behind', 'Net {n} systems behind')}`)]),
+      ...(c.net === null ? [] : [h('span', 'co-chip net', c.net === 0 ? `▲ ${t('Custody holds this system')}` : `▲ ${plural(c.net, 'Custody {n} system behind', 'Custody {n} systems behind')}`)]),
     );
     const s = c.stores;
     const row = (k: string, v: string, fill: number | null, low = false) => {
@@ -109,10 +109,10 @@ export class CoursePanel {
     if (n.depot) add(t('Depot'));
     if (n.job) add(t('Job on offer'));
     if (c.debt && !c.debt.settled) add(`${t('Debt')} ${num(c.debt.left)} CR`);
-    if (n.net) add(h('span', 'red', `▲ ${t('Net holds it')}`));
+    if (n.net) add(h('span', 'red', `▲ ${t('Custody holds it')}`));
     $('co-rows').replaceChildren(...(also.length ? [h('p', 'co-also', '', h('span', 'k', t('Also here')), ...also)] : []));
     // the Wall's door: its key and the file count
-    const wallb = h('button', 'co-wallb', '', h('kbd', '', 'W'), tx(` ${t('Wall')} · `), mono(`${c.file.found}/${c.file.of}`)) as HTMLButtonElement;
+    const wallb = h('button', 'co-wallb', '', h('kbd', '', 'W'), tx(` ${t('Evidence')} · `), mono(`${c.file.found}/${c.file.of}`)) as HTMLButtonElement;
     wallb.type = 'button';
     wallb.onclick = () => this.wall();
     $('co-hint').replaceChildren(h('span', 'keys', '', h('kbd', '', 'Enter')), tx(' · '), wallb);
@@ -191,7 +191,7 @@ export class CoursePanel {
       g.append(svg('rect', { x: 0, y: 0, width: ex, height: H, fill: 'url(#co-hatch)', mask: 'url(#co-netm)', class: 'co-netz' }));
       g.append(svg('path', { d: `M${ex - 6} ${H * 0.06}Q${ex + 8} ${H * 0.5} ${ex - 2} ${H * 0.94}`, class: 'co-nete' }));
       for (const fy of [0.3, 0.72]) g.append(svg('text', { x: ex + 6, y: H * fy, class: 'co-chev' }, '››'));
-      if (!small) g.append(svg('text', { x: ex - 12, y: Math.max(14, H * 0.06 + 2), 'text-anchor': 'end', class: 'co-netc' }, t('Continuance Net').toUpperCase()));
+      if (!small) g.append(svg('text', { x: ex - 12, y: Math.max(14, H * 0.06 + 2), 'text-anchor': 'end', class: 'co-netc' }, t('Custody control').toUpperCase()));
       kids.push(g);
     }
     // a smooth curve through the stops (Catmull-Rom as cubic segments), one path per hop so each can take its own look

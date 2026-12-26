@@ -124,7 +124,7 @@ describe('a road gate after the Warden key', () => {
       if (w.bk!.jumpT >= 0) break;
     }
     // (a Sentinel she forced: the key's notice says she bypassed it; owner, 7 December 2026)
-    const key = notices.findIndex((n) => n === 'Warden key accepted' || n === 'Gate controls bypassed');
+    const key = notices.findIndex((n) => n === 'Ada’s key works' || n === 'Gate controls bypassed');
     expect(key).toBeGreaterThanOrEqual(0);
     // the key's own notice says the gate is open: the gate does not say it again a moment later (owner, 5 December 2026)
     const after = notices.slice(key + 1);
@@ -191,7 +191,7 @@ describe('waking a Sentinel (the uplink, plan "Reopen the spaceways")', () => {
     step(1, rl.x + 200, rl.z);
     expect(w.uplinkShown).toBeCloseTo(linked, 5);
     step(4, rl.x, rl.z);
-    expect(notices).toContain('Sentinel awake');
+    expect(notices.some((n) => n.endsWith(' is awake'))).toBe(true);
     expect(w.uplink).toBeLessThan(0.1);
     // 2. convince: its question; she shows what she has (nothing), and it doesn't add up
     expect(cards).toContain('sentinel_hear');
@@ -203,7 +203,7 @@ describe('waking a Sentinel (the uplink, plan "Reopen the spaceways")', () => {
     step(5, rl.x, rl.z);
     expect(w.aliens.length).toBe(before);
     step(4, rl.x, rl.z);
-    expect(notices).toContain('Custody response requested');
+    expect(notices.some((n) => n.endsWith(' called Custody'))).toBe(true);
     expect(w.aliens.length).toBeGreaterThan(before);
     const wave = w.aliens.length;
     // out of the ring it holds where it was; it never runs back
@@ -219,7 +219,7 @@ describe('waking a Sentinel (the uplink, plan "Reopen the spaceways")', () => {
     expect(w.uplink).toBe(1);
     step(10, rl.x, rl.z);
     expect(w.flags.has(key)).toBe(true);
-    expect(notices.filter((n) => n === 'Custody arrived').length).toBe(1);
+    expect(notices.filter((n) => n === 'Custody’s here').length).toBe(1);
     expect(w.aliens.length).toBeLessThanOrEqual(wave);
     expect(w.sentinelForced).toBe(true);
     // and the lane is live again: hulls come through the gate
@@ -255,12 +255,12 @@ describe('waking a Sentinel (the uplink, plan "Reopen the spaceways")', () => {
     step(6, rl.x + 400, rl.z);
     expect(w.uplink).toBe(1);
     expect((w as unknown as { relay: { waveHulls: Set<number> } }).relay.waveHulls.size).toBe(0);
-    expect(notices).not.toContain('Custody arrived');
+    expect(notices).not.toContain('Custody’s here');
     expect(w.sentinelForced).toBe(false);
     // (told in their turn on the floor)
     step(20, rl.x + 400, rl.z);
-    expect(notices).toContain('Sentinel awake');
-    expect(notices).toContain('Sentinel convinced');
-    expect(notices).not.toContain('Custody response requested');
+    expect(notices.some((n) => n.endsWith(' is awake'))).toBe(true);
+    expect(notices.some((n) => n.endsWith(' believes you'))).toBe(true);
+    expect(notices.some((n) => n.endsWith(' called Custody'))).toBe(false);
   });
 });

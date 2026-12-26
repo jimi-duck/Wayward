@@ -287,8 +287,8 @@ export interface NamedDef {
 }
 
 export const NAMED: Record<string, NamedDef> = {
-  veyr_belt: { id: 'veyr_belt', name: 'The Veyr Belt', feature: 'breakers', regions: [0, 1], note: 'Mined out and abandoned. The Gutter’s favourite hiding place.' },
+  veyr_belt: { id: 'veyr_belt', name: 'The Veyr Belt', feature: 'breakers', regions: [0, 1], note: 'Mined out and abandoned. The gangs love hiding here.' },
   cerro_debris: { id: 'cerro_debris', name: 'The Cerro Debris', feature: 'graveyard', regions: [0, 0], note: 'What was left of the first fleet that tried to leave.' },
-  sable_well: { id: 'sable_well', name: 'The Sable Well', feature: 'well', regions: [1, 2], note: 'Charted twice. Both surveyors are listed as lost.', radius: 520 },
-  halloran_line: { id: 'halloran_line', name: 'Halloran’s line', feature: 'lanterns', regions: [0, 1], note: 'A courier route, lit by hand. The lamps still burn.' },
+  sable_well: { id: 'sable_well', name: 'The Sable Well', feature: 'well', regions: [1, 2], note: 'Mapped twice. Both map-makers went missing.', radius: 520 },
+  halloran_line: { id: 'halloran_line', name: 'Halloran’s line', feature: 'lanterns', regions: [0, 1], note: 'An old courier route, lit by hand. The lamps still burn.' },
 };

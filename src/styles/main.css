@@ -348,6 +348,10 @@ html.btn-small #touch { --sw: clamp(90px, 26vh, 116px); --fw: clamp(68px, 20vh, 
 .ends:empty { display: none; }
 .en-epi { display: grid; gap: 10px; }
 .en-epi:empty { display: none; }
+/* the way on, under the words; the foot is empty while there are endings to choose from on a touch screen */
+.ending .pf { justify-content: flex-end; }
+.ending .pf .keys { margin-right: auto; }
+.touch-ui .ending .pf:not(:has(button:not([hidden]))) { display: none; }
 .en-epi p { margin: 0; padding-left: 10px; border-left: 2px solid var(--amber); font: 400 14px/1.5 var(--font-display); color: var(--ink); }
 
 /* ── start: the title lives in title.css; what is shared stays here ─────── */
@@ -1293,15 +1297,18 @@ html.perf-nohud #hud { visibility: hidden; }
 @keyframes rd-rise { from { transform: translateY(10px); } }
 @keyframes rd-line { 0% { opacity: 0; } 4% { opacity: 1; } 92% { opacity: 1; } 100% { opacity: 0; } }
 /* a speaker the cards know: their face beside the line, name above the words */
-.rd-line.faced { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 2px 10px; }
+.rd-line.faced { display: grid; grid-template-columns: auto auto auto 1fr; align-items: center; gap: 2px 10px; }
 .rd-line.faced .rdl-face { grid-row: 1 / span 2; }
-.rd-line.faced #rdl-text { grid-column: 2 / span 2; }
+.rd-line.faced #rdl-text { grid-column: 2 / span 3; }
 .rd-line.faced .tx-wave { grid-column: 2; grid-row: 1; }
 .rd-line.faced b { grid-column: 3; grid-row: 1; }
+.rd-line.faced .rdl-role { grid-column: 4; grid-row: 1; }
 @media (prefers-reduced-motion: reduce) { .rd-line.in { animation: none; } }
 .rd-line .tx-wave { align-self: center; width: 22px; height: 9px; }
 .rd-line b { font: 700 12px/1.1 var(--font-head); letter-spacing: .14em; text-transform: uppercase; }
 .rd-line span { font: 400 13.5px/1.35 var(--font-display); color: var(--ink); }
+/* who the caller is, small after the name (content/faces.ts ROLE_OF) */
+.rdl-role { font: 500 12px/1.1 var(--font-display); color: var(--ink-2); }
 /* by weight (sim/floor.ts Weight; story delivery plan, 4 December 2026): ADA-1 and the story's people are read, so they are larger;
    a line said because something happened stays small; the band's talk is a call sign, its words in the log */
 .rd-line[data-w='core'], .rd-line[data-w='story'] { max-width: min(600px, 48vw); }
@@ -1312,8 +1319,8 @@ html.perf-nohud #hud { visibility: hidden; }
 .rd-line[data-w='chatter'] b { font-size: 11px; color: var(--ink-2) !important; }
 .rd-line .rdl-more { flex-basis: 100%; font: 600 10.5px/1.2 var(--font-head); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
 .rd-line[data-w='chatter'] .rdl-more { flex-basis: auto; }
-.rd-line[hidden], .rd-line span[hidden], .rd-line .rdl-more[hidden] { display: none; }
-.rd-line.faced .rdl-more { grid-column: 2 / span 2; }
+.rd-line[hidden], .rd-line span[hidden], .rdl-role[hidden], .rd-line .rdl-more[hidden] { display: none; }
+.rd-line.faced .rdl-more { grid-column: 2 / span 3; }
 .rd-line.faced .rdl-face { grid-row: 1 / span 3; }
 @media (max-width: 720px), (max-height: 520px) and (max-width: 1000px) {
   .rd-call { --rd-top: max(21%, calc(var(--safe-t) + 80px)); left: 45%; width: min(330px, 36vw); gap: 4px; padding: 6px 10px 8px; }
@@ -1328,7 +1335,7 @@ html.perf-nohud #hud { visibility: hidden; }
   .rd-c { min-height: 40px; padding: 4px 8px; font-size: 13px; }
   .rd-chips { font-size: 10.5px; }
   .rd-line { bottom: calc(var(--safe-b) + 42px); max-width: 36vw; padding: 3px 8px; gap: 1px 8px; }
-  .rd-line b { font-size: 10px; }
+  .rd-line b, .rdl-role { font-size: 10px; }
   .rd-line span { font-size: 11px; line-height: 1.25; }
   .rd-line[data-w='core'], .rd-line[data-w='story'] { max-width: 44vw; }
   .rd-line[data-w='core'] span, .rd-line[data-w='story'] span { font-size: 12.5px; line-height: 1.3; }

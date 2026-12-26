@@ -54,53 +54,53 @@ export interface PlaceDef {
 
 export const PLACES: Record<PlaceId, PlaceDef> = {
   ion_storm: {
-    id: 'ion_storm', name: 'Ion storm', blurb: 'A standing storm. The lightning charges whatever it misses.', plays: 'ion_storm',
-    text: 'Fly the storm · Cyrite condenses on the hull', reward: 'cyrite', done: 'Cyrite condensed from the storm',
+    id: 'ion_storm', name: 'Ion storm', blurb: 'A storm that never stops. The lightning charges whatever it just misses.', plays: 'ion_storm',
+    text: 'Fly through it · Cyrite settles on the hull', reward: 'cyrite', done: 'The storm left Cyrite on the hull',
     kinds: ['mining', 'transit', 'contested'], regions: [0, 1], weight: 1, far: true,
   },
   nebula: {
-    id: 'nebula', name: 'Nebula', blurb: 'Thick dust. Sensors fail here, theirs as well as yours.', plays: 'nebula',
-    text: 'Sensors down · nobody can follow you in here', reward: 'cover', done: 'Lost in the dust · the trail goes cold',
+    id: 'nebula', name: 'Nebula', blurb: 'Thick dust. You can’t see far in here, and nor can they.', plays: 'nebula',
+    text: 'You can’t see far · nobody can follow you in here', reward: 'cover', done: 'You’ve lost them in the dust',
     kinds: ['transit', 'mining', 'port'], regions: [0, 2], weight: 1, far: true,
   },
   gravity_well: {
-    id: 'gravity_well', name: 'Gravity well', blurb: 'Something heavy and unseen. It bends the lanes around it.', plays: 'anomaly',
-    text: 'Gravity well · ride the pull, not the core', reward: 'shortcut', done: 'The well bent a lane · a new route on the chart',
+    id: 'gravity_well', name: 'Gravity well', blurb: 'Something heavy that you can’t see. It pulls everything in.', plays: 'anomaly',
+    text: 'Ride the pull, but keep out of the middle', reward: 'shortcut', done: 'The well bent a lane · a new route on the map',
     kinds: ['transit', 'mining'], regions: [0, 2], weight: 0.8, far: true,
   },
   derelict: {
-    id: 'derelict', name: 'Derelict hulk', blurb: 'A dead ship on the old charts. Somebody else may be waiting by it.', plays: 'derelict',
+    id: 'derelict', name: 'Derelict hulk', blurb: 'A dead ship on the old maps. Somebody else may be waiting by it.', plays: 'derelict',
     text: 'Salvage it, if you dare', reward: 'parts', done: 'Parts and kit stripped from the hulk',
     kinds: ['mining', 'transit', 'contested', 'port'], regions: [0, 2], weight: 1.1, far: false,
   },
   convoy: {
-    id: 'convoy', name: 'Convoy route', blurb: 'Freighters run through here on a schedule, heavy with Cyrite.', plays: 'convoy',
-    text: 'Freighters crossing, heavy with Cyrite', reward: 'cyrite', done: 'Cyrite from the convoy’s holds',
+    id: 'convoy', name: 'Convoy route', blurb: 'Freighters come through here on a timetable, loaded with Cyrite.', plays: 'convoy',
+    text: 'Freighters crossing, loaded with Cyrite', reward: 'cyrite', done: 'Cyrite from the convoy’s holds',
     kinds: ['port', 'contested', 'mining'], regions: [0, 1], weight: 0.9, far: false,
   },
   distress: {
-    id: 'distress', name: 'Distress beacon', blurb: 'Someone is still broadcasting. Help comes with company.', plays: 'distress',
-    text: 'Hold position at the beacon', reward: 'favour', done: 'Survivors set safe · their people owe you',
+    id: 'distress', name: 'Distress beacon', blurb: 'Somebody’s still calling for help. You may not be the only one listening.', plays: 'distress',
+    text: 'Wait by the beacon', reward: 'favour', done: 'Survivors safe · their people owe you one',
     kinds: ['transit', 'mining', 'contested', 'port'], regions: [0, 1], weight: 1, far: false,
   },
   relay_ruin: {
-    id: 'relay_ruin', name: 'Dead relay', blurb: 'An old survey relay, dark. Its memory may not be.', plays: 'distress',
-    text: 'Hold at the Sentinel while it wakes', reward: 'info', done: 'The Sentinel’s memory: the Net, and what lies around you',
+    id: 'relay_ruin', name: 'Dead Sentinel', blurb: 'An old Sentinel, gone dark. Its memory might still work.', plays: 'distress',
+    text: 'Stay by the Sentinel while it wakes up', reward: 'info', done: 'What the Sentinel remembers: where Custody is, and what’s around you',
     kinds: ['transit', 'mining', 'contested'], regions: [0, 1], weight: 0.9, far: false,
   },
   strange_signal: {
     id: 'strange_signal', name: 'Strange signal', blurb: 'A pattern in the noise. Nobody on board can read it.', plays: 'distress',
-    text: 'Hold at the source · something is answering', reward: 'unknown', done: 'The signal resolves',
+    text: 'Stay close · something’s answering', reward: 'unknown', done: 'The signal comes clear',
     kinds: ['transit', 'mining', 'contested'], regions: [1, 2], weight: 0.8, far: false,
   },
   voice_foundry: {
-    id: 'voice_foundry', name: 'Voice foundry', blurb: 'Machinery the Voice left running. Rich, and watched.', plays: 'derelict',
-    text: 'Strip the foundry · its keepers are close', reward: 'danger', done: 'Foundry stock aboard · word of it travels',
+    id: 'voice_foundry', name: 'Voice factory', blurb: 'Machines the Voice left running. Rich, and watched.', plays: 'derelict',
+    text: 'Strip the factory · its drones are close', reward: 'danger', done: 'Factory parts on board · word gets about',
     kinds: ['mining', 'contested'], regions: [2, 2], weight: 0.8, far: false,
   },
   thren_lane: {
-    id: 'thren_lane', name: 'Thren lane', blurb: 'A lane no human cut. Things move along it.', plays: 'anomaly',
-    text: 'The Thren lane pulls · hold your course', reward: 'shortcut', done: 'The Thren lane runs on · a new route on the chart',
+    id: 'thren_lane', name: 'Thren lane', blurb: 'A lane no human made. Things move along it.', plays: 'anomaly',
+    text: 'The lane’s pulling you along · hold your course', reward: 'shortcut', done: 'The Thren lane runs on · a new route on the map',
     kinds: ['transit', 'contested', 'mining'], regions: [2, 2], weight: 1, far: false,
   },
 };

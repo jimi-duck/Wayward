@@ -19,7 +19,7 @@ costs nothing) and at least one other way to settle it:
 | A heavy tanker | Marches to Hollows | `strike` for Kellern Recovery: cripple, then hold close. Destroyed outright, the cargo burns (40%) | warn her (125) |
 | Wanted alive | Marches to Hollows | `strike` for Kellern, through a Custody broker; she runs | warn her (100) |
 | The last shift | Salvage Belt to Free Ports | `defend` a rig 105 s; held sets `rig_held` and cheapens supplies | tow the crew out (70, `rig_lost`) |
-| Run the needle | Drift Deep onward | `race` six beacons against a rival | a spoofer drops her out (300) |
+| Run the needle | Drift Deep onward | `race` six beacons against a rival | a Fake ID drops her out (300) |
 | The point of no return | Drift Deep onward | `survey` three rings round a black hole | sell the contract (300) |
 | Nothing to declare | Reach to Free Ports | `sneak` hospice medicine past three patrols | sell the drop (175, `gutter_cold`) |
 | A kill zone | Belt onward | `destroy` six raiders, three if `crews_stood` | a jammer slips past |
@@ -30,7 +30,7 @@ costs nothing) and at least one other way to settle it:
 | Be the bait | Marches to Hollows | `destroy` three Custody pickets | warn the pickets (405) |
 | The dead drop | Marches to Hollows | `reach` a package; the trap springs early if `route_sold` | tell the Custody (260) |
 | The long walk | Marches to Hollows | `follow` a crippled hauler to the lane | a tractor takes her in |
-| Finders keepers | Belt onward (on the road: Hollowforge, by radio) | `race` four marks against a rival salvor at 0.75 of her top speed (0.9 until 26 December 2026, when the pilot won one in ten) | a spoofer takes half (300) |
+| Finders keepers | Belt onward (on the road: Hollowforge, by radio) | `race` four marks against a rival crew at 0.75 of her top speed (0.9 until 26 December 2026, when the pilot won one in ten) | a Fake ID throws them off (300) |
 | The Warm Object | Belt onward | `survey` two rings round an uncharted warm object; sets `saw_object`, `thren_curious` | sell the bearing (330) |
 | The Sentinel that said no | Belt onward | `reach` a dark Sentinel, powered down for refusing the order, that says your ship's name | jam it |
 | Missing payroll | Marches to Hollows | `strike` a courier with a month of wages | warn the barges |
@@ -164,8 +164,8 @@ scene on that card's own outcome and never on the goal's.
 | `defend` | a rig ward holds; foes within 95 units chew it; waves come out ahead on a timetable |
 | `race` | beacons laid ahead; the rival flies the same course; three-second countdown |
 | `survey` | a pull and navigation noise inside 330 units; a reading is 2.2 s inside a ring; the core scorches a plate every 1.6 s |
-| `sneak` | patrols orbit the site; time inside a patrol's 62 units builds exposure, a spoofer, ghost echo or baffles slow it; full and the patrols turn |
-| `recover` | four cases drift round a wreck field; slow beside each to take it (an ore tractor reaches further and takes less time); a salvage crew comes after the first; time out with some aboard pays for those |
+| `sneak` | patrols orbit the site; time inside a patrol's 62 units builds exposure, a Fake ID, Ghost echo or Baffles slow it; full and the patrols turn |
+| `recover` | four cases drift round a wreck field; slow beside each to take it (a better ore rig reaches further and takes less time); a salvage crew comes after the first; time out with some aboard pays for those |
 
 Mission hulls carry `Alien.job` so the sector does not cull them beyond 210
 units, and the HUD shows `Stage.status` under the objective line.

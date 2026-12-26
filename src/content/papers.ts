@@ -17,7 +17,7 @@ export const STAMP: Record<Origin, string> = {
   aftermarket: 'Aftermarket',
   repaired: 'Repaired',
   unknown: 'Unknown origin',
-  property: 'Continuance property',
+  property: 'Government property',
 };
 
 /** Module id to where it came from. Anything not here has no stamp. */

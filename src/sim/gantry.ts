@@ -52,7 +52,7 @@ export class Gantry {
   private tell(w: World): void {
     if (w.runTime - this.toldAt < 20) return;
     this.toldAt = w.runTime;
-    const text = this.state === 'shut' ? t('“Gantry locked. Fight in range.”') : this.state === 'refuses' ? t('“Hull flagged. Gantry won’t service you.”') : t('“Plating is full. Nothing to mend.”');
+    const text = this.state === 'shut' ? t('“Not with a fight going on. Come back when it’s quiet.”') : this.state === 'refuses' ? t('“You’re wanted, love. I can’t mend you, they’d have my licence.”') : t('“Nothing to mend. You’re good as new.”');
     w.events.push({ type: 'ping', id: `gantry_${this.state}`, from: t('Repair gantry'), caller: 'unknown', text, moment: 'calm', system: w.sortie.name });
   }
 }

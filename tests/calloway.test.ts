@@ -200,13 +200,13 @@ describe('the last meeting', () => {
   it('is built from the relationship: what she says and which ways past her there are', () => {
     const stranger = finaleCard(newDossier(), { caught: 0, beaten: 0 });
     expect(stranger.choices.map((c) => c.id)).toEqual(['fight', 'run']);
-    expect(stranger.text).toContain('never spoken');
+    expect(stranger.text).toContain('never met face to face');
 
     const history = file({ told: 2, tricks: { bluff: 1, lie: 2, dark: 1 }, took: ['offer_meet'] });
     const old = finaleCard(history, { caught: 3, beaten: 2 });
     expect(old.choices.map((c) => c.id)).toEqual(['fight', 'run', 'archive', 'remind', 'bluff', 'dark']);
     expect(old.text).toContain('3 times. I counted');
-    expect(old.text).toContain('rebuilt twice');
+    expect(old.choices[0]!.hint).toContain('beaten twice, and patched up');
     expect(old.scars).toBe(2);
     // every way past her settles the lane, won or lost
     for (const c of old.choices) {
@@ -216,13 +216,29 @@ describe('the last meeting', () => {
   });
 
   it('holds Sam aboard at the Threshold, and lets him go when she stands aside (owner, 19 December 2026)', () => {
-    const held = finaleCard(file({ told: 2 }), { caught: 2, beaten: 2 }, ['sam_taken', 'calloway_turned']);
-    expect(held.text).toContain('Okoro is aboard');
-    for (const id of ['stand', 'archive', 'remind']) expect(held.choices.find((c) => c.id === id)!.win.flag, id).toBe('sam_freed');
+    const held = finaleCard(file({ told: 2 }), { caught: 2, beaten: 2 }, ['sam_taken']);
+    expect(held.text).toContain('your friend Sam');
+    // what she wants comes before what is between you: a short window scrolls the end of a long card
+    expect(held.text.split('\n')[0]).toContain('he goes home with you');
+    for (const id of ['archive', 'remind']) expect(held.choices.find((c) => c.id === id)!.win.flag, id).toBe('sam_freed');
     expect(held.choices.find((c) => c.id === 'run')!.win.flag).toBeUndefined();
-    const free = finaleCard(file({ told: 2 }), { caught: 2, beaten: 2 }, ['calloway_turned']);
-    expect(free.text).not.toContain('Okoro');
-    expect(free.choices.find((c) => c.id === 'stand')!.win.flag).toBeUndefined();
+    const free = finaleCard(file({ told: 2 }), { caught: 2, beaten: 2 });
+    expect(free.text).not.toContain('Sam');
+    expect(free.choices.find((c) => c.id === 'archive')!.win.flag).toBeUndefined();
+  });
+
+  it('gives a Calloway who has come round two answers: thank her, or fight her anyway (copy review, 26 December 2026)', () => {
+    // her guns are cold, so "Jump while she's shooting" and every way to talk her round made no sense
+    const turned = finaleCard(file({ told: 2, tricks: { bluff: 1, dark: 1 } }), { caught: 2, beaten: 2 }, ['sam_taken', 'calloway_turned']);
+    expect(turned.text).toContain('My guns are cold');
+    expect(turned.status).toBe('Standing down');
+    expect(turned.choices.map((c) => c.id)).toEqual(['stand', 'fight']);
+    expect(turned.choices[0]!.win.flag).toBe('sam_freed');
+    expect(turned.choices[0]!.hint).not.toContain('ships with her');
+    const fleet = finaleCard(file(), { caught: 1, beaten: 0 }, ['calloway_turned', 'ashgrove_fleet']);
+    expect(fleet.choices[0]!.hint).toContain('ships with her');
+    expect(fleet.choices[0]!.win.flag).toBeUndefined();
+    expect(ending([answer('calloway_last', 'stand')], false)).toBe('turned');
   });
 
   it('lets the truth move her as far as she trusts you', () => {
@@ -235,7 +251,7 @@ describe('the last meeting', () => {
     const aboard = finaleCard(file({ told: 2 }), { caught: 1, beaten: 0 }, ['implant_kept']).choices.find((c) => c.id === 'archive')!;
     const resting = finaleCard(file({ told: 2 }), { caught: 1, beaten: 0 }, ['implant_burned']).choices.find((c) => c.id === 'archive')!;
     expect(aboard.label).toBe('Let her hear Ada');
-    expect(resting.label).toBe('Show her the archive');
+    expect(resting.label).toBe('Show her the file');
     expect(aboard.odds).toEqual(resting.odds);
   });
 
@@ -266,7 +282,7 @@ describe('the last meeting', () => {
     const out = endSortie(j, result(j, { calloway: true }, [answer('calloway_last', 'run')]));
     expect(out.kind).toBe('through');
     expect(j.calloway.ending).toBe('slipped');
-    expect(out.lines.some((l) => l.includes('Threshold'))).toBe(true);
+    expect(out.lines.some((l) => l.includes('last gate'))).toBe(true);
   });
 
   it('names how it ended', () => {

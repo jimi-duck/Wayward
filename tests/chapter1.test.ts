@@ -151,8 +151,8 @@ describe('a shut Jump Gate says why, from afar', () => {
     expect(w.flags.has('relay_first')).toBe(true);
     expect(most).toBeGreaterThanOrEqual(2);
     // one notice as the wake begins, one as the key is in: the stages between are the uplink bar's (owner, 5 December 2026)
-    expect(notices).toEqual(expect.arrayContaining(['Reactivating the Sentinel', 'Warden key accepted']));
-    expect(notices).not.toContain('Sentinel dish turning');
+    expect(notices).toEqual(expect.arrayContaining(['Reactivating the Sentinel', 'Ada’s key works']));
+    expect(notices).not.toContain('Nearly there');
     expect(notices).not.toContain('Sentinel pulse');
     // ADA-1 hears an old report the moment she connects: the 94%, then the ships; Sam follows the key (owner, 28 November 2026)
     expect(w.flags.has('clue_reserves')).toBe(true);

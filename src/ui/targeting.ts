@@ -339,7 +339,7 @@ export class Targeting {
       // the raider den: a hull of its own, with its integrity and what it is worth
       const dn = t.ref as Den;
       name = tr('Raider den');
-      sub = `<b>${tr('Gutter')}</b> · +${DEN_BOUNTY}`;
+      sub = `<b>${tr('Gang')}</b> · +${DEN_BOUNTY}`;
       hp = dn.hp / dn.maxHp;
     } else if (t.kind === 'boss') {
       const b = t.ref as Boss;
@@ -527,10 +527,10 @@ export class Targeting {
     // (Calloway's ship at the Narrows, watching, takes the capital's pointer when there is no boss: sim/narrows.ts)
     const pat = live && !showBoss ? world.patience : null;
     this.pointer($('ptr-cap'), $('ptr-cap-t'), sector, s.x, s.z, s.heading, showBoss ? boss! : pat ? { x: pat.x, y: 0.5, z: pat.z } : null,
-      showBoss ? `${tr(boss!.name)} · ${range(Math.hypot(boss!.x - s.x, boss!.z - s.z))}` : pat ? `${tr('CCV Patience · watching')} · ${range(Math.hypot(pat.x - s.x, pat.z - s.z))}` : '');
+      showBoss ? `${tr(boss!.name)} · ${range(Math.hypot(boss!.x - s.x, boss!.z - s.z))}` : pat ? `${tr('The Patience · watching')} · ${range(Math.hypot(pat.x - s.x, pat.z - s.z))}` : '');
     // the contact at Northfold: only where it points when it is off the screen, in white, with no hull to name
     const gh = live ? world.ghost : null;
-    this.pointer($('ptr-unk'), $('ptr-unk-t'), sector, s.x, s.z, s.heading, gh ? { x: gh.x, y: 0.5, z: gh.z } : null, gh ? tr('Unknown · no transponder · not closing') : '');
+    this.pointer($('ptr-unk'), $('ptr-unk-t'), sector, s.x, s.z, s.heading, gh ? { x: gh.x, y: 0.5, z: gh.z } : null, gh ? tr('Unknown · no ID signal · keeping its distance') : '');
     const e = world.encounter;
     const les = live ? lessonOf(world) : null;
     const showObj = live && !!e && !e.done && e.r > 0;

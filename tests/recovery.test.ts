@@ -113,7 +113,7 @@ describe('the forced recovery', () => {
     });
     expect(w.comms?.def.id).toBe(SAM_BEAT);
     // one line since the owner's copy pass (12 December 2026), a few seconds before his channel opens
-    expect(heard.map(([, x]) => x)).toEqual(['“Kellern’s calling it a breach. No ore, so they’re taking the ship, and you with it. Hang on, Juno. I’m not letting them.”']);
+    expect(heard.map(([, x]) => x)).toEqual(['“They’re calling it a breach of contract. No ore, so they’re having the ship, and you with it. Hang on, Juno. I’m not letting them.”']);
     expect(heard[0]![0]).toBeLessThan(t - 3);
   });
 
@@ -183,7 +183,7 @@ describe('the forced recovery', () => {
     expect(w.flags.has(RECOVERY_FLAG)).toBe(true);
     expect(recovering(w.flags)).toBe(false);
     expect(owed()).toBe(800);
-    expect(ledgerFor('rename').find((r) => r.k === 'Registry status')?.v).toBe('Unregistered');
+    expect(ledgerFor('rename').find((r) => r.k === 'Ship’s papers')?.v).toBe('Unregistered');
     // the controls are the player's again: a hard right turn turns her
     const h = w.ship.heading;
     run(w, 1);

@@ -6,8 +6,8 @@ import { WALL } from '../src/content/wall';
 
 describe('Ask ADA', () => {
   it('says the objective, then what is still open', () => {
-    const open = WALL.find((w) => w.ask === 'Who signed the closing order?')!;
-    expect(askLine({ goal: 'Ilse’s skiff · coming alongside', open })).toBe('“Ilse’s skiff, coming alongside. We still need: who signed the closing order?”');
+    const open = WALL.find((w) => w.ask === 'Who signed the order to shut the gates?')!;
+    expect(askLine({ goal: 'Ilse’s skiff · coming alongside', open })).toBe('“Ilse’s skiff, coming alongside. We still don’t know: who signed the order to shut the gates?”');
   });
 
   it('in a hub, asks the region’s question', () => {

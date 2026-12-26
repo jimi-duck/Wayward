@@ -333,7 +333,7 @@ describe('the endings on the road', () => {
     const r = ENDING_BY_ID.broadcast.road;
     expect(lines[0]).toBe(r.open);
     expect(lines.at(-1)).toBe(r.close);
-    expect(lines).toContain('It doesn’t leave on one ship. Quill and a hundred hulls carry copies into the core.');
+    expect(lines).toContain('It doesn’t go out on just one ship. Quill and a hundred others race copies into the core.');
     expect(lines).toContain('You said it was for the truth. Oren writes that down.');
     expect(lines).toContain(r.lines.find((l) => l.slot === 'charter')!.text);
     expect(lines.length).toBeLessThanOrEqual(7);
@@ -361,12 +361,13 @@ describe('the endings on the road', () => {
 });
 
 describe('Calloway at the Threshold', () => {
-  it('adds the road’s lines after your history and before her last word', () => {
+  it('says what she wants, then the two things on the road that matter most to her', () => {
     const c = finaleCard(newDossier(), { caught: 1, beaten: 0 }, ['sig_used', 'field_dropped', 'noor_met', 'seam_key_given']);
-    expect(c.text).toContain('Five years. That’s all he signed for.');
-    expect(c.text).toContain('every full hold home');
-    expect(c.text).toContain('a machine that can’t say no');
-    expect(c.text.endsWith('“The Threshold is behind me. Power down.”')).toBe(true);
+    const [wants, past] = c.text.split('\n');
+    expect(wants).toMatch(/The last gate’s behind me\. Switch your engines off\.”$/);
+    expect(past).toContain('Five years. That’s all my father signed for.');
+    expect(past).toContain('every full hold home');
+    expect(past).not.toContain('a machine that can’t say no');
   });
 });
 

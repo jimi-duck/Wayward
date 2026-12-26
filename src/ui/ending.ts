@@ -6,10 +6,18 @@ import { $, GUARD, guarded, h, keys, type PadEdges } from './dom';
 import { t } from '../i18n';
 
 // ── the Threshold ─────────────────────────────────────────────────────────
-// Through the last lane, the Severance file is still aboard. The panel shows
+// Through the last lane, the file is still aboard. The panel shows
 // all four endings: the open ones to choose (a number key, a tap, or the
 // arrows and Enter), the shut ones with what they would have needed. A choice
 // turns the panel to its epilogue, and the way on closes it.
+
+/** The arrows read down a page of words longer than the window (Ada's last note on a phone, an epilogue on a laptop). */
+const READ: Record<string, number> = { ArrowUp: -1, ArrowDown: 1 };
+const read = (e: KeyboardEvent): boolean => {
+  const d = READ[e.code];
+  if (d) $('ending').scrollBy({ top: d * 90 });
+  return !!d;
+};
 
 export class EndingPanel {
   private off: (() => void) | null = null;
@@ -49,15 +57,17 @@ export class EndingPanel {
     $('ending').hidden = false;
     const go = $('en-go');
     go.hidden = false;
+    $('en-keys').hidden = true;
     // Juno answers her (owner, 14 November 2026: the hull was put in her path, and she can say so)
     go.textContent = t(n.answer);
     go.onclick = guarded(this.opened, () => this.ask(j));
     go.onpointerdown = (e) => e.stopPropagation();
     this.noting = true;
+    $('ending').scrollTop = 0;
     this.off = keys((e) => {
       if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') return this.ask(j), true;
-      return ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Escape'].includes(e.code);
-    });
+      return read(e) || ['ArrowLeft', 'ArrowRight', 'Tab', 'Escape'].includes(e.code);
+    }, Object.keys(READ));
   }
   private noting = false;
 
@@ -68,11 +78,13 @@ export class EndingPanel {
     this.noting = false;
     this.opened = performance.now();
     $('en-k').textContent = `${t('The Threshold')} · ${t('day {n}', { n: Math.floor(j.day) + 1 })}`;
-    $('en-t').textContent = t('What is the Severance file worth?');
-    $('en-s').textContent = t('The chase is over, but the Severance file is still aboard.');
+    $('en-t').textContent = t('What do you tell them?');
+    $('en-s').textContent = t('You’re through, and you’ve still got the file. It’s up to you now.');
     $('en-go').hidden = true;
+    $('en-keys').hidden = false;
     $('en-epi').replaceChildren();
     $('ending').hidden = false;
+    $('ending').scrollTop = 0;
     this.render();
     this.off = keys((e) => {
       const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'].indexOf(e.code);
@@ -139,6 +151,7 @@ export class EndingPanel {
     $('en-epi').replaceChildren(...[artImg('ending', c.def.id, 'en-pic')].filter((x): x is HTMLImageElement => !!x), ...lines.map((l) => h('p', '', t(l))));
     const go = $('en-go');
     go.hidden = false;
+    $('en-keys').hidden = true;
     go.textContent = t(this.onFlyOn ? 'End the journey here' : 'Go on');
     go.onclick = guarded(this.opened, () => this.done());
     go.onpointerdown = (e) => e.stopPropagation();
@@ -148,13 +161,14 @@ export class EndingPanel {
     on.textContent = t('Fly on · the Expanse');
     on.onclick = guarded(this.opened, () => this.flyOn());
     on.onpointerdown = (e) => e.stopPropagation();
+    $('ending').scrollTop = 0;
     this.off = keys((e) => {
       if (e.code === 'KeyF' && this.onFlyOn) return this.flyOn(), true;
       if (e.code === 'KeyE' && this.onFlyOn) return this.done(), true;
       // the ship flies on by default: the ending is already told
       if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') return this.onFlyOn ? this.flyOn() : this.done(), true;
-      return ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Escape'].includes(e.code);
-    });
+      return read(e) || ['ArrowLeft', 'ArrowRight', 'Tab', 'Escape'].includes(e.code);
+    }, Object.keys(READ));
   }
 
   private flyOn(): void {

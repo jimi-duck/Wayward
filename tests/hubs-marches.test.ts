@@ -58,12 +58,12 @@ describe('the Marches as a hub system', () => {
   it('keeps the Jump Gate dark until the moot has heard her, Ma Saffi has read her names and the Sentinel is awake', () => {
     const { w } = kessel();
     w.step(STEP, NO);
-    expect(w.gateWhy).toBe('be heard by the council first');
+    expect(w.gateWhy).toBe('get a hearing from the council first');
     run(w, 300, () => w.flags.has('moot_heard'));
     expect(w.flags.has('moot_heard')).toBe(true);
     // (the Sentinel asks where the ships it turned away went: only Ma Saffi's names answer that)
     run(w, 2, () => false, false);
-    expect(w.gateWhy).toBe('hear Ma Saffi’s names first');
+    expect(w.gateWhy).toBe('find Ma Saffi first');
     w.flags.add('frag_manifests');
     run(w, 2, () => false, false);
     expect(w.gateWhy).toBe('reactivate the Sentinel');
@@ -109,7 +109,7 @@ describe('the Marches as a hub system', () => {
     expect(w.flags.has('echo_m_kessel')).toBe(true);
     expect(shown).not.toBeNull();
     expect(shown!.question).toBe(HUBS.m_kessel!.question);
-    expect(shown!.told).toEqual([{ said: 'No. They were sent towards gates that were already closed.', right: true }, { said: 'Custody, from outside', right: false }]);
+    expect(shown!.told).toEqual([{ said: 'No. None of them made it home.', right: true }, { said: 'Custody did it, from outside.', right: false }]);
     expect(shown!.stood.map((s) => s.who)).toEqual(['Councillor Oduya', 'Ma Saffi']);
     expect(shown!.nextQuestion).toBe(HUBS.b_kessler!.question);
   });
@@ -133,7 +133,7 @@ describe('who lives in Kessel Hold', () => {
   it('has Voice drones at the Sentinel that keep to themselves, named once, gone once it is awake', () => {
     const { w } = kessel();
     w.step(STEP, NO);
-    const drones = () => w.aliens.filter((a) => a.ward?.tag === 'Voice drones');
+    const drones = () => w.aliens.filter((a) => a.ward?.tag === 'Drones on the Sentinel');
     expect(drones().length).toBe(2);
     expect(drones().every((a) => a.ward!.temper === 'wary')).toBe(true);
     const d = drones()[0]!;

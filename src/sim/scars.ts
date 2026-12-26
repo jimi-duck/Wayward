@@ -37,26 +37,26 @@ export function legOf(script: string | undefined): number {
 
 /** The Continuance's line for each leg, as its billboards show it. */
 export const SLOGANS: readonly string[] = [
-  'The Severance keeps you safe',
-  'Continuity is care',
-  'Salvage is Continuance property',
+  'The lockdown keeps you safe',
+  'We shut the gates because we care',
+  'Salvage is government property',
   'Thren activity is rare and contained',
-  'Every Bonded hand is proud to serve',
-  'Only Chartered testimony is heard',
-  'Signal degraded · turn back',
-  'Merit Grants remain open',
+  'Every worker is proud to serve',
+  'No Charter, no crossing',
+  'No signal past here · turn back',
+  'Work hard and earn your Charter',
 ];
 
 /** What the Scatter writes across them, once she has woken the first relay. */
 export const OVERS: readonly string[] = [
   'We kept the names',
   'Twenty-three ships',
-  'Ask what they burned',
+  'Finders keepers',
   'They follow the Cyrite',
-  'We built the lock',
+  'We built the locks',
   'Forty in the room',
   'Nobody came back',
-  'Nobody came back',
+  'We’re still here',
 ];
 
 /** The story's leftover marks for a system: from the stop, its holder and the course (start at 0, 0; the live gate at `lane`). */

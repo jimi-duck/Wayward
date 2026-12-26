@@ -175,9 +175,9 @@ export interface Army {
 }
 
 export const ARMIES: Record<ArmyId, Army> = {
-  custody: { id: 'custody', name: 'Custody', line: 'The Company’s lawmen. Armour and steady guns.', ships: ['c_patrol', 'c_enforcer', 'c_cruiser'] },
-  gutter: { id: 'gutter', name: 'The Gutter', line: 'Raiders. Fast, light and fond of torpedoes.', ships: ['g_interceptor', 'g_striker', 'g_hunter'] },
-  office: { id: 'office', name: 'The Office', line: 'Quiet hunters. Cloaks, mines and plasma.', ships: ['o_ambush', 'o_shade', 'o_plasma'] },
+  custody: { id: 'custody', name: 'Custody', line: 'The government’s police. Armour and steady guns.', ships: ['c_patrol', 'c_enforcer', 'c_cruiser'] },
+  gutter: { id: 'gutter', name: 'The gangs', line: 'Raiders. Fast, light and fond of torpedoes.', ships: ['g_interceptor', 'g_striker', 'g_hunter'] },
+  office: { id: 'office', name: 'The secret police', line: 'Quiet hunters. Cloaks, mines and plasma.', ships: ['o_ambush', 'o_shade', 'o_plasma'] },
   thren: { id: 'thren', name: 'The Thren', line: 'Not human. Grown ships that heal, swarm and lay webs.', ships: ['t_mote', 't_weaver', 't_lancer'] },
 };
 export const ARMY_ORDER: readonly ArmyId[] = ['custody', 'gutter', 'office', 'thren'];
@@ -202,12 +202,12 @@ export function armiesOf(ships: ReadonlyArray<DuelShipId | null | undefined>): [
 
 /** A few words on what the battle is about, by who is in it (either way round). */
 export const BRIEFS: Record<string, string> = {
-  'custody/gutter': 'The Gutter want Custody’s gate for a smuggling lane. Custody want theirs shut for good. Break their gate first.',
-  'custody/office': 'The Office wants both gates on its books. Custody won’t sign. Whoever holds a gate holds the lane.',
-  'gutter/office': 'The Office pays the Gutter to stay off its lanes. Their gate says they haven’t. Take it from them.',
+  'custody/gutter': 'The gangs want Custody’s gate for smuggling. Custody want theirs shut for good. Break their gate first.',
+  'custody/office': 'The secret police want both gates. Custody won’t have it. Whoever holds a gate holds the lane.',
+  'gutter/office': 'The secret police pay the gangs to stay off their lanes. Somebody didn’t listen. Take their gate.',
   'custody/thren': 'A Thren swarm is growing through a jump gate. Custody shut it, or the lane is theirs.',
-  'gutter/thren': 'The Gutter hauled Cyrite past a Thren nest. Now the swarm has a gate of its own.',
-  'office/thren': 'The Office tried to steer a Thren swarm through a gate. It came out the other side.',
+  'gutter/thren': 'The gangs hauled Cyrite past a Thren nest. Now the swarm has a gate of its own.',
+  'office/thren': 'The secret police tried to steer a Thren swarm through a gate. It came out the other side.',
 };
 export const briefFor = (a: ArmyId, b: ArmyId): string => BRIEFS[[a, b].sort().join('/')] ?? '';
 

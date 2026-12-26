@@ -120,6 +120,8 @@
 /* the story so far face (ui/sofar.ts) */
 .sf-world { display: grid; gap: 8px; }
 .sf-world p { margin: 0; font: 400 15px/1.5 var(--font-display); color: var(--ink); max-width: 60ch; }
+/* a Sentinel's name and its gate are longer than the other faces' labels ("Arthur · Halden's Reach") */
+#pause .p-facts.sf-sent li { grid-template-columns: minmax(0, 20em) minmax(0, 1fr); }
 .sf-sec { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--pz-rule); }
 #pause .sf-sent li.awake .v { color: var(--teal-bright); }
 #pause .sf-sent li.dark .v { color: var(--ink-3); }

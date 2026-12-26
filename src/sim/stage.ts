@@ -254,7 +254,7 @@ export class Stage {
       const id = `say_${this.def.id}_${i}`;
       if (this.said.has(id)) continue;
       this.said.add(id);
-      w.events.push({ type: 'ping', id, from: t(s.from), caller: 'unknown', text: t(s.text), moment: 'calm', system: w.sortie.name });
+      w.events.push({ type: 'ping', id, from: s.from === 'Scope' ? w.lookout : t(s.from), caller: 'unknown', text: t(s.text), moment: 'calm', system: w.sortie.name });
     }
   }
 
@@ -305,7 +305,7 @@ export class Stage {
     if (this.run) return this.run.status;
     // a follow says how it is going, so a player on the lead's wing knows the job is running (17 December 2026)
     const g = this.def.goal;
-    if (this.taken && !this.result && g.kind === 'follow') return !this.joined ? t('It waits for you · come alongside') : this.out > 0 ? t('Too far behind · close on the lead') : t('On the lead’s wing · {n} s', { n: Math.max(0, Math.ceil(g.hold - this.hold)) });
+    if (this.taken && !this.result && g.kind === 'follow') return !this.joined ? t('It waits for you · come alongside') : this.out > 0 ? t('Too far behind · close on the lead') : t('Staying with them · {n} s', { n: Math.max(0, Math.ceil(g.hold - this.hold)) });
     return '';
   }
   get pins(): Array<Pt & { r?: number }> { return this.run?.points ?? []; }
@@ -324,7 +324,7 @@ export class Stage {
       const { ux, uz } = this.dir();
       const n = d.threat.n + depthExtra(w.sortie.threat);
       for (let i = 0; i < n; i++) w.spawnHostile(d.threat.variant, { x: s.x + ux * 340 + (i - n / 2) * 30, y: 0, z: s.z + uz * 340 + (i - n / 2) * 30 }, null, true);
-      w.events.push({ type: 'ping', id: `say_${d.id}_threat`, from: t('Scope'), caller: 'unknown', text: t(d.threat.say ?? '“Contacts ahead, closing fast.”'), moment: 'calm', system: w.sortie.name });
+      w.events.push({ type: 'ping', id: `say_${d.id}_threat`, from: w.lookout, caller: 'unknown', text: t(d.threat.say ?? '“Ships ahead, coming in fast.”'), moment: 'calm', system: w.sortie.name });
     }
     if (this.run) {
       const v = this.run.step(w, dt);

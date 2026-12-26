@@ -239,7 +239,7 @@ export class Sentinel {
   private readonly amberMat: MeshBasicMaterial;
   private readonly tealMat: MeshBasicMaterial;
   private readonly tealCore: Mesh;
-  /** The rebels' mark (docs/LORE.md: three strokes in a ring, the Covenant's three rules in a gate), lit on its face once it is awake. */
+  /** The rebels' mark (docs/LORE.md: three strokes in a ring, the Promise's three rules in a gate), lit on its face once it is awake. */
   private readonly markMat = new MeshBasicMaterial({ color: new Color(0, 0, 0), toneMapped: false, fog: false });
   private mark = 0;
   private readonly levels: Level[] = [];

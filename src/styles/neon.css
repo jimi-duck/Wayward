@@ -896,6 +896,7 @@ img.feed { filter: saturate(.4) contrast(1.08) brightness(.93) blur(.25px); obje
 #comms .ns-scene, #comms .ns-memory { padding: 0; background: none; border: 1px solid rgba(var(--hl-teal-rgb), .3); }
 /* a short window (a laptop with the Dock up): Ada's still gives up height before the words do */
 #comms .ns-memory { width: 100%; max-height: 24dvh; }
+@media (max-height: 1040px) { #comms .ns-memory { max-height: 16dvh; } }
 /* a card taller than its window: the words scroll inside it and the answers stay on screen (src/ui/comms.ts fitSheet) */
 #comms .ns-fit { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(var(--hl-teal-rgb), .45) transparent; padding-right: 10px; }
 #comms .ns-fit:not(.ns-end) { -webkit-mask-image: linear-gradient(#000 calc(100% - 2.4em), transparent); mask-image: linear-gradient(#000 calc(100% - 2.4em), transparent); }
@@ -974,8 +975,8 @@ img.feed { filter: saturate(.4) contrast(1.08) brightness(.93) blur(.25px); obje
 /* two panels side by side (the Work Bay): the side panel waits, quieter */
 #comms .ns-wrap[data-lay="row"] > .ns-side { opacity: .75; }
 
-/* a laptop window: a step tighter */
-@media (min-height: 521px) and (max-height: 860px) {
+/* a laptop window: a step tighter (the same windows as the padding rule at the top: between 860 and 900 the longest card ran off the bottom) */
+@media (min-height: 521px) and (max-height: 900px) {
   #comms { --hl-pad: 24px 32px; --hl-gap: 10px; }
   #comms .ns-top { padding-bottom: 12px; }
   #comms .ns-who b { font-size: 22px; }
@@ -990,6 +991,11 @@ img.feed { filter: saturate(.4) contrast(1.08) brightness(.93) blur(.25px); obje
   #comms .ns-c .ns-hint { font-size: 14.5px; }
   #comms .ns-acts { gap: 8px; margin-top: 4px; }
   #comms .ns-letter + .ns-acts { padding-top: 14px; }
+}
+/* a full-HD screen less its browser bars: a letter takes that step too, so her last lines (they say where to go next) show without a scroll */
+@media (min-height: 901px) and (max-height: 1040px) {
+  #comms .ns-letter { gap: 9px; }
+  #comms .ns-main:has(.ns-letter) .ns-letter p { font-size: 16.5px; line-height: 1.5; }
 }
 /* a phone on its side (568x320 and up): everything on one screen, every answer reachable, 40px targets, 10px+ text */
 @media (max-height: 520px) {

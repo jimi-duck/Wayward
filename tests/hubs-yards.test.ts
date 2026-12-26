@@ -57,11 +57,11 @@ describe('the Yards and Free Ports as one hub system', () => {
   it('keeps the Jump Gate dark until the work order is aboard, the Forty are read and the Sentinel is awake', () => {
     const { w } = yards();
     w.step(STEP, NO);
-    expect(w.gateWhy).toBe('find the first work order first');
+    expect(w.gateWhy).toBe('meet Ben Anand first');
     run(w, 400, () => w.flags.has('frag_workorder'));
     expect(w.flags.has('frag_workorder')).toBe(true);
     run(w, 5, () => false, () => null);
-    expect(w.gateWhy).toBe('read the Forty at Mirren’s Pier first');
+    expect(w.gateWhy).toBe('get Old Mirren’s list first');
     const pier = navPlaces(w).find((p) => p.id === 'poi:f_mirren')!;
     expect(hubBoard(w)!.now!.at).toMatchObject({ x: pier.x, z: pier.z });
     // the other work orders lie on the way there, one after another, each taken as she comes to it (all four stood on one spot and came

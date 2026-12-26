@@ -41,7 +41,7 @@ export const paintDue = (flags: ReadonlySet<string> | readonly string[]): boolea
 /** Whose bay it is: Sam's friend, who does the work himself. */
 export const PAINTER = 'Ned Varga';
 /** Ned on the radio when the ship comes up on his yard: hold her in the ring and he does the rest. */
-export const PAINT_LINE = '“Juno? Ned. Sam said you’d come. Ease her into the ring and leave the rest to me. No charge.”';
+export const PAINT_LINE = '“Juno? Ned. Sam said you’d be along. Ease her into the ring and leave the rest to me. No charge.”';
 /**
  * Ned's yard is done on autopilot (owner 2026-11-06), as a short cut scene (owner 2026-11-27: "the computers are first disabled with the
  * sparks, then it goes black, when it gets light the ship is already painted, and there's a message from Ned about the archive"). Once she
@@ -64,7 +64,7 @@ export const YARD_AUTO_END = 8;
  * away"). After the camera has settled (render/reveal.ts HOLD_END), so he never talks over the cut scene.
  */
 export const NED_AT = 7.6;
-export const NED_FOUND = '“She’s yours. New paint, new name. Found something too: a sealed core under the decking. The reboot brought it online.”';
+export const NED_FOUND = '“There you go. New paint, new name. Funny thing, though: there’s an old computer sealed under your deck. The reboot’s woken it up.”';
 /**
  * Seconds from Ned's line to the stored message: it opens over the end of his line, not after its full reading time and the card gap
  * (owner, 11 December 2026: after Ned's yard "it doesn't say anything while you're waiting for his message"; it took 9 s more).
@@ -116,11 +116,11 @@ export function postJump(def: SortieDef): SortieDef {
  */
 export const STOLEN = { sam: 20, notice: 38, explain: 4, pursuit: 70 } as const;
 /** The depot's word on the approach, on the radio (no card): what it sells, and how to dock. */
-export const DEPOT_LINE = '“Depot control. Plating and stores at posted prices. Slow into the ring to dock.”';
+export const DEPOT_LINE = '“Depot control. Plating and supplies, fair prices. Nice and slow into the ring, please.”';
 /** Sam, once the relay in the first system has opened her gate on the Warden key (sim/uplink.ts). */
-export const SAM_RELAY = '“The gate’s open. First in twenty-five years. Go, Juno.”';
+export const SAM_RELAY = '“The gate’s open. Twenty-five years, and it’s open! Go on, Juno. Go.”';
 /** The amber notice that tells her the pursuit has started, and why. */
-export const STOLEN_NOTICE = ['Hull reported stolen', 'Kellern has called in Custody'] as const;
+export const STOLEN_NOTICE = ['Ship reported stolen', 'Kellern has called Custody, the police'] as const;
 
 /** The objective is the paint bay: the first system past Cerro, the lock lifted, the hull not yet repainted. */
 export function paintAt(w: { bk: { yard: unknown } | null; flags: ReadonlySet<string> }): boolean {

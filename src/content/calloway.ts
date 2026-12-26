@@ -16,8 +16,8 @@ export type Trick = 'lie' | 'bluff' | 'decoy' | 'dark' | 'run' | 'fight' | 'plan
 
 /** Each trick, in words (her file on the chart, the last meeting's lines). */
 export const TRICK_WORDS: Record<Trick, string> = {
-  lie: 'false headings', bluff: '“the file is already out”', decoy: 'stores dumped as a decoy', dark: 'going dark', run: 'running for the gate',
-  fight: 'turning to fight', plan: 'false flight plans', fleet: 'Drift fleets that lie for you',
+  lie: 'false directions', bluff: '“the file’s already out”', decoy: 'dumping supplies as a decoy', dark: 'going dark', run: 'running for the gate',
+  fight: 'turning to fight', plan: 'false flight plans', fleet: 'Drift ships that lie for you',
 };
 
 /** Which answers are which trick: `card:choice`. Every use goes in her file, whether it worked or not. */
@@ -80,14 +80,14 @@ export const CALLOWAY_FACE: Face = { skin: '#d9b59c', hair: 'swept', hairColour:
 /** What she says about what she has learned (the last meeting, and her file on the chart). */
 export const HUNCH_LINES: Record<string, string> = {
   port: '“You always stop at a dock, Juno. So I watch the docks.”',
-  mining: '“You never pass up a wreck field. Neither do I, now.”',
-  transit: '“You like the quiet systems. I know where to find you there.”',
-  contested: '“You never stay out of a fight. That makes you easy to track.”',
-  straight: '“You never change course, Juno. I knew where you’d be going.”',
+  mining: '“You never fly past a wreck. Neither do I, now.”',
+  transit: '“You like the quiet systems. So that’s where I look.”',
+  contested: '“You never stay out of a fight. It makes you very easy to follow.”',
+  straight: '“You never turn round, Juno. I always knew where you’d be going.”',
 };
 
 export const offer = (o: Omit<CardDef, 'kind' | 'caller' | 'trigger' | 'repeat' | 'face' | 'cargo'>): CardDef => ({
-  kind: 'offer', caller: 'calloway', trigger: 'offer', face: CALLOWAY_FACE, cargo: 'A Governor’s channel · an offer', ...o,
+  kind: 'offer', caller: 'calloway', trigger: 'offer', face: CALLOWAY_FACE, cargo: 'The Governor’s own channel · an offer', ...o,
 });
 
 /**
@@ -97,92 +97,92 @@ export const offer = (o: Omit<CardDef, 'kind' | 'caller' | 'trigger' | 'repeat' 
  */
 export const OFFERS: CardDef[] = [
   offer({
-    id: 'offer_meet', from: 'Governor Idris Calloway · Offices of Peace', title: 'Meet me',
+    id: 'offer_meet', from: 'Governor Idris Calloway · aboard the Patience', title: 'Meet me',
     text: '“You’ve told me more than you meant to. Meet me at the next port. Two chairs. No guns. One hour.”',
-    truths: [{ id: 'listening', weight: 3, read: 'She is alone on the channel · no escort appears on your sensors' }, { id: 'stalling', weight: 1, read: 'Her escort is moving while she keeps you talking' }],
+    truths: [{ id: 'listening', weight: 3, read: 'She’s on her own · no escort on your scope' }, { id: 'stalling', weight: 1, read: 'Her escort’s moving while she keeps you talking' }],
     choices: [
-      { id: 'accept', label: 'Agree to meet', tone: 'help', hint: 'She learns your location; you get a chance to see whether she will listen.', loseIf: ['stalling'],
-        win: { text: 'She came alone and listened · she did not say whether she believed you', score: 800, hunt: -1 },
-        lose: { text: 'Her escort was already moving · you break away before it reaches you', hunt: -1.5, heat: 0.1 } },
-      { id: 'refuse', label: 'Not yet', tone: 'refuse', hint: 'Keep the distance.', win: { text: '“Then at the end, Juno.”' } },
+      { id: 'accept', label: 'Agree to meet', tone: 'help', hint: 'She’ll know where you are. You’ll find out if she listens.', loseIf: ['stalling'],
+        win: { text: 'She came alone, and she listened · she didn’t say if she believed you', score: 800, hunt: -1 },
+        lose: { text: 'Her escort was already coming · you get out just in time', hunt: -1.5, heat: 0.1 } },
+      { id: 'refuse', label: 'Not yet', tone: 'refuse', hint: 'Keep your distance.', win: { text: '“Then at the end, Juno.”' } },
     ],
   }),
   offer({
-    id: 'offer_name', from: 'Governor Idris Calloway · Offices of Peace', title: 'A name for three days',
-    text: '“Give me the name of your friend’s fence on the Leaky Tin, and I’ll give you three days. The Gutter won’t know it came from you.”',
-    truths: [{ id: 'quiet', weight: 2, read: 'Office channel, encrypted · she keeps her sources' }, { id: 'leaks', weight: 1, read: 'The channel is open · anyone could be listening' }],
+    id: 'offer_name', from: 'Governor Idris Calloway · aboard the Patience', title: 'A name for three days',
+    text: '“Who sells your friend his dodgy codes? Give me the name, and I’ll give you three days’ head start. Nobody will know it came from you.”',
+    truths: [{ id: 'quiet', weight: 2, read: 'It’s a private channel · she looks after her sources' }, { id: 'leaks', weight: 1, read: 'It’s an open channel · anyone could be listening' }],
     choices: [
-      { id: 'accept', label: 'Give her the name', tone: 'trade', hint: 'Buy three days by giving up a friend.', loseIf: ['leaks'],
-        win: { text: 'Three days gained · a Gutter fence is now in danger', hunt: 3, standing: { gutter: -3 }, unflag: 'gutter_friend' },
-        lose: { text: 'Three days gained · the Gutter heard you give up the name', hunt: 3, standing: { gutter: -4 }, unflag: 'gutter_friend', notice: { gutter: 8 } } },
-      { id: 'refuse', label: 'Refuse', tone: 'refuse', hint: 'Some things are not for sale.', win: { text: '“Loyal. I can respect that. It changes nothing.”' } },
+      { id: 'accept', label: 'Give her the name', tone: 'trade', hint: 'Three days, for a friend of a friend.', loseIf: ['leaks'],
+        win: { text: 'Three days gained · somebody in the gangs is in trouble', hunt: 3, standing: { gutter: -3 }, unflag: 'gutter_friend' },
+        lose: { text: 'Three days gained · and the gangs know it was you', hunt: 3, standing: { gutter: -4 }, unflag: 'gutter_friend', notice: { gutter: 8 } } },
+      { id: 'refuse', label: 'Refuse', tone: 'refuse', hint: 'Some things aren’t for sale.', win: { text: '“Loyal. I respect that. It won’t change anything.”' } },
     ],
   }),
   offer({
-    id: 'offer_tank', from: 'Governor Idris Calloway · Offices of Peace', title: 'Full stores',
-    text: '“You’re always short of stores, Juno. Tell me your destination and a tender will resupply you. No tricks. I want you alive.”',
+    id: 'offer_tank', from: 'Governor Idris Calloway · aboard the Patience', title: 'Free supplies',
+    text: '“You’re always short of supplies, Juno. Tell me where you’re going, and I’ll have a ship meet you with some. No tricks. I’d rather you were alive.”',
     choices: [
-      { id: 'accept', label: 'Take the stores', tone: 'trade', hint: 'Receive 4 supplies, but Calloway learns your destination.', win: { text: 'The tender hands over 4 supplies · Calloway knows your destination', supplies: 4, heat: -0.2, hunt: -1.5 } },
-      { id: 'lie', label: 'Take the stores and give a false destination', tone: 'bluff', hint: 'Get the stores and send her toward the wrong gate; she may check your story.', odds: { base: 0.5, heat: -0.2, learn: 'lie' },
-        win: { text: 'You receive the stores · Calloway takes the wrong gate', supplies: 4, hunt: 0.5 },
-        lose: { text: '“That’s not where you’re going.” · the tender pulls away', hunt: -1 } },
-      { id: 'refuse', label: 'Refuse', tone: 'refuse', hint: 'You will need to find your own.', win: { text: '“Then count it carefully.”' } },
+      { id: 'accept', label: 'Take the supplies', tone: 'trade', hint: 'You get 4 supplies. She finds out where you’re going.', win: { text: '4 supplies on board · Calloway knows where you’re going', supplies: 4, heat: -0.2, hunt: -1.5 } },
+      { id: 'lie', label: 'Take them, and lie about where you’re going', tone: 'bluff', hint: 'You get the supplies and she goes to the wrong gate. Unless she checks.', odds: { base: 0.5, heat: -0.2, learn: 'lie' },
+        win: { text: 'You get the supplies · Calloway goes to the wrong gate', supplies: 4, hunt: 0.5 },
+        lose: { text: '“That’s not where you’re going.” · the supply ship leaves', hunt: -1 } },
+      { id: 'refuse', label: 'Refuse', tone: 'refuse', hint: 'You’ll have to find your own.', win: { text: '“Then make them last.”' } },
     ],
   }),
   offer({
-    id: 'offer_truce', from: 'Governor Idris Calloway · Offices of Peace', title: 'Stop, and I stop',
-    text: '“Every Custody ship you destroy leaves a family waiting for news. Stop killing my crews, and I’ll stop sending them after you. Your word for mine.”',
+    id: 'offer_truce', from: 'Governor Idris Calloway · aboard the Patience', title: 'Stop, and I stop',
+    text: '“Every Custody ship you shoot down, I write a letter to a family. Stop killing my crews, and I’ll stop sending them after you. Your word for mine.”',
     choices: [
-      { id: 'accept', label: 'Give her your word', tone: 'help', hint: 'Custody and the Offices will ease off. If you attack them again, Calloway will know.',
-        win: { text: 'You agree to the truce · the bulletins are withdrawn', notice: { custody: -8, office: -6 } } },
+      { id: 'accept', label: 'Give her your word', tone: 'help', hint: 'Custody and the Governor ease off. Attack them again, and she’ll know.',
+        win: { text: 'You’ve got a truce · they stop looking for you', notice: { custody: -8, office: -6 } } },
       { id: 'refuse', label: 'Refuse', tone: 'refuse', hint: 'They shoot first.', win: { text: '“Then I’ll keep writing letters.”' } },
     ],
   }),
   offer({
-    id: 'offer_info', from: 'Governor Idris Calloway · Offices of Peace', title: 'What did you see?',
-    text: '“The Offices record things they can’t explain. You have seen more than anyone. Tell me what you found, and I’ll trade what we know.”',
+    id: 'offer_info', from: 'Governor Idris Calloway · aboard the Patience', title: 'What did you see?',
+    text: '“You’ve seen things out here that my people can’t explain. Tell me what they were, and I’ll tell you what we know.”',
     choices: [
-      { id: 'tell', label: 'Tell her what you saw', tone: 'help', hint: 'Receive the Offices’ maps of the Net’s edge, but reveal what you know.', win: { text: 'She listens · and sends her maps of the Net’s edge', flag: ['news', 'calloway_curious'], score: 400, hunt: -0.5 } },
-      { id: 'sell', label: 'Sell her one piece', tone: 'trade', hint: 'Sell one observation for 8 Cyrite. Keep the rest of what you know private.', win: { text: '8 Cyrite received · Calloway only gets one piece of the story', chits: 40 } },
-      { id: 'refuse', label: 'Stay silent', tone: 'refuse', hint: 'What you saw is yours.', win: { text: '“Then we both guess.”' } },
+      { id: 'tell', label: 'Tell her what you saw', tone: 'help', hint: 'You get the government’s maps of the edge. She finds out what you know.', win: { text: 'She listens · and sends you her maps of the edge', flag: ['news', 'calloway_curious'], score: 400, hunt: -0.5 } },
+      { id: 'sell', label: 'Sell her one thing', tone: 'trade', hint: 'Sell her one thing you saw for 8 Cyrite. Keep the rest to yourself.', win: { text: '8 Cyrite in the bank · Calloway only gets a bit of the story', chits: 40 } },
+      { id: 'refuse', label: 'Say nothing', tone: 'refuse', hint: 'What you saw is your business.', win: { text: '“Then we’ll both have to guess.”' } },
     ],
   }),
   offer({
-    id: 'offer_shelter', from: 'Governor Idris Calloway · Offices of Peace', title: 'Come alongside',
-    text: '“Your hull is badly damaged. My tender can repair two plates before the next watch. I won’t board you. You have my word.”',
+    id: 'offer_shelter', from: 'Governor Idris Calloway · aboard the Patience', title: 'A tow and a cuppa',
+    text: '“You’re badly damaged, Juno. I’ve got a repair ship that can patch you up. Two plates, a cup of tea, and off you go. Nobody will board you. You have my word.”',
     choices: [
-      { id: 'accept', label: 'Let the tender in', tone: 'trade', hint: 'Repair two hull plates and make the Custody stand off for now, but reveal your location.', win: { text: 'Two hull plates repaired · her fleet stands off', plates: 2, notice: { custody: -4 }, hunt: -1 } },
-      { id: 'refuse', label: 'Wave the tender off', tone: 'refuse', hint: 'You will mend her yourself.', win: { text: '“Then be careful with that hull.”' } },
+      { id: 'accept', label: 'Let them patch you up', tone: 'trade', hint: 'Two hull plates fixed, and Custody holds off for a bit. She’ll know where you are.', win: { text: 'Two hull plates fixed · her ships keep their distance', plates: 2, notice: { custody: -4 }, hunt: -1 } },
+      { id: 'refuse', label: 'Wave them off', tone: 'refuse', hint: 'You’ll fix her yourself.', win: { text: '“Then look after that ship.”' } },
     ],
   }),
   offer({
-    id: 'offer_passage', from: 'Governor Idris Calloway · Offices of Peace', title: 'A clean transit stamp',
-    text: '“There are Net checkpoints ahead. I can authorise your passage through the next one. I only need to know which exit you’ll use.”',
+    id: 'offer_passage', from: 'Governor Idris Calloway · aboard the Patience', title: 'A free pass',
+    text: '“There are checkpoints ahead. I can get you through the next few. I only need to know which way you’re heading.”',
     choices: [
-      { id: 'accept', label: 'Take the permit', tone: 'trade', hint: 'Checkpoints will leave you alone for four days, but Calloway learns your exit.', win: { text: 'Stamped · the checkpoints wave you on', stall: 4, hunt: -1.5, flag: 'permit' } },
-      { id: 'lie', label: 'Accept and name a false exit', tone: 'bluff', hint: 'Get the permit and send her toward the wrong exit; she may check your story.', odds: { base: 0.5, heat: -0.2, learn: 'lie' },
-        win: { text: 'Stamped · she turns for the wrong exit', stall: 4, hunt: 0.5, flag: 'permit' },
-        lose: { text: '“That’s not an exit.” · the permit is void', hunt: -1 } },
-      { id: 'refuse', label: 'Refuse', tone: 'refuse', hint: 'You will find your own way.', win: { text: '“Then the checkpoints are yours.”' } },
+      { id: 'accept', label: 'Take the pass', tone: 'trade', hint: 'Checkpoints leave you alone for four days. Calloway knows which way you went.', win: { text: 'You’ve got a pass · the checkpoints wave you on', stall: 4, hunt: -1.5, flag: 'permit' } },
+      { id: 'lie', label: 'Take it, and lie about the way', tone: 'bluff', hint: 'You get the pass and she goes the wrong way. Unless she checks.', odds: { base: 0.5, heat: -0.2, learn: 'lie' },
+        win: { text: 'You’ve got a pass · she goes the wrong way', stall: 4, hunt: 0.5, flag: 'permit' },
+        lose: { text: '“There’s no gate there, Juno.” · the pass is cancelled', hunt: -1 } },
+      { id: 'refuse', label: 'Refuse', tone: 'refuse', hint: 'You’ll find your own way.', win: { text: '“Then the checkpoints are your problem.”' } },
     ],
   }),
   offer({
-    id: 'offer_identity', from: 'Governor Idris Calloway · Offices of Peace', title: 'A name that is not yours',
-    text: '“A clean registry. A name nobody hunts. Yours for one question answered, later, when I ask it.”',
+    id: 'offer_identity', from: 'Governor Idris Calloway · aboard the Patience', title: 'Somebody else’s name',
+    text: '“Clean papers, Juno. A name nobody’s hunting. It’s yours, for one question. I’ll ask it later, and you’ll answer it.”',
     choices: [
-      { id: 'accept', label: 'Take the name', tone: 'trade', hint: 'Custody and the Offices will lose your trail for a while. You will owe Calloway an answer.', win: { text: 'A new name · the bulletins go quiet', notice: { custody: -10, office: -8 }, hunt: -1, flag: 'owes_calloway' } },
-      { id: 'refuse', label: 'Keep your own', tone: 'refuse', hint: 'It is the only one that is true.', win: { text: '“It’s also the one they hunt.”' } },
+      { id: 'accept', label: 'Take the name', tone: 'trade', hint: 'Custody loses you for a while. But you’ll owe Calloway an answer.', win: { text: 'A new name · nobody’s looking for you', notice: { custody: -10, office: -8 }, hunt: -1, flag: 'owes_calloway' } },
+      { id: 'refuse', label: 'Keep your own', tone: 'refuse', hint: 'It’s the only true one you’ve got.', win: { text: '“It’s also the one they’re looking for.”' } },
     ],
   }),
   offer({
-    id: 'offer_home', from: 'Governor Idris Calloway · Offices of Peace', title: 'The best there is',
-    text: '“Come home, Juno. Bring the archive and you’ll get a hearing, not a cell. It’s the best offer I can make, and I won’t make it twice.”',
+    id: 'offer_home', from: 'Governor Idris Calloway · aboard the Patience', title: 'The best there is',
+    text: '“Come home, Juno. Bring me the file, and you’ll get a fair hearing, not a cell. It’s the best I can do, and I won’t offer it twice.”',
     choices: [
-      { id: 'think', label: 'Say you will think about it', tone: 'bluff', hint: 'Ask for time to decide. She may give it to you if she believes you.', odds: { base: 0.55, learn: 'lie' },
-        win: { text: 'She gives you a day to think. You use it to run.', hunt: 1.5 },
+      { id: 'think', label: 'Say you’ll think about it', tone: 'bluff', hint: 'Ask for some time. She might give it to you, if she believes you.', odds: { base: 0.55, learn: 'lie' },
+        win: { text: 'She gives you a day to think. You use it to leg it.', hunt: 1.5 },
         lose: { text: '“You’re not thinking. You’re running.”', hunt: -0.5 } },
-      { id: 'answer', label: 'Tell her why you cannot', tone: 'help', hint: 'Explain why you cannot hand over the archive.', win: { text: 'A long silence on the channel', score: 400, heat: 0.04, flag: 'calloway_told' } },
-      { id: 'silence', label: 'Cut the channel', tone: 'refuse', hint: 'She is using the open channel to locate you.', win: { text: 'Channel cut' } },
+      { id: 'answer', label: 'Tell her why you can’t', tone: 'help', hint: 'Explain why you can’t hand the file over.', win: { text: 'A long silence', score: 400, heat: 0.04, flag: 'calloway_told' } },
+      { id: 'silence', label: 'Hang up', tone: 'refuse', hint: 'She’s keeping you talking to find out where you are.', win: { text: 'You hang up' } },
     ],
   }),
 ];

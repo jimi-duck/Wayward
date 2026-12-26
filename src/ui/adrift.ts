@@ -17,18 +17,18 @@ export const SCENES: Record<Scene, { kick: string; lines: string[] }> = {
   adrift: {
     kick: 'Hull breach',
     lines: [
-      'Every light goes out. The cargo hold opens to space.',
-      'The drive is cold. No one answers any channel.',
-      'A distant light sweeps across the wreckage: a Drift tug looking for salvage.',
-      '“Salvage claim. We tow, you pay. A share of everything aboard.”',
+      'Every light goes out, and the hold’s open to space.',
+      'The engine’s dead. Nobody answers the radio.',
+      'Then a light, a long way off: a Drift tug, out looking for scrap.',
+      '“Right, you’re salvage. We tow, you pay. We’ll take a share of whatever’s on board.”',
     ],
   },
   lost: {
     kick: 'Total loss',
     lines: [
-      'The hull is open to space. There is nothing left to repair.',
-      'The Drift tug tows what remains of your ship back to the gate where it found you.',
-      'A new hull, the same file. You must cross the region again.',
+      'The hull’s wide open. There’s nothing left to mend.',
+      'The Drift tug tows what’s left of you back to the last gate you came through.',
+      'New ship, same file. You’ll have to cross the region again.',
     ],
   },
 };

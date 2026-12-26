@@ -182,7 +182,13 @@ export interface Outcome {
   /** The Jump Gate: fight her, run past her, or be let through. */
   blockade?: 'fight' | 'run' | 'pass';
   /** Another card, this many seconds on. */
-  follow?: { card: string; after: number; /** Opens as soon as it is due, without waiting for the desk's gap (the opening's chain). */ quick?: boolean };
+  follow?: {
+    card: string; after: number;
+    /** Opens as soon as it is due, without waiting for the desk's gap (the opening's chain). */
+    quick?: boolean;
+    /** What the caller makes of this answer, in its own voice, before the next card's words (a Sentinel's: content/board.ts). */
+    said?: string;
+  };
   /** A part fitted at once (the opening's torpedo rack, bought at the work bay's settlement). */
   fit?: string;
   /** Every unnamed ship in sight turns hostile (the opening's raiders, once their offer is refused). */
@@ -439,6 +445,12 @@ export const SLOW = 0.2;
 
 export const CARD_BY_ID: Record<string, CardDef> = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 
+/** A card with a line of its caller's own before its words: what a Sentinel saw her do, or what it makes of her last answer. */
+export function said(card: CardDef, line: string): CardDef {
+  // (one voice, one quote: the line runs straight into the card's words)
+  return { ...card, text: card.text.startsWith('“') ? `“${line}\n${card.text.slice(1)}` : `“${line}”\n${card.text}` };
+}
+
 const list = <T>(v: T | T[] | undefined): T[] => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
 const fitted = (levels: Levels, ids: string | string[] | undefined) => list(ids).some((id) => hasFitted(levels, id));
 
@@ -545,7 +557,7 @@ const upgradeName = (id: string) => {
   return UPGRADES.find((u) => u.id === id)?.name ?? MODULE_BY_ID[id]?.name ?? id;
 };
 const STANDING_WORDS: Record<Standing, string> = {
-  custody: 'the Custody', gutter: 'the Gutter', frontier: 'Frontier Supply', guild: 'the Dust Traders', kellern: 'Kellern Mining', miners: 'the miners',
+  custody: 'Custody', gutter: 'the gangs', frontier: 'Frontier Supply', guild: 'the Dust Traders', kellern: 'Kellern Mining', miners: 'the miners',
 };
 const standingName = (s: Standing) => STANDING_WORDS[s];
 

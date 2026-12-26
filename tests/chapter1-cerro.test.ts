@@ -67,7 +67,7 @@ describe('chapter one: Cerro, on every seed', () => {
     expect(w.bk!.sights!.filter((x) => x.id === RAIDED_ID)).toHaveLength(1);
     // close by, it says what it is
     w.ship.x = g!.x + 10; w.ship.z = g!.z;
-    expect(siteTags(w).some((s) => s.name === 'Hauler adrift')).toBe(true);
+    expect(siteTags(w).some((s) => s.name === 'Nell Marr’s hauler')).toBe(true);
   });
 
   it.each(SEEDS)('seed %i: the work bay takes the ship, finances the launcher and sends it back out', (seed) => {

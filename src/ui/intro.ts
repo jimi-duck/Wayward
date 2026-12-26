@@ -62,11 +62,11 @@ export class IntroPanel {
     const b = INTRO[this.beat]!;
     const card = $('in-card');
     card.className = `in-card in-${b.voice}`;
-    // the regime's broadcast breaks up as the Lantern takes the band
+    // the government's broadcast breaks up as the Night Shift takes the band
     card.classList.toggle('in-break', b.voice === 'lantern' && INTRO[this.beat - 1]?.voice === 'cps');
     $('in-k').textContent = t(b.kick);
     $('in-lines').replaceChildren(...b.lines.map((l, i) => h(b.voice === 'her' && i === 0 ? 'h2' : 'p', 'in-line', t(l))));
-    // the rebels' mark (three strokes in a ring: the Covenant's three rules, inside a gate) under the Lantern's promise
+    // the rebels' mark (three strokes in a ring: the Promise's three rules, inside a gate) under Doris's sign-off
     // (an svg has no `hidden` property: a class shows it)
     $('in-mark').classList.toggle('on', b.voice === 'lantern' && INTRO[this.beat + 1]?.voice !== 'lantern');
     this.shown = this.still() ? b.lines.length : 1;

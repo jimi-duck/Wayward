@@ -54,7 +54,7 @@ import { wantedPips } from '../sim/pressure';
 // be fitted, [B] Open bay. Every figure is live. Text is written ten times a
 // second, the scope thirty, the world every frame.
 
-export const FACTION_NAME: Record<string, string> = { gutter: 'Gutter', custody: 'Custody', office: 'Office', voice: 'Voice', thren: 'Thren' };
+export const FACTION_NAME: Record<string, string> = { gutter: 'Gang', custody: 'Custody', office: 'Secret police', voice: 'Voice', thren: 'Thren' };
 const faction = (f: string) => t(FACTION_NAME[f] ?? f);
 const LOG_LINES = 1;
 const LOG_LIFE = 4.5;
@@ -129,18 +129,18 @@ function outlaw(world: World): boolean {
 /** What the top-left label calls the sector while an event is on. */
 /** The system's kind, and the kind of place it is (content/skies.ts): "Mining · Twin suns". Netted space says so instead. */
 function placeLine(d: { kind: SystemKind; name?: string; system?: string; home?: boolean; netted?: boolean }): string {
-  if (d.netted) return t('Netted · Custody control');
+  if (d.netted) return t('Custody control');
   const set = settingOf(d);
   return set ? `${t(KIND_NAME[d.kind])} · ${t(SETTING_DEFS[set].line)}` : t(KIND_NAME[d.kind]);
 }
 
 const KIND_NAME: Record<SystemKind, string> = {
-  home: 'Kellern yards', mining: 'Mining system', port: 'Port system', transit: 'Transit', contested: 'Contested', gate: 'Gate', edge: 'The last gate',
+  home: 'Kellern yards', mining: 'Mining system', port: 'Port system', transit: 'Open space', contested: 'Contested', gate: 'Gate', edge: 'The last gate',
 };
 
 const SECTOR_NAME: Record<EncounterId, string> = {
   rich_field: 'Mineral-rich field', distress: 'Distress call', convoy: 'Convoy route', ion_storm: 'Ion storm', nebula: 'Nebula',
-  derelict: 'Derelict hulk', anomaly: 'Spatial anomaly', skirmish: 'Skirmish', scene: 'Situation',
+  derelict: 'Derelict hulk', anomaly: 'Gravity well', skirmish: 'Skirmish', scene: 'Situation',
 };
 
 /** Seconds as m:ss. */
@@ -363,7 +363,7 @@ export class Hud {
           this.notify(world, { type: 'arrival', headline: 'Docking cleared', key: 'cleared' });
           break;
         case 'anomalyIn':
-          this.notify(world, { type: 'arrival', headline: 'Approaching anomaly', reason: [...(world.siteHere ? [t(NAMED[world.siteHere]!.name)] : []), ...(e.kinds as ReportKind[]).map((k) => t(REPORT_TEXT[k]))].join(' · '), key: 'anomaly' });
+          this.notify(world, { type: 'arrival', headline: 'Something odd ahead', reason: [...(world.siteHere ? [t(NAMED[world.siteHere]!.name)] : []), ...(e.kinds as ReportKind[]).map((k) => t(REPORT_TEXT[k]))].join(' · '), key: 'anomaly' });
           break;
         case 'rackEmpty': this.retrigger($('sys-tp'), 'dry'); break;
         case 'shieldHit':
@@ -397,7 +397,7 @@ export class Hud {
           break;
         case 'bossWarn':
           this.note(world, t('{name} inbound', { name: t(e.name) }), 'hit');
-          this.banner(t(e.hails ? 'Continuance signal' : 'Contact'), t(e.name), t(e.hails || e.told ? 'Capital ship approaching' : 'Cloak dropping · no warning received'), 2.6, e.hails ? 'caution corp' : 'caution');
+          this.banner(t(e.hails ? 'Government signal' : 'Contact'), t(e.name), t(e.hails || e.told ? 'Capital ship approaching' : 'Cloak dropping · no warning received'), 2.6, e.hails ? 'caution corp' : 'caution');
           break;
         case 'bossSighted':
           this.note(world, t('{name} spotted', { name: t(e.name) }), 'hit');
@@ -587,7 +587,7 @@ export class Hud {
     }
     const near = hostile && hostile.d < THREAT_NEAR ? hostile : null;
     const heat = b.heat, level = heat < 0.3 ? 1 : heat < 0.55 ? 2 : heat < 0.8 ? 3 : 4;
-    const line = near ? `${t(near.d > IDENT_RANGE ? 'Unknown contact' : near.faction === 'custody' ? 'Custody patrol' : near.faction === 'gutter' ? 'Gutter crew' : 'Contact')} · ${range(near.d)}` : '';
+    const line = near ? `${t(near.d > IDENT_RANGE ? 'Unknown contact' : near.faction === 'custody' ? 'Custody patrol' : near.faction === 'gutter' ? 'Gang ship' : 'Contact')} · ${range(near.d)}` : '';
     // the system's heat, lower right: four steps, gold from the third, red at the fourth
     const lit = Math.ceil(clamp(heat, 0, 1) * 4), ht = $('heat');
     // no Wanted bar before she has broken a rule: it appears with the breach (review 2026-12-18)
@@ -830,7 +830,7 @@ export class Hud {
         const rd = world.raids, near = rd.nearest(world), here = !!near && near.d < HUB_REACH;
         const gate = `${t('Gate to the next sector')} · <b>${range(dl)}</b>`;
         text($('obj-t'), t(rd.live ? 'Raiders inbound' : here ? 'At a hub' : bk.def.name));
-        text($('obj-left'), rd.live ? t('{n} hulls', { n: rd.live }) : '');
+        text($('obj-left'), rd.live ? t('{n} ships', { n: rd.live }) : '');
         ticks($('obj-p'), rd.live ? 0.5 : here ? 1 : Math.min(1, Math.max(0, 1 - dl / bk.def.lane)), 30);
         text($('obj-s'), t('Hubs {n}/3 · Raids {m}', { n: rd.found.size, m: rd.broken }));
         const lines = [
@@ -902,7 +902,7 @@ export class Hud {
           // the charge is running: ADA-1 is the one talking to it, unless she has been let rest (sentient-ship plan)
           : world.callDue ? t(world.callDue.why, { who: world.callDue.who })
           : world.uplinkBlock === 'Break the rock off the Sentinel' ? t('Shoot the rock · then hold in the ring')
-          : world.uplinking ? t(world.flags.has('implant_burned') ? 'Warden key · by hand' : 'ADA-1 · talking to the Sentinel')
+          : world.uplinking ? t(world.flags.has('implant_burned') ? 'Ada’s key · by hand' : 'ADA-1 · talking to the Sentinel')
           : world.gateWhy === 'resetting after the key' ? t('Jump Gate resetting')
           : world.gateWhy === 'the gate is rebooting' ? `${t('Jump Gate rebooting')} · ${t('opens in {t}', { t: clock(world.gateEta) })} · ${range(dl)}`
           : world.gateWhy === 'the gate is opening' ? `${t('Jump Gate opens')} · ${t('opens in {t}', { t: clock(world.gateEta) })} · ${range(dl)}`

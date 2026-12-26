@@ -86,8 +86,8 @@ export const EMBLEMS = ['custody', 'office', 'kellern', 'guild', 'frontier', 'mi
 
 /**
  * Callers that open a channel with a name and a face: story and chance cards whose `from` is a person.
- * A card not listed here shows its caller's emblem and no portrait. A value shares another card's portrait
- * (the same person calling again).
+ * A value shares another card's portrait (the same person calling again). A caller with a row of their own in content/faces.ts shows that
+ * face on every card, listed here or not; anybody else not listed shows their caller's emblem.
  */
 export const CONTACTS: Record<string, string | null> = {
   story_sam: null, story_warden: null, story_ledger: null, story_moot: null, story_drift: null, story_broker: null,

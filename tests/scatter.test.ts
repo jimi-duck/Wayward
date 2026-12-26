@@ -111,7 +111,7 @@ describe('the factions on their own', () => {
       const voice = c.systems.filter((s) => s.holder === 'voice').length;
       const news = stepScatter(c, 10, new Rng(seed), { at: c.home, cyrite: 0, tank: TANK_MAX });
       moved += c.drifts!.filter((f, i) => f.at !== was[i]).length;
-      raids += news.filter((n) => n.text.startsWith('Gutter raiders') || n.text.startsWith('The Gutter has taken')).length;
+      raids += news.filter((n) => n.text.startsWith('Raiders hit') || n.text.startsWith('The gangs have taken')).length;
       built += c.systems.filter((s) => s.holder === 'voice').length - voice;
       for (const f of c.drifts!) expect(sysById(c, f.at).kind).not.toBe('home');
     }

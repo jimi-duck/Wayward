@@ -163,9 +163,12 @@
 .co-hint kbd { font: inherit; color: var(--ink); border: 1px solid rgba(var(--white-rgb), .2); padding: 1px 5px; }
 .touch-ui .co-hint { display: none; }
 
-/* the Wall opens under the map; closed, the panel's Wall row is its door */
+/* the evidence opens under the map; closed, the panel's Evidence row is its door. Open, the map gives way to it: its key was
+   printed over the list's first lines on a 720px window (26 December 2026) */
 .co-wall:not([open]) { display: none; }
 .co-wall[open] { max-height: 40dvh; overflow: auto; }
+.coursep:has(.co-wall[open]) .co-mapw { min-height: 0; }
+.coursep:has(.co-wall[open]) .co-legend { display: none; }
 
 /* the road: one bar for the whole game */
 .co-foot { display: grid; gap: 8px; }

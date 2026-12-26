@@ -199,6 +199,15 @@ describe('what each system opens', () => {
       expect(view(card, choice, r ? { [r[0]]: r[1] } : { [id]: 1 }).ok, `${card}.${choice}`).toBe(true);
     }
   });
+
+  // (owner, 26 December 2026: every part of the story introduced. The hint said "Needs a spoofer", and the bay sells a "Fake ID")
+  it('calls a part what the bay calls it, and leaves what is missing to the lock', () => {
+    for (const c of CARDS) for (const ch of c.choices) {
+      const words = `${ch.label} ${ch.hint ?? ''}`;
+      expect(words, `${c.id}.${ch.id}`).not.toMatch(/spoofer|tractor beam|ore tractor|machine shop/i);
+      if (ch.needs?.fitted) expect(ch.hint ?? '', `${c.id}.${ch.id}`).not.toMatch(/^Needs /);
+    }
+  });
 });
 
 describe('the ghost echo', () => {

@@ -47,7 +47,7 @@ describe('the Drift Deep as a hub system', () => {
     expect(w.storyGoal().main).toBe(HUBS.d_lantern!.question);
     const syms = Object.fromEntries(navPlaces(w).filter((p) => p.id.startsWith('poi:')).map((p) => [p.id, p.sym]));
     expect(syms).toEqual({ 'poi:d_hush': 'signal', 'poi:d_still': 'hostile' });
-    expect(navPlaces(w).find((p) => p.id === 'port')!.name).toBe('Holdfast Stores');
+    expect(navPlaces(w).find((p) => p.id === 'port')!.name).toBe('Kindmere Stores');
     const port = w.bk!.port!;
     expect(Math.hypot(port.x - w.ship.x, port.z - w.ship.z)).toBeGreaterThan(400);
   });
@@ -55,7 +55,7 @@ describe('the Drift Deep as a hub system', () => {
   it('keeps the Jump Gate dark until Ossie has shown her the ring and the Sentinel is awake', () => {
     const { w } = deep();
     w.step(STEP, NO);
-    expect(w.gateWhy).toBe('see Ossie Raine’s chart first');
+    expect(w.gateWhy).toBe('meet the ferry first');
     run(w, 400, () => w.flags.has('ring_seen'));
     expect(w.flags.has('ossie_alongside')).toBe(true);
     expect(w.flags.has('ring_seen')).toBe(true);

@@ -24,7 +24,7 @@ import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 //                        anything.
 //   Nebula             · sensors fail: short radar, short torpedo locks, a
 //                        thick fog.
-//   Spatial anomaly    · a gravity well drags in everything, rock, fire,
+//   Gravity well       · a gravity well drags in everything, rock, fire,
 //                        crystals and you, and crushes what reaches its core.
 //   Skirmish           · two crews at each other ahead: raiders on a convoy.
 //                        They ignore you until you come close or shoot. Wait it
@@ -49,14 +49,14 @@ export interface EncounterDef {
 }
 
 export const ENCOUNTERS: Record<EncounterId, EncounterDef> = {
-  rich_field: { id: 'rich_field', name: 'Mineral-rich field', at: 60,  weight: 1.2, duration: 32, text: 'Rich readings off the scale' },
-  distress:   { id: 'distress',   name: 'Distress signal',    at: 90,  weight: 1,   duration: 42, text: 'Hold position at the beacon' },
-  convoy:     { id: 'convoy',     name: 'Enemy convoy',       at: 150, weight: 1,   duration: 46, text: 'Freighters crossing, heavy with cargo' },
-  ion_storm:  { id: 'ion_storm',  name: 'Ion storm',          at: 200, weight: 1,   duration: 26, text: 'Lightning on the circles' },
-  nebula:     { id: 'nebula',     name: 'Nebula',             at: 240, weight: 0.9, duration: 30, text: 'Sensors down · radar and locks are short' },
+  rich_field: { id: 'rich_field', name: 'Mineral-rich field', at: 60,  weight: 1.2, duration: 32, text: 'Loads of Cyrite in these rocks' },
+  distress:   { id: 'distress',   name: 'Distress signal',    at: 90,  weight: 1,   duration: 42, text: 'Wait by the beacon' },
+  convoy:     { id: 'convoy',     name: 'Enemy convoy',       at: 150, weight: 1,   duration: 46, text: 'Freighters crossing, and they’re loaded' },
+  ion_storm:  { id: 'ion_storm',  name: 'Ion storm',          at: 200, weight: 1,   duration: 26, text: 'Lightning strikes in the circles' },
+  nebula:     { id: 'nebula',     name: 'Nebula',             at: 240, weight: 0.9, duration: 30, text: 'Thick dust · your radar won’t reach far' },
   derelict:   { id: 'derelict',   name: 'Derelict hulk',      at: 120, weight: 1,   duration: 45, locked: true, text: 'Salvage it, if you dare' },
-  anomaly:    { id: 'anomaly',    name: 'Spatial anomaly',    at: 300, weight: 0.8, duration: 26, locked: true, text: 'Gravity well · everything falls in' },
-  skirmish:   { id: 'skirmish',   name: 'Skirmish',           at: 60,  weight: 1,   duration: 75, text: 'Raiders on a convoy · let it burn out' },
+  anomaly:    { id: 'anomaly',    name: 'Gravity well',       at: 300, weight: 0.8, duration: 26, locked: true, text: 'It pulls everything in · you as well' },
+  skirmish:   { id: 'skirmish',   name: 'Skirmish',           at: 60,  weight: 1,   duration: 75, text: 'Raiders have jumped a convoy · leave them to it' },
   // the marker a system's situation puts on the sector (sim/stage.ts): never drawn by chance, named by its label
   scene:      { id: 'scene',      name: 'Situation',          at: Infinity, weight: 0, duration: 9999, text: '' },
 };
@@ -369,18 +369,18 @@ function finish(e: Encounter, h: EncounterHost, success: boolean): true {
         if (!fixed) h.dropCrystals(e.x, e.z, 25);
         h.dropItem(h.cell('rescue'), e.x, e.z);
         h.addScore(1500);
-        text = fixed ? 'Survivors aboard · hull repaired' : 'Survivors aboard · Cyrite transferred';
+        text = fixed ? 'Survivors aboard · they patched your hull' : 'Survivors aboard · they paid in Cyrite';
       } else text = 'Signal lost';
       break;
-    case 'derelict': text = success ? 'Salvage aboard · contacts closing' : 'The hulk drifts off'; break;
+    case 'derelict': text = success ? 'Salvage aboard · somebody’s coming' : 'The hulk drifts off'; break;
     case 'convoy':
       if (success) h.addScore(Math.round(800 * e.progress));
       text = e.progress >= 1 ? 'Convoy destroyed' : e.progress > 0 ? 'Convoy broken' : 'Convoy got away';
       break;
-    case 'skirmish': text = success ? 'The fight is over · the wrecks are yours' : 'They broke it off'; break;
-    case 'ion_storm': text = e.anchored && !success ? 'The storm gives nothing' : 'The storm passes'; break;
-    case 'nebula': text = e.anchored && !success ? 'The dust thins' : 'Sensors restored'; break;
-    case 'anomaly': text = e.anchored && !success ? 'The pull lets go' : 'The anomaly collapses'; if (!e.anchored || success) h.addScore(600); break;
+    case 'skirmish': text = success ? 'The fight’s over · the wrecks are yours' : 'They broke it off'; break;
+    case 'ion_storm': text = e.anchored && !success ? 'Nothing from the storm' : 'The storm passes'; break;
+    case 'nebula': text = e.anchored && !success ? 'The dust thins' : 'Out of the dust'; break;
+    case 'anomaly': text = e.anchored && !success ? 'The pull lets go' : 'The pull’s gone'; if (!e.anchored || success) h.addScore(600); break;
   }
   h.events.push({ type: 'sectorEventEnd', id: e.id, name: e.place ?? def.name, text, success });
   return true;

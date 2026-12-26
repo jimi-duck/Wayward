@@ -210,7 +210,7 @@ chance (never in the middle of a fight, none twice in a system, and the ones
 that tell a story once a journey), on the port's approach (the dock wants an
 implant scan), at the checkpoint on the Jump Gate, as follow-ups that only
 come because of an earlier answer, and for the journey's road (Calloway, the
-Lane Wardens, the Net, Drift traders). When anything is heard is the comms
+raiders' toll, the Net, Drift traders). When anything is heard is the comms
 desk's call (`sim/desk.ts`, see [COMMS.md](COMMS.md)).
 
 - **Kinds.** Trade, plea, job, warning, shakedown, checkpoint, distress,
@@ -241,7 +241,7 @@ desk's call (`sim/desk.ts`, see [COMMS.md](COMMS.md)).
   story (the foreman, the stowaways, the moon's port scan) asks for the
   home system; the rest travel. Besides chance, follow-up, the port's
   approach and the blockade, a card can come at an open Jump Gate
-  (`toll`: the Lane Wardens) or with Calloway (`hunt`).
+  (`toll`: raiders who run the lane) or with Calloway (`hunt`).
 - **Jobs** are paid where they say: at the port on docking (with the goods
   in the hold) or at the lane on the jump. The HUD lists them under the
   objective.

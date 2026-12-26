@@ -55,7 +55,7 @@ export const UNLOCKS: UnlockDef[] = [
   {
     id: 'u_regenerative', kind: 'specialisation', name: 'Regenerative hull', grants: ['df_regenerative'],
     text: 'A defence specialisation, salvaged from the Voice: a plate that grows back.',
-    hint: 'Destroy a Voice foundry.',
+    hint: 'Destroy a Voice factory.',
     earned: (r) => r.capitalFactions.includes('voice'),
   },
   {
@@ -77,7 +77,7 @@ export const UNLOCKS: UnlockDef[] = [
     earned: (r) => r.time >= 300,
   },
   {
-    id: 'u_anomaly', kind: 'event', name: 'Spatial anomalies', grants: ['anomaly'],
+    id: 'u_anomaly', kind: 'event', name: 'Gravity wells', grants: ['anomaly'],
     text: 'A new sector event: a gravity well that drags everything in.',
     hint: 'Destroy 3 capital ships in one run.',
     earned: (r) => r.capitals >= 3,

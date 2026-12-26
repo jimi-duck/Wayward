@@ -1,5 +1,8 @@
 # The world of WAYWARD (lore brief, 11 December 2026)
 
+> **Words, 26 December 2026.** This page keeps the older names. The player reads plain ones (the government, the lockdown, the
+> Promise, the Night Shift): [COPY.md](COPY.md) "Tone" has the list.
+
 > **Canon, 18 December 2026.** [CANON.md](CANON.md) wins over this page: the Severance was twenty-five years ago, the lie is the Varo Cascade (no Krail shortage, no 94%), ADA-1 put the hull on Juno's contract, four endings.
 
 The world in full: the page every line in the game draws from. It sits on
@@ -64,10 +67,11 @@ switched off. The five years never ended.
 Small, scattered and stubborn, because every system that resists stands alone:
 Kessel Hold's survivors, the Drift fleets, the Free Ports.
 
-- **The Lantern.** A pirate signal. Every night at 02:14, the minute the gates
-  locked, someone reads the Covenant on a dead frequency. Custody has never found
-  the transmitter. It is the Sentinel That Said No, switched off but not wiped
-  (revealed at Keelberth).
+- **The Night Shift** (the Lantern until 26 December 2026, which the owner found
+  confusing). A pirate radio show. Doris hosts it: she says in plain words what
+  Juno has just done, reads out names nobody else will, and has only the one
+  record. Custody has never found her. She is the Sentinel That Said No, switched
+  off but not wiped (she tells Juno at the Slow Door).
 - **The mark.** Three short strokes inside a ring: the three rules, inside a gate.
   Scratched on hull plates, dock walls and the backs of permits. Owning it is a
   crime.
@@ -82,7 +86,7 @@ call them the sleepers.
 
 - **Ada Aster**, the Warden on duty at the Narrows that night, overrode its
   Sentinel herself (it asked her why: its own memory says so). She spent the rest
-  of her life trying to repent for it: forty-five years hiding eight
+  of her life trying to repent for it: twenty years hiding eight
   keys in her ship's mind, ADA-1, and her memories in the Sentinels.
 - **Juno Aster** hauls Cyrite for Kellern out of Cerro on a contract she'll never
   pay off, in a decommissioned Obedience-class ore hauler, OB-7731-A. She isn't a
@@ -102,7 +106,7 @@ the reason the gates were locked.
 ## Where it shows
 
 - **The intro** (`content/intro.ts`, `ui/intro.ts`): before a new Story's first
-  flight, Continuance Public Service, then the Lantern cutting in, then Juno.
+  flight, the government's broadcast, then Doris cutting in, then Juno.
 - **The first hour**: ADA-1's wake letter tells Ada's part (the rumours are
   true; she switched off the Narrows Sentinel herself); her lead-in says the
   Sentinel still believes the lockdown is lawful; the first Sentinel, awake,
@@ -115,8 +119,8 @@ the reason the gates were locked.
 - **The network talks** (`content/sentinels.ts`): from her second Sentinel on,
   each one has heard her name from the last (told the truth, or forced it dark),
   and each one convinced gives back its own memory of the Severance.
-- **The world answers** (`content/script/answers.ts`): the Lantern reads her
-  deed at the next stop; Continuance Public Service turns to threats, then cuts
+- **The world answers** (`content/script/answers.ts`): Doris has her deed on the
+  Night Shift at the next stop; the government's broadcast turns to threats, then cuts
   off mid-word; Governor Idris Calloway hears the Sentinels read her father's
   order. The first local hauler through a woken hub gate thanks her
   (`sim/traffic.ts` FIRST_THROUGH). A woken Sentinel shows the mark on its face
@@ -128,9 +132,9 @@ the reason the gates were locked.
 - **The mark in the world** (12 December 2026, `render/covenant.ts`): after the first Sentinel's Covenant, Juno scratches it
   by WAYWARD's name; it is scratched in the corner of every port's name board but Kellern's, on defaced and resistance
   signs, and painted on the free haulers (Gutter and Voice freighters), never on Custody's or the Office's hulls.
-- **The Lantern's secret** (Keelberth, the Sentinel That Said No, job
-  `voice_wire`): once she answers its call, it says it has read the Covenant every
-  night at 02:14; ADA-1 names it the Lantern.
+- **Doris's secret** (the Slow Door, `content/script/truth.ts` `sd_heard`): she tells Juno she was told to shut her gate and
+  said no, and ADA-1 works out that she's a Sentinel. Moving her show out of Custody's reach is the job `voice_wire`, and she
+  signs off in every ending.
 
 - Owner's copy pass (11 December 2026): the intro's Lantern lines, Juno's title line ("Jump ID: Kellern → ringworld"),
   ADA-1's wake letter and the Covenant card are the owner's words. The Sentinels were "overridden and locked down", not

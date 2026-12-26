@@ -89,7 +89,7 @@ describe('the comms engine', () => {
     expect(bay.ok).toBe(false);
     expect(bay.needs.join()).toMatch(/Torpedo bay/);
     const friend = o.choices.find((c) => c.id === 'friend')!;
-    expect(friend.needs.join()).toMatch(/friend in the Gutter/);
+    expect(friend.needs.join()).toMatch(/friend in the gangs/);
     const pay = o.choices.find((c) => c.id === 'pay')!;
     expect(pay.ok).toBe(false);
     expect(pay.needs.join()).toMatch(/4 Cyrite/);

@@ -398,13 +398,13 @@ export function reports(inf: Influence, max = 2): Report[] {
 
 /** The words, in the ship's voice. Sensors and drag carry a number; the rest are a state. */
 export const REPORT_TEXT: Record<ReportKind, string> = {
-  sight: 'Sensors degraded',
-  lock: 'Torpedo lock unreliable',
-  jam: 'Navigation interference',
-  pull: 'Gravity pull',
+  sight: 'Can’t see far',
+  lock: 'Torpedoes lose their lock',
+  jam: 'The map’s playing up',
+  pull: 'Something’s pulling',
   drag: 'Heavy going',
-  conceal: 'Hidden from hulls',
-  steady: 'Navigation steady',
+  conceal: 'Hidden from other ships',
+  steady: 'The map’s clear',
 };
 
 /** The reports that help the ship; the rest hurt it. */

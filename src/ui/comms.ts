@@ -5,6 +5,7 @@ import { NEON_CSS } from './colors';
 import { artImg } from './art';
 import { CALLOWAY_ID, CONTACTS, HUB_REGION, PLACE_SCENES, memoryOf } from '../content/art';
 import { BOARDS } from '../content/board';
+import { faceOf } from '../content/faces';
 import { faceSvg } from './face';
 import { $, GUARD, guarded, h, keys, type PadEdges } from './dom';
 import { INK } from './palette';
@@ -85,12 +86,14 @@ const NO_ART: ArtRef = { portrait: null, emblem: null, ship: null };
 
 /** The pictures a card could show, worked out from the card alone. */
 export function artOf(d: Open['def']): ArtRef {
-  const person = d.id.startsWith('captain:') ? d.id.slice(8) : d.caller === 'calloway' ? CALLOWAY_ID : null;
+  const captain = d.id.startsWith('captain:') ? d.id.slice(8) : d.caller === 'calloway' ? CALLOWAY_ID : null;
   const contact = d.id in CONTACTS ? CONTACTS[d.id] ?? d.id : null;
+  // whoever the card says is calling, by name, before the picture drawn for the card itself: the Governor looked like somebody else at the Tollgate
+  const portrait: ArtRef['portrait'] = captain ? ['captain', captain] : faceOf(d.from) ?? (contact ? ['contact', contact] : null);
   const emblem = d.caller === 'calloway' ? 'office' : d.caller !== 'unknown' && d.caller !== 'captain' ? d.caller
     : /^The Voice/.test(d.from) ? 'voice' : /^The Thren/.test(d.from) ? 'thren' : null;
   const board = BOARDS.find((b) => b.cards.includes(d.id));
-  return { relay: board ? HUB_REGION[board.stop] ?? null : null, memory: memoryOf(d.id), scene: PLACE_SCENES[d.id] ?? null, portrait: person ? ['captain', person] : contact ? ['contact', contact] : null, emblem, ship: d.ships?.[0]?.variant ?? null, owned: d.ships?.[0] ? `${d.ships[0].variant}-${d.caller}` : null, scarred: (d.scars ?? 0) > 0 };
+  return { relay: board ? HUB_REGION[board.stop] ?? null : null, memory: memoryOf(d.id), scene: PLACE_SCENES[d.id] ?? null, portrait, emblem, ship: d.ships?.[0]?.variant ?? null, owned: d.ships?.[0] ? `${d.ships[0].variant}-${d.caller}` : null, scarred: (d.scars ?? 0) > 0 };
 }
 
 const CALLER_CSS: Record<Caller, string> = {
@@ -166,7 +169,7 @@ export type HailTone = 'hostile' | 'private' | 'warden' | 'neutral';
 export function hailHead(role: GlassRole, status: string, rx: number | null, caller: string): { tone: HailTone; kicker: string; flag: string } {
   if (role === 'red') return { tone: 'hostile', kicker: t('Incoming hail'), flag: status || t('Hostile') };
   if (rx != null || /^private$/i.test(status)) return { tone: 'private', kicker: t('Private hail'), flag: '' };
-  if (caller === 'core' || caller === 'sentinel') return { tone: 'warden', kicker: status || t('Warden core online'), flag: '' };
+  if (caller === 'core' || caller === 'sentinel') return { tone: 'warden', kicker: status || t('Ship’s computer'), flag: '' };
   return { tone: 'neutral', kicker: status || t('Incoming hail'), flag: '' };
 }
 
@@ -237,7 +240,7 @@ function templateView(d: Open['def'], o: Open, place: string): SheetView {
     ...(d.ships?.length ? [{ k: t('Strength'), v: t('Them {a} · You {b}', { a: r.them.toFixed(0), b: r.you.toFixed(0) }), tone: r.them > r.you ? 'bad' : '' }] : []),
     ...(d.truths?.length ? [{ k: t('Intent'), v: t(r.intent), tone: '' }] : []),
   ];
-  const status = t(o.slow > 0 ? 'Ambush · act now' : hostile ? 'Hostile' : KIND_WORD[d.kind] ?? d.kind);
+  const status = t(d.status ?? (o.slow > 0 ? 'Ambush · act now' : hostile ? 'Hostile' : KIND_WORD[d.kind] ?? d.kind));
   return {
     tpl: channel ? 'channel' : 'decision', timer: o.slow > 0,
     main: {
@@ -354,7 +357,7 @@ const fmt = num;
 export function hailView(c: Contact): CommsView {
   const evade: CommsChoice = c.canEvade
     ? { label: t('Evade'), hint: t('You escape this time, but not every time.'), lines: [], gains: ['No bounty available', t('Next in {n}s', { n: c.evadeGap })], tags: [], ok: true, needs: [] }
-    : { label: t('Evade'), hint: t('Break away.'), lines: [], gains: [], tags: [], ok: false, needs: [t(c.faction === 'voice' ? 'You can’t outrun a foundry' : 'Not now: you dodged the last one')] };
+    : { label: t('Evade'), hint: t('Break away.'), lines: [], gains: [], tags: [], ok: false, needs: [t(c.faction === 'voice' ? 'You can’t outrun a factory' : 'Not now: you dodged the last one')] };
   return {
     kick: t('Alarm'), title: t(c.name), sub: `${t('{f} capital ship', { f: t(FACTION_NAME[c.faction] ?? c.faction) })} · ${t('on intercept')}`, colour: NEON_CSS[c.faction], alert: true,
     gist: t('A capital ship is on intercept'),
@@ -387,11 +390,14 @@ const THREAT = /^(Fight|Hostiles|Run the blockade|Calloway fights|Calloway chase
 /** A chip's colour: red for trouble, amber for what it takes (like a cost), teal for what you get. */
 const gainClass = (g: string) => (THREAT.test(g) ? 'g-threat' : /^−/.test(g) ? 'g-loss' : 'g-gain');
 
+/** A gain that only says the answer again ("Fight her", then "Calloway fights") is no news. */
+const echoes = (gain: string, label: string): boolean => plain(t(gain)) === plain(label) || (gain === 'Calloway fights' && /^Fight\b/.test(label));
+
 /** A template answer's chips, two at most: what it takes, then what it brings (trouble first); or what it still needs. */
 export function chipsOf(c: CommsChoice): Array<[string, string]> {
   if (!c.ok) return c.needs.slice(0, 1).map((n) => [n, 'warn']);
   const costs = c.tags.filter((x) => /^−/.test(x)).map((x): [string, string] => [x, 'warn']);
-  const gains = c.gains.filter((g) => plain(t(g)) !== plain(c.label))
+  const gains = c.gains.filter((g) => !echoes(g, c.label))
     .map((g): [string, string] => [t(g), /^(Fight|Hostiles)$/.test(g) ? 'warn' : gainClass(g) === 'g-threat' ? 'bad' : gainClass(g) === 'g-loss' ? 'warn' : ''])
     .sort((a, b) => (b[1] === 'bad' ? 1 : 0) - (a[1] === 'bad' ? 1 : 0));
   return [...costs, ...gains].slice(0, 2);
@@ -501,7 +507,7 @@ export class CommsPanel {
   }
 
   /**
-   * The dialog's name for a screen reader: what kind of call it is, as the header says it (Private hail, Warden core online), and
+   * The dialog's name for a screen reader: what kind of call it is, as the header says it (Private hail, Ship’s computer), and
    * its title. A fixed "Incoming hail" called a friend's radio and the opening's sheets a hail too.
    */
   private name(view: CommsView): void {

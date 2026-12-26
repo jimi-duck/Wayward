@@ -231,7 +231,7 @@ describe('Halden’s Reach', () => {
   });
 });
 
-describe('the Slow Door’s motes', () => {
+describe('the little Thren at the Slow Door', () => {
   /** The Slow Door as the road deals it, nobody after her. */
   function door(): World {
     const j = journeyAtHub(7, undefined, 'deep');
@@ -245,7 +245,7 @@ describe('the Slow Door’s motes', () => {
   it('are there when she comes, named as she nears the gate, and drift off if she lets them pass', () => {
     const w = door(), lane = w.bk!.lane;
     w.step(STEP, NO);
-    const motes = w.aliens.filter((a) => a.ward?.tag === 'Motes on the gate');
+    const motes = w.aliens.filter((a) => a.ward?.tag === 'Thren on the gate');
     expect(motes).toHaveLength(6);
     for (const m of motes) expect(Math.hypot(m.x - lane.x, m.z - lane.z)).toBeLessThan(200);
     expect(w.flags.has('slow_motes')).toBe(false);
@@ -270,7 +270,7 @@ describe('the Slow Door’s motes', () => {
     expect(turned(quiet)).toHaveLength(0);
     const loud = door();
     hold(loud, 5, by);
-    const six = loud.aliens.filter((a) => a.ward?.tag === 'Motes on the gate'), at = { x: six[0]!.x + 30, z: six[0]!.z };
+    const six = loud.aliens.filter((a) => a.ward?.tag === 'Thren on the gate'), at = { x: six[0]!.x + 30, z: six[0]!.z };
     hold(loud, 0.1, at);
     loud.hurtAlien(six[0]!, 1, 'laser', six[0]!.x, six[0]!.y, six[0]!.z);
     expect(turned(loud)).toHaveLength(6);
@@ -375,7 +375,7 @@ describe('a hub’s places', () => {
       w.step(STEP, NO);
       for (const e of w.events.splice(0)) if (e.type === 'ping') heard.push(e.id);
     }
-    expect(w.aliens.filter((a) => a.ward?.temper === 'wary' && a.ward.tag.includes('Patience')).length).toBe(3);
+    expect(w.aliens.filter((a) => a.ward?.temper === 'wary' && a.ward.tag.includes('Calloway')).length).toBe(3);
     expect(heard).toContain('resident_l_toll_0');
     expect(heard).toContain('story_lk_ash');
     expect(w.flags.has('ashgrove_clean')).toBe(true);

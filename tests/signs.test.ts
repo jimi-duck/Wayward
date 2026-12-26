@@ -62,8 +62,8 @@ describe('the gate signs: picking', () => {
   it('after Varo’s record, its warning shows; the sharpest line waits for more Sentinels', () => {
     const lines = (relays: number) => new Set(run(ctx(['clue_reserves'], relays), 2, 3000, 5).map((d) => d.text));
     expect(lines(0).has('Varo saw them coming. They knew.')).toBe(true);
-    expect(lines(1).has('It wasn’t the gate mind. It was the order.')).toBe(false);
-    expect(lines(10).has('It wasn’t the gate mind. It was the order.')).toBe(true);
+    expect(lines(1).has('It wasn’t the Sentinel. It was the order.')).toBe(false);
+    expect(lines(10).has('It wasn’t the Sentinel. It was the order.')).toBe(true);
   });
   it('mixes about 25 / 30 / 20 / 10 / 10 / 5 half way along', () => {
     // all three panels together, the share of each category's weight
@@ -77,10 +77,10 @@ describe('the gate signs: picking', () => {
     expect(pct('krail')).toBeGreaterThan(5); expect(pct('krail')).toBeLessThan(20);
   });
   it('shows the sealed gate status only while this gate’s Sentinel sleeps', () => {
-    const sealed = SIGNS.find((d) => d.text === 'Gate status: sealed.')!;
+    const sealed = SIGNS.find((d) => d.text === 'This gate is locked.')!;
     expect(ripe(sealed, ctx([], 0, false))).toBe(true);
     expect(ripe(sealed, ctx([], 0, true))).toBe(false);
-    expect(ripe(SIGNS.find((d) => d.text === 'Warden key accepted. Sentinel online.')!, ctx([], 0, false))).toBe(false);
+    expect(ripe(SIGNS.find((d) => d.text === 'Ada’s key works. Sentinel online.')!, ctx([], 0, false))).toBe(false);
   });
   it('lets a flagged message be removed, and restored only much later', () => {
     const flagged = SIGNS.find((d) => d.id === 'flagged')!;

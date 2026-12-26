@@ -155,7 +155,7 @@ export const chaseGap = (wave: number) => Math.max(3.5, 9 - wave * 0.9);
 /** What the HUD calls a wave when it comes. */
 /** The pirates' reinforcements: raiders first, then strike wings, then hunters too big to fight. */
 export const chaseHull = (wave: number) => (wave < 2 ? 'scout' : wave < 4 ? 'raptor' : 'stalker');
-export const chaseLabel = (wave: number) => (wave < 2 ? 'Pirate raiders' : wave < 4 ? 'Pirate strike wing' : 'Pirate hunters');
+export const chaseLabel = (wave: number) => (wave < 2 ? 'Pirate raiders' : wave < 4 ? 'Pirate attack group' : 'Pirate hunters');
 
 export const pursuitInterval = (heat: number) => lerp(38, 10, clamp(heat, 0, 1));
 export const pursuitCap = (heat: number) => Math.round(lerp(1, 3, clamp(heat, 0, 1)));
@@ -270,7 +270,7 @@ export interface SortieDef {
 }
 
 export const HOME: SortieDef = {
-  system: 'home', name: 'Cerro', kind: 'home', dest: 'the Scatter', jumpCost: 20, lane: 2600, port: { name: 'Frontier Supply', prices: BASE_PRICES },
+  system: 'home', name: 'Cerro', kind: 'home', dest: 'the next system', jumpCost: 20, lane: 2600, port: { name: 'Frontier Supply', prices: BASE_PRICES },
   heat: 0.1, heatRate: 1, rich: 0.09, density: 1, gutter: 0.22, calls: 1, blockade: true, netted: true, calloway: Infinity, behind: Infinity, home: true, notice: QUIET, nemesis: NO_NEMESIS,
 };
 

@@ -590,7 +590,7 @@ describe('the quick bonus and the twists', () => {
     st.clock = 0;
     const said: string[] = [];
     for (let i = 0; i < 40; i++) { run(w, 1); for (const e of w.drain()) if (e.type === 'ping') said.push(e.text); }
-    expect(said.some((x) => x.includes('Gutter scouts'))).toBe(true);
+    expect(said.some((x) => x.includes('Gang scouts'))).toBe(true);
   });
 });
 

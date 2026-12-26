@@ -55,7 +55,7 @@ describe('the Salvage Belt as a hub system', () => {
   it('keeps the Jump Gate dark until Ada’s recorder is cut free and the Sentinel is awake', () => {
     const { w } = belt();
     w.step(STEP, NO);
-    expect(w.gateWhy).toBe('free the Aster’s recorder first');
+    expect(w.gateWhy).toBe('free Ada’s recorder first');
     run(w, 300, () => w.flags.has('frag_blackbox'));
     expect(w.flags.has('frag_blackbox')).toBe(true);
     expect(w.flags.has('kessler_met')).toBe(true);
@@ -86,8 +86,8 @@ describe('the Salvage Belt as a hub system', () => {
     expect(echoed).toBe(3);
     expect(w.flags.has('echo_b_kessler')).toBe(true);
     expect(shown).not.toBeNull();
-    expect(shown!.question).toBe('Who helped close the gates?');
-    expect(shown!.told).toEqual([{ said: 'The core', right: true }, { said: 'Ada Aster, in her own words', right: true }]);
+    expect(shown!.question).toBe('Who helped shut the gates?');
+    expect(shown!.told).toEqual([{ said: 'No. The order came from the core.', right: true }, { said: 'Ada Aster. She said so herself.', right: true }]);
     expect(shown!.stood.map((s) => s.who)).toEqual(['Dov Kessler']);
     expect(shown!.nextQuestion).toBe('What shape do the closed gates make?');
   });
