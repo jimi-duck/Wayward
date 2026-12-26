@@ -81,3 +81,19 @@ Where it docked at a work bay, what it bought there, and the purse as it left.
 | 15 | seam | 0/2 | 0 | 24 to 26 | 204 to 588 |
 | 16 | l_toll | 2/2 | 2 to 4 | 28 | 65 to 74 |
 | 17 | l_wane | 0/2 | 0 | 28 | 88 to 105 |
+
+## Ways (26 December 2026)
+
+Every level of a Mark is now taken one of two or three ways (DESIGN.md, "Ways"). The pilot spreads them
+(`wayFor`: the open way with the fewest steps), so this measures the even build, not a ship leaning hard one way.
+Same seeds (5000, 5017, 5034), flown on main just before and on the branch with the ways, builds that buy only:
+
+| Build | Reached the Threshold (before → after) | Wrecks | Plates lost a journey | Parts at the end | Stops at the cap |
+|---|---|---|---|---|---|
+| wide | 3/3 → 3/3 | 2 → 1 | 4.9 → 4.3 | 28 to 31 → 27 to 35 | 0 → 1 |
+| torpedo | 3/3 → 3/3 | 1 → 1 | 1.6 → 2.0 | 24 to 26 → 23 | 3 → 7 |
+| laser | 3/3 → 3/3 | 7 → 5 | 16.3 → 12.3 | 17 to 19 → 16 to 21 | 1 → 6 |
+
+An even spread of ways flies about as well as the Mark's old all-round step, so no figure was changed. Three seeds
+are noisy; the stops at the cap are the hold's old problem in the Breaker Yards, not the ways. Not measured: a ship
+that takes one way every time (it gets two full steps, then fading ones, and the caps).

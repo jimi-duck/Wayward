@@ -1,4 +1,5 @@
 import { WEB } from '../content/web';
+import { bump } from '../content/parts';
 import { blockOf, cost, type BayCtx } from './bay';
 import { felt, upgradeFigures, type Fig, type Levels } from './build';
 import { budgets, overloaded, weightFuel, WEIGHT_FUEL } from './budgets';
@@ -7,7 +8,7 @@ import { budgets, overloaded, weightFuel, WEIGHT_FUEL } from './budgets';
 // What buying one more level of a part does, in one place: what it gains, what
 // the ship loses in handling and cooldown, what each jump costs in extra fluid
 // and which rating it pushes past. Plain data, no sentences: the bay turns it
-// into chips. The numbers all come from sim/build.ts and sim/budgets.ts.
+// into words. The numbers all come from sim/build.ts and sim/budgets.ts.
 
 export interface TradeEntry {
   /** The figure's name (content key; the UI puts it through t()). */
@@ -42,7 +43,7 @@ const entry = (f: Fig): TradeEntry => ({ label: f.label, change: f.change, delta
 
 /** What one more level of `id` changes, from the build `levels`. Changes too small to feel are left out. */
 export function tradeoff(levels: Levels, id: string, arcade: boolean): Tradeoff {
-  const lv = levels[id] ?? 0, next = { ...levels, [id]: lv + 1 };
+  const lv = levels[id] ?? 0, next = bump(levels, id);
   const figs = upgradeFigures(levels, id, arcade).filter((f) => !f.minor);
   const gains: TradeEntry[] = [], handling: TradeEntry[] = [], cooldown: TradeEntry[] = [];
   for (const f of figs) {

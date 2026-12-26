@@ -1,6 +1,6 @@
 import { BRANCHES, UPGRADES, type Branch, type UpgradeDef } from '../content/upgrades';
 import { applyModules } from './modules';
-import { applyEarned } from '../content/parts';
+import { PART_SYSTEM, WAYS, applyEarned, bump, freeLevels } from '../content/parts';
 import { BASE, flightHull, capStats, newStats, type Stats } from './stats';
 import { thrustPerStep, topSpeed, turnPerStep } from './ship';
 import { HULL } from '../content/hulls';
@@ -41,8 +41,15 @@ export function applyLevel(s: Stats, apply: (s: Stats, lv: number) => void, lv: 
 export function computeStats(levels: Levels): Stats {
   const s = newStats();
   for (const u of UPGRADES) {
-    const lv = levels[u.id] ?? 0;
+    // a Mark applies its own all-round step only for the levels taken no particular way; the ways follow
+    const sys = u.id.startsWith('mk_') ? PART_SYSTEM[u.id] : undefined;
+    const lv = sys ? freeLevels(levels, sys) : levels[u.id] ?? 0;
     for (let i = 1; i <= lv; i++) applyLevel(s, u.apply, i, u.max);
+  }
+  // the ways each Mark's levels were taken (content/parts.ts WAYS): in full up to their `max`, fading past it
+  for (const w of WAYS) {
+    const n = levels[w.id] ?? 0;
+    for (let i = 1; i <= n; i++) applyLevel(s, w.apply, i, w.max);
   }
   // what the ship earns: a mod's follow-up at level 5, and the pairings of two systems
   applyEarned(s, levels);
@@ -52,7 +59,7 @@ export function computeStats(levels: Levels): Stats {
 
 /** Would one more level of an upgrade change the ship at all, caps included? An endless ladder stops where it would not. */
 export function gains(levels: Levels, id: string): boolean {
-  return figures(computeStats(levels), computeStats({ ...levels, [id]: (levels[id] ?? 0) + 1 }), false).length > 0;
+  return figures(computeStats(levels), computeStats(bump(levels, id)), false).length > 0;
 }
 
 /** Levels owned in a branch. */
@@ -117,7 +124,7 @@ export function felt(levels: Levels): { accel: number; speed: number; cooldown: 
 
 /** What one more level of an upgrade would change, as figures (in the Story mode, `arcade` false, without the arcade's own). */
 export function upgradeFigures(levels: Levels, id: string, arcade = true): Fig[] {
-  const next = { ...levels, [id]: (levels[id] ?? 0) + 1 };
+  const next = bump(levels, id);
   // the ship feels the budgets (sim/budgets.ts): a module that runs it hot or heavy shows it
   const at = (lv: Levels) => feelBudgets(computeStats(lv), lv);
   const out = figures(at(levels), at(next), arcade);

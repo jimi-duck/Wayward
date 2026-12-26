@@ -535,6 +535,25 @@ one caution on a card is "Past the Load rating" (`overBudget` in
 `sim/tradeoff.ts`). The figures, from and to, wait behind the inspector's
 Details. A new Mark or mod writes its cost into its words.
 
+**Ways: how each level is taken** (`WAYS` in `content/parts.ts`, 26 December
+2026; the owner wanted more choice and a ship that feels built by hand). Every
+level of a Mark is fitted one of two or three ways: Harder hits, Faster fire or
+Longer reach for the lasers; Bigger blasts, Fuller rack or Sharper seekers for
+torpedoes; More thrust, Tighter turns or Quicker rolls; Deeper or Quicker
+shield; Extra plate, Bulkheads or Ram plating; Longer tractor, Richer pickups
+or Finer drills. A way is a level of its Mark (`bump`): the Mark's level still
+opens the slots, pairings and follow-ups, and sets the price and the Load. A
+way is stored as its own count in `levels`; `freeLevels` are the Mark's levels
+taken no way (an old save, a berth's gift), which keep the Mark's all-round
+step, so no save changes. A way gives `max` steps in full, then fades like a
+Mark past level 5 (`applyLevel`); one with a `key` figure (a rack, a charge, a
+plate) is full once the caps stop that figure (`blockOf`). In the Story a
+Mark's button says "Choose how" and lays its ways out as cards, like a fork,
+but nothing closes; the inspector shows the ways taken so far. The Arcade deals
+a way on the card in place of its Mark (`wayCard` in `sim/bay.ts`), turned by
+the deal. The pilot spreads its levels (`wayFor`). Each way wears the glyph of
+the old card it stands for (`ICON_ALIAS` in `ui/icons.ts`).
+
 **Prices** (`STORY_PRICE`): a Mark by its level (30, 45, 65, 95, 135, then
 1.4 times the one before), a slot A mod 70, a slot B mod 120, the Reactor 25
 climbing 15% a level, the yard kit by column; every level already on the ship

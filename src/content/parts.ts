@@ -243,6 +243,63 @@ export function applyEarned(s: Stats, levels: Record<string, number>): void {
 }
 
 
+// ── ways: how each level is taken (owner, 26 December 2026) ───────────────
+// The owner wanted more choice and a ship that feels built by hand: every
+// level of a Mark is fitted one of two or three ways ("Harder hits", "Faster
+// fire", "Longer reach"). The Mark's level still counts every way taken, so
+// the slots, pairings and follow-ups open as before (and the Load and the
+// price follow the Mark). A level with no way (fitted before the ways, or
+// handed over by a berth) is the Mark's own all-round step, `MARKS` above.
+// A way gives its `max` steps in full, then fades like a Mark past level 5,
+// so a ship can lean hard one way, at a falling return. Its step is about
+// what the Mark's five levels gave that axis, over two picks.
+// Never reorder or rename an id here: saves keep them as levels.
+
+export interface WayDef {
+  id: string; sys: PartSystem; name: string; text: string;
+  /** Steps given in full; past it they fade (sim/build.ts `overhaul`). */
+  max: number;
+  /** The figure its words promise: once the caps stop it, the way is full, whatever else it still nudges. */
+  key?: keyof Stats;
+  apply: (s: Stats) => void;
+}
+
+export const WAYS: WayDef[] = [
+  { id: 'wy_guns_hard', sys: 'guns', name: 'Harder hits', max: 2, text: 'Each lance hits a lot harder.', apply: (s) => { s.laserDamage *= 1.75; } },
+  { id: 'wy_guns_fast', sys: 'guns', name: 'Faster fire', max: 2, text: 'You fire a lot faster, and each shot takes less from the bank.', apply: (s) => { s.laserCooldown *= 0.69; s.bankShot *= 0.88; } },
+  { id: 'wy_guns_far', sys: 'guns', name: 'Longer reach', max: 2, text: 'Your lances fly further, from a bigger bank that refills faster.', apply: (s) => { s.laserSpeed *= 1.18; s.laserLife *= 1.1; s.bankMax += 45; s.bankRefill *= 1.4; } },
+  { id: 'wy_ord_blast', sys: 'ordnance', name: 'Bigger blasts', max: 2, text: 'Torpedoes hit a lot harder, over a wider blast.', apply: (s) => { s.torpDamage *= 1.75; s.torpBlast *= 1.18; } },
+  { id: 'wy_ord_rack', sys: 'ordnance', name: 'Fuller rack', max: 3, key: 'torpRack', text: 'One more torpedo in the rack, and quicker reloads.', apply: (s) => { s.torpRack += 1; s.torpReload *= 0.85; } },
+  { id: 'wy_ord_seek', sys: 'ordnance', name: 'Sharper seekers', max: 2, text: 'Torpedoes turn tighter and lock on from further off your nose.', apply: (s) => { s.torpTurn *= 1.35; s.torpSeek *= 1.12; s.torpCone += 0.22; } },
+  { id: 'wy_drv_thrust', sys: 'drive', name: 'More thrust', max: 2, text: 'You get up to speed a lot quicker.', apply: (s) => { s.drive *= 1.42; } },
+  { id: 'wy_drv_turn', sys: 'drive', name: 'Tighter turns', max: 2, text: 'You turn faster and slide less in the turns.', apply: (s) => { s.turn *= 1.18; s.grip += 0.04; } },
+  { id: 'wy_drv_roll', sys: 'drive', name: 'Quicker rolls', max: 2, text: 'Your barrel roll comes round sooner, throws you further and covers you longer.', apply: (s) => { s.rollCooldown *= 0.8; s.rollKick *= 1.12; s.rollIframes += 0.05; } },
+  { id: 'wy_def_deep', sys: 'defence', name: 'Deeper shield', max: 2, key: 'shieldMax', text: 'One more shield charge to soak up hits.', apply: (s) => { s.shieldMax += 1; s.shieldDelay *= 0.9; } },
+  { id: 'wy_def_quick', sys: 'defence', name: 'Quicker shield', max: 2, text: 'The shield starts coming back sooner and fills up faster.', apply: (s) => { s.shieldRecharge *= 0.6; s.shieldDelay *= 0.75; } },
+  { id: 'wy_hull_plate', sys: 'hull', name: 'Extra plate', max: 2, key: 'maxPlates', text: 'One more hull plate between you and a breach.', apply: (s) => { s.maxPlates += 1; } },
+  { id: 'wy_hull_bulk', sys: 'hull', name: 'Bulkheads', max: 3, text: 'After a hit you’re untouchable for a little longer.', apply: (s) => { s.grace += 0.35; } },
+  { id: 'wy_hull_ram', sys: 'hull', name: 'Ram plating', max: 2, text: 'Your rams hit a third harder.', apply: (s) => { s.ramDamage *= 1.35; } },
+  { id: 'wy_rig_reach', sys: 'rig', name: 'Longer tractor', max: 2, text: 'Your tractor pulls Cyrite in from a lot further away.', apply: (s) => { s.tractor *= 1.8; } },
+  { id: 'wy_rig_rich', sys: 'rig', name: 'Richer pickups', max: 2, text: 'Every Cyrite pickup is worth more.', apply: (s) => { s.xpMult *= 1.12; } },
+  { id: 'wy_rig_drill', sys: 'rig', name: 'Finer drills', max: 2, text: 'Rock gives up Cyrite more often.', apply: (s) => { s.crystalChance *= 1.25; } },
+];
+export const WAY: Record<string, WayDef> = Object.fromEntries(WAYS.map((w) => [w.id, w]));
+/** The ways a system's levels can be taken, in the bay's order. */
+export const waysOf = (sys: PartSystem): WayDef[] => WAYS.filter((w) => w.sys === sys);
+export const isWay = (id: string): boolean => WAY[id] !== undefined;
+/** The Mark a way is a level of. */
+export const markOfWay = (id: string): string => markId(WAY[id]!.sys);
+/** Levels of a Mark taken some way. */
+export const wayLevels = (levels: Record<string, number>, sys: PartSystem): number => waysOf(sys).reduce((n, w) => n + (levels[w.id] ?? 0), 0);
+/** Levels of a Mark taken no way: fitted before the ways, or handed over by a berth. Each is the Mark's own all-round step. */
+export const freeLevels = (levels: Record<string, number>, sys: PartSystem): number => Math.max(0, (levels[markId(sys)] ?? 0) - wayLevels(levels, sys));
+/** The levels after one more of `id`: a way is a level of its Mark too. */
+export const bump = (levels: Record<string, number>, id: string): Record<string, number> => {
+  const out = { ...levels, [id]: (levels[id] ?? 0) + 1 };
+  if (isWay(id)) { const mk = markOfWay(id); out[mk] = (levels[mk] ?? 0) + 1; }
+  return out;
+};
+
 // ── old saves ─────────────────────────────────────────────────────────────
 // Save v31 (25 December 2026): a ship fitted from the old 110-part list is refitted
 // to the Marks and mods. Nothing is refunded, and nothing it had is taken away

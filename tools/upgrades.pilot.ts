@@ -1,6 +1,7 @@
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { it } from 'vitest';
 import { budgets } from '../src/sim/bay';
+import { isWay } from '../src/content/parts';
 import { HOLD_MAX } from '../src/sim/breakout';
 import { regionOf, sysById } from '../src/sim/chart';
 import { endSortie, newJourney, plot, sortieDef, type Journey } from '../src/sim/journey';
@@ -54,7 +55,8 @@ interface Stop {
 
 interface Run { build: string; seed: number; reached: boolean; stuck: string | null; stops: Stop[] }
 
-const levelsOf = (lv: Record<string, number>) => Object.values(lv).reduce((a, b) => a + b, 0);
+// a way is a level of its Mark (content/parts.ts WAYS), counted there already
+const levelsOf = (lv: Record<string, number>) => Object.entries(lv).reduce((a, [id, n]) => a + (isWay(id) ? 0 : n), 0);
 
 function fly(build: string, seed: number): Run {
   const strat = BUILDS[build] ?? { kind: 'wide' as const };

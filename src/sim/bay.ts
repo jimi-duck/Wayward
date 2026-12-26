@@ -2,7 +2,8 @@ import { MODULE_BY_ID } from '../content/modules';
 import { UPGRADE, upgradeText } from '../content/upgrades';
 import { ARCADE_PRICE, FITTING, NODE, STOCK, STORY_PRICE, WEB, type WebNode } from '../content/web';
 import { budgets, overBy } from './budgets';
-import { available, branchLevels, gains, type Levels } from './build';
+import { available, branchLevels, computeStats, gains, type Levels } from './build';
+import { WAY, bump, isWay, markOfWay, waysOf, type PartSystem } from '../content/parts';
 import { dpow } from '../core/dmath';
 
 // ── the refit bay: what can be fitted, what it costs, what it leaves ──────
@@ -59,9 +60,9 @@ export const endless = (id: string): boolean => FITTING[id] !== undefined || UPG
  */
 export const limitOf = (id: string, arcade: boolean): number => ((arcade ? FITTING[id] !== undefined : endless(id)) ? Infinity : maxLevel(id));
 
-/** A node's name, and what its level `lv` does, in English (the caller translates). */
-export const nodeName = (id: string): string => UPGRADE[id]?.name ?? FITTING[id]?.name ?? MODULE_BY_ID[id]?.name ?? id;
-export const nodeText = (id: string, lv: number): string => (UPGRADE[id] ? upgradeText(UPGRADE[id]!, lv) : FITTING[id]?.text ?? MODULE_BY_ID[id]?.text ?? '');
+/** A node's name, and what its level `lv` does, in English (the caller translates). A way goes by its own ("Harder hits"). */
+export const nodeName = (id: string): string => UPGRADE[id]?.name ?? FITTING[id]?.name ?? MODULE_BY_ID[id]?.name ?? WAY[id]?.name ?? id;
+export const nodeText = (id: string, lv: number): string => (UPGRADE[id] ? upgradeText(UPGRADE[id]!, lv) : FITTING[id]?.text ?? MODULE_BY_ID[id]?.text ?? WAY[id]?.text ?? '');
 
 /** Whether a fitting is yard work: in the Story every install is, so it needs a work bay (a port). */
 const yardWork = (id: string, _lv: number, arcade: boolean): boolean => !arcade && NODE[id] !== undefined;
@@ -69,7 +70,8 @@ const yardWork = (id: string, _lv: number, arcade: boolean): boolean => !arcade 
 /** Levels fitted beyond what the ship left with: every price rises with them. */
 export function built(levels: Levels): number {
   let n = 0;
-  for (const [id, lv] of Object.entries(levels)) n += Math.max(0, lv - (STOCK[id] ?? 0));
+  // a way is a level of its Mark, counted there already
+  for (const [id, lv] of Object.entries(levels)) if (!isWay(id)) n += Math.max(0, lv - (STOCK[id] ?? 0));
   return n;
 }
 
@@ -79,6 +81,8 @@ export function built(levels: Levels): number {
  * on the whole ship (STORY_PRICE, content/web.ts). The yard's work is in the price.
  */
 export function cost(id: string, lv: number, arcade: boolean, levels: Levels = {}): number {
+  // a way costs its Mark's next level, whatever `lv` says (its own count is not the Mark's)
+  if (isWay(id)) { const mk = markOfWay(id); return cost(mk, (levels[mk] ?? 0) + 1, arcade, levels); }
   const node = NODE[id];
   if (!node) return Infinity;
   if (arcade) return ARCADE_PRICE;
@@ -94,14 +98,46 @@ export function cost(id: string, lv: number, arcade: boolean, levels: Levels = {
 
 export { budgets, overBy } from './budgets';
 
-/** Why `id` cannot be fitted now, or null if it can. */
+/** Why `id` cannot be fitted now, or null if it can. A way answers for its Mark, and is full on its own where its step would change nothing. */
 export function blockOf(id: string, ctx: BayCtx): Block | null {
+  if (isWay(id)) {
+    const mk = markOfWay(id);
+    if ((ctx.levels[mk] ?? 0) >= limitOf(mk, ctx.arcade)) return 'full';
+    if (wayFull(ctx.levels, id)) return 'full';
+    return blockRest(mk, ctx, cost(id, 0, ctx.arcade, ctx.levels));
+  }
   const node = NODE[id];
   if (!node) return 'mode';
   const lv = ctx.levels[id] ?? 0;
   if (lv >= limitOf(id, ctx.arcade)) return 'full';
   // an endless ladder ends where a further level would change nothing (a physical limit, like the plates or the shield charges)
-  if (lv >= maxLevel(id) && !FITTING[id] && !ctx.arcade && !gains(ctx.levels, id)) return 'full';
+  if (lv >= maxLevel(id) && !FITTING[id] && !ctx.arcade && !gains(ctx.levels, id) && !wayLeft(id, ctx.levels)) return 'full';
+  return blockRest(id, ctx, cost(id, lv + 1, ctx.arcade, ctx.levels));
+}
+
+/** Would one more step of a way give nothing it promises: its key figure held by the caps, or (with none) nothing at all? */
+function wayFull(levels: Levels, id: string): boolean {
+  const key = WAY[id]!.key;
+  return key ? computeStats(levels)[key] === computeStats(bump(levels, id))[key] : !gains(levels, id);
+}
+
+/** Would one of a Mark's ways still change the ship? */
+const wayLeft = (id: string, levels: Levels): boolean => id.startsWith('mk_') && NODE[id] !== undefined && NODE[id]!.tab !== 'signals' && waysOf(NODE[id]!.tab as PartSystem).some((y) => !wayFull(levels, y.id));
+
+/**
+ * The way a Mark's next level goes when nobody chooses (the pilot): the open way with the fewest steps, so the levels
+ * spread; null if none is open.
+ */
+export function wayFor(markId: string, ctx: BayCtx): string | null {
+  const node = NODE[markId];
+  if (!node || node.tab === 'signals') return null;
+  const open = waysOf(node.tab as PartSystem).filter((y) => { const b = blockOf(y.id, ctx); return b === null || b === 'krail'; });
+  return open.sort((a, b) => (ctx.levels[a.id] ?? 0) - (ctx.levels[b.id] ?? 0))[0]?.id ?? null;
+}
+
+/** The reasons after "full": the mode, the unlocks, the path, the rules, the yard, the price. */
+function blockRest(id: string, ctx: BayCtx, price: number): Block | null {
+  const node = NODE[id]!, lv = ctx.levels[id] ?? 0;
   const u = UPGRADE[id];
   if ((u?.arcade && !ctx.arcade) || (node.story && ctx.arcade)) return 'mode';
   if (u?.locked && !ctx.unlocked.has(id)) return 'locked';
@@ -109,7 +145,7 @@ export function blockOf(id: string, ctx: BayCtx): Block | null {
   if (lv === 0 && node.from && !node.from.some((f) => (ctx.levels[f] ?? 0) > 0)) return 'path';
   if (u && !available(u, ctx.levels, ctx.unlocked, !ctx.arcade && endless(id))) return 'needs';
   if (yardWork(id, lv + 1, ctx.arcade) && !ctx.docked) return 'yard';
-  return ctx.krail < cost(id, lv + 1, ctx.arcade, ctx.levels) ? 'krail' : null;
+  return ctx.krail < price ? 'krail' : null;
 }
 
 /** Fit one more level of `id`: the new levels and what it cost, or why not. */
@@ -117,7 +153,7 @@ export function install(id: string, ctx: BayCtx): { levels: Levels; cost: number
   const why = blockOf(id, ctx);
   if (why) return why;
   const lv = ctx.levels[id] ?? 0;
-  return { levels: { ...ctx.levels, [id]: lv + 1 }, cost: cost(id, lv + 1, ctx.arcade, ctx.levels) };
+  return { levels: bump(ctx.levels, id), cost: cost(id, lv + 1, ctx.arcade, ctx.levels) };
 }
 
 /** The nodes of a tab that could be fitted were there Krail enough: what the bay lights as available. */
@@ -215,7 +251,7 @@ export type PickRole = 'weapons' | 'defence' | 'ship';
 const PICK_ROLES: readonly PickRole[] = ['weapons', 'defence', 'ship'];
 
 /** Which of the three a node is: its upgrade's category, and the ship's for a fitting. */
-export const roleOf = (id: string): PickRole => UPGRADE[id]?.cat ?? 'ship';
+export const roleOf = (id: string): PickRole => UPGRADE[isWay(id) ? markOfWay(id) : id]?.cat ?? 'ship';
 
 /** A steady number from 0 to 1 for a card at an opening: nothing random about it, so the bay and the HUD agree. */
 function shuffle(id: string, deal: number, progress: number): number {
@@ -244,7 +280,7 @@ function arcadePicks(ctx: BayCtx): WebNode[] {
   const affinity = new Map<string, number>([['laser', 1], ['torpedo', 1]]);
   for (const [id, lv] of Object.entries(ctx.levels)) for (const t of UPGRADE[id]?.tags ?? []) affinity.set(t, (affinity.get(t) ?? 0) + lv);
   const systems = Object.keys(ctx.levels).filter((id) => UPGRADE[id]?.kind === 'system' && (ctx.levels[id] ?? 0) > 0).length;
-  const progress = Object.values(ctx.levels).reduce((a, b) => a + b, 0), early = progress < 5;
+  const progress = built(ctx.levels), early = progress < 5;
   const deal = ctx.deal ?? 0, explorer = PICK_ROLES[deal % PICK_ROLES.length]!;
   const open = WEB.filter((w) => { const b = blockOf(w.id, ctx); return b === null || b === 'krail'; });
   const need = shortOf(ctx);
@@ -274,5 +310,16 @@ function arcadePicks(ctx: BayCtx): WebNode[] {
   // a role with nothing left to fit: the best of what remains
   const rest = open.filter((w) => !FITTING[w.id] && !out.includes(w)).sort((a, b) => score(b, roleOf(b.id)) - score(a, roleOf(a.id)) || a.id.localeCompare(b.id));
   for (const w of rest) if (out.length < PICKS) out.push(w);
-  return out;
+  // a Mark is dealt as one of its ways, turned by the same shuffle, so the same ship is offered a different way next time
+  return out.map((w) => wayCard(w, ctx, deal, progress));
+}
+
+/** A Mark's card as one of its ways that would still change the ship (the Arcade deals ways; the Story lays them out to choose). */
+function wayCard(w: WebNode, ctx: BayCtx, deal: number, progress: number): WebNode {
+  const sys = w.id.startsWith('mk_') ? w.tab : null;
+  if (!sys || sys === 'signals') return w;
+  const open = waysOf(sys).filter((y) => blockOf(y.id, { ...ctx, krail: Infinity }) === null);
+  if (!open.length) return w;
+  const pick = open.map((y) => ({ y, v: (ctx.passed?.includes(y.id) ? 0.3 : 1) * shuffle(y.id, deal, progress) })).sort((a, b) => b.v - a.v)[0]!.y;
+  return { ...w, id: pick.id };
 }

@@ -1,4 +1,4 @@
-import { FOLLOW_AT, GROWS, MOD_SLOT, MODS_OF, PAIR_AT, PAIRINGS, PART_SYSTEM, SLOT_AT, SYSTEMS, markId, type Pairing, type PartSystem } from '../content/parts';
+import { FOLLOW_AT, GROWS, MOD_SLOT, MODS_OF, PAIR_AT, PAIRINGS, PART_SYSTEM, SLOT_AT, SYSTEMS, bump, markId, type Pairing, type PartSystem } from '../content/parts';
 import { UPGRADE } from '../content/upgrades';
 import { identity, type Levels } from './build';
 
@@ -93,6 +93,6 @@ export function milestones(sys: PartSystem, levels: Levels, arcade: boolean): Mi
 
 /** The ship's build name (sim/build.ts identity) after one more level of `id`, where it would change; else null. */
 export function becomes(levels: Levels, id: string): string | null {
-  const now = identity(levels).title, then = identity({ ...levels, [id]: (levels[id] ?? 0) + 1 }).title;
+  const now = identity(levels).title, then = identity(bump(levels, id)).title;
   return then !== now ? then : null;
 }

@@ -1492,6 +1492,17 @@ html.photo #hud, html.photo #pause, html.photo #touch, html.photo #pause-b, html
 .bw-back .bw-ar { font-size: 1.4em; line-height: .6; }
 .bw-back:hover, .bw-back:focus-visible { border-color: var(--hud); color: var(--hud-hi); }
 .bw-s.lit { color: var(--cy); }
+/* a Mark's ways (26 December 2026): how often each was taken on its card, the levels so far in the inspector; nothing closes */
+.pc-had { font: 600 max(10px, calc(var(--fs) * .95 * 1.18))/1.3 var(--font-rail); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+.pc-had.on { color: var(--hud-hi); }
+.way-card.closed { opacity: .45; scale: 1; }
+.pc-glyph { display: grid; place-items: center; margin: -16px -16px 2px; height: clamp(52px, 9vh, 76px); border-bottom: 1px solid var(--line); color: var(--ink-2);
+  background: radial-gradient(ellipse at 50% 60%, var(--hud-ghost), transparent 70%), rgba(var(--void-rgb), .35); }
+.pc-glyph .ico-img { width: 46px; height: 46px; }
+.pick-card.sel .pc-glyph { color: var(--hud-hi); }
+.way-card.closed .pc-name { text-decoration: none; }
+.bi-ways { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 8px; padding: 6px 8px; border-left: 2px solid var(--hud); background: var(--hud-ghost); font: 400 13px/1.35 var(--font-display); color: var(--ink); }
+.bi-ways b { font: 600 calc(var(--fs) * .95 * 1.18)/1.35 var(--font-rail); letter-spacing: .1em; text-transform: uppercase; color: var(--hud-hi); }
 /* the profile: the choices made, and the name the selected part would give */
 .pf-pick { display: flex; gap: 6px; align-items: baseline; font: 600 calc(var(--fs) * 1.05 * 1.18)/1.3 var(--font-rail); letter-spacing: .06em; color: var(--ink); }
 .pf-pick i { font-style: normal; font-size: .8em; color: var(--hud-hi); }
@@ -1535,7 +1546,7 @@ html.photo #hud, html.photo #pause, html.photo #touch, html.photo #pause-b, html
   #bay.dense .bn-cost { display: none; }
   /* the suggestions keep to their words: the button says Compare where a card is one of a choice */
   #bay.picks:not(.fork) .pc-stake { display: none; }
-  .bi-becomes, .bi-next, .bi-rec, .bi-fig, .bi-then { display: none; }
+  .bi-becomes, .bi-next, .bi-rec, .bi-fig, .bi-then, .bi-ways { display: none; }
   .bi-effect, .bi-closes { font-size: 12px; line-height: 1.3; }
   .bi-closes { display: block; padding: 4px 6px; }
   .bi-closes b { margin-right: 6px; }
@@ -1548,7 +1559,7 @@ html.photo #hud, html.photo #pause, html.photo #touch, html.photo #pause-b, html
   #bay.fork .bay-tab-h > .ico { display: none; }
   #bay.fork .bw-n { font-size: 15px; letter-spacing: .1em; }
   #bay.fork .bw-back { padding: 0 10px; min-height: 32px; }
-  #bay.fork .pc-pic, #bay.fork .pc-shot, #bay.fork .pc-top, #bay.fork .pc-stake, #bay.fork .pc-becomes { display: none; }
+  #bay.fork .pc-pic, #bay.fork .pc-shot, #bay.fork .pc-glyph, #bay.fork .pc-top, #bay.fork .pc-stake, #bay.fork .pc-becomes { display: none; }
   #bay.picks.fork .pc-text { display: block; font-size: 12px; line-height: 1.3; }
   #bay.fork .pick-row { gap: 6px; }
   #bay.fork .pick-card { padding: 8px 9px; }
