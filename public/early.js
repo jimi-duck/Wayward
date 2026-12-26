@@ -17,7 +17,9 @@
     var start = document.getElementById('start');
     if (start) start.hidden = true;
     cb.classList.add('on', 'idle', 'locked');
-    document.getElementById('cb-s').textContent = what === 'duel' ? 'Joining the duel' : what === 'race' ? 'Joining the race' : 'Loading';
+    // against the computer nobody is joined: the duel or race is started
+    var solo = /[?&]practice(&|=|$)/.test(location.search) || (what === 'race' && !/[?&](r|quick)(&|=|$)/.test(location.search));
+    document.getElementById('cb-s').textContent = what === 'duel' ? (solo ? 'Starting the duel' : 'Joining the duel') : what === 'race' ? (solo ? 'Starting the race' : 'Joining the race') : 'Loading';
     document.getElementById('cb-sub').textContent = what === 'duel' ? 'Getting the arena ready…' : what === 'race' ? 'Getting the track ready…' : 'One moment…';
   };
   if (away) root.classList.add('st-away');

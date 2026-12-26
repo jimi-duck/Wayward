@@ -185,6 +185,11 @@ export const ROLL_CHAIN_GAP = 2.5;
 export const ROLL_CHAIN_PAY = 999999;
 const IDLE: FlightControls = { turn: 0, thrust: 0, roll: false, brk: false, rollDir: 0, fire: false, torpedo: false };
 const BOSS_PLATES = 1;
+/** How far (units) jamming throws the Jump Gate's mark at full noise. */
+export const NAV_NOISE = 60;
+/** Within this of the gate (units, 400 m) its mark holds still, and it wanders fully only past NAV_SETTLE + NAV_SETTLE_SPAN (1.6 km). */
+export const NAV_SETTLE = 40;
+const NAV_SETTLE_SPAN = 120;
 /** The first dead gate is named once she comes within this range (units), and the flag that says she has. */
 const DEAD_GATE_SEEN_R = 260;
 const DEAD_GATE_SEEN = 'dead_gate_seen';
@@ -973,8 +978,14 @@ export class World implements EncounterHost {
     const inner = this.area && (this.storyPlace?.def.stop === this.area || !this.areaJobWaits) ? this.area : null;
     for (const a of b.areas ?? []) if (!(a.x === b.port?.x && a.z === b.port?.z) && inner !== a.script) all.push({ kind: 'poi', name: this.flags.has(poiFlag(a.script)) ? a.name : a.word, x: a.x, z: a.z, r: a.r });
     if (this.navNoise <= 0) return all;
-    const t = this.runTime, n = this.navNoise * 60;
-    return all.map((w) => (w.kind === 'lane' ? { ...w, x: w.x + dsin(t * 1.3) * n, z: w.z + dcos(t * 0.9) * n } : w));
+    // ...but it settles as she closes on it: within sight of the ring the mark sits on it, so the HUD never reads "13 m · Inside"
+    // a few hundred metres from the real gate (owner, 26 December 2026: a jammed cloud at Ringhold's gate and "jump gate isn't working")
+    const s = this.ship, t = this.runTime;
+    return all.map((w) => {
+      if (w.kind !== 'lane') return w;
+      const n = this.navNoise * NAV_NOISE * Math.min(1, Math.max(0, (dhypot(w.x - s.x, w.z - s.z) - NAV_SETTLE) / NAV_SETTLE_SPAN));
+      return n > 0 ? { ...w, x: w.x + dsin(t * 1.3) * n, z: w.z + dcos(t * 0.9) * n } : w;
+    });
   }
 
   // ── the step ──────────────────────────────────────────────────────────

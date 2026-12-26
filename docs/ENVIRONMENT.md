@@ -262,7 +262,8 @@ render/space.ts       (stage 2) builds a look per feature shape; reads Space onl
   *kind* of effect is one optional number in `Effects`.
 - **Story and Arcade differ in who calls it**, not in what it is.
 - **Existing hooks map straight on.** `sensorsDown` becomes
-  `sample().sight < 0.7`; `navNoise` takes `max(existing, sample().jam)`;
+  `sample().sight < 0.7`; `navNoise` takes `max(existing, sample().jam)`
+  (the gate's mark swims from afar and holds still within 400 m, `NAV_SETTLE`);
   torpedo seek multiplies by `lock`; the field's density multiplies by `rock`.
 
 ## Stages

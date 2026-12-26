@@ -3,8 +3,8 @@ import { t } from '../i18n';
 import { artUrl } from './art';
 
 // ── the title's Online screen ─────────────────────────────────────────────
-// Two cards, Duel and Race, each with a live count; a pick opens two ways in, the two ways people meet: Play now (both
-// join at the same time) and Invite a friend (a link). The same for both modes. The Duel's own page (`?duel`, src/duel/app.ts) does the rest: these only
+// Two cards, Duel and Race, each with a live count; a pick opens two ways in (owner, 26 December 2026): Play the computer
+// (against bots, straight in) and Share a link (a match of your own that a friend joins from the link). The same for both modes. The Duel's own page (`?duel`, src/duel/app.ts) does the rest: these only
 // build its address; Race's page (`?race`, src/race/app.ts) the same (docs/ONLINE.md).
 
 export type OnlineMode = 'duel' | 'race';
@@ -36,6 +36,8 @@ export function pilotsLine(n: number | null | undefined): string {
  *  same page as yours, so it drops them straight into the duel rather than onto a list. */
 export const duelPage = {
   quick: (): string => '?duel&quick&mode=duel',
+  /** Play the computer: a duel against the bot, straight in. */
+  bots: (): string => '?duel&practice&mode=duel',
   own: (id: string): string => `?duel&b=${id}&enter&mode=duel`,
 };
 
@@ -43,6 +45,8 @@ export const duelPage = {
  *  the friend (`friend`, the plain room) and yours, which goes back to Online when you leave. */
 export const racePage = {
   quick: (): string => '?race&quick&online',
+  /** Play the computer: the race's own menu (track, ship, its controls), then three laps against bots. */
+  bots: (): string => '?race&online',
   own: (id: string): string => `?race&r=${id}&online`,
   friend: (id: string): string => `?race&r=${id}`,
 };

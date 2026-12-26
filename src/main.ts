@@ -1234,7 +1234,8 @@ function boot(review: typeof import('./review') | null): void {
     (window as unknown as { __stAway?: (what: string) => void }).__stAway?.(online.mode);
     location.search = page;
   }, true);
-  press('w-quick', () => openPage('w-quick', online.mode === 'race' ? racePage.quick() : duelPage.quick()));
+  // the two ways in (owner, 26 December 2026): play the computer, or share a link that makes a match for a friend to join
+  press('w-quick', () => openPage('w-quick', online.mode === 'race' ? racePage.bots() : duelPage.bots()));
   press('w-invite', () => {
     if (going) return;
     el('w-invite').classList.add('st-wait');
