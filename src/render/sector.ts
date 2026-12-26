@@ -387,7 +387,11 @@ export class Sector {
       if (!pass || typeof pass !== 'object' || depth > 2) return;
       const q = pass as { screen?: Object3D | null; camera?: Camera | null };
       if (q.screen && q.camera && !screens.some((x) => x.screen === q.screen)) screens.push({ screen: q.screen, camera: q.camera });
-      for (const v of Object.values(pass)) if (v && typeof v === 'object' && 'screen' in v) walk(v, depth + 1);
+      for (const v of Object.values(pass)) {
+        // an effect pass's effects hold passes of their own (the bloom's blur, the shafts' march)
+        if (Array.isArray(v)) { for (const e of v) if (e && typeof e === 'object') walk(e, depth + 1); }
+        else if (v && typeof v === 'object' && 'screen' in v) walk(v, depth + 1);
+      }
     };
     for (const pass of this.post?.composer?.passes ?? []) walk(pass, 0);
     const props = renderer.properties as unknown as { get(m: Material): { currentProgram?: { getUniforms(): unknown } } };
@@ -440,7 +444,7 @@ export class Sector {
     // the sun sits at the origin until the first frame places it, and a shadow camera with no direction culls everything
     this.env.update(this.rig.camera, 0, 0, 0, 0, 0);
     try {
-      if (!this.post?.render(0)) this.renderer.render(this.scene, this.rig.camera);
+      if (!this.post?.render(0, true)) this.renderer.render(this.scene, this.rig.camera);
     } finally {
       gallery?.removeFromParent();
       for (const o of hidden) o.visible = false;

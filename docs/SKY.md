@@ -126,7 +126,7 @@ Region mapping of the brief: Kethar Belt is the Salvage Belt (amber dust and tea
   more with distance, so far rock is outlined against the sky instead of standing as a flat shape.
 - **Far rock detail.** The backdrop asteroids are full-detail shapes (icosphere 4, was 2), 150 of them (was 90); the far
   clusters and the debris under the field use the field's stone shader, not flat facets.
-- **Sharper picture.** High: pixel ratio up to 2 (was 1.5), a 4096 sun shadow map (was 1024) with a wider filter; Medium:
+- **Sharper picture.** High: pixel ratio up to 2 (was 1.5), a 4096 sun shadow map (was 1024; 2048 at the same softness since PERF pass 49) with a wider filter; Medium:
   1.5 and 1024. Phone and Low are unchanged.
 
 Not measured: real-GPU cost. The owner asked to put the look first; the governor still drops a tier on a slow machine.
@@ -202,10 +202,11 @@ rebuilt per sky from its seed. GPU cost not measured.
 
 ## Light that travels (space plan step 3, 2026-11-21)
 
-- Sun shafts (`render/post.ts` ShaftsEffect, Medium and High): a 22-tap march from each pixel toward the sun's place on
-  screen gathers what is bright on the way; dark things between (rock, hulls) break it, so a rock against the sun throws
-  a shadow shaft. Added light in the sun's colour, at most 0.42, only on what is past a few hundred metres (by depth), and
-  fading as the sun leaves the view. Before the bloom.
+- Sun shafts (`render/post.ts` ShaftsEffect, every tier with the post chain since PERF pass 49): a march toward the sun's
+  place on screen gathers what is bright on the way; dark things between (rock, hulls) break it, so a rock against the
+  sun throws a shadow shaft. Added light in the sun's colour, at most 0.42, only on what is past a few hundred metres (by
+  depth), and fading as the sun leaves the view. Worked out at a quarter of the picture each way (40 steps) and added in
+  the last pass, after the bloom.
 - Storm strokes light their own gas (step 1, `gasFlash`).
 - Aerial haze held back (`aerial.ts`): a rock between the ship and the star took nearly all of a brightened haze and read
   as a flat pale lilac cut-out (the owner's washed-out complaint). The haze now takes at most 60% (lit faces 40%), and
