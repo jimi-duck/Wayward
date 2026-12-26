@@ -510,6 +510,21 @@ quiet kit and the people you know. Salvaged tech is never sold: a capital kill
 fits it (`World`, on the salvage). The bay's web (`content/web.ts`) is a tab
 per system, three columns: the Mark, slot A, slot B.
 
+**Choices that matter** (`sim/choices.ts`, 26 December 2026; the owner wanted
+choices to feel important, in the bay's first look). A slot is a fork: one mod
+of three or four, the others closed for the journey. Over each mod column the
+web says "Opens at Mk II", "Mk II · choose one" (teal, the mods breathe) or
+"Mk II · chosen"; a closed mod goes dark and struck through. "Choose one" lays
+the fork out as cards, side by side: what each does, what it grows into at
+Mk V (`GROWS` in `content/parts.ts`), the name the ship would go by (`becomes`,
+from `identity` in `sim/build.ts`: "Swarm torpedo boat") and its chips. In the
+Story a choice asks once more ("Confirm · closes the other 2", in dull gold);
+a suggested mod's card says Compare all 3 and opens the fork. A Mark shows its
+road (Mk I to V, the choices, pairing and growth named) and what the next one
+leads to, and its suggestion says so when the next Mark opens a choice. The
+profile on the left is the identity name and the mods chosen. The Arcade keeps
+its quick pick, with a line saying what a mod closes.
+
 **Prices** (`STORY_PRICE`): a Mark by its level (30, 45, 65, 95, 135, then
 1.4 times the one before), a slot A mod 70, a slot B mod 120, the Reactor 25
 climbing 15% a level, the yard kit by column; every level already on the ship

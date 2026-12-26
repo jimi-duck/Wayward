@@ -87,6 +87,8 @@ interface ModRow {
   also?: Array<[string, number]>;
   /** At Mk V of its system: these legacy rows too. */
   follow?: Array<[string, number]>;
+  /** What the follow-up does, for the bay, where the legacy row's own words will not do. */
+  grows?: string;
   /** Overrides of the legacy row. */
   name?: string;
   text?: string;
@@ -128,7 +130,7 @@ const MODS: ModRow[] = [
   { id: 'sy_arc_shield', sys: 'defence', slot: 'b' },
   // hull
   { id: 'mo_deflector', sys: 'hull', slot: 'a' },
-  { id: 'cl_ram', sys: 'hull', slot: 'a', also: [['cl_ram', 1]], follow: [['cl_ram', 1]], text: 'Ramming hits hard, and a ram that destroys its target costs no hull.' },
+  { id: 'cl_ram', sys: 'hull', slot: 'a', also: [['cl_ram', 1]], follow: [['cl_ram', 1]], grows: 'Your rams hit harder still.', text: 'Ramming hits hard, and a ram that destroys its target costs no hull.' },
   { id: 'cl_shock', sys: 'hull', slot: 'a' },
   { id: 'hl_blowout', sys: 'hull', slot: 'a', own: { name: 'Blowout panels', branch: 'close', cat: 'defence', tags: ['defence', 'armour', 'control'], text: 'Losing a plate blows the panel out: hulls close by are thrown back, take a hit and lose their aim for a few seconds.', apply: (s) => { s.blowout = true; } } },
   // the Arcade's own: repair drones (the Story patches plates with supplies)
@@ -196,6 +198,11 @@ export const MODS_OF = (sys: PartSystem, slot: 'a' | 'b'): string[] => MODS.filt
 
 /** Follow-ups at Mk V: mod id → the legacy rows it adds. */
 export const FOLLOWS: Record<string, Array<[string, number]>> = Object.fromEntries(MODS.filter((m) => m.follow).map((m) => [m.id, m.follow!]));
+/** What each follow-up does, in a sentence (the bay shows it before the mod is chosen): mod id → words. */
+export const GROWS: Record<string, string> = Object.fromEntries(MODS.filter((m) => m.follow).map((m) => {
+  const row = L(m.follow![0]![0]);
+  return [m.id, m.grows ?? (typeof row.text === 'string' ? row.text : row.text(1))];
+}));
 
 // ── pairings ──────────────────────────────────────────────────────────────
 // Two systems at Mk III, or a mod and a Mark: the bonus switches on by itself.
