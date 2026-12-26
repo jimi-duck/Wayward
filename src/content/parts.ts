@@ -6,19 +6,20 @@ import type { Branch, UpgradeDef } from './upgrades';
 // ── what can be fitted (the upgrades rework, December 2026) ───────────────
 // Six systems, each a Mark ladder and two mod slots:
 //
-//   Guns      lasers            Mk I–V · slot A at Mk II · slot B at Mk IV
+//   Guns      lasers            levels 1–5 · slot A at level 2 · slot B at level 4
 //   Ordnance  torpedoes         (pick one of three or four mods in each slot;
 //   Drive     drive, handling    taking one closes the others)
 //   Defence   shields
 //   Hull      plates, the frame  + the Reactor, which raises the Load rating
 //   Rig       tractor, Cyrite
 //
-// A Mark is one big step you can feel: each bundles what several of the old
+// The player sees a Mark as a level ("Laser battery, level 3"): no Mk, no
+// numerals (owner, 26 December 2026). A Mark is one big step you can feel: each bundles what several of the old
 // stat cards did (content/legacy-parts.ts). In the Story the ladder goes on
-// past Mk V at a fading share (sim/build.ts `overhaul`) and a rising price.
-// A mod changes how the ship flies or fights. At Mk V a system's mod gets
+// past level 5 at a fading share (sim/build.ts `overhaul`) and a rising price.
+// A mod changes how the ship flies or fights. At level 5 a system's mod gets
 // its follow-up (`FOLLOWS`): the old second card of that specialisation.
-// Pairings switch on by themselves when two systems both reach Mk III.
+// Pairings switch on by themselves when two systems both reach level 3.
 // Salvaged tech is fitted at once when you destroy that faction's capital
 // ship (sim/world.ts); it is never dealt.
 
@@ -43,38 +44,40 @@ export const PAIR_AT = 3;
 
 export const markId = (sys: PartSystem): string => `mk_${sys}`;
 
-interface MarkRow { sys: PartSystem; name: string; branch: Branch; cat: UpgradeDef['cat']; tags: string[]; text: string; apply: (s: Stats, lv: number) => void }
+/** A Mark's words say what the level being bought adds (the bay shows no list of figures on a card: the words do the work). */
+interface MarkRow { sys: PartSystem; name: string; branch: Branch; cat: UpgradeDef['cat']; tags: string[]; text: (lv: number) => string; apply: (s: Stats, lv: number) => void }
 
 const MARKS: MarkRow[] = [
   {
     sys: 'guns', name: 'Laser battery', branch: 'laser', cat: 'weapons', tags: ['laser', 'damage', 'rate'],
-    text: 'Your lasers hit harder and fire faster.',
+    text: (lv) => (lv % 2 ? 'Your lasers hit harder and fire faster.' : 'Your lasers hit harder, fire faster and reach further, from a bigger bank.'),
     // every Mark: harder and faster; every second: a bigger bank and longer reach
     apply: (s, lv) => { run(s, 'ph_emitters', lv); run(s, 'ph_capacitors', lv); if (lv % 2 === 0) { run(s, 'ph_bank', lv / 2); run(s, 'ph_lenses', lv / 2); } },
   },
   {
     sys: 'ordnance', name: 'Torpedo rack', branch: 'torpedo', cat: 'weapons', tags: ['torpedo', 'damage', 'tracking'],
-    text: 'Your torpedoes hit harder, and the rack holds more or tracks better.',
+    text: (lv) => (lv % 2 ? 'Bigger blasts, quicker reloads and room for one more torpedo.' : 'Bigger blasts, and torpedoes that turn tighter and lock on from further away.'),
     apply: (s, lv) => { run(s, 'tp_yield', lv); if (lv % 2) run(s, 'tp_magazine', (lv + 1) / 2); else run(s, 'tp_tracking', lv / 2); },
   },
   {
     sys: 'drive', name: 'Main drive', branch: 'mobility', cat: 'ship', tags: ['mobility', 'speed', 'evasion'],
-    text: 'You get up to speed faster and turn tighter.',
+    text: (lv) => (lv % 2 ? 'Quicker off the mark, and you turn faster.' : 'Quicker off the mark, more grip in the turns and a quicker barrel roll.'),
     apply: (s, lv) => { run(s, 'mo_impulse', lv); if (lv % 2) run(s, 'mo_thrusters', (lv + 1) / 2); else { run(s, 'mo_dampers', Math.min(2, lv / 2)); run(s, 'mo_jets', lv / 2); } },
   },
   {
     sys: 'defence', name: 'Shield', branch: 'defence', cat: 'defence', tags: ['defence', 'shield'],
-    text: 'Your shield recharges sooner and faster; Mk I adds a second charge.',
+    text: (lv) => (lv === 1 ? 'A second shield charge, and the shield comes back sooner.' : lv === 3 ? 'The shield comes back sooner, and you’re safe a moment longer after a hit.' : 'The shield comes back sooner and fills up faster.'),
     apply: (s, lv) => { if (lv === 1) run(s, 'df_shield', 1); run(s, 'df_regen', lv); if (lv === 3) run(s, 'df_bulkheads', 1); },
   },
   {
     sys: 'hull', name: 'Hull plating', branch: 'close', cat: 'defence', tags: ['defence', 'armour'],
-    text: 'Odd Marks add a hull plate; even Marks keep you untouchable longer after a hit.',
-    apply: (s, lv) => { if (lv % 2) run(s, 'df_armour', 1); else run(s, 'df_bulkheads', lv / 2); },
+    text: (lv) => (lv === 1 || lv === 3 ? 'One more hull plate between you and a breach.' : 'After a hit you’re untouchable for a little longer.'),
+    // two plates reach the cap (CAPS.maxPlates): every other level keeps you untouchable longer, so none is bought for nothing
+    apply: (s, lv) => { if (lv === 1 || lv === 3) run(s, 'df_armour', 1); else run(s, 'df_bulkheads', 1); },
   },
   {
     sys: 'rig', name: 'Ore rig', branch: 'utility', cat: 'ship', tags: ['utility', 'xp'],
-    text: 'You pull Cyrite in from further away; even Marks make every pickup worth more.',
+    text: (lv) => (lv % 2 ? 'Your tractor pulls Cyrite in from further away.' : 'Longer tractor reach, and every pickup is worth more.'),
     apply: (s, lv) => { run(s, 'ut_tractor', lv); if (lv % 2 === 0) run(s, 'ut_matrix', lv / 2); },
   },
 ];
@@ -85,7 +88,7 @@ interface ModRow {
   slot: 'a' | 'b';
   /** Legacy rows applied on top of the mod's own, with their levels. */
   also?: Array<[string, number]>;
-  /** At Mk V of its system: these legacy rows too. */
+  /** At level 5 of its system: these legacy rows too. */
   follow?: Array<[string, number]>;
   /** What the follow-up does, for the bay, where the legacy row's own words will not do. */
   grows?: string;
@@ -98,16 +101,16 @@ interface ModRow {
 
 const MODS: ModRow[] = [
   // guns
-  { id: 'ph_cone', sys: 'guns', slot: 'a', follow: [['ph_cone_wide', 1]] },
-  { id: 'ph_lance', sys: 'guns', slot: 'a', follow: [['ph_lance_cap', 2]] },
+  { id: 'ph_cone', sys: 'guns', slot: 'a', follow: [['ph_cone_wide', 1]], text: 'Every shot becomes a fan of three lances, each a bit weaker and shorter.' },
+  { id: 'ph_lance', sys: 'guns', slot: 'a', follow: [['ph_lance_cap', 2]], text: 'Slower, heavier lances that hit far harder and punch through a line of hulls.' },
   { id: 'ph_chain', sys: 'guns', slot: 'a', follow: [['ph_chain_link', 1]] },
   { id: 'ph_array', sys: 'guns', slot: 'b', follow: [['ph_fire_control', 1]] },
   { id: 'ph_pierce', sys: 'guns', slot: 'b', also: [['ph_pierce', 1]], text: 'Each lance passes through two more targets.' },
   { id: 'ut_tactical', sys: 'guns', slot: 'b', also: [['ut_tactical', 2]], text: 'All your weapons hit about a fifth harder.' },
   { id: 'gn_ditch', sys: 'guns', slot: 'b', own: { name: 'Last ditch', branch: 'laser', cat: 'weapons', tags: ['laser', 'damage', 'rate'], text: 'On your last plate, every weapon hits 40% harder and your lasers fire a third faster.', apply: (s) => { s.lastDitch = true; } } },
   // ordnance
-  { id: 'tp_heavy', sys: 'ordnance', slot: 'a', follow: [['tp_cluster', 1]] },
-  { id: 'tp_swarm', sys: 'ordnance', slot: 'a', follow: [['tp_swarm_volley', 1]] },
+  { id: 'tp_heavy', sys: 'ordnance', slot: 'a', follow: [['tp_cluster', 1]], text: 'Huge blasts, but the rack holds one fewer and reloads slower.' },
+  { id: 'tp_swarm', sys: 'ordnance', slot: 'a', follow: [['tp_swarm_volley', 1]], text: 'Each press fires three small torpedoes at different targets. Smaller blasts.' },
   { id: 'tp_precision', sys: 'ordnance', slot: 'a', follow: [['tp_painter', 1]] },
   { id: 'tp_well', sys: 'ordnance', slot: 'b' },
   { id: 'mn_layer', sys: 'ordnance', slot: 'b', also: [['mn_yield', 2], ['mn_racks', 1]], follow: [['mn_seekers', 1]], name: 'Mine layer' },
@@ -125,18 +128,18 @@ const MODS: ModRow[] = [
   { id: 'df_flak', sys: 'defence', slot: 'a', also: [['df_flak_rate', 1]], follow: [['df_flak_rate', 2]] },
   { id: 'cl_arc', sys: 'defence', slot: 'a', also: [['cl_arc_power', 1]], follow: [['cl_arc_reach', 1]] },
   { id: 'df_reactive', sys: 'defence', slot: 'a' },
-  { id: 'df_fortress', sys: 'defence', slot: 'b' },
+  { id: 'df_fortress', sys: 'defence', slot: 'b', text: 'One more hull plate and one more shield charge, for a little top speed.' },
   { id: 'df_regenerative', sys: 'defence', slot: 'b' },
   { id: 'sy_arc_shield', sys: 'defence', slot: 'b' },
   // hull
   { id: 'mo_deflector', sys: 'hull', slot: 'a' },
   { id: 'cl_ram', sys: 'hull', slot: 'a', also: [['cl_ram', 1]], follow: [['cl_ram', 1]], grows: 'Your rams hit harder still.', text: 'Ramming hits hard, and a ram that destroys its target costs no hull.' },
   { id: 'cl_shock', sys: 'hull', slot: 'a' },
-  { id: 'hl_blowout', sys: 'hull', slot: 'a', own: { name: 'Blowout panels', branch: 'close', cat: 'defence', tags: ['defence', 'armour', 'control'], text: 'Losing a plate blows the panel out: hulls close by are thrown back, take a hit and lose their aim for a few seconds.', apply: (s) => { s.blowout = true; } } },
+  { id: 'hl_blowout', sys: 'hull', slot: 'a', own: { name: 'Blowout panels', branch: 'close', cat: 'defence', tags: ['defence', 'armour', 'control'], text: 'Losing a plate blasts the hulls near you back, hurts them and spoils their aim for a few seconds.', apply: (s) => { s.blowout = true; } } },
   // the Arcade's own: repair drones (the Story patches plates with supplies)
   { id: 'df_repair', sys: 'hull', slot: 'a', also: [['df_repair', 2]], text: 'Self-repair starts sooner, works faster, and mends a second plate in a quiet spell.' },
   { id: 'mo_bow', sys: 'hull', slot: 'b', also: [['mo_deflector', 1]], text: 'Rock near you drifts away, and rock shoved aside at speed cracks and gives up its Cyrite.' },
-  { id: 'cl_juggernaut', sys: 'hull', slot: 'b' },
+  { id: 'cl_juggernaut', sys: 'hull', slot: 'b', text: 'An extra hull plate and rams that hit nearly twice as hard, for a little top speed.' },
   { id: 'df_control', sys: 'hull', slot: 'b' },
   { id: 'hl_salvage', sys: 'hull', slot: 'b', own: { name: 'Salvage frame', branch: 'close', cat: 'defence', tags: ['defence', 'armour', 'repair'], text: 'Every sixth hull you destroy mends a plate from its wreck.', apply: (s) => { s.killMend = KILL_MEND; } } },
   // rig
@@ -174,7 +177,7 @@ const modRows: UpgradeDef[] = MODS.map((m) => {
     group: slotGroup(m.sys, m.slot), requires: [{ id: markId(m.sys), lv: SLOT_AT[m.slot] }],
     ...(base.locked ? { locked: true } : {}), ...(base.arcade ? { arcade: true } : {}), ...(base.system ? { system: base.system } : {}),
     text: m.text ?? (typeof base.text === 'string' ? base.text : base.text(1)),
-    ...(m.follow ? { note: `At Mk V: ${m.follow.map(([id]) => L(id).name.toLowerCase()).join(', ')}.` } : base.note ? { note: base.note } : {}),
+    ...(m.follow ? { note: `At level ${FOLLOW_AT}: ${m.follow.map(([id]) => L(id).name.toLowerCase()).join(', ')}.` } : base.note ? { note: base.note } : {}),
     apply: (s: Stats) => { base.apply(s, 1); for (const [id, n] of extra) run(s, id, id === m.id ? 2 : 1, id === m.id ? 1 + n : n); },
   };
 });
@@ -196,7 +199,7 @@ export const PART_SYSTEM: Record<string, PartSystem> = Object.fromEntries([
 export const MOD_SLOT: Record<string, 'a' | 'b'> = Object.fromEntries(MODS.map((m) => [m.id, m.slot]));
 export const MODS_OF = (sys: PartSystem, slot: 'a' | 'b'): string[] => MODS.filter((m) => m.sys === sys && m.slot === slot).map((m) => m.id);
 
-/** Follow-ups at Mk V: mod id → the legacy rows it adds. */
+/** Follow-ups at level 5: mod id → the legacy rows it adds. */
 export const FOLLOWS: Record<string, Array<[string, number]>> = Object.fromEntries(MODS.filter((m) => m.follow).map((m) => [m.id, m.follow!]));
 /** What each follow-up does, in a sentence (the bay shows it before the mod is chosen): mod id → words. */
 export const GROWS: Record<string, string> = Object.fromEntries(MODS.filter((m) => m.follow).map((m) => {
@@ -205,7 +208,7 @@ export const GROWS: Record<string, string> = Object.fromEntries(MODS.filter((m) 
 }));
 
 // ── pairings ──────────────────────────────────────────────────────────────
-// Two systems at Mk III, or a mod and a Mark: the bonus switches on by itself.
+// Two systems at level 3, or a mod and a Mark: the bonus switches on by itself.
 
 export interface Pairing { id: string; name: string; text: string; needs: Array<{ id: string; lv?: number }>; apply: (s: Stats) => void }
 
@@ -221,7 +224,7 @@ export const pairingOn = (p: Pairing, levels: Record<string, number>): boolean =
 export function applyEarned(s: Stats, levels: Record<string, number>): void {
   for (const m of MODS) {
     if (!m.follow || !(levels[m.id] ?? 0) || (levels[markId(m.sys)] ?? 0) < FOLLOW_AT) continue;
-    // a follow-up carries on from the levels the mod already applies (cl_ram: 1 and 2 with the mod, 3 at Mk V)
+    // a follow-up carries on from the levels the mod already applies (cl_ram: 1 and 2 with the mod, 3 at level 5)
     for (const [id, n] of m.follow) {
       const done = (id === m.id ? 1 : 0) + (m.also?.filter(([a]) => a === id).reduce((k, [, v]) => k + v, 0) ?? 0);
       run(s, id, done + 1, done + n);
@@ -230,8 +233,6 @@ export function applyEarned(s: Stats, levels: Record<string, number>): void {
   for (const p of PAIRINGS) if (pairingOn(p, levels)) p.apply(s);
 }
 
-/** Roman numerals for the Marks. */
-export const roman = (n: number): string => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] ?? String(n);
 
 // ── old saves ─────────────────────────────────────────────────────────────
 // Save v31 (25 December 2026): a ship fitted from the old 110-part list is refitted

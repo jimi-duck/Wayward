@@ -44,7 +44,7 @@ export function computeStats(levels: Levels): Stats {
     const lv = levels[u.id] ?? 0;
     for (let i = 1; i <= lv; i++) applyLevel(s, u.apply, i, u.max);
   }
-  // what the ship earns: a mod's follow-up at Mk V, and the pairings of two systems
+  // what the ship earns: a mod's follow-up at level 5, and the pairings of two systems
   applyEarned(s, levels);
   applyModules(s, levels);
   return capStats(s);
