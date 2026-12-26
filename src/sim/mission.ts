@@ -501,9 +501,11 @@ export class Run {
       rv.spK = ((topSpeed(w.hull) * (this.goal.pace ?? 0.8)) / 21.6);
       if (dhypot(p.x - rv.x, p.z - rv.z) < 14) this.rivalNext++;
     } else { rv.ax = rv.x; rv.az = rv.z; return 'lost'; }
-    const on = pts.filter((p) => !p.on).length;
-    this.progress = Math.min(1, on / pts.length);
-    this.status = t('Beacon {n}/{m} · rival {r}', { n: Math.min(pts.length, on + 1), m: pts.length, r: this.rivalNext });
+    // (only the next one is lit, so the ones not lit are not the ones passed: the HUD said 'Beacon 4/4' from the start. Both count the beacon
+    // they are heading for, so a glance says who is ahead; 26 December 2026)
+    const next = pts.findIndex((p) => p.on);
+    this.progress = next / pts.length;
+    this.status = t('Beacon {n}/{m} · rival {r}', { n: next + 1, m: pts.length, r: Math.min(pts.length, this.rivalNext + 1) });
     void dt;
     return null;
   }

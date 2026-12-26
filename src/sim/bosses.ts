@@ -169,6 +169,8 @@ export interface Contact {
   bounty: number;
   /** Office ships never hail (and never sit sighted: they decloak). */
   hails: boolean;
+  /** She was summoned from a comms card, so whoever flies her has already spoken: she comes openly, not out of a cloak. */
+  told?: boolean;
   canEvade: boolean;
   /** Seconds until the next contact if this one is evaded. */
   evadeGap: number;
@@ -249,7 +251,7 @@ export class Command {
           this.pending = this.pick(t, rng);
           if (this.auto && this.pending.hails) { this.sight(t, s, rng, events); return; }
           this.state = 'warning';
-          events.push({ type: 'bossWarn', name: this.pending.name, faction: this.pending.faction, hails: this.pending.hails });
+          events.push({ type: 'bossWarn', name: this.pending.name, faction: this.pending.faction, hails: this.pending.hails, told: !!this.pending.told });
         }
         return;
       case 'warning':
@@ -335,7 +337,7 @@ export class Command {
       this.forcedWing = 0;
       const name = this.forcedName ?? def.names[(this.seen[f] ?? 0) % def.names.length]!;
       this.forcedName = null;
-      return { faction: f, name, n: this.count, bounty: bossBounty(this.count, f), hails: this.forcedHails, canEvade: true, evadeGap: 0 };
+      return { faction: f, name, n: this.count, bounty: bossBounty(this.count, f), hails: this.forcedHails, told: !this.forcedHails, canEvade: true, evadeGap: 0 };
     }
     // the first contact of a run is never the Office ambush (the original's rule)
     let pool = ORDER.filter((f) => FACTIONS[f].at <= t && f !== this.last && !(this.count === 0 && f === 'office'));

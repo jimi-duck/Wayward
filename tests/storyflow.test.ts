@@ -1,18 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { STEP } from '../src/core/loop';
 import { BOARDS, boardFlag, SEEN } from '../src/content/board';
+import { CARD_BY_ID } from '../src/sim/comms';
 import { HELD_FLAG } from '../src/content/capture';
 import { meetAt } from '../src/content/hubs';
 import { SCRIPT } from '../src/content/script';
+import { CHASE_ROWS } from '../src/content/script/chase';
 import { SITUATIONS, SITUATION_BY_ID } from '../src/content/situations';
 import { Desk } from '../src/sim/desk';
 import { derive } from '../src/sim/evidence';
+import { Floor } from '../src/sim/floor';
 import { jobReward } from '../src/sim/jobpay';
-import { endSortie, sortieDef, type Journey } from '../src/sim/journey';
+import { endSortie, options, plot, sortieDef, type Journey } from '../src/sim/journey';
 import { relayOf } from '../src/sim/breakout';
 import { Rng } from '../src/sim/rng';
+import { scriptKey } from '../src/sim/road';
 import { ARRIVAL_STALE, Script, type Ctx, type Output, type Row } from '../src/sim/script';
-import { journeyAtHub, type HubPick } from '../src/sim/skip';
+import { HUB_PICKS, journeyAtHub, type HubPick } from '../src/sim/skip';
 import { World } from '../src/sim/world';
 
 // The story plays as it is written (docs/BALANCE-PACING.md): each of these was found on 25 December 2026 by flying the whole road and
@@ -30,11 +34,16 @@ function hub(pick: HubPick, ...flags: string[]): { j: Journey; w: World } {
   j.carry.flags.push(...flags);
   return { j, w: new World(11, { mode: 'breakout', sortie: { ...sortieDef(j), pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, blockade: false, place: null, thren: 0, calloway: Infinity }, carry: j.carry }) };
 }
+/** Answer the card or call that is open with the first thing the ship can do. True if there was one. */
+function answered(w: World): boolean {
+  const open = w.comms ?? w.call;
+  if (open) w.answer((open.choices.find((c) => c.ok) ?? open.def.choices[0]!).id);
+  return !!open;
+}
 /** Hold her at a spot until `until`; other cards get their first answer. */
 function hold(w: World, secs: number, at: { x: number; z: number }, until: () => boolean = () => false): void {
   for (let i = 0; i < secs / STEP && !until(); i++) {
-    const open = w.comms ?? w.call;
-    if (open) { w.answer(open.def.choices[0]!.id); continue; }
+    if (answered(w)) continue;
     w.ship.x = at.x; w.ship.z = at.z; w.ship.vx = w.ship.vz = 0; w.ship.invuln = 99;
     w.step(STEP, NO);
   }
@@ -219,6 +228,253 @@ describe('Halden’s Reach', () => {
       // the ring is 62 across from its middle, 14 deep
       expect(Math.hypot(a.x + dx * k - dead.x, a.z + dz * k - dead.z)).toBeGreaterThan(62 + 14 + 30);
     }
+  });
+});
+
+describe('the Slow Door’s motes', () => {
+  /** The Slow Door as the road deals it, nobody after her. */
+  function door(): World {
+    const j = journeyAtHub(7, undefined, 'deep');
+    j.at = j.chart.systems.find((x) => x.name === 'The Slow Door')!.id;
+    j.dest = null;
+    plot(j, options(j)[0]!.to.id);
+    j.status = 'sortie';
+    return new World(11, { mode: 'breakout', sortie: { ...sortieDef(j), pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, blockade: false, thren: 0.5 }, carry: j.carry });
+  }
+
+  it('are there when she comes, named as she nears the gate, and drift off if she lets them pass', () => {
+    const w = door(), lane = w.bk!.lane;
+    w.step(STEP, NO);
+    const motes = w.aliens.filter((a) => a.ward?.tag === 'Motes on the gate');
+    expect(motes).toHaveLength(6);
+    for (const m of motes) expect(Math.hypot(m.x - lane.x, m.z - lane.z)).toBeLessThan(200);
+    expect(w.flags.has('slow_motes')).toBe(false);
+    // stopped by the door's Sentinel, she is near enough to be told
+    const by = relayOf(w.bk!)!;
+    hold(w, 60, by, () => w.flags.has('slow_motes'));
+    expect(w.flags.has('slow_motes')).toBe(true);
+    // they never turn on her, and they go
+    const from = motes.map((m) => Math.hypot(m.x - lane.x, m.z - lane.z));
+    hold(w, 30, by);
+    motes.forEach((m, i) => {
+      if (!w.aliens.includes(m)) return;
+      expect(m.ward).toBeTruthy();
+      expect(Math.hypot(m.x - lane.x, m.z - lane.z)).toBeGreaterThan(from[i]!);
+    });
+  });
+
+  it('leave a quiet ship alone, and come for one that fires on them', () => {
+    const turned = (w: World) => w.aliens.filter((a) => a.faction === 'thren' && !a.ward);
+    const quiet = door(), by = relayOf(quiet.bk!)!;
+    hold(quiet, 100, by, () => turned(quiet).length > 0);
+    expect(turned(quiet)).toHaveLength(0);
+    const loud = door();
+    hold(loud, 5, by);
+    const six = loud.aliens.filter((a) => a.ward?.tag === 'Motes on the gate'), at = { x: six[0]!.x + 30, z: six[0]!.z };
+    hold(loud, 0.1, at);
+    loud.hurtAlien(six[0]!, 1, 'laser', six[0]!.x, six[0]!.y, six[0]!.z);
+    expect(turned(loud)).toHaveLength(6);
+    // and more come
+    const more = () => turned(loud).some((a) => !six.includes(a));
+    hold(loud, 80, at, more);
+    expect(more()).toBe(true);
+  });
+});
+
+// Every one of these was in the script and never reached her: she had flown out, or something else had the radio
+describe('the lines nobody ever heard', () => {
+  /** What the radio says, in order, as she sits at a spot: [seconds, row]. */
+  function listen(w: World, secs: number, at: { x: number; z: number }): Array<[number, string]> {
+    const out: Array<[number, string]> = [];
+    for (let i = 0; i < secs / STEP; i++) {
+      if (answered(w)) continue;
+      w.ship.x = at.x; w.ship.z = at.z; w.ship.vx = w.ship.vz = 0; w.ship.invuln = 99;
+      w.step(STEP, NO);
+      for (const e of w.events.splice(0)) if (e.type === 'ping') out.push([w.runTime, e.id]);
+    }
+    return out;
+  }
+
+  it('a row that asks for it is said next, ahead of the queue and with no gap', () => {
+    const rows = [radio('a', { on: 'arrive' }), radio('b', { on: 'arrive' }), radio('now', { on: 'flag', flag: 'f' }, { cue: true })];
+    const s = new Script(rows, 's', new Set());
+    expect(said(s.step(ctx({ t: 10 })))).toEqual(['a']);
+    expect(said(s.step(ctx({ t: 10.1, flags: new Set(['f']) })))).toEqual(['now']);
+    expect(said(s.step(ctx({ t: 20 })))).toEqual(['b']);
+  });
+
+  it('a line that answers another is said straight after it, whatever was waiting', () => {
+    const ping = (id: string, lead?: string) => ({ type: 'ping', id, from: 'Sam', caller: 'miners', text: 'One two three.', moment: 'calm', system: '', ...(lead ? { lead } : {}) }) as const;
+    const f = new Floor(), out: string[] = [];
+    f.spaced = true;
+    f.take([ping('cue_a')], 20);
+    for (let t = 20; t < 80; t += 0.1) {
+      if (Math.abs(t - 21) < 0.05) f.take([ping('story_news')], t);
+      if (Math.abs(t - 22) < 0.05) f.take([ping('scene_b', 'a')], t);
+      const e = f.step(t, true);
+      if (e?.type === 'ping') out.push(e.id);
+    }
+    expect(out).toEqual(['cue_a', 'scene_b', 'story_news']);
+  });
+
+  it('Kessel Hold: Oduya calls first, with what was done to Kessel, before the news and before the council', () => {
+    // (the Narrows' Sentinel is awake behind her, so the Lantern and the Governor have news of it)
+    const { w } = hub('kessel', 'relay_narrows');
+    const heard = listen(w, 45, { x: 0, z: 0 }).map(([, id]) => id).filter((id) => !/^(traffic|resident|sight)_/.test(id));
+    expect(heard.slice(0, 2)).toEqual(['cue_mk_kin', 'scene_mk_reprisal']);
+    expect(w.flags.has('moot_reached')).toBe(false);
+  });
+
+  it('the Tollgate: Calloway answers Ada’s memory, then says what it cost, and Brook follows', () => {
+    const order = (...f: string[]) => {
+      const s = new Script(SCRIPT, 'tollgate', new Set(['tg_sentinel', 'tg_hand', 'tg_note'])), out: string[] = [];
+      const flags = new Set(['on_road', 'hubs', 'field_dropped', 'warden_note_6', 'brook_free', ...f]);
+      for (let t = 10; t < 30; t += 0.25) for (const o of s.step(ctx({ t, flags }))) if ('radio' in o) out.push(o.radio.row!);
+      return out.filter((x) => !['tg_heard'].includes(x));
+    };
+    expect(order('field_talked')).toEqual(['tg_cal', 'tg_escort', 'tg_brook']);
+    expect(order()).toEqual(['tg_escort', 'tg_brook_b']);
+  });
+
+  it('Hollowforge: she flies past the ore train, someone aboard answers, and ADA-1 has the last word', () => {
+    const { w } = hub('hollows', 'escorts_barred', 'pattern_seen', 'voices_heard');
+    const k = w.bk!.sights!.find((x) => x.id === 'hf_kestrel')!;
+    expect(k.look).toBe('train');
+    hold(w, 60, { x: 0, z: 0 });
+    w.events.length = 0;
+    const from = w.runTime, heard = listen(w, 45, { x: k.x + 60, z: k.z }).filter(([, id]) => /kestrel|hf_train|hf_core/.test(id));
+    expect(heard.map(([, id]) => id)).toEqual(['cue_hf_kestrel', 'scene_hf_train', 'scene_hf_core_cost']);
+    // one scene, over before she is far from it
+    expect(heard[2]![0] - from).toBeLessThan(35);
+  });
+});
+
+describe('a hub’s places', () => {
+  it('stand clear of each other, so each one’s story can start', () => {
+    // Dusk Mark lay inside Dimrim's ring, so a pilot who came from Dimrim was still at Dimrim there and none of its story ever played
+    for (const pick of HUB_PICKS) {
+      const as = hub(pick).w.bk!.areas ?? [];
+      for (const [i, a] of as.entries()) for (const b of as.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.z - b.z), `${a.name} and ${b.name}`).toBeGreaterThan(Math.max(a.r + b.r / 2, b.r + a.r / 2));
+    }
+  });
+
+  it('say nothing of a hunt that is not coming', () => {
+    // (the old road hunted her at these stops; as places in a hub they do not, sim/journey.ts)
+    for (const r of CHASE_ROWS) expect(r.if?.not, r.id).toContain('hubs');
+  });
+
+  it('Dusk Mark: the pickets hold their fire, Ashgrove signs her through, and Calloway makes her last offer', () => {
+    const { w } = hub('last', 'ashgrove_met', 'light_1', 'light_2', 'light_3');
+    const at = (id: string) => w.bk!.areas!.find((a) => a.script === id)!;
+    hold(w, 20, at('l_dimrim'));
+    const d = at('l_dusk'), heard: string[] = [], cards: string[] = [];
+    for (let i = 0; i < 100 / STEP && !cards.includes('offer_stop'); i++) {
+      const open = w.comms ?? w.call;
+      if (open) { cards.push(open.def.id); answered(w); continue; }
+      w.ship.x = d.x; w.ship.z = d.z; w.ship.vx = w.ship.vz = 0; w.ship.invuln = 99;
+      w.step(STEP, NO);
+      for (const e of w.events.splice(0)) if (e.type === 'ping') heard.push(e.id);
+    }
+    expect(w.aliens.filter((a) => a.ward?.temper === 'wary' && a.ward.tag.includes('Patience')).length).toBe(3);
+    expect(heard).toContain('resident_l_toll_0');
+    expect(heard).toContain('story_lk_ash');
+    expect(w.flags.has('ashgrove_clean')).toBe(true);
+    expect(cards).toContain('offer_stop');
+  });
+});
+
+describe('the Net', () => {
+  // after a wreck at Ringhold the Net had the system, and a Custody capital ship stood at its gate against a stock ship (docs/ROAD.md)
+  it('deals no checkpoint of its own at a stop of the road, and still starts the system hotter', () => {
+    const j = journeyAtHub(7);
+    let stops = 0, hotter = 0;
+    for (const s of j.chart.systems) {
+      if (s.kind === 'home') continue;
+      j.at = s.id;
+      delete j.chart.net[s.id];
+      const free = sortieDef(j);
+      j.chart.net[s.id] = 1;
+      const held = sortieDef(j);
+      expect(held.blockade, s.name).toBe(!!held.checkpoint);
+      if (held.heat > free.heat) hotter++;
+      stops++;
+    }
+    expect(stops).toBeGreaterThan(15);
+    expect(hotter).toBeGreaterThan(0);
+  });
+});
+
+describe('the gates’ fights', () => {
+  /** A gate system up to its checkpoint's card, with nobody else after her. */
+  const gate = (script: string): World => {
+    const j = journeyAtHub(7);
+    j.status = 'sortie';
+    j.at = j.chart.systems.find((s) => scriptKey(j.chart, s) === script)!.id;
+    const def = sortieDef(j);
+    const w = new World(11, { mode: 'breakout', sortie: { ...def, pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, place: null, thren: 0, calloway: Infinity }, carry: j.carry });
+    hold(w, 60, { x: w.bk!.lane.x, z: w.bk!.lane.z - 90 }, () => w.comms?.def.id === def.checkpoint);
+    expect(w.comms?.def.id, script).toBe(def.checkpoint);
+    return w;
+  };
+  /** Her weapons-hot answer, and who comes: a capital ship's name, or the hulls. */
+  const fight = (w: World): { ship: string; hulls: string[]; told: boolean } => {
+    const was = new Set(w.aliens.map((a) => a.id));
+    w.events.length = 0;
+    w.answer(w.comms!.def.choices.find((c) => c.tone === 'fight')!.id);
+    const hulls = w.aliens.filter((a) => !was.has(a.id)).map((a) => a.variant);
+    let ship = '', told = false;
+    for (let i = 0; i < 10 / STEP && !ship; i++) {
+      w.ship.invuln = 99;
+      w.step(STEP, NO);
+      for (const e of w.events) { if (e.type === 'bossWarn') told = e.told; if (e.type === 'bossArrive') ship = e.name; }
+      w.events.length = 0;
+    }
+    return { ship, hulls, told };
+  };
+
+  // all four brought the CCV Diligence: sunk at the Rift, and back at the Scrapgate, the Breaker and the Tollgate
+  it('bring the ship the gate’s own card names, and never the same one twice', () => {
+    const names: string[] = [];
+    for (const script of ['rift', 'breaker', 'tollgate']) {
+      const w = gate(script), said = [w.comms!.def.text, w.comms!.def.cargo].join(' ');
+      const r = fight(w);
+      expect(r.ship, script).not.toBe('');
+      expect(r.told, script).toBe(true);
+      if (script !== 'tollgate') expect(said, script).toContain(r.ship);
+      names.push(r.ship);
+    }
+    expect(new Set(names).size).toBe(names.length);
+    expect(names.join()).not.toContain('Patience');
+  });
+
+  it('bring the three pickets the Scrapgate’s card promises, and nothing bigger', () => {
+    const r = fight(gate('scrapgate'));
+    expect(r.ship).toBe('');
+    expect(r.hulls).toEqual(['picket', 'picket', 'picket']);
+  });
+
+  it('are remembered by Ashgrove: fire on his ship at the Rift, and he doesn’t thank her for her manners at Dusk Mark', () => {
+    const w = gate('rift');
+    fight(w);
+    expect(w.flags.has('ashgrove_crossed')).toBe(true);
+  });
+});
+
+describe('a memory’s announcement', () => {
+  // "Memory restored" came a second after she had read it, wherever a fight had held the notices back and the card opened first
+  it('is dropped once the memory itself has opened', () => {
+    const w = new World(11, { mode: 'breakout', sortie: { ...sortieDef(journeyAtHub(7)), pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, thren: 0, calloway: Infinity } });
+    const def = CARD_BY_ID.warden_note_6!, log: string[] = [];
+    // (past the arrival's hush, when notices wait)
+    hold(w, 12, { x: 0, z: 0 });
+    w.events.length = 0;
+    w.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Another', reason: 'being shown' }, { type: 'storyNotice', tone: 'teal', ...def.herald! });
+    w.step(STEP, NO);
+    w.openComms(def);
+    w.answer('close');
+    for (let i = 0; i < 20 / STEP; i++) { w.ship.invuln = 99; w.step(STEP, NO); for (const e of w.events.splice(0)) if (e.type === 'storyNotice') log.push(e.headline); }
+    expect(log).toContain('Another');
+    expect(log).not.toContain(def.herald!.headline);
   });
 });
 

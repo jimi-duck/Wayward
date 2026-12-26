@@ -13,7 +13,7 @@ import { LAST_CALL, OFFER_AT, PARLEY_AT } from '../content/calloway';
 import { CHATTER, type Moment } from '../content/chatter';
 import { Desk, DESK, HUSH, type Busy } from './desk';
 import { Floor, FLOOR, SCAN_LINE } from './floor';
-import { HUNGRY_FEED, chorusRate, LOUD_FILL, LOUD_KNOT, LOUD_MAX, LOUD_QUIET_RATE, LOUD_STILL, STARVED, JAM_CYCLE, JAM_QUIET, JAM_STRIKE, HUNTED_RATE, SPLIT_MASTS, ADRIFT_A, ADRIFT_B, ADRIFT_LOOP, ADRIFT_OUT, ADRIFT_TELL, BURIED_HP, BURIED_R, GIVEN_FLAG, GIVEN_R, GUARD_HOLD, GUARD_WAKE, GUARDS, LANE_LINES, GOV_PASS_LINE, SENTINEL, SENTINEL_CLEAR, SENTINEL_REFUSE, SWARM_WARN, stepUplink, uplinkWave, UPLINK_R } from './uplink';
+import { HUNGRY_FEED, chorusRate, LOUD_FILL, LOUD_KNOT, LOUD_MAX, LOUD_QUIET_RATE, LOUD_STILL, STARVED, JAM_CYCLE, JAM_QUIET, JAM_STRIKE, HUNTED_RATE, SPLIT_MASTS, ADRIFT_A, ADRIFT_B, ADRIFT_LOOP, ADRIFT_OUT, ADRIFT_TELL, BURIED_HP, BURIED_R, GIVEN_FLAG, GIVEN_R, GUARD_HOLD, GUARD_WAKE, GUARDS, LANE_LINES, GOV_PASS_LINE, SENTINEL, SENTINEL_REFUSE, SENTINEL_REFUSE_AGAIN, SWARM_WARN, SWARM_WARN_AGAIN, stepUplink, uplinkWave, UPLINK_R } from './uplink';
 import { ALLIES, COVER, COVER_DMG, COVER_EVERY, COVER_R, HUNT_PULL, HUNT_SIT, PULSE_CROWD, PULSE_PUSH, PULSE_R, PULSE_SNARE, THRESHOLD_COVER, WAVE_CROWD, waveTier, type CoverRow } from '../content/waves';
 import { Script, type Output } from './script';
 import { derive, SIG_CLUES, relaysLit, relayFlag, wardenRelays } from './evidence';
@@ -44,11 +44,12 @@ import { GATHERING } from '../content/script/threshold';
 import { TRAVEL, TRAVEL_GAP, TRAVEL_SPEED, travelFlag } from '../content/travel';
 import { ADA, CERRO_BEATS, CORE_MET, OPENING_AT, SAM_BEAT, STORY_AT, WAKE_BEAT } from '../content/story';
 import { askLine } from './ask';
-import { BERTHS, berthFlag, type BerthDef } from '../content/berths';
+import { BERTHS, berthFlag, berthLines, type BerthDef } from '../content/berths';
 import { ECHOES, echoFlag } from '../content/echoes';
 import { HELD_FLAG } from '../content/capture';
 import { echoPoses, type EchoPlay, type EchoPose } from './echo';
 import { CHAPTERS, chapterFlag, chapterView, type ChapterView } from '../content/chapters';
+import { GATE_SHIPS } from '../content/legs';
 import { wallView } from './wall';
 import type { RegionSet } from '../content/regions';
 import { ledgerFor, type LedgerRow } from './contract';
@@ -83,7 +84,7 @@ import { BUMP_QUIET, BUMP_SPEED, solidsOf, type Solid } from './solids';
 const ROCK_SOLID = 1;
 import { Den, denBerth, DEN_BOUNTY, DEN_CYRITE, DEN_HP, DEN_ID, DEN_PARTS, DEN_R } from './den';
 import { Market, marketBerth } from './market';
-import { calmWeights, live, pickEncounter, startEncounter, stepEncounter, wakeEncounter, wellPull, type Encounter, type EncounterHost, type EncounterId } from './encounters';
+import { calmWeights, live, pickEncounter, standDown, startEncounter, stepEncounter, wakeEncounter, wellPull, type Encounter, type EncounterHost, type EncounterId } from './encounters';
 import { FEATURES, metFlag } from '../content/features';
 import {
   ALIEN_FIRST, ARCADE_OPENING, ALIEN_TYPES, BEAM_LEN, BEAM_W, BORG_ADAPT, CULL, ELITE_BLAST_DAMAGE, ELITES, FACTION_TRAITS, SPAWN_FAR, SPAWN_NEAR, SQUADS, VARIANTS,
@@ -221,8 +222,10 @@ const HOLD_NEAR = 900; // or 0.6 of a short lane, so the hold's clock never runs
 const GOV_PASS_NEAR = 460;
 const GOV_PASS_BACK = 230;
 export const GOV_PASS_FLAG = 'gov_pass_seen';
+/** She has had a Sentinel's first warning of a swarm. */
+export const SWARM_TOLD = 'swarm_told';
 const SCAN_AT = 0.8;
-/** The Slow Door takes this long to open after arrival (content/script/arrivals.ts). */
+/** The HUD timer's total for a gate that is opening. (The Slow Door's own three minutes are gone: owner, 28 November 2026.) */
 const SLOW_DOOR = 180;
 
 /** The intro's autopilot: her speed (units a second, about a third of full) and the circle she flies (units). */
@@ -488,7 +491,7 @@ export class World implements EncounterHost {
   /** Where a fixed place stands this visit: on her line to the gate, ahead of her when it comes up. */
   private anchor: { id: string; x: number; z: number } | null = null;
   /** Radio lines waiting their turn, by run time: a voice's beats one after another (`radioLines`). */
-  private radioQ: Array<{ at: number; id: string; from: string; caller: string; text: string }> = [];
+  private radioQ: Array<{ at: number; id: string; from: string; caller: string; text: string; lead?: string }> = [];
   /** One voice at a time (sim/floor.ts): the radio lines and notices wait here for their turn. */
   floor = new Floor();
   /** Story lines that went unsaid (overtaken by what she did, or left queued at a jump): the app puts them in the log, whole, and marks it (ui/heard.ts). */
@@ -1351,6 +1354,9 @@ export class World implements EncounterHost {
     }
     // an open gate takes her as she flies through the ring: no fluid, no charge, no wait for the radio (owner, 28 November 2026)
     if (inReach && !gateHeld && this.phase === 'play' && dl < b.lane.r) {
+      // the Patience calls before she can go: two seconds after Ada's note, and she was in the ring by then, so Juno and Calloway met for the
+      // first time over the jump (25 December 2026)
+      if (this.narrows === 'reboot' && !this.cardsSeen.has(PATIENCE) && !this.comms && !this.call) { this.callPatience(); return; }
       // a card answered in the ring may set off the next beat of its scene: the script has its turn before she jumps (the Seam: Ada's note, then Sam)
       // (and so may the gate's own opening, with her already waiting in the ring)
       if (this.runTime - Math.max(this.lastAnswered, this.heldAt) < RING_BEAT) return;
@@ -1364,6 +1370,11 @@ export class World implements EncounterHost {
       const id = this.comms || this.call ? null : this.nowCard?.id ?? this.script?.dueAtGate(this.runTime) ?? null;
       const due = id && !this.cardsSeen.has(id) ? CARD_BY_ID[id] : undefined;
       if (due) { this.nowCard = null; this.desk.queue = this.desk.queue.filter((a) => a.def.id !== due.id); this.openComms(due); return; }
+      // or one a second or two away, the line before it told: the same
+      const next = this.comms || this.call ? null : this.script?.nextAtGate(this.runTime, this.flags, this.tankCap ? this.fuel / this.tankCap : 0) ?? null;
+      const card = next && 'card' in next.do && !this.cardsSeen.has(next.do.card) ? CARD_BY_ID[next.do.card] : undefined;
+      if (next?.wall) this.flags.add(next.wall);
+      if (card) { this.openComms(card); return; }
       this.jump();
     }
   }
@@ -1630,11 +1641,12 @@ export class World implements EncounterHost {
    * The Thren, where the chart has them: a knot of motes (and a web layer
    * leading, where they are thick), from any side, oftener where they are
    * thicker. The Cyrite aboard draws them on the chart (sim/scatter.ts), so a
-   * rich ship lands among more of them. They hold off while a capital ship is engaged.
+   * rich ship lands among more of them. They hold off while a capital ship is engaged,
+   * and at the Slow Door for as long as she lets the ones on the gate pass (sim/residents.ts).
    */
   private swarm(t: number): void {
     const b = this.bk!, s = this.ship, thren = b.def.thren ?? 0;
-    if (b.def.quiet || t < b.nextSwarm) return;
+    if (b.def.quiet || t < b.nextSwarm || this.residents.truce) return;
     const cs = this.command.state;
     if (cs === 'fight' || cs === 'inbound' || cs === 'hailing') { b.nextSwarm = t + 10; return; }
     const a = this.rng.range(0, Math.PI * 2), d = this.rng.range(120, 150);
@@ -1648,7 +1660,12 @@ export class World implements EncounterHost {
     }
     this.events.push({ type: 'squad', label: 'Thren swarm' });
     // a Sentinel she convinced warns her down the lanes, as the Sentinels used to warn everyone (docs/SENTINELS.md)
-    if (t - (b.swarmWarned ?? -Infinity) >= 90 && [...this.flags].some((f) => f.startsWith('relay_') && f.endsWith('_trusted')) && (b.swarmWarned = t) >= 0) this.radioLines(`swarm_warn_${Math.round(t)}`, tr(SENTINEL), 'sentinel', [tr(SWARM_WARN)], 0);
+    const told = [...this.flags].filter((f) => f.startsWith('relay_') && f.endsWith('_trusted')).length;
+    if (told && t - (b.swarmWarned ?? -Infinity) >= 90) {
+      b.swarmWarned = t;
+      this.radioLines(`swarm_warn_${Math.round(t)}`, tr(SENTINEL), 'sentinel', [tr(this.flags.has(SWARM_TOLD) ? SWARM_WARN_AGAIN[told % SWARM_WARN_AGAIN.length]! : SWARM_WARN)], 0);
+      this.flags.add(SWARM_TOLD);
+    }
     b.nextSwarm = t + swarmGap(thren) * (this.flags.has('escorts_barred') ? ESCORTS_BARRED : 1) * this.rng.range(0.8, 1.2);
   }
 
@@ -2228,7 +2245,7 @@ export class World implements EncounterHost {
    * A road stop's Jump Gate holds while its main beats are owed (sim/script.ts `owed`): the card at a stop, the scene at a relay
    * mast. A handshake not yet made holds it for as long as it takes: the mast is a short flight off. Anything else is given
    * GATE_HOLD seconds from the moment she is at the gate; then the gate lets her go, and what was owed is carried to the next
-   * stop. The Slow Door also takes SLOW_DOOR seconds to open. Called only with the gate in reach.
+   * stop. Called only with the gate in reach.
    */
   private gateHeld(): boolean {
     const sc = this.script;
@@ -2320,7 +2337,7 @@ export class World implements EncounterHost {
   /** Who the call is from, while the gate waits on one (the HUD names it). */
   gateWho = '';
 
-  /** Seconds the Slow Door still needs (0 elsewhere, and once it is open). */
+  /** Seconds a held gate still needs (0 once it is open). */
   get gateEta(): number {
     // a call or a beat owed: the gate lets her go when the hold runs out, whatever the call is waiting on
     if (this.holdAt < Infinity && !this.gateLet && /^(wait for the call|clear the hostiles|hold still)/.test(this.gateWhy)) return Math.max(0, Math.ceil(GATE_HOLD - (this.runTime - this.holdAt)));
@@ -2529,7 +2546,7 @@ export class World implements EncounterHost {
     const r = SCRIPT_BY_ID.get(row);
     if (!r || !('radio' in r.do)) return true;
     // heard, not just begun: a moment into the line, so what it says is coming comes after it
-    if (this.floor.log.some((l) => (l.id === `story_${row}` || l.id === `scene_${row}` || l.id === `say_${row}` || l.id === `cue_${row}`) && this.runTime - l.t >= HEARD)) return true;
+    if (this.floor.log.some((l) => (l.id === `story_${row}` || l.id === `scene_${row}` || l.id === `say_${row}` || l.id === `cue_${row}` || l.id === `now_${row}`) && this.runTime - l.t >= HEARD)) return true;
     // ...but the story never waits on the radio: a line not out within CUE_GRACE s of playing (a queue ahead of it, the radio off) is
     // taken as said, and the hull comes alongside, the canister crosses (owner, 14 December 2026: radio must never be a blocker)
     // (counted from the end of the arrival's hush: nothing is said while the camera sweeps, and nothing is missed for it)
@@ -2676,12 +2693,12 @@ export class World implements EncounterHost {
     if (!b?.areas || !b.def.script || this.phase !== 'play' || this.script?.holdingCard) return;
     const s = this.ship;
     const cur = this.hereArea;
-    // a little give on the way out, so she does not flicker between two scripts on the edge
-    if (cur && dhypot(cur.x - s.x, cur.z - s.z) < cur.r * 1.25) {
+    const into = b.areas.find((a) => a.script !== this.area && dhypot(a.x - s.x, a.z - s.z) < a.r);
+    // a little give on the way out, so she does not flicker between two scripts on the edge (another place's own ground takes over at once)
+    if (cur && dhypot(cur.x - s.x, cur.z - s.z) < cur.r * (into ? 1 : 1.25)) {
       if (this.areaJobDue && !this.call) { const due = this.areaJobDue; this.areaJobDue = null; if (due === this.area) this.dealAreaJob(due, cur); }
       return;
     }
-    const into = b.areas.find((a) => dhypot(a.x - s.x, a.z - s.z) < a.r);
     const key = into?.script ?? null;
     if (key === this.area) return;
     this.area = key;
@@ -2727,16 +2744,25 @@ export class World implements EncounterHost {
     return !!at && dhypot(at.x - this.ship.x, at.z - this.ship.z) < (a?.r ?? 0) + NEXT_STEP;
   }
 
-  /** A hub's folded stop with no place of its own and no room on arrival: its job comes once the job before has ended, outside the places. */
+  /** The place she is in has nothing more to ask of her: its own job is over. It does not hold up the next one while she lingers there. */
+  private get placeOver(): boolean {
+    return !!this.area && this.areaJobsDealt.has(this.area) && (this.dealt !== this.area || !!this.stage?.result);
+  }
+
+  /**
+   * A hub's folded stop with no place of its own and no room on arrival: its job comes once the job before has ended, and not at a place
+   * whose own is still to come.
+   */
   private stepLaterJobs(): void {
     const t = this.runTime, st = this.stage;
     if (this.jobOn) this.jobAt = t;
     else if (this.storyJobDue && this.phase === 'play') { const { go } = this.storyJobDue; this.storyJobDue = null; go(); return; }
     const next = this.laterQueue[0];
     // a job waits for the one before to end; a sight with no call of its own (a swarm passing) gives way after two minutes
-    // (nor does a story's own scene keep the rest waiting: its card may never come)
-    const busy = st && !st.result && (st.def.card ? st.def.hail >= 0 : t < LATER_AFTER);
-    if (!next || this.phase !== 'play' || this.area || busy || this.call || this.comms) return;
+    // (nor does a story's own scene keep the rest waiting, its card may never come; nor a job she can't have, Sable's crossing with Echo aboard)
+    const off = !!st?.def.needs && !st.begun && !this.flags.has(st.def.needs);
+    const busy = st && !st.result && !off && (st.def.card ? st.def.hail >= 0 : t < LATER_AFTER);
+    if (!next || this.phase !== 'play' || (this.area && !this.placeOver) || busy || this.call || this.comms) return;
     if (t < (this.bk?.def.hub?.jobsFrom ?? 0) || t - this.jobAt < LATER_GAP || t - this.lastAnswered < LATER_CARD || this.leaving || this.nextStepNear) return;
     const stage = makeStage(next.at, next.sit, this);
     this.laterQueue.shift();
@@ -2789,6 +2815,7 @@ export class World implements EncounterHost {
     }
     const met = cur?.conclude(this);
     if (met) this.stagesMet.push(met);
+    cur?.disperse(this);
   }
 
   private dealAreaJob(key: string, at: { x: number; z: number }): void {
@@ -2878,21 +2905,29 @@ export class World implements EncounterHost {
       return;
     }
     const since = t - this.narrowsAt;
-    if (!this.patienceSaid && since >= PATIENCE_AT) {
-      // (no "inbound" notice: her card follows at once and says it, owner 28 November 2026)
-      this.patienceSaid = true;
-      // her ship comes on the scope off the gate's flank, and stays in sight while she watches
-      const b = this.bk;
-      if (b) this.patience = spawnPatience(b.lane, this.ship);
-    }
-    const card = CARD_BY_ID[PATIENCE];
-    if (card && this.patienceSaid && since >= PATIENCE_AT + PATIENCE_CARD && !this.cardsSeen.has(PATIENCE) && this.phase === 'play') { this.openComms(card); return; }
+    if (since >= PATIENCE_AT) this.sightPatience();
+    if (since >= PATIENCE_AT + PATIENCE_CARD && !this.cardsSeen.has(PATIENCE) && this.phase === 'play') { this.callPatience(); return; }
     if (this.cardsSeen.has(PATIENCE) && !this.patienceAnswered) {
       // she studies, she does not bargain (owner, 14 November 2026): the blockade fights on whatever Juno said
       this.patienceAnswered = true;
       this.events.push({ type: 'ping', id: 'narrows_watch', from: tr('Governor Idris Calloway'), caller: 'calloway', text: tr('“Kind Regard, carry on. I want to see what she does with an open gate.”'), moment: 'calm', system: this.bk?.def.name ?? '' });
     }
     if (this.patienceAnswered) this.narrows = 'done';
+  }
+
+  /** Her ship comes on the scope off the gate's flank, and stays in sight while she watches (no "inbound" notice: her card follows at once and says it, owner 28 November 2026). */
+  private sightPatience(): void {
+    const b = this.bk;
+    if (this.patienceSaid || !b) return;
+    this.patienceSaid = true;
+    this.patience = spawnPatience(b.lane, this.ship);
+  }
+
+  /** Calloway's first call: a moment after Ada's note, or as she reaches the open ring, whichever is first. */
+  private callPatience(): void {
+    this.sightPatience();
+    const card = CARD_BY_ID[PATIENCE];
+    if (card) this.openComms(card);
   }
 
   /** A hub beat of the stop's script is still due: a job's call waits for it. */
@@ -2939,7 +2974,7 @@ export class World implements EncounterHost {
     const name = this.bk?.def.name ?? '';
     // a line may carry what the flags add up to: the debt left, the relays lit
     const vars = { debt: debtLeft(this.flags), relays: relaysLit(this.flags) };
-    if ('radio' in o) this.events.push({ type: 'ping', id: `${o.radio.live ? 'say' : o.radio.cue ? 'cue' : o.radio.scene ? 'scene' : 'story'}_${o.radio.row ?? this.runTime.toFixed(1)}`, from: tr(o.radio.from), caller: o.radio.caller, text: tr(o.radio.text, vars), moment: 'calm', system: name, ...(o.radio.gist ? { gist: tr(o.radio.gist, vars) } : {}), ...(o.radio.answer ? { answer: true } : {}) });
+    if ('radio' in o) this.events.push({ type: 'ping', id: `${o.radio.live ? 'say' : o.radio.cue === 'now' ? 'now' : o.radio.cue ? 'cue' : o.radio.scene ? 'scene' : 'story'}_${o.radio.row ?? this.runTime.toFixed(1)}`, from: tr(o.radio.from), caller: o.radio.caller, text: tr(o.radio.text, vars), moment: 'calm', system: name, ...(o.radio.gist ? { gist: tr(o.radio.gist, vars) } : {}), ...(o.radio.answer ? { answer: true } : {}), ...(o.radio.lead ? { lead: o.radio.lead } : {}) });
     // a stop's arrival notice names the system: the jump's title card names it already, so its reason becomes the card's kicker (23 November 2026)
     else if ('notice' in o && this.bk && o.notice.headline === this.bk.def.name && o.notice.reason && this.runTime - this.desk.arrived < 3) this.arrivalLine = { tone: o.notice.tone, reason: o.notice.reason };
     // (a Sentinel she forced did not let her through: she bypassed it, and the stop's key notice says so; owner 7 December 2026)
@@ -3106,9 +3141,11 @@ export class World implements EncounterHost {
     if (dhypot(b.lane.x - this.ship.x, b.lane.z - this.ship.z) > GOV_PASS_NEAR) return;
     this.govPassed = true;
     this.govConvoy(GOV_PASS_BACK);
-    // the gate's Sentinel turns her away and waves them through; ADA-1 says what it means, once a journey
-    this.radioLines('sentinel_refuse', tr(SENTINEL), 'sentinel', [tr(SENTINEL_REFUSE), tr(SENTINEL_CLEAR)], 0);
-    if (!this.flags.has(GOV_PASS_FLAG)) { this.flags.add(GOV_PASS_FLAG); this.radioLines('gov_pass', tr(ADA), 'core', [tr(GOV_PASS_LINE)], 6); }
+    // the gate's Sentinel waves them through and turns her away, as it happens; ADA-1 says what it means, once a journey
+    const first = !this.flags.has(GOV_PASS_FLAG);
+    this.flags.add(GOV_PASS_FLAG);
+    this.radioLines('cue_gate_pass', tr(SENTINEL), 'sentinel', [tr(first ? SENTINEL_REFUSE : SENTINEL_REFUSE_AGAIN)], 0);
+    if (first) this.radioLines('scene_gov_pass', tr(ADA), 'core', [tr(GOV_PASS_LINE)], 0, RADIO_GAP, 'gate_pass');
   }
 
   /**
@@ -3145,9 +3182,9 @@ export class World implements EncounterHost {
     this.traffic.passGate(this, 'enforcer', CHARTER_TAG.escort, back + 60, side * 190, 0.8 * pace * escort);
   }
 
-  radioLines(id: string, from: string, caller: string, texts: readonly string[], delay = 0, gap = RADIO_GAP): void {
+  radioLines(id: string, from: string, caller: string, texts: readonly string[], delay = 0, gap = RADIO_GAP, lead?: string): void {
     const at = this.runTime + delay;
-    texts.forEach((text, i) => this.radioQ.push({ at: at + i * gap, id: i ? `${id}_${i}` : id, from, caller, text }));
+    texts.forEach((text, i) => this.radioQ.push({ at: at + i * gap, id: i ? `${id}_${i}` : id, from, caller, text, ...(lead ? { lead } : {}) }));
     this.radioQ.sort((a, b) => a.at - b.at);
     this.flushRadio();
   }
@@ -3173,7 +3210,7 @@ export class World implements EncounterHost {
     const name = this.bk?.def.name ?? '';
     while (this.radioQ.length && this.radioQ[0]!.at <= this.runTime) {
       const r = this.radioQ.shift()!;
-      this.events.push({ type: 'ping', id: r.id, from: r.from, caller: r.caller, text: r.text, moment: 'calm', system: name });
+      this.events.push({ type: 'ping', id: r.id, from: r.from, caller: r.caller, text: r.text, moment: 'calm', system: name, ...(r.lead ? { lead: r.lead } : {}) });
     }
   }
 
@@ -3269,6 +3306,8 @@ export class World implements EncounterHost {
     this.cardsSeen.add(def.id);
     this.desk.closed(this.runTime);
     this.floor.opened(this.runTime, def.id);
+    // opened at the ring before its herald was told: "Memory restored" after she has read the memory is old news
+    if (def.herald) { const h = def.herald; this.floor.drop((e) => e.type === 'storyNotice' && e.headline === h.headline && e.reason === h.reason); }
     if (def.ledger) o.ledger = ledgerFor(def.ledger);
     if (def.doc) o.doc = ledgerFor(def.doc.kind);
     this.comms = o;
@@ -3288,7 +3327,7 @@ export class World implements EncounterHost {
   private berthAt(stop: string): BerthDef | null {
     const f = this.flags;
     const b = BERTHS.find((x) => x.stop === stop && !f.has(berthFlag(x.id)) && (x.if.has ?? []).every((y) => f.has(y)) && !(x.if.not ?? []).some((y) => f.has(y)));
-    return b ? { ...b, lines: b.lines.filter((l) => (!l.has || f.has(l.has)) && !(l.not && f.has(l.not))) } : null;
+    return b ? { ...b, lines: berthLines(b, f) } : null;
   }
 
   // ── a hub's named clocks (content/hubs.ts HubClock) ──
@@ -3465,6 +3504,8 @@ export class World implements EncounterHost {
     if (o === this.call) this.call = null;
     else { this.comms = null; this.phase = 'play'; }
     this.lastAnswered = this.runTime;
+    // (a job turned down, or over with her answer: the world is paused while its card is up, so the next one's wait is counted from here)
+    if (this.stage && this.stage.def.card === o.def.id) this.jobAt = this.runTime;
     this.desk.closed(this.runTime);
     this.floor.closed(this.runTime);
     this.applyOutcome(res.outcome, o.fee, o.brought);
@@ -3523,28 +3564,7 @@ export class World implements EncounterHost {
     if (out.drop) this.jobs = this.jobs.filter((j) => j.id !== out.drop);
     if (out.seam) { this.seamT = out.seam; this.field.richBoost = 0.35; this.field.density = 1.2; }
     if (out.dismiss) for (const al of this.aliens) if (brought.includes(al.id)) leave(al);
-    const ids: number[] = [];
-    const s = this.ship;
-    for (const sp of out.spawn ?? []) {
-      for (let i = 0; i < sp.n; i++) {
-        let at: { x: number; y: number; z: number } | undefined;
-        if (sp.from === 'around') {
-          const a = this.rng.range(0, Math.PI * 2), d = this.rng.range(26, 34);
-          at = { x: s.x + dcos(a) * d, y: this.rng.range(2, 9), z: s.z + dsin(a) * d };
-        } else if (b) {
-          // ahead: between her and where she is going (the course, else the lane), spread across the line; behind: from home
-          const goal = sp.from === 'behind' ? null : guideTarget(this) ?? b.lane;
-          const mid = goal ? between(s, goal, this.rng, this.rng.range(110, 170)) : null;
-          if (mid) at = { x: mid.x, y: this.rng.range(-2, 10), z: mid.z };
-          else {
-            const toward = datan2(-(b.lane.z - s.z), b.lane.x - s.x) + (sp.from === 'behind' ? Math.PI : 0) + this.rng.range(-0.5, 0.5);
-            const d = this.rng.range(80, 100);
-            at = { x: s.x + dcos(toward) * d, y: this.rng.range(-2, 10), z: s.z - dsin(toward) * d };
-          }
-        }
-        ids.push(this.spawnHostile(sp.variant, at, null, true).id);
-      }
-    }
+    const ids = this.bring(out.spawn ?? []);
     if (b && out.calloway === 'yield') {
       // beaten at the Threshold, she stands down: the Patience turns for home and her wing goes with her
       const her = this.command.boss;
@@ -3570,7 +3590,7 @@ export class World implements EncounterHost {
       }
     }
     if (b && out.blockade) {
-      if (out.blockade === 'fight') { b.blockade = 'called'; this.command.summon(this.runTime, 'custody', BLOCKADE_HP, false); }
+      if (out.blockade === 'fight') { b.blockade = 'called'; ids.push(...this.holdGate('ahead')); }
       else if (out.blockade === 'pass') b.blockade = 'done';
       else {
         // running it: she and her wing come after you while her interdiction field drags on the drive,
@@ -3580,10 +3600,46 @@ export class World implements EncounterHost {
         b.heat = 1;
         b.nextPursuit = this.runTime;
         this.run.capitalsEvaded++;
-        this.command.summon(this.runTime, 'custody', BLOCKADE_HP, false);
+        ids.push(...this.holdGate('behind'));
       }
     }
     return ids;
+  }
+
+  /** Hulls an outcome brings in: ahead of her on her way, from home, or all round. Returns their ids. */
+  private bring(spawn: NonNullable<Outcome['spawn']>): number[] {
+    const b = this.bk;
+    const ids: number[] = [];
+    const s = this.ship;
+    for (const sp of spawn) {
+      for (let i = 0; i < sp.n; i++) {
+        let at: { x: number; y: number; z: number } | undefined;
+        if (sp.from === 'around') {
+          const a = this.rng.range(0, Math.PI * 2), d = this.rng.range(26, 34);
+          at = { x: s.x + dcos(a) * d, y: this.rng.range(2, 9), z: s.z + dsin(a) * d };
+        } else if (b) {
+          // ahead: between her and where she is going (the course, else the lane), spread across the line; behind: from home
+          const goal = sp.from === 'behind' ? null : guideTarget(this) ?? b.lane;
+          const mid = goal ? between(s, goal, this.rng, this.rng.range(110, 170)) : null;
+          if (mid) at = { x: mid.x, y: this.rng.range(-2, 10), z: mid.z };
+          else {
+            const toward = datan2(-(b.lane.z - s.z), b.lane.x - s.x) + (sp.from === 'behind' ? Math.PI : 0) + this.rng.range(-0.5, 0.5);
+            const d = this.rng.range(80, 100);
+            at = { x: s.x + dcos(toward) * d, y: this.rng.range(-2, 10), z: s.z - dsin(toward) * d };
+          }
+        }
+        ids.push(this.spawnHostile(sp.variant, at, null, true).id);
+      }
+    }
+    return ids;
+  }
+
+  /** A gate's checkpoint has turned bad: the ship its card names comes in under her own name, or its pickets and nothing bigger (content/legs.ts GATE_SHIPS). */
+  private holdGate(from: 'ahead' | 'behind'): number[] {
+    const card = this.bk?.def.checkpoint ?? '', ship = GATE_SHIPS[card];
+    if (ship === null) return this.bring((CARD_BY_ID[card]?.ships ?? []).map((x) => ({ ...x, from })));
+    this.command.summon(this.runTime, 'custody', BLOCKADE_HP, false, ship ?? null);
+    return [];
   }
 
   /** What an outcome pays in Cyrite and supplies, as the player is told it (the purse and the tank are one figure to them). */
@@ -4003,6 +4059,21 @@ export class World implements EncounterHost {
       this.damageRock(r, 0.4 + (-vn) * 0.08, 'hazard', r.x, 0, r.z, true);
     }
   }
+
+  /**
+   * She has taken a job, so the sector's one marker is the job's. A chance event that had it is over, and a place pinned to the sky waits. With a
+   * nebula or a distress call running the HUD went on naming that and the job had no marker at all: 22 of the 98 jobs she took so were
+   * lost, twice the usual (25 December 2026).
+   */
+  yieldMarker(): void {
+    const e = this.encounter;
+    if (!e || e.id === 'scene') return;
+    if (e.dormant || e.place) this.parked = e;
+    else { standDown(e, this); this.nextEvent = Math.max(this.nextEvent, this.time + eventGap(this.eventN) * this.survival.events.gap); }
+    this.encounter = null;
+  }
+  /** The job's marker comes down; a place that waited behind it is back. */
+  freeMarker(): void { this.encounter = this.parked; this.parked = null; }
 
   private stepEncounter(dt: number, t: number): void {
     const e = this.encounter;
@@ -4774,7 +4845,7 @@ export class World implements EncounterHost {
     if (src === 'torpedo' && al.mark > 0) dmg *= this.stats.markBonus;
     // she is firing on it: a cargo ship in a strike job, or a hull of traffic, is hers to lock from now on (a job's own fleet is not)
     if ((al.ward || al.bystander) && !al.job && (src === 'laser' || src === 'torpedo' || src === 'mine' || src === 'arc' || src === 'ram')) al.hunted = true;
-    if (al.ward && src !== 'hazard' && src !== 'plasma') { if (this.residents.owns(al)) this.residents.shot(al); else { this.stage?.shot(this, al); this.cordon?.shot(this, al); } }
+    if (al.ward && src !== 'hazard' && src !== 'plasma') { if (this.residents.owns(al)) this.residents.shot(al); else { if (this.stage?.owns(al)) this.stage.shot(this, al); this.cordon?.shot(this, al); } }
     if (this.traffic && src !== 'hazard' && src !== 'plasma') this.traffic.hit(this, al, al.hp - dmg <= 0);
     al.soaked += dmg;
     al.hp -= dmg;

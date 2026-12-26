@@ -12,6 +12,7 @@ import { newRun } from '../src/sim/run';
 import { cy } from '../src/sim/purse';
 import { JOB_PAY, scaleOut } from '../src/sim/mission';
 import type { Alien } from '../src/sim/enemies';
+import { startEncounter } from '../src/sim/encounters';
 import { World } from '../src/sim/world';
 
 // Missions (content/missions.ts, sim/mission.ts): each job played through headless, the way the
@@ -55,6 +56,8 @@ function take(id: string, choice: string, carry: Partial<Journey['carry']> = {},
   if (st.def.goal.limit > 0) st.clock = st.def.goal.limit * 0.55;
   return { w, st };
 }
+/** Bring her up to the ship she follows, for a second. */
+const alongside = ({ w, st }: { w: World; st: { actors: Alien[] } }) => { const l = st.actors.find((x) => x.ward?.act === 'lead')!; put(w, l.x, l.z + 20); run(w, 1); };
 const jy = (chits: number) => cy(Math.round(chits * JOB_PAY));
 const gain = (w: World, before: number) => w.cyrite - before;
 
@@ -285,6 +288,7 @@ describe('the second batch', () => {
     expect(a.st.result).toBe('won');
     expect(gain(a.w, before)).toBe(jy(90));
     const b = take('follow_cyrite', 'follow');
+    alongside(b);
     put(b.w, b.st.x + 4000, b.st.z);
     for (let i = 0; i < 60 && !b.st.result; i++) run(b.w, 1);
     expect(b.st.result).toBe('lost');
@@ -353,6 +357,7 @@ describe('the third batch', () => {
     expect(a.st.result).toBe('won');
     expect(gain(a.w, before)).toBeGreaterThanOrEqual(jy(120));
     const b = take('long_walk', 'escort');
+    alongside(b);
     put(b.w, b.st.x + 4000, b.st.z);
     for (let i = 0; i < 60 && !b.st.result; i++) run(b.w, 1);
     expect(b.st.result).toBe('lost');
@@ -363,6 +368,8 @@ describe('the third batch', () => {
     const before = w.cyrite;
     run(w, 3.5);
     for (let k = 0; k < 4; k++) {
+      // (the HUD counts the beacon each is flying to; it said 4/4 from the start until 26 December 2026)
+      expect(st.run!.status).toBe(`Beacon ${k + 1}/4 · rival 1`);
       const p = st.pins.find((q) => q.on)!;
       put(w, p.x, p.z);
       run(w, 0.1);
@@ -649,6 +656,75 @@ describe('the road’s own jobs (job rework v2)', () => {
     }
     expect(a.st.result).toBe('won');
     expect(gain(a.w, before)).toBeGreaterThanOrEqual(jy(110));
+  });
+
+  // she says yes from wherever she has got to since the job was laid: eighteen of forty-six flights lost Tarik in the first fourteen seconds
+  // (25 December 2026)
+  it('a ship she is to follow waits for her to come alongside, and only then can it be lost', () => {
+    const { w, st } = take('tarik_bend', 'follow');
+    put(w, st.x + 4000, st.z);
+    const left = st.left;
+    run(w, 30);
+    expect(st.result).toBeNull();
+    expect(st.left).toBeCloseTo(left, 0);
+    alongside({ w, st });
+    run(w, 1);
+    expect(st.left).toBeLessThan(left);
+    put(w, st.x + 4000, st.z);
+    run(w, 16);
+    expect(st.result).toBe('lost');
+    // ...and it does not wait for ever
+    const b = take('tarik_bend', 'follow');
+    put(b.w, b.st.x + 4000, b.st.z);
+    for (let i = 0; i < 80 && !b.st.result; i++) run(b.w, 1);
+    expect(b.st.result).toBe('lost');
+  });
+
+  it('a job’s ship broken up while its call waited is there, and whole, as she says yes', () => {
+    for (const [id, yes, tag] of [['tarik_bend', 'follow', 'Tarik’s skiff'], ['the_witness', 'guard', 'Brother Orrin']] as const) {
+      const w = world(id), st = w.stage!;
+      put(w, st.x, st.z + 160);
+      for (let i = 0; i < 60 && !(w.call ?? w.comms); i++) run(w, 1);
+      // (gone altogether, or scared off by a stray shot before they had met)
+      if (id === 'the_witness') w.aliens = w.aliens.filter((a) => a.ward?.tag !== tag); else hit(w, st.actors.find((a) => a.ward?.tag === tag)!, 1);
+      expect(w.answer(yes)).toBe(true);
+      run(w, 1);
+      expect(st.result, id).toBeNull();
+      const back = w.aliens.filter((a) => a.ward?.tag === tag);
+      expect(back.length, id).toBe(1);
+      expect(back[0]!.hp, id).toBeGreaterThan(back[0]!.maxHp * 0.9);
+    }
+  });
+
+  it('a job she takes has the marker, whatever the sector was up to', () => {
+    const w = world('one_filter'), st = w.stage!;
+    put(w, st.x, st.z + 160);
+    for (let i = 0; i < 60 && !(w.call ?? w.comms); i++) run(w, 1);
+    for (const id of ['nebula', 'distress', 'rich_field'] as const) {
+      w.encounter = startEncounter(id, w);
+      w.yieldMarker();
+      expect(w.encounter, id).toBeNull();
+      expect(w.field.richBoost, id).toBe(0);
+    }
+    const fog = (w.encounter = startEncounter('nebula', w));
+    expect(w.answer('bring')).toBe(true);
+    run(w, 0.1);
+    expect(fog.done).toBe(true);
+    expect(w.encounter).toMatchObject({ id: 'scene', x: st.x, z: st.z });
+  });
+
+  it('a shot at a guard of some other scene costs her nothing here', () => {
+    const { w, st } = take('voice_wire', 'listen');
+    const al = w.spawnHostile('lancer', { x: st.x + 200, y: 0, z: st.z }, null, true);
+    al.ward = { act: 'hold', temper: 'territorial', hx: al.x, hz: al.z, ring: 100, warned: 0, tag: 'Custody yard guard' };
+    hit(w, al, 1);
+    run(w, 1);
+    expect(st.result).toBeNull();
+    // (its own cast still minds)
+    const own = take('lose_prefect', 'lose');
+    hit(own.w, own.st.actors[0]!, 1);
+    run(own.w, 1);
+    expect(own.st.result).toBe('lost');
   });
 
   it('Sable’s crossing plays only once she was taken on at Palecairn', () => {

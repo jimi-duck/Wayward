@@ -18,7 +18,7 @@ export const TRUTH_ROWS: Row[] = [
   ...spread('ri', 'rift', 2, 'Ma Saffi', 'miners', '“Twenty-three ships. The Long Walk has read those names for twenty-five years, Juno. Now the whole Marches can hear them.”'),
   ...spread('sg', 'scrapgate', 3, 'Dov Kessler', 'miners', '“Every hull in the Belt just heard Ada’s voice, Juno. Half of them never knew she kept the keys. Now they do.”'),
   ...spread('sd', 'slowdoor', 4, 'Hester Vane', 'miners', '“The Sentinels were meant to keep us safe. The government changed their orders and sent warships through. People on my rigs know that now, Juno. Nobody’s going back to work quietly.”'),
-  ...spread('br', 'breaker', 5, 'Ben Anand', 'kellern', '“They built the breakers here, Juno. My father welded those hulls. The whole yard knew what they were for.”'),
+  ...spread('br', 'breaker', 5, 'Ben Anand', 'kellern', '“They built the breakers in our yards, Juno. My father welded those hulls. The whole place knew what they were for.”'),
   ...spread('tg', 'tollgate', 6, 'Old Mirren', 'guild', '“Forty names, and now everyone knows who signed. The free ports are reading my list out at every dock, Juno.”'),
   // (the Seam's memory goes out in Sam's own card: content/legs.ts seam_sam)
 ];

@@ -16,10 +16,12 @@ function result(carry: Journey['carry'], o: Partial<SortieResult> = {}): SortieR
   return { ended: 'jumped', time: 180, carry, run: r, calloway: false, callowayBeaten: false, huntDelay: 0, stall: 0, captain: null, notice: {}, ...o };
 }
 
-/** A road journey sat at a system with a place that pays in parts (supplies and Cyrite), and a lane on from it. */
-function atPartsPlace(seed: number): Journey {
-  const j = newJourney(seed, false, 'road', undefined, true);
-  const [id] = Object.entries(j.chart.places).find(([, p]) => p.reward === 'parts')!;
+/** A road journey sat at a system with a place that pays in parts (supplies and Cyrite), and a lane on from it: the first from this seed on whose chart has one. */
+function atPartsPlace(from: number): Journey {
+  const parts = (x: Journey) => Object.entries(x.chart.places).find(([, p]) => p.reward === 'parts');
+  let seed = from, j = newJourney(seed, false, 'road', undefined, true);
+  while (!parts(j)) j = newJourney(++seed, false, 'road', undefined, true);
+  const [id] = parts(j)!;
   j.at = id;
   j.status = 'sortie';
   j.dest = lanesFrom(j.chart, id).map((l) => l.to).find((t) => regionOf(t) >= regionOf(sysById(j.chart, id)))!.id;

@@ -125,6 +125,8 @@ export class Floor {
   private floorUntil = -Infinity;
   private signalUntil = -Infinity;
   private lastVoice = -Infinity;
+  /** The script row last said (its ping id without the prefix): a line that answers it goes next. */
+  private lastRow = '';
   private quietUntil = -Infinity;
   private momentClosed = -Infinity;
   private momentOpen = false;
@@ -187,12 +189,15 @@ export class Floor {
     // ...and goes ahead of older story lines: she has just reached the ferry, so Ossie speaks now, not after three lines about elsewhere
     // (owner, 19 December 2026: Lantern Mile's ring was shown before Ossie had said a word about his chart)
     const act = this.hush ? undefined : q.find((l) => l.kind === 'voice' && answers(l) && !waits(l));
-    const pick = cue ?? reply ?? hot ?? act ?? (this.hush ? q.find((l) => l.ev.type === 'storyNotice' && l.ev.headline === SCAN_LINE) : q.find((l) => !waits(l)));
+    // the next turn of the conversation on the radio: news that was waiting does not come between a line and its answer (Oduya on what was done
+    // to Kessel waited behind the Lantern, and the council's card overtook it; 25 December 2026)
+    const turn = this.hush ? undefined : q.find((l) => l.ev.type === 'ping' && !!l.ev.lead && l.ev.lead === this.lastRow && !waits(l));
+    const pick = cue ?? reply ?? hot ?? turn ?? act ?? (this.hush ? q.find((l) => l.ev.type === 'storyNotice' && l.ev.headline === SCAN_LINE) : q.find((l) => !waits(l)));
     if (!pick) return null;
     if (pick.kind === 'voice' && !pick.reply && pick !== cue && ((now < this.quietUntil && !pick.hot) || (!pick.hot && !pick.scene && !this.rush && now - this.lastVoice < (this.spaced && !answers(pick) ? FLOOR.spaced : FLOOR.gap)))) return null;
     this.q.splice(this.q.indexOf(pick), 1);
     // (chatter is a call sign for CHATTER_SECS, its words in the log: the story's next line does not wait out a gap for it)
-    if (pick.kind === 'voice') { const p = pick.ev as Extract<Held, { type: 'ping' }>; if (weightOf(p) !== 'chatter') this.lastVoice = now; this.floorUntil = now + (weightOf(p) === 'chatter' ? CHATTER_SECS : lineSecs(p.gist ?? p.text)) + FLOOR.hold; }
+    if (pick.kind === 'voice') { const p = pick.ev as Extract<Held, { type: 'ping' }>; this.lastRow = p.id.slice(p.id.indexOf('_') + 1); if (weightOf(p) !== 'chatter') this.lastVoice = now; this.floorUntil = now + (weightOf(p) === 'chatter' ? CHATTER_SECS : lineSecs(p.gist ?? p.text)) + FLOOR.hold; }
     else this.signalUntil = now + FLOOR.signal;
     this.log.push({ t: now, kind: pick.kind, id: pick.ev.type === 'ping' ? pick.ev.id : pick.ev.headline, wait: now - pick.at, ...(pick.reply ? { reply: true } : {}), ...(pick.kind === 'voice' && (this.rush || answers(pick)) ? { close: true } : {}) });
     this.out.add(pick.ev);

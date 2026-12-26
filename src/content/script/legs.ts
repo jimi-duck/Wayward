@@ -39,10 +39,13 @@ const MARCHES_ROWS: Row[] = [
 
   // 2 · Kessel Hold (hub): Oduya and the moot; then Quiet Line 2, the patrol codes
   notice('mk_notice', 'm_kessel', arrive(), 'teal', 'Kessel Hold', 'Holdfast port · the council is meeting'),
+  // past the Narrows, Sam's signal is gone (content/script/narrows.ts nr_sam_last)
+  notice('mk_lost', 'm_kessel', arrive(3), 'white', 'Signal lost', 'Sam Okoro', { if: { not: ['sam_silent'] }, wall: 'sam_silent' }),
   objective('mk_objective', 'm_kessel', arrive(), 'Kessel Hold · the council wants your evidence', 'Holdfast port · refit bay open'),
   // why Kessel matters, before she reaches the council (owner, 12 December 2026: "I don't get the Kessel story"): Oduya calls as
-  // she arrives with what Kessel lost and what was done to it, so the council's ask makes sense when she gets there
-  radio('mk_kin', 'm_kessel', arrive(2), 'Councillor Oduya', 'miners', '“Wayward, Councillor Oduya. The council is meeting at our rigs. You should know why: my mother was on an ore ship when the gates closed. ‘Lost in service’, they said.”', { until: 'moot_reached' }),
+  // she arrives with what Kessel lost and what was done to it, so the council's ask makes sense when she gets there. Said first (`cue`): behind
+  // the Lantern and the Governor's news it was never heard before she had reached the council (25 December 2026)
+  radio('mk_kin', 'm_kessel', arrive(2), 'Councillor Oduya', 'miners', '“Wayward, Councillor Oduya. The council is meeting at our rigs. You should know why: my mother was on an ore ship when the gates closed. ‘Lost in service’, they said.”', { until: 'moot_reached', cue: true }),
   radio('mk_reprisal', 'm_kessel', after('mk_kin', 2), 'Councillor Oduya', 'miners', '“Kessel refused the lockdown. A month later Custody’s warships came through the Rift gate and burned our rigs. Our Sentinel should have stopped them. It had been ordered not to.”', { until: 'moot_reached' }),
   // then Oduya asks, at the rigs
   main('mk_moot', 'm_kessel', { on: 'place', place: 'mk_moot' }, 'story_moot'),
@@ -338,11 +341,14 @@ const HOLLOWS_ROWS: Row[] = [
   // the foundry's relay (spaceways plan, step 6): loud, the Thren follow its noise; woken fast and fought, or drifting and quiet
   radio('hf_relay_say', 'h_forge', after('hf_objective', 8), ADA, 'core', '“This Sentinel sings when it wakes, Juno, and the Thren will hear it. Drift slow and I’ll keep it quiet.”', { main: true, until: 'relay_h_forge' }),
   { id: 'hf_relay', stop: 'h_forge', on: relay(), wall: 'relay_h_forge', do: { notice: { tone: 'teal', headline: 'Warden key accepted', reason: 'the foundry’s gate is open' } }, main: true, urgent: true },
-  // on a hub journey Ashdeep is folded in: what is left of the ore train drifts by the foundry instead (content/script/arrivals.ts tg_escort)
-  notice('hf_train_seen', 'h_forge', free(40), 'white', 'Ore train Kestrel', 'broken up · no escort', { if: { has: ['hubs', 'escorts_barred'] } }),
-  radio('hf_train', 'h_forge', after('hf_train_seen', 5), 'Ore train Kestrel · a survivor', 'miners', '“Twenty-five years we flew with an escort. Your Sentinels sent it home. Tell them what came instead.”', { if: { has: ['hubs', 'escorts_barred'] } }),
-  // ...and the pattern's card done, ADA-1 points her at Palecairn, where the gate's second need waits
-  radio('hf_cairn', 'h_forge', after('hf_thren', 10), ADA, 'core', '“Palecairn’s Sentinel is dead, but something on it is still talking. Two somethings. We should hear them before the gate.”', { if: { has: ['hubs'] }, until: 'voices_heard' }),
+  // on a hub journey Ashdeep is folded in: what is left of the ore train drifts between Palecairn and the gate, and she flies past it
+  // (content/hubs.ts hf_kestrel; the midpoint's cost, content/script/arrivals.ts tg_escort). ADA-1 names it, someone aboard answers, and
+  // ADA-1 has the last word. It was a notice and a voice from nowhere until 25 December 2026
+  radio('hf_kestrel', 'h_forge', flag('sight_hf_kestrel'), ADA, 'core', '“That’s the Kestrel, Juno. The ore train our Sentinels sent on alone. One car’s still got air.”', { if: { has: ['hubs', 'escorts_barred'] }, cue: true }),
+  radio('hf_train', 'h_forge', after('hf_kestrel', 2), 'Ore train Kestrel · a survivor', 'miners', '“Twenty-five years we flew with an escort. Your Sentinels sent it home. Tell them what came instead.”'),
+  radio('hf_core_cost', 'h_forge', after('hf_train', 2), ADA, 'core', '“The Covenant was never kind, Juno. It was fair. Those aren’t the same thing.”'),
+  // the pattern's card done, ADA-1 points her at Palecairn, where the gate's second need waits: at once, or she is there before the line is
+  radio('hf_cairn', 'h_forge', after('hf_thren', 1), ADA, 'core', '“Palecairn’s Sentinel is dead, but something on it is still talking. Two somethings. We should hear them before the gate.”', { if: { has: ['hubs'] }, until: 'voices_heard' }),
   objective('hf_gate', 'h_forge', leave(), 'Jump to Coldvault'),
 
   // 3 · Coldvault (work): Kellern's tug comes for the registry (the Account's last step)

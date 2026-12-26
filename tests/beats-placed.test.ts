@@ -7,7 +7,8 @@ import type { Row } from '../src/sim/script';
 // The story in places plan (owner, 21 November 2026): every main beat has a place
 // she can see and something she does there. A row that waits on a line before it
 // is judged by the row that starts its chain. Inside a hub's area (a place she
-// flies into, content/hubs.ts) the first calm moment is a place too.
+// flies into, content/hubs.ts) the first calm moment is a place too, and so is
+// what follows from it on her way to the next.
 
 const BY = new Map(SCRIPT.map((r) => [r.id, r]));
 /** The row that starts a chain of `after` rows. */
@@ -27,8 +28,8 @@ const SCENES = new Set(['th_ready']);
 describe('main beats', () => {
   it('are set off by a place or an action, never by a clock or a calm moment', () => {
     const off = SCRIPT.filter((r) => r.main && !SCENES.has(r.id)).filter((r) => {
-      const on = root(r).on.on;
-      return !PLACED.has(on) && !AREAS.has(r.stop);
+      const from = root(r);
+      return !PLACED.has(from.on.on) && !AREAS.has(r.stop) && !AREAS.has(from.stop);
     }).map((r) => `${r.stop} ${r.id} <- ${root(r).id} (${root(r).on.on})`);
     expect(off).toEqual([]);
   });

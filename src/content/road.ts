@@ -89,7 +89,7 @@ const BELT: RoadStop[] = [
 /** The Drift Deep: the ring. */
 const DEEP: RoadStop[] = [
   stop('landfall', 'Longwater', 'transit', 'none', 'd_longwater', { purpose: 'ask the Drift where the closures run', brief: 'The Drift Deep is fleets that never stop, past where the Net has reached. The gates were closed in a pattern, and the Drift may remember it.', scene: 'lane_signal' }),
-  stop('hub', 'The Quiet Ferry', 'transit', 'none', 'd_ferry', { port: 'Free Dock', purpose: 'a gate ahead, no questions', brief: 'Ossie Raine runs a ferry nobody hunts. He can carry you a gate ahead of anyone behind you, for stores and no questions.', job: 'finders_keepers' }),
+  stop('hub', 'The Quiet Ferry', 'transit', 'none', 'd_ferry', { port: 'Free Dock', purpose: 'a gate ahead, no questions', brief: 'Ossie Raine runs a ferry nobody hunts. He can carry you a gate ahead of anyone behind you, for stores and no questions.' }),
   stop('work', 'Lantern Mile', 'mining', 'none', 'd_lantern', { purpose: 'a warm object, moving', brief: 'A mining field the Survey Office is watching. Something warm and slow moves through it toward the gates, and heavy digging seems to make it louder.', job: 'something_dark' }),
   stop('turn', 'Ninth Fold', 'transit', 'none', 'd_fold', { purpose: 'someone aboard is watching', brief: 'A fixer’s payroll job waits here, and the wages belong to Hester’s crews.', job: 'missing_payroll' }),
   stop('breather', 'Hushlight', 'transit', 'none', 'd_hush', { purpose: 'a quiet Sentinel', brief: 'A quiet Sentinel. Unknown contacts drift in behind you here, and the charts stop agreeing with each other.', scene: 'thren_shadow' }),
@@ -119,7 +119,7 @@ const PORTS: RoadStop[] = [
 
 /** The Hollows: what it was for. */
 const HOLLOWS: RoadStop[] = [
-  stop('landfall', 'Ashdeep', 'transit', 'none', 'h_ashdeep', { purpose: 'where the gates began', brief: 'Nothing human lives in the Hollows, only the Voice’s old foundries and the Thren’s paths. This is where the gates were first built.' }),
+  stop('landfall', 'Ashdeep', 'transit', 'none', 'h_ashdeep', { purpose: 'where the gates began', brief: 'Nothing human lives in the Hollows, only the Voice’s old foundries and the Thren’s paths. This is where the gates were first built.', job: 'finders_keepers' }),
   stop('hub', 'Hollowforge', 'mining', 'voice', 'h_forge', { port: 'Foundry Berth', purpose: 'a pattern on the scope', brief: 'A Voice foundry, still running. Its berth will fit parts for Cyrite and asks nothing. Something on the scope repeats itself, and only changes when you move.' }),
   stop('work', 'Coldvault', 'contested', 'voice', 'h_vault', { purpose: 'a tug for your registry', brief: 'Kellern’s recovery tug has caught up with you. It is here to take the ship back in the company’s name, the last step of the account that began in Cerro.', job: 'recovery_order' }),
   stop('turn', 'Palecairn', 'transit', 'thren', 'h_cairn', { purpose: 'two voices want something', brief: 'Two voices want something from you. One is a fragment of the Voice asking to be freed. The other is Sable, touched by the Thren, who wants to go home.', job: 'sables_crossing' }),
@@ -135,7 +135,7 @@ const LAST: RoadStop[] = [
   stop('turn', 'Dimrim', 'mining', 'none', 'l_dimrim', { purpose: 'the second question', brief: 'Oren’s second question: what has carrying the file cost other people? Your answer is logged, and the epilogue reads it back.' }),
   stop('breather', 'Lone Step', 'transit', 'none', 'l_step', { purpose: 'the third question', brief: 'Oren’s third question: what is the file for? Truth, mercy or freedom. Your answer is logged, and the epilogue reads it back.' }),
   stop('pressure', 'Dusk Mark', 'contested', 'voice', 'l_dusk', { purpose: 'instruments disagree', brief: 'Instruments disagree here. Ashgrove, the Custody inspector, signals you through or flies with the Offices’ fleet, depending on how you treated him.', scene: 'unknown_pulse' }),
-  stop('reckoning', 'Wane Rest', 'transit', 'none', 'l_wane', { lane: 1800, purpose: 'the Threshold is ahead', brief: 'The last quiet before the Threshold. The Patience holds the gate, and Sam is aboard her. Whoever you helped on the way may come and stand with you.' }),
+  stop('reckoning', 'Wane Rest', 'transit', 'none', 'l_wane', { lane: 1800, purpose: 'the Threshold is ahead', brief: 'The last system before the Threshold. The Patience holds the gate, and Sam is aboard her. Whoever you helped on the way may come and stand with you.' }),
 ];
 
 /** Every leg of the road, the Reach first (its audit dock included). */
@@ -196,10 +196,10 @@ export const GATES: Array<{ script: string; purpose: string; /** What is going o
   { script: 'narrows', purpose: NARROWS.purpose, brief: 'Custody has locked the gate. Ada’s Sentinel still answers to her key, and it will open the gate for you. The Governor is on her way.' },
   { script: 'rift', purpose: 'a broken Sentinel, no beacons', brief: 'A broken Sentinel with no beacons, the gate between the Marches and the Belt. A Custody inspector, Ashgrove, runs a checkpoint here and wants your registry.' },
   { script: 'scrapgate', purpose: 'a gate made of ships', brief: 'A gate made of welded ship hulls. Its Sentinel answers to Ada’s key. She left another note, and this one is in her own voice.' },
-  { script: 'slowdoor', purpose: 'three minutes to open', brief: 'The Slow Door takes three minutes to open, long enough for anyone behind you to catch up. Ada’s note waits at the Sentinel.' },
+  { script: 'slowdoor', purpose: 'what the gates were for', brief: 'The gate into the yards, with Thren drifting round it. They leave a quiet ship alone. Ada’s next note, on what the gates were for, waits at the Sentinel.' },
   { script: 'breaker', purpose: 'the machine itself', brief: 'This is a gate breaker, one of the machines that shut the outer gates twenty-five years ago. Ada’s next note says who it was built for.' },
   { script: 'tollgate', purpose: 'Calloway’s field', brief: 'Calloway has closed this gate behind you. No guns, no jump, until you answer her about the name signed on the order.' },
-  { script: 'seam', purpose: 'the Sentinel is awake', brief: 'The Sentinel is awake, and the Voice asks for its key. ADA-1 has something to tell you before the gate.' },
+  { script: 'seam', purpose: 'the Voice wants a key', brief: 'The Voice is talking through every terminal here, and it wants Ada’s key. Her next note waits at the Sentinel.' },
   { script: 'threshold', purpose: 'the last Sentinel' },
 ];
 

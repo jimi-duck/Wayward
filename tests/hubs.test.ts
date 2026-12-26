@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STEP } from '../src/core/loop';
+import { CHAPTERS, chapterView } from '../src/content/chapters';
 import { HUBS, poiFlag } from '../src/content/hubs';
 import { gateOf, sysById } from '../src/sim/chart';
 import { hubsOn, joinHubs, newJourney, options, sortieDef, type Journey } from '../src/sim/journey';
@@ -138,15 +139,17 @@ describe('the Reach as a hub system', () => {
     run(w, 2, () => false, false);
     expect(w.stage?.def.id).toBe('pirate_toll');
     expect(Math.hypot(w.stage!.x - gap.x, w.stage!.z - gap.z)).toBeLessThan(1);
-    // on to the dock: the toll, never taken, gives way to Brook's transport there
+    // on to the dock: Brook's transport is there on the chart, but it is a story's own scene, and waits for his card (25 December 2026)
     const dock = w.bk!.areas!.find((a) => a.script === 'copperline')!;
+    expect(w.bk!.def.areaJobs?.copperline?.sit).toBe('brook_transport');
     w.ship.x = dock.x; w.ship.z = dock.z;
     run(w, 2, () => false, false);
-    expect(w.stage?.def.id).toBe('brook_transport');
+    expect(w.stage?.def.id).toBe('pirate_toll');
     // back at the Gap, the toll is not dealt twice
+    const toll = w.stage;
     w.ship.x = gap.x; w.ship.z = gap.z;
     run(w, 2, () => false, false);
-    expect(w.stage?.def.id).toBe('brook_transport');
+    expect(w.stage).toBe(toll);
   });
 
   it('lists what the dark gate needs, and where, with the places not yet visited', () => {
@@ -316,6 +319,14 @@ describe('the Reach as a hub system', () => {
     expect(shown!.stop).toBe('halden');
     w.chapterSeen('halden');
     expect(w.chapterPending()).toBeNull();
+  });
+
+  it('says at the close how it went for Brook, whose rescue is the way out of the Reach', () => {
+    const def = CHAPTERS.find((c) => c.stop === 'halden')!;
+    const brook = (...flags: string[]) => chapterView(def, new Set(['brook_met', ...flags])).stood.map((s) => s.did);
+    expect(brook()).toEqual([expect.stringContaining('will pay for it')]);
+    expect(brook('brook_free')).toEqual([expect.stringContaining('you got him out')]);
+    expect(brook('brook_taken')).toEqual([expect.stringContaining('went to a cell')]);
   });
 
   it('has Ilse wait at the fuel dock once the order is aboard, once', () => {

@@ -65,17 +65,17 @@ describe('Halden’s Reach, and Ilse’s buoy at Tallyhouse', () => {
   it('Ilse sends the order, then her name, in that order', () => {
     const j = at(2);
     const p = fly(j);
-    // one card: Ilse names Ada on the radio after it
+    // one card: Ilse names Ada as she hails
     expect(p.cards).toEqual(['story_order']);
     expect(j.carry.flags).toEqual(expect.arrayContaining(['frag_order', 'clue_order_sig', 'ada_named']));
     expect(p.notices).toContain('The Wall · the gate order, signed L. C.');
-    expect(p.pings.some((t) => t.includes('Is her old core still aboard'))).toBe(true);
+    expect(p.pings.some((t) => t.includes('I’d know Ada Aster’s lights anywhere'))).toBe(true);
     expect(j.carry.pending).toEqual([]);
   });
 
   it('is the model scene: Ilse speaks first, and Sam once, at the end', () => {
     const p = fly(at(2), { story_handwriting: 'grandmother' });
-    expect(p.pings[0]).toContain('Ilse Marrow here. Adam Brook says you’re asking about the gates');
+    expect(p.pings[0]).toContain('Wayward, Ilse Marrow. I’d know Ada Aster’s lights anywhere');
     const sam = p.pings.filter((t) => t.includes('Tallyhouse keeps Kellern’s accounts') || t.includes('Old Warden families'));
     expect(sam).toEqual(['“Someone ordered the Sentinels locked, Juno. It wasn’t a gate mind gone wrong. The order is signed L. C. Tallyhouse keeps Kellern’s accounts. Someone there may know who L. C. was.”']);
   });

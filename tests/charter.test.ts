@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SCRIPT } from '../src/content/script';
-import { GOV_PASS_LINE, SENTINEL_ASK, SENTINEL_CLEAR, SENTINEL_REFUSE } from '../src/sim/uplink';
+import { GOV_PASS_LINE, SENTINEL_ASK, SENTINEL_REFUSE, SENTINEL_REFUSE_AGAIN } from '../src/sim/uplink';
 import { CHARTER_TAG } from '../src/sim/charter';
 
 function files(dir: string): string[] {
@@ -19,7 +19,7 @@ const strings = (src: string): string[] =>
 // The Charter (docs/CANON.md): the gate pass of the Chartered few. Yes or no, never a number.
 describe('the Charter', () => {
   it('is what a locked gate checks for', () => {
-    for (const line of [SENTINEL_REFUSE, SENTINEL_CLEAR, SENTINEL_ASK, GOV_PASS_LINE]) expect(line).toMatch(/Charter/);
+    for (const line of [SENTINEL_REFUSE, SENTINEL_REFUSE_AGAIN, SENTINEL_ASK, GOV_PASS_LINE]) expect(line).toMatch(/Charter/);
     expect(CHARTER_TAG.freighter).toMatch(/Chartered/);
   });
 

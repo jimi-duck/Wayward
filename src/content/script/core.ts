@@ -59,20 +59,20 @@ export const CORE_ROWS: Row[] = [
   // Keelberth: she carries Sam's voice down the relays she woke (his card follows), then the thirsty relay
   core('yk_core_voice', 'y_keel', free(2), '“Juno, the Sentinels we woke are talking to each other again. I can carry a voice down them now. Someone’s asking for you.”'),
   core('yk_core_tank', 'y_keel', after('yk_relay_say', 4), '“This one drinks Cyrite as it wakes. Keep some aboard.”', { stale: CORE_STALE }),
-  core('br_core_note', 'breaker', after('br_note', 3), '“I checked her sums before she carried them in. They were right. That’s the worst part.”'),
+  // (said as the memory closes: the gate is open and she is often at it, so three seconds later was mid-jump, and unheard)
+  core('br_core_note', 'breaker', flag('warden_note_5'), '“I checked her sums before she carried them in. They were right. That’s the worst part.”', { urgent: true, cue: 'now' }),
 
   // ── the Free Ports: what Ada was afraid of ──
   core('fm_core_dark', 'f_mirren', flag('relay_dark_f_mirren'), '“I used to think Ada was always right about Sentinels. Leave it dark.”', { stale: CORE_STALE }),
-  core('tg_core_note', 'tollgate', after('tg_core_cost', 6), '“She was brave, Juno. But don’t mistake that for never being afraid.”', { stale: 20 }),
 
   // ── Act III · the Hollows: her own ──
-  // Hollowforge's loud relay is hers to tell now (legs.ts hf_relay_say speaks as ADA-1, a main line)
+  // Hollowforge's loud relay is hers to tell now (legs.ts hf_relay_say speaks as ADA-1, a main line), and she answers the Kestrel's survivor
+  // there (hf_core_cost: it was said at the Tollgate, over the jump)
   // (her line on note 7, and her question to Juno, are at the Last Toll: legs.ts se_core_note, se_implant)
 
   // ── Act III · the Last Lanes and the Threshold: the network opens ──
   core('ll_core_chorus', 'l_toll', after('lt_relay', 4), '“I spent so long watching the universe go by. I’d forgotten what being part of it felt like.”', { if: { not: [RESTING] }, stale: CORE_STALE }),
-  core('th_core_all', 'l_wane', after('th_relay', 3), '“That’s all of them. The whole network’s open. We finished it.”', { if: { has: ['implant_kept'] }, stale: CORE_STALE }),
-  core('th_core_own', 'l_wane', after('th_relay', 3), '“That’s all of them. Whatever comes next, I’d like to see it.”', { if: { has: ['implant_rewritten'] }, stale: CORE_STALE }),
+  // (at the Threshold the First Sentinel has the last word: content/sentinels.ts FIRST_ASKS)
 
   // a save that read the grandmother's old letter before ADA-1 had a voice (meta/save.ts marks it on load): she says who she is, once, at the
   // first free moment on the road

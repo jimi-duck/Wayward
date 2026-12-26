@@ -337,6 +337,11 @@ export function sortieDef(j: Journey): SortieDef {
     const check = gateCheck(def.script, j.carry.flags);
     if (check) { def.blockade = true; def.checkpoint = check; }
   }
+  // every stop on the road has its own scene at its gate, so the Net's own checkpoint (a card, then a capital ship) is not dealt on top of it.
+  // It only ever reached the first three systems past Cerro, where a wreck had cost her the days: a capital at Ringhold's gate against a ship
+  // with nothing fitted, between Ilse's order and the Sentinel's questions at Halden's Reach, over Sam's goodbye at the Narrows (docs/ROAD.md,
+  // 25 December 2026). The Net still starts a system hotter.
+  if (leg >= 0 && !def.checkpoint) def.blockade = false;
   // the Reach: a relay she wakes by each gate, some with a twist (content/road.ts REACH_RELAYS)
   // ...and the legs' past the Narrows (LEG_RELAYS): a stop that gains a relay, or a gate's relay that gains a twist
   const reach = leg >= 0 && def.script ? REACH_RELAYS[def.script] ?? LEG_RELAYS[def.script] : undefined;
@@ -428,8 +433,8 @@ export const beltChased = (script: string | undefined, flags: readonly string[])
 
 /**
  * The card that holds a road gate, if any (content/story.ts): Ashgrove at the Rift (the Narrows is a scene of its own, sim/narrows.ts), the pickets Val sold
- * your heading to at the Scrapgate (the end of the Belt chase, unless she was paid or jammed), the cranes at the Breaker when the strike did not hold, and Calloway's
- * damping field at the Tollgate. The Threshold's is her last meeting (sim/calloway.ts), dealt as before.
+ * your heading to at the Scrapgate (the end of the Belt chase, unless she was paid or jammed), the CCV Vigilance at the Breaker, and Calloway's
+ * damping field at the Tollgate. Who comes if one turns bad: content/legs.ts GATE_SHIPS. The Threshold's is her last meeting (sim/calloway.ts), dealt as before.
  */
 export function gateCheck(script: string | undefined, flags: readonly string[]): string | null {
   const has = (f: string) => flags.includes(f);

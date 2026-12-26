@@ -21,7 +21,7 @@ export const JUNO_LOG: Readonly<Record<string, string>> = {
   m_walk: 'A fleet that never stops, keeping the names of the lost.',
   m_gannet: 'Kellern is boarding the rigs of people who stood by me.',
   m_sallow: 'Last refit before the Rift. Filters, or a fixer’s money.',
-  rift: 'A dead Sentinel, and an inspector who wants my papers.',
+  rift: 'A Sentinel with no beacons, and an inspector who wants my papers.',
   // the Salvage Belt
   b_breakwater: 'Wreck country. Everything has a price here, even air.',
   b_exchange: 'Word travels. Someone is already pricing what I carry.',
@@ -38,7 +38,7 @@ export const JUNO_LOG: Readonly<Record<string, string>> = {
   d_hush: 'A quiet Sentinel. Then a voice that is not human.',
   d_still: 'Hester’s own rig, and Custody followed me in.',
   d_kindmere: 'The closures make a ring. Tarik knows the way through.',
-  slowdoor: 'Three minutes to open. Whoever is behind me gets them too.',
+  slowdoor: 'The shut gates are a fence. What were they before?',
   // the Breaker Yards
   y_cutton: 'Forty people sealed in a cradle, their radio still on.',
   y_nine: 'The first work order, in the Continuance’s own hand.',
@@ -62,7 +62,7 @@ export const JUNO_LOG: Readonly<Record<string, string>> = {
   h_cairn: 'Two voices, each wanting something only I can give.',
   h_cinder: 'The swarm gate. The drones are opening the gates for it.',
   h_gaunt: 'The Governor’s aide holds a key, and wants my plan.',
-  seam: 'The Sentinel is awake, and asking ADA-1 for my grandmother’s key.',
+  seam: 'The last gate before the Lanes, and something in it is already talking.',
   // the Last Lanes
   l_lastlight: 'One Sentinel left. Then I decide what the file is for.',
   l_toll: 'An archivist at the end of every road, with three questions.',
@@ -70,6 +70,6 @@ export const JUNO_LOG: Readonly<Record<string, string>> = {
   l_dimrim: 'What has it cost other people? I know some of the names.',
   l_step: 'What is it for? Everyone wants to hear my answer.',
   l_dusk: 'The instruments disagree here. So might Ashgrove.',
-  l_wane: 'The last quiet. The Patience is waiting ahead.',
+  l_wane: 'The last gate. The Patience got here first.',
   threshold: 'The last Sentinel. My grandmother never got this far.',
 };

@@ -241,7 +241,8 @@ export const MISSIONS: SituationDef[] = [
     prop: 'wreck',
     actors: [act('scout', 1, 'hold', 'meek', 'Rival salvor', { target: true, ring: 20 })],
     card: 'sc_finders', at: 25, hail: 460, accept: ['race'],
-    goal: { kind: 'race', hold: 0, limit: 120, line: 'Reach all four markers before the rival', beacons: 4, pace: 0.9 },
+    // (0.9 until 26 December 2026: the pilot won one race in ten, by a second; at 0.8 it wins seven)
+    goal: { kind: 'race', hold: 0, limit: 120, line: 'Reach all four markers before the rival', beacons: 4, pace: 0.8 },
     threat: { variant: 'raptor', n: 2, after: 25, say: '“Salvagers. They saw the beacons first.”' },
     win: { text: 'You reach the claim first · the salvage is yours', chits: 150, supplies: 3, standing: { guild: 1 } },
     lose: { text: 'The rival reaches the claim first' },
@@ -347,7 +348,7 @@ export const MISSIONS: SituationDef[] = [
     win: { text: 'The lifeboat is through · Anka’s daughter waves from the hatch', chits: 110, standing: { miners: 2 }, flag: 'lifeboat_saved' },
     lose: { text: 'The lifeboat is taken · the passengers are led away', standing: { miners: -1 } },
     ignore: { text: 'You let the lifeboat fend for itself' },
-    after: { won: { text: 'A Drift lifeboat came through Wake · forty-one names', flag: 'lifeboat_saved' } },
+    after: { won: { text: 'A Drift lifeboat came through Kessel Hold · forty-one names', flag: 'lifeboat_saved' } },
   },
   {
     id: 'ransom_crew', name: 'The Ransom Crew', blurb: 'A Gutter crew holds a Guild dockhand’s son for forty Cyrite.', group: 'frontier',
@@ -658,7 +659,7 @@ export const MISSION_CARDS: CardDef[] = [
   }),
   mission({
     id: 'sc_filter', kind: 'plea', caller: 'miners', tier: 'important',
-    lines: [{ if: { flag: 'tanker_taken' }, text: '“The tanker with our new filters never came. Someone took her at Sallow Port.”' }],
+    lines: [{ if: { flag: 'tanker_taken' }, text: '“The tanker with our new filters never came. Someone took her off Kessel Hold.”' }],
     from: 'Settlement steward', title: 'One Filter Left',
     text: '“Breakwater settlement. Our last air filter is dying, and since the gates closed nobody sends parts. Two supplies of parts in ninety seconds, or we start counting breaths.”',
     cargo: 'A settlement · lamps low, a filter running hot',
@@ -672,7 +673,7 @@ export const MISSION_CARDS: CardDef[] = [
     id: 'sc_witness', kind: 'plea', caller: 'frontier', tier: 'important',
     thread: { chip: 'Quiet Line', line: '“Pike’s witness. Get them out and the Line owes you.”' },
     from: 'Brother Orrin', title: 'Get the Witness Out',
-    text: '“I kept the log of what Custody did at Northfold. Their warships came through a gate nobody else may use. They know I have it, and they’re coming. Keep me alive for a minute.”',
+    text: '“I kept the log of what Custody did at Kessel Hold. Their warships came through a gate nobody else may use. They know I have it, and they’re coming. Keep me alive for a minute.”',
     cargo: 'A freighter · a log nobody should have',
     choices: [
       { id: 'guard', label: 'Protect the witness', tone: 'help', hint: 'Keep the witness alive for 60 seconds. Two waves of pickets.', win: { text: 'Heading to the freighter' } },
@@ -720,7 +721,7 @@ export const MISSION_CARDS: CardDef[] = [
     id: 'sc_ransom', kind: 'job', caller: 'guild', tier: 'important',
     from: 'Dust Traders dispatch · the Exchange', title: 'The Ransom Crew',
     text: '“A Gutter crew took a Guild dockhand’s son. They want forty Cyrite, and nobody here can leave the Belt to raise it. Find their ship. Get the boy out alive.”',
-    lines: [{ if: { flag: 'lifeboat_ransomed' }, text: '“They’re bolder since Wake. Somebody paid them there.”' }],
+    lines: [{ if: { flag: 'lifeboat_ransomed' }, text: '“They’re bolder since that lifeboat. Somebody paid them.”' }],
     cargo: 'A raider · a Guild transponder, badly spoofed',
     choices: [
       { id: 'take', label: 'Cripple the ship, take the boy', tone: 'help', hint: 'Disable its engines, then close in. Sink it and the boy goes with it.', win: { text: 'You turn for the ransom ship' } },

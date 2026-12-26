@@ -161,7 +161,8 @@ seven hours.
   little every day, faster into systems with Cyrite to take and harder
   where two or three netted systems press on one (`spreadNet`). Its pace
   is set to catch a pilot who keeps moving now and then.
-  A netted system has a blockade at its Jump Gate (the checkpoint card),
+  A netted system has a blockade at its Jump Gate (the checkpoint card; not
+  on the story's road, whose gates have scenes of their own),
   starts a quarter hotter, heats faster, scans you at its port, marks its
   prices up (by 40%) and gets fewer friendly
   calls. Some answers stall it in a system for days (help a holdout, break

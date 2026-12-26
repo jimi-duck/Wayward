@@ -39,6 +39,8 @@ const SITE_R = 30;
 const FOLLOW_R = 135;
 /** Seconds the lead ship may be out of reach before the follow is lost. */
 const LOST_AFTER = 14;
+/** Seconds she has to come alongside the lead ship once she has said yes: it waits for her, and the follow's own clock starts when she is there. */
+const JOIN_BY = 75;
 /** Wards this far behind or beside the ship, after the scene is over, are gone. */
 const GONE = 520;
 /** Done inside this share of the time allowed, a job pays this much more. */
@@ -82,6 +84,8 @@ export class Stage {
   result: SitResult | null = null;
   /** Seconds since the goal was taken, and seconds of hold or follow so far. */
   clock = 0; hold = 0; out = 0;
+  /** She has come alongside the ship she follows, and the seconds it has waited for her. */
+  private joined = false; private waited = 0;
   private threatT = -1; private sprang = false; private nearSaid = false; private provoked = false;
   /** The goal line on the HUD ('' when there is none). */
   line = '';
@@ -178,6 +182,9 @@ export class Stage {
     if (this.taken) this.finish(w, 'lost');
   }
 
+  /** A hull of this scene: its own cast, or one its goal brought. */
+  owns(al: Alien): boolean { return this.actors.includes(al) || !!this.run?.owns(al); }
+
   /** The call was answered. */
   answered(w: World, cardId: string, choice: string, tone: Tone, won: boolean, out: Outcome): void {
     if (this.result || (cardId !== this.def.card && !this.def.also?.includes(cardId))) return;
@@ -251,10 +258,28 @@ export class Stage {
     }
   }
 
+  /**
+   * The people of a job are there, and whole, as she says yes. Its call can wait a minute for its turn while its ship sits in the sky: a skiff
+   * the Thren or a rock had broken up by then, or one stray shot of hers had scared off, was "lost" the moment she took the job
+   * (25 December 2026). They called her, so what went before is forgiven. A scene whose ships were never out (Brook's transport, the Drift's
+   * walk) has its goal bring them, where the goal wants them.
+   */
+  private muster(w: World): void {
+    this.provoked = false;
+    if (!this.begun) return;
+    for (const a of this.def.actors ?? []) {
+      if (a.foe || !(a.target || a.act === 'lead') || !cast(a, w.flags)) continue;
+      const here = this.alive(w).filter((x) => x.ward?.tag === a.tag);
+      for (const x of here) x.hp = x.maxHp;
+      if (here.length < a.n) this.spawn(w, { ...a, n: a.n - here.length });
+    }
+  }
+
   private take(w: World): void {
     const g = this.def.goal;
-    this.taken = true; this.clock = 0; this.hold = 0; this.out = 0;
+    this.taken = true; this.clock = 0; this.hold = 0; this.out = 0; this.joined = false; this.waited = 0;
     this.line = t(g.line);
+    this.muster(w);
     if (MISSION.has(g.kind)) {
       const { ux, uz } = this.dir();
       this.run = new Run(this.def, { x: this.x, z: this.z, ux, uz }, w, this.actors.filter((a) => (this.def.actors ?? []).some((sp) => sp.target && sp.tag === a.ward?.tag)));
@@ -280,7 +305,7 @@ export class Stage {
     if (this.run) return this.run.status;
     // a follow says how it is going, so a player on the lead's wing knows the job is running (17 December 2026)
     const g = this.def.goal;
-    if (this.taken && !this.result && g.kind === 'follow') return this.out > 0 ? t('Too far behind · close on the lead') : t('On the lead’s wing · {n} s', { n: Math.max(0, Math.ceil(g.hold - this.hold)) });
+    if (this.taken && !this.result && g.kind === 'follow') return !this.joined ? t('It waits for you · come alongside') : this.out > 0 ? t('Too far behind · close on the lead') : t('On the lead’s wing · {n} s', { n: Math.max(0, Math.ceil(g.hold - this.hold)) });
     return '';
   }
   get pins(): Array<Pt & { r?: number }> { return this.run?.points ?? []; }
@@ -308,8 +333,15 @@ export class Stage {
     } else if (g.kind === 'follow') {
       const lead = this.leader(w);
       if (!lead) return this.finish(w, 'lost');
-      const dl = dhypot(lead.x - s.x, lead.z - s.z);
-      if (dl < FOLLOW_R) { this.hold += dt; this.out = 0; } else this.out += dt;
+      const near = dhypot(lead.x - s.x, lead.z - s.z) < FOLLOW_R;
+      // (she says yes from wherever she has got to, so the lead waits, and the clock with it, until she comes alongside: the skiff was "lost"
+      // fourteen seconds after her yes, before she could reach it; 25 December 2026)
+      if (!this.joined) {
+        this.clock -= dt; this.waited += dt;
+        if (!near) { if (this.waited > JOIN_BY) this.finish(w, 'lost'); return; }
+        this.joined = true;
+      }
+      if (near) { this.hold += dt; this.out = 0; } else this.out += dt;
       if (this.out > LOST_AFTER) return this.finish(w, 'lost');
       if (this.hold >= g.hold) return this.finish(w, 'won');
     } else {
@@ -418,12 +450,12 @@ export class Stage {
     // a scene the script calls (no hail ring: Brook's transport, the Drift at the Long Walk) is pinned only once it is taken
     const live = (this.taken || (this.begun && this.def.goal.kind !== 'call' && this.heard && this.def.hail >= 0)) && !this.result;
     if (!live) {
-      if (this.marker && w.encounter === this.marker) w.encounter = null;
+      if (this.marker && w.encounter === this.marker) w.freeMarker();
       this.marker = null;
       return;
     }
     if (!this.marker) {
-      if (w.encounter) return;
+      if (w.encounter) { if (!this.taken) return; w.yieldMarker(); }
       this.marker = { id: 'scene', t: 0, dur: 9999, x: this.x, z: this.z, r: SITE_R, progress: 0, done: false, success: false, timer: 0, ids: [], label: t(this.def.name) };
       w.encounter = this.marker;
     }
@@ -487,6 +519,9 @@ export class Stage {
 
   /** It gives way before it has rung (she flew into a place with a job of its own): its ships go their way, and it is made anew later. */
   giveWay(w: World): void { this.leaveAll(w); }
+
+  /** Another job has the sky now: its guards go their way. Left hanging they answered to no scene, and a shot at one lost her the job she was on. */
+  disperse(w: World): void { for (const a of this.alive(w)) if (a.ward && a.ward.temper !== 'meek') { leave(a); delete a.ward; } }
 
   /** The sortie is over: what came of the scene, or null if it was never met. */
   conclude(w: World): StageResult | null {

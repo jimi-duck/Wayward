@@ -279,7 +279,7 @@ export class RelayWake {
    */
   private heldBack(dt: number): boolean {
     this.waitT += dt;
-    this.w.dropRadio((id) => /^(sentinel_refuse|gov_pass|resident_)/.test(id));
+    this.w.dropRadio((id) => /^(cue_gate_pass|scene_gov_pass|resident_)/.test(id));
     // a job's call still ringing is put back and rings again after the questions: neither waits out the other's countdown
     if (this.w.call) this.w.holdCall();
     // (it no longer waits for queued lines: they follow its question, owner 14 December 2026, radio is never a blocker)
@@ -589,7 +589,7 @@ export class RelayWake {
   private openLane(voice: boolean): void {
     this.laneOpened = true;
     // what was said of a shut gate is out of date once it opens: a Sentinel refusing her, a government pass, drones picking at a dead mast
-    this.w.dropRadio((id) => /^(sentinel_refuse|gov_pass|resident_|sentinel_override|sentinel_word)/.test(id));
+    this.w.dropRadio((id) => /^(cue_gate_pass|scene_gov_pass|resident_|sentinel_override|sentinel_word)/.test(id));
     if (!this.w.traffic) this.w.traffic = new Traffic(this.w, { n: 0, patrols: false, routes: [], busy: false });
     this.w.traffic.openLane(this.w);
     if (!voice) return;

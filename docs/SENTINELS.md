@@ -132,8 +132,9 @@ chance. Dark outweighs good.
 - **Seen in the hubs** (`content/hubs.ts` residents, `sim/residents.ts`): a far
   shimmer of three motes off the Reach's Sentinel, drifting away once ADA-1 names
   it; two Voice drones at Kessel Hold's Sentinel, scattering as she comes; a weaver
-  nesting at the Belt's Graveyard. Each is wary (turns only if shot) and named once
-  by ADA-1. The Reach also has a sight (`HubDef.sights`, `render/places.ts` SightView): a
+  nesting at the Belt's Graveyard; six motes on the Slow Door's gate, between the hubs
+  (`GATE_RESIDENTS`), and no swarm comes there unless she fires on them. Each is wary
+  (turns only if shot) and named once by ADA-1. The Reach also has a sight (`HubDef.sights`, `render/places.ts` SightView): a
   gutted barge off the line, its flanks cut in long straight gouges with a faint violet
   in them, and the field's rock round it scored the same way; ADA-1 names it once.
 

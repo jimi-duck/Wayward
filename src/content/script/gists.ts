@@ -9,6 +9,18 @@ export const GISTS: Record<string, string> = {
   // ── the Governor hears the Sentinels (content/script/answers.ts) ──
   idris_narrows: '“The Narrows Sentinel reads out the order. Stop waking them.”',
   idris_kessel: '“It says eleven warships. Our records say four. Who’s lying?”',
+  // ── the Lantern, a stop later (content/script/answers.ts): it read its whole page over an arrival's first fifteen seconds ──
+  lan_narrows: '“Lantern, 02:14. A gate in the Reach woke today. Somebody remembers.”',
+  lan_kessel: '“Lantern, 02:14. The Narrows is talking again. Kessel, leave a light on.”',
+  lan_rift: '“Lantern, 02:14. Kessel’s Sentinel counted eleven warships. Write it on your walls.”',
+  lan_belt: '“Lantern, 02:14. Three strokes in a ring, on a hundred walls now.”',
+  lan_scrap: '“Lantern, 02:14. Twenty-three names, read out at last. Say them.”',
+  // ── who heard Ada's memories (content/script/truth.ts) ──
+  ri_heard: '“Twenty-three ships. Now the whole Marches can hear their names.”',
+  sg_heard: '“Every hull in the Belt just heard Ada’s voice, Juno.”',
+  sd_heard: '“My rigs know now, Juno. Nobody’s going back to work quietly.”',
+  br_heard: '“My father welded those breakers. The whole place knew, Juno.”',
+  tg_heard: '“Forty names. The free ports are reading them out at every dock.”',
   // ── the Reach ──
   nf_sam_g1: '“Something’s on your scope. Probably a Sentinel ghost. Watch it anyway.”',
   hr_pike_won: '“The medicine reached the hospice. People will live. I’ll call again.”',
@@ -55,4 +67,10 @@ export const GISTS: Record<string, string> = {
   bk_relay_say: '“That Sentinel by the gate was your grandmother’s. Wake it, Juno.”',
   bt_dunne_won: '“We limped home on one drive. My crew will drink to you.”',
   bt_hester_lost: '“Not your fault, Juno. The Belt eats slow ships.”',
+  sg_plates: '“Read the plates. Those ships were turned back. We repainted the names.”',
+  // ── the Breaker and the Tollgate ──
+  br_sam_b: '“It’s Sam. Half of Cerro’s in my kitchen, listening to your Sentinels.”',
+  tg_escort: '“Your Sentinels sent our escort home. The Thren found the ore train.”',
+  tg_brook: '“Halvard Brook was my grandfather. It was for him too.”',
+  tg_brook_b: '“Halvard Brook was my grandfather. It was for him too.”',
 };

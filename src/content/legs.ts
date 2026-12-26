@@ -78,12 +78,13 @@ export const NOTE_CARDS: CardDef[] = [
     'The Threshold. The First Sentinel.',
   ]),
 
-  // ── the gates' cards ─────────────────────────────────────────────────────
+  // ── the gates' cards (who comes if one turns bad: GATE_SHIPS, below) ─────
   story({
     // Ashgrove's checkpoint, at the Rift: he locked the Narrows gate and watched it go dark; this time he asks first
     id: 'rift_checkpoint', gist: 'Ashgrove holds the gate', kind: 'checkpoint', caller: 'custody',
     from: 'Inspector Ashgrove · Offices of Peace · Kind Regard', title: 'Checkpoint, again',
     text: '“Good afternoon. Ashgrove, Kind Regard. You left the Narrows in a hurry, and without a Charter. Send your registry, please.”',
+    lines: [{ if: { flag: 'ashgrove_crossed' }, text: '“You shot at my people there. I’ve not forgotten the hull.”' }],
     ships: [{ variant: 'lancer', n: 1 }, { variant: 'picket', n: 2 }], cargo: 'Custody blockade · the Kind Regard',
     choices: [
       { id: 'codes', label: 'Transmit Sam’s codes', tone: 'bluff', hint: 'A Kellern code on a Kellern hull. He saw the Narrows, though.', odds: { base: 0.6, heat: -0.25 },
@@ -94,6 +95,10 @@ export const NOTE_CARDS: CardDef[] = [
         lose: { text: '“Not today.” · weapons warm', blockade: 'fight', heat: 0.1, flag: 'ashgrove_crossed' } },
       { id: 'run', label: 'Run the gate', tone: 'run', hint: 'Under their guns. Their field slows the drive.',
         win: { text: 'You break through the blockade · the system is alerted', blockade: 'run', flag: 'ashgrove_crossed' } },
+      // (his own answer, not the one every checkpoint gets: she could sink his ship here, and at Dusk Mark he would thank her for never firing on
+      // his people, 25 December 2026)
+      { id: 'fight', label: 'Fight through', tone: 'fight', hint: 'The Kind Regard and her wing. He won’t forget it.',
+        win: { text: 'Weapons hot · you fight through', blockade: 'fight', flag: 'ashgrove_crossed' } },
     ],
   }),
   story({
@@ -108,14 +113,14 @@ export const NOTE_CARDS: CardDef[] = [
     ],
   }),
   story({
-    // the Breaker, if the strike did not hold: the cranes are armed
-    id: 'breaker_lockdown', gist: 'Yard lockdown · the cranes are armed', kind: 'checkpoint', caller: 'custody',
+    // the Breaker: a Custody warship on the yard's gate (its "armed cranes" were never there to see, 25 December 2026)
+    id: 'breaker_lockdown', gist: 'Yard lockdown · a warship on the gate', kind: 'checkpoint', caller: 'custody',
     from: 'Custody yard control · the Breaker', title: 'Yard lockdown',
-    text: '“All traffic, the yard is locked. Custody cranes are armed. Any hull at the gate is a target.”',
-    ships: [{ variant: 'lancer', n: 1 }, { variant: 'picket', n: 2 }], cargo: 'Custody cranes · armed',
+    text: '“All traffic, the yard is locked. CCV Vigilance has the gate, and any hull near it is a target.”',
+    ships: [{ variant: 'lancer', n: 1 }, { variant: 'picket', n: 2 }], cargo: 'CCV Vigilance · guns out',
     choices: [
-      { id: 'fight', label: 'Fight through', tone: 'fight', hint: 'The cranes and their escort. Nobody is on strike to help.', win: { text: 'Weapons hot · you fight for the gate', blockade: 'fight' } },
-      { id: 'run', label: 'Run the gate', tone: 'run', hint: 'Under the cranes. Their field slows the drive.', win: { text: 'You break for the gate under the cranes', blockade: 'run' } },
+      { id: 'fight', label: 'Fight through', tone: 'fight', hint: 'A capital ship and her wing.', win: { text: 'Weapons hot · you fight for the gate', blockade: 'fight' } },
+      { id: 'run', label: 'Run the gate', tone: 'run', hint: 'Under her guns. Her field slows the drive.', win: { text: 'You break for the gate under her guns', blockade: 'run' } },
     ],
   }),
   story({
@@ -142,6 +147,15 @@ export const NOTE_CARDS: CardDef[] = [
     ],
   }),
 ];
+
+/**
+ * Who comes when a gate's checkpoint turns bad, by its card: the capital ship the card names, or (null) the card's own hulls and nothing bigger.
+ * Every gate has its own. Until 25 December 2026 each of them brought the CCV Diligence: sunk at the Rift, back at the Scrapgate in place of the
+ * "three pickets" its card promises, and again at the Breaker and the Tollgate. (The Patience is Calloway's alone.)
+ */
+export const GATE_SHIPS: Readonly<Record<string, string | null>> = {
+  rift_checkpoint: 'Kind Regard', scrapgate_pickets: null, breaker_lockdown: 'CCV Vigilance', story_tollgate: 'CCV Prudence',
+};
 
 /** Ada's last note, before the endings: to Juno, unless ADA-1 was let rest at the Seam, then to whoever flies her. */
 export const NOTE_8 = {

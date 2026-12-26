@@ -98,9 +98,10 @@ with the radio switched off and holds it to the same beats in the same time.
     scope): small and plain, no face.
   - `chatter`: talk on the band: the call sign only, its words in the log.
 - **Berths** (`content/berths.ts`, `ui/berth.ts`): docking at a hub's port
-  can open a berth scene, paused, with the people there face to face. The
-  long lines the radio carried are said here, word for word, each kept on the
-  page under the last; Juno's lines are the button. A berth plays once and
+  can open a berth scene, paused, with the people there face to face. It
+  goes on from what the radio said on the way in, never says it again and
+  never sends her to do what she has done (`has`/`not` on a line). Each line
+  is kept on the page under the last; Juno's are the button. A berth plays once and
   never holds the gate; the objective names who waits at the port.
 - **The Board** (`content/board.ts`): a hub's dark gate has a relay, and
   the relay asks the Warden key for its reason before the charge: the
@@ -172,10 +173,15 @@ before the thing it talks about, never after. A hull keeps station ahead of
 her until its hail is heard (`StoryPlaceDef.hail`), then comes alongside. A
 line a place waits on is a cue (`sim/script.ts` `CUES`): it goes next, ahead
 of the queue and a card's quiet. What it says is coming comes once the line
-has been heard for 2 s (`World.rowHeard`). The drive waits at the gate while
-the story is talking (12 s, 40 s for a main beat; the HUD says "the radio
-first"), so a jump never leaves a line unsaid. A notice raised by coming near
+has been heard for 2 s (`World.rowHeard`). A notice raised by coming near
 somewhere goes out of date like the ship's own. `tests/insync.test.ts`.
+
+**An open gate waits for nobody** (owner, 28 November 2026), so a line meant
+for the last seconds of a stop is mostly flown out on: eight of them had never
+been heard in eighteen flights (25 December 2026). Say it on the way in. What
+must be said as a card closes, or as she arrives, is a row with `cue: true`: it
+goes next, as a place's line does. `cue: 'now'` goes out at once and runs over
+the jump (Sam's last words at the Narrows). `tests/storyflow.test.ts`.
 
 ## The look in one line
 

@@ -7,6 +7,7 @@ import { World } from '../src/sim/world';
 import { FLOOR, weightOf } from '../src/sim/floor';
 import { storyTarget } from '../src/sim/guide';
 import { relayKey } from '../src/sim/breakout';
+import { SENTINEL_REFUSE, SENTINEL_REFUSE_AGAIN } from '../src/sim/uplink';
 
 // Flying into a hub system (owner, 5 December 2026: "bombarded with messages… makes 0 sense directly after flying in"): its story
 // waits at a meeting point well out from the arrival, no job call rings before she has met it, and its lines come spread out.
@@ -151,6 +152,28 @@ describe('a gate locked to her, not dead', () => {
     expect(w.flags.has('gov_pass_seen')).toBe(true);
     // the gate itself is still locked to her
     expect(w.gateWhy).not.toBe('');
+    // the gate says so as they go through, ahead of whoever was waiting to speak, and ADA-1 straight after it (25 December 2026: both were
+    // dropped at the first gate, and the gate's two long lines came at four later ones)
+    const said = w.floor.log.filter((l) => l.kind === 'voice');
+    const gate = said.findIndex((l) => l.id === 'cue_gate_pass');
+    expect(gate).toBeGreaterThanOrEqual(0);
+    expect(said[gate]!.t).toBeLessThan(12);
+    expect(said[gate + 1]?.id).toBe('scene_gov_pass');
+  });
+
+  it('says it once in full: at a later gate, a few words and nothing from ADA-1', () => {
+    const w = halden();
+    w.flags.add('gov_pass_seen');
+    const L = w.bk!.lane, d = Math.hypot(L.x, L.z);
+    w.ship.x = L.x - (L.x / d) * 400; w.ship.z = L.z - (L.z / d) * 400; w.ship.vx = w.ship.vz = 0;
+    const words: string[] = [];
+    for (let i = 0; i < 40 / STEP; i++) {
+      w.ship.invuln = 99; w.ship.vx = w.ship.vz = 0; w.step(STEP, NO);
+      for (const e of w.events) if (e.type === 'ping' && /gate_pass|gov_pass/.test(e.id)) words.push(e.text);
+      w.events.length = 0;
+    }
+    expect(words).toEqual([SENTINEL_REFUSE_AGAIN]);
+    expect(SENTINEL_REFUSE_AGAIN.length).toBeLessThan(SENTINEL_REFUSE.length);
   });
 
   it('opens for everyone once she wakes it: the locals leave through it', () => {

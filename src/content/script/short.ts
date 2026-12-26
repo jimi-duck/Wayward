@@ -18,8 +18,10 @@ export const SHORT: Record<string, string> = {
     '“That’s Custody on our lane. Crews, cover her.”',
   '“Inspector Ashgrove, Offices of Peace. The Continuance closed the Narrows gate twenty-five years ago. Turn back.”':
     '“Inspector Ashgrove, Offices of Peace. This gate is closed. Turn back.”',
-  '“Juno, your grandmother was on watch at this Sentinel when the gates closed. Ada’s ship can still connect to it. You may be able to open the gate.”':
-    '“Your grandmother kept watch at this Sentinel. Her ship can open it.”',
+  '“Your grandmother was on watch here when the gates closed. Her ship can still wake it. My signal stops at this gate, Juno. You’re not alone. You’ve got Ada. Listen to her.”':
+    '“Her ship can wake it. My signal stops here. You’ve got Ada.”',
+  '“Did you hear it? A Charter, straight through. It knows this ship too, and it won’t let us. No Charter, no crossing.”':
+    '“A Charter, straight through. It knows this ship, and won’t let us.”',
   '“This was her post, Juno. I was here that night. I remember the gates going dark, one after another. Ada didn’t say a word.”':
     '“This was her post. I was here that night. She said nothing.”',
   '“Morning, Juno. Contract 08-441: a thousand Cyrite for Kellern. You’ve got eight hundred in the hold.”':
