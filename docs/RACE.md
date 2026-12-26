@@ -170,13 +170,42 @@ a pause or the results), and each finish sends the race's last window at once. S
 `launch` and `ready` (the view built and drawn once).
 
 `?perf` shows the readout (`ui/perf.ts`) with Race's own switches: Post, Shadow, Sky, Stars, Rocks, Track (lane,
-hoops, gantry, fence, scenery, stations), Items (pods and items), Ships, Effects, HUD and half size. A software-raster
-frame on Kellern Ring, 640 x 360 on High (cloud, 26 December 2026): about 180 draws and 590 k triangles; taking the
-ships out saved about 100 draws, the most of any layer.
+hoops, gantry, fence, scenery, stations), Items (pods and items), Ships, Effects, HUD and half size.
+
+**Budget.** `npm run bench:race` (`tools/race-bench.mjs`) races each track with bots from a fixed seed on High at
+1600 x 900 and counts a frame at the start and every ten seconds of the first two laps, across every pass. CI runs it
+with `--budget` and fails a track over **150 draw calls on average, 220 in its busiest frame, 500 k triangles in any
+frame, or any shader program linked after the start**. `--by` shows what each readout layer costs in the same frame.
+Cloud figures, 26 December 2026 (software WebGL, draws stubbed, so counts and not times):
+
+| Track | Draws, mean | Busiest | Triangles, most |
+| --- | --- | --- | --- |
+| Kellern Ring | 123 | 153 | 251 k |
+| Drift Belt | 150 | 183 | 360 k |
+| Gate Loop | 127 | 150 | 306 k |
+| Sentinel Run | 139 | 169 | 318 k |
+
+Drift Belt sits on the line: more racers on the grid need a saving first, such as a far hull in one draw.
+
+Before these economies the same frames were 142 to 311 draws and up to 1.1 M triangles, and shaders linked mid-race
+at 4, 10, 20 and 30 seconds. What does the saving:
+
+- **Lean shapes** (`render/lean.ts`): Race always builds the lean rocks and hulls.
+- **Warm-up** (`RaceView.warm`): every program links behind the lights, hidden pools and the hit flash included, then
+  one frame is drawn off screen so the sun's depth programs link too.
+- **Baked dressing** (`render/bake.ts`): the still parts of the scenery, stations and gantry are merged by material
+  and by 480-unit cell; a station's turning ring is baked in itself.
+- **Instancing**: the fence towers past their silhouette distance (one draw a material for all), the hoops (two
+  draws), the start lights (one), the lane rocks (`RockView.batchBulwarks`, one draw a shape, each rock culled against
+  the view with a margin for its shadow).
+- **Hull economies** (`HullLod`): a hull behind the camera isn't drawn, only those within 30 units cast a shadow and
+  then only their big parts, and the small parts (patches, trim) go past 60 units.
+- **Rock economies** (`RockView.setLod`): fungus and coral only within 80 units, a coarse shape past 90.
+- **Far sky**: half the far rock clusters, and nebula wisps out of view aren't drawn (every one kept).
 
 ## Dev
 
 `?race` opens the card. `&go` skips it, `&track=kellern`, `&ship=<id>`, `&seed=<n>`. `&bots` lets a bot fly your ship
-(for screenshots; online it is also always ready). `&perf` shows the readout, `&quality=high` pins a tier. `&r=<id>` enters a room; `npm run dev` serves the rooms itself
+(for screenshots; online it is also always ready). `&perf` shows the readout, `&quality=high` pins a tier, `&lean=0` builds the full shapes. `&r=<id>` enters a room; `npm run dev` serves the rooms itself
 (`tools/duel-dev-rooms.ts`), so two tabs can race. `window.__race` has `loop`, `quality`, `world()`, `rb()`, `view()`, `begin()`,
-`enterRoom(id)`, `stepN(n)`, `give(item)`.
+`enterRoom(id)`, `stepN(n)`, `give(item)`, `renderer`.

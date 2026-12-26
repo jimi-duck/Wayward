@@ -5,6 +5,7 @@ import { ITEM_IDS, ITEMS, RACE, raceBars, ROOM, TRACKS, trackDef, type ItemId, t
 import { FixedStepLoop } from '../core/loop';
 import { newBattleId } from '../duel/link';
 import { isTablet, touchFirst } from '../input/device';
+import { setLeanGeometry } from '../render/lean';
 import { Input } from '../input/input';
 import { ShipShowcase } from '../render/duel';
 import { TIERS, tabletRatio, tierIndex } from '../render/quality';
@@ -68,6 +69,9 @@ export function startRace(root: HTMLElement): void {
     pinned: tierIndex(params.get('quality')), touch, screen: () => window.devicePixelRatio || 1,
     tablet: isTablet() ? () => tabletRatio(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight) : null,
   });
+  // the lean meshes on every device (render/lean.ts): a race flies past its rocks at speed, and the frame budget is
+  // triangles as much as pixels (docs/RACE.md "Performance"); ?lean=0 builds the full ones to compare
+  setLeanGeometry(params.get('lean') !== '0');
   /** The tier the views were built or last moved to. */
   let tier = quality.tier;
   /** What the `?perf` readout has taken out of the picture, shared by every race's view. */
@@ -259,6 +263,8 @@ export function startRace(root: HTMLElement): void {
     show('race');
     fit();
     view.render(0, 0); view.snap();
+    // the rest of the race's shaders link behind the lights, not mid-race
+    view.warm().catch(() => {});
     telemetry.mark('ready');
     input.reset();
     say(t(world.track.def.name), t('Three laps'), RACE.count - 0.6);
@@ -441,6 +447,8 @@ export function startRace(root: HTMLElement): void {
     show('race');
     fit();
     view.render(0, 0); view.snap();
+    // the rest of the race's shaders link behind the lights, not mid-race
+    view.warm().catch(() => {});
     telemetry.mark('ready');
     input.reset();
     say(t(w.track.def.name), room.state.seats[mySeat]?.racing ? t('Three laps') : t('Watching · you race the next one'), RACE.count - 0.6);
@@ -925,7 +933,7 @@ export function startRace(root: HTMLElement): void {
   show('menu');
   telemetry.mark('title');
   loop.start();
-  if (import.meta.env.DEV) Object.assign(window, { __race: { loop, quality, world: () => cur(), rb: () => rb, view: () => view, begin, enterRoom, showcase, drawOver, openPause, stepN: (n: number) => { for (let k = 0; k < n; k++) stepOnce(); view?.snap(); noteT = Math.min(noteT, 0.01); }, auto: (on: boolean) => { autopilot = on; }, give: (id: ItemId) => { const r = world?.state.racers[me]; if (r) { r.item = id; r.roll = 0; } } } });
+  if (import.meta.env.DEV) Object.assign(window, { __race: { loop, quality, renderer, world: () => cur(), rb: () => rb, view: () => view, begin, enterRoom, showcase, drawOver, openPause, stepN: (n: number) => { for (let k = 0; k < n; k++) stepOnce(); view?.snap(); noteT = Math.min(noteT, 0.01); }, auto: (on: boolean) => { autopilot = on; }, give: (id: ItemId) => { const r = world?.state.racers[me]; if (r) { r.item = id; r.roll = 0; } } } });
   // ?race&go starts a race at once (&track=, &ship= to choose)
   const want = params.get('track'), wantShip = params.get('ship');
   if (want && TRACKS.some((x) => x.id === want)) trackId = want as TrackId;
