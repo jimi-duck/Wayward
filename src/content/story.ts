@@ -518,7 +518,7 @@ export const STORY_CARDS: CardDef[] = [
     text: '“Juno, it’s Adam Brook. They’ve traced the books back to me. I’m in a Custody transport, on my way to a cell, and people don’t come back from there. Please help. You’ve got the only copy.”',
     cargo: 'A Custody transport · one escort',
     choices: [
-      { id: 'rescue', label: 'Break him out', tone: 'fight', hint: 'Fight the escort. Custody hears of it.', win: { text: 'Brook is aboard the shuttle · Custody marks you', flag: 'brook_free', spawn: [{ variant: 'raptor', n: 1, from: 'ahead' }], standing: { custody: -1 } } },
+      { id: 'rescue', label: 'Break him out', tone: 'fight', hint: 'Fight the escort. Custody hears of it.', win: { text: 'Brook’s aboard the shuttle · Custody saw it was you', flag: 'brook_free', spawn: [{ variant: 'raptor', n: 1, from: 'ahead' }], standing: { custody: -1 } } },
       { id: 'divert', label: 'Divert the transport', tone: 'bluff', hint: 'Send a fake order from Custody. It might work.', odds: { base: 0.45 }, win: { text: 'The transport changes course · Brook is free', flag: 'brook_free' }, lose: { text: 'The order fails · the transport keeps going', flag: 'brook_taken' } },
       { id: 'leave', label: 'Leave him', tone: 'refuse', hint: 'You already have his accounts.', win: { text: 'You hang up · Brook is taken', flag: 'brook_taken' } },
     ],

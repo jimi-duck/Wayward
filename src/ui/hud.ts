@@ -140,7 +140,7 @@ const KIND_NAME: Record<SystemKind, string> = {
 
 const SECTOR_NAME: Record<EncounterId, string> = {
   rich_field: 'Mineral-rich field', distress: 'Distress call', convoy: 'Convoy route', ion_storm: 'Ion storm', nebula: 'Nebula',
-  derelict: 'Derelict hulk', anomaly: 'Spatial anomaly', skirmish: 'Skirmish', scene: 'Situation',
+  derelict: 'Derelict hulk', anomaly: 'Gravity well', skirmish: 'Skirmish', scene: 'Situation',
 };
 
 /** Seconds as m:ss. */
@@ -363,7 +363,7 @@ export class Hud {
           this.notify(world, { type: 'arrival', headline: 'Docking cleared', key: 'cleared' });
           break;
         case 'anomalyIn':
-          this.notify(world, { type: 'arrival', headline: 'Approaching anomaly', reason: [...(world.siteHere ? [t(NAMED[world.siteHere]!.name)] : []), ...(e.kinds as ReportKind[]).map((k) => t(REPORT_TEXT[k]))].join(' · '), key: 'anomaly' });
+          this.notify(world, { type: 'arrival', headline: 'Something odd ahead', reason: [...(world.siteHere ? [t(NAMED[world.siteHere]!.name)] : []), ...(e.kinds as ReportKind[]).map((k) => t(REPORT_TEXT[k]))].join(' · '), key: 'anomaly' });
           break;
         case 'rackEmpty': this.retrigger($('sys-tp'), 'dry'); break;
         case 'shieldHit':

@@ -13,7 +13,7 @@ import { Traffic } from './traffic';
 import { wardenRelays } from './evidence';
 import { GATES, REACH_RELAYS } from '../content/road';
 import { BOARDS, BOARD_AGAIN, BOARD_TRUST, boardAgain, boardAsked, boardFlag, boardForced, boardPick, boardScore, seenOf, type BoardDef } from '../content/board';
-import { CARD_BY_ID, type CardDef } from './comms';
+import { CARD_BY_ID, said, type CardDef } from './comms';
 import { believes, sentinelRecords } from './hearing';
 import { t as tr } from '../i18n';
 import {
@@ -606,10 +606,4 @@ export class RelayWake {
     const line = this.w.bk?.def.hub ? HUB_LANE_LINE : LANE_LINES[(GATES.findIndex((g) => g.script === this.w.bk?.def.script) + 1) % LANE_LINES.length]!;
     this.w.radioLines('lane_open', tr('Hauler captain'), 'frontier', [tr(line)], 15);
   }
-}
-
-/** A Sentinel's card with a line of its own before the question, in its voice. */
-function said(card: CardDef, line: string): CardDef {
-  // (one voice, one quote: its line runs straight into the question)
-  return { ...card, text: card.text.startsWith('“') ? `“${line}\n${card.text.slice(1)}` : `“${line}”\n${card.text}` };
 }

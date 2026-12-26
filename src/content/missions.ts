@@ -514,7 +514,7 @@ export const MISSION_CARDS: CardDef[] = [
     thread: { chip: 'Quiet Line', line: '“Pike says you can keep your mouth shut.”' },
     cargo: 'A patrol · three ships, one crate of medicine',
     choices: [
-      { id: 'drop', label: 'Sneak the medicine through', tone: 'help', hint: 'Don’t get spotted. A spoofer, ghost echo or baffles buy you more time.', win: { text: 'Heading to the drop point' } },
+      { id: 'drop', label: 'Sneak the medicine through', tone: 'help', hint: 'Don’t get spotted. Fit a spoofer, ghost echo or baffles, and it’s easier.', win: { text: 'Heading to the drop point' } },
       { id: 'sell', label: 'Tell Custody about it', tone: 'trade', hint: 'Custody pays 35 Cyrite. The hospice goes without, and the gangs will know.', win: { text: '35 Cyrite · the runner won’t forget it', chits: 175, standing: { gutter: -2 }, flag: 'gutter_cold' } },
       { id: 'no', label: 'Turn it down', tone: 'refuse', hint: 'Keep out of it.', win: { text: 'The runner hangs up' } },
     ],

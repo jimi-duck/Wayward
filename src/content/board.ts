@@ -34,6 +34,21 @@ export const boardAsked = (stop: string): string => `board_asked_${stop}`;
 /** The third answer to every question: she gives up on talking and forces it. */
 export const BOARD_FORCE = 'force';
 
+/**
+ * What the Sentinel at `stop` makes of her first answer, right or wrong, said before it asks the second (content/sentinels.ts has the rest
+ * of its voice). Every one used to say "That's not what I was told · go on", twelve times over (owner, 26 December 2026: "I still find the
+ * Sentinels to be slightly lacking").
+ */
+const REPLY: Readonly<Record<string, readonly [right: string, wrong: string]>> = {
+  halden: ['Switched off? Good heavens.', 'Yes. That’s what the letter said.'],
+  m_kessel: ['None of them. No. I had a feeling.', 'Good. That’s what I keep telling myself.'],
+  b_kessler: ['The core! I knew nobody here would’ve asked for it.', 'Did they? Nobody ever mentioned it to me, love.'],
+  d_lantern: ['A ring? Did you say a ring?', 'One by one? Funny. I heard them all go at once, in a ring.'],
+  y_nine: ['Shut gates. Hang on, I’m writing that down.', 'Clearing wrecks. Yes. That’s what I put in the book.'],
+  h_forge: ['Led there? Oh, duck. That’s wicked.', 'Bad luck, then. Poor loves.'],
+  l_toll: ['They used them. I always did wonder, sweetheart.', 'Saved us, did they? I’d like to think so, sweetheart.'],
+};
+
 /** One of the Sentinel at `stop`'s questions: two answers, `right` the true one, and the override. The last one has no `next`. */
 function blank(stop: string, id: string, step: string, text: string, answers: Array<[id: string, label: string]>, right: string, next?: string): CardDef {
   return {
@@ -42,13 +57,14 @@ function blank(stop: string, id: string, step: string, text: string, answers: Ar
     text,
     cargo: 'Gate Sentinel · still following orders',
     choices: answers.map(([aid, label]): ChoiceDef => {
-      const ok = aid === right;
+      const ok = aid === right, reply = REPLY[stop]![ok ? 0 : 1];
       return {
         id: aid, label, tone: 'help' as const, hint: '',
         win: {
-          text: ok ? 'That’s not what I was told · go on' : 'That’s just what I was told',
+          // (the log's line; after the second answer comes its verdict: content/sentinels.ts VERDICT)
+          text: next ? `“${reply}”` : ok ? '“I thought as much.”' : '“Are you sure about that?”',
           flag: [boardFlag(id, ok), boardPick(id, aid)],
-          ...(next ? { follow: { card: next, after: 0.4, quick: true } } : {}),
+          ...(next ? { follow: { card: next, after: 0.4, quick: true, said: reply } } : {}),
         },
       };
     }).concat([{
@@ -86,7 +102,7 @@ export const BOARD_CARDS: CardDef[] = [
     '“Walter’s the name. You’ll have to speak up, it’s noisy out here. They told me the gates shut one by one, wherever the Thren turned up. Is that right?”',
     [['swarm', 'Yes. One by one, as the Thren came.'], ['ring', 'No. All at once, in a ring.']], 'ring', 'board_deep_2'),
   blank('d_lantern', 'board_deep_2', 'Question 2 of 2',
-    '“A ring? Well, a ring’s got an inside. They said it was there to keep the Thren out of the core. What was it keeping out, then?”',
+    '“Well, a ring’s got an inside. They said it was there to keep the Thren out of the core. What was it keeping out, then?”',
     [['thren', 'The Thren.'], ['people', 'Everyone who doesn’t live there.']], 'people'),
   // Yard Nine · Reg, who writes everything down: the work orders, and Mirren's list
   blank('y_nine', 'board_yards_1', 'Question 1 of 2',

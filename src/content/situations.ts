@@ -319,7 +319,7 @@ export const SITUATIONS: SituationDef[] = [
     ],
     card: 'story_brook_road', also: ['story_brook_declined'], at: 1e9, hail: -1, accept: ['rescue'],
     goal: { kind: 'strike', hold: 0, limit: 150, line: 'Stop Brook’s transport', run: { gate: true, alive: true, sunk: 'The transport breaks up · Custody picks up Brook’s pod' } },
-    win: { text: 'Brook is aboard · Custody marks you', flag: 'brook_free', standing: { custody: -1 } },
+    win: { text: 'Brook’s aboard · Custody saw it was you', flag: 'brook_free', standing: { custody: -1 } },
     lose: { text: 'The transport gets to the gate · Brook’s gone', flag: 'brook_taken' },
     ignore: { text: 'The transport goes on without you · Brook’s gone', flag: 'brook_taken' },
     say: [{ on: 'won', from: 'Adam Brook', text: '“I’ll make copies. They can’t arrest every one of them.”' }],

@@ -184,9 +184,9 @@ Principle: the world speaks, the ship reports only what it changes.
 
 - A visual feature is **not reported at all**. No banner, no alert.
 - A feature that changes how the ship works gets **one chip, two at most**,
-  teal, under the navigation strip, in the ship's voice: *Sensors degraded*,
-  *Torpedo lock unreliable*, *Navigation interference*, *Gravity pull*,
-  *Heavy going*, *Hidden from hulls*. It appears when the hold passes 30%
+  teal, under the navigation strip, in plain words: *Can't see far*,
+  *Torpedoes lose their lock*, *The map's playing up*, *Something's pulling*,
+  *Heavy going*, *Hidden from other ships*. It appears when the hold passes 30%
   and goes when the effect does.
 - **Alerts keep their meaning.** Yellow means observed, Red means targeted.
   An environmental condition never raises either. The one exception is a

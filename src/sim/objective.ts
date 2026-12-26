@@ -22,7 +22,7 @@ export function courseTitle(w: World): Title | null {
   if (bk.dockT > 0) return { text: bk.port?.name ?? '' };
   if (bk.def.expanse && w.raids) return null;
   // the first system past Cerro: the audit dock is the course until Sam's code has lifted the owner lock
-  if (!lockLifted(w.flags) && w.seenPlaces().some((p) => p.kind === 'audit')) return { text: recovering(w.flags) ? 'Vessel flagged for recovery' : 'Dock at the company port' };
+  if (!lockLifted(w.flags) && w.seenPlaces().some((p) => p.kind === 'audit')) return { text: recovering(w.flags) ? 'Autopilot · Kellern’s taking your ship' : 'Dock at the company port' };
   if (paintAt(w)) return { text: w.yardPhase >= 2 ? 'Ship systems failing' : w.yardPhase > 0 ? 'Autopilot · Ned is working' : 'Reach Ned’s yard' };
   if (w.letterDue) return { text: w.yardPhase > 0 ? 'Autopilot · Ned is working' : 'Stand by for Ned' };
   if (w.storyPlace && !bk.chase) return { text: w.storyPlace.def.verb };

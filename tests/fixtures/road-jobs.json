@@ -303,7 +303,7 @@
           "id": "drop",
           "label": "Sneak the medicine through",
           "tone": "help",
-          "hint": "Don’t get spotted. A spoofer, ghost echo or baffles buy you more time.",
+          "hint": "Don’t get spotted. Fit a spoofer, ghost echo or baffles, and it’s easier.",
           "win": {
             "text": "Heading to the drop point"
           }

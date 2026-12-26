@@ -20,7 +20,7 @@ export const GISTS: Record<string, string> = {
   lan_scrap: '“Twenty-three ships that never got home. I’m reading out every name.”',
   lan_deep: '“Doris here. Varo was a lie. Somebody called L. C. signed it.”',
   lan_forge: '“Lucan Calloway signed it. That’s the Governor’s dad. Explains a lot.”',
-  lan_secret: '“Ta, Juno. I owe you a request. I’ve only one record.”',
+  lan_secret: '“Ta, Juno. I owe you a request. I’ve only got one record.”',
   // ── who heard Ada's memories (content/script/truth.ts) ──
   ri_heard: '“We’ve read those names for twenty-five years. Tonight everybody heard them.”',
   sg_heard: '“The whole Belt just heard Ada’s voice. So she kept the keys!”',

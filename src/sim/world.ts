@@ -56,7 +56,7 @@ import type { RegionSet } from '../content/regions';
 import { ledgerFor, type LedgerRow } from './contract';
 import { APPROACH, JUMP_T, BLOCKADE_AT, BLOCKADE_HP, CAPITAL_CYRITE, CAPITAL_KRAIL, CAPITAL_SUPPLIES, ROCK_KRAIL, WRECK_KRAIL, DOCK_COOL, DOCK_TIME, HEAT_CLOCK, HEAT_MINE, MINE_WORK, rockTake, TORP_YIELD, HEAT_KILL, HEAT_KILL_CUSTODY, HEAT_RATE, QUIET_COOL, JUMP_COST, PATCH_COST, PATCH_QUIET, PATCH_TIME, SPOOL, SPOOL_RUN, SPOOL_KNOCK, JAM_SPOOL, SWARM_WEAVER, SWARM_DRAWN, THREN_JAM, swarmGap, swarmSize, type Waypoint, TANK_MAX, newBreakout, pickPursuer, pursuitCap, CHASE_LANE, CHASE_FIRST, chaseCap, chaseGap, chaseHull, chaseLabel, pursuitElite, pursuitInterval, rockYield, DOCK_SPEED, YARD_CLEAR, relayOf, relayKey, laneBack, RELAY_MARK_R, SAFE_R, SAFE_HOLD, HOLD_MAX, holdMax, ROLL_SECRET, SUPPLIES_MAX, LOW_SUPPLIES, EMPTY_STORES, HOME, places, type Breakout, type Carry, type Paid, type Mode, type SortieDef, type SortieResult } from './breakout';
 import {
-  CARD_BY_ID, COMMS_FIRST, PORT_CALL, RADIO_GAP, SLOW, amount, condOk, openCard, pickCard, refresh, resolve, theirStrength, weightOf, yourStrength, type CardDef, type Ctx, type JobDef, type Open,
+  CARD_BY_ID, COMMS_FIRST, PORT_CALL, RADIO_GAP, SLOW, amount, condOk, openCard, pickCard, refresh, resolve, said, theirStrength, weightOf, yourStrength, type CardDef, type Ctx, type JobDef, type Open,
   type Outcome, type Standing,
 } from './comms';
 import { computeStats, identity, type Levels } from './build';
@@ -515,7 +515,7 @@ export class World implements EncounterHost {
   storyObjective: { main?: string; quiet?: string; from?: string } | null = null;
   /** Cards heard earlier in the journey: the ones that come once do not come again. */
   private heard = new Set<string>();
-  private follows: Array<{ card: string; at: number; quick?: boolean; /** Seconds it waits after the last answered card. */ gap?: number }> = [];
+  private follows: Array<{ card: string; at: number; quick?: boolean; /** Said before the card's own words (sim/comms.ts `said`). */ said?: string; /** Seconds it waits after the last answered card. */ gap?: number }> = [];
   /** When the last card was answered (World.answer). */
   private lastAnswered = -Infinity;
   /** Seconds of a sold survey's veined rock left. */
@@ -3041,7 +3041,7 @@ export class World implements EncounterHost {
       const [f] = this.follows.splice(due, 1);
       const def = CARD_BY_ID[f!.card];
       if (def && !this.cardsSeen.has(def.id)) {
-        if (f!.quick) this.openComms(def);
+        if (f!.quick) this.openComms(f!.said ? said(def, f!.said) : def);
         else {
           // the herald goes to the floor at once, so the card (offered below) waits for it, whatever else is quiet; the archive's
           // message follows its herald closely (the partition opening, then what is in it)
@@ -3560,7 +3560,7 @@ export class World implements EncounterHost {
     for (const f of [out.unflag ?? []].flat()) this.flags.delete(f);
     for (const [k, v] of Object.entries(out.standing ?? {}) as Array<[Standing, number]>) this.standing[k] = (this.standing[k] ?? 0) + v;
     for (const [k, v] of Object.entries(out.notice ?? {}) as Array<[Faction, number]>) this.noticeDelta[k] = (this.noticeDelta[k] ?? 0) + v;
-    if (out.follow) this.follows.push({ card: out.follow.card, at: this.runTime + out.follow.after, quick: out.follow.quick });
+    if (out.follow) this.follows.push({ card: out.follow.card, at: this.runTime + out.follow.after, quick: out.follow.quick, said: out.follow.said });
     if (out.signal) this.events.push({ type: 'storyNotice', tone: out.signal.tone, headline: out.signal.headline, reason: out.signal.reason });
     for (const rd of [out.radio ?? []].flat()) {
       const lines = [rd.text].flat();
