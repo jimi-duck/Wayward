@@ -1437,6 +1437,8 @@ const HULK_BOX = 1100;
 export class Parallax {
   readonly group = new Group();
   private readonly wisps: { s: Sprite; alpha: number; x: number; y: number; z: number; turn: number }[] = [];
+  /** Wisps out of view aren't drawn (thinRocks); off in the open game, as it always was. */
+  private cullWisps = false;
   /** Far rock clusters: dark silhouettes, one draw, that fade into the haze by their own colour (the scene fog cannot reach them). */
   private readonly far: InstancedMesh;
   private readonly farRocks: { x: number; y: number; z: number; s: number; q: Quaternion }[] = [];
@@ -1480,6 +1482,17 @@ export class Parallax {
     this.farX = NaN;
   }
 
+  /**
+   * Race (Environment.thinFar): half the far rocks, every wisp kept but only those in view drawn. A sprite's square fits
+   * its culling ball however it is turned, so none is cut short at the edge.
+   */
+  thinRocks(): void {
+    this.far.count = FAR_ROCKS >> 1;
+    this.cullWisps = true;
+    for (const w of this.wisps) w.s.frustumCulled = true;
+    this.farX = NaN;
+  }
+
   /** The wisps take the sky's colours. */
   setSky(sky: Sky): void {
     for (const w of this.wisps) { w.s.material.dispose(); w.s.removeFromParent(); }
@@ -1503,7 +1516,7 @@ export class Parallax {
       const s = new Sprite(new SpriteMaterial({ map: wispTexture(i % 3), color: c, blending: AdditiveBlending, depthWrite: false, fog: false, transparent: true, opacity: alpha, rotation: r() * Math.PI * 2 }));
       s.scale.setScalar(220 + r() * 280);
       s.renderOrder = -1;
-      s.frustumCulled = false;
+      s.frustumCulled = this.cullWisps;
       s.visible = !this.thin || i % 2 === 0;
       this.wisps.push({ s, alpha, x: r() * WISP_BOX, y: -180 - r() * 200, z: r() * WISP_BOX, turn: (r() - 0.5) * 0.006 });
       this.group.add(s);

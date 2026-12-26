@@ -42,3 +42,5 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.63.0
       - run: npx playwright install --with-deps chromium
       - run: node tools/smoke.mjs smoke-out --quick
+      # what a race frame asks of the GPU on each track: fails over the budget in docs/RACE.md "Performance"
+      - run: node tools/race-bench.mjs --budget

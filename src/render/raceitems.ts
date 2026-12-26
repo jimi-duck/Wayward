@@ -22,8 +22,9 @@ const col = (name: string, k = 1): Color => new Color(hex(name)).multiplyScalar(
 const RED = col('alert', 2.2);
 const MAX_CRATES = 32, MAX_MINES = 12, MAX_WEBS = 8, MAX_SMOKE = 24, MAX_SEEKERS = 8, MAX_RINGS = 6;
 
+/** A glow that adds light: drawn in one pass even two-sided, since adding is the same either way round. */
 const additive = (color: Color, extra: Partial<MeshBasicMaterial> = {}): MeshBasicMaterial =>
-  Object.assign(new MeshBasicMaterial({ color, blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }), extra);
+  Object.assign(new MeshBasicMaterial({ color, blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, forceSinglePass: true }), extra);
 
 /** A web on the lane: rings and spokes, white on clear (tinted gold: it slows, it doesn't hurt). */
 function webTexture(): Texture {

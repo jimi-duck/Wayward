@@ -1,4 +1,4 @@
-import { Group, Scene, Vector3, type Object3D, type WebGLRenderer } from 'three';
+import { Frustum, Group, Matrix4, Scene, Vector3, type InstancedMesh, type Object3D, type WebGLRenderer } from 'three';
 import { duelShip, type DuelShip, type DuelShipId } from '../content/duel';
 import { RACE, RACE_SHIPS } from '../content/race';
 import { spawnAlien, type Alien, type Faction } from '../sim/enemies';
@@ -15,7 +15,7 @@ import { Effects, type RGB } from './fx';
 import { Post } from './post';
 import type { QualityTier } from './quality';
 import { ItemMarks } from './raceitems';
-import { FenceMarks, Gantry, GateMarks, Scenery, TrackMarks } from './racetrack';
+import { bakeStations, FenceMarks, Gantry, GateMarks, Scenery, TrackMarks } from './racetrack';
 import { fitRenderer } from './renderer';
 import { rendererTone } from './tone';
 import type { PerfLayer } from './sector';
@@ -30,6 +30,11 @@ import { glowTexture } from './textures';
 // render/raceitems.ts. Nothing on the track is red: red stays for a hit.
 
 const factionOf = (d: DuelShip): Faction => d.army;
+/** The hulls' economies (render/enemies.ts HullLod): shadows within 30 units of the camera, small parts within 60. */
+const HULL_LOD = { shadow: 30, far: 60 } as const;
+const VIEW_M = new Matrix4();
+/** The rocks' (render/rocks.ts setLod): growth within 80 units of the ship, the coarse shape past 90. */
+const ROCK_LOD = { growth: 80, far: 90 } as const;
 const DRIFT_RGB: [RGB, RGB] = [[0.9, 2.4, 2.6], [1.3, 1.9, 3]];
 /** The finish's fireworks: teal, white and the caution gold (never red). */
 const FIREWORK: RGB[] = [[0.9, 2.6, 2.8], [2.6, 2.6, 2.6], [2.8, 2.1, 0.8], [1.3, 1.9, 3]];
@@ -68,6 +73,8 @@ export class RaceView {
   /** Where each seat's ship was drawn this frame (the items' rings and lines follow it). */
   private readonly drawn: Array<{ x: number; z: number } | null> = [];
   private readonly props: Group[] = [];
+  /** The track's stations, baked together (render/bake.ts). */
+  private readonly stations = new Group();
   private readonly pilots: Array<Pilot | null> = [];
   private readonly bulwarks: Bulwark[];
   private readonly glow = glowTexture();
@@ -77,6 +84,8 @@ export class RaceView {
   off = new Set<PerfLayer>();
   /** The scene's own objects once built: anything added later (a ship's hull on its first frame, a pooled light) is a ship's or an effect's. */
   private readonly known = new Set<Object3D>();
+  /** The camera's view this frame, for culling the rocks one by one. */
+  private readonly frustum = new Frustum();
   private readonly shipBits: Object3D[] = [];
   private readonly fxBits: Object3D[] = [];
   private readonly subject: CameraSubject = { x: 0, z: 0, heading: 0, yawRate: 0, speedFrac: 0 };
@@ -92,7 +101,10 @@ export class RaceView {
     this.env = new Environment(this.scene, renderer);
     this.env.setShadow(tier.shadow);
     this.env.setSky(skyFor(t.def.seed, null));
+    this.env.thinFar();
     this.rocks = new RockView(this.scene);
+    // fungus and coral only on the rocks near the ship, and a coarser shape for the far ones
+    this.rocks.setLod(ROCK_LOD.growth, ROCK_LOD.far);
     const added = (since: number): Object3D[] => this.scene.children.slice(since);
     let n = this.scene.children.length;
     this.fx = new Effects(this.scene, this.glow, renderer, tier.name === 'low' || tier.name === 'phone' ? 512 : 1024);
@@ -102,6 +114,8 @@ export class RaceView {
     n = this.scene.children.length;
     this.enemies = new EnemyView(this.scene, this.glow, this.streaks);
     this.enemies.fx = this.fx;
+    // a hull behind the camera isn't drawn, only the near ones cast a shadow, and a far one drops its small parts
+    this.enemies.lod = HULL_LOD;
     this.shipBits.push(...added(n));
     this.marks = new TrackMarks(t, this.glow);
     this.items = new ItemMarks(this.glow, t);
@@ -110,14 +124,18 @@ export class RaceView {
     this.gantry = new Gantry(t, this.glow);
     this.scenery = new Scenery(t, this.glow);
     this.scene.add(this.marks.root, this.items.root, this.gates.root, this.fences.root, this.gantry.root, this.scenery.root);
+    // the track's stations in one still group, baked like the dressing (all but their turning parts)
+    const stations = this.stations;
     for (const p of t.def.props ?? []) {
       const g = buildStation(p.style, p.name);
       g.position.set(p.x, p.y ?? 0, p.z);
       g.rotation.y = p.rot;
       g.scale.setScalar(p.scale);
       this.props.push(g);
-      this.scene.add(g);
+      stations.add(g);
     }
+    bakeStations(stations);
+    this.scene.add(stations);
     const rng = new Rng(t.def.seed);
     this.bulwarks = t.rocks.map((r, k) => ({
       id: 60_000 + k, x: r.x, z: r.z, vx: 0, vz: 0, r: r.r, variant: k % 3,
@@ -174,6 +192,44 @@ export class RaceView {
   project(x: number, z: number, y = 0): { x: number; y: number; ahead: boolean } {
     const p = new Vector3(x, y, z).project(this.rig.camera);
     return { x: (p.x + 1) / 2 * this.w, y: (1 - p.y) / 2 * this.h, ahead: p.z < 1 };
+  }
+
+  /**
+   * Link every program the race can need while the start lights count down: hidden pools shown for it (a blast, a mine,
+   * a dart, a tower's near detail), each racer's hull in the hit flash too. Compiled into the buffer the post chain draws
+   * to, then drawn there once, casting, since the sun's depth programs only link at a shadow pass. Without it a rock
+   * coming round a bend or the first item fired stalls a frame mid-race while its shader links.
+   */
+  warm(): Promise<unknown> {
+    const hidden: Object3D[] = [], empty: InstancedMesh[] = [];
+    this.scene.traverse((o) => {
+      if (!o.visible) { hidden.push(o); o.visible = true; }
+      // a pool with no instances yet is skipped, depth pass and all, so give each one for this draw
+      const im = o as InstancedMesh;
+      if (im.isInstancedMesh && im.count === 0) { empty.push(im); im.count = 1; }
+    });
+    const gallery = this.enemies.batchGallery();
+    gallery.traverse((o) => { o.castShadow = true; });
+    this.scene.add(gallery);
+    const r = this.renderer, was = r.getRenderTarget(), buffer = this.post.composer?.inputBuffer ?? null;
+    let compiling: Promise<unknown>;
+    try {
+      r.setRenderTarget(buffer);
+      // where links can't run beside the page (Firefox, some Safari), they happen in the draw below all the same
+      compiling = r.extensions.has('KHR_parallel_shader_compile') ? r.compileAsync(this.scene, this.rig.camera) : Promise.resolve(r.compile(this.scene, this.rig.camera));
+      // off screen only: on Low (no post chain) this draw would show the pools for a frame
+      if (buffer) r.render(this.scene, this.rig.camera);
+    } catch (e) {
+      compiling = Promise.reject(e);
+    } finally {
+      r.setRenderTarget(was);
+      gallery.removeFromParent();
+      for (const o of hidden) o.visible = false;
+      for (const im of empty) im.count = 0;
+    }
+    // and one frame with the sun's shafts on whatever the sun does, so their small passes link now too
+    this.post.render(0, true);
+    return compiling;
   }
 
   /** Puts the camera straight behind this device's ship as it is now (a restart, a jump in the dev tools). */
@@ -298,11 +354,16 @@ export class RaceView {
     this.streaks.begin();
     this.fx.drawStreaks(this.streaks);
     this.enemies.eye.copy(this.eye);
+    this.enemies.lodEye.copy(this.rig.camera.position);
     this.enemies.update(aliens, [], [], [], 1, dt);
     this.streaks.end();
     this.fx.update(dt);
     this.rig.update(this.subject, dt, this.reduceMotion);
     const cam = this.rig.camera;
+    // the rocks out of view aren't drawn (render/rocks.ts batchBulwarks)
+    cam.updateMatrixWorld();
+    this.frustum.setFromProjectionMatrix(VIEW_M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    this.rocks.view = this.frustum;
     this.rocks.update([], this.bulwarks, 1, dt, this.subject.x, this.subject.z);
     this.marks.update(this.reduceMotion ? 0 : dt);
     this.items.update(st, (i) => this.drawn[i] ?? null, dt);
@@ -361,9 +422,12 @@ export class RaceView {
       case 'sky': return this.env.probe.sky;
       case 'far': return this.env.probe.far;
       case 'rocks': return this.rocks.probe();
-      case 'track': return [this.marks.root, this.gates.root, this.fences.root, this.gantry.root, this.scenery.root, ...this.props];
+      case 'track': return [this.marks.root, this.gates.root, this.fences.root, this.gantry.root, this.scenery.root, this.stations];
       case 'items': return [this.items.root];
-      case 'ships': return [...this.shipBits, ...this.scene.children.filter((o) => !this.known.has(o))];
+      case 'ships': {
+        const rocks = new Set(this.rocks.probe());
+        return [...this.shipBits, ...this.scene.children.filter((o) => !this.known.has(o) && !rocks.has(o))];
+      }
       case 'fx': return this.fxBits;
       default: return [];
     }

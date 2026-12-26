@@ -2,8 +2,8 @@ import './lightskip';
 import { instancedCaster } from './casters';
 import { rockPose } from './rockmotion';
 import {
-  Color, IcosahedronGeometry, LatheGeometry, Vector2, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion,
-  Float32BufferAttribute, ShaderChunk, Vector3, type BufferGeometry, type Object3D, type Scene,
+  Color, IcosahedronGeometry, LatheGeometry, Vector2, InstancedBufferAttribute, Frustum, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion,
+  Float32BufferAttribute, ShaderChunk, Sphere, Vector3, type BufferGeometry, type Object3D, type Scene,
 } from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { STEP } from '../core/loop';
@@ -30,8 +30,13 @@ import { BULWARK_SEATS, Growth, GROWTH_TIME, growthSeats, ROCK_SEATS } from './g
 const PER_VARIANT = 48;
 /** Icosphere subdivisions: a field rock, and a bulwark (few on screen, seen up close). */
 const FIELD_DETAIL = 11, BULWARK_DETAIL = 22;
+/** A far bulwark's shape in a race (RockView.setLod): its craters kept, a third of the lean shape's triangles. */
+const BULWARK_FAR = 8;
 /** The same on a phone (render/lean.ts): about half the triangles, the outline kept. */
 const FIELD_LEAN = 8, BULWARK_LEAN = 14, BACKDROP_LEAN = 3;
+/** How far off the view's edge a race's bulwark still counts as seen: its shadow can fall into the view from there. */
+const BULWARK_SHADE = 8;
+const BULWARK_BALL = new Sphere();
 /** Bulwarks are lumpy potatoes, not spheres: each shape stretched its own way. */
 /** A bulwark's own geology: one with a great basin across its face, one split clean, one two bodies grown together. */
 const BULWARK_BUILD: RockBuild[] = [{ hero: 0.75, slices: 1 }, { slices: 3 }, { lobes: 0.8, slices: 1 }];
@@ -707,6 +712,12 @@ export class RockView {
   /** Instances per mesh this frame (kept, so the frame allocates nothing). */
   private counts: number[] = [];
   private readonly bulwarks = new Map<number, Mesh>();
+  /** A race's bulwarks (batchBulwarks): sets[variant] near, sets[BULWARK_VARIANTS + variant] coarse. */
+  private bulwarkSets: InstancedMesh[] = [];
+  private readonly bulwarkCounts: number[] = [];
+  private readonly bm = new Matrix4();
+  /** A race's view (render/race.ts sets it each frame): bulwarks well outside it are not drawn at all. */
+  view: Frustum | null = null;
   private readonly bulwarkGeo: BufferGeometry[] = [];
   private readonly bulwarkMat = lavaRock(4.4, 1, 0.22);
   private readonly backdrop: InstancedMesh[] = [];
@@ -731,10 +742,24 @@ export class RockView {
   private time = 0;
   /** True while the jump's tunnel has closed round the ship: the field is not drawn (render/warp.ts). */
   hidden = false;
+  /** Race's economies for the bulwarks (setLod), null in the open game. */
+  private lod: { growth: number; far: number } | null = null;
+  /** The bulwarks' coarser shapes, for the far ones (setLod). */
+  private readonly farGeo: BufferGeometry[] = [];
+
+  /**
+   * Race's economies (render/race.ts): a bulwark grows its fungus and coral only within `growth` of the camera's ship, and
+   * takes a coarser shape (the same outline, about a third of the triangles) beyond `far`. Builds the coarse shapes now.
+   */
+  setLod(growth: number, far: number): void {
+    this.lod = { growth, far };
+    if (this.farGeo.length) return;
+    for (let k = 0; k < BULWARK_VARIANTS; k++) this.farGeo.push(rockGeometry(k * 5.3 + 20, BULWARK_FAR, 3 + k, 0.36, 7 + k, BULWARK_STRETCH[k], 0, BULWARK_BUILD[k]));
+  }
 
   /** Every rock mesh, for the phone readout's switch (ui/perf.ts). */
   probe(): Object3D[] {
-    return [...this.meshes, ...this.backdrop, this.shards, this.growth.fungus, this.growth.coral, ...this.bulwarks.values()];
+    return [...this.meshes, ...this.backdrop, this.shards, this.growth.fungus, this.growth.coral, ...this.bulwarks.values(), ...this.bulwarkSets];
   }
 
   constructor(private readonly scene: Scene) {
@@ -788,6 +813,7 @@ export class RockView {
     const proxy = new Mesh(this.bulwarkGeo[0]!, this.bulwarkMat);
     proxy.visible = false;
     proxy.castShadow = true; // so the warm frame links the sun's depth program for it as well
+    proxy.frustumCulled = false; // wherever the sun's shadow box is then
     scene.add(proxy);
 
     // the backdrop: far asteroids above, below and all around. Boulders and hills share three cheap shapes; the colossi
@@ -831,6 +857,51 @@ export class RockView {
   /** A rock breaking apart: stone pieces fly from its body, carrying its drift. (dx, dz) is the way the blow came; `power` scales the burst. */
   fracture(kind: string, size: number, x: number, z: number, r: number, vx: number, vz: number, dx: number, dz: number, power: number): void {
     this.chunks.burst(kind, size, x, z, r, vx, vz, dx, dz, power);
+  }
+
+  /**
+   * A race's bulwarks (setLod): one instanced mesh a shape, near and coarse, so a track's rocks cost a few draws. Only
+   * those in the camera's view, or near enough its edge to cast a shadow into it, are drawn; fungus and coral only on
+   * those within `growth` of the ship.
+   */
+  private batchBulwarks(bulwarks: readonly Bulwark[], back: number, life: number, cx: number, cz: number): void {
+    const lod = this.lod!, shapes = this.bulwarkGeo.length;
+    if (!this.bulwarkSets.length || bulwarks.length > this.bulwarkSets[0]!.instanceMatrix.count) {
+      for (const m of this.bulwarkSets) { m.removeFromParent(); m.dispose(); }
+      const room = Math.max(16, Math.ceil(bulwarks.length * 1.5));
+      this.bulwarkSets = [...this.bulwarkGeo, ...this.farGeo].map((g) => {
+        const m = new InstancedMesh(g, this.bulwarkMat, room);
+        m.count = 0;
+        m.receiveShadow = true;
+        instancedCaster(m);
+        this.scene.add(m);
+        return m;
+      });
+    }
+    const counts = this.bulwarkCounts;
+    counts.length = this.bulwarkSets.length;
+    counts.fill(0);
+    const bm = this.bm;
+    for (const b of bulwarks) {
+      const x = b.x - b.vx * back, z = b.z - b.vz * back;
+      if (this.view && !this.view.intersectsSphere(BULWARK_BALL.set(this.pos.set(x, -0.5, z), b.r * 1.3 + BULWARK_SHADE))) continue;
+      this.q.setFromAxisAngle(this.axis.set(b.ax, b.ay, b.az), b.spin * b.age + b.id);
+      bm.compose(this.pos, this.q, this.sc.copy(ROCK_REGION.stretch).multiplyScalar(b.r));
+      // how far the bulwark's near side is from the ship
+      const away = Math.hypot(b.x - cx, b.z - cz) - b.r;
+      const set = (away > lod.far ? shapes : 0) + (b.variant % shapes);
+      this.bulwarkSets[set]!.setMatrixAt(counts[set]!++, bm);
+      if (away > lod.growth) continue;
+      const seats = this.bulwarkSeats[b.variant % this.bulwarkSeats.length]!, n = Math.round(seats.length * Math.min(1, life * 1.4));
+      for (let j = 0; j < n; j++) this.growth.add(hash(b.id * 7 + j) < ROCK_BIO.coral, bm, seats[j]!);
+    }
+    this.bulwarkSets.forEach((m, k) => {
+      m.count = counts[k]!;
+      m.visible = m.count > 0 && !this.hidden;
+      if (!m.count) return;
+      m.instanceMatrix.needsUpdate = true;
+      m.computeBoundingSphere();
+    });
   }
 
   update(rocks: readonly Rock[], bulwarks: readonly Bulwark[], alpha: number, dt: number, cx: number, cz: number): void {
@@ -892,9 +963,10 @@ export class RockView {
     });
     this.chunks.update(dt);
 
-    // bulwarks: one mesh each, made as they come into the field
+    // bulwarks: one mesh each, made as they come into the field (a race's are instanced: batchBulwarks)
+    if (this.lod) this.batchBulwarks(bulwarks, back, life, cx, cz);
     const seen = new Set<number>();
-    for (const b of bulwarks) {
+    for (const b of this.lod ? [] : bulwarks) {
       seen.add(b.id);
       let mesh = this.bulwarks.get(b.id);
       if (!mesh) {
@@ -907,8 +979,8 @@ export class RockView {
       mesh.quaternion.setFromAxisAngle(this.axis.set(b.ax, b.ay, b.az), b.spin * b.age + b.id);
       mesh.scale.copy(ROCK_REGION.stretch).multiplyScalar(b.r);
       mesh.visible = !this.hidden;
-      // a bulwark is old and big: it carries the most life, both kinds, seat by seat
       mesh.updateMatrix();
+      // a bulwark is old and big: it carries the most life, both kinds, seat by seat
       const seats = this.bulwarkSeats[b.variant % this.bulwarkSeats.length]!, n = Math.round(seats.length * Math.min(1, life * 1.4));
       for (let j = 0; j < n; j++) this.growth.add(hash(b.id * 7 + j) < ROCK_BIO.coral, mesh.matrix, seats[j]!);
     }

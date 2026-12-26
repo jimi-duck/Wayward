@@ -1114,7 +1114,7 @@ turns on `ui/telemetry.ts`: every 30 s of flight it sends one record to the site
   made on the device; nothing personal is sent, and nobody without the key can read or list reports.
 - A preview deployment without the Durable Object binding answers 503 and the game plays on unchanged.
 - **Race** (since 26 December 2026) sends the same records with `mode` `race` and the track as `where`, and has a
-  governor and a `?perf` readout of its own: docs/RACE.md "Performance".
+  governor, a `?perf` readout and a draw budget CI holds it to (`npm run bench:race`): docs/RACE.md "Performance".
 
 Read the numbers by device and scene before the next performance change: the plan is in the review doc
 "Wayward: fresh review and plan for the next weeks" (18 December 2026).

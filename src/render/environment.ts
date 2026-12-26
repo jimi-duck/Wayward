@@ -374,6 +374,11 @@ export class Environment {
     this.field.setPixelRatio(dpr);
   }
 
+  /** Race (render/race.ts): half the far rock clusters, which ride past slowly behind a lane full of its own (every nebula wisp kept). */
+  thinFar(): void {
+    this.parallax.thinRocks();
+  }
+
   /** Low tier: half the stars and no wisp layer over the cloud (the detail tile is baked the first time a better tier asks). */
   setDetail(low: boolean, detail = !low): void {
     this.field.setThin(low);

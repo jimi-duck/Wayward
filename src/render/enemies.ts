@@ -492,6 +492,17 @@ const NEAR_FX = 95;
 const DAMAGE_SMOKE: [number, number, number] = [0.36, 0.35, 0.33];
 
 const MAX_BATCH = 48;
+/** A hull's small parts (the patches and trim), which a far hull can go without (HullLod.far). */
+const MINOR = new Set(['patch', 'trim']);
+/** Parts whose shadow nobody would miss (the small ones and the lights), left out of the shadow map under a HullLod. */
+const SHADOWLESS = new Set(['patch', 'trim', 'glow', 'lamp']);
+
+/**
+ * Race's economies for the batched hulls (render/race.ts), off in the open game: a batch is culled against the view
+ * from its hulls' own bounds, casts a shadow only with a hull within `shadow` of the camera, and drops its small parts
+ * when every hull in it is further than `far`.
+ */
+export interface HullLod { shadow: number; far: number }
 const WHITE = new Color(1, 1, 1), SOOT = new Color();
 
 /**
@@ -504,10 +515,13 @@ const WHITE = new Color(1, 1, 1), SOOT = new Color();
 class HullBatch {
   private readonly sets: InstancedMesh[][];
   private readonly counts = [0, 0];
+  /** The nearest hull to the camera this frame (HullLod), in world units. */
+  private near = Infinity;
   constructor(scene: Scene, readonly model: Model, readonly colour: Color) {
     const src = model.root.children as Mesh[];
     this.sets = [0, 1].map((flash) => src.map((m) => {
       const im = new InstancedMesh(m.geometry, flash ? FLASH : (m.material as Material), MAX_BATCH);
+      im.name = m.name;
       im.count = 0;
       im.receiveShadow = true;
       im.visible = false;
@@ -523,6 +537,12 @@ class HullBatch {
 
   begin(): void {
     this.counts[0] = this.counts[1] = 0;
+    this.near = Infinity;
+  }
+
+  /** How far this frame's hull is from the camera, for the race's economies. */
+  seen(dist: number): void {
+    this.near = Math.min(this.near, dist);
   }
 
   /**
@@ -539,13 +559,19 @@ class HullBatch {
     return true;
   }
 
-  end(): void {
+  end(lod: HullLod | null = null): void {
     for (const k of [0, 1]) {
       for (const im of this.sets[k]!) {
         im.count = this.counts[k]!;
         im.visible = im.count > 0;
         im.instanceMatrix.needsUpdate = true;
         if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        if (!lod || !im.visible) continue;
+        if (MINOR.has(im.name) && this.near > lod.far) { im.visible = false; continue; }
+        im.castShadow = this.near <= lod.shadow && !SHADOWLESS.has(im.name);
+        // bounds from this frame's hulls, so a batch behind the camera is not drawn at all
+        im.computeBoundingSphere();
+        im.frustumCulled = true;
       }
     }
   }
@@ -583,6 +609,9 @@ export class EnemyView {
   private time = 0;
   /** The camera's position, for distance-aware glow sizes. */
   readonly eye = new Vector3();
+  /** Race's economies for the batched hulls, and the camera they're measured from (null in the open game). */
+  lod: HullLod | null = null;
+  readonly lodEye = new Vector3();
   /** Where steering puffs and damage smoke go; the bench and the game set it. */
   fx: Effects | null = null;
   private readonly tracks = new Map<number, Track>();
@@ -645,6 +674,13 @@ export class EnemyView {
     }
     g.add(new Mesh(new BoxGeometry(1, 1, 1), FLASH));
     for (const kind of ALIEN_ORDER) g.add(...this.batch(kind, ALIEN_TYPES[kind].faction).gallery());
+    return g;
+  }
+
+  /** The batches made so far (the race's ships), each in its own materials and the hit flash, for a warm-up's compile. */
+  batchGallery(): Group {
+    const g = new Group();
+    for (const b of this.batches.values()) g.add(...b.gallery());
     return g;
   }
 
@@ -838,6 +874,7 @@ export class EnemyView {
       if (plain) {
         const batch = this.batch(al.kind, al.faction, al);
         batch.add(this.m, al.hitT > 0, al.maxHp > 1 ? al.hp / al.maxHp : 1);
+        if (this.lod) batch.seen(this.p.distanceTo(this.lodEye));
         lights(this.streaks, this.m, batch.model, batch.colour, al.r, burn, this.time, al.id, far, sync);
         continue;
       }
@@ -856,7 +893,7 @@ export class EnemyView {
       }
       v.flare(this.streaks, al.r, burn, this.time, al.id, far, sync);
     }
-    for (const b of this.batches.values()) b.end();
+    for (const b of this.batches.values()) b.end(this.lod);
     for (const [id, t] of this.tracks) if (t.seen !== this.frame) { this.tracks.delete(id); this.spare.push(t); }
     // a pose kept a moment past the hull, so the kill's event (read after this update) still finds it
     for (const [id, p] of this.poses) if (this.frame - p.frame > 2) this.poses.delete(id);
