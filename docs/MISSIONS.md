@@ -30,7 +30,7 @@ costs nothing) and at least one other way to settle it:
 | Be the bait | Marches to Hollows | `destroy` three Custody pickets | warn the pickets (405) |
 | The dead drop | Marches to Hollows | `reach` a package; the trap springs early if `route_sold` | tell the Custody (260) |
 | The long walk | Marches to Hollows | `follow` a crippled hauler to the lane | a tractor takes her in |
-| Finders keepers | Belt onward (on the road: Hollowforge, by radio) | `race` four marks against a rival salvor at 0.8 of her top speed (0.9 until 26 December 2026, when the pilot won one in ten) | a spoofer takes half (300) |
+| Finders keepers | Belt onward (on the road: Hollowforge, by radio) | `race` four marks against a rival salvor at 0.75 of her top speed (0.9 until 26 December 2026, when the pilot won one in ten) | a spoofer takes half (300) |
 | The Warm Object | Belt onward | `survey` two rings round an uncharted warm object; sets `saw_object`, `thren_curious` | sell the bearing (330) |
 | The Sentinel that said no | Belt onward | `reach` a dark Sentinel, powered down for refusing the order, that says your ship's name | jam it |
 | Missing payroll | Marches to Hollows | `strike` a courier with a month of wages | warn the barges |

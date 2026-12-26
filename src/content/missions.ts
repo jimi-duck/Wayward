@@ -241,8 +241,8 @@ export const MISSIONS: SituationDef[] = [
     prop: 'wreck',
     actors: [act('scout', 1, 'hold', 'meek', 'Rival salvor', { target: true, ring: 20 })],
     card: 'sc_finders', at: 25, hail: 460, accept: ['race'],
-    // (0.9 until 26 December 2026: the pilot won one race in ten, by a second; at 0.8 it wins seven)
-    goal: { kind: 'race', hold: 0, limit: 120, line: 'Reach all four markers before the rival', beacons: 4, pace: 0.8 },
+    // (0.9 until 26 December 2026: the pilot won one race in ten, by a second; at 0.75 it wins eight)
+    goal: { kind: 'race', hold: 0, limit: 120, line: 'Reach all four markers before the rival', beacons: 4, pace: 0.75 },
     threat: { variant: 'raptor', n: 2, after: 25, say: '“Salvagers. They saw the beacons first.”' },
     win: { text: 'You reach the claim first · the salvage is yours', chits: 150, supplies: 3, standing: { guild: 1 } },
     lose: { text: 'The rival reaches the claim first' },

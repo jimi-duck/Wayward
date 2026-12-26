@@ -301,7 +301,7 @@ fullest one left. The journey "captured at 149" is the fault that ended a journe
 
 Is it harder? Ten first halves each (Cerro to Lantern Mile, seeds 6001 to 6010, the player who goes everywhere): 4 wrecks, 78 hits on the
 hull and 63 jobs before; 2 wrecks, 55 hits and 105 jobs after. One job changed its balance: in Race for the Wreck the rival flew at 0.9 of
-her top speed and the pilot won one race in ten, by a second. At 0.8 it wins seven in ten.
+her top speed and the pilot won one race in ten, by a second. At 0.75 it wins eight in ten (18 of 22, at Hollowforge). (The journeys below were flown at 0.8.)
 `;
 
 const mean = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
