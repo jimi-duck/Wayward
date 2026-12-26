@@ -11,6 +11,7 @@ import { fbm } from '../core/noise';
 import { BULWARK_VARIANTS, type Bulwark, type Rock, type RockKind } from '../sim/field';
 import { PERTURB, seeded, WORLD_RIM } from './kit';
 import { detail } from './lean';
+import { NOISE_PERIOD, noiseVolume } from './noise3d';
 import { BULWARK_SEATS, Growth, GROWTH_TIME, growthSeats, ROCK_SEATS } from './growth';
 
 // ── rock ──────────────────────────────────────────────────────────────────
@@ -122,10 +123,10 @@ const shapeOf = (variant: number): number => ROCK_SHAPE_SET[variant % ROCK_SHAPE
 
 export const ROCK_BIO = { colour: { value: new Color(0.2, 0.9, 0.85) }, life: { value: 0.6 }, coral: 0.5 };
 /**
- * The stone's finest grain, on (1) or off (0), for every rock at once. Low turns it off: the fine noise, the pores and the top
- * octaves of the base noise are skipped, about two and a half times less work a pixel. Low draws at a reduced size where
- * that grain is under a pixel anyway, and a browser that runs this shader slowly (Chrome on an M1: docs/PERF.md pass 24)
- * lands there.
+ * The stone's finest grain, on (1) or off (0), for every rock at once. Low turns it off: the top octaves of the base noise and
+ * the pores are skipped. Low draws at a reduced size where that grain is under a pixel anyway, and a browser that runs this
+ * shader slowly (Chrome on an M1: docs/PERF.md pass 24) lands there. Since pass 50 the fine grain is read from a baked noise
+ * volume; turning it on for Low too still cost that tier about 2.5%, so Low keeps its plain stone.
  */
 export const ROCK_FINE = { value: 1 };
 
@@ -197,6 +198,7 @@ export function lavaRock(detail: number, lava: number, bump: number, look: RockL
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = lavaTime;
     shader.uniforms.uFine = ROCK_FINE;
+    shader.uniforms.uNoise3 = { value: noiseVolume() };
     shader.uniforms.uSkyRim = WORLD_RIM;
     shader.uniforms.uStoneD = ROCK_REGION.dark;
     shader.uniforms.uStoneL = ROCK_REGION.light;
@@ -227,7 +229,10 @@ export function lavaRock(detail: number, lava: number, bump: number, look: RockL
         uniform vec3 uGlow; uniform vec3 uTint; uniform float uZone; uniform float uPulse; uniform float uMineral; uniform float uStrata; uniform float uRim; uniform float uEmber; uniform float uViolet; uniform float uCool; uniform vec3 uSkyRim; uniform vec3 uBio; uniform float uBioLife; uniform vec3 uStoneD; uniform vec3 uStoneL; uniform float uStrataR; uniform float uFrost; uniform float uSheen;
         ${SIMPLEX}
         ${PERTURB}
-        float rockFbm(vec3 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { if (i >= 2 && uFine < 0.5) break; s += a * snoise(p); p = p * 2.07 + 11.3; a *= 0.5; } return s; }`)
+        // the fine grain from the baked volume (render/noise3d.ts): one read where simplex took about forty steps
+        uniform sampler3D uNoise3;
+        float tnoise(vec3 p) { return texture(uNoise3, p * ${(1 / NOISE_PERIOD).toFixed(4)}).r * 2.0 - 1.0; }
+        float rockFbm(vec3 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { if (i >= 2 && uFine < 0.5) break; s += a * (i < 2 ? snoise(p) : tnoise(p)); p = p * 2.07 + 11.3; a *= 0.5; } return s; }`)
       .replace('#include <map_fragment>', `
         vec3 rp = vRockP * uDetail;
         // how much stone one pixel covers: each fine term fades out before it is small enough to shimmer
@@ -237,7 +242,7 @@ export function lavaRock(detail: number, lava: number, bump: number, look: RockL
         float rn = rockFbm(rp * 0.9);
         // a term faded to nothing is not worked out at all (same picture): far stone skips its fine noise, which is most of the
         // shader's cost on a browser that runs it slowly (Chrome on an M1 drew 19 fps with rocks, 44 without: docs/PERF.md pass 24)
-        float fine = (lodK > 0.0 ? snoise(rp * 5.0) * 0.5 * lodK : 0.0) + (lodF > 0.0 ? snoise(rp * 11.0) * 0.2 * lodF : 0.0);
+        float fine = (lodK > 0.0 ? tnoise(rp * 5.0) * 0.5 * lodK : 0.0) + (lodF > 0.0 ? tnoise(rp * 11.0) * 0.2 * lodF : 0.0);
         // the crack network: thin ridges of a warped noise, two scales
         float ridgeA = 1.0 - abs(snoise(rp * 0.55 + vec3(rn * 0.7)));
         float ridgeB = 1.0 - abs(snoise(rp * 1.35 + vec3(7.1, 2.3, 5.9) + vec3(rn * 0.4)));
@@ -263,7 +268,7 @@ export function lavaRock(detail: number, lava: number, bump: number, look: RockL
         float incl = inclK > 0.0 ? smoothstep(0.63, 0.72, snoise(rp * vec3(1.6, 7.5, 2.2) + 4.7) * 0.6 + snoise(rp * 2.1 + 9.0) * 0.5) * inclK : 0.0;
         stone = mix(stone, vec3(0.3, 0.3, 0.3), incl * 0.5);
         // speckle: light and dark grains in the stone
-        stone *= 0.8 + (lodF > 0.0 ? 0.4 * smoothstep(-0.4, 0.6, snoise(rp * 13.0 + 1.1)) * lodF : 0.0) + 0.2 * (1.0 - lodF);
+        stone *= 0.8 + (lodF > 0.0 ? 0.4 * smoothstep(-0.4, 0.6, tnoise(rp * 13.0 + 1.1)) * lodF : 0.0) + 0.2 * (1.0 - lodF);
         stone = mix(vec3(dot(stone, vec3(0.3, 0.5, 0.2))), stone, 0.9);
         // crack lines and the crust beside a live seam go dark
         stone *= 1.0 - min(0.75, crackL * 0.35 * deep + smoothstep(0.9, 0.975, ridge) * zone * deep * 0.45);
@@ -275,18 +280,18 @@ export function lavaRock(detail: number, lava: number, bump: number, look: RockL
         float exfol = (layer - smoothstep(0.84, 1.0, layer)) * strataK;
         // sharp crests between broken faces, and a granular crumble at two scales (creased noise), so the stone reads hard, not moulded
         float crest = pow(1.0 - abs(snoise(rp * 3.0 + 1.7)), 3.0);
-        float gran = (lodK > 0.0 ? pow(1.0 - abs(snoise(rp * 7.5 + 4.4)), 4.0) * lodK : 0.0) + (lodF > 0.0 ? pow(1.0 - abs(snoise(rp * 16.0 + 8.8)), 5.0) * 0.6 * lodF : 0.0);
+        float gran = (lodK > 0.0 ? pow(1.0 - abs(tnoise(rp * 7.5 + 4.4)), 4.0) * lodK : 0.0) + (lodF > 0.0 ? pow(1.0 - abs(tnoise(rp * 16.0 + 8.8)), 5.0) * 0.6 * lodF : 0.0);
         // micro craters at two scales: a round bowl, dark inside, with a raised lip that catches the sun
-        float mcA = snoise(rp * 2.9 + 9.0), mcB = lodK > 0.0 ? snoise(rp * 6.5 + 2.0) * lodK : 0.0;
+        float mcA = snoise(rp * 2.9 + 9.0), mcB = lodK > 0.0 ? tnoise(rp * 6.5 + 2.0) * lodK : 0.0;
         float bowl = smoothstep(0.35, 0.8, mcA) + smoothstep(0.4, 0.85, mcB) * 0.5;
         float lipC = smoothstep(0.2, 0.35, mcA) * (1.0 - smoothstep(0.35, 0.45, mcA)) + smoothstep(0.25, 0.4, mcB) * (1.0 - smoothstep(0.4, 0.5, mcB)) * 0.5;
         // regolith pores: sparse fine pockmarks, faded out once they are smaller than a pixel
         float poreF = (1.0 - smoothstep(0.01, 0.03, lod)) * uFine;
-        float pore = poreF > 0.0 ? smoothstep(0.62, 0.85, snoise(rp * 22.0 + 3.1)) * poreF : 0.0;
+        float pore = poreF > 0.0 ? smoothstep(0.62, 0.85, tnoise(rp * 22.0 + 3.1)) * poreF : 0.0;
         // the geode (rich rock): a cavity lined with crystal, faceted so each face throws its own light
         float geo = smoothstep(0.12, 0.55, vGeode) * uViolet;
         // only a geode (rich rock) shows its facets
-        float facet = geo > 0.0 ? fract(snoise(rp * 4.5 + 2.0) * 2.5 + snoise(rp * 9.0) * 0.6 * lodF) : 0.0;
+        float facet = geo > 0.0 ? fract(snoise(rp * 4.5 + 2.0) * 2.5 + tnoise(rp * 9.0) * 0.6 * lodF) : 0.0;
         float rockH = crest * 0.34 + rn * 0.24 + gran * 0.14 + exfol * 0.7 + fine * 0.1 - crackL * 0.35 * deep - bowl * 0.3 + lipC * 0.1 - pore * 0.2;
         rockH = mix(rockH, facet * 0.9, geo);
         diffuseColor.rgb *= (1.0 - bowl * 0.3) * (1.0 - pore * 0.45) * (0.8 + 0.5 * gran);
@@ -326,9 +331,9 @@ export function lavaRock(detail: number, lava: number, bump: number, look: RockL
           float twig = smoothstep(0.93, 0.99, vb) * smoothstep(0.6, 0.9, va) * lodK;
           bioVein = smoothstep(0.92, 0.985, va) * smoothstep(0.2, 0.7, bioMat) + twig * 0.8 + smoothstep(0.7, 0.95, va) * 0.06 * bioMat;
           // polyps: small round lights set in the mat
-          bioDot = lodK > 0.0 ? smoothstep(0.74, 0.9, snoise(rp * 7.0 + 31.0)) * lodK * smoothstep(0.4, 0.9, bioMat) : 0.0;
+          bioDot = lodK > 0.0 ? smoothstep(0.74, 0.9, tnoise(rp * 7.0 + 31.0)) * lodK * smoothstep(0.4, 0.9, bioMat) : 0.0;
           // the mat: darker than the stone, a breath of its colour, a soft rough grain of its own
-          float bioGrain = lodF > 0.0 ? (snoise(rp * 13.0 + 5.0) * 0.5 + 0.5) * lodF : 0.5;
+          float bioGrain = lodF > 0.0 ? (tnoise(rp * 13.0 + 5.0) * 0.5 + 0.5) * lodF : 0.5;
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.45 + 0.3 * bioGrain) + uBio * 0.008, bioMat * 0.8);
           rockH += bioMat * (0.12 * bioGrain + 0.2 * bioVein);
         }
