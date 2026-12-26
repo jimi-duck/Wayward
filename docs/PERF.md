@@ -1191,3 +1191,51 @@ row down under the thumb.
 - The title's warm-up no longer draws its one everything-frame (`Sector.warmFrame`); the start-up screen's first warm round
   draws it anyway, with the gauge running. The sliced compile stays behind the title.
 - Not measured: real phones. The `title` and `ready` marks on the reports page will show it.
+
+## Pass 46: counting what each pixel costs (2026-12-26)
+
+The first step of the visuals plan (better looks at no extra cost) is a way to tell before and after apart.
+
+- **Overdraw.** `node tools/frame-bench.mjs --nostub --freeze --overdraw` counts how many fragments the run's last frame
+  shades at each pixel: every material is swapped for one that adds one step to an 8-bit picture, and the result is read
+  back as a histogram. `--overdraw-by` splits the see-through part by material. Frozen frames, before any change here:
+
+  | Scene | All draws | See-through only |
+  |---|---|---|
+  | Desktop, Arcade | 2.75 a pixel | 1.64 |
+  | Desktop, Story (first system) | 5.56 | 4.51 |
+  | Phone, Arcade | 3.75 | 2.69 |
+  | Phone, Story | 4.49 | |
+
+  In the Story's first system the sky dome (about 1.1 a pixel) and the sprites (about 1.0) are the dearest see-through
+  layers.
+- **Same world before and after.** `--freeze` now stops the loop as soon as the page has started, and the run's random
+  numbers start again from the same point at launch: the title's frames drew on them, and a busier machine drew fewer
+  frames, so two runs of one build flew different worlds (134 against 152 draws). In Arcade the bench also pins one sky,
+  as the arcade picks a new one each run. Two runs now draw the same frame; only the particles' sparks move.
+- `--query` adds to the page's address (`--query hdr=half`).
+- **Build tag.** Each device report now carries the build's commit (`__COMMIT__`, from Cloudflare's or GitHub's
+  variables, else git), and the reports page shows it, so a report from before a change can be told from one after.
+
+## Pass 47: the HDR picture in half the bytes, and a dither (2026-12-26)
+
+- **Packed HDR.** The post chain's pictures (the scene and the bloom's five blur levels) were half float, eight bytes a
+  pixel. They are now R11F_G11F_B10F where WebGL 2 offers `EXT_color_buffer_float` (render/hdrformat.ts): four bytes, the
+  same range of light, no alpha (the chain never reads it). Every full-screen pass moves half the bytes; on a phone's or
+  tablet's tile GPU, moving pictures to and from memory is a large part of what a full-screen pass costs. A browser that
+  can't draw into it keeps half float, as does `?hdr=half`.
+- **Dither.** The last pass ends with a still triangular dither of one 8-bit step (interleaved gradient noise), after the
+  colour is encoded for the screen, so the dark sky's long gradients don't fall into steps. Still, so nothing shimmers.
+- **Same picture.** Frozen desktop Arcade frame, before against after: mean difference 0.6 of 255, 4.3% of pixels more
+  than 2 apart, 0.5% more than 8 (the sparks, which move between runs anyway). Side by side, no difference shows.
+- **Software raster times** (median of 50 frames; the cloud's SwiftShader, not a real GPU):
+
+  | Frame | Before | Packed + dither | Half float + dither |
+  |---|---|---|---|
+  | Desktop, Arcade | 892 ms | 875 ms | |
+  | Phone, Arcade (three runs) | 319, 325, 318 ms | 380, 395, 364 ms | 337, 325, 320 ms |
+
+  The dither costs nothing measurable. The packed format is about 15% slower in software on the phone frame: SwiftShader
+  packs and unpacks each texel in code, where a GPU stores the format as it is (it is the usual HDR target on Mali, Adreno
+  and Apple GPUs). Memory traffic, which is what the format saves, is not something software raster can show. Kept for
+  that reason; the build tag on the device reports (pass 46) is how to see what it does on the owner's iPhone and Mac.
