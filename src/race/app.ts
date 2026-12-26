@@ -1,4 +1,5 @@
 import '../styles/race.css';
+import { CtlCard, ctlList, raceControls } from '../ui/ctlcard';
 import { ARMIES, DUEL_SHIPS, duelShip, type DuelShipId } from '../content/duel';
 import { ITEM_IDS, ITEMS, RACE, raceBars, ROOM, TRACKS, trackDef, type ItemId, type TrackId } from '../content/race';
 import { FixedStepLoop } from '../core/loop';
@@ -133,7 +134,9 @@ export function startRace(root: HTMLElement): void {
   const murk = h('div', 'rc-murk');
   hud.append(murk, stand, mapEl, tank, lights, note, ahead);
   const toast = h('div', 'rc-toast');
-  ui.append(hud, menuSheet, lobbySheet, overSheet, pauseSheet, toast);
+  // the controls, in a corner on the menu, in the room and on the lights (ui/ctlcard.ts)
+  const ctlCard = new CtlCard();
+  ui.append(hud, menuSheet, lobbySheet, overSheet, pauseSheet, toast, ctlCard.el);
   let toastT = 0;
   function pop(text: string, secs = 2.6): void { toast.textContent = text; toast.classList.add('on'); toastT = secs; }
   function setNet(text: string): void { netEl.textContent = text; }
@@ -147,6 +150,8 @@ export function startRace(root: HTMLElement): void {
 
   function show(s: Screen): void {
     screen = s;
+    // a phone has no room beside the menu or the room: there the controls sit in the card itself (drawMenu, drawLobby)
+    ctlCard.show(!touch && (s === 'menu' || s === 'lobby') ? raceControls(touch) : null);
     menuSheet.hidden = s !== 'menu';
     lobbySheet.hidden = s !== 'lobby';
     overSheet.hidden = s !== 'over';
@@ -177,7 +182,7 @@ export function startRace(root: HTMLElement): void {
   function drawMenu(): void {
     const tr = trackDef(trackId), d = duelShip(ship), bars = raceBars(ship);
     const p = panel(t('Race'), t('Three laps, five bots'), '', 'panel rc-pick-p');
-    p.append(h('p', 'rc-wait', t('Hold the line, drift the bends, boost out of them. Nobody gets hurt: a knock only spins you.')));
+    p.append(touch ? ctlList(raceControls(true), t('Controls'), true) : h('p', 'rc-wait', t('Hold the line, drift the bends, boost out of them. Nobody gets hurt: a knock only spins you.')));
     // the track: one at a time between two arrows
     const trow = h('div', 'rc-car');
     const tp = button('‹', 'rc-arrow', () => stepTrack(-1)), tn = button('›', 'rc-arrow', () => stepTrack(1));
@@ -205,8 +210,9 @@ export function startRace(root: HTMLElement): void {
     srow.append(sp, sc, sn);
     p.append(trow, srow);
     const acts = h('div', 'rc-acts');
-    acts.append(button(t('Race'), 'ochre rc-go', () => begin()), button(t('Race a friend'), '', () => enterRoom(newBattleId())), button(t('Back'), 'dim', () => { location.search = fromOnline ? '?online' : ''; }));
-    p.append(acts, h('p', 'rc-keys', touch ? t('Stick to steer · hold Drift in a bend, let go to boost · Boost burns the tank') : t('A D to steer · S brakes · hold Shift in a bend, let go to boost · E burns the tank')));
+    // from the title's Online screen, a friend's race is that screen's other way in (Share a link): here only the race itself
+    acts.append(button(t('Race'), 'ochre rc-go', () => begin()), ...(fromOnline ? [] : [button(t('Race a friend'), '', () => enterRoom(newBattleId()))]), button(t('Back'), 'dim', () => { location.search = fromOnline ? '?online' : ''; }));
+    p.append(acts);
     const at = menuSheet.contains(document.activeElement) ? (document.activeElement as HTMLElement).getAttribute('aria-label') ?? 'go' : 'go';
     menuSheet.replaceChildren(p);
     if (!touch) ((at === 'go' ? p.querySelector('.rc-go') : p.querySelector(`[aria-label="${at}"]`)) as HTMLElement | null)?.focus();
@@ -548,6 +554,7 @@ export function startRace(root: HTMLElement): void {
       button(t('Leave'), 'dim', () => leaveRoom()),
     );
     p.append(acts);
+    if (touch) p.append(ctlList(raceControls(true), t('Controls'), true));
     const at = lobbyHadRoom && lobbySheet.contains(document.activeElement) ? (document.activeElement as HTMLElement).getAttribute('aria-label') ?? (document.activeElement as HTMLElement).textContent : 'go';
     lobbyHadRoom = true;
     lobbySheet.replaceChildren(p);
@@ -644,6 +651,8 @@ export function startRace(root: HTMLElement): void {
     lights.classList.toggle('on', count || st.clock < 0.8);
     const lit = count ? Math.min(3, Math.floor((RACE.count - st.t) / (RACE.count / 3.2))) : 3;
     lights.classList.toggle('go', !count);
+    // the controls stay up on the lights, and go as the race does
+    if (screen === 'race') ctlCard.show(count && !watching ? raceControls(touch) : null);
     [...lights.children].forEach((el, j) => el.classList.toggle('lit', j < lit));
     // wrong way: the nose more than a quarter turn off the lane's way, at speed, for a moment
     const tr = w.track, i = mine.i;
@@ -732,7 +741,7 @@ export function startRace(root: HTMLElement): void {
       button(t('Restart'), '', () => { openPause(false); begin(); }),
       button(t('Leave the race'), 'dim', () => { openPause(false); loop.paused = false; drawMenu(); show('menu'); }),
     );
-    p.append(acts);
+    p.append(ctlList(raceControls(touch)), acts);
     pauseSheet.replaceChildren(p);
     if (!touch) (pauseSheet.querySelector('.rc-go') as HTMLElement | null)?.focus();
   }

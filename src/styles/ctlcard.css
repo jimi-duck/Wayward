@@ -1,0 +1,26 @@
+/* ── The controls card (ui/ctlcard.ts): key chips and a word a row, on the Duel's and Race's glass ── */
+.ctl { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 6px 14px; }
+.ctl-h { grid-column: 1 / -1; font: 600 11px/1 var(--font-rail); letter-spacing: .3em; text-transform: uppercase; color: var(--teal-hi, var(--ink)); margin-bottom: 2px; }
+/* a row is its two cells in the card's grid, so every word lines up after the widest keys */
+.ctl-r { display: contents; }
+.ctl-ks { display: flex; gap: 4px; }
+.ctl-k { display: inline-grid; place-items: center; min-width: 2.1em; height: 2.1em; padding: 0 .5em; box-sizing: border-box;
+  font: 600 12px/1 var(--font-rail); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-hi);
+  background: rgba(var(--teal-rgb), .08); border: 1.5px solid var(--teal-hi); border-radius: 6px; white-space: nowrap; }
+.ctl-w { font: 500 13px/1.25 var(--font-rail); color: var(--ink-hi); }
+.ctl.inline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.ctl.inline .ctl-h { flex-basis: 100%; margin: 0; }
+.ctl.inline .ctl-r { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; white-space: nowrap; }
+/* the floating card: bottom right, away from the pick card on the left and the flight; only while it is up */
+.ctl-card { position: absolute; right: max(18px, calc(var(--safe-r, 0px) + 14px)); bottom: max(18px, calc(var(--safe-b, 0px) + 14px)); z-index: 6;
+  padding: 14px 18px; max-width: min(360px, 44vw); pointer-events: none; opacity: 0; transition: opacity .25s ease;
+  background: linear-gradient(180deg, rgba(var(--void-rgb), .78), rgba(var(--void-rgb), .86)); border: 1px solid rgba(var(--teal-rgb), .35);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+.ctl-card.on { opacity: 1; }
+@media (max-height: 520px) {
+  .ctl-card { padding: 10px 12px; }
+  .ctl { gap: 4px; }
+  .ctl-k { height: 1.9em; font-size: 11px; }
+  .ctl-w { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .ctl-card { transition: none; } }

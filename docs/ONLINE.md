@@ -34,3 +34,13 @@ same screen up the moment they leave the title (`__stAway`), and coming back wit
 Owner: hide Online on the live version for now. `#m-online` is hidden in `index.html`; `public/early.js` shows it on
 any other host (Cloudflare previews, local builds) and on the live site only with `?online` (the way back from a duel
 or race). The Duel and Race pages still open from a link.
+
+## Two ways in, and the controls (2026-12-26)
+
+Owner: two options, play against the computer or share a link that makes a match; and both games must show their
+controls. The way-in step is now **Play the computer** (Duel: `?duel&practice&mode=duel`, straight into a duel with the
+bot; Race: `?race&online`, the race's menu to pick a track and ship, then three laps against bots, its Race a friend button
+left out) and **Share a link** (as Invite a friend was). Play now's addresses (`duelPage.quick`, `racePage.quick`) stay for
+links. The controls are one card (`src/ui/ctlcard.ts`): keys or the phone's buttons, a row each. It floats bottom right
+while a Duel ship is picked and the round counts in, and on the Race's menu, room and lights; the Duel's fight menu and the
+Race's pause card list them too. It never shows over the flight.
