@@ -1,5 +1,5 @@
 import { duelShip, type DuelShipId } from '../../content/duel';
-import { BOOST, BOT, BUMP, CLASSES, FENCE, RACE, RACE_SHIPS, RAIL, rivalDef, trackDef, type ClassId, type ItemId, type RaceStats, type RivalId, type StyleId, type TrackId } from '../../content/race';
+import { BOOST, BOT, BUMP, CLASSES, FENCE, ITEM, RACE, RACE_SHIPS, RAIL, rivalDef, trackDef, type ClassId, type ItemId, type RaceStats, type RivalId, type StyleId, type TrackId } from '../../content/race';
 import { datan2, dcos, dhypot, dsin } from '../../core/dmath';
 import { BitsHash } from '../../core/fingerprint';
 import { Rng } from '../rng';
@@ -60,6 +60,9 @@ export interface Racer extends Drive {
   shield: number;
   tether: number;
   tetherTo: number;
+  /** Uses left of the item in hand (a boost cell comes in threes at the back), and seconds left of Overdrive. */
+  uses: number;
+  over: number;
 }
 
 export type RacePhase = 'count' | 'race' | 'done';
@@ -109,6 +112,9 @@ export type RaceEvent =
   | { type: 'hit'; p: number; by: number; item: ItemId | 'fence'; x: number; z: number }
   | { type: 'warp'; p: number; x0: number; z0: number; x1: number; z1: number }
   | { type: 'blocked'; p: number; x: number; z: number }
+  | { type: 'guard'; p: number; x: number; z: number }
+  | { type: 'lock'; p: number; by: number }
+  | { type: 'bounce'; x: number; z: number }
   | { type: 'fizzle'; x: number; z: number }
   | { type: 'skip'; p: number; x0: number; z0: number; x1: number; z1: number };
 
@@ -127,7 +133,7 @@ function newRacer(e: Entry, skill: number, at: { x: number; z: number; heading: 
     s, tank: 0, boosting: false, push: 0, pushK: 1, drift: 0, charge: 0, hop: 0, spin: 0, safe: 0, stall: 0, slow: 0, murk: 0, dusty: false,
     ship: e.ship, bot: e.bot, skill, rival: e.rival ?? '', style: e.rival ? rivalDef(e.rival)?.style ?? 'plain' : 'plain', i, along, lat: 0, dist, lap: 0, ring: 0, lapAt: 0, laps: [], best: 0,
     scrape: 0, off: 0, tow: 0, towX: 0, towZ: 0, towH: 0, towI: 0, slip: false, pressAt: -1, finish: -1, place: 1,
-    item: '', roll: 0, itemT: 0, itemHeld: false, shield: 0, tether: 0, tetherTo: -1,
+    item: '', roll: 0, itemT: 0, itemHeld: false, shield: 0, tether: 0, tetherTo: -1, uses: 0, over: 0,
   };
 }
 
@@ -328,7 +334,8 @@ export class RaceWorld implements ItemHost {
         const dx = B.s.x - A.s.x, dz = B.s.z - A.s.z, d = dhypot(dx, dz), min = ra + rb;
         if (d >= min) continue;
         const nx = d > 1e-6 ? dx / d : 1, nz = d > 1e-6 ? dz / d : 0;
-        const ma = stats(A.ship).weight, mb = stats(B.ship).weight, inv = 1 / ma + 1 / mb;
+        // a ship in Overdrive shoves the rest aside
+        const ma = stats(A.ship).weight * (A.over > 0 ? ITEM.overdrive.weight : 1), mb = stats(B.ship).weight * (B.over > 0 ? ITEM.overdrive.weight : 1), inv = 1 / ma + 1 / mb;
         const push = (min - d) / inv;
         A.s.x -= nx * push / ma; A.s.z -= nz * push / ma;
         B.s.x += nx * push / mb; B.s.z += nz * push / mb;
@@ -523,13 +530,15 @@ export class RaceWorld implements ItemHost {
       h.add(s.x).add(s.z).add(s.vx).add(s.vz).add(s.heading).add(s.helm);
       h.add(r.tank).add(r.push).add(r.pushK).add(r.drift).add(r.charge).add(r.hop).add(r.spin).add(r.safe).add(r.stall).add(r.slow).add(r.scrape);
       h.add(r.i).add(r.along).add(r.lat).add(r.dist).add(r.lap).add(r.ring).add(r.lapAt).add(r.best).add(r.off).add(r.tow).add(r.finish).add(r.place);
-      h.add(r.item ? r.item.length + r.item.charCodeAt(0) : 0).add(r.roll).add(r.itemT).add(r.shield).add(r.tether).add(r.tetherTo).add(r.murk);
+      h.add(r.item ? r.item.length + r.item.charCodeAt(0) : 0).add(r.roll).add(r.itemT).add(r.shield).add(r.tether).add(r.tetherTo).add(r.murk).add(r.uses).add(r.over);
     }
     const it = st.items;
     for (const c of it.crates) h.add(c);
     for (const list of [it.mines, it.webs, it.smokes]) { h.add(list.length); for (const m of list) h.add(m.x).add(m.z).add(m.t).add(m.by); }
     h.add(it.seekers.length);
     for (const k of it.seekers) h.add(k.along).add(k.lat).add(k.t).add(k.to);
+    h.add(it.bolts.length);
+    for (const b of it.bolts) h.add(b.x).add(b.z).add(b.vx).add(b.vz).add(b.t).add(b.bounces);
     return h.hex;
   }
 }

@@ -167,12 +167,12 @@ describe('items', () => {
     r.s.x = p.x; r.s.z = p.z; r.s.vx = 0; r.s.vz = 0; r.i = i; r.dist += gap(w.track, r.along, along); r.along = along;
   };
 
-  it('the leader never gets a seeker or a tow line; last place gets the catch-up items', () => {
-    const first = itemOdds(1, 6).map(([id]) => id), last = itemOdds(6, 6).map(([id]) => id);
-    expect(first).not.toContain('seeker');
-    expect(first).not.toContain('tether');
+  it('the leader never gets a catch-up item; far back gets them', () => {
+    const first = itemOdds(0, 1, 8).map(([id]) => id), last = itemOdds(10, 8, 8).map(([id]) => id);
+    for (const id of ['seeker', 'tether', 'skip', 'overdrive']) expect(first).not.toContain(id);
     expect(last).toContain('seeker');
     expect(last).toContain('skip');
+    expect(last).toContain('overdrive');
   });
 
   it('a crate gives an item after the roll, and is gone for a while', () => {

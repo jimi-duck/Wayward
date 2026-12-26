@@ -28,7 +28,7 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 | S3 | Handling: rails, three-stage drift with a hop, the helm, builds, a full pad, steering help, the feel bench | Done |
 | S4 | The race camera and HUD | Done |
 | S5 | Rivals and classes: eight on the grid, the captains as rivals, Cadet, Pilot and Ace, a cup rival | Done |
-| S6 | Items v2. Then the owner plays for 15 minutes | Next |
+| S6 | Items v2: odds by gap, Bolt and Overdrive, a held mine guards you, a seeker warning. Then the owner plays for 15 minutes | Done |
 | S7 to S20 | The front door, cups, time trial, garage, ribbon lanes, sixteen tracks, pictures, sound, balance | To do |
 
 ## Where it lives
@@ -42,10 +42,11 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
   the sky ahead at your finish). `src/render/racecam.ts`: the race camera (below). `src/render/racetrack.ts`: the track and the place round it (below).
   `src/render/raceitems.ts`: the pods and what the items put on the lane. `src/race/app.ts`: the pick card, the
   HUD, the finish card and the pause card. `src/race/map.ts`: the small map. `src/styles/race.css`.
-- `src/sim/race/items.ts`: crates and the eight items. `src/race/icons.ts`: their marks.
+- `src/sim/race/items.ts`: crates and the ten items. `src/race/icons.ts`: their marks.
 - `src/sim/race/room.ts`: an online room for two (`RaceRoom`), race after race. `src/race/net.ts`: the link to it.
 - `src/sim/race/assist.ts`: steering help. `src/race/pad.ts`: a pad in a race.
-- Tests: `tests/race.test.ts`, `tests/race-feel.test.ts` (the handling numbers below), `tests/race-room.test.ts`.
+- Tests: `tests/race.test.ts`, `tests/race-feel.test.ts` (the handling numbers below), `tests/race-items.test.ts`,
+  `tests/race-room.test.ts`.
   The pilot: `tools/race.pilot.ts`. The feel bench: `tools/racefeel.html`.
 
 ## Tracks
@@ -92,8 +93,10 @@ A lane in empty space has to read as a circuit, and the place round it as somewh
   it round a bright core. Taken, it breaks into light (shards, a flash, a ring); the emitter's rim charges round, and
   the cube builds itself again from the bottom up, flickering. The slot ticks through the items like a reel and the
   one you get lands with a small pop.
-- **Items in the world**: spiked mines with a red blink and a faint red ring for their reach; seekers a small dark dart
-  with a red light; a shield a teal bubble lit at its rim; a tow line a pulsing teal beam; webs gold, smoke grey.
+- **Items in the world**: spiked mines with a red blink and a faint red ring for their reach (a held one trails small
+  and low under its ship, with a pinpoint light); seekers a small dark dart with a red light; a bolt a short white
+  streak with a red glow, flashing where it glances off a rail; a shield a teal bubble lit at its rim; Overdrive a
+  pale sheath stretched along the hull; a tow line a pulsing teal beam; webs gold, smoke grey.
 - **Speed**: the open game's dust streams past as speed streaks; the lens opens on a start boost, a mini boost, a
   strip, a boost cell and a jump, and the view shakes a little on a knock (neither with reduced motion).
 
@@ -195,26 +198,36 @@ holds them, and `tools/racefeel.html` (dev server) flies one ship on a real trac
 
 ## Items
 
-Three rows of four crates across the lane on Kellern Ring. Fly through one with empty hands and, after a roll of
-about a second, an item is ready (Space or F; the item button over Drift on a phone). A taken crate is back in 4 s.
-What you get leans on your place (`ITEMS[...].first` for the leader to `.last` for last place): the front gets ways to
-defend, the back ways to catch up, and the leader never gets a seeker or a tow line. Nothing kills: a hit spins a ship
-out for 0.9 s, and a shield takes one hit instead.
+Four rows of five pods across the lane on every track. Fly through one with empty hands and, after a roll of 0.8 s,
+an item is ready (Space or F; X on a pad; the item button over Drift on a phone). A taken pod is back in 2.5 s.
+Hold back (S, a pad's B, or pull the stick back on a phone) as you use a mine, web or bolt to send it behind you.
 
-| Item | Does | Leader / last |
+What you get leans on **how far behind the leader you are**, in seconds at about a ship's pace, not your place
+(`ITEMS[...]` near, mid and far; `ITEM.odds`): level with the leader you get ways to defend, three seconds back ways
+to fight, six or more back ways to catch up. The leader never gets a catch-up item, and Overdrive only comes to the
+last two. A racer in the back half of the field gets boost cells three at a time (the slot shows ×3). Nothing kills:
+a hit spins a ship out for 0.7 s, and a shield (or a held mine) takes one hit instead.
+
+| Item | Does | Level / 3 s / 6 s back |
 |---|---|---|
-| Boost cell | A burst of speed | 25 / 20 |
-| Mine | Drops behind you; one touch spins a ship out | 28 / 6 |
-| Shield | 9 s; stops one hit | 22 / 4 |
-| Seeker | Flies the lane after the ship one place ahead | 0 / 22 |
-| Web | Thrown 30 units ahead; a ship in it crawls for 1.3 s | 10 / 12 |
-| Smoke | A cloud behind you; inside, a ship slides (a third of its grip) | 15 / 4 |
-| Tow line | Hooks the ship ahead (within 90) and reels you up behind it, then a short boost | 0 / 16 |
-| Lane skip | A jump 80 units along the lane; rings on the way count | 0 / 16 |
+| Boost cell | A burst of speed; three of them in the back half | 25 / 22 / 16 |
+| Mine | Held, it trails behind you and stops one seeker; used, it drops behind you and spins a ship out | 28 / 12 / 4 |
+| Shield | 8 s; stops one hit | 22 / 10 / 4 |
+| Seeker | Flies the lane after the ship one place ahead | 0 / 16 / 18 |
+| Web | Thrown 30 units ahead, or dropped behind; a ship in it crawls for 1.3 s | 10 / 12 / 8 |
+| Smoke | A cloud behind you; inside, a ship slides (a third of its grip) | 15 / 6 / 2 |
+| Tow line | Hooks the ship ahead (within 90) and reels you up behind it, then a short boost | 0 / 8 / 14 |
+| Lane skip | A jump 80 units along the lane; rings on the way count | 0 / 8 / 12 |
+| Bolt | A straight shot along your nose (or behind you) at twice a ship's speed; glances off the rails twice | 4 / 18 / 6 |
+| Overdrive | 5 s at 1.4 times top speed; nothing lands on you, a spin or a web is shaken off, ships in the way are shoved aside | 0 / 4 / 20 |
 
-Bots use them too (`sim/race/bot.ts`): a boost on a straight, a mine or smoke with someone close behind, a seeker or
-tow line at the ship ahead, a shield when a seeker is coming. Colours follow the brand: crates and shields teal
-(information), webs gold (caution), mines and seekers red (a threat).
+**A seeker coming for you** shows under your boost tank: two red chevrons and *Seeker*, pulsing (steady with reduced
+motion), until it lands or is stopped. Hold a mine or a shield and it won't get you.
+
+Bots use them too (`sim/race/bot.ts`), sooner the better they are: a boost on a straight, a mine kept while a seeker
+comes, a mine, web or smoke with someone close behind, a bolt when a ship sits in line ahead (or behind), a seeker or
+tow line at the ship ahead, Overdrive on a straight. With empty hands they steer for the nearest pod. Colours follow
+the brand: pods and shields teal (information), webs gold (caution), mines, seekers and bolts red (a threat).
 
 ## Online
 
@@ -254,6 +267,11 @@ The race as it plays (the rivals at Pilot) changes lead 7 times and is won from 
 the time; winners come home in 115 s at Cadet, 98 at Pilot and 91 at Ace. The Strike fighter sits lowest (8%), but a
 nudge to its top speed sent it to 21%, so it stays.
 
+With items v2 (step 6) a racer uses an item every 14 s (it was 27 s: a fourth row of pods, five across, back in
+2.5 s, and bots that steer for them), and the race is won from fourth or lower at the last lap 19% of the time
+(Gate Loop 33%), with 8 lead changes; the leader is spun on the last lap 0.34 times a race. Every ship wins 9 to 19%:
+the Mote, at 19%, is a touch over the 16% target; the balance step looks at it with all sixteen tracks.
+
 ## Performance
 
 Race has its own quality governor (`race/quality.ts`, on the game's `QualityGovernor`). Each race starts where the last
@@ -275,17 +293,20 @@ hoops, gantry, fence, scenery, stations), Items (pods and items), Ships, Effects
 1600 x 900 and counts a frame at the start and every ten seconds of the first two laps, across every pass. CI runs it
 with `--budget` and fails a track over **150 draw calls on average, 220 in its busiest frame, 500 k triangles in any
 frame, or any shader program linked after the start**. `--by` shows what each readout layer costs in the same frame.
-Cloud figures, 26 December 2026, eight on the grid (software WebGL, draws stubbed, so counts and not times):
+Cloud figures, 26 December 2026, eight on the grid with items v2 (software WebGL, draws stubbed, so counts and not
+times):
 
 | Track | Draws, mean | Busiest | Triangles, most |
 | --- | --- | --- | --- |
-| Kellern Ring | 116 | 147 | 247 k |
-| Drift Belt | 141 | 164 | 350 k |
-| Gate Loop | 126 | 159 | 341 k |
-| Sentinel Run | 137 | 162 | 307 k |
+| Kellern Ring | 123 | 149 | 239 k |
+| Drift Belt | 134 | 165 | 382 k |
+| Gate Loop | 131 | 167 | 355 k |
+| Sentinel Run | 135 | 161 | 318 k |
 
 Two more ships put Drift Belt at 160 and Sentinel Run at 152; the tinted merges below brought them back. With six
-and the race camera (step 4) they were 134 and 127.
+and the race camera (step 4) they were 134 and 127. Items v2 moved the field, and one Sentinel Run frame caught both
+towers of a fence near the camera: 218 draws, 83 of them the two towers as themselves. They now stay in the batch, at
+their plain level, until within 19 units (they were themselves from 64).
 
 Before these economies the same frames were 142 to 311 draws and up to 1.1 M triangles, and shaders linked mid-race
 at 4, 10, 20 and 30 seconds. What does the saving:
@@ -295,7 +316,7 @@ at 4, 10, 20 and 30 seconds. What does the saving:
   one frame is drawn off screen so the sun's depth programs link too.
 - **Baked dressing** (`render/bake.ts`): the still parts of the scenery, stations and gantry are merged by material
   and by 480-unit cell; a station's turning ring is baked in itself.
-- **Instancing**: the fence towers past their silhouette distance (one draw a material for all), the hoops (two
+- **Instancing**: the fence towers until they are close (one draw a material for all, at their plain level), the hoops (two
   draws), the start lights (one), the lane rocks (`RockView.batchBulwarks`, one draw a shape, each rock culled against
   the view with a margin for its shadow).
 - **Hull economies** (`HullLod`): a hull behind the camera isn't drawn, only those within 30 units cast a shadow and

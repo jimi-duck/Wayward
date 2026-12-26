@@ -3,7 +3,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { duelShip } from '../content/duel';
-import { ITEM } from '../content/race';
+import { ITEM, RACE } from '../content/race';
 import type { Track } from '../sim/race/track';
 import type { RaceWorld } from '../sim/race/world';
 import { hex } from '../ui/palette';
@@ -15,12 +15,16 @@ import { cloudTexture } from './textures';
 // The crates are supply pods: a dark emitter on the lane throwing up a column of light, a holographic cube turning in
 // it with a bright core; taken, it breaks into light and the emitter's rim charges back round until the cube builds
 // itself again from the bottom up. Mines are spiked and dark with a red blink and a faint red ring for their reach
-// (a threat); seekers are small red-nosed darts; webs gold (caution: they slow, they don't hurt); smoke grey; a shield a
-// teal bubble round the hull; a tow line a teal beam. Teal is information, gold caution, red a threat.
+// (a threat), and a mine held ready rides behind its ship; seekers are small red-nosed darts; a bolt a short red-white
+// streak; webs gold (caution: they slow, they don't hurt); smoke grey; a shield a teal bubble round the hull, Overdrive a
+// white-hot sheath; a tow line a teal beam. Teal is information, gold caution, red a threat.
 
 const col = (name: string, k = 1): Color => new Color(hex(name)).multiplyScalar(k);
 const RED = col('alert', 2.2);
-const MAX_CRATES = 32, MAX_MINES = 12, MAX_WEBS = 8, MAX_SMOKE = 24, MAX_SEEKERS = 8, MAX_RINGS = 6;
+const RACE_SEATS = RACE.seats;
+const MAX_CRATES = 32, MAX_MINES = 16, MAX_WEBS = 8, MAX_SMOKE = 24, MAX_SEEKERS = 8, MAX_RINGS = 6, MAX_BOLTS = 8, MAX_OVER = 4;
+/** Overdrive's sheath: the drift's white-hot stage. */
+const HOT = new Color(0.95, 1.0, 1.1);
 
 /** A glow that adds light: drawn in one pass even two-sided, since adding is the same either way round. */
 const additive = (color: Color, extra: Partial<MeshBasicMaterial> = {}): MeshBasicMaterial =>
@@ -132,10 +136,14 @@ export class ItemMarks {
   private readonly mines: InstancedMesh;
   private readonly mineRings: InstancedMesh;
   private readonly mineLights: Points;
+  private readonly guardLights: Points;
   private readonly webs: InstancedMesh;
   private readonly smoke: Points;
   private readonly darts: InstancedMesh;
   private readonly seekers: Points;
+  private readonly bolts: InstancedMesh;
+  private readonly boltLights: Points;
+  private readonly sheaths: Array<{ mesh: Mesh; mat: ShaderMaterial }> = [];
   private readonly bubbles: Array<{ mesh: Mesh; mat: ShaderMaterial }> = [];
   private readonly beams: Array<{ mesh: Mesh; mat: MeshBasicMaterial }> = [];
   private readonly o = new Object3D();
@@ -164,6 +172,8 @@ export class ItemMarks {
     this.mines = add(new InstancedMesh(mineGeometry(), new MeshStandardMaterial({ color: col('void', 2.4), roughness: 0.4, metalness: 0.7, flatShading: true }), MAX_MINES));
     this.mineRings = add(new InstancedMesh(new RingGeometry(ITEM.mine.r + 0.6, ITEM.mine.r + 0.85, 40).rotateX(-Math.PI / 2), additive(RED.clone().multiplyScalar(0.35), { side: DoubleSide }), MAX_MINES));
     this.mineLights = pts(MAX_MINES, RED.clone(), 1.6);
+    // a held mine rides close in front of the camera: a pinpoint, not a mine's blink on the lane
+    this.guardLights = pts(RACE_SEATS, RED.clone().multiplyScalar(0.8), 0.35);
     const webGeo = new PlaneGeometry(ITEM.web.r * 2.2, ITEM.web.r * 2.2);
     webGeo.rotateX(-Math.PI / 2);
     this.webs = add(new InstancedMesh(webGeo, additive(GOLD.clone().multiplyScalar(0.55), { map: webTexture(), side: DoubleSide }), MAX_WEBS));
@@ -174,6 +184,9 @@ export class ItemMarks {
     sm.opacity = 0.5;
     this.darts = add(new InstancedMesh(dartGeometry(), new MeshStandardMaterial({ color: col('void', 3), roughness: 0.35, metalness: 0.7, flatShading: true }), MAX_SEEKERS));
     this.seekers = pts(MAX_SEEKERS, RED.clone().multiplyScalar(1.3), 2.2);
+    // a bolt: a short streak along its flight, white at the core and red round it
+    this.bolts = add(new InstancedMesh(new CylinderGeometry(0.16, 0.16, 2.4, 6, 1).rotateZ(Math.PI / 2), additive(new Color(2.6, 1.5, 1.3)), MAX_BOLTS));
+    this.boltLights = pts(MAX_BOLTS, RED.clone().multiplyScalar(1.2), 2.6);
     const sphere = new SphereGeometry(1, 28, 18);
     for (let k = 0; k < MAX_RINGS; k++) {
       const mat = bubbleMaterial(), mesh = add(new Mesh(sphere, mat));
@@ -182,6 +195,12 @@ export class ItemMarks {
       const bm = additive(TEAL.clone().multiplyScalar(1.4)), beam = add(new Mesh(new CylinderGeometry(0.09, 0.09, 1, 6, 1, true).rotateZ(Math.PI / 2), bm));
       beam.visible = false;
       this.beams.push({ mesh: beam, mat: bm });
+    }
+    for (let k = 0; k < MAX_OVER; k++) {
+      const mat = bubbleMaterial(), mesh = add(new Mesh(sphere, mat));
+      mat.uniforms.uColor!.value.copy(HOT);
+      mesh.visible = false;
+      this.sheaths.push({ mesh, mat });
     }
   }
 
@@ -244,7 +263,22 @@ export class ItemMarks {
       this.mineRings.setMatrixAt(k, o.matrix);
       if (Math.sin(T * 6 + k * 1.3) > -0.2) lights.push({ x: mn.x, y: 0.95, z: mn.z });
     });
-    this.mines.count = this.mineRings.count = mines.length;
+    // a mine held ready rides a little behind its ship, bobbing: it guards against a seeker
+    let nm = mines.length;
+    const guards: Array<{ x: number; y: number; z: number }> = [];
+    st.racers.forEach((r, i) => {
+      if (!r || r.item !== 'mine' || r.roll > 0 || r.finish >= 0 || nm >= MAX_MINES) return;
+      const p = pos(i);
+      if (!p) return;
+      const hx = Math.cos(r.s.heading), hz = -Math.sin(r.s.heading), back = duelShip(r.ship).r + 3;
+      // small and low, so from the chase camera it trails under your ship rather than hiding it
+      o.position.set(p.x - hx * back, 0.05 + 0.12 * Math.sin(T * 4 + i), p.z - hz * back); o.rotation.set(0.3, T * 1.6 + i, 0.2); o.scale.setScalar(0.5); o.updateMatrix();
+      this.mines.setMatrixAt(nm++, o.matrix);
+      if (Math.sin(T * 6 + i) > -0.2) guards.push({ x: o.position.x, y: o.position.y + 0.4, z: o.position.z });
+    });
+    this.setPoints(this.guardLights, guards);
+    this.mines.count = nm;
+    this.mineRings.count = mines.length;
     this.mines.instanceMatrix.needsUpdate = this.mineRings.instanceMatrix.needsUpdate = true;
     this.setPoints(this.mineLights, lights);
     const webs = it.webs.slice(-MAX_WEBS);
@@ -272,8 +306,16 @@ export class ItemMarks {
     this.darts.count = darts.length;
     this.darts.instanceMatrix.needsUpdate = true;
     this.setPoints(this.seekers, darts.map((s) => ({ x: s.x, y: 0.6, z: s.z })));
-    // shields and tow lines, on the ships as drawn
-    let ns = 0, nl = 0;
+    const bolts = it.bolts.slice(0, MAX_BOLTS);
+    bolts.forEach((b, k) => {
+      o.position.set(b.x, 0.55, b.z); o.rotation.set(0, Math.atan2(-b.vz, b.vx), 0); o.scale.setScalar(1); o.updateMatrix();
+      this.bolts.setMatrixAt(k, o.matrix);
+    });
+    this.bolts.count = bolts.length;
+    this.bolts.instanceMatrix.needsUpdate = true;
+    this.setPoints(this.boltLights, bolts.map((b) => ({ x: b.x, y: 0.55, z: b.z })));
+    // shields, Overdrive and tow lines, on the ships as drawn
+    let ns = 0, nl = 0, no = 0;
     st.racers.forEach((r, i) => {
       if (!r) return;
       const p = pos(i);
@@ -286,6 +328,17 @@ export class ItemMarks {
         b.mesh.scale.set(1, 0.62, 1).multiplyScalar(duelShip(r.ship).r * (1.55 + 0.04 * Math.sin(T * 5)));
         b.mat.uniforms.uAlpha!.value = fade * flick;
         b.mat.uniforms.uTime!.value = T;
+      }
+      if (r.over > 0 && no < MAX_OVER) {
+        // a sheath stretched along the hull, flaring as it starts and flickering out at the end
+        const b = this.sheaths[no++]!, rad = duelShip(r.ship).r;
+        const fade = Math.min(1, r.over / 0.5) * (r.over < 1 ? 0.6 + 0.4 * Math.sin(T * 30) : 1);
+        b.mesh.visible = true;
+        b.mesh.position.set(p.x, 0.1, p.z);
+        b.mesh.rotation.set(0, r.s.heading, 0);
+        b.mesh.scale.set(rad * 2.1, rad * 0.75, rad * 1.35);
+        b.mat.uniforms.uAlpha!.value = fade * 0.85;
+        b.mat.uniforms.uTime!.value = T * 2.5;
       }
       if (r.tether > 0 && nl < MAX_RINGS) {
         const q = pos(r.tetherTo);
@@ -301,5 +354,6 @@ export class ItemMarks {
     });
     for (let k = ns; k < MAX_RINGS; k++) this.bubbles[k]!.mesh.visible = false;
     for (let k = nl; k < MAX_RINGS; k++) this.beams[k]!.mesh.visible = false;
+    for (let k = no; k < MAX_OVER; k++) this.sheaths[k]!.mesh.visible = false;
   }
 }

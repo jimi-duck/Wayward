@@ -34,6 +34,17 @@ export function raceBot(st: RaceState, t: Track, i: number): RaceControls {
     for (let j = 0; j < st.racers.length; j++) { const q = st.racers[j]; if (q && j !== i) { const b = gap(t, q.along, r.along); if (b > 0 && b < 14) close = true; } }
     if (close) { const bk = t.bend[aheadOf(t, r.i, 30)]!; if (bk !== 0) lat = Math.sign(bk) * t.half[ti]! * 0.55; }
   }
+  // empty-handed, a row of pods coming: for the nearest one still there (gates and fences come first, below)
+  if (!r.item && !gate) {
+    let best = Infinity, to = lat;
+    t.crates.forEach((c, k) => {
+      const d = gap(t, r.along, c.i * step);
+      if (d <= 4 || d > 40 || st.items.crates[k]! > 0) return;
+      const cost = d * 0.05 + Math.abs(c.lat - r.lat);
+      if (cost < best) { best = cost; to = c.lat; }
+    });
+    if (best < Infinity) lat = lat + (to - lat) * (0.5 + 0.4 * skill);
+  }
   // a Sentinel fence coming: the half that will be open when it gets there (a weaker bot reads it as it is now)
   for (const f of t.fences) {
     const d = gap(t, r.along, f.i * step);
@@ -75,14 +86,19 @@ export function raceBot(st: RaceState, t: Track, i: number): RaceControls {
   // a late racer saves the tank for the last lap
   const saving = S.late && r.lap < RACE.laps;
   const boost = !saving && r.tank > 0.2 && (skill > 0.7 ? straight : straight && dsin(st.clock * 0.9 + i) > 0.3);
-  return { turn, thrust: brake ? 0 : 1, drift, boost, item: useItem(st, t, i, r, straight) };
+  const use = useItem(st, t, i, r, straight);
+  return { turn, thrust: brake ? 0 : 1, drift, boost, item: use > 0, back: use === 2 };
 }
 
-/** When a bot uses what it holds: a boost on a straight, a mine or smoke with someone close behind, a seeker or a tow
- *  line at the ship ahead, a shield when something comes for it. A weaker bot sits on it longer. */
-function useItem(st: RaceState, t: Track, i: number, r: Racer, straight: boolean): boolean {
+/**
+ * When a bot uses what it holds (0 not now, 1 use it, 2 use it held back): a boost on a straight, a mine or smoke with
+ * someone close behind (but a mine kept while a seeker comes: it guards), a seeker or a tow line at the ship ahead, a
+ * shield when something comes for it, a web ahead or dropped on a ship close behind, a bolt down a straight at a ship
+ * in line, Overdrive at once. A weaker bot sits on it longer.
+ */
+function useItem(st: RaceState, t: Track, i: number, r: Racer, straight: boolean): 0 | 1 | 2 {
   const S = STYLES[r.style];
-  if (!r.item || r.roll > 0 || r.itemT < (0.4 + (1 - r.skill) * 2) * S.wait) return false;
+  if (!r.item || r.roll > 0 || r.itemT < (0.25 + (1 - r.skill) * 1.2) * S.wait) return 0;
   const front = aheadSeat(st, r), q = front >= 0 ? st.racers[front] : null;
   const gapAhead = q ? gap(t, r.along, q.along) : Infinity;
   let gapBehind = Infinity, coming = false;
@@ -93,16 +109,32 @@ function useItem(st: RaceState, t: Track, i: number, r: Racer, straight: boolean
     if (b > 0) gapBehind = Math.min(gapBehind, b);
   }
   for (const k of st.items.seekers) if (k.to === i) coming = true;
-  const held = r.itemT;
+  const held = r.itemT, yes = (b: boolean): 0 | 1 => (b ? 1 : 0);
   // a trigger-happy rival uses it the moment it turns up (a seeker or a tow line still needs someone ahead)
-  if (S.wait === 0) return (r.item !== 'seeker' && r.item !== 'tether') || !!q;
+  if (S.wait === 0) return yes((r.item !== 'seeker' && r.item !== 'tether') || !!q);
   switch (r.item) {
-    case 'cell': case 'skip': return S.late && r.lap < RACE.laps ? false : straight || held > 6;
-    case 'mine': case 'smoke': return gapBehind < 20 || held > 9;
-    case 'shield': return S.keep ? coming : coming || gapBehind < 12 || held > 10;
-    case 'seeker': return !!q;
-    case 'web': return (gapAhead > 10 && gapAhead < 45) || held > 10;
-    case 'tether': return (gapAhead > 18 && gapAhead < ITEM.tether.range * 0.85) || held > 12;
+    case 'cell': case 'skip': return yes(S.late && r.lap < RACE.laps ? false : straight || held > 2.5);
+    // a mine rides behind as a guard: kept while a seeker comes, dropped on a ship close behind
+    case 'mine': return yes(!coming && (gapBehind < 20 || held > (S.keep ? 8 : 3.5)));
+    case 'smoke': return yes(gapBehind < 20 || held > 3.5);
+    case 'shield': return yes(S.keep ? coming || held > 10 : coming || gapBehind < 12 || held > 4);
+    case 'seeker': return yes(!!q);
+    case 'web': return gapBehind < 15 && !(gapAhead < 45) ? 2 : yes((gapAhead > 10 && gapAhead < 45) || held > 4);
+    case 'tether': return yes((gapAhead > 18 && gapAhead < ITEM.tether.range * 0.85) || held > 5);
+    case 'bolt': {
+      // straight at a ship in line ahead (or behind, held back), close enough to count
+      const hx = dcos(r.s.heading), hz = -dsin(r.s.heading);
+      let best: 0 | 1 | 2 = 0;
+      for (let j = 0; j < st.racers.length; j++) {
+        const o = st.racers[j];
+        if (!o || j === i || o.finish >= 0 || o.tow > 0) continue;
+        const dx = o.s.x - r.s.x, dz = o.s.z - r.s.z, along = dx * hx + dz * hz, side = Math.abs(dx * hz - dz * hx);
+        if (along > 6 && along < 70 && side < 2.5) best = 1;
+        else if (!best && along < -6 && along > -30 && side < 2.5) best = 2;
+      }
+      return best || (held > 4.5 ? 1 : 0);
+    }
+    case 'overdrive': return yes(straight || held > 1.5);
   }
-  return false;
+  return 0;
 }

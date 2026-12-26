@@ -19,6 +19,10 @@ const PATHS: Record<ItemId, string> = {
   tether: '<circle cx="5.5" cy="12" r="2.8"/><circle cx="18.5" cy="12" r="2.8"/><path d="M8.3 12h7.4" stroke-dasharray="2 1.6"/>',
   // two chevrons
   skip: '<path d="M4.5 6l6 6-6 6M12.5 6l6 6-6 6"/>',
+  // a shot glancing off two walls
+  bolt: '<path d="M3 20h18M3 4h18"/><path d="M4 17.5 9 6.5l6 11 5-9"/><circle cx="20" cy="8.5" r="1.6"/>',
+  // one chevron and the air streaming past it
+  overdrive: '<path d="M11 5l7 7-7 7"/><path d="M3 8.5h5M2 12h6.5M3 15.5h5"/>',
 };
 
 export function itemIcon(id: ItemId): string {
