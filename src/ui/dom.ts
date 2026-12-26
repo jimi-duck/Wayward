@@ -40,10 +40,10 @@ export const guarded = (opened: number, fn: () => void) => (e: Event) => {
 
 export interface PadEdges {
   left: boolean; right: boolean; up: boolean; down: boolean;
-  a: boolean; b: boolean; x: boolean; y: boolean; lb: boolean; rb: boolean; back: boolean;
+  a: boolean; b: boolean; x: boolean; y: boolean; lb: boolean; rb: boolean; back: boolean; start: boolean;
 }
 
-const NONE: PadEdges = { left: false, right: false, up: false, down: false, a: false, b: false, x: false, y: false, lb: false, rb: false, back: false };
+const NONE: PadEdges = { left: false, right: false, up: false, down: false, a: false, b: false, x: false, y: false, lb: false, rb: false, back: false, start: false };
 const REPEAT_FIRST = 0.38;
 const REPEAT_EVERY = 0.13;
 
@@ -74,7 +74,7 @@ export class PadNav {
     const dir = (i: number) => edge(i) || rep === i;
     const out: PadEdges = {
       left: dir(100), right: dir(101), up: dir(102), down: dir(103),
-      a: edge(0), b: edge(1), x: edge(2), y: edge(3), lb: edge(4), rb: edge(5), back: edge(8),
+      a: edge(0), b: edge(1), x: edge(2), y: edge(3), lb: edge(4), rb: edge(5), back: edge(8), start: edge(9),
     };
     this.prev = b;
     return out;

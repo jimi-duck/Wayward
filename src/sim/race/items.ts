@@ -1,5 +1,5 @@
 import { duelShip } from '../../content/duel';
-import { ITEM, ITEM_IDS, ITEMS, type ItemId } from '../../content/race';
+import { ITEM, ITEM_IDS, ITEMS, RACE, type ItemId } from '../../content/race';
 import { dhypot } from '../../core/dmath';
 import type { Rng } from '../rng';
 import type { RaceControls } from './drive';
@@ -65,10 +65,11 @@ export function ahead(st: RaceState, r: Racer): number {
 /** A hit (an item, or a Sentinel fence: `by` -1): spun out, unless a shield takes it. */
 export function hit(h: ItemHost, p: number, by: number, item: ItemId | 'fence', x: number, z: number): void {
   const r = h.state.racers[p];
-  if (!r || r.tow > 0 || r.finish >= 0) return;
+  // under tow, home, or just back from a spin-out (RACE.safe): nothing lands
+  if (!r || r.tow > 0 || r.finish >= 0 || r.safe > 0) return;
   if (r.shield > 0) { r.shield = 0; h.events.push({ type: 'blocked', p, x, z }); return; }
   if (item === 'web') { r.slow = Math.max(r.slow, ITEM.web.slow); r.drift = 0; r.charge = 0; r.boosting = false; }
-  else { r.spin = Math.max(r.spin, ITEM.hit.spin); r.push = 0; r.tether = 0; }
+  else { r.spin = Math.max(r.spin, ITEM.hit.spin); r.safe = r.spin + RACE.safe; r.push = 0; r.tether = 0; }
   h.events.push({ type: 'hit', p, by, item, x, z });
 }
 

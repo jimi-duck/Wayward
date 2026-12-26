@@ -1,6 +1,6 @@
 import { Frustum, Group, Matrix4, Scene, Vector3, type InstancedMesh, type Object3D, type WebGLRenderer } from 'three';
 import { duelShip, type DuelShip, type DuelShipId } from '../content/duel';
-import { RACE, RACE_SHIPS } from '../content/race';
+import { DRIFT, RACE, RACE_SHIPS } from '../content/race';
 import { spawnAlien, type Alien, type Faction } from '../sim/enemies';
 import type { Bulwark } from '../sim/field';
 import { stage } from '../sim/race/drive';
@@ -35,11 +35,12 @@ const HULL_LOD = { shadow: 30, far: 60 } as const;
 const VIEW_M = new Matrix4();
 /** The rocks' (render/rocks.ts setLod): growth within 80 units of the ship, the coarse shape past 90. */
 const ROCK_LOD = { growth: 80, far: 90 } as const;
-const DRIFT_RGB: [RGB, RGB] = [[0.9, 2.4, 2.6], [1.3, 1.9, 3]];
+/** A drift's three stages: teal, then steel blue, then white hot. */
+const DRIFT_RGB: [RGB, RGB, RGB] = [[0.9, 2.4, 2.6], [1.3, 1.9, 3], [2.6, 2.7, 2.9]];
 /** The finish's fireworks: teal, white and the caution gold (never red). */
 const FIREWORK: RGB[] = [[0.9, 2.6, 2.8], [2.6, 2.6, 2.6], [2.8, 2.1, 0.8], [1.3, 1.9, 3]];
 
-interface Pilot { ship: DuelShipId; alien: Alien; px: number; pz: number; ph: number; hitT: number; }
+interface Pilot { ship: DuelShipId; alien: Alien; px: number; pz: number; ph: number; hitT: number; bank: number; }
 
 function makeAlien(id: DuelShipId, seat: number, rng: Rng): Alien {
   const d = duelShip(id);
@@ -156,7 +157,7 @@ export class RaceView {
     rs.forEach((r, i) => {
       const v = this.pilots[i];
       if (v && (!r || r.ship !== v.ship)) this.pilots[i] = null;
-      if (r && !this.pilots[i]) this.pilots[i] = { ship: r.ship, alien: makeAlien(r.ship, i, rng), px: r.s.x, pz: r.s.z, ph: r.s.heading, hitT: 0 };
+      if (r && !this.pilots[i]) this.pilots[i] = { ship: r.ship, alien: makeAlien(r.ship, i, rng), px: r.s.x, pz: r.s.z, ph: r.s.heading, hitT: 0, bank: 0 };
     });
   }
 
@@ -251,12 +252,20 @@ export class RaceView {
         else if (e.type === 'skip' || e.type === 'warp') this.rig.punch(0.6);
         else if (e.type === 'hit') this.rig.shake(0.5);
         else if (e.type === 'rock') this.rig.shake(Math.min(0.45, 0.12 + e.hard / 40));
+        else if (e.type === 'rail') this.rig.shake(Math.min(0.3, 0.06 + e.hard / 60));
       }
       if (motion && e.type === 'bump' && (e.p === me || e.q === me)) this.rig.shake(Math.min(0.35, 0.08 + e.hard / 50));
       if (e.type === 'lap' && e.p === me) this.gantry.hit();
       if (e.type === 'finish' && e.p === me) { this.gantry.hit(); this.fireworks = this.reduceMotion ? 1.2 : 3.2; this.fireT = 0; }
       if (e.type === 'bump') this.fx.flash(e.x, 0.3, e.z, Math.min(1.6, 0.4 + e.hard / 20), [2.6, 2.2, 1.8], 0.1);
       else if (e.type === 'rock') { this.fx.flash(e.x, 0.3, e.z, 0.8, [2.4, 1.8, 1.2], 0.1); this.fx.grit(e.x, 0.2, e.z, 6, 6, [0.6, 0.55, 0.5]); }
+      else if (e.type === 'rail') {
+        // the rail takes the touch: sparks along it, more for a harder knock
+        const r = st.racers[e.p];
+        const hx = r ? r.s.vx : 0, hz = r ? r.s.vz : 0, n = Math.hypot(hx, hz) || 1;
+        this.fx.spray(e.x, 0.3, e.z, hx / n, hz / n, Math.round(4 + Math.min(10, e.hard / 2)), [2.6, 2.2, 1.6], 12, 0.14, 0.3, 0.9);
+        this.fx.flash(e.x, 0.4, e.z, Math.min(1.4, 0.4 + e.hard / 25), [2.6, 2.3, 1.8], 0.08);
+      }
       else if (e.type === 'strip' || e.type === 'startBoost') {
         const r = st.racers[e.p];
         if (r) this.fx.ring(r.s.x, 0, r.s.z, 4, [0.9, 2.4, 2.6], 0.35);
@@ -329,7 +338,12 @@ export class RaceView {
       }
       this.drawn[i] = { x, z };
       const a = v.alien;
-      a.x = x; a.z = z; a.y = 0; a.face = hd; a.vx = r.s.vx; a.vz = r.s.vz;
+      // a drift's hop lifts the hull a moment; it leans into the turn, harder in a drift
+      const hop = r.hop > 0 ? Math.sin(Math.PI * (1 - r.hop / DRIFT.hop)) * d.r * 0.35 : 0;
+      const lean = (r.drift !== 0 ? r.drift * 0.42 : r.s.helm * 0.2) * Math.min(1, speed);
+      v.bank += (lean - v.bank) * Math.min(1, dt * 10);
+      a.x = x; a.z = z; a.y = hop; a.face = hd; a.vx = r.s.vx; a.vz = r.s.vz; a.vy = 0;
+      a.bank = v.bank;
       a.roll = -1; a.rollDir = 1;
       a.hp = 1; a.maxHp = 1; a.hitT = 0;
       // towed: the marshal drone holds it, untouchable, faint
@@ -346,6 +360,8 @@ export class RaceView {
         }
         if (r.boosting || r.push > 0) this.fx.spray(x - hx * back, 0, z - hz * back, -hx, -hz, 3, [0.9, 2.2, 2.6], 14, 0.24, 0.3, 0.25);
         if (r.tow > 0) this.fx.light(x, 4, z, [0.9, 2.4, 2.6], 3, 0.12);
+        // up from a spin and untouchable for a second: a soft teal glow round it says so
+        if (r.safe > 0 && r.spin <= 0) this.fx.light(x, 2, z, [0.9, 2.4, 2.6], 2.2, 0.1);
         if (r.spin > 0) this.fx.spray(x, 0.2, z, Math.cos(hd + 1.6), -Math.sin(hd + 1.6), 2, [2.4, 1.6, 1], 7, 0.18, 0.3, 1.2);
         if (r.slow > 0) this.fx.spray(x, 0.2, z, -hx, -hz, 1, [2.4, 2, 1], 3, 0.16, 0.3, 1.4);
       }

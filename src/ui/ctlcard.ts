@@ -81,11 +81,22 @@ export function duelControls(touch: boolean, special: string): CtlRow[] {
       ];
 }
 
-/** The Race's controls: keys, or the phone's buttons. */
-export function raceControls(touch: boolean): CtlRow[] {
+/** The Race's controls: keys, a pad, or the phone's buttons. `hold`: "Hold to accelerate" is on. */
+export function raceControls(touch: boolean, pad = false, hold = false): CtlRow[] {
+  if (pad) {
+    return [
+      [[t('Stick')], t('Steer')],
+      [['B'], t('Brake')],
+      [['RB'], t('Hold in a bend, let go to boost')],
+      [['LB'], t('Boost · burns the tank')],
+      [['X'], t('Use your item')],
+      [['A'], hold ? t('Hold to go') : t('On the last light: a flying start')],
+      [[t('Start')], t('Pause')],
+    ];
+  }
   return touch
     ? [
-        [[t('Stick')], t('Steer')],
+        [[t('Stick')], hold ? t('Steer · push to go') : t('Steer')],
         [[t('Drift')], t('Hold in a bend, let go to boost')],
         [[t('Boost')], t('Burns the tank')],
         [[t('Item')], t('Use it when it shows')],
@@ -96,7 +107,7 @@ export function raceControls(touch: boolean): CtlRow[] {
         [[t('Shift')], t('Hold in a bend, let go to boost')],
         [['E'], t('Boost · burns the tank')],
         [[t('Space')], t('Use your item')],
-        [['W'], t('On the last light: a flying start')],
+        [['W'], hold ? t('Hold to go') : t('On the last light: a flying start')],
         [[t('Esc')], t('Pause')],
       ];
 }

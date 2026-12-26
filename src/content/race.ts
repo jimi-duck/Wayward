@@ -88,9 +88,11 @@ export const RACE = {
   towAt: 48,
   towAfter: 4,
   towFor: 1.6,
-  /** A knock (an item, a hard bump): the ship spins out for this long and keeps this share of its speed. */
-  spin: 0.9,
+  /** A knock (an item, a fence): the ship spins out for this long and keeps this share of its speed; after it, nothing
+   *  can hit it for `safe` seconds more, so one mine never costs a whole race. */
+  spin: 0.7,
   spinKeep: 0.45,
+  safe: 1,
   /** After the first racer finishes, the rest have this long before the race ends and the order is taken as it stands. */
   closeAfter: 25,
   /** The finish card comes up this long after this device's own finish. */
@@ -125,35 +127,55 @@ export interface RaceStats {
   grip: number;
   /** In a bump, how hard it shoves and how little it is shoved. */
   weight: number;
+  /** Light, medium or heavy: off the line in 2.5, 3 or 3.5 seconds to nine tenths of top speed (`accel` is set so). */
+  build: Build;
 }
 
+export type Build = 'light' | 'medium' | 'heavy';
+/** Seconds from a standstill to nine tenths of top speed, by build (accel = top * ln 10 / this). */
+export const TO_NINETY: Record<Build, number> = { light: 2.5, medium: 3, heavy: 3.5 };
+
 /** The race's ships: every Duel ship, with its own handling. Custody grips, the Gutter is quick off the mark, the
- *  Office slides, the Thren skate; the heavy third ship of each holds speed and wins bumps. */
+ *  Office slides, the Thren skate. Light ships get going quickest and turn sharpest but are pushed about in a bump; the
+ *  heavy have the highest top speed, are slow off the line and win every bump. */
 export const RACE_SHIPS: Record<DuelShipId, RaceStats> = {
-  c_patrol: { top: 41.5, accel: 30, turn: 1.77, grip: 8.3, weight: 2 },
-  c_enforcer: { top: 42.3, accel: 27, turn: 1.67, grip: 8.5, weight: 2.4 },
-  c_cruiser: { top: 44, accel: 21, turn: 1.43, grip: 8.8, weight: 3.2 },
-  g_interceptor: { top: 40.2, accel: 38, turn: 2.01, grip: 7.5, weight: 1.2 },
-  g_striker: { top: 41.9, accel: 32, turn: 1.8, grip: 7.5, weight: 1.8 },
-  g_hunter: { top: 42.6, accel: 29, turn: 1.7, grip: 7.4, weight: 2 },
-  o_ambush: { top: 41.1, accel: 35, turn: 1.94, grip: 6.7, weight: 1.3 },
-  o_shade: { top: 42.1, accel: 31, turn: 1.84, grip: 6.7, weight: 1.7 },
-  o_plasma: { top: 45.3, accel: 22, turn: 1.5, grip: 6.8, weight: 2.8 },
-  t_mote: { top: 40.9, accel: 36, turn: 2.04, grip: 6.2, weight: 1.1 },
-  t_weaver: { top: 42, accel: 30, turn: 1.9, grip: 6.2, weight: 1.6 },
-  t_lancer: { top: 45, accel: 23, turn: 1.56, grip: 6.4, weight: 3 },
+  c_patrol: { top: 41.5, accel: 38.2, turn: 1.77, grip: 7.9, weight: 2, build: 'light' },
+  c_enforcer: { top: 42.1, accel: 32.5, turn: 1.67, grip: 8, weight: 2.4, build: 'medium' },
+  c_cruiser: { top: 44, accel: 28.9, turn: 1.43, grip: 8.5, weight: 3.2, build: 'heavy' },
+  g_interceptor: { top: 40.2, accel: 37, turn: 2.01, grip: 7.5, weight: 1.2, build: 'light' },
+  g_striker: { top: 41.9, accel: 32.2, turn: 1.8, grip: 7.5, weight: 1.8, build: 'medium' },
+  g_hunter: { top: 42.6, accel: 32.7, turn: 1.7, grip: 7.4, weight: 2, build: 'medium' },
+  o_ambush: { top: 41.1, accel: 37.9, turn: 1.94, grip: 7.1, weight: 1.3, build: 'light' },
+  o_shade: { top: 42.1, accel: 32.3, turn: 1.84, grip: 6.7, weight: 1.7, build: 'medium' },
+  o_plasma: { top: 45.3, accel: 29.8, turn: 1.5, grip: 6.8, weight: 2.8, build: 'heavy' },
+  t_mote: { top: 40.9, accel: 37.7, turn: 2.04, grip: 6.6, weight: 1.1, build: 'light' },
+  t_weaver: { top: 42, accel: 32.2, turn: 1.9, grip: 6.7, weight: 1.6, build: 'medium' },
+  t_lancer: { top: 45, accel: 29.6, turn: 1.56, grip: 6.4, weight: 3, build: 'heavy' },
 };
 
-/** Picker bars, 1 to 5, from the numbers above. */
-export function raceBars(id: DuelShipId): { speed: number; handling: number; grip: number; weight: number } {
+/** Picker bars, 1 to 5, from the numbers above: top speed, getting going, turning, drifting (the less grip, the
+ *  longer and looser the slide) and weight. */
+export function raceBars(id: DuelShipId): { speed: number; accel: number; handling: number; drift: number; weight: number } {
   const s = RACE_SHIPS[id];
   const bar = (v: number, lo: number, hi: number): number => Math.max(1, Math.min(5, Math.round(1 + ((v - lo) / (hi - lo)) * 4)));
-  // speed reads as getting going and top end together: what a player feels on a lap
-  return { speed: bar(s.top + s.accel * 0.12, 44.7, 48), handling: bar(s.turn, 1.43, 2.04), grip: bar(s.grip, 6.2, 8.8), weight: bar(s.weight, 1.1, 3.2) };
+  return { speed: bar(s.top, 40.2, 45.3), accel: bar(s.accel, 28.9, 38.2), handling: bar(s.turn, 1.43, 2.04), drift: bar(-s.grip, -8.8, -6.2), weight: bar(s.weight, 1.1, 3.2) };
 }
 
 /** Steering at top speed, as a share of the low-speed rate: fast ships don't twitch. */
 export const TURN_AT_TOP = 0.78;
+/** The helm (sim/race/drive.ts): it runs out to the stick in `rise` seconds, back to the middle in `fall`, and turns over
+ *  at once when steered the other way. A key is all or nothing, so this is what makes it feel analogue. */
+export const HELM = { rise: 0.12, fall: 0.06 } as const;
+
+/** The lane's edges are energy rails (sim/race/world.ts): a ship can't leave the lane, only brush along it. A fresh touch
+ *  costs `loss` of the speed along the lane, from the first number for a graze to the second at `angle` radians or more,
+ *  and once in `again` seconds at most however long it scrapes. The slide into it bounces back at `bounce` (at least
+ *  `nudge` units a second), and a nose pointing out is turned `turn` of the way back along the lane. */
+export const RAIL = { loss: [0.1, 0.25], angle: 0.52, again: 0.4, bounce: 0.35, nudge: 2, turn: 0.35 } as const;
+/** Steering help (sim/race/assist.ts): the lane `look` samples ahead, steered toward at `gain` a radian off; past `edge`
+ *  of the half-width it also steers `away` from the rail. It takes over below `hands` of a steer, at `share` of a full
+ *  one, and halves a steer into a rail past `rail` of the half-width. */
+export const ASSIST = { look: 12, gain: 3, edge: 0.4, away: 1.2, hands: 0.15, share: 1, rail: 0.85 } as const;
 /** The brake held (thrust off), speed dies away at this rate a second; over the top speed (after a boost) at `OVER`,
  *  and much faster in dust (`DUST_DRAG`). */
 export const BRAKE = 2.4;
@@ -162,20 +184,23 @@ export const DUST_DRAG = 3;
 /** A slide that dies away gives this share of itself back as speed along the nose (a carve, not a skid). */
 export const CARVE = 0.55;
 
-/** The drift (sim/race/drive.ts): hold it in a turn at speed. Grip falls to `grip` of the ship's, the turn opens to
- *  `turn` of it, and a charge builds; let go past a stage for a mini boost. */
+/** The drift (sim/race/drive.ts): hold it in a turn at speed. The ship hops into it (`hop` seconds, drawn as a lift
+ *  and a roll) and it locks to that side. Grip falls to `grip` of the ship's, the turn opens to `turn` of it, and a
+ *  charge builds through three stages; let go past one for a mini boost that grows with each. */
 export const DRIFT = {
   /** Needs this share of top speed and this much helm to start. */
   speed: 0.5,
   helm: 0.3,
+  hop: 0.28,
   grip: 0.22,
   turn: 1.45,
   /** The drift always turns at least this much helm its way, and at most `wide` of full helm when steered against it. */
   least: 0.4,
-  /** Charge gained a second, more with more helm; the two stages; the boost each gives. */
-  rate: 0.65,
-  stages: [0.9, 1.9],
-  boosts: [{ t: 0.55, k: 1.25 }, { t: 1.1, k: 1.3 }],
+  /** The charge is seconds of drift, held neutral; steering into the turn builds it up to `lean` faster, out of it
+   *  that much slower. The three stages, and the boost each gives. */
+  lean: 0.25,
+  stages: [0.7, 1.5, 2.5],
+  boosts: [{ t: 0.5, k: 1.22 }, { t: 0.9, k: 1.27 }, { t: 1.4, k: 1.32 }],
   /** The tank fills this much a second while drifting. */
   fill: 0.12,
 } as const;
@@ -236,8 +261,8 @@ export const ITEM = {
   /** Reach to the ship ahead, longest pull, how much faster while pulled, lets go this close, then a short boost. */
   tether: { range: 90, t: 2.8, k: 1.5, near: 8, after: 0.6 },
   skip: { ahead: 80 },
-  /** A hit spins a ship out this long. */
-  hit: { spin: 0.9 },
+  /** A hit spins a ship out this long (RACE.spin). */
+  hit: { spin: RACE.spin },
 } as const;
 
 /** The tracks. Each is one idea in a place the game already has. */
