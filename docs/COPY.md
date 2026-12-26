@@ -168,7 +168,7 @@ character.
 
 - Don't change events, character relationships, motives, choices, consequences or the order in which information is revealed.
 - Don't add explanations that the story has not established.
-- Keep important terms such as Jump Gate, Warden key, Krail, Custody and the Continuance consistent. Explain them in plain language when needed rather than replacing them with new terms.
+- Keep important terms such as Jump Gate, Warden key, Krail, Custody and the Promise consistent. Explain them in plain language when needed rather than replacing them with new terms.
 - Keep names and technical details only where they help the player understand or recognise something.
 - Preserve uncertainty where the story intends it. Don't turn a clue or suspicion into a confirmed fact.
 

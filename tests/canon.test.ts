@@ -13,7 +13,17 @@ const BANNED: Array<[RegExp, string]> = [
   [/\bDraper\b/, 'the foreman left the story with the strike; Kellern calls as Accounts'],
   [/\bten years\b/i, 'Lucan Calloway signed for five years'],
   [/translated by the Voice/i, 'the Thren are never translated (docs/SENTINELS.md)'],
+  // names the copy review of 26 December 2026 took off the screen (docs/COPY.md has the whole list)
+  [/\bContinuance\b/, 'say the government'],
+  [/\bSeverance\b/, 'say the lockdown'],
+  [/\bCovenant\b|\bAccord\b/, 'say the Promise'],
+  [/\bthe Scatter\b/i, 'say the outer systems'],
+  [/\bthe Gutter\b/i, 'say the gangs'],
+  [/\bthe Lantern\b(?! Mile)/i, 'say the Night Shift'],
 ];
+
+/** What a browser or a phone says about the game itself: the page, and the description shown when it is installed. */
+const PAGES = ['index.html', 'public/manifest.webmanifest'];
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
@@ -36,6 +46,14 @@ describe('the canon', () => {
         for (const [re, why] of BANNED) if (re.test(s)) found.push(`${f}: “${s.slice(0, 80)}” (${why})`);
       }
     }
+    expect(found).toEqual([]);
+  });
+
+  it('keeps them out of the page and the install description too', () => {
+    const found = PAGES.flatMap((f) => {
+      const text = readFileSync(f, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+      return BANNED.flatMap(([re, why]) => (re.test(text) ? [`${f}: “${re.exec(text)![0]}” (${why})`] : []));
+    });
     expect(found).toEqual([]);
   });
 });
