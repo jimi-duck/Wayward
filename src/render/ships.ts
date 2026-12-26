@@ -8,6 +8,7 @@ import { breakEase, type ShipState } from '../sim/ship';
 import { BREAK_TIME, ROLL_TIME } from '../sim/tuning';
 import type { Effects } from './fx';
 import type { V3 } from './kit';
+import { GLOW } from './look';
 import { glowTexture } from './textures';
 import { animateLamps, buildWayward, MODEL_SCALE, setCargo, setDamage, setFit, setHullGlow, setUse, woundPoints, type BuiltHull, type Nozzle } from './wayward';
 
@@ -272,8 +273,10 @@ const MARKS: Record<string, V3[]> = {
 const BRIEF_ZONES: Record<string, number> = { weapons: 0.5, ordnance: 0.4, engines: 0.6, utility: 0.35, reactor: 0.35 };
 const MARK = new Color(3.2, 1.8, 0.35);
 
-// wingtip strobes: red to port, green to starboard, at slightly different rates so they never flash together
-const STROBE_COLOR = [new Color(3, 0.25, 0.25), new Color(0.25, 3, 0.6)];
+// wingtip strobes: red to port, green to starboard, at slightly different rates so they never flash together; a small hot
+// point the bloom spreads, not a ball of light that swamps the drum close up (at the core ceiling, look.ts GLOW)
+const STROBE_COLOR = [new Color(GLOW.core, 0.3, 0.3), new Color(0.3, GLOW.core, 0.72)];
+const STROBE_SIZE = 0.11;
 const STROBE_PERIOD = [2.0, 2.35];
 const STROBE_PHASE = [0, 0.43];
 
@@ -377,7 +380,7 @@ export class ShipView {
     }
     for (const c of STROBE_COLOR) {
       const s = new Sprite(new SpriteMaterial({ map: glow, color: c, blending: AdditiveBlending, depthWrite: false }));
-      s.scale.setScalar(0.17);
+      s.scale.setScalar(STROBE_SIZE);
       this.lights.push(s);
       this.rollG.add(s);
     }

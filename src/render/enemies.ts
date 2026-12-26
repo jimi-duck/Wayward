@@ -326,15 +326,15 @@ const SLIT: Record<Faction, number> = { gutter: 0.9, custody: 0.85, office: 0.4,
 
 /** How each faction's coat catches the light: the numbers the metal is made with, and what they are meant to read as. */
 const FEEL: Record<Faction, { roughness: number; metalness: number; finish: string }> = {
-  custody: { roughness: 0.45, metalness: 0.6, finish: 'enamelled gunmetal' },
-  gutter: { roughness: 0.85, metalness: 0.3, finish: 'matte, gritty salvage' },
-  office: { roughness: 0.6, metalness: 0.15, finish: 'radar-absorbent composite' },
-  voice: { roughness: 0.5, metalness: 0.75, finish: 'blackened iron and brass' },
+  custody: { roughness: 0.5, metalness: 0.2, finish: 'navy enamel over gunmetal' },
+  gutter: { roughness: 0.85, metalness: 0.15, finish: 'matte, gritty salvage' },
+  office: { roughness: 0.6, metalness: 0.05, finish: 'radar-absorbent composite' },
+  voice: { roughness: 0.5, metalness: 0.35, finish: 'blackened iron and brass' },
   thren: { roughness: 0.15, metalness: 0.1, finish: 'wet grown shell, Cyrite crystal' },
 };
 
 /** An independent trader's paint: a cared-for working finish, smoother than the Gutter's salvage. */
-const INDIE_FEEL = { roughness: 0.6, metalness: 0.35, finish: 'painted working hull' };
+const INDIE_FEEL = { roughness: 0.6, metalness: 0.15, finish: 'painted working hull' };
 /** Which livery a trader wears: fixed by its id, spread evenly. */
 const INDIE_SET: ReadonlySet<string> = new Set(INDIE);
 const liveryOf = (id: number): number => ((id * 2654435761) >>> 0) % LIVERIES.length;
@@ -349,7 +349,7 @@ function factionMaterials(f: Faction, grain = 1, livery = -1): Record<string, Ma
   if (!m) {
     const l = livery >= 0 ? LIVERIES[livery]! : HULL_LOOK[f];
     const feel = livery >= 0 ? INDIE_FEEL : FEEL[f];
-    const coat = { painted: true, worn: Math.min(1, l.worn + (grain > 1 ? 0.12 : 0)), roughness: feel.roughness + 0.1, metalness: feel.metalness * 0.4, engine: NEON[f].clone().multiplyScalar(0.12) };
+    const coat = { painted: true, worn: Math.min(1, l.worn + (grain > 1 ? 0.12 : 0)), roughness: feel.roughness + 0.1, metalness: feel.metalness * 0.4, engine: NEON[f].clone().multiplyScalar(0.12), rim: 1.3 };
     const lit = (c: number, k: number) => new MeshStandardMaterial({ color: c, emissive: new Color(c).multiplyScalar(k), roughness: 0.4, metalness: 0.2 });
     m = {
       hull: metal({ ...coat, tint: l.base, roughness: feel.roughness, metalness: feel.metalness, scale: 1.8 * grain }),
