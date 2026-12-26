@@ -1,19 +1,24 @@
+import { LOG } from '../content/papers';
 import { FEEL } from '../sim/budgets';
-import { SLOT_AT } from '../content/parts';
-import { UPGRADE, UPGRADES } from '../content/upgrades';
-import { NODE, TAB_ORDER, TABS, WEB, type Tab, type WebNode } from '../content/web';
+import { PART_SYSTEM, roman } from '../content/parts';
+import { UPGRADE } from '../content/upgrades';
+import { NODE, STOCK, TAB_ORDER, TABS, WEB, type Budget, type Tab, type WebNode } from '../content/web';
 import { blockOf, budgets, cost, limitOf, maxLevel, nodeName, nodeText, quickPicks, roleOf, type Block, type PickRole } from '../sim/bay';
 import type { Advice } from '../sim/advice';
-import { upgradeFigures, type Fig } from '../sim/build';
+import { felt, upgradeFigures, type Fig } from '../sim/build';
 import { MARK_GLYPH, MARK_WORD, tabMark, worn, type Mark } from '../sim/papers';
+import { profileOf } from '../sim/profile';
 import { stepOf } from '../sim/tutor';
 import { startHere } from '../sim/firstdock';
 import { coach, uncoach } from './coach';
 import type { World } from '../sim/world';
 import { $, GUARD, h, keys, type PadEdges } from './dom';
-import { nodeIcon, paint } from './icons';
+import { icon, nodeIcon, paint } from './icons';
 import { artImg, artUrl } from './art';
-import { howMuch, tradeRow } from './tradechips';
+import { opsOf, opsText } from './ops';
+import { tick } from './tick';
+import { tradeRow } from './tradechips';
+import { lifters } from '../sim/tradeoff';
 import { num, t } from '../i18n';
 
 // ── the refit bay ─────────────────────────────────────────────────────────
@@ -28,10 +33,9 @@ import { num, t } from '../i18n';
 // In the Arcade mode only the suggestions are open ("Pick one"): the tabs are
 // shown, locked, as what the Story mode has. Same screen, nothing to explore.
 //
-// Along the bottom, one Power gauge (the sim calls it the Load). The world
-// waits while the bay is open. In the Story mode every part is fitted only at
-// a port. The words stay few and plain: a part's name, one line of what it
-// does, its level as pips, and the price on the button.
+// Along the bottom, the ship's three budgets. The world waits while the bay
+// is open. In the Story mode the yard's work (its modules, the frame, the
+// core's last level) is fitted only at a port, for chits as well as Krail.
 //
 // Keys: Q E (or Tab) change view, arrows move, Enter fits, 1 2 3 fit a
 // suggestion, Esc or B launches. A pad: bumpers, stick, A, B. Touch: tap.
@@ -55,19 +59,28 @@ const ZONE_AT: Partial<Record<Tab, readonly [number, number]>> = {
   rig: [1230, 560], signals: [777, 367],
 };
 
-/** Why a module cannot be fitted, in a few words (whyWord names the part it waits on where it can). */
+/** Why a module cannot be fitted, in a few words. */
 const WHY: Record<Block, string> = {
-  full: 'Fitted',
+  full: 'Fully fitted',
   mode: 'Not in this mode',
-  locked: 'Unlock it between runs',
+  locked: 'Locked · unlock it between runs',
   tech: 'Destroy her capital ship first',
-  path: 'Needs the one before',
-  needs: 'Not yet',
-  yard: 'Only at a port',
+  path: 'Fit the one before it first',
+  needs: 'Needs more of its system, or a rival is fitted',
+  yard: 'Fitted only at a port',
   krail: 'Not enough Cyrite',
 };
+/** The three figures beside the Load gauge: what the ship feels, which the one load sets (sim/budgets.ts). */
+type BarKey = 'mass' | 'power' | 'heat';
+const BUDGET_WORD: Record<BarKey, string> = { power: 'Top speed', mass: 'Acceleration', heat: 'Cooldown' };
 /** What running past the rating costs (sim/budgets.ts). */
-const OVER_WORD = 'Over the power limit: the ship gets slower';
+const OVER_WORD = 'Past the Load rating: slower off the mark, at the top and to fire';
+/** The felt stat a load sets, in `felt()` (sim/build.ts), and which way is better. */
+const FELT: Record<BarKey, { key: 'accel' | 'speed' | 'cooldown'; lower: boolean; unit: string; abs: 'accelAbs' | 'speedAbs' | 'cooldownAbs'; dp: number }> = {
+  mass: { key: 'accel', lower: false, unit: 'm/s²', abs: 'accelAbs', dp: 0 },
+  power: { key: 'speed', lower: false, unit: 'm/s', abs: 'speedAbs', dp: 0 },
+  heat: { key: 'cooldown', lower: true, unit: 's', abs: 'cooldownAbs', dp: 2 },
+};
 
 const nameOf = (id: string) => t(nodeName(id));
 const textOf = (id: string, lv: number) => t(nodeText(id, lv));
@@ -75,32 +88,25 @@ const textOf = (id: string, lv: number) => t(nodeText(id, lv));
 /** The price of the next level, in Cyrite. */
 const priceOf = (w: World, id: string): number => cost(id, (w.levels[id] ?? 0) + 1, !w.bk, w.levels);
 
-/** Does this node's ladder go on for ever here (the Story's Marks and the Reactor)? Its pips fill, then the level counts on. */
+/** Does this node's ladder go on for ever here (the Story's stat upgrades and balance parts)? Its level reads "Mk 7", with no top. */
 const endlessIn = (w: World, id: string): boolean => limitOf(id, !w.bk) === Infinity;
 
-/** A level in words: "Level 3" on a ladder, "Fitted" on a part that is one thing, "Not fitted" before either. */
+/** A level as the bay writes it: "Lv 2/5", or "Mk 7" on a ladder with no top. */
+/** A Mark of a system (content/parts.ts), not a mod: its level reads as Mk I, Mk II. */
+const isMark = (id: string): boolean => id.startsWith('mk_') && !!PART_SYSTEM[id];
 const levelWord = (w: World, id: string, lv: number): string =>
-  !lv ? t('Not fitted') : maxLevel(id) > 1 || endlessIn(w, id) ? t('Level {n}', { n: lv }) : t('Fitted');
+  isMark(id) ? (lv ? `${t('Mk')}\u00a0${roman(lv)}` : t('Not fitted')) : endlessIn(w, id) ? `${t('Mk')} ${lv}` : `${t('Lv')} ${lv}/${maxLevel(id)}`;
 /** A tab's nodes in this mode: the Story's tabs leave out the Arcade's own mods (and the Arcade shows no tabs). */
 const tabNodes = (w: World, tab: Tab): WebNode[] => WEB.filter((n) => n.tab === tab && (isArcade(w) ? !n.story : !UPGRADE[n.id]?.arcade));
+/** What a card offers: a Mark by the one it would fit next ("Laser battery Mk III"), anything else by its name. */
+const offerName = (w: World, id: string): string => (isMark(id) ? `${nameOf(id)} ${t('Mk')}\u00a0${roman((w.levels[id] ?? 0) + 1)}` : nameOf(id));
 
-/** Why not, by name where it waits on one part: "Needs Lasers level 2", "You picked Spread shot" (one mod a column). */
-function whyWord(w: World, id: string, why: Block): string {
-  if (why === 'path' || why === 'needs') {
-    const u = UPGRADE[id];
-    const short = u?.requires?.find((r) => (w.levels[r.id] ?? 0) < (r.lv ?? 1));
-    if (short) return t('Needs {name} level {n}', { name: nameOf(short.id), n: short.lv ?? 1 });
-    const rival = u?.group ? UPGRADES.find((o) => o.group === u.group && o.id !== id && (w.levels[o.id] ?? 0) > 0) : undefined;
-    if (rival) return t('You picked {name}', { name: nameOf(rival.id) });
-  }
-  return t(WHY[why]);
-}
-
-/** What the button says: Buy and the price, how much Cyrite is missing, or why not. */
+/** What the Fit button says: the price, how much Cyrite is missing, or why not. */
 function fitWord(w: World, id: string, why: Block | null): string {
   if (why === 'krail') return t('{n} more Cyrite', { n: num(Math.ceil(priceOf(w, id) - w.purse)) });
-  if (why === 'full' && maxLevel(id) > 1) return t('Maxed out');
-  return why ? whyWord(w, id, why) : t('Buy · {n}', { n: num(priceOf(w, id)) });
+  if (why === 'full' && endlessIn(w, id)) return t('At its limit');
+  if (why === 'full' && STOCK[id] && (w.levels[id] ?? 0) <= STOCK[id]!) return t('Fitted at launch');
+  return why ? t(WHY[why]) : `${t('Fit')} · ${num(priceOf(w, id))} ${t('Cyrite')}`;
 }
 
 /** The Arcade mode: three picks, no web (the Story mode has no bk of its own here, so `!w.bk` is the arcade, as for fee). */
@@ -158,7 +164,11 @@ export class BayPanel {
   /** Rings over the ship: one per part, set on the art by percent (see ZONE_AT). */
   private rings = new Map<string, HTMLButtonElement>();
   /** The module just fitted and the budgets it moved: lit for a moment (see install). */
-  private fresh: { id: string } | null = null;
+  private fresh: { id: string; moved: Set<string> } | null = null;
+  /** The budget readouts as last drawn, so a fit can tick from what they said (see budgetBar). */
+  private shown: Record<string, string> = {};
+  /** The ship's answer to a fit, in the voice line, until this timer puts the voice back. */
+  private logT = 0;
   /** The choice the ship link was last drawn for. */
   private linked = '';
   private linkTry = 0;
@@ -195,6 +205,7 @@ export class BayPanel {
     this.closing = false;
     this.offerMore = false;
     $('bay').classList.remove('chosen', 'leaving', 'warm');
+    this.shown = {};
     this.linked = '';
     // the bay opens on the suggestions; the tabs are a step further in
     this.view = 'picks';
@@ -203,7 +214,7 @@ export class BayPanel {
     this.pick = Math.max(0, start ? quickPicks(world.bayCtx()).findIndex((n) => n.id === start) : 0);
     // at a port the bay closes back onto the dock; in flight it launches
     const x = $('bay-x');
-    x.replaceChildren(h('kbd', 'only-desktop', 'B'), ` ${t(world.docked ? 'Done' : world.bk ? 'Launch' : 'Return to flight')}`);
+    x.replaceChildren(h('kbd', 'only-desktop', 'B'), ` ${t(world.docked ? 'Back to the dock' : world.bk ? 'Launch' : 'Return to flight')}`);
     $('bay').hidden = false;
     this.render();
     // the type changes the room once the fonts arrive: the line finds its ring again
@@ -314,10 +325,12 @@ export class BayPanel {
   private install(id: string): void {
     const w = this.world;
     if (!w || this.closing) return;
-    const krailBefore = Math.floor(w.purse);
+    const before = budgets(w.levels), feltBefore = felt(w.levels), krailBefore = Math.floor(w.purse);
     let fitted = false;
     if (w.install(id) === null) {
-      this.fresh = { id };
+      const after = budgets(w.levels), moved = new Set<string>(['krail']);
+      for (const k of ['power', 'mass', 'heat'] as const) if (after.use.load !== before.use.load || after.cap.load !== before.cap.load || feltBefore[FELT[k].key] !== felt(w.levels)[FELT[k].key]) moved.add(k);
+      this.fresh = { id, moved };
       fitted = true;
       // the web's panel flashes; in the suggestions it is see-through, so the flash would only draw a stray frame
       if (this.view !== 'picks') {
@@ -330,7 +343,7 @@ export class BayPanel {
     // the Arcade's cards stay as they are (the next three are not the point of this moment): the chosen one confirms, the rest step back
     if (fitted && isArcade(w) && this.view === 'picks') this.confirm(w, id);
     else this.render();
-    if (fitted) this.installFx(id, krailBefore, Math.floor(w.purse));
+    if (fitted) { this.installFx(id, krailBefore, Math.floor(w.purse)); this.answer(id); }
     this.fresh = null;
   }
 
@@ -379,6 +392,19 @@ export class BayPanel {
     this.render();
   }
 
+  /** The ship answers a fit in the voice line for a few seconds. */
+  private answer(_id: string): void {
+    const el = $('bay-voice');
+    el.textContent = t(LOG.accepted);
+    el.classList.toggle('log', true);
+    el.classList.toggle('off', false);
+    clearTimeout(this.logT);
+    this.logT = window.setTimeout(() => {
+      el.classList.remove('log', 'off');
+      if (this.world && this.open) el.textContent = t(this.world.voice());
+    }, 3200);
+  }
+
   /**
    * The install, felt (under 600 ms): Krail counts down, the module flashes (the fresh class),
    * the ring on the part it belongs to pings and the ship warms for a beat, the budgets bump.
@@ -424,6 +450,18 @@ export class BayPanel {
     return new Map(picks.sort((a, b) => a[1].rank - b[1].rank).slice(0, 3));
   }
 
+  /** The build's profile: a name, a few plain lines, and how it leans (close, ordnance, range, defence). */
+  private profile(w: World): HTMLElement {
+    const p = profileOf(w.levels), WAY: Record<string, string> = { close: 'Close range', ordnance: 'Ordnance', range: 'Range', defence: 'Defence' };
+    const bars = h('div', 'pf-bars');
+    for (const [a, v] of Object.entries(p.axes)) {
+      const i = h('i', 'pf-bar');
+      i.style.setProperty('--v', v.toFixed(2));
+      bars.append(h('span', 'pf-b', '', h('span', 'pf-l', t(WAY[a]!)), i));
+    }
+    return h('div', 'bay-prof', '', h('span', 'bf-h', t('Profile')), h('b', 'pf-name', t(p.name)), ...p.lines.map((l) => h('span', 'pf-line', t(l))), bars);
+  }
+
   // ── drawing ─────────────────────────────────────────────────────────────
 
   /** The tab's painted backdrop fades in behind the ship; no picture, no layer. */
@@ -445,6 +483,10 @@ export class BayPanel {
     this.backdrop();
     const w = this.world;
     if (!w) return;
+    $('bay-voice').textContent = t(w.voice());
+    const o = opsOf(w);
+    $('bay-ops').className = `ops ${o}`;
+    $('bay-ops').textContent = opsText(o);
     $('bay-krail').replaceChildren(paint('cyrite'), h('b', '', num(Math.floor(w.purse))), h('span', '', t('Cyrite')));
     $('bay').classList.toggle('picks', this.view === 'picks');
     $('bay').classList.toggle('arcade', isArcade(w));
@@ -554,7 +596,7 @@ export class BayPanel {
       if (locked) { b.setAttribute('aria-disabled', 'true'); b.tabIndex = -1; b.title = t('Story mode: plan your own build'); }
       b.addEventListener('click', (e) => { e.stopPropagation(); this.go(v); });
       return b;
-    }));
+    }), this.profile(w));
   }
 
   /** A tab's state as one mark (sim/papers.ts): the list reads like a systems console. */
@@ -587,30 +629,27 @@ export class BayPanel {
       go.append(document.createTextNode(isArcade(w) && (!why || why === 'krail') ? t('Fit') : fitWord(w, n.id, why)));
       go.addEventListener('click', (e) => { e.stopPropagation(); this.pick = i; this.install(n.id); });
       card.addEventListener('click', () => this.choose(i));
-      // the system over the name only where the name does not say it already ("Lasers" over "Spread shot", not over "Lasers")
-      const sys = isArcade(w) ? t(ROLE_NAME[roleOf(n.id)]) : t(TABS[n.tab].name), name = nameOf(n.id);
-      // a ladder past its pips counts on in words: "Level 6"
-      const past = max > 1 && lv >= max ? [h('span', 'pc-lv', t('Level {n}', { n: lv + 1 }))] : [];
       card.append(
         artImg('spec', n.id, 'pc-pic') ?? this.shot(n.tab),
-        h('span', 'pc-top', '', h('span', 'pc-oct', '', nodeIcon(n.id)), h('span', 'pc-tab', sys === name ? '' : sys), ...(first ? [startTag()] : why1 ? [recTag(why1)] : []), h('kbd', 'only-desktop', String(i + 1))),
-        h('span', 'pc-name', name),
-        max > 1 ? h('span', 'pc-pips', '', pips(lv, max, true), ...past) : h('span', 'pc-new', t(lv ? 'Fitted' : 'New')),
+        h('span', 'pc-top', '', h('span', 'pc-oct', '', nodeIcon(n.id)), h('span', 'pc-tab', t(isArcade(w) ? ROLE_NAME[roleOf(n.id)] : TABS[n.tab].name)), ...(first ? [startTag()] : why1 ? [recTag(why1)] : []), h('kbd', 'only-desktop', String(i + 1))),
+        h('span', 'pc-name', offerName(w, n.id)),
+        max > 1 ? pips(lv, max, true) : h('span', 'pc-new', t(lv ? 'Fitted' : 'New')),
         h('span', 'pc-text', textOf(n.id, Math.min(max, lv + 1))),
         ...(why === 'full' ? [] : [tradeRow(w, n.id, true) ?? []].flat()),
         go,
       );
       return card;
     });
-    const empty = h('p', 'pick-none', t(w.bk ? 'Nothing to buy yet · collect salvage for Cyrite' : 'Nothing to fit yet · break rock for Cyrite'));
+    const empty = h('p', 'pick-none', t(w.bk ? 'No upgrade available yet · collect salvage to earn Cyrite' : 'Nothing to fit yet · break rock for Cyrite'));
     const arcade = isArcade(w);
-    $('bay-tab-h').replaceChildren(paint('tab_picks'), h('span', 'bw-n', t(arcade ? 'Pick one' : 'Suggested')));
-    $('bay-web').replaceChildren(h('div', 'pick-row', '', ...(cards.length ? cards : [empty])));
+    $('bay-tab-h').replaceChildren(paint('tab_picks'), h('span', 'bw-n', t(arcade ? 'Pick one' : 'Suggested')), h('span', 'bw-s', t(w.bk && arcade ? 'Your first refit' : arcade ? 'Three refits for your ship' : start ? 'Your first upgrade · start with the marked part' : taught ? 'Fitted · back to the dock to cast off' : 'Picked for your ship')));
+    $('bay-web').replaceChildren(h('div', 'pick-row', '', ...(cards.length ? cards : [empty])),
+      ...(arcade ? [] : [h('p', 'pick-more', t('Want to plan your own build? Pick a part of the ship on the left.'))]));
     $('bay-insp').replaceChildren();
     // the guided first dock (sim/firstdock.ts): a tooltip on the Start here part's card (over the ship, or under the card on a phone), then on the way back to the dock
     const startCard = start ? $('bay-web').querySelector<HTMLElement>('.pick-card.start') : null;
-    if (startCard) coach(startCard, t('Start here · buy this one'), t('A good first upgrade: it helps when the chase comes.'));
-    else if (taught) coach($('bay-x'), t('Fitted · tap Done'), t('Then cast off. Every dock sells supplies and upgrades.'), 'below');
+    if (startCard) coach(startCard, t('Start here · fit this part'), t('A good first upgrade: it helps when the chase comes.'));
+    else if (taught) coach($('bay-x'), t('Fitted · back to the dock'), t('Then cast off. Every dock sells supplies and fits upgrades.'), 'below');
     else uncoach();
   }
 
@@ -678,7 +717,9 @@ export class BayPanel {
     $('bay').classList.toggle('dense', rows >= 4);
     const X = (n: WebNode) => ((n.tier - 0.5) / Math.max(tiers, 3)) * 100;
     const Y = (n: WebNode) => ((n.row + 0.5) / Math.max(rows, 3)) * 100;
-    $('bay-tab-h').replaceChildren(paint(TAB_ICON[tab]), h('span', 'bw-n', t(TABS[tab].name)));
+    const mark = this.markOf(w, tab);
+    $('bay-tab-h').replaceChildren(paint(TAB_ICON[tab]), h('span', 'bw-n', t(TABS[tab].name)), h('span', 'bw-s', t(TABS[tab].sub)),
+      ...(mark !== 'none' ? [h('span', `bw-m ${mark}`, '', h('i', '', MARK_GLYPH[mark]), h('span', '', t(MARK_WORD[mark])))] : []));
 
     // the links behind, as hardware: a bus a parent's children share (a fork, drawn as a junction),
     // a bus into a child with two parents (a join), conduits under the live wire, lit where both ends are fitted
@@ -711,14 +752,6 @@ export class BayPanel {
     }
     const recs = this.advice(w);
     const field = h('div', 'bay-nodes');
-    // a system's mod columns (content/web.ts): each opens at a level of its Mark, and holds one mod
-    if (tab !== 'signals') for (const [tier, at] of [[2, SLOT_AT.a], [3, SLOT_AT.b]] as const) {
-      const lit = (w.levels[`mk_${tab}`] ?? 0) >= at;
-      // a phone keeps the level and drops the rest, so the two labels never touch
-      const c = h('span', `bay-col${lit ? ' lit' : ''}`, '', lit ? h('span', '', t('Pick one')) : h('span', '', t('Level {n}', { n: at }), h('span', 'bc-more', ` · ${t('pick one')}`)));
-      c.style.left = `${((tier - 0.5) / Math.max(tiers, 3)) * 100}%`;
-      field.append(c);
-    }
     for (const [x, y, kind] of junctions) {
       const j = h('i', `bay-junc ${kind}`);
       j.style.left = `${x}%`;
@@ -744,7 +777,7 @@ export class BayPanel {
     $('bay-web').replaceChildren(svg, field);
   }
 
-  /** The selected part: its name and level, a line of what it does, the change that matters, and the button with its price. (i) holds the note and the advice. */
+  /** The selected module: its name and level, what each figure changes, what it draws, and Fit with its price. The paragraph, the advice and the note sit behind (i). */
   private inspector(w: World): void {
     const id = this.sel;
     const el = $('bay-insp');
@@ -752,62 +785,96 @@ export class BayPanel {
     const node = NODE[id]!;
     const lv = w.levels[id] ?? 0, max = maxLevel(id), next = Math.min(max, lv + 1);
     const why = blockOf(id, w.bayCtx()), more = why !== 'full';
-    const adv = more && !why ? this.advice(w).get(id) : undefined;
-    const note = UPGRADE[id]?.note;
-    // (i) only where something sits behind it
-    let info: HTMLButtonElement | null = null;
-    if (note || adv) {
-      info = h('button', `bi-i${this.more ? ' on' : ''}`, 'i') as HTMLButtonElement;
-      info.type = 'button';
-      info.title = t('Details');
-      info.setAttribute('aria-label', t('Details'));
-      info.setAttribute('aria-expanded', String(this.more));
-      info.addEventListener('click', (e) => { e.stopPropagation(); this.more = !this.more; this.render(); });
-    }
+    const info = h('button', `bi-i${this.more ? ' on' : ''}`, 'i') as HTMLButtonElement;
+    info.type = 'button';
+    info.title = t('Details');
+    info.setAttribute('aria-label', t('Details'));
+    info.setAttribute('aria-expanded', String(this.more));
+    info.addEventListener('click', (e) => { e.stopPropagation(); this.more = !this.more; this.render(); });
     const head = h('div', 'bi-h', '', h('span', 'bi-oct', '', nodeIcon(id)),
-      h('div', 'bi-hd', '', h('span', 'bi-name', nameOf(id)), h('span', 'bi-lv', '', h('span', '', levelWord(w, id, lv)), ...(max > 1 ? [pips(lv, max, more)] : []))), info);
-    // a mod or salvaged tech has a picture, above the name (desktop; a phone's inspector keeps to the words)
+      h('div', 'bi-hd', '', h('span', 'bi-name', nameOf(id)), h('span', 'bi-lv', '', h('span', '', levelWord(w, id, lv)), pips(lv, max, more))), info);
+    const adv = more && !why ? this.advice(w).get(id) : undefined;
+    // a specialisation or salvaged tech has a picture, above the name (desktop; a phone's inspector keeps to the words)
     const pic = artImg('spec', id, 'bi-pic');
-    const out: HTMLElement[] = [...(pic ? [pic] : []), head, ...(adv ? [h('p', 'bi-rec', '', h('b', '', `◆ ${t('Recommended')}`))] : []), h('p', 'bi-text', textOf(id, next))];
+    const out: HTMLElement[] = [...(pic ? [pic] : []), head, ...(adv ? [h('p', 'bi-rec', '', h('b', '', `◆ ${t('Recommended')}`))] : [])];
     if (more) {
-      // what the next level does: the biggest gain large, two more and the one cost a player would feel under it
+      // what the next level does: the first gain large, the rest smaller, then only the costs a player would feel
       const figs = upgradeFigures(w.levels, id, !w.bk).filter((f) => !f.minor);
       const gains = figs.filter((f) => !f.cost), costs = figs.filter((f) => f.cost);
       const main = gains[0];
       const line = (f: Fig, cls: string) => h('p', `bi-fig ${cls}`, '', h('span', 'bi-fl', t(f.label)), h('span', 'bi-fv', `${f.from} → ${f.to}`));
       if (main) out.push(h('div', 'bi-figs', '',
-        h('p', 'bi-main', '', h('b', '', howMuch(main)), h('span', '', t(main.label))),
-        ...gains.slice(1, 3).map((f) => line(f, 'gain')), ...costs.slice(0, 1).map((f) => line(f, 'cost'))));
-      // past the limit the part says so; the gauge along the bottom carries the numbers
-      const { use, cap } = budgets(w.levels);
-      if ((node.draw.load ?? 0) > 0 && use.load + node.draw.load! > cap.load) out.push(h('p', 'bi-warn', t(OVER_WORD)));
+        h('p', 'bi-main', '', h('b', '', main.change !== null && Math.abs(main.change) >= 0.01 ? `${main.change > 0 ? '+' : '−'}${Math.round(Math.abs(main.change) * 100)}%` : main.delta), h('span', '', t(main.label))),
+        ...gains.slice(1, 3).map((f) => line(f, 'gain')), ...costs.slice(0, 2).map((f) => line(f, 'cost'))));
+      // no figure to show (a signal or a story part): say what it does, not nothing
+      else out.push(h('p', 'bi-effect', textOf(id, next)));
     }
-    if (this.more && (adv || note)) out.push(h('div', 'bi-more', '', ...(adv ? [h('p', 'bi-why', t(adv.text, adv.vars))] : []), ...(note ? [h('p', 'bi-note', t(note))] : [])));
+    if (more) {
+      // past a rating the module says so; the bars along the bottom carry the numbers
+      const { use, cap } = budgets(w.levels);
+      const warn: string[] = [];
+      if ((node.draw.load ?? 0) > 0 && use.load + node.draw.load! > cap.load) warn.push(t(OVER_WORD));
+      out.push(...warn.map((x) => h('p', 'bi-warn', x)));
+    }
+    if (this.more) {
+      const note = UPGRADE[id]?.note;
+      out.push(h('div', 'bi-more', '',
+        ...(adv ? [h('p', 'bi-why', t(adv.text, adv.vars))] : []),
+        h('p', 'bi-text', textOf(id, next)),
+        ...(note ? [h('p', 'bi-note', t(note))] : [])));
+    }
     const btn = h('button', 'bi-go', '') as HTMLButtonElement;
     btn.type = 'button';
     btn.disabled = !!why;
     btn.textContent = fitWord(w, id, why);
     btn.addEventListener('click', (e) => { e.stopPropagation(); this.install(id); });
-    out.push(h('div', 'bi-buy', '', btn));
+    // the climb: what the level after this one will cost, so a ladder that never ends still shows where it goes
+    if (more && endlessIn(w, id)) out.push(h('p', 'bi-then', t('The next one costs {n} Cyrite', { n: num(cost(id, lv + 2, false, { ...w.levels, [id]: lv + 1 })) })));
+    // the whole trade beside the button: what it gives, what it takes, what each jump will cost
+    out.push(h('div', 'bi-buy', '', why === 'full' ? null : tradeRow(w, id), btn));
     el.replaceChildren(...out);
   }
 
-  /** Along the bottom: the one Power gauge, what the parts draw against the limit (sim/budgets.ts). The selected part moves it before it is bought. */
+  /**
+   * Along the bottom: the one Load gauge (what the parts draw against the rating, sim/budgets.ts), then what the ship
+   * feels from it, three figures. The selected part moves both before it is fitted.
+   */
   private budgetBar(w: World): void {
-    const { use, cap } = budgets(w.levels);
+    const { use, cap } = budgets(w.levels), now = felt(w.levels);
     const sel = this.view === 'picks' ? this.picks()[this.pick] ?? null : this.sel ? NODE[this.sel] : null;
     const can = sel && blockOf(sel.id, w.bayCtx()) !== 'full';
     const nextLevels = can ? { ...w.levels, [sel!.id]: (w.levels[sel!.id] ?? 0) + 1 } : null;
-    const useNext = nextLevels ? budgets(nextLevels).use.load : use.load, capNext = nextLevels ? budgets(nextLevels).cap.load : cap.load;
-    $('bay-budget').replaceChildren(this.loadGauge(use.load, cap.load, useNext, capNext));
+    const next = nextLevels ? felt(nextLevels) : null, useNext = nextLevels ? budgets(nextLevels).use.load : use.load;
+    const capNext = nextLevels ? budgets(nextLevels).cap.load : cap.load;
+    $('bay-budget').replaceChildren(this.loadGauge(use.load, cap.load, useNext, capNext), ...(['mass', 'power', 'heat'] as const).map((k) => {
+      const { key, lower, unit, abs, dp } = FELT[k], fmt = (v: number) => `${v.toFixed(dp)}`;
+      // a fit just moved this figure: it ticks from what it said to what it says now, with the old figure struck beside it
+      const shownNow = fmt(now[abs]), was = this.shown[k], moved = !!this.fresh?.moved.has(k) && was !== undefined && was !== shownNow;
+      this.shown[k] = shownNow;
+      const fig = h('span', 'bb-n', shownNow);
+      const val = h('b', `bb-v${moved ? ' bump' : ''}`, '', fig);
+      const then = next ? fmt(next[abs]) : shownNow;
+      if (moved) {
+        tick(fig, was!, shownNow);
+        val.prepend(h('s', 'bb-was', was!));
+        setTimeout(() => this.open && this.world && this.budgetBar(this.world), 1500);
+      } else if (then !== shownNow) val.append(h('em', '', ` → ${then}`));
+      val.append(h('small', '', ` ${unit}`));
+      // better (teal) or worse (gold): cooldown is better when lower
+      if (then !== shownNow) val.classList.add((next![key] < now[key]) === lower ? 'better' : 'worse');
+      const over = use.load > cap.load;
+      const box = h('span', `bb felt ${k}${over ? ' over' : ''}`, '', h('span', 'bb-l', t(BUDGET_WORD[k]), val), this.liftPanel(w, k, key, over ? k : null));
+      box.tabIndex = 0;
+      return box;
+    }));
   }
 
-  /** The Power gauge: drawn against the limit, the free share marked, the selected part's draw blinking ahead of the fill. */
+  /** The Load gauge: drawn against the rating, the free share marked, the selected part's draw blinking ahead of the fill. */
   private loadGauge(use: number, cap: number, useNext: number, capNext: number): HTMLElement {
     // the bar runs to a quarter past the rating, so running over shows; the rating sits at 80% along, the free share before it
     const top = Math.max(cap, capNext) * 1.25, at = (v: number) => Math.round(Math.min(1, Math.max(0, v / top)) * 1000) / 10;
     const share = use / cap, state = share > 1 ? 'over' : share >= FEEL.free ? 'warn' : '';
-    const word = state === 'over' ? 'Overloaded' : '';
+    const word = state === 'over' ? 'Overloaded' : state === 'warn' ? 'Near the rating' : '';
     const bar = h('i', `bb-bar${state ? ` ${state}` : ''}`, '', h('i', 'bb-fill'), h('i', 'bb-mark'), h('i', 'bb-mark free'));
     bar.style.setProperty('--at', `${at(use)}%`);
     bar.style.setProperty('--stock', `${at(capNext)}%`);
@@ -821,11 +888,25 @@ export class BayPanel {
     // the rating is part of the reading, so it stays on a phone too (a phone drops the units' <small>)
     const val = h('b', 'bb-v', '', h('span', 'bb-n', String(use)), h('span', 'bb-cap', `/ ${capNext}`));
     if (useNext !== use) { val.append(h('em', '', ` → ${useNext}`)); if (useNext > capNext) val.classList.add('worse'); }
-    else if (capNext !== cap) { val.append(h('em', '', ` → ${capNext}`)); val.classList.add('better'); }
-    const lift = h('span', 'bb-lift', '', h('span', 'bb-lh', t('Power')),
-      h('span', 'bb-lw', t('Every part uses power. Go over the limit and the ship gets slower. A Reactor, in Hull, adds more.')));
-    const box = h('span', `bb load${state ? ` ${state}` : ''}`, '', h('span', 'bb-l', t('Power'), ...(word ? [h('span', 'bb-w', '', h('i', '', '▲'), h('span', 'bb-wt', t(word)))] : []), val), bar, lift);
+    else if (capNext !== cap) { val.append(h('em', '', ` ${t('rating')} → ${capNext}`)); val.classList.add('better'); }
+    const lift = h('span', 'bb-lift', '', h('span', 'bb-lh', t('Load')),
+      h('span', 'bb-lw', t('Every part draws on the Load. Past three quarters of the rating the ship slows a little; past the rating it is Overloaded: slower off the mark, at the top and to fire. A Reactor in the Hull raises the rating.')));
+    const box = h('span', `bb load${state ? ` ${state}` : ''}`, '', h('span', 'bb-l', t('Load'), ...(word ? [h('span', 'bb-w', '', h('i', '', '▲'), h('span', 'bb-wt', t(word)))] : []), val), bar, lift);
     box.tabIndex = 0;
     return box;
+  }
+
+  /** What would lift a stat, shown on hover, focus or tap of its bar: the parts to fit, best first, and why it is held back. */
+  private liftPanel(w: World, load: BarKey, key: 'accel' | 'speed' | 'cooldown', over: BarKey | null): HTMLElement {
+    const list = lifters(w.bayCtx(), key);
+    const can = !isArcade(w);
+    const rows = list.map((l) => {
+      const row = h(can ? 'button' : 'span', 'bb-up', '', h('span', 'bb-un', nameOf(l.id)), h('b', '', `+${Math.round(l.gain * 100)}%`), ...(l.wait === 'path' && NODE[l.id]!.from?.length ? [h('small', '', t('Fit {name} first', { name: nameOf(NODE[l.id]!.from![0]!) }))] : l.wait ? [h('small', '', t(WHY.needs))] : []));
+      if (can) row.addEventListener('click', (e) => { e.stopPropagation(); this.view = NODE[l.id]!.tab; this.sel = l.id; this.render(); });
+      return row;
+    });
+    return h('span', 'bb-lift', '', h('span', 'bb-lh', t('To raise {stat}', { stat: t(BUDGET_WORD[load]) })),
+      ...(over ? [h('span', 'bb-lw', t(OVER_WORD))] : []),
+      ...(rows.length ? rows : [h('span', 'bb-lw', t('Nothing in reach lifts this yet'))]));
   }
 }
