@@ -26,6 +26,8 @@ introduced. Story and game may change to make the words make sense.
   caller's own name after the middle dot, or from `ROLE_OF` in `content/faces.ts`.
 - **A goal says who somebody is:** "Meet Ossie Raine, who runs the ferry", never "See Ossie Raine's map" before they've
   spoken.
+- **A card calls a ship part what the bay calls it:** Jammer, Fake ID, Tractor. Don't write "Needs a jammer" in a hint.
+  A locked answer already says what it needs, under the hint (`choiceView` in `sim/comms.ts`), and an open one needs nothing.
 - **Fewer things to learn.** If an idea has a plain name, use it and drop the special one:
 
 | The player reads | Docs, code and older copy say |
@@ -43,6 +45,7 @@ introduced. Story and game may change to make the words make sense.
 | a mining town | Holdfast |
 | a ship ("hull" is only the part that gets hit) | hull |
 | papers, ID, ID signal | registry, transponder |
+| Fake ID, Tractor (ship parts) | spoofer, ore tractor, tractor beam |
 | a scrapper, a map-maker, a factory | salvor, chartwright, foundry |
 | little Thren | motes |
 | patrol ship, jump blocker | picket, cutter, interdictor |

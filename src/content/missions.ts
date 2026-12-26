@@ -445,7 +445,7 @@ export const MISSION_CARDS: CardDef[] = [
     cargo: 'A toll beacon · four ships at the gate',
     choices: [
       { id: 'break', label: 'Take on the pirates', tone: 'fight', hint: 'Four ships round the beacon. Take out the captain, and the rest may scatter.', win: { text: 'Heading to the beacon' } },
-      { id: 'jam', label: 'Jam their radios', tone: 'bluff', hint: 'Needs a jammer. Cut off their calls, and slip past unseen.', needs: { fitted: 'md_jammer' }, win: { text: 'Their radios go quiet · you slip past', standing: { gutter: -1 } } },
+      { id: 'jam', label: 'Jam their radios', tone: 'bluff', hint: 'Cut off their calls, and slip past unseen.', needs: { fitted: 'md_jammer' }, win: { text: 'Their radios go quiet · you slip past', standing: { gutter: -1 } } },
       { id: 'no', label: 'Go another way', tone: 'refuse', hint: 'Leave the toll where it is, for now.', win: { text: 'Hester sighs, and hangs up' } },
     ],
   }),
@@ -481,7 +481,7 @@ export const MISSION_CARDS: CardDef[] = [
     cargo: 'A mining rig · a full crew, no guns',
     choices: [
       { id: 'stand', label: 'Defend the rig', tone: 'help', hint: 'Hold on for 75 seconds. Leading the raiders away counts too.', win: { text: 'You turn for the rig' } },
-      { id: 'tow', label: 'Get the crew off', tone: 'help', hint: 'Needs a tractor beam. Everyone gets out, but the rig’s lost. 14 Cyrite.', needs: { fitted: 'md_tractor' }, win: { text: 'Everyone’s off · the rig’s lost · 14 Cyrite', chits: 70, standing: { miners: 1 }, flag: 'rig_lost' } },
+      { id: 'tow', label: 'Get the crew off', tone: 'help', hint: 'Everyone gets out, but the rig’s lost. 14 Cyrite.', needs: { fitted: 'md_tractor' }, win: { text: 'Everyone’s off · the rig’s lost · 14 Cyrite', chits: 70, standing: { miners: 1 }, flag: 'rig_lost' } },
       { id: 'no', label: 'Leave them to it', tone: 'refuse', hint: 'They’ll have to hold the rig on their own.', win: { text: 'Hester hangs up' } },
     ],
   }),
@@ -492,7 +492,7 @@ export const MISSION_CARDS: CardDef[] = [
     cargo: 'A racer · small, quick, polished',
     choices: [
       { id: 'race', label: 'Race Quill', tone: 'help', hint: 'Go through all six beacons in order. Cut a corner and you may hit something.', cost: { chits: 25 }, win: { text: 'Race starting · three, two, one' } },
-      { id: 'spoof', label: 'Fake Quill’s signal', tone: 'bluff', hint: 'Needs a spoofer. Quill drops out, and you take 60 Cyrite.', needs: { fitted: 'md_spoofer' }, win: { text: 'Quill drops out · 60 Cyrite', chits: 300, standing: { frontier: -1 } } },
+      { id: 'spoof', label: 'Fake Quill’s signal', tone: 'bluff', hint: 'Quill drops out, and you take 60 Cyrite.', needs: { fitted: 'md_spoofer' }, win: { text: 'Quill drops out · 60 Cyrite', chits: 300, standing: { frontier: -1 } } },
       { id: 'no', label: 'Not today', tone: 'refuse', hint: 'Keep your money.', win: { text: 'Quill shrugs, and powers up' } },
     ],
   }),
@@ -514,7 +514,7 @@ export const MISSION_CARDS: CardDef[] = [
     thread: { chip: 'Quiet Line', line: '“Pike says you can keep your mouth shut.”' },
     cargo: 'A patrol · three ships, one crate of medicine',
     choices: [
-      { id: 'drop', label: 'Sneak the medicine through', tone: 'help', hint: 'Don’t get spotted. Fit a spoofer, ghost echo or baffles, and it’s easier.', win: { text: 'Heading to the drop point' } },
+      { id: 'drop', label: 'Sneak the medicine through', tone: 'help', hint: 'Don’t get spotted. Baffles, a Fake ID or a Ghost echo all help.', win: { text: 'Heading to the drop point' } },
       { id: 'sell', label: 'Tell Custody about it', tone: 'trade', hint: 'Custody pays 35 Cyrite. The hospice goes without, and the gangs will know.', win: { text: '35 Cyrite · the runner won’t forget it', chits: 175, standing: { gutter: -2 }, flag: 'gutter_cold' } },
       { id: 'no', label: 'Turn it down', tone: 'refuse', hint: 'Keep out of it.', win: { text: 'The runner hangs up' } },
     ],
@@ -528,7 +528,7 @@ export const MISSION_CARDS: CardDef[] = [
     cargo: 'A crossing · raiders, some of them heavy',
     choices: [
       { id: 'clear', label: 'Clear the raiders out', tone: 'fight', hint: 'They attack together. Beat them all to open the crossing.', win: { text: 'Heading to the crossing' } },
-      { id: 'jam', label: 'Jam their radios', tone: 'bluff', hint: 'Needs a jammer. Slip past while they can’t talk to each other.', needs: { fitted: 'md_jammer' }, win: { text: 'The raiders lose each other · you slip by' } },
+      { id: 'jam', label: 'Jam their radios', tone: 'bluff', hint: 'Slip past while they can’t talk to each other.', needs: { fitted: 'md_jammer' }, win: { text: 'The raiders lose each other · you slip by' } },
       { id: 'no', label: 'Go another way', tone: 'refuse', hint: 'Leave the crossing blocked, for now.', win: { text: 'The Dust Traders hang up' } },
     ],
   }),
@@ -607,7 +607,7 @@ export const MISSION_CARDS: CardDef[] = [
     cargo: 'A hauler · one engine, slow, heavy',
     choices: [
       { id: 'escort', label: 'Escort the hauler', tone: 'help', hint: 'Stay beside it, and go at its pace. Raiders in about 30 seconds.', win: { text: 'It limps off, and you fall in beside it' } },
-      { id: 'tow', label: 'Tow it', tone: 'help', hint: 'Needs a tractor beam. Straight to the gate, and 3 supplies from the crew.', needs: { fitted: 'md_tractor' }, win: { text: 'Hauler in tow · 3 supplies from the crew', supplies: 3, standing: { miners: 1 } } },
+      { id: 'tow', label: 'Tow it', tone: 'help', hint: 'Straight to the gate, and 3 supplies from the crew.', needs: { fitted: 'md_tractor' }, win: { text: 'Hauler in tow · 3 supplies from the crew', supplies: 3, standing: { miners: 1 } } },
       { id: 'no', label: 'Leave it', tone: 'refuse', hint: 'Dunne will have to manage alone.', win: { text: 'Dunne hangs up' } },
     ],
   }),
@@ -618,7 +618,7 @@ export const MISSION_CARDS: CardDef[] = [
     cargo: 'A big wreck · and somebody else who wants it',
     choices: [
       { id: 'race', label: 'Race for it', tone: 'help', hint: 'Go past all four markers in order. The other crew’s right behind you.', win: { text: 'Race starting · three, two, one' } },
-      { id: 'spoof', label: 'Fake their signal', tone: 'bluff', hint: 'Needs a spoofer. They lose the route, and you take 60 Cyrite.', needs: { fitted: 'md_spoofer' }, win: { text: 'They lose the route · 60 Cyrite', chits: 300, standing: { gutter: -1 } } },
+      { id: 'spoof', label: 'Fake their signal', tone: 'bluff', hint: 'They lose the route, and you take 60 Cyrite.', needs: { fitted: 'md_spoofer' }, win: { text: 'They lose the route · 60 Cyrite', chits: 300, standing: { gutter: -1 } } },
       { id: 'no', label: 'Let them have it', tone: 'refuse', hint: 'It might not be worth the bother.', win: { text: 'The clerk hangs up' } },
     ],
   }),
@@ -641,7 +641,7 @@ export const MISSION_CARDS: CardDef[] = [
     cargo: 'A dead Sentinel · one light on, one record playing',
     choices: [
       { id: 'listen', label: 'Stand in the way', tone: 'help', hint: 'Get close to Doris, and stay there while she moves the show.', win: { text: 'You go and stand in the way' } },
-      { id: 'jam', label: 'Cut her off', tone: 'bluff', hint: 'Needs a jammer. No more Night Shift. The Governor will be pleased.', needs: { fitted: 'md_jammer' }, win: { text: 'The Night Shift goes quiet · the Governor’s pleased', standing: { custody: 1 } } },
+      { id: 'jam', label: 'Cut her off', tone: 'bluff', hint: 'No more Night Shift. The Governor will be pleased.', needs: { fitted: 'md_jammer' }, win: { text: 'The Night Shift goes quiet · the Governor’s pleased', standing: { custody: 1 } } },
       { id: 'no', label: 'Leave her to it', tone: 'refuse', hint: 'She’s managed for twenty-five years without you.', win: { text: 'Doris puts another record on, and hopes' } },
     ],
   }),
@@ -688,7 +688,7 @@ export const MISSION_CARDS: CardDef[] = [
     text: '“Every Sentinel that’s still locked down tells Custody who’s been past, and that means you. I can show you how to wipe your name off this one. Don’t let the patrol see you, and Calloway loses a day.”',
     cargo: 'A Sentinel · three patrol ships round it',
     choices: [
-      { id: 'lose', label: 'Wipe your name off it', tone: 'trade', hint: 'Hold still by the Sentinel for 6 seconds. A spoofer makes you harder to spot.', win: { text: 'Heading to the Sentinel' } },
+      { id: 'lose', label: 'Wipe your name off it', tone: 'trade', hint: 'Hold still by the Sentinel for 6 seconds. A Fake ID makes you harder to spot.', win: { text: 'Heading to the Sentinel' } },
       { id: 'pay', label: 'Pay the broker to do it', tone: 'pay', hint: '10 Cyrite, and it’s done.', cost: { chits: 50 }, win: { text: 'The broker wipes it for you · Calloway loses a day', notice: { custody: -1 } } },
       { id: 'no', label: 'Leave it', tone: 'refuse', hint: 'Calloway keeps on following you.', win: { text: 'The broker hangs up' } },
     ],
@@ -700,8 +700,8 @@ export const MISSION_CARDS: CardDef[] = [
     text: '“Dust Traders, lost property. A cargo train broke up out here, and there’s four cases still floating about. Finders keepers. Be quick, though. Another crew’s bound to turn up.”',
     cargo: 'Four cases · Drift marks on them, one crew nearby',
     choices: [
-      { id: 'recover', label: 'Pick up the cases', tone: 'help', hint: 'Slow down next to each one. An ore tractor makes it quicker.', win: { text: 'You go after the cases' } },
-      { id: 'winch', label: 'Winch them in', tone: 'trade', hint: 'Needs an ore tractor. Three cases, from where you are, and nobody sees.', needs: { fitted: 'md_tractor' }, win: { text: 'Three cases on board · 64 Cyrite', chits: 320, supplies: 1, standing: { guild: 1 } } },
+      { id: 'recover', label: 'Pick up the cases', tone: 'help', hint: 'Slow down next to each one. A stronger Tractor makes it quicker.', win: { text: 'You go after the cases' } },
+      { id: 'winch', label: 'Winch them in', tone: 'trade', hint: 'Three cases, from where you are, and nobody sees.', needs: { fitted: 'md_tractor' }, win: { text: 'Three cases on board · 64 Cyrite', chits: 320, supplies: 1, standing: { guild: 1 } } },
       { id: 'no', label: 'Leave them', tone: 'refuse', hint: 'They’re not yours.', win: { text: 'The cases stay put, for whoever they belong to' } },
     ],
   }),

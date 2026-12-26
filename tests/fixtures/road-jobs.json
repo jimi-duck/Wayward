@@ -265,7 +265,7 @@
           "id": "jam",
           "label": "Jam their radios",
           "tone": "bluff",
-          "hint": "Needs a jammer. Cut off their calls, and slip past unseen.",
+          "hint": "Cut off their calls, and slip past unseen.",
           "needs": {
             "fitted": "md_jammer"
           },
@@ -303,7 +303,7 @@
           "id": "drop",
           "label": "Sneak the medicine through",
           "tone": "help",
-          "hint": "Don’t get spotted. Fit a spoofer, ghost echo or baffles, and it’s easier.",
+          "hint": "Don’t get spotted. Baffles, a Fake ID or a Ghost echo all help.",
           "win": {
             "text": "Heading to the drop point"
           }

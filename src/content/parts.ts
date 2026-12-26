@@ -177,8 +177,17 @@ const modRows: UpgradeDef[] = MODS.map((m) => {
   };
 });
 
-/** Salvaged tech: fitted when its faction's capital ship is destroyed, never dealt. */
-const techRows: UpgradeDef[] = ['tech_gutter', 'tech_custody', 'tech_office', 'tech_voice', 'tech_thren'].map((id) => ({ ...L(id) }));
+/** Salvaged tech, in the player's words: whose ship it came off, and what it does (copy review, 26 December 2026). */
+const TECH: Record<string, { name: string; text: string; note?: string }> = {
+  tech_gutter: { name: 'Gang scatterguns', text: 'Every fourth laser shot hits three times as hard.' },
+  tech_custody: { name: 'Custody lenses', text: 'Your lasers reach further and go through one more target. Torpedo blasts are wider.' },
+  tech_office: { name: 'Secret police cloak', text: 'Roll, and enemies lose sight of you for a moment.', note: 'The big ships aren’t fooled.' },
+  tech_voice: { name: 'Voice shield', text: 'Your shield comes back sooner and faster.' },
+  tech_thren: { name: 'Thren snares', text: 'Anything your torpedoes and mines catch slows right down.' },
+};
+
+/** Fitted when its faction's capital ship is destroyed, never dealt. */
+const techRows: UpgradeDef[] = Object.entries(TECH).map(([id, words]) => ({ ...L(id), ...words }));
 
 /** Everything that can sit on the ship: the Marks, the mods, salvaged tech. */
 /** The torpedo bay every ship leaves with (content/web.ts STOCK); the opening fits it at the work bay. */

@@ -97,7 +97,7 @@ export const BERTHS: BerthDef[] = [
       { who: 'Councillor Oduya', has: 'relay_m_kessel', text: '“Eleven warships, he says, out loud, to anyone who’ll listen. Custody always told us four. I’ve hated Stan for twenty-five years. I’ll have to start again.”' },
       { who: 'Councillor Oduya', not: 'frag_manifests', text: '“Find Ma Saffi first, out on the Long Walk. She leads the Drift: families nobody would let land. She kept the names of every ship Stan turned away.”' },
       { who: 'Councillor Oduya', has: 'frag_manifests', not: 'relay_m_kessel', text: '“You’ve got Ma Saffi’s names now. Go and read them to Stan. Let’s hear what he’s got to say for himself.”' },
-      { who: 'Councillor Oduya', text: '“Oh, and you’ve got a new tractor beam. My crews fitted it while we were nattering. It’ll pull Cyrite in from further off.”' },
+      { who: 'Councillor Oduya', text: '“Oh, and you’ve got a better Tractor. My crews fitted it while we were nattering. It’ll pull Cyrite in from further off.”' },
     ],
     gift: 'mk_rig',
   },

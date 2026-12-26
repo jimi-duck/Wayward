@@ -20,19 +20,19 @@ import { CAPTURE_CARDS } from './capture';
 /** Flags a choice can need, in words. */
 export const FLAGS: Record<string, string> = {
   codes: 'forged ID codes',
-  codes_passed: 'a registration that has passed a scan',
-  fee_known: 'word that the lane captain takes fees',
+  codes_passed: 'papers that have already passed a scan',
+  fee_known: 'a tip that the captain takes bribes',
   freqs: 'the Governor’s radio list',
   forger_known: 'a name at Frontier Supply',
-  news: 'fresh news of the lanes',
+  news: 'news of who’s about',
   gutter_friend: 'a friend in the gangs',
-  clue_sig_reach: 'the initials on the authorisation',
-  clue_sig_yards: 'the Governor’s cipher',
+  clue_sig_reach: 'the initials on the order',
+  clue_sig_yards: 'the seal on the work order',
   clue_sig_ports: 'Lucan Calloway’s signature',
-  vell_betrayed: 'proof Val sold your heading',
-  sig_paid: 'the ledger, or the order',
-  sig_built: 'the work order, or the hull serial',
-  sig_room: 'the Forty, or Ada’s room',
+  vell_betrayed: 'proof that Val sold you out',
+  sig_paid: 'the order, or Kellern’s real books',
+  sig_built: 'the work order for a gate breaker',
+  sig_room: 'Mirren’s list of the forty',
 };
 
 const CARDS_RAW: CardDef[] = [
@@ -324,8 +324,8 @@ const CARDS_RAW: CardDef[] = [
   },
   {
     id: 'office_watch', kind: 'warning', caller: 'unknown', when: { after: 110, noFlag: 'freqs' },
-    from: 'A scrambled voice', title: 'The Offices are listening',
-    text: '“The Offices listen to every channel near the Jump Gate. I can sell you the frequencies they use. Four Cyrite.”',
+    from: 'A scrambled voice', title: 'They’re listening',
+    text: '“The Governor’s people listen to every channel near the Jump Gate. I can sell you the ones they use. Four Cyrite.”',
     cargo: 'A scrambled channel',
     truths: [
       { id: 'real', weight: 3, read: 'The signal comes from the port’s own antenna.' },
@@ -334,7 +334,7 @@ const CARDS_RAW: CardDef[] = [
     choices: [
       {
         id: 'buy', label: 'Buy the frequencies', tone: 'pay', hint: 'Use the frequencies to make a bluff at the lane more convincing.', cost: { chits: 20 }, loseIf: ['scam'],
-        win: { text: 'Office frequencies loaded', flag: 'freqs' },
+        win: { text: 'The Governor’s channels are loaded', flag: 'freqs' },
         lose: { text: 'The list is useless · 4 Cyrite wasted' },
       },
       { id: 'no', label: 'Ignore the offer', tone: 'refuse', hint: 'Do not risk paying for bad information.', win: { text: 'The voice cuts out' } },
@@ -386,7 +386,7 @@ const CARDS_RAW: CardDef[] = [
     choices: [
       { id: 'pay', label: 'Pay the fine', tone: 'pay', hint: 'He goes away happy.', cost: { chits: 'fee' }, win: { text: 'Fine paid · PF-226 moves on', standing: { custody: 1 } } },
       {
-        id: 'licence', label: 'Send a licence', tone: 'bluff', hint: 'Spoof one.', needs: { fitted: 'md_spoofer' }, odds: { base: 0.85, heat: -0.3 },
+        id: 'licence', label: 'Send a licence', tone: 'bluff', hint: 'Send them a fake one.', needs: { fitted: 'md_spoofer' }, odds: { base: 0.85, heat: -0.3 },
         win: { text: 'Licence accepted' },
         lose: { text: 'Fake spotted · weapons hot', spawn: [{ variant: 'picket', n: 2 }], heat: 0.06 },
       },
@@ -461,7 +461,7 @@ const CARDS_RAW: CardDef[] = [
         lose: { text: 'The drone is shot to pieces · nobody was dying' },
       },
       {
-        id: 'tow', label: 'Tow them clear', tone: 'help', hint: 'Tractor them out.', needs: { fitted: 'md_tractor' }, loseIf: ['ambush'],
+        id: 'tow', label: 'Tow them clear', tone: 'help', hint: 'Pull them out of there.', needs: { fitted: 'md_tractor' }, loseIf: ['ambush'],
         win: { text: 'Towed clear · supplies and Cyrite', supplies: 3, chits: 16, standing: { miners: 2 } },
         lose: { text: 'Bait · raiders', spawn: [{ variant: 'scout', n: 1, from: 'ahead' }] },
       },

@@ -52,7 +52,7 @@ export const SCENE_CARDS: CardDef[] = [
     cargo: 'A settlement · two patrol ships at the dock',
     choices: [
       { id: 'clerk', label: 'Pay the dock clerk', tone: 'pay', hint: 'Pay 6 Cyrite to get them out quietly. You’ll have to fly over there.', win: { text: 'You head for the dock' } },
-      { id: 'jam', label: 'Jam the guards’ radio', tone: 'bluff', hint: 'Needs a jammer. The barge slips off while they’re listening to static.', needs: { fitted: 'md_jammer' }, win: { text: 'The guards get static · the barge slips away', standing: { miners: 1, frontier: 1 }, notice: { custody: 2 }, flag: 'freed_workers', stall: 2 } },
+      { id: 'jam', label: 'Jam the guards’ radio', tone: 'bluff', hint: 'The barge slips off while they’re listening to static.', needs: { fitted: 'md_jammer' }, win: { text: 'The guards get static · the barge slips away', standing: { miners: 1, frontier: 1 }, notice: { custody: 2 }, flag: 'freed_workers', stall: 2 } },
       { id: 'fight', label: 'Chase the guards off', tone: 'fight', hint: 'The patrol turns on you, but the workers get away.', win: { text: 'The patrol turns on you · the barge is free', spawn: [{ variant: 'picket', n: 2, from: 'around' }], standing: { miners: 1 }, notice: { custody: 3 }, flag: 'freed_workers' } },
       { id: 'no', label: 'Keep moving', tone: 'refuse', hint: 'Stay out of it.', win: { text: 'The steward hangs up' } },
     ],
@@ -129,7 +129,7 @@ export const SCENE_CARDS: CardDef[] = [
     cargo: 'Two patrol ships · guns cold',
     choices: [
       { id: 'codes', label: 'Show them forged codes', tone: 'bluff', hint: 'Use the ones you’ve got. The scan might fall for it.', show: { flag: 'codes' }, odds: { base: 0.8, heat: -0.3 }, win: { text: 'The scan falls for it · they let you through', dismiss: true }, lose: { text: 'The codes don’t match · they want another look', heat: 0.12 } },
-      { id: 'spoof', label: 'Fake your ID signal', tone: 'bluff', hint: 'Needs a spoofer. They see some other hauler.', show: { fitted: 'md_spoofer', noFlag: 'codes' }, needs: { fitted: 'md_spoofer' }, win: { text: 'They think you’re somebody else · the way’s clear', dismiss: true } },
+      { id: 'spoof', label: 'Fake your ID signal', tone: 'bluff', hint: 'Your Fake ID shows them some other hauler.', show: { fitted: 'md_spoofer', noFlag: 'codes' }, needs: { fitted: 'md_spoofer' }, win: { text: 'They think you’re somebody else · the way’s clear', dismiss: true } },
       { id: 'pay', label: 'Pay the toll', tone: 'pay', hint: 'Pay 4 Cyrite to avoid the scan.', cost: { chits: 20 }, win: { text: 'Paid · they look the other way', dismiss: true } },
       { id: 'fight', label: 'Force your way through', tone: 'fight', hint: 'It’s not the only answer, but it’s an answer.', win: { text: 'The patrol turns on you', spawn: [{ variant: 'picket', n: 2, from: 'around' }], notice: { custody: 2 }, heat: 0.1 } },
       { id: 'round', label: 'Go round', tone: 'refuse', hint: 'Steer clear of them. They’ll make a note.', win: { text: 'They make a note, and watch you go', heat: 0.04 } },
@@ -142,7 +142,7 @@ export const SCENE_CARDS: CardDef[] = [
     lines: [{ if: { flag: 'contraband' }, text: 'A scan will find the sealed crate in your hold.' }],
     cargo: 'Three patrol ships · nobody’s getting past',
     choices: [
-      { id: 'spoof', label: 'Fake your ID signal', tone: 'bluff', hint: 'Needs a spoofer. They see a ship that’s on the list.', needs: { fitted: 'md_spoofer' }, show: { fitted: 'md_spoofer' }, win: { text: 'You’re on the list, as far as they can tell', dismiss: true } },
+      { id: 'spoof', label: 'Fake your ID signal', tone: 'bluff', hint: 'Your Fake ID shows them a ship that’s on the list.', needs: { fitted: 'md_spoofer' }, show: { fitted: 'md_spoofer' }, win: { text: 'You’re on the list, as far as they can tell', dismiss: true } },
       { id: 'pay', label: 'Pay to get on the list', tone: 'pay', hint: 'Eight Cyrite. They write you in for the day.', cost: { chits: 40 }, win: { text: 'On the list for the day · they let you by', dismiss: true } },
       { id: 'fight', label: 'Run for it', tone: 'fight', hint: 'Three ships, and more behind them.', win: { text: 'The patrol turns on you', spawn: [{ variant: 'picket', n: 3, from: 'around' }], notice: { custody: 3 }, heat: 0.12 } },
       { id: 'round', label: 'Go round', tone: 'refuse', hint: 'Steer clear of them. They’ll make a note.', win: { text: 'They make a note, and watch you go', heat: 0.06 } },
@@ -155,7 +155,7 @@ export const SCENE_CARDS: CardDef[] = [
     cargo: 'A Custody scanner · one patrol ship nearby',
     choices: [
       { id: 'cut', label: 'Cut its power', tone: 'help', hint: 'Two supplies, and eight seconds beside the dish. Custody stays out of here.', win: { text: 'On your way to the scanner' } },
-      { id: 'jam', label: 'Jam it', tone: 'bluff', hint: 'Needs a jammer. It never finishes.', needs: { fitted: 'md_jammer' }, show: { fitted: 'md_jammer' }, win: { text: 'The jammer drowns it out · it won’t finish', stall: 4, notice: { custody: 1 } } },
+      { id: 'jam', label: 'Jam it', tone: 'bluff', hint: 'Your Jammer can stop it finishing.', needs: { fitted: 'md_jammer' }, show: { fitted: 'md_jammer' }, win: { text: 'The jammer drowns it out · it won’t finish', stall: 4, notice: { custody: 1 } } },
       { id: 'shoot', label: 'Shoot it', tone: 'fight', hint: 'Loud. The patrol will hear.', win: { text: 'It goes up in a flash · the patrol turns round', spawn: [{ variant: 'picket', n: 1, from: 'around' }], stall: 3, notice: { custody: 2 }, heat: 0.08 } },
     ],
   }),
@@ -182,7 +182,7 @@ export const SCENE_CARDS: CardDef[] = [
     choices: [
       { id: 'friend', label: 'Take what it’s offering', tone: 'help', hint: 'It remembers you patching one up. This one’s a present.', show: { flag: 'thren_aided' }, win: { text: 'It lets go of the crystal · it’s warm', krail: 45, flag: 'thren_lens', notice: { thren: -2 } } },
       { id: 'give', label: 'Give it 4 Cyrite', tone: 'trade', hint: 'A swap. It gives you something back.', cost: { cyrite: 4 }, win: { text: 'It takes the Cyrite · and leaves you something cold and shiny', krail: 30, flag: 'thren_lens', notice: { thren: -2 } } },
-      { id: 'read', label: 'Copy its pattern back to it', tone: 'bluff', hint: 'Needs the array. Get it right and it gives you a lot more.', cost: { cyrite: 2 }, needs: { fitted: 'md_array' }, show: { fitted: 'md_array' }, win: { text: 'It understands you · it gives you a lot more', krail: 45, flag: ['thren_lens', 'thren_read'], notice: { thren: -3 } } },
+      { id: 'read', label: 'Copy its pattern back to it', tone: 'bluff', hint: 'Your Long-range array can do it. Get it right and it gives you a lot more.', cost: { cyrite: 2 }, needs: { fitted: 'md_array' }, show: { fitted: 'md_array' }, win: { text: 'It understands you · it gives you a lot more', krail: 45, flag: ['thren_lens', 'thren_read'], notice: { thren: -3 } } },
       { id: 'take', label: 'Just take it', tone: 'fight', hint: 'It’s right there. It might not like it, though.', win: { text: 'It didn’t like it', spawn: [{ variant: 'mote', n: 3, from: 'around' }], notice: { thren: 4 }, flag: 'thren_harmed' } },
       { id: 'no', label: 'Back off slowly', tone: 'refuse', hint: 'Keep your Cyrite.', win: { text: 'It watches you go' } },
     ],
@@ -240,7 +240,7 @@ export const SCENE_CARDS: CardDef[] = [
     choices: [
       { id: 'take', label: 'Take the case', tone: 'help', hint: 'Sealed shut. Don’t open it. It goes to the next port.', win: { text: 'The sealed case is on board', flag: 'voice_carrying',
         job: { id: 'voice_parts', text: 'Leave the Voice’s sealed case at the next port', at: 'port', pay: { text: 'The clerk takes the case and says nothing · the lights flicker, once', chits: 40, flag: 'voice_delivered', unflag: 'voice_carrying' } } } },
-      { id: 'open', label: 'Open the case first', tone: 'bluff', hint: 'Needs a machine shop. Have a look before you carry it.', needs: { fitted: 'md_shop' }, show: { fitted: 'md_shop' }, win: { text: 'A gate key, still warm · the case shuts itself', flag: ['voice_opened', 'voice_asked'],
+      { id: 'open', label: 'Open the case first', tone: 'bluff', hint: 'Have a look before you carry it.', needs: { fitted: 'md_shop' }, show: { fitted: 'md_shop' }, win: { text: 'A gate key, still warm · the case shuts itself', flag: ['voice_opened', 'voice_asked'],
         job: { id: 'voice_parts', text: 'Leave the Voice’s sealed case at the next port', at: 'port', pay: { text: 'The clerk takes the case and says nothing · the lights flicker, once', chits: 40, flag: 'voice_delivered', unflag: 'voice_carrying' } } } },
       { id: 'no', label: 'No thanks', tone: 'refuse', hint: 'You don’t run errands for machines.', win: { text: 'The hatch shuts', flag: 'voice_refused' } },
     ],
