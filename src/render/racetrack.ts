@@ -9,7 +9,6 @@ import { fenceSide, place, type Track, type TrackFence } from '../sim/race/track
 import { hex } from '../ui/palette';
 import { buildLane, materials, strut, truss } from './breakout';
 import { Kit, seeded } from './kit';
-import { leanGeometry } from './lean';
 import { haulerModel } from './monuments';
 import { Sentinel, sentinelAt, SENTINEL_LINK_Y, SENTINEL_LOD } from './sentinel';
 import { BUILD } from './site';
@@ -677,8 +676,12 @@ export class GateMarks {
  *  it blocks. The beams blink in the last moment before it changes sides. */
 /** The fence towers' size against the Sentinel at the Narrows. */
 const TOWER_SCALE = 0.32;
-/** Inside this many units of the camera a fence tower is its own Sentinel; past it (where it would show its silhouette anyway), one of the batch. */
-const TOWER_NEAR = SENTINEL_LOD[1] * TOWER_SCALE;
+/**
+ * Inside this many units of the camera a fence tower is its own Sentinel at full detail; past it, one of the batch at
+ * its plain level. Plain is what it would show as itself out to 64 units anyway, at a sixth of the draws (about 40 a
+ * tower as itself: two towers in view used to cost 80).
+ */
+const TOWER_NEAR = SENTINEL_LOD[0] * TOWER_SCALE;
 
 export class FenceMarks {
   readonly root = new Group();
@@ -734,7 +737,7 @@ export class FenceMarks {
    */
   private batch(): void {
     const proto = this.proto = sentinelAt('locked');
-    proto.setLevel(leanGeometry() ? 2 : 1, true);
+    proto.setLevel(1, true);
     proto.root.updateMatrixWorld(true);
     const dark = new MeshBasicMaterial({ color: 0x000000 });
     const parts = new Map<Material, BufferGeometry[]>();

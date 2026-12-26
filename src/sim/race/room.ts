@@ -62,12 +62,12 @@ export function lobbyControls(ship: DuelShipId, ready: boolean, track?: TrackId,
   return { turn: k / 127, thrust: b / 255, roll: false, brk: false, fire: false, torpedo: false, rollDir: 0, boost: false, pick: pickCode(ship), ready };
 }
 
-/** A pilot's race controls on the wire: drift on the guns, the item on the torpedo. */
+/** A pilot's race controls on the wire: drift on the guns, the item on the torpedo, held back on the brake. */
 export function raceToDuel(c: RaceControls): DuelControls {
-  return { turn: c.turn, thrust: c.thrust, roll: false, brk: false, fire: c.drift, torpedo: c.item, rollDir: 0, boost: c.boost };
+  return { turn: c.turn, thrust: c.thrust, roll: false, brk: !!c.back, fire: c.drift, torpedo: c.item, rollDir: 0, boost: c.boost };
 }
 function duelToRace(c: DuelControls): RaceControls {
-  return { turn: c.turn, thrust: c.thrust, drift: c.fire, boost: !!c.boost, item: c.torpedo };
+  return { turn: c.turn, thrust: c.thrust, drift: c.fire, boost: !!c.boost, item: c.torpedo, back: c.brk };
 }
 
 const tracks = new Map<TrackId, Track>();

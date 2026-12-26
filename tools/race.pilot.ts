@@ -72,7 +72,7 @@ function race(track: TrackId, field: DuelShipId[] | { entries: Entry[]; opts: Ra
       else if (e.type === 'hit') {
         t.hits[e.item] = (t.hits[e.item] ?? 0) + 1;
         if (e.item !== 'web' && st.final && st.order[0] === e.p) t.spunLeader++;
-      } else if (e.type === 'blocked') t.blocked++;
+      } else if (e.type === 'blocked' || e.type === 'guard') t.blocked++;
       else if (e.type === 'crate') t.crates++;
     }
     w.events.length = 0;
@@ -129,9 +129,10 @@ it('races every track', { timeout: 3_600_000 }, () => {
   rows.push(`won from 4th or lower at the last lap ${pct(all.fromBack, fin(all))} (10 to 20%); off the lane ${pct(all.dusty, all.steps)} (under 5%);`);
   rows.push(`the leader spun out on the last lap ${(all.spunLeader / Math.max(1, fin(all))).toFixed(2)} times a race (under 1).`, '');
   rows.push('**Classes**, all tracks: winner home median ' + (['cadet', 'ace'] as const).map((c) => `${CLASSES[c].name} ${q(byClass[c].length, 0.5).toFixed(0)} s (${fin(byClass[c])} of ${byClass[c].races} finished, lead changes ${q(byClass[c].leads, 0.5)})`).join(', ') + `; Pilot ${q(all.length, 0.5).toFixed(0)} s.`, '');
-  rows.push('**Items**, a race on average: crates taken ' + (all.crates / Math.max(1, all.races)).toFixed(1) + ', shields that took a hit ' + (all.blocked / Math.max(1, all.races)).toFixed(1) + '.', '');
-  rows.push('| Item | Used a race | Hits a race | Weight first / last |', '|---|---|---|---|');
-  for (const id of ITEM_IDS as readonly ItemId[]) rows.push(`| ${ITEMS[id].name} | ${((all.uses[id] ?? 0) / Math.max(1, all.races)).toFixed(1)} | ${all.hits[id] !== undefined ? ((all.hits[id]! / Math.max(1, all.races)).toFixed(1)) : '–'} | ${ITEMS[id].first} / ${ITEMS[id].last} |`);
+  const used = Object.values(all.uses).reduce((a, b) => a + b, 0);
+  rows.push('**Items**, a race on average: crates taken ' + (all.crates / Math.max(1, all.races)).toFixed(1) + ', hits stopped by a shield or a held mine ' + (all.blocked / Math.max(1, all.races)).toFixed(1) + `; each racer used an item every ${(all.steps / 60 / Math.max(1, used)).toFixed(1)} s while racing (12 to 15).`, '');
+  rows.push('| Item | Used a race | Hits a race | Weight level / 3 s / 6 s back |', '|---|---|---|---|');
+  for (const id of ITEM_IDS as readonly ItemId[]) rows.push(`| ${ITEMS[id].name} | ${((all.uses[id] ?? 0) / Math.max(1, all.races)).toFixed(1)} | ${all.hits[id] !== undefined ? ((all.hits[id]! / Math.max(1, all.races)).toFixed(1)) : '–'} | ${ITEMS[id].near} / ${ITEMS[id].mid} / ${ITEMS[id].far} |`);
   rows.push('', `**Ships** (every bot at one skill; a fair share of wins is ${Math.round(100 / RACE.seats)}%, target 9 to 16%: the plan's 12 to 22% was for six on the grid)`, '');
   rows.push('| Ship | Army | Races | Wins | Mean place |', '|---|---|---|---|---|');
   const shipRows = DUEL_SHIPS.map((d) => ({ d, p: per[d.id]! })).sort((a, b) => b.p.won / Math.max(1, b.p.in) - a.p.won / Math.max(1, a.p.in));

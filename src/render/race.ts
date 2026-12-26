@@ -285,7 +285,8 @@ export class RaceView {
       else if (e.type === 'hit') {
         this.fx.flash(e.x, 0.5, e.z, e.item === 'web' ? 1.4 : 2.4, e.item === 'web' ? [2.6, 2.1, 1] : [3, 1.2, 0.8], 0.16);
         if (e.item !== 'web') { this.fx.burst(e.x, 0.4, e.z, 16, [3, 1.4, 0.8], 12); this.fx.ring(e.x, 0, e.z, 5, [3, 1.3, 0.8], 0.4); }
-      } else if (e.type === 'blocked') { this.fx.ring(e.x, 0, e.z, 5, [0.9, 2.4, 2.6], 0.35); this.fx.flash(e.x, 0.5, e.z, 1.6, [1.2, 2.6, 2.8], 0.14); }
+      } else if (e.type === 'blocked' || e.type === 'guard') { this.fx.ring(e.x, 0, e.z, 5, [0.9, 2.4, 2.6], 0.35); this.fx.flash(e.x, 0.5, e.z, 1.6, [1.2, 2.6, 2.8], 0.14); }
+      else if (e.type === 'bounce') this.fx.flash(e.x, 0.5, e.z, 1.2, [2.6, 1.6, 1.3], 0.1);
       else if (e.type === 'fizzle') this.fx.flash(e.x, 0.5, e.z, 1, [2.4, 1.2, 0.8], 0.12);
       else if (e.type === 'warp') {
         this.gates.hit();

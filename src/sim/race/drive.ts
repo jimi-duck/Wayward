@@ -8,8 +8,9 @@ import type { ShipState } from '../ship';
 // (a carve). Steering softens with speed. A drift hops in, drops the grip, opens the turn and builds a charge through
 // three stages; let go for a mini boost. Plain numbers and dmath only: every device steps it the same.
 
-/** One step's asks of a racer: steer (-1 left, 1 right), thrust (0: the brake), drift and boost held, an item used. */
-export interface RaceControls { turn: number; thrust: number; drift: boolean; boost: boolean; item: boolean }
+/** One step's asks of a racer: steer (-1 left, 1 right), thrust (0: the brake), drift and boost held, an item used, and
+ *  held back as it is (a web or a bolt goes behind). */
+export interface RaceControls { turn: number; thrust: number; drift: boolean; boost: boolean; item: boolean; back?: boolean }
 export const IDLE_RACE: RaceControls = { turn: 0, thrust: 0, drift: false, boost: false, item: false };
 
 /** What drives a racer and changes as it goes. */

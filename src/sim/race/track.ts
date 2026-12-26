@@ -34,7 +34,7 @@ export interface Track {
   rings: number[];
   strips: TrackStrip[];
   rocks: TrackRock[];
-  /** The crates: four across the lane in each row. */
+  /** The crates: five across the lane in each row. */
   crates: TrackCrate[];
   /** 1 where the line runs through a warp (no lane: a jump gate at each end), and each warp's first sample and the
    *  first sample after it (the exit gate). */
@@ -187,7 +187,7 @@ export function buildTrack(def: TrackDef): Track {
   });
   for (const at of def.crates) {
     const i = Math.round(at * n) % n, h = half[i]!;
-    for (const k of [-0.6, -0.2, 0.2, 0.6]) { const p = place(track, i, k * h); track.crates.push({ x: p.x, z: p.z, i, lat: k * h }); }
+    for (const k of [-0.64, -0.32, 0, 0.32, 0.64]) { const p = place(track, i, k * h); track.crates.push({ x: p.x, z: p.z, i, lat: k * h }); }
   }
   for (let k2 = 0; k2 < RACE.seats; k2++) {
     const row = Math.floor(k2 / 2), back = RACE.gridBack + row * RACE.gridRow + (k2 % 2) * (RACE.gridRow / 2);

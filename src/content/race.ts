@@ -55,7 +55,7 @@ export interface TrackDef {
   lineAt: number;
   strips: readonly StripDef[];
   rocks: readonly RockDef[];
-  /** Rows of crates across the lane, each at a share of the lap from the line. */
+  /** Rows of crates across the lane (five to a row), each at a share of the lap from the line. */
   crates: readonly number[];
   props?: readonly PropDef[];
   fences?: readonly FenceDef[];
@@ -277,30 +277,41 @@ export const rivalDef = (id: string): RivalDef | undefined => RIVALS.find((x) =>
 export const FENCE = { warn: 0.8, margin: 1.2 } as const;
 
 /** The eight items (docs/RACE.md "Items"). */
-export type ItemId = 'cell' | 'mine' | 'shield' | 'seeker' | 'web' | 'smoke' | 'tether' | 'skip';
-export const ITEM_IDS: readonly ItemId[] = ['cell', 'mine', 'shield', 'seeker', 'web', 'smoke', 'tether', 'skip'];
+export type ItemId = 'cell' | 'mine' | 'shield' | 'seeker' | 'web' | 'smoke' | 'tether' | 'skip' | 'bolt' | 'overdrive';
+export const ITEM_IDS: readonly ItemId[] = ['cell', 'mine', 'shield', 'seeker', 'web', 'smoke', 'tether', 'skip', 'bolt', 'overdrive'];
 
-/** An item: its name and what it does in a few words (the HUD), and its weight in a crate for the leader and for last
- *  place (in between, the weight leans from one to the other). The front gets ways to defend, the back ways to catch up. */
-export interface ItemDef { name: string; does: string; first: number; last: number }
+/**
+ * An item: its name and what it does in a few words (the HUD), and its weight in a pod by the gap to the leader: level
+ * with them (`near`), half of `ITEM.odds.far` seconds back (`mid`) and that far back or more (`far`), leaning from one
+ * to the next in between. So a close second gets nothing special and the back gets real chances. A `catchUp` item never
+ * goes to the leader; `last` keeps one to the last few places.
+ */
+export interface ItemDef { name: string; does: string; near: number; mid: number; far: number; catchUp?: boolean; last?: number }
 export const ITEMS: Record<ItemId, ItemDef> = {
-  cell: { name: 'Boost cell', does: 'A burst of speed', first: 25, last: 20 },
-  mine: { name: 'Mine', does: 'Drops behind you', first: 28, last: 6 },
-  shield: { name: 'Shield', does: 'Stops one hit', first: 22, last: 4 },
-  seeker: { name: 'Seeker', does: 'Chases the ship ahead', first: 0, last: 22 },
-  web: { name: 'Web', does: 'Thrown ahead, slows a ship', first: 10, last: 12 },
-  smoke: { name: 'Smoke', does: 'A slippery cloud behind you', first: 15, last: 4 },
-  tether: { name: 'Tow line', does: 'Reels you up to the ship ahead', first: 0, last: 16 },
-  skip: { name: 'Lane skip', does: 'A short jump along the lane', first: 0, last: 16 },
+  cell: { name: 'Boost cell', does: 'A burst of speed (three in the back half)', near: 25, mid: 22, far: 16 },
+  mine: { name: 'Mine', does: 'Guards your tail; use it to drop it', near: 28, mid: 12, far: 4 },
+  shield: { name: 'Shield', does: 'Stops one hit', near: 22, mid: 10, far: 4 },
+  seeker: { name: 'Seeker', does: 'Chases the ship ahead', near: 0, mid: 16, far: 18, catchUp: true },
+  web: { name: 'Web', does: 'Thrown ahead, or dropped behind', near: 10, mid: 12, far: 8 },
+  smoke: { name: 'Smoke', does: 'A slippery cloud behind you', near: 15, mid: 6, far: 2 },
+  tether: { name: 'Tow line', does: 'Reels you up to the ship ahead', near: 0, mid: 8, far: 14, catchUp: true },
+  skip: { name: 'Lane skip', does: 'A short jump along the lane', near: 0, mid: 8, far: 12, catchUp: true },
+  bolt: { name: 'Bolt', does: 'A straight shot; bounces off the rails twice', near: 4, mid: 18, far: 6 },
+  overdrive: { name: 'Overdrive', does: 'Five seconds flat out; nothing can touch you', near: 0, mid: 4, far: 20, catchUp: true, last: 2 },
 };
 
 /** The items' numbers. A crate: pick-up reach past the hull, seconds to come back, the roll before the item is ready. */
 export const ITEM = {
-  crate: { r: 2.4, back: 4, roll: 1.1 },
-  cell: { t: 1.4, k: 1.45 },
-  /** Reach, seconds on the lane, most at once on the track, dropped this far behind, harmless to its layer this long. */
-  mine: { r: 1.6, life: 30, max: 8, behind: 3.5, arm: 0.6 },
-  shield: { t: 9 },
+  crate: { r: 2.4, back: 2.5, roll: 0.8 },
+  /** The odds (ITEMS near, mid, far): seconds behind the leader that count as far back, and the speed that turns the
+   *  distance behind into seconds (about a ship's pace, times the class's speed). */
+  odds: { far: 6, pace: 40 },
+  /** A boost: seconds and how much faster; three of them for a racer in the back half of the field. */
+  cell: { t: 1.4, k: 1.45, back: 3 },
+  /** Reach, seconds on the lane, most at once on the track, dropped this far behind, harmless to its layer this long.
+   *  Held, it rides behind its ship and stops one seeker that reaches it (`guard`: its reach for one). */
+  mine: { r: 1.6, life: 30, max: 8, behind: 3.5, arm: 0.6, guard: 3 },
+  shield: { t: 8 },
   /** Speed along the lane (ships top out near 45), seconds before it fizzles, the gap it hits from. */
   seeker: { speed: 70, life: 7, reach: 2.5 },
   /** Lands this far ahead; reach; seconds on the lane; seconds a ship crawls in it. */
@@ -310,6 +321,11 @@ export const ITEM = {
   /** Reach to the ship ahead, longest pull, how much faster while pulled, lets go this close, then a short boost. */
   tether: { range: 90, t: 2.8, k: 1.5, near: 8, after: 0.6 },
   skip: { ahead: 80 },
+  /** A straight shot: speed (twice a ship's), seconds before it fades, reach, rails it bounces off before the next one
+   *  stops it, harmless to whoever fired it this long. */
+  bolt: { speed: 95, life: 2.6, r: 1.3, bounces: 2, arm: 0.35 },
+  /** Seconds of it, how much faster, and how much heavier in a bump (ships in the way are shoved aside). */
+  overdrive: { t: 5, k: 1.4, weight: 4 },
   /** A hit spins a ship out this long (RACE.spin). */
   hit: { spin: RACE.spin },
 } as const;
@@ -341,7 +357,7 @@ export const TRACKS: readonly TrackDef[] = [
       { at: 0.62, off: 42, r: 10 }, { at: 0.66, off: -44, r: 7 }, { at: 0.8, off: 40, r: 12 },
       { at: 0.9, off: -46, r: 9 }, { at: 0.95, off: 52, r: 16 },
     ],
-    crates: [0.11, 0.525, 0.79],
+    crates: [0.11, 0.3, 0.525, 0.79],
     // the audit dock stands in the infield, the hairpin round its arm
     props: [{ style: 'kellern', name: 'Kellern Audit Dock', x: 95, z: -122, y: -6, rot: 0.6, scale: 1.6 }],
     // the dock's people come out to watch: berths of parked ships on the outside of the straights, a hauler or two
@@ -385,7 +401,7 @@ export const TRACKS: readonly TrackDef[] = [
       { at: 0.63, off: 48, r: 16 }, { at: 0.73, off: 50, r: 12 }, { at: 0.78, off: -55, r: 17 }, { at: 0.87, off: -48, r: 14 },
       { at: 0.98, off: 52, r: 15 },
     ],
-    crates: [0.1, 0.43, 0.72],
+    crates: [0.1, 0.43, 0.72, 0.9],
     // a working belt: a rig and a seam being cut, a market station, miners parked on the rock to watch
     dress: [
       { kind: 'crowd', at: 0.02, off: 75 }, { kind: 'crowd', at: 0.7, off: 78, y: 4 },
@@ -422,7 +438,7 @@ export const TRACKS: readonly TrackDef[] = [
       { at: 0.1, off: -50, r: 15 }, { at: 0.28, off: 44, r: 11 }, { at: 0.52, off: -38, r: 10 }, { at: 0.66, off: 48, r: 16 },
       { at: 0.78, off: -52, r: 13 },
     ],
-    crates: [0.15, 0.49, 0.78],
+    crates: [0.15, 0.32, 0.49, 0.78],
     // the old gates' keepers: a relay and a checkpoint, a wreck that didn't make the jump, crowds at the gate's mouth
     dress: [
       { kind: 'crowd', at: 0.02, off: 60 }, { kind: 'crowd', at: 0.52, off: 62 },
@@ -457,7 +473,7 @@ export const TRACKS: readonly TrackDef[] = [
       { at: 0.05, off: -50, r: 15 }, { at: 0.26, off: 52, r: 16 }, { at: 0.47, off: -40, r: 9 }, { at: 0.6, off: 46, r: 14 },
       { at: 0.82, off: 50, r: 12 },
     ],
-    crates: [0.08, 0.385, 0.7],
+    crates: [0.08, 0.385, 0.7, 0.88],
     fences: [{ at: 0.16, period: 3, phase: 0 }, { at: 0.33, period: 2.5, phase: 1.2 }, { at: 0.86, period: 3.5, phase: 2 }],
     // the wall's watchers: a holdfast station, a foundry, crowds by the fences
     dress: [

@@ -158,7 +158,11 @@ export function startRace(root: HTMLElement): void {
   tankM.append(h('i'));
   const driftEl = h('div', 'rc-drift');
   driftEl.append(h('i'), h('i'), h('i'));
-  tank.append(driftEl, tankM);
+  // a seeker locked on: a warning under the tank while it comes (red: a threat), so there is time for a shield or a mine
+  const lockEl = h('div', 'rc-lock');
+  lockEl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 13l6-6 6 6M6 19l6-6 6 6"/></svg>';
+  lockEl.append(h('span', '', t('Seeker')));
+  tank.append(driftEl, tankM, lockEl);
   const behindEl = h('div', 'rc-behind', t('Looking behind'));
   // the cup rival: their name and a small mark over their ship while it is in sight
   const rivalEl = h('div', 'rc-rival'), rivalName = h('span');
@@ -649,10 +653,12 @@ export function startRace(root: HTMLElement): void {
       else if (!racingHere()) continue;
       else if (e.type === 'finish' && e.p === me) home(e.place, e.time);
       else if (e.type === 'tow' && e.p === me) say(t('Marshal'), t('Towing you back to the lane'), 1.6, 'caution');
-      else if (e.type === 'hit' && e.p === me) say(e.item === 'web' ? t('Webbed') : t('Spun out'), t(e.item === 'mine' ? 'You hit a mine' : e.item === 'seeker' ? 'A seeker caught you' : e.item === 'fence' ? 'The fence got you' : 'Caught in a web'), 1.6, 'caution');
+      else if (e.type === 'hit' && e.p === me) say(e.item === 'web' ? t('Webbed') : t('Spun out'), t(e.item === 'mine' ? 'You hit a mine' : e.item === 'seeker' ? 'A seeker caught you' : e.item === 'bolt' ? 'A bolt caught you' : e.item === 'fence' ? 'The fence got you' : 'Caught in a web'), 1.6, 'caution');
       else if (e.type === 'hit' && e.by === me) say(t('Got them'), t('{ship} spun out', { ship: who(e.p, w.state.racers[e.p]!) }), 1.3, 'teal');
       else if (e.type === 'blocked' && e.p === me) say(t('Shield'), t('It took the hit'), 1.4, 'teal');
-      else if (e.type === 'use' && e.item === 'seeker' && e.p !== me && w.state.items.seekers.at(-1)?.to === me) say(t('Seeker'), t('Coming for you'), 1.6, 'caution');
+      else if (e.type === 'guard' && e.p === me) say(t('Mine'), t('It took the seeker'), 1.4, 'teal');
+      else if (e.type === 'lock' && e.p === me) say(t('Seeker'), t('Coming for you'), 1.6, 'caution');
+      else if (e.type === 'use' && e.item === 'overdrive' && e.p === me) say(t('Overdrive'), t('Nothing can touch you'), 1.4, 'teal');
     }
   }
 
@@ -694,7 +700,10 @@ export function startRace(root: HTMLElement): void {
       slotIcon.innerHTML = id ? itemIcon(id) : '';
       itemB.querySelector('.rc-ib')!.innerHTML = id && ready ? itemIcon(id) : '';
     }
-    slotName.textContent = ready ? t(ITEMS[mine.item as ItemId].name) : '';
+    // a boost cell in threes says how many are left
+    const more = ready && mine.uses > 1 ? ` ×${mine.uses}` : '';
+    slotName.textContent = ready ? t(ITEMS[mine.item as ItemId].name) + more : '';
+    itemB.dataset.n = more.trim();
     itemB.setAttribute('aria-label', ready ? t(ITEMS[mine.item as ItemId].name) : t('Item'));
   }
 
@@ -725,6 +734,7 @@ export function startRace(root: HTMLElement): void {
     const px = Math.hypot(side.x - at.x, side.y - at.y);
     tank.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y + px * 1.2 + 10)}px)`;
     tank.classList.toggle('off', !at.ahead || v.behind);
+    lockEl.classList.toggle('on', st.items.seekers.some((k) => k.to === me));
     behindEl.classList.toggle('on', v.behind);
     const rv = st.rival >= 0 && st.rival !== me ? st.racers[st.rival] : null;
     let seen = false;
@@ -917,6 +927,8 @@ export function startRace(root: HTMLElement): void {
       boost: held.has('KeyE') || touchBoost || pad.boost,
       // used on the press (the race counts the moment it goes down): Space, F, the item button, X
       item: held.has('Space') || held.has('KeyF') || held.has('KeyJ') || touchItem || pad.item,
+      // held back as it goes (the brake, or the stick pulled back): a web or a bolt goes behind
+      back: brake || f.thrust < -0.5,
     };
     const mine = w.state.racers[me];
     return helpNow && mine && w.state.phase === 'race' ? assist(w.track, mine, c) : c;
