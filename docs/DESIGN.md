@@ -497,8 +497,8 @@ level 3 switch a pairing on by
 themselves (`PAIRINGS`, applied in `computeStats` by `applyEarned`). A Mark and
 a mod are built from the old part rows (`content/legacy-parts.ts`), so their
 rules still live in `sim/`. Five mods are new with the rework and carry their
-own row (`own` in `MODS`): Last stand (Guns B), Blowout (Hull A),
-Scavenger (Hull B), Scrambler (Rig A) and Decoy (Rig B); their
+own row (`own` in `MODS`): Last stand (Guns B), Blowout panels (Hull A),
+Scavenger (Hull B), Scrambler (Rig A) and Decoy drone (Rig B); their
 numbers are `LAST_DITCH`, `BLOWOUT`, `KILL_MEND`, `JAM` and `DECOY` in
 `sim/tuning.ts`, their rules in `World` (`tests/mods.test.ts`). A new mod
 needs a figure row in `sim/build.ts` so its card shows what it does. Every mod also has a part on the
@@ -514,16 +514,21 @@ per system, three columns: the Mark, slot A, slot B; the two mod columns are
 labelled with the level they open at and "pick one".
 
 **Plain words in the bay** (25 December 2026, the owner: "less text heavy",
-"Mk steps aren't really necessary"). A Mark is named for its system (Lasers,
-not Laser battery) and its level shows as pips, with "Level 6" only past the
-pips; no roman numerals anywhere a player reads. A mod's name says what it does
-(Spread shot, Auto-aim, Second chance) and its line is one short sentence.
-The bay drops its subtitle, the alert word, the tab subtitles, the legend, the
-build profile and the three handling readouts; the footer is the Power gauge
-alone (the sim's Load). A card shows two chips; the inspector shows the line,
-the biggest change and two more, and the button says "Buy · 75", or why not by
-name ("Needs Lasers level 2", "You picked Spread shot"). A count reads as a
-count ("+1 Torpedoes held"), anything else as a share.
+"Mk steps aren't really necessary"; then 26 December: "a little too basic
+now", so halfway back). A Mark is named for its system (Lasers, not Laser
+battery) and its level shows as pips and a number ("Level 2 → 3"); no roman
+numerals anywhere a player reads. A mod's name says what it does, with some
+character where a plain word read flat (Spread shot, Auto-aim, Ram prow,
+Slipstream), and its line is one short sentence. Kept from before: the ship's
+voice under the title, three-word tab subtitles, the legend, the ship profile
+("Your ship") and the three figures beside the Power gauge (acceleration, top
+speed, fire rate in shots a second), each with what would raise it. Cut for
+good: the alert word, the "Mk" labels and the repeated chips in the inspector.
+A card shows three chips (two on a phone); the inspector shows the line, the
+biggest change, up to three more and two costs, what the next level will cost,
+and a button that says "Buy · 75 Cyrite", or why not by name ("Needs Lasers
+level 2", "You picked Spread shot"). A count reads as a count ("+1 Torpedoes
+held"), anything else as a share.
 
 **Prices** (`STORY_PRICE`): a Mark by its level (30, 45, 65, 95, 135, then
 1.4 times the one before), a slot A mod 70, a slot B mod 120, the Reactor 25
