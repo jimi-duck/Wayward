@@ -16,6 +16,10 @@ const WINDOW = 2;
 const LAYERS: ReadonlyArray<[PerfLayer, string]> = [
   ['post', 'Post'], ['shadow', 'Shadow'], ['sky', 'Sky'], ['far', 'Stars'], ['rocks', 'Rocks'], ['debris', 'Debris'], ['hud', 'HUD'], ['half', '½ res'],
 ];
+/** Race's layers (render/race.ts): the track and its dressing, the supply pods and items, the ships, the effects. */
+export const RACE_LAYERS: ReadonlyArray<[PerfLayer, string]> = [
+  ['post', 'Post'], ['shadow', 'Shadow'], ['sky', 'Sky'], ['far', 'Stars'], ['rocks', 'Rocks'], ['track', 'Track'], ['items', 'Items'], ['ships', 'Ships'], ['fx', 'Effects'], ['hud', 'HUD'], ['half', '½ res'],
+];
 const TIERS = ['low', 'phone', 'medium', 'high'] as const;
 const AUTO = 'auto';
 const TEST = 'test';
@@ -27,13 +31,16 @@ const TEST_SKIP = 0.8;
  * What the self-test takes out: nothing, then each layer on its own, then every layer at once ("bare"), then no picture
  * at all ("empty": a clear and the page). If even "empty" is slow, the time is the browser's, not the game's.
  */
-const SINGLE: readonly PerfLayer[] = ['post', 'shadow', 'sky', 'far', 'rocks', 'debris', 'hud', 'half'];
-const TEST_STEPS: ReadonlyArray<{ label: string; off: readonly PerfLayer[] }> = [
-  { label: 'all', off: [] },
-  ...SINGLE.map((l) => ({ label: `-${LAYERS.find(([id]) => id === l)![1]}`, off: [l] })),
-  { label: 'bare', off: SINGLE },
-  { label: 'empty', off: ['scene', 'hud'] },
-];
+type TestStep = { label: string; off: readonly PerfLayer[] };
+function testSteps(layers: ReadonlyArray<[PerfLayer, string]>): readonly TestStep[] {
+  const single = layers.map(([id]) => id);
+  return [
+    { label: 'all', off: [] },
+    ...layers.map(([id, name]) => ({ label: `-${name}`, off: [id] })),
+    { label: 'bare', off: single },
+    { label: 'empty', off: ['scene', 'hud'] },
+  ];
+}
 
 interface TimerExt { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number }
 
@@ -49,6 +56,10 @@ export interface PerfHooks {
   fit(): void;
   /** Lift the even-30 cap while the Test measures (true), or put it back as the governor has it (false). */
   uncap(on: boolean): void;
+  /** The layer switches, when not the open game's (Race: RACE_LAYERS). */
+  readonly layers?: ReadonlyArray<[PerfLayer, string]>;
+  /** The readout's first line names the page (Race). */
+  readonly title?: string;
 }
 
 export class PerfReadout {
@@ -73,10 +84,14 @@ export class PerfReadout {
   /** The per-draw GPU profile in progress, or the last one. */
   private profile: DrawProfile | null = null;
   private readonly gpuName: string;
+  private readonly layers: ReadonlyArray<[PerfLayer, string]>;
+  private readonly steps: readonly TestStep[];
   /** The browser's own build (arm or x86, from client hints): an x86 Chrome on an Apple chip runs translated, and slow. */
   private arch = '';
 
   constructor(private readonly el: HTMLElement, private readonly hooks: PerfHooks) {
+    this.layers = hooks.layers ?? LAYERS;
+    this.steps = testSteps(this.layers);
     this.gl = hooks.renderer.getContext() as WebGL2RenderingContext;
     this.ext = this.gl.getExtension('EXT_disjoint_timer_query_webgl2') as TimerExt | null;
     // which GPU the browser drew with (a browser that fell back to software says so here)
@@ -109,7 +124,7 @@ export class PerfReadout {
       else if (id === PROFILE) { if (this.ext && !this.profile?.running) this.profile = new DrawProfile(this.gl, this.ext, hooks.scene); }
       else hooks.pin(id === AUTO ? null : TIERS.indexOf(id as typeof TIERS[number]));
     });
-    row(LAYERS, (id) => this.toggle(id as PerfLayer));
+    row(this.layers, (id) => this.toggle(id as PerfLayer));
     // taps here are for the readout, never the flight controls underneath
     for (const type of ['pointerdown', 'pointerup', 'touchstart'] as const) el.addEventListener(type, (e) => e.stopPropagation());
     this.paint();
@@ -181,6 +196,7 @@ export class PerfReadout {
     const r = this.hooks.renderer, info = r.info.render, c = r.domElement, q = this.hooks.quality;
     const off = [...this.hooks.off].join(' ') || 'none';
     this.text.textContent = [
+      ...(this.hooks.title ? [this.hooks.title] : []),
       f.length ? `fps ${(1 / mean).toFixed(0)} · frame ${ms(mean)} · worst ${ms(worst)} · slow ${Math.round((slow / n) * 100)}%` : 'frames over 1 s: too slow to time',
       `cpu ${(this.cpuSum / (this.cpuN || 1)).toFixed(1)}ms · gpu ${this.ext ? (this.gpuN ? `${(this.gpuSum / this.gpuN).toFixed(1)}ms` : '…') : 'n/a'}`,
       `tier ${q.tier.name} ${q.pinned ? 'pinned' : 'auto'} · ${c.width}×${c.height} @${r.getPixelRatio().toFixed(2)}${q.scale < 1 ? ` (size ${q.scale})` : ''}`,
@@ -216,9 +232,9 @@ export class PerfReadout {
     if (age > TEST_SKIP && dt > 0 && dt < 1) t.frames.push(dt);
     if (age < TEST_HOLD) return;
     const mean = t.frames.reduce((a, b) => a + b, 0) / (t.frames.length || 1);
-    t.out.push(`${TEST_STEPS[t.step]!.label} ${t.frames.length ? (1 / mean).toFixed(0) : '?'}`);
+    t.out.push(`${this.steps[t.step]!.label} ${t.frames.length ? (1 / mean).toFixed(0) : '?'}`);
     t.step++;
-    const next = TEST_STEPS[t.step];
+    const next = this.steps[t.step];
     this.only(next?.off ?? []);
     if (next === undefined) {
       this.tested = `test (fps): ${t.out.join(' · ')}`;
@@ -252,7 +268,7 @@ export class PerfReadout {
     this.buttons.get(AUTO)?.classList.toggle('on', !q.pinned);
     this.buttons.get(TEST)?.classList.toggle('on', !!this.test);
     for (const n of TIERS) this.buttons.get(n)?.classList.toggle('on', q.pinned && n === tier);
-    for (const [l] of LAYERS) this.buttons.get(l)?.classList.toggle('on', this.hooks.off.has(l));
+    for (const [l] of this.layers) this.buttons.get(l)?.classList.toggle('on', this.hooks.off.has(l));
   }
 }
 

@@ -12,6 +12,9 @@
   .rc-ui .sheet.rc-left { justify-items: start; padding-left: max(5vw, var(--safe-l)); }
 }
 .rc-ui .sheet.rc-over { background: rgba(var(--void-rgb), .45); }
+/* the ?perf readout (ui/perf.ts) sits over the race's own layers; its HUD switch hides the race's HUD */
+.rc-app #debug.pf { z-index: 20; }
+html.perf-nohud .rc-hud { visibility: hidden; }
 
 .rc-acts { display: flex; flex-wrap: wrap; gap: 10px; }
 .rc-acts .ng-n { padding: 11px 18px; min-height: 44px; font: 700 14px/1 var(--font-head); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-hi); cursor: pointer; text-align: center; }
