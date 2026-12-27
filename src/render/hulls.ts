@@ -65,7 +65,10 @@ class Ship {
   readonly k = new Kit();
   readonly engines: V3[] = [];
   readonly lamps: Lamp[] = [];
-  constructor(readonly rnd: () => number) {}
+  constructor(readonly rnd: () => number) {
+    // every block's edges cut back a little, to catch the light (Kit.bevel)
+    this.k.bevel = 0.012;
+  }
 
   lamp(x: number, y: number, z: number, len = 0.06, wid = len): void { this.lamps.push([x, y, z, len, wid]); }
 
@@ -459,14 +462,40 @@ const marked = (faction: Faction, draw: Draw): Draw => (s) => { draw(s); MARKS[f
 // drives faired into nacelles and one fine light line where a lamp would be: clean, not built from stacked boxes.
 /** A lofted body (Kit.loft) at an offset. */
 function sleek(s: Ship, key: string, st: Facet[], y = 0, z = 0): void { s.k.loft(key, st, [0, y, z]); }
-/** Crisp flush panels on one face of a loft, `n` modules from x0 to x1 with a fine seam between, `u0` to `u1` across the face. */
-function panels(s: Ship, st: Facet[], face: number, x0: number, x1: number, n: number, coat: string, u0 = 0.08, u1 = 0.92, y = 0, z = 0, gap = 0.018): void {
-  const len = (x1 - x0) / n;
-  for (let i = 0; i < n; i++) s.k.add(coat, facetPlate(st, face, x0 + i * len + gap / 2, x0 + (i + 1) * len - gap / 2, u0, u1, 0.002, 0.012, 0.01), [0, y, z]);
+/**
+ * Crisp flush panels on one face of a loft, `n` modules from x0 to x1 with a fine seam between, `u0` to `u1` across the face.
+ * The modules are not all one length (a real hull is built in sections that differ: a long one, then two short), and a face
+ * and its mirror across the centre line draw the same pattern, so a ship stays symmetric.
+ */
+function panels(s: Ship, st: Facet[], face: number, x0: number, x1: number, n: number, coat: string, u0 = 0.08, u1 = 0.92, y = 0, z = 0, gap = 0.012): void {
+  const cut = sections(x0, x1, n, face);
+  for (let i = 0; i < n; i++) s.k.add(coat, facetPlate(st, face, cut[i]! + gap / 2, cut[i + 1]! - gap / 2, u0, u1, 0.0015, 0.007, 0.007), [0, y, z]);
 }
-/** A light line along a face of a loft: a thin lit strip. */
+/** Where `n` sections of uneven length fall from x0 to x1 on a loft face: the same cuts for the same span, count and face (or its mirror). */
+function sections(x0: number, x1: number, n: number, face: number): number[] {
+  // faces count round from the upper starboard chamfer (0) to the top (7): 0 and 6, 1 and 5, 2 and 4 are mirrors
+  const side = face === 7 ? 7 : Math.min(face, 6 - face), w: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const h = Math.sin((i + 1) * 12.9898 + side * 78.233 + n * 37.719 + Math.round(x0 * 100) * 0.5) * 43758.5453;
+    w.push(0.65 + 0.7 * (h - Math.floor(h)));
+  }
+  const total = w.reduce((a, b) => a + b, 0), cut = [x0];
+  for (const v of w) cut.push(cut[cut.length - 1]! + (v / total) * (x1 - x0));
+  return cut;
+}
+/** x0 to x1 cut at the loft's stations: a flat plate follows a face only between two stations, and cuts into a bulging hull across one. */
+function spans(st: Facet[], x0: number, x1: number): Array<[number, number]> {
+  const cuts = [x0, ...st.map((f) => f[0]).filter((x) => x > x0 + 0.01 && x < x1 - 0.01), x1], out: Array<[number, number]> = [];
+  for (let i = 0; i + 1 < cuts.length; i++) out.push([cuts[i]!, cuts[i + 1]!]);
+  return out;
+}
+/** A painted stripe along a face of a loft, one band from x0 to x1 (broken only where the hull turns, at its stations). */
+function stripe(s: Ship, st: Facet[], face: number, x0: number, x1: number, u0: number, u1: number, coat = 'paint', y = 0, z = 0): void {
+  for (const [a, b] of spans(st, x0, x1)) s.k.add(coat, facetPlate(st, face, a, b, u0, u1, 0.0015, 0.006, 0.003), [0, y, z]);
+}
+/** A light line along a face of a loft: a thin lit strip, standing just proud of any panels under it. */
 function lightLine(s: Ship, st: Facet[], face: number, x0: number, x1: number, u: number, y = 0, z = 0): void {
-  s.k.add('glow', facetPlate(st, face, x0, x1, u - 0.012, u + 0.012, 0.003, 0.003, 0.001), [0, y, z]);
+  for (const [a, b] of spans(st, x0, x1)) s.k.add('glow', facetPlate(st, face, a, b, u - 0.012, u + 0.012, 0.011, 0.002, 0.001), [0, y, z]);
 }
 /** A swept blade (wing or fin) from a top outline, thin, with a coat skin inset on top. */
 function blade(s: Ship, outline: Array<[number, number]>, t: number, y: number, roll: number, coat = 'paint', key = 'hull'): void {
@@ -493,8 +522,8 @@ function custodyFrame(s: Ship, o: { wing?: number; sweep?: number; fat?: number 
   const k = s.k, wing = o.wing ?? 0.8, sw = o.sweep ?? 0, fat = o.fat ?? 1;
   const B: Facet[] = C_BODY.map(([x, w, t, b, c]) => [x, w * fat, t * fat, b * fat, c]);
   sleek(s, 'hull', B);
-  panels(s, B, 7, -0.62, 0.7, 4, 'paint', 0.05, 0.95);
-  for (const f of [0, 6]) panels(s, B, f, -0.62, 0.62, 4, 'paint', 0.1, 0.9);
+  panels(s, B, 7, -0.62, 0.7, 4, 'paint', 0.02, 0.98);
+  for (const f of [0, 6]) panels(s, B, f, -0.62, 0.62, 4, 'paint', 0.02, 0.98);
   for (const f of [1, 5]) panels(s, B, f, -0.55, 0.3, 3, 'patch', 0.15, 0.85);
   lightLine(s, B, 0, -0.5, 0.35, 0.5); lightLine(s, B, 6, -0.5, 0.35, 0.5);
   // canopy: a low dark blister flush with the deck
@@ -542,12 +571,14 @@ const CR: Facet[] = [[-1.0, 0.3, 0.15, 0.18, 0.4], [-0.75, 0.36, 0.19, 0.21, 0.4
 const custodyCruiser: Draw = (s) => {
   const k = s.k;
   sleek(s, 'hull', CR);
-  panels(s, CR, 7, -0.85, 0.85, 7, 'paint', 0.05, 0.95);
-  for (const f of [0, 6]) panels(s, CR, f, -0.85, 0.85, 7, 'paint', 0.08, 0.92);
-  for (const f of [1, 5]) { panels(s, CR, f, -0.9, 0.6, 6, 'patch', 0.1, 0.45); panels(s, CR, f, -0.9, 0.6, 6, 'hull', 0.55, 0.9); }
-  for (const f of [2, 4]) panels(s, CR, f, -0.8, 0.5, 5, 'patch', 0.1, 0.9);
+  // the upper hull in navy armour, edge to edge, so it reads as one coat in sections rather than a row of framed windows
+  panels(s, CR, 7, -0.85, 0.85, 6, 'paint', 0.02, 0.98);
+  for (const f of [0, 6]) panels(s, CR, f, -0.85, 0.85, 5, 'paint', 0.02, 0.98);
+  // the flanks in bare steel sections with one navy stripe running bow to stern between them (a row of blue plates here read
+  // as a bus's windows)
+  for (const f of [1, 5]) { panels(s, CR, f, -0.9, 0.6, 4, 'hull', 0.06, 0.36); panels(s, CR, f, -0.9, 0.6, 5, 'hull', 0.64, 0.94); stripe(s, CR, f, -0.95, 0.85, 0.39, 0.61); }
+  for (const f of [2, 4]) panels(s, CR, f, -0.8, 0.5, 4, 'patch', 0.1, 0.9);
   lightLine(s, CR, 0, -0.8, 0.6, 0.5); lightLine(s, CR, 6, -0.8, 0.6, 0.5);
-  lightLine(s, CR, 1, -0.85, 0.4, 0.5); lightLine(s, CR, 5, -0.85, 0.4, 0.5);
   // the command tower, raked back, stepping down into the deck
   const T: Facet[] = [[-0.8, 0.1, 0.0, 0.0, 0.5], [-0.72, 0.12, 0.2, 0.0, 0.45], [-0.45, 0.1, 0.17, 0.0, 0.5], [-0.25, 0.05, 0.08, 0.0, 0.6], [-0.15, 0.01, 0.01, 0.0, 0.7]];
   sleek(s, 'hull', T, 0.17);

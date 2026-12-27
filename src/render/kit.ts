@@ -215,13 +215,30 @@ function platingTextures(): { map: Texture; bump: Texture; paint: Texture } {
       g.fillStyle = grad; g.fillRect(sx - rad, sy - rad, rad * 2, rad * 2);
     }
   }
+  // a ship's clean plating, in the height map's blue: each sheet one of a few close shades with a faint sheen across it and a
+  // fine seam round it, and nothing else. A ship (the `vary` uniform) takes its colour from this, not from the grimy map: its
+  // dirt comes from the wear shader, where it follows the hull (seams, stern, underside), not one pattern everywhere
+  // (filled here in plain numbers, not painted on a canvas and read back: a few milliseconds less at start-up on a phone)
+  const clean = new Uint8ClampedArray(SIZE * SIZE).fill(184), qr = rand(6173);
+  for (const [x, y, w, h] of panels) {
+    const v = [171, 184, 197][Math.floor(qr() * 3)]! + (qr() - 0.5) * 8, s = (qr() - 0.5) * 16, across = qr() < 0.5;
+    const x0 = Math.round(x), y0 = Math.round(y), x1 = Math.min(SIZE, Math.round(x + w)), y1 = Math.min(SIZE, Math.round(y + h));
+    for (let py = y0; py < y1; py++) {
+      const ey = py - y0, fy = y1 - 1 - py, row = py * SIZE;
+      for (let px = x0; px < x1; px++) {
+        const ex = px - x0, fx = x1 - 1 - px;
+        const seam = (ex >= 1 && ex <= 2) || (fx >= 1 && fx <= 2) || (ey >= 1 && ey <= 2) || (fy >= 1 && fy <= 2);
+        clean[row + px] = seam ? 104 : v + s * ((across ? ex / (x1 - x0) : ey / (y1 - y0)) * 2 - 1);
+      }
+    }
+  }
   // fine grain on the height map, so flat plates are not glass; the roughness goes in its green
   const img = b.getImageData(0, 0, SIZE, SIZE), d = img.data, gr = g.getImageData(0, 0, SIZE, SIZE).data;
   for (let i = 0; i < d.length; i += 4) {
     const n = (r() - 0.5) * 14;
     // rivet heads (the height map's brightest) are polished
     const rv = d[i]! > 200 ? 60 : gr[i]! + (r() - 0.5) * 22;
-    d[i] = d[i]! + n; d[i + 1] = rv; d[i + 2] = d[i + 2]! + n;
+    d[i] = d[i]! + n; d[i + 1] = rv; d[i + 2] = clean[i >> 2]!;
   }
   b.putImageData(img, 0, 0);
 
@@ -396,8 +413,8 @@ export function metal(o: MetalOptions): MeshStandardMaterial {
       .replace('#include <map_fragment>', `
         vec3 kitW = pow(abs(normalize(vKitN)), vec3(4.0)); kitW /= (kitW.x + kitW.y + kitW.z);
         vec4 kitC = kitRead(map, vKitP, kitW);
-        // the height (r) and the roughness (g) in one read
-        vec2 kitHR = kitRead(uKitBump, vKitP, kitW).rg;
+        // the height (r), the roughness (g) and a ship's clean plating (b) in one read
+        vec3 kitHR = kitRead(uKitBump, vKitP, kitW).rgb;
         float kitH = kitHR.x;
         diffuseColor *= kitC;
         // grooves and seams hold shadow and grime; raised edges stay clean and catch the light
@@ -467,23 +484,30 @@ function wearShader(shader: { vertexShader: string; fragmentShader: string }, pa
       ${WEAR_NOISE}`)
     // each plate reads the plating from its own place (uVary), so panel lines do not run on unbroken from plate to plate
     .replace('vec4 kitC = kitRead(map, vKitP, kitW);', 'vec3 kitQ = vKitP + uVary * vWear.y * vec3(3.71, 5.29, 2.93);\n        vec4 kitC = kitRead(map, kitQ, kitW);')
-    .replace('kitRead(uKitBump, vKitP, kitW).rg', 'kitRead(uKitBump, kitQ, kitW).rg')
+    .replace('kitRead(uKitBump, vKitP, kitW).rgb', 'kitRead(uKitBump, kitQ, kitW).rgb')
     .replace('vec3 kitD = vKitP * 7.0;', 'vec3 kitD = kitQ * 7.0;')
-    // a ship's plating (uVary) is kept cleaner than a prop's: the map's baked grime, chips and stains at half strength and
-    // the grooves a little less dark, so a polished hull reads as metal panels, not dirt (the seams still show)
-    .replace('(1.0 - 0.38 * kitCavity)', '(1.0 - (0.38 - 0.16 * uVary) * kitCavity)')
-    .replace('diffuseColor *= kitC;', `diffuseColor *= mix(kitC, vec4(0.75), 0.5 * uVary);
+    // a ship's plating (uVary) takes its colour and its relief from the clean sheets in the height map's blue, not from the
+    // grimy map (a trace of that is kept): fine seams, each sheet a shade proud or shy of its neighbour, grooves less dark,
+    // and none of the hatches, vents and rivets that a polished hull at a glancing light turned into black slats
+    .replace('float kitH = kitHR.x;', 'float kitH = mix(kitHR.x, (kitHR.z - 0.72) * 2.0 + 0.5, 0.55 * uVary);')
+    .replace('float kitHD = kitRead(uKitBump, kitD, kitW).r;', 'vec2 kitHB = kitRead(uKitBump, kitD, kitW).rb;\n        float kitHD = mix(kitHB.x, (kitHB.y - 0.72) * 2.0 + 0.5, 0.55 * uVary);')
+    .replace('float kitCavity = smoothstep(0.46, 0.14, kitH)', 'float kitCavity = smoothstep(0.46, 0.14, kitH) * (1.0 - 0.2 * uVary)')
+    .replace('(1.0 - 0.38 * kitCavity)', '(1.0 - (0.38 - 0.06 * uVary) * kitCavity)')
+    .replace('diffuseColor *= kitC;', `diffuseColor *= mix(kitC, vec4(vec3(kitHR.z), 1.0), 0.45 * uVary);
       vec3 wp = vKitM;
       float wEdge = vWear.x, wTone = vWear.y;
+      // a ship (uVary) is weathered where use puts it (edges, seams, the stern, the underside, its old hits), so the random
+      // chips, scrapes, dents and burns that cover a prop evenly are mostly left off it
+      float wCalm = 1.0 - 0.35 * uVary;
       float wScr = kitRead(uWearTex, wp * 0.9, kitW).r;
       vec2 wDent = wCells(wp * 2.8, 0.55);
       float wN = wFbm(wp * 7.0);
       float wLow = wFbm(wp * 1.4 + 1.7);
       // paint lost: along the edges, round the dents, in scrapes, in chipped patches
-      float wChip = smoothstep(0.7, 0.76, wN + (wLow - 0.5) * 0.3) + wEdge * smoothstep(0.5, 0.58, wFbm(wp * 22.0) + (wLow - 0.5) * 0.4);
-      float wScrape = smoothstep(0.25, 0.6, wScr) * smoothstep(0.25, 0.5, wLow);
+      float wChip = smoothstep(0.7, 0.76, wN + (wLow - 0.5) * 0.3) * wCalm + wEdge * smoothstep(0.5, 0.58, wFbm(wp * 22.0) + (wLow - 0.5) * 0.4);
+      float wScrape = smoothstep(0.25, 0.6, wScr) * smoothstep(0.25, 0.5, wLow) * wCalm;
       // paint worn thin to the dark undercoat in patches, round the dents too
-      float wThin = smoothstep(0.64, 0.7, wN * 0.6 + wFbm(wp * 2.2 + 5.3) * 0.6 + wDent.x * 0.25 + wEdge * 0.1);
+      float wThin = smoothstep(0.64, 0.7, wN * 0.6 + wFbm(wp * 2.2 + 5.3) * 0.6 + wDent.x * 0.25 + wEdge * 0.1) * wCalm;
       float wBare = clamp((max(wChip, wScrape) + uRun * (0.55 * wEdge + 0.3 * smoothstep(0.5, 0.68, wN))) * uWorn, 0.0, 1.0);
       ${shade && painted ? '// the hero hull: the paint chipped back from every pressed edge, more the harder the run\n      wBare = max(wBare, wEdge * smoothstep(0.46, 0.56, wFbm(wp * 30.0) + (wLow - 0.5) * 0.3) * (0.35 + 0.65 * uRun) * uWorn);' : ''}
       // rust and dirt run down from the seams in streaks
@@ -494,7 +518,7 @@ function wearShader(shader: { vertexShader: string; fragmentShader: string }, pa
       diffuseColor.rgb *= ${shade ? (painted ? '0.66 + 0.62 * wTone' : '0.76 + 0.5 * wTone') : (painted ? 'mix(0.84 + 0.3 * wTone, 0.64 + 0.72 * wTone, uVary)' : '0.88 + 0.24 * wTone')};
       ${!shade && painted ? `// a ship's plates (uVary): the plating's own panel-to-panel shade drawn out, the lighter panels sun-faded paler and
       // greyer, the darker ones fresh and deeper
-      float wPan = clamp((kitC.g - 0.75) * 5.0, -1.0, 1.0) * uVary;
+      float wPan = clamp((kitHR.z - 0.72) * 3.5, -1.0, 1.0) * uVary;
       diffuseColor.rgb *= max(1.0 + wPan * 0.3, 0.4);
       float wLum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
       diffuseColor.rgb = mix(diffuseColor.rgb, wPan > 0.0 ? vec3(wLum) * 1.15 : max(mix(vec3(wLum), diffuseColor.rgb, 1.2), 0.0), abs(wPan) * 0.45);
@@ -507,10 +531,10 @@ function wearShader(shader: { vertexShader: string; fragmentShader: string }, pa
       ${shade ? (painted ? 'diffuseColor.rgb *= mix(vec3(1.0), vec3(1.12, 0.92, 0.66), smoothstep(0.5, 0.9, fract(wTone * 5.7)) * 0.8);' : 'diffuseColor.rgb *= mix(vec3(1.0), vec3(0.84, 0.96, 1.18), smoothstep(0.4, 0.8, fract(wTone * 3.1)) * 0.85);') : ''}
       ${painted ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * 1.2, step(0.85, wTone) * 0.16 * uWorn);' : ''}
       // grime worked in, heaviest in the dents; soot astern; scorch marks from old hits
-      float wGrime = smoothstep(0.38, 0.78, wFbm(wp * vec3(0.8, 3.2, 3.2) + 3.7)) * 0.6 + wDent.x * 0.45 + wStreak * 0.35 + uRun * 0.4 * wLow;
+      float wGrime = smoothstep(0.38, 0.78, wFbm(wp * vec3(0.8, 3.2, 3.2) + 3.7)) * 0.6 + wDent.x * 0.45 * wCalm + wStreak * 0.35 + uRun * 0.4 * wLow;
       float wSoot = smoothstep(uSoot.x - uRun * 1.3, uSoot.y, -wp.x) * (0.45 + 0.7 * wFbm(wp * 2.6));
       vec2 wBurn = wCells(wp * 0.85 + 4.0, 0.78);
-      float wScorch = wBurn.x * smoothstep(0.35, 0.65, wFbm(wp * 5.0 + 9.0));
+      float wScorch = wBurn.x * smoothstep(0.35, 0.65, wFbm(wp * 5.0 + 9.0)) * wCalm;
       // the old hits: charred at the heart, paint blistered and burnt back round them
       for (int i = 0; i < 10; i++) {
         float d = length(wp - uHits[i].xyz) / uHits[i].w * (0.8 + 0.4 * wN);
@@ -537,7 +561,7 @@ function wearShader(shader: { vertexShader: string; fragmentShader: string }, pa
       roughnessFactor = clamp(mix(roughnessFactor, 0.46, wBare) + wDirt * 0.3 + uVary * (fract(wTone * 7.9) - 0.5) * 0.3, 0.25, 1.0);`)
     .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
       metalnessFactor = mix(metalnessFactor, 0.7, wBare * ${painted ? '1.0' : '0.5'});`)
-    .replace('// kit:bump', 'kitBump -= (wDent.x * 0.03 + wScr * 0.0008) * uWorn;');
+    .replace('// kit:bump', 'kitBump -= (wDent.x * 0.03 + wScr * 0.0008) * uWorn * wCalm;');
 }
 
 // ── building ──────────────────────────────────────────────────────────────
@@ -553,6 +577,48 @@ const M = new Matrix4(), Q = new Quaternion(), E = new Euler(), P = new Vector3(
 function toneOf(i: number): number {
   const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
+}
+
+/**
+ * A box with its twelve edges cut back at 45 degrees by `c` and its corners trimmed: the thin faces catch the light along every
+ * edge, as a real machined or folded part does, where a plain box's razor edge reads as made by a computer. The cut faces
+ * are marked as edges (`wear` x), so paint chips from them first. 44 triangles, flat-shaded.
+ */
+export function chamferBox(sx: number, sy: number, sz: number, c: number): BufferGeometry {
+  const h = [sx / 2, sy / 2, sz / 2];
+  // the point near corner (signs sg) that lies on the face square to axis k
+  const at = (sg: number[], k: number): V3 => [0, 1, 2].map((j) => sg[j]! * (h[j]! - (j === k ? 0 : c))) as V3;
+  const pos: number[] = [], wear: number[] = [], nrm: number[] = [];
+  const A = new Vector3(), B = new Vector3(), C = new Vector3(), N = new Vector3();
+  const tri = (a: V3, b: V3, d: V3, edge: number): void => {
+    A.set(...a); B.set(...b); C.set(...d);
+    N.subVectors(B, A).cross(C.clone().sub(A));
+    // face out from the middle (the solid is convex and centred on the origin)
+    const out = N.dot(A.clone().add(B).add(C)) >= 0;
+    const [p, q] = out ? [B, C] : [C, B];
+    if (!out) N.negate();
+    N.normalize();
+    pos.push(A.x, A.y, A.z, p.x, p.y, p.z, q.x, q.y, q.z);
+    for (let i = 0; i < 3; i++) { nrm.push(N.x, N.y, N.z); wear.push(edge, 0); }
+  };
+  const quad = (a: V3, b: V3, d: V3, e: V3, edge: number): void => { tri(a, b, d, edge); tri(a, d, e, edge); };
+  for (let k = 0; k < 3; k++) {
+    const u = (k + 1) % 3, v = (k + 2) % 3;
+    for (const s of [-1, 1]) {
+      const sg = (su: number, sv: number): number[] => { const g = [0, 0, 0]; g[k] = s; g[u] = su; g[v] = sv; return g; };
+      // the face itself
+      quad(at(sg(-1, -1), k), at(sg(1, -1), k), at(sg(1, 1), k), at(sg(-1, 1), k), 0);
+      // the cut along its edge with the next axis round (each edge once)
+      for (const su of [-1, 1]) quad(at(sg(su, -1), k), at(sg(su, -1), u), at(sg(su, 1), u), at(sg(su, 1), k), 1);
+    }
+  }
+  for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) tri(at([x, y, z], 0), at([x, y, z], 1), at([x, y, z], 2), 1);
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('normal', new BufferAttribute(new Float32Array(nrm), 3));
+  g.setAttribute('uv', new BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  g.setAttribute('wear', new BufferAttribute(new Float32Array(wear), 2));
+  return g;
 }
 
 /** Turn a geometry built along +Y to lie along an axis (+X or +Z). */
@@ -689,8 +755,15 @@ export class Kit {
     this.addMatrix(key, g, new Matrix4().makeBasis(r, u, n).setPosition(...pos));
   }
 
+  /**
+   * How far `box` cuts back its edges (model units; 0, the default, keeps a plain box). A ship's kit sets it, so its blocks
+   * catch the light along their edges (`chamferBox`); a part too thin for the cut stays a plain box.
+   */
+  bevel = 0;
+
   box(key: string, size: V3, pos: V3, rot: V3 = [0, 0, 0]): void {
-    this.add(key, new BoxGeometry(...size), pos, rot);
+    const c = Math.min(this.bevel, Math.min(...size) * 0.2);
+    this.add(key, c >= 0.006 ? chamferBox(size[0], size[1], size[2], c) : new BoxGeometry(...size), pos, rot);
   }
 
   /** A drum along an axis; rTop is the +axis end. */
