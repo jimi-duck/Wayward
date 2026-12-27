@@ -340,6 +340,12 @@ export interface MetalOptions {
   hitUniforms?: Vector4[];
   /** With `worn`: how hard the run has used her, 0 to 1 (shared, written at runtime): more paint chipped, more grime and soot. */
   run?: { value: number };
+  /**
+   * With `worn`, 0 to 1: how far a ship's plates differ (each its own shade, some faded, some fresh, each its own gloss,
+   * the plating's panel lines shifted plate to plate) and how far its paint is faded and mottled over the hull. A
+   * uniform, so every hull shares one program; 0 leaves a surface as it was.
+   */
+  vary?: number;
 }
 
 /** Weathered metal: the plating, triplanar in model space, with bump from the height map. */
@@ -362,6 +368,7 @@ export function metal(o: MetalOptions): MeshStandardMaterial {
       while (hits.length < HITS_MAX) hits.push(new Vector4(0, -1e4, 0, 0.001));
       shader.uniforms.uHits = { value: hits };
       shader.uniforms.uRun = o.run ?? { value: 0 };
+      shader.uniforms.uVary = { value: o.vary ?? 0 };
     }
     shader.uniforms.uKitScale = { value: scale };
     shader.uniforms.uRim = WORLD_RIM;
@@ -456,8 +463,12 @@ function wearShader(shader: { vertexShader: string; fragmentShader: string }, pa
     .replace('vKitP = position * uKitScale;', 'vKitP = position * uKitScale; vKitM = position; vWear = wear;');
   shader.fragmentShader = shader.fragmentShader
     .replace('varying vec3 vKitP;', `varying vec3 vKitP; varying vec3 vKitM; varying vec2 vWear;
-      uniform sampler2D uWearTex; uniform float uWorn; uniform vec2 uSoot; uniform vec4 uHits[10]; uniform float uRun;
+      uniform sampler2D uWearTex; uniform float uWorn; uniform vec2 uSoot; uniform vec4 uHits[10]; uniform float uRun; uniform float uVary;
       ${WEAR_NOISE}`)
+    // each plate reads the plating from its own place (uVary), so panel lines do not run on unbroken from plate to plate
+    .replace('vec4 kitC = kitRead(map, vKitP, kitW);', 'vec3 kitQ = vKitP + uVary * vWear.y * vec3(3.71, 5.29, 2.93);\n        vec4 kitC = kitRead(map, kitQ, kitW);')
+    .replace('kitRead(uKitBump, vKitP, kitW).rg', 'kitRead(uKitBump, kitQ, kitW).rg')
+    .replace('vec3 kitD = vKitP * 7.0;', 'vec3 kitD = kitQ * 7.0;')
     .replace('diffuseColor *= kitC;', `diffuseColor *= kitC;
       vec3 wp = vKitM;
       float wEdge = vWear.x, wTone = vWear.y;
@@ -477,7 +488,19 @@ function wearShader(shader: { vertexShader: string; fragmentShader: string }, pa
       // bare steel where the paint is gone: worked dark, never a pale grey that washes a hull out at range (owner 2026-11-21)
       vec3 wSteel = vec3(0.27, 0.265, 0.255) * (0.7 + 0.5 * wN);
       // each plate its own shade; a few sun-faded
-      diffuseColor.rgb *= ${shade ? (painted ? '0.66 + 0.62 * wTone' : '0.76 + 0.5 * wTone') : (painted ? '0.84 + 0.3 * wTone' : '0.88 + 0.24 * wTone')};
+      diffuseColor.rgb *= ${shade ? (painted ? '0.66 + 0.62 * wTone' : '0.76 + 0.5 * wTone') : (painted ? 'mix(0.84 + 0.3 * wTone, 0.64 + 0.72 * wTone, uVary)' : '0.88 + 0.24 * wTone')};
+      ${!shade && painted ? `// a ship's plates (uVary): the plating's own panel-to-panel shade drawn out, the lighter panels sun-faded paler and
+      // greyer, the darker ones fresh and deeper
+      float wPan = clamp((kitC.g - 0.75) * 5.0, -1.0, 1.0) * uVary;
+      diffuseColor.rgb *= max(1.0 + wPan * 0.3, 0.4);
+      float wLum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+      diffuseColor.rgb = mix(diffuseColor.rgb, wPan > 0.0 ? vec3(wLum) * 1.15 : max(mix(vec3(wLum), diffuseColor.rgb, 1.5), 0.0), abs(wPan) * 0.45);
+      // and whole plates: some faded, some fresh
+      float wFade = smoothstep(0.5, 0.85, fract(wTone * 5.7)) * uVary;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * 1.3, wFade * 0.55);
+      float wDeep = smoothstep(0.6, 0.9, fract(wTone * 3.1 + 0.37)) * uVary;
+      vec3 wSat = max(mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))), diffuseColor.rgb, 1.5), 0.0) * 0.88;
+      diffuseColor.rgb = mix(diffuseColor.rgb, wSat, wDeep * 0.7);` : ''}
       ${shade ? (painted ? 'diffuseColor.rgb *= mix(vec3(1.0), vec3(1.12, 0.92, 0.66), smoothstep(0.5, 0.9, fract(wTone * 5.7)) * 0.8);' : 'diffuseColor.rgb *= mix(vec3(1.0), vec3(0.84, 0.96, 1.18), smoothstep(0.4, 0.8, fract(wTone * 3.1)) * 0.85);') : ''}
       ${painted ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * 1.2, step(0.85, wTone) * 0.16 * uWorn);' : ''}
       // grime worked in, heaviest in the dents; soot astern; scorch marks from old hits
@@ -500,10 +523,15 @@ function wearShader(shader: { vertexShader: string; fragmentShader: string }, pa
       // light and dirt across the whole hull: the upper surfaces sun-bleached and clean, the underside sooty, broad patches darker or warmer
       ${shade ? "wCol *= mix(0.62, 1.2, smoothstep(-0.55, 0.55, wp.y)) * (0.74 + 0.52 * wLow);" : ''}
       ${shade && painted ? 'wCol = mix(wCol, wCol * vec3(1.14, 0.88, 0.66), smoothstep(0.5, 0.72, wFbm(wp * 0.9 + 8.0)) * 0.7);' : ''}
+      ${!shade && painted ? `// over a whole ship (uVary): the paint faded in broad patches, a fine mottle in the coat, the upper surfaces
+      // bleached a little and the underside dirtier
+      wCol *= 1.0 + uVary * ((wLow - 0.5) * 1.2 + (wN - 0.5) * 0.3);
+      wCol = mix(wCol, vec3(dot(wCol, vec3(0.3, 0.59, 0.11))) * 1.1, smoothstep(0.5, 0.68, wLow) * 0.4 * uVary);
+      wCol *= mix(1.0, mix(0.8, 1.1, smoothstep(-0.6, 0.6, normalize(vKitN).y)), uVary);` : ''}
       diffuseColor.rgb = wCol;
       float wDirt = (wGrime + wSoot + wScorch) * uWorn;`)
     .replace('// kit:roughness', `
-      roughnessFactor = clamp(mix(roughnessFactor, 0.46, wBare) + wDirt * 0.3, 0.25, 1.0);`)
+      roughnessFactor = clamp(mix(roughnessFactor, 0.46, wBare) + wDirt * 0.3 + uVary * (fract(wTone * 7.9) - 0.5) * 0.3, 0.25, 1.0);`)
     .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
       metalnessFactor = mix(metalnessFactor, 0.7, wBare * ${painted ? '1.0' : '0.5'});`)
     .replace('// kit:bump', 'kitBump -= (wDent.x * 0.03 + wScr * 0.0008) * uWorn;');

@@ -76,6 +76,12 @@ difficulty preview.
   colour on a metal reflects almost nothing, which read as black. Darkness
   comes from the light and the faction's coat, not from the albedo
   (26 December 2026).
+- **No plate quite like its neighbour.** Ship coats set `vary: 1` on the kit
+  metal (`render/kit.ts`): each panel's shade is drawn out (the lighter ones
+  sun-faded and greyer, the darker ones fresh and deeper), whole plates fade
+  or stay fresh, each plate has its own gloss, panel lines shift plate to
+  plate, and broad faded patches lie over the hull. A uniform, so props keep
+  0 and the same program (27 December 2026).
 - **The Wayward is the bar**: painted coat chipped to dark metal, panel seams,
   stencils, hot engines. Enemy hulls (`render/hulls.ts`) follow it, with the
   faction told by the coat, the trim and the engines: Gutter lopsided and
