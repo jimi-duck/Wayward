@@ -221,14 +221,14 @@ function platingTextures(): { map: Texture; bump: Texture; paint: Texture } {
   // (filled here in plain numbers, not painted on a canvas and read back: a few milliseconds less at start-up on a phone)
   const clean = new Uint8ClampedArray(SIZE * SIZE).fill(184), qr = rand(6173);
   for (const [x, y, w, h] of panels) {
-    const v = [177, 184, 191][Math.floor(qr() * 3)]! + (qr() - 0.5) * 6, s = (qr() - 0.5) * 10, across = qr() < 0.5;
+    const v = [171, 184, 197][Math.floor(qr() * 3)]! + (qr() - 0.5) * 8, s = (qr() - 0.5) * 16, across = qr() < 0.5;
     const x0 = Math.round(x), y0 = Math.round(y), x1 = Math.min(SIZE, Math.round(x + w)), y1 = Math.min(SIZE, Math.round(y + h));
     for (let py = y0; py < y1; py++) {
       const ey = py - y0, fy = y1 - 1 - py, row = py * SIZE;
       for (let px = x0; px < x1; px++) {
         const ex = px - x0, fx = x1 - 1 - px;
         const seam = (ex >= 1 && ex <= 2) || (fx >= 1 && fx <= 2) || (ey >= 1 && ey <= 2) || (fy >= 1 && fy <= 2);
-        clean[row + px] = seam ? 128 : v + s * ((across ? ex / (x1 - x0) : ey / (y1 - y0)) * 2 - 1);
+        clean[row + px] = seam ? 104 : v + s * ((across ? ex / (x1 - x0) : ey / (y1 - y0)) * 2 - 1);
       }
     }
   }
@@ -489,16 +489,16 @@ function wearShader(shader: { vertexShader: string; fragmentShader: string }, pa
     // a ship's plating (uVary) takes its colour and its relief from the clean sheets in the height map's blue, not from the
     // grimy map (a trace of that is kept): fine seams, each sheet a shade proud or shy of its neighbour, grooves less dark,
     // and none of the hatches, vents and rivets that a polished hull at a glancing light turned into black slats
-    .replace('float kitH = kitHR.x;', 'float kitH = mix(kitHR.x, (kitHR.z - 0.72) * 2.0 + 0.5, uVary);')
-    .replace('float kitHD = kitRead(uKitBump, kitD, kitW).r;', 'vec2 kitHB = kitRead(uKitBump, kitD, kitW).rb;\n        float kitHD = mix(kitHB.x, (kitHB.y - 0.72) * 2.0 + 0.5, uVary);')
-    .replace('float kitCavity = smoothstep(0.46, 0.14, kitH)', 'float kitCavity = smoothstep(0.46, 0.14, kitH) * (1.0 - 0.5 * uVary)')
-    .replace('(1.0 - 0.38 * kitCavity)', '(1.0 - (0.38 - 0.14 * uVary) * kitCavity)')
-    .replace('diffuseColor *= kitC;', `diffuseColor *= mix(kitC, vec4(vec3(kitHR.z), 1.0), 0.85 * uVary);
+    .replace('float kitH = kitHR.x;', 'float kitH = mix(kitHR.x, (kitHR.z - 0.72) * 2.0 + 0.5, 0.55 * uVary);')
+    .replace('float kitHD = kitRead(uKitBump, kitD, kitW).r;', 'vec2 kitHB = kitRead(uKitBump, kitD, kitW).rb;\n        float kitHD = mix(kitHB.x, (kitHB.y - 0.72) * 2.0 + 0.5, 0.55 * uVary);')
+    .replace('float kitCavity = smoothstep(0.46, 0.14, kitH)', 'float kitCavity = smoothstep(0.46, 0.14, kitH) * (1.0 - 0.2 * uVary)')
+    .replace('(1.0 - 0.38 * kitCavity)', '(1.0 - (0.38 - 0.06 * uVary) * kitCavity)')
+    .replace('diffuseColor *= kitC;', `diffuseColor *= mix(kitC, vec4(vec3(kitHR.z), 1.0), 0.45 * uVary);
       vec3 wp = vKitM;
       float wEdge = vWear.x, wTone = vWear.y;
       // a ship (uVary) is weathered where use puts it (edges, seams, the stern, the underside, its old hits), so the random
       // chips, scrapes, dents and burns that cover a prop evenly are mostly left off it
-      float wCalm = 1.0 - 0.6 * uVary;
+      float wCalm = 1.0 - 0.35 * uVary;
       float wScr = kitRead(uWearTex, wp * 0.9, kitW).r;
       vec2 wDent = wCells(wp * 2.8, 0.55);
       float wN = wFbm(wp * 7.0);
@@ -518,7 +518,7 @@ function wearShader(shader: { vertexShader: string; fragmentShader: string }, pa
       diffuseColor.rgb *= ${shade ? (painted ? '0.66 + 0.62 * wTone' : '0.76 + 0.5 * wTone') : (painted ? 'mix(0.84 + 0.3 * wTone, 0.64 + 0.72 * wTone, uVary)' : '0.88 + 0.24 * wTone')};
       ${!shade && painted ? `// a ship's plates (uVary): the plating's own panel-to-panel shade drawn out, the lighter panels sun-faded paler and
       // greyer, the darker ones fresh and deeper
-      float wPan = clamp((kitHR.z - 0.72) * 2.5, -1.0, 1.0) * uVary;
+      float wPan = clamp((kitHR.z - 0.72) * 3.5, -1.0, 1.0) * uVary;
       diffuseColor.rgb *= max(1.0 + wPan * 0.3, 0.4);
       float wLum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
       diffuseColor.rgb = mix(diffuseColor.rgb, wPan > 0.0 ? vec3(wLum) * 1.15 : max(mix(vec3(wLum), diffuseColor.rgb, 1.2), 0.0), abs(wPan) * 0.45);

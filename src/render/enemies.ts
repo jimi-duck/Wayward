@@ -354,7 +354,7 @@ function factionMaterials(f: Faction, grain = 1, livery = -1): Record<string, Ma
   if (!m) {
     const l = livery >= 0 ? LIVERIES[livery]! : HULL_LOOK[f];
     const feel = livery >= 0 ? INDIE_FEEL : FEEL[f];
-    const coat = { painted: true, bump: 0.0028, worn: Math.min(1, l.worn + (grain > 1 ? 0.12 : 0)), roughness: feel.roughness + 0.1, metalness: feel.coat, engine: NEON[f].clone().multiplyScalar(0.12), vary: 1 };
+    const coat = { painted: true, bump: 0.005, worn: Math.min(1, l.worn + (grain > 1 ? 0.12 : 0)), roughness: feel.roughness + 0.1, metalness: feel.coat, engine: NEON[f].clone().multiplyScalar(0.12), vary: 1 };
     const lit = (c: number, k: number) => new MeshStandardMaterial({ color: c, emissive: new Color(c).multiplyScalar(k), roughness: 0.4, metalness: 0.2 });
     m = {
       hull: metal({ ...coat, tint: l.base, roughness: feel.roughness, metalness: feel.metalness, scale: 1.6 * grain }),

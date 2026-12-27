@@ -82,12 +82,13 @@ difficulty preview.
   plate, and broad faded patches lie over the hull. A uniform, so props keep 0
   and the same program (27 December 2026).
 - **Real, not made by a computer** (owner 27 December 2026: "too blocky and
-  uniform"). A ship's colour and relief come from clean sheet metal (the
+  uniform"). A ship's colour and relief are about half clean sheet metal (the
   plating height map's blue channel: a few close shades, a faint sheen, fine
-  seams), not the grimy prop map, which kept one pattern of scratches, rust,
-  vents and rivets on every face. Wear goes where use puts it (edges, seams,
-  the stern, the underside, old hits); the random chips, scrapes, dents and
-  burns are mostly left off. Panels come in sections of uneven length, thin and
+  seams) and half the grimy prop map, which alone laid one pattern of
+  scratches, rust, vents and rivets on every face. All clean read as flat, with
+  the texture gone (owner, same day), so keep the mix. Wear goes mostly where
+  use puts it (edges, seams, the stern, the underside, old hits); the random
+  chips, scrapes, dents and burns are toned down, not removed. Panels come in sections of uneven length, thin and
   close-set, mirrored side to side. Ship blocks have chamfered edges
   (`Kit.bevel`, `chamferBox`) that catch the light. A long stripe or light line
   is cut at the loft's stations (`spans` in `render/hulls.ts`), since one flat
