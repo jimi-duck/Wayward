@@ -69,7 +69,8 @@ describe('rivals and classes', () => {
         expect(off, `${cls} ${def.id}`).toBe(0);
       }
     }
-  });
+    // whole races on every track at every class: 5 to 7 s on a CI runner, past vitest's 5 s default
+  }, 30_000);
 
   it("the cup rival's seekers go for the pilot it hunts whenever that pilot is ahead", () => {
     let aimed = 0, missed = 0;

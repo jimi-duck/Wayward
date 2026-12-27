@@ -21,36 +21,37 @@ export interface HullLook {
   worn: number;
 }
 
-// Each faction's hulls are dark structure with its coat on the armour: the
-// colour sits on plates, so a silhouette shows its construction.
+// Each faction's hulls are polished metal with its colours toned down on panels and bands (owner 2026-12-27: less
+// colour, more polished metal), so a silhouette shows its construction and the faction reads from the coat.
 export const HULL_LOOK: Record<Faction, HullLook> = {
-  // Custody: navy enamel on gunmetal, lighter navy panels (was a pale grey-white that washed the hulls out, owner 2026-11-21), orange warning decals
-  custody: { base: 0x575d67, paint: 0x34598a, patch: 0x4d6d92, under: 0x40454e, trim: 0xd8672a, worn: 0.16 },
-  // Gutter: oxidised iron, rust plate, scuffed industrial yellow, hazard stripes
-  gutter: { base: 0x5e5853, paint: 0xa84b1b, patch: 0xc9941f, under: 0x4a4540, trim: 0xd99b26, worn: 0.35 },
-  // Office: carbon composite and cold slate, a cold-white diagnostic line, nothing else
-  office: { base: 0x404349, paint: 0x565a62, patch: 0x666a73, under: 0x313338, trim: 0xe6eaf0, worn: 0.12 },
-  // Voice: blackened iron with tarnished brass, a furnace-orange seam
-  voice: { base: 0x48413b, paint: 0x9a7a44, patch: 0x6e5832, under: 0x37312c, trim: 0xc4501a, worn: 0.8 },
+  // Custody: polished steel with muted navy bands and blue-grey panels, orange warning decals (navy kept: a pale grey-white
+  // paint washed the hulls out, owner 2026-11-21)
+  custody: { base: 0xa3a8b0, paint: 0x56698a, patch: 0x7a8798, under: 0x60656e, trim: 0xb86a3a, worn: 0.12 },
+  // Gutter: scuffed steel, faded rust plate, dull ochre panels, hazard stripes
+  gutter: { base: 0x8f8983, paint: 0x8a5c40, patch: 0xa38b55, under: 0x605a54, trim: 0xb88c3c, worn: 0.35 },
+  // Office: dark polished graphite and cold slate, a cold-white diagnostic line, nothing else
+  office: { base: 0x979ba3, paint: 0x6e727a, patch: 0xa0a5af, under: 0x575a61, trim: 0xe6eaf0, worn: 0.1 },
+  // Voice: blackened iron with polished brass, a furnace-orange seam
+  voice: { base: 0x726a62, paint: 0xa88c5a, patch: 0x806c4a, under: 0x524b45, trim: 0xc4501a, worn: 0.6 },
   // Thren: obsidian under violet and pearl teal, magenta in the veins
   thren: { base: 0x3a2f48, paint: 0x52287f, patch: 0x0e8388, under: 0x2e253a, trim: 0xe024c3, worn: 0.3 },
 };
 
 /**
  * Independent traders' liveries (sim INDIE): each hull of the free trade wears one, picked by its id, so a busy lane
- * shows owners, not a faction. Restrained working colours; no red (red is threat).
+ * shows owners, not a faction. Polished steel with restrained working colours; no red (red is threat).
  */
 export const LIVERIES: HullLook[] = [
-  // cream and teal over graphite, an amber stripe
-  { base: 0x55585e, paint: 0xcfc6ae, patch: 0x2f6f78, under: 0x3e4045, trim: 0xc9963a, worn: 0.22 },
-  // ochre and bone on charcoal
-  { base: 0x505257, paint: 0xb8862e, patch: 0xc9bfa5, under: 0x3c3d41, trim: 0x2a2c30, worn: 0.28 },
+  // cream and teal over steel, an amber stripe
+  { base: 0x9ea2a8, paint: 0xbab3a0, patch: 0x52777c, under: 0x5d6065, trim: 0xb08e4a, worn: 0.18 },
+  // ochre and bone on steel
+  { base: 0x989a9f, paint: 0xa0834e, patch: 0xb5ad99, under: 0x5a5c60, trim: 0x2a2c30, worn: 0.22 },
   // white with a teal band
-  { base: 0x5a5e64, paint: 0xd8d8d2, patch: 0x3c7d86, under: 0x404348, trim: 0x8a9096, worn: 0.16 },
+  { base: 0xa4a8ae, paint: 0xc6c6c1, patch: 0x5a8389, under: 0x606368, trim: 0x8a9096, worn: 0.14 },
   // forest green and bone, brass trim
-  { base: 0x515651, paint: 0x587a5b, patch: 0xcfc6ae, under: 0x3b403b, trim: 0xb8862e, worn: 0.3 },
+  { base: 0x9a9e9a, paint: 0x63786a, patch: 0xb5ad99, under: 0x5b5f5b, trim: 0xa88a52, worn: 0.24 },
   // slate blue with an orange band
-  { base: 0x52565d, paint: 0x667d98, patch: 0xc77a2e, under: 0x3c4047, trim: 0xd8d2c0, worn: 0.24 },
+  { base: 0x9a9ea5, paint: 0x6f7f92, patch: 0xa87c4c, under: 0x5b5f66, trim: 0xc8c3b4, worn: 0.2 },
 ];
 
 /** Emissive ceilings (linear, before tone mapping). Nothing but a weapon or a drive goes above `core`. */

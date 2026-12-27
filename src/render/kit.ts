@@ -469,7 +469,10 @@ function wearShader(shader: { vertexShader: string; fragmentShader: string }, pa
     .replace('vec4 kitC = kitRead(map, vKitP, kitW);', 'vec3 kitQ = vKitP + uVary * vWear.y * vec3(3.71, 5.29, 2.93);\n        vec4 kitC = kitRead(map, kitQ, kitW);')
     .replace('kitRead(uKitBump, vKitP, kitW).rg', 'kitRead(uKitBump, kitQ, kitW).rg')
     .replace('vec3 kitD = vKitP * 7.0;', 'vec3 kitD = kitQ * 7.0;')
-    .replace('diffuseColor *= kitC;', `diffuseColor *= kitC;
+    // a ship's plating (uVary) is kept cleaner than a prop's: the map's baked grime, chips and stains at half strength and
+    // the grooves a little less dark, so a polished hull reads as metal panels, not dirt (the seams still show)
+    .replace('(1.0 - 0.38 * kitCavity)', '(1.0 - (0.38 - 0.16 * uVary) * kitCavity)')
+    .replace('diffuseColor *= kitC;', `diffuseColor *= mix(kitC, vec4(0.75), 0.5 * uVary);
       vec3 wp = vKitM;
       float wEdge = vWear.x, wTone = vWear.y;
       float wScr = kitRead(uWearTex, wp * 0.9, kitW).r;
@@ -494,13 +497,13 @@ function wearShader(shader: { vertexShader: string; fragmentShader: string }, pa
       float wPan = clamp((kitC.g - 0.75) * 5.0, -1.0, 1.0) * uVary;
       diffuseColor.rgb *= max(1.0 + wPan * 0.3, 0.4);
       float wLum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-      diffuseColor.rgb = mix(diffuseColor.rgb, wPan > 0.0 ? vec3(wLum) * 1.15 : max(mix(vec3(wLum), diffuseColor.rgb, 1.5), 0.0), abs(wPan) * 0.45);
+      diffuseColor.rgb = mix(diffuseColor.rgb, wPan > 0.0 ? vec3(wLum) * 1.15 : max(mix(vec3(wLum), diffuseColor.rgb, 1.2), 0.0), abs(wPan) * 0.45);
       // and whole plates: some faded, some fresh
       float wFade = smoothstep(0.5, 0.85, fract(wTone * 5.7)) * uVary;
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * 1.3, wFade * 0.55);
       float wDeep = smoothstep(0.6, 0.9, fract(wTone * 3.1 + 0.37)) * uVary;
-      vec3 wSat = max(mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))), diffuseColor.rgb, 1.5), 0.0) * 0.88;
-      diffuseColor.rgb = mix(diffuseColor.rgb, wSat, wDeep * 0.7);` : ''}
+      vec3 wSat = max(mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))), diffuseColor.rgb, 1.2), 0.0) * 0.88;
+      diffuseColor.rgb = mix(diffuseColor.rgb, wSat, wDeep * 0.5);` : ''}
       ${shade ? (painted ? 'diffuseColor.rgb *= mix(vec3(1.0), vec3(1.12, 0.92, 0.66), smoothstep(0.5, 0.9, fract(wTone * 5.7)) * 0.8);' : 'diffuseColor.rgb *= mix(vec3(1.0), vec3(0.84, 0.96, 1.18), smoothstep(0.4, 0.8, fract(wTone * 3.1)) * 0.85);') : ''}
       ${painted ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * 1.2, step(0.85, wTone) * 0.16 * uWorn);' : ''}
       // grime worked in, heaviest in the dents; soot astern; scorch marks from old hits

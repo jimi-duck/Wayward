@@ -97,7 +97,8 @@ describe('a race', () => {
       expect(winner.finish, `${def.id} ${seed}`).toBeGreaterThan(80);
       expect(winner.finish, `${def.id} ${seed}`).toBeLessThan(200);
     }
-  });
+    // whole races on every track: 5 to 7 s on a CI runner, past vitest's 5 s default
+  }, 30_000);
 
   it('places follow the finish, then how far round', () => {
     const w = new RaceWorld('kellern', six(), 4);
