@@ -79,10 +79,21 @@ difficulty preview.
   metal (`render/kit.ts`): each panel's shade is drawn out (the lighter ones
   sun-faded and greyer, the darker ones fresh and deeper), whole plates fade
   or stay fresh, each plate has its own gloss, panel lines shift plate to
-  plate, and broad faded patches lie over the hull. It also keeps a ship's
-  plating cleaner: the map's baked grime at half strength and the grooves less
-  dark. Ship plating is a size larger than a prop's (fewer, larger panels).
-  A uniform, so props keep 0 and the same program (27 December 2026).
+  plate, and broad faded patches lie over the hull. A uniform, so props keep 0
+  and the same program (27 December 2026).
+- **Real, not made by a computer** (owner 27 December 2026: "too blocky and
+  uniform"). A ship's colour and relief come from clean sheet metal (the
+  plating height map's blue channel: a few close shades, a faint sheen, fine
+  seams), not the grimy prop map, which kept one pattern of scratches, rust,
+  vents and rivets on every face. Wear goes where use puts it (edges, seams,
+  the stern, the underside, old hits); the random chips, scrapes, dents and
+  burns are mostly left off. Panels come in sections of uneven length, thin and
+  close-set, mirrored side to side. Ship blocks have chamfered edges
+  (`Kit.bevel`, `chamferBox`) that catch the light. A long stripe or light line
+  is cut at the loft's stations (`spans` in `render/hulls.ts`), since one flat
+  plate across a station sinks into the hull. A hull of its own (a cloaker's)
+  copies the kit shader with its material (`ownCopy`): a bare `clone` drops it.
+  Ship hulls cost about 12% more triangles; draw calls and programs unchanged.
 - **The Wayward is the bar**: painted coat chipped to dark metal, panel seams,
   stencils, hot engines. Enemy hulls (`render/hulls.ts`) follow it, with the
   faction told by the coat, the trim and the engines: Gutter lopsided and

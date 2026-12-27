@@ -354,14 +354,14 @@ function factionMaterials(f: Faction, grain = 1, livery = -1): Record<string, Ma
   if (!m) {
     const l = livery >= 0 ? LIVERIES[livery]! : HULL_LOOK[f];
     const feel = livery >= 0 ? INDIE_FEEL : FEEL[f];
-    const coat = { painted: true, worn: Math.min(1, l.worn + (grain > 1 ? 0.12 : 0)), roughness: feel.roughness + 0.1, metalness: feel.coat, engine: NEON[f].clone().multiplyScalar(0.12), vary: 1 };
+    const coat = { painted: true, bump: 0.0028, worn: Math.min(1, l.worn + (grain > 1 ? 0.12 : 0)), roughness: feel.roughness + 0.1, metalness: feel.coat, engine: NEON[f].clone().multiplyScalar(0.12), vary: 1 };
     const lit = (c: number, k: number) => new MeshStandardMaterial({ color: c, emissive: new Color(c).multiplyScalar(k), roughness: 0.4, metalness: 0.2 });
     m = {
-      hull: metal({ ...coat, tint: l.base, roughness: feel.roughness, metalness: feel.metalness, scale: 1.35 * grain }),
-      paint: metal({ ...coat, tint: l.paint, scale: 1.0 * grain }),
-      patch: metal({ ...coat, tint: l.patch, scale: 1.1 * grain }),
-      dark: metal({ ...coat, tint: l.under, roughness: feel.roughness - 0.05, metalness: feel.metalness, scale: 1.35 * grain }),
-      trim: f === 'thren' ? lit(l.trim, GLOW.trim * 0.35) : metal({ ...coat, tint: l.trim, scale: 1.6 * grain, emissive: new Color(l.trim).multiplyScalar(GLOW.trim * 0.12) }),
+      hull: metal({ ...coat, tint: l.base, roughness: feel.roughness, metalness: feel.metalness, scale: 1.6 * grain }),
+      paint: metal({ ...coat, tint: l.paint, scale: 1.25 * grain }),
+      patch: metal({ ...coat, tint: l.patch, scale: 1.35 * grain }),
+      dark: metal({ ...coat, tint: l.under, roughness: feel.roughness - 0.05, metalness: feel.metalness, scale: 1.6 * grain }),
+      trim: f === 'thren' ? lit(l.trim, GLOW.trim * 0.35) : metal({ ...coat, tint: l.trim, scale: 1.9 * grain, emissive: new Color(l.trim).multiplyScalar(GLOW.trim * 0.12) }),
       glow: lamp(LAMP[f].clone().multiplyScalar(SLIT[f])),
       lamp: lamp(LAMP[f].clone().multiplyScalar(0.9)),
       crystal: crystalMaterial(l.paint, 0x0a6a6e, 0.05),
@@ -393,6 +393,18 @@ const WATCHER_R = 6 * 0.85;
 
 const FLASH = new MeshStandardMaterial({ color: 0x444444, emissive: new Color(3, 2.6, 2.2) });
 
+/**
+ * A hull material of its own (to fade it without fading every hull of its kind), shader and all: a material's `clone`
+ * leaves out its `onBeforeCompile`, which is the whole of the kit's metal (the plating, the wear, the occlusion), so a
+ * plain copy drew a hull that can cloak as flat paint with the plating map smeared over it.
+ */
+function ownCopy(m: Material): Material {
+  const c = m.clone();
+  c.onBeforeCompile = m.onBeforeCompile;
+  c.customProgramCacheKey = m.customProgramCacheKey;
+  return c;
+}
+
 class HullView {
   readonly root = new Group();
   readonly body = new Group();
@@ -411,7 +423,7 @@ class HullView {
     const copy = model.root.clone();
     if (extra) for (const c of extra.root.children) copy.add(c.clone());
     this.meshes = copy.children as Mesh[];
-    if (own) for (const m of this.meshes) m.material = (m.material as Material).clone();
+    if (own) for (const m of this.meshes) m.material = ownCopy(m.material as Material);
     this.mats = this.meshes.map((m) => m.material as Material);
     this.body.add(copy);
     this.engines = extra ? [...model.engines, ...extra.engines] : model.engines;
@@ -709,6 +721,10 @@ export class EnemyView {
       g.add(new HullView(kind, this.model(kind, f), this.glowTex, NEON[f]).root);
     }
     g.add(new Mesh(new BoxGeometry(1, 1, 1), FLASH));
+    // and a hull half cloaked: a fading hull draws see-through, which is another program for every material it has
+    const fading = new HullView('scout', this.model('scout', 'office'), this.glowTex, NEON.office, true);
+    fading.cloak(0.25, 0);
+    g.add(fading.root);
     for (const kind of ALIEN_ORDER) g.add(...this.batch(kind, ALIEN_TYPES[kind].faction).gallery());
     return g;
   }
