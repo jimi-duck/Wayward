@@ -148,8 +148,8 @@ answer wrong it asks that question again, once. A dark answer (sold, reported,
 handed over, hunted for a bounty) it logged: it says so, and there is no second
 chance. Dark outweighs good.
 
-It also answers back. What it makes of her first answer, right or wrong, comes in its own words before the second question
-(`content/board.ts` REPLY; 26 December 2026): Arthur says "Switched off? Good heavens.", Ernest says "Hang on, I'm writing that down."
+It also answers back. What it makes of her first answer, right or wrong, comes in its own words before the second question, on the same
+panel, under what she said (`content/board.ts` REPLY; 26 December 2026, one panel since 1 January 2027): Arthur says "Switched off? Good heavens.", Ernest says "Hang on, I'm writing that down."
 
 ## The Thren and the Voice
 

@@ -51,16 +51,16 @@ export class RelayWake {
   }
 
   /**
-   * The next of this hub's questions she has not answered: opened now. True when it opened. An answer brings the next question itself
-   * (its card's `follow`), so this opens the first, and any a wreck or a closed game cut short: the Sentinel would listen for ever for
-   * an answer it had never asked for (25 December 2026, a pilot lost its journey to it at Hollowforge).
+   * The next of this hub's questions she has not answered: opened now. True when it opened. An answer brings the next question itself, on
+   * the same panel (its card's `follow`), so this opens the first, and any a wreck or a closed game cut short: the Sentinel would listen
+   * for ever for an answer it had never asked for (25 December 2026, a pilot lost its journey to it at Hollowforge).
    */
   private askBoard(): boolean {
     const stop = this.w.bk?.def.hub?.stop, board = stop ? BOARDS.find((x) => x.stop === stop) : undefined;
     if (!board || boardForced(board, this.w.flags)) return false;
     const next = board.cards.find((c) => !this.w.flags.has(boardFlag(c, true)) && !this.w.flags.has(boardFlag(c, false)));
     const card = next ? CARD_BY_ID[next] : undefined;
-    if (!next || !card || this.w.followsWith(next)) return false;
+    if (!next || !card) return false;
     // (it says first what it saw her do in its system's jobs: content/board.ts SEEN)
     const first = !this.w.flags.has(boardAsked(board.stop));
     this.w.flags.add(boardAsked(board.stop));

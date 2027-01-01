@@ -147,7 +147,7 @@ const INTRODUCED: Array<[what: string, word: RegExp, sys: Sys, where: string, sa
   ['Inspector Ashgrove', /Ashgrove/, 'rift', 'rift_checkpoint', /Inspector Ashgrove, Custody/],
   ['Governor Calloway', /Calloway/, 'narrows', 'story_calloway_narrows', /I’m Governor Calloway\. I run the outer systems/],
   ['the Patience', /the Patience\b/, 'narrows', 'story_calloway_narrows', /Governor Idris Calloway · aboard the Patience/],
-  ['Councillor Oduya and Kessel Hold', /Oduya/, 'm_kessel', 'mk_kin', /Councillor Oduya, Kessel Hold\. We’re a mining town/],
+  ['Councillor Oduya and Kessel Hold', /Oduya/, 'm_kessel', 'kessel_oduya', /I’m Councillor Oduya\. When the government shut the gates, Kessel said no/],
   ['Ma Saffi', /Saffi/, 'm_kessel', 'story_drift', /I’m Ma Saffi\. These are the Drift: families halfway home when the gates shut/],
   ['Dov Kessler', /\bDov\b/, 'b_kessler', 'belt_dov', /Dov Kessler, scrapper/],
   ['the Survey Office, on the way everybody goes', /Survey Office/, 'b_kessler', 'warden_note_5', /The Survey Office, the government’s scientists/],

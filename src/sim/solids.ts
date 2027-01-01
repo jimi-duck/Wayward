@@ -1,7 +1,7 @@
 import { sentinelOf } from './breakout';
 import { portStyleOf, type PortStyle } from './site';
 import type { World } from './world';
-import type { PlaceLook } from './places';
+import type { SightLook } from '../content/hubs';
 import { datan2, dcos, dsin } from '../core/dmath';
 
 // ── solid places ──────────────────────────────────────────────────────────
@@ -29,10 +29,10 @@ export const SOLID_R = {
 } as const;
 
 /**
- * A story set piece's own body at the flight plane (units), for the looks that have one: the council's hall at Kessel Hold
- * (render/places.ts moot, its docking deck 1.55 x 2.7). The rigs moored round it and the ring she flies into stay open.
+ * A hub's scenery with a body at the flight plane (units): the council's hall at Kessel Hold (render/places.ts moot, its docking deck
+ * 1.55 x 2.7). The rigs moored round it stay open, and the rest hangs below her (render/places.ts SIGHT_Y).
  */
-export const PLACE_BODY: Partial<Record<PlaceLook, number>> = { moot: 4.3 };
+export const SIGHT_BODY: Partial<Record<SightLook, number>> = { moot: 4.3 };
 
 /** A part of a built thing: a circle at (x, z) in the thing's own frame (its +x, its +z), before it is turned. */
 export type Part = readonly [x: number, z: number, r: number];
@@ -112,9 +112,6 @@ export function solidsOf(w: World, wards = true): Solid[] {
   const st = w.stage;
   const rs = st ? SITE_R[st.def.prop ?? ''] : undefined;
   if (st && rs) out.push({ x: st.x, z: st.z, r: rs });
-  // a set piece with a body: the one she is flying to, and the ones she has reached, which stay in the sky
-  const sp = w.storyPlace, body = sp ? PLACE_BODY[sp.def.look] : undefined;
-  if (sp && body) out.push({ x: sp.x, z: sp.z, r: body });
-  for (const p of w.spentPlaces) { const r = PLACE_BODY[p.look]; if (r && !(sp && sp.x === p.x && sp.z === p.z)) out.push({ x: p.x, z: p.z, r }); }
+  for (const g of b.sights ?? []) { const r = SIGHT_BODY[g.look]; if (r) out.push({ x: g.x, z: g.z, r }); }
   return out;
 }

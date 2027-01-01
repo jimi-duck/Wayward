@@ -40,7 +40,6 @@ function meetDov(w: World): void {
   for (let i = 0; i < 3 / STEP && w.phase !== 'dock'; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
   expect(w.berthDue()?.id).toBe('belt_dov');
   w.berthSeen('belt_dov');
-  w.undock();
   w.ship.invuln = 99;
   w.step(STEP, NO);
 }

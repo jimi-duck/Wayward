@@ -6,33 +6,38 @@ import type { BerthDef } from '../content/berths';
 import { t } from '../i18n';
 
 // ── a berth: the cast face to face (content/berths.ts) ────────────────────
-// Docked at a hub's port, the people present talk to Juno, one line at a time,
-// while the world waits. Each line stays on the page above the next, so it
-// reads as a conversation, not a stream. Juno's own lines are the button: the
-// player says them. The last button goes back to the dock, and where the last
-// word is hers (what she says to the favour she is asked), saying it does.
+// On her way out of a hub's port (the shop comes first, ui/port.ts), or with a
+// boat alongside that came out to her (World.stepBoat), the people there talk to
+// Juno, one line at a time, while the world waits. Each line stays on the page
+// above the next, so it reads as a conversation, not a stream. Juno's own lines
+// are the button: the player says them. The last button is the way out, and
+// where the last word is hers (what she says to the favour she is asked), saying
+// it is.
 
 export class BerthPanel {
   private off: (() => void) | null = null;
   private opened = 0;
   private at = 0;
   private def: BerthDef | null = null;
+  private boat = false;
   private onDone: (() => void) | null = null;
 
   get open(): boolean { return !$('berth').hidden; }
 
-  show(def: BerthDef, place: string, onDone: () => void): void {
+  /** `place` is the port, or the boat alongside when `boat` is set. */
+  show(def: BerthDef, place: string, onDone: () => void, boat = false): void {
     this.close();
     this.def = def;
     this.onDone = onDone;
     this.at = 0;
+    this.boat = boat;
     this.opened = performance.now();
-    $('bt-k').textContent = `${t('Berth')} · ${t(place)}`;
+    $('bt-k').textContent = `${t(boat ? 'Alongside' : 'Berth')} · ${t(place)}`;
     $('bt-t').textContent = def.cast.map((c) => t(c)).join(' · ');
     const face = def.cast[0] && FACE_OF[def.cast[0]] ? artImg('contact', FACE_OF[def.cast[0]]!, 'bt-host') : null;
     $('bt-back').replaceChildren(...(face ? [face] : []));
     // the dock behind the panel, dim and soft (art delivery of 6 December 2026)
-    const dock = HUB_BERTH[def.stop] ? artImg('berth', HUB_BERTH[def.stop]!, 'bt-dock') : null;
+    const dock = HUB_BERTH[def.stop] && !boat ? artImg('berth', HUB_BERTH[def.stop]!, 'bt-dock') : null;
     $('berth').querySelector('.bt-dock')?.remove();
     if (dock) $('berth').prepend(dock);
     $('bt-lines').replaceChildren();
@@ -72,7 +77,7 @@ export class BerthPanel {
     list.lastElementChild?.classList.add('now');
     list.lastElementChild?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     const nextLine = d.lines[this.at], go = $('bt-go');
-    go.textContent = nextLine?.who === 'Juno' ? t(nextLine.text) : nextLine ? t('Continue') : t('Back to the dock');
+    go.textContent = nextLine?.who === 'Juno' ? t(nextLine.text) : nextLine ? t('Continue') : t(this.boat ? 'Fly on' : 'Cast off');
     go.classList.toggle('juno', nextLine?.who === 'Juno');
   }
 

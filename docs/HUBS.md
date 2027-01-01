@@ -74,9 +74,10 @@ The same shape one region on (owner, 4 December 2026: carry on with the regions)
 straight to **Kessel Hold**, 4,200 units to the gate. Wake, Tamsin Field, the Long Walk, Gannet Reach and Sallow Port are folded
 in: the Claim Hall is the system's dock and plays Sallow Port's script; Tamsin Field (Gutter raiders, the offer on her debt) and
 Gannet Reach (Kellern boarding the Holdfast rigs) are hostile places; the Long Walk (Ma Saffi's fleet) is a signal. Wake has no
-place, as Northfold has none. The question on top is "Who will stand by you?". **The Jump Gate is dark** until the moot has
-heard her (`moot_heard`, whatever she answers), she has seen the Drift to the gate (`drift_walk_over`) and Kessel's Sentinel is awake
-(`relay_m_kessel`, its `given` twist: the Holdfast crews wake it if the moot stood with her). Then the Rift, the region's gate system, as before.
+place, as Northfold has none. The question on top is "Who will stand by you?". **The Jump Gate is dark** until she
+has met Councillor Oduya at the Claim Hall (berth `kessel_oduya`, which brings the council in with her: `moot_heard`, `pact_holdfast`), has
+the lost ships' names from Ma Saffi (`frag_manifests`), has walked the Drift to the gate (`drift_walk_over`) and Kessel's Sentinel is awake
+(`relay_m_kessel`, its `given` twist: Kessel's crews wake it with her). The council's rigs are a sight she flies by (`mk_council`), not a stop. Then the Rift, the region's gate system, as before.
 
 The hub code is no longer the Reach's alone: `sim/journey.ts` lays the lane past the folded stops in any region with a hub
 (`hubRegions`, from the gate behind), never offers a folded stop, and the Course leaves them out (`sim/course.ts`).
@@ -117,7 +118,7 @@ Yards and of the Free Ports is folded in: Kellern's claim office is the dock; **
 is awake (`relay_y_nine`). Then the
 Breaker and the Tollgate, the region's two gates, one after the other: the Free Ports have no stop left between them
 (`sim/journey.ts` foldedRegions lays that lane). The pier need names its place (`at: 'area'`, `area: 'f_mirren'`), so the board's
-step and the course point at the pier until she is in it, where Old Mirren's boat leads. Ben Anand is at the claim office once every order is aboard (berth `yards_anand`).
+step and the course point at the pier until she is in it, where Old Mirren's boat leads. Ben Anand is at the claim office from the moment she arrives (berth `yards_anand`).
 
 **A hub built after a save was made** lays its lanes when that save loads (`joinHubs` runs on every load and relinks, from where she
 is even if that stop is now folded in).
@@ -236,6 +237,17 @@ next, often the jobs come in at weird times". Plan: claude.ai/artifact/BxzypNxMW
   The Drift's walk takes Anka's lifeboat along, last in the line.
 - **The favours are the way through** (the same evening, the owner: "maybe it shouldn't be optional here"). Each is a step the gate needs
   (`HubNeed.at: 'favour'`), between the dock and the Sentinel: no yes or no, and nothing to miss. Lost, it still lets her on.
+- **Step 3, the talking moves to the docks.** A big system is about one person, and she meets them at its dock, where she comes in: Adam
+  Brook, Councillor Oduya, Dov Kessler, Ossie Raine, Ben Anand. She patches up first, and the port's way out says who has a word for her
+  ("Talk to Adam Brook"); the scene is the way out (`World.berthSeen` casts off). Nobody calls or opens a card for it any more: Oduya
+  used to ring, have a card at the council's rigs, ring again, and then have a scene.
+  - **If she flies on past, they come out to her** (`BerthDef.boat`, `World.stepBoat`). More than `DOCK_MISSED` (200) past the dock and
+    still going, or with the dock shut to her, and their boat sets out, catches her up at any speed and the same scene plays alongside
+    (`phase: 'meet'`); never in a fight. So no line of a scene says where it is spoken. `tests/boats.test.ts` flies past all five.
+  - **The objective goes with the step** (`World.courseStory`): while the next step is at the dock, no other place she can see takes the title.
+    At Kessler's Wreck it read "Fly by Ada's old wreck" with the marker on the Scrap Exchange.
+  - **A Sentinel asks both its questions on one panel** (`Outcome.follow.turn`, `CardDef.talk`): her answer and what it makes of it, then
+    the next question, and one pop-up where there were two.
 - **Inspector Ashgrove** first meets her at the Rift, with the whole story of why on her card: her voice in the Narrows' fight was a
   stranger's.
 
@@ -253,15 +265,15 @@ pilot through Halden's Reach; `HUB=kessel` and `HUB=belt` write [BALANCE-HUBS-MA
 
 ## Story at the hub (story delivery plan, 4 December 2026)
 
-- **Berth** (`content/berths.ts`): docking at the port once its flags are met opens a paused scene with the people there; the radio's long lines are said there word for word. Halden: Ilse, once the order is aboard (she says what comes after her radio lines, not those again). The objective names who waits.
+- **Berth** (`content/berths.ts`): a paused scene with the people at the port, on her way out of it once its flags are met. Each of the five big systems with people in it opens with one (below, step 3); Halden has a second, Ilse, once the order is aboard (she says what comes after her radio lines, not those again). The objective names who waits.
 - **Board** (`content/board.ts`): coming into the gate relay's ring, ADA-1 asks the region's question as the relay's handshake, one card a blank. Right answers wake it clean; a wrong one still wakes it and raises Wanted. Halden: what shut the gates, and who signed it.
 - **Chase clocks** (`HubDef.clocks`): Halden: Custody alerted (0.5), Calloway's cutter launches (0.75, she arrives within 40 s), Kellern shuts its fuel dock (1, until Wanted < 0.5). Only the dock shutting is told (1 January 2027).
 - **Capture** (`content/capture.ts`): wrecked with Calloway there, she is held aboard the Patience and let go back into the same system (a day lost, not a wreck the region counts), then answers Calloway's card. The same on the stops between the hubs since 25 December 2026, where it ended the journey; at the last gate a loss is an ordinary wreck.
 - **Handshake on the hull** (`render/handshake.ts`, 24 December 2026): while ADA-1 talks to a Sentinel (the uplink's ring, or a hearing's link), the Wayward's lights stutter in a handshake's rhythm, two short dips and a long one every 1.6 s; with reduced motion they hold a steady 60%.
 - **Echo** (`content/echoes.ts`): as the relay wakes, Halden's plays Ada's tender and Ilse's skiff running for the gate, and Custody turning them back, as ghost hulls round the relay. Once. ADA-1 says what it is at this one; the later ones play without a word.
 - **Cold open and close** (`content/chapters.ts`): the arrival title card carries the region's question. As she jumps out of the hub, between the two systems, the chapter close reads back her answers, who stood with her (Ilse, Brook, Hester's crews, by flag) and the next region's question. (It held the world at the open gate until 25 December 2026, over whatever was being said.)
-- **The Marches** (Kessel Hold) carry all of it: the Board asks what happened to the ships the Marches lost that night (turned away on purpose) and on whose word (L. C.'s order); Oduya's berth at the Claim Hall once the moot has sat (one of two, by `pact_holdfast`), with her mother's ship, "lost in service"; the echo plays two Kessel ore hulls turned back by a Custody picket; the close names Oduya, Ma Saffi and Hester by flag and asks the Belt's question; the Marches' people speak in flight in their short versions (`content/script/gists.ts`). Its clocks were already in.
-- **The Belt** (Kessler's Wreck) too: the Board asks where the order was signed (in the core) and who helped (Ada Aster, in her own words, from the recorder); Kessler's berth at the Scrap Exchange once the recorder is cut free (what Ada was looking for out here, what she recorded, and her Sentinel: still to wake, or reading out the wrecks in his field); the echo plays two turned-away ships meeting something in the dark and turning back, as the Graveyard's log says, without naming it; the close names Kessler, the Dust Traders and Hauler Dunne by flag and asks the Drift Deep's question, "What shape do the closed gates make?".
+- **The Marches** (Kessel Hold) carry all of it: the Board asks what happened to the ships the Marches lost that night (turned away on purpose) and on whose word (L. C.'s order); Oduya's scene at the Claim Hall, with her mother's ship, "lost in service"; the echo plays two Kessel ore hulls turned back by a Custody picket; the close names Oduya, Ma Saffi and Hester by flag and asks the Belt's question; the Marches' people speak in flight in their short versions (`content/script/gists.ts`). Its clocks were already in.
+- **The Belt** (Kessler's Wreck) too: the Board asks where the order was signed (in the core) and who helped (Ada Aster, in her own words, from the recorder); Dov Kessler's scene at the Scrap Exchange, whose favour is to cut Ada's recorder free; the echo plays two turned-away ships meeting something in the dark and turning back, as the Graveyard's log says, without naming it; the close names Kessler, the Dust Traders and Hauler Dunne by flag and asks the Drift Deep's question, "What shape do the closed gates make?".
 
 ## Lines on the long flights (fresh review, 2026-12-18)
 

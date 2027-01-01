@@ -22,7 +22,7 @@ const post = new Post(renderer, scene, camera, tier);
 env.setSky(skyFor(Number(params.get('sky') ?? '31337'), null));
 env.setPixelRatio(1);
 
-const look = (params.get('look') ?? 'moot') as PlaceLook;
+const look = (params.get('look') ?? 'relay') as PlaceLook;
 const view = new PlaceView(scene);
 const world = { storyPlace: { def: { id: `bench_${look}`, look, act: { hold: 5 }, r: 18 }, x: 0, z: 0, held: 0.35 } } as unknown as World;
 const close = params.get('view') === 'close';

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { STEP } from '../src/core/loop';
 import { HUBS, poiFlag } from '../src/content/hubs';
+import { berthLines } from '../src/content/berths';
 import { gateOf } from '../src/sim/chart';
 import { options, plot, sortieDef, type Journey } from '../src/sim/journey';
 import { journeyAtHub } from '../src/sim/skip';
@@ -10,8 +11,9 @@ import { boardAsked } from '../src/content/board';
 import { residentSaid } from '../src/sim/residents';
 
 // The Marches as a hub (content/hubs.ts, `?hubs=kessel`, owner 4 December 2026): through the Narrows straight to Kessel Hold, which
-// folds in Wake, Tamsin Field, the Long Walk, Gannet Reach and Sallow Port; its gate is dark until the moot has heard her and the
-// relay is awake; then the Rift.
+// folds in Wake, Tamsin Field, the Long Walk, Gannet Reach and Sallow Port; its gate is dark until she has met Councillor Oduya at the
+// Claim Hall (1 January 2027: a call, a card at the council's rigs and a dock scene are one scene now), walked the Drift to it and woken
+// its Sentinel; then the Rift.
 
 const NO = { turn: 0, thrust: 0, aim: null, fire: false, torpedo: false, roll: false, brk: false, device: 'keyboard' } as const;
 
@@ -22,6 +24,18 @@ function kessel(): { j: Journey; w: World } {
   const def = sortieDef(j);
   const w = new World(11, { mode: 'breakout', sortie: { ...def, pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, blockade: false, place: null, thren: 0, calloway: Infinity }, carry: j.carry });
   return { j, w };
+}
+
+/** Dock at the Claim Hall and hear Councillor Oduya out. */
+function meetOduya(w: World): void {
+  const p = w.bk!.port!;
+  w.ship.x = p.x; w.ship.z = p.z; w.ship.vx = w.ship.vz = 0;
+  for (let i = 0; i < 3 / STEP && w.phase !== 'dock'; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
+  expect(w.phase).toBe('dock');
+  expect(w.berthDue()?.id).toBe('kessel_oduya');
+  w.berthSeen('kessel_oduya');
+  w.ship.invuln = 99;
+  w.step(STEP, NO);
 }
 
 function run(w: World, secs: number, done: () => boolean, fly = true): void {
@@ -55,11 +69,11 @@ describe('the Marches as a hub system', () => {
     expect(navPlaces(w).find((p) => p.id === 'port')!.name).toBe('The Claim Hall');
   });
 
-  it('keeps the Jump Gate dark until the moot has heard her, Ma Saffi has read her names, the Drift are at the gate and the Sentinel is awake', () => {
+  it('keeps the Jump Gate dark until she has met Oduya, Ma Saffi has read her names, the Drift are at the gate and the Sentinel is awake', () => {
     const { w } = kessel();
     w.step(STEP, NO);
-    expect(w.gateWhy).toBe('get a hearing from the council first');
-    run(w, 300, () => w.flags.has('moot_heard'));
+    expect(w.gateWhy).toBe('meet Councillor Oduya at the Claim Hall first');
+    meetOduya(w);
     expect(w.flags.has('moot_heard')).toBe(true);
     // (the Sentinel asks where the ships it turned away went: only Ma Saffi's names answer that)
     run(w, 2, () => false, false);
@@ -119,17 +133,31 @@ describe('the Marches as a hub system', () => {
     expect(shown!.nextQuestion).toBe(HUBS.b_kessler!.question);
   });
 
-  it('has Oduya at the claim hall once the moot has sat, as the moot left it', () => {
-    for (const pact of [true, false]) {
-      const { w } = kessel();
-      w.flags.add('moot_heard');
-      if (pact) w.flags.add('pact_holdfast');
-      (w as unknown as { phase: string }).phase = 'dock';
-      const b = w.berthDue()!;
-      expect(b.id).toBe(pact ? 'kessel_oduya' : 'kessel_oduya_own');
-      w.berthSeen(b.id);
-      expect(w.berthDue()).toBeNull();
-    }
+  it('meets her once: the council is with her from one scene at the dock, and no card or call goes with it', () => {
+    const { w } = kessel();
+    // (the council is moored where she can see it, a sight to fly by, never a stop: content/hubs.ts)
+    expect(w.bk!.sights!.find((x) => x.id === 'mk_council')?.look).toBe('moot');
+    meetOduya(w);
+    for (const f of ['moot_heard', 'pact_holdfast', 'oduya_name']) expect(w.flags.has(f), f).toBe(true);
+    const opened: string[] = [];
+    for (let i = 0; i < 20 / STEP; i++) { const open = w.comms ?? w.call; if (open) { opened.push(open.def.id); w.answer(open.def.choices[0]!.id); } w.ship.invuln = 99; w.ship.x = w.bk!.port!.x + 30; w.ship.z = w.bk!.port!.z; w.step(STEP, NO); }
+    expect(opened).toEqual([]);
+    expect(w.floor.log.filter((l) => /oduya/i.test(l.id) || l.id.startsWith('cue_mk')).map((l) => l.id)).toEqual([]);
+    (w as unknown as { phase: string }).phase = 'dock';
+    expect(w.berthDue()).toBeNull();
+  });
+
+  it('picks a journey saved after the old card up where it stands: she has the council, and Oduya has the rest to say', () => {
+    const { w } = kessel();
+    w.flags.add('moot_heard'); w.flags.add('pact_holdfast'); w.flags.add('frag_manifests');
+    w.step(STEP, NO);
+    // (the gate has what it asked for, so the dock is no longer on her way)
+    expect(w.gateWhy).not.toMatch(/Oduya/);
+    (w as unknown as { phase: string }).phase = 'dock';
+    const b = w.berthDue()!, lines = berthLines(b, w.flags).map((l) => l.text).join(' ');
+    expect(b.id).toBe('kessel_oduya');
+    expect(lines).not.toMatch(/whole council|go and find Ma Saffi/);
+    expect(lines).toMatch(/My mother was on an ore ship/);
   });
 });
 

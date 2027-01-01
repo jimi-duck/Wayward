@@ -19,7 +19,7 @@ function halden(): World {
   return new World(11, { mode: 'breakout', sortie: { ...sortieDef(j), pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, blockade: false, place: null, thren: 0, calloway: Infinity }, carry: j.carry });
 }
 
-/** Dock at the fuel dock, hear Adam Brook, cast off. */
+/** Dock at the fuel dock, and hear Adam Brook on the way out. */
 function restock(w: World): void {
   const p = w.bk!.port!;
   w.ship.x = p.x; w.ship.z = p.z; w.ship.vx = w.ship.vz = 0;
@@ -28,7 +28,7 @@ function restock(w: World): void {
   const b = w.berthDue()!;
   expect(b.id).toBe('halden_dock');
   w.berthSeen(b.id);
-  w.undock();
+  expect(w.phase).toBe('play');
   // she flies back out of the dock's reach
   w.ship.x = 0; w.ship.z = 0;
   for (let i = 0; i < 1 / STEP; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
@@ -40,7 +40,7 @@ describe('flying into a hub system', () => {
     const w = halden();
     for (let i = 0; i < 20 / STEP; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
     expect(w.storyPlace).toBeNull();
-    expect(w.gateWhy).toBe('restock at the fuel dock first');
+    expect(w.gateWhy).toBe('meet Adam Brook at the fuel dock first');
     // the objective leads to the dock, not the gate
     const lead = storyTarget(w)!;
     expect(lead.kind).toBe('port');
@@ -106,7 +106,6 @@ describe('a hub answers what she did where she did it', () => {
     w.ship.x = p.x; w.ship.z = p.z; w.ship.vx = w.ship.vz = 0;
     for (let i = 0; i < 3 / STEP && w.phase !== 'dock'; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
     w.berthSeen(w.berthDue()!.id);
-    w.undock();
     const from = w.runTime;
     let heard = Infinity;
     for (let i = 0; i < 20 / STEP && heard === Infinity; i++) {
@@ -129,7 +128,6 @@ describe('the first living Thren', () => {
     w.ship.x = p.x; w.ship.z = p.z; w.ship.vx = w.ship.vz = 0;
     for (let i = 0; i < 3 / STEP && w.phase !== 'dock'; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
     w.berthSeen(w.berthDue()!.id);
-    w.undock();
     // straight there at a cruise, as the pilot flies it
     const d = Math.hypot(m.x - p.x, m.z - p.z), n = Math.round(d / 27 / STEP);
     for (let i = 0; i < n + 20 / STEP && !w.comms; i++) {

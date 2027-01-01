@@ -879,6 +879,9 @@ img.feed { filter: saturate(.4) contrast(1.08) brightness(.93) blur(.25px); obje
 #comms .ns-sub, #comms .ns-q p, #comms .ns-letter p { margin: 0; font: 400 clamp(16.5px, 1.25vw, 19px)/1.6 var(--font-display); color: var(--hl-ink); }
 #comms .ns-sub { color: #c2cad3; }
 #comms .ns-q { display: grid; gap: 14px; }
+/* a talk that goes on (a Sentinel's second question, on the same panel): what she has just said, over the reply */
+#comms .ns-talk p { margin: 0; font: 400 clamp(15px, 1.15vw, 17px)/1.45 var(--font-display); color: #c2cad3; }
+#comms .ns-talk b { margin-right: 10px; font: 400 .76em/1 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: rgb(var(--blue-rgb)); }
 #comms .ns-letter { gap: 12px; max-width: none; }
 #comms .ns-main:has(.ns-letter) .ns-letter p { font-size: clamp(16px, 1.2vw, 18.5px); line-height: 1.55; }
 #comms .ns-letter .ns-sign { color: var(--hl-ink-2); }
@@ -1013,6 +1016,9 @@ img.feed { filter: saturate(.4) contrast(1.08) brightness(.93) blur(.25px); obje
   #comms .ns-lock { width: 13px; height: 16px; }
   #comms .ns-who span { font-size: 12.5px; }
   #comms .ns-t { margin: 0; font-size: 18px; }
+  /* (her answer takes the title's line: the speaker is named right over it) */
+  #comms .ns-main:has(.ns-talk) .ns-t { display: none; }
+  #comms .ns-talk p { font-size: 12.5px; line-height: 1.3; }
   #comms .ns-sub, #comms .ns-q p, #comms .ns-letter p, #comms .ns-main:has(.ns-letter) .ns-letter p { font-size: 13px; line-height: 1.35; }
   #comms .ns-q { gap: 5px; }
   #comms .ns-letter { gap: 4px; }

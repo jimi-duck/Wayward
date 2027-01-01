@@ -58,7 +58,8 @@ function flyStop(j: Journey, n: number): { done: boolean; name: string; secs: nu
       lastResp = t;
       continue;
     }
-    if (w.phase === 'dock') { for (let b = w.berthDue(); b; b = w.berthDue()) { log(`- ${t.toFixed(0)} s · berth ${b.id}`); w.berthSeen(b.id); } w.undock(); log(`- ${t.toFixed(0)} s · docked and out`); lastResp = t; continue; }
+    if (w.phase === 'meet') { const b = w.berthDue()!; log(`- ${t.toFixed(0)} s · ${w.berthBoat} alongside · ${b.id}`); w.berthSeen(b.id); lastResp = t; continue; }
+    if (w.phase === 'dock') { const b = w.berthDue(); if (b) { log(`- ${t.toFixed(0)} s · berth ${b.id}`); w.berthSeen(b.id); } else w.undock(); log(`- ${t.toFixed(0)} s · docked and out`); lastResp = t; continue; }
     if (w.phase === 'bay') { w.closeBay(); continue; }
     if (w.phase === 'hail') { log(`- ${t.toFixed(0)} s · capital-ship hail answered`); w.answerHail(true); continue; }
     const g = hudLead(w) ?? guideTarget(w);

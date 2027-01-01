@@ -107,9 +107,9 @@ code carries it.
     Breaker (if every crew stood) say so at the first wave, then shoot the nearest hostile within 160 of the
     mast every 2.5 s for 14.
 - **The legs' relays** (spaceways plan, step 6; `LEG_RELAYS` in `content/road.ts`), one leg at a time.
-  - **The Marches.** Kessel Hold gains a relay with the **given** twist: once the moot stood with her
-    (`pact_holdfast`), Oduya's crews wake it, and the charge runs while she holds within `GIVEN_R` (260) of the
-    mast; else Oduya tells her to wake it herself. The Rift's relay is **adrift**: the mast tumbles on a slow figure
+  - **The Marches.** Kessel Hold gains a relay with the **given** twist: with Kessel behind her
+    (`pact_holdfast`, from Oduya's scene at the dock), Oduya's crews wake it, and the charge runs while she holds within `GIVEN_R`
+    (260) of the mast. The Rift's relay is **adrift**: the mast tumbles on a slow figure
     of eight (`ADRIFT_LOOP` 110 s, 60 by 30 units, centred 70 back from where it stood, never behind the gate) and
     steadies once awake; "Relay adrift · keep in its ring as it tumbles" when she comes within 450. A woken relay's
     row is told wherever she is (the script's `relay` site).
@@ -497,8 +497,8 @@ Five stops told their story while she flew to the gate. Each now has a place of 
 (owner: "distinctive, unique and interesting to look at, rather than the same repeated elements"), and its card opens there
 (`content/script/places.ts`, looks in `render/places.ts`, bench `tools/places.html?look=…`):
 
-- **Kessel Hold**: the moot. The holdings' rigs, no two alike, moored nose-in round their hall, work lamps strung on the booms.
-  Hold among them; Oduya, Pike and Val speak, then the moot asks for the file.
+- **Kessel Hold**: the council. The holdings' rigs, no two alike, moored nose-in round their hall, work lamps strung on the booms.
+  Since 1 January 2027 a sight she flies by (`mk_council`, `content/hubs.ts`): the council listens in on Oduya's scene at the dock.
 - **Tamsin Field**: Custody's relay, a long truss with three dishes and the conscripts' pod; the Saints' charges blink along
   it. Fly by, and the Saints ask.
 - **Torchwall**: the crews' picket, tugs nose to tail across the crossing, cables and lamps slung between, boards hung on
@@ -507,4 +507,4 @@ Five stops told their story while she flew to the gate. Each now has a place of 
 - **Hollowforge**: the pattern on the scope, Thren shards hung in a slow turning spiral. Fly by.
 
 A new act, `pass`, is done as she comes inside the ring at any speed: a set piece is flown by, not parked at. A card earned
-at a place still waits for the scene's queued voices (`world.nowCard`), so the moot speaks before it asks.
+at a place still waits for the scene's queued voices (`world.nowCard`), so they speak before it asks.

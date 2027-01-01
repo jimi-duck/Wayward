@@ -32,7 +32,6 @@ function meetOssie(w: World): void {
   expect(w.phase).toBe('dock');
   expect(w.berthDue()!.id).toBe('deep_ossie');
   w.berthSeen('deep_ossie');
-  w.undock();
   w.ship.invuln = 99;
   w.step(STEP, NO);
 }

@@ -25,7 +25,7 @@ function rush(hub: 'halden' | 'kessel' | 'belt', mute: boolean): { w: World; sec
     // a scene or a favour is done for her ten seconds in, the same way each time: how a fight goes is no business of the radio's (the
     // Drift's walk and Brook's chase came out differently with the radio on and off, 1 January 2027)
     if (w.stage?.taken && !w.stage.result) { took = Math.min(took, w.runTime); if (w.runTime > took + 10) (w.stage as unknown as { finish(x: World, r: string): void }).finish(w, 'won'); } else took = Infinity;
-    if (w.phase === 'dock') { for (let b = w.berthDue(); b; b = w.berthDue()) w.berthSeen(b.id); w.undock(); }
+    if (w.phase === 'dock' || w.phase === 'meet') { const b = w.berthDue(); if (b) w.berthSeen(b.id); else w.undock(); }
     if (i % 30 === 0 && w.phase === 'play') {
       const g = guideTarget(w);
       if (g) { w.ship.x = g.x + (g.kind === 'port' ? 0 : 2); w.ship.z = g.z; w.ship.vx = w.ship.vz = 0; }

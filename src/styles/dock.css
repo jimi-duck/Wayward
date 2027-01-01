@@ -267,7 +267,8 @@
   #port .port-dep { padding: 6px 10px; }
   #port .pd-dest { font-size: 15px; }
   #port .pd-meta { display: none; }
-  #port-x { min-height: 40px; padding: 8px 18px; }
+  /* (two lines if it has to: "Talk to Councillor Oduya" in a narrow column) */
+  #port-x { min-height: 40px; padding: 5px 8px; white-space: normal; line-height: 1.2; letter-spacing: .08em; }
   
   
   

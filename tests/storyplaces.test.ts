@@ -46,8 +46,8 @@ describe('a story place, as data', () => {
   it('every one stands at a stop on the road, and a meeting there waits on it, not on a clock', () => {
     const stops = new Set(LEGS.flat().map((s) => s.script));
     for (const p of STORY_PLACES) expect(stops.has(p.stop) || ['halden', 'marlow', 'vesta'].includes(p.stop), p.id).toBe(true);
-    // (Dov and Ben Anand meet her at the dock since 1 January 2027: content/berths.ts)
-    for (const id of ['walk_saffi', 'fm_mirren', 'mk_moot'])
+    // (Oduya, Dov and Ben Anand meet her at the dock since 1 January 2027: content/berths.ts)
+    for (const id of ['walk_saffi', 'fm_mirren'])
       expect(SCRIPT.find((r) => r.id === id)?.on.on, id).toBe('place');
   });
 

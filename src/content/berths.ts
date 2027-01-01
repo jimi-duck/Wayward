@@ -1,19 +1,24 @@
 // ── berths: the cast face to face ─────────────────────────────────────────
-// Docking at a hub's port can open a berth scene (story delivery plan, pillar 4,
-// owner 4 December 2026): the world is paused, the people present are on
-// screen, and there is room for more than the radio's short lines. Talk happens
-// at the berth; flying stays flying. A berth plays once. It never holds the
-// gate: the flight's short versions and the log carry the facts the story needs
-// (content/script/gists.ts).
+// Each big system is about one person, and she meets them at its dock (story
+// delivery plan, pillar 4; the calmer story, 1 January 2027): the world is
+// paused, they are on screen, and there is room for more than the radio's short
+// lines. Talk happens at the berth; flying stays flying. A berth plays once.
 //
-// Where the host has a favour to ask, it is the last thing said, and Juno's
-// answer is the way out: it is what happens next, never a yes or a no
-// (content/favours.ts; the owner, 1 January 2027).
+// She patches up first: the port's screen, and then the talk on her way out
+// (ui/port.ts, main.ts). What the person asks of her is the last thing said, and
+// Juno's answer casts off: it is what happens next, never a yes or a no
+// (content/favours.ts).
 //
-// She usually docks after the story has run: the pacing pilot had woken the
-// Sentinel first in 33 of 38 visits past Halden's Reach. So a berth goes on from
-// what the radio said a minute ago, never says it again, and never sends her to
-// do what she has done (`has`, `not`; 25 December 2026, tests/berths.test.ts).
+// The dock lies where she comes in. If she flies on past it, or it is shut to
+// her, they come out to her in a boat of their own (`boat`), and the same scene
+// plays alongside (World.stepHost): so a line never says where it is spoken.
+//
+// A berth that is not the system's opening goes on from what the radio said a
+// minute ago, never says it again, and never sends her to do what she has done
+// (`has`, `not`; 25 December 2026, tests/berths.test.ts).
+
+import type { Outcome } from '../sim/comms';
+import type { StoryPlaceDef } from '../sim/places';
 
 export interface BerthLine {
   /** Who says it: a person of the cast (their face from ui/radio.ts FACE_OF), ADA-1 (`ADA-1`), or Juno (`Juno`: the player says it, on the button). */
@@ -36,6 +41,10 @@ export interface BerthDef {
   lines: BerthLine[];
   /** Flags it sets once played (with `berth_<id>`). */
   sets?: string[];
+  /** What it earns her besides: standing, and who is hunting her (sim/comms.ts Outcome). */
+  gain?: Pick<Outcome, 'standing' | 'heat' | 'hunt'>;
+  /** What the host comes out to her in, when she does not come to them. Only a hub's opening scene has one. */
+  boat?: { name: string; look: 'skiff' | 'ferry' };
   /** A Mark step the host hands over, fitted free once played (the upgrades rework: parts from the world). The last line offers it. */
   gift?: string;
 }
@@ -47,6 +56,12 @@ export const berthFlag = (id: string): string => `berth_${id}`;
 export const berthLines = (b: BerthDef, flags: ReadonlySet<string>): BerthLine[] =>
   b.lines.filter((l) => (!l.has || flags.has(l.has)) && !(l.not && flags.has(l.not)));
 
+/** The host coming out to her: a hull that pulls alongside, like any story place that is one (sim/places.ts), and then the talk. */
+export const boatPlace = (b: BerthDef): StoryPlaceDef => ({
+  id: `boat_${b.id}`, stop: b.stop, host: b.id, name: b.boat!.name, look: b.boat!.look, along: 0, off: -32, act: { hold: 1.5 }, r: b.boat!.look === 'ferry' ? 26 : 16,
+  done: berthFlag(b.id), verb: `${b.cast[0]} is coming out to you`,
+});
+
 export const BERTHS: BerthDef[] = [
   {
     // Halden's Reach opens at the fuel dock (owner, 5 December 2026): she restocks first. Kellern's accountant keeps the dock's
@@ -57,15 +72,16 @@ export const BERTHS: BerthDef[] = [
     id: 'halden_dock',
     stop: 'halden',
     cast: ['Adam Brook'],
+    boat: { name: 'Adam Brook’s shuttle', look: 'skiff' },
     if: { not: ['ilse_lead', 'frag_order', 'ilse_met'] },
     lines: [
-      { who: 'Adam Brook', text: '“Adam Brook, Kellern accounts. Fuel, food, plating, help yourself. I won’t ask where you got the ship.”' },
+      { who: 'Adam Brook', text: '“Adam Brook, Kellern accounts. Got everything you need? I won’t ask where you got the ship.”' },
       { who: 'Juno', text: 'The Jump Gate won’t let me through. Why are they all locked?' },
       { who: 'Adam Brook', text: '“Since Varo. The government said a Sentinel let the Thren in, so now you need a Charter to cross. That’s a gate pass. The likes of us don’t get one.”' },
       { who: 'ADA-1', text: '“It never did. Maud still had Varo’s warning, and the order that switched it off.”' },
       { who: 'Adam Brook', text: '“I’m not surprised. I keep Kellern’s real books, not the ones the inspectors get. Take a copy. Every payment that night was signed off by an L. C. I don’t know who that is.”' },
       { who: 'Adam Brook', text: '“Ilse Marrow might. She was a Warden, on duty that very night. She lives out by the hospice now.”' },
-      { who: 'Adam Brook', text: '“See that crate? It’s medicine for the hospice. They paid for it, and Kellern never sent it. Three patrols between here and her, with searchlights. If one lands on you, stop dead. Would you sneak it out?”' },
+      { who: 'Adam Brook', text: '“There’s a crate here, medicine for the hospice. They paid for it, and Kellern never sent it. Three patrols between here and her, with searchlights. If one lands on you, stop dead. Would you sneak it out?”' },
       { who: 'Juno', text: 'Go on, load it up.' },
     ],
     // the books are in her file, as the old Tallyhouse card left them
@@ -89,39 +105,29 @@ export const BERTHS: BerthDef[] = [
     ],
     sets: ['ada_named'],
   },
-  // the Marches: Oduya comes down to the claim hall once the moot has sat. What Kessel was told, what it was, and who kept
-  // the names; as the moot left it (it stood with Juno, or it did not)
+  // the Marches: Councillor Oduya at the claim hall, with the whole council on the line (1 January 2027: she called on the radio, then had a
+  // card at the council's rigs, then a scene here, and said much the same in all three). What it cost Kessel to say no, what she was told
+  // about her mother, and what it really was; then on to Ma Saffi, who kept the names
   {
     id: 'kessel_oduya',
     stop: 'm_kessel',
     cast: ['Councillor Oduya'],
-    if: { has: ['pact_holdfast'] },
+    boat: { name: 'Councillor Oduya’s launch', look: 'skiff' },
+    if: { not: ['relay_m_kessel'] },
     lines: [
-      { who: 'Councillor Oduya', text: '“Come in, Wayward. ‘Lost in service.’ Twenty-five years, and that’s all they’d ever tell me about my mother. You’re the first to bring proof.”' },
+      { who: 'Councillor Oduya', text: '“Good to meet you, Wayward. I’m Councillor Oduya. When the government shut the gates, Kessel said no. So Custody came and burned our rigs.”' },
+      { who: 'Councillor Oduya', text: '“My mother was on an ore ship that night. ‘Lost in service,’ they told me. Twenty-five years, and that’s all I’ve ever had.”' },
       { who: 'ADA-1', text: '“They said that about Ada as well. It’s what they say when they don’t want you asking.”' },
-      { who: 'Juno', text: 'They were turned away. Somebody signed for it: L. C.' },
-      { who: 'Councillor Oduya', not: 'relay_m_kessel', text: '“I watched our rigs burn from that window. The Sentinel just sat there and let the warships in. Good old Frank, we used to call him. We’ve never forgiven him.”' },
-      { who: 'Councillor Oduya', has: 'relay_m_kessel', text: '“Eleven warships, he says, out loud, to anyone who’ll listen. Custody always told us four. I’ve hated Frank for twenty-five years. I’ll have to start again.”' },
-      { who: 'Councillor Oduya', not: 'frag_manifests', text: '“Find Ma Saffi first, out on the Long Walk. She leads the Drift: families nobody would let land. She kept the names of every ship Frank turned away.”' },
-      { who: 'Councillor Oduya', has: 'frag_manifests', not: 'relay_m_kessel', text: '“You’ve got Ma Saffi’s names now. Go and read them to Frank. Let’s hear what he’s got to say for himself.”' },
-      { who: 'Councillor Oduya', text: '“Oh, and you’ve got a better ore rig. My crews fitted it while we were nattering. It’ll pull Cyrite in from further off.”' },
+      { who: 'Juno', text: 'They were turned away. There’s a written order, signed L. C.' },
+      { who: 'Councillor Oduya', not: 'moot_heard', text: '“The whole council’s on this line, and every rig we’ve got left. I’ve never heard them so quiet. Right, then. Kessel’s with you.”' },
+      { who: 'Councillor Oduya', text: '“That starts with a better ore rig. My crews fitted it while we were nattering. It’ll pull Cyrite in from further off.”' },
+      { who: 'Councillor Oduya', not: 'frag_manifests', text: '“Now go and find Ma Saffi, out on the Long Walk. She leads the Drift: families nobody will let land. She’s kept the name of every ship our Sentinel turned away. He’s called Frank. Read them to him.”' },
+      { who: 'Juno', not: 'frag_manifests', text: 'I’ll read him every one.' },
     ],
+    // (as the old card's "Read the evidence" left them: content/story.ts story_moot)
+    sets: ['moot_heard', 'pact_holdfast', 'oduya_name'],
+    gain: { standing: { miners: 1, frontier: 1 }, heat: 0.06, hunt: -0.5 },
     gift: 'mk_rig',
-  },
-  {
-    id: 'kessel_oduya_own',
-    stop: 'm_kessel',
-    cast: ['Councillor Oduya'],
-    if: { has: ['moot_heard'], not: ['pact_holdfast'] },
-    lines: [
-      { who: 'Councillor Oduya', text: '“Come in, Wayward. ‘Lost in service.’ Twenty-five years, and that’s all they’d ever tell me about my mother. I’d hoped you’d tell me more.”' },
-      { who: 'ADA-1', text: '“They said that about Ada as well. It’s what they say when they don’t want you asking.”' },
-      { who: 'Juno', text: 'They were turned away. Somebody signed for it: L. C.' },
-      { who: 'Councillor Oduya', not: 'relay_m_kessel', text: '“I watched our rigs burn from that window. The Sentinel just sat there and let the warships in. Good old Frank, we used to call him. We’ve never forgiven him.”' },
-      { who: 'Councillor Oduya', has: 'relay_m_kessel', text: '“Eleven warships, he says, out loud, to anyone who’ll listen. Custody always told us four. I’ve hated Frank for twenty-five years. I’ll have to start again.”' },
-      { who: 'Councillor Oduya', not: 'frag_manifests', text: '“Keep it to yourself, then. But see Ma Saffi first, out on the Long Walk. She leads the Drift, and she kept the names of every ship Frank turned away.”' },
-      { who: 'Councillor Oduya', has: 'frag_manifests', not: 'relay_m_kessel', text: '“You’ve got Ma Saffi’s names now. Go and read them to Frank. Let’s hear what he’s got to say for himself.”' },
-    ],
   },
   // the Salvage Belt: Dov Kessler at the Scrap Exchange, the moment she docks (1 January 2027: he used to call from the wreck, and talk again at
   // the dock after). The wreck in his yard is Ada's other ship, its recorder still running, and Custody has sent a crew to wipe it. He asks
@@ -130,11 +136,12 @@ export const BERTHS: BerthDef[] = [
     id: 'belt_dov',
     stop: 'b_kessler',
     cast: ['Dov Kessler'],
+    boat: { name: 'Dov’s tug', look: 'skiff' },
     if: { not: ['frag_blackbox', 'kessler_met', 'aster_cutting'] },
     lines: [
       { who: 'Dov Kessler', text: '“Dov Kessler, scrapper. I’ve been cutting up an old Warden ship in my yard. Her flight recorder’s still running, right back to the night the gates shut.”' },
       { who: 'Juno', text: 'Whose ship was it?' },
-      { who: 'Dov Kessler', text: '“Aster, it says on the door. I had her laser lenses out and on your guns before I’d read it. Sorry. They’re good lenses.”' },
+      { who: 'Dov Kessler', text: '“Aster, it says on the door. I’d had her laser lenses out before I read it. Sorry. Have them, they’re good lenses.”' },
       { who: 'ADA-1', text: '“Aster was Ada’s other ship, Juno. She took it out here five years ago, and never came back for me.”' },
       { who: 'Dov Kessler', text: '“Then you’ll want what’s on that recorder. Trouble is, Custody’s heard about it too. They’ve sent a crew to wipe it. Keep them off me while I cut it out?”' },
       { who: 'Juno', text: 'Let’s go. I’ll keep them off you.' },
@@ -148,6 +155,7 @@ export const BERTHS: BerthDef[] = [
     id: 'deep_ossie',
     stop: 'd_lantern',
     cast: ['Ossie Raine'],
+    boat: { name: 'Ossie’s ferry', look: 'ferry' },
     if: { not: ['ring_seen'] },
     lines: [
       { who: 'Ossie Raine', text: '“All right, love? Ossie Raine. I run the ferry. Every time a gate turned me back, I put a cross on this map. Twenty-five years of crosses.”' },
@@ -167,13 +175,14 @@ export const BERTHS: BerthDef[] = [
     id: 'yards_anand',
     stop: 'y_nine',
     cast: ['Ben Anand'],
+    boat: { name: 'Ben Anand’s shuttle', look: 'skiff' },
     if: { not: ['frag_workorder'] },
     lines: [
       { who: 'Ben Anand', text: '“Ben Anand. I do the paperwork here. This is where they built the gate breakers, Juno: the machines that shut the gates.”' },
       { who: 'Ben Anand', text: '“Here’s the order for the very first one, with the government’s seal on it. That’s my pension gone. Take it.”' },
       { who: 'Juno', text: 'Whose seal?' },
       { who: 'Ben Anand', text: '“Only ever the seal, never a name. Old Mirren’s got the names, in a biscuit tin, out at her pier. Mind your manners. Everyone’s tried to buy that tin.”' },
-      { who: 'Ben Anand', text: '“Trouble is, security’s rumbled me. They’re chucking the rest of the orders out to burn, four of them, on the way to Mirren’s. Grab them for me? The fitters have put Yard Nine armour on you. No charge.”' },
+      { who: 'Ben Anand', text: '“Trouble is, security’s rumbled me. They’re chucking the rest of the orders out to burn, four of them, on the way to Mirren’s. Grab them for me? There’s some Yard Nine armour in it for you.”' },
       { who: 'Juno', text: 'I’ll grab them.' },
     ],
     sets: ['frag_workorder', 'clue_sig_yards'],

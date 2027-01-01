@@ -160,8 +160,8 @@ export const HUB_REGION: Record<string, string> = { halden: 'reach', m_kessel: '
 export const HUB_BERTH: Record<string, string> = { halden: 'halden', m_kessel: 'kessel', b_kessler: 'belt', d_lantern: 'belt', y_nine: 'keelberth', h_forge: 'hollowforge', l_toll: 'wane-rest' };
 /** The relay's own place picture (`pois/`). */
 export const HUB_RELAY_POI: Record<string, string> = { halden: 'relay-halden', m_kessel: 'relay-kessel', b_kessler: 'relay-belt', d_lantern: 'd_lantern', y_nine: 'torchwall', h_forge: 'hollowforge', l_toll: 'lastlight' };
-/** The hub's story place picture (`pois/`): Ilse's skiff, the moot, the Aster. */
-export const HUB_STORY_POI: Record<string, string> = { halden: 'hr_skiff', m_kessel: 'mk_moot', b_kessler: 'bk_aster', d_lantern: 'm_walk', y_nine: 'cutton', h_forge: 'ashdeep', l_toll: 'thin-gap' };
+/** The hub's story place picture (`pois/`): Ilse's skiff, Ma Saffi's ship, the Aster. */
+export const HUB_STORY_POI: Record<string, string> = { halden: 'hr_skiff', m_kessel: 'm_walk', b_kessler: 'bk_aster', d_lantern: 'm_walk', y_nine: 'cutton', h_forge: 'ashdeep', l_toll: 'thin-gap' };
 /** Each hub dock's own port banner (`places/`), by the port's name. */
 export const HUB_DOCKS: Record<string, string> = { 'Kellern Fuel Dock': 'kellern-fuel-dock', 'The Claim Hall': 'claim-hall', 'The Scrap Exchange': 'scrap-exchange' };
 

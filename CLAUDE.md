@@ -10,7 +10,7 @@ things) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
   fixed 1/60s steps on plain data, so tests and the scripted pilots play it
   headless.
 - **Decisions pause the world.** `World.phase` (`refit`, `hail`, `comms`,
-  `dock`, `over`) and an answer method the app and the pilot both call. A
+  `dock`, `meet`, `over`) and an answer method the app and the pilot both call. A
   new decision follows the same pattern.
 - **Data over code.** Cards, upgrades, systems, captains, story beats and
   endings are rows in `src/content/`; their rules live in `src/sim/`.

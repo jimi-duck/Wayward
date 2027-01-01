@@ -317,12 +317,13 @@ describe('the lines nobody ever heard', () => {
     expect(out).toEqual(['cue_a', 'scene_b', 'story_news']);
   });
 
-  it('Kessel Hold: Oduya calls first, before the news and before the council', () => {
+  it('Kessel Hold: Doris has the news, and nobody else calls before she has docked (1 January 2027: Oduya is met, not heard)', () => {
     // (the Narrows' Sentinel is awake behind her, so Doris has news of it)
     const { w } = hub('kessel', 'relay_narrows');
     const heard = listen(w, 45, { x: 0, z: 0 }).map(([, id]) => id).filter((id) => !/^(traffic|resident|sight)_/.test(id));
-    expect(heard[0]).toBe('cue_mk_kin');
-    expect(w.flags.has('moot_reached')).toBe(false);
+    expect(heard).toEqual(['story_lan_kessel']);
+    expect(w.berthDue()).toBeNull();
+    expect(w.storyGoal().quiet).toContain('Councillor Oduya waits at The Claim Hall');
   });
 
   it('the Tollgate: nobody talks over Ada’s memory (owner, 1 January 2027; it was Calloway, a broadcast and Brook)', () => {

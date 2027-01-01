@@ -122,6 +122,8 @@ export function storyTarget(world: World): Guide | null {
     }
     // a hub whose next step is at its dock (Halden's Reach opens at Kellern's fuel dock): the dock is the course until it is done
     const need = world.hubNeed;
+    // (...and whoever waits there, once they have come out to her instead: sim/world.ts stepBoat)
+    if (need?.at === 'port' && story && world.storyPlace?.def.host) return { kind: 'story', name: story.name, x: story.x, z: story.z, r: story.r };
     if (need?.at === 'port' && port) return { kind: 'port', name: port.name, x: port.x, z: port.z, r: port.r };
     // ...and one whose story place is done, its card still to come: the marker stays at the place, not on the gate it keeps shut
     if (need?.at === 'story' && !story && !bk.chase && world.placeLast) return { kind: 'story', name: world.placeLast.name, x: world.placeLast.x, z: world.placeLast.z, r: AREA_ARRIVED };
