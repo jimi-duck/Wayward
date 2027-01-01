@@ -1,7 +1,7 @@
 import '../styles/race.css';
 import { CtlCard, ctlList, raceControls } from '../ui/ctlcard';
 import { ARMIES, DUEL_SHIPS, duelShip, type DuelShipId } from '../content/duel';
-import { CLASS_IDS, CLASSES, CUPS, cupDef, ITEM_IDS, ITEMS, PAINTS, RACE, RACE_SHIPS, raceBars, rivalDef, RIVALS, ROOM, START_SHIPS, TRACKS, trackDef, TROPHY_NAME, type Build, type ClassId, type CupId, type ItemId, type PaintId, type RivalDef, type TrackId } from '../content/race';
+import { BENCH_TRACKS, CLASS_IDS, CLASSES, CUPS, cupDef, ITEM_IDS, ITEMS, PAINTS, RACE, RACE_SHIPS, raceBars, rivalDef, RIVALS, ROOM, START_SHIPS, TRACKS, trackDef, TROPHY_NAME, type Build, type ClassId, type CupId, type ItemId, type PaintId, type RivalDef, type TrackId } from '../content/race';
 import { FixedStepLoop } from '../core/loop';
 import { newBattleId } from '../duel/link';
 import { isTablet, touchFirst } from '../input/device';
@@ -1166,8 +1166,8 @@ export function startRace(root: HTMLElement): void {
     tankM.classList.toggle('on', mine.boosting);
     tankM.classList.toggle('full', mine.tank > 0.99);
     // the tank rides under the ship: her middle on screen, down by her size there
-    const dr = duelShip(mine.ship).r, at = v.project(mine.s.x, mine.s.z);
-    const side = v.project(mine.s.x + Math.sin(mine.s.heading) * dr, mine.s.z + Math.cos(mine.s.heading) * dr);
+    const dr = duelShip(mine.ship).r, at = v.project(mine.s.x, mine.s.z, 0, mine.i);
+    const side = v.project(mine.s.x + Math.sin(mine.s.heading) * dr, mine.s.z + Math.cos(mine.s.heading) * dr, 0, mine.i);
     const px = Math.hypot(side.x - at.x, side.y - at.y);
     tank.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y + px * 1.2 + 10)}px)`;
     tank.classList.toggle('off', !at.ahead || v.behind);
@@ -1176,7 +1176,7 @@ export function startRace(root: HTMLElement): void {
     const rv = st.rival >= 0 && st.rival !== me ? st.racers[st.rival] : null;
     let seen = false;
     if (rv && !watching && rv.finish < 0) {
-      const rr = duelShip(rv.ship).r, rp = v.project(rv.s.x, rv.s.z, rr + 0.5), R = v.rect();
+      const rr = duelShip(rv.ship).r, rp = v.project(rv.s.x, rv.s.z, rr + 0.5, rv.i), R = v.rect();
       seen = rp.ahead && Math.hypot(rv.s.x - mine.s.x, rv.s.z - mine.s.z) < 260 && rp.x > 40 && rp.x < R.w - 40 && rp.y > 40 && rp.y < R.h - 40;
       if (seen) rivalEl.style.transform = `translate(${Math.round(rp.x)}px, ${Math.round(rp.y)}px)`;
       rivalName.textContent = rv.rival ? t(rivalDef(rv.rival)?.name ?? '') : '';
@@ -1202,7 +1202,7 @@ export function startRace(root: HTMLElement): void {
     const aheadSeat = mine.place > 1 ? st.order[mine.place - 2] : undefined;
     const q = aheadSeat !== undefined ? st.racers[aheadSeat] : null;
     if (q && mine.finish < 0) {
-      const p = v.project(q.s.x, q.s.z), r = v.rect();
+      const p = v.project(q.s.x, q.s.z, 0, q.i), r = v.rect();
       const off = !p.ahead || p.x < 30 || p.x > r.w - 30 || p.y < 30 || p.y > r.h - 30;
       ahead.classList.toggle('on', off);
       if (off) {
@@ -1714,7 +1714,8 @@ export function startRace(root: HTMLElement): void {
   if (import.meta.env.DEV) Object.assign(window, { __race: { loop, quality, renderer, world: () => cur(), rb: () => rb, view: () => view, begin, enterRoom, showcase, drawOver, openPause, stepN: (n: number) => { for (let k = 0; k < n; k++) stepOnce(); view?.snap(); noteT = Math.min(noteT, 0.01); }, auto: (on: boolean) => { autopilot = on; }, give: (id: ItemId) => { const r = world?.state.racers[me]; if (r) { r.item = id; r.roll = 0; } } } });
   // ?race&go starts a race at once (&track=, &ship= to choose)
   const want = params.get('track'), wantShip = params.get('ship');
-  if (want && TRACKS.some((x) => x.id === want)) trackId = want as TrackId;
+  // the bench's tracks (content/race.ts BENCH_TRACKS) only this way, never in a picker
+  if (want && [...TRACKS, ...BENCH_TRACKS].some((x) => x.id === want)) trackId = want as TrackId;
   if (wantShip && DUEL_SHIPS.some((x) => x.id === wantShip)) { ship = wantShip as DuelShipId; showcase.show(ship, paintOf(ship)); }
   if (params.has('seed')) seed = Number(params.get('seed')) || seed;
   drawMenu();

@@ -1,9 +1,12 @@
-import { MathUtils, PerspectiveCamera } from 'three';
+import { MathUtils, PerspectiveCamera, Vector3 } from 'three';
+import { Spot, type Ribbon } from './ribbon';
 
 // The race camera: lower and closer than the open game's chase camera, made for a racer. It sits behind the ship and
 // looks past her down the lane; the lens widens with speed (60 to 72 degrees, 78 in a boost), it leans into a drift,
 // pulls back a moment when a boost kicks in, shakes on a knock, and looks behind while asked. With reduced motion the
-// lens holds still and nothing leans, pulls or shakes.
+// lens holds still and nothing leans, pulls or shakes. On a lane that climbs, banks or twists (render/ribbon.ts) the whole
+// rig is worked out flat and then carried by the lane's frame under the ship: it climbs, banks and rolls right over with
+// her, so she always sits level in the picture and the world turns round her.
 
 /** The numbers: distance behind and height (world units, for a ship of radius 1.5; a bigger hull stands further off),
  *  the point looked at (ahead of the ship, and its height), the lens (degrees), the lean (radians), the pull back
@@ -43,9 +46,14 @@ export interface RaceShot {
   size: number;
   /** Looking behind (held). */
   behind: boolean;
+  /** The ship's nearest sample of the lap (a hint for the ribbon's search). */
+  i: number;
 }
 
-export const newShot = (): RaceShot => ({ x: 0, z: 0, heading: 0, yawRate: 0, speedFrac: 0, drift: 0, boost: false, size: 1.5, behind: false });
+export const newShot = (): RaceShot => ({ x: 0, z: 0, heading: 0, yawRate: 0, speedFrac: 0, drift: 0, boost: false, size: 1.5, behind: false, i: 0 });
+
+const EYE = new Vector3(), AIM = new Vector3(), BASE = new Vector3();
+const UNDER = new Spot();
 
 /** Eases `v` toward `to` with a critically damped spring of time `t` (the rig's smoothDamp, kept here to stay small). */
 function damp(v: number, to: number, vel: { v: number }, t: number, dt: number): number {
@@ -74,6 +82,8 @@ export class RaceCam {
   private punchNow = 0;
   private t = 0;
   private compact = 1;
+  /** The lane under the ship (render/ribbon.ts); none on a flat track. */
+  ribbon: Ribbon | null = null;
   /** The lean now (radians), for the tests. */
   get lean(): number { return this.roll; }
 
@@ -130,9 +140,21 @@ export class RaceCam {
       py += Math.sin(this.t * 47.7 + 1.3) * k * 0.6;
       pz += Math.sin(this.t * 61.3 + 2.1) * k;
     }
-    this.camera.position.set(px, py, pz);
-    this.camera.up.set(0, 1, 0);
-    this.camera.lookAt(cx + fx * C.ahead, C.aimY, cz + fz * C.ahead);
+    const rb = this.ribbon;
+    if (rb && !rb.flat) {
+      // worked out flat round the ship, then carried by the lane's frame under her
+      const sp = rb.spot(s.x, s.z, s.i, UNDER);
+      BASE.set(s.x + sp.d.x, sp.d.y, s.z + sp.d.z);
+      EYE.set(px - s.x, py, pz - s.z).applyQuaternion(sp.q).add(BASE);
+      AIM.set(cx + fx * C.ahead - s.x, C.aimY, cz + fz * C.ahead - s.z).applyQuaternion(sp.q).add(BASE);
+      this.camera.position.copy(EYE);
+      this.camera.up.copy(sp.up);
+      this.camera.lookAt(AIM);
+    } else {
+      this.camera.position.set(px, py, pz);
+      this.camera.up.set(0, 1, 0);
+      this.camera.lookAt(cx + fx * C.ahead, C.aimY, cz + fz * C.ahead);
+    }
     // it leans into a drift (and a touch into any hard turn)
     const want = motion && !s.behind ? s.drift * C.lean + Math.max(-0.05, Math.min(0.05, -s.yawRate * C.turnLean)) : 0;
     this.roll += (want - this.roll) * Math.min(1, 5 * dt);

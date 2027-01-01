@@ -8,13 +8,21 @@ import type { DuelShipId } from './duel';
 // The rules live in sim/race/; the tracks, ships and numbers are here. Plan: claude.ai/artifact/8fiwbJ4ygQnTmtAVYUvg12,
 // docs/RACE.md. Numbers come from `npm run pilot:race` (docs/BALANCE-RACE.md).
 
-export type TrackId = 'kellern' | 'belt' | 'gates' | 'sentinel';
+export type TrackId = 'kellern' | 'belt' | 'gates' | 'sentinel' | BenchTrackId;
+/** Tracks for the bench and the tests only: never in a picker or a cup (BENCH_TRACKS). */
+export type BenchTrackId = 'ribbon';
 
 /** A piece of a track's centre line, laid down like a turtle from the start line racing east (sim/race/track.ts): a
  *  straight `['s', length, width]`, a bend left or right `['l' | 'r', radius, degrees, width]`, or a warp
  *  `['w', length, degrees]`: a jump gate at each end and no lane between, its length counted as flown (degrees plus
  *  for a left turn, so the exit can face anywhere). The lane eases from one width to the next. */
-export type Seg = readonly ['s', number, number] | readonly ['l' | 'r', number, number, number] | readonly ['w', number, number];
+export type Seg = readonly ['s', number, number, Lift?] | readonly ['l' | 'r', number, number, number, Lift?] | readonly ['w', number, number, Lift?];
+
+/** A piece's shape out of the plane, last in its row (docs/RACE.md "Ribbon lanes"): `rise` units climbed over the piece
+ *  (below 0: down), `bank` degrees the lane leans (on a bend always into it; on a straight plus leans right), `twist` a
+ *  whole roll of the lane round its centre line over the piece (1 rolls right, -1 left). Only the drawing reads it: the
+ *  race underneath stays flat, so left and right on the lane are still left and right. The rises add up to nothing. */
+export interface Lift { rise?: number; bank?: number; twist?: 1 | -1 }
 
 /** A Sentinel fence across half the lane at `at` (a share of the lap): it blocks the left half, then the right, each
  *  for `period` seconds, `phase` seconds into its cycle at the go. Flying into the lit half spins a ship out. */
@@ -542,6 +550,29 @@ export const TRACKS: readonly TrackDef[] = [
   },
 ];
 
+/** The bench's tracks (`?race&go&track=ribbon`): each proves something the cups' tracks lean on. */
+export const BENCH_TRACKS: readonly TrackDef[] = [
+  {
+    id: 'ribbon',
+    name: 'Ribbon Test',
+    where: 'The bench',
+    line: 'A climb, banked bends, a whole twist and a banked drop',
+    seed: 0x71b0,
+    // a banked left, a climb to a banked right at the top, a long straight that rolls right over, a banked hairpin down,
+    // the long way back down to the floor and two lefts home
+    path: [
+      ['s', 0, 28], ['l', 60, 90, 28, { bank: 18 }], ['s', 140, 26, { rise: 26 }], ['r', 44, 90, 26, { bank: 24 }],
+      ['s', 170, 26, { twist: 1 }], ['l', 46, 180, 26, { bank: 30, rise: -10 }], ['s', 380, 26, { rise: -16 }],
+      ['l', 40, 90, 26, { bank: 14 }], ['s', 0, 28], ['l', 50, 90, 28],
+    ],
+    close: [0, 8],
+    lineAt: 90,
+    strips: [{ at: 0.3, len: 22, off: 0, w: 9 }, { at: 0.86, len: 20, off: 0.35, w: 9 }],
+    rocks: [],
+    crates: [0.16, 0.42, 0.62, 0.88],
+  },
+];
+
 export function trackDef(id: TrackId): TrackDef {
-  return TRACKS.find((x) => x.id === id) ?? TRACKS[0]!;
+  return TRACKS.find((x) => x.id === id) ?? BENCH_TRACKS.find((x) => x.id === id) ?? TRACKS[0]!;
 }

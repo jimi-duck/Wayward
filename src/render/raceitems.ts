@@ -9,6 +9,7 @@ import type { RaceWorld } from '../sim/race/world';
 import { hex } from '../ui/palette';
 import { materials } from './breakout';
 import { GOLD, TEAL } from './racetrack';
+import { Ribbon, Spot } from './ribbon';
 import { cloudTexture } from './textures';
 
 // ── what the items put on the lane ────────────────────────────────────────
@@ -149,8 +150,14 @@ export class ItemMarks {
   private readonly o = new Object3D();
   private readonly rimColor = new Color();
   private t = 0;
+  /** The lane's frame under each thing (render/ribbon.ts), and the sample each loose item was last found near. */
+  private readonly sp = new Spot();
+  private readonly sq = new Spot();
+  private readonly hints = new WeakMap<object, number>();
+  private readonly v = new Vector3();
+  private readonly w = new Vector3();
 
-  constructor(glow: Texture, private readonly track: Track) {
+  constructor(glow: Texture, private readonly track: Track, private readonly rb: Ribbon = new Ribbon(track)) {
     const add = <T extends Object3D>(x: T): T => { x.frustumCulled = false; this.root.add(x); return x; };
     const n = MAX_CRATES;
     this.emitters = add(new InstancedMesh(new CylinderGeometry(1.0, 1.25, 0.32, 8), materials().dark!, n));
@@ -211,10 +218,20 @@ export class ItemMarks {
     p.geometry.setDrawRange(0, n);
   }
 
+  /** The frame under a loose item (a mine, a web), searched from where it was found last. */
+  private under(thing: { x: number; z: number }, sp: Spot): Spot {
+    if (this.rb.flat) { sp.flat = true; return sp; }
+    this.rb.spot(thing.x, thing.z, this.hints.get(thing) ?? -1, sp);
+    this.hints.set(thing, sp.i);
+    return sp;
+  }
+
   /** `pos(i)`: where seat i's ship is drawn this frame. */
   update(st: RaceWorld['state'], pos: (i: number) => { x: number; z: number } | null, dt: number): void {
     this.t += dt;
-    const it = st.items, o = this.o, t = this.track, T = this.t;
+    const it = st.items, o = this.o, t = this.track, T = this.t, rb = this.rb, sp = this.sp;
+    /** The frame under seat i's ship as drawn. */
+    const at = (i: number, p: { x: number; z: number }, out: Spot): Spot => rb.spot(p.x, p.z, st.racers[i]?.i ?? -1, out);
     // the pods: the cube turns and bobs in its column; taken, it is gone, the rim charges round, then it builds again
     const sparks: Array<{ x: number; y: number; z: number }> = [];
     // a time trial has no pods
@@ -224,14 +241,15 @@ export class ItemMarks {
       // 0 while gone, building up over the last 0.45 s, 1 when there
       const there = back > 0 ? Math.max(0, 1 - back / 0.45) : 1;
       const charge = back > 0 ? 1 - back / ITEM.crate.back : 1;
+      rb.spot(c.x, c.z, c.i, sp);
       o.rotation.set(0, 0, 0); o.scale.setScalar(1);
-      o.position.set(c.x, -0.62, c.z); o.updateMatrix();
+      o.position.set(c.x, -0.62, c.z); sp.stand(o).updateMatrix();
       this.emitters.setMatrixAt(k, o.matrix);
-      o.position.y = -0.4; o.updateMatrix();
+      o.rotation.set(0, 0, 0); o.position.set(c.x, -0.4, c.z); sp.stand(o).updateMatrix();
       this.rims.setMatrixAt(k, o.matrix);
       this.rimColor.copy(TEAL).multiplyScalar(back > 0 ? 0.25 + 0.9 * charge * (0.7 + 0.3 * Math.sin(T * 12)) : 0.9 + 0.2 * Math.sin(T * 2 + k));
       this.rims.setColorAt(k, this.rimColor);
-      o.position.y = -0.55; o.scale.set(1, there > 0 ? 0.6 + 0.4 * there : 0.25, 1); o.updateMatrix();
+      o.rotation.set(0, 0, 0); o.position.set(c.x, -0.55, c.z); o.scale.set(1, there > 0 ? 0.6 + 0.4 * there : 0.25, 1); sp.stand(o).updateMatrix();
       this.columns.setMatrixAt(k, o.matrix);
       // the cube: grows from the bottom as it builds, and flickers while it does
       const bob = 0.25 * Math.sin(T * 2 + k);
@@ -239,16 +257,17 @@ export class ItemMarks {
       o.position.set(c.x, 0.9 + bob - (1 - there) * 0.8, c.z);
       o.rotation.set(0.5, T * 1.3 + k, 0.35);
       o.scale.set(Math.max(0.001, there * flick), Math.max(0.001, there), Math.max(0.001, there * flick));
-      o.updateMatrix();
+      sp.stand(o).updateMatrix();
       this.frames.setMatrixAt(k, o.matrix);
       this.faces.setMatrixAt(k, o.matrix);
+      o.position.set(c.x, 0.9 + bob - (1 - there) * 0.8, c.z);
       o.rotation.set(0, -T * 2.4 - k, 0);
       o.scale.setScalar(Math.max(0.001, there * (0.85 + 0.25 * Math.sin(T * 5 + k))));
-      o.updateMatrix();
+      sp.stand(o).updateMatrix();
       this.cores.setMatrixAt(k, o.matrix);
       if (there > 0) for (let j = 0; j < 3; j++) {
         const f = ((T * 0.5 + j / 3 + k * 0.17) % 1), a = j * 2.1 + k;
-        sparks.push({ x: c.x + Math.cos(a) * 0.6, y: -0.4 + f * 2.8, z: c.z + Math.sin(a) * 0.6 });
+        sparks.push(sp.lift(c.x + Math.cos(a) * 0.6, -0.4 + f * 2.8, c.z + Math.sin(a) * 0.6, { x: 0, y: 0, z: 0 }));
       }
     }
     for (const m of [this.emitters, this.rims, this.columns, this.frames, this.faces, this.cores]) { m.count = nC; m.instanceMatrix.needsUpdate = true; }
@@ -258,11 +277,12 @@ export class ItemMarks {
     const lights: Array<{ x: number; y: number; z: number }> = [];
     const mines = it.mines.slice(-MAX_MINES);
     mines.forEach((mn, k) => {
-      o.position.set(mn.x, 0, mn.z); o.rotation.set(0.3, T * 0.8 + k, 0.2); o.scale.setScalar(1); o.updateMatrix();
+      this.under(mn, sp);
+      o.position.set(mn.x, 0, mn.z); o.rotation.set(0.3, T * 0.8 + k, 0.2); o.scale.setScalar(1); sp.stand(o).updateMatrix();
       this.mines.setMatrixAt(k, o.matrix);
-      o.position.y = -0.6; o.rotation.set(0, 0, 0); o.scale.setScalar(1 + 0.06 * Math.sin(T * 4 + k)); o.updateMatrix();
+      o.position.set(mn.x, -0.6, mn.z); o.rotation.set(0, 0, 0); o.scale.setScalar(1 + 0.06 * Math.sin(T * 4 + k)); sp.stand(o).updateMatrix();
       this.mineRings.setMatrixAt(k, o.matrix);
-      if (Math.sin(T * 6 + k * 1.3) > -0.2) lights.push({ x: mn.x, y: 0.95, z: mn.z });
+      if (Math.sin(T * 6 + k * 1.3) > -0.2) lights.push(sp.lift(mn.x, 0.95, mn.z, { x: 0, y: 0, z: 0 }));
     });
     // a mine held ready rides a little behind its ship, bobbing: it guards against a seeker
     let nm = mines.length;
@@ -273,9 +293,11 @@ export class ItemMarks {
       if (!p) return;
       const hx = Math.cos(r.s.heading), hz = -Math.sin(r.s.heading), back = duelShip(r.ship).r + 3;
       // small and low, so from the chase camera it trails under your ship rather than hiding it
-      o.position.set(p.x - hx * back, 0.05 + 0.12 * Math.sin(T * 4 + i), p.z - hz * back); o.rotation.set(0.3, T * 1.6 + i, 0.2); o.scale.setScalar(0.5); o.updateMatrix();
+      const gx = p.x - hx * back, gy = 0.05 + 0.12 * Math.sin(T * 4 + i), gz = p.z - hz * back;
+      at(i, { x: gx, z: gz }, sp);
+      o.position.set(gx, gy, gz); o.rotation.set(0.3, T * 1.6 + i, 0.2); o.scale.setScalar(0.5); sp.stand(o).updateMatrix();
       this.mines.setMatrixAt(nm++, o.matrix);
-      if (Math.sin(T * 6 + i) > -0.2) guards.push({ x: o.position.x, y: o.position.y + 0.4, z: o.position.z });
+      if (Math.sin(T * 6 + i) > -0.2) guards.push(sp.lift(gx, gy + 0.4, gz, { x: 0, y: 0, z: 0 }));
     });
     this.setPoints(this.guardLights, guards);
     this.mines.count = nm;
@@ -285,47 +307,60 @@ export class ItemMarks {
     const webs = it.webs.slice(-MAX_WEBS);
     webs.forEach((w, k) => {
       const grow = Math.min(1, w.t / 0.25);
-      o.position.set(w.x, -0.4, w.z); o.rotation.set(0, w.t * 0.2 + k, 0); o.scale.setScalar(0.3 + 0.7 * grow); o.updateMatrix();
+      this.under(w, sp);
+      o.position.set(w.x, -0.4, w.z); o.rotation.set(0, w.t * 0.2 + k, 0); o.scale.setScalar(0.3 + 0.7 * grow); sp.stand(o).updateMatrix();
       this.webs.setMatrixAt(k, o.matrix);
     });
     this.webs.count = webs.length;
     this.webs.instanceMatrix.needsUpdate = true;
     const puffs: Array<{ x: number; y: number; z: number }> = [];
-    for (const s of it.smokes) for (let k = 0; k < 3; k++) {
+    for (const s of it.smokes) {
       if (s.t < 0) continue;
-      const a = k * 2.1 + s.x, r = 1.6 + s.t * 0.3;
-      puffs.push({ x: s.x + Math.cos(a) * r, y: 0.6 + k * 0.4, z: s.z + Math.sin(a) * r });
+      this.under(s, sp);
+      for (let k = 0; k < 3; k++) {
+        const a = k * 2.1 + s.x, r = 1.6 + s.t * 0.3;
+        puffs.push(sp.lift(s.x + Math.cos(a) * r, 0.6 + k * 0.4, s.z + Math.sin(a) * r, { x: 0, y: 0, z: 0 }));
+      }
     }
     this.setPoints(this.smoke, puffs.slice(0, MAX_SMOKE));
     // seekers: a dart down the lane, its nose the lane's way and a little toward its mark, a red light at its tail
     const step = t.len / t.n, darts = it.seekers.slice(0, MAX_SEEKERS);
+    const tails: Array<{ x: number; y: number; z: number }> = [];
     darts.forEach((s, k) => {
       const i = ((Math.round(s.along / step) % t.n) + t.n) % t.n;
-      o.position.set(s.x, 0.6, s.z); o.rotation.set(T * 9, Math.atan2(-t.tz[i]!, t.tx[i]!), 0, 'YXZ'); o.scale.setScalar(1.1); o.updateMatrix();
+      rb.spot(s.x, s.z, i, sp);
+      o.position.set(s.x, 0.6, s.z); o.rotation.set(T * 9, Math.atan2(-t.tz[i]!, t.tx[i]!), 0, 'YXZ'); o.scale.setScalar(1.1); sp.stand(o).updateMatrix();
       this.darts.setMatrixAt(k, o.matrix);
+      tails.push(sp.lift(s.x, 0.6, s.z, { x: 0, y: 0, z: 0 }));
     });
     this.darts.count = darts.length;
     this.darts.instanceMatrix.needsUpdate = true;
-    this.setPoints(this.seekers, darts.map((s) => ({ x: s.x, y: 0.6, z: s.z })));
-    const bolts = it.bolts.slice(0, MAX_BOLTS);
+    this.setPoints(this.seekers, tails);
+    const bolts = it.bolts.slice(0, MAX_BOLTS), bl: Array<{ x: number; y: number; z: number }> = [];
     bolts.forEach((b, k) => {
-      o.position.set(b.x, 0.55, b.z); o.rotation.set(0, Math.atan2(-b.vz, b.vx), 0); o.scale.setScalar(1); o.updateMatrix();
+      this.under(b, sp);
+      o.position.set(b.x, 0.55, b.z); o.rotation.set(0, Math.atan2(-b.vz, b.vx), 0); o.scale.setScalar(1); sp.stand(o).updateMatrix();
       this.bolts.setMatrixAt(k, o.matrix);
+      bl.push(sp.lift(b.x, 0.55, b.z, { x: 0, y: 0, z: 0 }));
     });
     this.bolts.count = bolts.length;
     this.bolts.instanceMatrix.needsUpdate = true;
-    this.setPoints(this.boltLights, bolts.map((b) => ({ x: b.x, y: 0.55, z: b.z })));
+    this.setPoints(this.boltLights, bl);
     // shields, Overdrive and tow lines, on the ships as drawn
     let ns = 0, nl = 0, no = 0;
     st.racers.forEach((r, i) => {
       if (!r) return;
       const p = pos(i);
       if (!p) return;
+      const on = r.shield > 0 || r.over > 0 || r.tether > 0;
+      if (on) at(i, p, sp);
       if (r.shield > 0 && ns < MAX_RINGS) {
         const b = this.bubbles[ns++]!;
         const fade = Math.min(1, r.shield / 0.6), flick = r.shield < 1.5 ? 0.55 + 0.45 * Math.sin(T * 30) : 1;
         b.mesh.visible = true;
         b.mesh.position.set(p.x, 0.1, p.z);
+        b.mesh.quaternion.identity();
+        sp.stand(b.mesh);
         b.mesh.scale.set(1, 0.62, 1).multiplyScalar(duelShip(r.ship).r * (1.55 + 0.04 * Math.sin(T * 5)));
         b.mat.uniforms.uAlpha!.value = fade * flick;
         b.mat.uniforms.uTime!.value = T;
@@ -337,6 +372,7 @@ export class ItemMarks {
         b.mesh.visible = true;
         b.mesh.position.set(p.x, 0.1, p.z);
         b.mesh.rotation.set(0, r.s.heading, 0);
+        sp.stand(b.mesh);
         b.mesh.scale.set(rad * 2.1, rad * 0.75, rad * 1.35);
         b.mat.uniforms.uAlpha!.value = fade * 0.85;
         b.mat.uniforms.uTime!.value = T * 2.5;
@@ -344,10 +380,13 @@ export class ItemMarks {
       if (r.tether > 0 && nl < MAX_RINGS) {
         const q = pos(r.tetherTo);
         if (q) {
-          const bm = this.beams[nl++]!, dx = q.x - p.x, dz = q.z - p.z, len = Math.hypot(dx, dz);
+          const bm = this.beams[nl++]!;
+          // from ship to ship as drawn, lifted at each end
+          const a = sp.point(this.v.set(p.x, 0.3, p.z)), b = at(r.tetherTo, q, this.sq).point(this.w.set(q.x, 0.3, q.z));
+          const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, len = Math.hypot(dx, dy, dz);
           bm.mesh.visible = true;
-          bm.mesh.position.set((p.x + q.x) / 2, 0.3, (p.z + q.z) / 2);
-          bm.mesh.rotation.set(0, Math.atan2(-dz, dx), 0);
+          bm.mesh.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+          bm.mesh.rotation.set(0, Math.atan2(-dz, dx), Math.atan2(dy, Math.hypot(dx, dz)), 'YZX');
           bm.mesh.scale.set(Math.max(0.01, len), 1 + 0.4 * Math.sin(T * 24), 1 + 0.4 * Math.sin(T * 24));
           bm.mat.color.copy(TEAL).multiplyScalar(1.1 + 0.5 * Math.sin(T * 18));
         }

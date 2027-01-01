@@ -14,6 +14,7 @@ import { Sentinel, sentinelAt, SENTINEL_LINK_Y, SENTINEL_LOD } from './sentinel'
 import { BUILD } from './site';
 import { animateStation, buildStation, type StationAnim } from './stations';
 import { bakeStill } from './bake';
+import { Ribbon } from './ribbon';
 
 // ── the race track, drawn ─────────────────────────────────────────────────
 // What makes a lane in empty space read as a circuit (docs/RACE.md "Looks"): a lit lane with a pulse of light running
@@ -57,12 +58,20 @@ export function chevronTexture(rows: number): Texture {
   return tex;
 }
 
+const V = new Vector3();
+/** A point `lat` across the lane at sample i, `up` off its face, lifted with the ribbon (render/ribbon.ts). */
+function laneAt(rb: Ribbon, i: number, lat: number, up: number): Vector3 {
+  const p = place(rb.track, i, lat);
+  return rb.pointAt(V.set(p.x, up, p.z), i, lat);
+}
+
 /** The lane, one strip round the loop: across (units, right +), the half width, the distance along. */
-function laneGeometry(t: Track, pad: number): BufferGeometry {
-  const n = t.n, step = t.len / n, pos = new Float32Array((n + 1) * 6), lane = new Float32Array((n + 1) * 6), idx: number[] = [];
+function laneGeometry(rb: Ribbon, pad: number): BufferGeometry {
+  const t = rb.track, n = t.n, step = t.len / n, pos = new Float32Array((n + 1) * 6), lane = new Float32Array((n + 1) * 6), idx: number[] = [];
   for (let k = 0; k <= n; k++) {
-    const i = k % n, h = t.half[i]!, a = place(t, i, -h - pad), b = place(t, i, h + pad);
-    pos.set([a.x, -0.7, a.z, b.x, -0.7, b.z], k * 6);
+    const i = k % n, h = t.half[i]!;
+    laneAt(rb, i, -h - pad, -0.7).toArray(pos, k * 6);
+    laneAt(rb, i, h + pad, -0.7).toArray(pos, k * 6 + 3);
     lane.set([-h - pad, h, k * step, h + pad, h, k * step], k * 6);
     // no lane through a warp
     if (k < n && !t.warp[i] && !t.warp[(i + 1) % n]) { const o = k * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
@@ -146,25 +155,26 @@ export class TrackMarks {
   private readonly lampHot = new Color(1.6, 3.2, 3.2);
   private time = 0;
 
-  constructor(private readonly track: Track, glow: Texture) {
+  constructor(private readonly track: Track, glow: Texture, rb: Ribbon = new Ribbon(track)) {
     const t = track, step = t.len / t.n;
     this.lane = laneMaterial();
-    const laneMesh = new Mesh(laneGeometry(t, 3), this.lane);
+    const laneMesh = new Mesh(laneGeometry(rb, 3), this.lane);
     laneMesh.frustumCulled = false;
     this.root.add(laneMesh);
     // pylons each side every 14 units, a lamp on each that the pulse lights
-    const every = Math.max(1, Math.round(14 / step)), spots: Array<{ x: number; z: number; d: number; h: number }> = [];
+    const every = Math.max(1, Math.round(14 / step)), spots: Array<{ x: number; z: number; d: number; h: number; i: number; lat: number }> = [];
     for (let i = 0; i < t.n; i += every) {
       if (t.warp[i]) continue;
-      for (const s of [-1, 1]) { const p = place(t, i, s * (t.half[i]! + 1.1)); spots.push({ x: p.x, z: p.z, d: i * step, h: Math.atan2(-t.tz[i]!, t.tx[i]!) }); }
+      for (const s of [-1, 1]) { const lat = s * (t.half[i]! + 1.1), p = place(t, i, lat); spots.push({ x: p.x, z: p.z, d: i * step, h: Math.atan2(-t.tz[i]!, t.tx[i]!), i, lat }); }
     }
     const pylons = new InstancedMesh(pylonGeometry(), materials().dark!, spots.length);
     const o = new Object3D(), lp = new Float32Array(spots.length * 3), lc = new Float32Array(spots.length * 3);
     this.lampAt = new Float32Array(spots.length);
     spots.forEach((sp, k) => {
-      o.position.set(sp.x, -0.2, sp.z); o.rotation.set(0, sp.h, 0); o.updateMatrix();
+      o.position.set(sp.x, -0.2, sp.z); o.rotation.set(0, sp.h, 0);
+      rb.standAt(o, sp.i, sp.lat).updateMatrix();
       pylons.setMatrixAt(k, o.matrix);
-      lp.set([sp.x, 0.72, sp.z], k * 3);
+      laneAt(rb, sp.i, sp.lat, 0.72).toArray(lp, k * 3);
       this.lampAt[k] = sp.d;
     });
     pylons.frustumCulled = false;
@@ -184,12 +194,12 @@ export class TrackMarks {
       const b = t.bend[i]!;
       if (Math.abs(b) < 1 / 48) continue;
       const out = b > 0 ? -1 : 1; // a right-hander's outside is on the left
-      const p = place(t, i, out * (t.half[i]! + 3.4));
+      const lat = out * (t.half[i]! + 3.4), p = place(t, i, lat);
       o.position.set(p.x, 1.3, p.z);
       o.rotation.set(0, 0, 0);
       o.lookAt(p.x - t.tx[i]!, 1.3, p.z - t.tz[i]!);
       o.rotateZ(b > 0 ? -Math.PI / 2 : Math.PI / 2);
-      o.updateMatrix();
+      rb.standAt(o, i, lat).updateMatrix();
       boards.push(o.matrix.clone());
     }
     if (boards.length) {
@@ -216,6 +226,7 @@ export class TrackMarks {
         const at = new Object3D();
         at.position.set(t.x[ri]!, 0, t.z[ri]!);
         at.lookAt(t.x[ri]! + t.tx[ri]!, 0, t.z[ri]! + t.tz[ri]!);
+        rb.standAt(at, ri, 0);
         at.scale.setScalar((t.half[ri]! + 3.5) / R);
         this.hoops.push({ at, flash: 0 });
         at.updateMatrix();
@@ -236,11 +247,12 @@ export class TrackMarks {
       const n = ((sp.i1 - sp.i0 + t.n) % t.n) + 1, pos = new Float32Array(n * 6), uv = new Float32Array(n * 4), idx: number[] = [];
       const rails: number[] = [];
       for (let k = 0; k < n; k++) {
-        const i = (sp.i0 + k) % t.n, a = place(t, i, sp.off - sp.w / 2), b = place(t, i, sp.off + sp.w / 2);
-        pos.set([a.x, -0.55, a.z, b.x, -0.55, b.z], k * 6);
+        const i = (sp.i0 + k) % t.n, la = sp.off - sp.w / 2, lb = sp.off + sp.w / 2;
+        laneAt(rb, i, la, -0.55).toArray(pos, k * 6);
+        laneAt(rb, i, lb, -0.55).toArray(pos, k * 6 + 3);
         uv.set([0, k / (n - 1), 1, k / (n - 1)], k * 4); // v grows forward: the chevrons point and run the way round
         if (k < n - 1) { const oo = k * 2; idx.push(oo, oo + 1, oo + 2, oo + 1, oo + 3, oo + 2); }
-        if (k % 2 === 0) rails.push(a.x, -0.4, a.z, b.x, -0.4, b.z);
+        if (k % 2 === 0) { const a = laneAt(rb, i, la, -0.4); rails.push(a.x, a.y, a.z); const b = laneAt(rb, i, lb, -0.4); rails.push(b.x, b.y, b.z); }
       }
       const g = new BufferGeometry();
       g.setAttribute('position', new BufferAttribute(pos, 3));
@@ -360,7 +372,7 @@ export class Gantry {
   private readonly beam: MeshBasicMaterial;
   private flash = 0;
 
-  constructor(track: Track, glow: Texture) {
+  constructor(track: Track, glow: Texture, rb: Ribbon = new Ribbon(track)) {
     const i = track.rings[0]!, h = track.half[i]! + 4.5, H = 13;
     this.height = H;
     const k = new Kit(), rnd = seeded(track.def.seed);
@@ -433,7 +445,8 @@ export class Gantry {
     // the holder's +X is the lane's way, +Z its right (place: right = (-tz, tx))
     g.position.set(track.x[i]!, 0, track.z[i]!);
     g.rotation.y = Math.atan2(-track.tz[i]!, track.tx[i]!);
-    this.at.set(track.x[i]!, 0, track.z[i]!);
+    rb.standAt(g, i, 0);
+    this.at.copy(g.position);
     this.root.add(g);
     // nothing on the gantry moves (its lights change colour): one draw a material
     bakeStill(this.root, Infinity);
@@ -517,6 +530,7 @@ export class Scenery {
 
   constructor(track: Track, glow: Texture) {
     const list = track.def.dress ?? [];
+    // round a lane that climbs, the dressing stands at the lane's height there (only the lane itself banks and twists)
     const rnd = seeded(track.def.seed ^ 0x5ce4);
     const crowd: Matrix4[] = [];
     const lampPos: number[] = [];
@@ -527,7 +541,7 @@ export class Scenery {
       const i = Math.round(d.at * track.n) % track.n;
       const p = place(track, i, d.off);
       const face = Math.atan2(-track.tz[i]!, track.tx[i]!) + (d.turn ?? 0);
-      const y = d.y ?? 0, sc = d.scale ?? 1;
+      const y = (d.y ?? 0) + track.y[i]!, sc = d.scale ?? 1;
       if (d.kind === 'crowd') {
         // a loose block of parked ships facing the lane, rows stepped up like a stand, lamps on
         const rows = 3, per = Math.max(3, Math.round(6 * sc));
@@ -643,7 +657,7 @@ export class GateMarks {
   private flare = 0;
   private t = 0;
 
-  constructor(track: Track, glow: Texture) {
+  constructor(track: Track, glow: Texture, rb: Ribbon = new Ribbon(track)) {
     for (const w of track.warps) for (const i of [w.i0, w.i1]) {
       const r = track.half[i]! + 2.5, g = new Group();
       const ring = buildLane();
@@ -658,6 +672,7 @@ export class GateMarks {
       // across the lane, facing along it (the exit faces the way out)
       g.position.set(track.x[i]!, 0, track.z[i]!);
       g.rotation.y = Math.atan2(-track.tz[i]!, track.tx[i]!);
+      rb.standAt(g, i, 0);
       this.root.add(g);
     }
   }
@@ -693,7 +708,7 @@ export class FenceMarks {
   /** Which towers the batch draws (the rest are near and drawn as themselves). */
   private far: boolean[] = [];
 
-  constructor(track: Track) {
+  constructor(track: Track, rb: Ribbon = new Ribbon(track)) {
     for (const f of track.fences) {
       const i = f.i, h = track.half[i]! + 1.5, mat = additive(FENCE_RGB.clone());
       // a faint wash between the beams, so the shut half reads as a wall from down the lane
@@ -705,6 +720,7 @@ export class FenceMarks {
         const p = place(track, i, side * (h + 1));
         s.root.position.set(p.x, -SENTINEL_LINK_Y * TOWER_SCALE, p.z);
         s.root.rotation.y = across + (side < 0 ? -Math.PI / 2 : Math.PI / 2);
+        rb.standAt(s.root, i, side * (h + 1));
         this.towers.push(s);
         this.root.add(s.root);
       }
@@ -722,6 +738,7 @@ export class FenceMarks {
         holder.add(wash);
         holder.position.set(track.x[i]!, 0, track.z[i]!);
         holder.rotation.y = across;
+        rb.standAt(holder, i, 0);
         this.root.add(holder);
         bakeStill(holder, Infinity);
         return holder;

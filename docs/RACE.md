@@ -33,19 +33,22 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 | S8 | Grand Prix: a cup of four races, points after each, standings, a podium and trophies | Done |
 | S9 | Time trial: alone against the clock and a ghost, medals, your best kept as a ghost | Done |
 | S10 | Unlocks and the garage: cups in order, ships by trophies, Ace and Mirror by golds, paints by medals | Done |
+| S11 | Ribbon lanes: pieces climb, bank and twist; the race stays flat underneath; the camera rolls with the lane | Done |
 | S17 | Pictures: the owner's 34 Lovable pictures on the title, the cards, loading, the results hall and the podium (brought forward: they came on 1 January 2027) | Done |
-| S11 to S16, S18 to S20 | Ribbon lanes, sixteen tracks, sound, balance | To do |
+| S12 to S16, S18 to S20 | Track bench and kits, sixteen tracks, sound, balance | To do |
 
 ## Where it lives
 
 - `src/content/race.ts`: the numbers (`RACE`, `DRIFT`, `BOOST`, `BUMP`, `BOT`), the race stats of every ship
   (`RACE_SHIPS`) and the tracks (`TRACKS`), each a row of straights and arcs.
 - `src/sim/race/`: `track.ts` lays a track out from its row, `drive.ts` flies one ship a step, `world.ts` runs the
-  race (`RaceWorld`, the same shape as the Duel's world: plain data, fixed steps, `checksum()`), `bot.ts` the bots.
+  race (`RaceWorld`, the same shape as the Duel's world: plain data, fixed steps, `checksum()`), `bot.ts` the bots,
+  `ribbon.ts` where a flat spot is drawn on a lane that climbs, banks or twists (only the drawing reads it).
   No Three.js, and only the `core/dmath.ts` maths, so a race steps the same on every engine (for step 6).
 - `src/render/race.ts`: the ships, sparks and the moments (a lens kick on a boost, a shake on a knock, fireworks in
   the sky ahead at your finish). `src/render/racecam.ts`: the race camera (below). `src/render/racetrack.ts`: the track and the place round it (below).
-  `src/render/raceitems.ts`: the pods and what the items put on the lane. `src/race/app.ts`: the pick card, the
+  `src/render/raceitems.ts`: the pods and what the items put on the lane. `src/render/ribbon.ts`: lifts and stands
+  things on the ribbon. `src/race/app.ts`: the pick card, the
   HUD, the finish card and the pause card. `src/race/map.ts`: the small map. `src/styles/race.css`.
 - `src/sim/race/items.ts`: crates and the ten items. `src/race/icons.ts`: their marks.
 - `src/sim/race/room.ts`: an online room for two (`RaceRoom`), race after race. `src/race/net.ts`: the link to it.
@@ -194,6 +197,38 @@ Four tracks, each one idea:
 
 The tests also check that rock stands clear of the lane everywhere, and that strips, crates and fences sit on gentle
 lane and never in a warp; rings that would fall in a warp stand just past its exit gate.
+
+### Ribbon lanes
+
+Any piece can end with a lift: `['s', 170, 26, { twist: 1 }]`, `['l', 46, 180, 26, { bank: 30, rise: -10 }]`.
+
+- `rise`: units climbed over the piece (below 0 goes down), eased in and out so the lane never kinks. The rises of a
+  track add up to nothing; a test holds it.
+- `bank`: degrees the lane leans. On a bend it always leans into the bend, whichever way the bend is written (so
+  Mirror needs nothing); on a straight plus leans right. The bank eases from piece to piece over about 30 units.
+- `twist`: a whole roll of the lane round its centre line over the piece (1 rolls right, -1 left).
+
+Only the drawing reads the lift. `buildTrack` lays it into `Track.y` (height) and `Track.roll` (radians, plus leans
+right) and `flat` says there is none. The race stays flat underneath: a racer is still somewhere along the lap and
+somewhere across the lane, so the bots, the items, the ghosts and online play run the same to the bit with or without
+it (a test races the Ribbon Test track both ways and compares every event). `sim/race/ribbon.ts` says where a flat spot
+is drawn: the lane's centre lifted to its height, and "across" turned round the centre line by the roll, with the
+lane's frame (forward, up, right) for anything standing on it. `render/ribbon.ts` does the same in Three's terms, and
+everything placed by a flat spot goes through it: the lane, pylons, boards, hoops, strips, the gantry, gates, fences,
+pods, items, ships, sparks, rocks and the HUD's marks. The dressing round the track (crowds, stations, panels) rises
+with the lane's height but doesn't bank or twist. On a flat track every call is a no-op, so the cups' tracks draw as
+they always did.
+
+The camera is worked out flat round the ship, then carried by the lane's frame under her: it climbs, banks and rolls
+right over with her, so she sits level in the picture and the world turns round her.
+
+The one rule: **a track never crosses over itself** on the plane, or "where along the lap" would have two answers. A
+test keeps every pair of far-apart lane edges at least 4 units apart. Keep rocks and dressing away from twists: they
+don't roll with the lane.
+
+**Ribbon Test** (`BENCH_TRACKS`, `?race&go&track=ribbon`): a banked left, a climb of 26 units to a banked right at the
+top, a 170-unit straight that rolls right over, a banked hairpin down and the long way back to the floor. It is never in
+a picker or a cup; the tests and the bench use it.
 
 ## Looks
 

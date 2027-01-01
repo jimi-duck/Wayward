@@ -372,6 +372,8 @@ export interface Alien {
   cloak: number; canCloak: boolean;
   /** A race paint: the hull's colour times this (content/race.ts PAINTS). Drawn only; nothing in the sim reads it. */
   paint?: readonly [number, number, number];
+  /** Drawn turned by this first (a race lane that climbs, banks or twists, render/ribbon.ts): a quaternion. */
+  onLane?: { x: number; y: number; z: number; w: number };
   /** Plasma afterburn: seconds left and damage per second. */
   burn: number; burnDps: number;
   /** Seconds left on a target painter's mark, and on a snare (Thren tech). */
