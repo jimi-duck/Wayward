@@ -9,7 +9,7 @@
   // An online game is its own page: it shows the loading screen, never the home menu, until its own
   // screen replaces it (the Duel's and the Race's app clear #app). The title calls __stAway too, as a press leaves for one,
   // so the menu never shows between the two pages (owner, 26 December 2026). title.css hides the title under .st-away.
-  var away = /[?&]duel(&|=|$)/.test(q) ? 'duel' : /[?&]race(&|=|$)/.test(q) ? 'race' : null;
+  var away = /[?&]duel(&|=|$)/.test(q) ? 'duel' : /[?&]race(&|=|$)/.test(q) || /\/race\/?$/.test(location.pathname) ? 'race' : null;
   window.__stAway = function (what) {
     root.classList.add('st-away');
     var cb = document.getElementById('calib');
@@ -19,8 +19,8 @@
     cb.classList.add('on', 'idle', 'locked');
     // against the computer nobody is joined: the duel or race is started
     var solo = /[?&]practice(&|=|$)/.test(location.search) || (what === 'race' && !/[?&](r|quick)(&|=|$)/.test(location.search));
-    document.getElementById('cb-s').textContent = what === 'duel' ? (solo ? 'Starting the duel' : 'Joining the duel') : what === 'race' ? (solo ? 'Starting the race' : 'Joining the race') : 'Loading';
-    document.getElementById('cb-sub').textContent = what === 'duel' ? 'Getting the arena ready…' : what === 'race' ? 'Getting the track ready…' : 'One moment…';
+    document.getElementById('cb-s').textContent = what === 'duel' ? (solo ? 'Starting the duel' : 'Joining the duel') : what === 'race' ? (solo ? 'Wayward Race' : 'Joining the race') : 'Loading';
+    document.getElementById('cb-sub').textContent = what === 'duel' ? 'Getting the arena ready…' : what === 'race' ? 'Getting the engines warm…' : 'One moment…';
   };
   if (away) root.classList.add('st-away');
   else root.classList.add('st-boot');

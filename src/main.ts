@@ -1222,6 +1222,11 @@ function boot(review: typeof import('./review') | null): void {
     if (world.mode !== 'arcade' || world.survival.id !== profile.arcadeSurvival) { world.restart({ survival: profile.arcadeSurvival, mode: 'arcade', carry: null }); stageSky(); }
   });
   press('m-settings', () => showStep('set'));
+  // Race is its own page, at /race (public/early.js shows the loading screen until its title is up)
+  press('m-race', () => go(el('m-race'), () => {
+    (window as unknown as { __stAway?: (what: string) => void }).__stAway?.('race');
+    location.href = new URL('race', location.origin + location.pathname).href;
+  }, true));
   // Online: the cards, then two ways in, Play now and Invite a friend (ui/online.ts); each opens the mode's own page
   press('m-online', () => showStep('online'));
   press('o-duel', () => { online.mode = 'duel'; showStep('way'); });
@@ -1502,13 +1507,15 @@ function boot(review: typeof import('./review') | null): void {
   }
 }
 
+/** Wayward Race's own address, /race (a trailing slash is sent back to /race by the worker). */
+function racePath(): boolean { return /\/race\/?$/.test(location.pathname); }
 // The review world's code is fetched only for ?dev.
 const reviewing = new URLSearchParams(location.search).has('dev');
 // ?fingerprint prints the maths fingerprint instead of the game, to compare two devices before a duel (docs/DUEL.md).
 if (new URLSearchParams(location.search).has('fingerprint')) void import('./ui/fingerprint').then((m) => m.showFingerprint(el('app')));
 // ?duel: two players on one screen (docs/DUEL.md), its own small app
 else if (new URLSearchParams(location.search).has('duel')) void import('./duel/app').then((m) => m.startDuel(el('app')));
-// ?race: three laps against bots (docs/RACE.md), its own small app; the title entry waits for the owner's playtest
-else if (new URLSearchParams(location.search).has('race')) void import('./race/app').then((m) => m.startRace(el('app')));
+// /race (or ?race): Wayward Race, its own small app with its own front door (docs/RACE.md)
+else if (racePath() || new URLSearchParams(location.search).has('race')) void import('./race/app').then((m) => m.startRace(el('app')));
 else (reviewing ? import('./review') : Promise.resolve(null)).then((review) => boot(review));
 installCrashCard();

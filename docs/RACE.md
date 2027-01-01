@@ -29,7 +29,8 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 | S4 | The race camera and HUD | Done |
 | S5 | Rivals and classes: eight on the grid, the captains as rivals, Cadet, Pilot and Ace, a cup rival | Done |
 | S6 | Items v2: odds by gap, Bolt and Overdrive, a held mine guards you, a seeker warning. Then the owner plays for 15 minutes | Done |
-| S7 to S20 | The front door, cups, time trial, garage, ribbon lanes, sixteen tracks, pictures, sound, balance | To do |
+| S7 | The front door: `/race`, the Race title, settings with key rebinding, records, Race's own save | Done |
+| S8 to S20 | Cups, time trial, garage, ribbon lanes, sixteen tracks, pictures, sound, balance | To do |
 
 ## Where it lives
 
@@ -45,9 +46,31 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 - `src/sim/race/items.ts`: crates and the ten items. `src/race/icons.ts`: their marks.
 - `src/sim/race/room.ts`: an online room for two (`RaceRoom`), race after race. `src/race/net.ts`: the link to it.
 - `src/sim/race/assist.ts`: steering help. `src/race/pad.ts`: a pad in a race.
+- `src/race/save.ts`: Race's own save. `src/race/keys.ts`: the keys and changing them.
 - Tests: `tests/race.test.ts`, `tests/race-feel.test.ts` (the handling numbers below), `tests/race-items.test.ts`,
-  `tests/race-room.test.ts`.
+  `tests/race-room.test.ts`, `tests/race-save.test.ts`.
   The pilot: `tools/race.pilot.ts`. The feel bench: `tools/racefeel.html`.
+
+## Front door
+
+Race has its own address, **`/race`** (the worker sends `/race/` and anything under it back there), and a **Race** row on
+the Wayward title. `?race` still works. The Race title (`drawTitle` in `race/app.ts`) stands on the left of the turning
+ship: Quick race, Race a friend (only where Online shows: previews, local builds and `?online`; hidden on the live site
+since 26 December 2026), Records, Settings and Back to Wayward. From the title's Online screen (`?race&online`) it opens
+straight on the quick race card, and Back goes to Online.
+
+- **Quick race**: the card as before (track, ship, class); Back goes to the Race title.
+- **Settings**: Quality (Auto lets the governor pick; High, Medium, Lighter and Low pin a tier at once; `?quality=` still
+  wins for a visit), Camera (close, normal, far: 0.86, 1 or 1.18 of its distance), Steering help, Hold to accelerate,
+  Reduced motion (as the device, on or off: read as each race is built), HUD size (Large draws the corners a fifth
+  bigger). On a keyboard, **Keys**: press an action, then its new key. Each action holds two keys; a key given to one
+  action leaves the other; Esc and P always pause and can't be given away. Reset keys puts the plan's table back.
+  A pad keeps its own fixed table (RB drift, LB boost, X item, Y look behind).
+- **Records**: best race and best lap on every track at each class. Only races against the computer count.
+- **Race's own save** (`race/save.ts`, localStorage `wayward.race`): settings, keys, records and the last track, ship
+  and class, with a version (`RACE_SAVE_VERSION`) and `migrateRaceSave` to bring an older save up. The first load reads
+  the loose keys from before (`wayward.race.ship`, `.track`, `.best`, `.assist`, `.hold`, `.class`). The quality
+  governor's verdict stays the device's own (`wayward.race.tier`). `tests/race-save.test.ts` holds the save and the keys.
 
 ## Tracks
 
@@ -331,7 +354,7 @@ at 4, 10, 20 and 30 seconds. What does the saving:
 
 ## Dev
 
-`?race` opens the card. `&go` skips it, `&track=kellern`, `&ship=<id>`, `&seed=<n>`. `&bots` lets a bot fly your ship
+`/race` (or `?race`) opens the Race title. `&go` skips to a race, `&track=kellern`, `&ship=<id>`, `&seed=<n>`. `&bots` lets a bot fly your ship
 (for screenshots; online it is also always ready). `&perf` shows the readout, `&quality=high` pins a tier, `&lean=0` builds the full shapes. `&r=<id>` enters a room; `npm run dev` serves the rooms itself
 (`tools/duel-dev-rooms.ts`), so two tabs can race. `window.__race` has `loop`, `quality`, `world()`, `rb()`, `view()`, `begin()`,
 `enterRoom(id)`, `stepN(n)`, `give(item)`, `renderer`.

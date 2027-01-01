@@ -66,6 +66,8 @@ export class RaceCam {
   private readonly vyaw = { v: 0 };
   private readonly vfov = { v: 0 };
   private fov: number = RACE_CAM.fov.slow;
+  /** How far it stands, as a share of its own distance (Settings: near, normal, far). */
+  reach = 1;
   private roll = 0;
   private trauma = 0;
   private punchWant = 0;
@@ -116,7 +118,7 @@ export class RaceCam {
     if (Math.abs(this.camera.fov - this.fov) > 0.01) { this.camera.fov = this.fov; this.camera.updateProjectionMatrix(); }
 
     // behind the ship along the eased heading (or in front of her, looking back), lower and closer than the open game
-    const reach = (1 + (s.size - 1.5) * C.perR / C.back) * this.compact * (1 + C.pull * punch);
+    const reach = (1 + (s.size - 1.5) * C.perR / C.back) * this.compact * this.reach * (1 + C.pull * punch);
     const yaw = s.behind ? s.heading + Math.PI : this.yaw;
     const fx = Math.cos(yaw), fz = -Math.sin(yaw);
     const cx = s.behind ? s.x : this.x, cz = s.behind ? s.z : this.z;

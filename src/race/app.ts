@@ -28,6 +28,8 @@ import { PadNav } from '../ui/dom';
 import { RaceMap } from './map';
 import { RaceQuality, RESUME_GRACE } from './quality';
 import { linkedRoom, RaceLink, roomLink, type LinkState, type RoomMsg } from './net';
+import { CAM_CHOICES, CAM_REACH, HUD_CHOICES, loadRaceSave, MOTION_CHOICES, noteRecord, QUALITY_CHOICES, recordKey, storeRaceSave, type QualityChoice } from './save';
+import { freshKeys, heldAny, KEY_ACTIONS, KEY_LABEL, keyName, rebind, type KeyAction } from './keys';
 
 /** A ship's build on its card. */
 const BUILD_NAME: Record<Build, string> = { light: 'Light', medium: 'Medium', heavy: 'Heavy' };
@@ -41,6 +43,8 @@ const BUILD_NAME: Record<Build, string> = { light: 'Light', medium: 'Medium', he
 // same race over the Duel's rollback, race after race.
 
 type Screen = 'menu' | 'lobby' | 'race' | 'over';
+/** The front door's pages, all on the menu screen: the Race title, a quick race's card, settings and records. */
+type Page = 'title' | 'quick' | 'settings' | 'records';
 /** Room events the race view has no use for. */
 const ROOM_ONLY = new Set(['join', 'leave', 'start', 'lobby']);
 
@@ -51,13 +55,6 @@ const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): 
   return e;
 };
 
-const SHIP_KEY = 'wayward.race.ship';
-const TRACK_KEY = 'wayward.race.track';
-const BEST_KEY = 'wayward.race.best';
-/** Settings on the pause card: steering help, and the throttle held rather than always open ('1' on). */
-const ASSIST_KEY = 'wayward.race.assist';
-const HOLD_KEY = 'wayward.race.hold';
-const CLASS_KEY = 'wayward.race.class';
 const shipName = (id: DuelShipId): string => t(duelShip(id).name);
 const ord = (n: number): string => t(n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : '{n}th', { n });
 /** Race time as m:ss.t */
@@ -75,16 +72,26 @@ export function startRace(root: HTMLElement): void {
   const canvas = h('canvas', 'rc-view');
   const ui = h('div', 'rc-ui');
   const padUi = (): boolean => document.documentElement.classList.contains('pad-ui');
-  const keptClass = localStorage.getItem(CLASS_KEY) as ClassId | null;
-  let cls: ClassId = keptClass && keptClass in CLASSES ? keptClass : 'pilot';
+  // Race's own save (race/save.ts): settings, keys, records, and the last track, ship and class
+  const save = loadRaceSave(localStorage);
+  const keep = (): void => storeRaceSave(localStorage, save);
+  const S = save.settings;
+  let cls: ClassId = save.cls in CLASSES ? save.cls as ClassId : 'pilot';
   /** Steering help: as the pilot set it, or on at Cadet until they do. */
-  const steerHelp = (): boolean => { const v = localStorage.getItem(ASSIST_KEY); return v === null ? cls === 'cadet' : v === '1'; };
-  let holdGo = localStorage.getItem(HOLD_KEY) === '1';
+  const steerHelp = (): boolean => (S.help === null ? cls === 'cadet' : S.help);
+  /** Reduced motion: as the device asks, unless Settings says otherwise (read as each race is built). */
+  const calm = (): boolean => (S.motion === 'system' ? matchMedia('(prefers-reduced-motion: reduce)').matches : S.motion === 'on');
+  /** The keys as keycaps for the controls card. */
+  const caps = () => {
+    const k = save.keys, cap = (a: KeyAction): string => keyName(k[a][0] ?? '');
+    return { steer: [cap('left'), cap('right')], brake: cap('brake'), drift: cap('drift'), boost: cap('boost'), item: cap('item'), accel: cap('accel'), behind: cap('behind') };
+  };
   /** The controls for what is being played with: keys, a pad, or the phone's buttons. */
-  const ctls = (): ReturnType<typeof raceControls> => raceControls(touch && !padUi(), padUi(), holdGo);
-  // ?quality=low|phone|medium|high pins a tier; otherwise Race's governor finds one and keeps it (race/quality.ts)
+  const ctls = (): ReturnType<typeof raceControls> => raceControls(touch && !padUi(), padUi(), S.hold, caps());
+  /** ?quality= pins a tier for this visit; otherwise Settings' choice, where Auto lets Race's governor find one (race/quality.ts). */
+  const pinnedBy = (q: QualityChoice): number => tierIndex(params.get('quality') ?? (q === 'auto' ? null : q));
   const quality = new RaceQuality({
-    pinned: tierIndex(params.get('quality')), touch, screen: () => window.devicePixelRatio || 1,
+    pinned: pinnedBy(S.quality), touch, screen: () => window.devicePixelRatio || 1,
     tablet: isTablet() ? () => tabletRatio(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight) : null,
   });
   // the lean meshes on every device (render/lean.ts): a race flies past its rocks at speed, and the frame budget is
@@ -100,14 +107,12 @@ export function startRace(root: HTMLElement): void {
   root.replaceChildren(canvas, ...(touchLayer ? [touchLayer] : []), ui, ...(debugEl ? [debugEl] : []));
   root.classList.add('rc-app');
   const renderer = createRenderer(canvas, tier);
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const showcase = new ShipShowcase(renderer, tier, 0x5eed + new Date().getDate());
 
   let screen: Screen = 'menu';
-  const keptShip = localStorage.getItem(SHIP_KEY);
-  let ship: DuelShipId = DUEL_SHIPS.find((x) => x.id === keptShip)?.id ?? 'g_striker';
-  const keptTrack = localStorage.getItem(TRACK_KEY);
-  let trackId: TrackId = TRACKS.find((x) => x.id === keptTrack)?.id ?? TRACKS[0]!.id;
+  let page: Page = 'title';
+  let ship: DuelShipId = DUEL_SHIPS.find((x) => x.id === save.ship)?.id ?? 'g_striker';
+  let trackId: TrackId = TRACKS.find((x) => x.id === save.track)?.id ?? TRACKS[0]!.id;
   showcase.show(ship);
   let world: RaceWorld | null = null;
   let view: RaceView | null = null;
@@ -119,9 +124,8 @@ export function startRace(root: HTMLElement): void {
   /** Steps since then (the race clock stops once the race is over, so the card counts its own), -1 before. */
   let sinceHome = -1;
   let overAt = -1;
-  /** Best laps by track, and by class past Pilot (a Pilot lap keeps the track's own key, as before classes). */
-  const bestKey = (id: TrackId): string => (cls === 'pilot' ? id : `${id}.${cls}`);
-  const bests = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(BEST_KEY) ?? '{}') as Record<string, number>; } catch { return {}; } };
+  /** Your best times on a track at the class chosen. */
+  const recordOf = (id: TrackId, c: ClassId = cls) => save.records[recordKey(id, c)] ?? {};
 
   const button = (text: string, cls: string, fn: () => void): HTMLButtonElement => {
     const b = h('button', `ng-n ${cls}`, text);
@@ -200,7 +204,7 @@ export function startRace(root: HTMLElement): void {
   function show(s: Screen): void {
     screen = s;
     // a phone has no room beside the menu or the room: there the controls sit in the card itself (drawMenu, drawLobby)
-    ctlCard.show(!touch && (s === 'menu' || s === 'lobby') ? ctls() : null);
+    ctlCard.show(!touch && ((s === 'menu' && page === 'quick') || s === 'lobby') ? ctls() : null);
     menuSheet.hidden = s !== 'menu';
     lobbySheet.hidden = s !== 'lobby';
     overSheet.hidden = s !== 'over';
@@ -218,23 +222,23 @@ export function startRace(root: HTMLElement): void {
   function stepShip(by: number): void {
     const i = DUEL_SHIPS.findIndex((x) => x.id === ship);
     ship = DUEL_SHIPS[(Math.max(0, i) + by + DUEL_SHIPS.length) % DUEL_SHIPS.length]!.id;
-    localStorage.setItem(SHIP_KEY, ship);
+    save.ship = ship; keep();
     showcase.show(ship);
     if (screen === 'lobby') drawLobby(); else drawMenu();
   }
   function stepClass(by: number): void {
     const i = CLASS_IDS.indexOf(cls);
     cls = CLASS_IDS[(Math.max(0, i) + by + CLASS_IDS.length) % CLASS_IDS.length]!;
-    localStorage.setItem(CLASS_KEY, cls);
+    save.cls = cls; keep();
     drawMenu();
   }
   function stepTrack(by: number): void {
     const i = TRACKS.findIndex((x) => x.id === trackId);
     trackId = TRACKS[(Math.max(0, i) + by + TRACKS.length) % TRACKS.length]!.id;
-    localStorage.setItem(TRACK_KEY, trackId);
+    save.track = trackId; keep();
     drawMenu();
   }
-  function drawMenu(): void {
+  function drawQuick(): void {
     const tr = trackDef(trackId), d = duelShip(ship), bars = raceBars(ship);
     const p = panel(t('Race'), t('Three laps, seven rivals'), '', 'panel rc-pick-p');
     p.append(touch ? ctlList(ctls(), t('Controls'), true) : h('p', 'rc-wait', t('Hold the line, drift the bends, boost out of them. Nobody gets hurt: a knock only spins you.')));
@@ -244,7 +248,7 @@ export function startRace(root: HTMLElement): void {
     tp.setAttribute('aria-label', t('Previous track')); tn.setAttribute('aria-label', t('Next track'));
     tp.disabled = tn.disabled = TRACKS.length < 2;
     const tc = h('div', 'rc-card');
-    const best = bests()[bestKey(trackId)];
+    const best = recordOf(trackId).lap;
     tc.append(h('span', 'rc-ml', t('Track')), h('b', 'rc-name', t(tr.name)), h('span', 'rc-sub', [t(tr.where), best ? t('Best lap {t}', { t: clockText(best) }) : ''].filter(Boolean).join(' · ')), h('p', 'rc-line', t(tr.line)));
     trow.append(tp, tc, tn);
     // the ship: one at a time, its race numbers as bars
@@ -274,11 +278,146 @@ export function startRace(root: HTMLElement): void {
     p.append(trow, srow, crow);
     const acts = h('div', 'rc-acts');
     // from the title's Online screen, a friend's race is that screen's other way in (Share a link): here only the race itself
-    acts.append(button(t('Race'), 'ochre rc-go', () => begin()), ...(fromOnline ? [] : [button(t('Race a friend'), '', () => enterRoom(newBattleId()))]), button(t('Back'), 'dim', () => { location.search = fromOnline ? '?online' : ''; }));
+    acts.append(button(t('Race'), 'ochre rc-go', () => begin()), button(t('Back'), 'dim', () => { if (fromOnline) location.search = '?online'; else goPage('title'); }));
     p.append(acts);
     const at = menuSheet.contains(document.activeElement) ? (document.activeElement as HTMLElement).getAttribute('aria-label') ?? 'go' : 'go';
     menuSheet.replaceChildren(p);
     if (!touch) ((at === 'go' ? p.querySelector('.rc-go') : p.querySelector(`[aria-label="${at}"]`)) as HTMLElement | null)?.focus();
+  }
+
+  // ── the front door: the Race title, settings and records (docs/RACE.md "Front door") ──
+  /** Online stays off the live site for now (owner, 26 December 2026): previews, local builds and ?online show it. */
+  const onlineShown = (): boolean => location.hostname !== 'wayward.jimi-duck.workers.dev' || fromOnline;
+  function goPage(p: Page): void {
+    page = p; listening = null;
+    drawMenu();
+    show('menu');
+  }
+  function drawMenu(): void {
+    document.documentElement.classList.toggle('rc-front', page !== 'quick');
+    if (page === 'title') drawTitle();
+    else if (page === 'settings') drawSettings();
+    else if (page === 'records') drawRecords();
+    else drawQuick();
+  }
+  /** A row on the title: a name and what it does, the whole row the button. */
+  const row = (name: string, line: string, fn: () => void, cls = ''): HTMLButtonElement => {
+    const b = button('', `rc-row ${cls}`, fn);
+    b.append(h('b', '', name), ...(line ? [h('span', '', line)] : []));
+    return b;
+  };
+  function drawTitle(): void {
+    const p = h('div', 'panel rc-title-p');
+    const hd = h('header', 'rc-mark');
+    hd.append(h('span', 'kick', t('Wayward')), h('h1', '', t('Race')), h('span', 'sub', t('Eight ships, three laps, and nobody gets hurt')));
+    const list = h('nav', 'rc-rows');
+    list.setAttribute('aria-label', t('Wayward Race'));
+    list.append(
+      row(t('Quick race'), t('Pick a track, a ship and a class'), () => goPage('quick'), 'rc-go'),
+      ...(onlineShown() ? [row(t('Race a friend'), t('Send a link and race the same track'), () => enterRoom(newBattleId()))] : []),
+      row(t('Records'), t('Your best times on every track'), () => goPage('records')),
+      row(t('Settings'), touch ? t('Quality, camera, steering help') : t('Quality, camera, steering help, keys'), () => goPage('settings')),
+      row(t('Back to Wayward'), '', () => { location.href = new URL('./', location.origin + location.pathname.replace(/race\/?$/, '')).href; }, 'dim'),
+    );
+    p.append(hd, list);
+    menuSheet.replaceChildren(p);
+    if (!touch) (p.querySelector('.rc-go') as HTMLElement | null)?.focus();
+  }
+
+  /** A setting that steps through its choices on each press: what it is, a line on what it does, and where it stands. */
+  function choice<T extends string>(label: string, note: string, list: readonly T[], names: Record<T, string>, get: () => T, set: (v: T) => void, redraw: () => void): HTMLButtonElement {
+    const b = button('', 'rc-opt', () => { set(list[(list.indexOf(get()) + 1) % list.length]!); keep(); redraw(); (b.parentElement?.querySelector(`[data-opt="${label}"]`) as HTMLElement | null)?.focus(); });
+    b.dataset.opt = label;
+    b.append(h('span', 'rc-opt-l', label), h('span', 'rc-opt-n', note), h('b', 'rc-opt-v', names[get()]));
+    b.setAttribute('aria-label', `${label}: ${names[get()]}`);
+    return b;
+  }
+  const ON_OFF = { on: t('On'), off: t('Off') } as const;
+  const onOff = (v: boolean): 'on' | 'off' => (v ? 'on' : 'off');
+  /** Settings that apply at once: quality moves the governor, the HUD its size. */
+  function applySettings(): void {
+    quality.setPinned(pinnedBy(S.quality));
+    applyQuality();
+    document.documentElement.classList.toggle('rc-hud-big', S.hud === 'large');
+    input.bindKeys(save.keys.left, save.keys.right, save.keys.accel);
+  }
+  /** The key being changed: the next key pressed becomes its first (Esc leaves it as it was). */
+  let listening: KeyAction | null = null;
+  function drawSettings(): void {
+    const p = panel(t('Wayward Race'), t('Settings'), '', 'panel rc-set-p');
+    const redraw = (): void => { applySettings(); drawSettings(); };
+    const box = h('div', 'rc-opts');
+    box.append(
+      choice(t('Quality'), t('Auto finds what this device holds at a steady pace'), QUALITY_CHOICES, { auto: t('Auto'), high: t('High'), medium: t('Medium'), phone: t('Lighter'), low: t('Low') }, () => S.quality, (v) => { S.quality = v; }, redraw),
+      choice(t('Camera'), t('How far behind your ship it sits'), CAM_CHOICES, { near: t('Close'), normal: t('Normal'), far: t('Far') }, () => S.cam, (v) => { S.cam = v; }, redraw),
+      choice(t('Steering help'), t('Keeps you off the rails'), ['on', 'off'] as const, ON_OFF, () => onOff(steerHelp()), (v) => { S.help = v === 'on'; }, redraw),
+      choice(t('Hold to accelerate'), touch ? t('Push the stick to go') : t('{key} or RT to go', { key: caps().accel }), ['off', 'on'] as const, ON_OFF, () => onOff(S.hold), (v) => { S.hold = v === 'on'; }, redraw),
+      choice(t('Reduced motion'), t('No shake, no speed kick, calmer fireworks'), MOTION_CHOICES, { system: t('As device'), on: t('On'), off: t('Off') }, () => S.motion, (v) => { S.motion = v; }, redraw),
+      choice(t('HUD size'), t('Place, lap, time and the map'), HUD_CHOICES, { normal: t('Normal'), large: t('Large') }, () => S.hud, (v) => { S.hud = v; }, redraw),
+    );
+    p.append(box);
+    if (!touch) {
+      // the keys: press a row, then the key you want; Esc and P always pause
+      const keys = h('div', 'rc-binds');
+      keys.append(h('span', 'rc-ml', t('Keys')));
+      for (const a of KEY_ACTIONS) {
+        const b = button('', `rc-bind${listening === a ? ' on' : ''}`, () => { listening = listening === a ? null : a; drawSettings(); (menuSheet.querySelector(`[data-key="${a}"]`) as HTMLElement | null)?.focus(); });
+        b.dataset.key = a;
+        const chips = h('span', 'rc-caps');
+        if (listening === a) chips.append(h('i', 'rc-press', t('Press a key')));
+        else for (const c of save.keys[a]) chips.append(h('kbd', '', keyName(c)));
+        b.append(h('span', 'rc-opt-l', t(KEY_LABEL[a])), chips);
+        keys.append(b);
+      }
+      keys.append(h('p', 'rc-wait', listening ? t('Press the key you want · Esc to leave it') : t('Press an action, then its new key. Esc and P always pause.')));
+      p.append(keys);
+    }
+    const acts = h('div', 'rc-acts');
+    if (!touch) acts.append(button(t('Reset keys'), '', () => { save.keys = freshKeys(); keep(); listening = null; applySettings(); drawSettings(); }));
+    acts.append(button(t('Back'), 'dim rc-go', () => goPage('title')));
+    p.append(acts);
+    const at = (document.activeElement as HTMLElement | null)?.dataset;
+    menuSheet.replaceChildren(p);
+    if (!touch && !at?.opt && !at?.key) (p.querySelector('.rc-opt') as HTMLElement | null)?.focus();
+  }
+  function takeKey(e: KeyboardEvent): boolean {
+    if (!listening || screen !== 'menu' || page !== 'settings') return false;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const a = listening;
+    listening = null;
+    if (e.code !== 'Escape') { save.keys = rebind(save.keys, a, e.code); keep(); applySettings(); }
+    drawSettings();
+    (menuSheet.querySelector(`[data-key="${a}"]`) as HTMLElement | null)?.focus();
+    return true;
+  }
+
+  function drawRecords(): void {
+    const p = panel(t('Wayward Race'), t('Records'), t('Your best race and best lap on each track'), 'panel rc-rec-p');
+    const table = h('table', 'rc-rec');
+    const head = h('tr');
+    head.append(h('th', '', t('Track')), ...CLASS_IDS.map((c) => h('th', '', t(CLASSES[c].name))));
+    table.append(head);
+    let any = false;
+    for (const tr of TRACKS) {
+      const r = h('tr');
+      r.append(h('th', '', t(tr.name)));
+      for (const c of CLASS_IDS) {
+        const rec = recordOf(tr.id, c), td = h('td');
+        if (rec.race || rec.lap) {
+          any = true;
+          td.append(h('b', '', rec.race ? clockText(rec.race) : '–'), h('span', '', rec.lap ? t('lap {t}', { t: clockText(rec.lap) }) : ''));
+        } else td.append(h('span', 'none', '–'));
+        r.append(td);
+      }
+      table.append(r);
+    }
+    p.append(table);
+    if (!any) p.append(h('p', 'rc-wait', t('Nothing yet. Finish a race and your times land here.')));
+    const acts = h('div', 'rc-acts');
+    acts.append(button(t('Back'), 'dim rc-go', () => goPage('title')));
+    p.append(acts);
+    menuSheet.replaceChildren(p);
+    if (!touch) (p.querySelector('.rc-go') as HTMLElement | null)?.focus();
   }
 
   /** Seven rivals (The Nine only at Ace, and always there), a different field each race. Their skills spread over the
@@ -306,6 +445,7 @@ export function startRace(root: HTMLElement): void {
     map.setTrack(world.track);
     homeAt = -1; sinceHome = -1; overAt = -1;
     lastPlace = 0; wrongT = 0;
+    recorded = false; overRec = '';
     show('race');
     fit();
     view.render(0, 0); view.snap();
@@ -800,10 +940,14 @@ export function startRace(root: HTMLElement): void {
       list.append(li);
     });
     p.append(list);
-    // this device's best lap on this track
-    const key = rb ? w.track.def.id : bestKey(w.track.def.id), all = bests(), prev = all[key];
-    if (mine.best && (!prev || mine.best < prev)) { all[key] = mine.best; localStorage.setItem(BEST_KEY, JSON.stringify(all)); }
-    if (mine.best) p.append(h('p', 'rc-wait', !prev || mine.best < prev ? t('New best lap on this track: {t}', { t: clockText(mine.best) }) : t('Your best lap here is {t}', { t: clockText(prev) })));
+    // your records on this track at this class (only against the computer: online there is no class)
+    if (!rb && mine.finish >= 0 && !recorded) {
+      recorded = true;
+      const was = noteRecord(save, w.track.def.id, cls, mine.best || null, mine.finish);
+      keep();
+      overRec = was.race ? t('A new best race here: {t}', { t: clockText(mine.finish) }) : was.lap ? t('New best lap on this track: {t}', { t: clockText(mine.best) }) : recordOf(w.track.def.id).lap ? t('Your best lap here is {t}', { t: clockText(recordOf(w.track.def.id).lap!) }) : '';
+    }
+    if (!rb && overRec) p.append(h('p', 'rc-wait', overRec));
     const acts = h('div', 'rc-acts');
     if (rb) {
       // online the room goes back to the lobby a few seconds after the race ends
@@ -813,7 +957,7 @@ export function startRace(root: HTMLElement): void {
       acts.append(
         button(t('Race again'), 'ochre rc-go', () => { seed++; begin(); }),
         button(t('Next track'), '', () => { stepTrack(1); seed++; begin(); }),
-        button(t('Change ship'), 'dim', () => { drawMenu(); show('menu'); }),
+        button(t('Change ship'), 'dim', () => goPage('quick')),
       );
     }
     p.append(acts);
@@ -825,6 +969,8 @@ export function startRace(root: HTMLElement): void {
 
   /** The finish card online is drawn again as the others come home. */
   let overSig = '';
+  /** This race's records are kept (once), and what the card says about them. */
+  let recorded = false, overRec = '';
   function overKey(): string { const w = cur(); return w ? JSON.stringify([w.state.phase, w.state.order, w.state.racers.map((r) => r?.finish)]) : ''; }
 
   /** The pause card's two settings, each a button that says what it is and whether it is on. */
@@ -841,8 +987,8 @@ export function startRace(root: HTMLElement): void {
       return b;
     };
     box.append(
-      opt(t('Steering help'), t('Keeps you off the rails'), steerHelp, (v) => { localStorage.setItem(ASSIST_KEY, v ? '1' : '0'); }),
-      opt(t('Hold to accelerate'), touch ? t('Push the stick to go') : t('W or RT to go'), () => holdGo, (v) => { holdGo = v; localStorage.setItem(HOLD_KEY, v ? '1' : '0'); }),
+      opt(t('Steering help'), t('Keeps you off the rails'), steerHelp, (v) => { S.help = v; keep(); }),
+      opt(t('Hold to accelerate'), touch ? t('Push the stick to go') : t('{key} or RT to go', { key: caps().accel }), () => S.hold, (v) => { S.hold = v; keep(); }),
     );
     return box;
   }
@@ -863,7 +1009,7 @@ export function startRace(root: HTMLElement): void {
     else acts.append(
       button(t('Carry on'), 'ochre rc-go', () => openPause(false)),
       button(t('Restart'), '', () => { openPause(false); begin(); }),
-      button(t('Leave the race'), 'dim', () => { openPause(false); loop.paused = false; drawMenu(); show('menu'); }),
+      button(t('Leave the race'), 'dim', () => { openPause(false); loop.paused = false; goPage('quick'); }),
     );
     p.append(options(), ctlList(ctls()), acts);
     pauseSheet.replaceChildren(p);
@@ -880,8 +1026,9 @@ export function startRace(root: HTMLElement): void {
   // held keys the game's input reads only as presses: the drift (Shift), the brake (S, down) and the boost (E)
   const held = new Set<string>();
   window.addEventListener('keydown', (e) => {
+    if (takeKey(e)) return;
     held.add(e.code);
-    const arrows = screen === 'menu' || (screen === 'lobby' && rb && !lobbyReady && !(document.activeElement instanceof HTMLButtonElement && document.activeElement.classList.contains('rc-arrow')));
+    const arrows = (screen === 'menu' && page === 'quick') || (screen === 'lobby' && rb && !lobbyReady && !(document.activeElement instanceof HTMLButtonElement && document.activeElement.classList.contains('rc-arrow')));
     if (arrows) { if (e.code === 'ArrowLeft') stepShip(-1); else if (e.code === 'ArrowRight') stepShip(1); }
   });
   window.addEventListener('keyup', (e) => held.delete(e.code));
@@ -916,17 +1063,18 @@ export function startRace(root: HTMLElement): void {
     if (autopilot) return w.state.phase === 'count' ? { ...IDLE_RACE, thrust: w.state.t < 0.3 ? 1 : 0 } : raceBot(w.state, w.track, me);
     // the throttle is always open and the brake held shuts it; W, RT or the stick's push count on the lights (a flying
     // start), and all the time with "Hold to accelerate" on
-    const brake = held.has('KeyS') || held.has('ArrowDown') || pad.brake;
-    const go = f.thrust > 0.3 || pad.accel > 0.3 || held.has('KeyW') || held.has('ArrowUp');
-    const thrust = w.state.phase === 'count' ? (go ? 1 : 0) : brake ? 0 : holdGo ? (go ? 1 : 0) : 1;
+    const K = save.keys;
+    const brake = heldAny(K, 'brake', held) || pad.brake;
+    const go = f.thrust > 0.3 || pad.accel > 0.3 || heldAny(K, 'accel', held);
+    const thrust = w.state.phase === 'count' ? (go ? 1 : 0) : brake ? 0 : S.hold ? (go ? 1 : 0) : 1;
     const c: RaceControls = {
       // keys, the d-pad and the phone's stick (input/input.ts), with the pad's stick as an analogue steer
       turn: Math.max(-1, Math.min(1, f.turn + pad.stick)),
       thrust,
-      drift: held.has('ShiftLeft') || held.has('ShiftRight') || touchDrift || pad.drift,
-      boost: held.has('KeyE') || touchBoost || pad.boost,
-      // used on the press (the race counts the moment it goes down): Space, F, the item button, X
-      item: held.has('Space') || held.has('KeyF') || held.has('KeyJ') || touchItem || pad.item,
+      drift: heldAny(K, 'drift', held) || touchDrift || pad.drift,
+      boost: heldAny(K, 'boost', held) || touchBoost || pad.boost,
+      // used on the press (the race counts the moment it goes down): Space, the item button, X
+      item: heldAny(K, 'item', held) || touchItem || pad.item,
       // held back as it goes (the brake, or the stick pulled back): a web or a bolt goes behind
       back: brake || f.thrust < -0.5,
     };
@@ -965,7 +1113,7 @@ export function startRace(root: HTMLElement): void {
       [...padButtons()].reverse().find((b) => b.classList.contains('dim'))?.click();
       return;
     }
-    if (screen === 'menu' && (e.lb || e.rb)) { stepShip(e.lb ? -1 : 1); return; }
+    if (screen === 'menu' && page === 'quick' && (e.lb || e.rb)) { stepShip(e.lb ? -1 : 1); return; }
     if (e.a) {
       const at = document.activeElement;
       if (at instanceof HTMLButtonElement && padButtons().includes(at)) at.click();
@@ -985,7 +1133,7 @@ export function startRace(root: HTMLElement): void {
       navPad();
       if (toastT > 0) { toastT -= frameDt; if (toastT <= 0) toast.classList.remove('on'); }
       if (screen !== 'menu' && screen !== 'lobby' && view) {
-        view.behind = screen === 'race' && !paused && racingHere() && (held.has('KeyQ') || readRacePad().behind);
+        view.behind = screen === 'race' && !paused && racingHere() && (heldAny(save.keys, 'behind', held) || readRacePad().behind);
         view.render(paused ? 1 : alpha, paused ? 0 : frameDt);
         if (screen === 'race') drawHud(frameDt);
       } else showcase.render(frameDt);
@@ -1005,8 +1153,9 @@ export function startRace(root: HTMLElement): void {
     quality.start();
     if (quality.tier !== tier) { tier = quality.tier; matchTier(renderer, tier); showcase.setTier(tier); }
     loop.minInterval = quality.thirty ? 1 / 30 : 0;
-    const v = new RaceView(renderer, tier, w, reduceMotion, me);
+    const v = new RaceView(renderer, tier, w, calm(), me);
     v.off = perfOff;
+    v.camReach = CAM_REACH[S.cam];
     return v;
   }
 
@@ -1071,6 +1220,10 @@ export function startRace(root: HTMLElement): void {
     },
   });
 
+  // the front door opens on the Race title; from the title's Online screen, straight on the quick race card
+  page = fromOnline ? 'quick' : 'title';
+  document.documentElement.classList.toggle('rc-hud-big', S.hud === 'large');
+  input.bindKeys(save.keys.left, save.keys.right, save.keys.accel);
   drawMenu();
   show('menu');
   telemetry.mark('title');

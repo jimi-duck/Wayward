@@ -82,7 +82,11 @@ export function duelControls(touch: boolean, special: string): CtlRow[] {
 }
 
 /** The Race's controls: keys, a pad, or the phone's buttons. `hold`: "Hold to accelerate" is on. */
-export function raceControls(touch: boolean, pad = false, hold = false): CtlRow[] {
+/** A race's keys as keycaps (race/keys.ts), when the pilot has changed them in Settings. */
+export interface RaceKeyCaps { steer: string[]; brake: string; drift: string; boost: string; item: string; accel: string; behind: string }
+const RACE_CAPS: RaceKeyCaps = { steer: ['A', 'D'], brake: 'S', drift: 'Shift', boost: 'E', item: 'Space', accel: 'W', behind: 'Q' };
+
+export function raceControls(touch: boolean, pad = false, hold = false, caps: RaceKeyCaps = RACE_CAPS): CtlRow[] {
   if (pad) {
     return [
       [[t('Stick')], t('Steer')],
@@ -103,13 +107,13 @@ export function raceControls(touch: boolean, pad = false, hold = false): CtlRow[
         [[t('Item')], t('Use it · pull back to drop it behind')],
       ]
     : [
-        [['A', 'D'], t('Steer')],
-        [['S'], t('Brake')],
-        [[t('Shift')], t('Hold in a bend, let go to boost')],
-        [['E'], t('Boost · burns the tank')],
-        [[t('Space')], t('Use your item · hold S to drop it behind')],
-        [['W'], hold ? t('Hold to go') : t('On the last light: a flying start')],
-        [['Q'], t('Look behind')],
+        [caps.steer.map((k) => t(k)), t('Steer')],
+        [[t(caps.brake)], t('Brake')],
+        [[t(caps.drift)], t('Hold in a bend, let go to boost')],
+        [[t(caps.boost)], t('Boost · burns the tank')],
+        [[t(caps.item)], t('Use your item · hold {key} to drop it behind', { key: t(caps.brake) })],
+        [[t(caps.accel)], hold ? t('Hold to go') : t('On the last light: a flying start')],
+        [[t(caps.behind)], t('Look behind')],
         [[t('Esc')], t('Pause')],
       ];
 }
