@@ -8,8 +8,9 @@
 import { cleanKeys, freshKeys, type KeyMap } from './keys';
 
 export const RACE_SAVE_KEY = 'wayward.race';
-/** 1: settings, keys, records (the front door). 2: cup trophies (Grand Prix). 3: time trials and their ghosts. */
-export const RACE_SAVE_VERSION = 3;
+/** 1: settings, keys, records (the front door). 2: cup trophies (Grand Prix). 3: time trials and their ghosts. 4: what
+ *  is opened (sim/race/unlocks.ts) and each ship's paint. */
+export const RACE_SAVE_VERSION = 4;
 
 export type QualityChoice = 'auto' | 'high' | 'medium' | 'phone' | 'low';
 export const QUALITY_CHOICES: readonly QualityChoice[] = ['auto', 'high', 'medium', 'phone', 'low'];
@@ -57,6 +58,10 @@ export interface RaceSave {
   cups: Record<string, CupResult>;
   /** By track. */
   trials: Record<string, TrialResult>;
+  /** What is opened, for good (sim/race/unlocks.ts `UnlockId`s). */
+  opened: string[];
+  /** Each ship's paint by ship (a PaintId; none: its own colours). */
+  paints: Record<string, string>;
 }
 
 export const recordKey = (track: string, cls: string): string => `${track}.${cls}`;
@@ -66,7 +71,7 @@ export function freshSettings(): RaceSettings {
 }
 
 export function freshRaceSave(): RaceSave {
-  return { v: RACE_SAVE_VERSION, ship: '', track: '', cls: 'pilot', settings: freshSettings(), keys: freshKeys(), records: {}, cups: {}, trials: {} };
+  return { v: RACE_SAVE_VERSION, ship: '', track: '', cls: 'pilot', settings: freshSettings(), keys: freshKeys(), records: {}, cups: {}, trials: {}, opened: [], paints: {} };
 }
 
 const pick = <T extends string>(v: unknown, from: readonly T[], or: T): T => (typeof v === 'string' && (from as readonly string[]).includes(v) ? v as T : or);
@@ -116,7 +121,16 @@ function cleanTrials(raw: unknown): Record<string, TrialResult> {
   return out;
 }
 
-/** Any kept save, of any version this build knows, brought up to this one and tidied. Version 1 had no cups, 2 no trials. */
+const strings = (raw: unknown): string[] => (Array.isArray(raw) ? [...new Set(raw.filter((x): x is string => typeof x === 'string'))] : []);
+function cleanPaints(raw: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) if (typeof v === 'string' && v) out[k] = v;
+  return out;
+}
+
+/** Any kept save, of any version this build knows, brought up to this one and tidied. Version 1 had no cups, 2 no trials,
+ *  3 nothing opened (the race opens what its trophies and medals already earn the first time it loads). */
 export function migrateRaceSave(raw: unknown): RaceSave {
   if (!raw || typeof raw !== 'object') return freshRaceSave();
   const s = raw as Record<string, unknown>;
@@ -133,6 +147,8 @@ export function migrateRaceSave(raw: unknown): RaceSave {
     records: cleanRecords(s.records),
     cups: v >= 2 ? cleanCups(s.cups) : {},
     trials: v >= 3 ? cleanTrials(s.trials) : {},
+    opened: v >= 4 ? strings(s.opened) : [],
+    paints: v >= 4 ? cleanPaints(s.paints) : {},
   };
 }
 

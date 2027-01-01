@@ -370,6 +370,8 @@ export interface Alien {
   shots: number; split: boolean;
   /** 0 (seen) to 1 (cloaked). Above 0.5 it cannot be targeted or hit. */
   cloak: number; canCloak: boolean;
+  /** A race paint: the hull's colour times this (content/race.ts PAINTS). Drawn only; nothing in the sim reads it. */
+  paint?: readonly [number, number, number];
   /** Plasma afterburn: seconds left and damage per second. */
   burn: number; burnDps: number;
   /** Seconds left on a target painter's mark, and on a snare (Thren tech). */

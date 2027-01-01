@@ -32,8 +32,9 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 | S7 | The front door: `/race`, the Race title, settings with key rebinding, records, Race's own save | Done |
 | S8 | Grand Prix: a cup of four races, points after each, standings, a podium and trophies | Done |
 | S9 | Time trial: alone against the clock and a ghost, medals, your best kept as a ghost | Done |
+| S10 | Unlocks and the garage: cups in order, ships by trophies, Ace and Mirror by golds, paints by medals | Done |
 | S17 | Pictures: the owner's 34 Lovable pictures on the title, the cards, loading, the results hall and the podium (brought forward: they came on 1 January 2027) | Done |
-| S10 to S16, S18 to S20 | Garage, ribbon lanes, sixteen tracks, sound, balance | To do |
+| S11 to S16, S18 to S20 | Ribbon lanes, sixteen tracks, sound, balance | To do |
 
 ## Where it lives
 
@@ -119,6 +120,36 @@ materials at cloak 0.3) and goes a moment after its finish. At each line the not
 | Gate Loop | 1:26.3 | 1:30.7 | 1:36.7 |
 | Sentinel Run | 1:40.1 | 1:45.2 | 1:52.2 |
 
+## Unlocks and garage
+
+Trophies open everything, with no money and no grind (`sim/race/unlocks.ts`; the rows are `CUP_ORDER`, `START_SHIPS`,
+`CUP_SHIPS` and `PAINTS` in `content/race.ts`):
+
+| What | How |
+|---|---|
+| Dock Cup and its tracks, Cadet, Pilot, four ships (one a side: Enforcer, Strike fighter, Shade, Web layer) | From the start |
+| The next cup, and that cup's two ships | Any trophy in a cup |
+| A later cup's track, in Quick race and Time trial | Raced in its cup |
+| Ace class (The Nine races) | Gold in every cup at Pilot |
+| Mirror class (Ace, every track flipped left to right; The Nine races) | Gold in every cup at Ace |
+| A paint: Night, Ember, Frost | 4, 8 and 12 time trial medals (bronze counts one, silver two, gold three) |
+
+A cup not in the game yet locks nothing: its ships are open until it comes (today only the Dock Cup is in, so only
+the Patrol fighter and the Interceptor wait for a trophy). What is opened is kept in the save (`opened`, save v4), so
+a cup added later never closes Ace again, and an older save opens what its trophies and medals earned when it first
+loads. The podium and a time trial's card say what a result just opened.
+
+Locked things stay on the pickers, dimmed, with a lock on the label and how they open in teal; the go button waits
+until nothing picked is locked. The garage (a title row) shows all twelve ships in a hangar grid, the one on show as
+a card with its bars, and its paint: own colours or any open paint, kept per ship (`paints` in the save). A paint is
+each hull colour times the paint's tint (`HullView.paint`: the hull gets its own materials, lit parts keep theirs), on
+the showcase and on your ship in a race.
+
+Mirror flips a track's row (`mirrorDef` in `sim/race/track.ts`): left and right bends swap, warps turn the other way,
+everything across the lane moves to the other side, stations stand reflected in z, and a fence switches at the same
+moments on the other side (`flip`). Flipped twice it is the track again (`tests/race-unlocks.test.ts`, which also
+walks a fresh save through every unlock and races the field round every flipped track).
+
 ## Pictures
 
 The owner's 34 pictures from Lovable (brief: `/mnt/project-files/race-standalone/LOVABLE-PROMPT.md`), in
@@ -130,9 +161,9 @@ middle, too; small shadows inside stay solid). A missing file leaves the plain l
 | Picture | Where |
 |---|---|
 | `title` | behind the Race title, Settings and Records (the menu sits on its dark left) |
-| `mode-grandprix`, `mode-quick`, `mode-timetrial` | across the right of their rows on the title (`mode-garage` waits for step 10) |
+| `mode-grandprix`, `mode-quick`, `mode-timetrial`, `mode-garage` | across the right of their rows on the title |
 | `track-<id>` | across the right of the track card (Quick race, Time trial). Sixteen are in: the four tracks today and the twelve to come, so a new track's id is its picture's name: `lantern`, `quarry`, `ice`, `wreck`, `hollow`, `nebula`, `reef`, `comet`, `freeport`, `flare`, `well`, `crown` |
-| `cup-<id>` | on the cup card (`cup-mirror` waits for Mirror) |
+| `cup-<id>` | on the cup card; `cup-mirror` on the class card at Mirror |
 | `load-<cup>` | the loading cover while a race is built: the track's cup's picture, the track, what it is (`launch()` shows it and builds the race two frames on) |
 | `results` | behind the standings and the podium, the card on its dark left |
 | `trophy-<gold,silver,bronze>` | on the podium when you win one |

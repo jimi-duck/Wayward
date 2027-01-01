@@ -7,7 +7,7 @@ import { newShip } from '../ship';
 import { raceBot } from './bot';
 import { capOf, drive, IDLE_RACE, stage, type Drive, type RaceControls } from './drive';
 import { hit, items, newItemState, type ItemHost, type ItemState } from './items';
-import { buildTrack, fenceSide, gap, headingAt, nearest, place, warpAt, type Track } from './track';
+import { buildTrack, fenceSide, gap, headingAt, mirrorDef, nearest, place, warpAt, type Track } from './track';
 
 // ── a race ─────────────────────────────────────────────────────────────────
 // Up to six ships on one track (docs/RACE.md): the pilots' seats first, then bots. The lights, then three laps; the
@@ -182,7 +182,9 @@ export class RaceWorld implements ItemHost {
 
   /** A new race, or (with `state`) one already under way; `track` saves building the track again (it is the same). */
   constructor(trackId: TrackId, entries: ReadonlyArray<Entry | null>, seed: number, state?: RaceState, track?: Track, opts?: RaceOpts) {
-    this.track = track ?? buildTrack(trackDef(state?.track ?? trackId));
+    // Mirror class flies every track flipped left to right
+    const def = trackDef(state?.track ?? trackId);
+    this.track = track ?? buildTrack(CLASSES[state?.cls ?? opts?.cls ?? 'pilot'].mirror ? mirrorDef(def) : def);
     this.state = state ?? newRace(trackId, entries, seed, this.track, opts);
   }
 

@@ -758,6 +758,8 @@ export class ShipShowcase {
   private readonly pose = newShip();
   private readonly across = new Vector3();
   private id: DuelShipId = 'c_patrol';
+  private paintKey = '';
+  private shown = 0;
   private turn = 0.6;
   private w = 1;
   private h = 1;
@@ -773,13 +775,20 @@ export class ShipShowcase {
     this.show('c_patrol');
   }
 
-  show(id: DuelShipId): void {
-    if (!DUEL_SHIPS.some((s) => s.id === id) || (id === this.id && (this.wayward || this.alien))) return;
+  /** The ship on show, in a race paint (content/race.ts PAINTS) or its own colours. */
+  show(id: DuelShipId, paint: readonly [number, number, number] | null = null): void {
+    const key = paint?.join(',') ?? '';
+    if (!DUEL_SHIPS.some((s) => s.id === id) || (id === this.id && key === this.paintKey && (this.wayward || this.alien))) return;
     this.id = id;
+    this.paintKey = key;
     if (this.wayward) { this.scene.remove(this.wayward.root); this.wayward = null; }
     this.alien = null;
     if (duelShip(id).kind === 'wayward') { this.wayward = new ShipView(this.glow); this.scene.add(this.wayward.root); }
-    else this.alien = makeAlien(id, 0, this.rng);
+    else {
+      // a fresh id for each ship shown, so the hull drawn is this one and in this paint
+      this.alien = makeAlien(id, this.shown++, this.rng);
+      if (paint) this.alien.paint = paint;
+    }
   }
 
   /** The screen's size in CSS pixels, drawn at `ratio` pixels per CSS pixel (Race's governor; the tier's cap without one). */

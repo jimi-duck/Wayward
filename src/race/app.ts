@@ -1,7 +1,7 @@
 import '../styles/race.css';
 import { CtlCard, ctlList, raceControls } from '../ui/ctlcard';
 import { ARMIES, DUEL_SHIPS, duelShip, type DuelShipId } from '../content/duel';
-import { CLASS_IDS, CLASSES, CUPS, cupDef, ITEM_IDS, ITEMS, RACE, RACE_SHIPS, raceBars, rivalDef, RIVALS, ROOM, TRACKS, trackDef, TROPHY_NAME, type Build, type ClassId, type CupId, type ItemId, type RivalDef, type TrackId } from '../content/race';
+import { CLASS_IDS, CLASSES, CUPS, cupDef, ITEM_IDS, ITEMS, PAINTS, RACE, RACE_SHIPS, raceBars, rivalDef, RIVALS, ROOM, START_SHIPS, TRACKS, trackDef, TROPHY_NAME, type Build, type ClassId, type CupId, type ItemId, type PaintId, type RivalDef, type TrackId } from '../content/race';
 import { FixedStepLoop } from '../core/loop';
 import { newBattleId } from '../duel/link';
 import { isTablet, touchFirst } from '../input/device';
@@ -24,6 +24,7 @@ import { lobbyControls, raceToDuel, RaceRoom, ROOM_SEATS, type RoomEvent, type R
 import { RACE_STEP, RaceWorld, type Entry, type RaceEvent, type Racer } from '../sim/race/world';
 import { decodeGhost, encodeGhost, Ghost, goldRun, medalFor, medalTimes, trialControls, trialWorld, type MedalId, type TrialRun } from '../sim/race/ghost';
 import { addRace, beatRival, cupOver, cupTracks, newCup, nextTrack, placesOf, standing, standings, trophyFor, type CupState } from '../sim/race/cup';
+import { howToOpen, isOpen, medalPoints, openNew, openTrack, type UnlockId } from '../sim/race/unlocks';
 import { itemIcon } from './icons';
 import { readRacePad } from './pad';
 import { PadNav } from '../ui/dom';
@@ -47,7 +48,7 @@ const BUILD_NAME: Record<Build, string> = { light: 'Light', medium: 'Medium', he
 
 type Screen = 'menu' | 'lobby' | 'race' | 'over';
 /** The front door's pages, all on the menu screen: the Race title, a quick race's card, settings and records. */
-type Page = 'title' | 'quick' | 'cup' | 'trial' | 'settings' | 'records';
+type Page = 'title' | 'quick' | 'cup' | 'trial' | 'garage' | 'settings' | 'records';
 /** Room events the race view has no use for. */
 const ROOM_ONLY = new Set(['join', 'leave', 'start', 'lobby']);
 /** How far past a phone button's edge a thumb still presses it, in CSS pixels (the game's is 18: input/touch.ts). */
@@ -81,7 +82,12 @@ export function startRace(root: HTMLElement): void {
   const save = loadRaceSave(localStorage);
   const keep = (): void => storeRaceSave(localStorage, save);
   const S = save.settings;
-  let cls: ClassId = save.cls in CLASSES ? save.cls as ClassId : 'pilot';
+  // what is opened (sim/race/unlocks.ts): a save from before unlocks opens what its trophies and medals already earn
+  if (openNew(save).length) keep();
+  const open = (id: UnlockId): boolean => isOpen(save, id);
+  /** How something locked opens, as a line. */
+  const howLine = (id: UnlockId): string => { const w = howToOpen(id); return t(w.text, w.vars); };
+  let cls: ClassId = save.cls in CLASSES && open(`class:${save.cls as ClassId}`) ? save.cls as ClassId : 'pilot';
   /** Steering help: as the pilot set it, or on at Cadet until they do. */
   const steerHelp = (): boolean => (S.help === null ? cls === 'cadet' : S.help);
   /** Reduced motion: as the device asks, unless Settings says otherwise (read as each race is built). */
@@ -117,10 +123,16 @@ export function startRace(root: HTMLElement): void {
   let screen: Screen = 'menu';
   let page: Page = 'title';
   /** A card that picks a ship (the ship turns beside it, the arrows step it). */
-  const picking = (): boolean => page === 'quick' || page === 'cup' || page === 'trial';
-  let ship: DuelShipId = DUEL_SHIPS.find((x) => x.id === save.ship)?.id ?? 'g_striker';
-  let trackId: TrackId = TRACKS.find((x) => x.id === save.track)?.id ?? TRACKS[0]!.id;
-  showcase.show(ship);
+  const picking = (): boolean => page === 'quick' || page === 'cup' || page === 'trial' || page === 'garage';
+  // the ship you fly (a locked one from an older save falls back to a starter)
+  let ship: DuelShipId = DUEL_SHIPS.find((x) => x.id === save.ship && open(`ship:${x.id}`))?.id ?? START_SHIPS[1] ?? 'g_striker';
+  let trackId: TrackId = TRACKS.find((x) => x.id === save.track && open(`track:${x.id}`))?.id ?? TRACKS[0]!.id;
+  /** A ship's paint, when it has one and the paint is open; null: its own colours. */
+  const paintOf = (id: DuelShipId): readonly [number, number, number] | null => {
+    const pt = PAINTS.find((x) => x.id === save.paints[id]);
+    return pt && open(`paint:${pt.id}`) ? pt.tint : null;
+  };
+  showcase.show(ship, paintOf(ship));
   let world: RaceWorld | null = null;
   let view: RaceView | null = null;
   let me = 0;
@@ -251,20 +263,20 @@ export function startRace(root: HTMLElement): void {
   function stepShip(by: number): void {
     const i = DUEL_SHIPS.findIndex((x) => x.id === ship);
     ship = DUEL_SHIPS[(Math.max(0, i) + by + DUEL_SHIPS.length) % DUEL_SHIPS.length]!.id;
-    save.ship = ship; keep();
-    showcase.show(ship);
+    if (open(`ship:${ship}`)) { save.ship = ship; keep(); }
+    showcase.show(ship, paintOf(ship));
     if (screen === 'lobby') drawLobby(); else drawMenu();
   }
   function stepClass(by: number): void {
     const i = CLASS_IDS.indexOf(cls);
     cls = CLASS_IDS[(Math.max(0, i) + by + CLASS_IDS.length) % CLASS_IDS.length]!;
-    save.cls = cls; keep();
+    if (open(`class:${cls}`)) { save.cls = cls; keep(); }
     drawMenu();
   }
   function stepTrack(by: number): void {
     const i = TRACKS.findIndex((x) => x.id === trackId);
     trackId = TRACKS[(Math.max(0, i) + by + TRACKS.length) % TRACKS.length]!.id;
-    save.track = trackId; keep();
+    if (open(`track:${trackId}`)) { save.track = trackId; keep(); }
     drawMenu();
   }
   /** A carousel row: one thing at a time between two arrows. */
@@ -276,10 +288,20 @@ export function startRace(root: HTMLElement): void {
     row.append(a, card, b);
     return row;
   }
+  /** A card for something locked: dimmed, a lock on its label, and its line says how it opens. */
+  function lockCard(card: HTMLElement, id: UnlockId): void {
+    if (open(id)) return;
+    card.classList.add('rc-locked');
+    card.querySelector('.rc-ml')?.append(h('span', 'rc-lk', t('Locked')));
+    card.append(h('span', 'rc-how', howLine(id)));
+  }
+  /** What a card has picked that is still locked (the go button waits for none). */
+  const shut = (...ids: UnlockId[]): boolean => ids.some((id) => !open(id));
   function trackRow(): HTMLDivElement {
     const tr = trackDef(trackId), tc = h('div', 'rc-card'), best = recordOf(trackId).lap;
     tc.append(h('span', 'rc-ml', t('Track')), h('b', 'rc-name', t(tr.name)), h('span', 'rc-sub', [t(tr.where), best ? t('Best lap {t}', { t: clockText(best) }) : ''].filter(Boolean).join(' · ')), h('p', 'rc-line', t(tr.line)));
     trackPic(tc, trackId);
+    lockCard(tc, `track:${trackId}`);
     return carousel(t('track'), stepTrack, tc, TRACKS.length < 2);
   }
   /** A track's picture across the right of its card, fading in from behind the words. */
@@ -298,13 +320,19 @@ export function startRace(root: HTMLElement): void {
       b.append(pips);
       barsEl.append(b);
     }
-    sc.append(h('span', 'rc-ml', t('Ship')), h('b', 'rc-name', t(d.name)), h('span', 'rc-sub', `${t(ARMIES[d.army].name)} · ${t(BUILD_NAME[RACE_SHIPS[ship].build])}`), barsEl);
+    const paint = PAINTS.find((x) => x.id === save.paints[ship] && open(`paint:${x.id}`));
+    sc.append(h('span', 'rc-ml', t('Ship')), h('b', 'rc-name', t(d.name)), h('span', 'rc-sub', [t(ARMIES[d.army].name), t(BUILD_NAME[RACE_SHIPS[ship].build]), paint ? t('{p} paint', { p: t(paint.name) }) : ''].filter(Boolean).join(' · ')), barsEl);
+    lockCard(sc, `ship:${ship}`);
     return carousel(t('ship'), stepShip, sc);
   }
   /** The class: how fast, and how sharp the rivals. */
   function classRow(): HTMLDivElement {
     const cc = h('div', 'rc-card'), C = CLASSES[cls];
     cc.append(h('span', 'rc-ml', t('Class')), h('b', 'rc-name', t(C.name)), h('span', 'rc-sub', t('{n}% speed', { n: Math.round(C.speed * 100) })), h('p', 'rc-line', t(C.line)));
+    // Mirror wears its own emblem
+    const em = C.mirror ? pic('cup-mirror', 'rc-cup-em') : null;
+    if (em) { cc.classList.add('rc-card-em'); cc.prepend(em); }
+    lockCard(cc, `class:${cls}`);
     return carousel(t('class'), stepClass, cc, false, 'rc-cls');
   }
   /** Puts the focus back where it was after a card is drawn again (on the same arrow), or on its main button. */
@@ -318,7 +346,9 @@ export function startRace(root: HTMLElement): void {
     p.append(trackRow(), shipRow(), classRow());
     const acts = h('div', 'rc-acts');
     // from the title's Online screen, a friend's race is that screen's other way in (Share a link): here only the race itself
-    acts.append(button(t('Race'), 'ochre rc-go', () => { cup = null; trial = false; launch(); }), button(t('Back'), 'dim', () => { if (fromOnline) location.search = '?online'; else goPage('title'); }));
+    const go = button(t('Race'), 'ochre rc-go', () => { cup = null; trial = false; launch(); });
+    go.disabled = shut(`track:${trackId}`, `ship:${ship}`, `class:${cls}`);
+    acts.append(go, button(t('Back'), 'dim', () => { if (fromOnline) location.search = '?online'; else goPage('title'); }));
     p.append(acts);
     const at = focusKey(menuSheet);
     menuSheet.replaceChildren(p);
@@ -348,9 +378,12 @@ export function startRace(root: HTMLElement): void {
     cc.append(h('span', 'rc-ml', t('Cup')), h('b', 'rc-name', t(c.name)), h('span', 'rc-sub', [t(c.line), cupBest(cupId) ? t('Best: {b}', { b: cupBest(cupId) }) : ''].filter(Boolean).join(' · ')), list);
     const em = pic(`cup-${c.id}`, 'rc-cup-em');
     if (em) { cc.classList.add('rc-card-em'); cc.prepend(em); }
+    lockCard(cc, `cup:${c.id}`);
     p.append(carousel(t('cup'), stepCup, cc, CUPS.length < 2), shipRow(), classRow());
     const acts = h('div', 'rc-acts');
-    acts.append(button(t('Start the cup'), 'ochre rc-go', () => startCup()), button(t('Back'), 'dim', () => goPage('title')));
+    const go = button(t('Start the cup'), 'ochre rc-go', () => startCup());
+    go.disabled = shut(`cup:${c.id}`, `ship:${ship}`, `class:${cls}`);
+    acts.append(go, button(t('Back'), 'dim', () => goPage('title')));
     p.append(acts);
     const at = focusKey(menuSheet);
     menuSheet.replaceChildren(p);
@@ -360,6 +393,7 @@ export function startRace(root: HTMLElement): void {
     seed = 1 + Math.floor(Math.random() * 1e6);
     const up = lineUp();
     cup = newCup(cupId, cls, up.entries, up.rival, seed);
+    cupNew = null;
     trial = false;
     launch();
   }
@@ -377,6 +411,8 @@ export function startRace(root: HTMLElement): void {
   let tape: RaceControls[] = [];
   let trialTape: RaceControls[] = [];
   let trialKept = false, trialNew = false;
+  /** What the run just opened (a paint, at every fourth medal). */
+  let trialOpened: UnlockId[] = [];
   /** The gold ghost on each track, flown once a visit (a tenth of a second or so). */
   const golds = new Map<TrackId, TrialRun>();
   const goldOf = (id: TrackId): TrialRun => { let g = golds.get(id); if (!g) { g = goldRun(id); golds.set(id, g); } return g; };
@@ -389,6 +425,7 @@ export function startRace(root: HTMLElement): void {
       h('span', 'rc-sub', best ? t('Best {t}', { t: clockText(best.time) }) + (m ? ` · ${t('{m} medal', { m: t(MEDAL_NAME[m]) })}` : '') : t(tr.where)),
       h('p', 'rc-line rc-medals', t('Gold {g} · Silver {s} · Bronze {b}', { g: clockText(mt.gold), s: clockText(mt.silver), b: clockText(mt.bronze) })));
     trackPic(tc, trackId);
+    lockCard(tc, `track:${trackId}`);
     return carousel(t('track'), stepTrack, tc, TRACKS.length < 2);
   }
   function drawTrialCard(): void {
@@ -400,12 +437,70 @@ export function startRace(root: HTMLElement): void {
     gc.append(choice(t('Ghost'), t('A faint copy of a run to race'), GHOST_PICKS, names, () => ghostPick, (v) => { ghostPick = v; }, drawMenu));
     p.append(gc);
     const acts = h('div', 'rc-acts');
-    acts.append(button(t('Start'), 'ochre rc-go', () => startTrial()), button(t('Back'), 'dim', () => goPage('title')));
+    const go = button(t('Start'), 'ochre rc-go', () => startTrial());
+    go.disabled = shut(`track:${trackId}`, `ship:${ship}`);
+    acts.append(go, button(t('Back'), 'dim', () => goPage('title')));
     p.append(acts);
     const at = focusKey(menuSheet);
     menuSheet.replaceChildren(p);
     refocus(menuSheet, p, at);
   }
+  // ── the garage: all twelve ships, how to open the rest, and the paints time trial medals earn (docs/RACE.md) ──
+  /** A paint's swatch: a mid grey hull in that paint, as the ship wears it. */
+  const swatch = (tint: readonly [number, number, number] | null): string => {
+    const [r, g, b] = (tint ?? [1, 1, 1]).map((k) => Math.round(Math.min(1, 0.5 * k) * 255));
+    return `rgb(${r}, ${g}, ${b})`;
+  };
+  function drawGarage(): void {
+    const openShips = DUEL_SHIPS.filter((x) => open(`ship:${x.id}`)).length, medals = medalPoints(save);
+    const p = panel(t('Garage'), t('{n} of {m} ships open', { n: openShips, m: DUEL_SHIPS.length }), '', 'panel rc-pick-p rc-garage-p');
+    // the hangar: every ship, a tap to look at it
+    const hangar = h('div', 'rc-hangar');
+    for (const d of DUEL_SHIPS) {
+      const b = button('', `rc-bay${d.id === ship ? ' on' : ''}${open(`ship:${d.id}`) ? '' : ' shut'}`, () => {
+        ship = d.id;
+        if (open(`ship:${ship}`)) { save.ship = ship; keep(); }
+        showcase.show(ship, paintOf(ship));
+        drawMenu();
+        (menuSheet.querySelector(`[data-bay="${d.id}"]`) as HTMLElement | null)?.focus();
+      });
+      b.dataset.bay = d.id;
+      b.append(h('span', 'rc-bay-a', t(ARMIES[d.army].name)), h('b', '', t(d.name)));
+      b.setAttribute('aria-label', open(`ship:${d.id}`) ? t(d.name) : t('{s}, locked', { s: t(d.name) }));
+      hangar.append(b);
+    }
+    p.append(hangar, shipRow());
+    // the paints: the ship's own colours, then one for every four time trial medals
+    const paints = h('div', 'rc-paints'), shipOpen = open(`ship:${ship}`), now = save.paints[ship] ?? '';
+    paints.append(h('span', 'rc-ml', t('Paint')));
+    const chips = h('div', 'rc-chips');
+    const chip = (id: PaintId | '', name: string, tint: readonly [number, number, number] | null, locked: string): void => {
+      const c = button('', `rc-chip${now === id ? ' on' : ''}`, () => {
+        if (id) save.paints[ship] = id; else delete save.paints[ship];
+        keep();
+        showcase.show(ship, paintOf(ship));
+        drawMenu();
+        (menuSheet.querySelector(`[data-paint="${id || 'own'}"]`) as HTMLElement | null)?.focus();
+      });
+      c.dataset.paint = id || 'own';
+      const sw = h('i', 'rc-sw');
+      sw.style.background = swatch(tint);
+      c.append(sw, h('b', '', name), ...(locked ? [h('span', '', locked)] : []));
+      c.disabled = !shipOpen || !!locked;
+      chips.append(c);
+    };
+    chip('', t('Own colours'), null, '');
+    for (const pt of PAINTS) chip(pt.id, t(pt.name), pt.tint, open(`paint:${pt.id}`) ? '' : t('{n} medals', { n: pt.medals }));
+    paints.append(chips, h('span', 'rc-how', t('Time trial medals: {n}. Bronze counts one, silver two, gold three.', { n: medals })));
+    p.append(paints);
+    const acts = h('div', 'rc-acts');
+    acts.append(button(t('Back'), 'ochre rc-go', () => goPage('title')));
+    p.append(acts);
+    const at = focusKey(menuSheet);
+    menuSheet.replaceChildren(p);
+    refocus(menuSheet, p, at);
+  }
+
   function startTrial(): void {
     cup = null; trial = true;
     launch();
@@ -449,6 +544,7 @@ export function startRace(root: HTMLElement): void {
     else if (page === 'records') drawRecords();
     else if (page === 'cup') drawCupCard();
     else if (page === 'trial') drawTrialCard();
+    else if (page === 'garage') drawGarage();
     else drawQuick();
   }
   /** A row on the title: a name and what it does, the whole row the button. */
@@ -469,6 +565,7 @@ export function startRace(root: HTMLElement): void {
       row(t('Grand Prix'), t('Four races, points, a trophy'), () => goPage('cup'), 'rc-go', 'mode-grandprix'),
       row(t('Quick race'), t('Pick a track, a ship and a class'), () => goPage('quick'), '', 'mode-quick'),
       row(t('Time trial'), t('Alone against the clock and a ghost'), () => goPage('trial'), '', 'mode-timetrial'),
+      row(t('Garage'), t('Twelve ships, and paints to earn'), () => goPage('garage'), '', 'mode-garage'),
       ...(onlineShown() ? [row(t('Race a friend'), t('Send a link and race the same track'), () => enterRoom(newBattleId()))] : []),
       row(t('Records'), t('Your best times on every track'), () => goPage('records')),
       row(t('Settings'), touch ? t('Quality, camera, steering help') : t('Quality, camera, steering help, keys'), () => goPage('settings')),
@@ -550,13 +647,15 @@ export function startRace(root: HTMLElement): void {
     const p = panel(t('Wayward Race'), t('Records'), t('Your best race and best lap on each track, and your time trials'), 'panel rc-rec-p');
     const table = h('table', 'rc-rec');
     const head = h('tr');
-    head.append(h('th', '', t('Track')), ...CLASS_IDS.map((c) => h('th', '', t(CLASSES[c].name))), h('th', '', t('Time trial')));
+    // Mirror's column once it is open (a phone has room for five)
+    const classes = CLASS_IDS.filter((c) => c !== 'mirror' || open('class:mirror'));
+    head.append(h('th', '', t('Track')), ...classes.map((c) => h('th', '', t(CLASSES[c].name))), h('th', '', t('Time trial')));
     table.append(head);
     let any = false;
     for (const tr of TRACKS) {
       const r = h('tr');
       r.append(h('th', '', t(tr.name)));
-      for (const c of CLASS_IDS) {
+      for (const c of classes) {
         const rec = recordOf(tr.id, c), td = h('td');
         if (rec.race || rec.lap) {
           any = true;
@@ -587,7 +686,7 @@ export function startRace(root: HTMLElement): void {
     let s = seed;
     const next = (k: number): number => { s = (s * 1103515245 + 12345) >>> 0; return s % k; };
     const pool = RIVALS.filter((x) => !x.ace);
-    const pick: RivalDef[] = cls === 'ace' ? RIVALS.filter((x) => x.ace) : [];
+    const pick: RivalDef[] = cls === 'ace' || cls === 'mirror' ? RIVALS.filter((x) => x.ace) : [];
     while (pick.length < n && pool.length) pick.push(pool.splice(next(pool.length), 1)[0]!);
     const cup = pick.splice(next(pick.length), 1)[0]!;
     const field = pick.map((x, k) => ({ ship: x.ship, bot: true, skill: C.skills[0] + (C.skills[1] - C.skills[0]) * (k / Math.max(1, n - 1)), rival: x.id }));
@@ -618,6 +717,7 @@ export function startRace(root: HTMLElement): void {
     me = 0;
     view?.dispose();
     view = newView(world);
+    view.paint(me, paintOf(ship));
     ghost = trial ? pickGhost() : null;
     view.setGhost(ghost?.world ?? null);
     tape = []; trialTape = []; trialKept = false; trialNew = false;
@@ -1130,6 +1230,7 @@ export function startRace(root: HTMLElement): void {
       const out = (): boolean => w.state.racers.some((r) => !!r && r.finish < 0);
       for (let k = 0; k < 60 * 90 && out(); k++) { w.step(w.state.racers.map(() => null)); w.events.length = 0; }
       cupGot = addRace(cup, placesOf(w.state));
+      if (openTrack(save, w.track.def.id)) keep();
     }
     const st = w.state, mine = st.racers[me]!;
     const name = who;
@@ -1184,6 +1285,7 @@ export function startRace(root: HTMLElement): void {
     if (!trialKept && time > 0) {
       trialKept = true;
       trialNew = noteTrial(save, id, { time, laps: mine.laps.slice(0, RACE.laps), ship, ghost: encodeGhost(trialTape) });
+      trialOpened = trialNew ? openNew(save) : [];
       if (trialNew) keep();
     }
     const m = medalFor(id, time), mt = medalTimes(id);
@@ -1203,6 +1305,8 @@ export function startRace(root: HTMLElement): void {
     const kept = trialNew ? (was ? t('A new best, {d} quicker: it flies as your ghost next time.', { d: (was.time - time).toFixed(1) }) : t('Your first run here: it flies as your ghost next time.'))
       : was ? t('Your best here is {t}.', { t: clockText(was.time) }) : '';
     for (const line of [next, kept].filter(Boolean)) p.append(h('p', 'rc-wait', line));
+    const got = newLine(trialOpened);
+    if (got) p.append(got);
     p.append(h('p', 'rc-wait rc-medals', t('Gold {g} · Silver {s} · Bronze {b}', { g: clockText(mt.gold), s: clockText(mt.silver), b: clockText(mt.bronze) })));
     const acts = h('div', 'rc-acts');
     acts.append(button(t('Race again'), 'ochre rc-go', () => startTrial()), button(t('Back'), 'dim', () => { trial = false; goPage('trial'); }));
@@ -1215,6 +1319,26 @@ export function startRace(root: HTMLElement): void {
 
   /** Points each seat took from the cup race just flown. */
   let cupGot: number[] = [];
+  /** What the cup's end opened (kept for the podium, which can be drawn again). */
+  let cupNew: UnlockId[] | null = null;
+
+  /** The name of something opened, as the game says it. */
+  function unlockName(id: UnlockId): string {
+    const [kind, what] = id.split(':') as [string, string];
+    if (kind === 'ship') return t(duelShip(what as DuelShipId).name);
+    if (kind === 'class') return t('{c} class', { c: t(CLASSES[what as ClassId].name) });
+    if (kind === 'cup') return t(cupDef(what as CupId)?.name ?? '');
+    if (kind === 'paint') return t('{p} paint', { p: t(PAINTS.find((x) => x.id === what)?.name ?? '') });
+    return t(trackDef(what as TrackId).name);
+  }
+  /** "New" and what a result just opened (cups not in the game yet, and the tracks a cup opens, go unsaid). */
+  function newLine(ids: readonly UnlockId[]): HTMLElement | null {
+    const said = ids.filter((id) => !id.startsWith('track:') && (!id.startsWith('cup:') || !!cupDef(id.slice(4) as CupId)));
+    if (!said.length) return null;
+    const line = h('p', 'rc-new');
+    line.append(h('b', '', t('New')), ...said.map((id) => h('span', '', unlockName(id))));
+    return line;
+  }
 
   /** The cup table after a race: everyone by points (what they just took beside it), then the next track or the podium. */
   function drawStandings(): void {
@@ -1264,6 +1388,9 @@ export function startRace(root: HTMLElement): void {
       ? (star ? t('And you beat {r} across the cup: a star for the trophy.', { r: rivalName }) : t('{r} finished ahead of you across the cup. Beat them for a star.', { r: rivalName }))
       : t('The top three take a trophy. Have another go, or try Cadet.')));
     if (noteCup(save, c.cup, c.cls, trophy, star)) keep();
+    if (!cupNew) { cupNew = openNew(save); if (cupNew.length) keep(); }
+    const got = newLine(cupNew);
+    if (got) p.append(got);
     if (trophy) view?.celebrate();
     const acts = h('div', 'rc-acts');
     acts.append(
@@ -1588,7 +1715,7 @@ export function startRace(root: HTMLElement): void {
   // ?race&go starts a race at once (&track=, &ship= to choose)
   const want = params.get('track'), wantShip = params.get('ship');
   if (want && TRACKS.some((x) => x.id === want)) trackId = want as TrackId;
-  if (wantShip && DUEL_SHIPS.some((x) => x.id === wantShip)) { ship = wantShip as DuelShipId; showcase.show(ship); }
+  if (wantShip && DUEL_SHIPS.some((x) => x.id === wantShip)) { ship = wantShip as DuelShipId; showcase.show(ship, paintOf(ship)); }
   if (params.has('seed')) seed = Number(params.get('seed')) || seed;
   drawMenu();
   // ?race&r=<id>: a friend's room
