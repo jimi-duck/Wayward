@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canBind, cleanKeys, DEFAULT_KEYS, freshKeys, heldAny, KEY_ACTIONS, keyName, rebind } from '../src/race/keys';
-import { freshRaceSave, fromLegacy, loadRaceSave, migrateRaceSave, noteRecord, RACE_SAVE_KEY, RACE_SAVE_VERSION, recordKey, storeRaceSave } from '../src/race/save';
+import { freshRaceSave, fromLegacy, loadRaceSave, migrateRaceSave, noteCup, noteRecord, RACE_SAVE_KEY, RACE_SAVE_VERSION, recordKey, storeRaceSave } from '../src/race/save';
 
 /** A plain in-memory store, the shape of localStorage the save uses. */
 const memory = (init: Record<string, string> = {}) => {
@@ -97,5 +97,22 @@ describe('race save', () => {
     expect(noteRecord(s, 'gates', 'pilot', 31, 94)).toMatchObject({ lap: false, race: true, was: { lap: 30, race: 95 } });
     expect(s.records['gates.pilot']).toEqual({ lap: 30, race: 94 });
     expect(noteRecord(s, 'gates', 'pilot', null, null)).toMatchObject({ lap: false, race: false });
+  });
+
+  it('version 1 saves come up with no cups, and keep everything else', () => {
+    const s = migrateRaceSave({ v: 1, ship: 'c_patrol', records: { 'belt.ace': { lap: 30 } } });
+    expect(s.v).toBe(RACE_SAVE_VERSION);
+    expect(s.cups).toEqual({});
+    expect(s.records['belt.ace']).toEqual({ lap: 30 });
+  });
+
+  it('keeps the best trophy in a cup, and a star once earned', () => {
+    const s = freshRaceSave();
+    expect(noteCup(s, 'dock', 'pilot', null, true)).toBe(false);
+    expect(noteCup(s, 'dock', 'pilot', 'bronze', true)).toBe(true);
+    expect(noteCup(s, 'dock', 'pilot', 'silver', false)).toBe(true);
+    expect(s.cups['dock.pilot']).toEqual({ trophy: 'silver', star: true });
+    expect(noteCup(s, 'dock', 'pilot', 'bronze', false)).toBe(false);
+    expect(s.cups['dock.pilot']).toEqual({ trophy: 'silver', star: true });
   });
 });

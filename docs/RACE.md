@@ -30,7 +30,8 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 | S5 | Rivals and classes: eight on the grid, the captains as rivals, Cadet, Pilot and Ace, a cup rival | Done |
 | S6 | Items v2: odds by gap, Bolt and Overdrive, a held mine guards you, a seeker warning. Then the owner plays for 15 minutes | Done |
 | S7 | The front door: `/race`, the Race title, settings with key rebinding, records, Race's own save | Done |
-| S8 to S20 | Cups, time trial, garage, ribbon lanes, sixteen tracks, pictures, sound, balance | To do |
+| S8 | Grand Prix: a cup of four races, points after each, standings, a podium and trophies | Done |
+| S9 to S20 | Time trial, garage, ribbon lanes, sixteen tracks, pictures, sound, balance | To do |
 
 ## Where it lives
 
@@ -47,15 +48,16 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 - `src/sim/race/room.ts`: an online room for two (`RaceRoom`), race after race. `src/race/net.ts`: the link to it.
 - `src/sim/race/assist.ts`: steering help. `src/race/pad.ts`: a pad in a race.
 - `src/race/save.ts`: Race's own save. `src/race/keys.ts`: the keys and changing them.
+- `src/sim/race/cup.ts`: a Grand Prix (points, standings, trophies). The cups are `CUPS` in `content/race.ts`.
 - Tests: `tests/race.test.ts`, `tests/race-feel.test.ts` (the handling numbers below), `tests/race-items.test.ts`,
-  `tests/race-room.test.ts`, `tests/race-save.test.ts`.
+  `tests/race-room.test.ts`, `tests/race-save.test.ts`, `tests/race-cup.test.ts`.
   The pilot: `tools/race.pilot.ts`. The feel bench: `tools/racefeel.html`.
 
 ## Front door
 
 Race has its own address, **`/race`** (the worker sends `/race/` and anything under it back there), and a **Race** row on
 the Wayward title. `?race` still works. The Race title (`drawTitle` in `race/app.ts`) stands on the left of the turning
-ship: Quick race, Race a friend (only where Online shows: previews, local builds and `?online`; hidden on the live site
+ship: Grand Prix (below), Quick race, Race a friend (only where Online shows: previews, local builds and `?online`; hidden on the live site
 since 26 December 2026), Records, Settings and Back to Wayward. From the title's Online screen (`?race&online`) it opens
 straight on the quick race card, and Back goes to Online.
 
@@ -71,6 +73,20 @@ straight on the quick race card, and Back goes to Online.
   and class, with a version (`RACE_SAVE_VERSION`) and `migrateRaceSave` to bring an older save up. The first load reads
   the loose keys from before (`wayward.race.ship`, `.track`, `.best`, `.assist`, `.hold`, `.class`). The quality
   governor's verdict stays the device's own (`wayward.race.tier`). `tests/race-save.test.ts` holds the save and the keys.
+  Version 2 adds the cups' trophies (`cups`); a version 1 save comes up with none.
+
+## Grand Prix
+
+A cup is four races on four tracks in a set order, against the same seven (`CUPS` in `content/race.ts`; step 8 has the
+Dock Cup on the four tracks there are; steps 13 to 16 give each cup its own four). The cup card picks the cup, the ship
+and the class, and the cup keeps its rival and grid for all four races. After each race every place scores
+(`CUP.points`: 15, 12, 10, 8, 6, 4, 2, 1). The field flies home behind the finish card first, so every racer has a time
+and a place, then the card shows the points got. **Standings** after each race (ties go to the better place in the last
+race, then the grid), **Next race**, and after the fourth **To the podium**: the top three on steps, and the top three
+take a trophy (gold, silver, bronze). Beat your rival across the cup for a star on it. The best trophy and the star are
+kept per cup and class in Race's save. Leaving a cup (from the finish card, the standings or the pause card) keeps
+nothing. The sim is `sim/race/cup.ts` (`newCup`, `addRace`, `standings`, `trophyFor`, `beatRival`);
+`tests/race-cup.test.ts` flies a whole Dock Cup with bots.
 
 ## Tracks
 

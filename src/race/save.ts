@@ -8,8 +8,8 @@
 import { cleanKeys, freshKeys, type KeyMap } from './keys';
 
 export const RACE_SAVE_KEY = 'wayward.race';
-/** 1: settings, keys, records (the front door). */
-export const RACE_SAVE_VERSION = 1;
+/** 1: settings, keys, records (the front door). 2: cup trophies (Grand Prix). */
+export const RACE_SAVE_VERSION = 2;
 
 export type QualityChoice = 'auto' | 'high' | 'medium' | 'phone' | 'low';
 export const QUALITY_CHOICES: readonly QualityChoice[] = ['auto', 'high', 'medium', 'phone', 'low'];
@@ -37,6 +37,10 @@ export interface RaceSettings {
 
 /** Best times on a track at a class, in seconds. */
 export interface RaceRecord { lap?: number; race?: number }
+/** The best trophy won in a cup at a class, and whether you beat your cup rival in a cup that won one. */
+export type Trophy = 'gold' | 'silver' | 'bronze';
+export interface CupResult { trophy: Trophy; star: boolean }
+const TROPHY_RANK: Record<Trophy, number> = { gold: 3, silver: 2, bronze: 1 };
 
 export interface RaceSave {
   v: number;
@@ -47,6 +51,8 @@ export interface RaceSave {
   keys: KeyMap;
   /** By `recordKey(track, class)`. */
   records: Record<string, RaceRecord>;
+  /** By `recordKey(cup, class)`. */
+  cups: Record<string, CupResult>;
 }
 
 export const recordKey = (track: string, cls: string): string => `${track}.${cls}`;
@@ -56,7 +62,7 @@ export function freshSettings(): RaceSettings {
 }
 
 export function freshRaceSave(): RaceSave {
-  return { v: RACE_SAVE_VERSION, ship: '', track: '', cls: 'pilot', settings: freshSettings(), keys: freshKeys(), records: {} };
+  return { v: RACE_SAVE_VERSION, ship: '', track: '', cls: 'pilot', settings: freshSettings(), keys: freshKeys(), records: {}, cups: {} };
 }
 
 const pick = <T extends string>(v: unknown, from: readonly T[], or: T): T => (typeof v === 'string' && (from as readonly string[]).includes(v) ? v as T : or);
@@ -85,7 +91,17 @@ function cleanRecords(raw: unknown): Record<string, RaceRecord> {
   return out;
 }
 
-/** Any kept save, of any version this build knows, brought up to this one and tidied. */
+function cleanCups(raw: unknown): Record<string, CupResult> {
+  const out: Record<string, CupResult> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const trophy = (v as CupResult | null)?.trophy;
+    if (trophy && trophy in TROPHY_RANK) out[k] = { trophy, star: (v as CupResult).star === true };
+  }
+  return out;
+}
+
+/** Any kept save, of any version this build knows, brought up to this one and tidied. Version 1 had no cups. */
 export function migrateRaceSave(raw: unknown): RaceSave {
   if (!raw || typeof raw !== 'object') return freshRaceSave();
   const s = raw as Record<string, unknown>;
@@ -100,6 +116,7 @@ export function migrateRaceSave(raw: unknown): RaceSave {
     settings: cleanSettings(s.settings),
     keys: cleanKeys(s.keys),
     records: cleanRecords(s.records),
+    cups: v >= 2 ? cleanCups(s.cups) : {},
   };
 }
 
@@ -141,4 +158,15 @@ export function noteRecord(s: RaceSave, track: string, cls: string, lap: number 
   if (newRace) now.race = race!;
   if (newLap || newRace) s.records[key] = now;
   return { lap: newLap, race: newRace, was };
+}
+
+/** A cup finished: keeps a better trophy, and a star once earned. Says whether anything changed. */
+export function noteCup(s: RaceSave, cup: string, cls: string, trophy: Trophy | null, star: boolean): boolean {
+  if (!trophy) return false;
+  const key = recordKey(cup, cls), was = s.cups[key];
+  const better = !was || TROPHY_RANK[trophy] > TROPHY_RANK[was.trophy];
+  const starNow = star || !!was?.star;
+  if (!better && starNow === !!was?.star) return false;
+  s.cups[key] = { trophy: better ? trophy : was!.trophy, star: starNow };
+  return true;
 }

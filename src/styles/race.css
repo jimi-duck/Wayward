@@ -270,3 +270,28 @@ html.perf-nohud .rc-hud { visibility: hidden; }
 }
 /* HUD size Large: the corners a fifth bigger */
 .rc-hud-big .rc-stand, .rc-hud-big .rc-map, .rc-hud-big .rc-note { zoom: 1.2; }
+
+/* ── Grand Prix (docs/RACE.md "Grand Prix"): the cup card's four tracks, points on the results, the standings, the podium ── */
+.rc-cup-tracks { margin: 4px 0 0; padding: 0 0 0 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px; font-size: 14px; line-height: 1.4; color: var(--ink-body); }
+.rc-final.rc-cupf li { grid-template-columns: 44px 1fr auto 76px 40px; }
+.rc-final.rc-table li { grid-template-columns: 44px 1fr 44px 68px; }
+.rc-final .rc-pts { color: var(--teal-bright); }
+.rc-final li.rival span:not(.n) { color: var(--ink-hi); }
+.rc-podium { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin: 6px 0 16px; }
+.rc-step { display: grid; justify-items: center; gap: 4px; width: 33%; }
+.rc-step-n { font: 700 15px/1.2 var(--font-head); letter-spacing: .04em; color: var(--ink-hi); text-align: center; }
+.rc-step-p { font: 400 13px/1 var(--font-mono); color: var(--ink-body); }
+.rc-step b { display: grid; place-items: start center; width: 100%; padding-top: 10px; font: 800 30px/1 var(--font-head); color: var(--ink-hi);
+  border: 1px solid rgba(var(--teal-rgb), .45); border-bottom: 0; background: linear-gradient(rgba(var(--void-rgb), .55), rgba(var(--void-rgb), .15)); }
+.rc-step.s1 b { height: 110px; }
+.rc-step.s2 b { height: 80px; }
+.rc-step.s3 b { height: 60px; }
+.rc-step.me .rc-step-n, .rc-step.me b { color: var(--blue-hi); }
+.rc-step.me b { border-color: var(--blue-hi); }
+@media (max-height: 520px) {
+  .rc-cup-tracks { display: none; }
+  .rc-final.rc-cupf li { grid-template-columns: 36px 1fr auto 64px 34px; }
+  .rc-final.rc-table li { grid-template-columns: 36px 1fr 40px 60px; }
+  .rc-step.s1 b { height: 64px; } .rc-step.s2 b { height: 46px; } .rc-step.s3 b { height: 34px; }
+  .rc-step b { font-size: 22px; padding-top: 6px; }
+}
