@@ -5,6 +5,7 @@ import { freshRaceSave, migrateRaceSave, noteCup, noteTrial } from '../src/race/
 import { buildTrack, mirrorDef, pathCheck } from '../src/sim/race/track';
 import { earned, howToOpen, isOpen, medalPoints, openNew, openTrack, type UnlockId } from '../src/sim/race/unlocks';
 import { RaceWorld, type Entry } from '../src/sim/race/world';
+import { medalTimes } from '../src/sim/race/ghost';
 
 // Step 10 of the standalone plan: unlocks and the garage. Trophies open everything, with no money and no grind; what is
 // opened stays open; Mirror class flies every track flipped left to right (docs/RACE.md "Unlocks and garage").
@@ -52,10 +53,10 @@ describe('unlocks', () => {
     expect(openNew(s)).toEqual(['class:mirror']);
     // time trial medals: bronze one, silver two, gold three; a paint for every four
     const run = (time: number) => ({ time, laps: [time / 3, time / 3, time / 3], ship: 'g_striker', ghost: 'AAA=' });
-    noteTrial(s, 'kellern', run(112));  // gold: 3
+    noteTrial(s, 'kellern', run(medalTimes('kellern').gold));  // gold: 3
     expect(medalPoints(s)).toBe(3);
     expect(openNew(s)).toEqual([]);
-    noteTrial(s, 'belt', run(112));     // bronze (gold 105.2, silver 110.5, bronze 117.9): 4
+    noteTrial(s, 'belt', run(medalTimes('belt').bronze));     // bronze: 4
     expect(medalPoints(s)).toBe(4);
     expect(openNew(s)).toEqual(['paint:night']);
     for (const tr of TRACKS) noteTrial(s, tr.id, run(60));

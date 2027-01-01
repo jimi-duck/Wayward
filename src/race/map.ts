@@ -67,6 +67,12 @@ export class RaceMap {
       g.beginPath(); g.moveTo(p.x * this.k + this.ox, p.z * this.k + this.oz); g.lineTo(q.x * this.k + this.ox, q.z * this.k + this.oz);
       g.strokeStyle = rgba(RGB.caution, 0.95); g.lineWidth = 2 * dpr; g.stroke();
     }
+    // a shortcut: a dotted gold line across the inside of its bend
+    for (const c of t.cuts) {
+      const p = place(t, c.i0, c.side * t.half[c.i0]!), q = place(t, c.i1, c.side * t.half[c.i1]!);
+      g.beginPath(); g.moveTo(p.x * this.k + this.ox, p.z * this.k + this.oz); g.lineTo(q.x * this.k + this.ox, q.z * this.k + this.oz);
+      g.setLineDash([2 * dpr, 2.5 * dpr]); g.strokeStyle = rgba(RGB.caution, 0.8); g.lineWidth = 1.4 * dpr; g.stroke(); g.setLineDash([]);
+    }
     this.outline = o;
   }
 

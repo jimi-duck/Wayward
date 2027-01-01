@@ -28,9 +28,10 @@ export interface TrackSurvey {
   lap: number;
   /** The fastest lap any bot flew. */
   best: number;
-  /** Shares of the racers' race time off the lane, and in dust. */
+  /** Shares of the racers' race time off the lane (not through a shortcut), in dust, and out on a shortcut. */
   offLane: number;
   dusty: number;
+  cutting: number;
   /** Per racer a lap: rail scrapes, pods taken; tows a race. */
   rails: number;
   pods: number;
@@ -62,7 +63,7 @@ export function surveyTrack(track: Track, opts: { cls?: ClassId; seeds?: number;
   const per = Math.max(1, Math.round(STRETCH / (track.len / track.n))), bins = Math.ceil(track.n / per);
   const railAt = new Float64Array(bins), offAt = new Float64Array(bins);
   const times: number[] = [];
-  let finished = 0, best = Infinity, steps = 0, off = 0, dusty = 0, rails = 0, pods = 0, tows = 0, racerLaps = 0;
+  let finished = 0, best = Infinity, steps = 0, off = 0, dusty = 0, cutting = 0, rails = 0, pods = 0, tows = 0, racerLaps = 0;
   for (let k = 0; k < seeds; k++) {
     const seed = base + k * 7919;
     const w = new RaceWorld(track.def.id, surveyField(cls, seed), seed, undefined, track, { cls });
@@ -72,7 +73,8 @@ export function surveyTrack(track: Track, opts: { cls?: ClassId; seeds?: number;
       if (st.phase === 'race') for (const r of st.racers) if (r && r.finish < 0) {
         steps++;
         if (r.dusty) dusty++;
-        if (Math.abs(r.lat) > track.half[r.i]! && !track.warp[r.i]) { off++; offAt[Math.floor(r.i / per)]! += 1; }
+        if (r.cutting) cutting++;
+        else if (Math.abs(r.lat) > track.half[r.i]! && !track.warp[r.i]) { off++; offAt[Math.floor(r.i / per)]! += 1; }
       }
       for (const e of w.events) {
         if (e.type === 'rail') { rails++; const r = st.racers[e.p]; if (r) railAt[Math.floor(r.i / per)]! += 1; }
@@ -99,7 +101,7 @@ export function surveyTrack(track: Track, opts: { cls?: ClassId; seeds?: number;
     races: seeds, finished,
     race: { mean, min: times.length ? Math.min(...times) : 0, max: times.length ? Math.max(...times) : 0 },
     lap: mean / RACE.laps, best: Number.isFinite(best) ? best : 0,
-    offLane: steps ? off / steps : 0, dusty: steps ? dusty / steps : 0,
+    offLane: steps ? off / steps : 0, dusty: steps ? dusty / steps : 0, cutting: steps ? cutting / steps : 0,
     rails: rails / racerLaps, pods: pods / racerLaps, tows: tows / seeds,
     hot: hot.slice(0, 6),
   };

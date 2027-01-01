@@ -53,15 +53,17 @@ describe('race save', () => {
     const s = loadRaceSave(memory({
       'wayward.race.ship': 'c_enforcer', 'wayward.race.track': 'belt', 'wayward.race.class': 'ace',
       'wayward.race.assist': '0', 'wayward.race.hold': '1',
-      'wayward.race.best': JSON.stringify({ kellern: 31.2, 'belt.ace': 28.4, gates: 'x' }),
+      'wayward.race.best': JSON.stringify({ sentinel: 31.2, 'sentinel.ace': 28.4, lantern: 'x', kellern: 30 }),
     }));
     expect(s.v).toBe(RACE_SAVE_VERSION);
     expect(s.ship).toBe('c_enforcer');
     expect(s.cls).toBe('ace');
     expect(s.settings.help).toBe(false);
     expect(s.settings.hold).toBe(true);
-    expect(s.records[recordKey('kellern', 'pilot')]).toEqual({ lap: 31.2 });
-    expect(s.records['belt.ace']).toEqual({ lap: 28.4 });
+    expect(s.records[recordKey('sentinel', 'pilot')]).toEqual({ lap: 31.2 });
+    expect(s.records['sentinel.ace']).toEqual({ lap: 28.4 });
+    // a reshaped track's old lap is gone
+    expect(s.records['kellern.pilot']).toBeUndefined();
     expect(Object.keys(s.records)).toHaveLength(2);
   });
 
@@ -83,12 +85,12 @@ describe('race save', () => {
   });
 
   it('tidies what it reads: unknown choices fall back, bad times go', () => {
-    const s = migrateRaceSave({ v: 1, settings: { quality: 'ultra', cam: 'near', motion: 'on', hud: 'huge' }, records: { 'kellern.pilot': { lap: -3, race: 99 }, x: 5 } });
+    const s = migrateRaceSave({ v: 1, settings: { quality: 'ultra', cam: 'near', motion: 'on', hud: 'huge' }, records: { 'sentinel.pilot': { lap: -3, race: 99 }, x: 5 } });
     expect(s.settings.quality).toBe('auto');
     expect(s.settings.cam).toBe('near');
     expect(s.settings.motion).toBe('on');
     expect(s.settings.hud).toBe('normal');
-    expect(s.records).toEqual({ 'kellern.pilot': { race: 99 } });
+    expect(s.records).toEqual({ 'sentinel.pilot': { race: 99 } });
   });
 
   it('keeps only a better lap or race', () => {
@@ -100,10 +102,10 @@ describe('race save', () => {
   });
 
   it('version 1 saves come up with no cups, and keep everything else', () => {
-    const s = migrateRaceSave({ v: 1, ship: 'c_patrol', records: { 'belt.ace': { lap: 30 } } });
+    const s = migrateRaceSave({ v: 1, ship: 'c_patrol', records: { 'sentinel.ace': { lap: 30 } } });
     expect(s.v).toBe(RACE_SAVE_VERSION);
     expect(s.cups).toEqual({});
-    expect(s.records['belt.ace']).toEqual({ lap: 30 });
+    expect(s.records['sentinel.ace']).toEqual({ lap: 30 });
   });
 
   it('keeps the best trophy in a cup, and a star once earned', () => {
@@ -123,8 +125,8 @@ describe('race save: time trials', () => {
     expect(s.v).toBe(RACE_SAVE_VERSION);
     expect(s.trials).toEqual({});
     expect(s.cups['dock.pilot']!.trophy).toBe('gold');
-    const t = migrateRaceSave({ v: 3, trials: { kellern: { time: 110, laps: [37, 36, 37], ship: 'g_striker', ghost: 'AAA=' }, belt: { time: -1 }, gates: 'x' } });
-    expect(Object.keys(t.trials)).toEqual(['kellern']);
+    const t = migrateRaceSave({ v: 3, trials: { sentinel: { time: 110, laps: [37, 36, 37], ship: 'g_striker', ghost: 'AAA=' }, lantern: { time: -1 }, x: 'x' } });
+    expect(Object.keys(t.trials)).toEqual(['sentinel']);
   });
 
   it('keeps the best run on a track, ghost and all', () => {
@@ -136,5 +138,23 @@ describe('race save: time trials', () => {
     const m = memory();
     storeRaceSave(m, s);
     expect(loadRaceSave(m).trials.kellern!.ghost).toBe('c');
+  });
+});
+
+describe('race save: reshaped tracks', () => {
+  it('a save from before a track was reshaped loses its times and ghost there, and keeps the rest', () => {
+    const old = {
+      v: 4, opened: ['paint:g_striker.ember'],
+      records: { 'kellern.pilot': { lap: 30, race: 95 }, 'belt.ace': { lap: 28 }, 'sentinel.pilot': { lap: 31 } },
+      trials: { gates: { time: 85, laps: [28, 28, 29], ship: 'g_striker', ghost: 'AAA=' }, sentinel: { time: 99, laps: [33, 33, 33], ship: 'g_striker', ghost: 'BBB=' } },
+    };
+    const s = migrateRaceSave(old);
+    expect(Object.keys(s.records)).toEqual(['sentinel.pilot']);
+    expect(Object.keys(s.trials)).toEqual(['sentinel']);
+    expect(s.opened).toEqual(['paint:g_striker.ember']);
+    // and a save made since keeps them
+    const now = migrateRaceSave({ ...old, v: RACE_SAVE_VERSION });
+    expect(Object.keys(now.records)).toHaveLength(3);
+    expect(Object.keys(now.trials)).toHaveLength(2);
   });
 });

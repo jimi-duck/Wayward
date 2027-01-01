@@ -77,6 +77,14 @@ function draw(): void {
   };
   line((i) => t.half[i]!, '#3fd3d6', 1.5);
   line((i) => -t.half[i]!, '#3fd3d6', 1.5);
+  // shortcuts: the open edge in gold, and the straight line across the dust, dashed
+  for (const c of t.cuts) {
+    g.strokeStyle = '#d8c79a'; g.lineWidth = 2.5; g.beginPath();
+    for (let i = c.i0, first = true; i !== c.i1; i = (i + 1) % t.n, first = false) { const p = place(t, i, c.side * t.half[i]!); if (first) g.moveTo(X(p.x), Y(p.z)); else g.lineTo(X(p.x), Y(p.z)); }
+    g.stroke();
+    const a = place(t, c.i0, c.side * t.half[c.i0]!), b = place(t, c.i1, c.side * t.half[c.i1]!);
+    g.setLineDash([3, 4]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(a.x), Y(a.z)); g.lineTo(X(b.x), Y(b.z)); g.stroke(); g.setLineDash([]);
+  }
   line((i) => t.line[i]!, '#6f9de0', 1, [5, 5]);
   // warps: a dashed jump between the gates
   g.strokeStyle = '#3fd3d6'; g.setLineDash([2, 6]);
@@ -109,6 +117,12 @@ function draw(): void {
   for (const p of def.props ?? []) { g.strokeStyle = '#6d7d88'; g.lineWidth = 1; g.strokeRect(X(p.x) - 10, Y(p.z) - 10, 20, 20); }
   g.fillStyle = '#8fb3c4';
   for (const s of t.grid) g.fillRect(X(s.x) - 1.5, Y(s.z) - 1.5, 3, 3);
+  // every tenth of the lap, outside the lane: where a row's shares land
+  g.fillStyle = '#4f6470'; g.font = '10px system-ui'; g.textAlign = 'center';
+  for (let k = 1; k < 10; k++) {
+    const i = Math.round((k / 10) * t.n) % t.n, side = t.bend[i]! > 0 ? -1 : 1, p = place(t, i, side * (t.half[i]! + 14));
+    g.fillText(`${k * 10}%`, X(p.x), Y(p.z) + 3);
+  }
   // where the bots scrape most: gold rings, worst first
   if (survey) survey.hot.forEach((hs, n) => {
     const i = (hs.i + Math.round(10 / (t.len / t.n))) % t.n;
@@ -171,7 +185,7 @@ function facts(): string {
     `width     ${h.toFixed(0)} to ${H.toFixed(0)}`,
     `bends     ${((bends / t.n) * 100).toFixed(0)}% under radius 60`,
     `pods      ${def.crates.length} rows, strips ${t.strips.length}, rocks ${t.rocks.length}`,
-    `warps     ${t.warps.length}, fences ${t.fences.length}`,
+    `warps     ${t.warps.length}, fences ${t.fences.length}, shortcuts ${t.cuts.length}`,
     `lift      ${t.flat ? 'flat' : `climbs ${(Math.atan(steep) * 180 / Math.PI).toFixed(0)}°, banks ${bank}°, ${twists} twist${twists === 1 ? '' : 's'}`}`,
     `kit       ${kit === 'auto' ? `${kitOf(def)} (its cup's)` : kit}`,
   ].join('\n');
@@ -187,6 +201,7 @@ function report(): HTMLElement {
     `race      ${s.race.mean.toFixed(1)} s (${s.race.min.toFixed(1)} to ${s.race.max.toFixed(1)})`,
     `lap       ${s.lap.toFixed(1)} s, best ${s.best.toFixed(1)} s`,
     `off lane  ${pct(s.offLane)}, dust ${pct(s.dusty)}`,
+    `shortcut  ${pct(s.cutting)} of the time out on one`,
     `rails     ${s.rails.toFixed(2)} a racer a lap`,
     `pods      ${s.pods.toFixed(2)} a racer a lap`,
     `tows      ${s.tows.toFixed(2)} a race`,

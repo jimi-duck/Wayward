@@ -56,13 +56,13 @@ describe('rivals and classes', () => {
     expect(ace).toBeLessThan(pilot * 0.95);
   });
 
-  it('eight rivals take every bend of every track at every class: no tows, no lane left', () => {
+  it('eight rivals take every bend of every track at every class: no tows, no lane left but through a shortcut', () => {
     for (const cls of ['cadet', 'pilot', 'ace'] as const) {
       for (const def of TRACKS) {
         let tows = 0, off = 0;
         const w = race(def.id, field(cls), 9, { cls }, (wd) => {
           tows += wd.events.filter((e) => e.type === 'tow').length;
-          for (const r of wd.state.racers) if (r?.dusty) off++;
+          for (const r of wd.state.racers) if (r?.dusty && !r.cutting) off++;
         });
         expect(w.state.phase, `${cls} ${def.id}`).toBe('done');
         expect(tows, `${cls} ${def.id}`).toBe(0);
