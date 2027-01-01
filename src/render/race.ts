@@ -17,6 +17,7 @@ import type { QualityTier } from './quality';
 import { ItemMarks } from './raceitems';
 import { bakeStations, FenceMarks, Gantry, GateMarks, Scenery, TrackMarks } from './racetrack';
 import { fitRenderer } from './renderer';
+import { Ribbon, Spot } from './ribbon';
 import { rendererTone } from './tone';
 import type { PerfLayer } from './sector';
 import { RockView } from './rocks';
@@ -110,6 +111,10 @@ export class RaceView {
   private sparkT = 0;
 
   private readonly paints = new Map<number, readonly [number, number, number]>();
+  /** The lane's climbs, banks and twists (render/ribbon.ts): everything placed by a flat spot is lifted through it. */
+  private readonly ribbon: Ribbon;
+  private readonly spot = new Spot();
+  private readonly lifted = { x: 0, y: 0, z: 0 };
 
   constructor(private readonly renderer: WebGLRenderer, private tier: QualityTier, public world: RaceWorld, private readonly reduceMotion: boolean, public me: number) {
     const t = world.track;
@@ -132,11 +137,13 @@ export class RaceView {
     // a hull behind the camera isn't drawn, only the near ones cast a shadow, and a far one drops its small parts
     this.enemies.lod = HULL_LOD;
     this.shipBits.push(...added(n));
-    this.marks = new TrackMarks(t, this.glow);
-    this.items = new ItemMarks(this.glow, t);
-    this.gates = new GateMarks(t, this.glow);
-    this.fences = new FenceMarks(t);
-    this.gantry = new Gantry(t, this.glow);
+    const rb = this.ribbon = new Ribbon(t);
+    this.rig.ribbon = rb;
+    this.marks = new TrackMarks(t, this.glow, rb);
+    this.items = new ItemMarks(this.glow, t, rb);
+    this.gates = new GateMarks(t, this.glow, rb);
+    this.fences = new FenceMarks(t, rb);
+    this.gantry = new Gantry(t, this.glow, rb);
     this.scenery = new Scenery(t, this.glow);
     this.scene.add(this.marks.root, this.items.root, this.gates.root, this.fences.root, this.gantry.root, this.scenery.root);
     // the track's stations in one still group, baked like the dressing (all but their turning parts)
@@ -146,16 +153,21 @@ export class RaceView {
       g.position.set(p.x, p.y ?? 0, p.z);
       g.rotation.y = p.rot;
       g.scale.setScalar(p.scale);
+      rb.raise(g);
       this.props.push(g);
       stations.add(g);
     }
     bakeStations(stations, new Set());
     this.scene.add(stations);
     const rng = new Rng(t.def.seed);
-    this.bulwarks = t.rocks.map((r, k) => ({
-      id: 60_000 + k, x: r.x, z: r.z, vx: 0, vz: 0, r: r.r, variant: k % 3,
-      ax: rng.next() - 0.5, ay: rng.next() - 0.5, az: rng.next() - 0.5, spin: 0.02 + rng.next() * 0.05, age: 99, hp: 1, maxHp: 1, pinned: true,
-    }));
+    this.bulwarks = t.rocks.map((r, k) => {
+      // a rock beside a lane that climbs or banks is lifted with it, so it stands where the race has it
+      const at = rb.flat ? null : rb.point(new Vector3(r.x, -0.5, r.z));
+      return {
+        id: 60_000 + k, x: at ? at.x : r.x, z: at ? at.z : r.z, ...(at ? { y: at.y } : {}), vx: 0, vz: 0, r: r.r, variant: k % 3,
+        ax: rng.next() - 0.5, ay: rng.next() - 0.5, az: rng.next() - 0.5, spin: 0.02 + rng.next() * 0.05, age: 99, hp: 1, maxHp: 1, pinned: true,
+      };
+    });
     this.post = new Post(renderer, this.scene, this.rig.camera, tier);
     // a little further back than the open game's chase: a racer wants to see the bend coming
     for (const o of this.scene.children) this.known.add(o);
@@ -226,9 +238,9 @@ export class RaceView {
 
   rect(): ViewRect { return { x: 0, y: 0, w: this.w, h: this.h }; }
 
-  /** Where a world point lands on screen (CSS pixels), and whether it is in front of the camera. */
-  project(x: number, z: number, y = 0): { x: number; y: number; ahead: boolean } {
-    const p = new Vector3(x, y, z).project(this.rig.camera);
+  /** Where a flat spot `y` off the lane lands on screen (CSS pixels), and whether it is in front of the camera. */
+  project(x: number, z: number, y = 0, hint = -1): { x: number; y: number; ahead: boolean } {
+    const p = this.ribbon.point(new Vector3(x, y, z), hint).project(this.rig.camera);
     return { x: (p.x + 1) / 2 * this.w, y: (1 - p.y) / 2 * this.h, ahead: p.z < 1 };
   }
 
@@ -270,16 +282,24 @@ export class RaceView {
     return compiling;
   }
 
+  /** A flat spot `y` off the lane, lifted (render/ribbon.ts), for an effect's arguments. */
+  private up(x: number, y: number, z: number, hint = -1): [number, number, number] {
+    if (this.ribbon.flat) return [x, y, z];
+    const v = this.ribbon.point(new Vector3(x, y, z), hint);
+    return [v.x, v.y, v.z];
+  }
+
   /** Puts the camera straight behind this device's ship as it is now (a restart, a jump in the dev tools). */
   snap(): void {
     const p = this.world.state.racers[this.me];
-    if (p) { this.subject.x = p.s.x; this.subject.z = p.s.z; this.subject.heading = p.s.heading; }
+    if (p) { this.subject.x = p.s.x; this.subject.z = p.s.z; this.subject.heading = p.s.heading; this.subject.i = p.i; }
     this.rig.snap(this.subject);
   }
 
   hear(events: readonly RaceEvent[]): void {
     const st = this.world.state, me = this.me, motion = !this.reduceMotion;
     for (const e of events) {
+      const hint = 'p' in e ? st.racers[e.p]?.i ?? -1 : -1;
       // this ship's own moments come through the lens: a boost opens it, a knock shakes it
       if (motion && 'p' in e && e.p === me) {
         if (e.type === 'startBoost') this.rig.punch(0.75);
@@ -294,52 +314,59 @@ export class RaceView {
       if (motion && e.type === 'bump' && (e.p === me || e.q === me)) this.rig.shake(Math.min(0.35, 0.08 + e.hard / 50));
       if (e.type === 'lap' && e.p === me) this.gantry.hit();
       if (e.type === 'finish' && e.p === me) { this.gantry.hit(); this.fireworks = this.reduceMotion ? 1.2 : 3.2; this.fireT = 0; }
-      if (e.type === 'bump') this.fx.flash(e.x, 0.3, e.z, Math.min(1.6, 0.4 + e.hard / 20), [2.6, 2.2, 1.8], 0.1);
-      else if (e.type === 'rock') { this.fx.flash(e.x, 0.3, e.z, 0.8, [2.4, 1.8, 1.2], 0.1); this.fx.grit(e.x, 0.2, e.z, 6, 6, [0.6, 0.55, 0.5]); }
+      if (e.type === 'bump') this.fx.flash(...this.up(e.x, 0.3, e.z, hint), Math.min(1.6, 0.4 + e.hard / 20), [2.6, 2.2, 1.8], 0.1);
+      else if (e.type === 'rock') { this.fx.flash(...this.up(e.x, 0.3, e.z, hint), 0.8, [2.4, 1.8, 1.2], 0.1); this.fx.grit(...this.up(e.x, 0.2, e.z, hint), 6, 6, [0.6, 0.55, 0.5]); }
       else if (e.type === 'rail') {
         // the rail takes the touch: sparks along it, more for a harder knock
         const r = st.racers[e.p];
         const hx = r ? r.s.vx : 0, hz = r ? r.s.vz : 0, n = Math.hypot(hx, hz) || 1;
-        this.fx.spray(e.x, 0.3, e.z, hx / n, hz / n, Math.round(4 + Math.min(10, e.hard / 2)), [2.6, 2.2, 1.6], 12, 0.14, 0.3, 0.9);
-        this.fx.flash(e.x, 0.4, e.z, Math.min(1.4, 0.4 + e.hard / 25), [2.6, 2.3, 1.8], 0.08);
+        this.fx.spray(...this.up(e.x, 0.3, e.z, hint), hx / n, hz / n, Math.round(4 + Math.min(10, e.hard / 2)), [2.6, 2.2, 1.6], 12, 0.14, 0.3, 0.9);
+        this.fx.flash(...this.up(e.x, 0.4, e.z, hint), Math.min(1.4, 0.4 + e.hard / 25), [2.6, 2.3, 1.8], 0.08);
       }
       else if (e.type === 'strip' || e.type === 'startBoost') {
         const r = st.racers[e.p];
-        if (r) this.fx.ring(r.s.x, 0, r.s.z, 4, [0.9, 2.4, 2.6], 0.35);
+        if (r) this.fx.ring(...this.up(r.s.x, 0, r.s.z, hint), 4, [0.9, 2.4, 2.6], 0.35);
       } else if (e.type === 'mini') {
         const r = st.racers[e.p];
-        if (r) this.fx.burst(r.s.x, 0.2, r.s.z, 8 + e.stage * 6, DRIFT_RGB[e.stage - 1]!, 10);
-      } else if (e.type === 'tow') this.fx.ring(e.x, 0, e.z, 6, [0.9, 2.4, 2.6], 0.6);
+        if (r) this.fx.burst(...this.up(r.s.x, 0.2, r.s.z, hint), 8 + e.stage * 6, DRIFT_RGB[e.stage - 1]!, 10);
+      } else if (e.type === 'tow') this.fx.ring(...this.up(e.x, 0, e.z, hint), 6, [0.9, 2.4, 2.6], 0.6);
       else if (e.type === 'crate') {
         // the pod breaks into light: a burst of shards, a flash, a ring on the lane, the column flaring up
-        this.fx.burst(e.x, 0.9, e.z, 22, [0.9, 2.4, 2.6], 11, 0.32, 0.55);
-        this.fx.burst(e.x, 0.9, e.z, 6, [2.4, 2.6, 2.6], 6, 0.5, 0.35);
-        this.fx.flash(e.x, 0.9, e.z, 2.2, [1.2, 2.6, 2.8], 0.16);
-        this.fx.ring(e.x, -0.5, e.z, 4.5, [0.9, 2.4, 2.6], 0.4);
-        this.fx.light(e.x, 2, e.z, [0.9, 2.4, 2.6], 4, 0.3);
+        this.fx.burst(...this.up(e.x, 0.9, e.z, hint), 22, [0.9, 2.4, 2.6], 11, 0.32, 0.55);
+        this.fx.burst(...this.up(e.x, 0.9, e.z, hint), 6, [2.4, 2.6, 2.6], 6, 0.5, 0.35);
+        this.fx.flash(...this.up(e.x, 0.9, e.z, hint), 2.2, [1.2, 2.6, 2.8], 0.16);
+        this.fx.ring(...this.up(e.x, -0.5, e.z, hint), 4.5, [0.9, 2.4, 2.6], 0.4);
+        this.fx.light(...this.up(e.x, 2, e.z, hint), [0.9, 2.4, 2.6], 4, 0.3);
       }
       else if (e.type === 'hit') {
-        this.fx.flash(e.x, 0.5, e.z, e.item === 'web' ? 1.4 : 2.4, e.item === 'web' ? [2.6, 2.1, 1] : [3, 1.2, 0.8], 0.16);
-        if (e.item !== 'web') { this.fx.burst(e.x, 0.4, e.z, 16, [3, 1.4, 0.8], 12); this.fx.ring(e.x, 0, e.z, 5, [3, 1.3, 0.8], 0.4); }
-      } else if (e.type === 'blocked' || e.type === 'guard') { this.fx.ring(e.x, 0, e.z, 5, [0.9, 2.4, 2.6], 0.35); this.fx.flash(e.x, 0.5, e.z, 1.6, [1.2, 2.6, 2.8], 0.14); }
-      else if (e.type === 'bounce') this.fx.flash(e.x, 0.5, e.z, 1.2, [2.6, 1.6, 1.3], 0.1);
-      else if (e.type === 'fizzle') this.fx.flash(e.x, 0.5, e.z, 1, [2.4, 1.2, 0.8], 0.12);
+        this.fx.flash(...this.up(e.x, 0.5, e.z, hint), e.item === 'web' ? 1.4 : 2.4, e.item === 'web' ? [2.6, 2.1, 1] : [3, 1.2, 0.8], 0.16);
+        if (e.item !== 'web') { this.fx.burst(...this.up(e.x, 0.4, e.z, hint), 16, [3, 1.4, 0.8], 12); this.fx.ring(...this.up(e.x, 0, e.z, hint), 5, [3, 1.3, 0.8], 0.4); }
+      } else if (e.type === 'blocked' || e.type === 'guard') { this.fx.ring(...this.up(e.x, 0, e.z, hint), 5, [0.9, 2.4, 2.6], 0.35); this.fx.flash(...this.up(e.x, 0.5, e.z, hint), 1.6, [1.2, 2.6, 2.8], 0.14); }
+      else if (e.type === 'bounce') this.fx.flash(...this.up(e.x, 0.5, e.z, hint), 1.2, [2.6, 1.6, 1.3], 0.1);
+      else if (e.type === 'fizzle') this.fx.flash(...this.up(e.x, 0.5, e.z, hint), 1, [2.4, 1.2, 0.8], 0.12);
       else if (e.type === 'warp') {
         this.gates.hit();
-        this.fx.flash(e.x0, 0.5, e.z0, 3, [0.9, 2.4, 2.6], 0.2); this.fx.flash(e.x1, 0.5, e.z1, 3.4, [0.9, 2.4, 2.6], 0.25);
-        this.fx.ring(e.x1, 0, e.z1, 8, [0.9, 2.4, 2.6], 0.5);
+        this.fx.flash(...this.up(e.x0, 0.5, e.z0, hint), 3, [0.9, 2.4, 2.6], 0.2); this.fx.flash(...this.up(e.x1, 0.5, e.z1, hint), 3.4, [0.9, 2.4, 2.6], 0.25);
+        this.fx.ring(...this.up(e.x1, 0, e.z1, hint), 8, [0.9, 2.4, 2.6], 0.5);
         this.jumped(e.p);
       }
       else if (e.type === 'skip') {
-        this.fx.ring(e.x0, 0, e.z0, 5, [1.2, 2.2, 3], 0.4); this.fx.flash(e.x0, 0.5, e.z0, 2.2, [1.2, 2.2, 3], 0.18);
-        this.fx.ring(e.x1, 0, e.z1, 7, [1.2, 2.2, 3], 0.5); this.fx.flash(e.x1, 0.5, e.z1, 2.6, [1.2, 2.2, 3], 0.2);
+        this.fx.ring(...this.up(e.x0, 0, e.z0, hint), 5, [1.2, 2.2, 3], 0.4); this.fx.flash(...this.up(e.x0, 0.5, e.z0, hint), 2.2, [1.2, 2.2, 3], 0.18);
+        this.fx.ring(...this.up(e.x1, 0, e.z1, hint), 7, [1.2, 2.2, 3], 0.5); this.fx.flash(...this.up(e.x1, 0.5, e.z1, hint), 2.6, [1.2, 2.2, 3], 0.2);
         this.jumped(e.p);
-      } else if (e.type === 'use' && (e.item === 'cell' || e.item === 'shield')) this.fx.ring(e.x, 0, e.z, 4, [0.9, 2.4, 2.6], 0.3);
+      } else if (e.type === 'use' && (e.item === 'cell' || e.item === 'shield')) this.fx.ring(...this.up(e.x, 0, e.z, hint), 4, [0.9, 2.4, 2.6], 0.3);
       else if (e.type === 'lap' || e.type === 'finish') {
         const r = st.racers[e.p];
-        if (r && e.p === this.me) this.fx.ring(r.s.x, 0, r.s.z, 10, [1.2, 2.2, 3], 0.6);
+        if (r && e.p === this.me) this.fx.ring(...this.up(r.s.x, 0, r.s.z, hint), 10, [1.2, 2.2, 3], 0.6);
       }
     }
+  }
+
+  /** A hull turned with the lane under it (Alien.onLane), or not at all on a flat lane. */
+  private onLane(a: Alien, sp: Spot): void {
+    if (sp.flat) { a.onLane = undefined; return; }
+    const q = a.onLane ?? (a.onLane = { x: 0, y: 0, z: 0, w: 1 });
+    q.x = sp.q.x; q.y = sp.q.y; q.z = sp.q.z; q.w = sp.q.w;
   }
 
   /** A ship that jumped (a gate, a lane skip) is drawn where it is now, not slid there; the camera cuts with this one's. */
@@ -359,8 +386,9 @@ export class RaceView {
     this.sync();
     const st = this.world.state;
     const aliens: Alien[] = [];
-    let n = 0;
+    let n = 0, myY = 0;
     this.eye.set(0, 0, 0);
+    const sp = this.spot, L = this.lifted;
     this.sparkT -= dt;
     const spark = this.sparkT <= 0;
     if (spark) this.sparkT = 1 / 20;
@@ -373,7 +401,7 @@ export class RaceView {
       if (i === this.me) {
         const s = this.subject;
         s.x = x; s.z = z; s.heading = hd; s.yawRate = r.s.yawRate; s.speedFrac = Math.min(1, speed);
-        s.drift = r.drift; s.boost = r.boosting || r.push > 0; s.size = d.r; s.behind = this.behind;
+        s.drift = r.drift; s.boost = r.boosting || r.push > 0; s.size = d.r; s.behind = this.behind; s.i = r.i;
       }
       this.drawn[i] = { x, z };
       const a = v.alien;
@@ -381,29 +409,37 @@ export class RaceView {
       const hop = r.hop > 0 ? Math.sin(Math.PI * (1 - r.hop / DRIFT.hop)) * d.r * 0.35 : 0;
       const lean = (r.drift !== 0 ? r.drift * 0.42 : r.s.helm * 0.2) * Math.min(1, speed);
       v.bank += (lean - v.bank) * Math.min(1, dt * 10);
-      a.x = x; a.z = z; a.y = hop; a.face = hd; a.vx = r.s.vx; a.vz = r.s.vz; a.vy = 0;
+      // on the lane as the ribbon has it there: lifted, and turned with the lane (render/ribbon.ts)
+      this.ribbon.spot(x, z, r.i, sp);
+      sp.lift(x, hop, z, L);
+      const laneY = L.y - hop * sp.up.y;
+      if (i === this.me) myY = laneY;
+      this.onLane(a, sp);
+      a.x = L.x; a.z = L.z; a.y = L.y; a.face = hd; a.vx = r.s.vx; a.vz = r.s.vz; a.vy = 0;
       a.bank = v.bank;
       a.roll = -1; a.rollDir = 1;
       a.hp = 1; a.maxHp = 1; a.hitT = 0;
       // towed: the marshal drone holds it, untouchable, faint
       a.cloak = r.tow > 0 ? 0.45 : 0;
       aliens.push(a);
-      this.eye.x += r.s.x; this.eye.z += r.s.z; n++;
+      this.eye.x += a.x; this.eye.y += laneY; this.eye.z += a.z; n++;
       if (spark && !this.reduceMotion) {
         const hx = Math.cos(hd), hz = -Math.sin(hd), back = d.r * 1.1;
+        /** A flat spot by this ship, `y` off the lane, lifted with its frame. */
+        const at = (px: number, py: number, pz: number): [number, number, number] => { sp.lift(px, py, pz, L); return [L.x, L.y, L.z]; };
         // a drift throws sparks off the tail in the charge's colour; a boost a short teal plume
         if (r.drift !== 0) {
           const k = stage(r.charge), rgb: RGB = k === 0 ? [1.6, 1.4, 1.1] : DRIFT_RGB[k - 1]!;
           const sx = x - hx * back - hz * r.drift * d.r * 0.6, sz = z - hz * back + hx * r.drift * d.r * 0.6;
           // smaller off your own ship: the race camera sits close behind it
-          this.fx.spray(sx, 0, sz, -hx, -hz, k === 0 ? 2 : 3, rgb, 8, i === this.me ? 0.12 : 0.18, 0.24, 0.8);
+          this.fx.spray(...at(sx, 0, sz), -hx, -hz, k === 0 ? 2 : 3, rgb, 8, i === this.me ? 0.12 : 0.18, 0.24, 0.8);
         }
-        if (r.boosting || r.push > 0) this.fx.spray(x - hx * back, 0, z - hz * back, -hx, -hz, 3, [0.9, 2.2, 2.6], 14, 0.24, 0.3, 0.25);
-        if (r.tow > 0) this.fx.light(x, 4, z, [0.9, 2.4, 2.6], 3, 0.12);
+        if (r.boosting || r.push > 0) this.fx.spray(...at(x - hx * back, 0, z - hz * back), -hx, -hz, 3, [0.9, 2.2, 2.6], 14, 0.24, 0.3, 0.25);
+        if (r.tow > 0) this.fx.light(...at(x, 4, z), [0.9, 2.4, 2.6], 3, 0.12);
         // up from a spin and untouchable for a second: a soft teal glow round it says so
-        if (r.safe > 0 && r.spin <= 0) this.fx.light(x, 2, z, [0.9, 2.4, 2.6], 2.2, 0.1);
-        if (r.spin > 0) this.fx.spray(x, 0.2, z, Math.cos(hd + 1.6), -Math.sin(hd + 1.6), 2, [2.4, 1.6, 1], 7, 0.18, 0.3, 1.2);
-        if (r.slow > 0) this.fx.spray(x, 0.2, z, -hx, -hz, 1, [2.4, 2, 1], 3, 0.16, 0.3, 1.4);
+        if (r.safe > 0 && r.spin <= 0) this.fx.light(...at(x, 2, z), [0.9, 2.4, 2.6], 2.2, 0.1);
+        if (r.spin > 0) this.fx.spray(...at(x, 0.2, z), Math.cos(hd + 1.6), -Math.sin(hd + 1.6), 2, [2.4, 1.6, 1], 7, 0.18, 0.3, 1.2);
+        if (r.slow > 0) this.fx.spray(...at(x, 0.2, z), -hx, -hz, 1, [2.4, 2, 1], 3, 0.16, 0.3, 1.4);
       }
     });
     if (n) this.eye.multiplyScalar(1 / n);
@@ -414,7 +450,10 @@ export class RaceView {
       const lean = (gr.drift !== 0 ? gr.drift * 0.42 : gr.s.helm * 0.2);
       gv.bank += (lean - gv.bank) * Math.min(1, dt * 10);
       const a = gv.alien;
-      a.x = x; a.z = z; a.y = 0; a.face = hd; a.vx = gr.s.vx; a.vz = gr.s.vz; a.vy = 0; a.bank = gv.bank;
+      this.ribbon.spot(x, z, gr.i, sp);
+      sp.lift(x, 0, z, L);
+      this.onLane(a, sp);
+      a.x = L.x; a.z = L.z; a.y = L.y; a.face = hd; a.vx = gr.s.vx; a.vz = gr.s.vz; a.vy = 0; a.bank = gv.bank;
       a.roll = -1; a.rollDir = 1; a.hp = 1; a.maxHp = 1; a.hitT = 0;
       a.cloak = GHOST_CLOAK;
       aliens.push(a);
@@ -437,7 +476,8 @@ export class RaceView {
     this.items.update(st, (i) => this.drawn[i] ?? null, dt);
     this.gates.update(dt);
     this.fences.update(st.clock, dt, cam.position);
-    for (const k of st.items.seekers) if (spark) this.fx.spray(k.x, 0.6, k.z, 0, 0, 2, [3, 1.2, 0.7], 2, 0.2, 0.35, 3);
+    const step = this.world.track.len / this.world.track.n;
+    for (const k of st.items.seekers) if (spark) this.fx.spray(...this.up(k.x, 0.6, k.z, Math.round(k.along / step)), 0, 0, 2, [3, 1.2, 0.7], 2, 0.2, 0.35, 3);
     for (const g of this.props) animateStation(g, this.time, dt);
     // the lights over the line as the HUD has them: three gold, then all teal at the go for a few seconds
     const count = st.phase === 'count';
@@ -457,12 +497,12 @@ export class RaceView {
       // in the sky ahead, where the camera looks (the line is already behind her)
       const s = this.subject, a = this.time * 7.3, rgb = FIREWORK[Math.floor(this.time * 13) % FIREWORK.length]!;
       const fx = Math.cos(s.heading), fz = -Math.sin(s.heading), ahead = 46 + (a % 26), side = Math.sin(a * 1.7) * 26;
-      const x = s.x + fx * ahead - fz * side, z = s.z + fz * ahead + fx * side, y = 5 + (a % 8);
+      const x = s.x + fx * ahead - fz * side, z = s.z + fz * ahead + fx * side, y = 5 + (a % 8) + myY;
       this.fx.burst(x, y, z, 36, rgb, 15, 0.5, 1.1);
       this.fx.flash(x, y, z, 4, rgb, 0.18);
     }
     // the dust streams past at speed, as in the open game
-    this.env.update(cam, this.subject.x, this.subject.z, mine ? mine.s.vx : 0, mine ? mine.s.vz : 0, dt);
+    this.env.update(cam, this.subject.x, this.subject.z, mine ? mine.s.vx : 0, mine ? mine.s.vz : 0, dt, myY);
     this.env.belt.group.visible = false;
     if (this.off.size) { this.drawProbed(dt); return; }
     if (!this.post.render(dt)) this.renderer.render(this.scene, cam);

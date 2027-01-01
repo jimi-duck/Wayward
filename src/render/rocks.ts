@@ -884,7 +884,8 @@ export class RockView {
     const bm = this.bm;
     for (const b of bulwarks) {
       const x = b.x - b.vx * back, z = b.z - b.vz * back;
-      if (this.view && !this.view.intersectsSphere(BULWARK_BALL.set(this.pos.set(x, -0.5, z), b.r * 1.3 + BULWARK_SHADE))) continue;
+      this.pos.set(x, b.y ?? -0.5, z);
+      if (this.view && !this.view.intersectsSphere(BULWARK_BALL.set(this.pos, b.r * 1.3 + BULWARK_SHADE))) continue;
       this.q.setFromAxisAngle(this.axis.set(b.ax, b.ay, b.az), b.spin * b.age + b.id);
       bm.compose(this.pos, this.q, this.sc.copy(ROCK_REGION.stretch).multiplyScalar(b.r));
       // how far the bulwark's near side is from the ship
@@ -975,7 +976,7 @@ export class RockView {
         this.scene.add(mesh);
         this.bulwarks.set(b.id, mesh);
       }
-      mesh.position.set(b.x - b.vx * back, -0.5, b.z - b.vz * back);
+      mesh.position.set(b.x - b.vx * back, b.y ?? -0.5, b.z - b.vz * back);
       mesh.quaternion.setFromAxisAngle(this.axis.set(b.ax, b.ay, b.az), b.spin * b.age + b.id);
       mesh.scale.copy(ROCK_REGION.stretch).multiplyScalar(b.r);
       mesh.visible = !this.hidden;

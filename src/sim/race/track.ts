@@ -1,4 +1,4 @@
-import { RACE, type TrackDef } from '../../content/race';
+import { RACE, type Lift, type TrackDef } from '../../content/race';
 import { datan2, dcos, dsin } from '../../core/dmath';
 
 // ── a race track, built once from its row in content/race.ts ───────────────
@@ -43,6 +43,11 @@ export interface Track {
   fences: TrackFence[];
   /** The grid's places, front first. */
   grid: GridSpot[];
+  /** The ribbon (content/race.ts Lift), for the drawing only: the lane's height at each sample and how far it has rolled
+   *  round its centre line (radians, plus leans right; a twist runs on past a whole turn). All nothing on a flat track. */
+  y: Float64Array;
+  roll: Float64Array;
+  flat: boolean;
 }
 
 export interface TrackCrate { x: number; z: number; i: number; lat: number }
@@ -64,17 +69,31 @@ function turnOf(seg: TrackDef['path'][number]): number {
   return (seg[0] === 'l' ? 1 : -1) * (seg[2] * Math.PI / 180);
 }
 
-function layPath(def: TrackDef): { px: number[]; pz: number[]; pw: number[]; pf: number[]; close: [number, number] } {
-  type Out = { px: number[]; pz: number[]; pw: number[]; pf: number[] };
+/** A piece's lift, if it has one (last in its row). */
+export function liftOf(seg: TrackDef['path'][number]): Lift | undefined {
+  if (seg[0] === 's' || seg[0] === 'w') return seg[3];
+  return seg[4];
+}
+
+const smooth = (u: number): number => u * u * (3 - 2 * u);
+const smoother = (u: number): number => u * u * u * (u * (u * 6 - 15) + 10);
+
+type Laid = { px: number[]; pz: number[]; pw: number[]; pf: number[]; py: number[]; pr: number[]; pb: number[] };
+
+function layPath(def: TrackDef): Laid & { close: [number, number] } {
+  type Out = Laid;
   const lay = (len: (k: number) => number, out?: Out): { x: number; z: number; turned: number } => {
     const widthOf = (seg: TrackDef['path'][number], was: number): number => (seg[0] === 's' ? seg[2] : seg[0] === 'w' ? was : seg[3]);
-    let x = 0, z = 0, h = 0, w = widthOf(def.path[0]!, 26), turned = 0;
-    out?.px.push(x); out?.pz.push(z); out?.pw.push(w); out?.pf.push(0);
+    let x = 0, z = 0, h = 0, w = widthOf(def.path[0]!, 26), turned = 0, y = 0, roll = 0;
+    if (out) { out.px.push(x); out.pz.push(z); out.pw.push(w); out.pf.push(0); out.py.push(0); out.pr.push(0); out.pb.push(0); }
     def.path.forEach((seg, k) => {
       const want = widthOf(seg, w), from: number = w;
       const run = seg[0] === 's' ? len(k) : seg[0] === 'w' ? seg[1] : seg[1] * (seg[2] * Math.PI / 180);
       const parts = Math.max(1, Math.ceil(run / 1));
       const turn = turnOf(seg) / parts, flag = seg[0] === 'w' ? 1 : 0;
+      // out of the plane (drawing only): the climb and the twist ease in and out over the piece, the bank is smoothed later
+      const lift = liftOf(seg), rise = lift?.rise ?? 0, twist = (lift?.twist ?? 0) * Math.PI * 2;
+      const lean = lift?.bank ?? 0, bank = (seg[0] === 'l' ? -Math.abs(lean) : seg[0] === 'r' ? Math.abs(lean) : lean) * Math.PI / 180;
       for (let j = 1; j <= parts; j++) {
         h += turn;
         x += dcos(h) * (run / parts);
@@ -82,9 +101,13 @@ function layPath(def: TrackDef): { px: number[]; pz: number[]; pw: number[]; pf:
         // the lane eases to its new width over the first 30 units of the piece
         const e = Math.min(1, (j * run / parts) / 30);
         w = from + (want - from) * e * e * (3 - 2 * e);
-        if (out) { out.px.push(x); out.pz.push(z); out.pw.push(w); out.pf.push(flag); }
+        if (out) {
+          out.px.push(x); out.pz.push(z); out.pw.push(w); out.pf.push(flag);
+          out.py.push(y + rise * smooth(j / parts)); out.pr.push(roll + twist * smoother(j / parts)); out.pb.push(bank);
+        }
       }
       turned += turn * parts;
+      y += rise; roll += twist;
     });
     return { x, z, turned };
   };
@@ -101,10 +124,10 @@ function layPath(def: TrackDef): { px: number[]; pz: number[]; pw: number[]; pf:
   // la * A + lb * B = -end
   const det = ax * bz - az * bx;
   const la = (-end.x * bz + end.z * bx) / det, lb = (-ax * end.z + az * end.x) / det;
-  const out: Out = { px: [], pz: [], pw: [], pf: [] };
+  const out: Out = { px: [], pz: [], pw: [], pf: [], py: [], pr: [], pb: [] };
   lay((k) => (k === a ? la : k === b ? lb : given(k)), out);
   // the last point is the first again
-  out.px.pop(); out.pz.pop(); out.pw.pop(); out.pf.pop();
+  for (const list of Object.values(out)) list.pop();
   return { ...out, close: [la, lb] };
 }
 
@@ -120,7 +143,18 @@ export function pathCheck(def: TrackDef): { turned: number; close: [number, numb
  *  lane or round it stands on the other side (the start still races east, so the world is reflected in z). A fence
  *  stands on the other side at the same moments. Flipped twice it is the track again. */
 export function mirrorDef(def: TrackDef): TrackDef {
-  const path = def.path.map((seg): TrackDef['path'][number] => (seg[0] === 'l' ? ['r', seg[1], seg[2], seg[3]] : seg[0] === 'r' ? ['l', seg[1], seg[2], seg[3]] : seg[0] === 'w' ? ['w', seg[1], -seg[2]] : seg));
+  // a lift's twist rolls the other way, and a straight's bank leans the other way (a bend's leans into it either way)
+  const flip = (lift: Lift | undefined, bend: boolean): [Lift] | [] => {
+    if (!lift) return [];
+    const out: Lift = { ...lift };
+    if (lift.twist) out.twist = lift.twist === 1 ? -1 : 1;
+    if (lift.bank !== undefined && !bend) out.bank = -lift.bank;
+    return [out];
+  };
+  const path = def.path.map((seg): TrackDef['path'][number] => (seg[0] === 'l' ? ['r', seg[1], seg[2], seg[3], ...flip(seg[4], true)]
+    : seg[0] === 'r' ? ['l', seg[1], seg[2], seg[3], ...flip(seg[4], true)]
+    : seg[0] === 'w' ? ['w', seg[1], -seg[2], ...flip(seg[3], false)]
+    : seg[0] === 's' && seg[3] ? ['s', seg[1], seg[2], ...flip(seg[3], false)] : seg));
   const out: TrackDef = {
     ...def,
     path,
@@ -134,15 +168,21 @@ export function mirrorDef(def: TrackDef): TrackDef {
 }
 
 export function buildTrack(def: TrackDef): Track {
-  const { px: qx, pz: qz, pw: qw, pf } = layPath(def);
+  const { px: qx, pz: qz, pw: qw, pf, py: qy, pr: qr, pb: qb } = layPath(def);
   // the polyline with its running length, closed
   const px = qx.slice(), pz = qz.slice(), pw = qw.slice(), pl: number[] = [0];
   for (let i = 1; i < px.length; i++) pl.push(pl[i - 1]! + Math.sqrt((px[i]! - px[i - 1]!) ** 2 + (pz[i]! - pz[i - 1]!) ** 2));
   const total = pl[pl.length - 1]! + Math.sqrt((px[0]! - px[px.length - 1]!) ** 2 + (pz[0]! - pz[pz.length - 1]!) ** 2);
   px.push(px[0]!); pz.push(pz[0]!); pw.push(pw[0]!); pl.push(total);
+  // the ribbon along it: a climb that doesn't come back down by the line is spread thin round the lap; the closing step
+  // belongs to the last piece (its twist done, its bank held)
+  const rose = def.path.reduce((a, seg) => a + (liftOf(seg)?.rise ?? 0), 0);
+  const py = qy.map((v, k) => v - rose * (pl[k]! / total)), pr = qr.slice(), pb = qb.slice();
+  py.push(0); pr.push(def.path.reduce((a, seg) => a + (liftOf(seg)?.twist ?? 0) * Math.PI * 2, 0)); pb.push(pb[pb.length - 1] ?? 0);
   // laid out again every STEP units, from the start line
   const n = Math.max(16, Math.round(total / STEP)), step = total / n;
   const x = new Float64Array(n), z = new Float64Array(n), half = new Float64Array(n), warp = new Uint8Array(n);
+  const y = new Float64Array(n), roll = new Float64Array(n), lean = new Float64Array(n);
   const shift = Math.round(def.lineAt / step) * step;
   let q = 0;
   for (let i = 0; i < n; i++) {
@@ -153,9 +193,19 @@ export function buildTrack(def: TrackDef): Track {
     x[i] = px[q]! + (px[q + 1]! - px[q]!) * f;
     z[i] = pz[q]! + (pz[q + 1]! - pz[q]!) * f;
     half[i] = (pw[q]! + (pw[q + 1]! - pw[q]!) * f) / 2;
+    y[i] = py[q]! + (py[q + 1]! - py[q]!) * f;
+    roll[i] = pr[q]! + (pr[q + 1]! - pr[q]!) * f;
     // the step from point q to q + 1 belongs to the piece that laid q + 1 (the last step closes the loop: lane)
     warp[i] = q + 1 < pf.length ? pf[q + 1]! : 0;
+    lean[i] = pb[q + 1]!;
   }
+  // the bank eases from piece to piece: a box smoothing twice round the loop, about 30 units each way
+  for (let pass = 0, r = Math.round(14 / step); pass < 2; pass++) {
+    const was = lean.slice();
+    for (let i = 0; i < n; i++) { let sum = 0; for (let k = -r; k <= r; k++) sum += was[wrap(i + k, n)]!; lean[i] = sum / (2 * r + 1); }
+  }
+  let flat = true;
+  for (let i = 0; i < n; i++) { roll[i] = roll[i]! + lean[i]!; if (y[i] !== 0 || roll[i] !== 0) flat = false; }
   const tx = new Float64Array(n), tz = new Float64Array(n), bend = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     const a = wrap(i - 1, n), b = wrap(i + 1, n);
@@ -186,7 +236,7 @@ export function buildTrack(def: TrackDef): Track {
   const warps: TrackWarp[] = [];
   for (let i = 0; i < n; i++) if (warp[i] && !warp[wrap(i - 1, n)]) { let j = i; while (warp[wrap(j, n)]) j++; warps.push({ i0: i, i1: wrap(j, n) }); }
   const fences = (def.fences ?? []).map((f): TrackFence => ({ i: Math.round(f.at * n) % n, period: f.period, phase: f.phase, ...(f.flip ? { flip: true } : {}) }));
-  const track: Track = { def, n, len: total, x, z, tx, tz, half, bend, line, rings: [], strips: [], rocks: [], crates: [], warp, warps, fences, grid: [] };
+  const track: Track = { def, n, len: total, x, z, tx, tz, half, bend, line, rings: [], strips: [], rocks: [], crates: [], warp, warps, fences, grid: [], y, roll, flat };
   // the rings, evenly round the lap; one that would fall in a warp stands just past its exit gate instead
   track.rings = Array.from({ length: RACE.rings }, (_, r) => {
     const i = Math.round((r / RACE.rings) * n) % n;

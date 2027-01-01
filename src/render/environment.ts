@@ -398,7 +398,8 @@ export class Environment {
     mat.needsUpdate = true;
   }
 
-  update(camera: Camera, cx: number, cz: number, vx: number, vz: number, dt: number): void {
+  /** `cy`: how high the ship flies (a race lane that climbs): the sun's shadow window and the near dust go up with it. */
+  update(camera: Camera, cx: number, cz: number, vx: number, vz: number, dt: number, cy = 0): void {
     this.stars.position.copy(camera.position);
     this.parallax.update(cx, cz, dt);
     if (dt > 0) this.t = (this.t + (this.motion ? dt : 0)) % 4000;
@@ -433,8 +434,8 @@ export class Environment {
     // the key light keeps its angle, wherever the ship goes
     // (the target snaps to a grid so the shadow edges do not crawl as the ship moves)
     const kx = Math.round(cx * 4) / 4, kz = Math.round(cz * 4) / 4;
-    this.key.position.set(kx - 44, 22, kz - 10);
-    this.key.target.position.set(kx, 0, kz);
+    this.key.position.set(kx - 44, 22 + cy, kz - 10);
+    this.key.target.position.set(kx, cy, kz);
     this.rim.position.set(camera.position.x - cx, camera.position.y * 0.4, camera.position.z - cz).multiplyScalar(-1);
 
     const P = this.dustPos.array as Float32Array, B = this.dustBase;
@@ -446,7 +447,7 @@ export class Environment {
     for (let i = 0; i < B.length / 3; i++) {
       const x = cx + wrap(B[i * 3]! - cx, DUST_BOX) - h;
       const z = cz + wrap(B[i * 3 + 2]! - cz, DUST_BOX) - h;
-      const y = B[i * 3 + 1]!;
+      const y = B[i * 3 + 1]! + cy;
       P[i * 6] = x; P[i * 6 + 1] = y; P[i * 6 + 2] = z;
       P[i * 6 + 3] = x + sx + 0.05; P[i * 6 + 4] = y; P[i * 6 + 5] = z + sz;
     }

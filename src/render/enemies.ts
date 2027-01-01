@@ -65,6 +65,8 @@ export const LAMP: Record<Faction, Color> = {
   thren: new Color(3.2, 0.5, 3.0),
 };
 const WEB = new Color(2.2, 0.9, 3.4);
+/** A race hull's lane frame (Alien.onLane), scratch. */
+const LANE_Q = new Quaternion();
 
 /** A light on the hull, in model space: position, then length and width (a slit if they differ, a point if not). */
 type Lamp = [number, number, number, number, number];
@@ -934,7 +936,9 @@ export class EnemyView {
       const sync = (al.mode === 'muster' && !al.play?.go) || (al.signal ?? 0) > 0;
       // engines read from far off: the flare keeps a size on screen as the hull shrinks with distance
       const far = Math.min(2.4, Math.sqrt(Math.max(1, dist / 40)));
-      this.m.compose(this.p, this.q.setFromEuler(this.e), this.sc.setScalar(al.r));
+      this.q.setFromEuler(this.e);
+      if (al.onLane) this.q.premultiply(LANE_Q.set(al.onLane.x, al.onLane.y, al.onLane.z, al.onLane.w));
+      this.m.compose(this.p, this.q, this.sc.setScalar(al.r));
       this.pose(al, plain);
       if (plain) {
         const batch = this.batch(al.kind, al.faction, al);
@@ -948,7 +952,7 @@ export class EnemyView {
       if (!v) { v = this.take(al); this.live.set(al.id, v); }
       v.root.position.copy(this.p);
       v.root.scale.setScalar(al.r);
-      v.body.rotation.copy(this.e);
+      if (al.onLane) v.body.quaternion.copy(this.q); else v.body.rotation.copy(this.e);
       v.flash(al.hitT > 0 && al.cloak < 0.5);
       v.cloak(al.cloak, this.time + al.id);
       v.halo.visible = !!al.elite && al.cloak < 0.5;

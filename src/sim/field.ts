@@ -98,6 +98,8 @@ export interface Bulwark {
   maxHp: number;
   /** Held where it is (a buried relay's rock, sim/uplink.ts): no drift, never wrapped round the ship. */
   pinned?: boolean;
+  /** Drawn this high (a race's rock beside a lane that climbs, render/ribbon.ts); else just under the plane. */
+  y?: number;
 }
 
 export const ROCK_VARIANTS = 4;
