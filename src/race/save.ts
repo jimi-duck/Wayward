@@ -8,8 +8,8 @@
 import { cleanKeys, freshKeys, type KeyMap } from './keys';
 
 export const RACE_SAVE_KEY = 'wayward.race';
-/** 1: settings, keys, records (the front door). 2: cup trophies (Grand Prix). */
-export const RACE_SAVE_VERSION = 2;
+/** 1: settings, keys, records (the front door). 2: cup trophies (Grand Prix). 3: time trials and their ghosts. */
+export const RACE_SAVE_VERSION = 3;
 
 export type QualityChoice = 'auto' | 'high' | 'medium' | 'phone' | 'low';
 export const QUALITY_CHOICES: readonly QualityChoice[] = ['auto', 'high', 'medium', 'phone', 'low'];
@@ -41,6 +41,8 @@ export interface RaceRecord { lap?: number; race?: number }
 export type Trophy = 'gold' | 'silver' | 'bronze';
 export interface CupResult { trophy: Trophy; star: boolean }
 const TROPHY_RANK: Record<Trophy, number> = { gold: 3, silver: 2, bronze: 1 };
+/** Your best time trial on a track: the time, the laps, the ship and the ghost (sim/race/ghost.ts `encodeGhost`). */
+export interface TrialResult { time: number; laps: number[]; ship: string; ghost: string }
 
 export interface RaceSave {
   v: number;
@@ -53,6 +55,8 @@ export interface RaceSave {
   records: Record<string, RaceRecord>;
   /** By `recordKey(cup, class)`. */
   cups: Record<string, CupResult>;
+  /** By track. */
+  trials: Record<string, TrialResult>;
 }
 
 export const recordKey = (track: string, cls: string): string => `${track}.${cls}`;
@@ -62,7 +66,7 @@ export function freshSettings(): RaceSettings {
 }
 
 export function freshRaceSave(): RaceSave {
-  return { v: RACE_SAVE_VERSION, ship: '', track: '', cls: 'pilot', settings: freshSettings(), keys: freshKeys(), records: {}, cups: {} };
+  return { v: RACE_SAVE_VERSION, ship: '', track: '', cls: 'pilot', settings: freshSettings(), keys: freshKeys(), records: {}, cups: {}, trials: {} };
 }
 
 const pick = <T extends string>(v: unknown, from: readonly T[], or: T): T => (typeof v === 'string' && (from as readonly string[]).includes(v) ? v as T : or);
@@ -101,7 +105,18 @@ function cleanCups(raw: unknown): Record<string, CupResult> {
   return out;
 }
 
-/** Any kept save, of any version this build knows, brought up to this one and tidied. Version 1 had no cups. */
+function cleanTrials(raw: unknown): Record<string, TrialResult> {
+  const out: Record<string, TrialResult> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const r = (v && typeof v === 'object' ? v : {}) as Partial<TrialResult>, t = time(r.time);
+    if (!t || typeof r.ship !== 'string' || typeof r.ghost !== 'string' || !Array.isArray(r.laps)) continue;
+    out[k] = { time: t, laps: r.laps.filter((x) => time(x) !== undefined), ship: r.ship, ghost: r.ghost };
+  }
+  return out;
+}
+
+/** Any kept save, of any version this build knows, brought up to this one and tidied. Version 1 had no cups, 2 no trials. */
 export function migrateRaceSave(raw: unknown): RaceSave {
   if (!raw || typeof raw !== 'object') return freshRaceSave();
   const s = raw as Record<string, unknown>;
@@ -117,6 +132,7 @@ export function migrateRaceSave(raw: unknown): RaceSave {
     keys: cleanKeys(s.keys),
     records: cleanRecords(s.records),
     cups: v >= 2 ? cleanCups(s.cups) : {},
+    trials: v >= 3 ? cleanTrials(s.trials) : {},
   };
 }
 
@@ -168,5 +184,13 @@ export function noteCup(s: RaceSave, cup: string, cls: string, trophy: Trophy | 
   const starNow = star || !!was?.star;
   if (!better && starNow === !!was?.star) return false;
   s.cups[key] = { trophy: better ? trophy : was!.trophy, star: starNow };
+  return true;
+}
+
+/** A time trial run home: kept (with its ghost) if it is the best on the track. True if it was. */
+export function noteTrial(s: RaceSave, track: string, run: TrialResult): boolean {
+  const was = s.trials[track];
+  if (run.time <= 0 || (was && was.time <= run.time)) return false;
+  s.trials[track] = { time: run.time, laps: run.laps.slice(), ship: run.ship, ghost: run.ghost };
   return true;
 }

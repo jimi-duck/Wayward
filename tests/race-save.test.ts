@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canBind, cleanKeys, DEFAULT_KEYS, freshKeys, heldAny, KEY_ACTIONS, keyName, rebind } from '../src/race/keys';
-import { freshRaceSave, fromLegacy, loadRaceSave, migrateRaceSave, noteCup, noteRecord, RACE_SAVE_KEY, RACE_SAVE_VERSION, recordKey, storeRaceSave } from '../src/race/save';
+import { freshRaceSave, fromLegacy, loadRaceSave, migrateRaceSave, noteCup, noteRecord, noteTrial, RACE_SAVE_KEY, RACE_SAVE_VERSION, recordKey, storeRaceSave } from '../src/race/save';
 
 /** A plain in-memory store, the shape of localStorage the save uses. */
 const memory = (init: Record<string, string> = {}) => {
@@ -114,5 +114,27 @@ describe('race save', () => {
     expect(s.cups['dock.pilot']).toEqual({ trophy: 'silver', star: true });
     expect(noteCup(s, 'dock', 'pilot', 'bronze', false)).toBe(false);
     expect(s.cups['dock.pilot']).toEqual({ trophy: 'silver', star: true });
+  });
+});
+
+describe('race save: time trials', () => {
+  it('a version 2 save comes up with no trials, and a broken trial is dropped', () => {
+    const s = migrateRaceSave({ v: 2, cups: { 'dock.pilot': { trophy: 'gold', star: false } } });
+    expect(s.v).toBe(RACE_SAVE_VERSION);
+    expect(s.trials).toEqual({});
+    expect(s.cups['dock.pilot']!.trophy).toBe('gold');
+    const t = migrateRaceSave({ v: 3, trials: { kellern: { time: 110, laps: [37, 36, 37], ship: 'g_striker', ghost: 'AAA=' }, belt: { time: -1 }, gates: 'x' } });
+    expect(Object.keys(t.trials)).toEqual(['kellern']);
+  });
+
+  it('keeps the best run on a track, ghost and all', () => {
+    const s = freshRaceSave();
+    expect(noteTrial(s, 'kellern', { time: 115, laps: [39, 38, 38], ship: 'g_striker', ghost: 'a' })).toBe(true);
+    expect(noteTrial(s, 'kellern', { time: 116, laps: [39, 39, 38], ship: 't_mote', ghost: 'b' })).toBe(false);
+    expect(noteTrial(s, 'kellern', { time: 112, laps: [38, 37, 37], ship: 't_mote', ghost: 'c' })).toBe(true);
+    expect(s.trials.kellern).toEqual({ time: 112, laps: [38, 37, 37], ship: 't_mote', ghost: 'c' });
+    const m = memory();
+    storeRaceSave(m, s);
+    expect(loadRaceSave(m).trials.kellern!.ghost).toBe('c');
   });
 });

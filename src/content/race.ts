@@ -346,6 +346,22 @@ export const CUP = {
 export type TrophyId = 'gold' | 'silver' | 'bronze';
 export const TROPHY_NAME: Record<TrophyId, string> = { gold: 'Gold', silver: 'Silver', bronze: 'Bronze' };
 
+/** The time trial (sim/race/ghost.ts): alone, no pods, three laps, at Pilot class. */
+export const TRIAL = {
+  /** The seed every trial flies (so a ghost kept today flies the same race tomorrow). */
+  seed: 7331,
+  /** A press is kept to these steps: steer in 1/32s, thrust in 1/16s. */
+  turnSteps: 32,
+  thrustSteps: 16,
+  /** The gold ghost's ship and when it presses for the start boost (seconds before the go). */
+  ship: 'g_striker' as DuelShipId,
+  startAt: 0.2,
+  /** Gold: the gold ghost's time on each track, rounded up to the tenth. Silver and bronze are this much slower. */
+  gold: { kellern: 112.9, belt: 105.2, gates: 86.3, sentinel: 100.1 } as Record<TrackId, number>,
+  silver: 1.05,
+  bronze: 1.12,
+} as const;
+
 /** The tracks. Each is one idea in a place the game already has. */
 export const TRACKS: readonly TrackDef[] = [
   {

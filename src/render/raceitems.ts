@@ -217,7 +217,8 @@ export class ItemMarks {
     const it = st.items, o = this.o, t = this.track, T = this.t;
     // the pods: the cube turns and bobs in its column; taken, it is gone, the rim charges round, then it builds again
     const sparks: Array<{ x: number; y: number; z: number }> = [];
-    const nC = Math.min(MAX_CRATES, t.crates.length);
+    // a time trial has no pods
+    const nC = st.trial ? 0 : Math.min(MAX_CRATES, t.crates.length);
     for (let k = 0; k < nC; k++) {
       const c = t.crates[k]!, back = it.crates[k]!;
       // 0 while gone, building up over the last 0.45 s, 1 when there

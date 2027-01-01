@@ -22,6 +22,7 @@ import { assist } from '../sim/race/assist';
 import { raceBot } from '../sim/race/bot';
 import { lobbyControls, raceToDuel, RaceRoom, ROOM_SEATS, type RoomEvent, type RoomState } from '../sim/race/room';
 import { RACE_STEP, RaceWorld, type Entry, type RaceEvent, type Racer } from '../sim/race/world';
+import { decodeGhost, encodeGhost, Ghost, goldRun, medalFor, medalTimes, trialControls, trialWorld, type MedalId, type TrialRun } from '../sim/race/ghost';
 import { addRace, beatRival, cupOver, cupTracks, newCup, nextTrack, placesOf, standing, standings, trophyFor, type CupState } from '../sim/race/cup';
 import { itemIcon } from './icons';
 import { readRacePad } from './pad';
@@ -29,7 +30,7 @@ import { PadNav } from '../ui/dom';
 import { RaceMap } from './map';
 import { RaceQuality, RESUME_GRACE } from './quality';
 import { linkedRoom, RaceLink, roomLink, type LinkState, type RoomMsg } from './net';
-import { CAM_CHOICES, CAM_REACH, HUD_CHOICES, loadRaceSave, MOTION_CHOICES, noteCup, noteRecord, QUALITY_CHOICES, recordKey, storeRaceSave, type QualityChoice } from './save';
+import { CAM_CHOICES, CAM_REACH, HUD_CHOICES, loadRaceSave, MOTION_CHOICES, noteCup, noteRecord, noteTrial, QUALITY_CHOICES, recordKey, storeRaceSave, type QualityChoice } from './save';
 import { freshKeys, heldAny, KEY_ACTIONS, KEY_LABEL, keyName, rebind, type KeyAction } from './keys';
 
 /** A ship's build on its card. */
@@ -45,7 +46,7 @@ const BUILD_NAME: Record<Build, string> = { light: 'Light', medium: 'Medium', he
 
 type Screen = 'menu' | 'lobby' | 'race' | 'over';
 /** The front door's pages, all on the menu screen: the Race title, a quick race's card, settings and records. */
-type Page = 'title' | 'quick' | 'cup' | 'settings' | 'records';
+type Page = 'title' | 'quick' | 'cup' | 'trial' | 'settings' | 'records';
 /** Room events the race view has no use for. */
 const ROOM_ONLY = new Set(['join', 'leave', 'start', 'lobby']);
 
@@ -112,6 +113,8 @@ export function startRace(root: HTMLElement): void {
 
   let screen: Screen = 'menu';
   let page: Page = 'title';
+  /** A card that picks a ship (the ship turns beside it, the arrows step it). */
+  const picking = (): boolean => page === 'quick' || page === 'cup' || page === 'trial';
   let ship: DuelShipId = DUEL_SHIPS.find((x) => x.id === save.ship)?.id ?? 'g_striker';
   let trackId: TrackId = TRACKS.find((x) => x.id === save.track)?.id ?? TRACKS[0]!.id;
   showcase.show(ship);
@@ -205,7 +208,7 @@ export function startRace(root: HTMLElement): void {
   function show(s: Screen): void {
     screen = s;
     // a phone has no room beside the menu or the room: there the controls sit in the card itself (drawMenu, drawLobby)
-    ctlCard.show(!touch && ((s === 'menu' && (page === 'quick' || page === 'cup')) || s === 'lobby') ? ctls() : null);
+    ctlCard.show(!touch && ((s === 'menu' && picking()) || s === 'lobby') ? ctls() : null);
     menuSheet.hidden = s !== 'menu';
     lobbySheet.hidden = s !== 'lobby';
     overSheet.hidden = s !== 'over';
@@ -284,7 +287,7 @@ export function startRace(root: HTMLElement): void {
     p.append(trackRow(), shipRow(), classRow());
     const acts = h('div', 'rc-acts');
     // from the title's Online screen, a friend's race is that screen's other way in (Share a link): here only the race itself
-    acts.append(button(t('Race'), 'ochre rc-go', () => { cup = null; begin(); }), button(t('Back'), 'dim', () => { if (fromOnline) location.search = '?online'; else goPage('title'); }));
+    acts.append(button(t('Race'), 'ochre rc-go', () => { cup = null; trial = false; begin(); }), button(t('Back'), 'dim', () => { if (fromOnline) location.search = '?online'; else goPage('title'); }));
     p.append(acts);
     const at = focusKey(menuSheet);
     menuSheet.replaceChildren(p);
@@ -324,7 +327,76 @@ export function startRace(root: HTMLElement): void {
     seed = 1 + Math.floor(Math.random() * 1e6);
     const up = lineUp();
     cup = newCup(cupId, cls, up.entries, up.rival, seed);
+    trial = false;
     begin();
+  }
+
+  // ── Time trial: alone, no pods, three laps against the clock and a ghost (sim/race/ghost.ts, docs/RACE.md "Time trial") ──
+  type GhostPick = 'best' | 'gold' | 'none';
+  const GHOST_PICKS: readonly GhostPick[] = ['best', 'gold', 'none'];
+  let trial = false;
+  let ghostPick: GhostPick = 'best';
+  let ghost: Ghost | null = null;
+  /** The ghost's lap times and whose it is (to say how you stand at each line), the presses of this run, its end. */
+  let ghostLaps: number[] = [];
+  let ghostTime = 0;
+  let ghostWho = '';
+  let tape: RaceControls[] = [];
+  let trialTape: RaceControls[] = [];
+  let trialKept = false, trialNew = false;
+  /** The gold ghost on each track, flown once a visit (a tenth of a second or so). */
+  const golds = new Map<TrackId, TrialRun>();
+  const goldOf = (id: TrackId): TrialRun => { let g = golds.get(id); if (!g) { g = goldRun(id); golds.set(id, g); } return g; };
+  const MEDAL_NAME: Record<MedalId, string> = { gold: 'Gold', silver: 'Silver', bronze: 'Bronze' };
+  const trialBest = (id: TrackId) => save.trials[id];
+  /** The track as the trial card has it: your best and its medal, and the three medal times. */
+  function trialTrackRow(): HTMLDivElement {
+    const tr = trackDef(trackId), tc = h('div', 'rc-card'), best = trialBest(trackId), m = best ? medalFor(trackId, best.time) : null, mt = medalTimes(trackId);
+    tc.append(h('span', 'rc-ml', t('Track')), h('b', 'rc-name', t(tr.name)),
+      h('span', 'rc-sub', best ? t('Best {t}', { t: clockText(best.time) }) + (m ? ` · ${t('{m} medal', { m: t(MEDAL_NAME[m]) })}` : '') : t(tr.where)),
+      h('p', 'rc-line rc-medals', t('Gold {g} · Silver {s} · Bronze {b}', { g: clockText(mt.gold), s: clockText(mt.silver), b: clockText(mt.bronze) })));
+    return carousel(t('track'), stepTrack, tc, TRACKS.length < 2);
+  }
+  function drawTrialCard(): void {
+    const p = panel(t('Time trial'), t('Just you and the clock'), '', 'panel rc-pick-p');
+    p.append(trialTrackRow(), shipRow());
+    const has = !!trialBest(trackId);
+    const names: Record<GhostPick, string> = { best: has ? t('Your best') : t('Gold, till you set one'), gold: t('Gold'), none: t('None') };
+    const gc = h('div', 'rc-opts');
+    gc.append(choice(t('Ghost'), t('A faint copy of a run to race'), GHOST_PICKS, names, () => ghostPick, (v) => { ghostPick = v; }, drawMenu));
+    p.append(gc);
+    const acts = h('div', 'rc-acts');
+    acts.append(button(t('Start'), 'ochre rc-go', () => startTrial()), button(t('Back'), 'dim', () => goPage('title')));
+    p.append(acts);
+    const at = focusKey(menuSheet);
+    menuSheet.replaceChildren(p);
+    refocus(menuSheet, p, at);
+  }
+  function startTrial(): void {
+    cup = null; trial = true;
+    begin();
+  }
+  /** The ghost to race: your best on the track, or the gold ghost (also when you have no best yet), or none. */
+  function pickGhost(): Ghost | null {
+    ghostLaps = []; ghostTime = 0; ghostWho = '';
+    if (ghostPick === 'none') return null;
+    const best = ghostPick === 'best' ? trialBest(trackId) : undefined;
+    if (best) {
+      const tp = decodeGhost(best.ghost), sh = DUEL_SHIPS.find((x) => x.id === best.ship)?.id;
+      if (tp.length && sh) { ghostLaps = best.laps.slice(); ghostTime = best.time; ghostWho = t('your best'); return new Ghost(trackId, sh, tp); }
+    }
+    const g = goldOf(trackId);
+    ghostLaps = g.laps.slice(); ghostTime = g.time; ghostWho = t('gold');
+    return new Ghost(trackId, g.ship, g.tape);
+  }
+  /** The clock when a run finished lap `k` (its laps start at the line, its clock at the go, on the grid behind it). */
+  const clockAt = (finish: number, laps: readonly number[], k: number): number => finish - laps.slice(k).reduce((a, b) => a + b, 0);
+  /** How you stand on the ghost with `laps` laps done, your clock then `mine`: "0.4 ahead of your best". */
+  function onGhost(laps: number, mine: number): string {
+    if (!ghostWho || ghostLaps.length < RACE.laps || laps < 1) return '';
+    const d = mine - clockAt(ghostTime, ghostLaps, laps);
+    if (Math.abs(d) < 0.05) return t('level with {who}', { who: ghostWho });
+    return d < 0 ? t('{d} ahead of {who}', { d: (-d).toFixed(1), who: ghostWho }) : t('{d} behind {who}', { d: d.toFixed(1), who: ghostWho });
   }
 
   // ── the front door: the Race title, settings and records (docs/RACE.md "Front door") ──
@@ -336,11 +408,12 @@ export function startRace(root: HTMLElement): void {
     show('menu');
   }
   function drawMenu(): void {
-    document.documentElement.classList.toggle('rc-front', page !== 'quick' && page !== 'cup');
+    document.documentElement.classList.toggle('rc-front', !picking());
     if (page === 'title') drawTitle();
     else if (page === 'settings') drawSettings();
     else if (page === 'records') drawRecords();
     else if (page === 'cup') drawCupCard();
+    else if (page === 'trial') drawTrialCard();
     else drawQuick();
   }
   /** A row on the title: a name and what it does, the whole row the button. */
@@ -358,6 +431,7 @@ export function startRace(root: HTMLElement): void {
     list.append(
       row(t('Grand Prix'), t('Four races, points, a trophy'), () => goPage('cup'), 'rc-go'),
       row(t('Quick race'), t('Pick a track, a ship and a class'), () => goPage('quick')),
+      row(t('Time trial'), t('Alone against the clock and a ghost'), () => goPage('trial')),
       ...(onlineShown() ? [row(t('Race a friend'), t('Send a link and race the same track'), () => enterRoom(newBattleId()))] : []),
       row(t('Records'), t('Your best times on every track'), () => goPage('records')),
       row(t('Settings'), touch ? t('Quality, camera, steering help') : t('Quality, camera, steering help, keys'), () => goPage('settings')),
@@ -436,10 +510,10 @@ export function startRace(root: HTMLElement): void {
   }
 
   function drawRecords(): void {
-    const p = panel(t('Wayward Race'), t('Records'), t('Your best race and best lap on each track'), 'panel rc-rec-p');
+    const p = panel(t('Wayward Race'), t('Records'), t('Your best race and best lap on each track, and your time trials'), 'panel rc-rec-p');
     const table = h('table', 'rc-rec');
     const head = h('tr');
-    head.append(h('th', '', t('Track')), ...CLASS_IDS.map((c) => h('th', '', t(CLASSES[c].name))));
+    head.append(h('th', '', t('Track')), ...CLASS_IDS.map((c) => h('th', '', t(CLASSES[c].name))), h('th', '', t('Time trial')));
     table.append(head);
     let any = false;
     for (const tr of TRACKS) {
@@ -453,6 +527,11 @@ export function startRace(root: HTMLElement): void {
         } else td.append(h('span', 'none', '–'));
         r.append(td);
       }
+      // the time trial: your best and its medal
+      const tt = trialBest(tr.id), td = h('td'), m = tt ? medalFor(tr.id, tt.time) : null;
+      if (tt) { any = true; td.append(h('b', '', clockText(tt.time)), h('span', '', m ? t('{m} medal', { m: t(MEDAL_NAME[m]) }) : '')); }
+      else td.append(h('span', 'none', '–'));
+      r.append(td);
       table.append(r);
     }
     p.append(table);
@@ -484,10 +563,14 @@ export function startRace(root: HTMLElement): void {
     // in a cup: its field and rival every race, on its next track
     if (cup) { trackId = nextTrack(cup) ?? trackId; seed = cup.seed + cup.done; }
     const up = cup ? { entries: cup.entries, rival: cup.rival } : lineUp();
-    world = new RaceWorld(trackId, up.entries, seed, undefined, undefined, { cls: cup ? cup.cls : cls, rival: up.rival, hunt: 0 });
+    world = trial ? trialWorld(trackId, ship) : new RaceWorld(trackId, up.entries, seed, undefined, undefined, { cls: cup ? cup.cls : cls, rival: up.rival, hunt: 0 });
     me = 0;
     view?.dispose();
     view = newView(world);
+    ghost = trial ? pickGhost() : null;
+    view.setGhost(ghost?.world ?? null);
+    tape = []; trialTape = []; trialKept = false; trialNew = false;
+    document.documentElement.classList.toggle('rc-trial', trial);
     map.setTrack(world.track);
     homeAt = -1; sinceHome = -1; overAt = -1;
     lastPlace = 0; wrongT = 0;
@@ -499,7 +582,9 @@ export function startRace(root: HTMLElement): void {
     view.warm().catch(() => {});
     telemetry.mark('ready');
     input.reset();
-    say(t(world.track.def.name), cup ? t('Race {n} of {of} · {cup}', { n: cup.done + 1, of: cupTracks(cup).length, cup: cupName(cup.cup) }) : t('Three laps'), RACE.count - 0.6);
+    const sub = cup ? t('Race {n} of {of} · {cup}', { n: cup.done + 1, of: cupTracks(cup).length, cup: cupName(cup.cup) })
+      : trial ? (ghost ? t('Time trial · against {who}', { who: ghostWho }) : t('Time trial')) : t('Three laps');
+    say(t(world.track.def.name), sub, RACE.count - 0.6);
   }
 
 
@@ -834,7 +919,10 @@ export function startRace(root: HTMLElement): void {
       if (e.type === 'go') say(t('Go'), '', 1.2, 'teal');
       else if (e.type === 'startBoost' && e.p === me) say(t('Go'), t('Perfect start'), 1.4, 'teal');
       else if (e.type === 'stall' && e.p === me) say(t('Stalled'), t('Too early on the throttle'), 1.6, 'caution');
-      else if (e.type === 'lap' && e.p === me) say(e.lap === RACE.laps ? t('Final lap') : t('Lap {n}', { n: e.lap }), t(e.best ? 'Last lap {t} · best' : 'Last lap {t}', { t: clockText(e.time) }), e.lap === RACE.laps ? 3 : 2.4, e.lap === RACE.laps ? 'ochre banner' : '');
+      else if (e.type === 'lap' && e.p === me) {
+        const lapLine = t(e.best ? 'Last lap {t} · best' : 'Last lap {t}', { t: clockText(e.time) }), vs = trial ? onGhost(e.lap - 1, w.state.clock) : '';
+        say(e.lap === RACE.laps ? t('Final lap') : t('Lap {n}', { n: e.lap }), vs ? `${lapLine} · ${vs}` : lapLine, e.lap === RACE.laps ? 3 : 2.4, e.lap === RACE.laps ? 'ochre banner' : '');
+      }
       else if (e.type === 'final' && e.p !== me && (w.state.racers[me]?.lap ?? 0) < RACE.laps) say(t('Final lap'), t('The leader is on it'), 2, 'ochre');
       else if (!racingHere()) continue;
       else if (e.type === 'finish' && e.p === me) home(e.place, e.time);
@@ -857,6 +945,13 @@ export function startRace(root: HTMLElement): void {
     // where the governor settled is kept for the next race, and this race's frames go to the reports as they are
     quality.keep();
     telemetry.cut();
+    if (trial) {
+      // the presses up to the line are the run's ghost
+      trialTape = tape.slice();
+      const vs = onGhost(RACE.laps, time);
+      say(clockText(time), vs ? `${t('Finished')} · ${vs}` : t('Finished'), 3, 'teal');
+      return;
+    }
     say(ord(place), t('Finished · {t}', { t: clockText(time) }), 3, place === 1 ? 'ochre' : 'teal');
   }
 
@@ -972,6 +1067,7 @@ export function startRace(root: HTMLElement): void {
   function drawOver(): void {
     const w = cur();
     if (!w) return;
+    if (trial && !rb) { drawTrialOver(w); return; }
     // a cup counts every place: the rest of the field flies home behind the card (a second or so of steps, unseen)
     if (cup && !rb && !cupGot.length) {
       // (the race closes as you finish, but the clock runs on and the others still finish on their own times)
@@ -1018,6 +1114,42 @@ export function startRace(root: HTMLElement): void {
         button(t('Change ship'), 'dim', () => goPage('quick')),
       );
     }
+    p.append(acts);
+    overSig = overKey();
+    overSheet.replaceChildren(p);
+    show('over');
+    if (!touch) (overSheet.querySelector('.rc-go') as HTMLElement | null)?.focus();
+  }
+
+  /** A time trial's card: the time, the medal, each lap, how you stood on the ghost, and the run kept if it is your best. */
+  function drawTrialOver(w: RaceWorld): void {
+    const mine = w.state.racers[me]!, time = mine.finish, id = w.track.def.id;
+    const was = trialBest(id);
+    if (!trialKept && time > 0) {
+      trialKept = true;
+      trialNew = noteTrial(save, id, { time, laps: mine.laps.slice(0, RACE.laps), ship, ghost: encodeGhost(trialTape) });
+      if (trialNew) keep();
+    }
+    const m = medalFor(id, time), mt = medalTimes(id);
+    const p = panel(t('Time trial · {track}', { track: t(w.track.def.name) }), clockText(time), '', 'panel rc-over-p rc-trial-p');
+    const list = h('ol', 'rc-laps');
+    const fastest = Math.min(...mine.laps.slice(0, RACE.laps));
+    mine.laps.slice(0, RACE.laps).forEach((x, k) => {
+      const li = h('li', x === fastest ? 'me' : '');
+      li.append(h('b', '', t('Lap {n}', { n: k + 1 })), h('span', 'n', clockText(x)), h('span', '', onGhost(k + 1, clockAt(time, mine.laps.slice(0, RACE.laps), k + 1))));
+      list.append(li);
+    });
+    p.append(list);
+    // the medal, and how far off the next one
+    const next = m === 'gold' ? t('Gold medal.') : m === 'silver' ? t('Silver medal. Gold is {t}: {d} to find.', { t: clockText(mt.gold), d: (time - mt.gold).toFixed(1) })
+      : m === 'bronze' ? t('Bronze medal. Silver is {t}: {d} to find.', { t: clockText(mt.silver), d: (time - mt.silver).toFixed(1) })
+      : t('No medal this time. Bronze is {t}: {d} to find.', { t: clockText(mt.bronze), d: (time - mt.bronze).toFixed(1) });
+    const kept = trialNew ? (was ? t('A new best, {d} quicker: it flies as your ghost next time.', { d: (was.time - time).toFixed(1) }) : t('Your first run here: it flies as your ghost next time.'))
+      : was ? t('Your best here is {t}.', { t: clockText(was.time) }) : '';
+    for (const line of [next, kept].filter(Boolean)) p.append(h('p', 'rc-wait', line));
+    p.append(h('p', 'rc-wait rc-medals', t('Gold {g} · Silver {s} · Bronze {b}', { g: clockText(mt.gold), s: clockText(mt.silver), b: clockText(mt.bronze) })));
+    const acts = h('div', 'rc-acts');
+    acts.append(button(t('Race again'), 'ochre rc-go', () => startTrial()), button(t('Back'), 'dim', () => { trial = false; goPage('trial'); }));
     p.append(acts);
     overSig = overKey();
     overSheet.replaceChildren(p);
@@ -1126,7 +1258,7 @@ export function startRace(root: HTMLElement): void {
     else acts.append(
       button(t('Carry on'), 'ochre rc-go', () => openPause(false)),
       button(t('Restart'), '', () => { openPause(false); begin(); }),
-      button(cup ? t('Leave the cup') : t('Leave the race'), 'dim', () => { openPause(false); loop.paused = false; const inCup = !!cup; cup = null; goPage(inCup ? 'title' : 'quick'); }),
+      button(cup ? t('Leave the cup') : trial ? t('Leave the trial') : t('Leave the race'), 'dim', () => { openPause(false); loop.paused = false; const back: Page = cup ? 'title' : trial ? 'trial' : 'quick'; cup = null; trial = false; goPage(back); }),
     );
     p.append(options(), ctlList(ctls()), acts);
     pauseSheet.replaceChildren(p);
@@ -1145,7 +1277,7 @@ export function startRace(root: HTMLElement): void {
   window.addEventListener('keydown', (e) => {
     if (takeKey(e)) return;
     held.add(e.code);
-    const arrows = (screen === 'menu' && (page === 'quick' || page === 'cup')) || (screen === 'lobby' && rb && !lobbyReady && !(document.activeElement instanceof HTMLButtonElement && document.activeElement.classList.contains('rc-arrow')));
+    const arrows = (screen === 'menu' && picking()) || (screen === 'lobby' && rb && !lobbyReady && !(document.activeElement instanceof HTMLButtonElement && document.activeElement.classList.contains('rc-arrow')));
     if (arrows) { if (e.code === 'ArrowLeft') stepShip(-1); else if (e.code === 'ArrowRight') stepShip(1); }
   });
   window.addEventListener('keyup', (e) => held.delete(e.code));
@@ -1230,7 +1362,7 @@ export function startRace(root: HTMLElement): void {
       [...padButtons()].reverse().find((b) => b.classList.contains('dim'))?.click();
       return;
     }
-    if (screen === 'menu' && (page === 'quick' || page === 'cup') && (e.lb || e.rb)) { stepShip(e.lb ? -1 : 1); return; }
+    if (screen === 'menu' && picking() && (e.lb || e.rb)) { stepShip(e.lb ? -1 : 1); return; }
     if (e.a) {
       const at = document.activeElement;
       if (at instanceof HTMLButtonElement && padButtons().includes(at)) at.click();
@@ -1299,8 +1431,11 @@ export function startRace(root: HTMLElement): void {
     if (screen === 'menu' || !world || !view) return;
     const w = world;
     view.remember();
-    const inputs = w.state.racers.map((r, i) => (r && i === me ? localControls(w) : null));
+    let inputs = w.state.racers.map((r, i) => (r && i === me ? localControls(w) : null));
+    // a trial keeps its presses rounded, as the ghost will have them, and the ghost flies its own step beside you
+    if (trial) { const c = trialControls(inputs[me] ?? IDLE_RACE); tape.push(c); inputs = [c]; }
     w.step(inputs);
+    ghost?.step();
     if (w.events.length) { view.hear(w.events); hear(w.events); w.events.length = 0; }
     if (screen === 'race' && overClock()) drawOver();
   }

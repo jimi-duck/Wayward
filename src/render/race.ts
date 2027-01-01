@@ -40,6 +40,9 @@ const DRIFT_RGB: [RGB, RGB, RGB] = [[0.9, 2.4, 2.6], [1.3, 1.9, 3], [2, 2.1, 2.3
 /** The finish's fireworks: teal, white and the caution gold (never red). */
 const FIREWORK: RGB[] = [[0.9, 2.6, 2.8], [2.6, 2.6, 2.6], [2.8, 2.1, 0.8], [1.3, 1.9, 3]];
 
+/** How faint a ghost is drawn (render/enemies.ts HullView.cloak: 0.3 is about 40% there). */
+const GHOST_CLOAK = 0.3;
+
 interface Pilot { ship: DuelShipId; alien: Alien; px: number; pz: number; ph: number; hitT: number; bank: number; }
 
 function makeAlien(id: DuelShipId, seat: number, rng: Rng): Alien {
@@ -77,6 +80,9 @@ export class RaceView {
   /** The track's stations, baked together (render/bake.ts). */
   private readonly stations = new Group();
   private readonly pilots: Array<Pilot | null> = [];
+  /** A time trial's ghost: its own world (sim/race/ghost.ts), drawn faint and untouchable. */
+  private ghostWorld: RaceWorld | null = null;
+  private ghost: Pilot | null = null;
   private readonly bulwarks: Bulwark[];
   private readonly glow = glowTexture();
   private readonly rig = new RaceCam();
@@ -170,6 +176,19 @@ export class RaceView {
   remember(): void {
     this.sync();
     this.world.state.racers.forEach((r, i) => { const v = this.pilots[i]; if (r && v) { v.px = r.s.x; v.pz = r.s.z; v.ph = r.s.heading; } });
+    const g = this.ghostWorld?.state.racers[0], v = this.ghost;
+    if (g && v) { v.px = g.s.x; v.pz = g.s.z; v.ph = g.s.heading; }
+  }
+
+  /** The ghost to fly beside you (null: none): a world of its own, stepped with the race. */
+  setGhost(w: RaceWorld | null): void {
+    this.ghostWorld = w;
+    const r = w?.state.racers[0];
+    if (!r) { this.ghost = null; return; }
+    const alien = makeAlien(r.ship, 98, new Rng(this.world.track.def.seed + 11));
+    // its own materials, so it can be drawn see-through without fading every hull of its kind
+    alien.canCloak = true;
+    this.ghost = { ship: r.ship, alien, px: r.s.x, pz: r.s.z, ph: r.s.heading, hitT: 0, bank: 0 };
   }
 
   /** The screen's size in CSS pixels, drawn at `ratio` pixels per CSS pixel (the governor's; the tier's cap without one). */
@@ -375,6 +394,18 @@ export class RaceView {
       }
     });
     if (n) this.eye.multiplyScalar(1 / n);
+    // the ghost: faint, with a slow shimmer, gone a moment after its finish
+    const g = this.ghostWorld?.state, gr = g?.racers[0], gv = this.ghost;
+    if (g && gr && gv && (gr.finish < 0 || g.clock - gr.finish < 1.5)) {
+      const x = gv.px + (gr.s.x - gv.px) * alpha, z = gv.pz + (gr.s.z - gv.pz) * alpha, hd = gv.ph + (gr.s.heading - gv.ph) * alpha;
+      const lean = (gr.drift !== 0 ? gr.drift * 0.42 : gr.s.helm * 0.2);
+      gv.bank += (lean - gv.bank) * Math.min(1, dt * 10);
+      const a = gv.alien;
+      a.x = x; a.z = z; a.y = 0; a.face = hd; a.vx = gr.s.vx; a.vz = gr.s.vz; a.vy = 0; a.bank = gv.bank;
+      a.roll = -1; a.rollDir = 1; a.hp = 1; a.maxHp = 1; a.hitT = 0;
+      a.cloak = GHOST_CLOAK;
+      aliens.push(a);
+    }
     this.streaks.begin();
     this.fx.drawStreaks(this.streaks);
     this.enemies.eye.copy(this.eye);
