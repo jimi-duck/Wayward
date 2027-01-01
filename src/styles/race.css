@@ -108,8 +108,6 @@ html.perf-nohud .rc-hud { visibility: hidden; }
 .rc-lock.on { display: flex; animation: rc-lock .5s ease-in-out infinite alternate; }
 @keyframes rc-lock { from { opacity: 1; } to { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .rc-lock.on { animation: none; } }
-/* a boost cell in threes: how many are left, on the phone's item button */
-#torp[data-n]:not([data-n=""])::after { content: attr(data-n); position: absolute; right: 6px; top: 4px; font: 700 11px/1 var(--font-rail); color: var(--ink-hi); }
 .rc-meter { width: 100%; height: 5px; background: rgba(var(--ink-rgb), .18); }
 .rc-meter i { display: block; height: 100%; background: var(--teal); transform-origin: 0 50%; transition: transform .12s linear; }
 .rc-meter.full i { background: var(--teal-bright); }
@@ -219,14 +217,27 @@ html.perf-nohud .rc-hud { visibility: hidden; }
 .rc-flying .rc-app #roll .rc-bl { display: block; position: relative; z-index: 1; font: 700 11px/1 var(--font-head); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-hi); }
 #boost { display: none; }
 /* the item button: over Drift, only with an item ready */
-.touch-ui.rc-flying .rc-app #touch.rc-has-item #torp { display: grid; place-items: center; right: calc(var(--in-r) + (var(--fw) - var(--bw)) / 2); bottom: calc(var(--pb) + var(--fw) + 14px); --edge: var(--blue-hi); --fill: rgba(var(--blue-rgb), .22); }
-.rc-flying .rc-app #torp > :not(.rc-ib) { display: none; }
-.rc-ib { position: relative; z-index: 1; color: var(--ink-hi); width: 26px; height: 26px; }
+/* the item button: over Drift from the moment a pod is taken, ticking through the items while dim, then lit with the
+   item's mark and its name beside it. Like every thumb button it takes no events: app.ts hit-tests them, with slack. */
+.touch-ui.rc-flying .rc-app #touch.rc-has-item #torp { display: grid; place-items: center; right: calc(var(--in-r) + (var(--fw) - var(--bw)) / 2); bottom: calc(var(--pb) + var(--fw) + 14px); --edge: var(--hud-mid); }
+.touch-ui.rc-flying .rc-app #touch.rc-item-ready #torp { --edge: var(--blue-hi); --fill: rgba(var(--blue-rgb), .22); }
+.rc-flying .rc-app #torp > :not(.rc-ib, .rc-ibn) { display: none; }
+.rc-ib { position: relative; z-index: 1; color: var(--ink-2); width: 26px; height: 26px; }
+.rc-item-ready .rc-ib { color: var(--ink-hi); }
 .rc-ib svg { width: 100%; height: 100%; }
-.touch-ui.rc-flying .rc-app #boost { display: grid; place-items: center; position: absolute; width: var(--bw); --edge: var(--hud); pointer-events: auto; touch-action: none;
+.rc-ibn { position: absolute; right: calc(100% + 10px); top: 50%; translate: 0 -50%; padding: 6px 10px; white-space: nowrap; pointer-events: none;
+  font: 700 12px/1 var(--font-head); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-hi);
+  background: radial-gradient(ellipse at 60% 50%, rgba(var(--void-rgb), .6), rgba(var(--void-rgb), 0) 72%); }
+.rc-ibn:empty { display: none; }
+@media (prefers-reduced-motion: no-preference) { .rc-ibn { animation: rc-ibn .3s var(--ez); } }
+@keyframes rc-ibn { from { opacity: 0; translate: 8px -50%; } }
+.touch-ui.rc-flying .rc-app #boost { display: grid; place-items: center; position: absolute; width: var(--bw); --edge: var(--hud);
   right: calc(var(--in-r) + var(--fw) / 2 + var(--fd) - var(--bw) / 2); bottom: calc(var(--pb) + var(--fw) / 2 - var(--bw) / 2); }
 .touch-ui.rc-flying .rc-app #boost b { position: relative; z-index: 1; font: 700 10px/1 var(--font-head); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-hi); }
 .touch-ui.rc-flying .rc-app #boost.on { --edge: var(--blue-hi); --fill: rgba(var(--blue-rgb), .34); }
+/* a thumb on a button: it sinks a little and fills, so a press is felt without looking */
+.rc-flying .rc-app #touch :is(#roll, #boost, #torp) { transition: scale .08s var(--ez); }
+.touch-ui.rc-flying .rc-app #touch :is(#roll, #boost, #torp).down { scale: .92; --edge: var(--blue-hi); --fill: rgba(var(--blue-rgb), .42); }
 
 /* ── the front door (docs/RACE.md "Front door"): the Race title, settings and records, on the left of the turning ship ── */
 .rc-title-p { width: min(440px, 100%); display: grid; gap: 22px; }

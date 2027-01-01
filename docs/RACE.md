@@ -293,6 +293,13 @@ Four rows of five pods across the lane on every track. Fly through one with empt
 an item is ready (Space or F; X on a pad; the item button over Drift on a phone). A taken pod is back in 2.5 s.
 Hold back (S, a pad's B, or pull the stick back on a phone) as you use a mine, web or bolt to send it behind you.
 
+On a phone the item button comes up over Drift as soon as a pod is taken, ticking through the items while dim, then
+lights with the item's mark and its name beside it (with ×3 for cells). Like the game's own thumb buttons, Drift,
+Boost and the item button take no events themselves: `race/app.ts` finds the button under a thumb (18 px of slack,
+as `input/touch.ts`) ahead of the touch layer, so that finger never steers. A tap is kept until the next step reads
+it, so a quick one is never lost. Until 1 January 2027 these buttons never got the finger on a phone, so items and
+Drift did nothing there.
+
 What you get leans on **how far behind the leader you are**, in seconds at about a ship's pace, not your place
 (`ITEMS[...]` near, mid and far; `ITEM.odds`): level with the leader you get ways to defend, three seconds back ways
 to fight, six or more back ways to catch up. The leader never gets a catch-up item, and Overdrive only comes to the

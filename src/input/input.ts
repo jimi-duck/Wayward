@@ -53,6 +53,11 @@ export class Input {
     return frame;
   }
 
+  /** The phone's stick is pulled back (a race drops an item behind with it). */
+  stickBack(): boolean {
+    return this.touch.back;
+  }
+
   /** Other keys to steer and thrust with (a race's Settings, race/keys.ts). */
   bindKeys(left: readonly string[], right: readonly string[], up: readonly string[]): void {
     this.keyboard.bind(left, right, up);

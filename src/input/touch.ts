@@ -69,9 +69,14 @@ export function driveStick(x: number, y: number, feel: SteerFeel = 'standard'): 
   if (m < STICK_DEAD) return { turn: 0, thrust: 0 };
   const ax = clamp((Math.abs(x) - 0.06) / 0.72, 0, 1);
   const turn = Math.sign(x) * helmCurve(ax, feel);
-  const back = y < -0.35 * m && y < -0.3;
-  const thrust = back ? 0 : clamp((m - 0.25) / 0.45, 0, 1);
+  const thrust = pulledBack(x, y) ? 0 : clamp((m - 0.25) / 0.45, 0, 1);
   return { turn, thrust };
+}
+
+/** Is the stick pulled back (down) enough to count? It shuts the throttle, and a race drops an item behind. */
+export function pulledBack(x: number, y: number): boolean {
+  const m = Math.min(1, Math.hypot(x, y));
+  return m >= STICK_DEAD && y < -0.35 * m && y < -0.3;
 }
 
 /** A second finger that travels this far down (CSS pixels) breaks and reverses. */
@@ -90,6 +95,8 @@ export class TouchStick {
   thrust = 0;
   /** The trigger is held. */
   firing = false;
+  /** The stick is pulled back (a race: an item goes behind). */
+  back = false;
 
   private readonly roles = new Map<number, Role>();
   /** Second fingers on the stick's side: where each landed, and whether it has already broken. */
@@ -221,6 +228,7 @@ export class TouchStick {
     const drive = driveStick(dx / r, -dy / r, this.feel);
     this.turn = drive.turn;
     this.thrust = drive.thrust;
+    this.back = pulledBack(dx / r, -dy / r);
     const { stick, knob } = this.el;
     stick.style.transform = `translate3d(${this.ox.toFixed(1)}px,${this.oy.toFixed(1)}px,0) translate(-50%,-50%)`;
     knob.style.transform = `translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) translate(-50%,-50%)`;
@@ -230,6 +238,7 @@ export class TouchStick {
     this.stickId = null;
     this.turn = 0;
     this.thrust = 0;
+    this.back = false;
     const { stick, knob } = this.el;
     stick.classList.remove('on', 'free');
     stick.style.transform = knob.style.transform = '';
