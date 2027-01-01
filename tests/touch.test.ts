@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { driveStick, FLICK, flickedDown, helmCurve, STICK_DEAD } from '../src/input/touch';
+import { driveStick, FLICK, flickedDown, helmCurve, pulledBack, STICK_DEAD } from '../src/input/touch';
 import { isIpad } from '../src/input/device';
 
 describe('the touch stick', () => {
@@ -25,6 +25,16 @@ describe('the touch stick', () => {
     expect(small).toBeLessThan(0.3);
     expect(half).toBeGreaterThan(small);
     expect(driveStick(0.8, 0).turn).toBeCloseTo(1, 1);
+  });
+
+  it('counts as pulled back only well down, the same pull that shuts the throttle', () => {
+    expect(pulledBack(0, -1)).toBe(true);
+    expect(pulledBack(0.5, -0.6)).toBe(true);
+    expect(pulledBack(1, -0.2)).toBe(false);
+    expect(pulledBack(0, STICK_DEAD * -0.9)).toBe(false);
+    expect(pulledBack(0, 1)).toBe(false);
+    expect(driveStick(0, -1).thrust).toBe(0);
+    expect(driveStick(0.5, -0.6).thrust).toBe(0);
   });
 
   it('coasts when pulled back, still steering', () => {

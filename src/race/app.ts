@@ -50,6 +50,8 @@ type Screen = 'menu' | 'lobby' | 'race' | 'over';
 type Page = 'title' | 'quick' | 'cup' | 'trial' | 'settings' | 'records';
 /** Room events the race view has no use for. */
 const ROOM_ONLY = new Set(['join', 'leave', 'start', 'lobby']);
+/** How far past a phone button's edge a thumb still presses it, in CSS pixels (the game's is 18: input/touch.ts). */
+const THUMB_SLACK = 18;
 
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -1023,18 +1025,23 @@ export function startRace(root: HTMLElement): void {
     }
     const state = ready ? 'ready' : mine.item ? 'roll' : 'empty';
     slot.className = `rc-item ${state}`;
-    boostB.parentElement?.classList.toggle('rc-has-item', ready);
+    // a phone's item button: on show from the pod on, ticking through the items, lit and tappable once it lands
+    itemReady = ready;
+    touchEl.classList.toggle('rc-has-item', state !== 'empty');
+    touchEl.classList.toggle('rc-item-ready', ready);
     itemB.classList.toggle('on', ready);
+    if (!ready && touchItem) press(thumbs[0]!, false);
     if (id !== shown) {
       shown = id;
       slotIcon.innerHTML = id ? itemIcon(id) : '';
-      itemB.querySelector('.rc-ib')!.innerHTML = id && ready ? itemIcon(id) : '';
+      itemB.querySelector('.rc-ib')!.innerHTML = id ? itemIcon(id) : '';
     }
     // a boost cell in threes says how many are left
     const more = ready && mine.uses > 1 ? ` ×${mine.uses}` : '';
-    slotName.textContent = ready ? t(ITEMS[mine.item as ItemId].name) + more : '';
-    itemB.dataset.n = more.trim();
-    itemB.setAttribute('aria-label', ready ? t(ITEMS[mine.item as ItemId].name) : t('Item'));
+    const name = ready ? t(ITEMS[mine.item as ItemId].name) : '';
+    slotName.textContent = name ? name + more : '';
+    itemName.textContent = name ? name + more : '';
+    itemB.setAttribute('aria-label', name || t('Item'));
   }
 
   function drawHud(dt: number): void {
@@ -1299,6 +1306,7 @@ export function startRace(root: HTMLElement): void {
   function openPause(on: boolean): void {
     if (screen !== 'race') return;
     if (on && !paused) pausedAt = performance.now();
+    if (on) { letGoThumbs(); itemTap = false; }
     paused = on;
     if (!on) quality.hold(RESUME_GRACE);
     // online the race goes on without you: the card is only a way out
@@ -1334,28 +1342,68 @@ export function startRace(root: HTMLElement): void {
     if (arrows) { if (e.code === 'ArrowLeft') stepShip(-1); else if (e.code === 'ArrowRight') stepShip(1); }
   });
   window.addEventListener('keyup', (e) => held.delete(e.code));
-  window.addEventListener('blur', () => { held.clear(); touchDrift = false; touchBoost = false; touchItem = false; if (screen === 'race' && !paused) openPause(true); });
-  // phones: the roll button is the drift and a boost button beside it, both held; no lasers, torpedo or reverse in a race
-  let touchDrift = false, touchBoost = false;
+  window.addEventListener('blur', () => { held.clear(); letGoThumbs(); if (screen === 'race' && !paused) openPause(true); });
+  // phones: Drift (the game's roll button) and Boost beside it, both held, and the item button over Drift; no lasers,
+  // torpedo or reverse in a race. Like the game's buttons (main.css) these take no events themselves: a listener ahead
+  // of the touch layer finds the button under a thumb, with some slack, and keeps that finger from the stick.
+  let touchDrift = false, touchBoost = false, touchItem = false, itemTap = false, itemReady = false;
+  const touchEl = el('touch');
   const rollB = el('roll');
   rollB.append(h('b', 'rc-bl', t('Drift')));
   const boostB = document.createElement('button');
   boostB.type = 'button'; boostB.id = 'boost'; boostB.tabIndex = -1; boostB.setAttribute('aria-label', t('Boost'));
   boostB.append(h('b', '', t('Boost')));
-  el('touch').append(boostB);
-  const holdOn = (b: HTMLElement, set: (v: boolean) => void): void => {
-    let id = -1;
-    b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); id = e.pointerId; set(true); }, { capture: true });
-    for (const ev of ['pointerup', 'pointercancel'] as const) window.addEventListener(ev, (e) => { if (e.pointerId === id) { id = -1; set(false); } });
+  touchEl.append(boostB);
+  // the item: the torpedo button, shown while a pod's item rolls and lit once it's yours, its name beside it
+  const itemB = el('torp'), itemName = h('span', 'rc-ibn');
+  itemB.append(h('span', 'rc-ib'), itemName);
+  type Thumb = { b: HTMLElement; set: (v: boolean) => void };
+  const thumbs: Thumb[] = [
+    // a tap is kept until the next step reads it, so a quick one is never lost between steps
+    { b: itemB, set: (v) => { touchItem = v && itemReady; if (touchItem) itemTap = true; } },
+    { b: boostB, set: (v) => { touchBoost = v; } },
+    { b: rollB, set: (v) => { touchDrift = v; } },
+  ];
+  const fingers = new Map<number, Thumb>();
+  /** The shown button nearest a thumb at (x, y), within a thumb's slack of its edge. */
+  function thumbAt(x: number, y: number): Thumb | null {
+    let best: Thumb | null = null, bestD = THUMB_SLACK;
+    for (const th of thumbs) {
+      const r = th.b.getBoundingClientRect();
+      if (!r.width) continue;
+      const d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+      if (d < bestD) { best = th; bestD = d; }
+    }
+    return best;
+  }
+  function press(th: Thumb, on: boolean): void {
+    th.set(on);
+    th.b.classList.toggle('down', on);
+  }
+  function letGoThumbs(): void {
+    fingers.clear();
+    for (const th of thumbs) press(th, false);
+  }
+  window.addEventListener('pointerdown', (e) => {
+    // only a finger on the touch layer itself: never one on a card or the pause button over it
+    if (screen !== 'race' || paused || !(e.target instanceof Node) || !touchEl.contains(e.target)) return;
+    const th = thumbAt(e.clientX, e.clientY);
+    if (!th) return;
+    e.preventDefault();
+    e.stopPropagation();
+    fingers.set(e.pointerId, th);
+    press(th, true);
+  }, { capture: true });
+  const lift = (e: PointerEvent): void => {
+    const th = fingers.get(e.pointerId);
+    if (!th) return;
+    fingers.delete(e.pointerId);
+    if (![...fingers.values()].includes(th)) press(th, false);
   };
-  // the item: the torpedo button, shown only with an item ready, the item's own mark on it
-  let touchItem = false;
-  const itemB = el('torp');
-  itemB.append(h('span', 'rc-ib'));
-  holdOn(rollB, (v) => { touchDrift = v; });
-  holdOn(boostB, (v) => { touchBoost = v; });
-  holdOn(itemB, (v) => { touchItem = v; });
-  el('touch').addEventListener('touchend', (e) => { if (e.touches.length === 0) { touchDrift = false; touchBoost = false; touchItem = false; } });
+  window.addEventListener('pointerup', lift);
+  window.addEventListener('pointercancel', lift);
+  // whatever a system gesture swallowed: with the last finger up nothing is held
+  for (const ev of ['touchend', 'touchcancel'] as const) window.addEventListener(ev, (e) => { if (e.touches.length === 0) letGoThumbs(); });
 
   // dev: ?race&bots drives your own ship with a bot (for screenshots and the online tests)
   let autopilot = import.meta.env.DEV && params.has('bots');
@@ -1376,10 +1424,11 @@ export function startRace(root: HTMLElement): void {
       drift: heldAny(K, 'drift', held) || touchDrift || pad.drift,
       boost: heldAny(K, 'boost', held) || touchBoost || pad.boost,
       // used on the press (the race counts the moment it goes down): Space, the item button, X
-      item: heldAny(K, 'item', held) || touchItem || pad.item,
+      item: heldAny(K, 'item', held) || touchItem || itemTap || pad.item,
       // held back as it goes (the brake, or the stick pulled back): a web or a bolt goes behind
-      back: brake || f.thrust < -0.5,
+      back: brake || f.thrust < -0.5 || input.stickBack(),
     };
+    itemTap = false;
     const mine = w.state.racers[me];
     return helpNow && mine && w.state.phase === 'race' ? assist(w.track, mine, c) : c;
   }
