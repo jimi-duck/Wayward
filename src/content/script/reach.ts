@@ -14,7 +14,6 @@ const sam = (id: string, stop: string, on: Row['on'], text: string, extra: Parti
 const notice = (id: string, stop: string, on: Row['on'], tone: 'teal' | 'amber' | 'red' | 'white', headline: string, reason?: string, extra: Partial<Row> = {}): Row => ({ id, stop, on, do: { notice: { tone, headline, reason } }, ...extra });
 const objective = (id: string, stop: string, on: Row['on'], main: string, quiet?: string): Row => ({ id, stop, on, do: { objective: { main, quiet } } });
 const voice = (from: string, caller: string) => (id: string, stop: string, flag: string, text: string, cond: Row['if'] = undefined): Row => ({ id, stop, on: { on: 'flag', flag }, do: { radio: { from, caller, text } }, ...(cond ? { if: cond } : {}) });
-const pike = (id: string, flag: string, text: string, cond?: Row['if']): Row => voice('Owen Pike', 'gutter')(id, 'northfold', flag, text, cond);
 const hester = (id: string, flag: string, text: string): Row => voice('Hester', 'miners')(id, 'branford', flag, text);
 /** A Reach relay woken (sim/uplink.ts, content/road.ts REACH_RELAYS): the key is told even in a fight, and the gate opens. */
 const lit = (id: string, stop: string, reason: string): Row => ({ id, stop, on: relay(), wall: `relay_${stop}`, do: { notice: { tone: 'teal', headline: 'Ada’s key works', reason } }, main: true, urgent: true });
@@ -35,10 +34,6 @@ export const REACH: Row[] = [
   notice('nf_notice', 'northfold', { on: 'arrive' }, 'teal', 'Northfold', 'Kellern space, quiet crossing'),
   objective('nf_objective', 'northfold', { on: 'arrive' }, 'Next: Halden’s Reach · meet Ilse Marrow', 'The Narrows · 5 jumps'),
   // Sam speaks once a stop (owner, 22 November 2026): here, on the ghost; the Narrows' warning moves to Copperline
-  // the Quiet Line's first job, at the quiet landfall so Halden is the Warden's alone (owner, 6 November 2026) (content/missions.ts nothing_to_declare): Owen Pike answers by what the player did; flags from sim/stage.ts
-  pike('hr_pike_won', 'job_nothing_to_declare_won', '“The medicine got through, and nobody saw a thing. You’ve saved lives today. Owen Pike, from the Quiet Line: we smuggle folk past the gates. I’ll be in touch.”', { not: ['job_nothing_to_declare_sell'] }),
-  pike('hr_pike_sold', 'job_nothing_to_declare_sell', '“Thirty-five Cyrite, Custody paid you for that medicine. The hospice is paying the rest. In people. Hope it was worth it.”'),
-  pike('hr_pike_no', 'job_nothing_to_declare_declined', '“Fair enough. The name’s Pike, of the Quiet Line. We smuggle folk past the gates. If you change your mind, we’ll be about.”'),
   // the ghost (sim/ghost.ts): the quiet lane is not quite empty. The flag comes with the contact; the Wall is set the moment it triggers,
   // so a jump before Sam speaks still logs it
   notice('nf_ghost', 'northfold', { on: 'flag', flag: 'ghost_here' }, 'white', 'UNKNOWN CONTACT', '4.2 km · holding', { wall: 'clue_ghost' }),
@@ -51,9 +46,10 @@ export const REACH: Row[] = [
   // the model scene (owner, 22 November 2026, "Make every stop readable"): the arrival looks at the skiff, Ilse speaks first and
   // alone, the card, the paper, and Sam once, at the end
   objective('hr_objective', 'halden', { on: 'arrive' }, 'Restock and refit at Kellern Fuel Dock', 'Ask about the gates'),
-  // she restocks at the fuel dock first, and Kellern's accountant there sends her to Ilse (content/berths.ts halden_dock); then Ilse calls
+  // she restocks at the fuel dock first, and Kellern's accountant there sends her to Ilse (content/berths.ts halden_dock), with a crate of medicine
+  // if she will take it (content/favours.ts): ADA-1 says how to get it past the patrols, and Ilse calls as she comes in sight of her
   // (and she knows the ship as it comes: Ada's name was a line of its own after the paper, said in the fight for Brook; 25 December 2026)
-  { id: 'hr_ilse', stop: 'halden', on: { on: 'flag', flag: 'ilse_lead' }, wall: 'ada_named', do: { radio: { from: ILSE, caller: 'miners', text: '“Wayward? Ilse Marrow. I’d know Ada’s ship anywhere. We were on duty together, the night the gates shut. I’m out by the hospice, where Kellern can’t see. Nice and slow, please.”' } } },
+  { id: 'hr_ilse', stop: 'halden', on: { on: 'near', site: 'hr_skiff', within: 430 }, if: { has: ['ilse_lead'] }, wall: 'ada_named', do: { radio: { from: ILSE, caller: 'miners', text: '“Wayward? Ilse Marrow. I’d know Ada’s ship anywhere. We were on duty together, the night the gates shut. Come alongside. Nice and slow, please.”' } } },
   // Ilse's skiff off the hospice ring (content/script/places.ts): she hands the order over once Juno holds alongside (no choice: the owner,
   // 31 October 2026), and says who the Sentinel is. The gate waits for it, and names the place. (The paper used to come over in a canister
   // after it, with three more lines: owner, 1 January 2027, too much going on.)

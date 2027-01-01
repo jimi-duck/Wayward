@@ -758,8 +758,9 @@ export const MISSION_CARDS: CardDef[] = [
     from: 'Kellern Recovery · the tug', title: 'Recovery Order',
     text: '“Kellern Recovery. We’ve come for the ship. Stop your engines and hand over the ownership key, or we’ll tow her home with you in it.”',
     cargo: 'A tug · two escorts, hooks out',
-    // the balance (sim/threads.ts debtLeft), in chits: 800 CR, then 550 after one Account step won, then 300 after two
-    fee: { base: 4000, flags: { thread_account_1: 550 / 800, thread_account_2: 300 / 550 }, flat: true },
+    // the balance (sim/threads.ts debtLeft), in chits: 800 CR, then 400 once Brannock, the Account's other step, is won
+    // (three steps until 1 January 2027, when the tanker left the road)
+    fee: { base: 4000, flags: { thread_account_1: 400 / 800 }, flat: true },
     choices: [
       { id: 'strike', label: 'Stop the tug, take the key', tone: 'fight', hint: 'Knock out its engines, then get close. Blow it up and the key goes too.', win: { text: 'You go for the tug' } },
       { id: 'pay', label: 'Pay what you owe', tone: 'pay', hint: 'Clear the rest of the debt, and the tug goes home.', cost: { chits: 'fee' }, win: { text: 'Paid in full · the tug goes home', flag: 'account_paid' } },

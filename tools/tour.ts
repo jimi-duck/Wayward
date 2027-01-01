@@ -54,7 +54,7 @@ export interface Shown { t: number; kind: Told; id: string }
 export interface Toured { name: string; script: string; through: boolean; shown: Shown[] }
 
 /** Radio lines and notices said because of the fight she is in, or the traffic round her: what just happened, never the story. */
-const FIGHT = /^(swarm_warn|mis_|say_.*_threat$|warn_|traffic_|den_|patrol|relay_|now_core_ships|cover_|gantry_|claim_|They heard that$|Custody’s here$|Thren coming$|Sentinel guarded$)/;
+const FIGHT = /^(swarm_warn|mis_|say_.*_threat$|warn_|traffic_|den_|patrol|relay_|now_core_ships|cover_|gantry_|claim_|They heard that$|Custody’s here$|Thren coming$|Sentinel guarded$|Seen$)/;
 
 /**
  * Fly `stops` systems of a journey as a player who follows the story does, and list what each showed her: pop-ups (every card, a job's call
@@ -70,7 +70,7 @@ export function tour(j: Journey, stops: number, fly = { cyrite: 45, secs: 180 })
     const keep = () => { if (j.status === 'sortie') bankAnswer(j, w.carry(), w.takePaid()); };
     const card = (): null => { const o = w.comms ?? w.call; if (o) shown.push({ t: w.runTime, kind: 'pop', id: o.def.id }); return null; };
     w.answer = (id) => { const ok = answer(id); if (ok) keep(); return ok; };
-    w.berthSeen = (id) => { shown.push({ t: w.runTime, kind: 'dock', id }); berth(id); };
+    w.berthSeen = (id, yes = true) => { shown.push({ t: w.runTime, kind: 'dock', id }); berth(id, yes); };
     const watch = (events: readonly GameEvent[]) => { for (const e of events) if (e.type === 'jobEnd') { shown.push({ t: w.runTime, kind: 'notice', id: `job:${e.id}` }); if (w.alive && w.phase !== 'over') keep(); } };
     if (def.home) flyLesson(w, card, watch);
     flyWorld(w, seed * 31 + n, STRAT, { maxTime: 1800, breakout: true, policy: 'take', chase: true, linger: fly, visit: false, answer: card, watch: (_w, events) => watch(events) });

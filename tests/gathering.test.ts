@@ -9,7 +9,8 @@ import { World } from '../src/sim/world';
 // The Threshold (living-world plan): everyone she helped comes, as hulls, and lines the lane to the gate.
 
 /** Every flag that brings somebody (content/script/threshold.ts), as the jobs behind them leave them (sim/threads.ts counts the steps). */
-const HELPED = ['drift_walked', 'job_long_walk_won', 'job_nothing_to_declare_won', 'job_the_witness_won', 'job_pirate_toll_won', 'job_missing_shift_won', 'job_last_shift_won', 'job_wreck_remembered_won', 'job_voice_wire_won'];
+// (the favours since 1 January 2027: Brook's crate makes Ilse a friend, Dov's recorder is the Survey's first step, content/favours.ts)
+const HELPED = ['drift_walked', 'job_long_walk_won', 'friend_ilse', 'job_the_witness_won', 'job_pirate_toll_won', 'job_missing_shift_won', 'job_last_shift_won', 'friend_dov', 'job_voice_wire_won'];
 
 const NO = { turn: 0, thrust: 0, aim: null, fire: false, torpedo: false, roll: false, brk: false, device: 'keyboard' } as const;
 

@@ -64,7 +64,8 @@ describe('a hub’s jobs', () => {
       // and never two in one breath
       for (let k = 1; k < calls.length; k++) expect(calls[k]!.t - calls[k - 1]!.t, `${order}: ${calls[k]!.card} after ${calls[k - 1]!.card}`).toBeGreaterThan(12);
     }
-    expect(met).toBeGreaterThan(0);
+    // (the Last Toll has no job of its own since 1 January 2027: the quiet before the last gate)
+    if (pick !== 'last') expect(met).toBeGreaterThan(0);
   }, 30_000);
 
   // Room between the jobs is no good if the last ones never come: at Lantern Mile two of the five were never heard, and Palecairn's job kept
@@ -73,7 +74,9 @@ describe('a hub’s jobs', () => {
     const j = journeyAtHub(7, undefined, pick), def = sortieDef(j);
     const all = [def.situation, def.arrivalJob?.sit, ...(def.laterJobs ?? []).map((o) => o.sit), ...Object.values(def.areaJobs ?? {}).map((o) => o.sit)]
       .filter((id): id is string => !!id && !!SITUATION_BY_ID[id]!.card && SITUATION_BY_ID[id]!.hail >= 0 && !SITUATION_BY_ID[id]!.needs);
-    expect(all.length).toBeGreaterThan(1);
+    // (a place or two each since the strangers' errands left the road, 1 January 2027; none at the Last Toll)
+    if (pick === 'last') { expect(all).toEqual([]); return; }
+    expect(all.length).toBeGreaterThan(0);
     const left = (calls: Call[]) => all.filter((id) => !calls.some((c) => c.stage === id));
     const { calls } = errands(pick, 'near', 900, {}, (c) => !left(c).length);
     expect(left(calls), calls.map((c) => `${c.stage} ${c.t.toFixed(0)}`).join(', ')).toEqual([]);
@@ -99,12 +102,10 @@ describe('a hub’s jobs', () => {
   }, 30_000);
 
   it('count the wait for the next one from her answer, when the job is over with it', () => {
-    // she warns the barges about the payroll, which ends that job at once
-    const { calls } = errands('deep', 'near', 600, { sc_payroll: 'warn' });
-    const k = calls.findIndex((c) => c.card === 'sc_payroll');
+    // she warns Brannock, which ends that job at once (the payroll's barges left the road with their job, 1 January 2027)
+    const { calls } = errands('kessel', 'near', 600, { sc_wanted: 'warn' });
+    const k = calls.findIndex((c) => c.card === 'sc_wanted');
     expect(k).toBeGreaterThan(-1);
     expect(calls[k + 1]!.t - calls[k]!.t).toBeGreaterThan(14);
-    const later = calls.slice(k + 1).find((c) => c.card === 'sc_lane_signal');
-    if (later && later === calls[k + 1]) expect(later.t - calls[k]!.t).toBeGreaterThan(44);
   }, 30_000);
 });

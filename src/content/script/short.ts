@@ -76,8 +76,6 @@ export const SHORT: Record<string, string> = {
     '“L. C.? Ada never told me who. Somebody further out must know.”',
   '“No Sam out here, Juno. Just me. I’d been on my own five years before you turned up, so I’m a bit rusty at company. Bear with me.”':
     '“No Sam out here. Just me. I’m a bit rusty at company.”',
-  '“It’s a ring, Juno. All the way round the core. That’s not a wall to keep the Thren out. That’s a fence.”':
-    '“It’s a ring round the core. That’s no wall. It’s a fence.”',
   '“No warships means no warships. Even one that’s guarding somebody. The Promise was never kind, Juno. It was fair. It’s not the same thing.”':
     '“No warships means none. The Promise was never kind. It was fair.”',
 };

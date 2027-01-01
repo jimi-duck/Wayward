@@ -46,12 +46,13 @@ describe('a hub place keeps the lead all the way in', () => {
     }
   });
 
-  it('leads to the place itself while its job waits (the Graveyard), never back to the gate', () => {
+  // (Kiln: the Graveyard's job was the Wreck That Remembered, Dov's favour since 1 January 2027)
+  it('leads to the place itself while its job waits (Kiln), never back to the gate', () => {
     const w = hub('belt');
-    const a = w.bk!.areas!.find((q) => q.script === 'b_graveyard')!, gate = w.bk!.lane;
-    for (const l of flyInto(w, 'b_graveyard')) {
+    const a = w.bk!.areas!.find((q) => q.script === 'b_kiln')!, gate = w.bk!.lane;
+    for (const l of flyInto(w, 'b_kiln')) {
       expect(Math.hypot(l.x - gate.x, l.z - gate.z), `not the gate at ${l.d}`).toBeGreaterThan(100);
-      expect(Math.hypot(l.x - a.x, l.z - a.z), `the Graveyard at ${l.d}`).toBeLessThan(a.r * 1.5);
+      expect(Math.hypot(l.x - a.x, l.z - a.z), `Kiln at ${l.d}`).toBeLessThan(a.r * 1.5);
     }
     // its mark is still on the scan while the job waits
     expect(w.seenPlaces().some((p) => p.kind === 'poi' && p.x === a.x && p.z === a.z)).toBe(true);

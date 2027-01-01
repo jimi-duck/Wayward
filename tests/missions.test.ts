@@ -736,7 +736,8 @@ describe('the road’s own jobs (job rework v2)', () => {
   });
 
   it('the recovery order asks the balance that is left of the debt', () => {
-    for (const [flags, cost] of [[[], 800], [['thread_account_1'], 550], [['thread_account_1', 'thread_account_2'], 300]] as const) {
+    // (two steps since 1 January 2027, Wanted and this: 800, then 400 once Brannock is won; sim/threads.ts DEBT_TAKES)
+    for (const [flags, cost] of [[[], 800], [['thread_account_1'], 400]] as const) {
       const w = world('recovery_order', { flags: [...flags], cyrite: 100 });
       const st = w.stage!;
       put(w, st.x, st.z + 160);

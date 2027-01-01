@@ -42,7 +42,8 @@ describe('the Course', () => {
     const c = courseView(at(3))!;
     expect(c.road.map((r) => r.name)).toEqual([...ROAD.slice(1).map((r) => r.name), 'The Narrows']);
     expect(c.road.map((r) => r.state)).toEqual(['done', 'done', 'here', 'ahead', 'ahead', 'ahead']);
-    expect(c.road.filter((r) => r.job)).toHaveLength(2);
+    // Miners' Gap's toll (Northfold's medicine run is Brook's favour at Halden since 1 January 2027)
+    expect(c.road.filter((r) => r.job)).toHaveLength(1);
   });
 
   it('is only the road\'s own: no Course off the road; at the Narrows it shows the Marches ahead', () => {

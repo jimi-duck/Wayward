@@ -32,6 +32,11 @@ export interface BerthDef {
   lines: BerthLine[];
   /** Flags it sets once played (with `berth_<id>`). */
   sets?: string[];
+  /**
+   * The favour it ends on (content/favours.ts): her two answers, in her own words, as the last two buttons. Yes sets `flag` and the scene starts
+   * as she flies out; no may set a flag of its own (Dov does it without her). Either way the story goes on.
+   */
+  ask?: { yes: string; flag: string; no: { text: string; flag?: string } };
   /** A Mark step the host hands over, fitted free once played (the upgrades rework: parts from the world). The last line offers it. */
   gift?: string;
 }
@@ -47,22 +52,25 @@ export const BERTHS: BerthDef[] = [
   {
     // Halden's Reach opens at the fuel dock (owner, 5 December 2026): she restocks first. Kellern's accountant keeps the dock's
     // books; asked about the gates, he gives her a copy of the real ones and sends her to Ilse (owner, 14 December 2026: one
-    // meeting at the supply dock in place of Tobin's scene and the Tallyhouse shuttle). Played before the order is found
+    // meeting at the supply dock in place of Tobin's scene and the Tallyhouse shuttle). Then he asks his favour: the crate of medicine
+    // Kellern took the money for and never sent (1 January 2027: it was a stranger's call 31 seconds after she arrived). Played before the
+    // order is found
     id: 'halden_dock',
     stop: 'halden',
     cast: ['Adam Brook'],
     if: { not: ['ilse_lead', 'frag_order', 'ilse_met'] },
     lines: [
-      { who: 'Adam Brook', text: '“Adam Brook, Kellern accounts. Fuel, food, plating, it all goes on the company’s books. I won’t ask where you got the ship.”' },
+      { who: 'Adam Brook', text: '“Adam Brook, Kellern accounts. Fuel, food, plating, help yourself. I won’t ask where you got the ship.”' },
       { who: 'Juno', text: 'The Jump Gate won’t let me through. Why are they all locked?' },
       { who: 'Adam Brook', text: '“Since Varo. The government said a Sentinel let the Thren in, so now you need a Charter to cross. That’s a gate pass. The likes of us don’t get one.”' },
-      { who: 'ADA-1', text: '“It never did. Maud, the first Sentinel we woke, still had Varo’s warning. And the order that switched it off.”' },
-      { who: 'Adam Brook', text: '“I know. I keep Kellern’s real books, not the ones the inspectors get. Food and medicine, paid for and never sent. And who pocketed the difference.”' },
-      { who: 'Adam Brook', text: '“Take a copy. Every payment that night was signed off by an L. C. I don’t know who that is. Ilse Marrow might.”' },
-      { who: 'Adam Brook', text: '“She was a Warden, on duty that very night. She lives out by the hospice now. I’ll tell her you’re coming. Go easy on her.”' },
+      { who: 'ADA-1', text: '“It never did. Maud still had Varo’s warning, and the order that switched it off.”' },
+      { who: 'Adam Brook', text: '“I’m not surprised. I keep Kellern’s real books, not the ones the inspectors get. Take a copy. Every payment that night was signed off by an L. C. I don’t know who that is.”' },
+      { who: 'Adam Brook', text: '“Ilse Marrow might. She was a Warden, on duty that very night. She lives out by the hospice now.”' },
+      { who: 'Adam Brook', text: '“See that crate? It’s medicine for the hospice. They paid for it, and Kellern never sent it. Three patrols between here and her, with searchlights. If one lands on you, stop dead. Would you sneak it out?”' },
     ],
     // the books are in her file, as the old Tallyhouse card left them
     sets: ['ilse_lead', 'frag_ledger', 'brook_met', 'clue_sig_reach', 'spike_aboard'],
+    ask: { yes: 'Go on, load it up.', flag: 'crate_aboard', no: { text: 'Not this time. Sorry.' } },
   },
   {
     // Halden's Reach: Ilse comes across to the fuel dock once the paper is aboard: Ada's ship up close, ADA-1 and her old watch
@@ -116,58 +124,60 @@ export const BERTHS: BerthDef[] = [
       { who: 'Councillor Oduya', has: 'frag_manifests', not: 'relay_m_kessel', text: '“You’ve got Ma Saffi’s names now. Go and read them to Frank. Let’s hear what he’s got to say for himself.”' },
     ],
   },
-  // the Salvage Belt: Kessler comes over to the Scrap Exchange once Ada's recorder is cut free. What she was looking for out here,
-  // what the recording said, and her Sentinel by the gate: still to wake, or reading out the names of the wrecks he cuts up
+  // the Salvage Belt: Dov Kessler at the Scrap Exchange, the moment she docks (1 January 2027: he used to call from the wreck, and talk again at
+  // the dock after). The wreck in his yard is Ada's other ship, its recorder still running, and Custody has sent a crew to wipe it. He asks
+  // her to keep them off while he cuts it out (content/favours.ts recorder); said no, he goes on his own and sends it across
   {
-    id: 'belt_kessler',
+    id: 'belt_dov',
     stop: 'b_kessler',
     cast: ['Dov Kessler'],
-    if: { has: ['frag_blackbox'] },
+    if: { not: ['frag_blackbox', 'kessler_met', 'aster_cutting'] },
     lines: [
-      { who: 'Dov Kessler', text: '“I asked her once what she was after, out here, all those years. ‘Something I broke,’ she said. I thought she meant a drill.”' },
-      { who: 'ADA-1', text: '“She’d come back to the ship covered in dust and tell me it was going well. It never was.”' },
-      { who: 'Juno', text: 'She said she helped them shut the gates.' },
-      { who: 'Dov Kessler', text: '“I heard. And I’d still have a cuppa with her tomorrow. She spent her last years trying to put it right. I don’t see anyone else bothering.”' },
-      { who: 'Dov Kessler', not: 'relay_b_kessler', text: '“She used to park next to the Sentinel and chat to it for hours. Betty, she called it. Never got a word back. Go and wake her up, Juno.”' },
-      { who: 'Dov Kessler', has: 'relay_b_kessler', text: '“Betty’s reading out the ships in my field now, one at a time. I’ve switched the cutters off. You don’t strip a ship while somebody’s saying its name.”' },
-      { who: 'Dov Kessler', text: '“Ada’s old laser lenses are still good. I’ve stuck them on your guns. She’d have hated to see them go for scrap.”' },
+      { who: 'Dov Kessler', text: '“Dov Kessler, scrapper. I’ve been cutting up an old Warden ship in my yard. Her flight recorder’s still running, right back to the night the gates shut.”' },
+      { who: 'Juno', text: 'Whose ship was it?' },
+      { who: 'Dov Kessler', text: '“Aster, it says on the door. I had her laser lenses out and on your guns before I’d read it. Sorry. They’re good lenses.”' },
+      { who: 'ADA-1', text: '“Aster was Ada’s other ship, Juno. She took it out here five years ago, and never came back for me.”' },
+      { who: 'Dov Kessler', text: '“Then you’ll want what’s on that recorder. Trouble is, Custody’s heard about it too. They’ve sent a crew to wipe it. Keep them off me while I cut it out?”' },
     ],
     gift: 'mk_guns',
+    ask: { yes: 'Let’s go. I’ll keep them off you.', flag: 'dov_helped', no: { text: 'You go on. I’ll catch you up.', flag: 'dov_alone' } },
   },
-  // the Drift Deep: Ossie ties the Quiet Ferry up at Kindmere's stores once he has shown her the ring. What his passengers ask at every
-  // shut gate, where the machines came from, and what he can tell them now
+  // the Drift Deep: Ossie Raine at Kindmere's stores, the moment she docks (1 January 2027: she used to hail from her ferry, and talk at the
+  // dock after). Her map of every gate that turned her back shows the ring, and ADA-1 sees it first; then the warm thing in the rocks that
+  // Walter can't hear past. Said no, the Sentinel still wakes, between the bursts of static (sim/relaywake.ts)
   {
     id: 'deep_ossie',
     stop: 'd_lantern',
     cast: ['Ossie Raine'],
-    if: { has: ['ring_seen'] },
+    if: { not: ['ring_seen'] },
     lines: [
-      { who: 'Ossie Raine', text: '“You know what my passengers ask, at every gate? ‘Is it this one?’ Twenty-five years of telling them no, not this one.”' },
-      { who: 'ADA-1', text: '“Ada had a map like yours, Ossie. She kept it face down.”' },
-      { who: 'Juno', text: 'Somebody built the machines that shut them. The yards will know.' },
-      { who: 'Ossie Raine', not: 'relay_d_lantern', text: '“Ask the Sentinel here first. Old Walter. He was awake that night, and he hears more than he lets on.”' },
-      { who: 'Ossie Raine', has: 'relay_d_lantern', text: '“They will. Now listen to that lot in the back. They’ve heard Walter’s awake, and they’re asking again. ‘Is it this one?’ Tonight I get to say yes.”' },
-      { who: 'Ossie Raine', text: '“I’ve stuck the ferry’s spare engines on you. She’s too slow to need them. You’re not.”' },
+      { who: 'Ossie Raine', text: '“All right, love? Ossie Raine. I run the ferry. Every time a gate turned me back, I put a cross on this map. Twenty-five years of crosses.”' },
+      { who: 'Juno', text: 'They go all the way round.' },
+      { who: 'ADA-1', text: '“It’s a ring, Juno. Right round the core. That’s not a wall to keep the Thren out. That’s a fence.”' },
+      { who: 'Ossie Raine', text: '“And now something warm’s turned up in the rocks, humming away. Walter, the Sentinel here, can’t hear a thing over it.”' },
+      { who: 'Ossie Raine', text: '“It goes after a full hold. Get it to follow you out to the old rig, and he’ll hear you. I’ve stuck the ferry’s spare engines on you. She’s too slow to need them.”' },
     ],
+    sets: ['ring_seen'],
     gift: 'mk_drive',
+    ask: { yes: 'Go on. I’ll lead it off.', flag: 'warm_asked', no: { text: 'I’ll work round the noise.', flag: 'warm_no' } },
   },
-  // the Yards and Free Ports: Ben Anand at the claim office once every work order is aboard. Why a records man kept them, and whose
-  // seal he had been filing (ADA-1 leaves the Wardens' classes to Ada, who tells it herself one gate on)
+  // the Yards and Free Ports: Ben Anand at the claim office, the moment she docks (1 January 2027: his shuttle used to come out to her with
+  // a card, and he talked at the dock after). The first work order, and the rest on their way to the fire; he asks her to save them
+  // (content/favours.ts orders). Whose seal it is waits for Mirren's list, and the name for the Tollgate
   {
     id: 'yards_anand',
     stop: 'y_nine',
     cast: ['Ben Anand'],
-    if: { has: ['orders_all'] },
+    if: { not: ['frag_workorder'] },
     lines: [
-      { who: 'Ben Anand', text: '“That’s my desk cleared, then. Nineteen years in records, and it all fits in one box.”' },
-      { who: 'ADA-1', text: '“You could have burned those orders, Ben. Any day in nineteen years.”' },
-      { who: 'Ben Anand', text: '“You don’t burn a record. You file it, and you wait for somebody to ask.”' },
-      { who: 'Juno', not: 'frag_witnesses', text: 'I’m asking. Whose seal is it?' },
-      { who: 'Ben Anand', not: 'frag_witnesses', text: '“Only ever the seal, never a name. Old Mirren’s got the names, in a biscuit tin, out at her pier. Mind your manners. Everyone’s tried to buy that tin.”' },
-      { who: 'Juno', has: 'frag_witnesses', text: 'L. C. is Lucan Calloway. He’s on Mirren’s list.' },
-      { who: 'Ben Anand', has: 'frag_witnesses', text: '“Lucan Calloway? That’s the Governor’s dad! Nineteen years I’ve been filing that seal, and I never once asked whose it was. Nobody did.”' },
-      { who: 'Ben Anand', text: '“One more thing. Yard Nine armour, the good stuff. The fitters are bolting it on now. No charge.”' },
+      { who: 'Ben Anand', text: '“Ben Anand. I do the paperwork here. This is where they built the gate breakers, Juno: the machines that shut the gates.”' },
+      { who: 'Ben Anand', text: '“Here’s the order for the very first one, with the government’s seal on it. That’s my pension gone. Take it.”' },
+      { who: 'Juno', text: 'Whose seal?' },
+      { who: 'Ben Anand', text: '“Only ever the seal, never a name. Old Mirren’s got the names, in a biscuit tin, out at her pier. Mind your manners. Everyone’s tried to buy that tin.”' },
+      { who: 'Ben Anand', text: '“Trouble is, security’s rumbled me. They’re chucking the rest of the orders out to burn, four of them, on the way to Mirren’s. Grab them for me? The fitters have put Yard Nine armour on you. No charge.”' },
     ],
+    sets: ['frag_workorder', 'clue_sig_yards'],
     gift: 'mk_hull',
+    ask: { yes: 'I’ll grab them.', flag: 'orders_asked', no: { text: 'I can’t, Ben. Sorry.', flag: 'orders_no' } },
   },
 ];

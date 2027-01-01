@@ -5,6 +5,43 @@ shooting ships. They make a system different from the last one. A job is
 a situation ([SITUATIONS.md](SITUATIONS.md)) whose goal is one of six kinds,
 played by `sim/mission.ts`; the rows are in `content/missions.ts`.
 
+## On the road since 1 January 2027: favours
+
+The owner wanted fewer calls, and jobs that fit what else is going on (the calmer story, [HUBS.md](HUBS.md)). Of the
+road's 28 jobs, six became **favours**, eleven stay as **places** and eleven left the road.
+
+**A favour** (`content/favours.ts`) is one per big system, asked by somebody she has met, and flown on her way to the
+Sentinel. Yes starts its scene there (`World.stepFavour`, when the favour's `taken` flag is set); no costs nothing. Won,
+it makes a friend (`friend_*`), who turns up at the last gate, and the system's Sentinel says it saw
+(`content/board.ts` SEEN).
+
+| Favour | System | Asked | What she does | Friend |
+|---|---|---|---|---|
+| Nothing to Declare | Halden's Reach | Adam Brook, at the dock | slips the hospice's medicine past three searchlights; stop dead in one | `friend_ilse` |
+| The Drift's walk | Kessel Hold | Ma Saffi's card | sees five ships and Anka's lifeboat to the gate | `friend_drift` |
+| The Wreck That Remembered | Kessler's Wreck | Dov, at the dock | keeps Custody off while he cuts the recorder free | `friend_dov` |
+| The Warm Thing | Lantern Mile | Ossie, at the dock | leads the warm thing away from the Sentinel | `friend_ossie` |
+| Out of the Fire | Yard Nine | Ben Anand, at the dock | picks up four work orders on their way to the fire | `friend_anand` |
+| Race for the Wreck | Hollowforge | the wreck itself | beats the scrappers to the Kestrel's people | `friend_kestrel` |
+
+**Eleven stay as places** she can fly to. Their call rings only when she gets there, never on arrival in a system:
+Break the Pirate Toll (Miners' Gap), The Missing Shift (Gannet Reach), Wanted: Alive (Tamsin Field), Get the Witness
+Out (Kiln), Escort the Hauler (Tarik's Lamps), Hold the Last Shift (Stillwater), The Night Shift (Ninehaven), The
+Cradle Crew (Torchwall), Recovery Order (Coldvault), Sable's Crossing (Palecairn) and The Middle of the Ring (Gaunt
+Watch). The plan had Sable's crossing move to Ghostcinder; it stays at Palecairn, as Ghostcinder is a place to see and
+deals no job.
+
+**Eleven left the road**, kept in code for the Expanse: Listen In, The Heavy Tanker, One Filter Left, The Ransom
+Crew, Tarik's Bend, Stolen Payroll, Run the Needle, Clear the Crossing, Lose the Governor's Trail, The Dead Drop and
+The Drift Cache. Saves move to version 32 (`meta/save.ts` `calmJobs`): the road's pins to them go, and so do random
+places on the road that would call her away (`sim/situations.ts` `calmPlaces`).
+
+The threads (`sim/threads.ts`) are shorter to match: the Quiet Line is the crate and the witness, Hester's crews the
+toll, the missing shift and the last shift, the survey the recorder, the Night Shift and the middle of the ring,
+and the account Wanted and the recovery order (the debt 800 CR, less 400 for each). Ilse needs one step now, Hester
+two; the Line's answer at the Tollgate still needs both. The tables below are the chart's jobs and the road as it
+was before.
+
 ## How a job begins
 
 Never from a board. Something in the sky is wrong or on offer: a toll beacon, a

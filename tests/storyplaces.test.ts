@@ -46,16 +46,18 @@ describe('a story place, as data', () => {
   it('every one stands at a stop on the road, and a meeting there waits on it, not on a clock', () => {
     const stops = new Set(LEGS.flat().map((s) => s.script));
     for (const p of STORY_PLACES) expect(stops.has(p.stop) || ['halden', 'marlow', 'vesta'].includes(p.stop), p.id).toBe(true);
-    for (const id of ['walk_saffi', 'bk_kessler', 'yn_anand', 'fm_mirren', 'mk_moot'])
+    // (Dov and Ben Anand meet her at the dock since 1 January 2027: content/berths.ts)
+    for (const id of ['walk_saffi', 'fm_mirren', 'mk_moot'])
       expect(SCRIPT.find((r) => r.id === id)?.on.on, id).toBe('place');
   });
 
   it('is not shown again once its beat has played (a reload at the stop)', () => {
-    const p = STORY_PLACES.find((x) => x.id === 'bk_aster')!;
-    expect(livePlace(STORY_PLACES, 'b_kessler', new Set(), () => true, (id) => new Script(SCRIPT, 'b_kessler', new Set()).placeSpent(id))?.id).toBe(p.id);
-    const sc = new Script(SCRIPT, 'b_kessler', new Set(['bk_kessler']));
-    expect(sc.placeSpent('bk_aster')).toBe(true);
-    expect(livePlace(STORY_PLACES, 'b_kessler', new Set(), () => true, (id) => sc.placeSpent(id))).toBeNull();
+    // (the Long Walk's meeting: Kessler's Wreck has none of its own since Dov met her at the dock, 1 January 2027)
+    const p = STORY_PLACES.find((x) => x.id === 'mw_saffi')!;
+    expect(livePlace(STORY_PLACES, 'm_walk', new Set(), () => true, (id) => new Script(SCRIPT, 'm_walk', new Set()).placeSpent(id))?.id).toBe(p.id);
+    const sc = new Script(SCRIPT, 'm_walk', new Set(['walk_saffi']));
+    expect(sc.placeSpent('mw_saffi')).toBe(true);
+    expect(livePlace(STORY_PLACES, 'm_walk', new Set(), () => true, (id) => sc.placeSpent(id))).toBeNull();
   });
 
   it('shows one at a time: the first not done, once its flag and its line have come, and never one the beat came round', () => {
@@ -136,7 +138,7 @@ describe('Halden’s Reach, in its places', () => {
 
 describe('the road past the Narrows, in its places', () => {
   // each meeting: a hull comes alongside her wherever she is; a wreck or a light waits until she flies by
-  for (const [stop, card, flags] of [['b_kessler', 'story_salvor', []], ['m_walk', 'story_drift', []], ['f_mirren', 'story_witnesses', []]] as const) {
+  for (const [stop, card, flags] of [['m_walk', 'story_drift', []], ['f_mirren', 'story_witnesses', []]] as const) {
     it(`${stop}: ${card} comes once the meeting is made`, () => {
       const j = halden();
       j.carry.flags.push(...flags);

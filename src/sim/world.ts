@@ -18,7 +18,8 @@ import { ALLIES, COVER, COVER_DMG, COVER_EVERY, COVER_R, HUNT_PULL, HUNT_SIT, PU
 import { Script, type Output } from './script';
 import { derive, SIG_CLUES, relaysLit, relayFlag, wardenRelays } from './evidence';
 import { GATES, ON_ROAD, REACH_RELAYS } from '../content/road';
-import { ASK_CLOCK_HEAT, HUBS_FLAG, CUTTER_SECS, HUB_PORT_REACH, MEET_NEAR, meetAt, PORT_OPENS, poiFlag, type HubDef } from '../content/hubs';
+import { ASK_CLOCK_HEAT, HUBS_FLAG, CUTTER_SECS, HUB_PORT_REACH, MEET_NEAR, meetAt, PORT_OPENS, poiFlag, spotAt, type HubDef } from '../content/hubs';
+import { favourOf, type Favour } from '../content/favours';
 import { debtLeft } from './threads';
 import { GHOST_AFTER, GHOST_STOP, spawnGhost, stepGhost, type Ghost } from './ghost';
 import { DAY_SECONDS, halfDays } from './hunt';
@@ -85,7 +86,7 @@ import { GATE_OPEN, NOTE, PATIENCE, PATIENCE_AT, PATIENCE_CARD, REBOOT, REBOOTIN
 import { BUMP_QUIET, BUMP_SPEED, solidsOf, type Solid } from './solids';
 /** The share of a rock's radius the ship collides with (see `collide`). */
 const ROCK_SOLID = 1;
-import { Den, denBerth, DEN_BOUNTY, DEN_CYRITE, DEN_HP, DEN_ID, DEN_PARTS, DEN_R } from './den';
+import { Den, denBerth, DEN_ALONG, DEN_BOUNTY, DEN_CLEAR, DEN_CYRITE, DEN_HP, DEN_ID, DEN_OFF, DEN_PARTS, DEN_R } from './den';
 import { Market, marketBerth } from './market';
 import { CALLS_AWAY, calmWeights, live, pickEncounter, standDown, startEncounter, stepEncounter, wakeEncounter, wellPull, type Encounter, type EncounterHost, type EncounterId } from './encounters';
 import { FEATURES, metFlag } from '../content/features';
@@ -689,7 +690,7 @@ export class World implements EncounterHost {
           this.barge = new Barge(at.x, at.z, at.dir);
         }
         if (live.den) {
-          const dn = denBerth(this.ship.x, this.ship.z, this.ship.heading, d.lane, live.barge ? -side : side);
+          const dn = this.denSpot(d.lane, live.barge ? -side : side);
           this.den = new Den(dn.x, dn.z, dn.second);
           for (let i = 0; i < 7; i++) {
             const a = (i / 7) * Math.PI * 2 + 0.3;
@@ -1188,6 +1189,7 @@ export class World implements EncounterHost {
     // (owner, 6 November 2026: no distress signal or raider there)
     if (!(b.def.first && (recovering(this.flags) || lockLifted(this.flags)))) this.stage?.step(this, dt);
     this.stepLaterJobs();
+    this.stepFavour();
     if (this.phase === 'play') { this.gathering?.step(this); this.cordon?.step(this, dt); this.traffic?.step(this, dt); this.barge?.step(this, dt); this.gantry?.step(this, dt); this.market?.step(this, dt); this.den?.step(this, dt); this.thrSeed?.step(this, dt); }
     // the Archive keeps a photograph of a den once it has been seen, and of a seed once she has come near it
     if (this.den && this.den.state !== 'dark') this.flags.add('raider_den');
@@ -2409,8 +2411,13 @@ export class World implements EncounterHost {
     const ar = b.areas?.find((a) => a.script === def.stop);
     if (ar) return { x: ar.x + def.off, z: ar.z + def.along * 0.5 };
     const hub = b.def.hub;
-    if (hub) return def.trail ? trailAt(def, meetAt(hub, b), this.trailEnd(hub, b)) : besideMeet(def, meetAt(hub, b));
+    if (hub) return def.trail ? trailAt(def, this.trailStart(hub, b), this.trailEnd(hub, b)) : besideMeet(def, meetAt(hub, b));
     return placeAt(def, b);
+  }
+
+  /** Where a hub's trail starts: the dock, where she met whoever sent her down it (Ben Anand at Yard Nine's claim office), else its meeting point. */
+  private trailStart(hub: HubDef, b: Breakout): { x: number; z: number } {
+    return hub.needs[0]?.at === 'port' && b.port ? b.port : meetAt(hub, b);
   }
 
   /** Where a hub's trail leads: the place its story goes to next, else the gate. */
@@ -2776,6 +2783,53 @@ export class World implements EncounterHost {
     this.stage = stage;
     this.folded = next;
     this.dealt = null;
+  }
+
+  /**
+   * The system's favour (content/favours.ts): somebody she has met asked, face to face, and she said yes. Its scene is set up at its place and
+   * starts at once, with no call and no card. Until it is over it is set up again after a wreck or a closed game; a job she has on goes first.
+   */
+  private stepFavour(): void {
+    const b = this.bk, hub = b?.def.hub, f = hub ? favourOf(hub.stop) : undefined;
+    if (!b || !hub || !f?.taken || this.phase !== 'play' || !this.flags.has(f.taken) || this.flags.has(f.over) || this.stage?.def.id === f.sit || this.jobOn) return;
+    const at = this.favourSpot(f, hub, b), def = SITUATION_BY_ID[f.sit];
+    if (!at || !def) return;
+    const to = f.to ? spotAt(f.to, b) : null;
+    const next = new Stage(to ? { ...def, goal: { ...def.goal, to: { x: to.x - at.x, z: to.z - at.z } } } : def, b.def.system, this, at);
+    this.standAside();
+    this.stage = next;
+    this.folded = null;
+    this.dealt = null;
+    next.enter(this);
+  }
+
+  /**
+   * Where a mining system's den hides. In a hub it keeps clear of the places, the meeting point and the favour, on either side of the lane
+   * (1 January 2027: Lantern Mile's woke beside Ossie's warm thing, Hollowforge's beside the Kestrel, and both sat by the meeting point).
+   */
+  private denSpot(lane: number, side: number): ReturnType<typeof denBerth> {
+    const at = (along?: number, off?: number, s = side) => denBerth(this.ship.x, this.ship.z, this.ship.heading, lane, s, along, off);
+    const b = this.bk, hub = b?.def.hub;
+    if (!b || !hub) return at();
+    const f = favourOf(hub.stop);
+    const spots = [meetAt(hub, b), ...(hub.sights ?? []).map((s) => spotAt(s, b)), ...(b.areas ?? []), ...(b.port ? [b.port] : []), b.lane, ...(relayOf(b) ? [relayOf(b)!] : [])];
+    if (f) { const p = this.favourSpot(f, hub, b); if (p) spots.push(p); if (f.to) spots.push(spotAt(f.to, b)); }
+    const room = (p: { x: number; z: number }) => Math.min(...spots.map((q) => dhypot(q.x - p.x, q.z - p.z)));
+    let best = at(), most = room(best);
+    if (most >= DEN_CLEAR) return best;
+    for (const off of DEN_OFF) for (const along of DEN_ALONG) for (const s of [side, -side]) {
+      const c = at(along, off, s), r = room(c);
+      if (r > most) { best = c; most = r; }
+      if (most >= DEN_CLEAR) return best;
+    }
+    return best;
+  }
+
+  /** Where a favour's scene stands: the story place the hub keeps at its meeting point, one of its places, or a spot of its own. */
+  private favourSpot(f: Favour, hub: HubDef, b: Breakout): { x: number; z: number } | null {
+    if (f.at === 'meet') { const sp = STORY_PLACES.find((p) => p.stop === hub.stop && fixedPlace(p)); return sp ? besideMeet(sp, meetAt(hub, b)) : meetAt(hub, b); }
+    if ('area' in f.at) { const key = f.at.area; return b.areas?.find((a) => a.script === key) ?? null; }
+    return spotAt(f.at, b);
   }
 
   /** A story card's scene, answered while another job had the sky: it starts when that one is over (storyJob). */
@@ -3381,11 +3435,11 @@ export class World implements EncounterHost {
   /** The chapter close has been read: it never shows again. */
   chapterSeen(stop: string): void { this.flags.add(chapterFlag(stop)); }
 
-  /** The berth has been played: it leaves its flags, and never plays again. */
-  berthSeen(id: string): void {
+  /** The berth has been played: it leaves its flags, and never plays again. `yes`: what she said to the favour it asks, if it asks one. */
+  berthSeen(id: string, yes = true): void {
     const b = BERTHS.find((x) => x.id === id);
     if (!b) return;
-    for (const f of [berthFlag(id), ...(b.sets ?? [])]) this.flags.add(f);
+    for (const f of [berthFlag(id), ...(b.sets ?? []), ...(b.ask ? [yes ? b.ask.flag : b.ask.no.flag] : [])]) if (f) this.flags.add(f);
     // a gift from the host: one Mark step, fitted free, said on a Signal and traced on the hull
     if (b.gift) {
       const lv = (this.levels[b.gift] ?? 0) + 1;

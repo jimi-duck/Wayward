@@ -45,9 +45,12 @@ describe('the Long Walk', () => {
     expect(w.flags.has('frag_manifests')).toBe(true);
     expect(w.stage?.taken).toBe(true);
     const run = w.stage!.run!;
-    expect(run.fleetN).toBe(5);
-    expect(w.stage!.status).toBe('Hulls 5 of 5');
-    const gate = w.bk!.lane, mid = () => run.fleet.reduce((a, h) => a + Math.hypot(h.x - gate.x, h.z - gate.z), 0) / run.fleet.length;
+    // five Drift ships, and Anka's lifeboat at the back (1 January 2027)
+    expect(run.fleetN).toBe(6);
+    expect(w.stage!.status).toBe('Hulls 6 of 6');
+    // (the lifeboat keeps to the back, where it drops as they set off: the walk is the middle of the rest)
+    const ships = () => run.fleet.filter((h) => h.ward?.tag !== 'Anka’s lifeboat');
+    const gate = w.bk!.lane, mid = () => ships().reduce((a, h) => a + Math.hypot(h.x - gate.x, h.z - gate.z), 0) / ships().length;
     const d0 = mid();
     // she keeps up with the fleet: it walks on
     for (let i = 0; i < 10 / STEP; i++) { const h = run.fleet[0]!; w.ship.x = h.x - 30; w.ship.z = h.z; w.ship.vx = w.ship.vz = 0; w.ship.invuln = 99; w.step(STEP, NO); }

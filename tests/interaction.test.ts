@@ -33,23 +33,36 @@ function run(w: World, secs: number, done: () => boolean, cards: string[] = []):
   }
 }
 
+/** Docks at the Scrap Exchange and says yes to Dov (content/berths.ts belt_dov): his favour starts as she leaves. */
+function meetDov(w: World): void {
+  const p = w.bk!.port!;
+  w.ship.x = p.x; w.ship.z = p.z; w.ship.vx = w.ship.vz = 0;
+  for (let i = 0; i < 3 / STEP && w.phase !== 'dock'; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
+  expect(w.berthDue()?.id).toBe('belt_dov');
+  w.berthSeen('belt_dov', true);
+  w.undock();
+  w.ship.invuln = 99;
+  w.step(STEP, NO);
+}
+
 describe('Kessler’s Wreck, as one scene', () => {
-  it('Dov’s card, a hold while he cuts, the recorder comes aboard, and Ada’s recording plays there, not systems later', () => {
+  // (Dov asks at the dock since 1 January 2027, and she keeps Custody off while he cuts: content/favours.ts recorder)
+  it('Dov asks at the dock, she keeps Custody off while he cuts, the recorder comes aboard, and Ada’s recording plays there, not systems later', () => {
     const w = belt();
+    meetDov(w);
     const cards: string[] = [];
     run(w, 300, () => w.flags.has('ada_heard'), cards);
-    expect(cards.indexOf('story_salvor')).toBeGreaterThanOrEqual(0);
-    expect(w.flags.has('aster_cutting')).toBe(true);
+    // (whether Dov is a friend for it is hers to win: this ship only sits by the wreck)
     expect(w.flags.has('recorder_cut')).toBe(true);
     expect(w.flags.has('frag_blackbox')).toBe(true);
     expect(w.flags.has('ada_heard')).toBe(true);
-    expect(cards.indexOf('story_ada')).toBeGreaterThan(cards.indexOf('story_salvor'));
+    expect(cards).toContain('story_ada');
     // the wreck is still there, spent
     expect(w.spentPlaces.some((p) => p.look === 'wreck')).toBe(true);
   });
 
   it('an old save that already has the recorder plays neither the cut nor the pickup again', () => {
-    const w = belt(['bk_kessler', 'kessler_met', 'frag_blackbox']);
+    const w = belt(['berth_belt_dov', 'friend_dov', 'frag_blackbox']);
     w.step(STEP, NO);
     expect(['bk_cut', 'bk_recorder']).not.toContain(w.storyPlace?.def.id);
   });
@@ -58,6 +71,7 @@ describe('Kessler’s Wreck, as one scene', () => {
 describe('a place she has reached', () => {
   it('stays in the sky after a reload, from the flags alone', () => {
     const w = belt();
+    meetDov(w);
     run(w, 300, () => w.flags.has('frag_blackbox'));
     const spent = w.spentPlaces.map((p) => p.look);
     expect(spent).toContain('wreck');
@@ -90,6 +104,7 @@ describe('places that answer when she flies close (exploration pass, 18 December
   it('Ada’s old wreck says what came of it once the recorder is aboard, close by only', async () => {
     const { siteTags } = await import('../src/sim/sitetags');
     const w = belt();
+    meetDov(w);
     run(w, 300, () => w.flags.has('frag_blackbox'));
     const wreck = w.spentPlaces.find((p) => p.look === 'wreck')!;
     w.ship.x = wreck.x + 20; w.ship.z = wreck.z;
@@ -98,12 +113,18 @@ describe('places that answer when she flies close (exploration pass, 18 December
     expect(siteTags(w).some((g) => g.name === 'Ada’s old wreck')).toBe(false);
   });
 
+  // (a Thren hull turns up just as Ada's recording is answered: the Belt's own swarm left with its scene, 1 January 2027)
   it('ADA-1’s first word on the Thren never opens straight after another card', () => {
     const w = belt();
+    meetDov(w);
     const at: Array<[string, number]> = [];
     for (let i = 0; i < 400 / STEP && !w.flags.has('thren_met'); i++) {
       const open = w.comms ?? w.call;
-      if (open) { at.push([open.def.id, w.runTime]); w.answer(open.def.choices[0]!.id); }
+      if (open) {
+        at.push([open.def.id, w.runTime]);
+        w.answer(open.def.choices[0]!.id);
+        if (open.def.id === 'story_ada') w.spawnHostile('mote', { x: w.ship.x + 40, y: 0, z: w.ship.z });
+      }
       const sp = w.storyPlace;
       if (sp) { w.ship.x = sp.x + 3; w.ship.z = sp.z; w.ship.vx = w.ship.vz = 0; }
       w.ship.invuln = 99;

@@ -5,6 +5,7 @@ import { CARD_BY_ID } from '../src/sim/comms';
 import { HELD_FLAG } from '../src/content/capture';
 import { meetAt } from '../src/content/hubs';
 import { SCRIPT } from '../src/content/script';
+import { FAVOURS } from '../src/content/favours';
 import { CHASE_ROWS } from '../src/content/script/chase';
 import { SITUATIONS, SITUATION_BY_ID } from '../src/content/situations';
 import { Desk } from '../src/sim/desk';
@@ -163,20 +164,17 @@ describe('a job’s call', () => {
     expect(w.comms?.def.id).toBe('story_oren_why');
   });
 
-  it('stands its work off the dock, on the way to the gate, never inside the berth', () => {
-    let stood = 0;
-    for (const pick of ['halden', 'yards', 'deep', 'belt'] as const) {
+  // (the Scrap Exchange's, Kindmere's and the claim office's jobs left the road on 1 January 2027: the dock is where she meets the
+  // system's one person, content/berths.ts, and its work is a favour out on her way)
+  it('deals no job at a dock: its work stands off it, on the way to the gate', () => {
+    for (const pick of HUB_PICKS) {
       const { w } = hub(pick);
       const b = w.bk!, port = b.port;
       if (!port) continue;
-      const area = b.areas?.find((a) => b.def.areaJobs?.[a.script] && Math.hypot(a.x - port.x, a.z - port.z) < 60);
-      if (!area) continue;
-      hold(w, 30, area, () => !!w.stage && w.stage.def.id === b.def.areaJobs![area.script]!.sit);
-      if (w.stage?.def.id !== b.def.areaJobs![area.script]!.sit) continue;
-      stood++;
-      expect(Math.hypot(w.stage.x - port.x, w.stage.z - port.z), pick).toBeGreaterThan(100);
+      // (a story's own scene may wait there for its card: Brook's chase, from Halden's fuel dock)
+      const job = (s: string) => { const o = b.def.areaJobs?.[s]; return !!o && SITUATION_BY_ID[o.sit]!.hail >= 0; };
+      expect(b.areas?.filter((a) => job(a.script) && Math.hypot(a.x - port.x, a.z - port.z) < 60).map((a) => a.script), pick).toEqual([]);
     }
-    expect(stood).toBeGreaterThan(0);
   });
 
   it('promises the quick bonus only on a job with a clock', () => {
@@ -190,20 +188,19 @@ describe('a job’s call', () => {
 
 describe('who comes to the Threshold', () => {
   const after = (...flags: string[]) => { const f = new Set(flags); derive(f); return f; };
-  it('is who she helped, unless her last job was done against them', () => {
+  // (the friends her favours made, since 1 January 2027: the Last Toll's jobs that could turn them away left the road)
+  it('is who she helped: the friends her favours made', () => {
     expect(after('drift_walked').has('drift_stands')).toBe(true);
-    expect(after('drift_walked', 'job_drift_cache_won').has('drift_stands')).toBe(false);
-    expect(after('drift_walked', 'job_drift_cache_winch').has('drift_stands')).toBe(false);
-    // the Quiet Line: two of Pike's jobs, or his last run, and never after selling it
-    expect(after('job_nothing_to_declare_won').has('line_stands')).toBe(false);
-    expect(after('job_nothing_to_declare_won', 'job_the_witness_won').has('line_stands')).toBe(true);
-    expect(after('job_dead_drop_won').has('line_stands')).toBe(true);
-    expect(after('job_dead_drop_won', 'job_dead_drop_tell', 'job_nothing_to_declare_won', 'job_the_witness_won').has('line_stands')).toBe(false);
-    // and it is worked out afresh: a change of heart takes them away again
-    const f = after('drift_walked');
-    f.add('job_drift_cache_won');
+    expect(after('friend_drift').has('drift_stands')).toBe(true);
+    expect(after().has('drift_stands')).toBe(false);
+    // the Quiet Line: Ilse's, for Brook's medicine; the witness alone is a step of the Line, not a friend
+    expect(after('friend_ilse').has('line_stands')).toBe(true);
+    expect(after('job_the_witness_won').has('line_stands')).toBe(false);
+    // and it is worked out afresh: a flag gone takes them away again
+    const f = after('friend_ilse');
+    f.delete('friend_ilse');
     derive(f);
-    expect(f.has('drift_stands')).toBe(false);
+    expect(f.has('line_stands')).toBe(false);
   });
 });
 
@@ -211,6 +208,9 @@ describe('what a Sentinel saw her do', () => {
   it('is something she can have done: every flag it goes by is set somewhere', () => {
     const jobs = new Set(SITUATIONS.map((s) => s.id));
     const set = new Set(SITUATIONS.flatMap((s) => [s.win, s.lose].flatMap((o) => [o?.flag ?? []].flat())));
+    // a favour's friend (content/favours.ts), and what a run leaves on the way: a slip's light on her, the escort's last ship (sim/mission.ts)
+    for (const f of FAVOURS) set.add(f.friend);
+    for (const s of SITUATIONS) { if (s.goal.kind === 'slip') set.add(`${s.id}_seen`); if (s.actors?.some((a) => a.last)) set.add(`${s.id}_last`); }
     for (const [stop, rows] of Object.entries(SEEN)) for (const r of rows) for (const f of [...r.good, ...r.dark]) {
       const job = /^job_(.+)_(won|lost|declined|ignored|[a-z]+)$/.exec(f);
       expect(set.has(f) || (!!job && jobs.has(job[1]!)), `${stop}: ${f}`).toBe(true);
@@ -339,10 +339,16 @@ describe('the lines nobody ever heard', () => {
     expect(k.look).toBe('train');
     hold(w, 60, { x: 0, z: 0 });
     w.events.length = 0;
-    const from = w.runTime, heard = listen(w, 45, { x: k.x + 60, z: k.z }).filter(([, id]) => /kestrel|hf_train|hf_core/.test(id));
-    expect(heard.map(([, id]) => id)).toEqual(['cue_hf_kestrel', 'scene_hf_train', 'scene_hf_core_cost']);
+    const from = w.runTime, near = { x: k.x + 60, z: k.z };
+    // (the Kestrel is Hollowforge's favour since 1 January 2027: a survivor answers once she has got them out, done for her here)
+    const heard = listen(w, 12, near);
+    expect(w.stage?.def.id).toBe('kestrel');
+    (w.stage as unknown as { finish(x: World, r: string): void }).finish(w, 'won');
+    heard.push(...listen(w, 35, near));
+    const ids = heard.map(([, id]) => id).filter((id) => /hf_kestrel|hf_train|hf_core/.test(id));
+    expect(ids).toEqual(['cue_hf_kestrel', 'story_hf_train', 'scene_hf_core_cost']);
     // one scene, over before she is far from it
-    expect(heard[2]![0] - from).toBeLessThan(35);
+    expect(heard.find(([, id]) => id === 'scene_hf_core_cost')![0] - from).toBeLessThan(50);
   });
 });
 

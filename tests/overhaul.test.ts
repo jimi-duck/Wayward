@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { GATES, LEGS } from '../src/content/road';
 import { MISSIONS } from '../src/content/missions';
+import { BERTHS } from '../src/content/berths';
 import { SCRIPT } from '../src/content/script';
 import { CARD_BY_ID, choiceView, feeFor, type Ctx as CardCtx } from '../src/sim/comms';
 import { owed } from '../src/sim/contract';
@@ -98,7 +99,13 @@ describe('the reveals', () => {
   };
 
   it('plays Ada’s notes one to seven at the gates, in order', () => inOrder(['warden_note_1', 'warden_note_2', 'warden_note_3', 'warden_note_4', 'warden_note_5', 'warden_note_6', 'warden_note_7']));
-  it('reveals the Severance in order: the recorder, the work order, the room, the implant', () => inOrder(['story_salvor', 'story_workorder', 'story_witnesses', 'story_implant']));
+  // (the recorder and the work order are handed over at the dock since 1 January 2027: content/berths.ts)
+  it('reveals the Severance in order: the recorder, the work order, the room, the implant', () => {
+    const berth = (id: string) => order.indexOf(BERTHS.find((b) => b.id === id)!.stop);
+    const pos = [berth('belt_dov'), berth('yards_anand'), at('story_witnesses'), at('story_implant')];
+    for (const p of pos) expect(p).toBeGreaterThanOrEqual(0);
+    expect([...pos].sort((a, b) => a - b)).toEqual(pos);
+  });
   it('lets the Voice speak before the Thren, and both before the Seam', () => {
     inOrder(['story_voice', 'story_thren', 'seam_voice']);
   });
@@ -158,40 +165,40 @@ describe('main beats', () => {
 // ── the threads, the debt and the proofs, read off the flags ──
 
 describe('the threads', () => {
-  it('count a won job, not one settled aside, and take Hester’s down for the tanker and the payroll', () => {
-    // a standalone job won (the filter, the hauler) is no step; a spine job settled aside (the shift reported) is none either
-    const f = ['job_pirate_toll_won', 'job_missing_shift_won', 'job_last_shift_won', 'job_kill_zone_won', 'job_one_filter_won', 'job_long_walk_won'];
-    expect(count(f, 'crews')).toBe(4);
-    expect(count([...f, 'job_missing_shift_tell'], 'crews')).toBe(3);
-    expect(count([...f, 'job_heavy_tanker_won'], 'crews')).toBe(3);
-    expect(count([...f, 'job_heavy_tanker_won', 'job_missing_payroll_won'], 'crews')).toBe(1);
-    expect(count([...f, 'job_missing_payroll_won', 'job_missing_payroll_warn'], 'crews')).toBe(4);
+  // (the strangers' errands left the road on 1 January 2027, and the tanker and the payroll that took Hester's count down with them)
+  it('count a won job, not one settled aside, and a favour that made her a friend', () => {
+    // a job that is no thread's (the hauler) is no step; a thread's job settled aside (the shift reported) is none either
+    const f = ['job_pirate_toll_won', 'job_missing_shift_won', 'job_last_shift_won', 'job_long_walk_won'];
+    expect(count(f, 'crews')).toBe(3);
+    expect(count([...f, 'job_missing_shift_tell'], 'crews')).toBe(2);
+    // Brook's crate is the Quiet Line's first step, Dov's recorder the Survey's: each counts once it made her a friend
+    expect(count(['crate_over'], 'line')).toBe(0);
+    expect(count(['crate_over', 'friend_ilse', 'job_the_witness_won'], 'line')).toBe(2);
+    expect(count(['friend_dov'], 'survey')).toBe(1);
   });
 
-  it('take the debt down from the breach bill, 800, to nothing at the third', () => {
+  it('take the debt down from the breach bill, 800, to nothing at the second', () => {
     expect(ACCOUNT_DEBT).toBe(owed());
     expect(debtLeft([])).toBe(800);
-    expect(debtLeft(['job_wanted_won'])).toBe(550);
+    expect(debtLeft(['job_wanted_won'])).toBe(400);
     expect(debtLeft(['job_wanted_won', 'job_wanted_warn'])).toBe(800);
-    expect(debtLeft(['job_wanted_won', 'job_heavy_tanker_won', 'job_missing_payroll_won', 'job_drift_cache_won'])).toBe(300);
-    expect(debtLeft(['job_wanted_won', 'job_heavy_tanker_won', 'job_recovery_order_won'])).toBe(0);
+    expect(debtLeft(['job_wanted_won', 'job_recovery_order_won'])).toBe(0);
     // the tug's "Pay the balance" asks exactly what is left, in Cyrite
     const tug = CARD_BY_ID.sc_recovery!;
     const fee = (f: string[]) => feeFor(tug, { heat: 0, flags: new Set(f) } as unknown as CardCtx);
     expect(fee([])).toBe(800);
-    expect(fee(['thread_account_1'])).toBe(550);
-    expect(fee(['thread_account_1', 'thread_account_2'])).toBe(300);
+    expect(fee(['thread_account_1'])).toBe(400);
   });
 
   it('keep their step flags in step with the flags, every time', () => {
-    const f = new Set(['job_nothing_to_declare_won', 'job_keep_distance_won', 'job_the_witness_won', 'job_lose_prefect_won', 'relay_narrows', 'relay_rift']);
+    const f = new Set(['friend_ilse', 'job_the_witness_won', 'job_pirate_toll_won', 'relay_narrows', 'relay_rift']);
     derive(f);
-    expect([...f]).toEqual(expect.arrayContaining(['thread_line_1', 'thread_line_3', 'relays_2']));
-    expect(f.has('thread_line_4')).toBe(false);
+    expect([...f]).toEqual(expect.arrayContaining(['thread_line_1', 'thread_line_2', 'thread_crews_1', 'relays_2']));
+    expect(f.has('thread_line_3')).toBe(false);
     f.delete('job_the_witness_won');
     derive(f);
-    expect(f.has('thread_line_3')).toBe(false);
-    expect(f.has('thread_line_2')).toBe(true);
+    expect(f.has('thread_line_2')).toBe(false);
+    expect(f.has('thread_line_1')).toBe(true);
   });
 
   it('show a chip on every spine job, and none on a standalone one unless it costs a thread', () => {
@@ -218,10 +225,11 @@ describe('the Tollgate’s three proofs', () => {
     expect(ok(['frag_order', 'clue_sig_serial'])).toBe(false);
   });
 
-  it('offers the Quiet Line’s answer only with all three steps of it, and drops the field whatever she picks', () => {
+  // (both steps since 1 January 2027: Brook's crate and the witness; it was three, two of them errands that left the road)
+  it('offers the Quiet Line’s answer only with both steps of it, and drops the field whatever she picks', () => {
     const def = CARD_BY_ID.story_tollgate!;
     const line = def.choices.find((c) => c.id === 'line')!;
-    expect(line.show).toEqual({ flag: 'thread_line_3' });
+    expect(line.show).toEqual({ flag: 'thread_line_2' });
     for (const c of def.choices) expect([c.win.flag].flat(), c.id).toContain('field_dropped');
   });
 });
@@ -333,7 +341,8 @@ describe('the endings on the road', () => {
     const r = ENDING_BY_ID.broadcast.road;
     expect(lines[0]).toBe(r.open);
     expect(lines.at(-1)).toBe(r.close);
-    expect(lines).toContain('It doesn’t go out on just one ship. Quill and a hundred others race copies into the core.');
+    // (Ilse's Quiet Line since 1 January 2027: Quill left the road with the Needle)
+    expect(lines).toContain('It doesn’t go out on just one ship. Ilse and a hundred others race copies into the core.');
     expect(lines).toContain('You said it was for the truth. Oren writes that down.');
     expect(lines).toContain(r.lines.find((l) => l.slot === 'charter')!.text);
     expect(lines.length).toBeLessThanOrEqual(7);

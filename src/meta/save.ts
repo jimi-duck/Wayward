@@ -3,7 +3,7 @@ import { HUSH } from '../sim/desk';
 import { CHITS_PER_CYRITE, TANK_MAX, refine } from '../sim/purse';
 import { hunchOf, newDossier } from '../sim/calloway';
 import { layPlaces, roadLane, sightPlaces, sysById, SIGHT } from '../sim/chart';
-import { dealSituations, layJobs } from '../sim/situations';
+import { calmPlaces, dealSituations, layJobs } from '../sim/situations';
 import { composeChart } from '../sim/experience';
 import { layScatter } from '../sim/scatter';
 import { newNotice } from '../sim/notice';
@@ -125,6 +125,9 @@ export function migrate(raw: unknown): Journey | null {
   // 30 → 31: the parts rework (25 December 2026): the old 110 parts become six Marks and their mods (content/parts.ts fromLegacy),
   // with nothing refunded and nothing a Mark can stand in for lost
   if (j.version < 31) j.carry.levels = fromLegacy(j.carry.levels ?? {});
+  // 31 → 32: the calmer story's jobs (1 January 2027): the strangers' errands leave the road, six jobs become favours, and what the
+  // old jobs did carries over to the friends the favours make
+  if (j.version < 32) calmJobs(j as Journey);
   // ADA-1 (sentient-ship plan, owner 2026-11-27; no change of shape, so no new version): a journey that read the grandmother's old letter
   // before the ship had a voice gets her one-time card on the road (content/script/core.ts core_catchup)
   const fl = (j as Journey).carry.flags;
@@ -458,6 +461,33 @@ function nameAudit(j: Journey): void {
 
 /** The jobs retired in v24, and what took their flags over (Two Captains was the Account's last step; Recovery Order is now). */
 const RETIRED_JOBS: Record<string, string | null> = { two_captains: 'recovery_order', someone_answered: null };
+
+/**
+ * The calmer story's jobs (31 → 32). Every stop still ahead, and the one she stands at (a save plays it again from the arrival), takes the
+ * road's job as it is now, or none; a favour is asked at the dock and never pinned. The friends the favours make (content/favours.ts) come
+ * from what the jobs they replaced were: so a journey past Halden's Reach that ran the medicine still has Ilse at the last gate.
+ */
+function calmJobs(j: Journey): void {
+  const c = j.chart, q = c.situations ?? {};
+  const past = new Set(c.visited.filter((id) => id !== j.at));
+  if (c.regionSet === 'road') for (const s of c.systems) {
+    if (past.has(s.id) || !roadRegion(c, regionOf(s))) continue;
+    const stop = stopAt(c, s);
+    if (!stop || (stop.name && stop.name !== s.name)) continue;
+    const sit = q[s.id], pin = stop.job ?? stop.scene;
+    if (pin) q[s.id] = { id: pin, seen: sit?.id === pin ? sit.seen : false, done: false, arc: true };
+    else if (sit?.arc) delete q[s.id];
+  }
+  c.situations = q;
+  calmPlaces(c);
+  const f = j.carry.flags, has = (x: string) => f.includes(x), add = (x: string) => { if (!has(x)) f.push(x); };
+  if ((has('job_nothing_to_declare_won') && !has('job_nothing_to_declare_sell')) || has('job_lose_prefect_won') || (has('job_dead_drop_won') && !has('job_dead_drop_tell'))) add('friend_ilse');
+  if (has('drift_walked')) add('friend_drift');
+  if (has('kessler_met') || has('job_wreck_remembered_won')) add('friend_dov');
+  if (has('job_something_dark_won')) add('friend_ossie');
+  if (has('orders_all')) add('friend_anand');
+  if (has('job_finders_keepers_won')) add('friend_kestrel');
+}
 
 /** v24: re-pin the road's stops ahead to the reworked jobs and scenes (content/road.ts), and carry the retired jobs' flags over. */
 function reworkJobs(j: Journey): void {

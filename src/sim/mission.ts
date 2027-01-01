@@ -1,7 +1,7 @@
 import { t } from '../i18n';
 import { cast, type ActorSpec, type Goal, type SituationDef } from '../content/situations';
 import type { Outcome } from './comms';
-import { leave, type Alien } from './enemies';
+import { leave, provoke, type Alien } from './enemies';
 import { topSpeed } from './ship';
 import { stealthOf } from './rules';
 import type { World } from './world';
@@ -35,7 +35,17 @@ import { dcos, dhypot, dsin } from '../core/dmath';
 //   escort   a slow fleet (the scene's own hulls) makes for the Jump Gate and
 //            waits when the ship falls behind. Foes near a hull chew at it, a
 //            hull lost stays lost, and the count is on the HUD. Pay by hulls
-//            that made it.
+//            that made it. One can trail at the back (ActorSpec.last): raiders
+//            go for it, and turn on her when she drops back to it.
+//   slip     patrol ships on posts across the way to the drop, each with two
+//            searchlights swinging over it, and edging to her line as she nears.
+//            Under a light with the engine lit she is seen; stopped dead, she
+//            passes for scrap. Seen, that one turns on her and the rest go on
+//            searching: it is never lost for that.
+//   lure     something that comes after her while she is near, and wanders home
+//            when she is not. Led far enough off, it is out of the way.
+//   gather   her own way is strewn with what she wants (the stop's story
+//            places); guards sit at the end of it and come for her there.
 
 /** Seconds of a job's hold (a reading, a drop, a tow, a watch or a follow) a hit on the ship takes back: under fire, nothing holds. */
 export const HOLD_KNOCK = 2;
@@ -91,6 +101,40 @@ const FLEET_GAP = 22;
 const FLEET_OUT = 60;
 /** Seconds in the core between burns. */
 const BURN_EVERY = 1.6;
+/** Escort: the one at the back keeps this far behind the fleet; raiders on it turn on her once she is this near them. */
+const LAST_BACK = 130;
+const LAST_TURN = 150;
+/**
+ * Slip: each patrol's two searchlights, one this far before it and one this far past it on her way. A light is a pool this wide and swings this
+ * far across the way, this fast (radians a second): open and shut about half the time each, and a few seconds to sit one out.
+ * (The ship stops in a second with its engine off, so there is no drifting through: she waits for a gap, goes, and stops dead when one lands on her.)
+ */
+const SLIP_R = 85;
+const SLIP_FORE = 95;
+const SLIP_SWAY = 130;
+const SLIP_TURN = 0.42;
+/** Slip: inside SLIP_NEAR of her a patrol edges over to her own line, this fast, so flying round one only brings it along. */
+const SLIP_TRACK = 20;
+const SLIP_NEAR = 420;
+/** Slip: exposure a second under a light with the engine lit, and stopped; and how fast it falls outside. */
+const SLIP_LIT = 0.6;
+const SLIP_COLD = 0.03;
+const SLIP_COOL = 0.15;
+/** Defend, with a crew on its way (`goal.race`): she is there inside this, and the hold runs while she stays within the second. */
+const THERE_R = 130;
+const THERE_STAY = 260;
+/** Lure: it comes after her inside LURE_R, this fast; nearer than LURE_HOT its heat burns; within LURE_THERE of where it is led, it stays. */
+export const LURE_R = 150;
+const LURE_PACE = 15;
+const LURE_HOME = 5;
+const LURE_HOT = 14;
+const LURE_THERE = 80;
+/** Recover against scrappers: one takes a pod after this long beside it, and gives up once it is down to this share of its hull. */
+const GRAB = 7;
+const GRAB_R = 16;
+const GRAB_QUIT = 0.55;
+/** Gather: the guards at the end of it come for her inside this. */
+const GUARD_R = 300;
 
 const hash = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 
@@ -158,6 +202,22 @@ export class Run {
   private stealth = 1;
   private burn = 0;
   private startHp = 1;
+  /** Escort: the slow one at the back. */
+  last: Alien | null = null;
+  /** Slip: her way, and each patrol's post on it (units along, units off now, and where its lights are in their swing). */
+  private way = { x: 0, z: 0, ux: 1, uz: 0 };
+  private posts: Array<{ al: Alien; along: number; off: number; ph: number }> = [];
+  /** Slip: a light is on her now. */
+  scanned = false;
+  /** Defend against the clock: the second she got there (-1: not yet), and the seconds held since. */
+  private there = -1;
+  private held = 0;
+  /** Recover: the scrappers, and what each is on. */
+  private grabs: Array<{ al: Alien; at: number; t: number }> = [];
+  private gone = 0;
+  /** Lure: where it is now, and whether it is after her. */
+  at: { x: number; z: number };
+  following = false;
   private readonly name: string;
   private readonly adopted: Alien[];
 
@@ -167,11 +227,24 @@ export class Run {
     this.goal = def.goal;
     this.site = site;
     this.focus = { x: site.x, z: site.z, r: 30 };
+    this.at = { x: site.x, z: site.z };
     this.name = def.name;
     this.start(w);
   }
 
-  owns(al: Alien): boolean { return al === this.target || al === this.rival || this.foes.includes(al) || this.fleet.includes(al); }
+  owns(al: Alien): boolean { return al === this.target || al === this.rival || this.foes.includes(al) || this.fleet.includes(al) || this.grabs.some((g) => g.al === al); }
+
+  /** Its first half is done: she is at the wreck, or it is after her (`goal.then` is the line from here). */
+  get second(): boolean { return this.goal.kind === 'defend' ? this.there >= 0 : this.goal.kind === 'lure' && this.following; }
+
+  /** The searchlights now: where each falls, and the patrol it comes from (render/breakout.ts draws them, `slip` reads them). */
+  lights(w: World): Array<{ x: number; z: number; r: number; al: Alien }> {
+    const W = this.way, r = SLIP_R * w.air.conceal;
+    return this.posts.filter((p) => p.al.ward && w.aliens.includes(p.al)).flatMap((p) => [-1, 1].map((k) => {
+      const along = p.along + k * SLIP_FORE, off = p.off + dsin(w.runTime * SLIP_TURN + p.ph + (k > 0 ? 2.2 : 0)) * SLIP_SWAY;
+      return { x: W.x + W.ux * along - W.uz * off, z: W.z + W.uz * along + W.ux * off, r, al: p.al };
+    }));
+  }
 
   // ── spawning ───────────────────────────────────────────────────────────
   private spot(w: World, a: ActorSpec, i: number, n: number): { x: number; z: number } {
@@ -251,6 +324,7 @@ export class Run {
         this.fleet = this.adopted.length ? [...this.adopted] : Array.from({ length: ta.n }, (_, i) => this.ship(w, ta, { x: w.ship.x + ux * 120 - uz * (i - (ta.n - 1) / 2) * FLEET_GAP, z: w.ship.z + uz * 120 + ux * (i - (ta.n - 1) / 2) * FLEET_GAP }, 'pass'));
         for (const a of this.fleet) { a.job = true; a.civil = a.civil || !!ta.civil; if (a.ward) { a.ward.act = 'pass'; a.ward.temper = 'meek'; } }
         this.fleetN = this.fleet.length;
+        { const la = specs.find((a) => a.last); this.last = la ? this.fleet.find((a) => a.ward?.tag === la.tag) ?? null : null; }
         for (const a of specs) if (a.foe) this.foe(w, a);
         break;
       }
@@ -294,6 +368,40 @@ export class Run {
           this.points.push({ x: x + dcos(th) * r, z: z + dsin(th) * r, on: true });
         }
         this.maxReads = n;
+        // scrappers after the same pods, in from the far side
+        for (let i = 0; i < (g.rivals ?? 0); i++) {
+          const sp = specs.find((a) => a.rival) ?? specs[0]!, k = (i - ((g.rivals ?? 1) - 1) / 2) * 60;
+          const al = this.ship(w, sp, { x: x + ux * (CACHE_RING[1] + 70) - uz * k, z: z + uz * (CACHE_RING[1] + 70) + ux * k }, 'pass');
+          this.grabs.push({ al, at: -1, t: 0 });
+        }
+        break;
+      }
+      case 'slip': {
+        const s = w.ship, d = dhypot(x - s.x, z - s.z) || 1;
+        this.way = { x: s.x, z: s.z, ux: (x - s.x) / d, uz: (z - s.z) / d };
+        this.points = [{ x, z, on: true }];
+        this.focus = { x, z, r: DROP_R };
+        this.stealth = stealthOf(w.levels);
+        const spec = specs.find((a) => a.foe)!;
+        for (const [i, k] of (g.posts ?? [0.3, 0.55, 0.8]).entries()) {
+          const al = this.ship(w, spec, { x: s.x + this.way.ux * d * k, z: s.z + this.way.uz * d * k }, 'hold');
+          this.foes.push(al);
+          this.posts.push({ al, along: d * k, off: 0, ph: i * 2.1 });
+        }
+        break;
+      }
+      case 'lure': {
+        const to = g.to ?? { x: 0, z: 400 };
+        this.points = [{ x, z, on: true, r: LURE_R } as Pt & { r: number }, { x: x + to.x, z: z + to.z, on: true, r: LURE_THERE } as Pt & { r: number }];
+        break;
+      }
+      case 'gather': {
+        // the guards, parked where her way leads
+        for (const a of specs) if (a.foe) for (let i = 0; i < a.n; i++) {
+          const th = (i / a.n) * Math.PI * 2 + 0.5, r = a.ring ?? 70;
+          const al = this.ship(w, a, { x: x + dcos(th) * r, z: z + dsin(th) * r }, 'hold');
+          this.foes.push(al);
+        }
         break;
       }
       case 'sneak': {
@@ -310,7 +418,12 @@ export class Run {
   // ── events ─────────────────────────────────────────────────────────────
   /** A mission hull was hit by the player. A destroyed rig, rival or target is read in the step; here only a spared target stops fleeing. */
   shot(w: World, al: Alien): void {
-    void w; void al;
+    // a scrapper hurt enough leaves the rest to her
+    if (this.goal.kind === 'slip' && al.ward) w.flags.add(`${this.def.id}_seen`);
+    const g = this.grabs.find((x) => x.al === al);
+    if (g) { if (al.hp < al.maxHp * GRAB_QUIT) { leave(al); delete al.ward; } return; }
+    // whoever else she shoots at stops what it was doing and turns on her: a patrol, a guard, a raider on the slow ship
+    if (al.ward && this.foes.includes(al)) { provoke(al, w.events); if (this.goal.kind === 'gather') for (const f of this.foes) if (f.ward) provoke(f, w.events); }
   }
 
   // ── the step ───────────────────────────────────────────────────────────
@@ -327,6 +440,9 @@ export class Run {
       case 'sneak': v = this.sneak(w, dt); break;
       case 'recover': v = this.recover(w, dt); break;
       case 'escort': v = this.escort(w, dt); break;
+      case 'slip': this.slip(w, dt); break;
+      case 'lure': v = this.lure(w, dt); break;
+      case 'gather': this.gather(w); break;
     }
     this.focusNow(w);
     return v;
@@ -410,7 +526,9 @@ export class Run {
   private defend(w: World, dt: number): Verdict {
     const g = this.goal, rig = this.target!;
     if (!w.aliens.includes(rig)) return 'lost';
-    this.waveOn(w);
+    if (g.race && this.there < 0 && dhypot(w.ship.x - rig.x, w.ship.z - rig.z) < THERE_R) this.there = this.clock;
+    // against a crew on its way, the waves count from her getting there, or from the crew's if it gets there first
+    this.waveOn(w, g.race ? this.clock - Math.min(this.there >= 0 ? this.there : Infinity, g.race) : this.clock);
     this.foes = this.alive(w, this.foes);
     let near = 0;
     for (const f of this.foes) if (dhypot(f.x - rig.x, f.z - rig.z) < CHEW_R) near++;
@@ -418,9 +536,18 @@ export class Run {
       rig.hp -= CHEW * near * dt * (rig.maxHp / this.startHp) * (this.startHp / 40);
       if (rig.hp <= 0) { w.wreck(rig); return 'lost'; }
     }
-    this.progress = Math.min(1, this.clock / g.hold);
-    this.status = t('Rig {n}%', { n: Math.max(0, Math.round((rig.hp / this.startHp) * 100)) });
-    if (this.clock >= g.hold) {
+    // with a crew on its way, nothing starts until she is there, and it stops while she is off somewhere else
+    if (g.race) {
+      const left = Math.ceil(g.race - this.clock);
+      if (this.there >= 0 && dhypot(w.ship.x - rig.x, w.ship.z - rig.z) < THERE_STAY) this.held += dt;
+      this.progress = Math.min(1, this.held / g.hold);
+      this.status = this.there < 0 ? (left > 0 ? t('Custody’s crew · {n} s away', { n: left }) : t('Custody’s crew is there'))
+        : this.held > 0 && dhypot(w.ship.x - rig.x, w.ship.z - rig.z) >= THERE_STAY ? t('Go back to Dov') : t('Dov’s cutting · {n} s', { n: Math.max(0, Math.ceil(g.hold - this.held)) });
+    } else {
+      this.progress = Math.min(1, this.clock / g.hold);
+      this.status = t('Rig {n}%', { n: Math.max(0, Math.round((rig.hp / this.startHp) * 100)) });
+    }
+    if ((g.race ? this.held : this.clock) >= g.hold) {
       this.scale = 0.45 + 0.55 * Math.max(0, rig.hp / this.startHp);
       for (const f of this.foes) leave(f);
       return 'won';
@@ -433,25 +560,34 @@ export class Run {
     // a hull lost stays lost: the scope says so, once each
     const was = this.fleet.length;
     this.fleet = this.alive(w, this.fleet);
+    if (this.last && !this.fleet.includes(this.last)) this.last = null;
     if (this.fleet.length < was) w.events.push({ type: 'ping', id: `mis_${this.def.id}_lost${this.fleet.length}`, from: w.lookout, caller: 'unknown', text: t('“We lost one. {n} left.”', { n: this.fleet.length }), moment: 'calm', system: w.sortie.name });
     if (!this.fleet.length) return 'lost';
     this.waveOn(w);
     // the fleet's middle; it walks on to the gate while she keeps up, and waits for her when she does not
+    // (the one at the back is not of the middle: it follows, and being with it is keeping up)
+    const la = this.last, main = this.fleet.length > 1 ? this.fleet.filter((a) => a !== la) : this.fleet;
     let cx = 0, cz = 0;
-    for (const a of this.fleet) { cx += a.x; cz += a.z; }
-    cx /= this.fleet.length; cz /= this.fleet.length;
+    for (const a of main) { cx += a.x; cz += a.z; }
+    cx /= main.length; cz /= main.length;
     const gd = dhypot(gate.x - cx, gate.z - cz) || 1, gx = (gate.x - cx) / gd, gz = (gate.z - cz) / gd;
-    const wait = dhypot(s.x - cx, s.z - cz) > FLEET_WAIT;
-    for (const [i, a] of this.fleet.entries()) {
+    const wait = dhypot(s.x - cx, s.z - cz) > FLEET_WAIT && !(la && dhypot(s.x - la.x, s.z - la.z) < FLEET_WAIT);
+    if (la && main !== this.fleet) { la.mode = 'drift'; la.ax = cx - gx * LAST_BACK + gz * 20; la.az = cz - gz * LAST_BACK - gx * 20; }
+    for (const [i, a] of main.entries()) {
       a.mode = 'drift';
-      const k = (i - (this.fleet.length - 1) / 2) * FLEET_GAP;
+      const k = (i - (main.length - 1) / 2) * FLEET_GAP;
       // abreast of the middle, across the heading, and a hull's length on when walking
       const px = cx - gz * k, pz = cz + gx * k;
       a.ax = wait ? px : px + gx * 120; a.az = wait ? pz : pz + gz * 120;
     }
     // foes near a hull chew at it: drawing them off is as good as killing them
     this.foes = this.alive(w, this.foes);
-    for (const f of this.foes) {
+    for (const [i, f] of this.foes.entries()) {
+      // raiders on the slow ship circle it until she comes for them (or there is nobody left to circle)
+      if (f.ward) {
+        if (!la || dhypot(f.x - s.x, f.z - s.z) < LAST_TURN) provoke(f, w.events);
+        else { const th = this.clock * 0.9 + i * 2.1; f.mode = 'drift'; f.ax = la.x + dcos(th) * 34; f.az = la.z + dsin(th) * 34; }
+      }
       let near: Alien | null = null, b = CHEW_R;
       for (const a of this.fleet) { const d = dhypot(f.x - a.x, f.z - a.z); if (d < b) { b = d; near = a; } }
       if (near) { near.hp -= CHEW * dt * (near.maxHp / 40); if (near.hp <= 0) w.wreck(near); }
@@ -461,6 +597,7 @@ export class Run {
     if (this.clock >= g.hold || gd < FLEET_OUT) {
       this.scale = 0.4 + 0.6 * (this.fleet.length / Math.max(1, this.fleetN));
       w.flags.add(this.fleet.length === this.fleetN ? `${this.def.id}_whole` : `${this.def.id}_cost`);
+      if (this.last) w.flags.add(`${this.def.id}_last`);
       for (const f of this.foes) leave(f);
       for (const a of this.fleet) { a.job = false; if (a.ward) { a.ward.act = 'pass'; a.ward.hx = gate.x; a.ward.hz = gate.z; } }
       return 'won';
@@ -468,12 +605,19 @@ export class Run {
     return null;
   }
 
-  /** Foes in waves (defend, escort): so many seconds into the goal, from out ahead. */
-  private waveOn(w: World): void {
+  /** Foes in waves (defend, escort): so many seconds into the goal (or `clock`), from out ahead. */
+  private waveOn(w: World, clock = this.clock): void {
     const waves = this.def.waves ?? [];
-    while (this.waves < waves.length && this.clock >= waves[this.waves]!.at) {
-      const wv = waves[this.waves]!;
+    while (this.waves < waves.length && clock >= waves[this.waves]!.at) {
+      const wv = waves[this.waves]!, was = this.foes.length;
+      // (a crew that is there before her starts without her: it comes in where the hold is, not where she is)
+      const there = wv.last ? this.last : this.goal.race && this.there < 0 ? this.target : null;
       this.foe(w, { variant: wv.variant, n: wv.n + depthExtra(w.sortie.threat), act: 'pass', temper: 'hostile', tag: 'Raider', foe: true, from: 'ahead' });
+      if (there) for (const [i, f] of this.foes.slice(was).entries()) {
+        const th = (i / Math.max(1, this.foes.length - was)) * Math.PI * 2 + 0.6;
+        f.x = there.x + dcos(th) * 120; f.z = there.z + dsin(th) * 120; f.vx = f.vz = 0;
+        if (wv.last) f.ward = { act: 'pass', temper: 'wary', hx: there.x, hz: there.z, ring: 40, warned: 0, tag: 'Raider' };
+      }
       this.waves++;
       w.events.push({ type: 'ping', id: `mis_${this.def.id}_w${this.waves}`, from: w.lookout, caller: 'unknown', text: t(wv.say ?? '“More of them, coming in now.”'), moment: 'calm', system: w.sortie.name });
     }
@@ -545,21 +689,24 @@ export class Run {
     const k = Math.max(0.6, w.stats.tractor / 42);
     const reach = CACHE_R * k, need = CACHE_HOLD / k;
     let on = -1, best = Infinity;
+    if (g.rivals) { this.waveOn(w); this.grab(w, dt); }
     pts.forEach((p, i) => { if (!p.on) return; const d = dhypot(p.x - s.x, p.z - s.z); if (d < best) { best = d; on = i; } });
+    // (against scrappers, what they took is gone: enough saved and it counts)
+    if (on < 0 && g.rivals) { this.scale = this.reads / pts.length; for (const f of this.foes) leave(f); return this.reads >= (g.need ?? 1) ? 'won' : 'lost'; }
     if (on < 0) { this.scale = 1; return 'won'; }
     if (best < reach && w.stageSlow()) this.hold += dt; else this.hold = Math.max(0, this.hold - dt * 0.6);
     if (this.hold >= need) {
       pts[on]!.on = false; this.hold = 0; this.reads++;
       // the first one is noticed
-      if (this.reads === 1) {
+      if (this.reads === 1 && !g.rivals) {
         for (const a of this.def.actors ?? []) if (a.foe) this.foe(w, a);
         w.events.push({ type: 'ping', id: `mis_${this.def.id}_crew`, from: w.lookout, caller: 'unknown', text: t('“Scrap crew on the way. They want those cases too.”'), moment: 'calm', system: w.sortie.name });
       }
-      if (this.reads >= pts.length) { this.scale = 1; for (const f of this.foes) leave(f); return 'won'; }
+      if (this.reads + this.gone >= pts.length && !g.rivals) { this.scale = 1; for (const f of this.foes) leave(f); return 'won'; }
     }
     this.foes = this.alive(w, this.foes);
     this.progress = (this.reads + Math.min(1, this.hold / need)) / pts.length;
-    this.status = t('Case {n}/{m} · {d} m', { n: Math.min(pts.length, this.reads + 1), m: pts.length, d: Math.round(best) });
+    this.status = g.rivals ? t('Saved {n} · {m} still out', { n: this.reads, m: pts.length - this.reads - this.gone }) : t('Case {n}/{m} · {d} m', { n: Math.min(pts.length, this.reads + 1), m: pts.length, d: Math.round(best) });
     // out of time with some aboard: paid for those
     if (g.limit > 0 && this.clock >= g.limit - 0.5 && this.reads > 0) { this.scale = this.reads / pts.length; for (const f of this.foes) leave(f); return 'won'; }
     return null;
@@ -586,6 +733,94 @@ export class Run {
     return null;
   }
 
+  /** The scrappers: each goes for the nearest pod nobody else is on, and takes it if she lets it. */
+  private grab(w: World, dt: number): void {
+    const pts = this.points;
+    for (const g of this.grabs) {
+      const a = g.al;
+      if (!a.ward || !w.aliens.includes(a)) { g.at = -1; continue; }
+      if (g.at < 0 || !pts[g.at]?.on) {
+        g.t = 0;
+        let b = Infinity; g.at = -1;
+        pts.forEach((p, i) => { if (!p.on || this.grabs.some((o) => o !== g && o.at === i)) return; const d = dhypot(p.x - a.x, p.z - a.z); if (d < b) { b = d; g.at = i; } });
+      }
+      const p = pts[g.at];
+      a.mode = 'drift';
+      if (!p) { a.ax = a.x + this.site.ux * 200; a.az = a.z + this.site.uz * 200; continue; }
+      a.ax = p.x; a.az = p.z;
+      if (dhypot(p.x - a.x, p.z - a.z) < GRAB_R && (g.t += dt) >= GRAB) { p.on = false; this.gone++; g.at = -1; }
+    }
+  }
+
+  /**
+   * Past the patrols to the drop (Halden's crate). Nothing here ends it: it is won when she gets there (`goal.until`), seen or not. A patrol that
+   * reads her turns on her, and the crate can still get through.
+   */
+  private slip(w: World, dt: number): void {
+    const s = w.ship, W = this.way;
+    const along = (s.x - W.x) * W.ux + (s.z - W.z) * W.uz, off = (s.z - W.z) * W.ux - (s.x - W.x) * W.uz;
+    let ahead = 0;
+    for (const p of this.posts) {
+      const a = p.al;
+      if (!a.ward || !w.aliens.includes(a)) continue;
+      const gap = p.along - along;
+      // it comes across to where she is making for, so flying round one only brings it with her
+      if (gap > -SLIP_FORE && gap < SLIP_NEAR) p.off += Math.max(-SLIP_TRACK * dt, Math.min(SLIP_TRACK * dt, off - p.off));
+      // (it stands a little to one side of her way: she has to get past its lights, not through the ship)
+      const side = p.off + (p.ph % 2 < 1 ? 42 : -42);
+      a.mode = 'drift';
+      a.ax = W.x + W.ux * p.along - W.uz * side; a.az = W.z + W.uz * p.along + W.ux * side;
+      if (gap > -SLIP_FORE) ahead++;
+    }
+    const by = this.lights(w).find((l) => dhypot(l.x - s.x, l.z - s.z) < l.r)?.al ?? null;
+    const lit = s.thrust > 0.05;
+    this.scanned = !!by;
+    this.exposure = Math.min(1, Math.max(0, this.exposure + (by ? (lit ? SLIP_LIT : SLIP_COLD) * this.stealth : -SLIP_COOL) * dt));
+    if (by && this.exposure >= 1) {
+      this.exposure = 0;
+      w.flags.add(`${this.def.id}_seen`);
+      w.events.push({ type: 'storyNotice', tone: 'red', headline: 'Seen', reason: 'that patrol’s coming for you', now: true });
+      provoke(by, w.events);
+    }
+    this.progress = this.posts.length ? 1 - ahead / this.posts.length : 1;
+    this.status = by ? t(lit ? 'There’s a light on you · stop dead' : 'Keep still · they think you’re scrap')
+      : ahead ? t(ahead === 1 ? 'One patrol left · stop dead if a light lands on you' : '{n} patrols ahead · stop dead if a light lands on you', { n: ahead }) : t('Past the patrols');
+  }
+
+  /** Something that comes after her: near, it follows; left behind, it wanders home; led far enough off, it stays there. */
+  private lure(w: World, dt: number): Verdict {
+    const s = w.ship, me = this.at, to = this.points[1]!;
+    // (what comes for her comes once it has been after her a while, not while she is still looking for it)
+    this.waveOn(w, this.held);
+    const dx = s.x - me.x, dz = s.z - me.z, d = dhypot(dx, dz) || 1;
+    this.following = d < LURE_R;
+    if (this.following) this.held += dt;
+    if (this.following) { const v = Math.min(LURE_PACE, Math.max(0, d - LURE_HOT) * 0.6) * dt; me.x += (dx / d) * v; me.z += (dz / d) * v; }
+    else { const hx = this.site.x - me.x, hz = this.site.z - me.z, h = dhypot(hx, hz); if (h > 1) { const v = Math.min(h, LURE_HOME * dt); me.x += (hx / h) * v; me.z += (hz / h) * v; } }
+    // it is hot, close to
+    if (d < LURE_HOT) { if ((this.burn += dt) >= BURN_EVERY) { this.burn = 0; w.scorch(); } } else this.burn = Math.max(0, this.burn - dt);
+    this.points[0]!.x = me.x; this.points[0]!.z = me.z;
+    const left = dhypot(to.x - me.x, to.z - me.z), all = dhypot(to.x - this.site.x, to.z - this.site.z) || 1;
+    this.progress = Math.min(1, Math.max(0, 1 - left / all));
+    this.foes = this.alive(w, this.foes);
+    if (left < LURE_THERE) { to.on = false; return 'won'; }
+    const begun = this.progress > 0.04;
+    this.status = this.following ? (d < LURE_HOT + 12 ? t('Too close · it’s hot') : t('It’s following you')) : begun ? t('You’ve lost it · go back for it') : t('Get near it, and it’ll follow you');
+    return null;
+  }
+
+  /** What she picks up on her way is the stop's story places' (sim/places.ts); here are the count, and the guards at the end of it. */
+  private gather(w: World): void {
+    const fl = this.goal.flags ?? [], n = fl.filter((f) => w.flags.has(f)).length;
+    this.foes = this.alive(w, this.foes);
+    if (this.foes.some((f) => f.ward) && dhypot(w.ship.x - this.site.x, w.ship.z - this.site.z) < GUARD_R) {
+      for (const f of this.foes) if (f.ward) provoke(f, w.events);
+      w.events.push({ type: 'ping', id: `mis_${this.def.id}_on`, from: w.lookout, caller: 'unknown', text: t(this.goal.alarm ?? '“They’ve seen us. Here they come.”'), moment: 'calm', system: w.sortie.name });
+    }
+    this.progress = fl.length ? n / fl.length : 0;
+    this.status = t('{n} of {m} saved', { n, m: fl.length });
+  }
+
   /** How full the exposure bar is, for the HUD's tint. */
   get exposed(): number { return this.exposure; }
 
@@ -606,6 +841,8 @@ export class Run {
         break;
       }
       case 'destroy': { const f = this.foes[0]; if (f) this.focus = { x: f.x, z: f.z, r: 60 }; break; }
+      // it until it is after her, then where she is taking it
+      case 'lure': { const p = this.following ? this.points[1]! : this.at; this.focus = { x: p.x, z: p.z, r: this.following ? LURE_THERE : LURE_R }; break; }
       default: break;
     }
   }

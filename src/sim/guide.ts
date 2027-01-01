@@ -97,7 +97,9 @@ export function storyTarget(world: World): Guide | null {
   const lane = places.find((p) => p.kind === 'lane'), port = places.find((p) => p.kind === 'port'), audit = places.find((p) => p.kind === 'audit'), yard = places.find((p) => p.kind === 'yard');
   const busy = !!bk && (bk.spool > 0 || bk.dockT > 0 || bk.jumpT >= 0);
   // in the Story only a job's situation leads; an event is off the course
-  if (e && !e.done && !e.dormant && e.r > 0 && !busy && (!bk || e.id === 'scene')) return { kind: 'event', name: e.label ?? e.place ?? ENCOUNTERS[e.id].name, x: e.x, z: e.z, r: e.r };
+  // ...but a favour that gathers what lies on her way (Yard Nine's orders, content/favours.ts) leads to the next of them, not its far end
+  const st = world.stage, gather = !!st?.taken && !st.result && st.def.goal.kind === 'gather' && !!world.storyPlace;
+  if (e && !e.done && !e.dormant && e.r > 0 && !busy && (!bk || e.id === 'scene') && !gather) return { kind: 'event', name: e.label ?? e.place ?? ENCOUNTERS[e.id].name, x: e.x, z: e.z, r: e.r };
   if (bk) {
     if (bk.dockT > 0 && port) return { kind: 'port', name: port.name, x: port.x, z: port.z, r: port.r };
     if (audit && !lockLifted(world.flags)) return { kind: 'audit', name: audit.name, x: audit.x, z: audit.z, r: audit.r };

@@ -328,7 +328,7 @@ export interface CardDef {
    */
   doc?: { kind: LedgerKind; open: string; kick: string; title: string; sub?: string; note?: string; label?: string; at?: number; row?: boolean };
   /** A second, smaller panel beside the card: a voice on the radio, or a status line. */
-  side?: { from: string; status?: string; glass?: GlassRole; title?: string; sub?: string; label?: string; lines: string[] };
+  side?: { from: string; status?: string; glass?: GlassRole; title?: string; sub?: string; label?: string; lines: string[]; /** Lines said ahead of the rest when their condition holds (Ilse, with her medicine aboard). */ with?: Array<{ if: Cond; text: string }> };
   /** The registry notice draws as its own panel (ui/comms.ts regView). */
   layout?: 'registry';
   /** The registry notice's lines under the new name (the reveal copy). */
@@ -700,6 +700,9 @@ export function openCard(def: CardDef, x: Ctx, rng: Rng): Open {
     const fill = slotFill(x);
     def = { ...def, from: fill(t(def.from)), title: fill(t(def.title)) };
   }
+  // what the speaker beside it says first, as things stand
+  const first = (def.side?.with ?? []).filter((l) => condOk(l.if, x)).map((l) => l.text);
+  if (def.side && first.length) def = { ...def, side: { ...def.side, lines: [...first, ...def.side.lines] } };
   const fee = feeFor(def, x);
   const read: Read = { them: theirStrength(def), you: yourStrength(x.levels, x.plates), ships: shipsWords(def), cargo: def.cargo ?? 'Unknown', intent, sure, shown };
   const { text, more } = cardParts(def, x, fee);

@@ -1,5 +1,5 @@
 import type { Row } from '../../sim/script';
-import { ACCOUNTS, after, ANALYST, arrive, card, flag, free, HESTER, leave, main, notice, objective, PIKE, QUILL, radio, relay, SAM, settle, wall } from './kit';
+import { ACCOUNTS, after, ANALYST, arrive, card, flag, free, HESTER, leave, main, notice, objective, radio, relay, SAM, settle, wall } from './kit';
 import { ADA } from '../story';
 import { core, CORE_STALE, RESTING } from './core';
 import { sentinelFrom } from '../sentinels';
@@ -12,10 +12,7 @@ import { sentinelFrom } from '../sentinels';
 // (docs/overhaul/SCRIPT_EN_DE.md); lines it does not give are short and in
 // the same voice. The arrivals at the gates are in arrivals.ts.
 
-const pike = (id: string, stop: string, f: string, text: string, extra: Partial<Row> = {}) => radio(id, stop, flag(f), PIKE[0], PIKE[1], text, extra);
 const hester = (id: string, stop: string, f: string, text: string, extra: Partial<Row> = {}) => radio(id, stop, flag(f), HESTER[0], HESTER[1], text, extra);
-const quill = (id: string, stop: string, f: string, text: string) => radio(id, stop, flag(f), QUILL[0], QUILL[1], text);
-const analyst = (id: string, stop: string, f: string, text: string, extra: Partial<Row> = {}) => radio(id, stop, flag(f), ANALYST[0], ANALYST[1], text, extra);
 /** The Account answers each job won with what is left of the debt. */
 const accounts = (id: string, stop: string, job: string) =>
   radio(id, stop, flag(`job_${job}_won`), ACCOUNTS[0], ACCOUNTS[1], '“{debt} outstanding. Thank you for your business.”', { if: { not: [`job_${job}_warn`] } });
@@ -33,9 +30,6 @@ const MARCHES_ROWS: Row[] = [
   // the ledger's second route: Brook freed without it, his own copy finds her here
   radio('mw_brook', 'm_wake', after('mw_edge', 2), 'Adam Brook', 'kellern', '“It’s Adam Brook. I’m out, thanks to you, and still counting. You’ve got my copy of Kellern’s books now. Make them read it.”', { if: { has: ['brook_free'], not: ['frag_ledger'] }, wall: 'frag_ledger' }),
   wall('mw_brook_sig', 'm_wake', after('mw_brook'), 'clue_sig_reach'),
-  // the lifeboat (standalone): Anka answers
-  radio('mw_anka', 'm_wake', flag('job_lifeboat_wake_won'), 'Anka Mor', 'miners', '“Forty-one people on this boat, Juno, and every one of them alive. I’ll say your name every time I count them.”'),
-  radio('mw_anka_paid', 'm_wake', flag('job_lifeboat_wake_pay'), 'Anka Mor', 'miners', '“Thank you. The raiders took the Cyrite and left. They’ll be back, mind. Out here, they always are.”'),
   objective('mw_gate', 'm_wake', leave(), 'Jump to Kessel Hold'),
 
   // 2 · Kessel Hold (hub): Oduya and the moot; then Quiet Line 2, the patrol codes
@@ -49,8 +43,6 @@ const MARCHES_ROWS: Row[] = [
   radio('mk_kin', 'm_kessel', arrive(2), 'Councillor Oduya', 'miners', '“Wayward? Councillor Oduya, Kessel Hold. We’re a mining town, and the council wants a word. My mother was on an ore ship when the gates shut. ‘Lost in service,’ they told me.”', { until: 'moot_reached', cue: true }),
   // then Oduya asks, at the rigs
   main('mk_moot', 'm_kessel', { on: 'place', place: 'mk_moot' }, 'story_moot'),
-  pike('mk_pike_won', 'm_kessel', 'job_keep_distance_won', '“Got the patrol timings, cheers. Somebody gets to sleep in their own bed tonight instead of a cell. That’s down to you, Wayward.”', { if: { not: ['job_keep_distance_sell'] } }),
-  pike('mk_pike_sold', 'm_kessel', 'job_keep_distance_sell', '“You sold those timings. People are going to get picked up because of you. The Quiet Line’s got a long memory, Wayward.”'),
   // heard, Oduya sends her to Ma Saffi, whose names are what the Sentinel will ask for (content/hubs.ts needs); then to the Sentinel
   radio('mk_relay_given', 'm_kessel', flag('moot_heard'), 'Councillor Oduya', 'miners', '“Kessel’s with you. Every rig out here’s going to hear what you read. Now find Ma Saffi, on the Long Walk. She kept the names of the ships they turned away.”', { if: { has: ['pact_holdfast'] }, main: true, until: 'frag_manifests' }),
   radio('mk_relay_own', 'm_kessel', flag('moot_heard'), 'Councillor Oduya', 'miners', '“Keep it, then. We won’t stop you. But find Ma Saffi before you go, on the Long Walk. She kept the names of the ships they turned away.”', { if: { not: ['pact_holdfast'] }, main: true, until: 'frag_manifests' }),
@@ -68,8 +60,8 @@ const MARCHES_ROWS: Row[] = [
   notice('walk_notice', 'm_walk', arrive(), 'teal', 'The Long Walk', 'Drift fleet · five ships waiting'),
   objective('walk_objective', 'm_walk', arrive(), 'The Long Walk · the Drift remember the lost ships'),
   main('walk_saffi', 'm_walk', { on: 'place', place: 'mw_saffi' }, 'story_drift'),
-  // the lifeboat's echo
-  radio('walk_boat', 'm_walk', after('walk_saffi', 2), 'Ma Saffi', 'miners', '“Anka’s boat made it. That’s a whole boatload of people I won’t have to put on my list. That’s your doing, Juno.”', { if: { has: ['lifeboat_saved'] } }),
+  // (Anka's lifeboat, the slowest of the walk, at the back since 1 January 2027: it used to ring as a job of its own at Wake. Ma Saffi's card
+  // names it, and Frank, the Sentinel, says it if she hung back for it: content/board.ts SEEN)
   // what was Low Harrow's (cut 22 November 2026): a scored hull in the fleet, and Wren's rule about full tanks
   wall('walk_hull', 'm_walk', after('walk_saffi', 2), 'saw_scored'),
   radio('walk_rule', 'm_walk', after('walk_saffi', 30), 'Wren Saffi', 'miners', '“Don’t jump with a hold full of Cyrite. The Thren come for it, every time. Everybody out here knows that. Nobody back home will say it out loud.”', { if: { full: false } }),
@@ -87,11 +79,9 @@ const MARCHES_ROWS: Row[] = [
   hester('mg_hester_no', 'm_gannet', 'job_missing_shift_declined', '“Then I’ll go myself. We can’t leave nine people missing just because everyone else is busy.”'),
   objective('mg_gate', 'm_gannet', leave(), 'Jump to Sallow Port'),
 
-  // 7 · Sallow Port (reckoning): the Account's heavy tanker, which carries the crews' filters
+  // 7 · Sallow Port (reckoning): Kessel's claim hall, its dock
   notice('ms_notice', 'm_sallow', arrive(), 'teal', 'The Claim Hall', 'Kessel’s trade, supplies and refit'),
   objective('ms_objective', 'm_sallow', arrive(), 'The Claim Hall · refit before the Rift'),
-  accounts('ms_acc', 'm_sallow', 'heavy_tanker'),
-  hester('ms_hester', 'm_sallow', 'job_heavy_tanker_won', '“That tanker you hit was carrying our air filters, Juno. People breathe with those. I know who gave you the job.”', { if: { not: ['job_heavy_tanker_warn'] } }),
   objective('ms_gate', 'm_sallow', leave(), 'Jump to the Rift'),
 ];
 
@@ -101,30 +91,25 @@ const BELT_ROWS: Row[] = [
   notice('bb_notice', 'b_breakwater', arrive(), 'teal', 'Breakwater', 'the Salvage Belt · wrecks and claims'),
   notice('bb_after', 'b_breakwater', arrive(5), 'red', 'Rift Sentinel lit', 'they know your next gate', { if: { has: ['relay_rift'] } }),
   objective('bb_objective', 'b_breakwater', arrive(), 'Next: Scrap Exchange', 'The Scrapgate · 6 jumps'),
-  radio('bb_steward_won', 'b_breakwater', flag('job_one_filter_won'), 'Settlement steward', 'miners', '“That filter’s another month of air, for all of us. Nobody’s brought us parts since the gates shut. I won’t forget it.”'),
-  radio('bb_steward_lost', 'b_breakwater', flag('job_one_filter_lost'), 'Settlement steward', 'miners', '“You came, and that matters. Others heard the call and didn’t.”'),
-  radio('bb_steward_no', 'b_breakwater', flag('job_one_filter_declined'), 'Settlement steward', 'miners', '“Then we’ll breathe shallow until someone else comes. Twenty-five years out here, we’ve got good at it.”'),
   objective('bb_gate', 'b_breakwater', leave(), 'Jump to Scrap Exchange'),
 
   // 2 · Scrap Exchange (hub): Val's advance
   notice('bx_notice', 'b_exchange', arrive(), 'teal', 'Scrap Exchange', 'Dust Trader port · everything for sale'),
   objective('bx_objective', 'b_exchange', arrive(), 'Scrap Exchange · everyone knows what you carry', 'Dust Trader port · refit bay open'),
   // the ransom crew (standalone): dispatch answers
-  radio('bx_boy', 'b_exchange', flag('job_ransom_crew_won'), 'Dust Traders dispatch', 'guild', '“The lad’s home with his mum. We’re scrap dealers, but we pay what we owe. You’ve got a berth at the Exchange any time you like.”', { if: { not: ['lifeboat_ransomed'] } }),
-  radio('bx_boy_wake', 'b_exchange', flag('job_ransom_crew_won'), 'Dust Traders dispatch', 'guild', '“The lad’s home. But somebody paid that crew off once, back at Kessel. Now they know it works, so now they take kids.”', { if: { has: ['lifeboat_ransomed'] } }),
-  radio('bx_boy_sold', 'b_exchange', flag('job_ransom_crew_sell'), 'Dust Traders dispatch', 'guild', '“You handed that crew to the Governor’s people, with the lad still on board. You’d better hope they’re careful with him.”'),
   objective('bx_gate', 'b_exchange', leave(), 'Jump to the Graveyard'),
 
-  // 3 · the Graveyard (work): the Survey's first call
+  // 3 · the Graveyard (work): a field of old ships (its wreck and the Survey's call went to Dov's recorder on 1 January 2027)
   notice('bg_notice', 'b_graveyard', arrive(), 'teal', 'The Graveyard', 'a field of old ships'),
-  objective('bg_objective', 'b_graveyard', arrive(), 'The Graveyard · a wreck that remembers'),
-  analyst('bg_survey', 'b_graveyard', 'job_wreck_remembered_won', '“Good find. That ship met something out here and turned back, twenty-five years ago. Whatever it was, it’s still about. Keep your eyes open.”'),
+  objective('bg_objective', 'b_graveyard', arrive(), 'The Graveyard · a field of old ships'),
   objective('bg_gate', 'b_graveyard', leave(), 'Jump to Kessler’s Wreck'),
 
   // 4 · Kessler's Wreck (turn): the recorder, Ada's cutter; her voice if it is cut free; Quiet Line 3, the dead drop
   notice('bk_notice', 'b_kessler', arrive(), 'teal', 'Kessler’s Wreck', 'a scrapyard · one old Warden ship'),
   objective('bk_objective', 'b_kessler', arrive(), 'Kessler’s Wreck · a recorder that still runs'),
-  main('bk_kessler', 'b_kessler', { on: 'place', place: 'bk_aster' }, 'story_salvor'),
+  // Dov asks at the Scrap Exchange (content/berths.ts belt_dov). Said no, he cuts it out himself and sends it across from the wreck
+  radio('bk_alone', 'b_kessler', flag('dov_alone'), 'Dov Kessler', 'miners', '“Suit yourself. I’ll cut it out on my own. Come by the wreck and I’ll send it across.”'),
+  wall('bk_alone_cut', 'b_kessler', { on: 'place', place: 'bk_aster' }, 'recorder_cut', { if: { has: ['dov_alone'] } }),
   // the recorder aboard, Ada's voice plays there and then (an earned card: it opens at the wreck, ahead of anything else)
   card('bk_box', 'b_kessler', { on: 'place', place: 'bk_recorder' }, 'story_ada', { holdsJob: true }),
   notice('bk_wall', 'b_kessler', after('bk_box'), 'teal', 'New evidence', 'Ada’s last message', { wall: 'ada_died' }),
@@ -166,19 +151,14 @@ const DEEP_ROWS: Row[] = [
   // the claim's relay (spaceways plan, step 6): jammed by the warm thing's static, woken between the bursts. ADA-1 says what the noise is as she
   // comes up on it (core.ts dm_core_jam); the Voice is Hollowforge's (owner, 1 January 2027)
   { id: 'dm_relay', stop: 'd_lantern', on: relay(), wall: 'relay_d_lantern', do: { notice: { tone: 'teal', headline: 'Ada’s key works', reason: 'Lantern Mile’s gate is open' } }, main: true, urgent: true },
-  // the hub (owner, 19 December 2026): Ossie Raine's ferry has marked every gate that turned it back, and the marks make a ring
-  wall('dm_lead', 'd_lantern', after('dm_objective', 12), 'ossie_lead'),
-  radio('dm_ossie_hail', 'd_lantern', flag('ossie_lead'), 'Ossie Raine', 'miners', '“All right, love? Ossie Raine. I run the ferry. Hester says you’ve been asking about the shut gates. Pull up alongside. I’ve got a map you’ll want to see.”'),
-  radio('dm_ossie', 'd_lantern', { on: 'place', place: 'dm_ferry' }, 'Ossie Raine', 'miners', '“Every time a gate turned me back, I put a cross on my map. Twenty-five years of crosses. Don’t look at them one by one. Look at the lot.”'),
-  { ...notice('dm_ring', 'd_lantern', after('dm_ossie', 12), 'teal', 'A ring', 'the shut gates make a circle'), wall: 'ring_seen', main: true },
-  core('dm_core_ring', 'd_lantern', after('dm_ring', 4), '“It’s a ring, Juno. All the way round the core. That’s not a wall to keep the Thren out. That’s a fence.”', { big: true }),
+  // the hub: Ossie Raine's map, the ring and the warm thing are hers to tell, at Kindmere's stores (content/berths.ts deep_ossie; 1 January 2027).
+  // What her passengers ask at every gate gets its answer as she goes
+  radio('dm_ossie_yes', 'd_lantern', flag('relay_d_lantern'), 'Ossie Raine', 'miners', '“Hear that lot in the back? They’re asking again. ‘Is it this one?’ Twenty-five years I’ve said no. Tonight I get to say yes.”', { if: { has: ['berth_deep_ossie'] } }),
   objective('dm_gate', 'd_lantern', leave(), 'Jump to Ninth Fold'),
 
   // 4 · Ninth Fold (turn): Corin Ashe aboard the ferry; the Account's payroll, which is Hester's crews' wages
   notice('dn_notice', 'd_fold', arrive(), 'teal', 'Ninth Fold', 'where the ferry ties up'),
   objective('dn_objective', 'd_fold', arrive(), 'Ninth Fold · somebody’s watching'),
-  hester('dn_hester', 'd_fold', 'job_missing_payroll_won', '“Somebody nicked my crews’ wages, Juno. Kids went hungry. And I know it was you. I keep two lists, and you’ve just moved.”', { if: { not: ['job_missing_payroll_warn'] } }),
-  hester('dn_hester_warn', 'd_fold', 'job_missing_payroll_warn', '“You warned the barges in time. That’s a month’s wages, home to families who’d have gone without. Cheers, Juno. I won’t forget it.”'),
   objective('dn_gate', 'd_fold', leave(), 'Jump to Hushlight'),
 
   // 5 · Hushlight (breather): the Voice, first contact, in a quiet stop so it lands
@@ -215,11 +195,7 @@ const YARDS_ROWS: Row[] = [
   // 2 · Yard Nine (hub): Ben Anand and the first work order; Quiet Line 6, the Needle, where Quill joins
   notice('yn_notice', 'y_nine', arrive(), 'teal', 'Yard Nine', 'they built the gate breakers here'),
   objective('yn_objective', 'y_nine', arrive(), 'Find out who built the gate breakers', 'Kellern’s shipyard · refit bay open'),
-  main('yn_anand', 'y_nine', { on: 'place', place: 'yn_anand' }, 'story_workorder'),
   // the breaker line: the rest of the orders spill down the chute, and yard security comes for them (content/script/places.ts)
-  radio('yn_spill', 'y_nine', flag('frag_workorder'), 'Ben Anand', 'kellern', '“They’ve rumbled me. Security’s chucking the old records out to burn. Every breaker order’s in there, Juno. Grab what you can!”'),
-  { id: 'yn_chase', stop: 'y_nine', on: { on: 'place', place: 'yn_order1' }, do: { chase: true } },
-  notice('yn_order4', 'y_nine', { on: 'place', place: 'yn_order4' }, 'teal', 'Work orders saved', 'all four of them'),
   radio('yn_all', 'y_nine', { on: 'place', place: 'yn_order4' }, 'Ben Anand', 'kellern', '“That’s the lot! The first five gate breakers, on paper. The government ordered them well before Varo, Juno. They had it all planned.”', { wall: 'orders_all' }),
   // the hub (owner, 19 December 2026): the goal sends her on to Mirren, and the yard's own Sentinel waits by the gate
   radio('yn_relay_say', 'y_nine', flag('frag_witnesses'), SAM[0], SAM[1], '“Juno! It’s Sam! Guess what? Your Sentinels are passing my calls along. There’s one asleep by your gate. Wake it up, and everybody hears what Ben just gave you.”', { if: { has: ['hubs'] }, until: 'relay_y_nine' }),
@@ -253,7 +229,7 @@ const YARDS_ROWS: Row[] = [
 
   // 7 · Davit Dock (reckoning): the hulk in the yard; on a hub journey, the Claim Office
   notice('yd_notice', 'y_davit', arrive(), 'teal', 'Kellern Claim Office', 'Yard Nine’s shop, supplies and refit'),
-  objective('yd_objective', 'y_davit', arrive(), 'Kellern Claim Office · something in the dock'),
+  objective('yd_objective', 'y_davit', arrive(), 'Kellern Claim Office · stock up before the Breaker'),
   objective('yd_gate', 'y_davit', leave(), 'Jump to the Breaker'),
 ];
 
@@ -271,7 +247,6 @@ const PORTS_ROWS: Row[] = [
   // 3 · Penny Cross (work): the Survey's tell, confirmed: it answers a full tank
   notice('fp_notice', 'f_penny', arrive(), 'teal', 'Penny Cross', 'gang territory'),
   objective('fp_objective', 'f_penny', arrive(), 'Penny Cross · something follows a full hold'),
-  wall('fp_survey', 'f_penny', flag('job_something_dark_won'), 'clue_cyrite'),
   // Pike's dead drop moved here from Kessler's Wreck, whose two story cards leave no room for a job (owner, 6 November 2026)
   objective('fp_gate', 'f_penny', leave(), 'Jump to Mirren’s Pier'),
 
@@ -281,8 +256,6 @@ const PORTS_ROWS: Row[] = [
   main('fm_mirren', 'f_mirren', { on: 'place', place: 'fm_mirren' }, 'story_witnesses'),
   notice('fm_names', 'f_mirren', flag('forty_held'), 'teal', 'New evidence', 'forty names · and one is Ada’s'),
   // drawing the pickets off (standalone): the Guild gunship answers
-  radio('fm_gun', 'f_mirren', flag('job_be_bait_won'), 'Dust Trader gunship', 'guild', '“That’s three down. The pier’s clear. The Dust Traders owe you one.”'),
-  radio('fm_gun_warn', 'f_mirren', flag('job_be_bait_warn'), 'Dust Trader gunship', 'guild', '“You tipped them off. We saw. I’d be careful where you park, if I were you.”'),
   // the pier's relay (spaceways plan, step 6): refused; Mirren asks her to leave it dark as she comes to it
   card('fm_dark', 'f_mirren', { on: 'near', site: 'mast', within: 150 }, 'story_mirren_relay', { main: true }),
   { id: 'fm_relay', stop: 'f_mirren', on: relay(), wall: 'relay_f_mirren', do: { notice: { tone: 'teal', headline: 'Ada’s key works', reason: 'the pier’s on the map now' } }, main: true, urgent: true, if: { not: ['relay_dark_f_mirren'] } },
@@ -326,7 +299,9 @@ const HOLLOWS_ROWS: Row[] = [
   // (content/hubs.ts hf_kestrel; the midpoint's cost, content/script/arrivals.ts tg_escort). ADA-1 names it, someone aboard answers, and
   // ADA-1 has the last word. It was a notice and a voice from nowhere until 25 December 2026
   radio('hf_kestrel', 'h_forge', flag('sight_hf_kestrel'), ADA, 'core', '“That’s an ore train, Juno. The Kestrel. Torn right open. One of the carriages has still got air in it.”', { if: { has: ['hubs', 'escorts_barred'] }, cue: true }),
-  radio('hf_train', 'h_forge', after('hf_kestrel', 2), 'Ore train Kestrel · a survivor', 'miners', '“Twenty-five years we had an escort. Your Sentinels sent it home. ‘No warships,’ they said. You tell them what turned up instead.”'),
+  // the ore gone, the crew untouched: what the Thren want, seen for herself (it was the Warm Object's reading, at a stop hubs never reach)
+  wall('hf_cyrite', 'h_forge', flag('kestrel_over'), 'clue_cyrite'),
+  radio('hf_train', 'h_forge', flag('kestrel_over'), 'Ore train Kestrel · a survivor', 'miners', '“Twenty-five years we had an escort. Your Sentinels sent it home. ‘No warships,’ they said. You tell them what turned up instead.”', { if: { has: ['escorts_barred'] } }),
   radio('hf_core_cost', 'h_forge', after('hf_train', 2), ADA, 'core', '“No warships means no warships. Even one that’s guarding somebody. The Promise was never kind, Juno. It was fair. It’s not the same thing.”'),
   objective('hf_gate', 'h_forge', leave(), 'Jump to Coldvault'),
 
@@ -375,11 +350,6 @@ const LAST_ROWS: Row[] = [
   // 25 December 2026, where there was no room to hear them
   radio('se_held', 'l_toll', arrive(5), 'Governor Idris Calloway', 'calloway', '“Your friend Sam Okoro is aboard my ship, the Patience. He’s safe, and he’s been fed. He stays with me until the last gate. Come and talk.”', { main: true, if: { has: ['sam_taken'], not: ['sam_freed'] } }),
   main('se_implant', 'l_toll', after('lg_oren', 20), 'story_implant', { if: { not: ['implant_kept', 'implant_rewritten', 'implant_burned'] } }),
-  // the last two jobs (moved here from Yard Nine, 25 December 2026): each can cost her someone at the Threshold (sim/evidence.ts line_stands, drift_stands)
-  pike('lt_pike_won', 'l_toll', 'job_dead_drop_won', '“You’ve got them? Nice one. Read them out when you’re through, Wayward. Every name.”'),
-  pike('lt_pike_lost', 'l_toll', 'job_dead_drop_lost', '“Then somebody’s talked, and Custody’s got the list. Get through that gate anyway.”'),
-  pike('lt_pike_sold', 'l_toll', 'job_dead_drop_tell', '“You sold us out. Right. You can do the last bit on your own, then.”'),
-  radio('lt_wren', 'l_toll', flag('job_drift_cache_won'), 'Wren Saffi', 'miners', '“Those cases were ours, Juno. Ma says you’re not one of us any more.”', { if: { has: ['pact_drift'] } }),
   { id: 'lt_relay', stop: 'l_toll', on: relay(), wall: 'relay_l_toll', do: { notice: { tone: 'teal', headline: 'Ada’s key works', reason: 'the way’s open · last gate next' } }, main: true, urgent: true, if: { has: ['hubs'] } },
   // every Sentinel is on the channel now, and Winnie has the answer to the clue she and Ada never finished (Ada's memory 1: content/story.ts).
   // She is always awake: nobody can force the Narrows. ADA-1's word on the noise follows hers (script/core.ts ll_core_chorus)

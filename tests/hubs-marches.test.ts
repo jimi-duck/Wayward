@@ -87,7 +87,7 @@ describe('the Marches as a hub system', () => {
 
   it('asks the Sentinel its handshake, plays the night back, then closes the chapter with who stood with her', () => {
     const { w } = kessel();
-    w.flags.add('moot_heard'); w.flags.add('pact_holdfast'); w.flags.add('drift_walked'); w.flags.add('frag_manifests');
+    w.flags.add('moot_heard'); w.flags.add('pact_holdfast'); w.flags.add('drift_walked'); w.flags.add('friend_drift'); w.flags.add('frag_manifests');
     w.step(STEP, NO);
     const rl = w.gateRelay!;
     const seen: string[] = [];
