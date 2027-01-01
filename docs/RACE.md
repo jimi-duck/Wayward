@@ -34,8 +34,9 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 | S9 | Time trial: alone against the clock and a ghost, medals, your best kept as a ghost | Done |
 | S10 | Unlocks and the garage: cups in order, ships by trophies, Ace and Mirror by golds, paints by medals | Done |
 | S11 | Ribbon lanes: pieces climb, bank and twist; the race stays flat underneath; the camera rolls with the lane | Done |
+| S12 | The track bench and the four cup kits: any track from above, surveyed by bots, flown at a click | Done |
 | S17 | Pictures: the owner's 34 Lovable pictures on the title, the cards, loading, the results hall and the podium (brought forward: they came on 1 January 2027) | Done |
-| S12 to S16, S18 to S20 | Track bench and kits, sixteen tracks, sound, balance | To do |
+| S13 to S16, S18 to S20 | Sixteen tracks, sound, balance | To do |
 
 ## Where it lives
 
@@ -56,9 +57,12 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 - `src/race/save.ts`: Race's own save. `src/race/keys.ts`: the keys and changing them.
 - `src/sim/race/cup.ts`: a Grand Prix (points, standings, trophies). The cups are `CUPS` in `content/race.ts`.
 - `src/sim/race/ghost.ts`: the time trial and its ghosts. The numbers are `TRIAL` in `content/race.ts`.
+- `src/sim/race/survey.ts`: eight bots race a track and say how it went (the bench and `tests/race-tracks.test.ts`).
+  `src/render/racekit.ts`: the cups' kits (below).
 - Tests: `tests/race.test.ts`, `tests/race-feel.test.ts` (the handling numbers below), `tests/race-items.test.ts`,
-  `tests/race-room.test.ts`, `tests/race-save.test.ts`, `tests/race-cup.test.ts`, `tests/race-ghost.test.ts`.
-  The pilot: `tools/race.pilot.ts`. The feel bench: `tools/racefeel.html`.
+  `tests/race-room.test.ts`, `tests/race-save.test.ts`, `tests/race-cup.test.ts`, `tests/race-ghost.test.ts`,
+  `tests/race-tracks.test.ts` (every track raced). The pilot: `tools/race.pilot.ts`. The feel bench:
+  `tools/racefeel.html`. The track bench: `tools/racetrack.html`.
 
 ## Front door
 
@@ -230,6 +234,43 @@ don't roll with the lane.
 top, a 170-unit straight that rolls right over, a banked hairpin down and the long way back to the floor. It is never in
 a picker or a cup; the tests and the bench use it.
 
+### Track bench
+
+`tools/racetrack.html` (dev server; `?track=ribbon&kit=deep&cls=pilot`) shows any track from its rows, cups' and
+bench's alike: the lane (lighter where it climbs), its edges and racing line, rings, strips, pods, rock, fences, warps,
+the grid, the dressing, a tick on the low edge of every bank and a ring where the lane rolls over. Under the map, the
+lane's height and roll along the lap; over it, eight bots flying a race now. **Survey** races whole races at a class
+(`sim/race/survey.ts`, the field lined up the game's way) and gives the winner's race and lap, the best lap, time off
+the lane and in dust, rail scrapes and pods per racer a lap, tows, and the six stretches (20 units each) where the
+bots scrape most, ringed in gold on the map. It says when a Pilot lap is outside the 40 to 50 seconds a lap is built
+for. **Fly it** opens the race with your ship on autopilot (`?race&go&bots&track=…&kit=…`).
+
+Bots aren't people: the survey finds a bend nobody can take and a track that runs long or short, not whether it's fun.
+
+### Adding a track
+
+1. Its row in `TRACKS` (or `BENCH_TRACKS` while it's a sketch): the pieces, `close`, `lineAt`, width, strips, crate
+   rows, rock, dressing, lifts. Its id matches its picture (`src/art/race/`, RACE.md "Pictures").
+2. Open it on the bench. Fix what the map shows: rock on the lane, a strip in a bend, a crossing.
+3. Survey it at Pilot: a lap of 40 to 50 seconds, nothing off the lane, no stretch scraped much above the rest.
+4. Fly it, at both sizes, in its cup's kit.
+5. Put it in its cup in `CUPS`. `npm run check`: the track tests race it, and the ghost test prints its `TRIAL` gold
+   (`tests/race-ghost.test.ts`); copy that into `TRIAL`.
+6. `node tools/race-bench.mjs --budget --tracks <id>`: inside the draw budget.
+
+### Kits
+
+Each cup has its own lane furniture (`render/racekit.ts`; `TrackDef.kit`, or the cup's by default, or `&kit=` in the
+URL to try another). The same four pieces in each, so a kit costs the same draws as any other: pylons every 14 units
+on both edges, a rail just outside each edge line, the checkpoint arches, and buoys on the calm straights, bobbing 6
+units off the lane. The lamps on them stay teal and the bends' boards gold, whatever the kit.
+
+- **Dock** (Dock Cup): clean dock steel; the slim pylon, the segmented hoop, a nav buoy.
+- **Frontier** (Frontier Cup): scarred iron; a square post on a base plate, an octagon arch with heavy corner blocks, a
+  drum buoy.
+- **Deep** (Deep Cup): bone with a faint teal glow; a curved horn for a pylon, a ribcage arch, a seed-pod buoy.
+- **Crown** (Crown Cup): gilded freeport brass; an obelisk, twin rings with spokes and ornaments, a lantern buoy.
+
 ## Looks
 
 A lane in empty space has to read as a circuit, and the place round it as somewhere people came to watch.
@@ -237,11 +278,11 @@ A lane in empty space has to read as a circuit, and the place round it as somewh
 - **The lane** (`racetrack.ts` TrackMarks): one shader over the whole loop. Bright teal edge lines with a soft glow
   either side, faint rumble chevrons just inside them leaning the way round, a thin cross line every 16 units for the
   sense of speed, and a pulse of light that runs round the edges at 64 units a second, faster than any ship, every
-  220 units. Dark pylons stand along both edges every 14 units; their lamps flare white as the pulse runs by.
+  220 units. The kit's pylons ("Kits" above) stand along both edges every 14 units; their lamps flare white as the pulse runs by.
 - **The line**: a gantry of two lattice towers and a truss, a board under it with the track's name and the three
   start lights (gold as they come on, teal at the go, as the HUD has them), a chequer band on the lane. Its light bar
   flashes at the end of each of your laps; fireworks (teal, white and gold, never red) go up in the sky ahead of you at your finish.
-- **Checkpoints**: a segmented dark hoop round the lane, turning slowly, a teal light inside that flashes as you pass.
+- **Checkpoints**: the kit's arch round the lane, turning slowly, a teal light inside that flashes as you pass.
 - **The place** (`dress` in each track's row, Scenery): crowds of parked ships in stepped rows with cabin lights and
   blinking nav lights (teal and steel blue), big haulers with running lights, the open game's sites and stations,
   and holo panels (the track's name; a gold one before the hard part: the hairpin, the switchback, the gate, the
@@ -495,7 +536,7 @@ at 4, 10, 20 and 30 seconds. What does the saving:
 
 ## Dev
 
-`/race` (or `?race`) opens the Race title. `&go` skips to a race, `&track=kellern`, `&ship=<id>`, `&seed=<n>`. `&bots` lets a bot fly your ship
+`/race` (or `?race`) opens the Race title. `&go` skips to a race, `&track=kellern`, `&ship=<id>`, `&seed=<n>`, `&kit=dock|frontier|deep|crown`. `&bots` lets a bot fly your ship
 (for screenshots; online it is also always ready). `&perf` shows the readout, `&quality=high` pins a tier, `&lean=0` builds the full shapes. `&r=<id>` enters a room; `npm run dev` serves the rooms itself
 (`tools/duel-dev-rooms.ts`), so two tabs can race. `window.__race` has `loop`, `quality`, `world()`, `rb()`, `view()`, `begin()`,
 `enterRoom(id)`, `stepN(n)`, `give(item)`, `renderer`.

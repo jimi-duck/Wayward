@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wayward: race track bench</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #070b10; color: #d9dee3; font: 13px/1.35 system-ui, sans-serif; overflow: hidden; }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #side { position: absolute; left: 0; top: 0; bottom: 0; width: 300px; overflow: auto; padding: 12px 14px; background: rgba(7, 11, 16, .9); border-right: 1px solid #1d2a33; box-sizing: border-box; }
+    #side h1 { margin: 0 0 4px; font-size: 15px; }
+    #side h2 { margin: 14px 0 6px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #8fb3c4; }
+    #side p { margin: 0 0 8px; color: #a9b4bc; }
+    .row { display: grid; grid-template-columns: 64px 1fr; gap: 6px; align-items: center; margin: 0 0 6px; }
+    select, button, input { font: inherit; background: #10202a; color: inherit; border: 1px solid #2a4250; padding: 4px 8px; }
+    button { cursor: pointer; margin: 4px 6px 0 0; }
+    pre { margin: 0; font: 12px/1.45 ui-monospace, monospace; white-space: pre-wrap; color: #cfd8de; }
+    .ok { color: #3fd3d6; } .warn { color: #d8c79a; }
+  </style>
+</head>
+<body>
+  <!-- The race track bench (dev server only, docs/RACE.md "Track bench"): any track from above with everything on it,
+       its height and roll along the lap, eight bots flying it live, and a survey of whole races at a class (lap times,
+       time off the lane, rail scrapes, pods, and the bends the bots scrape most, ringed in gold). "Fly it" opens the
+       race with your ship on autopilot, in the kit chosen here. URL: ?track=ribbon&kit=deep&cls=pilot -->
+  <canvas id="c"></canvas>
+  <div id="side"></div>
+  <script type="module" src="./racetrack.ts"></script>
+</body>
+</html>

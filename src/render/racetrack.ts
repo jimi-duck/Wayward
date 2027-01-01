@@ -3,7 +3,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Prop } from '../content/situations';
-import { FENCE, type DressDef } from '../content/race';
+import { FENCE, kitOf, type DressDef, type KitId } from '../content/race';
 import { t as tr } from '../i18n';
 import { fenceSide, place, type Track, type TrackFence } from '../sim/race/track';
 import { hex } from '../ui/palette';
@@ -14,6 +14,7 @@ import { Sentinel, sentinelAt, SENTINEL_LINK_Y, SENTINEL_LOD } from './sentinel'
 import { BUILD } from './site';
 import { animateStation, buildStation, type StationAnim } from './stations';
 import { bakeStill } from './bake';
+import { kitParts, type KitParts } from './racekit';
 import { Ribbon } from './ribbon';
 
 // ── the race track, drawn ─────────────────────────────────────────────────
@@ -130,12 +131,30 @@ function pulseAt(d: number, time: number): number {
   return Math.exp(-(((w - PULSE.gap / 2) / PULSE.width) ** 2));
 }
 
-/** A pylon: a dark tapered post with a fin, its lamp on top (lamp drawn as a point). */
-function pylonGeometry(): BufferGeometry {
-  const post = new CylinderGeometry(0.16, 0.32, 1.9, 6).translate(0, -0.3, 0);
-  const fin = new BoxGeometry(0.08, 1.1, 0.7).translate(0, -0.1, 0);
-  const cap = new CylinderGeometry(0.26, 0.2, 0.18, 6).translate(0, 0.72, 0);
-  return mergeGeometries([post.toNonIndexed(), fin.toNonIndexed(), cap.toNonIndexed()])!;
+/** The rail along both edges of the lane (the kit's), a band of a few faces along the pylons' line, lifted with the
+ *  ribbon; none through a warp. */
+function railGeometry(rb: Ribbon, kit: KitParts): BufferGeometry {
+  const t = rb.track, { y0, y1, w } = kit.rail, pos: number[] = [], idx: number[] = [];
+  for (const side of [-1, 1]) {
+    const base = pos.length / 3, per = 8;
+    for (let k = 0; k <= t.n; k++) {
+      const i = k % t.n, c = side * (t.half[i]! + 1.1), a = c - w / 2, b = c + w / 2;
+      // top a-b, bottom a-b: each face gets its own corners so its edges stay hard
+      for (const [lat, y] of [[a, y1], [b, y1], [a, y0], [b, y0], [a, y1], [a, y0], [b, y1], [b, y0]] as const) laneAt(rb, i, lat, y).toArray(pos, pos.length);
+      if (k === t.n || t.warp[i] || t.warp[(i + 1) % t.n]) continue;
+      const v = base + k * per, n = v + per;
+      // faces toward +up / -up / -right / +right (corners in each: 0-1 top, 2-3 bottom, 4-5 the a side, 6-7 the b side)
+      idx.push(v, v + 1, n, v + 1, n + 1, n);
+      idx.push(v + 2, n + 2, v + 3, v + 3, n + 2, n + 3);
+      idx.push(v + 4, n + 4, v + 5, v + 5, n + 4, n + 5);
+      idx.push(v + 6, v + 7, n + 6, v + 7, n + 7, n + 6);
+    }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
 }
 
 /** The marks that make the lane: the lit lane, pylons, boards, hoops, the line and the strips. Built once. */
@@ -155,30 +174,55 @@ export class TrackMarks {
   private readonly lampHot = new Color(1.6, 3.2, 3.2);
   private time = 0;
 
-  constructor(private readonly track: Track, glow: Texture, rb: Ribbon = new Ribbon(track)) {
-    const t = track, step = t.len / t.n;
+  constructor(private readonly track: Track, glow: Texture, rb: Ribbon = new Ribbon(track), kitId: KitId = kitOf(track.def)) {
+    const t = track, step = t.len / t.n, kit = kitParts(kitId);
     this.lane = laneMaterial();
     const laneMesh = new Mesh(laneGeometry(rb, 3), this.lane);
     laneMesh.frustumCulled = false;
     this.root.add(laneMesh);
+    // the rail along both edges, in the kit's material
+    const rail = new Mesh(railGeometry(rb, kit), kit.body);
+    rail.frustumCulled = false;
+    rail.receiveShadow = true;
+    this.root.add(rail);
     // pylons each side every 14 units, a lamp on each that the pulse lights
     const every = Math.max(1, Math.round(14 / step)), spots: Array<{ x: number; z: number; d: number; h: number; i: number; lat: number }> = [];
     for (let i = 0; i < t.n; i += every) {
       if (t.warp[i]) continue;
       for (const s of [-1, 1]) { const lat = s * (t.half[i]! + 1.1), p = place(t, i, lat); spots.push({ x: p.x, z: p.z, d: i * step, h: Math.atan2(-t.tz[i]!, t.tx[i]!), i, lat }); }
     }
-    const pylons = new InstancedMesh(pylonGeometry(), materials().dark!, spots.length);
-    const o = new Object3D(), lp = new Float32Array(spots.length * 3), lc = new Float32Array(spots.length * 3);
-    this.lampAt = new Float32Array(spots.length);
+    // buoys float off the lane along the straights, every 48 units each side
+    const floats: typeof spots = [], stepF = Math.max(1, Math.round(48 / step)), still = Math.round(12 / step);
+    for (let i = 0; i < t.n; i += stepF) {
+      let calm = true;
+      for (let k = -still; k <= still && calm; k++) { const j = (i + k + t.n) % t.n; if (Math.abs(t.bend[j]!) > 1 / 240 || t.warp[j]) calm = false; }
+      if (!calm) continue;
+      for (const s of [-1, 1]) { const lat = s * (t.half[i]! + 6.5), p = place(t, i, lat); floats.push({ x: p.x, z: p.z, d: i * step, h: Math.atan2(-t.tz[i]!, t.tx[i]!), i, lat }); }
+    }
+    const pylons = new InstancedMesh(kit.pylon, kit.body, spots.length);
+    const buoys = new InstancedMesh(kit.buoy, kit.body, Math.max(1, floats.length));
+    buoys.count = floats.length;
+    const lamps = spots.length + floats.length;
+    const o = new Object3D(), lp = new Float32Array(lamps * 3), lc = new Float32Array(lamps * 3);
+    this.lampAt = new Float32Array(lamps);
     spots.forEach((sp, k) => {
-      o.position.set(sp.x, -0.2, sp.z); o.rotation.set(0, sp.h, 0);
+      o.position.set(sp.x, -0.2, sp.z); o.rotation.set(0, sp.h, 0); o.scale.setScalar(1);
       rb.standAt(o, sp.i, sp.lat).updateMatrix();
       pylons.setMatrixAt(k, o.matrix);
-      laneAt(rb, sp.i, sp.lat, 0.72).toArray(lp, k * 3);
+      laneAt(rb, sp.i, sp.lat, kit.lampY).toArray(lp, k * 3);
       this.lampAt[k] = sp.d;
     });
-    pylons.frustumCulled = false;
-    this.root.add(pylons);
+    floats.forEach((f, k) => {
+      const y = 0.4 + 0.5 * Math.sin(f.i * 1.7 + f.lat);
+      o.position.set(f.x, y, f.z); o.rotation.set(0, f.h + f.i * 0.9, 0); o.scale.setScalar(1);
+      rb.standAt(o, f.i, f.lat).updateMatrix();
+      buoys.setMatrixAt(k, o.matrix);
+      laneAt(rb, f.i, f.lat, y + kit.buoyLampY).toArray(lp, (spots.length + k) * 3);
+      this.lampAt[spots.length + k] = f.d;
+    });
+    pylons.frustumCulled = buoys.frustumCulled = false;
+    buoys.castShadow = true;
+    this.root.add(pylons, buoys);
     const lg = new BufferGeometry();
     lg.setAttribute('position', new BufferAttribute(lp, 3));
     lg.setAttribute('color', new BufferAttribute(lc, 3));
@@ -213,14 +257,7 @@ export class TrackMarks {
     const rings = t.rings.slice(1);
     if (rings.length) {
       const R = rings.reduce((a, ri) => a + t.half[ri]! + 3.5, 0) / rings.length;
-      const segs = 10, arc = (Math.PI * 2) / segs;
-      const parts: BufferGeometry[] = [];
-      for (let s = 0; s < segs; s++) parts.push(new TorusGeometry(R, 0.42, 6, 8, arc * 0.8).rotateZ(s * arc).toNonIndexed());
-      for (let s = 0; s < segs; s++) {
-        const a = (s + 0.9) * arc;
-        parts.push(new BoxGeometry(0.5, 1.3, 1.3).rotateZ(a).translate(Math.cos(a) * R, Math.sin(a) * R, 0).toNonIndexed());
-      }
-      this.frames = new InstancedMesh(mergeGeometries(parts)!, materials().hull!, rings.length);
+      this.frames = new InstancedMesh(kit.arch(R), kit.frame, rings.length);
       this.lights = new InstancedMesh(new TorusGeometry(R - 0.5, 0.09, 4, 96), additive(TEAL.clone()), rings.length);
       rings.forEach((ri, k) => {
         const at = new Object3D();
