@@ -1002,9 +1002,12 @@ export class BreakoutView {
     this.lane.visible = !!b;
     this.port.visible = !!b?.port;
     this.audit.visible = !!b?.audit;
-    // the cordon's sweeps, while it has not seen her: faint, brighter inside one, pulsing as exposure climbs
+    // the cordon's sweeps, while it has not seen her: faint, brighter inside one, pulsing as exposure climbs. A favour's patrols
+    // (sim/mission.ts slip: Brook's crate) sweep searchlights the same way, in the same red
     const cd = b && world.cordon?.state === 'cold' ? world.cordon : null;
-    const sw = cd ? cd.sweeps(world) : [];
+    const run = !cd && b && world.stage?.taken && !world.stage.result ? world.stage.run : null;
+    const sw = cd ? cd.sweeps(world) : run?.goal.kind === 'slip' ? run.lights(world) : [];
+    const exposure = cd ? cd.exposure : run ? run.exposed : 0;
     while (this.sweepRings.length < sw.length) {
       // a ring on the plane: the sweep's reach. Nothing taller (a wall or a dome washes the view red from inside it)
       const g = new Group();
@@ -1018,8 +1021,8 @@ export class BreakoutView {
       if (!s) continue;
       r.position.set(s.x, -0.5, s.z);
       r.scale.setScalar(s.r / CORDON_SCAN);
-      const hot = cd!.inside && Math.hypot(s.x - ship.x, s.z - ship.z) < s.r;
-      const pulse = hot ? Math.sin(this.time * (4 + 8 * cd!.exposure)) ** 2 : 0;
+      const hot = (run || cd!.inside) && Math.hypot(s.x - ship.x, s.z - ship.z) < s.r;
+      const pulse = hot ? Math.sin(this.time * (4 + 8 * exposure)) ** 2 : 0;
       ((r.children[0] as Mesh).material as MeshBasicMaterial).opacity = hot ? 0.45 + 0.3 * pulse : 0.22;
     }
     const la = cd?.launch ?? null;

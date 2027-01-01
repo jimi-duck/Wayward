@@ -564,8 +564,25 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
       if (d < 30 && v > 0.25) f.brk = true;
     }
   }
+  // the favours (content/favours.ts). Past patrols with searchlights: engine off while one is on it, or about to be
+  const favour = w.stage?.run ?? null;
+  if (job && kind === 'slip' && favour) {
+    const dx = job.x - s.x, dz = job.z - s.z, d = Math.hypot(dx, dz) || 1;
+    const on = favour.lights(w).some((l) => Math.hypot(s.x + s.vx * 0.5 - l.x, s.z + s.vz * 0.5 - l.z) < l.r + 6 || Math.hypot(s.x - l.x, s.z - l.z) < l.r + 2);
+    want = Math.atan2(-dz, dx);
+    thrust = on ? 0 : d > 30 ? (v < Math.min(0.9, d / 120) ? 1 : 0) : 0;
+  }
+  // leading something that follows her: near it until it comes, then off to where it is wanted, no faster than it can keep up
+  if (job && kind === 'lure' && favour) {
+    const at = favour.at, to = favour.points[1]!, near = Math.hypot(at.x - s.x, at.z - s.z), go = favour.following && near < 105 ? to : at;
+    const dx = go.x - s.x, dz = go.z - s.z, d = Math.hypot(dx, dz) || 1;
+    want = Math.atan2(-dz, dx);
+    thrust = go === at && d < 50 ? 0 : v < (go === to ? 0.6 : Math.min(0.9, d / 120)) ? 1 : 0;
+    if (go === at && d < 50 && v > 0.15) f.brk = true;
+  }
   // a story place (sim/places.ts): a person flies to it before the gate, sits still inside a hold's ring, or flies over a pickup
-  const sp = !job && bk && !bk.chase && !paint ? w.storyPlace : null;
+  // (what she is saving at Yard Nine is the story's own places, so the job sends it to them)
+  const sp = (!job || kind === 'gather') && bk && !bk.chase && !paint ? w.storyPlace : null;
   // (in a hub system's long flights, a rock in the way comes first: the look-ahead's plan stands)
   if (sp && !targets.boss && !targets.ships.some((a) => Math.hypot(a.x - s.x, a.z - s.z) < 60) && !(bk?.areas && memo.plan)) {
     const dx = sp.x - s.x, dz = sp.z - s.z, d = Math.hypot(dx, dz) || 1;
@@ -602,7 +619,7 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
     if (d < stop + 40 && v > 0.1) f.brk = true;
   }
   // a hold at the site (a wreck's log, a drop): come in and sit still
-  if (job && kind !== 'follow' && kind !== 'sneak' && kind !== 'survey' && kind !== 'recover' && kind !== 'race' && ((w.stage!.def.goal.hold ?? 0) > 0 || w.stage!.run?.towing)) {
+  if (job && !['follow', 'sneak', 'survey', 'recover', 'race', 'slip', 'lure', 'gather'].includes(kind!) && ((w.stage!.def.goal.hold ?? 0) > 0 || w.stage!.run?.towing)) {
     const dx = job.x - s.x, dz = job.z - s.z, d = Math.hypot(dx, dz) || 1;
     if (d < job.r * 0.7) { thrust = 0; if (v > 0.25) f.brk = true; }
   }

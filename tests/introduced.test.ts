@@ -5,6 +5,7 @@ import { BOARDS, SEEN } from '../src/content/board';
 import { CARDS } from '../src/content/cards';
 import { CHAPTERS } from '../src/content/chapters';
 import { ECHOES } from '../src/content/echoes';
+import { FAVOURS } from '../src/content/favours';
 import { ROLE_OF } from '../src/content/faces';
 import { FEATS } from '../src/content/feats';
 import { GATE_RESIDENTS, HUBS } from '../src/content/hubs';
@@ -87,6 +88,8 @@ function gather(): Shown[] {
       }
     }
     for (const id of cards) add(i, id, card(id));
+    // the favour she is asked at the dock (content/favours.ts), flown between the dock and the Sentinel
+    for (const f of FAVOURS.filter((x) => x.stop === sys)) add(i, f.sit, SITUATIONS.find((x) => x.id === f.sit));
     const hub = hubAt(sys);
     if (hub) { add(i, 'hub', { ...hub, needs: undefined }); add(i, 'hub', hub.needs.map((n) => [n.why, n.step])); }
     add(i, 'residents', GATE_RESIDENTS[sys]);
@@ -137,25 +140,24 @@ const INTRODUCED: Array<[what: string, word: RegExp, sys: Sys, where: string, sa
   ['Sam', /\bSam\b/, 'cerro', 'lessons', /Sam here, down the yard/],
   ['Ned', /\bNed\b/, 'audit', 'story_sam', /Go to Ned’s yard\. He owes me a favour/],
   ['Ilse Marrow', /Marrow/, 'audit', 'hr_ilse', /I was a Warden, with Ada/],
-  ['Owen Pike and the Quiet Line', /\bPike\b|Quiet Line/, 'halden', 'hr_pike_won', /Pike, Quiet Line\. We smuggle folk past the gates/],
+  // (Ilse's, since 1 January 2027: it was Owen Pike's, and his jobs left the road)
+  ['the Quiet Line', /Quiet Line/, 'halden', 'story_order', /I run the Quiet Line: we help folk slip past the gates/],
   ['Adam Brook', /\bBrook\b/, 'audit', 'ml_hail', /Adam Brook, from Kellern accounts/],
   ['Hester', /\bHester\b/, 'halden', 'sc_toll', /I’m Hester\. I look after the mining crews/],
   ['Inspector Ashgrove', /Ashgrove/, 'rift', 'rift_checkpoint', /Inspector Ashgrove, Custody/],
   ['Governor Calloway', /Calloway/, 'narrows', 'story_calloway_narrows', /I’m Governor Calloway\. I run the outer systems/],
   ['the Patience', /the Patience\b/, 'narrows', 'story_calloway_narrows', /Governor Idris Calloway · aboard the Patience/],
   ['Councillor Oduya and Kessel Hold', /Oduya/, 'm_kessel', 'mk_kin', /Councillor Oduya, Kessel Hold\. We’re a mining town/],
-  ['Ma Saffi', /Saffi/, 'm_kessel', 'story_drift', /I’m Ma Saffi, and these are the Drift: families who were halfway home when the gates shut/],
-  ['Dov Kessler', /\bDov\b/, 'b_kessler', 'story_salvor', /Dov Kessler, scrapper/],
-  ['the Survey Office', /Survey Office/, 'b_kessler', 'sc_wreck', /Survey Office here\. We’re only scientists/],
+  ['Ma Saffi', /Saffi/, 'm_kessel', 'story_drift', /I’m Ma Saffi\. These are the Drift: families halfway home when the gates shut/],
+  ['Dov Kessler', /\bDov\b/, 'b_kessler', 'belt_dov', /Dov Kessler, scrapper/],
   ['the Survey Office, on the way everybody goes', /Survey Office/, 'b_kessler', 'warden_note_5', /The Survey Office, the government’s scientists/],
   ['Dunne', /\bDunne\b/, 'b_kessler', 'sc_long_walk', /Dunne here\. I’ve got one engine working/],
-  ['Tarik Silva', /Tarik/, 'b_kessler', 'sc_bend', /Tarik Silva\. I draw maps by hand/],
-  ['Ossie Raine', /\bOssie\b/, 'd_lantern', 'dm_ossie_hail', /Ossie Raine, I run the ferry/],
-  ['Ben Anand', /Anand/, 'y_nine', 'story_workorder', /Ben Anand\. I do the paperwork at Yard Nine/],
+  ['Tarik Silva', /Tarik/, 'b_kessler', 'pause card', /Tarik Silva draws the old gate routes by hand/],
+  ['Ossie Raine', /\bOssie\b/, 'd_lantern', 'deep_ossie', /Ossie Raine\. I run the ferry/],
+  ['Ben Anand', /Anand/, 'y_nine', 'yards_anand', /Ben Anand\. I do the paperwork here/],
   ['Old Mirren', /Mirren/, 'y_nine', 'story_witnesses', /I’m Mirren.*my mother took the notes/],
-  ['Quill', /\bQuill\b/, 'y_nine', 'sc_needle', /Quill\. Fastest pilot you’ll ever meet/],
-  ['Lucan Calloway', /Lucan/, 'y_nine', 'yards_anand', /L\. C\. is Lucan Calloway/],
-  ['Lucan Calloway, on the way everybody goes', /Lucan/, 'y_nine', 'tg_sentinel', /The order that shut me down is signed by a Lucan Calloway\. His daughter’s parked right there/],
+  // (two initials until the Tollgate: Ben Anand said the name at Yard Nine until 1 January 2027, two systems early)
+  ['Lucan Calloway', /Lucan/, 'tollgate', 'tg_sentinel', /The order that shut me down is signed by a Lucan Calloway\. His daughter’s parked right there/],
   ['Adam Brook’s grandfather', /Halvard/, 'tollgate', 'warden_note_6', /Halvard Brook and I were the only two Wardens/],
   ['Echo', /\bEcho\b/, 'h_forge', 'story_echo_sable', /I’m Echo\. I used to be part of the Voice/],
   ['Sable', /\bSable\b/, 'h_forge', 'story_echo_sable', /I’m Sable\. Born in the Drift, brought up by the Thren/],

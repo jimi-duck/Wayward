@@ -11,7 +11,8 @@ import { World } from '../src/sim/world';
 // The Drift Deep as a hub (content/hubs.ts, `?hubs=deep`, owner 19 December 2026: the second half to the six-region map): the
 // Deep joins the Belt's region as its second system. Through the Scrapgate straight to Lantern Mile, which folds in Longwater,
 // the Quiet Ferry, Ninth Fold, Hushlight, Stillwater and Kindmere; its gate is dark until Ossie Raine has shown her the ring
-// and the claim's Sentinel is awake; then the Slow Door.
+// and the claim's Sentinel is awake; then the Slow Door. Ossie is at Kindmere's stores, and asks her to lead the warm thing off
+// (content/favours.ts warm, 1 January 2027): led off, Walter hears her without the static.
 
 const NO = { turn: 0, thrust: 0, aim: null, fire: false, torpedo: false, roll: false, brk: false, device: 'keyboard' } as const;
 
@@ -21,6 +22,19 @@ function deep(): { j: Journey; w: World } {
   const def = sortieDef(j);
   const w = new World(11, { mode: 'breakout', sortie: { ...def, pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, blockade: false, place: null, thren: 0, calloway: Infinity }, carry: j.carry });
   return { j, w };
+}
+
+/** Dock at Kindmere's stores and hear Ossie out, with her answer to the favour. */
+function meetOssie(w: World, yes: boolean): void {
+  const p = w.bk!.port!;
+  w.ship.x = p.x; w.ship.z = p.z; w.ship.vx = w.ship.vz = 0;
+  for (let i = 0; i < 3 / STEP && w.phase !== 'dock'; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
+  expect(w.phase).toBe('dock');
+  expect(w.berthDue()!.id).toBe('deep_ossie');
+  w.berthSeen('deep_ossie', yes);
+  w.undock();
+  w.ship.invuln = 99;
+  w.step(STEP, NO);
 }
 
 function run(w: World, secs: number, done: () => boolean, fly = true): void {
@@ -55,34 +69,29 @@ describe('the Drift Deep as a hub system', () => {
   it('keeps the Jump Gate dark until Ossie has shown her the ring and the Sentinel is awake', () => {
     const { w } = deep();
     w.step(STEP, NO);
-    expect(w.gateWhy).toBe('meet the ferry first');
-    run(w, 400, () => w.flags.has('ring_seen'));
-    expect(w.flags.has('ossie_alongside')).toBe(true);
+    expect(w.gateWhy).toBe('meet Ossie at Kindmere Stores first');
+    meetOssie(w, true);
     expect(w.flags.has('ring_seen')).toBe(true);
-    run(w, 5, () => false, false);
     expect(w.gateWhy).toBe('reactivate the Sentinel');
+    // her favour starts as she flies out: the warm thing, waiting in the rocks
+    expect(w.stage?.def.id).toBe('warm');
   });
 
-  it('brings Ossie’s ferry in while she sits at Kindmere’s stores or Hushlight, not only once she has left (owner, 19 December 2026)', () => {
-    for (const at of ['d_kindmere', 'd_hush']) {
-      const { w } = deep();
-      const a = w.bk!.areas!.find((x) => x.script === at)!;
-      run(w, 12, () => false, false);
-      for (let i = 0; i < 40 / STEP && !w.flags.has('ossie_lead'); i++) {
-        const open = w.comms ?? w.call;
-        if (open) w.answer(open.def.choices[0]!.id);
-        if (w.phase === 'dock') { for (let b = w.berthDue(); b; b = w.berthDue()) w.berthSeen(b.id); w.undock(); }
-        if (w.phase === 'bay') w.closeBay();
-        w.ship.x = a.x; w.ship.z = a.z; w.ship.vx = w.ship.vz = 0;
-        w.step(STEP, NO);
-      }
-      expect(w.flags.has('ossie_lead')).toBe(true);
-    }
+  it('leaves the static on the Sentinel until the warm thing is led off', () => {
+    const { w } = deep();
+    meetOssie(w, false);
+    expect(w.flags.has('warm_no')).toBe(true);
+    expect(w.stage?.def.id).not.toBe('warm');
+    let burst = false;
+    for (let i = 0; i < 40 / STEP && !burst; i++) { w.ship.invuln = 99; w.step(STEP, NO); burst = w.jammed; }
+    expect(burst).toBe(true);
+    w.flags.add('friend_ossie');
+    for (let i = 0; i < 40 / STEP; i++) { w.ship.invuln = 99; w.step(STEP, NO); expect(w.jammed).toBe(false); }
   });
 
   it('asks the Sentinel its handshake, plays the night back, then closes the chapter', () => {
     const { w } = deep();
-    w.flags.add('ring_seen'); w.flags.add('ossie_alongside'); w.flags.add('rig_held');
+    w.flags.add('ring_seen'); w.flags.add('berth_deep_ossie'); w.flags.add('rig_held');
     w.step(STEP, NO);
     const rl = w.gateRelay!;
     const seen: string[] = [];
@@ -107,11 +116,11 @@ describe('the Drift Deep as a hub system', () => {
     expect(shown!.nextQuestion).toBe(HUBS.y_nine!.question);
   });
 
-  it('has Ossie at Kindmere’s stores once the ring is seen', () => {
+  it('has Ossie at Kindmere’s stores from the start, and only once', () => {
     const { w } = deep();
     (w as unknown as { phase: string }).phase = 'dock';
-    expect(w.berthDue()).toBeNull();
-    w.flags.add('ring_seen');
     expect(w.berthDue()!.id).toBe('deep_ossie');
+    w.berthSeen('deep_ossie');
+    expect(w.berthDue()).toBeNull();
   });
 });

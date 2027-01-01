@@ -47,11 +47,15 @@ describe('flying into a hub system', () => {
     expect(lead.name).toBe('Kellern Fuel Dock');
     restock(w);
     expect(w.flags.has('ilse_lead')).toBe(true);
-    let heard = false;
-    for (let i = 0; i < 40 / STEP && !heard; i++) { w.ship.invuln = 99; w.step(STEP, NO); heard = w.floor.log.some((l) => l.id === 'cue_hr_ilse'); }
-    expect(heard).toBe(true);
+    for (let i = 0; i < 2 / STEP; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
     expect(w.storyPlace!.def.id).toBe('hr_skiff');
     expect(w.gateWhy).toBe('find the order first');
+    // she says who she is as Juno comes up on her skiff, at the end of Brook's crate run (1 January 2027: it was a call at the dock)
+    const sp = w.storyPlace!;
+    w.ship.x = sp.x - 300; w.ship.z = sp.z; w.ship.vx = w.ship.vz = 0;
+    let heard = false;
+    for (let i = 0; i < 12 / STEP && !heard; i++) { w.ship.invuln = 99; w.step(STEP, NO); heard = w.floor.log.some((l) => l.id === 'cue_hr_ilse'); }
+    expect(heard).toBe(true);
   });
 
   it('has Ilse wait at the meeting point, well out, until she comes near', () => {
@@ -92,8 +96,9 @@ describe('flying into a hub system', () => {
 });
 
 describe('a hub answers what she did where she did it', () => {
-  // owner, 11 December 2026: Ilse's call came about 25 s after Kellern's dock, only once she had flown out of its area
-  it('Ilse calls soon after Brook, while she is still at the fuel dock', () => {
+  // owner, 11 December 2026: Ilse's call came about 25 s after Kellern's dock, only once she had flown out of its area. Since 1 January 2027
+  // Brook's crate is what lies between them, and Ilse waits: at the dock she has nothing to say
+  it('Ilse keeps quiet while she is still at the fuel dock, with the crate still to run', () => {
     const w = halden();
     const p = w.bk!.port!;
     // (past the arrival's quiet first)
@@ -110,7 +115,8 @@ describe('a hub answers what she did where she did it', () => {
       if (w.events.some((e) => e.type === 'ping' && e.id === 'cue_hr_ilse')) heard = w.runTime;
       w.events.length = 0;
     }
-    expect(heard - from).toBeLessThan(8);
+    expect(heard - from).toBe(Infinity);
+    expect(w.stage?.def.id).toBe('crate');
   });
 });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { STEP } from '../src/core/loop';
 import { migrate } from '../src/meta/save';
-import { bankAnswer, endSortie, options, sortieDef, type Journey } from '../src/sim/journey';
+import { bankAnswer, checkpoint, endSortie, options, sortieDef, type Journey } from '../src/sim/journey';
 import { HUB_PICKS, journeyAtHub, type HubPick } from '../src/sim/skip';
 import { World } from '../src/sim/world';
 
@@ -40,15 +40,25 @@ describe('closing the game in the middle of a system', () => {
   it('keeps the Aster’s recorder: the gate does not wait for it again', () => {
     let j = at('belt');
     let w = open(j);
-    // she closes it after every card there is: Dov's, then Ada's voice on the recorder
+    // she says yes to Dov at the dock and closes it there (the app keeps everything after a berth, main.ts keepAll)...
+    const port = w.bk!.port!;
+    hold(w, 5, () => port, () => w.phase === 'dock');
+    expect(w.berthDue()?.id).toBe('belt_dov');
+    w.berthSeen('belt_dov', true);
+    checkpoint(j, w.carry());
+    j = migrate(JSON.parse(JSON.stringify(j)))!;
+    w = open(j);
+    expect(w.berthDue()).toBeNull();
+    // ...and again after every card there is: Ada's voice on the recorder
     const met: string[] = [];
     for (let n = 0; n < 12 && !met.includes('story_ada'); n++) {
       hold(w, 60, () => { const sp = w.storyPlace; return sp ? { x: sp.x + 2, z: sp.z } : { x: w.ship.x, z: w.ship.z }; }, () => !!(w.comms ?? w.call));
-      const card = (w.comms ?? w.call)!;
+      const card = w.comms ?? w.call;
+      if (!card) continue;
       met.push(card.def.id);
       ({ j, w } = closeAfter(j, w, card.def.choices[0]!.id));
     }
-    expect(met).toEqual(expect.arrayContaining(['story_salvor', 'story_ada']));
+    expect(met).toContain('story_ada');
     expect(met.filter((x, i) => met.indexOf(x) !== i)).toEqual([]);
     expect(w.flags.has('frag_blackbox')).toBe(true);
     expect(w.bk!.def.hub!.needs[0]!.flags.some((f) => w.flags.has(f))).toBe(true);

@@ -55,8 +55,7 @@ export const CHAPTERS: ChapterDef[] = [
     stop: 'b_kessler',
     region: 'The Salvage Belt',
     stood: [
-      { flag: 'kessler_met', who: 'Dov Kessler', did: 'cut Ada’s recorder free with you' },
-      { flag: 'job_ransom_crew_won', who: 'The Dust Traders', did: 'got their lad back, and saved you a berth' },
+      { flag: 'friend_dov', who: 'Dov Kessler', did: 'cut Ada’s recorder out while you kept Custody off' },
       { flag: 'job_long_walk_won', who: 'Hauler Dunne', did: 'got home on one engine, with you beside him' },
     ],
     alone: 'Nobody stood with you this time. The Belt let you go.',
@@ -68,7 +67,6 @@ export const CHAPTERS: ChapterDef[] = [
     stood: [
       { flag: 'ring_seen', who: 'Ossie Raine', did: 'marked every shut gate for twenty-five years, and showed you the ring' },
       { flag: 'rig_held', who: 'Hester', did: 'held her own rig with you, right to the end of the shift' },
-      { flag: 'job_missing_payroll_warn', who: 'The barge crews', did: 'got their wages home, because you warned them' },
     ],
     alone: 'Nobody stood with you this time. The Deep went quiet behind you.',
     next: { line: 'The Slow Door, then the Yards and Free Ports', hub: 'y_nine' },

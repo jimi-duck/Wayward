@@ -30,6 +30,9 @@
 .bt-l.now { animation: bt-in .36s var(--ez) both; }
 @keyframes bt-in { from { opacity: 0; transform: translateY(8px); } }
 #bt-go.juno { border-color: rgb(var(--blue-rgb)); }
+/* a favour asked (ui/berth.ts `ask`): her yes and her no side by side, in her words; the one marked (keys 1 and 2, the arrows, the pad) is lit */
+#berth .pf:has(#bt-no:not([hidden])) { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; }
+#bt-go.on, #bt-no.on { background: rgba(var(--blue-rgb), .3); border-color: rgb(var(--blue-rgb)); color: var(--ink-hi); }
 @media (prefers-reduced-motion: reduce) { .bt-l.now { animation: none; } }
 /* a phone on its side: smaller faces and type, the lines scroll above the button */
 @media (max-height: 520px) {

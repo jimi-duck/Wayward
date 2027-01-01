@@ -18,7 +18,11 @@ const ONCE = new Set([
   'prospector_robbed', 'ransom_sold', 'bend_sold', 'gouged', 'voice_recorded', 'voice_asked_how', 'voice_refused',
   'voice_door', 'voice_thren', 'object_cut', 'cut_hulk', 'signal_fed', 'missing_hauler', 'helped_settlement',
   'supplied_cell', 'voice_led', 'scanned', 'vell_collected', 'vell_settled', 'relay_ok_f_mirren',
-  'thread_survey_1', 'restocked_halden', 'job_missing_shift_tell', 'job_heavy_tanker_warn',
+  'thread_survey_1', 'restocked_halden', 'job_missing_shift_tell',
+  // the Quiet Line's two steps (sim/threads.ts derive builds thread_<id>_<n>), each read once since 1 January 2027: Broadcast, the Tollgate
+  'thread_line_1', 'thread_line_2',
+  // a favour turned down at the dock (content/berths.ts ask.no), and a host met there (berthFlag): for the record
+  'warm_no', 'orders_no', 'berth_belt_dov', 'berth_deep_ossie', 'job_wanted_won', 'job_wanted_bring',
   // read only by side plots the road no longer plays (owner, 29 November 2026); the classic chart still sets them
   'cradle_fuel', 'agent_shielded', 'ines_refused',
 ]);

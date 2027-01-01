@@ -160,9 +160,15 @@ export class Den {
   }
 }
 
-/** Where a mining system's first den lies, and its second: a long way off the course, on the side the barge is not. */
-export function denBerth(x0: number, z0: number, heading: number, lane: number, side: number): { x: number; z: number; second: { x: number; z: number } } {
+/** Where a mining system's first den lies, and its second: a long way off the course, on the side the barge is not (`along` and `off` move it). */
+export function denBerth(x0: number, z0: number, heading: number, lane: number, side: number, along = 0.55, off = 300): { x: number; z: number; second: { x: number; z: number } } {
   const fx = dcos(heading), fz = -dsin(heading), rx = dsin(heading), rz = dcos(heading);
   const at = (f: number, o: number) => ({ x: x0 + fx * lane * f + rx * side * o, z: z0 + fz * lane * f + rz * side * o });
-  return { ...at(0.55, 300), second: at(0.78, 380) };
+  return { ...at(along, off), second: at(Math.min(along + 0.23, 0.9), off + 80) };
 }
+
+/** How far a hub's den keeps from its places, its meeting point, its favour and its gate (units): out of waking range of anyone there. */
+export const DEN_CLEAR = 420;
+/** The other spots a hub's den may take when its own is too near one of them: shares of the lane, and units off it, either side. */
+export const DEN_ALONG = [0.3, 0.35, 0.4, 0.45, 0.5, 0.6, 0.65, 0.7, 0.75];
+export const DEN_OFF = [300, 380, 460, 540];

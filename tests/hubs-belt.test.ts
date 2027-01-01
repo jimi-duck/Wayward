@@ -9,8 +9,9 @@ import { navPlaces } from '../src/sim/nav';
 import { boardAsked } from '../src/content/board';
 
 // The Salvage Belt as a hub (content/hubs.ts, `?hubs=belt`, owner 5 December 2026): through the Rift straight to Kessler's Wreck,
-// which folds in Breakwater, the Scrap Exchange, the Graveyard, Kiln and Tarik's Lamps; its gate is dark until Ada's recorder is cut
-// free and the relay is awake; then the Scrapgate.
+// which folds in Breakwater, the Scrap Exchange, the Graveyard, Kiln and Tarik's Lamps; its gate is dark until she has met Dov at the
+// Scrap Exchange, Ada's recorder is cut free and the relay is awake; then the Scrapgate. Dov asks her to keep Custody off while he cuts
+// (content/favours.ts recorder, 1 January 2027); said no, he cuts it out on his own.
 
 const NO = { turn: 0, thrust: 0, aim: null, fire: false, torpedo: false, roll: false, brk: false, device: 'keyboard' } as const;
 
@@ -20,6 +21,20 @@ function belt(): { j: Journey; w: World } {
   const def = sortieDef(j);
   const w = new World(11, { mode: 'breakout', sortie: { ...def, pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, blockade: false, place: null, thren: 0, calloway: Infinity }, carry: j.carry });
   return { j, w };
+}
+
+/** Dock at the Scrap Exchange and hear Dov out, with her answer to his favour. */
+function meetDov(w: World, yes: boolean): void {
+  const p = w.bk!.port!;
+  w.ship.x = p.x; w.ship.z = p.z; w.ship.vx = w.ship.vz = 0;
+  for (let i = 0; i < 3 / STEP && w.phase !== 'dock'; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
+  expect(w.phase).toBe('dock');
+  const b = w.berthDue()!;
+  expect(b.id).toBe('belt_dov');
+  w.berthSeen(b.id, yes);
+  w.undock();
+  w.ship.invuln = 99;
+  w.step(STEP, NO);
 }
 
 function run(w: World, secs: number, done: () => boolean, fly = true): void {
@@ -52,21 +67,37 @@ describe('the Salvage Belt as a hub system', () => {
     expect(Math.hypot(port.x - w.ship.x, port.z - w.ship.z)).toBeGreaterThan(400);
   });
 
-  it('keeps the Jump Gate dark until Ada’s recorder is cut free and the Sentinel is awake', () => {
+  it('keeps the Jump Gate dark until she has met Dov, Ada’s recorder is cut free and the Sentinel is awake', () => {
     const { w } = belt();
     w.step(STEP, NO);
+    expect(w.gateWhy).toBe('meet Dov at the Scrap Exchange first');
+    meetDov(w, true);
+    expect(w.flags.has('dov_helped')).toBe(true);
     expect(w.gateWhy).toBe('free Ada’s recorder first');
+    // his favour starts as she flies out: Custody's crew against his tug, at Ada's old ship
+    expect(w.stage?.def.id).toBe('recorder');
     run(w, 300, () => w.flags.has('frag_blackbox'));
+    expect(w.flags.has('recorder_cut')).toBe(true);
     expect(w.flags.has('frag_blackbox')).toBe(true);
-    expect(w.flags.has('kessler_met')).toBe(true);
-    run(w, 30, () => w.flags.has('ada_heard'), false);
+    run(w, 60, () => w.flags.has('ada_heard'), false);
     expect(w.flags.has('ada_heard')).toBe(true);
     expect(w.gateWhy).toBe('reactivate the Sentinel');
   });
 
+  it('still has the recorder if she tells Dov to go on without her', () => {
+    const { w } = belt();
+    w.step(STEP, NO);
+    meetDov(w, false);
+    expect(w.flags.has('dov_alone')).toBe(true);
+    expect(w.stage?.def.id).not.toBe('recorder');
+    run(w, 300, () => w.flags.has('frag_blackbox'));
+    expect(w.flags.has('frag_blackbox')).toBe(true);
+    expect(w.flags.has('friend_dov')).toBe(false);
+  });
+
   it('asks the Sentinel its handshake, plays the night back, then closes the chapter with who stood with her', () => {
     const { w } = belt();
-    w.flags.add('frag_blackbox'); w.flags.add('kessler_met'); w.flags.add('ada_heard');
+    w.flags.add('berth_belt_dov'); w.flags.add('frag_blackbox'); w.flags.add('friend_dov'); w.flags.add('ada_heard');
     w.step(STEP, NO);
     const rl = w.gateRelay!;
     const seen: string[] = [];
@@ -92,13 +123,11 @@ describe('the Salvage Belt as a hub system', () => {
     expect(shown!.nextQuestion).toBe('What shape do the closed gates make?');
   });
 
-  it('has Kessler at the Scrap Exchange once the recorder is cut free', () => {
+  it('has Dov at the Scrap Exchange from the start, and only once', () => {
     const { w } = belt();
     (w as unknown as { phase: string }).phase = 'dock';
-    expect(w.berthDue()).toBeNull();
-    w.flags.add('frag_blackbox');
     const b = w.berthDue()!;
-    expect(b.id).toBe('belt_kessler');
+    expect(b.id).toBe('belt_dov');
     w.berthSeen(b.id);
     expect(w.berthDue()).toBeNull();
   });

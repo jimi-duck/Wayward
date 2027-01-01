@@ -16,15 +16,22 @@ function result(carry: Journey['carry'], o: Partial<SortieResult> = {}): SortieR
   return { ended: 'jumped', time: 180, carry, run: r, calloway: false, callowayBeaten: false, huntDelay: 0, stall: 0, captain: null, notice: {}, ...o };
 }
 
-/** A road journey sat at a system with a place that pays in parts (supplies and Cyrite), and a lane on from it: the first from this seed on whose chart has one. */
-function atPartsPlace(from: number): Journey {
-  const parts = (x: Journey) => Object.entries(x.chart.places).find(([, p]) => p.reward === 'parts');
-  let seed = from, j = newJourney(seed, false, 'road', undefined, true);
-  while (!parts(j)) j = newJourney(++seed, false, 'road', undefined, true);
-  const [id] = parts(j)!;
+/**
+ * A road journey sat at a system with a place that pays in parts (supplies and Cyrite), and a lane on from it. The road has dealt no place
+ * that calls her away since 1 January 2027 (sim/situations.ts calmPlaces), and a wreck to strip is one, so the test lays one down itself.
+ */
+function atPartsPlace(seed: number): Journey {
+  const j = newJourney(seed, false, 'road', undefined, true);
+  const onward = (id: string) => lanesFrom(j.chart, id).map((l) => l.to).find((t) => regionOf(t) >= regionOf(sysById(j.chart, id)));
+  let id = Object.entries(j.chart.places).find(([, p]) => p.reward === 'parts')?.[0];
+  if (!id) {
+    // (far out, as the old hunt found it: a lane on to a system with lanes of its own)
+    id = [...j.chart.systems].reverse().find((s) => { const d = onward(s.id); return !!d && d.id !== j.chart.home && lanesFrom(j.chart, d.id).length > 1; })!.id;
+    j.chart.places[id] = { id: 'derelict', seen: false, done: false, reward: 'parts' };
+  }
   j.at = id;
   j.status = 'sortie';
-  j.dest = lanesFrom(j.chart, id).map((l) => l.to).find((t) => regionOf(t) >= regionOf(sysById(j.chart, id)))!.id;
+  j.dest = onward(id)!.id;
   return j;
 }
 

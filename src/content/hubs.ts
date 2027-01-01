@@ -182,7 +182,8 @@ export const HUBS: Record<string, HubDef> = {
       { at: 1, name: 'Kellern shuts its fuel dock', does: 'port' },
     ],
     chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.2 },
-    // (past the fuel dock, where she goes first: owner, 5 December 2026)
+    // (past the fuel dock, where she goes first: owner, 5 December 2026. Brook's crate goes here past three patrols; further out, toward the
+    // gate, her way to Ilse passed the Thren's shimmer and ADA-1's card about them broke in before the order: 1 January 2027)
     meet: { along: 0.6, off: -380 },
     // (its ring of debris lay across the straight way from the dock to Ilse until 25 December 2026: now she passes it on her way to the Sentinel)
     dead: { along: 0.75, off: -420 },
@@ -240,12 +241,14 @@ export const HUBS: Record<string, HubDef> = {
     question: 'Who helped shut the gates?',
     areas: [
       { script: 'b_exchange', name: 'The Scrap Exchange', word: 'Dock', line: 'The Dust Traders’ market · trade, supplies, refit', lineSeen: 'The Dust Traders’ market · trade, supplies, refit', sym: 'dock', along: 0, off: 0, at: 'port', r: 380 },
-      { script: 'b_graveyard', name: 'The Graveyard', word: 'Wrecks', line: 'A field of old ships, one still calling', lineSeen: 'The Graveyard · a wreck that kept its log', sym: 'signal', along: 0.22, off: -760, r: 320 },
+      { script: 'b_graveyard', name: 'The Graveyard', word: 'Wrecks', line: 'A field of old ships, picked over for scrap', lineSeen: 'The Graveyard · a Thren nests in the wrecks', sym: 'signal', along: 0.22, off: -760, r: 320 },
       { script: 'b_kiln', name: 'Kiln', word: 'Patrols', line: 'Gang ships, and Custody watching them', lineSeen: 'Kiln · a witness who wants out', sym: 'hostile', along: 0.62, off: 860, r: 320 },
       { script: 'b_tarik', name: 'Tarik’s Lamps', word: 'Lamps', line: 'Lamps drifting in a line, a long way out', lineSeen: 'Tarik’s Lamps · a slow hauler needs an escort', sym: 'signal', along: 0.86, off: -600, r: 320 },
     ],
     absorbed: ['Breakwater', 'Scrap Exchange', 'The Graveyard', 'Kiln', 'Tarik’s Lamps'],
     needs: [
+      // Dov asks at the dock (content/berths.ts belt_dov; 1 January 2027): the recorder is his favour, and the gate waits for what is on it
+      { flags: ['berth_belt_dov', 'kessler_met', 'frag_blackbox'], why: 'meet Dov at the Scrap Exchange first', step: 'Meet Dov Kessler, a scrapper, at the Scrap Exchange', at: 'port' },
       { flags: ['frag_blackbox'], why: 'free Ada’s recorder first', step: 'Free Ada’s recorder', at: 'story' },
       { flags: [lit('b_kessler')], why: 'reactivate the Sentinel', step: 'Reactivate the Sentinel', at: 'relay' },
     ],
@@ -286,7 +289,8 @@ export const HUBS: Record<string, HubDef> = {
     // radio. There were five jobs here, and once they had room between them the last two were never heard: 25 December 2026)
     absorbed: ['Ninth Fold', 'Longwater', 'The Quiet Ferry', 'Hushlight', 'Stillwater', 'Kindmere'],
     needs: [
-      { flags: ['ring_seen'], why: 'meet the ferry first', step: 'Meet Ossie Raine, who runs the ferry', at: 'story' },
+      // Ossie shows her the ring at the dock (content/berths.ts deep_ossie; 1 January 2027)
+      { flags: ['ring_seen'], why: 'meet Ossie at Kindmere Stores first', step: 'Meet Ossie Raine, who runs the ferry, at Kindmere Stores', at: 'port' },
       { flags: [lit('d_lantern')], why: 'reactivate the Sentinel', step: 'Reactivate the Sentinel', at: 'relay' },
     ],
     clocks: [
@@ -323,7 +327,8 @@ export const HUBS: Record<string, HubDef> = {
     ],
     absorbed: ['Cutton', 'Anvil Slip', 'Keelberth', 'Torchwall', 'Davit Dock', 'Saltquay', 'Duarte Harbour', 'Penny Cross', 'Mirren’s Pier', 'Gilt Market', 'Ninehaven'],
     needs: [
-      { flags: ['frag_workorder'], why: 'meet Ben Anand first', step: 'Meet Ben Anand, a clerk at Yard Nine', at: 'story' },
+      // Ben Anand hands it over at the dock (content/berths.ts yards_anand; 1 January 2027)
+      { flags: ['frag_workorder'], why: 'meet Ben Anand at the claim office first', step: 'Meet Ben Anand, a clerk, at the claim office', at: 'port' },
       { flags: ['frag_witnesses'], why: 'get Old Mirren’s list first', step: 'Get the list of names from Old Mirren', at: 'area', area: 'f_mirren' },
       { flags: [lit('y_nine')], why: 'reactivate the Sentinel', step: 'Reactivate the Sentinel', at: 'relay' },
     ],
@@ -333,7 +338,7 @@ export const HUBS: Record<string, HubDef> = {
       { at: 1, name: 'Kellern shuts its claim office', does: 'port' },
     ],
     chase: { first: 360, calm: 40, who: ['picket', 'lancer'], heatRate: 0.1 },
-    // (well past the pier: the work orders spill from here toward it, and need the room)
+    // (the work orders spill out of the claim office toward the pier since Ben met her there, 1 January 2027: sim/world.ts trailStart)
     meet: { along: 0.6, off: -200 },
     field: { density: 0.5, bulwarks: 1 },
     thren: 0,
@@ -448,9 +453,12 @@ export const CUTTER_SECS = 40;
 export const PORT_OPENS = 0.5;
 
 /** Where a hub's own story place waits: its meeting point, along the line to the Jump Gate (`lane`). */
-export const meetAt = (hub: HubDef, b: { lane: { x: number; z: number } }): { x: number; z: number } => {
+export const meetAt = (hub: HubDef, b: { lane: { x: number; z: number } }): { x: number; z: number } => spotAt(hub.meet, b);
+
+/** A spot in a hub: a share of the way to the Jump Gate, and units off it (+ starboard). */
+export const spotAt = (spot: { along: number; off: number }, b: { lane: { x: number; z: number } }): { x: number; z: number } => {
   const d = dhypot(b.lane.x, b.lane.z) || 1, fx = b.lane.x / d, fz = b.lane.z / d;
-  return { x: fx * d * hub.meet.along - fz * hub.meet.off, z: fz * d * hub.meet.along + fx * hub.meet.off };
+  return { x: fx * d * spot.along - fz * spot.off, z: fz * d * spot.along + fx * spot.off };
 };
 
 /** Units from a hub's meeting point inside which a hull waiting there comes out to her. */

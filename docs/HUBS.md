@@ -46,7 +46,7 @@ waiting for her next visit; one she never took gives way, as if she had flown pa
 the journey (`SortieResult.situations`).
 
 **A folded stop with no place keeps its job too** (fresh review, 18 December 2026: Northfold, the Wake and Breakwater's
-jobs were never met). If the hub's own stop has no situation, the first such job rings on arrival
+jobs were never met; since 1 January 2027 none of them has one left, see below). If the hub's own stop has no situation, the first such job rings on arrival
 (`SortieDef.arrivalJob`: Nothing to declare at Halden's Reach); the rest go to a place with no job, else come one at a
 time once the job before has ended, outside the places (`SortieDef.laterJobs`, `World.stepLaterJobs`: the lifeboat at
 Kessel Hold, One filter in the Belt; a sight with no call, like the Belt's swarm, gives way after two minutes). The
@@ -228,6 +228,10 @@ next, often the jobs come in at weird times". Plan: claude.ai/artifact/BxzypNxMW
   the notices that said a pop-up was coming. ADA-1 says one thing on the way between two big systems.
 - **No job rings once the gate is open** (`Desk.waitGate`, `World.hubOpen`, `tests/hubjobs.test.ts`): 32 of 47 calls used to come after the
   system's story was told. Somebody at a place she flies to can still ask.
+- **Step 2, the jobs** (save v32). One favour in each big system, asked at the dock or on the card of somebody she has met, and
+  flown on her way to the Sentinel; won, it makes a friend for the last gate ([MISSIONS.md](MISSIONS.md)). Eleven jobs stay as places
+  whose call rings only when she gets there; eleven left the road. No job rings on arrival any more, and no folded stop has one.
+  A dock scene can end on a yes or a no (`BerthDef.ask`). The Drift's walk takes Anka's lifeboat along, last in the line.
 - **Inspector Ashgrove** first meets her at the Rift, with the whole story of why on her card: her voice in the Narrows' fight was a
   stranger's.
 
@@ -235,9 +239,7 @@ next, often the jobs come in at weird times". Plan: claude.ai/artifact/BxzypNxMW
 
 - Balance of the Hollows' optional jobs in a hub (docs/BALANCE-HUBS-HOLLOWS.md: the visiting pilot wrecks on each).
 - A region map (the doc's H4).
-- Northfold's ghost: Northfold has no place in the hub (its job rings on arrival at Halden's Reach).
-- Jobs given face to face (a contact at the place, not a call); for now the call rings as she arrives.
-- A save version bump: nothing about the shape of a save changed.
+- Northfold's ghost: Northfold has no place in the hub.
 
 ## Measuring it
 

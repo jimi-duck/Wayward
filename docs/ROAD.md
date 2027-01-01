@@ -189,7 +189,7 @@ Wane Rest, the last stop, plays the end as a scene (`content/script/threshold.ts
 
 1. Thane's last broadcast.
 2. "They gather": the Thren close round the gate.
-3. Who came: one line each from the allies the player built (Pike with `thread_line_2`, Hester with `thread_crews_3`, the Long Walk with `job_long_walk_won` or `drift_walked`, the analyst with `thread_survey_2`), the Hollow Saints with `saints_helped`, Val as a rival with `broker`, or "Nobody came".
+3. Who came: one line each from the allies the player built (Ilse with `thread_line_1`, Hester with `thread_crews_2`, the Long Walk with `job_long_walk_won` or `drift_walked`, the analyst with `thread_survey_2`), the Hollow Saints with `saints_helped`, Val as a rival with `broker`, or "Nobody came".
 4. A main notice, "Calloway holds the gate", that holds the gate until the scene has played. Her last card follows at the gate, as before; while ADA-1 is aboard its archive answer is "Let her hear Ada".
 5. The last relay; then ADA-1's last line if she stayed or chose for herself at the Seam.
 6. On the ending screen, Ada's note 8 ("Ada's memory 8 of 8") says she asked her tender to look after the family and the keys would have worked in any hand; its button is Juno's answer ("You could have asked me", or "My name is Juno. I chose." if ADA-1 was let rest).

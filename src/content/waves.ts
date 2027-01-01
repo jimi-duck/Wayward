@@ -39,15 +39,15 @@ export const COVER: readonly CoverRow[] = [
   // Hester's crews, if she broke the toll beacon on their lane (content/script/reach.ts)
   { stop: 'branford', flag: 'job_pirate_toll_won', from: 'Hester', caller: 'miners', line: '“That’s Custody, on our patch! All crews, cover her. Shoot anything that gets near that Sentinel.”' },
   // every crew she helped stands at the Breaker (content/script/legs.ts yt_hester)
-  { stop: 'breaker', flag: 'thread_crews_3', from: 'Hester', caller: 'miners', line: '“Every rig we’ve got is round that Sentinel. You keep the key turned, love. We’ll keep them off.”' },
+  { stop: 'breaker', flag: 'thread_crews_2', from: 'Hester', caller: 'miners', line: '“Every rig we’ve got is round that Sentinel. You keep the key turned, love. We’ll keep them off.”' },
 ];
 
 /** The flags that bring an ally to the Threshold (content/script/threshold.ts, who came): each one that came flies cover at its relay. */
-export const ALLIES: readonly string[] = ['line_stands', 'thread_crews_3', 'job_long_walk_won', 'drift_stands', 'thread_survey_2'];
+export const ALLIES: readonly string[] = ['line_stands', 'thread_crews_2', 'job_long_walk_won', 'drift_stands', 'thread_survey_2'];
 /** Who came, said by name after the cover line, so the help matches what she did on the road. */
 export const ALLY_LINES: Readonly<Record<string, string>> = {
-  line_stands: '“The Quiet Line’s here. Pike says you kept your word.”',
-  thread_crews_3: '“Hester’s crews are here. Every rig that still flies.”',
+  line_stands: '“The Quiet Line’s here. Ilse says you kept your word.”',
+  thread_crews_2: '“Hester’s crews are here. Every rig that still flies.”',
   job_long_walk_won: '“Dunne made it! One engine, still going.”',
   drift_stands: '“Ma Saffi’s sent the Drift’s boats.”',
   thread_survey_2: '“The Survey Office is here. They want to see this.”',

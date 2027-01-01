@@ -3,7 +3,7 @@ import type { Row } from '../../sim/script';
 import { CPS } from './broadcasts';
 import { ALLIES } from '../waves';
 import { LAST_CALL } from '../calloway';
-import { ANALYST, DORIS, PIKE, SAM, after, arrive, flag, notice, objective, radio, relay } from './kit';
+import { ANALYST, DORIS, SAM, after, arrive, flag, notice, objective, radio, relay } from './kit';
 
 // ── the Threshold: the last stop as a scene ───────────────────────────────
 // Wane Rest, before the last gate (docs/archive/STORY_DIRECTION.md, plan "The Threshold
@@ -33,10 +33,12 @@ export const THRESHOLD_ROWS: Row[] = [
 
   // 3 · who came: their ships first, all at once, then their words, in this order, as far as there is time for them
   ...ALLIES.map((f, i): Row => ({ ...notice(`th_came_${i}`, STOP, after('th_gather', 4), 'teal', 'You’re not alone', 'they came to see it open'), if: { has: [f], not: ALLIES.slice(0, i) } })),
-  came('th_hester', 'Hester Vane', 'miners', '“It’s Hester. Every rig you ever stood up for is here. You didn’t think we’d miss this, did you?”', 'thread_crews_3'),
+  came('th_hester', 'Hester Vane', 'miners', '“It’s Hester. Every rig you ever stood up for is here. You didn’t think we’d miss this, did you?”', 'thread_crews_2'),
   // the Drift she walked to the gate in the Marches (content/situations.ts drift_walk), unless she took their cases since (sim/evidence.ts)
   came('th_walk', 'Ma Saffi', 'frontier', '“Ma Saffi, with the whole Drift behind me. You walked us to our gate, love. So we’ve come to walk you to yours.”', 'drift_stands'),
-  came('th_pike', PIKE[0], PIKE[1], '“Pike here. The whole Quiet Line’s turned up. So much for quiet.”', 'line_stands'),
+  // Ilse and the Quiet Line, whose medicine she slipped past Kellern's patrols at Halden's Reach (content/favours.ts crate; it was Owen Pike's
+  // line until 1 January 2027, and his jobs left the road)
+  came('th_ilse', 'Ilse Marrow', 'miners', '“Ilse here. The whole Quiet Line’s turned up. So much for quiet.”', 'line_stands'),
   // and Dunne, whose slow hauler she saw home in the Belt (the job is called The Long Walk; the fleet is not hers)
   came('th_dunne', 'Hauler Dunne', 'miners', '“Dunne. One engine, still going. Wouldn’t miss this for the world.”', 'job_long_walk_won'),
   came('th_analyst', ANALYST[0], ANALYST[1], '“Survey Office. Officially, I’m off sick. Unofficially, I’ve brought every report they ever hid.”', 'thread_survey_2'),
@@ -55,9 +57,9 @@ export const THRESHOLD_ROWS: Row[] = [
 
 /** Who came, as hulls (sim/gathering.ts): they fly in together once the Thren have gathered, and line the lane to the gate. */
 export const GATHERING: Comer[] = [
-  { flag: 'thread_crews_3', row: 'th_hester', variant: 'barge', n: 3, tag: 'Hester’s rigs' },
+  { flag: 'thread_crews_2', row: 'th_hester', variant: 'barge', n: 3, tag: 'Hester’s rigs' },
   { flag: 'drift_stands', row: 'th_walk', variant: 'hauler', n: 4, tag: 'The Drift' },
-  { flag: 'line_stands', row: 'th_pike', variant: 'liner', n: 3, tag: 'The Quiet Line' },
+  { flag: 'line_stands', row: 'th_ilse', variant: 'liner', n: 3, tag: 'The Quiet Line' },
   { flag: 'job_long_walk_won', row: 'th_dunne', variant: 'hauler', n: 1, tag: 'Hauler Dunne' },
   { flag: 'thread_survey_2', row: 'th_analyst', variant: 'liner', n: 1, tag: 'Survey Office' },
 ];

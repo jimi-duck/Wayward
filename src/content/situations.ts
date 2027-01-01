@@ -1,5 +1,6 @@
 import type { Outcome } from '../sim/comms';
 import type { Temper, WardAct } from '../sim/enemies';
+import { FAVOUR_SCENES } from './favours';
 import { MISSIONS } from './missions';
 import type { Holder, SystemKind } from './systems';
 
@@ -56,6 +57,10 @@ export interface ActorSpec {
   hp?: number;
   /** A civilian hull (the Drift's fleet): the target card reads its tag, not hostile, no bounty. */
   civil?: boolean;
+  /** Missions (escort): the slow one at the back of the fleet; raiders go for it, and the walk is as good as lost with it. */
+  last?: boolean;
+  /** Missions (recover): it comes with the goal, after the same pods (`Goal.rivals`); it is not in the sky before. */
+  rival?: boolean;
   /** Missions: when this ship goes down the rest scatter and the job is done for less (`goal.scatter`). */
   scatter?: boolean;
   /** Only when this flag is set, or only when it is not (a toll that brings more scouts when the Gutter has gone cold on you). */
@@ -78,14 +83,19 @@ export interface Goal {
    *   sneak    reach the drop without the patrols reading the hold
    *   recover  drifting cases to pick up, in any order; a crew arrives after the first
    *   escort   a slow fleet makes for the Jump Gate under attack; the count is on screen and a hull lost stays lost
+   * and the favours' own (content/favours.ts):
+   *   slip     past patrols strung across the way to the drop: coast through their scans, drive cold
+   *   lure     something that follows her, led off to where it does no harm
+   *   gather   things on her way, picked up as she passes, with guards at the end of it
    */
-  kind: 'call' | 'reach' | 'follow' | 'watch' | 'destroy' | 'strike' | 'defend' | 'race' | 'survey' | 'sneak' | 'recover' | 'escort';
+  kind: 'call' | 'reach' | 'follow' | 'watch' | 'destroy' | 'strike' | 'defend' | 'race' | 'survey' | 'sneak' | 'recover' | 'escort' | 'slip' | 'lure' | 'gather';
   /** Seconds to hold inside the ring (reach, watch) or stay with the lead ship (follow). */
   hold: number;
   /** Seconds after taking it before it is missed. */
   limit: number;
-  /** The objective line on the HUD. */
+  /** The objective line on the HUD; and the one after it, once the first half is done (she got there first, it is following her). */
   line: string;
+  then?: string;
   /** What has to be handed over at the site (reach): short of it, the hold does not count. */
   give?: { supplies?: number; chits?: number; cyrite?: number };
   /** Missions: the share of the pay when the target is destroyed outright (strike), or the job is done by scattering the foes (destroy). */
@@ -103,6 +113,20 @@ export interface Goal {
    * carries is lost with it (a person aboard), so it is not won at all.
    */
   run?: { gate: true; alive: true; /** What is said when she sinks it. */ sunk?: string };
+  /** Won as soon as this flag is set (Ilse reached, every work order aboard), wherever the scene stands. */
+  until?: string;
+  /** slip: where the patrols stand, as shares of the way to the drop. */
+  posts?: number[];
+  /** defend: the hold starts when she gets there, and the crew that wants it too is this many seconds behind (the first wave). */
+  race?: number;
+  /** lure: where it is led to, as units from its own place. */
+  to?: { x: number; z: number };
+  /** gather: a flag for each thing to pick up, for the count on the HUD; and what is said as the guards see her. */
+  flags?: string[];
+  alarm?: string;
+  /** recover: this many scrappers after the same pods, and how many she has to save for it to count. */
+  rivals?: number;
+  need?: number;
 }
 
 /** What a situation does to the chart when it is over. */
@@ -159,7 +183,7 @@ export interface SituationDef {
   /** Hostiles that come once the goal is taken on: so many seconds in, from ahead (a convoy's raiders). */
   threat?: { variant: string; n: number; after: number; /** The radio line when they come (a twist); the plain "Contacts ahead" otherwise. */ say?: string };
   /** Missions: more foes in waves (defend, escort): so many seconds into the goal, from out ahead, and what the scope says. */
-  waves?: Array<{ variant: string; n: number; at: number; say?: string }>;
+  waves?: Array<{ variant: string; n: number; at: number; say?: string; /** They go for the ship at the back (ActorSpec.last) until she comes for them. */ last?: true }>;
   /** Hostiles waiting on the straight line to the Jump Gate, sprung when the ship passes this far along it, unless the situation was won (the pickets the stranger led you round). */
   trap?: { variant: string; n: number; at: number; /** Sprung sooner when this flag is set (the route was sold). */ early?: { flag: string; at: number } };
   /** Plays only when this flag is set (Sable's crossing waits for her to be taken on); otherwise the stop is quiet. */
@@ -330,12 +354,18 @@ export const SITUATIONS: SituationDef[] = [
     // Jump Gate while Kellern security comes for it. The count is on the HUD, and a hull lost stays lost.
     id: 'drift_walk', name: 'Walk with the Drift', blurb: 'The Drift, walking to the Jump Gate, with Kellern’s guns on them.', group: 'frontier',
     kinds: ['transit'], regions: [1, 1], weight: 0,
-    actors: [act('hauler', 5, 'lead', 'meek', 'Drift ship', { target: true, civil: true, hp: 1.6, pace: 0.7, from: 'ahead' })],
+    // Anka's lifeboat trails at the back, the slowest of them (1 January 2027: it was a job of its own at Wake). Raiders go for it, and
+    // hanging back for her is keeping up (sim/mission.ts escort)
+    actors: [
+      act('hauler', 5, 'lead', 'meek', 'Drift ship', { target: true, civil: true, hp: 1.6, pace: 0.7, from: 'ahead' }),
+      act('freighter', 1, 'lead', 'meek', 'Anka’s lifeboat', { target: true, civil: true, hp: 1.2, pace: 0.55, from: 'ahead', last: true }),
+    ],
     card: 'story_drift', at: 1, hail: -1, accept: ['swap'],
-    goal: { kind: 'escort', hold: 75, limit: 0, line: 'Walk the Drift to the Jump Gate' },
+    goal: { kind: 'escort', hold: 100, limit: 0, line: 'Walk the Drift to the Jump Gate' },
     waves: [
       { variant: 'picket', n: 2, at: 12, say: '“Kellern security. They want the Drift off the lane.”' },
-      { variant: 'picket', n: 3, at: 42, say: '“More of them, up ahead. Stay with the fleet.”' },
+      { variant: 'scout', n: 2, at: 34, last: true, say: '“Raiders, on Anka’s lifeboat at the back. Get them off her.”' },
+      { variant: 'picket', n: 3, at: 62, say: '“More of them, up ahead. Stay with the fleet.”' },
     ],
     win: { text: 'Kellern turns back · the Drift’s way to the gate is clear', flag: 'drift_walked', standing: { miners: 1 } },
     lose: { text: 'The Drift are scattered · nobody made it to the gate', flag: 'drift_scattered' },
@@ -475,7 +505,7 @@ export const SITUATIONS: SituationDef[] = [
   },
 ];
 
-SITUATIONS.push(...MISSIONS);
+SITUATIONS.push(...MISSIONS, ...FAVOUR_SCENES);
 
 export const SITUATION_BY_ID: Record<string, SituationDef> = Object.fromEntries(SITUATIONS.map((s) => [s.id, s]));
 

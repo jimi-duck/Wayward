@@ -53,7 +53,7 @@ export const CORE_ROWS: Row[] = [
   core('bk_core_cutter', 'b_kessler', after('bk_wall', 4), '“That was her other ship. She died out here, Juno. I kept thinking she’d come back for me.”'),
 
   // ── the Drift Deep and the Breaker Yards: questioning. "Ada used to say" turns into "I used to think" ──
-  core('dm_core_jam', 'd_lantern', { on: 'near', site: 'mast', within: 450 }, '“That’s not static. That’s something in the rocks, singing. The Sentinel here can’t hear a thing over it.”', { stale: CORE_STALE, until: 'relay_d_lantern' }),
+  core('dm_core_jam', 'd_lantern', { on: 'near', site: 'mast', within: 450 }, '“That’s not static. That’s something in the rocks, singing. The Sentinel here can’t hear a thing over it.”', { stale: CORE_STALE, until: 'relay_d_lantern', if: { not: ['friend_ossie'] } }),
   core('sd_core_doris', 'slowdoor', after('sd_heard', 2), '“Maud. Arthur. Doris. Oh, you clever old thing. She’s a Sentinel, Juno. Twenty-five years on the night shift.”', { big: true }),
   // Keelberth: she carries Sam's voice down the relays she woke (his card follows), then the thirsty relay
   core('yk_core_voice', 'y_keel', free(2), '“Juno, the Sentinels we woke are chatting to each other again. They can pass calls along now. Somebody’s asking for you.”'),

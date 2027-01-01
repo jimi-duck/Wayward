@@ -504,9 +504,9 @@ export class RelayWake {
     this.w.events.push({ type: 'storyNotice', tone: 'red', headline: 'Thren coming', reason: 'they heard the Sentinel singing', main: true, now: true });
   }
 
-  /** A jammed relay's static is bursting now (content/road.ts LEG_RELAYS): on a fixed cycle from the arrival. */
+  /** A jammed relay's static is bursting now (content/road.ts LEG_RELAYS): on a fixed cycle from the arrival, until the warm thing is led off (content/favours.ts warm). */
   get jammed(): boolean {
-    return this.w.bk?.def.twist === 'jammed' && this.w.runTime % JAM_CYCLE >= JAM_QUIET;
+    return this.w.bk?.def.twist === 'jammed' && !this.w.flags.has('friend_ossie') && this.w.runTime % JAM_CYCLE >= JAM_QUIET;
   }
 
   /** An offset from where the relay stands, back toward where she came in and across (sim/breakout.ts laneBack). */

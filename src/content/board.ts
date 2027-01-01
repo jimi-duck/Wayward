@@ -168,37 +168,34 @@ const done = (job: string, ...answers: string[]): string[] => answers.length ? a
 
 export const SEEN: Record<string, SeenDef[]> = {
   halden: [
+    { job: 'crate', good: ['crate_seen'], dark: [], saw: 'Half of Kellern’s patrols were after you, and you still got that medicine through. Bravo.' },
+    { job: 'crate', good: ['friend_ilse'], dark: [], saw: 'You slipped that medicine past three patrols. I saw nothing, officially. Good show.' },
     { job: 'pirate_toll', good: done('pirate_toll'), dark: [], saw: 'You saw off those thugs at Miners’ Gap. The crews can get to me again.' },
   ],
   m_kessel: [
     // (the story's own scene, so its flag is the scene's)
-    { job: 'drift_walk', good: ['drift_walked'], dark: [], saw: 'You walked the Drift families all the way to my gate. I counted every ship.' },
-    { job: 'keep_distance', good: done('keep_distance', 'record'), dark: done('keep_distance', 'sell'), saw: 'You worked out when that patrol looks away. Families will get past because of you.', logged: 'You sold that patrol’s timings. Families paid for it. I saw.' },
+    { job: 'drift_walk', good: ['drift_walk_last'], dark: [], saw: 'You hung back for that slow little lifeboat, right to my gate. I counted every ship.' },
+    { job: 'drift_walk', good: ['friend_drift'], dark: [], saw: 'You walked the Drift families all the way to my gate. I counted every ship.' },
     { job: 'missing_shift', good: done('missing_shift', 'search'), dark: done('missing_shift', 'tell'), saw: 'You found the missing shift out in the wrecks. Nine people came home.', logged: 'You shopped those missing miners to Custody. I saw.' },
     { job: 'wanted', good: done('wanted', 'warn'), dark: done('wanted', 'bring'), saw: 'You warned Brannock, and let the bounty go. I saw that.', logged: 'You hunted Brannock down for Kellern’s money. I saw.' },
-    { job: 'heavy_tanker', good: done('heavy_tanker', 'warn'), dark: done('heavy_tanker', 'strike'), saw: 'You warned that tanker, when you could have robbed it.', logged: 'You went after a tanker for Kellern. I saw.' },
   ],
   b_kessler: [
-    { job: 'ransom_crew', good: done('ransom_crew', 'take'), dark: done('ransom_crew', 'sell'), saw: 'You brought that lad home alive. I saw it.', logged: 'You sold that crew to the Governor with the lad still aboard. I saw it.' },
-    { job: 'wreck_remembered', good: done('wreck_remembered', 'read'), dark: [], saw: 'You got that wreck’s log out before anyone could wipe it.' },
+    { job: 'recorder', good: ['friend_dov'], dark: [], saw: 'You kept Custody off Dov while he cut Ada’s recorder out. I watched it all, love.' },
     { job: 'the_witness', good: done('the_witness', 'guard'), dark: done('the_witness', 'tell'), saw: 'You kept Brother Orrin alive. He saw what I saw.', logged: 'You handed Brother Orrin to Custody. I saw it.' },
     { job: 'long_walk', good: done('long_walk'), dark: [], saw: 'You walked Dunne’s old ship to the gate. Slow, but he got there.' },
   ],
   d_lantern: [
     { job: 'last_shift', good: done('last_shift'), dark: [], saw: 'You stood by Hester’s rig till the shift was done. They’re all still working.' },
-    { job: 'something_dark', good: done('something_dark'), dark: [], saw: 'You went to look at that warm thing in the rock. Not many come back.' },
+    { job: 'warm', good: ['friend_ossie'], dark: [], saw: 'That humming’s gone. You led it off, didn’t you? I can hear myself think again!' },
   ],
   y_nine: [
     { job: 'cradle_crew', good: done('cradle_crew'), dark: done('cradle_crew', 'fuel'), saw: 'You cut that crew out of a sealed dock. I counted them out.', logged: 'You took that crew’s supplies and left them locked in. It’s in the book.' },
-    { job: 'kill_zone', good: done('kill_zone'), dark: [], saw: 'You cleared the crossing at Torchwall. Hester’s crews got through.' },
+    { job: 'orders', good: ['friend_anand'], dark: [], saw: 'Four work orders, pulled out of the fire under Custody’s nose. I’ve written down every word.' },
   ],
   h_forge: [
+    { job: 'kestrel', good: ['friend_kestrel'], dark: [], saw: 'You got the Kestrel’s people out before the scrappers did. Well done, duck.' },
     { job: 'recovery_order', good: done('recovery_order'), dark: [], saw: 'You beat Kellern’s tug at Coldvault. Your ship’s still yours.' },
     { job: 'sables_crossing', good: done('sables_crossing'), dark: [], saw: 'You took Sable through the swarm. They let you both past.' },
-  ],
-  l_toll: [
-    { job: 'dead_drop', good: done('dead_drop'), dark: done('dead_drop', 'tell'), saw: 'You carried Pike’s names out past the patrols. I counted every one.', logged: 'You sold Pike’s names to Custody. I saw.' },
-    { job: 'drift_cache', good: done('drift_cache', 'no'), dark: done('drift_cache', 'recover', 'winch'), saw: 'You left the Drift’s cases where they were. I saw that.', logged: 'You took cases that belong to the Drift families. I saw.' },
   ],
 };
 

@@ -104,7 +104,7 @@ export const ENDINGS: EndingDef[] = [
     road: {
       open: 'The First Sentinel wakes all the others. And they all start talking, on every channel, all at once.',
       lines: [
-        { slot: 'thread', if: { flags: ['field_line', 'thread_line_3'] }, text: 'It doesn’t go out on just one ship. Quill and a hundred others race copies into the core.' },
+        { slot: 'thread', if: { flags: ['field_line', 'thread_line_1'] }, text: 'It doesn’t go out on just one ship. Ilse and a hundred others race copies into the core.' },
         { slot: 'person', if: { flags: ['frag_blackbox', 'ada_heard'] }, text: 'Ada’s voice goes first. “My name’s Ada. I helped.”' },
         { slot: 'person', if: { flags: ['copy_warden'] }, text: 'Ilse Marrow reads the order out loud at Halden’s Reach. She has to stop twice.' },
         { slot: 'person', if: { flags: ['brook_free'] }, text: 'Adam Brook reads Kellern’s real books out on air, his grandad’s name and all.' },
@@ -143,9 +143,10 @@ export const ENDINGS: EndingDef[] = [
     road: {
       open: 'The First Sentinel answers to a council now: towns, crews and fleets. Nobody’s in charge. It takes them a week to agree on lunch.',
       lines: [
-        { slot: 'thread', if: { flags: ['thread_crews_3'] }, text: 'Hester’s crews turn up with sandwiches, a strike fund and a list. Your name’s on it.' },
+        { slot: 'thread', if: { flags: ['thread_crews_2'] }, text: 'Hester’s crews turn up with sandwiches, a strike fund and a list. Your name’s on it.' },
         { slot: 'person', if: { flags: ['pact_drift', 'wren_trust'] }, text: 'The Drift comes too, with Wren flying out in front. Before anybody gets a word in, Ma Saffi reads out the names.' },
-        { slot: 'cost', if: { flags: ['job_missing_payroll_won', 'job_drift_cache_won', 'job_heavy_tanker_won'] }, text: 'Not everyone comes. Some of them remember the wages, the cases, the wreck. You let them down, and they’ve not forgotten.' },
+        // (Brannock: the wages, the cases and the wreck it named left the road on 1 January 2027)
+        { slot: 'cost', if: { allFlags: ['job_wanted_bring', 'job_wanted_won'] }, text: 'Not everyone comes. Some of them remember Brannock, and who you handed her to. They’ve not forgotten.' },
         { slot: 'charter', text: 'The council keeps the Promise, and does away with the Charter. Come in peace and you can come through. The core keeps its own gates shut. At least now everybody can see the fence.' },
         { slot: 'doris', if: { flags: ['warden_note_4'] }, text: 'Doris reads out what the council’s decided, every evening at six. It’s called the Day Shift now.' },
         { slot: 'core', if: { flags: ['implant_kept'] }, text: 'They make ADA-1 the first Warden of the open gates. She writes down every ship that comes through, and moans about most of them.' },
@@ -207,7 +208,7 @@ export const ENDINGS: EndingDef[] = [
     road: {
       open: 'You switch off your ID signal, and you leave it off.',
       lines: [
-        { slot: 'thread', if: { flags: ['route_sold', 'witness_sold'] }, text: 'Owen Pike hears what you sold on the way, and shuts the Quiet Line for good.' },
+        { slot: 'thread', if: { flags: ['route_sold', 'witness_sold'] }, text: 'Ilse hears what you sold on the way, and shuts the Quiet Line for good.' },
         { slot: 'person', if: { flags: ['sable_sold'] }, text: 'Somewhere in the Hollows, the Governor’s people go looking for a girl the Thren brought up. You told them where.' },
         { slot: 'person', if: { flags: ['implant_burned'] }, text: 'It’s just you at the controls now. Nobody, living or otherwise, knows your name.' },
         { slot: 'cost', text: 'The file’s still on board. Calloway keeps looking. So does Custody. One day, somebody else will need it.' },

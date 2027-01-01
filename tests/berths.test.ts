@@ -11,8 +11,11 @@ import { World } from '../src/sim/world';
 
 const said = new Set<string>(SCRIPT.flatMap((r) => ('radio' in r.do ? [r.do.radio.text] : [])));
 
-/** A berth that opens a hub with lines of its own (owner, 5 December 2026: Halden starts at the fuel dock), its host not yet drawn. */
-const OPENS = new Set(['halden_dock']);
+/**
+ * A berth that opens a hub with lines of its own (owner, 5 December 2026: Halden starts at the fuel dock), its host perhaps not yet drawn;
+ * since 1 January 2027 every hub whose host asks a favour opens at its dock (content/favours.ts).
+ */
+const OPENS = new Set(['halden_dock', 'belt_dov', 'deep_ossie', 'yards_anand']);
 
 describe('berths', () => {
   it('play at a hub with a port, with a cast the radio knows', () => {

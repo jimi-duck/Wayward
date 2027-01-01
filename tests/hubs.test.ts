@@ -6,7 +6,7 @@ import { gateOf, sysById } from '../src/sim/chart';
 import { hubsOn, joinHubs, newJourney, options, sortieDef, type Journey } from '../src/sim/journey';
 import { migrate } from '../src/meta/save';
 import { World } from '../src/sim/world';
-import { journeyAtHub } from '../src/sim/skip';
+import { HUB_PICKS, journeyAtHub } from '../src/sim/skip';
 import { SCRIPT } from '../src/content/script';
 import { bearing, hubBoard } from '../src/sim/hubboard';
 import { courseGuide, navPlaces, setCourse } from '../src/sim/nav';
@@ -132,8 +132,8 @@ describe('the Reach as a hub system', () => {
   it('deals a place’s old job in person when she flies into it, and hands back each job met', () => {
     const w = halden();
     expect(w.bk!.def.areaJobs?.branford?.sit).toBe('pirate_toll');
-    // Northfold has no place of its own, so its job (the Quiet Line's first) rings on arrival, as a stop's would
-    expect(w.stage?.def.id).toBe('nothing_to_declare');
+    // nothing rings on arrival (Northfold's job, the Quiet Line's first, left the road on 1 January 2027)
+    expect(w.stage?.def.id).toBeUndefined();
     const gap = w.bk!.areas!.find((a) => a.script === 'branford')!;
     w.ship.x = gap.x; w.ship.z = gap.z;
     run(w, 2, () => false, false);
@@ -417,9 +417,9 @@ describe('what the Sentinel saw', () => {
   });
 
   it('logs a dark answer over a good one, and keeps every line short', () => {
-    // (the Drift's walk is the story's own scene: its flag is the scene's, not a job's)
-    expect(seenOf('m_kessel', new Set(['drift_walked', 'job_missing_shift_tell', 'job_missing_shift_won']))).toEqual({ dark: true, line: SEEN.m_kessel!.find((r) => r.job === 'missing_shift')!.logged });
-    expect(seenOf('m_kessel', new Set(['drift_walked']))!.dark).toBe(false);
+    // (the Drift's walk is Ma Saffi's favour: its flag is the favour's friend, not a job's)
+    expect(seenOf('m_kessel', new Set(['friend_drift', 'job_missing_shift_tell', 'job_missing_shift_won']))).toEqual({ dark: true, line: SEEN.m_kessel!.find((r) => r.job === 'missing_shift')!.logged });
+    expect(seenOf('m_kessel', new Set(['friend_drift']))!.dark).toBe(false);
     expect(seenOf('m_kessel', new Set())).toBeNull();
     for (const rows of Object.values(SEEN)) for (const r of rows) for (const l of [r.saw, r.logged ?? '']) expect(l.split(/\s+/).length).toBeLessThanOrEqual(16);
   });
@@ -440,43 +440,22 @@ describe('the gutted barge in the Reach', () => {
 });
 
 describe('the folded stops’ jobs', () => {
-  it('keeps every old stop’s job in its hub: on arrival, or at a place that has none (fresh review, 18 December 2026)', () => {
-    const halden = sortieDef(journeyAtHub(3));
-    expect(halden.arrivalJob?.sit).toBe('nothing_to_declare');
-    const kessel = sortieDef(journeyAtHub(3, undefined, 'kessel'));
-    expect(kessel.situation).toBe('keep_distance');
-    expect(kessel.arrivalJob).toBeUndefined();
-    // every place of Kessel's has a job, so the Wake's comes once her first job here has ended
-    expect(kessel.laterJobs?.map((o) => o.sit)).toEqual(['lifeboat_wake']);
-    // the Belt's own stop has a sight (a swarm), so Breakwater's job comes after it
-    const belt = sortieDef(journeyAtHub(3, undefined, 'belt'));
-    expect(belt.laterJobs?.map((o) => o.sit)).toEqual(['one_filter']);
-  });
-  it('deals a later job once the job before it has ended, away from the places', () => {
-    const def = sortieDef(journeyAtHub(3, undefined, 'kessel'));
-    const w = new World(9, { mode: 'breakout', sortie: { ...def, pace: { first: 1e9, calm: 1e9 }, heatRate: 0 }, carry: journeyAtHub(3, undefined, 'kessel').carry });
-    expect(w.stage?.def.id).toBe('keep_distance');
-    run(w, 1, () => false, false);
-    expect(w.stage?.def.id).toBe('keep_distance');
-    (w.stage as unknown as { result: string }).result = 'won';
-    run(w, 1, () => false, false);
-    expect(w.stage?.def.id).toBe('lifeboat_wake');
-  });
-  it('puts an arrival job she flew past before it rang back in line, not given way', () => {
-    const def = sortieDef(journeyAtHub(3));
-    const w = new World(9, { mode: 'breakout', sortie: { ...def, pace: { first: 1e9, calm: 1e9 }, heatRate: 0 }, carry: journeyAtHub(3).carry });
-    expect(w.stage?.def.id).toBe('nothing_to_declare');
-    const gap = w.bk!.areas!.find((a) => a.script === 'branford')!;
-    w.ship.x = gap.x; w.ship.z = gap.z;
-    run(w, 1, () => false, false);
-    expect(w.stage?.def.id).toBe('pirate_toll');
-    (w.stage as unknown as { result: string }).result = 'won';
-    w.ship.x = 0; w.ship.z = 0;
-    run(w, 2, () => false, false);
-    expect(w.stage?.def.id).toBe('nothing_to_declare');
+  // (the strangers' errands left the road on 1 January 2027: what stays is a job at a place she can see and fly to, and none rings)
+  it('keeps each job that stayed at a place of its own, and rings none on arrival or later', () => {
+    const met: string[] = [];
+    for (const pick of HUB_PICKS) {
+      const def = sortieDef(journeyAtHub(3, undefined, pick));
+      expect(def.arrivalJob, pick).toBeUndefined();
+      expect(def.laterJobs ?? [], pick).toEqual([]);
+      expect(def.situation ?? null, pick).toBeNull();
+      met.push(...Object.values(def.areaJobs ?? {}).map((o) => o.sit));
+    }
+    expect(met.sort()).toEqual(['brook_transport', 'cradle_crew', 'drift_walk', 'last_shift', 'long_walk', 'missing_shift', 'pirate_toll', 'recovery_order', 'ring_centre',
+      'sables_crossing', 'the_witness', 'thren_shadow', 'unknown_pulse', 'voice_wire', 'wanted']);
   });
   it('plays the giver’s reply on the hub’s own script', () => {
-    for (const [id, stop] of [['hr_pike_won_hub', 'halden'], ['mw_anka_hub', 'm_kessel'], ['bb_steward_won_hub', 'b_kessler']]) expect(SCRIPT.find((r) => r.id === id)?.stop, id).toBe(stop);
+    // (Joss's, for a locked dock: Cutton folded into Yard Nine, and the job is at Torchwall now)
+    for (const [id, stop] of [['yc_joss_hub', 'y_nine']]) expect(SCRIPT.find((r) => r.id === id)?.stop, id).toBe(stop);
   });
 });
 

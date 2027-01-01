@@ -17,7 +17,9 @@ describe('the midpoint reversal', () => {
   it('has someone aboard the train that went on alone answer for it, only once the escorts are barred', () => {
     expect(row('hf_kestrel').on).toMatchObject({ on: 'flag', flag: 'sight_hf_kestrel' });
     expect(row('hf_kestrel').if?.has).toContain('escorts_barred');
-    expect(row('hf_train').on).toMatchObject({ on: 'after', row: 'hf_kestrel' });
+    // (a survivor answers once she has got them out: the Kestrel is Hollowforge's favour since 1 January 2027)
+    expect(row('hf_train').on).toMatchObject({ on: 'flag', flag: 'kestrel_over' });
+    expect(row('hf_train').if?.has).toContain('escorts_barred');
     expect(row('hf_core_cost').on).toMatchObject({ on: 'after', row: 'hf_train' });
   });
 

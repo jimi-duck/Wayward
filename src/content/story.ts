@@ -418,7 +418,14 @@ export const STORY_CARDS: CardDef[] = [
     from: 'Ilse Marrow · The order', title: 'The order',
     letter: { head: [['From', 'Government Emergency Authority'], ['Order', 'Emergency Order 1']], sign: '— Signed: L. C.' },
     text: 'This order runs for five years.\nWardens will load the new rules into every outer Sentinel, starting at the Narrows. Nobody crosses without a gate pass, called a Charter. Any Sentinel that says no is to be switched off.\nWhen it is done, Wardens will hand their keys to the officer in charge.\nRecord every lockdown as a Varo safety measure.',
-    side: { from: 'Ilse Marrow', lines: ['“No gate ever went wrong, Juno. They blamed a Sentinel, and told us to lock down all the rest. That’s the actual order. Have it. Then go and wake ours up. He’s called Arthur, and I’ve missed him.”'] },
+    side: {
+      from: 'Ilse Marrow',
+      with: [
+        { if: { flag: 'crate_aboard' }, text: '“You got that medicine past all three of them? You’re an angel. I run the Quiet Line: we help folk slip past the gates. We owe you one, Juno.”' },
+        { if: { noFlag: 'crate_aboard' }, text: '“I run the Quiet Line: we help folk slip past the gates. Brook’s medicine was for my hospice. We’ll manage.”' },
+      ],
+      lines: ['“No gate ever went wrong, Juno. They blamed a Sentinel, and told us to lock down all the rest. That’s the actual order. Have it. Then go and wake ours up. He’s called Arthur, and I’ve missed him.”'],
+    },
     cargo: 'An old Warden ship · no weapons',
     choices: [
       { id: 'take', label: 'Take the order', tone: 'help', hint: '', win: { text: 'The order is in the file', flag: ['frag_order', 'clue_order_sig', 'copy_warden'], standing: { miners: 1 }, hunt: -0.5 } },
@@ -546,11 +553,11 @@ export const STORY_CARDS: CardDef[] = [
   story({
     id: 'story_drift', handover: true, kind: 'trade', caller: 'miners',
     from: 'Ma Saffi · the Long Walk', title: 'The ships we lost',
-    text: '“I’m Ma Saffi, and these are the Drift: families who were halfway home when the gates shut. Twenty-three ships got turned away that night, and none of them made it. We kept every name. Have them. And help us get to the gate, would you? Kellern wants us gone.”',
-    cargo: 'The Drift · five ships, walking to the gate',
+    text: '“I’m Ma Saffi. These are the Drift: families halfway home when the gates shut. Twenty-three ships got turned away that night, and none made it. We kept every name. Have them. Will you walk us to the gate? Kellern wants us gone, and Anka’s lifeboat at the back is slow.”',
+    cargo: 'The Drift · five ships and a lifeboat, walking to the gate',
     choices: [
       // the Long Walk's set piece (content/situations.ts drift_walk): taking them walks the fleet to the Jump Gate
-      { id: 'swap', label: 'Take the names, walk with us', tone: 'help', hint: 'The names go in your file. Then see the Drift safely to the Jump Gate.', win: { text: 'Names added to the file · the Drift set off', flag: ['frag_manifests', 'pact_drift', 'wren_trust'], hunt: -0.5 } },
+      { id: 'swap', label: 'Take the names, walk with us', tone: 'help', hint: 'The names go in your file. Then see the Drift, lifeboat and all, to the Jump Gate.', win: { text: 'Names added to the file · the Drift set off', flag: ['frag_manifests', 'pact_drift', 'wren_trust'], hunt: -0.5 } },
     ],
   }),
   story({
@@ -665,7 +672,7 @@ export const STORY_CARDS: CardDef[] = [
     id: 'story_crew', kind: 'plea', caller: 'frontier',
     from: 'Marit Voss · speaks for the yard crews', title: 'The yard crews',
     text: '“Marit Voss, for the yard crews. We vote tonight on downing tools at the Breaker Yards, and they’ll go whichever way you do. Hester’s lot are coming in to stand with us. Either way, it buys you a quiet gate.”',
-    lines: [{ if: { noFlag: 'thread_crews_3' }, text: '“Hester’s lot won’t make it in time. We’ll have a go anyway.”' }],
+    lines: [{ if: { noFlag: 'thread_crews_2' }, text: '“Hester’s lot won’t make it in time. We’ll have a go anyway.”' }],
     cargo: 'A crew ferry · two hundred people',
     choices: [
       // the committee's vote (owner, 14 November 2026: the uprising decides who holds the yard)
@@ -714,7 +721,7 @@ export const STORY_CARDS: CardDef[] = [
     cargo: 'The Governor’s ship · the field’s coming from it',
     choices: [
       { id: 'sign', label: 'Show her the signature', tone: 'bluff', hint: 'The order, the work order and the list of names. All three.', needs: { flag: ['sig_paid', 'sig_built', 'sig_room'] }, win: { text: 'She reads it twice. ‘He only signed for five years.’ · the field drops', flag: ['calloway_turned', 'sig_used', 'field_dropped', 'field_talked'], hunt: 2, blockade: 'pass' } },
-      { id: 'line', label: 'Run for it with Quill', tone: 'help', hint: 'Quill’s decoys light up all round you.', show: { flag: 'thread_line_3' }, win: { text: 'A hundred ships at once · the field can’t hold them', flag: ['field_dropped', 'field_line'], hunt: 1, blockade: 'pass' } },
+      { id: 'line', label: 'Run for it with the Quiet Line', tone: 'help', hint: 'Ilse’s decoys light up all round you.', show: { flag: 'thread_line_2' }, win: { text: 'A hundred ships at once · the field can’t hold them', flag: ['field_dropped', 'field_line'], hunt: 1, blockade: 'pass' } },
       // the first real bargain (owner, 14 November 2026): what she has wanted since the Narrows, the rest of Ada's file
       { id: 'bargain', label: 'Give her Ada’s file', tone: 'trade', hint: 'It’s what she’s wanted since the Narrows. She reads it, and lets you through.', win: { text: 'She reads Ada’s file · the field drops', flag: ['calloway_bargain', 'calloway_told', 'field_dropped', 'field_talked'], hunt: 1, blockade: 'pass' } },
       { id: 'shoot', label: 'Shoot your way out', tone: 'fight', hint: 'Break her field the hard way. She won’t forget it.', win: { text: 'Her ship breaks off · she won’t forget that', flag: ['calloway_hostile', 'field_dropped'], spawn: [{ variant: 'raptor', n: 2, from: 'ahead' }], heat: 0.12, blockade: 'fight' } },

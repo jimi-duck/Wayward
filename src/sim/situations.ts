@@ -3,6 +3,8 @@ import {
   ARC, EARLY_QUIET, JOB_COLS, SIT_CHANCE, SIT_CHANCE_QUIET, SITUATION_BY_ID, SITUATIONS, SWEEP_CHANCE, type ChartFx, type SitResult, type SituationDef,
 } from '../content/situations';
 import { MISSIONS } from '../content/missions';
+import { PLACES } from '../content/phenomena';
+import { CALLS_AWAY } from './encounters';
 import { isLongSet, REGIONS_LONG } from '../content/regions';
 import { roadRegion, stopAt } from './road';
 import { lanesFrom, netted, pushNet, regionOf, sysById, type Chart, type Sit, type StarSystem } from './chart';
@@ -152,7 +154,20 @@ export function dealSituations(c: Chart, seed: number): void {
   const q = laySituations(c, seed);
   c.situations = q;
   for (const id of Object.keys(q)) delete c.places[id];
+  calmPlaces(c);
   for (const id of c.visited) if (q[id]) { q[id]!.seen = true; q[id]!.done = true; }
+}
+
+/**
+ * On the road nothing calls her off the story: no place that plays a distress call, a wreck or a convoy (a Dead Sentinel among them,
+ * when the story's Sentinels are the ones she wakes). The sky's own places, a storm or a well, stay. When the strangers' errands left
+ * the road (1 January 2027), their stops would have dealt these in their place.
+ */
+export function calmPlaces(c: Chart): void {
+  for (const s of c.systems) {
+    const p = c.places[s.id];
+    if (p && roadRegion(c, regionOf(s)) && CALLS_AWAY.has(PLACES[p.id].plays)) delete c.places[s.id];
+  }
 }
 
 /** What is going on in a system, as far as the chart knows: there, not dealt with, and within sight. */

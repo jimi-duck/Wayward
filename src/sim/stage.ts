@@ -1,5 +1,6 @@
 import { t } from '../i18n';
 import { MISSIONS } from '../content/missions';
+import { FAVOUR_BY_SIT, FAVOUR_PAY, type Favour } from '../content/favours';
 import { COLLISIONS, ON_ROAD } from '../content/road';
 import { cast, SITUATION_BY_ID, type ActorSpec, type SitResult, type SituationDef } from '../content/situations';
 import { CARD_BY_ID, weightOf, type Outcome, type Tone } from './comms';
@@ -50,7 +51,7 @@ const JOB_IDS = new Set(MISSIONS.map((m) => m.id));
 /** The optional jobs pay the job rate; plain scenes keep their rows. */
 const JOB_PAY_IDS = JOB_IDS;
 /** The pay multiplier a scene's win carries on top of the depth: the job rate for a job, 1 for a plain scene. */
-export const jobRate = (id: string): number => (JOB_PAY_IDS.has(id) ? JOB_PAY : 1);
+export const jobRate = (id: string): number => (FAVOUR_BY_SIT.has(id) ? FAVOUR_PAY : JOB_PAY_IDS.has(id) ? JOB_PAY : 1);
 
 const hash = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 
@@ -58,7 +59,7 @@ const hash = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.
 export const JOB_LIMIT = 0.85;
 
 /** The goals a Run (sim/mission.ts) plays. */
-const MISSION = new Set(['destroy', 'strike', 'defend', 'race', 'survey', 'sneak', 'recover', 'escort']);
+const MISSION = new Set(['destroy', 'strike', 'defend', 'race', 'survey', 'sneak', 'recover', 'escort', 'slip', 'lure', 'gather']);
 
 export interface StageResult { id: string; result: SitResult }
 
@@ -94,11 +95,14 @@ export class Stage {
   private said = new Set<string>();
   /** The mission, once its goal is taken (sim/mission.ts). */
   run: Run | null = null;
+  /** The favour this is (content/favours.ts), asked face to face: no call, no notice, and a wreck leaves it still to do. */
+  private readonly favour: Favour | undefined;
 
   constructor(def: SituationDef, at: string, w: World, place?: { x: number; z: number }) {
     // a job's clock is tighter than its row says (owner, 17 November 2026: the jobs were too easy)
     this.def = JOB_IDS.has(def.id) && def.goal.limit > 0 ? { ...def, goal: { ...def.goal, limit: Math.round(def.goal.limit * JOB_LIMIT) } } : def;
     this.at = at;
+    this.favour = FAVOUR_BY_SIT.get(def.id);
     this.early = JOB_IDS.has(def.id);
     const b = w.bk!;
     this.sx = w.ship.x; this.sz = w.ship.z;
@@ -111,7 +115,7 @@ export class Stage {
     const at0 = place ?? stageAnchor(at, { x: this.sx, z: this.sz }, { x: this.lx, z: this.lz }, b.port);
     this.x = at0.x; this.z = at0.z;
     // site actors are there from the start: you see them before you hear them
-    for (const a of def.actors ?? []) if ((a.from ?? 'site') === 'site' && !a.foe && cast(a, w.flags)) this.spawn(w, a);
+    for (const a of def.actors ?? []) if ((a.from ?? 'site') === 'site' && !a.foe && !a.rival && cast(a, w.flags)) this.spawn(w, a);
   }
 
   // ── geometry ───────────────────────────────────────────────────────────
@@ -196,6 +200,14 @@ export class Stage {
     if (tone === 'fight') this.turnAll(w);
     const goal = d.goal.kind !== 'call' && (d.accept ?? []).includes(choice);
     if (!goal) return this.finish(w, won ? 'won' : 'lost');
+    this.take(w);
+  }
+
+  /** Somebody asked her at the dock and she said yes: it is on from there, with no call. */
+  enter(w: World): void {
+    if (this.taken || this.result) return;
+    if (!this.begun) this.begin(w);
+    this.offered = true;
     this.take(w);
   }
 
@@ -320,6 +332,7 @@ export class Stage {
   private goal(w: World, dt: number): void {
     const d = this.def, g = d.goal, s = w.ship;
     this.clock += dt;
+    if (g.until && w.flags.has(g.until)) return this.finish(w, 'won');
     if (this.threatT >= 0 && (this.threatT -= dt) < 0 && d.threat) {
       const { ux, uz } = this.dir();
       const n = d.threat.n + depthExtra(w.sortie.threat);
@@ -329,6 +342,9 @@ export class Stage {
     if (this.run) {
       const v = this.run.step(w, dt);
       this.ready = true;
+      // what follows her takes its place in the sky with it
+      if (g.kind === 'lure') { this.x = this.run.at.x; this.z = this.run.at.z; }
+      if (g.then) this.line = t(this.run.second ? g.then : g.line);
       if (v) return this.finish(w, v);
     } else if (g.kind === 'follow') {
       const lead = this.leader(w);
@@ -490,6 +506,7 @@ export class Stage {
     this.result = r;
     const d = this.def;
     this.thread(w, r === 'declined' ? 'declined' : r);
+    if (this.favour) { w.flags.add(this.favour.over); if (r === 'won') w.flags.add(this.favour.friend); }
     // a goal pays only when it was taken on: a card answered some other way has paid in the card
     const goalOut = (o: Outcome | undefined): Outcome | undefined => (d.goal.kind === 'call' || !this.taken ? undefined : o);
     const how: Outcome | undefined = r === 'won' ? goalOut(d.win) : r === 'lost' ? goalOut(d.lose) : r === 'ignored' ? d.ignore : undefined;
@@ -527,6 +544,8 @@ export class Stage {
   conclude(w: World): StageResult | null {
     // (a story's own card is played by the script, so its scene neither began nor was offered here: taken on, it is met. Brook's fate was never
     // told if she left or was wrecked with his transport still running, 25 December 2026)
+    // (a favour still on is not lost by a wreck or a closed game: she is asked once, and it waits for her)
+    if (this.favour?.taken && !this.result) return null;
     if (!this.result && (this.begun || this.taken)) {
       // a call nobody was near enough to hear is not a scene met
       if (this.def.card && !this.offered && !this.provoked && !this.taken) return null;
