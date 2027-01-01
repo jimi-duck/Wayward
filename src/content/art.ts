@@ -9,7 +9,7 @@ import { PORT_NAMES } from './systems';
 // prompt for every one. docs/ART-SLOTS.md says what each is for and how to
 // brief it; src/art/README.md says how to drop the files in.
 
-export type SlotId = 'captain' | 'contact' | 'emblem' | 'ship' | 'place' | 'ending' | 'sighting' | 'file' | 'region' | 'fleet' | 'job' | 'phenomenon' | 'gate' | 'planet' | 'debrief' | 'baybanner' | 'spec' | 'unlock' | 'survival' | 'kind' | 'memory' | 'opener' | 'relay' | 'echo' | 'berth' | 'poi' | 'chase' | 'map' | 'key' | 'expanse' | 'online';
+export type SlotId = 'captain' | 'contact' | 'emblem' | 'ship' | 'place' | 'ending' | 'sighting' | 'file' | 'region' | 'fleet' | 'job' | 'phenomenon' | 'gate' | 'planet' | 'debrief' | 'baybanner' | 'spec' | 'unlock' | 'survival' | 'kind' | 'memory' | 'opener' | 'relay' | 'echo' | 'berth' | 'poi' | 'chase' | 'map' | 'key' | 'expanse' | 'online' | 'race';
 
 export interface SlotDef {
   id: SlotId;
@@ -57,6 +57,9 @@ export const SLOTS: Record<SlotId, SlotDef> = {
   kind:     { id: 'kind',     dir: 'kinds',     w: 1280, h: 720,  alpha: false, shownIn: 'jump chart, beside each system' },
   // the two cards on the title's Online screen (duel, race) and its backdrop (backdrop, 1920×1080: it fills the screen)
   online:   { id: 'online',   dir: 'online',    w: 1280, h: 720,  alpha: false, shownIn: 'title, the Online screen (a card each, and the backdrop)' },
+  // Wayward Race's own set (tools/race-art.py, docs/RACE.md "Pictures"): backdrops 1920×1080, rows and track cards 1280×720,
+  // cup emblems and trophies 512×512 cut out
+  race:     { id: 'race',     dir: 'race',      w: 1280, h: 720,  alpha: false, shownIn: 'Wayward Race: its title, cards, loading and results' },
 };
 
 /** Ada's eight memories: `memories/<n>` shows on the letter card `warden_note_<n>` (ui/comms.ts). */
@@ -201,4 +204,11 @@ export const DELIVERED: Partial<Record<SlotId, string[]>> = {
   key: ['severance'],
   expanse: [...EXPANSE_KINDS],
   online: ['duel', 'race', 'backdrop'],
+  // Wayward Race (docs/RACE.md "Pictures"): the twelve track cards past the four tracks today wait for steps 13 to 16
+  race: [
+    'title', 'results', 'load-dock', 'load-frontier', 'load-deep', 'load-crown',
+    'mode-grandprix', 'mode-quick', 'mode-timetrial', 'mode-garage',
+    'cup-dock', 'cup-frontier', 'cup-deep', 'cup-crown', 'cup-mirror', 'trophy-gold', 'trophy-silver', 'trophy-bronze',
+    ...['kellern', 'lantern', 'belt', 'gates', 'sentinel', 'quarry', 'ice', 'wreck', 'hollow', 'nebula', 'reef', 'comet', 'freeport', 'flare', 'well', 'crown'].map((id) => `track-${id}`),
+  ],
 };

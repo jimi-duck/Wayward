@@ -32,7 +32,8 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 | S7 | The front door: `/race`, the Race title, settings with key rebinding, records, Race's own save | Done |
 | S8 | Grand Prix: a cup of four races, points after each, standings, a podium and trophies | Done |
 | S9 | Time trial: alone against the clock and a ghost, medals, your best kept as a ghost | Done |
-| S10 to S20 | Garage, ribbon lanes, sixteen tracks, pictures, sound, balance | To do |
+| S17 | Pictures: the owner's 34 Lovable pictures on the title, the cards, loading, the results hall and the podium (brought forward: they came on 1 January 2027) | Done |
+| S10 to S16, S18 to S20 | Garage, ribbon lanes, sixteen tracks, sound, balance | To do |
 
 ## Where it lives
 
@@ -117,6 +118,27 @@ materials at cloak 0.3) and goes a moment after its finish. At each line the not
 | Drift Belt | 1:45.2 | 1:50.5 | 1:57.9 |
 | Gate Loop | 1:26.3 | 1:30.7 | 1:36.7 |
 | Sentinel Run | 1:40.1 | 1:45.2 | 1:52.2 |
+
+## Pictures
+
+The owner's 34 pictures from Lovable (brief: `/mnt/project-files/race-standalone/LOVABLE-PROMPT.md`), in
+`src/art/race/` (slot `race` in `content/art.ts`, 2.1 MB in all; a screen only fetches its own). `tools/race-art.py
+<zip or folder>` turns a delivery of `race__*.png` into them: backdrops 1920 × 1080, rows and track cards
+1280 × 720, cup emblems and trophies 512 × 512 with the black round them cut out (a big hole inside, such as a ring's
+middle, too; small shadows inside stay solid). A missing file leaves the plain look.
+
+| Picture | Where |
+|---|---|
+| `title` | behind the Race title, Settings and Records (the menu sits on its dark left) |
+| `mode-grandprix`, `mode-quick`, `mode-timetrial` | across the right of their rows on the title (`mode-garage` waits for step 10) |
+| `track-<id>` | across the right of the track card (Quick race, Time trial). Sixteen are in: the four tracks today and the twelve to come, so a new track's id is its picture's name: `lantern`, `quarry`, `ice`, `wreck`, `hollow`, `nebula`, `reef`, `comet`, `freeport`, `flare`, `well`, `crown` |
+| `cup-<id>` | on the cup card (`cup-mirror` waits for Mirror) |
+| `load-<cup>` | the loading cover while a race is built: the track's cup's picture, the track, what it is (`launch()` shows it and builds the race two frames on) |
+| `results` | behind the standings and the podium, the card on its dark left |
+| `trophy-<gold,silver,bronze>` | on the podium when you win one |
+
+While a full-screen picture is up nothing 3D is drawn behind it (the title, the loading cover, the standings and the
+podium), which also spares the GPU.
 
 ## Tracks
 

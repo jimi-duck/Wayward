@@ -27,6 +27,7 @@ import { addRace, beatRival, cupOver, cupTracks, newCup, nextTrack, placesOf, st
 import { itemIcon } from './icons';
 import { readRacePad } from './pad';
 import { PadNav } from '../ui/dom';
+import { artImg } from '../ui/art';
 import { RaceMap } from './map';
 import { RaceQuality, RESUME_GRACE } from './quality';
 import { linkedRoom, RaceLink, roomLink, type LinkState, type RoomMsg } from './net';
@@ -150,6 +151,26 @@ export function startRace(root: HTMLElement): void {
   const overSheet = sheet('rc-over');
   const pauseSheet = sheet('rc-over');
 
+  // ── pictures (docs/RACE.md "Pictures"): the Lovable set in src/art/race; a missing file leaves the plain look ──
+  const pic = (id: string, cls: string): HTMLImageElement | null => artImg('race', id, cls);
+  /** The full-screen picture behind a card: the title's key art, the results hall, a cup's loading picture. While it
+   *  is up nothing 3D is drawn behind it. */
+  const back = h('div', 'rc-back');
+  back.hidden = true;
+  let backId = '';
+  function setBack(id: string): void {
+    if (id === backId) return;
+    backId = id;
+    const img = id ? pic(id, 'rc-back-i') : null;
+    back.replaceChildren(...(img ? [img] : []));
+    back.hidden = !img;
+    overSheet.classList.toggle('rc-left', id === 'results');
+  }
+  const backed = (): boolean => !back.hidden;
+  /** A race being built (a few seconds on a slow machine): its cup's picture, the track and what it is. */
+  const loadEl = h('div', 'rc-load');
+  loadEl.hidden = true;
+
   // ── the HUD ──
   const hud = h('div', 'rc-hud');
   hud.hidden = true;
@@ -193,7 +214,7 @@ export function startRace(root: HTMLElement): void {
   const toast = h('div', 'rc-toast');
   // the controls, in a corner on the menu, in the room and on the lights (ui/ctlcard.ts)
   const ctlCard = new CtlCard();
-  ui.append(hud, menuSheet, lobbySheet, overSheet, pauseSheet, toast, ctlCard.el);
+  ui.append(back, hud, loadEl, menuSheet, lobbySheet, overSheet, pauseSheet, toast, ctlCard.el);
   let toastT = 0;
   function pop(text: string, secs = 2.6): void { toast.textContent = text; toast.classList.add('on'); toastT = secs; }
   function setNet(text: string): void { netEl.textContent = text; }
@@ -214,6 +235,8 @@ export function startRace(root: HTMLElement): void {
     overSheet.hidden = s !== 'over';
     pauseSheet.hidden = true;
     paused = false;
+    loadEl.hidden = true;
+    if (s !== 'menu') setBack('');
     hud.hidden = s === 'menu' || s === 'lobby';
     document.documentElement.classList.toggle('rc-flying', s === 'race');
     if (s !== 'race') document.documentElement.classList.remove('rc-watch');
@@ -254,7 +277,13 @@ export function startRace(root: HTMLElement): void {
   function trackRow(): HTMLDivElement {
     const tr = trackDef(trackId), tc = h('div', 'rc-card'), best = recordOf(trackId).lap;
     tc.append(h('span', 'rc-ml', t('Track')), h('b', 'rc-name', t(tr.name)), h('span', 'rc-sub', [t(tr.where), best ? t('Best lap {t}', { t: clockText(best) }) : ''].filter(Boolean).join(' · ')), h('p', 'rc-line', t(tr.line)));
+    trackPic(tc, trackId);
     return carousel(t('track'), stepTrack, tc, TRACKS.length < 2);
+  }
+  /** A track's picture across the right of its card, fading in from behind the words. */
+  function trackPic(card: HTMLElement, id: TrackId): void {
+    const img = pic(`track-${id}`, 'rc-card-pic');
+    if (img) { card.classList.add('rc-card-p'); card.prepend(img); }
   }
   /** The ship: its race numbers as bars. */
   function shipRow(): HTMLDivElement {
@@ -287,7 +316,7 @@ export function startRace(root: HTMLElement): void {
     p.append(trackRow(), shipRow(), classRow());
     const acts = h('div', 'rc-acts');
     // from the title's Online screen, a friend's race is that screen's other way in (Share a link): here only the race itself
-    acts.append(button(t('Race'), 'ochre rc-go', () => { cup = null; trial = false; begin(); }), button(t('Back'), 'dim', () => { if (fromOnline) location.search = '?online'; else goPage('title'); }));
+    acts.append(button(t('Race'), 'ochre rc-go', () => { cup = null; trial = false; launch(); }), button(t('Back'), 'dim', () => { if (fromOnline) location.search = '?online'; else goPage('title'); }));
     p.append(acts);
     const at = focusKey(menuSheet);
     menuSheet.replaceChildren(p);
@@ -315,6 +344,8 @@ export function startRace(root: HTMLElement): void {
     const list = h('ol', 'rc-cup-tracks');
     c.tracks.forEach((id) => list.append(h('li', '', t(trackDef(id).name))));
     cc.append(h('span', 'rc-ml', t('Cup')), h('b', 'rc-name', t(c.name)), h('span', 'rc-sub', [t(c.line), cupBest(cupId) ? t('Best: {b}', { b: cupBest(cupId) }) : ''].filter(Boolean).join(' · ')), list);
+    const em = pic(`cup-${c.id}`, 'rc-cup-em');
+    if (em) { cc.classList.add('rc-card-em'); cc.prepend(em); }
     p.append(carousel(t('cup'), stepCup, cc, CUPS.length < 2), shipRow(), classRow());
     const acts = h('div', 'rc-acts');
     acts.append(button(t('Start the cup'), 'ochre rc-go', () => startCup()), button(t('Back'), 'dim', () => goPage('title')));
@@ -328,7 +359,7 @@ export function startRace(root: HTMLElement): void {
     const up = lineUp();
     cup = newCup(cupId, cls, up.entries, up.rival, seed);
     trial = false;
-    begin();
+    launch();
   }
 
   // ── Time trial: alone, no pods, three laps against the clock and a ghost (sim/race/ghost.ts, docs/RACE.md "Time trial") ──
@@ -355,6 +386,7 @@ export function startRace(root: HTMLElement): void {
     tc.append(h('span', 'rc-ml', t('Track')), h('b', 'rc-name', t(tr.name)),
       h('span', 'rc-sub', best ? t('Best {t}', { t: clockText(best.time) }) + (m ? ` · ${t('{m} medal', { m: t(MEDAL_NAME[m]) })}` : '') : t(tr.where)),
       h('p', 'rc-line rc-medals', t('Gold {g} · Silver {s} · Bronze {b}', { g: clockText(mt.gold), s: clockText(mt.silver), b: clockText(mt.bronze) })));
+    trackPic(tc, trackId);
     return carousel(t('track'), stepTrack, tc, TRACKS.length < 2);
   }
   function drawTrialCard(): void {
@@ -374,7 +406,7 @@ export function startRace(root: HTMLElement): void {
   }
   function startTrial(): void {
     cup = null; trial = true;
-    begin();
+    launch();
   }
   /** The ghost to race: your best on the track, or the gold ghost (also when you have no best yet), or none. */
   function pickGhost(): Ghost | null {
@@ -409,6 +441,7 @@ export function startRace(root: HTMLElement): void {
   }
   function drawMenu(): void {
     document.documentElement.classList.toggle('rc-front', !picking());
+    setBack(picking() ? '' : 'title');
     if (page === 'title') drawTitle();
     else if (page === 'settings') drawSettings();
     else if (page === 'records') drawRecords();
@@ -417,9 +450,11 @@ export function startRace(root: HTMLElement): void {
     else drawQuick();
   }
   /** A row on the title: a name and what it does, the whole row the button. */
-  const row = (name: string, line: string, fn: () => void, cls = ''): HTMLButtonElement => {
+  const row = (name: string, line: string, fn: () => void, cls = '', picture = ''): HTMLButtonElement => {
     const b = button('', `rc-row ${cls}`, fn);
     b.append(h('b', '', name), ...(line ? [h('span', '', line)] : []));
+    const img = picture ? pic(picture, 'rc-row-pic') : null;
+    if (img) { b.classList.add('rc-row-p'); b.prepend(img); }
     return b;
   };
   function drawTitle(): void {
@@ -429,9 +464,9 @@ export function startRace(root: HTMLElement): void {
     const list = h('nav', 'rc-rows');
     list.setAttribute('aria-label', t('Wayward Race'));
     list.append(
-      row(t('Grand Prix'), t('Four races, points, a trophy'), () => goPage('cup'), 'rc-go'),
-      row(t('Quick race'), t('Pick a track, a ship and a class'), () => goPage('quick')),
-      row(t('Time trial'), t('Alone against the clock and a ghost'), () => goPage('trial')),
+      row(t('Grand Prix'), t('Four races, points, a trophy'), () => goPage('cup'), 'rc-go', 'mode-grandprix'),
+      row(t('Quick race'), t('Pick a track, a ship and a class'), () => goPage('quick'), '', 'mode-quick'),
+      row(t('Time trial'), t('Alone against the clock and a ghost'), () => goPage('trial'), '', 'mode-timetrial'),
       ...(onlineShown() ? [row(t('Race a friend'), t('Send a link and race the same track'), () => enterRoom(newBattleId()))] : []),
       row(t('Records'), t('Your best times on every track'), () => goPage('records')),
       row(t('Settings'), touch ? t('Quality, camera, steering help') : t('Quality, camera, steering help, keys'), () => goPage('settings')),
@@ -556,6 +591,20 @@ export function startRace(root: HTMLElement): void {
     const field = pick.map((x, k) => ({ ship: x.ship, bot: true, skill: C.skills[0] + (C.skills[1] - C.skills[0]) * (k / Math.max(1, n - 1)), rival: x.id }));
     const entries: Entry[] = [{ ship, bot: false }, ...field, { ship: cup.ship, bot: true, skill: C.skills[1], rival: cup.id }];
     return { entries, rival: entries.length - 1 };
+  }
+
+  /** The way into a race from a card: the loading picture first, then the race is built behind it (two frames on, so
+   *  the picture is on screen while the build holds the page). */
+  function launch(): void {
+    const id = cup ? nextTrack(cup) ?? trackId : trackId;
+    const cupOf = CUPS.find((c) => c.tracks.includes(id))?.id ?? 'dock';
+    menuSheet.hidden = overSheet.hidden = pauseSheet.hidden = true;
+    ctlCard.show(null);
+    setBack(`load-${cupOf}`);
+    const kick = cup ? t('{cup} · race {n} of {of}', { cup: cupName(cup.cup), n: cup.done + 1, of: cupTracks(cup).length }) : trial ? t('Time trial') : t('Quick race');
+    loadEl.replaceChildren(h('span', 'kick', kick), h('b', '', t(trackDef(id).name)), h('span', 'sub', t('Getting the engines warm…')));
+    loadEl.hidden = false;
+    requestAnimationFrame(() => requestAnimationFrame(() => begin()));
   }
 
   function begin(): void {
@@ -1109,8 +1158,8 @@ export function startRace(root: HTMLElement): void {
       acts.append(button(t('Standings'), 'ochre rc-go', () => drawStandings()), button(t('Leave the cup'), 'dim', () => { cup = null; goPage('title'); }));
     } else {
       acts.append(
-        button(t('Race again'), 'ochre rc-go', () => { seed++; begin(); }),
-        button(t('Next track'), '', () => { stepTrack(1); seed++; begin(); }),
+        button(t('Race again'), 'ochre rc-go', () => { seed++; launch(); }),
+        button(t('Next track'), '', () => { stepTrack(1); seed++; launch(); }),
         button(t('Change ship'), 'dim', () => goPage('quick')),
       );
     }
@@ -1178,9 +1227,10 @@ export function startRace(root: HTMLElement): void {
     if (next) p.append(h('p', 'rc-wait', t('Next: {track}', { track: t(trackDef(next).name) })));
     const acts = h('div', 'rc-acts');
     if (last) acts.append(button(t('To the podium'), 'ochre rc-go', () => drawPodium()));
-    else acts.append(button(t('Next race'), 'ochre rc-go', () => begin()), button(t('Leave the cup'), 'dim', () => { cup = null; goPage('title'); }));
+    else acts.append(button(t('Next race'), 'ochre rc-go', () => launch()), button(t('Leave the cup'), 'dim', () => { cup = null; goPage('title'); }));
     p.append(acts);
     overSheet.replaceChildren(p);
+    setBack('results');
     if (!touch) (overSheet.querySelector('.rc-go') as HTMLElement | null)?.focus();
   }
 
@@ -1190,6 +1240,8 @@ export function startRace(root: HTMLElement): void {
     if (!cup || !w) return;
     const c = cup, order = standings(c), mineAt = standing(c, me), trophy = trophyFor(mineAt), star = !!trophy && beatRival(c, me);
     const p = panel(t('{cup} · {cls}', { cup: cupName(c.cup), cls: t(CLASSES[c.cls].name) }), trophy ? t('{t} trophy', { t: t(TROPHY_NAME[trophy]) }) : t('You finished {p}', { p: ord(mineAt) }), '', 'panel rc-over-p rc-podium-p');
+    const cupPic = trophy ? pic(`trophy-${trophy}`, 'rc-trophy') : null;
+    if (cupPic) p.prepend(cupPic);
     const stand = h('div', 'rc-podium');
     for (const k of [1, 0, 2]) {
       const seat = order[k];
@@ -1213,6 +1265,7 @@ export function startRace(root: HTMLElement): void {
     );
     p.append(acts);
     overSheet.replaceChildren(p);
+    setBack('results');
     if (!touch) (overSheet.querySelector('.rc-go') as HTMLElement | null)?.focus();
   }
 
@@ -1381,7 +1434,9 @@ export function startRace(root: HTMLElement): void {
       telemetry.begin();
       navPad();
       if (toastT > 0) { toastT -= frameDt; if (toastT <= 0) toast.classList.remove('on'); }
-      if (screen !== 'menu' && screen !== 'lobby' && view) {
+      // behind a full-screen picture (the title, the results hall, a loading picture) nothing 3D is drawn
+      if (backed()) { /* the picture covers the screen */ }
+      else if (screen !== 'menu' && screen !== 'lobby' && view) {
         view.behind = screen === 'race' && !paused && racingHere() && (heldAny(save.keys, 'behind', held) || readRacePad().behind);
         view.render(paused ? 1 : alpha, paused ? 0 : frameDt);
         if (screen === 'race') drawHud(frameDt);

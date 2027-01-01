@@ -50,6 +50,7 @@ messages.
 | The file | `file/` | 8 | 800×600 | Archive, beside a piece of the Severance once found | Each piece is an object you can picture | built |
 | Regions | `regions/` | 8 | 1280×480 | chart header, faint behind the title (`.ch-back`) | A banner for each region's chart | built |
 | Gates | `gates/` | 8 | 1280×720 | chart, a small thumbnail beside the goal (`.ch-gpic`) | The gate you are heading for | built |
+| Wayward Race | `race/` | 34 | 1920×1080, 1280×720, 512×512 | Race's title, cards, loading, results and podium (docs/RACE.md "Pictures"; made with `tools/race-art.py`, not art:prep) | Race's own set, from the owner's Lovable pictures | built |
 
 Not built, on purpose or for later:
 
