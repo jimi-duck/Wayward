@@ -324,7 +324,7 @@ describe('the paint bay (owner 2026-11-05)', () => {
     expect(goalOf(w).goal).toBe('Fly to Ned’s yard: free reprogram, repaint and rename');
   });
 
-  it('Ned speaks once the ship comes up on his yard, then the autopilot does the work in the ring, with a notice', () => {
+  it('the autopilot does the work in the yard’s ring, and nobody has to say so first', () => {
     const w = afterCode();
     const said: string[] = [];
     const p = w.bk!.yard!;
@@ -332,17 +332,17 @@ describe('the paint bay (owner 2026-11-05)', () => {
     for (let i = 0; i < Math.round(40 / STEP) && !w.flags.has('hull_repainted'); i++) {
       if (w.phase === 'comms') { w.answer(0); continue; }
       w.ship.invuln = 1;
-      // Ned is heard on the way in; then she is in the ring and the autopilot has her
+      // on the way in; then she is in the ring and the autopilot has her
       if (i === Math.round(3 / STEP)) { w.ship.x = p.x - p.r * 0.8; w.ship.z = p.z; w.ship.vx = w.ship.vz = 0; }
       else if (i < 3 / STEP) { w.ship.x = p.x - 100; w.ship.z = p.z; w.ship.vx = w.ship.vz = 0; }
       w.step(STEP, input());
       for (const e of w.events) {
-        if (e.type === 'ping' && e.id === 'paint_bay') said.push('ned');
+        if (e.type === 'ping') said.push(e.id);
         if (e.type === 'yardDone' && e.n === 0) said.push('notice');
       }
       w.events.length = 0;
     }
-    expect(said).toEqual(['ned', 'notice']);
+    expect(said).toEqual(['notice']);
     expect(w.flags.has('hull_repainted')).toBe(true);
     // the notice goes out in the step that sets the flag
     expect(painted(w.flags)).toBe(true);

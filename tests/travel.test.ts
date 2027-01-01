@@ -7,8 +7,8 @@ import { journeyAtHub, type HubPick } from '../src/sim/skip';
 import { topSpeed } from '../src/sim/ship';
 import { World } from '../src/sim/world';
 
-// Lines on the long flights (content/travel.ts, fresh review 18 December 2026): a hub's radio carries the system while she
-// crosses it, once a minute or so of quiet flying, each line once a journey, never over a card or a call.
+// Lines on the long flights (content/travel.ts, fresh review 18 December 2026): ADA-1 remembers something about Ada in each hub, after a
+// minute or so of quiet flying, once a journey, never over a card or a call.
 
 const NO = { turn: 0, thrust: 0, aim: null, fire: false, torpedo: false, roll: false, brk: false, device: 'keyboard' } as const;
 const words = (s: string): number => s.replace(/[“”"·]/g, ' ').trim().split(/\s+/).filter(Boolean).length;
@@ -20,25 +20,22 @@ function hub(which: HubPick): World {
 }
 
 describe('lines on the long flights', () => {
-  it('gives every hub its own lines, a Voice each, with unique ids', () => {
+  it('gives every hub one line of its own, ADA-1’s (owner, 1 January 2027: too many messages)', () => {
     const ids = new Set<string>();
     for (const h of Object.values(HUBS)) {
       const beats = TRAVEL[h.stop];
-      expect(beats?.length, h.stop).toBeGreaterThanOrEqual(4);
+      expect(beats?.length, h.stop).toBe(1);
       for (const b of beats!) {
         expect(ids.has(b.id), b.id).toBe(false);
         ids.add(b.id);
         expect(b.lines.length).toBeLessThanOrEqual(2);
+        expect(b.caller).toBe('core');
         for (const l of b.lines) expect(words(l), l).toBeLessThanOrEqual(32);
       }
     }
   });
 
-  it('keeps Sam to the Reach: his radio reaches no further than the Narrows', () => {
-    for (const [stop, beats] of Object.entries(TRAVEL)) if (stop !== 'halden') expect(beats.some((b) => b.from === 'Sam Okoro'), stop).toBe(false);
-  });
-
-  it('says a line after a minute or so of quiet flying, never over a card or a call, each once', () => {
+  it('says it after a minute or so of quiet flying, never over a card or a call, once', () => {
     const w = hub('halden');
     const said: Array<{ id: string; at: number }> = [];
     const top = topSpeed(w.hull);
@@ -54,8 +51,7 @@ describe('lines on the long flights', () => {
       }
       w.events.length = 0;
     }
-    expect(said.length).toBeGreaterThanOrEqual(2);
-    expect(new Set(said.map((s) => s.id)).size).toBe(said.length);
+    expect(said.map((s) => s.id)).toEqual(['travel_h_lights']);
     expect(said[0]!.at).toBeGreaterThanOrEqual(TRAVEL_GAP[0]);
     for (const s of said) expect(w.flags.has(travelFlag(s.id.replace('travel_', '')))).toBe(true);
   }, 30000);

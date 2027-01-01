@@ -297,6 +297,8 @@ export interface CardDef {
   glass?: GlassRole;
   /** A key piece of the story handed over (a file, a ledger, a recording): one answer, no choice to make (the owner, 31 October 2026). */
   handover?: boolean;
+  /** One of the story's big moments (Ada's recording, Sam taken): nothing is said for FLOOR.big seconds after it (sim/floor.ts). */
+  big?: boolean;
   /** The status word top right, beside a dot (Service, Unknown, Breach, Private, Recovered). A demand's call shows it as its tag. */
   status?: string;
   /**

@@ -51,8 +51,6 @@ export interface StoryPlaceDef {
   verb: string;
   /** Drawn as this place, the same object at the same spot and angle (a second step at one set piece: cutting the Aster's recorder free). */
   as?: string;
-  /** A set piece's word as she comes up on it (a notice under its name: what it is, what it is doing), so she knows she has found it. */
-  found?: string;
   /** What it says once its beat has played, when she flies back past it (sim/sitetags.ts): the name, then this line. */
   spent?: string;
   /** A hull that works at the place (Dov's tug at the Aster): it stands beside it once the place is shown, and stays (render/places.ts). */
@@ -63,8 +61,6 @@ export interface StoryPlaceDef {
   trail?: boolean;
 }
 
-/** Units (1.2 km) at which a set piece is told by name as she comes up on it. */
-export const FOUND_R = 120;
 /** Slow enough to count as holding (units a second). */
 export const HOLD_SLOW = 6;
 /** A pickup comes aboard this close to its centre (units). */

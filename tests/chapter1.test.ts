@@ -39,15 +39,15 @@ const callId = (w: World): string | undefined => w.comms?.def.id;
 const to = (w: World, p: { x: number; z: number }, off: number) => { w.ship.x = p.x - off; w.ship.z = p.z; w.ship.vx = w.ship.vz = 0; };
 
 describe('chapter one: the first system past Cerro, on every seed', () => {
-  it.each(SEEDS)('seed %i: the depot says so on the radio on the approach, can be docked at, and casts off to the Jump Gate', (seed) => {
+  it.each(SEEDS)('seed %i: the depot can be docked at without a word said, and casts off to the Jump Gate', (seed) => {
     const w = level(past(seed, ['archive_woke', 'ship_stolen', 'relay_first']));
     const b = w.bk!;
     to(w, b.port!, 100);
-    // the depot's word is a radio line now (owner 2026-10-31), not a card: the world never stops for it
+    // its name is over it: nobody has to call (owner, 1 January 2027)
     const heard: string[] = [];
     fly(w, 20, () => { for (const e of w.events) if (e.type === 'ping') heard.push(e.id); return w.phase !== 'play'; });
-    expect(w.phase).toBe('play');
-    expect(heard).toContain('depot_hail');
+    expect(w.phase, callId(w)).toBe('play');
+    expect(heard).toEqual([]);
     // slow inside the ring: the clamps take it
     to(w, b.port!, 5);
     fly(w, 12, () => w.phase === 'dock');
@@ -150,26 +150,23 @@ describe('a shut Jump Gate says why, from afar', () => {
     }
     expect(w.flags.has('relay_first')).toBe(true);
     expect(most).toBeGreaterThanOrEqual(2);
-    // one notice as the wake begins, one as the key is in: the stages between are the uplink bar's (owner, 5 December 2026)
-    expect(notices).toEqual(expect.arrayContaining(['Reactivating the Sentinel', 'Ada’s key works']));
-    expect(notices).not.toContain('Nearly there');
-    expect(notices).not.toContain('Sentinel pulse');
-    // ADA-1 hears an old report the moment she connects: the 94%, then the ships; Sam follows the key (owner, 28 November 2026)
+    // one notice, as the key is in: the stages before it are the uplink bar's (owner, 5 December 2026 and 1 January 2027)
+    expect(notices.filter((n) => /Sentinel|Nearly|Ada’s key/.test(n))).toEqual(['Ada’s key works']);
+    // ADA-1 calls the ships as they come, Sam follows the key, and what Maud has kept (Varo's warning) is told once the fight is over
     expect(w.flags.has('clue_reserves')).toBe(true);
-    for (let i = 0; i < Math.round(45 / STEP); i++) { w.ship.invuln = 1; w.step(STEP, input()); for (const e of w.events) if (e.type === 'ping') pings.push(e.id); w.events.length = 0; }
-    expect(pings.some((p) => p.includes('core_first'))).toBe(true);
-    expect(pings.some((p) => p.includes('sam_relay'))).toBe(true);
-    expect(pings.findIndex((p) => p.includes('core_first'))).toBeLessThan(pings.findIndex((p) => p.includes('sam_relay')));
-    // the lane is live: hulls come through the gate, and one of them says so
-    expect(w.traffic!.arrived).toBeGreaterThanOrEqual(2);
-    // (a hauler's line is colour: it waits out a card that comes first, so give it the time a player would)
-    for (let i = 0; i < Math.round(40 / STEP) && !pings.some((p) => p.includes('lane_open')); i++) {
+    const said: string[] = [];
+    for (let i = 0; i < Math.round(60 / STEP); i++) {
       if (w.phase === 'comms') { w.answer(0); continue; }
       w.ship.invuln = 1; w.step(STEP, input());
-      for (const e of w.events) if (e.type === 'ping') pings.push(e.id);
+      for (const e of w.events) if (e.type === 'ping') { pings.push(e.id); said.push(e.text); }
       w.events.length = 0;
     }
-    expect(pings.some((p) => p.includes('lane_open'))).toBe(true);
+    const at = (id: string) => pings.findIndex((p) => p.includes(id));
+    expect(at('core_ships')).toBeGreaterThanOrEqual(0);
+    expect(at('sam_relay')).toBeGreaterThan(at('core_ships'));
+    expect(said.filter((x) => x.includes('Varo’s last message')).length).toBe(1);
+    // the lane is live: hulls come through the gate
+    expect(w.traffic!.arrived).toBeGreaterThanOrEqual(2);
     expect(w.gateWhy).toBe('');
   });
 });

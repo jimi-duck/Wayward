@@ -307,7 +307,7 @@ next one (`World.restart` with a `SortieDef` and the `Carry`).
 | Self-repair (arcade) | `SELF_REPAIR` in `sim/repair.ts`; `repair*` in `Stats` | `stepMend` from `World.tick`, the hull row and mode card in `ui/hud.ts` |
 | Sector events | `ENCOUNTERS` in `sim/encounters.ts` | `startEncounter` / `stepEncounter` |
 | Comms cards | `CARDS`, `FLAGS` in `content/cards.ts` | `sim/comms.ts` (picking, the read, earned choices, resolving), `World.stepComms` / `answer` / `applyOutcome`, `ui/comms.ts` |
-| One voice at a time: radio lines and notices take turns, quiet after a card | `FLOOR` in `sim/floor.ts` | `Floor`, `World.speak`; `tests/floor.test.ts` |
+| One voice at a time: messages take turns in one queue, quiet after a card; a limit on how many a system may show | `FLOOR` in `sim/floor.ts`; `BUDGET` in `tests/budget.ts` | `Floor`, `World.speak`; `tests/floor.test.ts`, `tests/budget-*.test.ts` (`tools/tour.ts` flies and counts) |
 | Story communications: weights, pacing, calls, radio | `DESK` in `sim/desk.ts`, `CHATTER` in `content/chatter.ts`, `tier` on a card | `Desk`, `weightOf`, `World.stepComms` / `openCall`, `ui/radio.ts`; see [COMMS.md](COMMS.md) |
 | Missions: optional jobs (destroy, strike, defend, race, survey, sneak) | `MISSIONS` and `MISSION_CARDS` in `content/missions.ts`, `Goal.kind` in `content/situations.ts` | `Run` in `sim/mission.ts`, played by `Stage` (`sim/stage.ts`), drawn in `render/site.ts`; see [MISSIONS.md](MISSIONS.md) |
 | Traffic in every other system: haulers, port lines, Custody patrols | `trafficPlan`, `KIND_N`, `lay`, `patrolStep` in `sim/traffic.ts` | `Traffic` (`sim/traffic.ts`); target card in `ui/targeting.ts`; see [TRAFFIC.md](TRAFFIC.md) |

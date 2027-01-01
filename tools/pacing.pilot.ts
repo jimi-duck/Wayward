@@ -1,7 +1,6 @@
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { it } from 'vitest';
 import { STEP } from '../src/core/loop';
-import type { InputFrame } from '../src/input/types';
 import { BERTHS } from '../src/content/berths';
 import { t } from '../src/i18n';
 import type { ChapterView } from '../src/content/chapters';
@@ -15,10 +14,10 @@ import { shownTitle } from '../src/sim/objective';
 import { topSpeed } from '../src/sim/ship';
 import { HUB_PICKS, journeyAtHub, type HubPick } from '../src/sim/skip';
 import { choices } from '../src/sim/endings';
-import { stepOf } from '../src/sim/tutor';
 import { World } from '../src/sim/world';
-import { flyWorld, type Strategy } from './pilot';
+import { flyWorld } from './pilot';
 import { planRoute } from './route';
+import { flyLesson, STRAT } from './tour';
 
 // ── the pacing report ─────────────────────────────────────────────────────
 // `npm run pilot:pacing` flies the Story from Cerro to the Threshold and writes down everything the player is shown, with its
@@ -42,7 +41,6 @@ const LOG = process.env.PACING_LOG;
 const OUT = process.env.PACING_OUT ?? 'docs/BALANCE-PACING.md';
 const [BREAK, BREAK_AT] = (process.env.PACING_BREAK ?? '').split(':');
 const breakAt = (BREAK_AT ?? '').split(',').filter(Boolean).map(Number);
-const STRAT: Strategy = { kind: 'focus', branch: 'torpedo', second: 'defence' };
 interface Way { id: string; name: string; visit: boolean; linger?: { cyrite: number; secs: number } }
 const WAYS: Way[] = ([
   { id: 'story', name: 'follows the story', visit: false, linger: { cyrite: 45, secs: 180 } },
@@ -179,38 +177,6 @@ class Watch {
   }
 }
 
-const blank = (o: Partial<InputFrame> = {}): InputFrame => ({ turn: 0, thrust: 0, aim: null, fire: false, torpedo: false, roll: false, brk: false, device: 'keyboard', ...o });
-
-/** The opening's lesson, flown plainly: laser the rock, fly to the Work Bay, laser another, refuse the raiders and shoot them. */
-function flyLesson(w: World, log: Watch): void {
-  w.train();
-  while (w.tutor && !w.tutor.done && w.phase !== 'over' && w.runTime < 900) {
-    if (w.comms ?? w.call) { log.card(); const o = (w.comms ?? w.call)!; w.answer(o.choices.find((c) => c.ok && c.id !== 'pay')!.id); continue; }
-    if (w.phase === 'dock') { w.undock(); continue; }
-    if (w.phase === 'bay') { w.closeBay(); continue; }
-    const s = w.ship, step = stepOf(w);
-    let to: { x: number; z: number } | null = null, fire = false, torpedo = false, stop = 0;
-    if (step === 'shoot') {
-      const foe = w.aliens.filter((a) => w.tutor!.pirates.includes(a.id)).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0];
-      to = foe ?? null; fire = true; torpedo = !!foe && Math.floor(w.runTime) % 3 === 0; stop = 26;
-    } else if (step === 'bay') { to = w.bk!.port; stop = 4; }
-    else {
-      const rock = w.field.rocks.find((r) => r.id === w.tutor!.rockId);
-      to = rock ?? w.pickups[0] ?? null; fire = !!rock; stop = rock ? 22 : 0;
-    }
-    let turn = 0, thrust = 0, brk = false;
-    if (to) {
-      const d = Math.hypot(to.x - s.x, to.z - s.z), want = Math.atan2(-(to.z - s.z), to.x - s.x);
-      const off = Math.atan2(Math.sin(want - s.heading), Math.cos(want - s.heading)), v = Math.hypot(s.vx, s.vz) / topSpeed(w.hull);
-      turn = Math.max(-1, Math.min(1, -off * 4));
-      thrust = d > stop && Math.abs(off) < 0.6 && v < Math.min(0.7, d / 160 + 0.08) ? 1 : 0;
-      brk = d < stop + 30 && v > 0.25;
-    }
-    w.step(STEP, blank({ turn, thrust, fire, torpedo, brk }));
-    log.step(w.drain());
-  }
-}
-
 interface Trip { seed: number; way: Way; stops: StopLog[]; reached: boolean; end: string; wrecks: number; open: string[]; came: string[] }
 
 function fly(seed: number, way: Way): Trip {
@@ -228,7 +194,7 @@ function fly(seed: number, way: Way): Trip {
     w.answer = (id) => { const ok = answer(id); if (ok) keep(); return ok; };
     w.berthSeen = (id) => { berth(id); checkpoint(j, w.carry()); w.takePaid(); };
     const seen = (evs: readonly GameEvent[]) => { log.step(evs); if (evs.some((e) => e.type === 'jobEnd') && w.alive && w.phase !== 'over') keep(); };
-    if (def.home) flyLesson(w, log);
+    if (def.home) flyLesson(w, () => log.card(), (evs) => log.step(evs));
     const key = def.script ?? def.name, cut = breakAt.length && !def.home && !broken.has(key) ? breakAt[broken.size % breakAt.length]! : 0;
     if (cut) {
       broken.add(key);

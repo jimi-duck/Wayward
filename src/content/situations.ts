@@ -354,7 +354,6 @@ export const SITUATIONS: SituationDef[] = [
     kinds: ['mining', 'contested', 'transit'], regions: [1, 7], weight: 0.5,
     actors: [act('mote', 7, 'pass', 'wary', 'Swarm', { from: 'ahead', pace: 0.7 }), act('weaver', 1, 'pass', 'wary', 'Swarm', { from: 'ahead', pace: 0.7 })],
     at: 40, hail: 9999, goal: CALL, seen: ['saw_thren', 'thren_swarm'],
-    say: [{ on: 'start', from: 'Scope', text: '“The Cyrite readings just jumped. Something’s moving about in there.”' }],
   },
   {
     id: 'thren_guard', name: 'Something’s guarding it', blurb: 'A rich seam of Cyrite, with something all round it.', group: 'unknown',

@@ -9,18 +9,19 @@ import { dcos, dhypot, dsin } from '../core/dmath';
 
 // ── who lives in a hub ─────────────────────────────────────────────────────
 // The Thren and the Voice, seen more (owner, 6 December 2026; docs/SENTINELS.md): Voice drones at the Marches' Sentinel, a weaver
-// in a Belt wreck, a far shimmer in the Reach (content/hubs.ts residents). They are there when she arrives, keep to themselves
-// (wary: they turn only if shot) and ADA-1 names each once, when she first comes near. Voice drones scatter a few seconds after,
-// so they are never in her fight at the Sentinel. The Slow Door, a gate between the hubs, has its motes the same way.
+// in a Belt wreck, a far shimmer in the Reach (content/hubs.ts residents). They are there when she arrives and keep to themselves
+// (wary: they turn only if shot). Nobody describes them: she can see them, and the scope's tag says what they are (owner, 1 January
+// 2027). Voice drones scatter a few seconds after she comes near, so they are never in her fight at the Sentinel. The Slow Door, a
+// gate between the hubs, has its motes the same way.
 
-/** The flag that says ADA-1 has named a resident, by its hub's or its gate's script: once a journey. */
+/** The flag that says she has seen a resident, by its hub's or its gate's script: once a journey. */
 export const residentSaid = (stop: string, i: number): string => `resident_${stop}_${i}`;
 
 export class Residents {
   private spawned = false;
   private hulls: Alien[][] = [];
-  /** When each was named (run seconds), for the shy ones. */
-  private namedAt: number[] = [];
+  /** When each was first seen this visit (run seconds), for the shy ones. */
+  private seenAt: number[] = [];
   /** She has fired on one of them. */
   private fired = false;
 
@@ -43,7 +44,7 @@ export class Residents {
   step(): void {
     const b = this.w.bk, hub = b?.def.hub, stop = hub?.stop ?? b?.def.script;
     if (!b || !stop) return;
-    // the system's sights (content/hubs.ts): ADA-1 names each once, when she first comes near
+    // the system's sights (content/hubs.ts): each is seen once, when she first comes near, and one of them has a line
     for (const g of hub?.sights ?? []) {
       const at = b.sights?.find((x) => x.id === g.id), key = `sight_${g.id}`;
       if (!at || this.w.flags.has(key) || this.w.phase !== 'play' || dhypot(at.x - this.w.ship.x, at.z - this.w.ship.z) > g.sayR) continue;
@@ -61,22 +62,19 @@ export class Residents {
       const alive = (this.hulls[i] = (this.hulls[i] ?? []).filter((a) => this.w.aliens.includes(a)));
       if (!alive.length) return;
       // gone once she has done what drives them off: the Voice does not pick at a Sentinel that is awake
-      const named = this.namedAt[i];
-      if ((r.until && this.w.flags.has(r.until)) || (r.shy !== undefined && named !== undefined && this.w.runTime - named > r.shy)) { for (const a of alive) if (a.ward) { leave(a); delete a.ward; } this.hulls[i] = []; return; }
+      const seen = this.seenAt[i];
+      if ((r.until && this.w.flags.has(r.until)) || (r.shy !== undefined && seen !== undefined && this.w.runTime - seen > r.shy)) { for (const a of alive) if (a.ward) { leave(a); delete a.ward; } this.hulls[i] = []; return; }
       const key = residentSaid(stop, i);
-      if (named !== undefined || this.w.phase !== 'play') return;
+      if (seen !== undefined || this.w.phase !== 'play') return;
       if (alive.some((a) => dhypot(a.x - s.x, a.z - s.z) < r.sayR)) {
-        this.namedAt[i] = this.w.runTime;
+        this.seenAt[i] = this.w.runTime;
         // (a crossing waits where it is until she has seen it, then drifts away off the lanes)
         if (r.act === 'pass') {
           const off = this.across(r, Math.sign(r.dx || 1) * 1400, r.dz * 2);
           for (const a of alive) if (a.ward) { a.ward.act = 'pass'; a.ax = a.ward.hx = a.x + off.x; a.az = a.ward.hz = a.z + off.z; }
         }
-        // (ADA-1 names each once a journey; seen again on a later visit, it is only seen)
-        if (this.w.flags.has(key)) return;
         this.w.flags.add(key);
         if (r.wall) this.w.flags.add(r.wall);
-        this.w.radioLines(key, tr(ADA), 'core', [tr(r.say)], 0);
       }
     });
   }
@@ -84,7 +82,7 @@ export class Residents {
   /** One of a system's residents: no job's and no card's business (sim/world.ts leaves it out of theirs). */
   owns(al: Alien): boolean { return this.hulls.some((g) => g.includes(al)); }
 
-  /** She was told the Thren at this gate leave a quiet ship alone, and she has not fired on them: the system sends no swarm of its own (sim/world.ts). */
+  /** The Thren at this gate leave a quiet ship alone, and she has not fired on them: the system sends no swarm of its own (sim/world.ts). */
   get truce(): boolean {
     const d = this.w.bk?.def;
     return !!d && !d.hub && !!GATE_RESIDENTS[d.script ?? '']?.length && !this.fired;

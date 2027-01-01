@@ -522,10 +522,10 @@ export class Run {
     // the core burns
     const core = rings[rings.length - 1]! * 0.6;
     if (d < core) { if ((this.burn += dt) >= BURN_EVERY) { this.burn = 0; w.scorch(); } } else this.burn = Math.max(0, this.burn - dt);
-    // readings: each ring held for a moment, inside to out
+    // readings: each ring held for a moment, inside to out (the job's line counts them; nobody says so as well: owner, 1 January 2027)
     if (this.reads < this.maxReads) {
       const ring = rings[this.reads]!;
-      if (d < ring) { this.hold += dt; if (this.hold >= READ_HOLD) { this.reads++; this.hold = 0; w.events.push({ type: 'ping', id: `mis_${this.def.id}_r${this.reads}`, from: w.lookout, caller: 'unknown', text: t('“That’s reading {n}. Got it.”', { n: this.reads }), moment: 'calm', system: w.sortie.name }); } }
+      if (d < ring) { this.hold += dt; if (this.hold >= READ_HOLD) { this.reads++; this.hold = 0; } }
       else this.hold = Math.max(0, this.hold - dt);
     }
     this.progress = this.maxReads ? (this.reads + Math.min(1, this.hold / READ_HOLD)) / this.maxReads : 0;
@@ -550,7 +550,6 @@ export class Run {
     if (best < reach && w.stageSlow()) this.hold += dt; else this.hold = Math.max(0, this.hold - dt * 0.6);
     if (this.hold >= need) {
       pts[on]!.on = false; this.hold = 0; this.reads++;
-      w.events.push({ type: 'ping', id: `mis_${this.def.id}_c${this.reads}`, from: w.lookout, caller: 'unknown', text: t('“Case {n} of {m}, on board.”', { n: this.reads, m: pts.length }), moment: 'calm', system: w.sortie.name });
       // the first one is noticed
       if (this.reads === 1) {
         for (const a of this.def.actors ?? []) if (a.foe) this.foe(w, a);

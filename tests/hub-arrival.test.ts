@@ -7,7 +7,6 @@ import { World } from '../src/sim/world';
 import { FLOOR, weightOf } from '../src/sim/floor';
 import { storyTarget } from '../src/sim/guide';
 import { relayKey } from '../src/sim/breakout';
-import { SENTINEL_REFUSE, SENTINEL_REFUSE_AGAIN } from '../src/sim/uplink';
 
 // Flying into a hub system (owner, 5 December 2026: "bombarded with messages… makes 0 sense directly after flying in"): its story
 // waits at a meeting point well out from the arrival, no job call rings before she has met it, and its lines come spread out.
@@ -116,8 +115,8 @@ describe('a hub answers what she did where she did it', () => {
 });
 
 describe('the first living Thren', () => {
-  // queued behind the Sentinel's own lines, ADA-1's word on the shimmer went stale unheard in every flight (26 December 2026)
-  it('ADA-1 names the far shimmer on the way from the fuel dock to Ilse, before the order is read', () => {
+  // nobody has to tell her what she can see (owner, 1 January 2027): the shimmer is there, and the evidence screen has it
+  it('she passes the far shimmer on the way from the fuel dock to Ilse, before the order is read, and nobody talks over it', () => {
     const w = halden();
     const p = w.bk!.port!, m = meetAt(HUBS.halden!, w.bk!);
     for (let i = 0; i < 12 / STEP; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
@@ -133,7 +132,7 @@ describe('the first living Thren', () => {
       w.step(STEP, NO);
     }
     expect(w.comms?.def.id).toBe('story_order');
-    expect(w.floor.log.some((l) => l.id === 'resident_halden_0')).toBe(true);
+    expect(w.floor.log.some((l) => l.id.startsWith('resident_'))).toBe(false);
     expect(w.flags.has('clue_ghost')).toBe(true);
   });
 });
@@ -161,7 +160,7 @@ describe('how far a hub system makes her fly', () => {
 
 describe('a gate locked to her, not dead', () => {
   // owner, 5 December 2026: after the lockdown only government ships, and those who work for them, could pass
-  it('lets a government ship through in front of her, and ADA-1 says what it means', () => {
+  it('lets a government ship through in front of her, and says why as it goes', () => {
     const w = halden();
     const L = w.bk!.lane, d = Math.hypot(L.x, L.z);
     w.ship.x = L.x - (L.x / d) * 400; w.ship.z = L.z - (L.z / d) * 400; w.ship.vx = w.ship.vz = 0;
@@ -175,16 +174,15 @@ describe('a gate locked to her, not dead', () => {
     expect(w.flags.has('gov_pass_seen')).toBe(true);
     // the gate itself is still locked to her
     expect(w.gateWhy).not.toBe('');
-    // the gate says so as they go through, ahead of whoever was waiting to speak, and ADA-1 straight after it (25 December 2026: both were
-    // dropped at the first gate, and the gate's two long lines came at four later ones)
+    // the gate says so as they go through, ahead of whoever was waiting to speak (25 December 2026: it was dropped at the first gate, and
+    // came at four later ones)
     const said = w.floor.log.filter((l) => l.kind === 'voice');
     const gate = said.findIndex((l) => l.id === 'cue_gate_pass');
     expect(gate).toBeGreaterThanOrEqual(0);
     expect(said[gate]!.t).toBeLessThan(12);
-    expect(said[gate + 1]?.id).toBe('scene_gov_pass');
   });
 
-  it('says it once in full: at a later gate, a few words and nothing from ADA-1', () => {
+  it('says it once in the whole game: at a later gate she only sees it', () => {
     const w = halden();
     w.flags.add('gov_pass_seen');
     const L = w.bk!.lane, d = Math.hypot(L.x, L.z);
@@ -195,8 +193,8 @@ describe('a gate locked to her, not dead', () => {
       for (const e of w.events) if (e.type === 'ping' && /gate_pass|gov_pass/.test(e.id)) words.push(e.text);
       w.events.length = 0;
     }
-    expect(words).toEqual([SENTINEL_REFUSE_AGAIN]);
-    expect(SENTINEL_REFUSE_AGAIN.length).toBeLessThan(SENTINEL_REFUSE.length);
+    expect(words).toEqual([]);
+    expect(w.govPassed).toBe(true);
   });
 
   it('opens for everyone once she wakes it: the locals leave through it', () => {

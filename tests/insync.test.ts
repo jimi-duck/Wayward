@@ -4,10 +4,10 @@ import { newJourney, sortieDef } from '../src/sim/journey';
 import { World } from '../src/sim/world';
 
 // Lines in step with what is happening (owner, 24 November 2026: "Ilse's line is shown after she meets"): flying straight at the gate,
-// a hull's hail is heard before it comes alongside, the line that says the paper is coming before it comes, and every beat before the jump.
+// a hull's hail is heard before it comes alongside, and every beat comes before the jump.
 
 describe('the voices stay in step', () => {
-  it('Halden: hail, alongside, the card, the paper’s line, the paper aboard, Sam, then the jump', () => {
+  it('Halden: hail, alongside, the card, then the jump', () => {
     const j = newJourney(5, false, 'road');
     const line = j.chart.systems.filter((s) => s.col >= 1 && s.col <= 3).sort((a, b) => a.col - b.col);
     j.trail = [j.chart.home, ...line.map((s) => s.id)]; j.at = line[line.length - 1]!.id; j.status = 'sortie'; j.dest = null;
@@ -30,13 +30,13 @@ describe('the voices stay in step', () => {
     }
     expect(b.jumpT).toBeGreaterThanOrEqual(0);
     const at = (s: string) => log.indexOf(s);
-    const order = ['cue_hr_ilse', 'done:skiff', 'card:story_order', 'cue_hr_canister', 'done:canister', 'scene_hr_relay_say', 'story_hr_paper'];
+    const order = ['cue_hr_ilse', 'done:skiff', 'card:story_order'];
     // the beats never wait on the radio (owner, 14 December 2026): a line the story moved past is not said late, it goes to the log
     // whole; every line said is said in its place
     w.floor.leave();
     const missed = [...w.unheard, ...w.floor.unheard];
     const said = order.filter((o) => at(o) >= 0);
-    for (const o of ['done:skiff', 'card:story_order', 'done:canister']) expect(said, `${o} in ${log.join(' | ')}`).toContain(o);
+    for (const o of ['done:skiff', 'card:story_order']) expect(said, `${o} in ${log.join(' | ')}`).toContain(o);
     expect(said.length + missed.length).toBeGreaterThanOrEqual(order.length);
     expect(said.map(at)).toEqual([...said.map(at)].sort((x, y) => x - y));
   });

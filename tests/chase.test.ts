@@ -45,7 +45,7 @@ function steps(w: World, n: number, seen: string[]): void {
 }
 
 describe('the chase as a story', () => {
-  it('names each of the hub’s clocks as Wanted crosses it, with the next one as its reason', () => {
+  it('runs each of the hub’s clocks as Wanted crosses it, and tells only the one that shuts on her', () => {
     const w = world(halden());
     const seen: string[] = [];
     steps(w, 30, seen);
@@ -65,10 +65,9 @@ describe('the chase as a story', () => {
     w.bk!.heat = 0.3;
     steps(w, 2, seen);
     expect(w.portShut).toBe(false);
-    // every clock was told, by name (a notice can wait its turn on the floor, so the run goes on a little)
+    // the rest is on the Wanted bar, and ADA-1's answer when asked (owner, 1 January 2027; a notice can wait its turn, so the run goes on a little)
     steps(w, 60 * 30, seen);
-    for (const c of HUBS.halden!.clocks) expect(seen.some((s) => s.startsWith(c.name))).toBe(true);
-    expect(seen.find((s) => s.startsWith(alerted!.name))).toContain(cutter!.name);
+    expect(HUBS.halden!.clocks.filter((c) => seen.some((s) => s.startsWith(c.name))).map((c) => c.name)).toEqual([shut!.name]);
   });
 
   it('lets her go after a capture in a hub system: the questions first, then the same system again', () => {

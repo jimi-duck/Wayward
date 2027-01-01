@@ -73,11 +73,10 @@ describe('Halden’s Reach, and Ilse’s buoy at Tallyhouse', () => {
     expect(j.carry.pending).toEqual([]);
   });
 
-  it('is the model scene: Ilse speaks first, and Sam once, at the end', () => {
+  it('is the model scene: Ilse speaks first, and nobody talks over her paper', () => {
     const p = fly(at(2), { story_handwriting: 'grandmother' });
     expect(p.pings[0]).toContain('Wayward? Ilse Marrow. I’d know Ada’s ship anywhere');
-    const sam = p.pings.filter((t) => t.includes('Kellern’s accountant might know') || t.includes('L. C. again'));
-    expect(sam).toEqual(['“So somebody gave the order, Juno. It wasn’t a Sentinel gone wrong. And it’s signed L. C. Kellern’s accountant might know who that is.”']);
+    expect(p.pings.filter((t) => /Sam|accountant|L\. C\./.test(t))).toEqual([]);
   });
 
   it('a player who somehow reaches Tallyhouse without the order hears her recording there, and gets the same flags', () => {

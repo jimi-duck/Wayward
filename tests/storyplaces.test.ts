@@ -34,8 +34,10 @@ describe('a story place, as data', () => {
     const ids = new Set(STORY_PLACES.map((p) => p.id));
     expect(ids.size).toBe(STORY_PLACES.length);
     for (const p of STORY_PLACES) {
-      // a row of its own stop plays when it is done, and a pickup is shown only after the line that points to it
-      expect(SCRIPT.some((r) => r.on.on === 'place' && r.on.place === p.id && r.stop === p.stop), p.id).toBe(true);
+      // a row of its own stop plays when it is done (or when the last of its run is: the pieces of the work order, the cut that frees the
+      // recorder), and a pickup is shown only after the line that points to it
+      const heard = (q: { id: string; stop: string }) => SCRIPT.some((r) => r.on.on === 'place' && r.on.place === q.id && r.stop === q.stop);
+      expect(heard(p) || STORY_PLACES.slice(STORY_PLACES.indexOf(p) + 1).some((q) => q.stop === p.stop && heard(q)), p.id).toBe(true);
       if (p.after) expect(SCRIPT.some((r) => r.id === p.after), p.id).toBe(true);
       expect(t(p.name), p.id).not.toBe('');
     }
@@ -96,7 +98,7 @@ function halden(): Journey {
 }
 
 describe('Halden’s Reach, in its places', () => {
-  it('Ilse’s skiff is the course and the goal; the gate waits on it and names it; held alongside, her card comes, then the canister', () => {
+  it('Ilse’s skiff is the course and the goal; the gate waits on it and names it; held alongside, her card hands over the order', () => {
     const j = halden();
     const w = new World(7, { mode: 'breakout', sortie: { ...sortieDef(j), pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, situation: null, place: null, thren: 0, calloway: Infinity }, carry: j.carry });
     expect(w.bk!.def.script).toBe('halden');
@@ -125,20 +127,8 @@ describe('Halden’s Reach, in its places', () => {
     expect(w.flags.has('ilse_met')).toBe(true);
     if (w.comms) { cards.push(w.comms.def.id); w.answer(w.comms.def.choices[0]!.id); }
     expect(cards).toEqual(['story_order']);
-    // the canister comes across after her line about it, on its own, and comes aboard
-    let canister = false, aboard = false;
-    for (let i = 0; i < Math.round(60 / STEP) && !aboard; i++) {
-      w.ship.invuln = 1; w.ship.vx = w.ship.vz = 0;
-      if (w.storyPlace?.def.id === 'hr_paper') canister = true;
-      w.step(STEP, NO);
-      for (const e of w.events) if (e.type === 'placeDone' && e.pickup) aboard = true;
-      w.events.length = 0;
-      if (w.comms) w.answer(w.comms.def.choices[0]!.id);
-    }
-    expect(canister).toBe(true);
-    expect(aboard).toBe(true);
-    expect(w.flags.has('order_aboard')).toBe(true);
-    // and the gate lets her go once the paper's line has played
+    // her card hands the order over: nothing else to fetch (owner, 1 January 2027), and the gate lets her go
+    expect(w.flags.has('frag_order')).toBe(true);
     run(60, () => { w.ship.x = b.lane.x - 200; w.ship.z = b.lane.z; w.ship.vx = w.ship.vz = 0; });
     expect(w.gateWhy).not.toBe('{who} first');
   });

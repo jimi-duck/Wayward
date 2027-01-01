@@ -74,7 +74,7 @@ describe('the Narrows', () => {
     return { w, log, seen };
   }
 
-  const ORDER = ['say:Inspector Ash', 'say:This was your', 'notice:Ada’s key works', 'say:You’re not Ad', 'card:warden_note_1', 'say:You’ve just o', 'card:story_calloway_narrows', 'say:It’s open! Go', 'say:Kind Regard', 'notice:Signal lost'];
+  const ORDER = ['say:This was your', 'notice:Ada’s key works', 'card:warden_note_1', 'card:story_calloway_narrows', 'say:It’s open! Go'];
   const inOrder = (log: string[]) => {
     const at = (s: string) => log.findIndex((l) => l.startsWith(s));
     for (const o of ORDER) expect(at(o), `${o} in ${log.join(' | ')}`).toBeGreaterThanOrEqual(0);
@@ -160,7 +160,8 @@ describe('the Narrows', () => {
     // open with the key: nothing more to wait for
     expect(w.flags.has('narrows_gate_open')).toBe(true);
     expect(seen.open - seen.down).toBeLessThan(1);
-    expect(w.flags.has('ashgrove_met')).toBe(true);
+    // (Ashgrove is met at the Rift now: content/legs.ts rift_checkpoint)
+    expect(w.flags.has('ashgrove_met')).toBe(false);
   }, 60000);
 
   it('never bargains at the Narrows: whatever Juno answers, the pickets stay on her', () => {

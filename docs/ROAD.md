@@ -342,8 +342,8 @@ The first jump out of the audit dock's system (Ringhold) goes to Northfold, the 
 The Narrows is a `gate`-kind system with script key `narrows`, played as one
 scene (owner, 13 November 2026; `sim/narrows.ts`, run by `World.stepNarrows`):
 
-1. **Locked.** Custody has locked the Jump Gate (Ashgrove says so on the
-   radio); the objective is Ada's relay (`RELAY_OFF` in `sim/breakout.ts`).
+1. **Locked.** Custody has locked the Jump Gate; the objective is Ada's relay
+   (`RELAY_OFF` in `sim/breakout.ts`). Ashgrove says nothing here since 1 January 2027: nobody knew who he was.
    There is no checkpoint card here: Ashgrove's first card is at the Rift.
    (Nor does the Net deal one of its own at any stop of the road since 25 December 2026, `sortieDef`: it only ever caught the first
    three systems past Cerro, where a wreck had cost her the days, and put a capital ship at Ringhold's gate against a ship with nothing
@@ -369,7 +369,7 @@ scene (owner, 13 November 2026; `sim/narrows.ts`, run by `World.stepNarrows`):
    sets `ashgrove_crossed`. Her arc after this is in
    [STORY_DIRECTION.md](archive/STORY_DIRECTION.md) §9.
 5. **The way out.** Sam says goodbye on the way in, before the key (`nr_sam_1`): nobody ever heard it at the open gate. His last words
-   (`nr_sam_last`) go out as Calloway's call closes and run over the jump, and Kessel Hold opens with "Signal lost · Sam Okoro".
+   (`nr_sam_last`) go out as Calloway's call closes and run over the jump.
 
 Script rows marked `urgent` play during the fight. `npm run pilot:narrows`
 flies the scene alone on a starter fit (8 seeds a policy, 13 November 2026):

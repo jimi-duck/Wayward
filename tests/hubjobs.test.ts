@@ -79,6 +79,25 @@ describe('a hub’s jobs', () => {
     expect(left(calls), calls.map((c) => `${c.stage} ${c.t.toFixed(0)}`).join(', ')).toEqual([]);
   }, 60_000);
 
+  // (two calls in three used to come after the gate had opened, with the system's story told and the goal already the way out: 1 January 2027)
+  for (const pick of HUB_PICKS) it(`never ring once the gate is open, at ${pick}`, () => {
+    const j = journeyAtHub(7, undefined, pick);
+    j.status = 'sortie';
+    const def = { ...sortieDef(j), pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, blockade: false, thren: 0, calloway: Infinity } as const;
+    // (the Sentinel last, as she would: its step is the one that opens the gate)
+    j.carry.flags.push(...def.hub!.needs.map((n) => n.flags[0]!));
+    const w = new World(11, { mode: 'breakout', sortie: def, carry: j.carry });
+    const b = w.bk!, rang: string[] = [];
+    for (let i = 0; i < 240 / STEP; i++) {
+      // out in the open, between the dock and the gate, where the radio used to find her
+      w.ship.x = (b.lane.x * i * STEP) / 300; w.ship.z = (b.lane.z * i * STEP) / 300 + 300; w.ship.vx = w.ship.vz = 0; w.ship.invuln = 99;
+      const open = w.comms ?? w.call;
+      if (open) { if (JOBS_OF.has(open.def.id) && SITUATION_BY_ID[JOBS_OF.get(open.def.id)![0]!]!.hail >= 0) rang.push(open.def.id); w.answer(open.choices.find((x) => x.ok)!.id); }
+      w.step(STEP, NO);
+    }
+    expect(rang).toEqual([]);
+  }, 30_000);
+
   it('count the wait for the next one from her answer, when the job is over with it', () => {
     // she warns the barges about the payroll, which ends that job at once
     const { calls } = errands('deep', 'near', 600, { sc_payroll: 'warn' });

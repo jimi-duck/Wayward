@@ -1,8 +1,8 @@
 import { SETTING_DEFS, settingOf } from '../content/skies';
+import { ON_ROAD } from '../content/road';
 import { hubBoard, type Board } from '../sim/hubboard';
 import { guideTarget, fix, storyTarget, inFight } from '../sim/guide';
 import { coursePlace, symOf } from '../sim/nav';
-import { SCAN_LINE } from '../sim/floor';
 import { replay } from './replay';
 import { CONTRACT_ID, ratio, type Cargo } from '../sim/contract';
 import { clamp } from '../core/math';
@@ -195,8 +195,6 @@ export class Hud {
   private centreKey = '';
   /** The run that ended in a jump: the next run's first frame shows the new system's title card. Seconds the card has left. */
   private jumpedRun: unknown = null;
-  /** The title card has its one line under the name already. */
-  private tcLine = false;
   /** A jump's arrival is under way: the new system's title card is due or up (main.ts says nothing of the system itself then). */
   get arriving(): boolean { return this.jumpedRun !== null || this.titleT > 0; }
   private titleT = 0;
@@ -299,12 +297,9 @@ export class Hud {
           // the recovery's status is the objective line
           break;
         case 'storyNotice':
-          // the arrival scan, while the title card is up, is the card's last line, not a second message
-          // (the HUD & Navigation brief, 4 December 2026: no 'scanning' panels in flight; the scan still paces the floor)
-          // ...and only when the card has no other line under the name: one line under it at most (owner, 12 December 2026)
-          if (e.headline === SCAN_LINE) { if (this.titleT > 0 && !this.tcLine) text($('tc-s'), t(e.headline)); break; }
+          if (e.corner) { this.note(world, e.reason ? `${t(e.headline)} · ${t(e.reason)}` : t(e.headline), 'gain'); break; }
           this.notify(world, { type: e.tone === 'amber' ? 'warning' : e.tone === 'red' ? 'denied' : 'arrival', headline: e.headline, reason: e.reason, key: `story:${e.headline}` });
-          if (e.headline !== SCAN_LINE) heard('', e.reason ? `${t(e.headline)} · ${t(e.reason)}` : t(e.headline), '');
+          heard('', e.reason ? `${t(e.headline)} · ${t(e.reason)}` : t(e.headline), '');
           break;
         case 'yardDone':
           // the special moment: the new name, like a film's title, as the autopilot flies her out of Ned's yard (the title says what was done:
@@ -322,8 +317,9 @@ export class Hud {
           else this.notify(world, { type: 'warning', headline: 'Job failed', reason: e.name, key: `jobend:${e.id}` });
           break;
         case 'jobShort': this.note(world, `${t('Job open')} · ${t(e.text)}`, 'hit'); break;
-        case 'spool': this.banner(t('Jump Gate'), t('Jump drive charging'), t('Fly through the gate'), 1.6, 'calm'); break;
-        case 'jumped': this.jumpedRun = world.run; this.banner(t('Jump'), t('Through the gate'), world.bk ? t('Bound for {dest}', { dest: t(world.bk.def.dest) }) : t('Out of the system'), 2, 'calm'); break;
+        // (on the road the goal line already says to fly through, and the next system's title card follows the jump: no banner for either; owner, 1 January 2027)
+        case 'spool': if (!world.flags.has(ON_ROAD) || world.bk?.def.home) this.banner(t('Jump Gate'), t('Jump drive charging'), t('Fly through the gate'), 1.6, 'calm'); break;
+        case 'jumped': this.jumpedRun = world.run; if (!world.flags.has(ON_ROAD)) this.banner(t('Jump'), t('Through the gate'), world.bk ? t('Bound for {dest}', { dest: t(world.bk.def.dest) }) : t('Out of the system'), 2, 'calm'); break;
         case 'pickup': this.note(world, `${t('Hull repaired')} · ${e.plates}/${world.stats.maxPlates}`, 'gain'); break;
         case 'power': this.note(world, `${t(POWER_LABEL[e.kind])} · ${t(POWER_HINT[e.kind])}`, 'gain'); break;
         case 'plasmaDown': this.note(world, t('Plasma torpedo shot down')); break;
@@ -413,7 +409,8 @@ export class Hud {
           this.note(world, `${t('{name} destroyed', { name: t(e.name) })} · +${fmt(e.points)}`, 'gain');
           this.banner(t('Kill confirmed'), t(e.name), `+${fmt(e.points)} · ${t('battle salvage')}`, 2.4, 'calm');
           break;
-        case 'sectorEvent': this.banner(t('System event'), t(e.name), t(e.text), 2.4, 'caution'); this.note(world, t(e.name)); break;
+        // (in the Story a rich patch of rock is the corner's to note, and a job she has just taken is the goal line's: neither is a banner's worth; owner, 1 January 2027)
+        case 'sectorEvent': if ((e.id === 'rich_field' || e.id === 'scene') && world.flags.has(ON_ROAD)) { this.note(world, t(e.name)); break; } this.banner(t('System event'), t(e.name), t(e.text), 2.4, 'caution'); this.note(world, t(e.name)); break;
         case 'sectorEventEnd': this.note(world, `${t(e.name)} · ${t(e.text)}`, e.success ? 'gain' : 'hit'); break;
         case 'breach':
           this.note(world, `${t('Hull breach')} · ${t('run {n}', { n: fmt(e.score) })}`, 'hit');
@@ -1135,7 +1132,6 @@ export class Hud {
     // region's question (content/hubs.ts); elsewhere Juno's own line for the place (content/log.ts), or what she got away from
     // on the jump in (sim/journey.ts ESCAPED_LINES)
     const line = d.hub ? t(d.hub.question) : d.log ? `“${t(d.log)}”` : d.escaped ? t(d.escaped) : '';
-    this.tcLine = !!line;
     text($('tc-q'), d.hub ? line : '');
     text($('tc-l'), !d.hub && d.log ? line : '');
     text($('tc-s'), !d.hub && !d.log ? line : '');
@@ -1158,7 +1154,6 @@ export class Hud {
     text($('tc-s'), t('Reprogrammed · Repainted · Renamed'));
     text($('tc-l'), '');
     text($('tc-q'), '');
-    this.tcLine = true;
     const el = $('title-card');
     el.classList.remove('on');
     el.classList.add('name');

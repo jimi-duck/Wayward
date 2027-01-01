@@ -1,5 +1,5 @@
 import type { Row } from '../../sim/script';
-import { ANALYST, free, radio } from './kit';
+import { free, wall } from './kit';
 
 // ── the present-day evidence ──────────────────────────────────────────────
 // Four Wall clues that show the Severance still running (docs/archive/STORY_DIRECTION.md
@@ -8,6 +8,6 @@ import { ANALYST, free, radio } from './kit';
 // each answers a broadcast the player has already heard (content/wall.ts `says`).
 
 export const EVIDENCE_ROWS: Row[] = [
-  // Lantern Mile: the Survey, off the record
-  radio('ev_survey', 'd_lantern', free(30), ANALYST[0], ANALYST[1], '“Off the record? The more Cyrite we dig up, the more Thren turn up. Every single year. And every report about it gets locked in a drawer.”', { wall: 'clue_survey' }),
+  // Lantern Mile: the Survey Office's sealed reports. It goes in the file; the scientist who rang to say so is gone (owner, 1 January 2027)
+  wall('ev_survey', 'd_lantern', free(30), 'clue_survey'),
 ];

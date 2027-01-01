@@ -18,29 +18,21 @@ export const SHORT: Record<string, string> = {
     '“Forget the ore! Get to the Jump Gate. They can’t follow you.”',
   '“They’re calling it a breach of contract. No ore, so they’re having the ship, and you with it. Hang on, Juno. I’m not letting them.”':
     '“They’re taking the ship, and you with it. I’m not letting them.”',
-  '“Juno? Ned. Sam said you’d be along. Ease her into the ring and leave the rest to me. No charge.”':
-    '“Juno? Ned. Sam’s mate. Ease her in and leave it to me.”',
   '“There you go. New paint, new name. Funny thing, though: there’s an old computer sealed under your deck. The reboot’s woken it up.”':
     '“Done. Funny thing: there’s an old computer under your deck. It’s awake.”',
-  '“Depot control. Plating and supplies, fair prices. Nice and slow into the ring, please.”':
-    '“Depot control. Plating and supplies. Nice and slow into the ring.”',
   // ── the first Sentinel, and every gate after it (sim/uplink.ts, content/waves.ts, content/script/narrows.ts) ──
-  '“See the tower by the Jump Gate? That’s a Sentinel. This one’s been locked down for twenty-five years. Ada’s key can wake it.”':
-    '“See that tower by the gate? That’s a Sentinel. Let’s wake it.”',
-  '“See that? A Charter’s a gate pass. Ministers have them, and company bosses, and their kids. Out here, nobody does. So we’ll have to change its mind.”':
-    '“See that? They’ve got a Charter, a gate pass. We haven’t.”',
+  '“It’s kept Varo’s last message, Juno. Their Sentinel saw the Thren coming and sent a warning. The same hour, an order switched it off. It never went wrong. They gagged it.”':
+    '“Varo’s Sentinel sent a warning that night. Somebody switched it off.”',
+  '“See the tower by the Jump Gate? That’s a Sentinel, locked down for twenty-five years. Get us in close and stay put. I’ll do the talking.”':
+    '“See that tower by the gate? That’s a Sentinel. Get us close.”',
   '“Company. That’s Custody: government police, with warships. They’ve seen the Sentinel waking up. Stay close, Juno. We’re nearly there.”':
     '“That’s Custody, the government’s police. Stay close, Juno. We’re nearly there.”',
-  '“They all had names, once. The people who used the gates gave them out. The government took those off them first.”':
-    '“They all had names, once. The government took those off them first.”',
   '“Thren coming up behind you, Wayward. A whole swarm of them. Keep moving, and don’t let them box you in.”':
     '“Thren behind you! A whole swarm. Keep moving, don’t get boxed in.”',
   '“That’s Custody, on our patch! All crews, cover her. Shoot anything that gets near that Sentinel.”':
     '“That’s Custody, on our patch! All crews, cover her.”',
   '“Every rig we’ve got is round that Sentinel. You keep the key turned, love. We’ll keep them off.”':
     '“You keep the key turned, love. We’ll keep them off.”',
-  '“Inspector Ashgrove, Custody. This gate’s been shut for twenty-five years, and it’s staying shut. Turn round, please.”':
-    '“Inspector Ashgrove, Custody. This gate stays shut. Turn round, please.”',
   '“This was your grandmother’s gate, Juno. Her key’ll wake the Sentinel. And this is as far as my signal goes. You’ve still got the ship to talk to. Listen to her.”':
     '“Ada’s key’ll wake it. My signal stops here, so listen to ADA-1.”',
   '“We’ve got you covered, Juno, the lot of us. You keep that key turned. Nobody’s getting past.”':
@@ -63,12 +55,8 @@ export const SHORT: Record<string, string> = {
   '“Florence kept this one. The last ship out that night was us, Juno. Me and Ada, running past the lights, and every gate shutting behind us.”':
     '“Florence’s memory. That’s us, Juno. Me and Ada, the last ship out.”',
   // ── the long runs between places (content/travel.ts) ──
-  '“Bit of a trek, this one. Dad used to say Halden’s Reach was made for people who like their own company.”':
-    '“Bit of a trek, this one. Dad said it suits loners.”',
   '“See the lights on that freighter? They’re for Varo. Every new ship has to have them. They were meant for mourning. These days they just mean do as you’re told.”':
     '“Those lights are for Varo. Really they mean do as you’re told.”',
-  '“Ilse’s been out at that hospice twenty-five years, and she’s never once asked where a ship’s been. If she asks about yours, she’s got a reason.”':
-    '“Ilse never asks where a ship’s been. If she does, answer her.”',
   '“Ada flew through here the year after the gates shut. She counted the burned rigs out loud. I asked her why. She said somebody ought to.”':
     '“Ada counted the burned rigs out loud. Somebody ought to, she said.”',
   '“Ada came out here once, the year after. She wouldn’t say why. She came back quiet and drew circles on everything for a week.”':
@@ -78,6 +66,10 @@ export const SHORT: Record<string, string> = {
   '“Ada and I came out this way the night the gates shut. I don’t remember the lights. I remember her hands shaking.”':
     '“Ada and I flew this way, that night. Her hands were shaking.”',
   // ── ADA-1's own long lines (content/script/core.ts, legs.ts) ──
+  '“That’s not static. That’s something in the rocks, singing. The Sentinel here can’t hear a thing over it.”':
+    '“That’s not static. Something in the rocks is drowning the Sentinel out.”',
+  '“That’s an ore train, Juno. The Kestrel. Torn right open. One of the carriages has still got air in it.”':
+    '“That’s the Kestrel, an ore train. One carriage still has air.”',
   '“Ada had a partner on watch, the night the gates shut. Ilse Marrow. If she’s still with us, Juno, she’ll be at Halden’s Reach. She’ll know what really happened.”':
     '“Ada worked with Ilse Marrow. Find her at Halden’s Reach, Juno.”',
   '“L. C. Ada only ever said they were good with people. She didn’t mean it nicely. I never found out who it was. Somebody further out must know.”':
@@ -86,18 +78,6 @@ export const SHORT: Record<string, string> = {
     '“No Sam out here. Just me. I’m a bit rusty at company.”',
   '“It’s a ring, Juno. All the way round the core. That’s not a wall to keep the Thren out. That’s a fence.”':
     '“It’s a ring round the core. That’s no wall. It’s a fence.”',
-  '“I helped her write those lessons. We thought it was for repairs. We were very good at it. That’s the worst part.”':
-    '“I helped her write those lessons. We thought it was for repairs.”',
-  '“This Sentinel sings when it wakes up, Juno. Lovely voice. But the Thren’ll hear it. Go slow, and I’ll keep it quiet.”':
-    '“This one sings when it wakes, and the Thren can hear. Careful.”',
-  '“That’s the Kestrel, Juno. The ore train Calloway told us about. One of the carriages has still got air in it.”':
-    '“That’s the ore train Calloway meant. One carriage still has air.”',
   '“No warships means no warships. Even one that’s guarding somebody. The Promise was never kind, Juno. It was fair. It’s not the same thing.”':
     '“No warships means none. The Promise was never kind. It was fair.”',
-  '“See that dead Sentinel, over at Palecairn? Something on it’s still talking. Two somethings. I think we should go and say hello.”':
-    '“That dead Sentinel at Palecairn? Something on it’s talking. Two somethings.”',
-  '“They’re all listening, Juno, right back to Maud. Wake the one by the Toll, and they’ll all push with you.”':
-    '“They’re all listening, right back to Maud. Wake this one, Juno.”',
-  '“Ada was scared of what the First Sentinel would ask her. I’m not. I think we’ve got an answer for it.”':
-    '“Ada was scared of its question. I’m not. We’ve got an answer.”',
 };
