@@ -295,3 +295,13 @@ html.perf-nohud .rc-hud { visibility: hidden; }
   .rc-step.s1 b { height: 64px; } .rc-step.s2 b { height: 46px; } .rc-step.s3 b { height: 34px; }
   .rc-step b { font-size: 22px; padding-top: 6px; }
 }
+
+/* time trial (docs/RACE.md "Time trial"): no place, no item, the laps on the card */
+.rc-trial .rc-place, .rc-trial .rc-of, .rc-trial .rc-item, .rc-trial .rc-ahead, .rc-trial #torp { display: none; }
+.rc-medals { font-family: var(--font-mono); font-size: 12px; letter-spacing: .02em; color: var(--ink-body); }
+.rc-laps { margin: 0 0 8px; padding: 0; list-style: none; display: grid; gap: 5px; }
+.rc-laps li { display: grid; grid-template-columns: 64px 84px 1fr; gap: 12px; align-items: baseline; font-size: 14px; color: var(--ink-body); }
+.rc-laps li b { font: 700 13px/1.3 var(--font-rail); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+.rc-laps li .n { font-family: var(--font-mono); font-size: 13px; color: var(--ink-hi); }
+.rc-laps li.me .n { color: var(--blue-hi); }
+.rc-trial-p .ph h2 { font-family: var(--font-mono); letter-spacing: .02em; }

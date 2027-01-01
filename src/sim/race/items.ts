@@ -103,7 +103,7 @@ export function items(h: ItemHost, ctl: ReadonlyArray<RaceControls | null>, rng:
     if (r.roll > 0) { r.roll = Math.max(0, r.roll - dt); if (r.roll === 0) h.events.push({ type: 'item', p: i, item: r.item as ItemId }); }
     if (r.item && r.roll === 0) r.itemT += dt;
     // a crate flown through
-    if (r.tow === 0 && r.finish < 0) {
+    if (!st.trial && r.tow === 0 && r.finish < 0) {
       const rad = duelShip(r.ship).r + ITEM.crate.r;
       t.crates.forEach((c, k) => {
         if (it.crates[k]! > 0 || Math.abs(r.i - c.i) > 12 && Math.abs(r.i - c.i) < t.n - 12) return;

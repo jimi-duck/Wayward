@@ -90,6 +90,8 @@ export interface RaceState {
   /** The cup rival's seat and the pilot it hunts (its seekers go for them): -1 for none. */
   rival: number;
   hunt: number;
+  /** A time trial: alone, no pods (sim/race/ghost.ts). */
+  trial: boolean;
 }
 
 export type RaceEvent =
@@ -122,7 +124,7 @@ export type RaceEvent =
 /** A seat on the grid: its ship, whether a bot drives it, and for a bot its skill and the rival flying it (if named). */
 export interface Entry { ship: DuelShipId; bot: boolean; skill?: number; rival?: RivalId }
 /** A race's class (every ship's speed, content/race.ts CLASSES) and the cup rival: the seat that hunts a pilot. */
-export interface RaceOpts { cls?: ClassId; rival?: number; hunt?: number }
+export interface RaceOpts { cls?: ClassId; rival?: number; hunt?: number; trial?: boolean }
 
 const stats = (id: DuelShipId): RaceStats => RACE_SHIPS[id];
 
@@ -155,7 +157,7 @@ export function newRace(trackId: TrackId, entries: ReadonlyArray<Entry | null>, 
   const cls = opts.cls ?? 'pilot';
   const st: RaceState = {
     tick: 0, track: trackId, phase: 'count', t: RACE.count, clock: 0, racers, order: [], first: -1, final: false, rng: seed >>> 0, items: newItemState(track),
-    cls, speed: CLASSES[cls].speed, rival: opts.rival ?? -1, hunt: opts.hunt ?? -1,
+    cls, speed: CLASSES[cls].speed, rival: opts.rival ?? -1, hunt: opts.hunt ?? -1, trial: !!opts.trial,
   };
   order(st);
   return st;
@@ -523,7 +525,7 @@ export class RaceWorld implements ItemHost {
   /** A fingerprint of the whole state, for the online race's desync check and the determinism tests. */
   checksum(): string {
     const h = new BitsHash(), st = this.state;
-    h.add(st.tick).add(st.t).add(st.clock).add(st.first).add(st.rng).add(+st.final).add(['count', 'race', 'done'].indexOf(st.phase)).add(st.speed).add(st.rival).add(st.hunt);
+    h.add(st.tick).add(st.t).add(st.clock).add(st.first).add(st.rng).add(+st.final).add(['count', 'race', 'done'].indexOf(st.phase)).add(st.speed).add(st.rival).add(st.hunt).add(+st.trial);
     for (const r of st.racers) {
       if (!r) { h.add(-1); continue; }
       const s = r.s;

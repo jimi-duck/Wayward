@@ -31,7 +31,8 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 | S6 | Items v2: odds by gap, Bolt and Overdrive, a held mine guards you, a seeker warning. Then the owner plays for 15 minutes | Done |
 | S7 | The front door: `/race`, the Race title, settings with key rebinding, records, Race's own save | Done |
 | S8 | Grand Prix: a cup of four races, points after each, standings, a podium and trophies | Done |
-| S9 to S20 | Time trial, garage, ribbon lanes, sixteen tracks, pictures, sound, balance | To do |
+| S9 | Time trial: alone against the clock and a ghost, medals, your best kept as a ghost | Done |
+| S10 to S20 | Garage, ribbon lanes, sixteen tracks, pictures, sound, balance | To do |
 
 ## Where it lives
 
@@ -49,15 +50,16 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 - `src/sim/race/assist.ts`: steering help. `src/race/pad.ts`: a pad in a race.
 - `src/race/save.ts`: Race's own save. `src/race/keys.ts`: the keys and changing them.
 - `src/sim/race/cup.ts`: a Grand Prix (points, standings, trophies). The cups are `CUPS` in `content/race.ts`.
+- `src/sim/race/ghost.ts`: the time trial and its ghosts. The numbers are `TRIAL` in `content/race.ts`.
 - Tests: `tests/race.test.ts`, `tests/race-feel.test.ts` (the handling numbers below), `tests/race-items.test.ts`,
-  `tests/race-room.test.ts`, `tests/race-save.test.ts`, `tests/race-cup.test.ts`.
+  `tests/race-room.test.ts`, `tests/race-save.test.ts`, `tests/race-cup.test.ts`, `tests/race-ghost.test.ts`.
   The pilot: `tools/race.pilot.ts`. The feel bench: `tools/racefeel.html`.
 
 ## Front door
 
 Race has its own address, **`/race`** (the worker sends `/race/` and anything under it back there), and a **Race** row on
 the Wayward title. `?race` still works. The Race title (`drawTitle` in `race/app.ts`) stands on the left of the turning
-ship: Grand Prix (below), Quick race, Race a friend (only where Online shows: previews, local builds and `?online`; hidden on the live site
+ship: Grand Prix and Time trial (below), Quick race, Race a friend (only where Online shows: previews, local builds and `?online`; hidden on the live site
 since 26 December 2026), Records, Settings and Back to Wayward. From the title's Online screen (`?race&online`) it opens
 straight on the quick race card, and Back goes to Online.
 
@@ -73,7 +75,8 @@ straight on the quick race card, and Back goes to Online.
   and class, with a version (`RACE_SAVE_VERSION`) and `migrateRaceSave` to bring an older save up. The first load reads
   the loose keys from before (`wayward.race.ship`, `.track`, `.best`, `.assist`, `.hold`, `.class`). The quality
   governor's verdict stays the device's own (`wayward.race.tier`). `tests/race-save.test.ts` holds the save and the keys.
-  Version 2 adds the cups' trophies (`cups`); a version 1 save comes up with none.
+  Version 2 adds the cups' trophies (`cups`); a version 1 save comes up with none. Version 3 adds the time trials
+  (`trials`: each track's best run with its laps, ship and ghost).
 
 ## Grand Prix
 
@@ -87,6 +90,33 @@ take a trophy (gold, silver, bronze). Beat your rival across the cup for a star 
 kept per cup and class in Race's save. Leaving a cup (from the finish card, the standings or the pause card) keeps
 nothing. The sim is `sim/race/cup.ts` (`newCup`, `addRace`, `standings`, `trophyFor`, `beatRival`);
 `tests/race-cup.test.ts` flies a whole Dock Cup with bots.
+
+## Time trial
+
+Alone on the lane, no pods, three laps at Pilot class, on a fixed seed (`TRIAL.seed`). The card picks the track (with
+your best, its medal and the three medal times), the ship and the ghost: your best, the gold ghost, or none. With no
+best yet, the gold ghost flies. The ghost is drawn see-through beside you (`RaceView.setGhost`, a hull with its own
+materials at cloak 0.3) and goes a moment after its finish. At each line the note says how you stand on it
+("0.4 ahead of your best"); the card has the time, each lap with its split, the medal and how far off the next one.
+
+- **A ghost is only the presses.** A race steps the same on every machine, so the presses played back into a fresh
+  trial world fly the same race again, to the step. In a trial your presses are rounded first (`trialControls`: steer
+  in 1/32s, thrust in 1/16s, no item), in the run itself and on the tape, so what is kept is exactly what was flown.
+  The tape is kept in runs of the same press, a byte a step at most, then base64 (`encodeGhost`): a whole race is
+  5 to 7 KB even for the bot's always-moving steer, and a few bytes on a keyboard. The best run on each track is kept
+  with its ghost in Race's save.
+- **Medals.** Gold is the gold ghost's time, rounded up to the tenth (`TRIAL.gold`): the best bot alone in the trial's
+  ship (`goldRun`, a tenth of a second to fly, once a visit). Silver is 5% slower, bronze 12%. Beat the gold ghost
+  and it's gold. `tests/race-ghost.test.ts` flies the gold ghost on every track, plays its tape back and checks it ends
+  on the same step, that it fits in 10 KB, and that `TRIAL.gold` is its time. When a track or the handling changes,
+  that test gives the new times.
+
+| Track | Gold | Silver | Bronze |
+|---|---|---|---|
+| Kellern Ring | 1:52.9 | 1:58.6 | 2:06.5 |
+| Drift Belt | 1:45.2 | 1:50.5 | 1:57.9 |
+| Gate Loop | 1:26.3 | 1:30.7 | 1:36.7 |
+| Sentinel Run | 1:40.1 | 1:45.2 | 1:52.2 |
 
 ## Tracks
 
