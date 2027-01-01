@@ -69,6 +69,8 @@ export interface TrackDef {
   props?: readonly PropDef[];
   fences?: readonly FenceDef[];
   dress?: readonly DressDef[];
+  /** The lane's furniture (render/racekit.ts): its cup's kit unless this says otherwise. */
+  kit?: KitId;
 }
 
 /** The race's numbers. Speeds are world units a second (a ship is about 3 long); times are seconds. */
@@ -350,6 +352,13 @@ export const CUPS: readonly CupDef[] = [
   { id: 'dock', name: 'Dock Cup', line: 'Kellern’s home circuits', tracks: ['kellern', 'belt', 'gates', 'sentinel'] },
 ];
 export const cupDef = (id: CupId): CupDef | undefined => CUPS.find((c) => c.id === id);
+
+/** A cup's kit: the rails, pylons, arches and buoys in its own materials (render/racekit.ts): clean dock steel, scarred
+ *  Sentinel iron, bone and glow, gilded freeport brass. The lights on them stay teal: they are information. */
+export type KitId = CupId;
+export const KIT_IDS: readonly KitId[] = ['dock', 'frontier', 'deep', 'crown'];
+/** A track's kit: its own, else its cup's, else the Dock Cup's. */
+export const kitOf = (def: TrackDef): KitId => def.kit ?? CUPS.find((c) => c.tracks.includes(def.id))?.id ?? 'dock';
 export const CUP = {
   /** Points by place, 1st to 8th. */
   points: [15, 12, 10, 8, 6, 4, 2, 1] as readonly number[],

@@ -1,7 +1,7 @@
 import '../styles/race.css';
 import { CtlCard, ctlList, raceControls } from '../ui/ctlcard';
 import { ARMIES, DUEL_SHIPS, duelShip, type DuelShipId } from '../content/duel';
-import { BENCH_TRACKS, CLASS_IDS, CLASSES, CUPS, cupDef, ITEM_IDS, ITEMS, PAINTS, RACE, RACE_SHIPS, raceBars, rivalDef, RIVALS, ROOM, START_SHIPS, TRACKS, trackDef, TROPHY_NAME, type Build, type ClassId, type CupId, type ItemId, type PaintId, type RivalDef, type TrackId } from '../content/race';
+import { BENCH_TRACKS, CLASS_IDS, CLASSES, CUPS, cupDef, ITEM_IDS, ITEMS, KIT_IDS, PAINTS, RACE, RACE_SHIPS, raceBars, rivalDef, RIVALS, ROOM, START_SHIPS, TRACKS, trackDef, TROPHY_NAME, type Build, type ClassId, type CupId, type ItemId, type PaintId, type RivalDef, type TrackId } from '../content/race';
 import { FixedStepLoop } from '../core/loop';
 import { newBattleId } from '../duel/link';
 import { isTablet, touchFirst } from '../input/device';
@@ -74,6 +74,8 @@ const telemetry = new Telemetry();
 
 export function startRace(root: HTMLElement): void {
   const params = new URLSearchParams(location.search);
+  /** The bench's `&kit=`: any track in any cup's kit (content/race.ts KIT_IDS). */
+  const benchKit = KIT_IDS.find((k) => k === params.get('kit'));
   const touch = touchFirst();
   const canvas = h('canvas', 'rc-view');
   const ui = h('div', 'rc-ui');
@@ -1633,7 +1635,7 @@ export function startRace(root: HTMLElement): void {
     quality.start();
     if (quality.tier !== tier) { tier = quality.tier; matchTier(renderer, tier); showcase.setTier(tier); }
     loop.minInterval = quality.thirty ? 1 / 30 : 0;
-    const v = new RaceView(renderer, tier, w, calm(), me);
+    const v = new RaceView(renderer, tier, w, calm(), me, benchKit);
     v.off = perfOff;
     v.camReach = CAM_REACH[S.cam];
     return v;
@@ -1714,7 +1716,7 @@ export function startRace(root: HTMLElement): void {
   if (import.meta.env.DEV) Object.assign(window, { __race: { loop, quality, renderer, world: () => cur(), rb: () => rb, view: () => view, begin, enterRoom, showcase, drawOver, openPause, stepN: (n: number) => { for (let k = 0; k < n; k++) stepOnce(); view?.snap(); noteT = Math.min(noteT, 0.01); }, auto: (on: boolean) => { autopilot = on; }, give: (id: ItemId) => { const r = world?.state.racers[me]; if (r) { r.item = id; r.roll = 0; } } } });
   // ?race&go starts a race at once (&track=, &ship= to choose)
   const want = params.get('track'), wantShip = params.get('ship');
-  // the bench's tracks (content/race.ts BENCH_TRACKS) only this way, never in a picker
+  // the bench's tracks (content/race.ts BENCH_TRACKS) only this way, never in a picker; &kit= dresses any track in a cup's kit
   if (want && [...TRACKS, ...BENCH_TRACKS].some((x) => x.id === want)) trackId = want as TrackId;
   if (wantShip && DUEL_SHIPS.some((x) => x.id === wantShip)) { ship = wantShip as DuelShipId; showcase.show(ship, paintOf(ship)); }
   if (params.has('seed')) seed = Number(params.get('seed')) || seed;

@@ -1,6 +1,6 @@
 import { Frustum, Group, Matrix4, Scene, Vector3, type InstancedMesh, type Object3D, type WebGLRenderer } from 'three';
 import { duelShip, type DuelShip, type DuelShipId } from '../content/duel';
-import { DRIFT, RACE, RACE_SHIPS } from '../content/race';
+import { DRIFT, RACE, RACE_SHIPS, type KitId } from '../content/race';
 import { spawnAlien, type Alien, type Faction } from '../sim/enemies';
 import type { Bulwark } from '../sim/field';
 import { stage } from '../sim/race/drive';
@@ -116,7 +116,8 @@ export class RaceView {
   private readonly spot = new Spot();
   private readonly lifted = { x: 0, y: 0, z: 0 };
 
-  constructor(private readonly renderer: WebGLRenderer, private tier: QualityTier, public world: RaceWorld, private readonly reduceMotion: boolean, public me: number) {
+  /** `kit`: the lane's furniture, if not the track's own (the bench's `&kit=`). */
+  constructor(private readonly renderer: WebGLRenderer, private tier: QualityTier, public world: RaceWorld, private readonly reduceMotion: boolean, public me: number, kit?: KitId) {
     const t = world.track;
     this.env = new Environment(this.scene, renderer);
     this.env.setShadow(tier.shadow);
@@ -139,7 +140,7 @@ export class RaceView {
     this.shipBits.push(...added(n));
     const rb = this.ribbon = new Ribbon(t);
     this.rig.ribbon = rb;
-    this.marks = new TrackMarks(t, this.glow, rb);
+    this.marks = new TrackMarks(t, this.glow, rb, kit);
     this.items = new ItemMarks(this.glow, t, rb);
     this.gates = new GateMarks(t, this.glow, rb);
     this.fences = new FenceMarks(t, rb);
