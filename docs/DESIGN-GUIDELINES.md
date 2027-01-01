@@ -99,6 +99,13 @@ with the radio switched off and holds it to the same beats in the same time.
   count. Adding a message to a full system means taking one out. `STILL` in the
   same file is what the calmer story's next steps take out
   ([PLAN.md](PLAN.md)): lower it, never raise it.
+- **Only ask when both answers lead somewhere (owner, 1 January 2027: "maybe
+  it shouldn't be optional here").** A yes or no whose no means "nothing happens"
+  is not a choice: it is an empty system. What a big system's person asks of her
+  is simply what happens next, and the Sentinel waits for it
+  (`content/favours.ts`, `HubNeed.at: 'favour'`). She can still do it badly, and
+  the story goes on without that friend. Keep questions for what changes the
+  story, as a Sentinel's two do, and keep "optional" for places off to the side.
 - **What is never a message.** No line for what the screen already shows (Jump
   Gate locked, a place found, a thing taken aboard, a scan), none to say that
   another is coming, no thank-you from somebody she did not help, no remark on
@@ -522,7 +529,7 @@ https://claude.ai/artifact/Tn9WvvT898fXJii1ue74yw).
 - **Heard where it happens.** A card of this stop that is due opens at the Jump Gate before the jump; notices and radio about
   this system are not carried into the next (they go to the log as Missed).
 - **Next step.** A job that is done says how to finish (a survey: fly clear of the pull); a follow job says how close she is.
-- Kessler's Wreck: Dov's card, hold by the wreck while he cuts (`bk_cut`), the recorder comes across (`bk_recorder`), Ada's
+- Kessler's Wreck: Dov asks at the dock, she keeps Custody off while he cuts, the recorder comes across (`bk_recorder`), Ada's
   recording plays there. The pilot `tools/interaction.pilot.ts` logs silence, removals and stalls per stop.
 - **Flown back past** (18 December 2026): a spent place names itself close by with what came of it (`StoryPlaceDef.spent`, a
   site tag); so do a hub's sights (`Sight.tag`) and each dead gate, which also leaves one quiet line in the log (`World.logged`).

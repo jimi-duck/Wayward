@@ -43,9 +43,9 @@ export const BY_KESSEL = ['core_met', 'clue_reserves', 'relay_first', 'covenant_
 export const BY_YARDS = [...BY_KESSEL, 'moot_reached', 'pact_holdfast', 'oduya_name', 'moot_heard', 'saffi_alongside', 'frag_manifests', 'pact_drift', 'wren_trust', 'thren_sighted', 'thren_met', 'thren_drawn', 'swarm_told',
   'drift_walk_whole', 'drift_walk_last', 'drift_walk_over', 'friend_drift', 'drift_walked', 'drift_stands', 'board_asked_m_kessel', 'relay_m_kessel_trusted', 'relay_m_kessel', 'echo_m_kessel', 'ashgrove_met', 'relay_rift_trusted',
   'relay_rift', 'rec_turnaway', 'warden_note_2', 'relays_2',
-  'aster_reached', 'berth_belt_dov', 'dov_helped', 'recorder_over', 'friend_dov', 'recorder_cut', 'frag_blackbox', 'ada_heard', 'ada_kept', 'ada_died', 'board_asked_b_kessler', 'relay_b_kessler_trusted', 'relay_b_kessler',
+  'aster_reached', 'berth_belt_dov', 'recorder_over', 'friend_dov', 'recorder_cut', 'frag_blackbox', 'ada_heard', 'ada_kept', 'ada_died', 'board_asked_b_kessler', 'relay_b_kessler_trusted', 'relay_b_kessler',
   'echo_b_kessler', 'relay_scrapgate_trusted', 'relay_scrapgate', 'rec_keys', 'warden_note_3', 'relays_3',
-  'berth_deep_ossie', 'ring_seen', 'warm_asked', 'warm_over', 'friend_ossie', 'saw_object', 'board_asked_d_lantern', 'relay_d_lantern_trusted', 'relay_d_lantern', 'echo_d_lantern', 'relay_slowdoor_trusted', 'relay_slowdoor',
+  'berth_deep_ossie', 'ring_seen', 'warm_over', 'friend_ossie', 'saw_object', 'board_asked_d_lantern', 'relay_d_lantern_trusted', 'relay_d_lantern', 'echo_d_lantern', 'relay_slowdoor_trusted', 'relay_slowdoor',
   'rec_ring', 'frag_charts', 'warden_note_4', 'relays_4'];
 
 /** Fly the journey on, and hold each system it comes through to its budget. */

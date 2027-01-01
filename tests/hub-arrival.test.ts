@@ -49,7 +49,7 @@ describe('flying into a hub system', () => {
     expect(w.flags.has('ilse_lead')).toBe(true);
     for (let i = 0; i < 2 / STEP; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
     expect(w.storyPlace!.def.id).toBe('hr_skiff');
-    expect(w.gateWhy).toBe('find the order first');
+    expect(w.gateWhy).toBe('take the hospice its medicine first');
     // she says who she is as Juno comes up on her skiff, at the end of Brook's crate run (1 January 2027: it was a call at the dock)
     const sp = w.storyPlace!;
     w.ship.x = sp.x - 300; w.ship.z = sp.z; w.ship.vx = w.ship.vz = 0;

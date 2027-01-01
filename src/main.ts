@@ -613,8 +613,8 @@ function boot(review: typeof import('./review') | null): void {
       // a berth first (content/berths.ts): the people here, face to face, then the port
       input.reset();
       const b = world.berthDue()!;
-      berth.show(b, world.bk?.port?.name ?? '', (yes) => {
-        world.berthSeen(b.id, yes);
+      berth.show(b, world.bk?.port?.name ?? '', () => {
+        world.berthSeen(b.id);
         keepAll();
         input.reset();
       });

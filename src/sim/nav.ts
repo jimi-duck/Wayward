@@ -56,7 +56,7 @@ export function navPlaces(w: World): NavPlace[] {
   const hub = b.def.hub;
   const stop = hub?.stop ?? '';
   const poiPic = (id: string | undefined): { pic?: { slot: SlotId; id: string } } => (id ? { pic: { slot: 'poi', id } } : {});
-  const gateOpen = hub ? !hub.needs.some((n) => !n.flags.some((f) => w.flags.has(f))) : !w.gateWhy;
+  const gateOpen = hub ? !w.hubNeed : !w.gateWhy;
   for (const p of w.seenPlaces()) {
     if (p.kind === 'poi') continue;
     if (p.kind === 'audit' && lockLifted(w.flags)) continue;
@@ -104,6 +104,9 @@ export function navPlaces(w: World): NavPlace[] {
     const armed = (d.actors ?? []).some((a) => a.foe) || !!d.threat || !!d.waves?.length || !!d.trap;
     out.push({ id: 'job', sym: armed ? 'hostile' : 'signal', name: d.name, line: d.blurb, x: st.x, z: st.z, r: 40, objective: isLead(st.x, st.z), ...(armed ? { zone: 160 } : {}) });
   }
+  // the favour, until she is in sight of it (the Kestrel's wreck): the story leads there, and nothing else marks the spot
+  const need = w.hubNeed, fav = need?.at === 'favour' ? w.favourAt : null;
+  if (fav && !out.some((p) => dhypot(p.x - fav.x, p.z - fav.z) < p.r)) out.push({ id: 'job', sym: 'signal', name: fav.name, line: need!.step, x: fav.x, z: fav.z, r: 40, objective: isLead(fav.x, fav.z) });
   // the objective first, then by range
   const s = w.ship;
   return out.sort((p, q) => Number(q.objective) - Number(p.objective) || dhypot(p.x - s.x, p.z - s.z) - dhypot(q.x - s.x, q.z - s.z));
@@ -111,8 +114,7 @@ export function navPlaces(w: World): NavPlace[] {
 
 /** What the dark gate still waits on, as a line (English, for t()). */
 function hubWhy(w: World): string {
-  const n = w.bk?.def.hub?.needs.find((x) => !x.flags.some((f) => w.flags.has(f)));
-  return n ? n.why : 'waking';
+  return w.hubNeed?.why ?? 'waking';
 }
 
 /** The place she has set a course for, if it is still there and she is not at it yet. */

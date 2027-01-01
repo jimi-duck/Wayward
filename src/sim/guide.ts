@@ -121,7 +121,7 @@ export function storyTarget(world: World): Guide | null {
       if (world.areaJobWaits && port && dhypot(port.x - here.x, port.z - here.z) < here.r) return { kind: 'port', name: port.name, x: port.x, z: port.z, r: port.r };
     }
     // a hub whose next step is at its dock (Halden's Reach opens at Kellern's fuel dock): the dock is the course until it is done
-    const need = bk.def.hub?.needs.find((n) => !n.flags.some((f) => world.flags.has(f)));
+    const need = world.hubNeed;
     if (need?.at === 'port' && port) return { kind: 'port', name: port.name, x: port.x, z: port.z, r: port.r };
     // ...and one whose story place is done, its card still to come: the marker stays at the place, not on the gate it keeps shut
     if (need?.at === 'story' && !story && !bk.chase && world.placeLast) return { kind: 'story', name: world.placeLast.name, x: world.placeLast.x, z: world.placeLast.z, r: AREA_ARRIVED };
@@ -134,6 +134,8 @@ export function storyTarget(world: World): Guide | null {
     // need is met there (its own story place leads instead, above, when it has one). A story place still out here (Yard Nine's
     // spilt orders) comes first. (It once gave way to the gate at the area's edge, and the autopilot turned her round there, back
     // and forth, never long enough inside for Palecairn's voices: the interaction pilot's Hollowforge stall.)
+    // ...or its favour, when that is not under way yet (the Kestrel's wreck, until she is in sight of it), or done with its card on the way
+    if (need?.at === 'favour' && !bk.chase && world.favourAt) return { kind: 'story', ...world.favourAt, r: AREA_ARRIVED };
     if (need?.at === 'area' && !bk.chase) { const a = bk.areas?.find((x) => x.script === need.area); if (a) return { kind: 'story', name: a.name, x: a.x, z: a.z, r: AREA_ARRIVED }; }
     if (lane) return { kind: 'lane', name: lane.name, x: lane.x, z: lane.z, r: lane.r };
   }

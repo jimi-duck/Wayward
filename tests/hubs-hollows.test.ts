@@ -53,7 +53,7 @@ describe('the Hollows as one hub system', () => {
     expect(w.bk!.port?.name).toBe('The Factory Dock');
   });
 
-  it('keeps the Jump Gate dark until the pattern is seen, the voices are heard and the Sentinel is awake', () => {
+  it('keeps the Jump Gate dark until the pattern is seen, the voices are heard, the Kestrel’s people are out and the Sentinel is awake', () => {
     const { w } = hollows();
     w.step(STEP, NO);
     expect(w.gateWhy).toBe('check the strange signal first');
@@ -68,12 +68,21 @@ describe('the Hollows as one hub system', () => {
     run(w, 400, () => w.flags.has('voices_heard'), () => w.storyPlace ?? { x: cairn.x, z: cairn.z });
     expect(w.flags.has('voices_heard')).toBe(true);
     run(w, 5, () => false, () => null);
+    expect(w.gateWhy).toBe('help the Kestrel’s crew first');
+    // on to the wreck: the race for the lifepods is on as she comes in sight of it, and the Sentinel waits however it goes
+    const wreck = w.favourAt!;
+    expect(hubBoard(w)!.now!.at).toMatchObject({ x: wreck.x, z: wreck.z });
+    expect(guideTarget(w)).toMatchObject({ x: wreck.x, z: wreck.z });
+    run(w, 200, () => w.flags.has('kestrel_over'), () => { const e = w.stage?.def.id === 'kestrel' ? w.encounter : null; return e ? { x: e.x - 3, z: e.z } : wreck; });
+    expect(w.flags.has('kestrel_over')).toBe(true);
+    expect(w.flags.has('friend_kestrel')).toBe(true);
+    run(w, 1, () => false, () => null);
     expect(w.gateWhy).toBe('reactivate the Sentinel');
   });
 
   it('asks the Sentinel its questions, plays the convoy back, then closes the chapter', () => {
     const { w } = hollows();
-    for (const f of ['pattern_seen', 'voices_heard', 'echo_trust']) w.flags.add(f);
+    for (const f of ['pattern_seen', 'voices_heard', 'kestrel_over', 'echo_trust']) w.flags.add(f);
     w.step(STEP, NO);
     const rl = w.gateRelay!;
     const seen: string[] = [];

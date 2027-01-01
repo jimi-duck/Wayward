@@ -70,7 +70,7 @@ export function tour(j: Journey, stops: number, fly = { cyrite: 45, secs: 180 })
     const keep = () => { if (j.status === 'sortie') bankAnswer(j, w.carry(), w.takePaid()); };
     const card = (): null => { const o = w.comms ?? w.call; if (o) shown.push({ t: w.runTime, kind: 'pop', id: o.def.id }); return null; };
     w.answer = (id) => { const ok = answer(id); if (ok) keep(); return ok; };
-    w.berthSeen = (id, yes = true) => { shown.push({ t: w.runTime, kind: 'dock', id }); berth(id, yes); };
+    w.berthSeen = (id) => { shown.push({ t: w.runTime, kind: 'dock', id }); berth(id); };
     const watch = (events: readonly GameEvent[]) => { for (const e of events) if (e.type === 'jobEnd') { shown.push({ t: w.runTime, kind: 'notice', id: `job:${e.id}` }); if (w.alive && w.phase !== 'over') keep(); } };
     if (def.home) flyLesson(w, card, watch);
     flyWorld(w, seed * 31 + n, STRAT, { maxTime: 1800, breakout: true, policy: 'take', chase: true, linger: fly, visit: false, answer: card, watch: (_w, events) => watch(events) });

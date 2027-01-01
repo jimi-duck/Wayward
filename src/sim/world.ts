@@ -18,7 +18,7 @@ import { ALLIES, COVER, COVER_DMG, COVER_EVERY, COVER_R, HUNT_PULL, HUNT_SIT, PU
 import { Script, type Output } from './script';
 import { derive, SIG_CLUES, relaysLit, relayFlag, wardenRelays } from './evidence';
 import { GATES, ON_ROAD, REACH_RELAYS } from '../content/road';
-import { ASK_CLOCK_HEAT, HUBS_FLAG, CUTTER_SECS, HUB_PORT_REACH, MEET_NEAR, meetAt, PORT_OPENS, poiFlag, spotAt, type HubDef } from '../content/hubs';
+import { ASK_CLOCK_HEAT, HUBS_FLAG, CUTTER_SECS, HUB_PORT_REACH, MEET_NEAR, meetAt, PORT_OPENS, poiFlag, spotAt, type HubDef, type HubNeed } from '../content/hubs';
 import { favourOf, type Favour } from '../content/favours';
 import { debtLeft } from './threads';
 import { GHOST_AFTER, GHOST_STOP, spawnGhost, stepGhost, type Ghost } from './ghost';
@@ -2274,7 +2274,7 @@ export class World implements EncounterHost {
     const b = this.bk!, dl = dhypot(b.lane.x - this.ship.x, b.lane.z - this.ship.z);
     const early = (h.why === '{who} first' && dl > APPROACH * 1.5)
       // a hub's story place just done, its card on the way: no "locked" notice over the beat she has just played
-      || (!!b.def.hub && !!this.placeLast && b.def.hub.needs.some((n) => n.at === 'story' && n.why === h.why) && dl > APPROACH * 1.5);
+      || (!!b.def.hub && !!this.placeLast && b.def.hub.needs.some((n) => (n.at === 'story' || n.at === 'favour') && n.why === h.why) && dl > APPROACH * 1.5);
     // a call that is only waiting its turn is told on the HUD's gate line; the notice comes only if it keeps her waiting, so a card due at
     // the gate opens on its own and not after "holding", then "open" (23 November 2026: every place-less stop said both round its card)
     if (this.holdAt === Infinity && !h.paint && !h.handshake) this.holdAt = this.runTime;
@@ -2306,7 +2306,7 @@ export class World implements EncounterHost {
     if (b?.def.first && painted(this.flags) && !this.flags.has(relayKey(b.def))) return { why: 'reactivate the Sentinel', paint: false, handshake: true, slow: false, resetting: false };
     // a hub system's gate is dark until she has what it needs (content/hubs.ts): no clock lets it go
     if (b?.def.hub) {
-      const need = b.def.hub.needs.find((n) => !n.flags.some((f) => this.flags.has(f)));
+      const need = this.hubNeed;
       return need ? { why: need.why, paint: false, handshake: true, slow: false, resetting: false } : null;
     }
     if (!sc || !b || this.gateLet) return null;
@@ -2739,15 +2739,14 @@ export class World implements EncounterHost {
     const st = this.stage;
     return !!st && !st.result && (st.taken || (!!st.def.card && (this.call?.def.id === st.def.card || this.comms?.def.id === st.def.card)));
   }
+  /** What a hub's gate needs next (content/hubs.ts). Null once it has all it asked for, and in any other system. */
+  get hubNeed(): HubNeed | null { return this.bk?.def.hub?.needs.find((n) => !n.flags.some((f) => this.flags.has(f))) ?? null; }
   /** A hub's gate has all it asked for: she can go. */
-  private get hubOpen(): boolean {
-    const hub = this.bk?.def.hub;
-    return !!hub && !hub.needs.some((n) => !n.flags.some((f) => this.flags.has(f)));
-  }
+  private get hubOpen(): boolean { return !!this.bk?.def.hub && !this.hubNeed; }
 
   /** She is coming up on what the gate waits for next: Oren's light, the Sentinel by the gate. It comes first, then the work. */
   private get nextStepNear(): boolean {
-    const b = this.bk, need = b?.def.hub?.needs.find((n) => !n.flags.some((f) => this.flags.has(f)));
+    const b = this.bk, need = this.hubNeed;
     if (!b || !need) return false;
     const a = need.at === 'area' ? b.areas?.find((x) => x.script === need.area) : undefined;
     const at = a ?? (need.at === 'relay' ? this.gateRelay : null);
@@ -2786,12 +2785,14 @@ export class World implements EncounterHost {
   }
 
   /**
-   * The system's favour (content/favours.ts): somebody she has met asked, face to face, and she said yes. Its scene is set up at its place and
-   * starts at once, with no call and no card. Until it is over it is set up again after a wreck or a closed game; a job she has on goes first.
+   * The system's favour (content/favours.ts): it is on as soon as it is the next thing the gate needs, or she is in sight of it. Its scene is set
+   * up at its place and starts at once, with no call and no card. Until it is over it is set up again after a wreck or a closed game; a job she
+   * has on goes first, and so does the card that starts it (the Drift's walk).
    */
   private stepFavour(): void {
     const b = this.bk, hub = b?.def.hub, f = hub ? favourOf(hub.stop) : undefined;
-    if (!b || !hub || !f?.taken || this.phase !== 'play' || !this.flags.has(f.taken) || this.flags.has(f.over) || this.stage?.def.id === f.sit || this.jobOn) return;
+    if (!b || !hub || !f || this.phase !== 'play' || this.flags.has(f.over) || this.stage?.def.id === f.sit || this.jobOn || this.storyJobDue) return;
+    if (f.sight ? !this.flags.has(f.sight) : this.hubNeed?.at !== 'favour') return;
     const at = this.favourSpot(f, hub, b), def = SITUATION_BY_ID[f.sit];
     if (!at || !def) return;
     const to = f.to ? spotAt(f.to, b) : null;
@@ -2823,6 +2824,16 @@ export class World implements EncounterHost {
       if (most >= DEN_CLEAR) return best;
     }
     return best;
+  }
+
+  /** Where the system's favour is: its scene as it goes, else where it will be, or where it was once it is over and its card on the way. */
+  get favourAt(): { name: string; x: number; z: number } | null {
+    const b = this.bk, hub = b?.def.hub, f = hub ? favourOf(hub.stop) : undefined, e = this.encounter;
+    if (!b || !hub || !f) return null;
+    if (this.flags.has(f.over) && this.placeLast) return this.placeLast;
+    const on = this.stage?.def.id === f.sit && !this.stage.result && e?.id === 'scene';
+    const at = on ? e : this.favourSpot(f, hub, b);
+    return at && { name: (hub.sights ?? []).find((s) => f.sight === `sight_${s.id}`)?.tag?.name ?? SITUATION_BY_ID[f.sit]!.name, x: at.x, z: at.z };
   }
 
   /** Where a favour's scene stands: the story place the hub keeps at its meeting point, one of its places, or a spot of its own. */
@@ -2906,7 +2917,7 @@ export class World implements EncounterHost {
    */
   private hubGoal(hub: HubDef): { main?: string; quiet: string[]; out?: boolean } {
     const b = this.bk!;
-    const open = !hub.needs.some((n) => !n.flags.some((f) => this.flags.has(f)));
+    const open = this.hubOpen;
     const left = (b.areas ?? []).filter((a) => !this.flags.has(poiFlag(a.script))).length;
     const quiet = left ? [tr(left === 1 ? '1 place on the scan not visited' : '{n} places on the scan not visited', { n: left })] : [];
     if (this.storyPlace && !b.chase) quiet.unshift(tr(hub.question));
@@ -3175,9 +3186,7 @@ export class World implements EncounterHost {
    * first time she comes near it while it is, a government freighter and its Custody escort go through it in front of her.
    */
   private stepGovPass(b: Breakout): void {
-    const hub = b.def.hub;
-    if (!hub || this.govPassed || this.phase !== 'play' || b.jumpT >= 0) return;
-    if (!hub.needs.some((n) => !n.flags.some((f) => this.flags.has(f)))) return;
+    if (!this.hubNeed || this.govPassed || this.phase !== 'play' || b.jumpT >= 0) return;
     if (dhypot(b.lane.x - this.ship.x, b.lane.z - this.ship.z) > GOV_PASS_NEAR) return;
     this.govPassed = true;
     this.govConvoy(GOV_PASS_BACK);
@@ -3428,18 +3437,18 @@ export class World implements EncounterHost {
   chapterPending(): ChapterView | null {
     const hub = this.bk?.def.hub;
     const def = hub && CHAPTERS.find((c) => c.stop === hub.stop);
-    if (!hub || !def || this.flags.has(chapterFlag(def.stop)) || hub.needs.some((n) => !n.flags.some((f) => this.flags.has(f)))) return null;
+    if (!hub || !def || this.flags.has(chapterFlag(def.stop)) || !this.hubOpen) return null;
     return chapterView(def, this.flags);
   }
 
   /** The chapter close has been read: it never shows again. */
   chapterSeen(stop: string): void { this.flags.add(chapterFlag(stop)); }
 
-  /** The berth has been played: it leaves its flags, and never plays again. `yes`: what she said to the favour it asks, if it asks one. */
-  berthSeen(id: string, yes = true): void {
+  /** The berth has been played: it leaves its flags, and never plays again. */
+  berthSeen(id: string): void {
     const b = BERTHS.find((x) => x.id === id);
     if (!b) return;
-    for (const f of [berthFlag(id), ...(b.sets ?? []), ...(b.ask ? [yes ? b.ask.flag : b.ask.no.flag] : [])]) if (f) this.flags.add(f);
+    for (const f of [berthFlag(id), ...(b.sets ?? [])]) this.flags.add(f);
     // a gift from the host: one Mark step, fitted free, said on a Signal and traced on the hull
     if (b.gift) {
       const lv = (this.levels[b.gift] ?? 0) + 1;
@@ -3519,8 +3528,7 @@ export class World implements EncounterHost {
     if (!this.bk || this.phase !== 'play' || this.call || !this.flags.has(CORE_MET)) return false;
     const v = wallView(this.flags, at, set);
     // in a hub the objective is the question itself: she names the next thing the gate needs instead, and who waits at the port
-    const hub = this.bk.def.hub;
-    const need = hub?.needs.find((n) => !n.flags.some((f) => this.flags.has(f)));
+    const hub = this.bk.def.hub, need = this.hubNeed;
     const waits = hub && this.bk.port ? this.berthAt(hub.stop) : null;
     const goal = hub ? [need ? tr(need.step) : tr('Jump Gate open · fly through'), ...(waits ? [tr('{who} waits at {port}', { who: tr(waits.cast[0] ?? ''), port: tr(this.bk.port!.name) })] : [])].join('. ') : this.storyGoal().main;
     const text = askLine({ goal, question: hub?.question, open: v.open, latest: v.latest, clock: hub && this.bk.heat >= ASK_CLOCK_HEAT ? this.nextClock : null });

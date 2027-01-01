@@ -55,7 +55,7 @@ describe('the Marches as a hub system', () => {
     expect(navPlaces(w).find((p) => p.id === 'port')!.name).toBe('The Claim Hall');
   });
 
-  it('keeps the Jump Gate dark until the moot has heard her, Ma Saffi has read her names and the Sentinel is awake', () => {
+  it('keeps the Jump Gate dark until the moot has heard her, Ma Saffi has read her names, the Drift are at the gate and the Sentinel is awake', () => {
     const { w } = kessel();
     w.step(STEP, NO);
     expect(w.gateWhy).toBe('get a hearing from the council first');
@@ -66,6 +66,11 @@ describe('the Marches as a hub system', () => {
     expect(w.gateWhy).toBe('find Ma Saffi first');
     w.flags.add('frag_manifests');
     run(w, 2, () => false, false);
+    // (and Frank sees who he turned away: the families walk to the gate with her)
+    expect(w.gateWhy).toBe('walk the Drift to the gate first');
+    expect(w.stage?.def.id).toBe('drift_walk');
+    w.flags.add('drift_walk_over');
+    run(w, 1, () => false, false);
     expect(w.gateWhy).toBe('reactivate the Sentinel');
     w.flags.add('relay_m_kessel');
     const g = w.bk!.lane;

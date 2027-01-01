@@ -95,7 +95,7 @@ export class Stage {
   private said = new Set<string>();
   /** The mission, once its goal is taken (sim/mission.ts). */
   run: Run | null = null;
-  /** The favour this is (content/favours.ts), asked face to face: no call, no notice, and a wreck leaves it still to do. */
+  /** The favour this is (content/favours.ts): no call, no notice, and a wreck leaves it still to do. */
   private readonly favour: Favour | undefined;
 
   constructor(def: SituationDef, at: string, w: World, place?: { x: number; z: number }) {
@@ -203,7 +203,7 @@ export class Stage {
     this.take(w);
   }
 
-  /** Somebody asked her at the dock and she said yes: it is on from there, with no call. */
+  /** A favour, its turn come: it is on from there, with no call. */
   enter(w: World): void {
     if (this.taken || this.result) return;
     if (!this.begun) this.begin(w);
@@ -544,8 +544,8 @@ export class Stage {
   conclude(w: World): StageResult | null {
     // (a story's own card is played by the script, so its scene neither began nor was offered here: taken on, it is met. Brook's fate was never
     // told if she left or was wrecked with his transport still running, 25 December 2026)
-    // (a favour still on is not lost by a wreck or a closed game: she is asked once, and it waits for her)
-    if (this.favour?.taken && !this.result) return null;
+    // (a big system's favour still on is not lost by a wreck or a closed game: it waits for her there, World.stepFavour)
+    if (this.favour && w.bk?.def.hub && !this.result) return null;
     if (!this.result && (this.begun || this.taken)) {
       // a call nobody was near enough to hear is not a scene met
       if (this.def.card && !this.offered && !this.provoked && !this.taken) return null;

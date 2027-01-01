@@ -40,8 +40,12 @@ export interface HubArea {
  * What the dark Jump Gate needs, in order: the first missing flag is the reason the HUD gives (English, for t()). `step` is the
  * need as a line on the HUD's list, and `at` where it is done: the story place waiting for her, or the gate's relay.
  */
-/** `at: 'area'` points the step at one of the hub's areas (`area`, its script): the need is met inside it, by its own story place. */
-export interface HubNeed { flags: string[]; why: string; step: string; at?: 'story' | 'relay' | 'port' | 'area'; area?: string }
+/**
+ * `at: 'area'` points the step at one of the hub's areas (`area`, its script): the need is met inside it, by its own story place.
+ * `at: 'favour'` is the hub's favour (content/favours.ts): its scene starts as the step comes up, and the step is done however it went, or
+ * once what it was for is in her file (Ada's recorder, the order). A Sentinel already awake is past it: an older save's open gate never shuts.
+ */
+export interface HubNeed { flags: string[]; why: string; step: string; at?: 'story' | 'relay' | 'port' | 'area' | 'favour'; area?: string }
 
 /**
  * A named clock on the chase (story delivery plan, pillar 5): Wanted crossing `at` is told by its name, with the next one as its
@@ -172,7 +176,8 @@ export const HUBS: Record<string, HubDef> = {
     needs: [
       // met by casting off from the dock (World.undock), not by Brook's scene: she restocks and refits there first (owner, 12 December 2026)
       { flags: ['restocked_halden', 'ilse_met', 'frag_order', 'order_aboard'], why: 'restock at the fuel dock first', step: 'Restock and refit at Kellern Fuel Dock', at: 'port' },
-      { flags: ['frag_order', 'order_aboard'], why: 'find the order first', step: 'Find the order', at: 'story' },
+      // Brook's crate is the way to Ilse, who has the order (content/favours.ts crate)
+      { flags: ['frag_order', 'order_aboard'], why: 'take the hospice its medicine first', step: 'Take the hospice its medicine', at: 'favour' },
       { flags: [lit('halden')], why: 'reactivate the Sentinel', step: 'Reactivate the Sentinel', at: 'relay' },
     ],
     clocks: [
@@ -214,6 +219,8 @@ export const HUBS: Record<string, HubDef> = {
       // (since 25 December 2026: the Sentinel asks where the ships it turned away went, and only Ma Saffi's names answer that. Before, Kessel
       // was the council and the gate, ninety seconds, and most players never met the fleet that is the region's set piece)
       { flags: ['frag_manifests'], why: 'find Ma Saffi first', step: 'Get the lost ships’ names from Ma Saffi', at: 'area', area: 'm_walk' },
+      // ...and the families walk to the gate with her: Frank sees who he turned away (1 January 2027)
+      { flags: ['drift_walk_over', 'friend_drift', lit('m_kessel')], why: 'walk the Drift to the gate first', step: 'Walk the Drift to the Jump Gate', at: 'favour' },
       { flags: [lit('m_kessel')], why: 'reactivate the Sentinel', step: 'Reactivate the Sentinel', at: 'relay' },
     ],
     clocks: [
@@ -249,7 +256,7 @@ export const HUBS: Record<string, HubDef> = {
     needs: [
       // Dov asks at the dock (content/berths.ts belt_dov; 1 January 2027): the recorder is his favour, and the gate waits for what is on it
       { flags: ['berth_belt_dov', 'kessler_met', 'frag_blackbox'], why: 'meet Dov at the Scrap Exchange first', step: 'Meet Dov Kessler, a scrapper, at the Scrap Exchange', at: 'port' },
-      { flags: ['frag_blackbox'], why: 'free Ada’s recorder first', step: 'Free Ada’s recorder', at: 'story' },
+      { flags: ['frag_blackbox'], why: 'free Ada’s recorder first', step: 'Free Ada’s recorder', at: 'favour' },
       { flags: [lit('b_kessler')], why: 'reactivate the Sentinel', step: 'Reactivate the Sentinel', at: 'relay' },
     ],
     clocks: [
@@ -291,6 +298,8 @@ export const HUBS: Record<string, HubDef> = {
     needs: [
       // Ossie shows her the ring at the dock (content/berths.ts deep_ossie; 1 January 2027)
       { flags: ['ring_seen'], why: 'meet Ossie at Kindmere Stores first', step: 'Meet Ossie Raine, who runs the ferry, at Kindmere Stores', at: 'port' },
+      // ...and the Sentinel can't hear a thing until what is humming in the rocks is led off
+      { flags: ['warm_over', 'friend_ossie', lit('d_lantern')], why: 'lead the warm thing away first', step: 'Lead the warm thing away from the Sentinel', at: 'favour' },
       { flags: [lit('d_lantern')], why: 'reactivate the Sentinel', step: 'Reactivate the Sentinel', at: 'relay' },
     ],
     clocks: [
@@ -329,6 +338,7 @@ export const HUBS: Record<string, HubDef> = {
     needs: [
       // Ben Anand hands it over at the dock (content/berths.ts yards_anand; 1 January 2027)
       { flags: ['frag_workorder'], why: 'meet Ben Anand at the claim office first', step: 'Meet Ben Anand, a clerk, at the claim office', at: 'port' },
+      { flags: ['orders_over', 'friend_anand', lit('y_nine')], why: 'save Ben’s work orders first', step: 'Save the other work orders from the fire', at: 'favour' },
       { flags: ['frag_witnesses'], why: 'get Old Mirren’s list first', step: 'Get the list of names from Old Mirren', at: 'area', area: 'f_mirren' },
       { flags: [lit('y_nine')], why: 'reactivate the Sentinel', step: 'Reactivate the Sentinel', at: 'relay' },
     ],
@@ -369,6 +379,8 @@ export const HUBS: Record<string, HubDef> = {
     needs: [
       { flags: ['pattern_seen'], why: 'check the strange signal first', step: 'Check the strange signal', at: 'story' },
       { flags: ['voices_heard'], why: 'hear the two voices at Palecairn first', step: 'Hear the two voices at Palecairn', at: 'area', area: 'h_cairn' },
+      // nobody asks for this one: people in lifepods, and scrappers after them, on her way to the gate
+      { flags: ['kestrel_over', 'friend_kestrel', lit('h_forge')], why: 'help the Kestrel’s crew first', step: 'Get to the Kestrel’s crew before the scrappers', at: 'favour' },
       { flags: [lit('h_forge')], why: 'reactivate the Sentinel', step: 'Reactivate the Sentinel', at: 'relay' },
     ],
     clocks: [

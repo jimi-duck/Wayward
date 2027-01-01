@@ -35,14 +35,14 @@ function run(w: World, secs: number, done: () => boolean, at?: () => { x: number
   }
 }
 
-/** Docks at the claim office and answers Ben Anand (content/berths.ts yards_anand): the first work order is hers either way. */
-function meetAnand(w: World, yes: boolean): void {
+/** Docks at the claim office and hears Ben Anand out (content/berths.ts yards_anand): the first work order is hers. */
+function meetAnand(w: World): void {
   const p = w.bk!.port!;
   w.ship.x = p.x; w.ship.z = p.z; w.ship.vx = w.ship.vz = 0;
   for (let i = 0; i < 3 / STEP && w.phase !== 'dock'; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
   expect(w.phase).toBe('dock');
   expect(w.berthDue()?.id).toBe('yards_anand');
-  w.berthSeen('yards_anand', yes);
+  w.berthSeen('yards_anand');
   w.undock();
   w.ship.invuln = 99;
   w.step(STEP, NO);
@@ -67,19 +67,19 @@ describe('the Yards and Free Ports as one hub system', () => {
     expect(navPlaces(w).find((p) => p.id === 'port')!.name).toBe('Kellern Claim Office');
   });
 
-  it('keeps the Jump Gate dark until the work order is aboard, the Forty are read and the Sentinel is awake', () => {
+  it('keeps the Jump Gate dark until the work orders are aboard, the Forty are read and the Sentinel is awake', () => {
     const { w } = yards();
     w.step(STEP, NO);
     // (he meets her at the claim office since 1 January 2027, with the first order in his hand)
     expect(w.gateWhy).toBe('meet Ben Anand at the claim office first');
-    meetAnand(w, true);
+    meetAnand(w);
     expect(w.flags.has('frag_workorder')).toBe(true);
     // the others are his favour: they spill out on her way to the pier (content/favours.ts orders)
     expect(w.stage?.def.id).toBe('orders');
     run(w, 5, () => false, () => null);
-    expect(w.gateWhy).toBe('get Old Mirren’s list first');
+    expect(w.gateWhy).toBe('save Ben’s work orders first');
     const pier = navPlaces(w).find((p) => p.id === 'poi:f_mirren')!;
-    expect(hubBoard(w)!.now!.at).toMatchObject({ x: pier.x, z: pier.z });
+    expect(hubBoard(w)!.now!.at).toMatchObject({ x: w.storyPlace!.x, z: w.storyPlace!.z });
     // the other work orders lie on the way there, one after another, each taken as she comes to it (all four stood on one spot and came
     // aboard in a tenth of a second, 25 December 2026)
     let left = Infinity;
@@ -97,6 +97,9 @@ describe('the Yards and Free Ports as one hub system', () => {
     }
     // ...and the pier is the course from there: nothing else leads her
     run(w, 1, () => false, () => null);
+    expect(w.flags.has('friend_anand')).toBe(true);
+    expect(w.gateWhy).toBe('get Old Mirren’s list first');
+    expect(hubBoard(w)!.now!.at).toMatchObject({ x: pier.x, z: pier.z });
     expect(guideTarget(w)).toMatchObject({ x: pier.x, z: pier.z });
     // into the pier, then to Mirren's boat when it comes out
     run(w, 400, () => w.flags.has('frag_witnesses'), () => w.storyPlace ?? { x: pier.x, z: pier.z });
@@ -107,7 +110,7 @@ describe('the Yards and Free Ports as one hub system', () => {
 
   it('asks the Sentinel its questions, plays the night back, then closes the chapter', () => {
     const { w } = yards();
-    for (const f of ['frag_workorder', 'orders_all', 'frag_witnesses', 'forty_held']) w.flags.add(f);
+    for (const f of ['frag_workorder', 'orders_all', 'orders_over', 'frag_witnesses', 'forty_held']) w.flags.add(f);
     w.step(STEP, NO);
     const rl = w.gateRelay!;
     const seen: string[] = [];
@@ -135,20 +138,8 @@ describe('the Yards and Free Ports as one hub system', () => {
     const { w } = yards();
     (w as unknown as { phase: string }).phase = 'dock';
     expect(w.berthDue()!.id).toBe('yards_anand');
-    w.berthSeen('yards_anand', true);
+    w.berthSeen('yards_anand');
     expect(w.flags.has('frag_workorder')).toBe(true);
-    expect(w.flags.has('orders_asked')).toBe(true);
     expect(w.berthDue()).toBeNull();
-  });
-
-  it('still has the first order if she tells him she can’t, and no trail of the rest', () => {
-    const { w } = yards();
-    w.step(STEP, NO);
-    meetAnand(w, false);
-    expect(w.flags.has('frag_workorder')).toBe(true);
-    expect(w.stage?.def.id).not.toBe('orders');
-    run(w, 3, () => false, () => null);
-    expect(w.gateWhy).toBe('get Old Mirren’s list first');
-    expect(w.storyPlace?.def.id).not.toBe('yn_order1');
   });
 });

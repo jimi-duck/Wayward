@@ -375,7 +375,7 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
   const nearPort = !!bk?.port && Math.hypot(bk.port.x - s.x, bk.port.z - s.z) < 120;
   if (nearPort && bk!.docks === 0) memo.portWait = (memo.portWait ?? 0) + STEP;
   // (a gate that waits for her to dock is not given up on: the pilot that sits a while in every place used its patience up beside Halden's fuel dock)
-  const mustDock = bk?.def.hub?.needs.find((n) => !n.flags.some((f) => w.flags.has(f)))?.at === 'port';
+  const mustDock = w.hubNeed?.at === 'port';
   const goPort = !!bk && !!bk.port && !paint && bk.docks === 0 && (mustDock || ((memo.portWait ?? 0) < PORT_PATIENCE
     && (hungry || over >= 24 || (w.plates < st.maxPlates && w.supplies < PATCH_COST + 2 && over >= pr.plate))));
   const dest = bk ? (paint ? bk.yard : goPort ? bk.port : !need ? bk.lane : null) : null;
@@ -605,10 +605,17 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
   // a hub system's points of interest (content/hubs.ts): the visiting pilot goes to each in turn, nearest first, then on to the gate;
   // inside one, it sits still while the place's story comes to it
   // (and any pilot goes to the one the gate's next need names, as the guide does: Mirren's Pier at Yard Nine)
-  const gateNeed = bk?.def.hub?.needs.find((n) => !n.flags.some((f) => w.flags.has(f)));
+  const gateNeed = w.hubNeed;
   const needed = gateNeed?.at === 'area' && !job && !sp && !rl && !targets.boss && !bk?.chase ? bk?.areas?.find((a) => a.script === gateNeed.area) : undefined;
   const area = needed ?? (memo.visit && !job && bk?.areas && !sp && !rl && !targets.boss
     ? bk.areas.filter((a) => (memo.dwell?.get(a.script) ?? 0) < DWELL).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0] : undefined);
+  // ...and to its favour, while nothing has started it yet (the Kestrel's wreck, until she is in sight of it)
+  const fav = gateNeed?.at === 'favour' && !job && !sp && !targets.boss && !bk?.chase && !memo.plan ? w.favourAt : null;
+  if (fav) {
+    const dx = fav.x - s.x, dz = fav.z - s.z, d = Math.hypot(dx, dz) || 1;
+    want = Math.atan2(-dz, dx);
+    thrust = d > 30 ? (v < Math.min(0.8, d / 160) ? 1 : 0) : 0;
+  }
   if (area && !memo.plan) {
     const dx = area.x - s.x, dz = area.z - s.z, d = Math.hypot(dx, dz) || 1;
     if (d < area.r) (memo.dwell ??= new Map()).set(area.script, (memo.dwell.get(area.script) ?? 0) + 1 / 60);

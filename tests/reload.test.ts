@@ -40,11 +40,11 @@ describe('closing the game in the middle of a system', () => {
   it('keeps the Aster’s recorder: the gate does not wait for it again', () => {
     let j = at('belt');
     let w = open(j);
-    // she says yes to Dov at the dock and closes it there (the app keeps everything after a berth, main.ts keepAll)...
+    // she hears Dov out at the dock and closes it there (the app keeps everything after a berth, main.ts keepAll)...
     const port = w.bk!.port!;
     hold(w, 5, () => port, () => w.phase === 'dock');
     expect(w.berthDue()?.id).toBe('belt_dov');
-    w.berthSeen('belt_dov', true);
+    w.berthSeen('belt_dov');
     checkpoint(j, w.carry());
     j = migrate(JSON.parse(JSON.stringify(j)))!;
     w = open(j);
