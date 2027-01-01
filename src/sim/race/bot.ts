@@ -1,7 +1,7 @@
-import { BOT, ITEM, RACE, RACE_SHIPS, STYLES, TURN_AT_TOP } from '../../content/race';
+import { BOT, FREIGHT, ITEM, RACE, RACE_SHIPS, STYLES, TURN_AT_TOP } from '../../content/race';
 import { datan2, dcos, dsin } from '../../core/dmath';
 import { IDLE_RACE, stage, type RaceControls } from './drive';
-import { aheadOf, fenceSide, gap, place, type Track } from './track';
+import { aheadOf, fenceSide, freighterOver, gap, place, type Track } from './track';
 import { ahead as aheadSeat } from './items';
 import type { RaceState, Racer } from './world';
 
@@ -59,6 +59,34 @@ export function raceBot(st: RaceState, t: Track, i: number): RaceControls {
     const ahead = gap(t, r.along, q.along);
     if (ahead > 0 && ahead < 16 && Math.abs(q.lat - lat) < 5) lat += q.lat > lat ? -7 : 7;
   }
+  // a freighter lane coming: if a freighter will be over its place across the lane as it flies through (at the pace
+  // it would be back at, a moment either side), the nearest place within reach by then that no freighter will be
+  // over; with none, it brakes and lets one by. A weaker bot sees the freighter later, with less time to get clear.
+  let wait = false, aimAt = -1;
+  const cruise = Math.max(v, stats.top * st.speed * 0.75);
+  for (const c of t.crossers) {
+    const d = gap(t, r.along, c.i * step);
+    if (d <= -FREIGHT.beam || d > v * (skill > 0.75 ? 2.4 : 1.5) + 30) continue;
+    const half = t.half[c.i]!, h = half - S.lane, clear = FREIGHT.len / 2 + 3;
+    const at = Math.max(0, d) / cruise, a0 = at - 0.2, a1 = at + (2 * FREIGHT.beam + 4) / cruise + 0.25, reach = 7 * at + 1;
+    const hits = (x: number): boolean => freighterOver(c, half, x, st.clock, clear).some(([p0, p1]) => p0 < a1 && p1 > a0);
+    // queued behind a ship waiting for the same freighter: wait too, rather than shove it into the freighter's path
+    for (let j = 0; j < st.racers.length; j++) {
+      const q = st.racers[j];
+      if (!q || j === i || q.tow > 0) continue;
+      const ahead = gap(t, r.along, q.along), qv = q.s.vx * hx + q.s.vz * hz;
+      if (ahead > 0 && ahead < 14 && Math.abs(q.lat - r.lat) < 5 && qv < v - 4) wait = true;
+    }
+    if (!hits(lat) && Math.abs(lat - r.lat) <= reach) continue;
+    let best = NaN;
+    for (let k = 0; k <= 20; k++) {
+      const x = -h + (2 * h * k) / 20;
+      if (Math.abs(x - r.lat) > reach || hits(x)) continue;
+      if (!(Math.abs(x - lat) >= Math.abs(best - lat))) best = x;
+    }
+    if (Number.isFinite(best)) { lat = best; if (d > 10) aimAt = c.i; }
+    else if (d > FREIGHT.beam + 2) wait = true;
+  }
   lat = Math.max(-t.half[ti]! + S.lane, Math.min(t.half[ti]! - S.lane, lat));
   // a shortcut: a sharp bot with a boost to burn lines up on its side, then flies straight across the dust for the
   // far end of the gap, boosting all the way
@@ -66,7 +94,7 @@ export function raceBot(st: RaceState, t: Track, i: number): RaceControls {
   // an open edge with no rail: a bot not cutting keeps a little further in
   if (!cut?.aim && cut?.wait === undefined && t.open[ti] !== 0 && lat * t.open[ti]! > t.half[ti]! - S.lane - 2.5) lat = t.open[ti]! * (t.half[ti]! - S.lane - 2.5);
   if (cut?.wait !== undefined) lat = cut.wait;
-  const p = cut?.aim ?? place(t, ti, lat);
+  const p = cut?.aim ?? place(t, aimAt >= 0 ? aimAt : ti, lat);
   const want = datan2(-(p.z - s.z), p.x - s.x);
   const turn = Math.max(-1, Math.min(1, -wrapAngle(want - s.heading) * 3.2));
   // the bend coming: how fast it must turn there at this speed, against how fast it can
@@ -87,7 +115,8 @@ export function raceBot(st: RaceState, t: Track, i: number): RaceControls {
     // and never into the next bend the other way (an S): a drift only turns one way
     drift = needNear > have * 0.45 && nearWay === r.drift && !(stage(r.charge) >= aim && needNear < have * 0.85);
   } else drift = skill > 0.62 && need > have * 0.8 && frac > 0.55 && Math.abs(s.helm) > 0.3;
-  const brake = need > have * (drift || r.drift !== 0 ? 1.5 : 1.05) * S.brake && frac > 0.45;
+  // (the brake bites from top speed since 1 January 2027, so they leave it a little later than they did)
+  const brake = need > have * (drift || r.drift !== 0 ? 1.7 : 1.25) * S.brake && frac > 0.45;
   const straight = need < have * 0.45;
   // a late racer saves the tank for the last lap
   const saving = S.late && r.lap < RACE.laps;
@@ -95,7 +124,7 @@ export function raceBot(st: RaceState, t: Track, i: number): RaceControls {
   const boost = cut?.aim ? r.tank > 0.02 : !saving && !cut?.hold && r.tank > 0.2 && (skill > 0.7 ? straight : straight && dsin(st.clock * 0.9 + i) > 0.3);
   const use = useItem(st, t, i, r, straight);
   if (cut?.aim) return { turn, thrust: 1, drift: false, boost, item: use > 0, back: use === 2 };
-  return { turn, thrust: brake ? 0 : 1, drift, boost, item: use > 0, back: use === 2 };
+  return { turn, thrust: brake || wait ? 0 : 1, drift, boost: boost && !wait, item: use > 0, back: use === 2 };
 }
 
 /** A shortcut for this bot now: where across the lane to wait for the gap, or the point across the dust to fly at. */

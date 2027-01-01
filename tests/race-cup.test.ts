@@ -55,7 +55,7 @@ describe('grand prix', () => {
       const got = addRace(c, places);
       expect(got.reduce((a, b) => a + b, 0), id).toBe(58);
     }
-    expect(tracks).toEqual(['kellern', 'belt', 'gates', 'sentinel']);
+    expect(tracks).toEqual(['kellern', 'lantern', 'belt', 'gates']);
     expect(nextTrack(c)).toBeNull();
     expect(c.points.reduce((a, b) => a + b, 0)).toBe(58 * 4);
     const order = standings(c);

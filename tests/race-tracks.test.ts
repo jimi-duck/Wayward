@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BENCH_TRACKS, BOOST, CUPS, KIT_IDS, kitOf, RACE, RIVALS, TRACKS, type TrackDef } from '../src/content/race';
-import { buildTrack, mirrorDef, place } from '../src/sim/race/track';
+import { BENCH_TRACKS, BOOST, CUPS, FREIGHT, KIT_IDS, kitOf, RACE, RIVALS, TRACKS, type TrackDef } from '../src/content/race';
+import { buildTrack, freighterAt, freighterOver, mirrorDef, place } from '../src/sim/race/track';
 import { RaceWorld } from '../src/sim/race/world';
 import { STRETCH, surveyField, surveyTrack } from '../src/sim/race/survey';
 
@@ -115,5 +115,90 @@ describe('shortcuts', () => {
     expect(RACE.cutDust).toBeGreaterThan(RACE.dust);
     expect(RACE.cutDust * BOOST.k).toBeGreaterThan(0.8);
     expect(RACE.cutDust).toBeLessThan(0.7);
+  });
+});
+
+// Lantern Mile's freighters (docs/RACE.md "Freighters"): each crosses the lane one way, waits past the far edge and
+// comes back, on its own beat. The lane opens out where they cross, the bots plan round their passes, and a ship that
+// flies into one spins out.
+describe('freighters', () => {
+  const crossing = (): TrackDef[] => ALL.filter((d) => d.crossers?.length);
+
+  it('cross where the lane runs straight and opens out, and wait off it between passes', () => {
+    expect(crossing().map((d) => d.id)).toContain('lantern');
+    for (const def of crossing()) {
+      const t = buildTrack(def), step = t.len / t.n;
+      for (const c of t.crossers) {
+        for (let k = -Math.round(40 / step); k <= Math.round(40 / step); k++) expect(Math.abs(t.bend[(c.i + k + t.n) % t.n]!), `${def.id} ${c.i}`).toBeLessThan(0.002);
+        expect(t.half[c.i]).toBe(FREIGHT.wide);
+        const dur = (2 * (t.half[c.i]! + FREIGHT.reach)) / FREIGHT.speed;
+        expect(c.period, `${def.id} ${c.i}`).toBeGreaterThan(dur + 1);
+      }
+    }
+  });
+
+  it('take turns each way, and the passes the bots plan round are the ones flown', () => {
+    const t = buildTrack(crossing()[0]!), c = t.crossers[0]!, half = t.half[c.i]!, clear = FREIGHT.len / 2 + 3;
+    const a = freighterAt(c, half, c.period * 2 - c.phase + 0.5), b = freighterAt(c, half, c.period * 3 - c.phase + 0.5);
+    expect(a.moving && b.moving).toBe(true);
+    expect(a.dir).toBe(-b.dir);
+    for (const x of [-half, -7, 0, 4, half]) for (const clock of [0, 3.3, 11.7]) {
+      // sampled every hundredth of a second: the stretches a freighter is over x
+      const seen: [number, number][] = [];
+      let from = -1;
+      for (let k = 0; k <= 2000 && seen.length < 2; k++) {
+        const f = freighterAt(c, half, clock + k / 100), over = f.moving && Math.abs(x - f.lat) < clear;
+        if (over && from < 0) from = k / 100;
+        if (!over && from >= 0) { seen.push([from, k / 100]); from = -1; }
+      }
+      const got = freighterOver(c, half, x, clock, clear);
+      expect(got.length).toBe(2);
+      got.forEach(([p0, p1], k) => {
+        expect(Math.abs(Math.max(0, p0) - seen[k]![0]), `${x} ${clock}`).toBeLessThan(0.02);
+        expect(Math.abs(p1 - seen[k]![1]), `${x} ${clock}`).toBeLessThan(0.02);
+      });
+    }
+  });
+
+  it('go the other way round with Mirror', () => {
+    const def = crossing()[0]!, t = buildTrack(def), m = buildTrack(mirrorDef(def));
+    t.crossers.forEach((c, k) => {
+      for (const clock of [0.5, 4, 9.2]) expect(freighterAt(m.crossers[k]!, t.half[c.i]!, clock).lat).toBeCloseTo(-freighterAt(c, t.half[c.i]!, clock).lat, 9);
+    });
+  });
+
+  it('spin out a ship that flies into one; a shield takes it instead', () => {
+    const def = crossing()[0]!, t = buildTrack(def), c = t.crossers[0]!, step = t.len / t.n;
+    const fly = (shield: number): { hit: boolean; blocked: boolean; spin: number } => {
+      const w = new RaceWorld(def.id, [{ ship: 'g_striker', bot: false }], 1, undefined, t);
+      while (w.state.phase === 'count') w.step([null]);
+      // a freighter over the middle of the lane, the ship just short of its line, in the middle
+      w.state.clock = c.period * 2 - c.phase + (t.half[c.i]! + FREIGHT.reach) / FREIGHT.speed;
+      const i = (c.i - Math.round(3 / step) + t.n) % t.n, p = place(t, i, 0), r = w.state.racers[0]!;
+      r.s.x = p.x; r.s.z = p.z; r.s.heading = Math.atan2(-t.tz[i]!, t.tx[i]!); r.s.vx = t.tx[i]! * 30; r.s.vz = t.tz[i]! * 30;
+      r.i = i; r.along = i * step; r.lat = 0; r.shield = shield;
+      w.events.length = 0;
+      w.step([{ turn: 0, thrust: 1, drift: false, boost: false, item: false }]);
+      return { hit: w.events.some((e) => e.type === 'hit' && e.item === 'freighter'), blocked: w.events.some((e) => e.type === 'blocked'), spin: r.spin };
+    };
+    const bare = fly(0), shielded = fly(5);
+    expect(bare.hit).toBe(true);
+    expect(bare.spin).toBeGreaterThan(0);
+    expect(shielded).toEqual({ hit: false, blocked: true, spin: 0 });
+  });
+
+  it('the bots see them coming: in two races a freighter catches one only now and then', () => {
+    const def = crossing()[0]!, t = buildTrack(def);
+    let hits = 0;
+    for (const seed of [11, 12]) {
+      const w = new RaceWorld(def.id, surveyField('pilot', seed), seed, undefined, t, { cls: 'pilot' });
+      for (let n = 0; n < 60 * 60 * 6 && w.state.phase !== 'done'; n++) {
+        w.step([]);
+        hits += w.events.filter((e) => e.type === 'hit' && e.item === 'freighter').length;
+        w.events.length = 0;
+      }
+    }
+    // 8 racers, 3 laps, 3 crossings, 2 races: 144 crossings
+    expect(hits).toBeLessThanOrEqual(6);
   });
 });

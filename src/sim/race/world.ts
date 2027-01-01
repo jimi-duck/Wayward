@@ -1,5 +1,5 @@
 import { duelShip, type DuelShipId } from '../../content/duel';
-import { BOOST, BOT, BUMP, CLASSES, FENCE, ITEM, RACE, RACE_SHIPS, RAIL, rivalDef, trackDef, type ClassId, type ItemId, type RaceStats, type RivalId, type StyleId, type TrackId } from '../../content/race';
+import { BOOST, BOT, BUMP, CLASSES, FENCE, FREIGHT, ITEM, RACE, RACE_SHIPS, RAIL, rivalDef, trackDef, type ClassId, type ItemId, type RaceStats, type RivalId, type StyleId, type TrackId } from '../../content/race';
 import { datan2, dcos, dhypot, dsin } from '../../core/dmath';
 import { BitsHash } from '../../core/fingerprint';
 import { Rng } from '../rng';
@@ -7,7 +7,7 @@ import { newShip } from '../ship';
 import { raceBot } from './bot';
 import { capOf, drive, IDLE_RACE, stage, type Drive, type RaceControls } from './drive';
 import { hit, items, newItemState, type ItemHost, type ItemState } from './items';
-import { buildTrack, fenceSide, gap, headingAt, mirrorDef, nearest, place, warpAt, type Track } from './track';
+import { buildTrack, fenceSide, freighterAt, gap, headingAt, mirrorDef, nearest, place, warpAt, type Track } from './track';
 
 // ── a race ─────────────────────────────────────────────────────────────────
 // Up to six ships on one track (docs/RACE.md): the pilots' seats first, then bots. The lights, then three laps; the
@@ -111,7 +111,7 @@ export type RaceEvent =
   | { type: 'crate'; p: number; x: number; z: number }
   | { type: 'item'; p: number; item: ItemId }
   | { type: 'use'; p: number; item: ItemId; x: number; z: number }
-  | { type: 'hit'; p: number; by: number; item: ItemId | 'fence'; x: number; z: number }
+  | { type: 'hit'; p: number; by: number; item: ItemId | 'fence' | 'freighter'; x: number; z: number }
   | { type: 'warp'; p: number; x0: number; z0: number; x1: number; z1: number }
   | { type: 'blocked'; p: number; x: number; z: number }
   | { type: 'guard'; p: number; x: number; z: number }
@@ -372,6 +372,16 @@ export class RaceWorld implements ItemHost {
       if (!(gap(t, before, fa) >= 0 && gap(t, on.along, fa) < 0)) continue;
       const side = fenceSide(f, st.clock).side;
       if (side < 0 ? on.lat < FENCE.margin : on.lat > -FENCE.margin) hit(this, i, -1, 'fence', r.s.x, r.s.z);
+    }
+    // a freighter crossing: flown into, it spins a ship out
+    if (t.crossers.length) {
+      const rad = duelShip(r.ship).r;
+      for (const c of t.crossers) {
+        const da = gap(t, on.along, c.i * (t.len / t.n));
+        if (Math.abs(da) > FREIGHT.beam + rad) continue;
+        const f = freighterAt(c, t.half[c.i]!, st.clock);
+        if (f.moving && Math.abs(on.lat - f.lat) < FREIGHT.len / 2 + rad) hit(this, i, -1, 'freighter', r.s.x, r.s.z);
+      }
     }
     // a ring flown through: it was ahead of the racer and now is behind. The search for the nearest sample moves a few
     // samples a step at most, so nobody skips across the infield to a ring further on (and far off the lane, the tow)
