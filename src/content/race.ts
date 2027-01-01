@@ -330,6 +330,22 @@ export const ITEM = {
   hit: { spin: RACE.spin },
 } as const;
 
+/** Grand Prix: a cup is four races against the same seven rivals, points after each (`CUP.points` by place, ties
+ *  settled by the last race), and a trophy for the top three (sim/race/cup.ts). The cups fill up as the tracks are built
+ *  (docs/RACE.md "Grand Prix"). */
+export type CupId = 'dock' | 'frontier' | 'deep' | 'crown';
+export interface CupDef { id: CupId; name: string; line: string; tracks: readonly TrackId[] }
+export const CUPS: readonly CupDef[] = [
+  { id: 'dock', name: 'Dock Cup', line: 'Kellern’s home circuits', tracks: ['kellern', 'belt', 'gates', 'sentinel'] },
+];
+export const cupDef = (id: CupId): CupDef | undefined => CUPS.find((c) => c.id === id);
+export const CUP = {
+  /** Points by place, 1st to 8th. */
+  points: [15, 12, 10, 8, 6, 4, 2, 1] as readonly number[],
+} as const;
+export type TrophyId = 'gold' | 'silver' | 'bronze';
+export const TROPHY_NAME: Record<TrophyId, string> = { gold: 'Gold', silver: 'Silver', bronze: 'Bronze' };
+
 /** The tracks. Each is one idea in a place the game already has. */
 export const TRACKS: readonly TrackDef[] = [
   {

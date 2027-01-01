@@ -1,7 +1,7 @@
 import '../styles/race.css';
 import { CtlCard, ctlList, raceControls } from '../ui/ctlcard';
 import { ARMIES, DUEL_SHIPS, duelShip, type DuelShipId } from '../content/duel';
-import { CLASS_IDS, CLASSES, ITEM_IDS, ITEMS, RACE, RACE_SHIPS, raceBars, rivalDef, RIVALS, ROOM, TRACKS, trackDef, type Build, type ClassId, type ItemId, type RivalDef, type TrackId } from '../content/race';
+import { CLASS_IDS, CLASSES, CUPS, cupDef, ITEM_IDS, ITEMS, RACE, RACE_SHIPS, raceBars, rivalDef, RIVALS, ROOM, TRACKS, trackDef, TROPHY_NAME, type Build, type ClassId, type CupId, type ItemId, type RivalDef, type TrackId } from '../content/race';
 import { FixedStepLoop } from '../core/loop';
 import { newBattleId } from '../duel/link';
 import { isTablet, touchFirst } from '../input/device';
@@ -22,13 +22,14 @@ import { assist } from '../sim/race/assist';
 import { raceBot } from '../sim/race/bot';
 import { lobbyControls, raceToDuel, RaceRoom, ROOM_SEATS, type RoomEvent, type RoomState } from '../sim/race/room';
 import { RACE_STEP, RaceWorld, type Entry, type RaceEvent, type Racer } from '../sim/race/world';
+import { addRace, beatRival, cupOver, cupTracks, newCup, nextTrack, placesOf, standing, standings, trophyFor, type CupState } from '../sim/race/cup';
 import { itemIcon } from './icons';
 import { readRacePad } from './pad';
 import { PadNav } from '../ui/dom';
 import { RaceMap } from './map';
 import { RaceQuality, RESUME_GRACE } from './quality';
 import { linkedRoom, RaceLink, roomLink, type LinkState, type RoomMsg } from './net';
-import { CAM_CHOICES, CAM_REACH, HUD_CHOICES, loadRaceSave, MOTION_CHOICES, noteRecord, QUALITY_CHOICES, recordKey, storeRaceSave, type QualityChoice } from './save';
+import { CAM_CHOICES, CAM_REACH, HUD_CHOICES, loadRaceSave, MOTION_CHOICES, noteCup, noteRecord, QUALITY_CHOICES, recordKey, storeRaceSave, type QualityChoice } from './save';
 import { freshKeys, heldAny, KEY_ACTIONS, KEY_LABEL, keyName, rebind, type KeyAction } from './keys';
 
 /** A ship's build on its card. */
@@ -44,7 +45,7 @@ const BUILD_NAME: Record<Build, string> = { light: 'Light', medium: 'Medium', he
 
 type Screen = 'menu' | 'lobby' | 'race' | 'over';
 /** The front door's pages, all on the menu screen: the Race title, a quick race's card, settings and records. */
-type Page = 'title' | 'quick' | 'settings' | 'records';
+type Page = 'title' | 'quick' | 'cup' | 'settings' | 'records';
 /** Room events the race view has no use for. */
 const ROOM_ONLY = new Set(['join', 'leave', 'start', 'lobby']);
 
@@ -204,7 +205,7 @@ export function startRace(root: HTMLElement): void {
   function show(s: Screen): void {
     screen = s;
     // a phone has no room beside the menu or the room: there the controls sit in the card itself (drawMenu, drawLobby)
-    ctlCard.show(!touch && ((s === 'menu' && page === 'quick') || s === 'lobby') ? ctls() : null);
+    ctlCard.show(!touch && ((s === 'menu' && (page === 'quick' || page === 'cup')) || s === 'lobby') ? ctls() : null);
     menuSheet.hidden = s !== 'menu';
     lobbySheet.hidden = s !== 'lobby';
     overSheet.hidden = s !== 'over';
@@ -238,25 +239,23 @@ export function startRace(root: HTMLElement): void {
     save.track = trackId; keep();
     drawMenu();
   }
-  function drawQuick(): void {
-    const tr = trackDef(trackId), d = duelShip(ship), bars = raceBars(ship);
-    const p = panel(t('Race'), t('Three laps, seven rivals'), '', 'panel rc-pick-p');
-    p.append(touch ? ctlList(ctls(), t('Controls'), true) : h('p', 'rc-wait', t('Hold the line, drift the bends, boost out of them. Nobody gets hurt: a knock only spins you.')));
-    // the track: one at a time between two arrows
-    const trow = h('div', 'rc-car');
-    const tp = button('‹', 'rc-arrow', () => stepTrack(-1)), tn = button('›', 'rc-arrow', () => stepTrack(1));
-    tp.setAttribute('aria-label', t('Previous track')); tn.setAttribute('aria-label', t('Next track'));
-    tp.disabled = tn.disabled = TRACKS.length < 2;
-    const tc = h('div', 'rc-card');
-    const best = recordOf(trackId).lap;
+  /** A carousel row: one thing at a time between two arrows. */
+  function carousel(what: string, step: (by: number) => void, card: HTMLElement, one = false, cls = ''): HTMLDivElement {
+    const row = h('div', `rc-car ${cls}`);
+    const a = button('‹', 'rc-arrow', () => step(-1)), b = button('›', 'rc-arrow', () => step(1));
+    a.setAttribute('aria-label', t('Previous {what}', { what })); b.setAttribute('aria-label', t('Next {what}', { what }));
+    a.disabled = b.disabled = one;
+    row.append(a, card, b);
+    return row;
+  }
+  function trackRow(): HTMLDivElement {
+    const tr = trackDef(trackId), tc = h('div', 'rc-card'), best = recordOf(trackId).lap;
     tc.append(h('span', 'rc-ml', t('Track')), h('b', 'rc-name', t(tr.name)), h('span', 'rc-sub', [t(tr.where), best ? t('Best lap {t}', { t: clockText(best) }) : ''].filter(Boolean).join(' · ')), h('p', 'rc-line', t(tr.line)));
-    trow.append(tp, tc, tn);
-    // the ship: one at a time, its race numbers as bars
-    const srow = h('div', 'rc-car');
-    const sp = button('‹', 'rc-arrow', () => stepShip(-1)), sn = button('›', 'rc-arrow', () => stepShip(1));
-    sp.setAttribute('aria-label', t('Previous ship')); sn.setAttribute('aria-label', t('Next ship'));
-    const sc = h('div', 'rc-card');
-    const barsEl = h('div', 'rc-bars');
+    return carousel(t('track'), stepTrack, tc, TRACKS.length < 2);
+  }
+  /** The ship: its race numbers as bars. */
+  function shipRow(): HTMLDivElement {
+    const d = duelShip(ship), bars = raceBars(ship), sc = h('div', 'rc-card'), barsEl = h('div', 'rc-bars');
     for (const [label, n] of [[t('Speed'), bars.speed], [t('Pickup'), bars.accel], [t('Handling'), bars.handling], [t('Drift'), bars.drift], [t('Weight'), bars.weight]] as const) {
       const b = h('span', 'rc-bar');
       b.append(h('i', '', label));
@@ -266,23 +265,66 @@ export function startRace(root: HTMLElement): void {
       barsEl.append(b);
     }
     sc.append(h('span', 'rc-ml', t('Ship')), h('b', 'rc-name', t(d.name)), h('span', 'rc-sub', `${t(ARMIES[d.army].name)} · ${t(BUILD_NAME[RACE_SHIPS[ship].build])}`), barsEl);
-    srow.append(sp, sc, sn);
-    // the class: how fast, and how sharp the rivals
-    const crow = h('div', 'rc-car rc-cls');
-    const cp = button('‹', 'rc-arrow', () => stepClass(-1)), cn = button('›', 'rc-arrow', () => stepClass(1));
-    cp.setAttribute('aria-label', t('Previous class')); cn.setAttribute('aria-label', t('Next class'));
-    const cc = h('div', 'rc-card');
-    const C = CLASSES[cls];
+    return carousel(t('ship'), stepShip, sc);
+  }
+  /** The class: how fast, and how sharp the rivals. */
+  function classRow(): HTMLDivElement {
+    const cc = h('div', 'rc-card'), C = CLASSES[cls];
     cc.append(h('span', 'rc-ml', t('Class')), h('b', 'rc-name', t(C.name)), h('span', 'rc-sub', t('{n}% speed', { n: Math.round(C.speed * 100) })), h('p', 'rc-line', t(C.line)));
-    crow.append(cp, cc, cn);
-    p.append(trow, srow, crow);
+    return carousel(t('class'), stepClass, cc, false, 'rc-cls');
+  }
+  /** Puts the focus back where it was after a card is drawn again (on the same arrow), or on its main button. */
+  function refocus(sheet: HTMLElement, p: HTMLElement, at: string): void {
+    if (!touch) ((at === 'go' ? p.querySelector('.rc-go') : p.querySelector(`[aria-label="${at}"]`)) as HTMLElement | null)?.focus();
+  }
+  const focusKey = (sheet: HTMLElement): string => (sheet.contains(document.activeElement) ? (document.activeElement as HTMLElement).getAttribute('aria-label') ?? 'go' : 'go');
+  function drawQuick(): void {
+    const p = panel(t('Quick race'), t('Three laps, seven rivals'), '', 'panel rc-pick-p');
+    p.append(touch ? ctlList(ctls(), t('Controls'), true) : h('p', 'rc-wait', t('Hold the line, drift the bends, boost out of them. Nobody gets hurt: a knock only spins you.')));
+    p.append(trackRow(), shipRow(), classRow());
     const acts = h('div', 'rc-acts');
     // from the title's Online screen, a friend's race is that screen's other way in (Share a link): here only the race itself
-    acts.append(button(t('Race'), 'ochre rc-go', () => begin()), button(t('Back'), 'dim', () => { if (fromOnline) location.search = '?online'; else goPage('title'); }));
+    acts.append(button(t('Race'), 'ochre rc-go', () => { cup = null; begin(); }), button(t('Back'), 'dim', () => { if (fromOnline) location.search = '?online'; else goPage('title'); }));
     p.append(acts);
-    const at = menuSheet.contains(document.activeElement) ? (document.activeElement as HTMLElement).getAttribute('aria-label') ?? 'go' : 'go';
+    const at = focusKey(menuSheet);
     menuSheet.replaceChildren(p);
-    if (!touch) ((at === 'go' ? p.querySelector('.rc-go') : p.querySelector(`[aria-label="${at}"]`)) as HTMLElement | null)?.focus();
+    refocus(menuSheet, p, at);
+  }
+
+  // ── Grand Prix: a cup of four races against the same seven rivals (sim/race/cup.ts, docs/RACE.md "Grand Prix") ──
+  let cup: CupState | null = null;
+  let cupId: CupId = CUPS[0]!.id;
+  const cupName = (id: CupId): string => t(cupDef(id)?.name ?? '');
+  function stepCup(by: number): void {
+    const i = CUPS.findIndex((c) => c.id === cupId);
+    cupId = CUPS[(Math.max(0, i) + by + CUPS.length) % CUPS.length]!.id;
+    drawMenu();
+  }
+  /** Your best in a cup at the class chosen: a trophy, and a star for beating your rival. */
+  const cupBest = (id: CupId): string => {
+    const r = save.cups[recordKey(id, cls)];
+    return r ? `${t(TROPHY_NAME[r.trophy])}${r.star ? ' ★' : ''}` : '';
+  };
+  function drawCupCard(): void {
+    const c = cupDef(cupId)!;
+    const p = panel(t('Grand Prix'), t('Four races, one trophy'), '', 'panel rc-pick-p');
+    const cc = h('div', 'rc-card');
+    const list = h('ol', 'rc-cup-tracks');
+    c.tracks.forEach((id) => list.append(h('li', '', t(trackDef(id).name))));
+    cc.append(h('span', 'rc-ml', t('Cup')), h('b', 'rc-name', t(c.name)), h('span', 'rc-sub', [t(c.line), cupBest(cupId) ? t('Best: {b}', { b: cupBest(cupId) }) : ''].filter(Boolean).join(' · ')), list);
+    p.append(carousel(t('cup'), stepCup, cc, CUPS.length < 2), shipRow(), classRow());
+    const acts = h('div', 'rc-acts');
+    acts.append(button(t('Start the cup'), 'ochre rc-go', () => startCup()), button(t('Back'), 'dim', () => goPage('title')));
+    p.append(acts);
+    const at = focusKey(menuSheet);
+    menuSheet.replaceChildren(p);
+    refocus(menuSheet, p, at);
+  }
+  function startCup(): void {
+    seed = 1 + Math.floor(Math.random() * 1e6);
+    const up = lineUp();
+    cup = newCup(cupId, cls, up.entries, up.rival, seed);
+    begin();
   }
 
   // ── the front door: the Race title, settings and records (docs/RACE.md "Front door") ──
@@ -294,10 +336,11 @@ export function startRace(root: HTMLElement): void {
     show('menu');
   }
   function drawMenu(): void {
-    document.documentElement.classList.toggle('rc-front', page !== 'quick');
+    document.documentElement.classList.toggle('rc-front', page !== 'quick' && page !== 'cup');
     if (page === 'title') drawTitle();
     else if (page === 'settings') drawSettings();
     else if (page === 'records') drawRecords();
+    else if (page === 'cup') drawCupCard();
     else drawQuick();
   }
   /** A row on the title: a name and what it does, the whole row the button. */
@@ -313,7 +356,8 @@ export function startRace(root: HTMLElement): void {
     const list = h('nav', 'rc-rows');
     list.setAttribute('aria-label', t('Wayward Race'));
     list.append(
-      row(t('Quick race'), t('Pick a track, a ship and a class'), () => goPage('quick'), 'rc-go'),
+      row(t('Grand Prix'), t('Four races, points, a trophy'), () => goPage('cup'), 'rc-go'),
+      row(t('Quick race'), t('Pick a track, a ship and a class'), () => goPage('quick')),
       ...(onlineShown() ? [row(t('Race a friend'), t('Send a link and race the same track'), () => enterRoom(newBattleId()))] : []),
       row(t('Records'), t('Your best times on every track'), () => goPage('records')),
       row(t('Settings'), touch ? t('Quality, camera, steering help') : t('Quality, camera, steering help, keys'), () => goPage('settings')),
@@ -437,15 +481,17 @@ export function startRace(root: HTMLElement): void {
 
   function begin(): void {
     telemetry.mark('launch');
-    const up = lineUp();
-    world = new RaceWorld(trackId, up.entries, seed, undefined, undefined, { cls, rival: up.rival, hunt: 0 });
+    // in a cup: its field and rival every race, on its next track
+    if (cup) { trackId = nextTrack(cup) ?? trackId; seed = cup.seed + cup.done; }
+    const up = cup ? { entries: cup.entries, rival: cup.rival } : lineUp();
+    world = new RaceWorld(trackId, up.entries, seed, undefined, undefined, { cls: cup ? cup.cls : cls, rival: up.rival, hunt: 0 });
     me = 0;
     view?.dispose();
     view = newView(world);
     map.setTrack(world.track);
     homeAt = -1; sinceHome = -1; overAt = -1;
     lastPlace = 0; wrongT = 0;
-    recorded = false; overRec = '';
+    recorded = false; overRec = ''; cupGot = [];
     show('race');
     fit();
     view.render(0, 0); view.snap();
@@ -453,7 +499,7 @@ export function startRace(root: HTMLElement): void {
     view.warm().catch(() => {});
     telemetry.mark('ready');
     input.reset();
-    say(t(world.track.def.name), t('Three laps'), RACE.count - 0.6);
+    say(t(world.track.def.name), cup ? t('Race {n} of {of} · {cup}', { n: cup.done + 1, of: cupTracks(cup).length, cup: cupName(cup.cup) }) : t('Three laps'), RACE.count - 0.6);
   }
 
 
@@ -926,10 +972,18 @@ export function startRace(root: HTMLElement): void {
   function drawOver(): void {
     const w = cur();
     if (!w) return;
+    // a cup counts every place: the rest of the field flies home behind the card (a second or so of steps, unseen)
+    if (cup && !rb && !cupGot.length) {
+      // (the race closes as you finish, but the clock runs on and the others still finish on their own times)
+      const out = (): boolean => w.state.racers.some((r) => !!r && r.finish < 0);
+      for (let k = 0; k < 60 * 90 && out(); k++) { w.step(w.state.racers.map(() => null)); w.events.length = 0; }
+      cupGot = addRace(cup, placesOf(w.state));
+    }
     const st = w.state, mine = st.racers[me]!;
     const name = who;
     const won = mine.place === 1;
-    const p = panel(t('{track} · three laps', { track: t(w.track.def.name) }), won ? t('You won') : t('{p} place', { p: ord(mine.place) }), '', 'panel rc-over-p');
+    const kick = cup ? t('{cup} · race {n} of {of}', { cup: cupName(cup.cup), n: cup.done, of: cupTracks(cup).length }) : t('{track} · three laps', { track: t(w.track.def.name) });
+    const p = panel(kick, won ? t('You won') : t('{p} place', { p: ord(mine.place) }), cup ? t(w.track.def.name) : '', 'panel rc-over-p');
     const list = h('ol', 'rc-final');
     const leader = st.racers[st.order[0]!]!;
     st.order.forEach((seat) => {
@@ -937,8 +991,10 @@ export function startRace(root: HTMLElement): void {
       const li = h('li', seat === me ? 'me' : seat === st.rival ? 'rival' : '');
       const gapText = r.finish >= 0 ? (r === leader ? clockText(r.finish) : `+${(r.finish - leader.finish).toFixed(1)}`) : t('Still racing');
       li.append(h('b', '', ord(r.place)), h('span', '', name(seat, r)), h('span', 'n', r.best ? t('Best {t}', { t: clockText(r.best) }) : ''), h('span', 'n', gapText));
+      if (cup) li.append(h('span', 'n rc-pts', `+${cupGot[seat] ?? 0}`));
       list.append(li);
     });
+    if (cup) list.classList.add('rc-cupf');
     p.append(list);
     // your records on this track at this class (only against the computer: online there is no class)
     if (!rb && mine.finish >= 0 && !recorded) {
@@ -953,6 +1009,8 @@ export function startRace(root: HTMLElement): void {
       // online the room goes back to the lobby a few seconds after the race ends
       p.append(h('p', 'rc-wait', st.phase === 'done' ? t('Back to the room in a moment') : t('Back to the room when the race ends')));
       acts.append(button(t('Leave the room'), 'dim', () => leaveRoom()));
+    } else if (cup) {
+      acts.append(button(t('Standings'), 'ochre rc-go', () => drawStandings()), button(t('Leave the cup'), 'dim', () => { cup = null; goPage('title'); }));
     } else {
       acts.append(
         button(t('Race again'), 'ochre rc-go', () => { seed++; begin(); }),
@@ -964,6 +1022,65 @@ export function startRace(root: HTMLElement): void {
     overSig = overKey();
     overSheet.replaceChildren(p);
     show('over');
+    if (!touch) (overSheet.querySelector('.rc-go') as HTMLElement | null)?.focus();
+  }
+
+  /** Points each seat took from the cup race just flown. */
+  let cupGot: number[] = [];
+
+  /** The cup table after a race: everyone by points (what they just took beside it), then the next track or the podium. */
+  function drawStandings(): void {
+    const w = cur();
+    if (!cup || !w) return;
+    const order = standings(cup), mineAt = standing(cup, me), last = cupOver(cup);
+    const p = panel(t('{cup} · after race {n} of {of}', { cup: cupName(cup.cup), n: cup.done, of: cupTracks(cup).length }), t('You stand {p}', { p: ord(mineAt) }), '', 'panel rc-over-p');
+    const list = h('ol', 'rc-final rc-table');
+    order.forEach((seat, k) => {
+      const r = w.state.racers[seat]!;
+      const li = h('li', seat === me ? 'me' : seat === cup!.rival ? 'rival' : '');
+      li.append(h('b', '', ord(k + 1)), h('span', '', `${who(seat, r)}${seat === cup!.rival ? ` · ${t('your rival')}` : ''}`), h('span', 'n rc-pts', `+${cupGot[seat] ?? 0}`), h('span', 'n', t('{n} pts', { n: cup!.points[seat]! })));
+      list.append(li);
+    });
+    p.append(list);
+    const next = nextTrack(cup);
+    if (next) p.append(h('p', 'rc-wait', t('Next: {track}', { track: t(trackDef(next).name) })));
+    const acts = h('div', 'rc-acts');
+    if (last) acts.append(button(t('To the podium'), 'ochre rc-go', () => drawPodium()));
+    else acts.append(button(t('Next race'), 'ochre rc-go', () => begin()), button(t('Leave the cup'), 'dim', () => { cup = null; goPage('title'); }));
+    p.append(acts);
+    overSheet.replaceChildren(p);
+    if (!touch) (overSheet.querySelector('.rc-go') as HTMLElement | null)?.focus();
+  }
+
+  /** The cup's end: the top three on the podium, fireworks, then your trophy and the star if you beat your rival. */
+  function drawPodium(): void {
+    const w = cur();
+    if (!cup || !w) return;
+    const c = cup, order = standings(c), mineAt = standing(c, me), trophy = trophyFor(mineAt), star = !!trophy && beatRival(c, me);
+    const p = panel(t('{cup} · {cls}', { cup: cupName(c.cup), cls: t(CLASSES[c.cls].name) }), trophy ? t('{t} trophy', { t: t(TROPHY_NAME[trophy]) }) : t('You finished {p}', { p: ord(mineAt) }), '', 'panel rc-over-p rc-podium-p');
+    const stand = h('div', 'rc-podium');
+    for (const k of [1, 0, 2]) {
+      const seat = order[k];
+      if (seat === undefined) continue;
+      const r = w.state.racers[seat]!, col = h('div', `rc-step s${k + 1}${seat === me ? ' me' : ''}`);
+      col.append(h('span', 'rc-step-n', who(seat, r)), h('span', 'rc-step-p', t('{n} pts', { n: c.points[seat]! })), h('b', '', String(k + 1)));
+      stand.append(col);
+    }
+    p.append(stand);
+    const rival = c.rival >= 0 ? w.state.racers[c.rival] : null;
+    const rivalName = rival?.rival ? t(rivalDef(rival.rival)?.name ?? '') : t('your rival');
+    p.append(h('p', 'rc-wait', trophy
+      ? (star ? t('And you beat {r} across the cup: a star for the trophy.', { r: rivalName }) : t('{r} finished ahead of you across the cup. Beat them for a star.', { r: rivalName }))
+      : t('The top three take a trophy. Have another go, or try Cadet.')));
+    if (noteCup(save, c.cup, c.cls, trophy, star)) keep();
+    if (trophy) view?.celebrate();
+    const acts = h('div', 'rc-acts');
+    acts.append(
+      button(t('Race this cup again'), 'ochre rc-go', () => { cupId = c.cup; startCup(); }),
+      button(t('Back to the Race title'), 'dim', () => { cup = null; goPage('title'); }),
+    );
+    p.append(acts);
+    overSheet.replaceChildren(p);
     if (!touch) (overSheet.querySelector('.rc-go') as HTMLElement | null)?.focus();
   }
 
@@ -1009,7 +1126,7 @@ export function startRace(root: HTMLElement): void {
     else acts.append(
       button(t('Carry on'), 'ochre rc-go', () => openPause(false)),
       button(t('Restart'), '', () => { openPause(false); begin(); }),
-      button(t('Leave the race'), 'dim', () => { openPause(false); loop.paused = false; goPage('quick'); }),
+      button(cup ? t('Leave the cup') : t('Leave the race'), 'dim', () => { openPause(false); loop.paused = false; const inCup = !!cup; cup = null; goPage(inCup ? 'title' : 'quick'); }),
     );
     p.append(options(), ctlList(ctls()), acts);
     pauseSheet.replaceChildren(p);
@@ -1028,7 +1145,7 @@ export function startRace(root: HTMLElement): void {
   window.addEventListener('keydown', (e) => {
     if (takeKey(e)) return;
     held.add(e.code);
-    const arrows = (screen === 'menu' && page === 'quick') || (screen === 'lobby' && rb && !lobbyReady && !(document.activeElement instanceof HTMLButtonElement && document.activeElement.classList.contains('rc-arrow')));
+    const arrows = (screen === 'menu' && (page === 'quick' || page === 'cup')) || (screen === 'lobby' && rb && !lobbyReady && !(document.activeElement instanceof HTMLButtonElement && document.activeElement.classList.contains('rc-arrow')));
     if (arrows) { if (e.code === 'ArrowLeft') stepShip(-1); else if (e.code === 'ArrowRight') stepShip(1); }
   });
   window.addEventListener('keyup', (e) => held.delete(e.code));
@@ -1113,7 +1230,7 @@ export function startRace(root: HTMLElement): void {
       [...padButtons()].reverse().find((b) => b.classList.contains('dim'))?.click();
       return;
     }
-    if (screen === 'menu' && page === 'quick' && (e.lb || e.rb)) { stepShip(e.lb ? -1 : 1); return; }
+    if (screen === 'menu' && (page === 'quick' || page === 'cup') && (e.lb || e.rb)) { stepShip(e.lb ? -1 : 1); return; }
     if (e.a) {
       const at = document.activeElement;
       if (at instanceof HTMLButtonElement && padButtons().includes(at)) at.click();
