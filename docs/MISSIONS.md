@@ -28,7 +28,8 @@ it makes a friend (`friend_*`), who turns up at the last gate, and the system's 
 Break the Pirate Toll (Miners' Gap), The Missing Shift (Gannet Reach), Wanted: Alive (Tamsin Field), Get the Witness
 Out (Kiln), Escort the Hauler (Tarik's Lamps), Hold the Last Shift (Stillwater), The Night Shift (Ninehaven), The
 Cradle Crew (Torchwall), Recovery Order (Coldvault), Sable's Crossing (Palecairn) and The Middle of the Ring (Gaunt
-Watch). Sable's crossing keeps Palecairn: Ghostcinder, its old home, is a place to see and deals no job.
+Watch). The plan had Sable's crossing move to Ghostcinder; it stays at Palecairn, as Ghostcinder is a place to see and
+deals no job.
 
 **Eleven left the road**, kept in code for the Expanse: Listen In, The Heavy Tanker, One Filter Left, The Ransom
 Crew, Tarik's Bend, Stolen Payroll, Run the Needle, Clear the Crossing, Lose the Governor's Trail, The Dead Drop and
