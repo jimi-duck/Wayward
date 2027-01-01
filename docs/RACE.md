@@ -37,7 +37,8 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 | S12 | The track bench and the four cup kits: any track from above, surveyed by bots, flown at a click | Done |
 | S17 | Pictures: the owner's 34 Lovable pictures on the title, the cards, loading, the results hall and the podium (brought forward: they came on 1 January 2027) | Done |
 | S13a | The Dock Cup reworked: Kellern Ring, Drift Belt and Gate Loop longer (45 to 47 s a lap at Pilot), gentle climbs and banks, two shortcuts on each | Done |
-| S13b to S16, S18 to S20 | Lantern Mile and the other twelve tracks, sound, balance | To do |
+| S13b | Lantern Mile joins the Dock Cup (crossing freighters), Sentinel Run moves out of it; the brake fixed at top speed in a turn | Done |
+| S14 to S16, S18 to S20 | The other eleven tracks, sound, balance | To do |
 
 ## Where it lives
 
@@ -189,12 +190,16 @@ straights whose lengths are solved so the loop ends where it began (the row's ow
 how sharply each part bends and where the racing line sits (inside a bend, wide before it), and places the rings,
 strips, rocks and the grid. The tests check every track turns a whole circle and closes with straights over 20 units.
 
-Four tracks, each one idea. The Dock Cup's three were reworked in step 13: longer, with gentle climbs and banks and
-two shortcuts each (below); Sentinel Run moves to the Frontier Cup in step 14.
+Five tracks, each one idea. The Dock Cup is Kellern Ring, Lantern Mile, Drift Belt and Gate Loop: longer since step
+13, with gentle climbs and banks and two shortcuts each (below). Sentinel Run left it in step 13 for the Frontier Cup
+(step 14); until then it races in Quick race and Time trial only.
 
 - **Kellern Ring**, round the Kellern Audit Dock (it stands in the infield): a long front straight into a fast
   sweeper, a tight left (shortcut), a climb, a tight hairpin round the dock's arm, a long drop and an S on the back
   straight, two lefts home (the first a shortcut). About 2,400 units, 46 s a lap at Pilot.
+- **Lantern Mile**, through the hub's freighter lanes: three long lit straights that freighters cross on a beat
+  (below), a tight left (shortcut), a climb, a hairpin round the hub, a drop and a last left (shortcut). Lanterns on
+  posts line both edges. About 2,480 units, 47 s a lap.
 - **Drift Belt**, through the Gutter's rock: narrow (22 to 26 wide) and twisting, with rock close on both sides and a
   switchback; drift or lose time. Shortcuts across the long left after the esses and the last left before the line.
   About 2,420 units, 45 s a lap.
@@ -226,6 +231,26 @@ tow still comes after 4 s out or 48 units off.
   the other way makes a turn nobody can make). No rock in the infield (a test holds it). The bench draws the gap and
   the line across, and its survey says how much of the race the field spends out on one.
 - **Mirror** flips it with its bend.
+
+### Freighters
+
+`crossers: [{ at: 0.14, period: 7, phase: 0 }]`: a freighter crosses the lane at that share of the lap, nose first, at
+`FREIGHT.speed` (18 a second), waits past the far edge and comes back the other way, a pass every `period` seconds.
+It is 14 long and 6.4 across (`len`, `beam`); flying into it spins a ship out (a shield takes it). The lane opens out
+to 42 wide for 14 units either side of the crossing (`wide`, `flat`), easing back over 40 (`flare`): room to pass
+behind one or ahead of it, or to ease off and let it by.
+
+- **Seen**: the freighter comes down out of the traffic above, crosses and dives away under the far side, gold hazard
+  lamps on it. Gold beacons either side of the lane blink from 1.2 s before one is on the lane (`warn`) until it is off
+  it; dashed gold lines across the lane mark where it runs; teal lamps out along the freighter lane run in toward the
+  lane from the side the next one comes from. A gold bar across the lane on the small map.
+- **The bots** work out each freighter's passes exactly (`freighterOver`): if one will be over their place across the
+  lane as they fly through, they steer for the nearest place that will be clear and that they can reach in time, and
+  brake when there is none. A bot queued behind one braking for a freighter brakes too, rather than shove it into the
+  freighter's path. A weaker one sees the freighter later. About one bot in a race is caught.
+- **Placing one**: on a straight (a test holds 40 units either side with no bend), since the bots' timing reads the
+  distance along the lane as distance flown. The period must be over a second longer than a pass.
+- **Mirror** sends them the other way round.
 
 ### Ribbon lanes
 
@@ -395,6 +420,7 @@ holds them, and `tools/racefeel.html` (dev server) flies one ship on a real trac
 | Drift hop | 0.28 s, drawn as a lift; the hull leans into every turn, harder in a drift |
 | Spin-out | 0.7 s, then a second untouchable |
 | Rails | a graze costs 10% of the speed along the lane, a hit at 30 degrees or more 25%; once per scrape |
+| Brake | speed dies away at `BRAKE` (2.4) a second from any speed, in a turn too: half a second takes over half of it |
 
 - **Pads** (standard mapping, as the plan's controls table): the left stick steers (dead zone 0.12, a gentle curve),
   the d-pad too; RB drift, LB boost, X item, B or LT brake, A or RT on the lights (and to go with Hold to accelerate),
@@ -532,6 +558,10 @@ times):
 | Drift Belt | 134 | 165 | 382 k |
 | Gate Loop | 131 | 167 | 355 k |
 | Sentinel Run | 135 | 161 | 318 k |
+
+1 January 2027, after the Dock Cup rework and Lantern Mile: Kellern Ring 129 / 153 / 286 k, Lantern Mile 135 / 166 /
+281 k (its freighters are one hauler as instances, a draw a material for all of them), Drift Belt 135 / 158 / 378 k,
+Gate Loop 128 / 167 / 384 k, Sentinel Run 132 / 165 / 349 k.
 
 Two more ships put Drift Belt at 160 and Sentinel Run at 152; the tinted merges below brought them back. With six
 and the race camera (step 4) they were 134 and 127. Items v2 moved the field, and one Sentinel Run frame caught both

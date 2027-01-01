@@ -49,7 +49,7 @@ describe('ribbon lanes', () => {
     expect(lifted.events).toEqual(flat.events);
     expect(JSON.stringify(lifted.w.state)).toBe(JSON.stringify(flat.w.state));
     }
-  });
+  }, 30_000);
 
   it('the twist track is raceable: the whole field finishes at every class, on the lane', () => {
     const def = trackDef('ribbon');

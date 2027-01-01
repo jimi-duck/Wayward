@@ -8,7 +8,7 @@ import type { DuelShipId } from './duel';
 // The rules live in sim/race/; the tracks, ships and numbers are here. Plan: claude.ai/artifact/8fiwbJ4ygQnTmtAVYUvg12,
 // docs/RACE.md. Numbers come from `npm run pilot:race` (docs/BALANCE-RACE.md).
 
-export type TrackId = 'kellern' | 'belt' | 'gates' | 'sentinel' | BenchTrackId;
+export type TrackId = 'kellern' | 'lantern' | 'belt' | 'gates' | 'sentinel' | BenchTrackId;
 /** Tracks for the bench and the tests only: never in a picker or a cup (BENCH_TRACKS). */
 export type BenchTrackId = 'ribbon';
 
@@ -28,6 +28,11 @@ export interface Lift { rise?: number; bank?: number; twist?: 1 | -1 }
  *  for `period` seconds, `phase` seconds into its cycle at the go. Flying into the lit half spins a ship out. */
 /** `flip`: the sides the other way round (Mirror class, sim/race/track.ts mirrorDef). */
 export interface FenceDef { at: number; period: number; phase: number; flip?: true }
+
+/** A freighter lane across the track (docs/RACE.md "Freighters"): at `at` (a share of the lap) a freighter crosses the
+ *  lane every `period` seconds, each the other way from the last, `phase` seconds into its cycle at the go. Flying into
+ *  one spins a ship out (a shield takes it). `flip`: the first one the other way (Mirror class). */
+export interface CrossDef { at: number; period: number; phase: number; flip?: true }
 
 /** A shortcut (docs/RACE.md "Shortcuts"): the rail on the inside of bend `piece` (an index in `path`) stands open
  *  from `lead` units before the bend to `tail` units after it (30 each unless said), onto dust across the bend's
@@ -75,6 +80,9 @@ export interface TrackDef {
   props?: readonly PropDef[];
   fences?: readonly FenceDef[];
   cuts?: readonly CutDef[];
+  crossers?: readonly CrossDef[];
+  /** Lanterns on posts along both edges, this many units apart (render/racetrack.ts LanternMarks). */
+  lanterns?: number;
   dress?: readonly DressDef[];
   /** The lane's furniture (render/racekit.ts): its cup's kit unless this says otherwise. */
   kit?: KitId;
@@ -298,6 +306,11 @@ export const rivalDef = (id: string): RivalDef | undefined => RIVALS.find((x) =>
 /** The Sentinel fences: seconds of warning (the beams blink) before a fence changes sides, and the margin round the
  *  centre line that counts as both halves. */
 export const FENCE = { warn: 0.8, margin: 1.2 } as const;
+/** The freighters (CrossDef): their speed across the lane, length (they fly across it nose first), half their beam,
+ *  how far past the lane's edge each starts and ends, and the seconds of warning (the beacons blink) before one is on it.
+ *  The lane opens out to `wide` either side of the middle for `flat` units each way of a crossing, easing back over
+ *  `flare`: room to pass behind one. */
+export const FREIGHT = { speed: 18, len: 14, beam: 3.2, reach: 24, warn: 1.2, wide: 21, flat: 14, flare: 40 } as const;
 
 /** The eight items (docs/RACE.md "Items"). */
 export type ItemId = 'cell' | 'mine' | 'shield' | 'seeker' | 'web' | 'smoke' | 'tether' | 'skip' | 'bolt' | 'overdrive';
@@ -359,7 +372,7 @@ export const ITEM = {
 export type CupId = 'dock' | 'frontier' | 'deep' | 'crown';
 export interface CupDef { id: CupId; name: string; line: string; tracks: readonly TrackId[] }
 export const CUPS: readonly CupDef[] = [
-  { id: 'dock', name: 'Dock Cup', line: 'Kellern’s home circuits', tracks: ['kellern', 'belt', 'gates', 'sentinel'] },
+  { id: 'dock', name: 'Dock Cup', line: 'Kellern’s home circuits', tracks: ['kellern', 'lantern', 'belt', 'gates'] },
 ];
 export const cupDef = (id: CupId): CupDef | undefined => CUPS.find((c) => c.id === id);
 
@@ -407,7 +420,7 @@ export const TRIAL = {
   ship: 'g_striker' as DuelShipId,
   startAt: 0.2,
   /** Gold: the gold ghost's time on each track, rounded up to the tenth. Silver and bronze are this much slower. */
-  gold: { kellern: 148.6, belt: 145, gates: 151.5, sentinel: 100.1 } as Record<TrackId, number>,
+  gold: { kellern: 150, lantern: 149, belt: 143.6, gates: 151.4, sentinel: 98.9 } as Record<TrackId, number>,
   silver: 1.05,
   bronze: 1.12,
 } as const;
@@ -452,6 +465,41 @@ export const TRACKS: readonly TrackDef[] = [
       { kind: 'panel', at: 0.445, off: -46, text: 'Hairpin', sub: 'Drift it', tone: 'gold' },
       { kind: 'hauler', at: 0.2, off: 115, y: 10, scale: 1.4 }, { kind: 'hauler', at: 0.68, off: 125, y: -12 },
       { kind: 'yard', at: 0.82, off: 95, y: -10, scale: 2 }, { kind: 'beacon', at: 0.38, off: -95, scale: 1.6 },
+    ],
+  },
+  {
+    id: 'lantern',
+    name: 'Lantern Mile',
+    where: 'Through the hub’s freighter lanes',
+    line: 'Freighters cross the lane on a beat: time your gap',
+    seed: 0x1a47,
+    // a long lit straight the freighters cross, a tight left (shortcut), a climb, a right and a hairpin round the hub,
+    // back down another crossing, a left (shortcut) and the last crossing on the way home
+    path: [
+      ['s', 0, 32], ['l', 70, 90, 30, { bank: 6 }], ['s', 290, 32], ['l', 34, 90, 28, { bank: 8 }], ['s', 200, 28, { rise: 8 }],
+      ['r', 50, 90, 28], ['s', 120, 28], ['l', 44, 180, 28, { bank: 10 }], ['s', 120, 28], ['r', 50, 90, 28],
+      ['s', 260, 32, { rise: -8 }], ['l', 36, 90, 28, { bank: 8 }], ['s', 0, 32], ['l', 70, 90, 30],
+    ],
+    close: [0, 12],
+    cuts: [{ piece: 3, lead: 35, tail: 40 }, { piece: 11, lead: 40, tail: 35 }],
+    crossers: [{ at: 0.14, period: 7, phase: 0 }, { at: 0.69, period: 7.5, phase: 2.5 }, { at: 0.965, period: 8, phase: 4 }],
+    lanterns: 56,
+    lineAt: 160,
+    strips: [
+      { at: 0.05, len: 22, off: 0.35, w: 9 },
+      { at: 0.4, len: 22, off: -0.35, w: 9 },
+      { at: 0.72, len: 20, off: 0, w: 9 },
+    ],
+    rocks: [],
+    crates: [0.08, 0.3, 0.59, 0.82],
+    // the hub's traffic: freighters queued either side of their lanes, the hub in the infield, crowds on the moorings
+    dress: [
+      { kind: 'crowd', at: 0.02, off: 62, scale: 1.2 }, { kind: 'crowd', at: 0.45, off: 70 },
+      { kind: 'panel', at: 0.06, off: -46, text: 'Lantern Mile', sub: 'Freighters have right of way' },
+      { kind: 'panel', at: 0.115, off: 46, text: 'Freighter lane', sub: 'Time your gap', tone: 'gold' },
+      { kind: 'hauler', at: 0.14, off: 130, y: 6, scale: 1.2 }, { kind: 'hauler', at: 0.69, off: 135, y: -4, scale: 1.3 },
+      { kind: 'hauler', at: 0.965, off: 140, y: 8, scale: 1.1 }, { kind: 'beacon', at: 0.36, off: 80, scale: 1.6 },
+      { kind: 'relay', at: 0.75, off: 110, y: -6, scale: 1.4 },
     ],
   },
   {
@@ -564,6 +612,8 @@ export const TRACKS: readonly TrackDef[] = [
     ],
     crates: [0.08, 0.385, 0.7, 0.88],
     fences: [{ at: 0.16, period: 3, phase: 0 }, { at: 0.33, period: 2.5, phase: 1.2 }, { at: 0.86, period: 3.5, phase: 2 }],
+    // the Frontier Cup's (step 14): its kit already
+    kit: 'frontier',
     // the wall's watchers: a holdfast station, a foundry, crowds by the fences
     dress: [
       { kind: 'crowd', at: 0.02, off: 60 }, { kind: 'crowd', at: 0.31, off: 64, y: 3 },

@@ -116,12 +116,15 @@ export function drive(d: Drive, c: RaceControls, st: RaceStats, dt: number): voi
   if (d.boosting) d.tank = Math.max(0, d.tank - dt / BOOST.burn);
   const cap = capOf(d, st);
   const on = c.thrust > 0 && d.stall === 0;
-  if (f > cap) f = cap + (f - cap) * dexp(-(d.dusty ? DUST_DRAG : on ? OVER : Math.max(OVER, BRAKE)) * dt);
-  else if (on) {
+  // over the cap (after a boost, or a hair over it from a carve) it eases back down to it; the brake works from any
+  // speed (it used to wait until the ship was under the cap, so at top speed in a gentle turn it did nothing)
+  if (f > cap) f = cap + (f - cap) * dexp(-(d.dusty ? DUST_DRAG : OVER) * dt);
+  if (!on) f *= dexp(-(d.stall > 0 ? 0.4 : BRAKE) * dt);
+  else if (f < cap) {
     f += st.accel * Math.max(0, 1 - f / cap) * c.thrust * dt;
     if (d.boosting || d.push > 0) f += BOOST.accel * dt;
     f = Math.min(f, cap);
-  } else f *= dexp(-(d.stall > 0 ? 0.4 : BRAKE) * dt);
+  }
   // the slide dies away at the ship's grip (much less in a drift), and some of it comes back along the nose
   const g = st.grip * (d.drift !== 0 ? DRIFT.grip : 1) * (d.murk > 0 ? ITEM.smoke.grip : 1);
   const nl = l * dexp(-g * dt);

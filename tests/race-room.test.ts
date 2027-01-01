@@ -97,9 +97,9 @@ describe('race room online', () => {
       expect(a.desync).toBeNull();
       expect(b.desync).toBeNull();
       expect(a.world.state.races).toBe(2);
-      // two races between them: two wins shared out, the track moved on twice
+      // two races between them: two wins shared out, the track moved on twice (Kellern, Lantern Mile, Drift Belt)
       expect(a.world.state.seats[0]!.won + a.world.state.seats[1]!.won).toBe(2);
-      expect(a.world.state.track).toBe('gates');
+      expect(a.world.state.track).toBe('belt');
       expect(a.world.state.last!.rows.length).toBe(4);
       expect(a.rewinds).toBeGreaterThan(0);
     }, 240_000);

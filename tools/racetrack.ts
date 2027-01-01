@@ -1,8 +1,8 @@
 // The race track bench: see tools/racetrack.html. It builds tracks from their rows in src/content/race.ts and races
 // the real sim on them (src/sim/race), so what it shows and measures is what a race does.
 
-import { BENCH_TRACKS, CLASS_IDS, CUPS, KIT_IDS, kitOf, TRACKS, type ClassId, type KitId, type TrackDef } from '../src/content/race';
-import { buildTrack, liftOf, place, type Track } from '../src/sim/race/track';
+import { BENCH_TRACKS, CLASS_IDS, CUPS, FREIGHT, KIT_IDS, kitOf, TRACKS, type ClassId, type KitId, type TrackDef } from '../src/content/race';
+import { buildTrack, freighterAt, liftOf, place, type Track } from '../src/sim/race/track';
 import { surveyField, surveyTrack, type TrackSurvey } from '../src/sim/race/survey';
 import { RACE_STEP, RaceWorld } from '../src/sim/race/world';
 
@@ -129,6 +129,16 @@ function draw(): void {
     g.strokeStyle = '#d8c79a'; g.lineWidth = 2; g.beginPath(); g.arc(X(t.x[i]!), Y(t.z[i]!), 14, 0, Math.PI * 2); g.stroke();
     g.fillStyle = '#d8c79a'; g.font = '11px system-ui'; g.fillText(String(n + 1), X(t.x[i]!), Y(t.z[i]!) + 4);
   });
+  // the freighter crossings: the lane they run along, dashed past the edges, and each freighter where it is now
+  for (const c of t.crossers) {
+    const h = t.half[c.i]!, a = place(t, c.i, -h - FREIGHT.reach), b = place(t, c.i, h + FREIGHT.reach);
+    g.strokeStyle = '#d8c79a'; g.lineWidth = 1; g.setLineDash([4, 4]);
+    g.beginPath(); g.moveTo(X(a.x), Y(a.z)); g.lineTo(X(b.x), Y(b.z)); g.stroke(); g.setLineDash([]);
+    const f = freighterAt(c, h, live.state.clock);
+    if (!f.moving) continue;
+    const p = place(t, c.i, f.lat - (f.dir * FREIGHT.len) / 2), q = place(t, c.i, f.lat + (f.dir * FREIGHT.len) / 2);
+    g.lineWidth = Math.max(3, FREIGHT.beam * 2 * k); g.beginPath(); g.moveTo(X(p.x), Y(p.z)); g.lineTo(X(q.x), Y(q.z)); g.stroke();
+  }
   // the field, flying it now: you steel blue, the rest pale
   live.state.racers.forEach((r, n) => {
     if (!r) return;
@@ -185,7 +195,7 @@ function facts(): string {
     `width     ${h.toFixed(0)} to ${H.toFixed(0)}`,
     `bends     ${((bends / t.n) * 100).toFixed(0)}% under radius 60`,
     `pods      ${def.crates.length} rows, strips ${t.strips.length}, rocks ${t.rocks.length}`,
-    `warps     ${t.warps.length}, fences ${t.fences.length}, shortcuts ${t.cuts.length}`,
+    `warps     ${t.warps.length}, fences ${t.fences.length}, shortcuts ${t.cuts.length}, freighters ${t.crossers.length}`,
     `lift      ${t.flat ? 'flat' : `climbs ${(Math.atan(steep) * 180 / Math.PI).toFixed(0)}°, banks ${bank}°, ${twists} twist${twists === 1 ? '' : 's'}`}`,
     `kit       ${kit === 'auto' ? `${kitOf(def)} (its cup's)` : kit}`,
   ].join('\n');

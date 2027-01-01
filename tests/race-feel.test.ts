@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DuelShipId } from '../src/content/duel';
-import { DRIFT, HELM, RACE, RACE_SHIPS, RAIL, TO_NINETY } from '../src/content/race';
+import { BRAKE, DRIFT, HELM, RACE, RACE_SHIPS, RAIL, TO_NINETY } from '../src/content/race';
 import { drive, helmTo, stage, type Drive, type RaceControls } from '../src/sim/race/drive';
 import { hit } from '../src/sim/race/items';
 import { assist } from '../src/sim/race/assist';
@@ -72,6 +72,18 @@ describe('race feel', () => {
     drive(d, go(), st, dt);
     expect(d.drift).toBe(0);
     expect(d.push).toBeCloseTo(DRIFT.boosts[2]!.t, 1);
+  });
+
+  it('the brake bites from top speed, in a turn too (a carve used to hold the ship at its cap)', () => {
+    for (const turn of [0, 0.35, 1]) {
+      const st = RACE_SHIPS.g_striker, d = fresh();
+      for (let k = 0; k < 60 * 8; k++) drive(d, go(), st, dt);
+      for (let k = 0; k < 30; k++) drive(d, go({ turn }), st, dt);
+      const v0 = Math.hypot(d.s.vx, d.s.vz);
+      for (let k = 0; k < 30; k++) drive(d, go({ turn, thrust: 0 }), st, dt);
+      // half a second of brake takes over half the speed away, whatever the helm (about two thirds straight on)
+      expect(Math.hypot(d.s.vx, d.s.vz) / v0, `turn ${turn}`).toBeLessThan(turn === 0 ? Math.exp(-BRAKE * 0.5) + 0.02 : 0.5);
+    }
   });
 
   it('a hit spins a ship out for 0.7 s, then nothing lands for a second', () => {

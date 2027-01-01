@@ -57,13 +57,14 @@ export class RaceMap {
     const a = place(t, 0, -t.half[0]!), b = place(t, 0, t.half[0]!);
     g.beginPath(); g.moveTo(a.x * this.k + this.ox, a.z * this.k + this.oz); g.lineTo(b.x * this.k + this.ox, b.z * this.k + this.oz);
     g.strokeStyle = rgba(RGB.white, 0.9); g.lineWidth = 2 * dpr; g.stroke();
-    // a warp's two gates, small teal rings; a fence, a short gold bar across the lane
+    // a warp's two gates, small teal rings; a fence or a freighter crossing, a short gold bar across the lane
     for (const w of t.warps) for (const i of [w.i0, w.i1]) {
       g.beginPath(); g.arc(t.x[i]! * this.k + this.ox, t.z[i]! * this.k + this.oz, 3.4 * dpr, 0, Math.PI * 2);
       g.strokeStyle = rgba(RGB.teal, 0.95); g.lineWidth = 1.6 * dpr; g.stroke();
     }
-    for (const f of t.fences) {
-      const p = place(t, f.i, -t.half[f.i]! * 1.6), q = place(t, f.i, t.half[f.i]! * 1.6);
+    // a freighter crossing the same, a little longer: the freighter lane runs on past the edges
+    for (const f of [...t.fences, ...t.crossers.map((c) => ({ i: c.i, long: true }))]) {
+      const w = 'long' in f ? 2.2 : 1.6, p = place(t, f.i, -t.half[f.i]! * w), q = place(t, f.i, t.half[f.i]! * w);
       g.beginPath(); g.moveTo(p.x * this.k + this.ox, p.z * this.k + this.oz); g.lineTo(q.x * this.k + this.ox, q.z * this.k + this.oz);
       g.strokeStyle = rgba(RGB.caution, 0.95); g.lineWidth = 2 * dpr; g.stroke();
     }

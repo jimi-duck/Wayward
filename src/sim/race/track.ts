@@ -1,4 +1,4 @@
-import { RACE, type Lift, type TrackDef } from '../../content/race';
+import { FREIGHT, RACE, type Lift, type TrackDef } from '../../content/race';
 import { datan2, dcos, dsin } from '../../core/dmath';
 
 // ── a race track, built once from its row in content/race.ts ───────────────
@@ -43,6 +43,8 @@ export interface Track {
   fences: TrackFence[];
   /** The shortcuts, and at each sample the side its rail stands open on (-1 left, 1 right, 0 shut). */
   cuts: TrackCut[];
+  /** The freighter lanes across the track. */
+  crossers: TrackCross[];
   open: Int8Array;
   /** The grid's places, front first. */
   grid: GridSpot[];
@@ -56,6 +58,8 @@ export interface Track {
 export interface TrackCrate { x: number; z: number; i: number; lat: number }
 export interface TrackWarp { i0: number; i1: number }
 export interface TrackFence { i: number; period: number; phase: number; flip?: true }
+/** A freighter lane: its sample and its beat (CrossDef). */
+export interface TrackCross { i: number; period: number; phase: number; flip?: true }
 /** A shortcut: its first sample, the first sample past it, and its side. */
 export interface TrackCut { i0: number; i1: number; side: -1 | 1 }
 
@@ -171,6 +175,7 @@ export function mirrorDef(def: TrackDef): TrackDef {
   if (def.props) out.props = def.props.map((x) => ({ ...x, z: -x.z, rot: -x.rot }));
   if (def.fences) out.fences = def.fences.map(({ flip, ...x }) => (flip ? x : { ...x, flip: true }));
   if (def.cuts) out.cuts = def.cuts.map((x) => (x.side ? { ...x, side: x.side === 1 ? -1 : 1 } : x));
+  if (def.crossers) out.crossers = def.crossers.map(({ flip, ...x }) => (flip ? x : { ...x, flip: true }));
   if (def.dress) out.dress = def.dress.map((x) => ({ ...x, off: -x.off, ...(x.turn !== undefined ? { turn: -x.turn } : {}) }));
   return out;
 }
@@ -227,6 +232,16 @@ export function buildTrack(def: TrackDef): Track {
     // through a warp there is nothing to turn: the gate does it
     bend[i] = warp[a] || warp[i] || warp[b] ? 0 : cross / (4 * step);
   }
+  // a freighter crossing: the lane opens out to a junction there, so there is room to pass behind one
+  const crossers = (def.crossers ?? []).map((c): TrackCross => ({ i: Math.round(c.at * n) % n, period: c.period, phase: c.phase, ...(c.flip ? { flip: true } : {}) }));
+  for (const c of crossers) {
+    const reach = Math.round((FREIGHT.flat + FREIGHT.flare) / step);
+    for (let k = -reach; k <= reach; k++) {
+      const j = wrap(c.i + k, n), u = Math.max(0, Math.min(1, (Math.abs(k) * step - FREIGHT.flat) / FREIGHT.flare));
+      const s = 1 - u * u * (3 - 2 * u);
+      half[j] = Math.max(half[j]!, half[j]! + (FREIGHT.wide - half[j]!) * s);
+    }
+  }
   // the racing line: toward the inside of what is coming (the bend over the next stretch), smoothed twice
   const line = new Float64Array(n);
   const ahead = Math.round(50 / step), behind = Math.round(14 / step);
@@ -253,7 +268,7 @@ export function buildTrack(def: TrackDef): Track {
     for (let i = i0; i !== i1; i = wrap(i + 1, n)) open[i] = side;
     return { i0, i1, side };
   });
-  const track: Track = { def, n, len: total, x, z, tx, tz, half, bend, line, rings: [], strips: [], rocks: [], crates: [], warp, warps, fences, cuts, open, grid: [], y, roll, flat };
+  const track: Track = { def, n, len: total, x, z, tx, tz, half, bend, line, rings: [], strips: [], rocks: [], crates: [], warp, warps, fences, cuts, crossers, open, grid: [], y, roll, flat };
   // the rings, evenly round the lap; one that would fall in a warp stands just past its exit gate instead
   track.rings = Array.from({ length: RACE.rings }, (_, r) => {
     const i = Math.round((r / RACE.rings) * n) % n;
@@ -292,6 +307,31 @@ export function warpAt(t: Track, i: number): TrackWarp | undefined {
 export function fenceSide(f: TrackFence, clock: number): { side: number; left: number } {
   const u = (clock + f.phase) / f.period, k = Math.floor(u);
   return { side: (k % 2 === 0 ? -1 : 1) * (f.flip ? -1 : 1), left: (k + 1 - u) * f.period };
+}
+
+/** Where a lane's freighter is at race clock `clock`: how far across the lane its middle is (right +), the way it flies
+ *  (1 toward the right), whether it is crossing now, and the seconds until the next one sets off. Half the lane's width
+ *  `half` where it crosses. Between crossings it waits out past the edge the next one comes in by. */
+export function freighterAt(c: TrackCross, half: number, clock: number): { lat: number; dir: 1 | -1; moving: boolean; next: number } {
+  const span = half + FREIGHT.reach, dur = (span * 2) / FREIGHT.speed;
+  const v = clock + c.phase, k = Math.floor(v / c.period), u = v - k * c.period;
+  const dir: 1 | -1 = (k % 2 === 0) !== !!c.flip ? 1 : -1;
+  if (u < dur) return { lat: dir * (-span + FREIGHT.speed * u), dir, moving: true, next: c.period - u };
+  // waiting past the edge this one went out by, where the next sets off back the other way
+  return { lat: dir * span, dir: dir === 1 ? -1 : 1, moving: false, next: c.period - u };
+}
+
+/** When a freighter on crossing c is over the place `x` across the lane (within `clear` of its middle): its next two
+ *  passes that haven't ended by `clock`, as [in, out] seconds from now. */
+export function freighterOver(c: TrackCross, half: number, x: number, clock: number, clear: number): [number, number][] {
+  const span = half + FREIGHT.reach, dur = (span * 2) / FREIGHT.speed, out: [number, number][] = [];
+  for (let k = Math.floor((clock + c.phase) / c.period); out.length < 2; k++) {
+    const t0 = k * c.period - c.phase, dir = (k % 2 === 0) !== !!c.flip ? 1 : -1, y = dir * x;
+    const tin = t0 + Math.max(0, (y - clear + span) / FREIGHT.speed), tout = t0 + Math.min(dur, (y + clear + span) / FREIGHT.speed);
+    if (tout > clock && tout > tin) out.push([tin - clock, tout - clock]);
+    else if (t0 > clock + 60) break;
+  }
+  return out;
 }
 
 /** A point `off` units across the lane (right +) at sample i. */
