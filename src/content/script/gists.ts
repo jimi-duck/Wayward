@@ -32,9 +32,6 @@ export const GISTS: Record<string, string> = {
   // ── the Marches ──
   yk_voice: '“WE MADE THE SENTINELS. WE MADE THE BREAKERS, TOO.”',
   dm_ossie_yes: '“They’re asking ‘is it this one?’ Tonight I get to say yes.”',
-  mk_kin: '“Councillor Oduya, Kessel Hold. We’re a mining town. We need a word.”',
-  mk_relay_given: '“We’re with you. Find Ma Saffi. She kept the lost ships’ names.”',
-  mk_relay_own: '“Keep it, then. Find Ma Saffi. She kept the lost ships’ names.”',
   mg_hester_won: '“All nine home. I keep a list of friends. You’re on it.”',
   ri_wren_1: '“It’s Wren. Follow my beacons, left of the big wreck. Don’t stop.”',
   // ── the Salvage Belt ──

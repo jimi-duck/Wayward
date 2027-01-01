@@ -114,7 +114,8 @@ class Watch {
     if (!o) return null;
     const d = o.def, ch = o.choices.map((c) => `[${c.label}${c.hint ? ` · ${c.hint}` : ''}${c.ok ? '' : ' (cannot)'}]`).join(' ');
     const n = words(d.title ?? '') + words(d.text ?? '') + o.choices.reduce((a, c) => a + words(c.label) + words(c.hint ?? ''), 0);
-    this.say('card', d.id, `${d.from}: ${d.title} | ${d.text} | ${ch}`, 2 + wpm(n));
+    // (a talk that goes on is one pop-up: a Sentinel's two questions share a panel)
+    this.say(d.talk ? 'turn' : 'card', d.id, `${d.from}: ${d.title} | ${d.text} | ${ch}`, (d.talk ? 1 : 2) + wpm(n));
     return null;
   }
 

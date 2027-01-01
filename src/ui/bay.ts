@@ -873,7 +873,7 @@ export class BayPanel {
     // the guided first dock (sim/firstdock.ts): a tooltip on the Start here part's card (over the ship, or under the card on a phone), then on the way back to the dock
     const startCard = start ? $('bay-web').querySelector<HTMLElement>('.pick-card.start') : null;
     if (startCard) coach(startCard, t('Start here · fit this part'), t('A good first upgrade: it helps when the chase comes.'));
-    else if (taught) coach($('bay-x'), t('Fitted · back to the dock'), t('Then cast off. Every dock sells supplies and fits upgrades.'), 'below');
+    else if (taught) coach($('bay-x'), t('Fitted · back to the dock'), t('Every dock sells supplies and fits upgrades.'), 'below');
     else uncoach();
   }
 

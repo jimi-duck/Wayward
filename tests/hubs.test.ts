@@ -157,7 +157,7 @@ describe('the Reach as a hub system', () => {
   it('lists what the dark gate needs, and where, with the places not yet visited', () => {
     const w = halden();
     const b = hubBoard(w)!;
-    expect(b.steps.map((x) => x.text)).toEqual(['Restock and refit at Kellern Fuel Dock', 'Take the hospice its medicine', 'Reactivate the Sentinel']);
+    expect(b.steps.map((x) => x.text)).toEqual(['Restock and meet Adam Brook at Kellern Fuel Dock', 'Take the hospice its medicine', 'Reactivate the Sentinel']);
     expect(b.steps[0]!.done).toBe(true);
     expect(b.now?.text).toBe('Take the hospice its medicine');
     expect(b.steps[2]!.at?.name).toBe('Gate Sentinel');

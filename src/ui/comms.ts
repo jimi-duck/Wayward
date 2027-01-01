@@ -190,7 +190,9 @@ export interface SheetView {
   tpl: 'sheet' | 'channel' | 'decision';
   main: SheetPanel & { hero: [string, string] | null; rows: Row[]; note: string; letter: { head: Array<[string, string]>; sign: string } | null;
     /** The speaker: name and what they are, from `from`. */
-    who: { name: string; role: string } | null };
+    who: { name: string; role: string } | null;
+    /** What she has said so far, on a panel whose talk goes on (sim/comms.ts CardDef.talk). */
+    talk: string[] };
   /** An ambush: a draining bar under the header (the world is slowed, not stopped). */
   timer: boolean;
   side: SheetPanel | null;
@@ -211,6 +213,7 @@ function sheetView(d: Open['def'], o: Open): SheetView {
       title: d.notitle || d.hero ? '' : t(d.title), sub: d.quote ? '' : lines.join(' '), label: '', lines: d.quote ? lines : [],
       hero: d.hero ? [t(d.hero[0]), t(d.hero[1])] : null, rows: rowsOf(o.ledger), note: d.note ? t(d.note) : '', rx: d.rx ?? null,
       letter: d.letter ? { head: d.letter.head.map(([k, v]) => [t(k), t(v)] as [string, string]), sign: d.letter.sign ? t(d.letter.sign) : '' } : null,
+      talk: (d.talk ?? []).map((l) => t(l)),
     },
     side: side ? {
       tone: side.glass === 'red' ? 'hostile' : 'neutral', kicker: t(side.from), flag: side.status ? t(side.status) : '',
@@ -252,6 +255,7 @@ function templateView(d: Open['def'], o: Open, place: string): SheetView {
       sub: '',
       lines,
       rows: [...rowsOf(o.ledger), ...read],
+      talk: (d.talk ?? []).map((l) => t(l)),
     },
     side: null, doc: null,
   };
@@ -370,7 +374,7 @@ export function hailView(c: Contact): CommsView {
         tone: 'hostile', kicker: t('Incoming hail'), flag: t('Hostile'), role: 'red', status: '', dot: 'red', from: t(c.name),
         who: { name: t(c.name), role: t('{f} capital ship', { f: t(FACTION_NAME[c.faction] ?? c.faction) }) },
         title: t('She’s on intercept.'), sub: '', lines: [t('She fights back with her escort. The area clears for the duel.')],
-        label: '', rx: null, hero: null, rows: [], note: '', letter: null,
+        label: '', rx: null, hero: null, rows: [], note: '', letter: null, talk: [],
       },
     },
     arcade: true,
@@ -458,7 +462,8 @@ export class CommsPanel {
     const again = performance.now() - this.closedAt < 400;
     this.close();
     this.unfade();
-    arrive($('comms'), again);
+    // (the same talk going on is no new message: the words change on the panel, and nothing rings)
+    if (again && view.sheet?.main.talk.length) settle($('comms')); else arrive($('comms'), again);
     this.view = view;
     this.onAnswer = onAnswer;
     this.opened = performance.now();
@@ -648,7 +653,9 @@ export class CommsPanel {
         sd ? h('p', 'ns-lead', '', h('b', '', sd.from), document.createTextNode(sd.lines.join(' '))) : null,
         m.letter.head.length ? h('dl', 'ns-mail', '', ...m.letter.head.map(([k, v]) => h('div', '', '', h('dt', '', k), h('dd', '', v)))) : null,
         h('div', 'ns-letter', '', ...m.lines.map((l) => h('p', '', l)), m.letter.sign ? h('p', 'ns-sign', m.letter.sign) : null),
-      ] : [quotes(m.lines)]),
+      ] : [
+        m.talk.length ? h('div', 'ns-talk', '', ...m.talk.map((l) => h('p', '', '', h('b', '', t('You')), document.createTextNode(l)))) : null,
+        quotes(m.lines)]),
       main.length ? h('div', 'ns-rows', '', ...main) : null,
       m.note && !folded ? h('p', 'ns-note', m.note) : null,
       h('div', 'ns-acts', '', ...acts, ...(opener && d!.row ? [opener] : [])), keyRow);

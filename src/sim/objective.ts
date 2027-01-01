@@ -25,7 +25,7 @@ export function courseTitle(w: World): Title | null {
   if (!lockLifted(w.flags) && w.seenPlaces().some((p) => p.kind === 'audit')) return { text: recovering(w.flags) ? 'Autopilot · Kellern’s taking your ship' : 'Dock at the company port' };
   if (paintAt(w)) return { text: w.yardPhase >= 2 ? 'Ship systems failing' : w.yardPhase > 0 ? 'Autopilot · Ned is working' : 'Reach Ned’s yard' };
   if (w.letterDue) return { text: w.yardPhase > 0 ? 'Autopilot · Ned is working' : 'Stand by for Ned' };
-  if (w.storyPlace && !bk.chase) return { text: w.storyPlace.def.verb };
+  if (w.courseStory && !bk.chase) return { text: w.courseStory.def.verb };
   if (w.here && w.areaJobWaits && !bk.chase) return { text: w.here.name };
   const goal = w.storyGoal();
   // a hub system: the gate's first need not met is the line (sim/hubboard.ts)

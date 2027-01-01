@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { BERTHS, berthFlag, berthLines } from '../src/content/berths';
+import { BERTHS, berthFlag, berthLines, boatPlace } from '../src/content/berths';
 import { HUBS } from '../src/content/hubs';
 import { SCRIPT } from '../src/content/script';
 import { FACE_OF } from '../src/content/faces';
 import { markId, SYSTEMS } from '../src/content/parts';
 import { World } from '../src/sim/world';
+import { meets } from '../src/sim/places';
 
 // Berths (content/berths.ts): the cast face to face at a hub's port. Each plays at a hub that has a port, goes on from what the radio
 // said on the way in (she has heard it a minute ago), and never sends her to do what she has done. Juno has the last word only where she
-// is asked a favour: what she says to it is the way out.
+// is asked a favour: what she says to it is the way out. Whoever opens a system has a boat to come out to her in (tests/boats.test.ts).
 
 const said = new Set<string>(SCRIPT.flatMap((r) => ('radio' in r.do ? [r.do.radio.text] : [])));
 
@@ -16,7 +17,7 @@ const said = new Set<string>(SCRIPT.flatMap((r) => ('radio' in r.do ? [r.do.radi
  * A berth that opens a hub with lines of its own (owner, 5 December 2026: Halden starts at the fuel dock), its host perhaps not yet drawn;
  * since 1 January 2027 every hub whose host asks a favour opens at its dock (content/favours.ts).
  */
-const OPENS = new Set(['halden_dock', 'belt_dov', 'deep_ossie', 'yards_anand']);
+const OPENS = new Set(['halden_dock', 'kessel_oduya', 'belt_dov', 'deep_ossie', 'yards_anand']);
 
 describe('berths', () => {
   it('play at a hub with a port, with a cast the radio knows', () => {
@@ -36,7 +37,21 @@ describe('berths', () => {
     }
   });
 
-  // Dov, Ossie and Oduya sent her to wake a Sentinel she had woken, and Anand to a list she had read (33 of 38 visits, 25 December 2026)
+  it('whoever opens a system can come out to her: a boat of their own, pulling alongside, for the same talk', () => {
+    expect(new Set(BERTHS.filter((b) => b.boat).map((b) => b.id))).toEqual(OPENS);
+    for (const b of BERTHS) {
+      if (!b.boat) continue;
+      const p = boatPlace(b);
+      expect(meets(p), b.id).toBe(true);
+      expect([p.host, p.stop, p.done], b.id).toEqual([b.id, b.stop, berthFlag(b.id)]);
+      expect(p.verb, b.id).toContain(b.cast[0]!);
+      // (the same words at the dock and alongside: none of them says where she is)
+      expect(b.lines.filter((l) => /\b(this dock|the dock here|at my dock|come in and sit|welcome to)\b/i.test(l.text)).map((l) => l.text), b.id).toEqual([]);
+    }
+  });
+
+  // Dov, Ossie and Oduya sent her to wake a Sentinel she had woken, and Anand to a list she had read (33 of 38 visits, 25 December 2026).
+  // A system's opening scene is played before any of that is done; Ilse's at Halden comes after
   it('know what she has done: nobody sends her to a Sentinel that is awake, to names she has, or to a list she has read', () => {
     const FIRST = /\b(wake|waking|Ma Saffi first|Ask the Sentinel|Old Mirren)\b/i;
     for (const b of BERTHS) {
@@ -53,6 +68,15 @@ describe('berths', () => {
         for (let i = 1; i < lines.length; i++) expect(lines[i]!.who === 'Juno' && lines[i - 1]!.who === 'Juno', b.id).toBe(false);
       }
     }
+  });
+
+  it('are the way out: the last word casts her off, and what she earned by it is counted', () => {
+    const w = new World(5);
+    (w as unknown as { phase: string }).phase = 'dock';
+    const miners = w.standing.miners ?? 0, frontier = w.standing.frontier ?? 0;
+    w.berthSeen('kessel_oduya');
+    expect(w.phase).toBe('play');
+    expect([w.standing.miners! - miners, w.standing.frontier! - frontier]).toEqual([1, 1]);
   });
 
   it('hand over a Mark step as a gift, fitted free, once', () => {

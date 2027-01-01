@@ -102,12 +102,13 @@ export interface HubDef {
  *   convoy  · Drift ships holding a loose line, patched and lit: a fleet with nowhere to land
  *   rig     · a Kellern strip rig clamped to a moonlet, lit like a city, no one to be seen
  *   burned  · the same rig, burned out and cold (Kessel's, after it stood up)
+ *   moot    · Kessel's council: what rigs it has left, moored nose-in round its hall
  *   eaten   · a worked-out rig on what is left of its moon, where the Thren come to feed
  *   net     · Custody's net: buoys strung across a lane, a scan sweeping it
  *   train   · an ore train the Thren broke up: its tug cut open, the cars torn off their couplings, lamps still lit in the last
  *   raided  · a hauler raiders emptied (the Cerro opening, sim/tutor.ts)
  */
-export type SightLook = 'gutted' | 'raided' | 'severed' | 'convoy' | 'rig' | 'burned' | 'eaten' | 'net' | 'train';
+export type SightLook = 'gutted' | 'raided' | 'severed' | 'convoy' | 'rig' | 'burned' | 'moot' | 'eaten' | 'net' | 'train';
 
 /**
  * Scenery with a story in it (docs/SENTINELS.md: in the Reach only signs of the Thren, "scarred rocks, a gutted barge"; the living-world
@@ -174,8 +175,9 @@ export const HUBS: Record<string, HubDef> = {
     ],
     absorbed: ['Northfold', 'Tallyhouse', 'Miners’ Gap', 'Copperline'],
     needs: [
-      // met by casting off from the dock (World.undock), not by Brook's scene: she restocks and refits there first (owner, 12 December 2026)
-      { flags: ['restocked_halden', 'ilse_met', 'frag_order', 'order_aboard'], why: 'restock at the fuel dock first', step: 'Restock and refit at Kellern Fuel Dock', at: 'port' },
+      // she restocks and refits first (owner, 12 December 2026), then has the talk on her way out (1 January 2027): the need is met as she leaves,
+      // however that is (World.undock, World.partWays)
+      { flags: ['restocked_halden', 'ilse_met', 'frag_order', 'order_aboard'], why: 'meet Adam Brook at the fuel dock first', step: 'Restock and meet Adam Brook at Kellern Fuel Dock', at: 'port' },
       // Brook's crate is the way to Ilse, who has the order (content/favours.ts crate)
       { flags: ['frag_order', 'order_aboard'], why: 'take the hospice its medicine first', step: 'Take the hospice its medicine', at: 'favour' },
       { flags: [lit('halden')], why: 'reactivate the Sentinel', step: 'Reactivate the Sentinel', at: 'relay' },
@@ -201,7 +203,7 @@ export const HUBS: Record<string, HubDef> = {
     ],
     residents: [{ variant: 'mote', n: 3, at: 'relay', dx: -520, dz: 300, act: 'pass', tag: 'A far shimmer', sayR: 800, wall: 'clue_ghost' }],
   },
-  // the Marches (owner, 4 December 2026: the next region as a hub): Kessel Hold's moot, with Wake, Tamsin Field, the Long Walk, Gannet
+  // the Marches (owner, 4 December 2026: the next region as a hub): Kessel Hold and its council, with Wake, Tamsin Field, the Long Walk, Gannet
   // Reach and Sallow Port folded in; the Rift is the region's gate system, as the Narrows is the Reach's
   m_kessel: {
     stop: 'm_kessel',
@@ -215,7 +217,9 @@ export const HUBS: Record<string, HubDef> = {
     ],
     absorbed: ['Wake', 'Tamsin Field', 'The Long Walk', 'Gannet Reach', 'Sallow Port'],
     needs: [
-      { flags: ['moot_heard'], why: 'get a hearing from the council first', step: 'Get a hearing from the council', at: 'story' },
+      // Councillor Oduya, at the claim hall with the whole council on the line (content/berths.ts kessel_oduya; 1 January 2027: a call, a card at
+      // the council's rigs and a scene at the dock, one after another)
+      { flags: ['moot_heard'], why: 'meet Councillor Oduya at the Claim Hall first', step: 'Meet Councillor Oduya at the Claim Hall', at: 'port' },
       // (since 25 December 2026: the Sentinel asks where the ships it turned away went, and only Ma Saffi's names answer that. Before, Kessel
       // was the council and the gate, ninety seconds, and most players never met the fleet that is the region's set piece)
       { flags: ['frag_manifests'], why: 'find Ma Saffi first', step: 'Get the lost ships’ names from Ma Saffi', at: 'area', area: 'm_walk' },
@@ -236,6 +240,8 @@ export const HUBS: Record<string, HubDef> = {
     sights: [
       { id: 'mk_bell', look: 'severed', along: 0.38, off: 620, sayR: 320, tag: { name: 'Merrow Bell', line: 'One of twenty-three · turned away at the Narrows' } },
       { id: 'mk_rigs', look: 'burned', along: 0.4, off: -600, sayR: 420, tag: { name: 'Burned rigs', line: 'Kessel said no · Custody burned them' } },
+      // (by her way from the claim hall to Ma Saffi; it was where she met the council until 1 January 2027)
+      { id: 'mk_council', look: 'moot', along: 0.46, off: 350, sayR: 200, tag: { name: 'Kessel’s council', line: 'Twelve families, moored round one hall' } },
     ],
     // the Voice's drones pick at the Sentinel's mast while it sleeps, and scatter as she comes to it
     residents: [{ variant: 'drone', n: 2, at: 'relay', dx: 26, dz: -18, act: 'hold', tag: 'Drones on the Sentinel', until: 'relay_m_kessel', shy: 6, sayR: 420 }],

@@ -20,7 +20,7 @@ import { lavaRock, rockGeometry } from './rocks';
 const TEAL = new Color(0.25, 1.1, 1.25);
 /** The rings' width (units), and their radius round each look. */
 const RING_W = 0.14;
-const SNUG: Record<PlaceLook, number> = { skiff: 6.5, ferry: 11, wreck: 9, canister: 2.4, buoy: 3.6, moot: 15, relay: 13, picket: 10, chorus: 11, spiral: 12 };
+const SNUG: Record<PlaceLook, number> = { skiff: 6.5, ferry: 11, wreck: 9, canister: 2.4, buoy: 3.6, relay: 13, picket: 10, chorus: 11, spiral: 12 };
 const BEACON = new Color(0.4, 1.6, 1.8);
 
 let placeMats: Record<string, Material> | null = null;
@@ -255,7 +255,7 @@ function tug(rnd: () => number, len: number): Group {
 /** Puts a part built along +X at (x, z), facing `yaw` (0 is +X), into a group. */
 function moor(into: Group, g: Group, x: number, z: number, yaw: number): void { g.position.set(x, 0, z); g.rotation.y = -yaw; into.add(g); }
 
-/** Kessel Hold's moot: the meeting hall on its spindle, the rigs of every holding moored nose-in round it, lamps strung between. */
+/** Kessel Hold's council: the meeting hall on its spindle, the rigs of every holding moored nose-in round it, lamps strung between. */
 function moot(): Group {
   const k = new Kit(), rnd = seeded(41);
   // the hall: a squat turned drum, a gallery of lit ports all round, a crown of aerials
@@ -797,9 +797,9 @@ function net(): Group {
   return root;
 }
 
-const SIGHTS: Record<SightLook, () => Group> = { gutted, raided, severed, convoy, rig: () => rig('lit'), burned: () => rig('burned'), eaten: () => rig('eaten'), net, train };
+const SIGHTS: Record<SightLook, () => Group> = { gutted, raided, severed, convoy, rig: () => rig('lit'), burned: () => rig('burned'), moot, eaten: () => rig('eaten'), net, train };
 /** How far below the flight plane each sight hangs: hulls on it, the rigs well under it so she flies over their gantries. */
-const SIGHT_Y: Record<SightLook, number> = { gutted: -1.5, raided: -1.5, severed: -4, convoy: -2, rig: -46, burned: -46, eaten: -30, net: -2.5, train: -3 };
+const SIGHT_Y: Record<SightLook, number> = { gutted: -1.5, raided: -1.5, severed: -4, convoy: -2, rig: -46, burned: -46, moot: 0, eaten: -30, net: -2.5, train: -3 };
 
 /** A hub system's sights, built once each and placed where the breakout says (render/sector.ts updates it). */
 export class SightView {
@@ -822,7 +822,7 @@ export class SightView {
   }
 }
 
-const BUILD: Record<PlaceLook, () => Group> = { skiff, ferry, wreck, canister, buoy, moot, relay, picket, chorus, spiral };
+const BUILD: Record<PlaceLook, () => Group> = { skiff, ferry, wreck, canister, buoy, relay, picket, chorus, spiral };
 
 export class PlaceView {
   private readonly root = new Group();

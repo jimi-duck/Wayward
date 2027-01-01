@@ -271,7 +271,7 @@ function boot(review: typeof import('./review') | null): void {
   /** Vibration on phones that have it (ui/haptics.ts). */
   const haptics = new Haptics();
   let wasOpen = false, rollWas = 0;
-  const panelOpen = () => intro.open || cut.open || chapterClose.open || wreck.open || bay.open || comms.open || port.open || chart.open || course.open || ending.open || jobDone.open || world.phase === 'dock' || !el('summary').hidden || startOpts.logbookOpen;
+  const panelOpen = () => intro.open || cut.open || chapterClose.open || wreck.open || bay.open || comms.open || port.open || chart.open || course.open || ending.open || jobDone.open || world.phase === 'dock' || world.phase === 'meet' || !el('summary').hidden || startOpts.logbookOpen;
   // the radio's calls ride along while the ship flies: answered by key or tap, banked in the journey like any card
   /** A call that asks for an answer holds the world still, like every other pop-up; it lets go when it is answered or lapses. */
   let callHold = false;
@@ -590,6 +590,17 @@ function boot(review: typeof import('./review') | null): void {
     dockAt = -1;
     return true;
   };
+  /** The people at a dock, or in the boat alongside, face to face (content/berths.ts). Said, she is under way again, and the journey is saved. */
+  const talk = (then: () => void) => {
+    const b = world.berthDue()!, boat = world.berthBoat;
+    input.reset();
+    berth.show(b, boat || (world.bk?.port?.name ?? ''), () => {
+      world.berthSeen(b.id);
+      input.reset();
+      then();
+      keepAll();
+    }, !!boat);
+  };
   const stops = () => {
     const dockReady = docked();
     if (world.phase === 'bay' && !bay.open) {
@@ -609,21 +620,17 @@ function boot(review: typeof import('./review') | null): void {
         keepAnswer();
         input.reset();
       });
-    } else if (world.phase === 'dock' && !port.open && !berth.open && dockReady && world.berthDue()) {
-      // a berth first (content/berths.ts): the people here, face to face, then the port
-      input.reset();
-      const b = world.berthDue()!;
-      berth.show(b, world.bk?.port?.name ?? '', () => {
-        world.berthSeen(b.id);
-        keepAll();
-        input.reset();
-      });
+    } else if (world.phase === 'meet' && !berth.open && world.berthDue()) {
+      // whoever waited at a dock she flew past has come out to her (World.stepBoat): the same talk, alongside
+      talk(() => undefined);
     } else if (world.phase === 'dock' && !port.open && !berth.open && dockReady) {
-      // docked at the port, or back from its refit bay
+      // docked at the port, or back from its refit bay: she patches up, and then whoever is here has a word on her way out (content/berths.ts)
       input.reset();
       port.show(world, () => {
+        const out = () => hud.note(world, `${t('Leave port')} · ${t('Saved')}`);
+        if (world.berthDue()) return talk(out);
         input.reset();
-        hud.note(world, `${t('Leave port')} · ${t('Saved')}`);
+        out();
         keepAll();
       }, () => { world.openBay(); input.reset(); }, journey && world.mode === 'breakout' && world.bk?.def.port && !world.bk.def.expanse ? courseFor(journey) : null);
     } else if (world.phase === 'over' && !reported && world.mode === 'breakout' && journey) {

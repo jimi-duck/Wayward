@@ -28,10 +28,9 @@ export const BUDGET: Record<string, Budget> = {
  * leaves none. Never raise one to get a change through.
  */
 export const STILL: Record<string, Partial<Budget>> = {
-  // (after step 2, the jobs: 1 January 2027)
-  halden: { pop: 1 }, narrows: { pop: 1 }, m_kessel: { pop: 2 }, rift: { pop: 1 }, b_kessler: { pop: 1 }, scrapgate: { pop: 1 },
-  slowdoor: { pop: 1 }, breaker: { pop: 1 }, tollgate: { pop: 1 }, h_forge: { pop: 2 }, seam: { pop: 2 },
-  l_toll: { pop: 3 }, l_wane: { notice: 3 },
+  // (after step 3, the docks: 1 January 2027. The big systems are within it, but for the last)
+  narrows: { pop: 1 }, rift: { pop: 1 }, scrapgate: { pop: 1 }, slowdoor: { pop: 1 }, breaker: { pop: 1 }, tollgate: { pop: 1 }, seam: { pop: 2 },
+  l_toll: { pop: 2 }, l_wane: { notice: 3 },
 };
 
 /** Story flags the straight story has set by the time she reaches Kessel Hold, and by Yard Nine: a part of the journey flown on its own starts with them. */
@@ -40,7 +39,7 @@ export const BY_KESSEL = ['core_met', 'clue_reserves', 'relay_first', 'covenant_
   'rec_closing', 'warden_note_1', 'narrows_gate_open', 'calloway_asked', 'calloway_named', 'sam_silent', 'relays_1',
   // Brook's favour at Halden (content/favours.ts)
   'berth_halden_dock', 'crate_aboard', 'crate_over', 'friend_ilse'];
-export const BY_YARDS = [...BY_KESSEL, 'moot_reached', 'pact_holdfast', 'oduya_name', 'moot_heard', 'saffi_alongside', 'frag_manifests', 'pact_drift', 'wren_trust', 'thren_sighted', 'thren_met', 'thren_drawn', 'swarm_told',
+export const BY_YARDS = [...BY_KESSEL, 'berth_kessel_oduya', 'pact_holdfast', 'oduya_name', 'moot_heard', 'saffi_alongside', 'frag_manifests', 'pact_drift', 'wren_trust', 'thren_sighted', 'thren_met', 'thren_drawn', 'swarm_told',
   'drift_walk_whole', 'drift_walk_last', 'drift_walk_over', 'friend_drift', 'drift_walked', 'drift_stands', 'board_asked_m_kessel', 'relay_m_kessel_trusted', 'relay_m_kessel', 'echo_m_kessel', 'ashgrove_met', 'relay_rift_trusted',
   'relay_rift', 'rec_turnaway', 'warden_note_2', 'relays_2',
   'aster_reached', 'berth_belt_dov', 'recorder_over', 'friend_dov', 'recorder_cut', 'frag_blackbox', 'ada_heard', 'ada_kept', 'ada_died', 'board_asked_b_kessler', 'relay_b_kessler_trusted', 'relay_b_kessler',

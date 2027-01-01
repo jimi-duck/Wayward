@@ -8,7 +8,8 @@ import type { World } from './world';
 // and upgrading the ship. The first dock after Sam's code (Halden's fuel dock,
 // or Ringhold's depot if she calls there first) is a guided visit with no card
 // of its own: the dock screen lights three steps in order (fill the supplies,
-// fit a first upgrade, cast off), each with one line that says why. Nothing is
+// fit a first upgrade, then out: cast off, or whoever at this dock has a word
+// for her on the way, content/berths.ts), each with one line that says why. Nothing is
 // locked, any step can be skipped, and it happens once a journey. If her
 // Cyrite will not cover a full fill and the bay's Start here part, Sam sends
 // the difference. Docs: docs/ONBOARDING.md, "The first dock".
@@ -82,6 +83,9 @@ export const STEP_COPY: Record<GuideStep, { name: string; line: string; why: str
   refit: { name: 'Refit', line: 'Next · fit your first upgrade', why: 'The bay marks one part Start here. You’ll be glad of it later.' },
   launch: { name: 'Cast off', line: 'Ready · cast off when you are', why: 'Every dock sells supplies and fits upgrades. Spend your Cyrite on the ship.' },
 };
+
+/** ...and what the last one says where somebody here is waiting to talk to her ({who}). */
+export const MEET_COPY: { name: string; line: string; why: string } = { name: 'Meet {who}', line: 'Ready · {who} wants a word', why: 'Every dock sells supplies and fits upgrades. See who’s here on your way out.' };
 
 /** Sam's line with his top-up, shown on the dock screen (he is on the radio, not here). */
 export const GIFT_LINE = 'Sam sent {n} Cyrite · “Spend it on the ship, not on me.”';
