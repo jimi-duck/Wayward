@@ -34,7 +34,7 @@ export class RaceQuality {
   readonly gov: QualityGovernor;
   private kept: TierState | null;
   private readonly fresh: number;
-  private readonly pinned: boolean;
+  private pinned: boolean;
 
   constructor(o: RaceQualityOptions) {
     this.fresh = tierIndex(o.touch ? 'phone' : 'high');
@@ -77,6 +77,13 @@ export class RaceQuality {
 
   /** A quiet moment (the pause card, the results): the size or tier above, if half a minute of frames earned it. */
   quiet(): boolean { return this.gov.stepUp(); }
+
+  /** Settings: pin a tier (its index), or -1 to let the governor pick again from where this device last settled. */
+  setPinned(index: number): void {
+    this.pinned = index >= 0;
+    this.gov.pin(this.pinned ? index : null);
+    if (!this.pinned) this.gov.restore(this.kept ?? keptTier(RACE_TIER_KEY) ?? keptTier(GAME_TIER_KEY), this.fresh);
+  }
 
   /** The race is over: keep where it settled, for the next race on this device. Nothing is kept while pinned or mid-trial. */
   keep(): TierState | null {

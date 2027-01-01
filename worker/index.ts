@@ -1,6 +1,6 @@
 // ── the game's Worker: the static build, the owner's performance reports (docs/PERF.md "Reports from real devices")
 // and the Duel's rooms (worker/duel.ts) ──
-// Everything is the static game (`dist/`, the ASSETS binding) except /api/*, which only this file answers (wrangler.jsonc
+// Everything is the static game (`dist/`, the ASSETS binding) except /api/* and /race/*, which only this file answers (wrangler.jsonc
 // run_worker_first). A report is filed under a random 32-hex key made on the device (src/ui/telemetry.ts); a Durable
 // Object per key keeps its rows in SQLite. Whoever holds a key can read and clear its reports, nobody else can list keys.
 
@@ -30,6 +30,8 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const m = url.pathname.match(/^\/api\/report\/([^/]+)(?:\/(\d+))?$/);
+    // Wayward Race lives at /race: /race/ and anything under it go there (the page's files are relative to the root)
+    if (url.pathname.startsWith('/race/')) return Response.redirect(new URL(`/race${url.search}`, url).href, 301);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     // the Duel: the list of open battles, and each battle (a WebSocket takes a seat, a plain GET says who is in)
     const battle = url.pathname.match(/^\/api\/duel\/battle\/([a-z0-9]{4,12})$/);

@@ -80,6 +80,8 @@ export class RaceView {
   private readonly bulwarks: Bulwark[];
   private readonly glow = glowTexture();
   private readonly rig = new RaceCam();
+  /** How far the camera stands (Settings), as a share of its own distance. */
+  set camReach(k: number) { this.rig.reach = k; }
   private post: Post;
   /** What the `?perf` readout has taken out of the picture (ui/perf.ts); the app shares one set across races. */
   off = new Set<PerfLayer>();

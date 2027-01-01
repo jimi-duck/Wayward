@@ -31,6 +31,10 @@ const OWNED = new Set([...LEFT, ...RIGHT, ...UP, ...FIRE, 'ArrowDown', 'KeyS', .
 
 export class Keyboard {
   private held = new Set<string>();
+  /** The steering and thrust keys: the game's own, or a race's as the pilot set them (race/keys.ts). */
+  private left: readonly string[] = LEFT;
+  private right: readonly string[] = RIGHT;
+  private upKeys: readonly string[] = UP;
   private dir = 0;
   private held_s = 0;
   private lastTurn = 0;
@@ -53,7 +57,7 @@ export class Keyboard {
    * This lives here, not in the sim, so the scripted pilots are unchanged.
    */
   turn(now = performance.now()): number {
-    const dir = (this.any(RIGHT) ? 1 : 0) - (this.any(LEFT) ? 1 : 0);
+    const dir = (this.any(this.right) ? 1 : 0) - (this.any(this.left) ? 1 : 0);
     const dt = Math.min(0.1, Math.max(0, (now - this.lastTurn) / 1000));
     this.lastTurn = now;
     if (dir === 0 || dir !== this.dir) this.held_s = 0;
@@ -64,14 +68,19 @@ export class Keyboard {
   }
 
   thrust(): number {
-    return this.any(UP) ? 1 : 0;
+    return this.any(this.upKeys) ? 1 : 0;
   }
 
   fire(): boolean {
     return this.any(FIRE);
   }
 
-  private any(codes: string[]): boolean {
+  /** Other keys to steer and thrust with (a race's Settings). */
+  bind(left: readonly string[], right: readonly string[], up: readonly string[]): void {
+    this.left = left; this.right = right; this.upKeys = up;
+  }
+
+  private any(codes: readonly string[]): boolean {
     return codes.some((c) => this.held.has(c));
   }
 

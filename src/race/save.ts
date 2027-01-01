@@ -1,0 +1,144 @@
+// ── Race: its own save ─────────────────────────────────────────────────────
+// Separate from the story and Arcade (meta/save.ts), in one localStorage key, versioned the same way: a save from an older
+// build is brought up to this one by `migrateRaceSave`, one version at a time, and a save it can't read starts fresh.
+// Before the save there were loose keys (wayward.race.ship, .track, .best, .assist, .hold, .class): the first load reads
+// them in. The quality governor keeps its own verdict (race/quality.ts RACE_TIER_KEY): that is the device's, not yours.
+// docs/RACE.md "Front door".
+
+import { cleanKeys, freshKeys, type KeyMap } from './keys';
+
+export const RACE_SAVE_KEY = 'wayward.race';
+/** 1: settings, keys, records (the front door). */
+export const RACE_SAVE_VERSION = 1;
+
+export type QualityChoice = 'auto' | 'high' | 'medium' | 'phone' | 'low';
+export const QUALITY_CHOICES: readonly QualityChoice[] = ['auto', 'high', 'medium', 'phone', 'low'];
+export type CamChoice = 'near' | 'normal' | 'far';
+export const CAM_CHOICES: readonly CamChoice[] = ['near', 'normal', 'far'];
+/** How far the race camera stands, as a share of its own distance. */
+export const CAM_REACH: Record<CamChoice, number> = { near: 0.86, normal: 1, far: 1.18 };
+export type MotionChoice = 'system' | 'on' | 'off';
+export const MOTION_CHOICES: readonly MotionChoice[] = ['system', 'on', 'off'];
+export type HudChoice = 'normal' | 'large';
+export const HUD_CHOICES: readonly HudChoice[] = ['normal', 'large'];
+
+export interface RaceSettings {
+  /** Auto lets Race's governor pick (race/quality.ts); the rest pin a tier. */
+  quality: QualityChoice;
+  /** Steering help: null until the pilot sets it (then it is on at Cadet). */
+  help: boolean | null;
+  /** The throttle held rather than always open. */
+  hold: boolean;
+  cam: CamChoice;
+  /** Reduced motion: as the device asks, or on, or off. */
+  motion: MotionChoice;
+  hud: HudChoice;
+}
+
+/** Best times on a track at a class, in seconds. */
+export interface RaceRecord { lap?: number; race?: number }
+
+export interface RaceSave {
+  v: number;
+  ship: string;
+  track: string;
+  cls: string;
+  settings: RaceSettings;
+  keys: KeyMap;
+  /** By `recordKey(track, class)`. */
+  records: Record<string, RaceRecord>;
+}
+
+export const recordKey = (track: string, cls: string): string => `${track}.${cls}`;
+
+export function freshSettings(): RaceSettings {
+  return { quality: 'auto', help: null, hold: false, cam: 'normal', motion: 'system', hud: 'normal' };
+}
+
+export function freshRaceSave(): RaceSave {
+  return { v: RACE_SAVE_VERSION, ship: '', track: '', cls: 'pilot', settings: freshSettings(), keys: freshKeys(), records: {} };
+}
+
+const pick = <T extends string>(v: unknown, from: readonly T[], or: T): T => (typeof v === 'string' && (from as readonly string[]).includes(v) ? v as T : or);
+const time = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined);
+
+function cleanSettings(raw: unknown): RaceSettings {
+  const s = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>, d = freshSettings();
+  return {
+    quality: pick(s.quality, QUALITY_CHOICES, d.quality),
+    help: typeof s.help === 'boolean' ? s.help : null,
+    hold: s.hold === true,
+    cam: pick(s.cam, CAM_CHOICES, d.cam),
+    motion: pick(s.motion, MOTION_CHOICES, d.motion),
+    hud: pick(s.hud, HUD_CHOICES, d.hud),
+  };
+}
+
+function cleanRecords(raw: unknown): Record<string, RaceRecord> {
+  const out: Record<string, RaceRecord> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!v || typeof v !== 'object') continue;
+    const lap = time((v as RaceRecord).lap), race = time((v as RaceRecord).race);
+    if (lap || race) out[k] = { ...(lap ? { lap } : {}), ...(race ? { race } : {}) };
+  }
+  return out;
+}
+
+/** Any kept save, of any version this build knows, brought up to this one and tidied. */
+export function migrateRaceSave(raw: unknown): RaceSave {
+  if (!raw || typeof raw !== 'object') return freshRaceSave();
+  const s = raw as Record<string, unknown>;
+  const v = typeof s.v === 'number' ? s.v : 0;
+  if (v < 1) return freshRaceSave();
+  // version 1 (and a save from a newer build: keep what this build understands)
+  return {
+    v: RACE_SAVE_VERSION,
+    ship: typeof s.ship === 'string' ? s.ship : '',
+    track: typeof s.track === 'string' ? s.track : '',
+    cls: typeof s.cls === 'string' ? s.cls : 'pilot',
+    settings: cleanSettings(s.settings),
+    keys: cleanKeys(s.keys),
+    records: cleanRecords(s.records),
+  };
+}
+
+/** The loose keys from before the save, read into a fresh one (best laps: a Pilot lap kept the track's bare id). */
+export function fromLegacy(get: (k: string) => string | null): RaceSave {
+  const s = freshRaceSave();
+  s.ship = get('wayward.race.ship') ?? '';
+  s.track = get('wayward.race.track') ?? '';
+  s.cls = get('wayward.race.class') ?? 'pilot';
+  const help = get('wayward.race.assist');
+  s.settings.help = help === null ? null : help === '1';
+  s.settings.hold = get('wayward.race.hold') === '1';
+  try {
+    const best = JSON.parse(get('wayward.race.best') ?? '{}') as Record<string, unknown>;
+    for (const [k, lap] of Object.entries(best)) {
+      const t = time(lap);
+      if (t) s.records[k.includes('.') ? k : recordKey(k, 'pilot')] = { lap: t };
+    }
+  } catch { /* a broken best-lap list starts empty */ }
+  return s;
+}
+
+export function loadRaceSave(store: Pick<Storage, 'getItem'>): RaceSave {
+  const raw = store.getItem(RACE_SAVE_KEY);
+  if (raw === null) return fromLegacy((k) => store.getItem(k));
+  try { return migrateRaceSave(JSON.parse(raw)); } catch { return freshRaceSave(); }
+}
+
+export function storeRaceSave(store: Pick<Storage, 'setItem'>, s: RaceSave): void {
+  try { store.setItem(RACE_SAVE_KEY, JSON.stringify(s)); } catch { /* a full or private store: the race goes on */ }
+}
+
+/** A race just flown: keeps a better lap or race time. Says which were new. */
+export function noteRecord(s: RaceSave, track: string, cls: string, lap: number | null, race: number | null): { lap: boolean; race: boolean; was: RaceRecord } {
+  const key = recordKey(track, cls), was = { ...(s.records[key] ?? {}) }, now = { ...was };
+  const newLap = !!lap && lap > 0 && (!was.lap || lap < was.lap);
+  const newRace = !!race && race > 0 && (!was.race || race < was.race);
+  if (newLap) now.lap = lap!;
+  if (newRace) now.race = race!;
+  if (newLap || newRace) s.records[key] = now;
+  return { lap: newLap, race: newRace, was };
+}

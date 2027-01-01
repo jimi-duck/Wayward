@@ -53,6 +53,11 @@ export class Input {
     return frame;
   }
 
+  /** Other keys to steer and thrust with (a race's Settings, race/keys.ts). */
+  bindKeys(left: readonly string[], right: readonly string[], up: readonly string[]): void {
+    this.keyboard.bind(left, right, up);
+  }
+
   /** Drop everything held or queued, e.g. when the game loses focus. */
   reset(): void {
     this.presses.clear();

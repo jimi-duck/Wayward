@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest';
+import { canBind, cleanKeys, DEFAULT_KEYS, freshKeys, heldAny, KEY_ACTIONS, keyName, rebind } from '../src/race/keys';
+import { freshRaceSave, fromLegacy, loadRaceSave, migrateRaceSave, noteRecord, RACE_SAVE_KEY, RACE_SAVE_VERSION, recordKey, storeRaceSave } from '../src/race/save';
+
+/** A plain in-memory store, the shape of localStorage the save uses. */
+const memory = (init: Record<string, string> = {}) => {
+  const m = new Map(Object.entries(init));
+  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); }, m };
+};
+
+describe('race keys', () => {
+  it('starts on the plan\'s table, no key twice', () => {
+    const k = freshKeys();
+    const all = KEY_ACTIONS.flatMap((a) => k[a]);
+    expect(new Set(all).size).toBe(all.length);
+    expect(k.drift).toContain('ShiftLeft');
+    expect(k.item[0]).toBe('Space');
+  });
+
+  it('a key given to one action leaves the other', () => {
+    const k = rebind(freshKeys(), 'boost', 'Space');
+    expect(k.boost).toEqual(['Space', 'KeyE']);
+    expect(k.item).toEqual(['KeyF']);
+    expect(heldAny(k, 'boost', new Set(['Space']))).toBe(true);
+    expect(heldAny(k, 'item', new Set(['Space']))).toBe(false);
+  });
+
+  it('keeps two keys at most, and never pause', () => {
+    let k = rebind(freshKeys(), 'left', 'KeyJ');
+    expect(k.left).toEqual(['KeyJ', 'KeyA']);
+    k = rebind(k, 'left', 'Escape');
+    expect(k.left).toEqual(['KeyJ', 'KeyA']);
+    expect(canBind('KeyP')).toBe(false);
+  });
+
+  it('tidies a kept map: junk out, empty actions get their defaults back', () => {
+    const k = cleanKeys({ left: ['KeyJ', 'KeyJ', 5, 'Escape', 'KeyK', 'KeyL'], right: [], boost: 'nope' });
+    expect(k.left).toEqual(['KeyJ', 'KeyK']);
+    expect(k.right).toEqual(DEFAULT_KEYS.right);
+    expect(k.boost).toEqual(DEFAULT_KEYS.boost);
+  });
+
+  it('names keys the way a keycap would', () => {
+    expect(keyName('KeyA')).toBe('A');
+    expect(keyName('ArrowLeft')).toBe('←');
+    expect(keyName('ShiftLeft')).toBe('Shift');
+    expect(keyName('Digit3')).toBe('3');
+  });
+});
+
+describe('race save', () => {
+  it('reads the old loose keys in on first load', () => {
+    const s = loadRaceSave(memory({
+      'wayward.race.ship': 'c_enforcer', 'wayward.race.track': 'belt', 'wayward.race.class': 'ace',
+      'wayward.race.assist': '0', 'wayward.race.hold': '1',
+      'wayward.race.best': JSON.stringify({ kellern: 31.2, 'belt.ace': 28.4, gates: 'x' }),
+    }));
+    expect(s.v).toBe(RACE_SAVE_VERSION);
+    expect(s.ship).toBe('c_enforcer');
+    expect(s.cls).toBe('ace');
+    expect(s.settings.help).toBe(false);
+    expect(s.settings.hold).toBe(true);
+    expect(s.records[recordKey('kellern', 'pilot')]).toEqual({ lap: 31.2 });
+    expect(s.records['belt.ace']).toEqual({ lap: 28.4 });
+    expect(Object.keys(s.records)).toHaveLength(2);
+  });
+
+  it('with nothing kept, steering help waits for the pilot (on at Cadet)', () => {
+    expect(fromLegacy(() => null).settings.help).toBeNull();
+  });
+
+  it('keeps and reads back, and a broken save starts fresh', () => {
+    const store = memory();
+    const s = freshRaceSave();
+    s.settings.cam = 'far';
+    s.keys = rebind(s.keys, 'drift', 'KeyK');
+    storeRaceSave(store, s);
+    const back = loadRaceSave(store);
+    expect(back.settings.cam).toBe('far');
+    expect(back.keys.drift[0]).toBe('KeyK');
+    store.setItem(RACE_SAVE_KEY, '{nope');
+    expect(loadRaceSave(store)).toEqual(freshRaceSave());
+  });
+
+  it('tidies what it reads: unknown choices fall back, bad times go', () => {
+    const s = migrateRaceSave({ v: 1, settings: { quality: 'ultra', cam: 'near', motion: 'on', hud: 'huge' }, records: { 'kellern.pilot': { lap: -3, race: 99 }, x: 5 } });
+    expect(s.settings.quality).toBe('auto');
+    expect(s.settings.cam).toBe('near');
+    expect(s.settings.motion).toBe('on');
+    expect(s.settings.hud).toBe('normal');
+    expect(s.records).toEqual({ 'kellern.pilot': { race: 99 } });
+  });
+
+  it('keeps only a better lap or race', () => {
+    const s = freshRaceSave();
+    expect(noteRecord(s, 'gates', 'pilot', 30, 95)).toMatchObject({ lap: true, race: true });
+    expect(noteRecord(s, 'gates', 'pilot', 31, 94)).toMatchObject({ lap: false, race: true, was: { lap: 30, race: 95 } });
+    expect(s.records['gates.pilot']).toEqual({ lap: 30, race: 94 });
+    expect(noteRecord(s, 'gates', 'pilot', null, null)).toMatchObject({ lap: false, race: false });
+  });
+});
