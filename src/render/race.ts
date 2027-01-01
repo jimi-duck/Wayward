@@ -109,6 +109,8 @@ export class RaceView {
   /** A spark every few frames while drifting, a puff while boosting. */
   private sparkT = 0;
 
+  private readonly paints = new Map<number, readonly [number, number, number]>();
+
   constructor(private readonly renderer: WebGLRenderer, private tier: QualityTier, public world: RaceWorld, private readonly reduceMotion: boolean, public me: number) {
     const t = world.track;
     this.env = new Environment(this.scene, renderer);
@@ -168,8 +170,19 @@ export class RaceView {
     rs.forEach((r, i) => {
       const v = this.pilots[i];
       if (v && (!r || r.ship !== v.ship)) this.pilots[i] = null;
-      if (r && !this.pilots[i]) this.pilots[i] = { ship: r.ship, alien: makeAlien(r.ship, i, rng), px: r.s.x, pz: r.s.z, ph: r.s.heading, hitT: 0, bank: 0 };
+      if (r && !this.pilots[i]) {
+        const alien = makeAlien(r.ship, i, rng), tint = this.paints.get(i);
+        if (tint) alien.paint = tint;
+        this.pilots[i] = { ship: r.ship, alien, px: r.s.x, pz: r.s.z, ph: r.s.heading, hitT: 0, bank: 0 };
+      }
     });
+  }
+
+  /** A seat's paint (content/race.ts PAINTS), or none: set before the race is first drawn. */
+  paint(seat: number, tint: readonly [number, number, number] | null): void {
+    if (tint) this.paints.set(seat, tint); else this.paints.delete(seat);
+    const v = this.pilots[seat];
+    if (v) v.alien.paint = tint ?? undefined;
   }
 
   /** Before each step: where every ship is now, so a frame can be drawn between this step and the next. */

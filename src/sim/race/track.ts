@@ -47,7 +47,7 @@ export interface Track {
 
 export interface TrackCrate { x: number; z: number; i: number; lat: number }
 export interface TrackWarp { i0: number; i1: number }
-export interface TrackFence { i: number; period: number; phase: number }
+export interface TrackFence { i: number; period: number; phase: number; flip?: true }
 
 /** Where along the lap a racer is: the nearest sample, the distance from the line (continuous), across the lane, and
  *  how far that is from the centre line in all. */
@@ -116,6 +116,23 @@ export function pathCheck(def: TrackDef): { turned: number; close: [number, numb
   return { turned: Math.round(turned * 1e6) / 1e6, close: layPath(def).close };
 }
 
+/** The track flipped left to right, for Mirror class: every bend turns the other way, and everything placed across the
+ *  lane or round it stands on the other side (the start still races east, so the world is reflected in z). A fence
+ *  stands on the other side at the same moments. Flipped twice it is the track again. */
+export function mirrorDef(def: TrackDef): TrackDef {
+  const path = def.path.map((seg): TrackDef['path'][number] => (seg[0] === 'l' ? ['r', seg[1], seg[2], seg[3]] : seg[0] === 'r' ? ['l', seg[1], seg[2], seg[3]] : seg[0] === 'w' ? ['w', seg[1], -seg[2]] : seg));
+  const out: TrackDef = {
+    ...def,
+    path,
+    strips: def.strips.map((x) => ({ ...x, off: -x.off })),
+    rocks: def.rocks.map((x) => ({ ...x, off: -x.off })),
+  };
+  if (def.props) out.props = def.props.map((x) => ({ ...x, z: -x.z, rot: -x.rot }));
+  if (def.fences) out.fences = def.fences.map(({ flip, ...x }) => (flip ? x : { ...x, flip: true }));
+  if (def.dress) out.dress = def.dress.map((x) => ({ ...x, off: -x.off, ...(x.turn !== undefined ? { turn: -x.turn } : {}) }));
+  return out;
+}
+
 export function buildTrack(def: TrackDef): Track {
   const { px: qx, pz: qz, pw: qw, pf } = layPath(def);
   // the polyline with its running length, closed
@@ -168,7 +185,7 @@ export function buildTrack(def: TrackDef): Track {
   for (let i = 0; i < n; i++) if (warp[i]) line[i] = 0;
   const warps: TrackWarp[] = [];
   for (let i = 0; i < n; i++) if (warp[i] && !warp[wrap(i - 1, n)]) { let j = i; while (warp[wrap(j, n)]) j++; warps.push({ i0: i, i1: wrap(j, n) }); }
-  const fences = (def.fences ?? []).map((f) => ({ i: Math.round(f.at * n) % n, period: f.period, phase: f.phase }));
+  const fences = (def.fences ?? []).map((f): TrackFence => ({ i: Math.round(f.at * n) % n, period: f.period, phase: f.phase, ...(f.flip ? { flip: true } : {}) }));
   const track: Track = { def, n, len: total, x, z, tx, tz, half, bend, line, rings: [], strips: [], rocks: [], crates: [], warp, warps, fences, grid: [] };
   // the rings, evenly round the lap; one that would fall in a warp stands just past its exit gate instead
   track.rings = Array.from({ length: RACE.rings }, (_, r) => {
@@ -207,7 +224,7 @@ export function warpAt(t: Track, i: number): TrackWarp | undefined {
 /** Which half of the lane a fence blocks at race clock `clock` (-1 left, 1 right) and seconds until it changes. */
 export function fenceSide(f: TrackFence, clock: number): { side: number; left: number } {
   const u = (clock + f.phase) / f.period, k = Math.floor(u);
-  return { side: k % 2 === 0 ? -1 : 1, left: (k + 1 - u) * f.period };
+  return { side: (k % 2 === 0 ? -1 : 1) * (f.flip ? -1 : 1), left: (k + 1 - u) * f.period };
 }
 
 /** A point `off` units across the lane (right +) at sample i. */

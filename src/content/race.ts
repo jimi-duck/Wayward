@@ -18,7 +18,8 @@ export type Seg = readonly ['s', number, number] | readonly ['l' | 'r', number, 
 
 /** A Sentinel fence across half the lane at `at` (a share of the lap): it blocks the left half, then the right, each
  *  for `period` seconds, `phase` seconds into its cycle at the go. Flying into the lit half spins a ship out. */
-export interface FenceDef { at: number; period: number; phase: number }
+/** `flip`: the sides the other way round (Mirror class, sim/race/track.ts mirrorDef). */
+export interface FenceDef { at: number; period: number; phase: number; flip?: true }
 
 /** A boost strip on the lane: from `at` (a share of the lap from the line) for `len` units, `off` across the lane
  *  (-1 the left edge, 1 the right), `w` wide. */
@@ -227,13 +228,15 @@ export const BOT = { skills: [0.6, 0.66, 0.72, 0.78, 0.84, 0.9, 0.95], band: 0.0
 
 /** The speed classes: every ship's top speed and pickup times `speed`, the rivals' skills spread over `skills`, and
  *  steering help on at first at Cadet (until the pilot sets it). */
-export type ClassId = 'cadet' | 'pilot' | 'ace';
-export const CLASS_IDS: readonly ClassId[] = ['cadet', 'pilot', 'ace'];
-export interface ClassDef { name: string; line: string; speed: number; skills: readonly [number, number] }
+export type ClassId = 'cadet' | 'pilot' | 'ace' | 'mirror';
+export const CLASS_IDS: readonly ClassId[] = ['cadet', 'pilot', 'ace', 'mirror'];
+/** `mirror`: every track flipped left to right (sim/race/track.ts mirrorDef). */
+export interface ClassDef { name: string; line: string; speed: number; skills: readonly [number, number]; mirror?: boolean }
 export const CLASSES: Record<ClassId, ClassDef> = {
   cadet: { name: 'Cadet', line: 'Slower, and the rivals go easy on you', speed: 0.85, skills: [0.45, 0.7] },
   pilot: { name: 'Pilot', line: 'The race as it should be', speed: 1, skills: [0.6, 0.9] },
   ace: { name: 'Ace', line: 'Faster, and the rivals are sharp', speed: 1.15, skills: [0.8, 1] },
+  mirror: { name: 'Mirror', line: 'Ace, with every track flipped left to right', speed: 1.15, skills: [0.8, 1], mirror: true },
 };
 
 /** How a rival races (sim/race/bot.ts), on top of its skill: how far into the racing line it takes a bend (`apex`), how
@@ -343,6 +346,26 @@ export const CUP = {
   /** Points by place, 1st to 8th. */
   points: [15, 12, 10, 8, 6, 4, 2, 1] as readonly number[],
 } as const;
+/** What opens what (sim/race/unlocks.ts, docs/RACE.md "Unlocks and garage"): the cups in order, four ships from the start (one
+ *  a side), two more with each cup's first trophy, Ace for gold in every cup at Pilot, Mirror for gold in every cup at Ace,
+ *  and a paint for every four time trial medals (bronze one, silver two, gold three). */
+export const CUP_ORDER: readonly CupId[] = ['dock', 'frontier', 'deep', 'crown'];
+export const START_SHIPS: readonly DuelShipId[] = ['c_enforcer', 'g_striker', 'o_shade', 't_weaver'];
+export const CUP_SHIPS: Record<CupId, readonly DuelShipId[]> = {
+  dock: ['c_patrol', 'g_interceptor'],
+  frontier: ['o_ambush', 't_mote'],
+  deep: ['g_hunter', 'c_cruiser'],
+  crown: ['o_plasma', 't_lancer'],
+};
+export type PaintId = 'night' | 'ember' | 'frost';
+/** A paint any ship can wear: its hull times `tint`. */
+export interface PaintDef { id: PaintId; name: string; tint: readonly [number, number, number]; medals: number }
+export const PAINTS: readonly PaintDef[] = [
+  { id: 'night', name: 'Night', tint: [0.5, 0.56, 0.68], medals: 4 },
+  { id: 'ember', name: 'Ember', tint: [1.2, 0.78, 0.55], medals: 8 },
+  { id: 'frost', name: 'Frost', tint: [0.86, 1.02, 1.18], medals: 12 },
+];
+
 export type TrophyId = 'gold' | 'silver' | 'bronze';
 export const TROPHY_NAME: Record<TrophyId, string> = { gold: 'Gold', silver: 'Silver', bronze: 'Bronze' };
 

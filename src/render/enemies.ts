@@ -439,6 +439,15 @@ class HullView {
     this.meshes.forEach((m, i) => { m.material = on ? FLASH : this.mats[i]!; });
   }
 
+  /** A race paint on a hull with its own materials: each one's colour times `tint` (the lights and glass keep theirs). */
+  paint(tint: readonly [number, number, number]): void {
+    if (!this.own) return;
+    for (const m of this.mats) {
+      const { color: c, emissive: e } = m as Material & { color?: Color; emissive?: Color };
+      if (c && !(e && e.r + e.g + e.b > 0.02)) c.setRGB(c.r * tint[0], c.g * tint[1], c.b * tint[2]);
+    }
+  }
+
   /**
    * Fade out as the cloak comes up, and be gone by the time it is on: a cloaked hull (cloak above half) cannot be hit
    * (sim/enemies.ts `cloaked`), so nothing of it is drawn, not a shimmer. The shimmer is the decloak's tell, below half.
@@ -827,10 +836,14 @@ export class EnemyView {
   }
 
   private take(al: Alien): HullView {
-    const key = `${this.keyOf(al)}:${al.canCloak ? 1 : 0}:${al.elite ?? ''}`;
+    const key = `${this.keyOf(al)}:${al.canCloak ? 1 : 0}:${al.elite ?? ''}:${al.paint?.join(',') ?? ''}`;
     let pool = this.pools.get(key);
     if (!pool) { pool = []; this.pools.set(key, pool); }
-    const v = pool.pop() ?? new HullView(key, this.modelOf(al), this.glowTex, NEON[al.faction], al.canCloak, al.elite ? this.dress(al.kind, al.faction, al.elite) : undefined);
+    let v = pool.pop();
+    if (!v) {
+      v = new HullView(key, this.modelOf(al), this.glowTex, NEON[al.faction], al.canCloak || !!al.paint, al.elite ? this.dress(al.kind, al.faction, al.elite) : undefined);
+      if (al.paint) v.paint(al.paint);
+    }
     this.scene.add(v.root);
     return v;
   }
@@ -898,7 +911,7 @@ export class EnemyView {
     for (const b of this.batches.values()) b.begin();
     const seen = new Set<number>();
     for (const al of aliens) {
-      const plain = !al.canCloak && !al.elite;
+      const plain = !al.canCloak && !al.elite && !al.paint;
       this.p.set(al.x - al.vx * back, al.y - al.vy * back, al.z - al.vz * back);
       if (al.kind === 'drone') {
         this.e.set(0, this.time * 0.4 + al.id, 0);
