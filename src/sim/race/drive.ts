@@ -33,8 +33,9 @@ export interface Drive {
   stall: number;
   slow: number;
   murk: number;
-  /** Off the lane this step (dust): speed capped. */
+  /** Off the lane this step (dust): speed capped; lighter if it went out through a shortcut's gap. */
   dusty: boolean;
+  cutting: boolean;
 }
 
 /** The stage a drift's charge has reached: 0 none, then 1, 2 and 3. */
@@ -58,7 +59,7 @@ export function capOf(d: Drive, st: RaceStats): number {
   if (d.push > 0) k = Math.max(k, d.pushK);
   if (d.boosting) k = d.push > 0 ? Math.max(k, BOOST.k) * 1.04 : Math.max(k, BOOST.k);
   let cap = st.top * k;
-  if (d.dusty) cap *= RACE.dust;
+  if (d.dusty) cap *= d.cutting ? RACE.cutDust : RACE.dust;
   if (d.slow > 0) cap = Math.min(cap, st.top * 0.35);
   return cap;
 }

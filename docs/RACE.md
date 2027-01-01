@@ -36,7 +36,8 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 | S11 | Ribbon lanes: pieces climb, bank and twist; the race stays flat underneath; the camera rolls with the lane | Done |
 | S12 | The track bench and the four cup kits: any track from above, surveyed by bots, flown at a click | Done |
 | S17 | Pictures: the owner's 34 Lovable pictures on the title, the cards, loading, the results hall and the podium (brought forward: they came on 1 January 2027) | Done |
-| S13 to S16, S18 to S20 | Sixteen tracks, sound, balance | To do |
+| S13a | The Dock Cup reworked: Kellern Ring, Drift Belt and Gate Loop longer (45 to 47 s a lap at Pilot), gentle climbs and banks, two shortcuts on each | Done |
+| S13b to S16, S18 to S20 | Lantern Mile and the other twelve tracks, sound, balance | To do |
 
 ## Where it lives
 
@@ -82,7 +83,9 @@ straight on the quick race card, and Back goes to Online.
 - **Records**: best race and best lap on every track at each class. Only races against the computer count.
 - **Race's own save** (`race/save.ts`, localStorage `wayward.race`): settings, keys, records and the last track, ship
   and class, with a version (`RACE_SAVE_VERSION`) and `migrateRaceSave` to bring an older save up. The first load reads
-  the loose keys from before (`wayward.race.ship`, `.track`, `.best`, `.assist`, `.hold`, `.class`). The quality
+  the loose keys from before (`wayward.race.ship`, `.track`, `.best`, `.assist`, `.hold`, `.class`). A track whose
+  layout changes is listed in `RESHAPED` with the save version that changed it: an older save drops its best times and
+  time trial ghost there (they can't be compared or replayed), and keeps what it opened. The quality
   governor's verdict stays the device's own (`wayward.race.tier`). `tests/race-save.test.ts` holds the save and the keys.
   Version 2 adds the cups' trophies (`cups`); a version 1 save comes up with none. Version 3 adds the time trials
   (`trials`: each track's best run with its laps, ship and ghost).
@@ -186,21 +189,43 @@ straights whose lengths are solved so the loop ends where it began (the row's ow
 how sharply each part bends and where the racing line sits (inside a bend, wide before it), and places the rings,
 strips, rocks and the grid. The tests check every track turns a whole circle and closes with straights over 20 units.
 
-Four tracks, each one idea:
+Four tracks, each one idea. The Dock Cup's three were reworked in step 13: longer, with gentle climbs and banks and
+two shortcuts each (below); Sentinel Run moves to the Frontier Cup in step 14.
 
 - **Kellern Ring**, round the Kellern Audit Dock (it stands in the infield): a long front straight into a fast
-  sweeper, a tight hairpin round the dock's arm, an S on the back straight, two lefts home. About 1,850 units.
+  sweeper, a tight left (shortcut), a climb, a tight hairpin round the dock's arm, a long drop and an S on the back
+  straight, two lefts home (the first a shortcut). About 2,400 units, 46 s a lap at Pilot.
 - **Drift Belt**, through the Gutter's rock: narrow (22 to 26 wide) and twisting, with rock close on both sides and a
-  switchback; drift or lose time. About 1,770 units.
-- **Gate Loop**, a pair of old jump gates: a hairpin, then a warp (`['w', length, degrees]`): you fly into one gate
-  heading west and out of the other heading north, round the corner. No lane between the gates; the warp's length
-  counts as flown, so places stay right. About 1,790 units, 220 of them the warp.
+  switchback; drift or lose time. Shortcuts across the long left after the esses and the last left before the line.
+  About 2,420 units, 45 s a lap.
+- **Gate Loop**, a pair of old jump gates: a climb, a right (shortcut), a hairpin, then a warp (`['w', length,
+  degrees]`): you fly into one gate heading west and out of the other heading north, round the corner. No lane between
+  the gates; the warp's length counts as flown, so places stay right. Then an S and a left (shortcut). About 2,730
+  units, 240 of them the warp, 46 s a lap.
 - **Sentinel Run**, along the Sentinels' wall: long and fast, with three fences (`fences`) that block one half of the
   lane, then the other, every few seconds. The beams blink before they change; flying into the lit half spins you out
   (a shield takes it). About 1,690 units.
 
 The tests also check that rock stands clear of the lane everywhere, and that strips, crates and fences sit on gentle
 lane and never in a warp; rings that would fall in a warp stand just past its exit gate.
+
+### Shortcuts
+
+`cuts: [{ piece: 3, lead: 35, tail: 40 }]`: the rail on the inside of bend 3 stands open from 35 units before it to 40
+after, onto dust across the bend's inside. Out through the gap a ship is in thinner dust (`RACE.cutDust`, 62% of its
+speed against 55% anywhere else), so a straight line across only pays on a boost (62% of a boosted top speed is 86%)
+or a strip's push: taken flat it costs time. Back onto the lane anywhere: once out, nothing stops you coming in. The
+tow still comes after 4 s out or 48 units off.
+
+- **Seen**: no rail or pylons along the gap, the edge line in gold dashes, the pylons either end blinking gold, faint
+  dust over the infield, and a dotted gold line across it on the small map.
+- **The bots**: a sharp one (skill `BOT.cut`, 0.88 and up) with a third of its tank keeps it for the shortcut, lines up
+  on the inside, then flies straight for the far end of the gap, boosting. The rest keep a couple of units in from an
+  open edge.
+- **Placing one**: a bend of about 90° with straights either side (the line across is a chord; a bend after a bend
+  the other way makes a turn nobody can make). No rock in the infield (a test holds it). The bench draws the gap and
+  the line across, and its survey says how much of the race the field spends out on one.
+- **Mirror** flips it with its bend.
 
 ### Ribbon lanes
 

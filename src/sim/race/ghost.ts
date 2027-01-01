@@ -117,8 +117,9 @@ export type MedalId = 'gold' | 'silver' | 'bronze';
 /** The medal a trial time earns on a track (null: none). */
 export function medalFor(track: TrackId, time: number): MedalId | null {
   if (time < 0) return null;
-  const gold = medalTimes(track);
-  return time <= gold.gold ? 'gold' : time <= gold.silver ? 'silver' : time <= gold.bronze ? 'bronze' : null;
+  // a whole number of steps added up in floating point can land a hair past the tenth it is
+  const gold = medalTimes(track), t = time - 1e-6;
+  return t <= gold.gold ? 'gold' : t <= gold.silver ? 'silver' : t <= gold.bronze ? 'bronze' : null;
 }
 
 /** The three medal times on a track, to the tenth. */

@@ -29,6 +29,12 @@ export interface Lift { rise?: number; bank?: number; twist?: 1 | -1 }
 /** `flip`: the sides the other way round (Mirror class, sim/race/track.ts mirrorDef). */
 export interface FenceDef { at: number; period: number; phase: number; flip?: true }
 
+/** A shortcut (docs/RACE.md "Shortcuts"): the rail on the inside of bend `piece` (an index in `path`) stands open
+ *  from `lead` units before the bend to `tail` units after it (30 each unless said), onto dust across the bend's
+ *  inside. `side` (-1 left, 1 right) only for a straight. Dust holds a ship to RACE.dust of its speed, so the cut pays
+ *  only taken well: on a boost, a strip's push or a big mini boost. */
+export interface CutDef { piece: number; lead?: number; tail?: number; side?: -1 | 1 }
+
 /** A boost strip on the lane: from `at` (a share of the lap from the line) for `len` units, `off` across the lane
  *  (-1 the left edge, 1 the right), `w` wide. */
 export interface StripDef { at: number; len: number; off: number; w: number }
@@ -68,6 +74,7 @@ export interface TrackDef {
   crates: readonly number[];
   props?: readonly PropDef[];
   fences?: readonly FenceDef[];
+  cuts?: readonly CutDef[];
   dress?: readonly DressDef[];
   /** The lane's furniture (render/racekit.ts): its cup's kit unless this says otherwise. */
   kit?: KitId;
@@ -96,6 +103,8 @@ export const RACE = {
   /** Off the lane: space dust caps speed at this share; past `towAt` outside the edge, or `towAfter` seconds off, a
    *  marshal drone tows the ship back to the last ring (`towFor` seconds, untouchable). */
   dust: 0.55,
+  /** Through a shortcut's gap (CutDef) the dust is thinner: a ship keeps this share, so it pays only on a boost. */
+  cutDust: 0.62,
   towAt: 48,
   towAfter: 4,
   towFor: 1.6,
@@ -234,7 +243,8 @@ export const BUMP = { r: 1.25, bounce: 0.5, spinAt: 30 } as const;
  *  speed, at most). */
 /** Bots: their skills on the grid when no class sets them (an online room), front first, and the most the honest
  *  catch-up may change a bot's speed far ahead of or behind the leading pilot (sim/race/world.ts `band`). */
-export const BOT = { skills: [0.6, 0.66, 0.72, 0.78, 0.84, 0.9, 0.95], band: 0.03 } as const;
+/** `cut`: the skill from which a bot takes a shortcut, and only with this much of its tank to burn across the dust. */
+export const BOT = { skills: [0.6, 0.66, 0.72, 0.78, 0.84, 0.9, 0.95], band: 0.03, cut: 0.88, cutTank: 0.3 } as const;
 
 /** The speed classes: every ship's top speed and pickup times `speed`, the rivals' skills spread over `skills`, and
  *  steering help on at first at Cadet (until the pilot sets it). */
@@ -397,7 +407,7 @@ export const TRIAL = {
   ship: 'g_striker' as DuelShipId,
   startAt: 0.2,
   /** Gold: the gold ghost's time on each track, rounded up to the tenth. Silver and bronze are this much slower. */
-  gold: { kellern: 112.9, belt: 105.2, gates: 86.3, sentinel: 100.1 } as Record<TrackId, number>,
+  gold: { kellern: 148.6, belt: 145, gates: 151.5, sentinel: 100.1 } as Record<TrackId, number>,
   silver: 1.05,
   bronze: 1.12,
 } as const;
@@ -413,11 +423,13 @@ export const TRACKS: readonly TrackDef[] = [
     // a long start straight, a flat-out sweeper, a tight left that wants a drift, a dip into the infield round the
     // dock's arm (the hairpin), an S on the back straight and two lefts home
     path: [
-      ['s', 0, 30], ['l', 90, 90, 30], ['s', 120, 28], ['l', 26, 90, 26], ['s', 140, 28],
-      ['l', 34, 90, 26], ['s', 80, 24], ['r', 18, 180, 22], ['s', 80, 24], ['l', 34, 90, 26],
-      ['s', 150, 28], ['r', 60, 35, 28], ['l', 60, 35, 28], ['s', 90, 28], ['l', 30, 90, 26], ['s', 0, 30], ['l', 45, 90, 30],
+      ['s', 0, 30], ['l', 110, 90, 30, { bank: 6 }], ['s', 170, 28], ['l', 30, 90, 26, { bank: 8 }], ['s', 190, 28, { rise: 8 }],
+      ['l', 36, 90, 26], ['s', 110, 24], ['r', 18, 180, 22, { bank: 10 }], ['s', 110, 24], ['l', 36, 90, 26],
+      ['s', 200, 28, { rise: -8 }], ['r', 80, 35, 28], ['l', 80, 35, 28], ['s', 130, 28], ['l', 34, 90, 26, { bank: 8 }], ['s', 0, 30], ['l', 55, 90, 30],
     ],
     close: [0, 15],
+    // the shortcuts: across the inside of the tight left after the sweeper, and of the first left home
+    cuts: [{ piece: 3, lead: 35, tail: 40 }, { piece: 14, lead: 40, tail: 35 }],
     lineAt: 170,
     strips: [
       { at: 0.06, len: 22, off: -0.35, w: 9 },
@@ -439,7 +451,7 @@ export const TRACKS: readonly TrackDef[] = [
       { kind: 'panel', at: 0.07, off: 46, text: 'Kellern Ring', sub: 'Spectator berths open' },
       { kind: 'panel', at: 0.445, off: -46, text: 'Hairpin', sub: 'Drift it', tone: 'gold' },
       { kind: 'hauler', at: 0.2, off: 115, y: 10, scale: 1.4 }, { kind: 'hauler', at: 0.68, off: 125, y: -12 },
-      { kind: 'yard', at: 0.82, off: 95, y: -10, scale: 2 }, { kind: 'beacon', at: 0.36, off: -70, scale: 1.6 },
+      { kind: 'yard', at: 0.82, off: 95, y: -10, scale: 2 }, { kind: 'beacon', at: 0.38, off: -95, scale: 1.6 },
     ],
   },
   {
@@ -450,36 +462,38 @@ export const TRACKS: readonly TrackDef[] = [
     seed: 0x6b3d,
     // esses up the east side, a long right into a tight left, a switchback, then three quick bends and two esses home
     path: [
-      ['s', 0, 26], ['l', 70, 90, 26], ['r', 44, 60, 24], ['l', 44, 100, 24], ['s', 130, 24], ['r', 55, 80, 24],
-      ['l', 34, 130, 22], ['s', 70, 22], ['l', 24, 90, 22], ['r', 24, 180, 22], ['l', 24, 90, 22], ['s', 70, 22],
-      ['l', 36, 50, 22], ['r', 32, 100, 22], ['l', 32, 140, 22], ['s', 120, 24], ['r', 44, 70, 24], ['l', 44, 70, 24],
-      ['s', 0, 24], ['l', 70, 90, 26],
+      ['s', 0, 26], ['l', 70, 90, 26, { bank: 6 }], ['r', 48, 60, 24], ['l', 48, 100, 24, { bank: 6 }], ['s', 220, 24, { rise: 6 }],
+      ['r', 58, 80, 24, { bank: 8 }], ['l', 38, 130, 22, { bank: 8 }], ['s', 140, 22], ['l', 28, 90, 22], ['r', 28, 180, 22, { bank: 10 }],
+      ['l', 28, 90, 22], ['s', 140, 22, { rise: -6 }], ['l', 40, 50, 22], ['r', 40, 100, 22, { bank: 6 }], ['l', 40, 140, 22, { bank: 8 }],
+      ['s', 200, 24], ['r', 48, 70, 24], ['l', 48, 70, 24], ['s', 0, 24], ['l', 70, 90, 26],
     ],
     close: [0, 18],
+    // the shortcuts: across the long left after the esses, and the last left before the line
+    cuts: [{ piece: 6, lead: 30, tail: 30 }, { piece: 19, lead: 40, tail: 50 }],
     lineAt: 150,
     strips: [
       { at: 0.05, len: 20, off: 0.4, w: 8 },
-      { at: 0.27, len: 20, off: -0.3, w: 8 },
-      { at: 0.84, len: 20, off: 0, w: 8 },
+      { at: 0.295, len: 20, off: -0.3, w: 8 },
+      { at: 0.87, len: 20, off: 0, w: 8 },
     ],
     rocks: [
-      { at: 0.13, off: -24, r: 8 }, { at: 0.17, off: 26, r: 9 }, { at: 0.22, off: -27, r: 11 }, { at: 0.31, off: 25, r: 8 },
+      { at: 0.13, off: -24, r: 8 }, { at: 0.17, off: 26, r: 9 }, { at: 0.22, off: -29, r: 11 }, { at: 0.31, off: 25, r: 8 },
       { at: 0.36, off: -26, r: 10 }, { at: 0.41, off: 30, r: 14 }, { at: 0.47, off: -24, r: 7 }, { at: 0.55, off: 25, r: 9 },
-      { at: 0.6, off: -28, r: 12 }, { at: 0.66, off: 24, r: 7 }, { at: 0.7, off: -25, r: 9 }, { at: 0.76, off: 27, r: 10 },
-      { at: 0.8, off: -26, r: 8 }, { at: 0.9, off: 30, r: 13 }, { at: 0.95, off: -30, r: 11 },
+      { at: 0.6, off: -28, r: 12 }, { at: 0.66, off: 24, r: 7 }, { at: 0.695, off: 27, r: 9 }, { at: 0.76, off: 27, r: 10 },
+      { at: 0.8, off: -26, r: 8 }, { at: 0.9, off: 30, r: 13 }, { at: 0.95, off: 32, r: 11 },
       // and the belt round it, further off
       { at: 0.03, off: -48, r: 14 }, { at: 0.08, off: 55, r: 18 }, { at: 0.19, off: -60, r: 16 }, { at: 0.25, off: 46, r: 12 },
-      { at: 0.33, off: -50, r: 18 }, { at: 0.44, off: -44, r: 10 }, { at: 0.52, off: -50, r: 12 }, { at: 0.58, off: -52, r: 13 },
+      { at: 0.33, off: -50, r: 18 }, { at: 0.47, off: 44, r: 10 }, { at: 0.52, off: -50, r: 12 }, { at: 0.58, off: -52, r: 13 },
       { at: 0.63, off: 48, r: 16 }, { at: 0.73, off: 50, r: 12 }, { at: 0.78, off: -55, r: 17 }, { at: 0.87, off: -48, r: 14 },
       { at: 0.98, off: 52, r: 15 },
     ],
-    crates: [0.1, 0.43, 0.72, 0.9],
+    crates: [0.1, 0.47, 0.75, 0.9],
     // a working belt: a rig and a seam being cut, a market station, miners parked on the rock to watch
     dress: [
       { kind: 'crowd', at: 0.02, off: 75 }, { kind: 'crowd', at: 0.7, off: 78, y: 4 },
       { kind: 'panel', at: 0.15, off: -44, text: 'Drift Belt', sub: 'Rock close on both sides' },
       { kind: 'panel', at: 0.46, off: 44, text: 'Switchback', sub: 'Drift or lose time', tone: 'gold' },
-      { kind: 'rig', at: 0.3, off: 90, y: -8, scale: 1.6 }, { kind: 'seam', at: 0.55, off: -90, y: -6, scale: 1.4 },
+      { kind: 'rig', at: 0.3, off: 90, y: -8, scale: 1.6 }, { kind: 'seam', at: 0.58, off: 110, y: -6, scale: 1.4 },
       { kind: 'gutter', at: 0.9, off: -120, y: -10, scale: 1.2, text: 'Drift Belt Exchange' },
       { kind: 'settlement', at: 0.42, off: 95, y: -14, scale: 1.3 },
     ],
@@ -493,11 +507,14 @@ export const TRACKS: readonly TrackDef[] = [
     // up the east side, a right and a hairpin, then the gate: in heading west, out heading north; round the top, down
     // the west side through an S and home
     path: [
-      ['s', 0, 28], ['l', 55, 90, 28], ['s', 100, 26], ['r', 35, 90, 26], ['s', 60, 26], ['l', 30, 180, 26], ['s', 120, 26],
-      ['w', 220, -90], ['s', 60, 26], ['l', 40, 90, 26], ['s', 100, 26], ['l', 45, 90, 26], ['s', 90, 26],
-      ['r', 50, 50, 26], ['l', 50, 50, 26], ['s', 0, 26], ['l', 60, 90, 28],
+      ['s', 0, 28], ['l', 70, 90, 28, { bank: 6 }], ['s', 140, 26, { rise: 10 }], ['r', 40, 90, 26, { bank: 8 }], ['s', 120, 26],
+      ['l', 32, 180, 26, { bank: 10 }], ['s', 150, 26, { rise: -10 }], ['w', 240, -90], ['s', 120, 26], ['l', 45, 90, 26],
+      ['s', 130, 26], ['r', 60, 60, 26], ['l', 60, 60, 26], ['s', 120, 26], ['l', 36, 90, 26, { bank: 6 }], ['s', 120, 26],
+      ['r', 50, 50, 26], ['l', 50, 50, 26], ['s', 0, 26], ['l', 70, 90, 28],
     ],
-    close: [0, 15],
+    close: [0, 18],
+    // the shortcuts: across the right before the hairpin, and the left after the S
+    cuts: [{ piece: 3, lead: 35, tail: 35 }, { piece: 14, lead: 45, tail: 45 }],
     lineAt: 160,
     strips: [
       { at: 0.015, len: 22, off: 0, w: 9 },
@@ -505,17 +522,17 @@ export const TRACKS: readonly TrackDef[] = [
       { at: 0.8, len: 20, off: 0.3, w: 9 },
     ],
     rocks: [
-      { at: 0.2, off: 40, r: 10 }, { at: 0.33, off: 46, r: 10 }, { at: 0.6, off: 44, r: 9 }, { at: 0.72, off: -40, r: 11 },
+      { at: 0.2, off: -42, r: 10 }, { at: 0.33, off: 46, r: 10 }, { at: 0.6, off: 44, r: 9 }, { at: 0.72, off: -40, r: 11 },
       { at: 0.85, off: 42, r: 14 }, { at: 0.95, off: -46, r: 9 },
       { at: 0.1, off: -50, r: 15 }, { at: 0.28, off: 44, r: 11 }, { at: 0.52, off: -38, r: 10 }, { at: 0.66, off: 48, r: 16 },
       { at: 0.78, off: -52, r: 13 },
     ],
-    crates: [0.15, 0.32, 0.49, 0.78],
+    crates: [0.15, 0.35, 0.49, 0.78],
     // the old gates' keepers: a relay and a checkpoint, a wreck that didn't make the jump, crowds at the gate's mouth
     dress: [
       { kind: 'crowd', at: 0.02, off: 60 }, { kind: 'crowd', at: 0.52, off: 62 },
       { kind: 'panel', at: 0.07, off: -46, text: 'Gate Loop', sub: 'Two old jump gates' },
-      { kind: 'panel', at: 0.2, off: 46, text: 'Hairpin, then the gate', sub: 'Fly through the ring', tone: 'gold' },
+      { kind: 'panel', at: 0.2, off: -46, text: 'Hairpin, then the gate', sub: 'Fly through the ring', tone: 'gold' },
       { kind: 'relay', at: 0.12, off: 85, y: -6, scale: 1.5 }, { kind: 'checkpoint', at: 0.6, off: 75, scale: 1.6 },
       { kind: 'wreck', at: 0.8, off: 95, y: -10, scale: 1.5 }, { kind: 'hauler', at: 0.38, off: 130, y: 14, scale: 1.6 },
     ],

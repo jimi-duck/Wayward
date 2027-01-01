@@ -29,7 +29,7 @@ describe('race tracks', () => {
       expect(Math.min(...c.close), def.id).toBeGreaterThan(20);
       const t = buildTrack(def);
       expect(t.len, def.id).toBeGreaterThan(1300);
-      expect(t.len, def.id).toBeLessThan(2600);
+      expect(t.len, def.id).toBeLessThan(3200);
       // the line ends where it starts: the last sample is a step from the first
       expect(Math.hypot(t.x[0]! - t.x[t.n - 1]!, t.z[0]! - t.z[t.n - 1]!), def.id).toBeLessThan(3);
     }

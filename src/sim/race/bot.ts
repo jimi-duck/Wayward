@@ -1,4 +1,4 @@
-import { ITEM, RACE, RACE_SHIPS, STYLES, TURN_AT_TOP } from '../../content/race';
+import { BOT, ITEM, RACE, RACE_SHIPS, STYLES, TURN_AT_TOP } from '../../content/race';
 import { datan2, dcos, dsin } from '../../core/dmath';
 import { IDLE_RACE, stage, type RaceControls } from './drive';
 import { aheadOf, fenceSide, gap, place, type Track } from './track';
@@ -60,7 +60,13 @@ export function raceBot(st: RaceState, t: Track, i: number): RaceControls {
     if (ahead > 0 && ahead < 16 && Math.abs(q.lat - lat) < 5) lat += q.lat > lat ? -7 : 7;
   }
   lat = Math.max(-t.half[ti]! + S.lane, Math.min(t.half[ti]! - S.lane, lat));
-  const p = place(t, ti, lat);
+  // a shortcut: a sharp bot with a boost to burn lines up on its side, then flies straight across the dust for the
+  // far end of the gap, boosting all the way
+  const cut = gate ? null : cutLine(t, r, skill, v);
+  // an open edge with no rail: a bot not cutting keeps a little further in
+  if (!cut?.aim && cut?.wait === undefined && t.open[ti] !== 0 && lat * t.open[ti]! > t.half[ti]! - S.lane - 2.5) lat = t.open[ti]! * (t.half[ti]! - S.lane - 2.5);
+  if (cut?.wait !== undefined) lat = cut.wait;
+  const p = cut?.aim ?? place(t, ti, lat);
   const want = datan2(-(p.z - s.z), p.x - s.x);
   const turn = Math.max(-1, Math.min(1, -wrapAngle(want - s.heading) * 3.2));
   // the bend coming: how fast it must turn there at this speed, against how fast it can
@@ -85,9 +91,29 @@ export function raceBot(st: RaceState, t: Track, i: number): RaceControls {
   const straight = need < have * 0.45;
   // a late racer saves the tank for the last lap
   const saving = S.late && r.lap < RACE.laps;
-  const boost = !saving && r.tank > 0.2 && (skill > 0.7 ? straight : straight && dsin(st.clock * 0.9 + i) > 0.3);
+  // a shortcut coming: keep the tank for it
+  const boost = cut?.aim ? r.tank > 0.02 : !saving && !cut?.hold && r.tank > 0.2 && (skill > 0.7 ? straight : straight && dsin(st.clock * 0.9 + i) > 0.3);
   const use = useItem(st, t, i, r, straight);
+  if (cut?.aim) return { turn, thrust: 1, drift: false, boost, item: use > 0, back: use === 2 };
   return { turn, thrust: brake ? 0 : 1, drift, boost, item: use > 0, back: use === 2 };
+}
+
+/** A shortcut for this bot now: where across the lane to wait for the gap, or the point across the dust to fly at. */
+function cutLine(t: Track, r: Racer, skill: number, v: number): { wait?: number; aim?: { x: number; z: number }; hold?: true } | null {
+  if (skill < BOT.cut || !t.cuts.length) return null;
+  const step = t.len / t.n;
+  for (const c of t.cuts) {
+    const d0 = gap(t, r.along, c.i0 * step), d1 = gap(t, r.along, c.i1 * step);
+    const end = (c.i1 - Math.round(8 / step) + t.n) % t.n, half = t.half[end]!;
+    // out in the dust already: on for the far end
+    if (r.dusty && d1 > -20 && d0 < 0) return { aim: place(t, end, c.side * (half - 4)) };
+    if (r.tank < BOT.cutTank) continue;
+    if (d0 > 0 && d0 < 30 + v * 0.6) return { wait: c.side * (t.half[r.i]! - 3), hold: true };
+    if (d0 > 0 && d0 < 200) return { hold: true };
+    // in the gap on its side: out through it
+    if (d0 <= 0 && d1 > 30 && r.lat * c.side > t.half[r.i]! - 6) return { aim: place(t, end, c.side * (half - 4)) };
+  }
+  return null;
 }
 
 /**

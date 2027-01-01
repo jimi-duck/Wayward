@@ -29,8 +29,8 @@ function race(def: TrackDef, track: Track): { w: RaceWorld; events: string[] } {
 }
 
 describe('ribbon lanes', () => {
-  it('the cups\u2019 tracks are flat: no height, no roll, and a frame that is the world\u2019s', () => {
-    for (const def of TRACKS) {
+  it('a track with no lifts is flat: no height, no roll, and a frame that is the world\u2019s', () => {
+    for (const def of [...TRACKS, trackDef('ribbon')].map(flattened)) {
       const t = buildTrack(def);
       expect(t.flat, def.id).toBe(true);
       for (let i = 0; i < t.n; i += 7) {
@@ -41,13 +41,14 @@ describe('ribbon lanes', () => {
   });
 
   it('the race runs the same to the bit with the lift on or off: bots, items, the clock and every event', () => {
-    const def = trackDef('ribbon');
+    for (const def of [trackDef('ribbon'), ...TRACKS.filter((d) => !buildTrack(d).flat)]) {
     const lifted = race(def, buildTrack(def)), flat = race(def, buildTrack(flattened(def)));
     expect(buildTrack(def).flat).toBe(false);
     expect(lifted.w.state.phase).toBe('done');
     expect(lifted.events.length).toBeGreaterThan(100);
     expect(lifted.events).toEqual(flat.events);
     expect(JSON.stringify(lifted.w.state)).toBe(JSON.stringify(flat.w.state));
+    }
   });
 
   it('the twist track is raceable: the whole field finishes at every class, on the lane', () => {

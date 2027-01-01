@@ -9,8 +9,12 @@ import { cleanKeys, freshKeys, type KeyMap } from './keys';
 
 export const RACE_SAVE_KEY = 'wayward.race';
 /** 1: settings, keys, records (the front door). 2: cup trophies (Grand Prix). 3: time trials and their ghosts. 4: what
- *  is opened (sim/race/unlocks.ts) and each ship's paint. */
-export const RACE_SAVE_VERSION = 4;
+ *  is opened (sim/race/unlocks.ts) and each ship's paint. 5: the Dock Cup's tracks reshaped (RESHAPED). */
+export const RACE_SAVE_VERSION = 5;
+
+/** The tracks whose layout changed at each version: their best laps, races and time trial ghosts from before can't be
+ *  compared (or replayed), so a save from before that version loses them. What they opened stays opened. */
+export const RESHAPED: Readonly<Record<number, readonly string[]>> = { 5: ['kellern', 'belt', 'gates'] };
 
 export type QualityChoice = 'auto' | 'high' | 'medium' | 'phone' | 'low';
 export const QUALITY_CHOICES: readonly QualityChoice[] = ['auto', 'high', 'medium', 'phone', 'low'];
@@ -137,7 +141,7 @@ export function migrateRaceSave(raw: unknown): RaceSave {
   const v = typeof s.v === 'number' ? s.v : 0;
   if (v < 1) return freshRaceSave();
   // version 1 (and a save from a newer build: keep what this build understands)
-  return {
+  const out: RaceSave = {
     v: RACE_SAVE_VERSION,
     ship: typeof s.ship === 'string' ? s.ship : '',
     track: typeof s.track === 'string' ? s.track : '',
@@ -150,6 +154,14 @@ export function migrateRaceSave(raw: unknown): RaceSave {
     opened: v >= 4 ? strings(s.opened) : [],
     paints: v >= 4 ? cleanPaints(s.paints) : {},
   };
+  for (const [at, tracks] of Object.entries(RESHAPED)) {
+    if (v >= Number(at)) continue;
+    for (const id of tracks) {
+      for (const k of Object.keys(out.records)) if (k.startsWith(`${id}.`)) delete out.records[k];
+      delete out.trials[id];
+    }
+  }
+  return out;
 }
 
 /** The loose keys from before the save, read into a fresh one (best laps: a Pilot lap kept the track's bare id). */
@@ -163,7 +175,9 @@ export function fromLegacy(get: (k: string) => string | null): RaceSave {
   s.settings.hold = get('wayward.race.hold') === '1';
   try {
     const best = JSON.parse(get('wayward.race.best') ?? '{}') as Record<string, unknown>;
+    const gone = new Set(Object.values(RESHAPED).flat());
     for (const [k, lap] of Object.entries(best)) {
+      if (gone.has(k.split('.')[0]!)) continue;
       const t = time(lap);
       if (t) s.records[k.includes('.') ? k : recordKey(k, 'pilot')] = { lap: t };
     }

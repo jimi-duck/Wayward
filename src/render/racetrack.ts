@@ -69,17 +69,22 @@ function laneAt(rb: Ribbon, i: number, lat: number, up: number): Vector3 {
 /** The lane, one strip round the loop: across (units, right +), the half width, the distance along. */
 function laneGeometry(rb: Ribbon, pad: number): BufferGeometry {
   const t = rb.track, n = t.n, step = t.len / n, pos = new Float32Array((n + 1) * 6), lane = new Float32Array((n + 1) * 6), idx: number[] = [];
+  const gap = new Float32Array((n + 1) * 4);
   for (let k = 0; k <= n; k++) {
     const i = k % n, h = t.half[i]!;
     laneAt(rb, i, -h - pad, -0.7).toArray(pos, k * 6);
     laneAt(rb, i, h + pad, -0.7).toArray(pos, k * 6 + 3);
     lane.set([-h - pad, h, k * step, h + pad, h, k * step], k * 6);
+    // a shortcut's open side: the edge line there goes to gold dashes
+    const l = t.open[i] === -1 ? 1 : 0, r = t.open[i] === 1 ? 1 : 0;
+    gap.set([l, r, l, r], k * 4);
     // no lane through a warp
     if (k < n && !t.warp[i] && !t.warp[(i + 1) % n]) { const o = k * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
   }
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(pos, 3));
   g.setAttribute('aLane', new BufferAttribute(lane, 3));
+  g.setAttribute('aGap', new BufferAttribute(gap, 2));
   g.setIndex(idx);
   return g;
 }
@@ -88,18 +93,22 @@ function laneGeometry(rb: Ribbon, pad: number): BufferGeometry {
  *  and the pulse running round. Additive, so it lies on whatever is under it like light on glass. */
 function laneMaterial(): ShaderMaterial {
   return new ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uTeal: { value: TEAL.clone() } },
+    uniforms: { uTime: { value: 0 }, uTeal: { value: TEAL.clone() }, uGold: { value: GOLD.clone().multiplyScalar(1.0) } },
     vertexShader: /* glsl */ `
       attribute vec3 aLane;
+      attribute vec2 aGap;
       varying vec3 vLane;
+      varying vec2 vGap;
       void main() {
         vLane = aLane;
+        vGap = aGap;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: /* glsl */ `
       uniform float uTime;
-      uniform vec3 uTeal;
+      uniform vec3 uTeal, uGold;
       varying vec3 vLane;
+      varying vec2 vGap;
       void main() {
         float e = vLane.y - abs(vLane.x);       // inside the edge (units); below 0 outside
         float d = vLane.z;
@@ -119,7 +128,15 @@ function laneMaterial(): ShaderMaterial {
         float q = (w - ${(PULSE.gap / 2).toFixed(1)}) / ${PULSE.width.toFixed(1)}, p = exp(-q * q); // a product: pow of a negative is NaN on a GPU
         float pulse = p * exp(-abs(e) * 0.8) * 0.9 + p * inside * 0.035;
         float k = line + glow + chev + cross + pulse + inside * 0.006;
-        gl_FragColor = vec4(uTeal * k, 1.0);
+        // a shortcut's open side: its edge is gold dashes, and no glow spills out over the dust
+        float open = vLane.x < 0.0 ? vGap.x : vGap.y;
+        float dash = step(0.5, fract(d / 3.0));
+        vec3 col = uTeal * k;
+        if (open > 0.0) {
+          float side = (line * dash + glow * 0.4) * (e > -0.6 ? 1.0 : 0.0);
+          col = mix(col, uTeal * (chev + cross + pulse * 0.4 + inside * 0.006) + uGold * side * 1.3, open);
+        }
+        gl_FragColor = vec4(col, 1.0);
       }`,
     blending: AdditiveBlending, transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false,
   });
@@ -142,6 +159,8 @@ function railGeometry(rb: Ribbon, kit: KitParts): BufferGeometry {
       // top a-b, bottom a-b: each face gets its own corners so its edges stay hard
       for (const [lat, y] of [[a, y1], [b, y1], [a, y0], [b, y0], [a, y1], [a, y0], [b, y1], [b, y0]] as const) laneAt(rb, i, lat, y).toArray(pos, pos.length);
       if (k === t.n || t.warp[i] || t.warp[(i + 1) % t.n]) continue;
+      // a shortcut's gap: no rail
+      if (t.open[i] === side || t.open[(i + 1) % t.n] === side) continue;
       const v = base + k * per, n = v + per;
       // faces toward +up / -up / -right / +right (corners in each: 0-1 top, 2-3 bottom, 4-5 the a side, 6-7 the b side)
       idx.push(v, v + 1, n, v + 1, n + 1, n);
@@ -172,6 +191,8 @@ export class TrackMarks {
   private readonly lampAt: Float32Array;
   private readonly lampBase = TEAL.clone().multiplyScalar(0.55);
   private readonly lampHot = new Color(1.6, 3.2, 3.2);
+  private readonly lampGold: Uint8Array;
+  private readonly gold = GOLD.clone().multiplyScalar(1.4);
   private time = 0;
 
   constructor(private readonly track: Track, glow: Texture, rb: Ribbon = new Ribbon(track), kitId: KitId = kitOf(track.def)) {
@@ -189,7 +210,11 @@ export class TrackMarks {
     const every = Math.max(1, Math.round(14 / step)), spots: Array<{ x: number; z: number; d: number; h: number; i: number; lat: number }> = [];
     for (let i = 0; i < t.n; i += every) {
       if (t.warp[i]) continue;
-      for (const s of [-1, 1]) { const lat = s * (t.half[i]! + 1.1), p = place(t, i, lat); spots.push({ x: p.x, z: p.z, d: i * step, h: Math.atan2(-t.tz[i]!, t.tx[i]!), i, lat }); }
+      for (const s of [-1, 1]) {
+        if (t.open[i] === s) continue;
+        const lat = s * (t.half[i]! + 1.1), p = place(t, i, lat);
+        spots.push({ x: p.x, z: p.z, d: i * step, h: Math.atan2(-t.tz[i]!, t.tx[i]!), i, lat });
+      }
     }
     // buoys float off the lane along the straights, every 48 units each side
     const floats: typeof spots = [], stepF = Math.max(1, Math.round(48 / step)), still = Math.round(12 / step);
@@ -197,7 +222,18 @@ export class TrackMarks {
       let calm = true;
       for (let k = -still; k <= still && calm; k++) { const j = (i + k + t.n) % t.n; if (Math.abs(t.bend[j]!) > 1 / 240 || t.warp[j]) calm = false; }
       if (!calm) continue;
-      for (const s of [-1, 1]) { const lat = s * (t.half[i]! + 6.5), p = place(t, i, lat); floats.push({ x: p.x, z: p.z, d: i * step, h: Math.atan2(-t.tz[i]!, t.tx[i]!), i, lat }); }
+      for (const s of [-1, 1]) {
+        if (t.open[i] === s) continue;
+        const lat = s * (t.half[i]! + 6.5), p = place(t, i, lat);
+        floats.push({ x: p.x, z: p.z, d: i * step, h: Math.atan2(-t.tz[i]!, t.tx[i]!), i, lat });
+      }
+    }
+    // the pylons either end of a shortcut's gap blink gold (caution: dust past here)
+    this.lampGold = new Uint8Array(spots.length + floats.length);
+    for (const c of t.cuts) for (const end of [c.i0, c.i1]) {
+      let best = -1, bd = Infinity;
+      spots.forEach((sp, k) => { if (Math.sign(sp.lat) !== c.side) return; const d = Math.abs(((sp.i - end + t.n * 1.5) % t.n) - t.n / 2); if (d < bd) { bd = d; best = k; } });
+      if (best >= 0) this.lampGold[best] = 1;
     }
     const pylons = new InstancedMesh(kit.pylon, kit.body, spots.length);
     const buoys = new InstancedMesh(kit.buoy, kit.body, Math.max(1, floats.length));
@@ -229,6 +265,32 @@ export class TrackMarks {
     this.lamps = new Points(lg, new PointsMaterial({ map: glow, size: 1.5, sizeAttenuation: true, vertexColors: true, blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
     this.lamps.frustumCulled = false;
     this.root.add(this.lamps);
+    // a shortcut's dust: faint motes over its infield, from the open edge to the straight line across
+    if (t.cuts.length) {
+      const motes: number[] = [], tint: number[] = [];
+      let seed = 0x5eed;
+      const rnd = (): number => { seed = (seed * 1103515245 + 12345) >>> 0; return seed / 4294967296; };
+      for (const c of t.cuts) {
+        const A = place(t, c.i0, c.side * t.half[c.i0]!), B = place(t, c.i1, c.side * t.half[c.i1]!);
+        const span = (c.i1 - c.i0 + t.n) % t.n;
+        for (let m = 0; m < 260; m++) {
+          const i = (c.i0 + Math.floor(rnd() * span)) % t.n, e = place(t, i, c.side * (t.half[i]! + 1.5));
+          // the nearest point of the line across, and somewhere between it and the edge (a little past it too)
+          const dx = B.x - A.x, dz = B.z - A.z, u = Math.max(0, Math.min(1, ((e.x - A.x) * dx + (e.z - A.z) * dz) / (dx * dx + dz * dz)));
+          const cx = A.x + dx * u, cz = A.z + dz * u, f = rnd() * 1.15;
+          const x = e.x + (cx - e.x) * f, z = e.z + (cz - e.z) * f, y = -0.6 + rnd() * 2.4 + t.y[i]!;
+          motes.push(x, y, z);
+          const k = 0.16 + rnd() * 0.22;
+          tint.push(0.75 * k, 0.62 * k, 0.45 * k);
+        }
+      }
+      const dg = new BufferGeometry();
+      dg.setAttribute('position', new BufferAttribute(new Float32Array(motes), 3));
+      dg.setAttribute('color', new BufferAttribute(new Float32Array(tint), 3));
+      const dust = new Points(dg, new PointsMaterial({ map: glow, size: 1.1, sizeAttenuation: true, vertexColors: true, blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
+      dust.frustumCulled = false;
+      this.root.add(dust);
+    }
     // the bends' boards: gold chevrons standing on the outside, facing the racer, pointing the way the lane turns
     const board = additive(GOLD, { map: chevronTexture(1), side: DoubleSide });
     const boardGeo = new PlaneGeometry(3.2, 3.2);
@@ -314,7 +376,9 @@ export class TrackMarks {
     for (const m of this.stripMats) if (m.map) m.map.offset.y = -(this.time * 1.6) % 1;
     // the pylons' lamps: a steady teal, white-hot as the pulse runs by
     const c = this.lamps.geometry.getAttribute('color') as BufferAttribute, a = c.array as Float32Array;
+    const blink = 0.35 + 0.65 * (Math.sin(this.time * 5) > 0 ? 1 : 0.2);
     for (let k = 0; k < this.lampAt.length; k++) {
+      if (this.lampGold[k]) { a[k * 3] = this.gold.r * blink; a[k * 3 + 1] = this.gold.g * blink; a[k * 3 + 2] = this.gold.b * blink; continue; }
       const p = pulseAt(this.lampAt[k]!, this.time);
       a[k * 3] = this.lampBase.r + (this.lampHot.r - this.lampBase.r) * p;
       a[k * 3 + 1] = this.lampBase.g + (this.lampHot.g - this.lampBase.g) * p;

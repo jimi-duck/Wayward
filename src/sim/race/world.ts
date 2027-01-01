@@ -132,7 +132,7 @@ function newRacer(e: Entry, skill: number, at: { x: number; z: number; heading: 
   const s = newShip();
   s.x = at.x; s.z = at.z; s.heading = at.heading;
   return {
-    s, tank: 0, boosting: false, push: 0, pushK: 1, drift: 0, charge: 0, hop: 0, spin: 0, safe: 0, stall: 0, slow: 0, murk: 0, dusty: false,
+    s, tank: 0, boosting: false, push: 0, pushK: 1, drift: 0, charge: 0, hop: 0, spin: 0, safe: 0, stall: 0, slow: 0, murk: 0, dusty: false, cutting: false,
     ship: e.ship, bot: e.bot, skill, rival: e.rival ?? '', style: e.rival ? rivalDef(e.rival)?.style ?? 'plain' : 'plain', i, along, lat: 0, dist, lap: 0, ring: 0, lapAt: 0, laps: [], best: 0,
     scrape: 0, off: 0, tow: 0, towX: 0, towZ: 0, towH: 0, towI: 0, slip: false, pressAt: -1, finish: -1, place: 1,
     item: '', roll: 0, itemT: 0, itemHeld: false, shield: 0, tether: 0, tetherTo: -1, uses: 0, over: 0,
@@ -380,8 +380,11 @@ export class RaceWorld implements ItemHost {
       if (r.ring === 0) this.line(i, r);
       r.ring = (r.ring + 1) % t.rings.length;
     }
-    const half = t.half[on.i]!;
-    r.dusty = Math.abs(on.lat) > half;
+    const half = t.half[on.i]!, out = Math.abs(on.lat) > half;
+    // out through a shortcut's gap: the lighter dust until it's back on the lane
+    if (out && !r.dusty) r.cutting = t.open[on.i] === (on.lat > 0 ? 1 : -1);
+    if (!out) r.cutting = false;
+    r.dusty = out;
     r.off = r.dusty ? r.off + RACE_STEP : 0;
     if (st.phase !== 'count' && (Math.abs(on.lat) > half + RACE.towAt || r.off > RACE.towAfter)) this.startTow(i, r);
   }
@@ -395,6 +398,8 @@ export class RaceWorld implements ItemHost {
     const t = this.track, rad = duelShip(r.ship).r, edge = t.half[on.i]! - rad;
     if (Math.abs(on.lat) <= edge) return;
     const side = on.lat > 0 ? 1 : -1, s = r.s;
+    // a shortcut's open side lets a ship out onto the dust, and one already out there comes back in anywhere
+    if (t.open[on.i] === side || r.dusty) return;
     const tx = t.tx[on.i]!, tz = t.tz[on.i]!, ox = -tz * side, oz = tx * side;
     // back onto the rail
     const over = Math.abs(on.lat) - edge;
@@ -475,7 +480,7 @@ export class RaceWorld implements ItemHost {
       r.s.vx = dcos(r.s.heading) * top; r.s.vz = -dsin(r.s.heading) * top;
       const along = r.towI * (t.len / t.n);
       r.dist += gap(t, r.along, along);
-      r.i = r.towI; r.along = along; r.lat = 0; r.off = 0; r.dusty = false;
+      r.i = r.towI; r.along = along; r.lat = 0; r.off = 0; r.dusty = false; r.cutting = false;
     }
   }
 

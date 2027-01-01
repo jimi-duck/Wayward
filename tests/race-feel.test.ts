@@ -15,7 +15,7 @@ const dt = RACE_STEP;
 const go = (over: Partial<RaceControls> = {}): RaceControls => ({ turn: 0, thrust: 1, drift: false, boost: false, item: false, ...over });
 
 function fresh(): Drive {
-  return { s: newShip(), tank: 0, boosting: false, push: 0, pushK: 1, drift: 0, charge: 0, hop: 0, spin: 0, safe: 0, stall: 0, slow: 0, murk: 0, dusty: false };
+  return { s: newShip(), tank: 0, boosting: false, push: 0, pushK: 1, drift: 0, charge: 0, hop: 0, spin: 0, safe: 0, stall: 0, slow: 0, murk: 0, dusty: false, cutting: false };
 }
 
 /** Seconds from a standstill to nine tenths of top speed, throttle open, on a straight. */
@@ -138,14 +138,14 @@ describe('race rails', () => {
     }
   });
 
-  it('six bots race three laps on every track without leaving the lane', () => {
+  it('six bots race three laps on every track without leaving the lane (but through a shortcut)', () => {
     for (const id of ['kellern', 'belt', 'gates', 'sentinel'] as const) {
       const entries: Entry[] = (['c_patrol', 'g_interceptor', 'o_shade', 't_weaver', 'c_cruiser', 'g_hunter'] as const).map((ship) => ({ ship, bot: true }));
       const w = new RaceWorld(id, entries, 11);
       let off = 0, tows = 0;
       for (let k = 0; k < 60 * 300 && w.state.phase !== 'done'; k++) {
         w.step([]);
-        for (const r of w.state.racers) if (r?.dusty) off++;
+        for (const r of w.state.racers) if (r?.dusty && !r.cutting) off++;
         tows += w.events.filter((e) => e.type === 'tow').length;
         w.events.length = 0;
       }
