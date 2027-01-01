@@ -38,6 +38,8 @@ export function hubBoard(w: World): Board | null {
       // the place is done and its card is on its way: the step stays where she did it, not on the gate it still keeps shut
       else if (w.placeLast) at = { ...w.placeLast };
     }
+    // the favour (content/favours.ts): the next thing to pick up or to meet her, else where its scene is, or will be
+    if (!done && n.at === 'favour') at = sp ? { name: sp.def.name, x: sp.x, z: sp.z } : w.favourAt;
     if (!done && n.at === 'relay') { const r = relayOf(b); if (r) at = { name: 'Gate Sentinel', ...r }; }
     if (!done && n.at === 'port' && b.port) at = { name: b.port.name, x: b.port.x, z: b.port.z };
     if (!done && n.at === 'area') { const a = b.areas?.find((x) => x.script === n.area); if (a) at = { name: a.name, x: a.x, z: a.z }; }

@@ -21,15 +21,15 @@ export const STORY_PLACES: StoryPlaceDef[] = [
   { id: 'mw_saffi', stop: 'm_walk', name: 'Ma Saffi’s ship', look: 'ferry', along: 78, off: -42, act: { hold: 3 }, r: 26, done: 'saffi_alongside', skip: ['frag_manifests'], verb: 'Ma Saffi’s ship is coming alongside' },
   // Kessler's Wreck: the Warden cutter Aster, the recorder still running
   // ...Dov asks at the dock, and she keeps Custody off while he cuts (content/favours.ts recorder), then it comes across from the wreck to her
-  // (owner, 17 December 2026: "the recorder should feel like something worth travelling for"). The hold by the wreck is kept for a save
-  // from before 1 January 2027 that said yes to Dov's old card (aster_cutting).
+  // (owner, 17 December 2026: "the recorder should feel like something worth travelling for"). The second row is what the wreck's tag says
+  // once the recorder is out (sim/sitetags.ts); the hold in it is for a save that said yes to Dov's old card (aster_cutting)
   { id: 'bk_aster', stop: 'b_kessler', name: 'Ada’s old wreck', look: 'wreck', along: 78, off: -42, act: { pass: true }, r: 18, done: 'aster_reached', skip: ['frag_blackbox'], verb: 'Fly by Ada’s old wreck', spent: 'A Warden ship · recorder still on board' },
   { id: 'bk_cut', stop: 'b_kessler', name: 'Ada’s old wreck', look: 'wreck', along: 78, off: -42, act: { hold: 6 }, r: 18, done: 'recorder_cut', show: 'aster_cutting', skip: ['frag_blackbox'], verb: 'Hold by the wreck while Dov cuts', as: 'bk_aster', crew: 'skiff', spent: 'Recorder cut free · it’s in your file' },
   { id: 'bk_recorder', stop: 'b_kessler', name: 'Ada’s recorder', look: 'canister', along: 78, off: -42, act: { pickup: true }, r: 3, done: 'frag_blackbox', show: 'recorder_cut', verb: 'The recorder is coming across' },
   // Yard Nine: the breaker line (the Yards' set piece, living-world plan). Security purges the archive down the yard's chute, and the other
-  // work orders spill out from the claim office, one after another, on her way to Mirren's Pier (sim/places.ts trailAt), once she says
-  // she'll save them (content/berths.ts yards_anand, content/favours.ts orders)
-  { id: 'yn_order1', stop: 'y_nine', name: 'Work order BY9-002', look: 'canister', along: 115, off: -40, act: { pickup: true }, r: 3, done: 'order_1', show: 'orders_asked', verb: 'Take work order 1 of 4 aboard', trail: true },
+  // work orders spill out from the claim office, one after another, on her way to Mirren's Pier (sim/places.ts trailAt), once Ben has given
+  // her the first (content/berths.ts yards_anand, content/favours.ts orders)
+  { id: 'yn_order1', stop: 'y_nine', name: 'Work order BY9-002', look: 'canister', along: 115, off: -40, act: { pickup: true }, r: 3, done: 'order_1', show: 'frag_workorder', verb: 'Take work order 1 of 4 aboard', trail: true },
   { id: 'yn_order2', stop: 'y_nine', name: 'Work order BY9-003', look: 'canister', along: 230, off: 36, act: { pickup: true }, r: 3, done: 'order_2', show: 'order_1', verb: 'Take work order 2 of 4 aboard', trail: true },
   { id: 'yn_order3', stop: 'y_nine', name: 'Work order BY9-004', look: 'canister', along: 345, off: -32, act: { pickup: true }, r: 3, done: 'order_3', show: 'order_2', verb: 'Take work order 3 of 4 aboard', trail: true },
   { id: 'yn_order4', stop: 'y_nine', name: 'Work order BY9-005', look: 'canister', along: 460, off: 40, act: { pickup: true }, r: 3, done: 'order_4', show: 'order_3', verb: 'Take work order 4 of 4 aboard', trail: true },

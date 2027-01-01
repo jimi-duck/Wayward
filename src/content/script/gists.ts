@@ -31,7 +31,6 @@ export const GISTS: Record<string, string> = {
   bf_sam: '“Custody’s closing in behind you. Don’t hang about.”',
   // ── the Marches ──
   yk_voice: '“WE MADE THE SENTINELS. WE MADE THE BREAKERS, TOO.”',
-  bk_alone: '“Suit yourself. I’ll cut it out and send it across.”',
   dm_ossie_yes: '“They’re asking ‘is it this one?’ Tonight I get to say yes.”',
   mk_kin: '“Councillor Oduya, Kessel Hold. We’re a mining town. We need a word.”',
   mk_relay_given: '“We’re with you. Find Ma Saffi. She kept the lost ships’ names.”',

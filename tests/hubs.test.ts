@@ -79,7 +79,7 @@ describe('the Reach as a hub system', () => {
   it('keeps the Jump Gate dark until the order is in and the Sentinel is awake', () => {
     const w = halden();
     w.step(STEP, NO);
-    expect(w.gateWhy).toBe('find the order first');
+    expect(w.gateWhy).toBe('take the hospice its medicine first');
     run(w, 240, () => w.flags.has('frag_order') || w.flags.has('order_aboard'));
     expect(w.flags.has('frag_order') || w.flags.has('order_aboard')).toBe(true);
     run(w, 2, () => false, false);
@@ -131,6 +131,8 @@ describe('the Reach as a hub system', () => {
 
   it('deals a place’s old job in person when she flies into it, and hands back each job met', () => {
     const w = halden();
+    // (the crate is delivered: while a favour is on, a place's own job waits)
+    w.flags.add('crate_over');
     expect(w.bk!.def.areaJobs?.branford?.sit).toBe('pirate_toll');
     // nothing rings on arrival (Northfold's job, the Quiet Line's first, left the road on 1 January 2027)
     expect(w.stage?.def.id).toBeUndefined();
@@ -155,9 +157,9 @@ describe('the Reach as a hub system', () => {
   it('lists what the dark gate needs, and where, with the places not yet visited', () => {
     const w = halden();
     const b = hubBoard(w)!;
-    expect(b.steps.map((x) => x.text)).toEqual(['Restock and refit at Kellern Fuel Dock', 'Find the order', 'Reactivate the Sentinel']);
+    expect(b.steps.map((x) => x.text)).toEqual(['Restock and refit at Kellern Fuel Dock', 'Take the hospice its medicine', 'Reactivate the Sentinel']);
     expect(b.steps[0]!.done).toBe(true);
-    expect(b.now?.text).toBe('Find the order');
+    expect(b.now?.text).toBe('Take the hospice its medicine');
     expect(b.steps[2]!.at?.name).toBe('Gate Sentinel');
     expect(b.places.map((p) => p.name)).toEqual(['Kellern Fuel Dock', 'Beacon']);
     // the beacon lies to starboard of her line

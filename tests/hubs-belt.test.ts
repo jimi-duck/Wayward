@@ -23,15 +23,15 @@ function belt(): { j: Journey; w: World } {
   return { j, w };
 }
 
-/** Dock at the Scrap Exchange and hear Dov out, with her answer to his favour. */
-function meetDov(w: World, yes: boolean): void {
+/** Dock at the Scrap Exchange and hear Dov out. */
+function meetDov(w: World): void {
   const p = w.bk!.port!;
   w.ship.x = p.x; w.ship.z = p.z; w.ship.vx = w.ship.vz = 0;
   for (let i = 0; i < 3 / STEP && w.phase !== 'dock'; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
   expect(w.phase).toBe('dock');
   const b = w.berthDue()!;
   expect(b.id).toBe('belt_dov');
-  w.berthSeen(b.id, yes);
+  w.berthSeen(b.id);
   w.undock();
   w.ship.invuln = 99;
   w.step(STEP, NO);
@@ -71,8 +71,7 @@ describe('the Salvage Belt as a hub system', () => {
     const { w } = belt();
     w.step(STEP, NO);
     expect(w.gateWhy).toBe('meet Dov at the Scrap Exchange first');
-    meetDov(w, true);
-    expect(w.flags.has('dov_helped')).toBe(true);
+    meetDov(w);
     expect(w.gateWhy).toBe('free Ada’s recorder first');
     // his favour starts as she flies out: Custody's crew against his tug, at Ada's old ship
     expect(w.stage?.def.id).toBe('recorder');
@@ -84,15 +83,18 @@ describe('the Salvage Belt as a hub system', () => {
     expect(w.gateWhy).toBe('reactivate the Sentinel');
   });
 
-  it('still has the recorder if she tells Dov to go on without her', () => {
+  it('still has the recorder if Custody gets Dov’s tug, and goes on without him', () => {
     const { w } = belt();
     w.step(STEP, NO);
-    meetDov(w, false);
-    expect(w.flags.has('dov_alone')).toBe(true);
-    expect(w.stage?.def.id).not.toBe('recorder');
-    run(w, 300, () => w.flags.has('frag_blackbox'));
+    meetDov(w);
+    expect(w.stage?.def.id).toBe('recorder');
+    w.aliens.splice(w.aliens.findIndex((a) => a.ward?.tag === 'Dov’s tug'), 1);
+    run(w, 3, () => w.flags.has('recorder_over'), false);
+    expect(w.flags.has('recorder_over')).toBe(true);
+    run(w, 300, () => w.flags.has('ada_heard'));
     expect(w.flags.has('frag_blackbox')).toBe(true);
     expect(w.flags.has('friend_dov')).toBe(false);
+    expect(w.gateWhy).toBe('reactivate the Sentinel');
   });
 
   it('asks the Sentinel its handshake, plays the night back, then closes the chapter with who stood with her', () => {

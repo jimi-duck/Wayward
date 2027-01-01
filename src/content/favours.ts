@@ -5,13 +5,18 @@ import type { SituationDef } from './situations';
 // often feel right when it come to what else is going on". So a job is the next
 // bit of the story now, not a phone call in the middle of it. Each big system
 // has one. The person it is about asks her, face to face; it lies between the
-// dock and the Sentinel; it takes two or three minutes of flying; she can say
-// no and still get the next bit of the story; and it counts. The Sentinel saw
-// it (content/board.ts SEEN), and whoever she helped turns up at the last gate.
+// dock and the Sentinel; it takes two or three minutes of flying; and it
+// counts. The Sentinel saw it (content/board.ts SEEN), and whoever she helped
+// turns up at the last gate.
 //
-// Her yes sets `taken`, and the world sets the scene up at its place and starts
-// it at once (sim/world.ts stepFavour): no call, no card, no notice. A wreck or
-// a closed game leaves it still to do. The scenes are rows like any other
+// It is the way through, not an extra (the owner, the same evening: "maybe it
+// shouldn't be optional here"). Nobody asks her for a yes or a no: a no only
+// left the system empty. It is one of the things the gate needs
+// (content/hubs.ts, `at: 'favour'`), so the Sentinel waits for it, and as soon
+// as it is next the world sets the scene up at its place and starts it
+// (sim/world.ts stepFavour): no call, no card, no notice. How it goes is up to
+// her. Lost, the story goes on without that friend; a wreck or a closed game
+// leaves it still to do. The scenes are rows like any other
 // (content/situations.ts), flown by sim/stage.ts and sim/mission.ts.
 //
 // The other jobs are at places she can fly to (content/road.ts): whoever is
@@ -27,8 +32,8 @@ export interface Favour {
   who: string;
   /** Its scene. */
   sit: string;
-  /** Set by her yes (content/berths.ts `ask`). Absent: a story card starts it (the Drift's walk). */
-  taken?: string;
+  /** It starts as she comes in sight of it, by this flag, whenever that is. Absent: as soon as it is the next thing the gate needs. */
+  sight?: string;
   /** Set once it is over, whichever way it went. */
   over: string;
   /** Set when it went well: the friend it made her. */
@@ -43,13 +48,13 @@ export interface Favour {
 export const FAVOUR_PAY = 5;
 
 export const FAVOURS: Favour[] = [
-  { stop: 'halden', who: 'Adam Brook', sit: 'crate', taken: 'crate_aboard', over: 'crate_over', friend: 'friend_ilse', at: 'meet' },
+  { stop: 'halden', who: 'Adam Brook', sit: 'crate', over: 'crate_over', friend: 'friend_ilse', at: 'meet' },
   { stop: 'm_kessel', who: 'Ma Saffi', sit: 'drift_walk', over: 'drift_walk_over', friend: 'friend_drift', at: { area: 'm_walk' } },
-  { stop: 'b_kessler', who: 'Dov Kessler', sit: 'recorder', taken: 'dov_helped', over: 'recorder_over', friend: 'friend_dov', at: 'meet' },
+  { stop: 'b_kessler', who: 'Dov Kessler', sit: 'recorder', over: 'recorder_over', friend: 'friend_dov', at: 'meet' },
   // (led from the rocks by her way to the gate out to the worked-out rig, where the Thren feed: content/hubs.ts dl_eaten)
-  { stop: 'd_lantern', who: 'Ossie Raine', sit: 'warm', taken: 'warm_asked', over: 'warm_over', friend: 'friend_ossie', at: { along: 0.5, off: -280 }, to: { along: 0.62, off: 620 } },
-  { stop: 'y_nine', who: 'Ben Anand', sit: 'orders', taken: 'orders_asked', over: 'orders_over', friend: 'friend_anand', at: { area: 'f_mirren' } },
-  { stop: 'h_forge', who: 'the Kestrel’s crew', sit: 'kestrel', taken: 'sight_hf_kestrel', over: 'kestrel_over', friend: 'friend_kestrel', at: { along: 0.6, off: 440 } },
+  { stop: 'd_lantern', who: 'Ossie Raine', sit: 'warm', over: 'warm_over', friend: 'friend_ossie', at: { along: 0.5, off: -280 }, to: { along: 0.62, off: 620 } },
+  { stop: 'y_nine', who: 'Ben Anand', sit: 'orders', over: 'orders_over', friend: 'friend_anand', at: { area: 'f_mirren' } },
+  { stop: 'h_forge', who: 'the Kestrel’s crew', sit: 'kestrel', sight: 'sight_hf_kestrel', over: 'kestrel_over', friend: 'friend_kestrel', at: { along: 0.6, off: 440 } },
 ];
 
 export const FAVOUR_BY_SIT: ReadonlyMap<string, Favour> = new Map(FAVOURS.map((f) => [f.sit, f]));

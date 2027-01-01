@@ -3,7 +3,6 @@ import { STEP } from '../src/core/loop';
 import { ARC, QUESTIONS, SITUATIONS, SITUATION_BY_ID, OBSERVATIONS } from '../src/content/situations';
 import { SCENE_CARDS } from '../src/content/situationCards';
 import { FAVOUR_BY_SIT } from '../src/content/favours';
-import { BERTHS } from '../src/content/berths';
 import { CARD_BY_ID } from '../src/sim/comms';
 import { REGIONS_LONG } from '../src/content/regions';
 import { VARIANTS } from '../src/sim/enemies';
@@ -67,10 +66,8 @@ describe('the situations as data', () => {
       for (const fx of Object.values(d.after ?? {})) if (fx.follow) expect(SITUATION_BY_ID[fx.follow.id], d.id).toBeDefined();
       // an accepted answer is one the card has
       for (const k of d.accept ?? []) expect((CARD[d.card!] ?? CARD_BY_ID[d.card!])?.choices.map((c) => c.id), `${d.id}:${k}`).toContain(k);
-      // a goal that asks for something has a card to take it on, or a berth that asks it (a favour, content/favours.ts)
-      const f = FAVOUR_BY_SIT.get(d.id);
-      if (d.goal.kind !== 'call' && !f) expect(d.card, d.id).toBeDefined();
-      if (f?.taken && !f.taken.startsWith('sight_')) expect(BERTHS.some((b) => b.ask?.flag === f.taken), d.id).toBe(true);
+      // a goal that asks for something has a card to take it on, or is a big system's favour (content/favours.ts)
+      if (d.goal.kind !== 'call' && !FAVOUR_BY_SIT.has(d.id)) expect(d.card, d.id).toBeDefined();
     }
     for (const c of SCENE_CARDS) expect(SITUATIONS.some((d) => d.card === c.id), c.id).toBe(true);
   });

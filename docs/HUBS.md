@@ -29,8 +29,9 @@ Flying into a place hands the story to its old stop's script (`World.stepArea`):
 she had jumped in, its story places come out to her from the place, and rows still waiting are carried across,
 as at a jump. Out in the system, Halden's own script plays: Ilse's skiff meets her on the way, as now.
 
-**The Jump Gate is locked** (to her ship: the lockdown, docs/archive/STORY_BIBLE.md) until she has the order (`frag_order` or `order_aboard`) and has woken Halden's
-relay. No clock lets it go. The HUD says `Jump Gate dark · find the order first`, then `· wake the relay`.
+**The Jump Gate is locked** (to her ship: the lockdown, docs/archive/STORY_BIBLE.md) until she has met Adam Brook at the dock, taken the hospice its
+medicine and has the order (`frag_order` or `order_aboard`), and has woken Halden's Sentinel, in that order (`HubDef.needs`). No clock lets it go.
+The HUD says what is next: meet, take, then the Sentinel.
 
 **The line on top** is the region's question, "Who signed the order that shut the gates?", with how many places
 on the scan are still unvisited under it. A story place's own line comes first while one waits for her.
@@ -74,8 +75,8 @@ straight to **Kessel Hold**, 4,200 units to the gate. Wake, Tamsin Field, the Lo
 in: the Claim Hall is the system's dock and plays Sallow Port's script; Tamsin Field (Gutter raiders, the offer on her debt) and
 Gannet Reach (Kellern boarding the Holdfast rigs) are hostile places; the Long Walk (Ma Saffi's fleet) is a signal. Wake has no
 place, as Northfold has none. The question on top is "Who will stand by you?". **The Jump Gate is dark** until the moot has
-heard her (`moot_heard`, whatever she answers) and Kessel's relay is awake (`relay_m_kessel`, its `given` twist: the Holdfast crews
-wake it if the moot stood with her). Then the Rift, the region's gate system, as before.
+heard her (`moot_heard`, whatever she answers), she has seen the Drift to the gate (`drift_walk_over`) and Kessel's Sentinel is awake
+(`relay_m_kessel`, its `given` twist: the Holdfast crews wake it if the moot stood with her). Then the Rift, the region's gate system, as before.
 
 The hub code is no longer the Reach's alone: `sim/journey.ts` lays the lane past the folded stops in any region with a hub
 (`hubRegions`, from the gate behind), never offers a folded stop, and the Course leaves them out (`sim/course.ts`).
@@ -100,9 +101,9 @@ Ninth Fold, Hushlight, Stillwater and Kindmere are folded in: Kindmere Stores ar
 Sentinel) is a signal and Stillwater (Hester's own rig) is hostile; Longwater, the Quiet Ferry and Ninth Fold have no place (Ninth
 Fold's stolen payroll and Longwater's stray signal come by radio; the Quiet Ferry's race for a wreck went to Hollowforge on 26 December
 2026, because five jobs with room between them were too many here). The question on top is "What shape do the closed gates make?". **The Jump Gate is dark** until
-Ossie Raine's ferry has come alongside and shown her twenty-five years of marks on one chart (`ring_seen`: the closures make a
-ring, a fence round the core) and the claim's Sentinel is awake (`relay_d_lantern`, still jammed in bursts). Ossie is at the stores
-afterwards (berth `deep_ossie`). Then the Slow Door, as before. Pictures borrowed until it has its own: the Belt's berth backdrop,
+Ossie Raine, at the stores (berth `deep_ossie`), has shown her twenty-five years of marks on one chart (`ring_seen`: the closures make a
+ring, a fence round the core), the warm thing that jams the claim's Sentinel is led off (`warm_over`), and it is awake
+(`relay_d_lantern`). Then the Slow Door, as before. Pictures borrowed until it has its own: the Belt's berth backdrop,
 and the Long Walk's Drift ship for Ossie's ferry.
 
 ## The Yards and Free Ports as one hub (`?hubs=yards`)
@@ -112,7 +113,8 @@ goes to **Yard Nine**, where Ben Anand has the first work order and the rest spi
 Yards and of the Free Ports is folded in: Kellern's claim office is the dock; **Mirren's Pier** (Old Mirren's box: the Forty),
 **Ninehaven** (the singing Sentinel, and the Voice) and Torchwall (yard security, the strike) are places. The question on top is
 "Who built the machines that shut the gates, and who ordered them?". **The Jump Gate is dark** until the first work order is aboard
-(`frag_workorder`), Mirren's list is read (`frag_witnesses`) and Yard Nine's own Sentinel is awake (`relay_y_nine`). Then the
+(`frag_workorder`), the rest are out of the fire (`orders_over`), Mirren's list is read (`frag_witnesses`) and Yard Nine's own Sentinel
+is awake (`relay_y_nine`). Then the
 Breaker and the Tollgate, the region's two gates, one after the other: the Free Ports have no stop left between them
 (`sim/journey.ts` foldedRegions lays that lane). The pier need names its place (`at: 'area'`, `area: 'f_mirren'`), so the board's
 step and the course point at the pier until she is in it, where Old Mirren's boat leads. Ben Anand is at the claim office once every order is aboard (berth `yards_anand`).
@@ -126,8 +128,8 @@ Through the Tollgate a hub journey goes to **Hollowforge**, a Voice foundry stil
 Nothing human lives here, but the foundry's berth still works: the **Factory Dock** fits parts and sells stores, unmanned, so the long run from Yard Nine to the Last Toll has a work bay (upgrades rework, 24 December 2026). Palecairn (two voices: Echo and Sable), Coldvault (Kellern's recovery tug),
 Ghostcinder (the swarm gate, a place to see: `sight: true` deals it no job, and the Thren drift through it as residents) and Gaunt
 Watch (Noor Haddad's cutter) are places. The question on top is "What are the Thren and the Voice?". **The Jump Gate is dark**
-until she has flown by the pattern (`pattern_seen`), heard the two voices at Palecairn (`voices_heard`, whatever she answers) and
-woken the foundry's loud Sentinel (`relay_h_forge`). Then the Seam. One job comes by radio, from a minute in: the race for a wreck
+until she has flown by the pattern (`pattern_seen`), heard the two voices at Palecairn (`voices_heard`, whatever she answers), been to
+the Kestrel's crew (`kestrel_over`) and woken the foundry's loud Sentinel (`relay_h_forge`). Then the Seam. One job comes by radio, from a minute in: the race for a wreck
 (`finders_keepers`, on Ashdeep's row in `content/road.ts`). The ore train her Sentinels sent on alone lies between Palecairn
 and the gate, broken up, one car still lit (`hf_kestrel`, a sight whose scene is the script's: ADA-1 names it, a survivor answers, ADA-1
 has the last word; it was a voice with nothing to see until 25 December 2026). Hollowforge was also its leg's chase stop: a hub stop no longer takes its leg's chase (`sim/journey.ts`), as the hub's
@@ -231,7 +233,9 @@ next, often the jobs come in at weird times". Plan: claude.ai/artifact/BxzypNxMW
 - **Step 2, the jobs** (save v32). One favour in each big system, asked at the dock or on the card of somebody she has met, and
   flown on her way to the Sentinel; won, it makes a friend for the last gate ([MISSIONS.md](MISSIONS.md)). Eleven jobs stay as places
   whose call rings only when she gets there; eleven left the road. No job rings on arrival any more, and no folded stop has one.
-  A dock scene can end on a yes or a no (`BerthDef.ask`). The Drift's walk takes Anka's lifeboat along, last in the line.
+  The Drift's walk takes Anka's lifeboat along, last in the line.
+- **The favours are the way through** (the same evening, the owner: "maybe it shouldn't be optional here"). Each is a step the gate needs
+  (`HubNeed.at: 'favour'`), between the dock and the Sentinel: no yes or no, and nothing to miss. Lost, it still lets her on.
 - **Inspector Ashgrove** first meets her at the Rift, with the whole story of why on her card: her voice in the Narrows' fight was a
   stranger's.
 

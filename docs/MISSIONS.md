@@ -11,11 +11,15 @@ The owner wanted fewer calls, and jobs that fit what else is going on (the calme
 road's 28 jobs, six became **favours**, eleven stay as **places** and eleven left the road.
 
 **A favour** (`content/favours.ts`) is one per big system, asked by somebody she has met, and flown on her way to the
-Sentinel. Yes starts its scene there (`World.stepFavour`, when the favour's `taken` flag is set); no costs nothing. Won,
-it makes a friend (`friend_*`), who turns up at the last gate, and the system's Sentinel says it saw
-(`content/board.ts` SEEN).
+Sentinel. It is the way through, not an extra (the owner, the same evening: "maybe it shouldn't be optional here"): a
+no only left the system empty, so nobody asks for one. It is one of the things the gate needs (`content/hubs.ts`,
+`at: 'favour'`), so the Sentinel waits for it, and its scene starts by itself as soon as it is next
+(`World.stepFavour`); the Kestrel's starts as she comes in sight of the wreck. How it goes is up to her. Won, it makes
+a friend (`friend_*`), who turns up at the last gate, and the system's Sentinel says it saw (`content/board.ts` SEEN).
+Lost, the story goes on without that friend. A wreck or a closed game leaves it still to do. The places off to the
+side stay optional.
 
-| Favour | System | Asked | What she does | Friend |
+| Favour | System | Asked by | What she does | Friend |
 |---|---|---|---|---|
 | Nothing to Declare | Halden's Reach | Adam Brook, at the dock | slips the hospice's medicine past three searchlights; stop dead in one | `friend_ilse` |
 | The Drift's walk | Kessel Hold | Ma Saffi's card | sees five ships and Anka's lifeboat to the gate | `friend_drift` |

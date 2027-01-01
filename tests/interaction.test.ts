@@ -33,13 +33,13 @@ function run(w: World, secs: number, done: () => boolean, cards: string[] = []):
   }
 }
 
-/** Docks at the Scrap Exchange and says yes to Dov (content/berths.ts belt_dov): his favour starts as she leaves. */
+/** Docks at the Scrap Exchange and hears Dov out (content/berths.ts belt_dov): his favour starts as she leaves. */
 function meetDov(w: World): void {
   const p = w.bk!.port!;
   w.ship.x = p.x; w.ship.z = p.z; w.ship.vx = w.ship.vz = 0;
   for (let i = 0; i < 3 / STEP && w.phase !== 'dock'; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
   expect(w.berthDue()?.id).toBe('belt_dov');
-  w.berthSeen('belt_dov', true);
+  w.berthSeen('belt_dov');
   w.undock();
   w.ship.invuln = 99;
   w.step(STEP, NO);
@@ -64,7 +64,7 @@ describe('Kessler’s Wreck, as one scene', () => {
   it('an old save that already has the recorder plays neither the cut nor the pickup again', () => {
     const w = belt(['berth_belt_dov', 'friend_dov', 'frag_blackbox']);
     w.step(STEP, NO);
-    expect(['bk_cut', 'bk_recorder']).not.toContain(w.storyPlace?.def.id);
+    expect(w.storyPlace?.def.id).not.toBe('bk_recorder');
   });
 });
 

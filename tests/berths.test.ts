@@ -7,7 +7,8 @@ import { markId, SYSTEMS } from '../src/content/parts';
 import { World } from '../src/sim/world';
 
 // Berths (content/berths.ts): the cast face to face at a hub's port. Each plays at a hub that has a port, goes on from what the radio
-// said on the way in (she has heard it a minute ago), never sends her to do what she has done, and Juno never has the last word.
+// said on the way in (she has heard it a minute ago), and never sends her to do what she has done. Juno has the last word only where she
+// is asked a favour: what she says to it is the way out.
 
 const said = new Set<string>(SCRIPT.flatMap((r) => ('radio' in r.do ? [r.do.radio.text] : [])));
 
@@ -28,9 +29,9 @@ describe('berths', () => {
     }
   });
 
-  it('end on someone else, and never say again what the radio said', () => {
+  it('end on someone else, or on her answer to a favour, and never say again what the radio said', () => {
     for (const b of BERTHS) {
-      expect(b.lines[b.lines.length - 1]!.who, b.id).not.toBe('Juno');
+      expect(b.lines[b.lines.length - 1]!.who === 'Juno', b.id).toBe(OPENS.has(b.id));
       expect(b.lines.filter((l) => said.has(l.text)).map((l) => l.text), b.id).toEqual([]);
     }
   });

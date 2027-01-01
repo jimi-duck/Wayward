@@ -24,14 +24,14 @@ function deep(): { j: Journey; w: World } {
   return { j, w };
 }
 
-/** Dock at Kindmere's stores and hear Ossie out, with her answer to the favour. */
-function meetOssie(w: World, yes: boolean): void {
+/** Dock at Kindmere's stores and hear Ossie out. */
+function meetOssie(w: World): void {
   const p = w.bk!.port!;
   w.ship.x = p.x; w.ship.z = p.z; w.ship.vx = w.ship.vz = 0;
   for (let i = 0; i < 3 / STEP && w.phase !== 'dock'; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
   expect(w.phase).toBe('dock');
   expect(w.berthDue()!.id).toBe('deep_ossie');
-  w.berthSeen('deep_ossie', yes);
+  w.berthSeen('deep_ossie');
   w.undock();
   w.ship.invuln = 99;
   w.step(STEP, NO);
@@ -66,22 +66,33 @@ describe('the Drift Deep as a hub system', () => {
     expect(Math.hypot(port.x - w.ship.x, port.z - w.ship.z)).toBeGreaterThan(400);
   });
 
-  it('keeps the Jump Gate dark until Ossie has shown her the ring and the Sentinel is awake', () => {
+  it('keeps the Jump Gate dark until Ossie has shown her the ring, the warm thing is led off and the Sentinel is awake', () => {
     const { w } = deep();
     w.step(STEP, NO);
     expect(w.gateWhy).toBe('meet Ossie at Kindmere Stores first');
-    meetOssie(w, true);
+    meetOssie(w);
     expect(w.flags.has('ring_seen')).toBe(true);
-    expect(w.gateWhy).toBe('reactivate the Sentinel');
-    // her favour starts as she flies out: the warm thing, waiting in the rocks
+    // her favour starts as she flies out: the warm thing, waiting in the rocks. Until it is led off, Walter can't hear her
     expect(w.stage?.def.id).toBe('warm');
+    expect(w.gateWhy).toBe('lead the warm thing away first');
+    expect(w.wakeRelay).toBeNull();
+    const run0 = w.stage!.run!, rig = run0.points[1]!;
+    for (let i = 0; i < 120 / STEP && !w.flags.has('warm_over'); i++) {
+      // just ahead of it, all the way to the old rig
+      if (w.comms) w.answer(w.comms.def.choices[0]!.id);
+      const me = run0.at, d = Math.hypot(rig.x - me.x, rig.z - me.z) || 1;
+      w.ship.x = me.x + ((rig.x - me.x) / d) * 60; w.ship.z = me.z + ((rig.z - me.z) / d) * 60; w.ship.vx = w.ship.vz = 0; w.ship.invuln = 99;
+      w.step(STEP, NO);
+    }
+    expect(w.flags.has('friend_ossie')).toBe(true);
+    w.step(STEP, NO);
+    expect(w.gateWhy).toBe('reactivate the Sentinel');
+    expect(w.wakeRelay).not.toBeNull();
   });
 
   it('leaves the static on the Sentinel until the warm thing is led off', () => {
     const { w } = deep();
-    meetOssie(w, false);
-    expect(w.flags.has('warm_no')).toBe(true);
-    expect(w.stage?.def.id).not.toBe('warm');
+    meetOssie(w);
     let burst = false;
     for (let i = 0; i < 40 / STEP && !burst; i++) { w.ship.invuln = 99; w.step(STEP, NO); burst = w.jammed; }
     expect(burst).toBe(true);
@@ -91,7 +102,7 @@ describe('the Drift Deep as a hub system', () => {
 
   it('asks the Sentinel its handshake, plays the night back, then closes the chapter', () => {
     const { w } = deep();
-    w.flags.add('ring_seen'); w.flags.add('berth_deep_ossie'); w.flags.add('rig_held');
+    w.flags.add('ring_seen'); w.flags.add('berth_deep_ossie'); w.flags.add('warm_over'); w.flags.add('friend_ossie'); w.flags.add('rig_held');
     w.step(STEP, NO);
     const rl = w.gateRelay!;
     const seen: string[] = [];

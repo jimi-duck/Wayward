@@ -113,7 +113,8 @@ describe('the first dock', () => {
     w.undock();
     w.ship.x = 0; w.ship.z = 0;
     for (let i = 0; i < 1 / STEP; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
-    expect(w.gateWhy).toBe('find the order first');
+    // (the hospice's crate is what Adam Brook asked of her: content/favours.ts)
+    expect(w.gateWhy).toBe('take the hospice its medicine first');
   });
 
   it('tells the first patch where the plate came from, once', () => {

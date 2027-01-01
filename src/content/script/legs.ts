@@ -107,9 +107,7 @@ const BELT_ROWS: Row[] = [
   // 4 · Kessler's Wreck (turn): the recorder, Ada's cutter; her voice if it is cut free; Quiet Line 3, the dead drop
   notice('bk_notice', 'b_kessler', arrive(), 'teal', 'Kessler’s Wreck', 'a scrapyard · one old Warden ship'),
   objective('bk_objective', 'b_kessler', arrive(), 'Kessler’s Wreck · a recorder that still runs'),
-  // Dov asks at the Scrap Exchange (content/berths.ts belt_dov). Said no, he cuts it out himself and sends it across from the wreck
-  radio('bk_alone', 'b_kessler', flag('dov_alone'), 'Dov Kessler', 'miners', '“Suit yourself. I’ll cut it out on my own. Come by the wreck and I’ll send it across.”'),
-  wall('bk_alone_cut', 'b_kessler', { on: 'place', place: 'bk_aster' }, 'recorder_cut', { if: { has: ['dov_alone'] } }),
+  // Dov asks at the Scrap Exchange (content/berths.ts belt_dov), and she keeps Custody off while he cuts (content/favours.ts recorder)
   // the recorder aboard, Ada's voice plays there and then (an earned card: it opens at the wreck, ahead of anything else)
   card('bk_box', 'b_kessler', { on: 'place', place: 'bk_recorder' }, 'story_ada', { holdsJob: true }),
   notice('bk_wall', 'b_kessler', after('bk_box'), 'teal', 'New evidence', 'Ada’s last message', { wall: 'ada_died' }),
@@ -148,8 +146,9 @@ const DEEP_ROWS: Row[] = [
   // 3 · Lantern Mile (work): the Survey, something in the dark, moving toward the lanes
   notice('dm_notice', 'd_lantern', arrive(), 'teal', 'Lantern Mile', 'a mining claim, all lit up'),
   objective('dm_objective', 'd_lantern', arrive(), 'Lantern Mile · something warm, and moving'),
-  // the claim's relay (spaceways plan, step 6): jammed by the warm thing's static, woken between the bursts. ADA-1 says what the noise is as she
-  // comes up on it (core.ts dm_core_jam); the Voice is Hollowforge's (owner, 1 January 2027)
+  // the claim's Sentinel. Ossie's favour leads the warm thing that jams it away first (content/favours.ts warm); only if that goes wrong is it still
+  // jammed, and woken between the bursts. ADA-1 says what the noise is as she comes up on it (core.ts dm_core_jam); the Voice is Hollowforge's
+  // (owner, 1 January 2027)
   { id: 'dm_relay', stop: 'd_lantern', on: relay(), wall: 'relay_d_lantern', do: { notice: { tone: 'teal', headline: 'Ada’s key works', reason: 'Lantern Mile’s gate is open' } }, main: true, urgent: true },
   // the hub: Ossie Raine's map, the ring and the warm thing are hers to tell, at Kindmere's stores (content/berths.ts deep_ossie; 1 January 2027).
   // What her passengers ask at every gate gets its answer as she goes

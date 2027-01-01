@@ -86,11 +86,11 @@ class Watch {
 
   constructor(private w: World) {
     const seen = w.berthSeen.bind(w);
-    w.berthSeen = (id: string, yes = true) => {
+    w.berthSeen = (id: string) => {
       const b = BERTHS.find((x) => x.id === id)!;
       const n = b.lines.reduce((a, l) => a + words(t(l.text)), 0);
       this.say('berth', id, b.lines.map((l) => `${l.who}: ${l.text}`).join(' / '), 1 + b.lines.length * 0.7 + wpm(n));
-      seen(id, yes);
+      seen(id);
     };
     const hail = w.answerHail.bind(w);
     w.answerHail = (fight: boolean) => { const p = w.command.pending; this.say('hail', p?.name ?? '', `${p?.name ?? ''} hails`, 4); hail(fight); };
@@ -192,7 +192,7 @@ function fly(seed: number, way: Way): Trip {
     const answer = w.answer.bind(w), berth = w.berthSeen.bind(w);
     const keep = () => { if (j.status === 'sortie') bankAnswer(j, w.carry(), w.takePaid()); };
     w.answer = (id) => { const ok = answer(id); if (ok) keep(); return ok; };
-    w.berthSeen = (id, yes = true) => { berth(id, yes); checkpoint(j, w.carry()); w.takePaid(); };
+    w.berthSeen = (id) => { berth(id); checkpoint(j, w.carry()); w.takePaid(); };
     const seen = (evs: readonly GameEvent[]) => { log.step(evs); if (evs.some((e) => e.type === 'jobEnd') && w.alive && w.phase !== 'over') keep(); };
     if (def.home) flyLesson(w, () => log.card(), (evs) => log.step(evs));
     const key = def.script ?? def.name, cut = breakAt.length && !def.home && !broken.has(key) ? breakAt[broken.size % breakAt.length]! : 0;

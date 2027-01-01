@@ -6,6 +6,10 @@
 // gate: the flight's short versions and the log carry the facts the story needs
 // (content/script/gists.ts).
 //
+// Where the host has a favour to ask, it is the last thing said, and Juno's
+// answer is the way out: it is what happens next, never a yes or a no
+// (content/favours.ts; the owner, 1 January 2027).
+//
 // She usually docks after the story has run: the pacing pilot had woken the
 // Sentinel first in 33 of 38 visits past Halden's Reach. So a berth goes on from
 // what the radio said a minute ago, never says it again, and never sends her to
@@ -32,11 +36,6 @@ export interface BerthDef {
   lines: BerthLine[];
   /** Flags it sets once played (with `berth_<id>`). */
   sets?: string[];
-  /**
-   * The favour it ends on (content/favours.ts): her two answers, in her own words, as the last two buttons. Yes sets `flag` and the scene starts
-   * as she flies out; no may set a flag of its own (Dov does it without her). Either way the story goes on.
-   */
-  ask?: { yes: string; flag: string; no: { text: string; flag?: string } };
   /** A Mark step the host hands over, fitted free once played (the upgrades rework: parts from the world). The last line offers it. */
   gift?: string;
 }
@@ -67,10 +66,10 @@ export const BERTHS: BerthDef[] = [
       { who: 'Adam Brook', text: '“I’m not surprised. I keep Kellern’s real books, not the ones the inspectors get. Take a copy. Every payment that night was signed off by an L. C. I don’t know who that is.”' },
       { who: 'Adam Brook', text: '“Ilse Marrow might. She was a Warden, on duty that very night. She lives out by the hospice now.”' },
       { who: 'Adam Brook', text: '“See that crate? It’s medicine for the hospice. They paid for it, and Kellern never sent it. Three patrols between here and her, with searchlights. If one lands on you, stop dead. Would you sneak it out?”' },
+      { who: 'Juno', text: 'Go on, load it up.' },
     ],
     // the books are in her file, as the old Tallyhouse card left them
-    sets: ['ilse_lead', 'frag_ledger', 'brook_met', 'clue_sig_reach', 'spike_aboard'],
-    ask: { yes: 'Go on, load it up.', flag: 'crate_aboard', no: { text: 'Not this time. Sorry.' } },
+    sets: ['ilse_lead', 'frag_ledger', 'brook_met', 'clue_sig_reach', 'spike_aboard', 'crate_aboard'],
   },
   {
     // Halden's Reach: Ilse comes across to the fuel dock once the paper is aboard: Ada's ship up close, ADA-1 and her old watch
@@ -126,7 +125,7 @@ export const BERTHS: BerthDef[] = [
   },
   // the Salvage Belt: Dov Kessler at the Scrap Exchange, the moment she docks (1 January 2027: he used to call from the wreck, and talk again at
   // the dock after). The wreck in his yard is Ada's other ship, its recorder still running, and Custody has sent a crew to wipe it. He asks
-  // her to keep them off while he cuts it out (content/favours.ts recorder); said no, he goes on his own and sends it across
+  // her to keep them off while he cuts it out (content/favours.ts recorder)
   {
     id: 'belt_dov',
     stop: 'b_kessler',
@@ -138,13 +137,13 @@ export const BERTHS: BerthDef[] = [
       { who: 'Dov Kessler', text: '“Aster, it says on the door. I had her laser lenses out and on your guns before I’d read it. Sorry. They’re good lenses.”' },
       { who: 'ADA-1', text: '“Aster was Ada’s other ship, Juno. She took it out here five years ago, and never came back for me.”' },
       { who: 'Dov Kessler', text: '“Then you’ll want what’s on that recorder. Trouble is, Custody’s heard about it too. They’ve sent a crew to wipe it. Keep them off me while I cut it out?”' },
+      { who: 'Juno', text: 'Let’s go. I’ll keep them off you.' },
     ],
     gift: 'mk_guns',
-    ask: { yes: 'Let’s go. I’ll keep them off you.', flag: 'dov_helped', no: { text: 'You go on. I’ll catch you up.', flag: 'dov_alone' } },
   },
   // the Drift Deep: Ossie Raine at Kindmere's stores, the moment she docks (1 January 2027: she used to hail from her ferry, and talk at the
   // dock after). Her map of every gate that turned her back shows the ring, and ADA-1 sees it first; then the warm thing in the rocks that
-  // Walter can't hear past. Said no, the Sentinel still wakes, between the bursts of static (sim/relaywake.ts)
+  // Walter can't hear past (content/favours.ts warm)
   {
     id: 'deep_ossie',
     stop: 'd_lantern',
@@ -156,10 +155,10 @@ export const BERTHS: BerthDef[] = [
       { who: 'ADA-1', text: '“It’s a ring, Juno. Right round the core. That’s not a wall to keep the Thren out. That’s a fence.”' },
       { who: 'Ossie Raine', text: '“And now something warm’s turned up in the rocks, humming away. Walter, the Sentinel here, can’t hear a thing over it.”' },
       { who: 'Ossie Raine', text: '“It goes after a full hold. Get it to follow you out to the old rig, and he’ll hear you. I’ve stuck the ferry’s spare engines on you. She’s too slow to need them.”' },
+      { who: 'Juno', text: 'Go on. I’ll lead it off.' },
     ],
     sets: ['ring_seen'],
     gift: 'mk_drive',
-    ask: { yes: 'Go on. I’ll lead it off.', flag: 'warm_asked', no: { text: 'I’ll work round the noise.', flag: 'warm_no' } },
   },
   // the Yards and Free Ports: Ben Anand at the claim office, the moment she docks (1 January 2027: his shuttle used to come out to her with
   // a card, and he talked at the dock after). The first work order, and the rest on their way to the fire; he asks her to save them
@@ -175,9 +174,9 @@ export const BERTHS: BerthDef[] = [
       { who: 'Juno', text: 'Whose seal?' },
       { who: 'Ben Anand', text: '“Only ever the seal, never a name. Old Mirren’s got the names, in a biscuit tin, out at her pier. Mind your manners. Everyone’s tried to buy that tin.”' },
       { who: 'Ben Anand', text: '“Trouble is, security’s rumbled me. They’re chucking the rest of the orders out to burn, four of them, on the way to Mirren’s. Grab them for me? The fitters have put Yard Nine armour on you. No charge.”' },
+      { who: 'Juno', text: 'I’ll grab them.' },
     ],
     sets: ['frag_workorder', 'clue_sig_yards'],
     gift: 'mk_hull',
-    ask: { yes: 'I’ll grab them.', flag: 'orders_asked', no: { text: 'I can’t, Ben. Sorry.', flag: 'orders_no' } },
   },
 ];
