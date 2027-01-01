@@ -55,7 +55,7 @@ describe('the road', () => {
     for (const r of SCRIPT) if (r.main && 'card' in r.do && LEGS.slice(1).flat().some((s) => s.script === r.stop)) mainCards.set(r.stop, (mainCards.get(r.stop) ?? 0) + 1);
     for (const [stop, n] of mainCards) expect(n, stop).toBeLessThanOrEqual(2);
     for (const [gate, note] of [['rift', 2], ['scrapgate', 3], ['slowdoor', 4], ['breaker', 5], ['tollgate', 6], ['seam', 7]] as const) {
-      expect(SCRIPT.some((r) => r.stop === gate && r.wall === `relay_${gate}`), gate).toBe(true);
+      expect(SCRIPT.some((r) => r.stop === gate && (r.wall ?? ('wall' in r.do ? r.do.wall : '')) === `relay_${gate}`), gate).toBe(true);
       expect(SCRIPT.some((r) => r.stop === gate && r.main && 'card' in r.do && r.do.card === `warden_note_${note}`), gate).toBe(true);
     }
   });

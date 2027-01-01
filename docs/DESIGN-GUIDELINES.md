@@ -72,17 +72,37 @@ in radio: objectives, places, costs and facts a card or Sentinel asks about sit
 on the HUD, cards, berths or the Wall. `tests/radiooff.test.ts` plays each hub
 with the radio switched off and holds it to the same beats in the same time.
 
-- The floor (`src/sim/floor.ts`) lets one line out at a time on each of two
-  channels, the radio and the notices, which never wait on each other: never
-  over a card, 6 s between radio lines, 15 s of quiet after a card, 20 s
-  between cards unless one answers the last. A card waits for a story line
-  still queued or on screen. A reply to the answer just given (a voice made
-  within 3 s of the card closing, or any of the card's own answer lines) skips
-  the quiet and the gap and waits only for the line on screen. A line about a
-  place or an event (Ned at his yard, a patrol's challenge) skips them too, and
-  is dropped if it waited 6 s: said in step with the game or not at all (owner,
-  28 November 2026: "voice messages are out of sync"). `npm run pilot:lag`
-  prints how long each line waited.
+- **One queue (owner, 1 January 2027: "too many pop up and message and too
+  much going on from one jump to the next").** In the Story past Cerro every
+  message takes its turn in one queue, `src/sim/floor.ts`:
+  - nothing at all for 10 s after a jump;
+  - a line nobody prompted waits 20 s after the last message of any kind;
+  - what answers her comes straight away, once what is on screen is read: a
+    reply to a card, the line of the place she is at, the next turn of a
+    conversation, what has just changed;
+  - a big moment (`big`: Ada's recording, the ring, Doris's secret, Sam taken)
+    has 20 s to itself, with only a fight's warnings over it;
+  - talk waits for a fight to finish, however long it is;
+  - a story line that has waited 40 s has missed its moment: it goes in the
+    log, unsaid. A line about an event is dropped after 6 s (owner, 28 November
+    2026: "voice messages are out of sync").
+
+  None of this makes her wait, because nothing she needs is only on the radio.
+  Cerro and the Arcade keep the radio and the notices on a channel each, 6 s
+  between radio lines. `npm run pilot:lag` prints how long each line waited.
+- **The budget.** Spacing messages out was tried six times and they crept back,
+  so each system has a limit on how many it may show. A big system (a hub) has
+  3 pop-ups, 1 scene at the dock, 7 radio lines, 2 notices and 1 page on the way
+  out. A short one has 1 pop-up, no dock, 3 radio lines, 1 notice and 1 page.
+  Warnings in a fight come on top. `tests/budget.ts` holds the table, and
+  `tests/budget-first`, `-middle` and `-last.test.ts` fly the straight story and
+  count. Adding a message to a full system means taking one out. `STILL` in the
+  same file is what the calmer story's next steps take out
+  ([PLAN.md](PLAN.md)): lower it, never raise it.
+- **What is never a message.** No line for what the screen already shows (Jump
+  Gate locked, a place found, a thing taken aboard, a scan), none to say that
+  another is coming, no thank-you from somebody she did not help, no remark on
+  how she did something. A name with no words is not a message either.
 - A conversation is one scene: a radio row `after` another radio row by 3 s
   or less (the moot at Kessel Hold, the vote at Torchwall) follows as soon as
   the line before it is read, without the gap (`scene_` lines).
@@ -115,13 +135,15 @@ with the radio switched off and holds it to the same beats in the same time.
   wakes it plays back the night the gates closed, once, for about 18 s: the
   recorded hulls on their paths round the relay, in one pale teal ghost light
   (additive, no lamps, never written to depth, drawn 1.8x so they read). They
-  are not hulls of the fight: nothing hits them. ADA-1 says one line.
+  are not hulls of the fight: nothing hits them. ADA-1 says what it is at the
+  first one, Halden's Reach (`aloud`); after that it plays without a word.
 - **Named clocks** (`content/hubs.ts` `clocks`): in a hub, Wanted crossing
-  a clock is a notice with the clock's name and the next one as its reason
-  ("Custody alerted · Next: Calloway's cutter launches"). No text sits by the
-  bar (owner, 31 October 2026); ADA-1 names the next clock when asked while
-  Wanted climbs. The cutter's clock brings Calloway within 40 s; the last
-  shuts the port (no docking, no respite) until Wanted falls under half.
+  a clock sets off what it names, with no notice: the bar shows it, and ADA-1
+  names the next clock when asked while Wanted climbs (owner, 31 October 2026:
+  no text by the bar; 1 January 2027: fewer notices). Only the port shutting is
+  told, because she may be on her way there. The cutter's clock brings
+  Calloway within 40 s; the last shuts the port (no docking, no respite) until
+  Wanted falls under half.
 - **Capture** (`content/capture.ts`): a capture on the road is not the end. The
   wreck screen says she was held; the system starts again from its arrival
   with Calloway's questions first: give up the Cyrite and go quietly, or say
@@ -137,9 +159,8 @@ with the radio switched off and holds it to the same beats in the same time.
   question in a hub; `sim/ask.ts`). She only says what is already on screen.
 - A radio line rises into place in its speaker's colour and fades only at the
   end of its own time: 3.5 s plus 0.4 s a word of what is shown
-  (`lineSecs`); a notice 5 s, one at a time. A story line queued before a
-  fight waits for 6 s of calm after it (at most 20 s) so it is never read
-  under fire; a line the fight itself makes goes.
+  (`lineSecs`); a notice 5 s, one at a time. Talk waits for 6 s of calm after
+  a fight, so it is never read under fire; a line the fight itself makes goes.
 - **The radio log**: the last twelve radio lines and story notices, newest
   first, on the pause card's log face (`ui/heard.ts`). L in flight opens it;
   touch has the log button on the card. Nothing lives only in a line that

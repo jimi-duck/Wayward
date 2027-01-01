@@ -54,17 +54,12 @@ export const REACH: Row[] = [
   // she restocks at the fuel dock first, and Kellern's accountant there sends her to Ilse (content/berths.ts halden_dock); then Ilse calls
   // (and she knows the ship as it comes: Ada's name was a line of its own after the paper, said in the fight for Brook; 25 December 2026)
   { id: 'hr_ilse', stop: 'halden', on: { on: 'flag', flag: 'ilse_lead' }, wall: 'ada_named', do: { radio: { from: ILSE, caller: 'miners', text: '“Wayward? Ilse Marrow. I’d know Ada’s ship anywhere. We were on duty together, the night the gates shut. I’m out by the hospice, where Kellern can’t see. Nice and slow, please.”' } } },
-  // Ilse's skiff off the hospice ring (content/script/places.ts): she reads the order once Juno holds alongside (no choice: the owner,
-  // 31 October 2026), then puts the paper out in a canister to be taken aboard. The gate waits for both, and names the place.
+  // Ilse's skiff off the hospice ring (content/script/places.ts): she hands the order over once Juno holds alongside (no choice: the owner,
+  // 31 October 2026), and says who the Sentinel is. The gate waits for it, and names the place. (The paper used to come over in a canister
+  // after it, with three more lines: owner, 1 January 2027, too much going on.)
   // The name follows the order wherever it is taken (it can be carried on)
   card('hr_warden', 'halden', { on: 'place', place: 'hr_skiff' }, 'story_order', { holdsJob: true, main: true }),
-  { id: 'hr_canister', stop: 'halden', on: { on: 'flag', flag: 'frag_order' }, do: { radio: { from: ILSE, caller: 'miners', text: '“I’m popping it across in a canister. Real paper. They can wipe a computer, Juno. They can’t wipe that.”' } } },
-  sam('hr_paper', 'halden', { on: 'place', place: 'hr_paper' }, '“So somebody gave the order, Juno. It wasn’t a Sentinel gone wrong. And it’s signed L. C. Kellern’s accountant might know who that is.”', { main: true, if: { not: ['brook_met'] } }),
-  // ...with Brook's books already aboard (he gives them at the fuel dock), Sam puts the two together
-  sam('hr_paper_books', 'halden', { on: 'place', place: 'hr_paper' }, '“L. C. again, Juno. Same initials on the order and in Brook’s books. So whoever they are, they shut the gates, and then they made a packet out of it.”', { main: true, if: { has: ['brook_met'] } }),
   card('hr_order', '*', { on: 'flag', flag: 'frag_order' }, 'story_order', { if: { not: ['clue_order_sig'] }, holdsJob: true }),
-  // her relay: Ilse points to it once the paper is aboard; the gate waits for it (spaceways plan, step 4). Unsaid once it is awake
-  { id: 'hr_relay_say', stop: 'halden', on: { on: 'flag', flag: 'order_aboard' }, until: 'relay_halden', do: { radio: { from: ILSE, caller: 'miners', text: '“Ada and I used to look after the Sentinel at this gate. Everyone called him Arthur. We locked him down. Go and wake him up for me, would you?”' } } },
   // (at Halden, Ilse names Ada as she hails: the card is for an order found elsewhere)
   card('hr_hand', '*', { on: 'flag', flag: 'clue_order_sig' }, 'story_handwriting', { if: { not: ['ada_named', 'ilse_met'] }, holdsJob: true }),
   lit('hr_relay', 'halden', 'The gate is open'),
@@ -104,16 +99,13 @@ export const REACH: Row[] = [
   // (in Halden's Reach, Copperline is Kellern's fuel dock: the map and the HUD name it, so it has no arrival notice of its own)
   notice('cl_notice', 'copperline', { on: 'arrive', delay: 2 }, 'teal', 'Copperline', 'Kellern port · before the Narrows', { if: { not: ['hubs'] } }),
   objective('cl_objective', 'copperline', { on: 'arrive', delay: 2 }, 'Copperline · last refit before the Narrows'),
-  sam('cl_sam', 'copperline', { on: 'free', after: 5 }, '“Last proper port before the Narrows, Juno. Get yourself patched up. My signal won’t reach past there, so after that it’s just you and your ship.”', { until: 'restocked_halden' }),
   // a Custody transport crosses the system: Brook, whichever way the ledger went
-  card('cl_brook', 'copperline', { on: 'after', row: 'cl_sam', delay: 6 }, 'story_brook_road', { if: { has: ['brook_met'], not: ['hubs'] }, main: true }),
+  card('cl_brook', 'copperline', { on: 'free', after: 12 }, 'story_brook_road', { if: { has: ['brook_met'], not: ['hubs'] }, main: true }),
   // ...in Halden's Reach Brook gives her the books at the fuel dock, so Custody takes him later, not the moment she casts off (owner, 14
   // December 2026): once the Sentinel is awake. The gate is open, and the transport runs for it: the chase ends the system (it opened over
   // Ilse's scene and into the Sentinel's questions until 25 December 2026)
   card('cl_brook_hub', 'halden', { on: 'flag', flag: 'relay_halden' }, 'story_brook_road', { if: { has: ['brook_met', 'hubs'] }, main: true }),
-  card('cl_brook_no', 'copperline', { on: 'after', row: 'cl_sam', delay: 6 }, 'story_brook_declined', { if: { not: ['brook_met', 'hubs'] }, main: true }),
-  // in Halden's Reach, only once she has been to Tallyhouse and turned him down: a clerk she never met cannot say she did
-  card('cl_brook_no_hub', 'copperline', { on: 'after', row: 'cl_sam', delay: 6 }, 'story_brook_declined', { if: { has: ['hubs', 'poi_marlow'], not: ['brook_met'] }, main: true }),
+  card('cl_brook_no', 'copperline', { on: 'free', after: 12 }, 'story_brook_declined', { if: { not: ['brook_met', 'hubs'] }, main: true }),
   // the guarded relay: two patrol fighters sit on the mast (sim/world.ts stepTwist)
   lit('cl_relay', 'copperline', 'last gate before the Narrows'),
   objective('cl_gate', 'copperline', { on: 'leave' }, 'Jump to the Narrows'),

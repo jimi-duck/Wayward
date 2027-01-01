@@ -46,9 +46,9 @@ describe('ADA-1, the Warden core', () => {
     const win = wake.choices[0]!.win!;
     expect(win.flag).toEqual(expect.arrayContaining(['archive_woke', CORE_MET]));
     expect(win.flag).not.toContain('clue_reserves');
-    // she speaks first, then Sam
+    // one line after it, hers: where to go (owner, 1 January 2027; it was three, and Sam's)
     const radio = [win.radio ?? []].flat();
-    expect(radio.map((r) => r.caller)).toEqual(['core', 'core', 'miners']);
+    expect(radio.map((r) => r.caller)).toEqual(['core']);
     expect(CORE_FIRST).toContain('Varo');
   });
 

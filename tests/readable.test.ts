@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { STEP } from '../src/core/loop';
 import { guideTarget } from '../src/sim/guide';
 import { newJourney, sortieDef, type Journey } from '../src/sim/journey';
-import { SCAN_LINE } from '../src/sim/floor';
 import { World } from '../src/sim/world';
 
 // Every stop readable (owner, 22 November 2026; plan "Make every stop readable"): a Reach stop is flown as a player would, at
@@ -56,7 +55,7 @@ function fly(i: number) {
   const log = w.floor.log;
   // the payoff: the stop's card, or at a relay stop the relay waking under her (spaceways plan, step 4)
   const firstCard = log.findIndex((l) => l.kind === 'moment' || (l.kind === 'signal' && l.id === 'Reactivating the Sentinel'));
-  const before = (firstCard < 0 ? log : log.slice(0, firstCard)).filter((l) => (l.kind === 'voice' || l.kind === 'signal') && l.id !== SCAN_LINE);
+  const before = (firstCard < 0 ? log : log.slice(0, firstCard)).filter((l) => l.kind === 'voice' || l.kind === 'signal');
   return { place, card, cardGate, before, lane: Math.hypot(w.bk!.lane.x, w.bk!.lane.z) };
 }
 

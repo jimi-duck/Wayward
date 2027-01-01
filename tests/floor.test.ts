@@ -210,13 +210,15 @@ describe('a fight', () => {
     expect(out[1]![0]).toBeGreaterThanOrEqual(10 + FLOOR.calm - 0.1);
   });
 
-  it('says a story line after FLOOR.fight even if the fight never ends', () => {
+  it('holds a story line for as long as the fight lasts: nobody talks over one', () => {
     const f = new Floor();
+    f.spaced = true;
     f.take([voice('story_calm')], 0);
     f.fight = true;
-    const out = play(f, 0, FLOOR.fight + 5);
-    expect(out[0]![1]).toBe('story_calm');
-    expect(out[0]![0]).toBeGreaterThanOrEqual(FLOOR.fight - 0.1);
+    expect(play(f, 0, 180)).toEqual([]);
+    // (the fight's own time does not count against it: it has not gone stale)
+    f.fight = false;
+    expect(play(f, 180, 20).map(([, id]) => id)).toEqual(['story_calm']);
   });
 
   it('keeps a radio line on screen 3.5 s and 0.4 s a word', () => {
@@ -277,11 +279,66 @@ describe('in step with the game (owner, 28 November 2026: "voice messages are ou
     expect(play(f, 6, 2)[0]?.[0]).toBeLessThan(6.1);
   });
 
-  it('a line about a place is said as she gets there, through a card’s quiet', () => {
+  it('a line about what is happening now is said through a card’s quiet', () => {
     const f = new Floor();
     f.opened(0, 'card');
     f.closed(0);
-    f.take([voice('paint_bay')], 2);
+    f.take([voice('cover_hester')], 2);
     expect(play(f, 2, 2)[0]?.[0]).toBeLessThan(2.1);
+  });
+});
+
+describe('one queue in the Story (owner, 1 January 2027: "too many pop up and message and too much going on")', () => {
+  const story = () => { const f = new Floor(); f.spaced = true; return f; };
+
+  it('spaces lines nobody prompted by FLOOR.spaced, notices and cards counted with them', () => {
+    const f = story();
+    f.take([voice('story_a'), voice('story_b')], 0);
+    const out = play(f, 0, 30);
+    expect(out.map(([, id]) => id)).toEqual(['story_a', 'story_b']);
+    expect(out[1]![0] - out[0]![0]).toBeGreaterThanOrEqual(FLOOR.spaced);
+    const g = story();
+    g.take([signal('Jump Gate open')], 0);
+    play(g, 0, 1);
+    g.take([voice('story_a')], 1);
+    expect(play(g, 1, 30)[0]![0]).toBeGreaterThanOrEqual(FLOOR.spaced);
+  });
+
+  it('shows a notice and a line one after the other, never together', () => {
+    const f = story();
+    f.take([voice('sentinel_maud')], 0);
+    play(f, 0, 0.1);
+    f.take([signal('Jump Gate open')], 0.2);
+    expect(play(f, 0.2, 20)[0]![0]).toBeGreaterThanOrEqual(HOLD - 0.1);
+  });
+
+  it('shows a warning of who has just come for her at once, whoever is talking', () => {
+    const f = story();
+    f.take([voice('sentinel_maud')], 0);
+    play(f, 0, 0.1);
+    f.take([{ type: 'storyNotice', tone: 'red', headline: 'Custody’s here', now: true }], 0.2);
+    expect(play(f, 0.2, 1)[0]?.[0]).toBeLessThan(0.3);
+  });
+
+  it('skips a line that waited too long, and the one that was going to answer it', () => {
+    const f = story();
+    const answer: GameEvent = { type: 'ping', id: 'scene_b', from: 'ADA-1', caller: 'core', text: 'x', moment: 'calm', system: '', lead: 'a' };
+    f.take([voice('story_a'), answer, signal('kept')], 0);
+    expect(play(f, 0, FLOOR.late + 2, () => true)).toEqual([]);
+    expect(f.unheard.map((e) => e.id)).toEqual(['story_a', 'scene_b']);
+    f.take([voice('story_c')], FLOOR.late + 3);
+    expect(play(f, FLOOR.late + 3, 30).map(([, id]) => id)).toEqual(['story_c']);
+  });
+
+  it('gives a big moment FLOOR.big seconds of nothing, but for a fight’s warnings', () => {
+    const f = story();
+    f.opened(0, 'story_ada', true);
+    f.closed(0);
+    f.take([voice('cue_next'), signal('New evidence')], 0);
+    expect(f.mayMoment(FLOOR.big - 1, 1)).toBe(false);
+    expect(play(f, 0, FLOOR.big - 1)).toEqual([]);
+    f.take([voice('warn_x')], FLOOR.big - 1);
+    expect(play(f, FLOOR.big - 1, 0.5).map(([, id]) => id)).toEqual(['warn_x']);
+    expect(play(f, FLOOR.big, 20).map(([, id]) => id)).toContain('cue_next');
   });
 });

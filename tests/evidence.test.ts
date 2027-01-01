@@ -12,7 +12,7 @@ describe('present-day evidence', () => {
     for (const f of CLUES) {
       expect(WALL_BY_FLAG[f], f).toBeDefined();
       expect(WALL_BY_FLAG[f]!.says, f).toBeTruthy();
-      expect(SCRIPT.some((r) => r.wall === f), f).toBe(true);
+      expect(SCRIPT.some((r) => r.wall === f || ('wall' in r.do && r.do.wall === f)), f).toBe(true);
     }
     for (const r of EVIDENCE_ROWS) expect(SCRIPT.some((x) => x.id === r.id && x.stop === r.stop), r.id).toBe(true);
   });

@@ -12,8 +12,8 @@ import { CAPTAIN_BY_ID, captainCard, captainShips, form, turnsAway, type Report 
 import { LAST_CALL, OFFER_AT, PARLEY_AT } from '../content/calloway';
 import { CHATTER, type Moment } from '../content/chatter';
 import { Desk, DESK, HUSH, type Busy } from './desk';
-import { Floor, FLOOR, SCAN_LINE } from './floor';
-import { HUNGRY_FEED, chorusRate, LOUD_FILL, LOUD_KNOT, LOUD_MAX, LOUD_QUIET_RATE, LOUD_STILL, STARVED, JAM_CYCLE, JAM_QUIET, JAM_STRIKE, HUNTED_RATE, SPLIT_MASTS, ADRIFT_A, ADRIFT_B, ADRIFT_LOOP, ADRIFT_OUT, ADRIFT_TELL, BURIED_HP, BURIED_R, GIVEN_FLAG, GIVEN_R, GUARD_HOLD, GUARD_WAKE, GUARDS, LANE_LINES, GOV_PASS_LINE, SENTINEL, SENTINEL_REFUSE, SENTINEL_REFUSE_AGAIN, SWARM_WARN, SWARM_WARN_AGAIN, stepUplink, uplinkWave, UPLINK_R } from './uplink';
+import { Floor, FLOOR } from './floor';
+import { HUNGRY_FEED, chorusRate, LOUD_FILL, LOUD_KNOT, LOUD_MAX, LOUD_QUIET_RATE, LOUD_STILL, STARVED, JAM_CYCLE, JAM_QUIET, JAM_STRIKE, HUNTED_RATE, SPLIT_MASTS, ADRIFT_A, ADRIFT_B, ADRIFT_LOOP, ADRIFT_OUT, BURIED_HP, BURIED_R, GIVEN_FLAG, GIVEN_R, GUARD_HOLD, GUARD_WAKE, GUARDS, SENTINEL, SENTINEL_REFUSE, SWARM_WARN, SWARM_WARN_AGAIN, stepUplink, uplinkWave, UPLINK_R } from './uplink';
 import { ALLIES, COVER, COVER_DMG, COVER_EVERY, COVER_R, HUNT_PULL, HUNT_SIT, PULSE_CROWD, PULSE_PUSH, PULSE_R, PULSE_SNARE, THRESHOLD_COVER, WAVE_CROWD, waveTier, type CoverRow } from '../content/waves';
 import { Script, type Output } from './script';
 import { derive, SIG_CLUES, relaysLit, relayFlag, wardenRelays } from './evidence';
@@ -66,7 +66,7 @@ import { SITUATION_BY_ID } from '../content/situations';
 import { Stage, makeStage, type StageResult } from './stage';
 import { sentinelFrom } from '../content/sentinels';
 import { awakeSentinels } from './sofar';
-import { DEPOT_LINE, lockLifted, painted, paintDue, PAINT_LINE, YARD_ZAP, YARD_REBOOT, YARD_OUT_AT, YARD_AUTO_END, YARD_DARK, YARD_BOOT, YARD_TITLE_AT, PAINTED, RENAMED, PAINTER, STOLEN, STOLEN_NOTICE, SAM_RELAY, NED_AT, NED_FOUND, PARTITION, WAKE_AFTER_NED } from './postjump';
+import { lockLifted, painted, paintDue, YARD_ZAP, YARD_REBOOT, YARD_OUT_AT, YARD_AUTO_END, YARD_DARK, YARD_BOOT, YARD_TITLE_AT, PAINTED, RENAMED, PAINTER, STOLEN, STOLEN_NOTICE, SAM_RELAY, NED_AT, NED_FOUND, PARTITION, WAKE_AFTER_NED } from './postjump';
 import { HOLD_R, RECOVERY_CONTROLS, RECOVERY_T, SAM_CALL_R, recovering, recoveryStep } from './recovery';
 import { Traffic, trafficPlan } from './traffic';
 import { RelayWake } from './relaywake';
@@ -87,7 +87,7 @@ import { BUMP_QUIET, BUMP_SPEED, solidsOf, type Solid } from './solids';
 const ROCK_SOLID = 1;
 import { Den, denBerth, DEN_BOUNTY, DEN_CYRITE, DEN_HP, DEN_ID, DEN_PARTS, DEN_R } from './den';
 import { Market, marketBerth } from './market';
-import { calmWeights, live, pickEncounter, standDown, startEncounter, stepEncounter, wakeEncounter, wellPull, type Encounter, type EncounterHost, type EncounterId } from './encounters';
+import { CALLS_AWAY, calmWeights, live, pickEncounter, standDown, startEncounter, stepEncounter, wakeEncounter, wellPull, type Encounter, type EncounterHost, type EncounterId } from './encounters';
 import { FEATURES, metFlag } from '../content/features';
 import {
   ALIEN_FIRST, ARCADE_OPENING, ALIEN_TYPES, BEAM_LEN, BEAM_W, BORG_ADAPT, CULL, ELITE_BLAST_DAMAGE, ELITES, FACTION_TRAITS, SPAWN_FAR, SPAWN_NEAR, SQUADS, VARIANTS,
@@ -131,7 +131,7 @@ import { hurtMend, newMend, SELF_REPAIR, stepMend, type Mend } from './repair';
 import { discounted, effects, type Effects } from './modules';
 import { Pack } from './tactics';
 import { scarsOf, type Scars } from './scars';
-import { ALONGSIDE, alongside, besideMeet, fixedPlace, FOUND_R, handed, STATION, livePlace, meets, placeAt, placeDone, PLACE_CLEAR, stepHanded, stepMeet, stepPlace, stopPlaces, trailAt, ESCORT_STAY, stepLeave, type Mover, type PlaceLook, type SpentPlace, type StoryPlaceDef } from './places';
+import { ALONGSIDE, alongside, besideMeet, fixedPlace, handed, STATION, livePlace, meets, placeAt, placeDone, PLACE_CLEAR, stepHanded, stepMeet, stepPlace, stopPlaces, trailAt, ESCORT_STAY, stepLeave, type Mover, type PlaceLook, type SpentPlace, type StoryPlaceDef } from './places';
 import { STORY_PLACES } from '../content/script/places';
 import {
   acquire, fireWeapons, launchTorpedo, moveBolts, moveTorpedoes, newArms, type Arms, type Bolt, type FireMods, type Target, type Targets, type Torpedo,
@@ -185,6 +185,8 @@ export const ROLL_CHAIN_GAP = 2.5;
 export const ROLL_CHAIN_PAY = 999999;
 const IDLE: FlightControls = { turn: 0, thrust: 0, roll: false, brk: false, rollDir: 0, fire: false, torpedo: false };
 const BOSS_PLATES = 1;
+/** Seconds the sky of a road system stays quiet after a chance event that would have called her off the story (sim/encounters.ts CALLS_AWAY). */
+const AWAY_QUIET = 60;
 /** How far (units) jamming throws the Jump Gate's mark at full noise. */
 export const NAV_NOISE = 60;
 /** Within this of the gate (units, 400 m) its mark holds still, and it wanders fully only past NAV_SETTLE + NAV_SETTLE_SPAN (1.6 km). */
@@ -225,14 +227,12 @@ const HUB_CALL_AFTER = 30;
 const CALL_QUIET = 20;
 /** Units from the gate at which a hold is told and its clock starts: she is waiting at the gate, not only in the ring. */
 const HOLD_NEAR = 900; // or 0.6 of a short lane, so the hold's clock never runs from the arrival
-/** Seconds after arriving on the road that the scan is said. */
 /** A hub's gate locked to her: within this of it (units), a government ship goes through it, from this far short of the ring; ADA-1 says what it means once a journey. */
 const GOV_PASS_NEAR = 460;
 const GOV_PASS_BACK = 230;
 export const GOV_PASS_FLAG = 'gov_pass_seen';
 /** She has had a Sentinel's first warning of a swarm. */
 export const SWARM_TOLD = 'swarm_told';
-const SCAN_AT = 0.8;
 /** The HUD timer's total for a gate that is opening. (The Slow Door's own three minutes are gone: owner, 28 November 2026.) */
 const SLOW_DOOR = 180;
 
@@ -249,7 +249,6 @@ const LATER_AFTER = 120;
 const LATER_GAP = 45;
 const LATER_CARD = 25;
 const PLACE_GAP = 15;
-const LEAVING_R = 500;
 /** Units short of a story place, or of the next place her story needs, inside which no job rings: she is about to be told something else. */
 const DOORSTEP = 120;
 const NEXT_STEP = 300;
@@ -549,8 +548,6 @@ export class World implements EncounterHost {
   offerMade = false;
   /** The story beat (sim/story.ts): played this sortie. */
   storyMade = false;
-  /** The arrival scan has been said this sortie (the road: a Signal on entry, before any call or waypoint). */
-  private scanned = false;
   /** Jumps she is behind, for the cards (Infinity: not on the trail yet). */
   behind = Infinity;
   /** Wanted and Calloway, as warnings (sim/pressure.ts). */
@@ -618,9 +615,9 @@ export class World implements EncounterHost {
     this.follows = []; this.lastAnswered = -Infinity; this.deadLogged = false;
     this.portCalled = false;
     this.auditCalled = false;
-    this.paintCalled = false; this.yardT = 0; this.yardAt = Infinity; this.yardBeat = 0; this.yardPhase = 0; this.wakeHerald = false; this.nedSaid = false;
+    this.yardT = 0; this.yardAt = Infinity; this.yardBeat = 0; this.yardPhase = 0; this.wakeHerald = false; this.nedSaid = false;
     this.recoverT = 0;
-    this.placeHold = 0; this.placeHoldOf = ''; this.mover = null; this.escort = null; this.anchor = null; this.placeLast = null; this.spent = []; this.spentInit = false; this.foundSaid.clear(); this.uplink = 0; this.relay = new RelayWake(this); this.residents = new Residents(this); this.feats = new Feats(this);
+    this.placeHold = 0; this.placeHoldOf = ''; this.mover = null; this.escort = null; this.anchor = null; this.placeLast = null; this.spent = []; this.spentInit = false; this.uplink = 0; this.relay = new RelayWake(this); this.residents = new Residents(this); this.feats = new Feats(this);
     this.radioQ = [];
     // lines still queued as she leaves go to the log, unsaid (World.unheard)
     this.floor.leave(); this.unheard.push(...this.floor.unheard.splice(0));
@@ -628,7 +625,7 @@ export class World implements EncounterHost {
     this.ghost = null; this.ghostMade = false; this.ghostWait = 0; this.ghostAge = 0; this.patience = null;
     this.seamT = 0;
     this.echo = null; this.clocksHit = 0; this.portShut = false;
-    this.callowayMet = false; this.callowayBeaten = false; this.callowayShip = false; this.parleyed = false; this.offerMade = false; this.storyMade = false; this.scanned = false; this.huntDelay = 0; this.stall = 0;
+    this.callowayMet = false; this.callowayBeaten = false; this.callowayShip = false; this.parleyed = false; this.offerMade = false; this.storyMade = false; this.huntDelay = 0; this.stall = 0;
     this.captainMet = false; this.captainFighting = false; this.captainEnd = null; this.noticeDelta = {}; this.captainAt = Infinity;
     this.placeDue = this.mode === 'breakout' && !!this.sortie.place; this.placeWon = null;
     this.stage = null;
@@ -1276,11 +1273,12 @@ export class World implements EncounterHost {
     // the story beat: once, a little after arrival, if the journey has one due here
     const beat = b.def.story;
     const opening = !!beat && (CERRO_BEATS as readonly string[]).includes(beat);
-    // on the road, entering a system: the scan is said first, then the calls come in and their waypoints with them (the owner, 31 October 2026)
-    // ...and nothing else is said, and no card or call opens, until the camera's arrival sweep and the system's title are done
-    const arriving = !!this.script && !opening && !recovering(this.flags) && !this.tutor;
-    this.floor.hush = (arriving && this.runTime < FLOOR.arrival);
-    this.floor.spaced = !!this.bk?.def.hub;
+    // on the road, entering a system: nothing is said, and no card or call opens, until the camera's arrival sweep and the system's title are done
+    // and she has had a look round (FLOOR.arrival). After that every message takes turns, whatever kind it is (sim/floor.ts)
+    const story = !!this.script && !opening && !this.tutor;
+    this.floor.hush = story && !recovering(this.flags) && this.runTime < FLOOR.arrival;
+    // (the last gate has its own pace: everyone who came is on the lane at once, and its Sentinel has questions)
+    this.floor.spaced = story && this.bk?.def.script !== 'l_wane';
     // a hub's own job calls wait until she has met its story (at most HUB_CALL_WAIT s): she flies in, looks round, meets the story, then the work
     // (and HUB_CALL_AFTER s past it, so the story's own card and lines go first)
     // ...nor does one ring as she comes up on a story place, or in the PLACE_GAP s after it, however long she has been here (Pike's job rang a
@@ -1288,13 +1286,11 @@ export class World implements EncounterHost {
     const hub = this.bk?.def.hub, sp = hub ? this.storyPlace : null, hubWaits = !!sp && !this.area;
     const atStory = !!sp && (this.mover?.id === sp.def.id || dhypot(sp.x - this.ship.x, sp.z - this.ship.z) < sp.def.r + DOORSTEP);
     if (hubWaits || atStory) { this.hubMetAt = Infinity; this.hubMetGap = this.runTime - this.desk.arrived < HUB_CALL_WAIT && !this.area ? HUB_CALL_AFTER : PLACE_GAP; } else if (this.hubMetAt === Infinity) this.hubMetAt = this.runTime;
-    // (...nor as she comes up on the gate's next need, or on her way out of the open gate: the work comes before those, or after)
-    this.desk.waitGate = !!hub && (this.leaving || this.nextStepNear);
+    // (...nor as she comes up on the gate's next need. And once the gate is open nobody rings at all: the system's story is done and the goal is
+    // the way out; two calls in three used to come then. Somebody at a place she has flown into still says what is wrong there. Owner, 1 January 2027)
+    const inPerson = !!this.area && this.dealt === this.area && this.hereArea?.sym !== 'dock';
+    this.desk.waitGate = !!hub && ((this.hubOpen && !inPerson) || this.nextStepNear);
     this.desk.waitStory = !!hub && (atStory || (hubWaits && this.runTime - this.desk.arrived < HUB_CALL_WAIT) || (this.hubMetAt < Infinity && this.runTime - this.hubMetAt < this.hubMetGap));
-    if (!this.scanned && arriving && this.runTime >= SCAN_AT && this.phase === 'play' && b.jumpT < 0) {
-      this.scanned = true;
-      this.events.push({ type: 'storyNotice', tone: 'teal', headline: SCAN_LINE, reason: this.sortie.name });
-    }
 
     // in the first system past Cerro the archive opens once Ned has said the reboot woke it (stepFirst)
     const placed = b.def.first && beat === WAKE_BEAT;
@@ -1360,11 +1356,15 @@ export class World implements EncounterHost {
     if (gateHeld) this.heldAt = this.runTime;
     // from afar the gate is just as shut: the HUD and the ring show it (quietly; the notice waits until she is near the gate)
     if (!gateHeld) this.gateWhy = atGate ? '' : (this.holdOf()?.why ?? '');
+    // with a chase on (Brook's transport), "fly through" is not what the open gate is for: a notice still waiting to say so goes
+    const run = !!this.stage?.taken && !this.stage.result && !!this.stage.def.goal.run;
+    if (run) this.floor.drop((e) => e.type === 'storyNotice' && e.headline === 'Jump Gate open' && e.reason === 'fly through');
     // a gate that held her and now lets her go says so
     if (atGate && !gateHeld && this.holdNoted && this.holdNoted !== 'open') {
       this.holdNoted = 'open';
       // (a stop's own "Ada’s key works" a moment ago already said the gate is open: one notice, not two)
-      if (!this.floor.log.some((l) => l.kind === 'signal' && (l.id === 'Ada’s key works' || l.id === 'Gate controls bypassed') && this.runTime - l.t < KEY_TOLD)) this.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Jump Gate open', reason: 'fly through' });
+      if (run) this.chaseTold = true;
+      if (!this.floor.log.some((l) => l.kind === 'signal' && (l.id === 'Ada’s key works' || l.id === 'Gate controls bypassed') && this.runTime - l.t < KEY_TOLD)) this.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Jump Gate open', reason: run ? 'stop the transport first' : 'fly through', main: true });
     }
     // an open gate takes her as she flies through the ring: no fluid, no charge, no wait for the radio (owner, 28 November 2026)
     if (inReach && !gateHeld && this.phase === 'play' && dl < b.lane.r) {
@@ -1376,12 +1376,13 @@ export class World implements EncounterHost {
       if (this.runTime - Math.max(this.lastAnswered, this.heldAt) < RING_BEAT) return;
       // a ship she has gone after is running for this very ring: a pass through it is part of the chase, not her leaving (Brook's card opened as
       // she reached the gate, she said yes, and the way back to his transport took her out of the system; 25 December 2026)
-      if (this.stage?.taken && this.stage.def.goal.run) {
+      if (run) {
         if (!this.chaseTold) { this.chaseTold = true; this.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Jump Gate open', reason: 'stop the transport first', main: true }); }
         return;
       }
       // a card of this stop already due opens here, before the jump: it is heard where it happens, not a system later (17 December 2026)
-      const id = this.comms || this.call ? null : this.nowCard?.id ?? this.script?.dueAtGate(this.runTime) ?? null;
+      // (the first system has no script: what Maud has to say, on its way as she reaches the ring, is its own)
+      const id = this.comms || this.call ? null : this.nowCard?.id ?? this.script?.dueAtGate(this.runTime) ?? (b.def.first ? this.follows.find((f) => f.card === 'sentinel_covenant')?.card : undefined) ?? null;
       const due = id && !this.cardsSeen.has(id) ? CARD_BY_ID[id] : undefined;
       if (due) { this.nowCard = null; this.desk.queue = this.desk.queue.filter((a) => a.def.id !== due.id); this.openComms(due); return; }
       // or one a second or two away, the line before it told: the same
@@ -1531,8 +1532,6 @@ export class World implements EncounterHost {
   get letterDue(): boolean {
     return !!this.bk?.def.first && this.yardAt !== Infinity && !this.flags.has('archive_woke') && !this.cardsSeen.has(WAKE_BEAT);
   }
-  /** Ned's yard (sim/postjump.ts): Ned has been heard. */
-  private paintCalled = false;
   /** The archive's herald has been shown (it comes before the paint card; the archive's message follows that card's answer). */
   private wakeHerald = false;
   /** Ned's yard: how long she has held in its ring (the ring fills as it goes), and when the work was done (runTime; Infinity: not yet). */
@@ -2279,11 +2278,9 @@ export class World implements EncounterHost {
     if (this.holdAt === Infinity && !h.paint && !h.handshake) this.holdAt = this.runTime;
     const due = kind === 'a call is due' && /^wait for the call/.test(h.why) && this.runTime - this.holdAt < CALL_QUIET;
     if (this.holdNoted !== kind && h.why !== 'the gate is rebooting' && !early && !due) {
+      // (kept, not told: the goal and the gate's own label say it is shut, so a notice was the same thing twice, 18 times a trip. What it
+      // is for is the opening: a gate that held her says so when it lets her go. Owner, 1 January 2027)
       this.holdNoted = kind;
-      // with the Warden key in, the gate is resetting: say so, so a gate that will not take her yet is never a mystery (the owner, 31 October 2026)
-      this.events.push(h.resetting
-        ? { type: 'storyNotice', tone: 'amber', headline: 'Jump Gate resetting', reason: 'Ada’s key works · opens in a moment' }
-        : { type: 'storyNotice', tone: 'amber', headline: b.def.hub ? 'Jump Gate locked' : 'Jump Gate holding', reason: tr(h.why, { who: this.gateWho }) });
     }
     this.gateWhy = h.why;
     if (h.paint || h.handshake) return true;
@@ -2369,8 +2366,6 @@ export class World implements EncounterHost {
   placeLast: { name: string; x: number; z: number } | null = null;
 
   private spent: SpentPlace[] = [];
-  /** Set pieces already told by name this visit (StoryPlaceDef.found). */
-  private readonly foundSaid = new Set<string>();
   private spentInit = false;
   /**
    * The set pieces of this stop she has already reached: they stay in the sky, spent, for the rest of the visit (owner, 17 December 2026:
@@ -2507,11 +2502,6 @@ export class World implements EncounterHost {
       sp.x = this.mover.x; sp.z = this.mover.z;
     } else {
       if (this.anchor?.id !== sp.def.id) this.anchor = { id: sp.def.id, x: sp.x, z: sp.z };
-      // she comes up on it: it is named, and what it is doing said, before anything else happens there (recognition, then the beat)
-      if (sp.def.found && !this.foundSaid.has(sp.def.id) && dhypot(sp.x - this.ship.x, sp.z - this.ship.z) < FOUND_R) {
-        this.foundSaid.add(sp.def.id);
-        this.events.push({ type: 'storyNotice', tone: 'teal', headline: sp.def.name, reason: sp.def.found });
-      }
       // room at a fixed place: no rock or bulwark in the ring
       const clear = sp.def.r + PLACE_CLEAR;
       for (const o of [...this.field.rocks, ...this.field.bulwarks]) {
@@ -2533,9 +2523,8 @@ export class World implements EncounterHost {
     this.placeLast = { name: sp.def.name, x: sp.x, z: sp.z };
     // a set piece stays where it is, spent: never taken out of the sky for being reached
     if (fixedPlace(sp.def) && !this.spentPlaces.some((x) => x.id === sp.def.id || (x.look === sp.def.look && dhypot(x.x - sp.x, x.z - sp.z) < 4))) this.spent.push({ id: sp.def.id, look: sp.def.look, x: sp.x, z: sp.z });
+    // (no notice of its own: she saw it come aboard, and what it is comes up next. A trail's pickups are counted by their own rows)
     this.events.push({ type: 'placeDone', x: sp.x, z: sp.z, look: sp.def.look, pickup });
-    // (a trail's pickups are counted by their own rows, one word each)
-    if (pickup && !sp.def.trail) this.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Taken aboard', reason: sp.def.name });
   }
 
   /** The hull that came alongside: it keeps pace while it has anything to hand across, a few seconds more, then peels off to port and away. */
@@ -2743,10 +2732,10 @@ export class World implements EncounterHost {
     const st = this.stage;
     return !!st && !st.result && (st.taken || (!!st.def.card && (this.call?.def.id === st.def.card || this.comms?.def.id === st.def.card)));
   }
-  /** At a hub's open gate, on her way out. */
-  private get leaving(): boolean {
-    const b = this.bk, hub = b?.def.hub;
-    return !!b && !!hub && !hub.needs.some((n) => !n.flags.some((f) => this.flags.has(f))) && dhypot(b.lane.x - this.ship.x, b.lane.z - this.ship.z) < LEAVING_R;
+  /** A hub's gate has all it asked for: she can go. */
+  private get hubOpen(): boolean {
+    const hub = this.bk?.def.hub;
+    return !!hub && !hub.needs.some((n) => !n.flags.some((f) => this.flags.has(f)));
   }
 
   /** She is coming up on what the gate waits for next: Oren's light, the Sentinel by the gate. It comes first, then the work. */
@@ -2765,19 +2754,20 @@ export class World implements EncounterHost {
 
   /**
    * A hub's folded stop with no place of its own and no room on arrival: its job comes once the job before has ended, and not at a place
-   * whose own is still to come.
+   * whose own is still to come. None comes once the gate is open (owner, 1 January 2027).
    */
   private stepLaterJobs(): void {
     const t = this.runTime, st = this.stage;
     if (this.jobOn) this.jobAt = t;
     else if (this.storyJobDue && this.phase === 'play') { const { go } = this.storyJobDue; this.storyJobDue = null; go(); return; }
+    if (this.hubOpen) this.laterQueue = [];
     const next = this.laterQueue[0];
     // a job waits for the one before to end; a sight with no call of its own (a swarm passing) gives way after two minutes
     // (nor does a story's own scene keep the rest waiting, its card may never come; nor a job she can't have, Sable's crossing with Echo aboard)
     const off = !!st?.def.needs && !st.begun && !this.flags.has(st.def.needs);
     const busy = st && !st.result && !off && (st.def.card ? st.def.hail >= 0 : t < LATER_AFTER);
     if (!next || this.phase !== 'play' || (this.area && !this.placeOver) || busy || this.call || this.comms) return;
-    if (t < (this.bk?.def.hub?.jobsFrom ?? 0) || t - this.jobAt < LATER_GAP || t - this.lastAnswered < LATER_CARD || this.leaving || this.nextStepNear) return;
+    if (t < (this.bk?.def.hub?.jobsFrom ?? 0) || t - this.jobAt < LATER_GAP || t - this.lastAnswered < LATER_CARD || this.nextStepNear) return;
     const stage = makeStage(next.at, next.sit, this);
     this.laterQueue.shift();
     // (a job whose call she has already had, as a scene on the way: it would never ring again, and its place would hold the marker for ever)
@@ -2907,13 +2897,10 @@ export class World implements EncounterHost {
       this.narrows = 'reboot';
       this.narrowsAt = t;
       f.add(REBOOTING);
-      f.add('ashgrove_met');
       // the key opens the gate at once (owner, 28 November 2026); the blockade and the Patience still come while she makes for it
       f.add(GATE_OPEN);
-      if (this.holdNoted !== 'open') this.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Jump Gate open', reason: 'fly through' });
+      if (this.holdNoted !== 'open') this.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Jump Gate open', reason: 'fly through', main: true });
       this.holdNoted = 'open';
-      // a "locked" notice still waiting its turn is out of date now
-      this.floor.drop((e) => e.type === 'storyNotice' && e.headline === 'Jump Gate holding');
       // the blockade: the Kind Regard and her pickets, from the gate's side
       this.narrowsHulls = this.applyOutcome({ text: '', spawn: [{ variant: 'lancer', n: 1, from: 'ahead' }, { variant: 'picket', n: 2, from: 'ahead' }] }, 0, []);
       return;
@@ -2921,11 +2908,8 @@ export class World implements EncounterHost {
     const since = t - this.narrowsAt;
     if (since >= PATIENCE_AT) this.sightPatience();
     if (since >= PATIENCE_AT + PATIENCE_CARD && !this.cardsSeen.has(PATIENCE) && this.phase === 'play') { this.callPatience(); return; }
-    if (this.cardsSeen.has(PATIENCE) && !this.patienceAnswered) {
-      // she studies, she does not bargain (owner, 14 November 2026): the blockade fights on whatever Juno said
-      this.patienceAnswered = true;
-      this.events.push({ type: 'ping', id: 'narrows_watch', from: tr('Governor Idris Calloway'), caller: 'calloway', text: tr('“Kind Regard, carry on. I want to see what she does with an open gate.”'), moment: 'calm', system: this.bk?.def.name ?? '' });
-    }
+    // she studies, she does not bargain (owner, 14 November 2026): the blockade fights on whatever Juno said
+    if (this.cardsSeen.has(PATIENCE) && !this.patienceAnswered) this.patienceAnswered = true;
     if (this.patienceAnswered) this.narrows = 'done';
   }
 
@@ -2988,7 +2972,7 @@ export class World implements EncounterHost {
     const name = this.bk?.def.name ?? '';
     // a line may carry what the flags add up to: the debt left, the relays lit
     const vars = { debt: debtLeft(this.flags), relays: relaysLit(this.flags) };
-    if ('radio' in o) this.events.push({ type: 'ping', id: `${o.radio.live ? 'say' : o.radio.cue === 'now' ? 'now' : o.radio.cue ? 'cue' : o.radio.scene ? 'scene' : 'story'}_${o.radio.row ?? this.runTime.toFixed(1)}`, from: tr(o.radio.from), caller: o.radio.caller, text: tr(o.radio.text, vars), moment: 'calm', system: name, ...(o.radio.gist ? { gist: tr(o.radio.gist, vars) } : {}), ...(o.radio.answer ? { answer: true } : {}), ...(o.radio.lead ? { lead: o.radio.lead } : {}) });
+    if ('radio' in o) this.events.push({ type: 'ping', id: `${o.radio.live ? 'say' : o.radio.cue === 'now' ? 'now' : o.radio.cue ? 'cue' : o.radio.scene ? 'scene' : 'story'}_${o.radio.row ?? this.runTime.toFixed(1)}`, from: tr(o.radio.from), caller: o.radio.caller, text: tr(o.radio.text, vars), moment: 'calm', system: name, ...(o.radio.gist ? { gist: tr(o.radio.gist, vars) } : {}), ...(o.radio.answer ? { answer: true } : {}), ...(o.radio.lead ? { lead: o.radio.lead } : {}), ...(o.radio.big ? { big: true } : {}) });
     // a stop's arrival notice names the system: the jump's title card names it already, so its reason becomes the card's kicker (23 November 2026)
     else if ('notice' in o && this.bk && o.notice.headline === this.bk.def.name && o.notice.reason && this.runTime - this.desk.arrived < 3) this.arrivalLine = { tone: o.notice.tone, reason: o.notice.reason };
     // (a Sentinel she forced did not let her through: she bypassed it, and the stop's key notice says so; owner 7 December 2026)
@@ -2999,8 +2983,6 @@ export class World implements EncounterHost {
     else if ('objective' in o) this.storyObjective = { main: o.objective.main && tr(o.objective.main), quiet: o.objective.quiet && tr(o.objective.quiet), from: o.objective.from };
     else if ('card' in o) {
       const def = CARD_BY_ID[o.card];
-      // a note ADA-1 gives back says so as it comes: "Memory restored", and the relay (the wake's own herald is told in stepComms)
-      if (def?.herald && def.id !== WAKE_BEAT) this.events.push({ type: 'storyNotice', tone: 'teal', headline: def.herald.headline, reason: def.herald.reason });
       // an urgent card opens now in a fight, where the desk would hold it (the Narrows' note: the gate's reboot waits on it); otherwise the desk
       if (def && o.urgent && this.busy() === 'fight' && !this.comms && !this.call && this.phase === 'play') this.openComms(def);
       // a card earned at a story place opens as she finishes there (sim/script.ts `now`)
@@ -3081,29 +3063,19 @@ export class World implements EncounterHost {
     if (this.script) for (const o of this.script.step(this.scriptCtx(busy, t))) this.playOutput(o);
     if (b.def.script === 'narrows' && this.flags.has(ON_ROAD)) this.stepNarrows(t);
     if (this.patience && this.phase === 'play') stepPatience(this.patience, s, 1 / 60);
-    // the first system's docks always call when you come up on them, the depot once and the audit dock while its lock holds
+    // the first system's audit dock calls when you come up on it, while its lock holds
     if (b.def.first && !this.docked) {
       const near = (p: { x: number; z: number } | null) => !!p && dhypot(s.x - p.x, s.z - p.z) < PORT_CALL;
-      const hail = !this.portCalled && near(b.port) ? 'depot_hail' : !this.auditCalled && !lockLifted(this.flags) && near(b.audit) ? 'audit_hail' : null;
-      // the depot says so on the radio, no card (owner 2026-10-31): flying into its ring docks
-      if (hail === 'depot_hail') {
-        this.portCalled = true;
-        this.events.push({ type: 'ping', id: 'depot_hail', from: tr('Frontier Supply Depot'), caller: 'frontier', text: tr(DEPOT_LINE), moment: 'calm', system: b.def.name });
-      } else if (hail) {
+      // (the depot used to say so on the radio: its name is over it, and flying into its ring docks; owner, 1 January 2027)
+      if (!this.auditCalled && !lockLifted(this.flags) && near(b.audit)) {
         this.auditCalled = true;
-        d.offer(CARD_BY_ID[hail]!, 'major', t, true);
+        d.offer(CARD_BY_ID.audit_hail!, 'major', t, true);
       }
-    }
-    // Ned's yard (owner, 5 November 2026): Sam's code leaves the hull grey; Ned does it for nothing when she holds in his ring. His line comes when the
-    // ship comes up on the yard
-    if (b.yard && paintDue(this.flags) && !this.docked && this.phase === 'play' && !this.paintCalled && dhypot(s.x - b.yard.x, s.z - b.yard.z) < PORT_CALL) {
-      this.paintCalled = true;
-      this.events.push({ type: 'ping', id: 'paint_bay', from: tr(PAINTER), caller: 'frontier', text: tr(PAINT_LINE), moment: 'calm', system: b.def.name });
     }
     // on the road a stop has one card at most, its own (living-world plan, 22 November 2026): no port approach card and no chance card
     const road = this.flags.has(ON_ROAD);
-    // the port's approach calls once
-    if (!road && !this.portCalled && !this.docked && b.port && dhypot(s.x - b.port.x, s.z - b.port.z) < PORT_CALL) {
+    // the port's approach calls once (not in the first system past Cerro, whose story is enough)
+    if (!road && !b.def.first && !this.portCalled && !this.docked && b.port && dhypot(s.x - b.port.x, s.z - b.port.z) < PORT_CALL) {
       this.portCalled = true;
       const def = pickCard(this.commsCtx(), this.blocked(), this.rng, 'port');
       if (def && (weightOf(def) === 'major' || this.deskRng.next() < DESK.portNews)) d.offer(def, weightOf(def), t, true);
@@ -3130,9 +3102,9 @@ export class World implements EncounterHost {
         }
       }
     }
-    // the radio: a line, no answer. A card on the table has the screen. Filler (chatter, the weather desk, traffic advisories)
-    // only once the first chapter is over: never in Cerro or the first system, and on the road not before the Narrows
-    const filler = !b.def.home && !b.def.first && (!this.flags.has(ON_ROAD) || this.flags.has('sam_silent'));
+    // the radio: a line, no answer. A card on the table has the screen. Filler (chatter, the weather desk, traffic advisories) is the
+    // open chart's: on the road the quiet is meant (owner, 1 January 2027: a name on the screen and no words, 23 times a trip)
+    const filler = !b.def.home && !b.def.first && !this.flags.has(ON_ROAD);
     if (filler && !this.call && !this.script?.waiting()) {
       const m = d.pingFor(busy, t, this.deskRng);
       if (m) this.say(m);
@@ -3155,11 +3127,11 @@ export class World implements EncounterHost {
     if (dhypot(b.lane.x - this.ship.x, b.lane.z - this.ship.z) > GOV_PASS_NEAR) return;
     this.govPassed = true;
     this.govConvoy(GOV_PASS_BACK);
-    // the gate's Sentinel waves them through and turns her away, as it happens; ADA-1 says what it means, once a journey
-    const first = !this.flags.has(GOV_PASS_FLAG);
+    // the gate's Sentinel waves them through and turns her away, as it happens: once a journey. At every big gate after it they just go through
+    // (the same line seven times a trip; owner, 1 January 2027)
+    if (this.flags.has(GOV_PASS_FLAG)) return;
     this.flags.add(GOV_PASS_FLAG);
-    this.radioLines('cue_gate_pass', tr(SENTINEL), 'sentinel', [tr(first ? SENTINEL_REFUSE : SENTINEL_REFUSE_AGAIN)], 0);
-    if (first) this.radioLines('scene_gov_pass', tr(ADA), 'core', [tr(GOV_PASS_LINE)], 0, RADIO_GAP, 'gate_pass');
+    this.radioLines('cue_gate_pass', tr(SENTINEL), 'sentinel', [tr(SENTINEL_REFUSE)], 0);
   }
 
   /**
@@ -3319,8 +3291,7 @@ export class World implements EncounterHost {
     const o = openCard(def, x, this.rng);
     this.cardsSeen.add(def.id);
     this.desk.closed(this.runTime);
-    this.floor.opened(this.runTime, def.id);
-    // opened at the ring before its herald was told: "Memory restored" after she has read the memory is old news
+    this.floor.opened(this.runTime, def.id, !!def.big);
     if (def.herald) { const h = def.herald; this.floor.drop((e) => e.type === 'storyNotice' && e.headline === h.headline && e.reason === h.reason); }
     if (def.ledger) o.ledger = ledgerFor(def.ledger);
     if (def.doc) o.doc = ledgerFor(def.doc.kind);
@@ -3350,7 +3321,7 @@ export class World implements EncounterHost {
   /** The hub's port is shut to her (its last clock): no docking, no respite, until Wanted falls under PORT_OPENS. */
   portShut = false;
 
-  /** Wanted crossing a named clock: told by its name with the next as its reason; the cutter sets out, or the port shuts. */
+  /** Wanted crossing a named clock: the cutter sets out, or the port shuts, which is told. */
   private stepClocks(b: Breakout): void {
     const hub = b.def.hub;
     if (!hub || this.phase !== 'play') return;
@@ -3361,10 +3332,10 @@ export class World implements EncounterHost {
     const c = hub.clocks[this.clocksHit];
     if (!c || b.heat < c.at) return;
     this.clocksHit++;
-    const next = hub.clocks[this.clocksHit];
     if (c.does === 'calloway' && !this.callowayMet) this.callowayAt = Math.min(this.callowayAt, this.runTime + CUTTER_SECS);
     if (c.does === 'port') this.portShut = true;
-    this.events.push({ type: 'storyNotice', tone: c.does ? 'amber' : 'teal', headline: c.name, reason: next ? tr('Next: {name}', { name: tr(next.name) }) : 'lie low to open it again', main: true });
+    // told only when something shuts on her: the rest is on the Wanted bar and in ADA-1's answer when asked (owner, 1 January 2027)
+    if (c.does === 'port') this.events.push({ type: 'storyNotice', tone: 'amber', headline: c.name, reason: 'lie low to open it again', main: true });
   }
 
   /** The hub's next named clock, for ADA-1 when asked (English, for t()), or null. */
@@ -3376,7 +3347,7 @@ export class World implements EncounterHost {
   /** The echo playing now, if any. */
   echo: EchoPlay | null = null;
 
-  /** As a hub's relay wakes, its echo begins (once): the recorded hulls between the relay and the gate, and ADA-1's one line. */
+  /** As a hub's relay wakes, its echo begins (once): the recorded hulls between the relay and the gate, and at the first, ADA-1's one line. */
   private stepEcho(): void {
     const b = this.bk, hub = b?.def.hub;
     if (this.echo && !echoPoses(this.echo, this.runTime)) this.echo = null;
@@ -3388,7 +3359,7 @@ export class World implements EncounterHost {
     const dx = b.lane.x - relay.x, dz = b.lane.z - relay.z, d = dhypot(dx, dz) || 1;
     this.echo = { def, at: this.runTime, ox: relay.x, oz: relay.z, ux: dx / d, uz: dz / d };
     // (a cue: said next, while the echo is still in the sky; it came one to two and a half minutes after it, 25 December 2026)
-    this.radioLines(`cue_echo_${def.stop}`, tr(ADA), 'core', [tr(def.line)], 1);
+    if (def.aloud) this.radioLines(`cue_echo_${def.stop}`, tr(ADA), 'core', [tr(def.line)], 1);
   }
 
   /** The echo's hulls where they are now (render/echo.ts), or null. */
@@ -4134,6 +4105,9 @@ export class World implements EncounterHost {
     if (this.area || this.sortie.quiet || this.sortie.safe || t < this.nextEvent || this.command.state !== 'idle' || this.command.next - t < 20) return;
     const weights = this.sortie.calm ? calmWeights(this.survival.events.weights) : this.survival.events.weights;
     const id = pickEncounter(t, this.lastEvent, this.unlocked, this.rng, weights);
+    // (on the road nothing by chance calls her off the story: a roll that lands on a distress call, a convoy or somebody's fight passes, and the
+    // sky stays quiet until the next one; owner, 1 January 2027)
+    if (id && CALLS_AWAY.has(id) && this.flags.has(ON_ROAD)) { this.lastEvent = id; this.nextEvent = t + AWAY_QUIET; return; }
     if (!id) { this.nextEvent = t + 20; return; }
     if (e?.dormant) this.parked = e;
     this.encounter = startEncounter(id, this);
@@ -4811,12 +4785,12 @@ export class World implements EncounterHost {
     }
   }
 
-  /** The first time a mod works: one Signal names it (content/parts.ts FIRST_USE), once a journey. */
+  /** The first time a mod works: the corner log names it (content/parts.ts FIRST_USE), once a journey. It was a notice, over the fight it works in (owner, 1 January 2027). */
   private firstUse(id: string): void {
     const flag = `mod_used:${id}`, line = FIRST_USE[id];
     if (!line || this.flags.has(flag)) return;
     this.flags.add(flag);
-    this.events.push({ type: 'storyNotice', tone: 'teal', headline: UPGRADE[id]?.name ?? id, reason: line });
+    this.events.push({ type: 'storyNotice', tone: 'teal', headline: UPGRADE[id]?.name ?? id, reason: line, corner: true });
   }
 
   /** Reactive armour: clear the fire around the ship and knock back what is close. */

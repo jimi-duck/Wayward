@@ -62,7 +62,7 @@ writes `World.navCourse`; `guideTarget` then leads to it (compass tape, scope, e
 bracket, the objective's distance and dial) until she gets there, when it falls back to the story's objective
 (`storyTarget`). The objective (top left) is a chapter label with pips (`sim/hubboard.ts`), one title, and the
 distance in amber with the target's symbol and a small dial that points to it from the ship's nose; a tip or a danger
-only while it is current. The arrival's "Scanning for transmissions" notice is no longer shown in flight.
+only while it is current.
 
 Without `?hubs` the road plays exactly as before. A journey keeps the `hubs` flag in its carry, so a saved hub
 journey stays one.
@@ -216,6 +216,21 @@ job with its second. What it found is fixed; these are the rules that keep it so
   (`sim/journey.ts` `bankAnswer`). A story card whose scene is still running comes back with the scene. Until this day a game closed
   after Ada's recorder at Kessler's Wreck could not be finished; such a save mends itself as it loads.
 
+## The calmer story (1 January 2027)
+
+The owner: "the storyline … feels a little too convoluted with too many pop up and message and too much going on from one jump to the
+next, often the jobs come in at weird times". Plan: claude.ai/artifact/BxzypNxMWjyTRVNHGC7zd6, built in seven steps (status in
+[PLAN.md](PLAN.md)). The pass before had put room between the messages and left about 407 of them in a trip, one every nine seconds.
+
+- **Step 1, the noise.** One queue for everything, and a limit on what each system may show
+  ([DESIGN-GUIDELINES.md](DESIGN-GUIDELINES.md) "One queue" and "The budget"). Gone: Ned's call at the depot, the scan line, "Jump Gate
+  locked", places found, things taken aboard, the clocks' notices, chatter, thank-yous from strangers, ADA-1's remarks on how she flew, and
+  the notices that said a pop-up was coming. ADA-1 says one thing on the way between two big systems.
+- **No job rings once the gate is open** (`Desk.waitGate`, `World.hubOpen`, `tests/hubjobs.test.ts`): 32 of 47 calls used to come after the
+  system's story was told. Somebody at a place she flies to can still ask.
+- **Inspector Ashgrove** first meets her at the Rift, with the whole story of why on her card: her voice in the Narrows' fight was a
+  stranger's.
+
 ## Not built yet
 
 - Balance of the Hollows' optional jobs in a hub (docs/BALANCE-HUBS-HOLLOWS.md: the visiting pilot wrecks on each).
@@ -234,10 +249,10 @@ pilot through Halden's Reach; `HUB=kessel` and `HUB=belt` write [BALANCE-HUBS-MA
 
 - **Berth** (`content/berths.ts`): docking at the port once its flags are met opens a paused scene with the people there; the radio's long lines are said there word for word. Halden: Ilse, once the order is aboard (she says what comes after her radio lines, not those again). The objective names who waits.
 - **Board** (`content/board.ts`): coming into the gate relay's ring, ADA-1 asks the region's question as the relay's handshake, one card a blank. Right answers wake it clean; a wrong one still wakes it and raises Wanted. Halden: what shut the gates, and who signed it.
-- **Chase clocks** (`HubDef.clocks`): Halden: Custody alerted (0.5), Calloway's cutter launches (0.75, she arrives within 40 s), Kellern shuts its fuel dock (1, until Wanted < 0.5).
+- **Chase clocks** (`HubDef.clocks`): Halden: Custody alerted (0.5), Calloway's cutter launches (0.75, she arrives within 40 s), Kellern shuts its fuel dock (1, until Wanted < 0.5). Only the dock shutting is told (1 January 2027).
 - **Capture** (`content/capture.ts`): wrecked with Calloway there, she is held aboard the Patience and let go back into the same system (a day lost, not a wreck the region counts), then answers Calloway's card. The same on the stops between the hubs since 25 December 2026, where it ended the journey; at the last gate a loss is an ordinary wreck.
 - **Handshake on the hull** (`render/handshake.ts`, 24 December 2026): while ADA-1 talks to a Sentinel (the uplink's ring, or a hearing's link), the Wayward's lights stutter in a handshake's rhythm, two short dips and a long one every 1.6 s; with reduced motion they hold a steady 60%.
-- **Echo** (`content/echoes.ts`): as the relay wakes, Halden's plays Ada's tender and Ilse's skiff running for the gate, and Custody turning them back, as ghost hulls round the relay. Once.
+- **Echo** (`content/echoes.ts`): as the relay wakes, Halden's plays Ada's tender and Ilse's skiff running for the gate, and Custody turning them back, as ghost hulls round the relay. Once. ADA-1 says what it is at this one; the later ones play without a word.
 - **Cold open and close** (`content/chapters.ts`): the arrival title card carries the region's question. As she jumps out of the hub, between the two systems, the chapter close reads back her answers, who stood with her (Ilse, Brook, Hester's crews, by flag) and the next region's question. (It held the world at the open gate until 25 December 2026, over whatever was being said.)
 - **The Marches** (Kessel Hold) carry all of it: the Board asks what happened to the ships the Marches lost that night (turned away on purpose) and on whose word (L. C.'s order); Oduya's berth at the Claim Hall once the moot has sat (one of two, by `pact_holdfast`), with her mother's ship, "lost in service"; the echo plays two Kessel ore hulls turned back by a Custody picket; the close names Oduya, Ma Saffi and Hester by flag and asks the Belt's question; the Marches' people speak in flight in their short versions (`content/script/gists.ts`). Its clocks were already in.
 - **The Belt** (Kessler's Wreck) too: the Board asks where the order was signed (in the core) and who helped (Ada Aster, in her own words, from the recorder); Kessler's berth at the Scrap Exchange once the recorder is cut free (what Ada was looking for out here, what she recorded, and her Sentinel: still to wake, or reading out the wrecks in his field); the echo plays two turned-away ships meeting something in the dark and turning back, as the Graveyard's log says, without naming it; the close names Kessler, the Dust Traders and Hauler Dunne by flag and asks the Drift Deep's question, "What shape do the closed gates make?".
@@ -246,6 +261,6 @@ pilot through Halden's Reach; `HUB=kessel` and `HUB=belt` write [BALANCE-HUBS-MA
 
 A hub's places sit kilometres apart, so the radio carries the system while she crosses it (`content/travel.ts`,
 `World.stepTravel`). After 65 s, then 85 s, of quiet flying (at a third of top speed or more, not at a place, no fight,
-card, call or line on the radio) the next unsaid line plays: the Continuance's broadcasts, traffic, Sam (the Reach only:
-his radio stops at the Narrows), ADA-1 on Ada. Each once a journey (flag `tv_<id>`). Radio only: nothing to fly to.
+card, call or line on the radio) the next unsaid line plays. Each once a journey (flag `tv_<id>`). Radio only: nothing to fly to.
+Since 1 January 2027 there is one a hub at most, and it is ADA-1's: the broadcasts, the traffic and Sam's asides are gone.
 Arriving in a hub no longer logs "Jump Gate locked" bottom right; the objective's top line already says it.

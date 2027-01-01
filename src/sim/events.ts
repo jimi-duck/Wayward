@@ -118,9 +118,9 @@ export type GameEvent =
   | { type: 'call'; id: string; tier: 'important' | 'routine'; kind: string; from: string; title: string; seconds: number }
   | { type: 'callEnd'; id: string; lapsed: boolean }
   /** A line on the radio: no answer asked. */
-  | { type: 'ping'; id: string; from: string; caller: string; text: string; moment: string; system: string; /** A person's message in a few words, for the flight (sim/floor.ts `Weight`); the whole of it goes to the log. */ gist?: string; /** Said of a job as it ends (sim/script.ts `answer`). */ answer?: boolean; /** The script row this one answers (sim/script.ts `scene`): it is said straight after it. */ lead?: string }
+  | { type: 'ping'; id: string; from: string; caller: string; text: string; moment: string; system: string; /** A person's message in a few words, for the flight (sim/floor.ts `Weight`); the whole of it goes to the log. */ gist?: string; /** Said of a job as it ends (sim/script.ts `answer`). */ answer?: boolean; /** The script row this one answers (sim/script.ts `scene`): it is said straight after it. */ lead?: string; /** One of the story's big moments: FLOOR.big seconds of nothing follow it (sim/floor.ts). */ big?: boolean }
   /** A story row's notice, low centre (ui/notify.ts): teal, amber, red or white. */
-  | { type: 'storyNotice'; tone: 'teal' | 'amber' | 'red' | 'white'; headline: string; reason?: string; /** Told by the story script: never dropped as out of date (only the ship's own status notices are). */ main?: boolean }
+  | { type: 'storyNotice'; tone: 'teal' | 'amber' | 'red' | 'white'; headline: string; reason?: string; /** Told by the story script: never dropped as out of date (only the ship's own status notices are). */ main?: boolean; /** A line in the corner log only: it never takes a notice's place on the screen, or a turn on the floor. */ corner?: boolean; /** A warning of who has just come for her: shown at once, whoever is talking. */ now?: boolean }
   /** Ned's yard, the beats of the work done (outside the floor: the moment is timed by the work): 0 reprogrammed, 1 repainted, 2 the name as a title card. */
   | { type: 'yardDone'; n: 0 | 1 | 2 }
   | { type: 'commsAnswer'; id: string; choice: string; text: string; won: boolean }

@@ -11,13 +11,10 @@ import { offer } from './calloway';
 
 const story = (c: Omit<CardDef, 'trigger' | 'repeat'>): CardDef => ({ trigger: 'story', ...c });
 
-/** ADA-1 finds each note as its Sentinel wakes: the notice that comes before it says who kept it ("Peg, the Rift Sentinel": Peg). */
-export const memoryHerald = (keptBy: string): { headline: string; reason: string } => ({ headline: 'Ada’s memory', reason: `kept safe by ${keptBy.split(',')[0]!}` });
-
 /** A Warden's note: the archive's frame, its lines, and the close that puts it on the Wall. Every shown line is written out, for the German. */
 function note(n: number, w: { gist: string; from: string; title: string; kept: string; close: string }, lines: string[]): CardDef {
   return story({
-    id: `warden_note_${n}`, gist: w.gist, herald: memoryHerald(w.kept), kind: 'warning', caller: 'unknown', glass: 'cyan', status: 'Read only', quote: true, notitle: true,
+    id: `warden_note_${n}`, gist: w.gist, kind: 'warning', caller: 'unknown', glass: 'cyan', status: 'Read only', quote: true, notitle: true,
     from: w.from, title: w.title,
     // one quiet line and no labels (styles/neon.css), so each part says what it is
     letter: { head: [['From', 'A note from Ada Aster'], ['Kept by', `kept safe by ${w.kept}`]], sign: '— A.' },
@@ -36,7 +33,7 @@ export const NOTE_CARDS: CardDef[] = [
   ]),
   story({
     // the Scrapgate: not a note but Ada's own voice on the relay, with its transcript
-    id: 'warden_note_3', gist: 'Ada’s voice, saved by a Sentinel', herald: memoryHerald('Patch, the Scrapgate Sentinel'), kind: 'warning', caller: 'unknown', glass: 'cyan', status: 'Recording', quote: true, notitle: true,
+    id: 'warden_note_3', gist: 'Ada’s voice, saved by a Sentinel', kind: 'warning', caller: 'unknown', glass: 'cyan', status: 'Recording', quote: true, notitle: true,
     from: 'Found by ADA-1 · Ada’s memory 3 of 8', title: 'Ada’s voice',
     letter: { head: [['From', 'A recording of Ada Aster'], ['Kept by', 'kept safe by Patch, the Scrapgate Sentinel']], sign: '— Ada' },
     text: [
@@ -58,7 +55,7 @@ export const NOTE_CARDS: CardDef[] = [
   ]),
   note(5, { gist: 'Ada’s fifth note · the gate breakers', from: 'Found by ADA-1 · Ada’s memory 5 of 8', title: 'Ada’s memory 5 of 8', kept: 'Ivy, the Breaker Sentinel', close: 'Ada’s memory 5 of 8 · saved in the file' }, [
     'They built thirty-one gate breakers at Yard Nine, all ready for the day one government ran every gate. Kellern built them. Custody signed for them.',
-    'The Survey Office wrote the new rules: the ones that turned the Sentinels into jailers.',
+    'The Survey Office, the government’s scientists, wrote the new rules: the ones that turned the Sentinels into jailers.',
     'Now the bit I’ve been putting off. I’m the one who taught the Wardens how to load those rules in.',
     'Two days of classes, in a nice room with good coffee. Nobody asked what it was for. Nor did I.',
     'And I was in the room when they signed it. That’s the next one. I’ve left it at the Tollgate. It took me a while to write.',
@@ -81,25 +78,25 @@ export const NOTE_CARDS: CardDef[] = [
 
   // ── the gates' cards (who comes if one turns bad: GATE_SHIPS, below) ─────
   story({
-    // Ashgrove's checkpoint, at the Rift: he locked the Narrows gate and watched it go dark; this time he asks first
-    id: 'rift_checkpoint', gist: 'Ashgrove’s at the gate again', kind: 'checkpoint', caller: 'custody',
-    from: 'Inspector Ashgrove · Custody · the Kind Regard', title: 'Checkpoint, again',
-    text: '“Afternoon. Ashgrove again. You left the Narrows in a bit of a hurry, and without a Charter. Papers, please.”',
-    lines: [{ if: { flag: 'ashgrove_crossed' }, text: '“You shot at my people last time. I’ve not forgotten that ship.”' }],
+    // Ashgrove's checkpoint, at the Rift, where she first meets him: the gate she opened at the Narrows was his
+    id: 'rift_checkpoint', gist: 'Custody has a checkpoint on the gate', kind: 'checkpoint', caller: 'custody',
+    from: 'Inspector Ashgrove · Custody · the Kind Regard', title: 'Checkpoint',
+    text: '“Afternoon. Inspector Ashgrove, Custody. You opened a locked gate at the Narrows, on my shift. So you’ll forgive my interest. Papers, please.”',
+    lines: [{ if: { flag: 'ashgrove_crossed' }, text: '“You shot at my people there, as well. I’ve not forgotten that ship.”' }],
     ships: [{ variant: 'lancer', n: 1 }, { variant: 'picket', n: 2 }], cargo: 'Custody patrol · the Kind Regard',
     choices: [
       { id: 'codes', label: 'Send Sam’s codes', tone: 'bluff', hint: 'It’s a Kellern code on a Kellern ship. He did see you at the Narrows, though.', odds: { base: 0.6, heat: -0.25 },
-        win: { text: 'The code works · Ashgrove waves you on', blockade: 'pass', flag: 'codes_passed' },
-        lose: { text: '“I did warn you.” · their guns are up', blockade: 'fight', heat: 0.1, flag: 'ashgrove_crossed' } },
+        win: { text: 'The code works · Ashgrove waves you on', blockade: 'pass', flag: ['codes_passed', 'ashgrove_met'] },
+        lose: { text: '“I don’t think so.” · their guns are up', blockade: 'fight', heat: 0.1, flag: ['ashgrove_met', 'ashgrove_crossed'] } },
       { id: 'talk', label: 'Talk your way through', tone: 'bluff', hint: 'He knows your ship now, so it’s harder.', odds: { base: 0.4, heat: -0.3 },
-        win: { text: '“Mind how you go.” · you’re through', blockade: 'pass' },
-        lose: { text: '“Not today.” · their guns are up', blockade: 'fight', heat: 0.1, flag: 'ashgrove_crossed' } },
+        win: { text: '“Mind how you go.” · you’re through', blockade: 'pass', flag: 'ashgrove_met' },
+        lose: { text: '“Not today.” · their guns are up', blockade: 'fight', heat: 0.1, flag: ['ashgrove_met', 'ashgrove_crossed'] } },
       { id: 'run', label: 'Leg it for the gate', tone: 'run', hint: 'Under their guns. They’ll slow your jump.',
-        win: { text: 'You break through · the whole system knows', blockade: 'run', flag: 'ashgrove_crossed' } },
+        win: { text: 'You break through · the whole system knows', blockade: 'run', flag: ['ashgrove_met', 'ashgrove_crossed'] } },
       // (his own answer, not the one every checkpoint gets: she could sink his ship here, and at Dusk Mark he would thank her for never firing on
       // his people, 25 December 2026)
       { id: 'fight', label: 'Fight through', tone: 'fight', hint: 'The Kind Regard and her escorts. He won’t forget it.',
-        win: { text: 'Weapons hot · you fight through', blockade: 'fight', flag: 'ashgrove_crossed' } },
+        win: { text: 'Weapons hot · you fight through', blockade: 'fight', flag: ['ashgrove_met', 'ashgrove_crossed'] } },
     ],
   }),
   story({
@@ -139,7 +136,7 @@ export const NOTE_CARDS: CardDef[] = [
   story({
     // the Seam's low point (owner, 19 December 2026): the truth reached Cerro, and so did Custody. Sam is taken for the code he gave
     // her, and held aboard the Patience until the Threshold (sim/calloway.ts finaleCard; freed there, content/script/threshold.ts)
-    id: 'seam_sam', handover: true, gist: 'It’s Sam, all the way from Cerro', kind: 'plea', caller: 'miners', quote: true,
+    id: 'seam_sam', handover: true, big: true, gist: 'It’s Sam, all the way from Cerro', kind: 'plea', caller: 'miners', quote: true,
     from: 'Sam Okoro · passed on by your Sentinels', title: 'Everyone here heard it',
     text: '“Juno, it’s Sam. We’ve all just heard Ada’s message, right back here in Cerro. Nobody believes the Varo story now. Not one person.”\n“Hang on. There’s a Custody ship at the dock. They want the bloke who gave you the code.”\n“That’d be me. Don’t come back for me, Juno. Whatever they—”',
     cargo: 'Sam’s voice · passed along, Sentinel to Sentinel',

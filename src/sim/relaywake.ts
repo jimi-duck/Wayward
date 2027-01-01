@@ -4,7 +4,7 @@ import type { Bulwark } from './field';
 import { laneBack, relayKey, relayOf } from './breakout';
 import { painted, SAM_RELAY } from './postjump';
 import { ADA } from '../content/story';
-import { CORE_FIRST, CORE_SHIPS } from '../content/script/core';
+import { CORE_SHIPS } from '../content/script/core';
 import { GATHERING } from '../content/script/threshold';
 import { FIRST_ASKS, FIRST_OPENS, FIRST_OPENS_ALONE, FIRST_SENTINEL, rollCall, sentinelFrom, sentinelName, VERDICT, WORD, WORD_FORCED, WORD_TRUSTED } from '../content/sentinels';
 import { awakeSentinels, lastReached, passedWord } from './sofar';
@@ -17,8 +17,8 @@ import { CARD_BY_ID, said, type CardDef } from './comms';
 import { believes, sentinelRecords } from './hearing';
 import { t as tr } from '../i18n';
 import {
-  ADRIFT_A, ADRIFT_B, ADRIFT_LOOP, ADRIFT_OUT, ADRIFT_TELL, BURIED_HP, BURIED_R, chorusRate, GIVEN_FLAG, GIVEN_R, GUARD_HOLD, GUARD_WAKE, GUARDS,
-  HUNGRY_FEED, HUNTED_RATE, JAM_CYCLE, JAM_QUIET, JAM_STRIKE, LANE_LINES, HUB_LANE_LINE, SENTINEL_OPEN, SENTINEL_OVERRIDE, LOUD_FILL, LOUD_KNOT, LOUD_MAX, LOUD_QUIET_RATE, LOUD_STILL,
+  ADRIFT_A, ADRIFT_B, ADRIFT_LOOP, ADRIFT_OUT, BURIED_HP, BURIED_R, chorusRate, GIVEN_FLAG, GIVEN_R, GUARD_HOLD, GUARD_WAKE, GUARDS,
+  HUNGRY_FEED, HUNTED_RATE, JAM_CYCLE, JAM_QUIET, JAM_STRIKE, SENTINEL_OPEN, SENTINEL_OVERRIDE, LOUD_FILL, LOUD_KNOT, LOUD_MAX, LOUD_QUIET_RATE, LOUD_STILL,
   SPLIT_MASTS, STARVED, stepUplink, uplinkWave, UPLINK_R, UPLINK_TIME,
   CONNECT_STEPS, CONNECT_T, FORCE_T, FORCE_WAVE_AT, FORCED_HEAT, HEAR_WAIT, JUNO_ACCOUNT, SENTINEL_ASK, SENTINEL_DOUBT, SENTINEL_LOCKOUT, SENTINEL_TRUST, SENTINEL_VOUCHED, SENTINEL_WARNED, TRUST_T, HUB_FORCED, HUB_TRUSTED,
 } from './uplink';
@@ -106,8 +106,8 @@ export class RelayWake {
   /** The uplink: inside the relay's ring the charge runs; each stage is told, and the first two send a wave. */
   step(dt: number): void {
     const rl = this.wakeRelay, b = this.w.bk;
-    // a woken relay opens the lane: the trade comes through the gate again (a reload of the system finds it open, without the voice)
-    if (b && !this.laneOpened && b.def.script !== 'narrows' && relayOf(b) && this.w.flags.has(relayKey(b.def))) this.openLane(this.w.uplink >= 1);
+    // a woken relay opens the lane: the trade comes through the gate again (a reload of the system finds it open)
+    if (b && !this.laneOpened && b.def.script !== 'narrows' && relayOf(b) && this.w.flags.has(relayKey(b.def))) this.openLane();
     if (!rl || !b || this.w.phase !== 'play') return;
     this.stepTwist(rl, dt);
     this.stepHunters(rl, dt);
@@ -134,7 +134,7 @@ export class RelayWake {
     // woken, the relay overrides the lock: what Custody sent for it breaks off (a hunter would otherwise circle the gate's field for ever)
     if (r.stage === 3) for (const a of this.w.aliens) if (this.waveHulls.has(a.id)) { a.fleeing = true; a.mode = 'leave'; }
     const reach = !!(b.def.script && REACH_RELAYS[b.def.script]);
-    const loud = b.def.twist === 'loud', last = b.def.twist === 'threshold';
+    const last = b.def.twist === 'threshold';
     // (a hearing's one wave comes on its own clock, stepHearing; a staged wake sends one at each of its first two stages)
     const sized = this.hearing ? [] : this.sized(uplinkWave(r.stage, this.tier));
     const hunted = sized.some((w) => w.hunter);
@@ -144,18 +144,15 @@ export class RelayWake {
       // (its own notice says the gate is open: the gate's "open · fly through" would say it twice)
       this.w.holdNoted = 'open';
       this.w.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Ada’s key works', reason: 'Jump Gate open', main: true });
-      // (queued before the hauler's line: Sam's word follows the key)
-      this.w.radioLines('sam_relay', tr('Sam Okoro'), 'miners', [tr(SAM_RELAY)], 5);
-      // the Sentinel, awake, tells her its promise: once in the whole game (docs/LORE.md)
+      this.w.radioLines('cue_sam_relay', tr('Sam Okoro'), 'miners', [tr(SAM_RELAY)], 5);
+      // the Sentinel, awake, tells her its promise: once in the whole game (docs/LORE.md), and ADA-1 what it kept: Varo's warning (the card's answer)
       if (!this.w.flags.has('covenant_heard')) this.w.follow('sentinel_covenant', 12);
     }
-    // the moment she connects, ADA-1 hears an old report: Varo's warning (the Wall has it at once), then the ships the uplink drew
-    // (owner's copy and order, 28 November 2026)
-    // ...but the ships first, over whatever is on the radio, as they come (owner, 11 December 2026: she warned of the attack once it had begun)
+    // the moment she connects, ADA-1 sees the ships the uplink drew, over whatever is on the radio, as they come (owner, 11 December 2026: she
+    // warned of the attack once it had begun). The old report it kept is on the Wall at once, and told once the fight is over (1 January 2027)
     if (r.stage === 1 && b.def.first) {
       this.w.flags.add('clue_reserves');
       this.w.radioLines('now_core_ships', tr(ADA), 'core', [tr(CORE_SHIPS)], 0);
-      this.w.radioLines('core_first', tr(ADA), 'core', [tr(CORE_FIRST)], 6);
     }
     // past the first system the gate's Sentinel speaks for itself: the key overrides its lock, and then it lifts its rule
     // (the Threshold's is the First Sentinel: it has a question of its own, asked over the fight for its mast)
@@ -176,8 +173,9 @@ export class RelayWake {
       if (r.stage < 3) { const m = SPLIT_MASTS[r.stage]!; b.drift = this.backFrom(m.back, m.across); }
     }
     if (r.stage < 3 && split) this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'One part awake', reason: hunted ? 'a hunter ship is coming' : 'fly to the next' });
-    // (one notice for the wake, as it begins: the uplink bar shows the stages, and a hunter says so itself; owner 5 December 2026: too many notices)
-    else if (r.stage === 1 && !this.hearing) this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Reactivating the Sentinel', reason: loud ? 'the Thren can hear it singing' : last ? 'the last gate is waking up' : 'Custody has noticed', main: true });
+    // (none as the wake begins: the goal and the uplink bar say it, and a hunter says so itself; owner 5 December 2026 and 1 January 2027, too many
+    // notices. The last gate's is the one that is news)
+    else if (r.stage === 1 && last) this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Reactivating the Sentinel', reason: 'the last gate is waking up', main: true });
     else if (r.stage < 3 && hunted) this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Nearly there', reason: 'a hunter ship is coming' });
     this.spawn(sized);
     // the locals she helped come out at the first wave (content/waves.ts COVER)
@@ -308,7 +306,7 @@ export class RelayWake {
       if (!this.forceWave && this.forceT >= FORCE_WAVE_AT) {
         this.forceWave = true;
         const sized = this.sized([...uplinkWave(1, this.tier), ...uplinkWave(2, this.tier)]);
-        if (sized.length) this.w.events.push({ type: 'storyNotice', tone: 'red', headline: 'Custody’s here', reason: 'stay close and hold on', main: true });
+        if (sized.length) this.w.events.push({ type: 'storyNotice', tone: 'red', headline: 'Custody’s here', reason: 'stay close and hold on', main: true, now: true });
         this.spawn(sized);
         this.callCover();
       }
@@ -318,12 +316,8 @@ export class RelayWake {
     if (this.link < 1) {
       if (this.uplinking && !this.uplinkBlock) {
         this.link = Math.min(1, this.link + dt / CONNECT_T);
-        if (this.link >= 1) {
-          // (a hub's Sentinel puts its first question at once, and one that has the last hub's word is convinced already: the notice came up
-          // after the answers, still saying "convince it"; 25 December 2026)
-          if (!BOARDS.some((x) => x.stop === this.w.bk!.def.hub?.stop) && !this.w.flags.has(HUB_TRUSTED)) this.w.events.push({ type: 'storyNotice', tone: 'teal', headline: tr('{name} is awake', { name: this.name }), reason: 'still believes the lie · prove it', main: true });
-          this.passWord(1);
-        }
+        // (no notice: it speaks for itself next, a question or its verdict; owner, 1 January 2027)
+        if (this.link >= 1) this.passWord(1);
       }
       return false;
     }
@@ -369,14 +363,13 @@ export class RelayWake {
       this.w.flags.add(`${key}_trusted`);
       if (board) { this.w.flags.add(HUB_TRUSTED); this.w.flags.delete(HUB_FORCED); }
       this.w.radioLines('now_sentinel_trust', tr(this.from), 'sentinel', [tr(VERDICT[b.def.script ?? ''] ?? (vouched ? SENTINEL_VOUCHED : SENTINEL_TRUST))], 0.5);
-      this.w.events.push({ type: 'storyNotice', tone: 'teal', headline: tr('{name} believes you', { name: this.name }), reason: 'the gate is opening', main: true });
     } else {
       this.w.flags.add(`${key}_forced`);
       if (board) { this.w.flags.add(HUB_FORCED); this.w.flags.delete(HUB_TRUSTED); }
       this.forceT = 0;
       b.heat = Math.min(1, b.heat + FORCED_HEAT);
+      // (it says it has called Custody, and the goal says to force the gate: no notice as well)
       this.w.radioLines('now_sentinel_doubt', tr(this.from), 'sentinel', [tr(vouched || flagged ? SENTINEL_WARNED : SENTINEL_DOUBT)], 0.5);
-      this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: tr('{name} called Custody', { name: this.name }), reason: 'force the gate yourself', main: true });
     }
     return false;
   }
@@ -474,10 +467,6 @@ export class RelayWake {
   private burial: Bulwark | null = null;
   private buried = false;
   private guardsSent = false;
-  private adriftTold = false;
-  private jamTold = false;
-  private hungryTold = false;
-  private twistTold = false;
   /** A loud relay's noise (0 to 1, a knot comes when it fills) and the knots it has drawn this wake. */
   private noise = 0;
   private knots = 0;
@@ -512,7 +501,7 @@ export class RelayWake {
     if (this.knots >= LOUD_MAX || (this.noise += dt / LOUD_FILL) < 1) return;
     this.noise = 0; this.knots++;
     for (const id of this.w.applyOutcome({ text: '', spawn: [{ variant: 'mote', n: LOUD_KNOT, from: 'around' }] }, 0, [])) this.waveHulls.add(id);
-    this.w.events.push({ type: 'storyNotice', tone: 'red', headline: 'Thren coming', reason: 'they heard the Sentinel singing', main: true });
+    this.w.events.push({ type: 'storyNotice', tone: 'red', headline: 'Thren coming', reason: 'they heard the Sentinel singing', main: true, now: true });
   }
 
   /** A jammed relay's static is bursting now (content/road.ts LEG_RELAYS): on a fixed cycle from the arrival. */
@@ -523,7 +512,10 @@ export class RelayWake {
   /** An offset from where the relay stands, back toward where she came in and across (sim/breakout.ts laneBack). */
   private backFrom(back: number, across: number): { x: number; z: number } { return laneBack(this.w.bk!.lane, back, across); }
 
-  /** A relay's twist (content/road.ts REACH_RELAYS): the rock on a buried mast, held where it sits; the picket on a guarded one, when she comes near. */
+  /**
+   * A relay's twist (content/road.ts REACH_RELAYS): the rock on a buried mast, held where it sits; the picket on a guarded one, when she comes near.
+   * What it asks of her is the objective's line (uplinkBlock, uplinkLine), not a notice as well (owner, 1 January 2027).
+   */
   private stepTwist(rl: { x: number; z: number }, dt: number): void {
     const tw = this.w.bk?.def.twist;
     if (tw === 'buried') {
@@ -531,17 +523,12 @@ export class RelayWake {
       // (the rock is pinned: the field never wraps it round the ship, sim/field.ts)
       if (this.burial && !this.w.field.bulwarks.includes(this.burial)) {
         this.burial = null;
-        this.w.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Sentinel clear', reason: 'hold in its ring', main: true });
       }
     }
     if (tw === 'adrift') {
       // the mast tumbles on a slow loop out from where it stood: she keeps in its ring as it goes (it steadies once awake)
       const a = (this.w.runTime / ADRIFT_LOOP) * Math.PI * 2;
       this.w.bk!.drift = this.backFrom(ADRIFT_OUT + ADRIFT_A * dsin(a), ADRIFT_B * dsin(2 * a));
-      if (!this.adriftTold && dhypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < ADRIFT_TELL) {
-        this.adriftTold = true;
-        this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Sentinel adrift', reason: 'keep in its ring as it tumbles', main: true });
-      }
     }
     if (tw === 'jammed' && this.jammed) {
       // a burst of static: lightning on the mast while it lasts (the charge waits it out, World.uplinkBlock)
@@ -552,22 +539,6 @@ export class RelayWake {
         for (let k = 0; k <= 6; k++) pts.push(rl.x + this.w.rng.range(-2.5, 2.5), 40 - k * 7, rl.z + this.w.rng.range(-2.5, 2.5));
         this.w.events.push({ type: 'arc', points: pts });
       }
-      if (!this.jamTold && dhypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < ADRIFT_TELL) {
-        this.jamTold = true;
-        this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Sentinel jammed', reason: 'the static comes and goes', main: true });
-      }
-    }
-    if (tw === 'hungry' && !this.hungryTold && dhypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < UPLINK_R) {
-      this.hungryTold = true;
-      this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Sentinel hungry', reason: 'it drinks your Cyrite', main: true });
-    }
-    if (tw === 'chorus' && !this.twistTold && this.chorus > 1 && dhypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < UPLINK_R) {
-      this.twistTold = true;
-      this.w.events.push({ type: 'storyNotice', tone: 'teal', headline: 'They’re all answering', reason: 'every Sentinel you woke', main: true });
-    }
-    if (tw === 'loud' && !this.twistTold && dhypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < UPLINK_R) {
-      this.twistTold = true;
-      this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Sentinel singing', reason: 'drift slowly to keep it quiet', main: true });
     }
     if (tw === 'guarded' && !this.guardsSent && dhypot(this.w.ship.x - rl.x, this.w.ship.z - rl.z) < GUARD_WAKE) {
       this.guardsSent = true;
@@ -575,7 +546,7 @@ export class RelayWake {
         const a = (i / GUARDS) * Math.PI * 2;
         this.w.spawnHostile('picket', { x: rl.x + dcos(a) * 30, y: 0, z: rl.z + dsin(a) * 30 }, null, true);
       }
-      this.w.events.push({ type: 'storyNotice', tone: 'red', headline: 'Sentinel guarded', reason: 'drive them off it', main: true });
+      this.w.events.push({ type: 'storyNotice', tone: 'red', headline: 'Sentinel guarded', reason: 'drive them off it', main: true, now: true });
     }
   }
 
@@ -595,15 +566,12 @@ export class RelayWake {
   /** The lane is open on this sortie (World.openLane). */
   laneOpened = false;
 
-  /** A woken relay's lane: hulls come through the gate (sim/traffic.ts), and one of them says so on the radio a little after the key, if the radio has room. */
-  private openLane(voice: boolean): void {
+  /** A woken relay's lane: hulls come through the gate (sim/traffic.ts). Nobody has to say so: she sees them (owner, 1 January 2027). */
+  private openLane(): void {
     this.laneOpened = true;
     // what was said of a shut gate is out of date once it opens: a Sentinel refusing her, a government pass, drones picking at a dead mast
     this.w.dropRadio((id) => /^(cue_gate_pass|scene_gov_pass|resident_|sentinel_override|sentinel_word)/.test(id));
     if (!this.w.traffic) this.w.traffic = new Traffic(this.w, { n: 0, patrols: false, routes: [], busy: false });
     this.w.traffic.openLane(this.w);
-    if (!voice) return;
-    const line = this.w.bk?.def.hub ? HUB_LANE_LINE : LANE_LINES[(GATES.findIndex((g) => g.script === this.w.bk?.def.script) + 1) % LANE_LINES.length]!;
-    this.w.radioLines('lane_open', tr('Hauler captain'), 'frontier', [tr(line)], 15);
   }
 }

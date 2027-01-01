@@ -110,7 +110,6 @@ describe('the Drift Deep’s Sentinel', () => {
     expect(held).toBeGreaterThan(60);
     expect(ran).toBeGreaterThan(60);
     expect(arcs).toBeGreaterThan(3);
-    expect(w.floor.log.some((l) => l.kind === 'signal' && l.id === 'Sentinel jammed')).toBe(true);
   });
 });
 

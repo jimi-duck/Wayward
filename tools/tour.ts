@@ -1,0 +1,90 @@
+import { STEP } from '../src/core/loop';
+import type { InputFrame } from '../src/input/types';
+import type { ChapterView } from '../src/content/chapters';
+import type { GameEvent } from '../src/sim/events';
+import { bankAnswer, endSortie, plot, sortieDef, type Journey } from '../src/sim/journey';
+import { topSpeed } from '../src/sim/ship';
+import { stepOf } from '../src/sim/tutor';
+import { World } from '../src/sim/world';
+import { flyWorld, type Strategy } from './pilot';
+import { planRoute } from './route';
+
+// ── flying the story, and counting what it shows ──────────────────────────
+// A scripted player follows the story from system to system: the pacing report (tools/pacing.pilot.ts) and the message budget
+// (tests/budget.ts) fly the same one. `tour` also writes down every message she is shown, by kind.
+
+/** The ship the scripted player builds: torpedoes, then plating. */
+export const STRAT: Strategy = { kind: 'focus', branch: 'torpedo', second: 'defence' };
+
+const blank = (o: Partial<InputFrame> = {}): InputFrame => ({ turn: 0, thrust: 0, aim: null, fire: false, torpedo: false, roll: false, brk: false, device: 'keyboard', ...o });
+
+/** The opening's lesson, flown plainly: laser the rock, fly to the Work Bay, laser another, refuse the raiders and shoot them. */
+export function flyLesson(w: World, card: () => void, watch: (events: readonly GameEvent[]) => void): void {
+  w.train();
+  while (w.tutor && !w.tutor.done && w.phase !== 'over' && w.runTime < 900) {
+    if (w.comms ?? w.call) { card(); const o = (w.comms ?? w.call)!; w.answer(o.choices.find((c) => c.ok && c.id !== 'pay')!.id); continue; }
+    if (w.phase === 'dock') { w.undock(); continue; }
+    if (w.phase === 'bay') { w.closeBay(); continue; }
+    const s = w.ship, step = stepOf(w);
+    let to: { x: number; z: number } | null = null, fire = false, torpedo = false, stop = 0;
+    if (step === 'shoot') {
+      const foe = w.aliens.filter((a) => w.tutor!.pirates.includes(a.id)).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0];
+      to = foe ?? null; fire = true; torpedo = !!foe && Math.floor(w.runTime) % 3 === 0; stop = 26;
+    } else if (step === 'bay') { to = w.bk!.port; stop = 4; }
+    else {
+      const rock = w.field.rocks.find((r) => r.id === w.tutor!.rockId);
+      to = rock ?? w.pickups[0] ?? null; fire = !!rock; stop = rock ? 22 : 0;
+    }
+    let turn = 0, thrust = 0, brk = false;
+    if (to) {
+      const d = Math.hypot(to.x - s.x, to.z - s.z), want = Math.atan2(-(to.z - s.z), to.x - s.x);
+      const off = Math.atan2(Math.sin(want - s.heading), Math.cos(want - s.heading)), v = Math.hypot(s.vx, s.vz) / topSpeed(w.hull);
+      turn = Math.max(-1, Math.min(1, -off * 4));
+      thrust = d > stop && Math.abs(off) < 0.6 && v < Math.min(0.7, d / 160 + 0.08) ? 1 : 0;
+      brk = d < stop + 30 && v > 0.25;
+    }
+    w.step(STEP, blank({ turn, thrust, fire, torpedo, brk }));
+    watch(w.drain());
+  }
+}
+
+/** The kinds of message a player gets. `fight` is a warning in a fight: it comes on top of a system's budget. */
+export type Told = 'pop' | 'dock' | 'radio' | 'notice' | 'page' | 'fight';
+export interface Shown { t: number; kind: Told; id: string }
+export interface Toured { name: string; script: string; through: boolean; shown: Shown[] }
+
+/** Radio lines and notices said because of the fight she is in, or the traffic round her: what just happened, never the story. */
+const FIGHT = /^(swarm_warn|mis_|say_.*_threat$|warn_|traffic_|den_|patrol|relay_|now_core_ships|cover_|gantry_|claim_|They heard that$|Custody’s here$|Thren coming$|Sentinel guarded$)/;
+
+/**
+ * Fly `stops` systems of a journey as a player who follows the story does, and list what each showed her: pop-ups (every card, a job's call
+ * with them), dock scenes, radio lines, notices (a job's "complete" or "failed" with them) and the pages between systems.
+ */
+export function tour(j: Journey, stops: number, fly = { cyrite: 45, secs: 180 }): Toured[] {
+  const out: Toured[] = [], seed = j.seed;
+  for (let n = 0; j.status !== 'over' && out.length < stops; n++) {
+    if (j.status === 'chart') plot(j, planRoute(j));
+    const def = sortieDef(j);
+    const w = new World(seed * 31 + n * 7 + 1, { mode: 'breakout', sortie: def, carry: j.carry });
+    const shown: Shown[] = [], answer = w.answer.bind(w), berth = w.berthSeen.bind(w);
+    const keep = () => { if (j.status === 'sortie') bankAnswer(j, w.carry(), w.takePaid()); };
+    const card = (): null => { const o = w.comms ?? w.call; if (o) shown.push({ t: w.runTime, kind: 'pop', id: o.def.id }); return null; };
+    w.answer = (id) => { const ok = answer(id); if (ok) keep(); return ok; };
+    w.berthSeen = (id) => { shown.push({ t: w.runTime, kind: 'dock', id }); berth(id); };
+    const watch = (events: readonly GameEvent[]) => { for (const e of events) if (e.type === 'jobEnd') { shown.push({ t: w.runTime, kind: 'notice', id: `job:${e.id}` }); if (w.alive && w.phase !== 'over') keep(); } };
+    if (def.home) flyLesson(w, card, watch);
+    flyWorld(w, seed * 31 + n, STRAT, { maxTime: 1800, breakout: true, policy: 'take', chase: true, linger: fly, visit: false, answer: card, watch: (_w, events) => watch(events) });
+    const through = w.alive && w.phase === 'over';
+    const page: ChapterView | null = through ? w.chapterPending() : null;
+    if (page) { shown.push({ t: w.runTime, kind: 'page', id: page.stop }); w.chapterSeen(page.stop); }
+    for (const l of w.floor.log) if (l.kind === 'voice' || l.kind === 'signal') shown.push({ t: l.t, kind: FIGHT.test(l.id) ? 'fight' : l.kind === 'voice' ? 'radio' : 'notice', id: l.id });
+    shown.sort((a, b) => a.t - b.t);
+    out.push({ name: def.name, script: def.home ? 'cerro' : def.first ? 'audit' : def.script ?? def.name, through, shown });
+    if (w.phase !== 'over') break;
+    // the opening lost before its gate is flown again from the top (main.ts restartOpening); a wreck flies the system again
+    if (def.home && !w.run.escaped && n < 6) { out.pop(); continue; }
+    endSortie(j, w.result());
+    if (!through) { out.pop(); if (n > stops + 6) break; }
+  }
+  return out;
+}

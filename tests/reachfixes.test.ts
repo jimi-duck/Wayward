@@ -81,7 +81,7 @@ describe('the Reach, from the pilot flights', () => {
 });
 
 describe('arriving in a system on the road', () => {
-  it('says the scan first, and pins a job only once its call has rung', () => {
+  it('pins a job only once its call has rung', () => {
     const k = at(5);
     const def = sortieDef(k);
     const v = new World(7, { mode: 'breakout', sortie: { ...def, pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, place: null, thren: 0, calloway: Infinity }, carry: k.carry });
@@ -89,7 +89,6 @@ describe('arriving in a system on the road', () => {
     for (let i = 0; i < 90 / STEP; i++) {
       v.step(STEP, NO);
       for (const e of v.events) {
-        if (e.type === 'storyNotice' && e.headline === 'Scanning for transmissions') order.push('scan');
         if ((e.type === 'comms' || e.type === 'call') && e.id === v.stage?.def.card) order.push('call');
       }
       v.events.length = 0;
@@ -100,7 +99,7 @@ describe('arriving in a system on the road', () => {
       else if (open) v.answer(open.def.choices[0]!.id);
     }
     expect(v.stage?.def.id).toBe('pirate_toll');
-    expect(order.slice(0, 2)).toEqual(['scan', 'call']);
+    expect(order[0]).toBe('call');
     expect(order.indexOf('marker')).toBeGreaterThan(order.indexOf('call'));
   });
 });
@@ -133,7 +132,7 @@ describe('a road gate after the Warden key', () => {
     expect(after).not.toContain('Jump Gate resetting');
   });
 
-  it('says nothing but the scan, and opens nothing, while the arrival sweep plays', () => {
+  it('says nothing, and opens nothing, while the arrival sweep plays', () => {
     const k = at(4);
     const v = new World(7, { mode: 'breakout', sortie: quiet(k), carry: k.carry });
     const said: Array<{ t: number; what: string }> = [];
@@ -146,7 +145,7 @@ describe('a road gate after the Warden key', () => {
       if (v.comms ?? v.call) { if (v.runTime < FLOOR.arrival) said.push({ t: v.runTime, what: 'card open' }); const o = (v.comms ?? v.call)!; v.answer(o.def.choices[0]!.id); }
     }
     const early = said.filter((x) => x.t < FLOOR.arrival);
-    expect(early.map((x) => x.what)).toEqual(['Scanning for transmissions']);
+    expect(early).toEqual([]);
     expect(said.some((x) => x.t >= FLOOR.arrival)).toBe(true);
   });
 });
@@ -191,19 +190,18 @@ describe('waking a Sentinel (the uplink, plan "Reopen the spaceways")', () => {
     step(1, rl.x + 200, rl.z);
     expect(w.uplinkShown).toBeCloseTo(linked, 5);
     step(4, rl.x, rl.z);
-    expect(notices.some((n) => n.endsWith(' is awake'))).toBe(true);
     expect(w.uplink).toBeLessThan(0.1);
     // 2. convince: its question; she shows what she has (nothing), and it doesn't add up
     expect(cards).toContain('sentinel_hear');
     expect(w.flags.has(key + '_forced')).toBe(true);
     expect(w.flags.has(key + '_trusted')).toBe(false);
     expect(w.bk!.heat).toBeGreaterThan(0.2);
-    // 3B. the forced override: the attack is told before it lands, one wave about seven seconds in
+    // 3B. the forced override: the attack is told before it lands (the Sentinel says it has called Custody), one wave about seven seconds in
     const before = w.aliens.length;
     step(5, rl.x, rl.z);
     expect(w.aliens.length).toBe(before);
     step(4, rl.x, rl.z);
-    expect(notices.some((n) => n.endsWith(' called Custody'))).toBe(true);
+    expect(w.floor.log.some((l) => l.id === 'now_sentinel_doubt')).toBe(true);
     expect(w.aliens.length).toBeGreaterThan(before);
     const wave = w.aliens.length;
     // out of the ring it holds where it was; it never runs back
@@ -257,10 +255,9 @@ describe('waking a Sentinel (the uplink, plan "Reopen the spaceways")', () => {
     expect((w as unknown as { relay: { waveHulls: Set<number> } }).relay.waveHulls.size).toBe(0);
     expect(notices).not.toContain('Custody’s here');
     expect(w.sentinelForced).toBe(false);
-    // (told in their turn on the floor)
+    // and it says so itself: no notice repeats what the Sentinel has just told her (owner, 1 January 2027)
     step(20, rl.x + 400, rl.z);
-    expect(notices.some((n) => n.endsWith(' is awake'))).toBe(true);
-    expect(notices.some((n) => n.endsWith(' believes you'))).toBe(true);
-    expect(notices.some((n) => n.endsWith(' called Custody'))).toBe(false);
+    expect(w.floor.log.some((l) => l.id === 'now_sentinel_trust')).toBe(true);
+    expect(notices.filter((n) => / (is awake|believes you|called Custody)$/.test(n))).toEqual([]);
   });
 });

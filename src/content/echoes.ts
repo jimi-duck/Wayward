@@ -4,7 +4,9 @@ import type { AlienKind, Faction } from '../sim/enemies';
 // Story delivery plan, pillar 1 (owner, 4 December 2026). A hub's relay
 // recorded the Severance. As it wakes it plays the night back in the world:
 // translucent hulls on the paths they flew, for a few seconds, while she keeps
-// the helm. Nothing in an echo can be shot or hit. ADA-1 says one line.
+// the helm. Nothing in an echo can be shot or hit. ADA-1 says what it is at
+// the first one (`aloud`); after that Juno knows one when she sees it, and the
+// line is in the archive (owner, 1 January 2027).
 //
 // A path point is [seconds, along, across] in the relay's own frame: `along`
 // runs from the relay toward the Jump Gate, `across` to starboard of that.
@@ -23,8 +25,9 @@ export interface EchoDef {
   stop: string;
   /** How long it plays (seconds), fades included. */
   secs: number;
-  /** ADA-1's one line as it begins (English, for t()). */
+  /** What it shows, in ADA-1's words (English, for t()): the archive has it, and she says it as the first one begins. */
   line: string;
+  aloud?: true;
   actors: EchoActor[];
 }
 
@@ -44,6 +47,7 @@ export const ECHOES: EchoDef[] = [
     stop: 'halden',
     secs: 18,
     line: '“Look. That’s Arthur’s memory of that night. That’s Ada’s ship, and Ilse’s beside it. I remember Ilse’s voice, but not her face. They took that off me.”',
+    aloud: true,
     actors: [
       { kind: 'freighter', faction: 'custody', who: 'Ada’s ship',
         path: [[0, -110, -16], [7, -40, -14], [10, -18, -12], [13, -26, -30], [18, -95, -70]] },

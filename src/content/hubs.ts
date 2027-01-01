@@ -107,14 +107,15 @@ export type SightLook = 'gutted' | 'raided' | 'severed' | 'convoy' | 'rig' | 'bu
 
 /**
  * Scenery with a story in it (docs/SENTINELS.md: in the Reach only signs of the Thren, "scarred rocks, a gutted barge"; the living-world
- * plan, 21 November 2026: a world she reads by looking): where it lies (a share of the way to the gate, units off the line, + starboard),
- * and ADA-1's one line when she first comes near.
+ * plan, 21 November 2026: a world she reads by looking): where it lies (a share of the way to the gate, units off the line, + starboard).
+ * Its tag says what it is as she flies close; ADA-1 described each one too until 1 January 2027, over what Juno could see.
  */
 export interface Sight {
   id: string;
   look: SightLook;
   along: number; off: number;
-  /** Unset where the hub's script has the scene (its rows wait on the flag `sight_<id>`: the Kestrel). */
+  /** ADA-1's one line as she first comes near, for the one that is a story beat (the Drift, at the end of the road). Unset, it is only seen; a
+   *  hub's script may have the scene (its rows wait on the flag `sight_<id>`: the Kestrel). */
   say?: string;
   sayR: number;
   /** What it is, said beside it when she flies close (sim/sitetags.ts): a name and one line of what it shows. */
@@ -139,21 +140,19 @@ export interface Resident {
   tag: string;
   /** It goes once this flag is set (Voice drones leave a Sentinel she has woken). */
   until?: string;
-  /** It goes this many seconds after ADA-1 has named it (Voice drones scatter as she comes to the Sentinel: never in her fight there). */
+  /** It goes this many seconds after she has come near it (Voice drones scatter as she comes to the Sentinel: never in her fight there). */
   shy?: number;
-  /** ADA-1's one line when she first comes within `sayR` of it. */
-  say: string;
+  /** How near she comes before she has seen it (units). Nothing is said: its tag on the scope says what it is (owner, 1 January 2027). */
   sayR: number;
-  /** A Wall clue she has once ADA-1 has named it. */
+  /** A Wall clue she has once she has seen it. */
   wall?: string;
 }
 
 /**
- * Who lives at one of the road's gates between the hubs, by its script (content/road.ts GATES): the same rules as a hub's residents. The
- * Slow Door always told her that motes were gathering on the gate, and to let them pass, with none to be seen (25 December 2026).
+ * Who lives at one of the road's gates between the hubs, by its script (content/road.ts GATES): the same rules as a hub's residents.
  */
 export const GATE_RESIDENTS: Readonly<Record<string, Resident[]>> = {
-  slowdoor: [{ variant: 'mote', n: 6, at: 'lane', dx: -90, dz: 70, act: 'pass', tag: 'Thren on the gate', say: '“Thren, right on the gate. Only little ones. Don’t shoot, Juno. Let them drift past.”', sayR: 360, wall: 'slow_motes' }],
+  slowdoor: [{ variant: 'mote', n: 6, at: 'lane', dx: -90, dz: 70, act: 'pass', tag: 'Thren on the gate', sayR: 360, wall: 'slow_motes' }],
 };
 
 /** The flag a stop's woken relay leaves (as sim/evidence.ts relayFlag). */
@@ -190,11 +189,11 @@ export const HUBS: Record<string, HubDef> = {
     field: { density: 0.6, bulwarks: 2 },
     // only signs of the Thren here: a far shimmer, crossing off the lanes, away from her (docs/SENTINELS.md)
     sights: [
-      { id: 'hr_barge', look: 'gutted', along: 0.42, off: 560, say: '“See that barge? Those cuts? Thren did that. They’re after Cyrite, and they’ll go through a ship to get it.”', sayR: 260, tag: { name: 'Gutted barge', line: 'Cut open by Thren, for the Cyrite inside' } },
-      { id: 'hr_vell', look: 'severed', along: 0.2, off: -560, say: '“A passenger ship, the Annie Vell. The gate turned her back the night it shut, and she never made it home. Twenty-five years she’s been out here.”', sayR: 320, tag: { name: 'Annie Vell', line: 'Turned back the night the gates shut' } },
-      { id: 'hr_drift', look: 'convoy', along: 0.9, off: -640, say: '“That’s the Drift. Families who were halfway home when the gates shut, and nobody would let them land. They’ve been on the move ever since.”', sayR: 480, tag: { name: 'The Drift', line: 'Families with nowhere to land' } },
+      { id: 'hr_barge', look: 'gutted', along: 0.42, off: 560, sayR: 260, tag: { name: 'Gutted barge', line: 'Cut open by Thren, for the Cyrite inside' } },
+      { id: 'hr_vell', look: 'severed', along: 0.2, off: -560, sayR: 320, tag: { name: 'Annie Vell', line: 'Turned back the night the gates shut' } },
+      { id: 'hr_drift', look: 'convoy', along: 0.9, off: -640, sayR: 480, tag: { name: 'The Drift', line: 'Families with nowhere to land' } },
     ],
-    residents: [{ variant: 'mote', n: 3, at: 'relay', dx: -520, dz: 300, act: 'pass', tag: 'A far shimmer', say: '“See that shimmer? Thren. They used to keep well away from the lanes. Not any more.”', sayR: 800, wall: 'clue_ghost' }],
+    residents: [{ variant: 'mote', n: 3, at: 'relay', dx: -520, dz: 300, act: 'pass', tag: 'A far shimmer', sayR: 800, wall: 'clue_ghost' }],
   },
   // the Marches (owner, 4 December 2026: the next region as a hub): Kessel Hold's moot, with Wake, Tamsin Field, the Long Walk, Gannet
   // Reach and Sallow Port folded in; the Rift is the region's gate system, as the Narrows is the Reach's
@@ -227,11 +226,11 @@ export const HUBS: Record<string, HubDef> = {
     thren: 0.15,
     // one of the twenty-three that ran for the Narrows on the night, and the rigs Custody burned when Kessel stood up (docs/CANON.md; ADA-1 said Kellern, 25 December 2026)
     sights: [
-      { id: 'mk_bell', look: 'severed', along: 0.38, off: 620, say: '“That’s the Merrow Bell, one of twenty-three ships that ran for the Narrows that night. The gate turned her away. Kessel towed her home like that.”', sayR: 320, tag: { name: 'Merrow Bell', line: 'One of twenty-three · turned away at the Narrows' } },
-      { id: 'mk_rigs', look: 'burned', along: 0.4, off: -600, say: '“Kessel’s old rigs. When the gates shut, Kessel said no, so Custody burned them. They’ve been left hanging there so nobody forgets.”', sayR: 420, tag: { name: 'Burned rigs', line: 'Kessel said no · Custody burned them' } },
+      { id: 'mk_bell', look: 'severed', along: 0.38, off: 620, sayR: 320, tag: { name: 'Merrow Bell', line: 'One of twenty-three · turned away at the Narrows' } },
+      { id: 'mk_rigs', look: 'burned', along: 0.4, off: -600, sayR: 420, tag: { name: 'Burned rigs', line: 'Kessel said no · Custody burned them' } },
     ],
     // the Voice's drones pick at the Sentinel's mast while it sleeps, and scatter as she comes to it
-    residents: [{ variant: 'drone', n: 2, at: 'relay', dx: 26, dz: -18, act: 'hold', tag: 'Drones on the Sentinel', until: 'relay_m_kessel', shy: 6, say: '“Drones, picking at the Sentinel. They’re the Voice’s: old factory machines nobody ever switched off. They’ll nick anything that isn’t bolted down.”', sayR: 420 }],
+    residents: [{ variant: 'drone', n: 2, at: 'relay', dx: 26, dz: -18, act: 'hold', tag: 'Drones on the Sentinel', until: 'relay_m_kessel', shy: 6, sayR: 420 }],
   },
   // the Salvage Belt (owner, 5 December 2026: the next region as a hub): Kessler's Wreck, where Ada's cutter lies, with Breakwater,
   // the Scrap Exchange, the Graveyard, Kiln and Tarik's Lamps folded in; the Scrapgate is the region's gate system
@@ -261,13 +260,13 @@ export const HUBS: Record<string, HubDef> = {
     thren: 0.1,
     // who profits: Kellern's strip rig, lit all night, eating a moon down to its core
     sights: [
-      { id: 'bk_rig', look: 'rig', along: 0.4, off: 640, say: '“One of Kellern’s big rigs. Lit up like a city, and not a soul on board. It gets through a moon a year, and it all goes to the core.”', sayR: 460, tag: { name: 'Kellern strip rig', line: 'A moon a year · all of it goes to the core' } },
+      { id: 'bk_rig', look: 'rig', along: 0.4, off: 640, sayR: 460, tag: { name: 'Kellern strip rig', line: 'A moon a year · all of it goes to the core' } },
     ],
     // a weaver nests in a wreck at the Graveyard (docs/SENTINELS.md); it keeps to its nest unless shot
     residents: [
-      { variant: 'weaver', n: 1, at: 'b_graveyard', dx: 150, dz: 90, act: 'hold', tag: 'Thren, nesting', say: '“Something’s made a nest in that wreck. A big Thren. Leave it be, and with a bit of luck it’ll do the same.”', sayR: 450 },
+      { variant: 'weaver', n: 1, at: 'b_graveyard', dx: 150, dz: 90, act: 'hold', tag: 'Thren, nesting', sayR: 450 },
       // (the scan says pickets watch the Gutter ships at Kiln; until 25 December 2026 there were none. They see the hull, and go to tell someone)
-      { variant: 'picket', n: 2, at: 'b_kiln', dx: 190, dz: -170, act: 'hold', tag: 'Custody patrol, watching', shy: 6, say: '“Custody, keeping an eye on the gangs. They’ve clocked us too, Juno.”', sayR: 420 },
+      { variant: 'picket', n: 2, at: 'b_kiln', dx: 190, dz: -170, act: 'hold', tag: 'Custody patrol, watching', shy: 6, sayR: 420 },
     ],
   },
   // the Drift Deep (owner, 19 December 2026: the second half as hubs, to the six-region map): the Deep joins the Belt's region,
@@ -302,11 +301,11 @@ export const HUBS: Record<string, HubDef> = {
     // the warm thing in the rock is the Survey's to wonder at; out here a Drift raft drifts by, and motes trail the far lanes
     // what the Thren are: a worked-out rig on the last of its moon, a knot of motes feeding on the Cyrite dust left in it
     sights: [
-      { id: 'dl_eaten', look: 'eaten', along: 0.62, off: 700, say: '“That used to be a moon, Juno. Kellern dug the lot, and now the Thren come for the dust. Wherever there’s Cyrite, there they are.”', sayR: 460, tag: { name: 'Worked-out rig', line: 'Dug hollow by Kellern · the Thren want the dust' } },
+      { id: 'dl_eaten', look: 'eaten', along: 0.62, off: 700, sayR: 460, tag: { name: 'Worked-out rig', line: 'Dug hollow by Kellern · the Thren want the dust' } },
     ],
     residents: [
-      { variant: 'mote', n: 4, at: 'd_hush', dx: -200, dz: 120, act: 'pass', tag: 'Thren, drifting', say: '“Little ones, out by Hushlight. They drift towards anything carrying Cyrite. Which is us.”', sayR: 600 },
-      { variant: 'mote', n: 5, at: 'dl_eaten', dx: 20, dz: -10, act: 'hold', tag: 'Thren, feeding', say: '“Leave them to it. They’re not hunting, they’re having their tea.”', sayR: 220 },
+      { variant: 'mote', n: 4, at: 'd_hush', dx: -200, dz: 120, act: 'pass', tag: 'Thren, drifting', sayR: 600 },
+      { variant: 'mote', n: 5, at: 'dl_eaten', dx: 20, dz: -10, act: 'hold', tag: 'Thren, feeding', sayR: 220 },
     ],
   },
   // the Yards and Free Ports (owner, 19 December 2026, the six-region map): one region, one hub. Yard Nine, where Ben Anand has the
@@ -340,10 +339,10 @@ export const HUBS: Record<string, HubDef> = {
     thren: 0,
     // Custody's net: the hunt closing, strung across the yard's crossing for every hull to see
     sights: [
-      { id: 'yn_net', look: 'net', along: 0.4, off: 560, say: '“That’s a Custody net. Buoys strung right across, scanning every ship that comes through. That’s for us, Juno.”', sayR: 420, tag: { name: 'Custody net', line: 'Every ship scanned · ‘for your safety’' } },
+      { id: 'yn_net', look: 'net', along: 0.4, off: 560, sayR: 420, tag: { name: 'Custody net', line: 'Every ship scanned · ‘for your safety’' } },
     ],
     // a breaker that was never sent, still on its slip, with Voice drones in its field
-    residents: [{ variant: 'drone', n: 2, at: 'relay', dx: 30, dz: -20, act: 'hold', tag: 'Drones on the Sentinel', until: 'relay_y_nine', shy: 6, say: '“Drones, back at the Sentinel. They’re the Voice’s, from that old factory. It helped build the breakers here, too.”', sayR: 420 }],
+    residents: [{ variant: 'drone', n: 2, at: 'relay', dx: 30, dz: -20, act: 'hold', tag: 'Drones on the Sentinel', until: 'relay_y_nine', shy: 6, sayR: 420 }],
   },
   // the Hollows (owner, 19 December 2026, the six-region map): Hollowforge, a Voice foundry still running, with the rest of the
   // Hollows folded in. Nothing human lives here, but the foundry's berth still works: it fits parts and sells stores, unmanned, so
@@ -352,7 +351,7 @@ export const HUBS: Record<string, HubDef> = {
   h_forge: {
     stop: 'h_forge',
     lane: 1800,
-    question: 'What are the Thren and the Voice?',
+    question: 'What really happened at Varo?',
     areas: [
       { script: 'h_cairn', name: 'Palecairn', word: 'Voices', line: 'A dead Sentinel, and one small ship', lineSeen: 'Palecairn · two voices want a favour', sym: 'signal', along: 0.35, off: 820, r: 320 },
       { script: 'h_vault', name: 'Coldvault', word: 'Tug', line: 'A spoil heap, and a Kellern tug waiting', lineSeen: 'Coldvault · a tug that wants your ship', sym: 'hostile', along: 0.22, off: -760, r: 320 },
@@ -383,7 +382,7 @@ export const HUBS: Record<string, HubDef> = {
     ],
     // the swarm gate: the Thren drifting through it (Sable's crossing brings the foundry's drones, if she takes Sable home)
     residents: [
-      { variant: 'mote', n: 4, at: 'h_cinder', dx: -60, dz: 30, act: 'pass', tag: 'Thren, passing through', say: '“The swarm gate. They’re pouring through, and nothing’s stopping them. Hold your fire, Juno. Shooting only brings more.”', sayR: 420 },
+      { variant: 'mote', n: 4, at: 'h_cinder', dx: -60, dz: 30, act: 'pass', tag: 'Thren, passing through', sayR: 420 },
     ],
   },  // the Last Lanes (owner, 19 December 2026, the six-region map): Oren Lisle's Last Toll, with Lastlight and his three lights folded
   // in. The lights are places along the way, one question at each, in order; Dusk Mark is the Patience's pickets. Then Wane Rest,
@@ -418,12 +417,12 @@ export const HUBS: Record<string, HubDef> = {
     thren: 0,
     // the net drawn tight at the end of the road, and the Drift come this far to see what she does
     sights: [
-      { id: 'lt_net', look: 'net', along: 0.3, off: -420, say: '“That’s a net, right across the lanes. The Patience strung it: that’s Calloway’s ship. She wants every ship counted before it gets to the last gate.”', sayR: 420, tag: { name: 'Custody net', line: 'The Patience counts every ship' } },
+      { id: 'lt_net', look: 'net', along: 0.3, off: -420, sayR: 420, tag: { name: 'Custody net', line: 'The Patience counts every ship' } },
       // (by Oren's last light, where everyone passes: the port side is Dusk Mark's, and only a wanderer ever saw them there)
       { id: 'lt_drift', look: 'convoy', along: 0.92, off: 600, say: '“It’s the Drift. They’ve come all this way. Word gets about, Juno. They want to see what you’ll do.”', sayR: 480, tag: { name: 'The Drift', line: 'Come to the end of the road' } },
     ],
     // Dusk Mark is the Patience's pickets, waiting: they hold their fire, and Ashgrove and then Calloway say why (content/script/legs.ts lk_*)
-    residents: [{ variant: 'picket', n: 3, at: 'l_dusk', dx: -60, dz: -130, act: 'hold', tag: 'Calloway’s patrol, holding fire', say: '“Three of Calloway’s ships, guns down, all of them. They’re waiting for something, Juno.”', sayR: 340 }],
+    residents: [{ variant: 'picket', n: 3, at: 'l_dusk', dx: -60, dz: -130, act: 'hold', tag: 'Calloway’s patrol, holding fire', sayR: 340 }],
   },
 
 };

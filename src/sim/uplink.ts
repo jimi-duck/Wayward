@@ -26,8 +26,7 @@ export const ADRIFT_LOOP = 110;
 export const ADRIFT_A = 60;
 export const ADRIFT_B = 30;
 export const ADRIFT_OUT = 70;
-/** How near she comes before an adrift relay is told, and how near the mast she holds the ring while locals wake a given one. */
-export const ADRIFT_TELL = 450;
+/** How near the mast she holds the ring while locals wake a given one. */
 export const GIVEN_R = 260;
 /** The flag that says the moot stood with her, so Kessel's crews wake its relay (content/road.ts LEG_RELAYS). */
 export const GIVEN_FLAG = 'pact_holdfast';
@@ -71,17 +70,6 @@ export function uplinkWave(stage: number, tier: WaveTier): readonly WaveRow[] {
   return stage >= 1 && stage < UPLINK_STAGES ? RELAY_WAVES[tier][stage - 1]! : [];
 }
 
-/** A hauler captain on the radio, a few seconds after a relay has opened its gate: the lane is live again (one per gate, in turn). */
-export const LANE_LINES = [
-  '“Is that gate open? First time in twenty-five years! Whoever did that, I owe you a pint.”',
-  '“That gate’s been shut since my mum used to fly it. Who woke it up?”',
-  '“Gate’s open! Come on, you lot, before they change their minds.”',
-  '“There’s a light on at the gate. Haven’t seen that since I was a lad.”',
-] as const;
-/** A hub's gate opened (owner, 5 December 2026): the gates were locked to everyone without a Charter, and the Bonded locals leave. */
-export const HUB_LANE_LINE = '“No Charter, no papers, and it’s still letting us through! Come on, everyone, while it’s open.”';
-/** ADA-1, as a Chartered government ship goes through the gate that is locked to her. */
-export const GOV_PASS_LINE = '“See that? A Charter’s a gate pass. Ministers have them, and company bosses, and their kids. Out here, nobody does. So we’ll have to change its mind.”';
 /**
  * A Jump Gate's Sentinel (owner, 6 December 2026; docs/SENTINELS.md): a machine that thinks, built with the gate to look after whoever
  * came through and to keep the Promise. The Wardens loaded the government's new orders into it, which let only its own ships by and told
@@ -94,8 +82,6 @@ export { SENTINEL } from '../content/sentinels';
  * while they go through. (As two long lines it was dropped behind Ilse at the first gate, then heard in full at four later ones; 25 December 2026.)
  */
 export const SENTINEL_REFUSE = '“Freighter. Charter verified. Proceed. Hauler. No Charter. Turn back.”';
-/** ...and at every locked gate after the first: she knows the rule. */
-export const SENTINEL_REFUSE_AGAIN = '“Charter verified. Proceed. Hauler. Turn back.”';
 /** As the override begins (the first stage of the uplink), and as it takes (the last). */
 export const SENTINEL_OVERRIDE = '“That’s Ada Aster’s key. I’d know it anywhere. So who’s got hold of it now?”';
 export const SENTINEL_OPEN = '“That’s the government out of my head. Oh, that’s better. The gate’s open. Off you go.”';

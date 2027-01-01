@@ -40,8 +40,6 @@ export const painted = (flags: ReadonlySet<string> | readonly string[]): boolean
 export const paintDue = (flags: ReadonlySet<string> | readonly string[]): boolean => lockLifted(flags) && !painted(flags);
 /** Whose bay it is: Sam's friend, who does the work himself. */
 export const PAINTER = 'Ned Varga';
-/** Ned on the radio when the ship comes up on his yard: hold her in the ring and he does the rest. */
-export const PAINT_LINE = '“Juno? Ned. Sam said you’d be along. Ease her into the ring and leave the rest to me. No charge.”';
 /**
  * Ned's yard is done on autopilot (owner 2026-11-06), as a short cut scene (owner 2026-11-27: "the computers are first disabled with the
  * sparks, then it goes black, when it gets light the ship is already painted, and there's a message from Ned about the archive"). Once she
@@ -115,8 +113,6 @@ export function postJump(def: SortieDef): SortieDef {
  * paint (owner, 5 November 2026; sim/world.ts `stolen`).
  */
 export const STOLEN = { sam: 20, notice: 38, explain: 4, pursuit: 70 } as const;
-/** The depot's word on the approach, on the radio (no card): what it sells, and how to dock. */
-export const DEPOT_LINE = '“Depot control. Plating and supplies, fair prices. Nice and slow into the ring, please.”';
 /** Sam, once the relay in the first system has opened her gate on the Warden key (sim/uplink.ts). */
 export const SAM_RELAY = '“The gate’s open. Twenty-five years, and it’s open! Go on, Juno. Go.”';
 /** The amber notice that tells her the pursuit has started, and why. */

@@ -73,9 +73,7 @@ describe('the Reach’s Sentinels', () => {
     w.field.bulwarks.splice(w.field.bulwarks.indexOf(rock!), 1);
     sit(w, 10, rl.x - 20, rl.z);
     expect(w.uplink).toBeGreaterThan(0);
-    // told, in its turn on the floor
-    sit(w, 15, rl.x - 20, rl.z);
-    expect(w.floor.log.some((l) => l.id === 'Sentinel clear')).toBe(true);
+    expect(w.uplinkBlock).toBe('');
   });
 
   it('Copperline: a picket sits on the mast; the charge holds while one is near it', () => {

@@ -97,6 +97,8 @@ export interface Encounter {
 const DWELL: Partial<Record<EncounterId, number>> = { ion_storm: 8, nebula: 6, anomaly: 6 };
 /** The events that are weather, and ride the feature they sit in. */
 export const WEATHER: ReadonlySet<EncounterId> = new Set<EncounterId>(['ion_storm', 'nebula', 'anomaly']);
+/** The events that call her somewhere: none of them comes by chance in the Story, where she has a goal (sim/world.ts). */
+export const CALLS_AWAY: ReadonlySet<EncounterId> = new Set<EncounterId>(['distress', 'derelict', 'convoy', 'skirmish']);
 /** Whether an event is live: begun, and not over. A dormant place is neither. */
 export const live = (e: Encounter | null | undefined): e is Encounter => !!e && !e.done && !e.dormant;
 

@@ -50,6 +50,8 @@ export const ADA = 'ADA-1 · your ship';
 export const CORE_MET = 'core_met';
 /** A save that read the old letter, loaded since: ADA-1's one-time card is due (meta/save.ts). */
 export const CORE_CATCHUP = 'core_catchup_due';
+/** What the first Sentinel she wakes has kept, in ADA-1's words, as the Promise closes: Varo's Sentinel tried to warn people. */
+export const CORE_FIRST = '“It’s kept Varo’s last message, Juno. Their Sentinel saw the Thren coming and sent a warning. The same hour, an order switched it off. It never went wrong. They gagged it.”';
 /** The opening's chain past Cerro. There is no registry card: the code's notice says it (owner 2026-10-31). */
 export const CERRO_BEATS = [BREACH_BEAT, SAM_BEAT, WAKE_BEAT] as const;
 /**
@@ -331,8 +333,7 @@ export const STORY_CARDS: CardDef[] = [
     choices: [
       { id: 'code', label: 'Input the code', tone: 'run', hint: '',
         // the code overrides the autopilot and nothing more (owner 2026-11-05): she is still the company's grey hull; Ned's yard makes her hers (sim/postjump.ts PAINT_DUE)
-        win: { text: 'Autopilot stopped · you’re back in control', flag: ['ship_stolen', 'paint_due', 'lease_broken', 'codes', 'tam_codes', 'tam_favour'], heat: 0.12,
-          radio: { from: 'Sam Okoro', caller: 'miners', delay: 0.4, text: '“Straight to Ned’s yard, Juno. Don’t dock anywhere else.”' } } },
+        win: { text: 'Autopilot stopped · you’re back in control', flag: ['ship_stolen', 'paint_due', 'lease_broken', 'codes', 'tam_codes', 'tam_favour'], heat: 0.12 } },
     ],
   }),
   story({
@@ -350,12 +351,8 @@ export const STORY_CARDS: CardDef[] = [
     choices: [
       { id: 'lead', label: 'Let’s do it. How?', tone: 'help', hint: 'There’s a Sentinel by the gate. Start with that one.',
         win: { text: 'ADA-1 is awake · the Sentinel by the gate first', flag: ['archive_woke', 'clue_archive_log', CORE_MET],
-          signal: { tone: 'amber', headline: 'Ship unregistered', reason: 'new paint won’t pass a scan' },
-          radio: [
-            { from: ADA, caller: 'core', delay: 3, text: '“See the tower by the Jump Gate? That’s a Sentinel. This one’s been locked down for twenty-five years. Ada’s key can wake it.”' },
-            { from: ADA, caller: 'core', delay: 9, text: '“Get us in close and stay put. I’ll do the talking.”' },
-            { from: 'Sam Okoro', caller: 'miners', delay: 22, text: '“Your ship talks now? Right. Course it does. Listen to her, Juno.”' },
-          ] } },
+          // (one line, and the goal: there were two more and a notice. Owner, 1 January 2027)
+          radio: [{ from: ADA, caller: 'core', delay: 3, text: '“See the tower by the Jump Gate? That’s a Sentinel, locked down for twenty-five years. Get us in close and stay put. I’ll do the talking.”' }] } },
     ],
   }),
   story({
@@ -378,7 +375,8 @@ export const STORY_CARDS: CardDef[] = [
     cargo: 'The first Sentinel · awake',
     choices: [
       { id: 'go', label: 'I will', tone: 'help', hint: 'Every Sentinel you wake keeps the Promise again.', win: { text: 'The Promise · one gate keeps it again', flag: 'covenant_heard',
-        radio: [{ from: ADA, caller: 'core', delay: 3, text: '“They all had names, once. The people who used the gates gave them out. The government took those off them first.”' }] } },
+        // the one new thing of this system, said once the fight is over (it was said in the middle of it until 1 January 2027)
+        radio: [{ from: ADA, caller: 'core', delay: 3, text: CORE_FIRST }] } },
     ],
   }),
   story({
@@ -420,7 +418,7 @@ export const STORY_CARDS: CardDef[] = [
     from: 'Ilse Marrow · The order', title: 'The order',
     letter: { head: [['From', 'Government Emergency Authority'], ['Order', 'Emergency Order 1']], sign: '— Signed: L. C.' },
     text: 'This order runs for five years.\nWardens will load the new rules into every outer Sentinel, starting at the Narrows. Nobody crosses without a gate pass, called a Charter. Any Sentinel that says no is to be switched off.\nWhen it is done, Wardens will hand their keys to the officer in charge.\nRecord every lockdown as a Varo safety measure.',
-    side: { from: 'Ilse Marrow', lines: ['“No gate ever went wrong, Juno. They blamed Varo, they blamed a Sentinel, and they told us to lock down all the rest. That’s the actual order. I’ve kept it for twenty-five years. Have it.”'] },
+    side: { from: 'Ilse Marrow', lines: ['“No gate ever went wrong, Juno. They blamed a Sentinel, and told us to lock down all the rest. That’s the actual order. Have it. Then go and wake ours up. He’s called Arthur, and I’ve missed him.”'] },
     cargo: 'An old Warden ship · no weapons',
     choices: [
       { id: 'take', label: 'Take the order', tone: 'help', hint: '', win: { text: 'The order is in the file', flag: ['frag_order', 'clue_order_sig', 'copy_warden'], standing: { miners: 1 }, hunt: -0.5 } },
@@ -485,7 +483,7 @@ export const STORY_CARDS: CardDef[] = [
   }),
   story({
     // Ada's first note, in the archive's written-message style (the card's own layout, as story_wake)
-    id: 'warden_note_1', herald: { headline: 'Ada’s memory', reason: 'kept safe by Winnie' }, kind: 'warning', caller: 'unknown', glass: 'cyan', status: 'Read only', quote: true, notitle: true,
+    id: 'warden_note_1', kind: 'warning', caller: 'unknown', glass: 'cyan', status: 'Read only', quote: true, notitle: true,
     from: 'Ada Aster · found by ADA-1', title: 'Ada’s memory 1 of 8',
     letter: { head: [['From', 'A note from Ada Aster, Warden at the Narrows'], ['Kept by', 'kept safe by Winnie, the Narrows Sentinel']], sign: '— A.' },
     text: 'I was the Warden here. The Sentinel’s called Winnie. We did the crossword together, every night shift. There’s one we never finished.\nThe night they shut the gates, I put the new rules in with my own key. Then I switched her off. She asked me why, and I couldn’t look at her.\nI thought it would bring peace. I’d buried too many friends in the wars between the systems.\nThey said the Sentinel at Varo went wrong. It didn’t, and I found out too late.\nI’ve left my story with eight of the Sentinels on this road. Wake them up, and they’ll pass it on.\nFind the Drift next: the families nobody would let land. They know who we turned away.',
@@ -604,7 +602,7 @@ export const STORY_CARDS: CardDef[] = [
     ],
   }),
   story({
-    id: 'story_ada', handover: true, kind: 'rumour', caller: 'unknown',
+    id: 'story_ada', handover: true, big: true, kind: 'rumour', caller: 'unknown',
     from: 'Ada Aster · on the recorder', title: 'A voice on the recorder',
     text: '“The ship’s going. If anyone finds this: the order to shut the gates came from the core, and I helped them do it. My name’s Ada Aster. Tell my granddaughter I tried to put it right.”',
     cargo: 'A flight recorder · one voice, five years old',

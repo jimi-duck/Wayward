@@ -6,10 +6,10 @@ import { ESCORTS_BARRED } from '../src/sim/world';
 describe('the midpoint reversal', () => {
   const row = (id: string) => SCRIPT.find((r) => r.id === id)!;
 
-  it('comes after the Tollgate’s memory, says the cost, and sets the flag the swarms read', () => {
-    expect(row('tg_escort').on).toMatchObject({ on: 'flag', flag: 'warden_note_6' });
-    expect(row('tg_cost').wall).toBe('escorts_barred');
-    expect(row('tg_escort').main && row('tg_cost').main).toBe(true);
+  it('comes with the Tollgate’s memory, and sets the flag the swarms read', () => {
+    expect(row('tg_cost').on).toMatchObject({ on: 'flag', flag: 'warden_note_6' });
+    expect(row('tg_cost').do).toEqual({ wall: 'escorts_barred' });
+    expect(row('tg_cost').main).toBe(true);
     expect(ESCORTS_BARRED).toBeGreaterThan(0.5);
     expect(ESCORTS_BARRED).toBeLessThan(1);
   });

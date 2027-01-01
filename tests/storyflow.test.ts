@@ -15,7 +15,7 @@ import { endSortie, options, plot, sortieDef, type Journey } from '../src/sim/jo
 import { relayOf } from '../src/sim/breakout';
 import { Rng } from '../src/sim/rng';
 import { scriptKey } from '../src/sim/road';
-import { ARRIVAL_STALE, Script, type Ctx, type Output, type Row } from '../src/sim/script';
+import { Script, type Ctx, type Output, type Row } from '../src/sim/script';
 import { HUB_PICKS, journeyAtHub, type HubPick } from '../src/sim/skip';
 import { World } from '../src/sim/world';
 
@@ -66,12 +66,12 @@ describe('the story’s lines', () => {
     expect(said(s.step(ctx({ t: 30 })))).toEqual(['news']);
   });
 
-  it('drop an arrival’s notice once she has long arrived', () => {
+  it('never queue an arrival’s notice: it is the title card’s line, and a place inside a hub has its name over it', () => {
     const row: Row = { id: 'n', stop: 's', on: { on: 'arrive' }, do: { notice: { tone: 'teal', headline: 'Kessel Hold' } } };
-    const late = new Script([row], 's', new Set()), soon = new Script([row], 's', new Set());
-    for (const s of [late, soon]) s.step(ctx({ t: 1, busy: 'fight', free: false }));
-    expect(soon.step(ctx({ t: ARRIVAL_STALE - 5 })).length).toBe(1);
-    expect(late.step(ctx({ t: ARRIVAL_STALE + 5 }))).toEqual([]);
+    const road = new Script([row], 's', new Set()), place = new Script([row], 's', new Set(), [], new Map(), 'hub');
+    expect(road.step(ctx({ t: 1, busy: 'fight', free: false })).length).toBe(1);
+    expect(place.step(ctx({ t: 1 }))).toEqual([]);
+    expect(place.played('n')).toBe(true);
   });
 
   it('answer a job as it ends, ahead of what was already waiting', () => {
@@ -317,23 +317,20 @@ describe('the lines nobody ever heard', () => {
     expect(out).toEqual(['cue_a', 'scene_b', 'story_news']);
   });
 
-  it('Kessel Hold: Oduya calls first, with what was done to Kessel, before the news and before the council', () => {
-    // (the Narrows' Sentinel is awake behind her, so the Lantern and the Governor have news of it)
+  it('Kessel Hold: Oduya calls first, before the news and before the council', () => {
+    // (the Narrows' Sentinel is awake behind her, so Doris has news of it)
     const { w } = hub('kessel', 'relay_narrows');
     const heard = listen(w, 45, { x: 0, z: 0 }).map(([, id]) => id).filter((id) => !/^(traffic|resident|sight)_/.test(id));
-    expect(heard.slice(0, 2)).toEqual(['cue_mk_kin', 'scene_mk_reprisal']);
+    expect(heard[0]).toBe('cue_mk_kin');
     expect(w.flags.has('moot_reached')).toBe(false);
   });
 
-  it('the Tollgate: Calloway answers Ada’s memory, then says what it cost, and Brook follows', () => {
-    const order = (...f: string[]) => {
-      const s = new Script(SCRIPT, 'tollgate', new Set(['tg_sentinel', 'tg_hand', 'tg_note'])), out: string[] = [];
-      const flags = new Set(['on_road', 'hubs', 'field_dropped', 'warden_note_6', 'brook_free', ...f]);
-      for (let t = 10; t < 30; t += 0.25) for (const o of s.step(ctx({ t, flags }))) if ('radio' in o) out.push(o.radio.row!);
-      return out.filter((x) => !['tg_heard'].includes(x));
-    };
-    expect(order('field_talked')).toEqual(['tg_cal', 'tg_escort', 'tg_brook']);
-    expect(order()).toEqual(['tg_escort', 'tg_brook_b']);
+  it('the Tollgate: nobody talks over Ada’s memory (owner, 1 January 2027; it was Calloway, a broadcast and Brook)', () => {
+    const s = new Script(SCRIPT, 'tollgate', new Set(['tg_sentinel', 'tg_hand', 'tg_note'])), out: string[] = [];
+    const flags = new Set(['on_road', 'hubs', 'field_dropped', 'warden_note_6', 'brook_free', 'field_talked']);
+    for (let t = 10; t < 60; t += 0.25) for (const o of s.step(ctx({ t, flags }))) { if ('radio' in o) out.push(o.radio.row!); if ('wall' in o) flags.add(o.wall); }
+    expect(out).toEqual([]);
+    expect(flags.has('escorts_barred')).toBe(true);
   });
 
   it('Hollowforge: she flies past the ore train, someone aboard answers, and ADA-1 has the last word', () => {
@@ -376,7 +373,6 @@ describe('a hub’s places', () => {
       for (const e of w.events.splice(0)) if (e.type === 'ping') heard.push(e.id);
     }
     expect(w.aliens.filter((a) => a.ward?.temper === 'wary' && a.ward.tag.includes('Calloway')).length).toBe(3);
-    expect(heard).toContain('resident_l_toll_0');
     expect(heard).toContain('story_lk_ash');
     expect(w.flags.has('ashgrove_clean')).toBe(true);
     expect(cards).toContain('offer_stop');
@@ -461,10 +457,10 @@ describe('the gates’ fights', () => {
 });
 
 describe('a memory’s announcement', () => {
-  // "Memory restored" came a second after she had read it, wherever a fight had held the notices back and the card opened first
+  // it came a second after she had read it, wherever a fight had held the notices back and the card opened first (the archive's is the one left)
   it('is dropped once the memory itself has opened', () => {
     const w = new World(11, { mode: 'breakout', sortie: { ...sortieDef(journeyAtHub(7)), pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, thren: 0, calloway: Infinity } });
-    const def = CARD_BY_ID.warden_note_6!, log: string[] = [];
+    const def = CARD_BY_ID.story_wake!, log: string[] = [];
     // (past the arrival's hush, when notices wait)
     hold(w, 12, { x: 0, z: 0 });
     w.events.length = 0;
