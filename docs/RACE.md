@@ -41,7 +41,8 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 | S14a | Cyrite Quarry (blast charges on a timer) and Ice Ring (ice patches: less grip, a drift charges faster) | Done |
 | S14b | Wreck Field (a hangar inside the wreck, bulkhead doors), Sentinel Run reshaped (47 s a lap, two shortcuts, climbs), the Frontier Cup opens | Done |
 | S15a | Hollow Moon (a tunnel through a moon, crystal pillars in its hollow) and Nebula Run (gas banks where the lane fades and buoys lead) | Done |
-| S15b, S16, S18 to S20 | The other six tracks, sound, balance | To do |
+| S15b | Thren Reef (tendrils sway across the lane) and Comet Tail (ice drifts across it, a long boost stream); the Deep Cup opens | Done |
+| S16, S18 to S20 | The Crown Cup's four tracks, sound, balance | To do |
 
 ## Where it lives
 
@@ -96,8 +97,8 @@ straight on the quick race card, and Back goes to Online.
 
 ## Grand Prix
 
-A cup is four races on four tracks in a set order, against the same seven (`CUPS` in `content/race.ts`: the Dock Cup and, since step 14, the Frontier
-Cup; steps 15 and 16 bring the Deep and Crown Cups). The cup card picks the cup, the ship
+A cup is four races on four tracks in a set order, against the same seven (`CUPS` in `content/race.ts`: the Dock Cup, since step 14 the Frontier
+Cup and since step 15 the Deep Cup; step 16 brings the Crown Cup). The cup card picks the cup, the ship
 and the class, and the cup keeps its rival and grid for all four races. After each race every place scores
 (`CUP.points`: 15, 12, 10, 8, 6, 4, 2, 1). The field flies home behind the finish card first, so every racer has a time
 and a place, then the card shows the points got. **Standings** after each race (ties go to the better place in the last
@@ -148,8 +149,8 @@ Trophies open everything, with no money and no grind (`sim/race/unlocks.ts`; the
 | Mirror class (Ace, every track flipped left to right; The Nine races) | Gold in every cup at Ace |
 | A paint: Night, Ember, Frost | 4, 8 and 12 time trial medals (bronze counts one, silver two, gold three) |
 
-A cup not in the game yet locks nothing: its ships are open until it comes (today only the Dock Cup is in, so only
-the Patrol fighter and the Interceptor wait for a trophy). What is opened is kept in the save (`opened`, save v4), so
+A cup not in the game yet locks nothing: its ships are open until it comes (today the Crown Cup isn't in, so the
+Plasma cruiser and Spine lancer are open; the Deep Cup's Hunter and Heavy cruiser wait for a Frontier trophy). What is opened is kept in the save (`opened`, save v4), so
 a cup added later never closes Ace again, and an older save opens what its trophies and medals earned when it first
 loads. The podium and a time trial's card say what a result just opened.
 
@@ -193,10 +194,10 @@ straights whose lengths are solved so the loop ends where it began (the row's ow
 how sharply each part bends and where the racing line sits (inside a bend, wide before it), and places the rings,
 strips, rocks and the grid. The tests check every track turns a whole circle and closes with straights over 20 units.
 
-Ten tracks, each one idea. The Dock Cup is Kellern Ring, Lantern Mile, Drift Belt and Gate Loop: longer since step
+Twelve tracks, each one idea. The Dock Cup is Kellern Ring, Lantern Mile, Drift Belt and Gate Loop: longer since step
 13, with gentle climbs and banks and two shortcuts each (below). The Frontier Cup is Sentinel Run, Cyrite Quarry, Ice
-Ring and Wreck Field (step 14). Hollow Moon and Nebula Run (step 15a) wait for the Deep Cup in step 15b: until then
-they are in quick race and time trial only.
+Ring and Wreck Field (step 14). The Deep Cup is Hollow Moon, Nebula Run, Thren Reef and Comet Tail (step 15); it opens
+with a Frontier trophy, and its tracks with it.
 
 - **Kellern Ring**, round the Kellern Audit Dock (it stands in the infield): a long front straight into a fast
   sweeper, a tight left (shortcut), a climb, a tight hairpin round the dock's arm, a long drop and an S on the back
@@ -232,6 +233,14 @@ they are in quick race and time trial only.
 - **Nebula Run**, through a gas cloud: a long left, a climb and an S into the first bank of gas (below), where the
   lane's lights fade and lit buoys lead, a left (shortcut), a drop into the big banked sweeper and the second bank
   through a twist and a right, a left (shortcut) and home. About 2,400 units, 44 s a lap.
+- **Thren Reef**, through a living reef: a long left, a climb where a pair of tendrils swing in and out across the
+  lane (below), an S, one tendril swinging through the middle, a left (shortcut), a drop along the top past another
+  pair, the big banked sweeper, a twist, an S and two tendrils staggered down the long straight, a left (shortcut)
+  and home. About 2,420 units, 47 s a lap.
+- **Comet Tail**, down a comet's tail: a right, a climb, a left (shortcut), a straight where ice drifts across both
+  ways, a long left onto the tail's stream (a boost strip 400 units long down a 540-unit straight, with a lump of ice
+  drifting over it), a left and a right, a twist, a left (shortcut), more ice and a long last left. About 2,430 units,
+  44 s a lap.
 
 The tests also check that rock stands clear of the lane everywhere, and that strips, crates and fences sit on gentle
 lane and never in a warp; rings that would fall in a warp stand just past its exit gate.
@@ -349,6 +358,34 @@ where the pylons were: follow the buoys. Billboard banks of cloud (`GasMarks`, i
 sit along the stretch and thin out as the camera nears them; inside, the race's haze thickens and lightning flickers
 now and then (none with reduced motion). A white band on the small map. The sim ignores the gas: it is a reading test,
 not a grip one.
+
+### Thren Reef
+
+`movers: [{ at, kind: 'sway', r, period, phase, off, amp }]`: a tendril swinging through the lane, `off` ± `amp`
+across it, there and back once a `period` (`moverAt` in `sim/race/track.ts`). Solid, the rock rule: flown into, it
+pushes a ship off and takes its speed. A pair at one place with opposite `amp` swing in and out together: through
+the middle while they're apart, round the outside while they meet. Mirror flips `off` and `amp`.
+
+- **Seen** (`render/racereef.ts`): each tendril grows from the reef 30 units under the lane and leans out to where the
+  race has it where it meets the lane, ribbed, violet glow bands over the lane and a lit tip curling the way it is
+  swinging. Round the lane, clumps of bone and dusk spines with glowing tips, clear of the lane all round the lap.
+  Two draws for all of it.
+- **The bots** (both kinds of mover): a bot works out where each will be as it passes (a moment either side) and
+  takes the nearest place within reach it won't be within `MOVER.clear` of; with none, the one it will be furthest
+  from, easing off as it gets close. A weaker one sees it later, with less time to get across. Eight racers clip a
+  tendril 7 to 15 times a race (about one pass in ten), ice one to three times.
+
+### Comet Tail
+
+`movers: [{ at, kind: 'drift', r, period, phase, off }]`: a lump of comet ice crossing from one edge to the other
+once a `period`, starting and ending `MOVER.edge` (8) units past the lane's edge, to the right for a positive `off`.
+Solid, like a tendril. The long boost strip is the tail's stream: on it, a ship is boosted all the way.
+
+- **Seen**: pale faceted ice turning as it goes; the lumps before and after each one in its stream are drawn too, so
+  ice comes in out of the dark and goes off into it rather than popping. Behind the stream's start, high up, the
+  comet's head (a bright coma) and its two tails: a broad pale one of dust curving down and away, and a thin blue
+  one of gas running straight. Each is a ribbon turned about its own line to face the camera, so it reads as a soft
+  plume from any side (a cone drew as a searchlight). Dust slides down the stream (still with reduced motion).
 
 ### Ribbon lanes
 
@@ -665,6 +702,8 @@ Step 14b: Sentinel Run reshaped 137 / 161 / 338 k (its Sentinel Watch holdfast w
 cost about 28 draws, 156 on average with it), Wreck Field 138 / 165 / 305 k.
 Step 15a: Hollow Moon 127 / 159 / 345 k (moon, tunnel and pillars a draw each, the boulders one instanced draw, the
 glints one), Nebula Run 121 / 159 / 293 k.
+Step 15b: Thren Reef 115 / 149 / 325 k (the tendrils one instanced draw, the spines one), Comet Tail 128 / 160 / 300 k
+(the ice one instanced draw, the head and tails four, the dust one).
 
 Two more ships put Drift Belt at 160 and Sentinel Run at 152; the tinted merges below brought them back. With six
 and the race camera (step 4) they were 134 and 127. Items v2 moved the field, and one Sentinel Run frame caught both

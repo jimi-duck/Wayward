@@ -14,7 +14,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : process.argv[i + 1]; };
 const flag = (k) => process.argv.includes(`--${k}`);
-const TRACKS = arg('tracks', 'kellern,lantern,belt,gates,sentinel,quarry,ice,wreck,hollow,nebula').split(',');
+const TRACKS = arg('tracks', 'kellern,lantern,belt,gates,sentinel,quarry,ice,wreck,hollow,nebula,reef,comet').split(',');
 /** Seconds into the race at which a frame is counted: the pack at the start, then every ten seconds of the first two laps. */
 const AT = arg('at', '4,14,24,34,44,54,64,74').split(',').map(Number);
 const SEED = Number(arg('seed', 7));

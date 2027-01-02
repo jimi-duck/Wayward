@@ -7,7 +7,7 @@ import { newShip } from '../ship';
 import { raceBot } from './bot';
 import { capOf, drive, IDLE_RACE, stage, type Drive, type RaceControls } from './drive';
 import { hit, items, newItemState, type ItemHost, type ItemState } from './items';
-import { blastNow, buildTrack, fenceSide, freighterAt, gap, headingAt, mirrorDef, nearest, place, warpAt, type Track } from './track';
+import { blastNow, buildTrack, fenceSide, freighterAt, gap, headingAt, mirrorDef, moverAt, nearest, place, warpAt, type Track } from './track';
 
 // ── a race ─────────────────────────────────────────────────────────────────
 // Up to six ships on one track (docs/RACE.md): the pilots' seats first, then bots. The lights, then three laps; the
@@ -180,6 +180,8 @@ export class RaceWorld implements ItemHost {
   readonly track: Track;
   /** What a ship bounces off: the rock round the lane and the pillars on it. */
   private readonly solid: ReadonlyArray<{ x: number; z: number; r: number }>;
+  /** The movers' discs (also in `solid`), moved to where they are each step. */
+  private readonly moving: Array<{ x: number; z: number; r: number }>;
   readonly state: RaceState;
   readonly events: RaceEvent[] = [];
 
@@ -188,7 +190,8 @@ export class RaceWorld implements ItemHost {
     // Mirror class flies every track flipped left to right
     const def = trackDef(state?.track ?? trackId);
     this.track = track ?? buildTrack(CLASSES[state?.cls ?? opts?.cls ?? 'pilot'].mirror ? mirrorDef(def) : def);
-    this.solid = [...this.track.rocks, ...this.track.pillars];
+    this.moving = this.track.movers.map((m) => ({ x: 0, z: 0, r: m.r }));
+    this.solid = [...this.track.rocks, ...this.track.pillars, ...this.moving];
     this.state = state ?? newRace(trackId, entries, seed, this.track, opts);
   }
 
@@ -328,6 +331,11 @@ export class RaceWorld implements ItemHost {
 
   /** Rock is solid: pushed out, the speed into it lost, a little along it too. Nobody is hurt. */
   private rocks(): void {
+    // the movers where they are this step
+    this.track.movers.forEach((m, k) => {
+      const p = place(this.track, m.i, moverAt(m, this.track.half[m.i]!, this.state.clock)), o = this.moving[k]!;
+      o.x = p.x; o.z = p.z;
+    });
     this.state.racers.forEach((r, i) => {
       if (!r || r.tow > 0) return;
       const rad = duelShip(r.ship).r;

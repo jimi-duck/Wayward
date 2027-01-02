@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BENCH_TRACKS, BLAST, BOOST, CUPS, FREIGHT, KIT_IDS, kitOf, PILLAR, RACE, RIVALS, TRACKS, type TrackDef } from '../src/content/race';
-import { blastIn, blastNow, buildTrack, fenceSide, freighterAt, freighterOver, mirrorDef, place } from '../src/sim/race/track';
+import { BENCH_TRACKS, BLAST, BOOST, CUPS, FREIGHT, KIT_IDS, kitOf, MOVER, PILLAR, RACE, RIVALS, TRACKS, type TrackDef } from '../src/content/race';
+import { blastIn, blastNow, buildTrack, fenceSide, freighterAt, freighterOver, mirrorDef, moverAt, place } from '../src/sim/race/track';
 import { RaceWorld, RACE_STEP } from '../src/sim/race/world';
 import { STRETCH, surveyField, surveyTrack } from '../src/sim/race/survey';
 import { BORE, boreRadii, boreSpan, moonOf } from '../src/sim/race/moon';
@@ -442,4 +442,77 @@ describe('gas', () => {
     for (const g of def.gas!) expect(t.gas[Math.round(g.at * t.n + g.len / step / 2) % t.n]).toBe(1);
     expect(Array.from(m.gas)).toEqual(Array.from(t.gas));
   });
+});
+
+describe('movers', () => {
+  const swaying = (): TrackDef => ALL.find((d) => d.movers?.some((m) => m.kind === 'sway'))!;
+  const drifting = (): TrackDef => ALL.find((d) => d.movers?.some((m) => m.kind === 'drift'))!;
+
+  it('a tendril sways through the lane between its bounds; ice drifts edge to edge and round again', () => {
+    const t = buildTrack(swaying()), c = buildTrack(drifting());
+    expect(t.def.id).toBe('reef');
+    expect(c.def.id).toBe('comet');
+    for (const m of t.movers) {
+      let lo = Infinity, hi = -Infinity;
+      for (let clock = 0; clock < m.period; clock += m.period / 64) { const l = moverAt(m, t.half[m.i]!, clock); lo = Math.min(lo, l); hi = Math.max(hi, l); }
+      expect(lo).toBeCloseTo(m.off - Math.abs(m.amp), 1);
+      expect(hi).toBeCloseTo(m.off + Math.abs(m.amp), 1);
+      // never past the lane's edge, and on gentle lane, where a ship can see it coming
+      expect(Math.max(Math.abs(lo), Math.abs(hi))).toBeLessThanOrEqual(t.half[m.i]!);
+      expect(Math.abs(t.bend[m.i]!)).toBeLessThan(1 / 60);
+    }
+    for (const m of c.movers) {
+      const span = c.half[m.i]! + MOVER.edge, dir = m.off < 0 ? -1 : 1;
+      expect(moverAt(m, c.half[m.i]!, m.period - m.phase)).toBeCloseTo(-dir * span, 6);
+      expect(moverAt(m, c.half[m.i]!, m.period * 1.5 - m.phase)).toBeCloseTo(0, 6);
+      expect(moverAt(m, c.half[m.i]!, m.period * 1.999 - m.phase) * dir).toBeGreaterThan(span * 0.99);
+      expect(Math.abs(c.bend[m.i]!)).toBeLessThan(1 / 60);
+    }
+  });
+
+  it('go the other way across the lane with Mirror', () => {
+    for (const def of [swaying(), drifting()]) {
+      const t = buildTrack(def), m = buildTrack(mirrorDef(def));
+      for (const [k, a] of t.movers.entries()) for (const clock of [0.3, 2.2, 7.9]) {
+        expect(moverAt(m.movers[k]!, m.half[a.i]!, clock)).toBeCloseTo(-moverAt(a, t.half[a.i]!, clock), 9);
+      }
+    }
+  });
+
+  it('are solid: a ship flying into one is pushed off it and slowed; one flying past goes on', () => {
+    const def = swaying(), t = buildTrack(def), m = t.movers.find((x) => x.off === 0)!, step = t.len / t.n;
+    const fly = (into: boolean): { rock: boolean; v: number } => {
+      const w = new RaceWorld(def.id, [{ ship: 'g_striker', bot: false }], 1, undefined, t);
+      while (w.state.phase === 'count') w.step([null]);
+      const lat0 = moverAt(m, t.half[m.i]!, w.state.clock + 0.3), lat = into ? lat0 : lat0 + (lat0 > 0 ? -9 : 9);
+      const i = (m.i - Math.round(9 / step) + t.n) % t.n, p = place(t, i, lat), r = w.state.racers[0]!;
+      r.s.x = p.x; r.s.z = p.z; r.s.heading = Math.atan2(-t.tz[i]!, t.tx[i]!); r.s.vx = t.tx[i]! * 30; r.s.vz = t.tz[i]! * 30;
+      r.i = i; r.along = i * step; r.lat = lat;
+      w.events.length = 0;
+      let rock = false;
+      for (let k = 0; k < 24; k++) { w.step([{ turn: 0, thrust: 0, drift: false, boost: false, item: false }]); rock ||= w.events.some((e) => e.type === 'rock'); w.events.length = 0; }
+      return { rock, v: Math.hypot(r.s.vx, r.s.vz) };
+    };
+    const hit = fly(true), miss = fly(false);
+    expect(hit.rock).toBe(true);
+    expect(miss.rock).toBe(false);
+    expect(hit.v).toBeLessThan(miss.v);
+  });
+
+  it('the bots read them: in two races at Pilot they clip one only now and then', () => {
+    // 8 racers, 3 laps, 2 races: 336 tendrils swung past (seven), 288 lumps of ice (six)
+    for (const [def, most] of [[swaying(), 36], [drifting(), 12]] as const) {
+      const t = buildTrack(def);
+      let hits = 0;
+      for (const seed of [11, 12]) {
+        const w = new RaceWorld(def.id, surveyField('pilot', seed), seed, undefined, t, { cls: 'pilot' });
+        for (let n = 0; n < 60 * 60 * 6 && w.state.phase !== 'done'; n++) {
+          w.step([]);
+          hits += w.events.filter((e) => e.type === 'rock').length;
+          w.events.length = 0;
+        }
+      }
+      expect({ track: def.id, hits: Math.min(hits, most + 1) }).toEqual({ track: def.id, hits: Math.min(hits, most) });
+    }
+  }, 90_000);
 });

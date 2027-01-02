@@ -8,7 +8,7 @@ import type { DuelShipId } from './duel';
 // The rules live in sim/race/; the tracks, ships and numbers are here. Plan: claude.ai/artifact/8fiwbJ4ygQnTmtAVYUvg12,
 // docs/RACE.md. Numbers come from `npm run pilot:race` (docs/BALANCE-RACE.md).
 
-export type TrackId = 'kellern' | 'lantern' | 'belt' | 'gates' | 'sentinel' | 'quarry' | 'ice' | 'wreck' | 'hollow' | 'nebula' | BenchTrackId;
+export type TrackId = 'kellern' | 'lantern' | 'belt' | 'gates' | 'sentinel' | 'quarry' | 'ice' | 'wreck' | 'hollow' | 'nebula' | 'reef' | 'comet' | BenchTrackId;
 /** Tracks for the bench and the tests only: never in a picker or a cup (BENCH_TRACKS). */
 export type BenchTrackId = 'ribbon';
 
@@ -80,6 +80,14 @@ export interface PropDef { style: PortStyle; name: string; x: number; z: number;
 export type DressKind = 'crowd' | 'hauler' | 'panel' | Prop | PortStyle;
 export interface DressDef { kind: DressKind; at: number; off: number; y?: number; turn?: number; scale?: number; text?: string; sub?: string; tone?: 'teal' | 'gold' }
 
+/**
+ * Something solid that moves across the lane (docs/RACE.md "Thren Reef", "Comet Tail"), at `at` round the lap, `r`
+ * units round. `sway`: a reef tendril swinging through the lane, `off` ± `amp` across it, there and back once a
+ * `period`. `drift`: a lump of comet ice crossing from one edge to the other once a `period` (MOVER.edge past each
+ * edge), to the right for a positive `off`, to the left for a negative one. `phase` (seconds) staggers them.
+ */
+export interface MoverDef { at: number; kind: 'sway' | 'drift'; r: number; period: number; phase: number; off: number; amp?: number }
+
 export interface TrackDef {
   id: TrackId;
   name: string;
@@ -114,6 +122,8 @@ export interface TrackDef {
   /** A tunnel through a moon (BoreDef), its crystal pillars on the lane, and stretches of gas (GasDef). */
   bore?: BoreDef;
   pillars?: readonly RockDef[];
+  /** Things moving across the lane, solid as rock (MoverDef): reef tendrils swaying, comet ice drifting. */
+  movers?: readonly MoverDef[];
   gas?: readonly GasDef[];
 }
 
@@ -345,6 +355,9 @@ export const ICE = { grip: 0.3, charge: 1.6 } as const;
  *  radius, and alongside keeps at least `side` units between them; with more than `across` units a second to go
  *  across the lane to get there, it eases off. */
 export const PILLAR = { clear: 4.5, side: 1.2, across: 9 } as const;
+/** Things moving across the lane (MoverDef): a drifter starts and ends this many units past the lane's edge, and a
+ *  bot passes one with this much room beyond its radius. */
+export const MOVER = { edge: 8, clear: 4.5 } as const;
 /** The freighters (CrossDef): their speed across the lane, length (they fly across it nose first), half their beam,
  *  how far past the lane's edge each starts and ends, and the seconds of warning (the beacons blink) before one is on it.
  *  The lane opens out to `wide` either side of the middle for `flat` units each way of a crossing, easing back over
@@ -413,6 +426,7 @@ export interface CupDef { id: CupId; name: string; line: string; tracks: readonl
 export const CUPS: readonly CupDef[] = [
   { id: 'dock', name: 'Dock Cup', line: 'Kellern’s home circuits', tracks: ['kellern', 'lantern', 'belt', 'gates'] },
   { id: 'frontier', name: 'Frontier Cup', line: 'Out on the wall, in the pit and the wreck', tracks: ['sentinel', 'quarry', 'ice', 'wreck'] },
+  { id: 'deep', name: 'Deep Cup', line: 'Through a moon, a cloud, a reef and a comet’s tail', tracks: ['hollow', 'nebula', 'reef', 'comet'] },
 ];
 export const cupDef = (id: CupId): CupDef | undefined => CUPS.find((c) => c.id === id);
 
@@ -460,7 +474,7 @@ export const TRIAL = {
   ship: 'g_striker' as DuelShipId,
   startAt: 0.2,
   /** Gold: the gold ghost's time on each track, rounded up to the tenth. Silver and bronze are this much slower. */
-  gold: { kellern: 150, lantern: 149, belt: 143.6, gates: 151.4, sentinel: 151.5, quarry: 133.9, ice: 147.2, wreck: 155, hollow: 149.8, nebula: 143.9 } as Record<TrackId, number>,
+  gold: { kellern: 150, lantern: 149, belt: 143.6, gates: 151.4, sentinel: 151.5, quarry: 133.9, ice: 147.2, wreck: 155, hollow: 149.8, nebula: 143.9, reef: 154, comet: 144.4 } as Record<TrackId, number>,
   silver: 1.05,
   bronze: 1.12,
 } as const;
@@ -847,6 +861,79 @@ export const TRACKS: readonly TrackDef[] = [
       { kind: 'panel', at: 0.225, off: 46, text: 'Gas ahead', sub: 'Follow the buoys', tone: 'gold' },
       { kind: 'relay', at: 0.15, off: 120, y: 10, scale: 1.2 }, { kind: 'wreck', at: 0.45, off: 130, y: 20, scale: 1.4 },
       { kind: 'beacon', at: 0.95, off: -80, scale: 1.4 }, { kind: 'hauler', at: 0.8, off: 130, y: 14, scale: 1.2 },
+    ],
+  },
+  {
+    id: 'reef',
+    name: 'Thren Reef',
+    where: 'Through a living reef',
+    line: 'The reef’s tendrils sway across the lane: time the gaps',
+    seed: 0x7e3f,
+    path: [
+      ['s', 0, 30], ['l', 90, 90, 30, { bank: 8 }], ['s', 300, 28, { rise: 10 }], ['r', 60, 60, 26, { bank: 10 }], ['l', 60, 60, 26, { bank: 10 }],
+      ['s', 200, 26], ['l', 45, 90, 26, { bank: 12 }], ['s', 320, 28, { rise: -10 }], ['l', 110, 90, 28, { bank: 12 }], ['s', 200, 26, { twist: 1 }],
+      ['r', 50, 90, 26, { bank: 12 }], ['l', 50, 90, 26, { bank: 12 }], ['s', 240, 28], ['l', 45, 90, 26, { bank: 12 }], ['s', 120, 28],
+    ],
+    close: [0, 12],
+    lineAt: 120,
+    cuts: [{ piece: 6, lead: 35, tail: 40 }, { piece: 13, lead: 40, tail: 35 }],
+    strips: [{ at: 0.04, len: 22, off: 0, w: 9 }, { at: 0.5, len: 20, off: -0.3, w: 9 }, { at: 0.9, len: 20, off: 0.3, w: 9 }],
+    rocks: [],
+    crates: [0.1, 0.35, 0.62, 0.93],
+    // the reef's tendrils: a pair swinging in and out together up the climb and along the top (through the middle
+    // while they're apart, round the outside while they meet), one in the middle after the S, and two staggered down
+    // the long straight
+    movers: [
+      { at: 0.155, kind: 'sway', r: 2.5, period: 3.6, phase: 0, off: -7, amp: 6 }, { at: 0.155, kind: 'sway', r: 2.5, period: 3.6, phase: 0, off: 7, amp: -6 },
+      { at: 0.325, kind: 'sway', r: 2.5, period: 4.2, phase: 1, off: 0, amp: 9 },
+      { at: 0.47, kind: 'sway', r: 2.5, period: 3.2, phase: 2, off: -7, amp: -6 }, { at: 0.47, kind: 'sway', r: 2.5, period: 3.2, phase: 2, off: 7, amp: 6 },
+      { at: 0.775, kind: 'sway', r: 2.5, period: 4, phase: 0, off: -4, amp: 8 }, { at: 0.81, kind: 'sway', r: 2.5, period: 4, phase: 2, off: 4, amp: 8 },
+    ],
+    kit: 'deep',
+    // the crowd at the start and over the long straight, a relay and a beacon out over the reef
+    dress: [
+      { kind: 'crowd', at: 0.02, off: 62, scale: 1.2 }, { kind: 'crowd', at: 0.75, off: -62 },
+      { kind: 'panel', at: 0.06, off: -46, text: 'Thren Reef' },
+      { kind: 'panel', at: 0.12, off: 46, text: 'Tendrils ahead', sub: 'Time the gaps', tone: 'gold' },
+      { kind: 'relay', at: 0.3, off: -120, y: 12, scale: 1.2 }, { kind: 'beacon', at: 0.62, off: 90, scale: 1.4 },
+      { kind: 'hauler', at: 0.9, off: 140, y: 14, scale: 1.2 },
+    ],
+  },
+  {
+    id: 'comet',
+    name: 'Comet Tail',
+    where: 'Down a comet’s tail',
+    line: 'Ride the tail’s stream down the long straight, and mind the drifting ice',
+    seed: 0xc0e7,
+    path: [
+      ['s', 0, 30], ['r', 80, 90, 30, { bank: 8 }], ['s', 260, 28, { rise: 12 }], ['l', 50, 90, 26, { bank: 12 }], ['s', 260, 26],
+      ['l', 100, 120, 28, { bank: 12 }], ['s', 540, 30, { rise: -12 }], ['l', 60, 90, 26, { bank: 10 }], ['r', 60, 45, 26, { bank: 10 }],
+      ['s', 240, 26, { twist: -1 }], ['l', 45, 90, 26, { bank: 12 }], ['s', 200, 28], ['l', 80, 105, 30, { bank: 6 }],
+    ],
+    close: [0, 11],
+    lineAt: 120,
+    cuts: [{ piece: 3, lead: 35, tail: 40 }, { piece: 10, lead: 40, tail: 35 }],
+    // the tail's stream: a boost strip most of the way down the long straight
+    strips: [{ at: 0.04, len: 22, off: 0, w: 9 }, { at: 0.42, len: 400, off: 0, w: 9 }, { at: 0.86, len: 20, off: 0.3, w: 9 }],
+    rocks: [],
+    crates: [0.12, 0.33, 0.6, 0.9],
+    // lumps of ice drifting across: two each way after the first shortcut, one over the stream, one on the twist and
+    // two on the straight before the last bend
+    movers: [
+      { at: 0.235, kind: 'drift', r: 3.5, period: 5.5, phase: 0, off: 1 }, { at: 0.27, kind: 'drift', r: 3, period: 6.5, phase: 2.5, off: -1 },
+      { at: 0.55, kind: 'drift', r: 3.5, period: 7, phase: 1, off: 1 },
+      { at: 0.72, kind: 'drift', r: 3, period: 5, phase: 3, off: -1 },
+      { at: 0.845, kind: 'drift', r: 3.5, period: 6, phase: 0.5, off: -1 }, { at: 0.87, kind: 'drift', r: 3, period: 6, phase: 3.5, off: 1 },
+    ],
+    kit: 'deep',
+    // the crowd at the start and at the foot of the stream, a relay and a hauler out in the tail
+    dress: [
+      { kind: 'crowd', at: 0.02, off: 62, scale: 1.2 }, { kind: 'crowd', at: 0.4, off: -64 },
+      { kind: 'panel', at: 0.06, off: -46, text: 'Comet Tail' },
+      { kind: 'panel', at: 0.205, off: 46, text: 'Drifting ice', sub: 'Watch both ways', tone: 'gold' },
+      { kind: 'panel', at: 0.395, off: 46, text: 'The stream', sub: 'Ride it down' },
+      { kind: 'relay', at: 0.15, off: -120, y: 10, scale: 1.2 }, { kind: 'beacon', at: 0.7, off: 90, scale: 1.4 },
+      { kind: 'hauler', at: 0.52, off: -140, y: 16, scale: 1.2 },
     ],
   },
 ];
