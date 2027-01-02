@@ -44,7 +44,8 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 | S15b | Thren Reef (tendrils sway across the lane) and Comet Tail (ice drifts across it, a long boost stream); the Deep Cup opens | Done |
 | S16a | Freeport Market (cargo pods shuttled across tight streets on cranes, three short lines) and Flare Sprint (flares carry you across the lane: ride them to fill the tank) | Done |
 | S16b | Gravity Well (a black hole at a bend: hug its open edge for a sling; over the edge it drags you in) and Threshold Crown (twists, two warps and a lap round the Threshold); the Crown Cup opens | Done |
-| S18 to S20 | Sound, balance, the final pass | To do |
+| S18 | Sound: an engine that climbs with speed, drift notes, boosts, knocks, every item, the lights, and a race theme, all made in the browser | Done |
+| S19 and S20 | Balance, the final pass | To do |
 
 ## Where it lives
 
@@ -63,6 +64,7 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 - `src/sim/race/room.ts`: an online room for two (`RaceRoom`), race after race. `src/race/net.ts`: the link to it.
 - `src/sim/race/assist.ts`: steering help. `src/race/pad.ts`: a pad in a race.
 - `src/race/save.ts`: Race's own save. `src/race/keys.ts`: the keys and changing them.
+- `src/race/sound.ts`: the sound (below). Its cues, engine numbers and theme are rows in `src/content/racesound.ts`.
 - `src/sim/race/cup.ts`: a Grand Prix (points, standings, trophies). The cups are `CUPS` in `content/race.ts`.
 - `src/sim/race/ghost.ts`: the time trial and its ghosts. The numbers are `TRIAL` in `content/race.ts`.
 - `src/sim/race/survey.ts`: eight bots race a track and say how it went (the bench and `tests/race-tracks.test.ts`).
@@ -640,6 +642,36 @@ holds them, and `tools/racefeel.html` (dev server) flies one ship on a real trac
   left alone the ship follows the lane and keeps off the rails, and a push into a rail it is on is softened. It
   changes only what you send, so it is fair online. Hands off, it laps Kellern Ring touching a rail twice at most.
   *Hold to accelerate* (`wayward.race.hold`): the throttle opens only with W, A, RT or the stick pushed.
+
+## Sound
+
+Race is the only part of Wayward with sound (the open game, the Duel and the rest stay silent). All of it is made in the
+browser with Web Audio from the rows in `content/racesound.ts`: no files, nothing to license. `race/sound.ts` plays it.
+
+- **When it starts.** Browsers don't allow sound before a press or tap, so nothing is made until the first one on the Race
+  page (any key, click or touch). A pad alone doesn't count; the first key or click does. If the sound only wakes after
+  the go, the theme starts there and then. The sound holds while the page is out of sight.
+- **The engine** follows your ship: a hum that climbs with speed (a bigger hull hums lower, `ENGINE.perR`), a whine, a
+  roar on the throttle, a rush on a boost, a scrub in a drift and a note for each drift stage that trembles faster as it
+  climbs, a rumble in dust and a hiss in a slipstream. The nearest rival within 30 units hums past, panned to its side
+  and bent by how fast it closes.
+- **Cues** (`CUES`): the three lights and the go, a start boost or a stall, each lap (a best lap adds a note, the last
+  lap climbs to the octave), a place gained, a win fanfare, a shorter one for the podium, a soft fall for the rest; rails,
+  rocks and bumps; strips and the three mini boosts; the crate, the reel ticking and the item landing; each of the ten
+  items as it's used; caught, webbed, a hit that lands, a shield or mine taking one; a seeker's lock and its pip
+  quickening as it closes; blasts; a warp. Only your own events sound at full strength. Knocks and blasts elsewhere are
+  heard by distance (whole within 12 units, gone by 60) and panned. A knock waits 0.12 s after the last of its kind and a
+  soft one isn't heard, so a pack grinding at the start is a few knocks, not a clatter; places traded back and forth
+  chime once. No more than 24 cues at once; a compressor on the way out catches a pile-up.
+- **The theme** (`THEME`): one loop in A minor at 126 beats a minute, eight bars a part: bass, a pad that breathes with the
+  kick, drums, an arpeggio through an echo, and a lead in the fourth part. The last lap lifts it: the lead comes into
+  every part and the hats double. It starts on the go and fades at your finish under the fanfare. Paused, it drops and
+  dulls; the engine goes quiet.
+- **Settings**: Sound and Music, each On, Quiet or Off (Settings), or On and Off on the pause card. A save from before
+  sound has both on. The menus tick when a button is pressed.
+- **Checked** in Chromium by recording a whole race from the page (a tap on the output): nothing clips (peak 0.7), the
+  lights, laps, last lap and fanfare land where they should, and the pause ducks it to a fifth. Not heard on a real
+  phone or laptop speaker yet.
 
 ## Camera and HUD
 

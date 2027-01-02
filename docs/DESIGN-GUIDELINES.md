@@ -313,7 +313,7 @@ climbs on a timer; before the first step reports, the gauge shows an idle shimme
 unlike the chamfered pop-ups. Up at full strength the moment the title goes, so the game never shows before it. Each moving
 part keeps its own pace; only transform, opacity and a stroke's dash move, the turning parts on layers of their own, and
 every animation runs only while the screen is up, since it runs while the game measures its frames. With reduced motion
-nothing turns, drifts or pulses. No sound: the game has none.
+nothing turns, drifts or pulses. No sound: only Race has any (docs/RACE.md "Sound").
 
 Classes: `.ng` is a panel (every `.sheet > .panel` and the
 job call get it automatically; the pause menu is styled in `pause.css`); add `.card` for a small one. `.ng-n` is

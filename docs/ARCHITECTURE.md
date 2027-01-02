@@ -13,7 +13,7 @@ deploy: [DEVELOPMENT.md](DEVELOPMENT.md).
 | Build | Vite + TypeScript | Fast reloads; `npm run dev:phone` serves to a phone on the same Wi-Fi. |
 | Collision | Custom: spatial hash; sphere, ray and segment tests | Hand-tuned arcade handling; a rigid-body engine would add WASM weight and fight that tuning. |
 | UI | DOM/CSS over the canvas | Sharp text, accessible, and phone layouts in plain CSS. |
-| Audio | None | The game has no sound. The old Web Audio module (`src/audio/`) was switched off and then removed; sound comes back only as a new, deliberate piece of work. |
+| Audio | Race only | The game has no sound. The old Web Audio module (`src/audio/`) was switched off and then removed. Race alone has sound, made in the browser (`src/race/sound.ts`, docs/RACE.md "Sound"); anywhere else it comes back only as a new, deliberate piece of work. |
 | Hosting | Cloudflare Workers (static assets) | Workers Builds deploys on every push to `main`, with previews on pull requests. |
 
 ## The one rule
