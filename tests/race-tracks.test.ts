@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BENCH_TRACKS, BLAST, BOOST, CUPS, FREIGHT, KIT_IDS, kitOf, MOVER, PILLAR, RACE, RIVALS, TRACKS, type TrackDef } from '../src/content/race';
-import { blastIn, blastNow, buildTrack, fenceSide, freighterAt, freighterOver, mirrorDef, moverAt, place } from '../src/sim/race/track';
+import { BENCH_TRACKS, BLAST, BOOST, CUPS, FLARE, FREIGHT, KIT_IDS, kitOf, MOVER, PILLAR, RACE, RIVALS, TRACKS, type TrackDef } from '../src/content/race';
+import { blastIn, blastNow, buildTrack, fenceSide, flareAt, freighterAt, freighterOver, mirrorDef, moverAt, place, within } from '../src/sim/race/track';
 import { RaceWorld, RACE_STEP } from '../src/sim/race/world';
 import { STRETCH, surveyField, surveyTrack } from '../src/sim/race/survey';
 import { BORE, boreRadii, boreSpan, moonOf } from '../src/sim/race/moon';
@@ -448,11 +448,13 @@ describe('movers', () => {
   const swaying = (): TrackDef => ALL.find((d) => d.movers?.some((m) => m.kind === 'sway'))!;
   const drifting = (): TrackDef => ALL.find((d) => d.movers?.some((m) => m.kind === 'drift'))!;
 
-  it('a tendril sways through the lane between its bounds; ice drifts edge to edge and round again', () => {
-    const t = buildTrack(swaying()), c = buildTrack(drifting());
+  it('a tendril (or a cargo pod) sways through the lane between its bounds; ice drifts edge to edge and round again', () => {
+    const t = buildTrack(swaying()), c = buildTrack(drifting()), f = buildTrack(ALL.find((d) => d.id === 'freeport')!);
     expect(t.def.id).toBe('reef');
     expect(c.def.id).toBe('comet');
-    for (const m of t.movers) {
+    expect(f.movers.every((m) => m.look === 'pod')).toBe(true);
+    for (const [tr, m] of [...t.movers.map((m) => [t, m] as const), ...f.movers.map((m) => [f, m] as const)]) {
+      const t = tr;
       let lo = Infinity, hi = -Infinity;
       for (let clock = 0; clock < m.period; clock += m.period / 64) { const l = moverAt(m, t.half[m.i]!, clock); lo = Math.min(lo, l); hi = Math.max(hi, l); }
       expect(lo).toBeCloseTo(m.off - Math.abs(m.amp), 1);
@@ -501,7 +503,8 @@ describe('movers', () => {
 
   it('the bots read them: in two races at Pilot they clip one only now and then', () => {
     // 8 racers, 3 laps, 2 races: 336 tendrils swung past (seven), 288 lumps of ice (six)
-    for (const [def, most] of [[swaying(), 36], [drifting(), 12]] as const) {
+    // and Freeport Market's five cargo pods (240 passed)
+    for (const [def, most] of [[swaying(), 36], [drifting(), 12], [ALL.find((d) => d.id === 'freeport')!, 30]] as const) {
       const t = buildTrack(def);
       let hits = 0;
       for (const seed of [11, 12]) {
@@ -514,5 +517,61 @@ describe('movers', () => {
       }
       expect({ track: def.id, hits: Math.min(hits, most + 1) }).toEqual({ track: def.id, hits: Math.min(hits, most) });
     }
-  }, 90_000);
+  }, 120_000);
+});
+
+describe('flares', () => {
+  const def = (): TrackDef => ALL.find((d) => d.id === 'flare')!;
+
+  it('warn, then blow, then calm, once a period; on gentle lane, with time to get across between them', () => {
+    const t = buildTrack(def());
+    expect(t.flares.length).toBeGreaterThan(0);
+    for (const f of t.flares) {
+      expect(f.period).toBeGreaterThan(FLARE.warn + FLARE.blow + 1);
+      const at = (s: number): string => flareAt(f, s - f.phase + f.period * 3).now;
+      expect(at(0.1)).toBe('warn');
+      expect(at(FLARE.warn + 0.1)).toBe('blow');
+      expect(at(FLARE.warn + FLARE.blow + 0.1)).toBe('calm');
+      expect(at(f.period + 0.1)).toBe('warn');
+      for (let i = f.i0; within(i, f.i0, f.i1); i = (i + 1) % t.n) expect(Math.abs(t.bend[i]!)).toBeLessThan(1 / 60);
+    }
+  });
+
+  it('blow the other way with Mirror', () => {
+    const t = buildTrack(def()), m = buildTrack(mirrorDef(def()));
+    t.flares.forEach((f, k) => { expect(m.flares[k]!.dir).toBe(-f.dir); expect(m.flares[k]!.i0).toBe(f.i0); });
+  });
+
+  it('carry a ship across: one going with it fills its tank, one steering against it does not', () => {
+    const t = buildTrack(def()), f = t.flares[0]!, step = t.len / t.n;
+    const fly = (against: boolean): { moved: number; tank: number } => {
+      const w = new RaceWorld(t.def.id, [{ ship: 'g_striker', bot: false }], 1, undefined, t);
+      while (w.state.phase === 'count') w.step([null]);
+      // just into the stretch, on the side it blows from, as it starts to blow
+      w.state.clock = f.period * 4 - f.phase + FLARE.warn + 0.05;
+      const i = (f.i0 + 10) % t.n, lat = -f.dir * 8, p = place(t, i, lat), r = w.state.racers[0]!;
+      const hd = Math.atan2(-t.tz[i]!, t.tx[i]!) + (against ? f.dir * 0.35 : 0);
+      r.s.x = p.x; r.s.z = p.z; r.s.heading = hd; r.s.vx = t.tx[i]! * 30; r.s.vz = t.tz[i]! * 30;
+      r.i = i; r.along = i * step; r.lat = lat; r.tank = 0;
+      for (let k = 0; k < 60; k++) w.step([{ turn: 0, thrust: 1, drift: false, boost: false, item: false }]);
+      return { moved: (r.lat - lat) * f.dir, tank: r.tank };
+    };
+    const go = fly(false), fight = fly(true);
+    expect(go.moved).toBeGreaterThan(FLARE.drift * 0.6);
+    expect(go.tank).toBeGreaterThan(FLARE.fill * 0.6);
+    expect(fight.tank).toBe(0);
+  });
+
+  it('the bots ride them: in a race at Pilot the field is carried for a good while', () => {
+    const t = buildTrack(def());
+    let ride = 0;
+    const w = new RaceWorld(t.def.id, surveyField('pilot', 5), 5, undefined, t, { cls: 'pilot' });
+    for (let n = 0; n < 60 * 60 * 6 && w.state.phase !== 'done'; n++) {
+      w.step([]);
+      w.events.length = 0;
+      for (const r of w.state.racers) if (r?.ride) ride += RACE_STEP;
+    }
+    // eight racers, three laps, three flares: a second or more carried each time through one that blows
+    expect(ride).toBeGreaterThan(8 * 3 * 1.2);
+  }, 60_000);
 });

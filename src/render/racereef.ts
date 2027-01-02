@@ -83,7 +83,7 @@ export class ReefMarks {
 
   constructor(private readonly track: Track, private readonly rb: Ribbon = new Ribbon(track)) {
     const t = track;
-    this.sway = t.movers.filter((m) => m.kind === 'sway');
+    this.sway = t.movers.filter((m) => m.kind === 'sway' && !m.look);
     if (!this.sway.length) return;
     const r = Math.max(...this.sway.map((m) => m.r));
     this.tendrils = new InstancedMesh(tendrilGeometry(r), reefMaterial({ color: 0x2e2234, key: 'reef-tendril' }), this.sway.length);
