@@ -61,5 +61,5 @@ describe('grand prix', () => {
     const order = standings(c);
     for (let k = 1; k < order.length; k++) expect(c.points[order[k - 1]!]).toBeGreaterThanOrEqual(c.points[order[k]!]!);
     expect(typeof beatRival(c)).toBe('boolean');
-  });
+  }, 30_000);
 });

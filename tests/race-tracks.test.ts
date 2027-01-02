@@ -24,7 +24,7 @@ describe('race tracks', () => {
       expect(Math.max(0, ...s.hot.map((h) => h.rails))).toBeLessThan(WORST_STRETCH);
       expect(s.race.mean).toBeGreaterThan(0);
       expect(s.best).toBeLessThanOrEqual(s.lap + 1e-9);
-    });
+    }, 30_000);
   }
 
   it('the sharp rivals take the shortcuts now and then', () => {

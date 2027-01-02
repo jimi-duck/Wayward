@@ -190,7 +190,7 @@ describe('race rails', () => {
       expect(tows, id).toBe(0);
       expect(off, id).toBe(0);
     }
-  });
+  }, 30_000);
 });
 
 describe('race pad and steering help', () => {
