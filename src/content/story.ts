@@ -170,7 +170,7 @@ const GIST: Record<string, string> = {
   "ilse_recording": "Ilse sends another copy of the order",
   "story_brook_road": "Brook has been taken by Custody",
   "story_brook_declined": "Brook has been taken by Custody anyway",
-  "story_calloway_narrows": "The Governor offers you a clean name and a way home",
+  "story_calloway_narrows": "The Governor offers you a clean name",
   "narrows_checkpoint": "Ashgrove holds the gate at the Narrows",
   "story_oduya_rigs": 'Kessel’s rigs are under attack',
   "story_moot": "Kessel Hold wants to hear your evidence",
@@ -484,7 +484,7 @@ export const STORY_CARDS: CardDef[] = [
     // comes when the key goes in, whatever Juno says
     id: 'story_calloway_narrows', kind: 'warning', caller: 'calloway',
     from: 'Governor Idris Calloway · aboard the Patience', title: 'Go home',
-    text: '“I’m Governor Calloway. I run the outer systems. You’re opening gates with a dead woman’s key, in a ship that isn’t yours. I was at Varo, afterwards. I’ve seen what an open gate lets in. So go home. I’ll give you a clean name to do it with, and all you’ll owe me is one honest answer, when I ask for it.”',
+    text: '“I’m Governor Calloway. I run the outer systems. You’re opening gates with a dead woman’s key. I was at Varo, afterwards. I’ve seen what an open gate lets in. So go home. I’ll give you a clean name to do it with. You’ll owe me one honest answer, that’s all.”',
     cargo: 'The Patience · watching',
     lines: [{ if: { flag: 'brook_free' }, text: '“Your clerk’s busy making copies. It won’t end well for him.”' }],
     choices: [
@@ -720,7 +720,7 @@ export const STORY_CARDS: CardDef[] = [
   story({
     id: 'story_witnesses', handover: true, kind: 'rumour', caller: 'guild',
     from: 'Old Mirren · Mirren’s Pier', title: 'Forty names',
-    text: '“I’m Mirren. The night they decided to shut the gates, forty people sat in a room, and my mother took the notes. She wrote down every name, and kept the list in this biscuit tin. All but one. He’d only give her two letters: L. C. Have it. It’s about time somebody read it.”',
+    text: '“I’m Mirren. The night they decided to shut the gates, forty people sat in a room, and my mother took the notes. Every name’s in this biscuit tin. All but one. He’d only give her two letters: L. C. Have it. It’s about time somebody read it.”',
     cargo: 'A small boat · one biscuit tin',
     choices: [
       { id: 'swear', label: 'Take the list', tone: 'help', hint: 'The names go in your file.', win: { text: 'You’ve got the list · forty names, in your file', flag: ['frag_witnesses', 'forty_held'], standing: { guild: 1 } } },

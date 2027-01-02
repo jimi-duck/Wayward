@@ -105,7 +105,7 @@ describe('the Salvage Belt as a hub system', () => {
     let echoed = 0, shown = null as ReturnType<World['chapterPending']>;
     for (let i = 0; i < 400 / STEP && !shown; i++) {
       const open = w.comms ?? w.call;
-      if (open) { seen.push(open.def.id); w.answer(open.def.id === 'board_belt_1' ? 'core' : open.def.id === 'board_belt_2' ? 'ada' : open.def.choices[0]!.id); }
+      if (open) { seen.push(open.def.id); w.answer(open.def.id === 'board_belt_1' ? 'sorry' : open.def.id === 'board_belt_2' ? 'tried' : open.def.choices[0]!.id); }
       if (!w.flags.has('relay_b_kessler')) { w.ship.x = rl.x + 3; w.ship.z = rl.z; w.ship.vx = w.ship.vz = 0; }
       w.ship.invuln = 99;
       w.step(STEP, NO);
@@ -118,8 +118,8 @@ describe('the Salvage Belt as a hub system', () => {
     expect(echoed).toBe(3);
     expect(w.flags.has('echo_b_kessler')).toBe(true);
     expect(shown).not.toBeNull();
-    expect(shown!.question).toBe('Who helped shut the gates?');
-    expect(shown!.told).toEqual([{ said: 'No. The order came from the core.', right: true }, { said: 'Ada Aster. She said so herself.', right: true }]);
+    expect(shown!.question).toBe('What happened to Ada?');
+    expect(shown!.told).toEqual([{ said: 'That she was sorry.', right: true }, { said: 'No. She died trying to put it right.', right: true }]);
     expect(shown!.stood.map((s) => s.who)).toEqual(['Dov Kessler']);
     expect(shown!.nextQuestion).toBe('What shape do the closed gates make?');
   });

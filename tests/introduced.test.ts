@@ -10,6 +10,7 @@ import { ROLE_OF } from '../src/content/faces';
 import { FEATS } from '../src/content/feats';
 import { GATE_RESIDENTS, HUBS } from '../src/content/hubs';
 import { INTRO } from '../src/content/intro';
+import { ADAS_MEMORIES, memoryFlag, pageOf, wholeOf } from '../src/content/memories';
 import { MISSIONS } from '../src/content/missions';
 import { GATES, LEGS } from '../src/content/road';
 import { SCRIPT } from '../src/content/script';
@@ -21,7 +22,7 @@ import { SITUATIONS } from '../src/content/situations';
 import { TRAVEL } from '../src/content/travel';
 import { COVER } from '../src/content/waves';
 import { weightOf } from '../src/sim/floor';
-import { SENTINEL_REFUSE } from '../src/sim/uplink';
+import { SENTINEL_REFUSE, THREN_FIRST } from '../src/sim/uplink';
 
 // The owner, 26 December 2026: "I just want to make sure that all elements of a story has been properly introduced." Everything a
 // player is shown is gathered here system by system, in the order of the road (a person's radio line as its short version, which is
@@ -74,6 +75,8 @@ function gather(): Shown[] {
   add(1, 'yard', spoken('src/sim/postjump.ts'));
   add(1, 'first Sentinel', [CORE_SHIPS, CORE_FIRST]);
   add(2, 'Sentinel', SENTINEL_REFUSE);
+  // (the first Thren she meets: a swarm can come from Kessel Hold on)
+  add(ROAD_ORDER.indexOf('m_kessel'), 'first Thren', THREN_FIRST);
   for (const [sys, ids] of Object.entries(STAGED)) for (const id of ids) add(ROAD_ORDER.indexOf(sys as Sys), id, card(id));
   ROAD_ORDER.forEach((sys, i) => {
     const mine = scriptsOf(sys);
@@ -100,6 +103,8 @@ function gather(): Shown[] {
     for (const p of STORY_PLACES.filter((x) => mine.includes(x.stop))) add(i, p.id, p);
     add(i, 'echo', ECHOES.filter((e) => e.stop === sys).map((e) => e.line));
     add(i, 'close', CHAPTERS.filter((c) => c.stop === sys).map((c) => ({ ...c, next: undefined })));
+    // Ada's memory, on the page as she leaves; the rest of her note is in the evidence file, for anybody who opens it
+    for (const m of ADAS_MEMORIES.filter((x) => x.stop === sys)) { add(i, memoryFlag(m.n), [m.title, m.kept, ...pageOf(m), m.next.line, m.next.question]); add(i, `${memoryFlag(m.n)}, whole`, wholeOf(m)); }
     add(i, 'cover', COVER.filter((c) => mine.includes(c.stop)));
     add(i, 'feat', FEATS.filter((f) => mine.includes(f.stop)));
     add(i, 'Sentinel', [SEEN[sys], MEMORY[sys], WORD[sys], VERDICT[sys], SENTINEL_NAME[sys]]);
@@ -120,22 +125,23 @@ const INTRODUCED: Array<[what: string, word: RegExp, sys: Sys, where: string, sa
   ['the Night Shift and Doris', /Night Shift|Doris/, 'cerro', 'intro', /Doris here, on the Night Shift: the station the government can’t find/],
   ['a Sentinel, again in the letter', /Sentinel/, 'cerro', 'story_wake', /Every Jump Gate has a Sentinel: a machine that thinks/],
   ['ADA-1', /ADA-1/, 'audit', 'story_wake', /I’m ADA-1, your ship’s computer/],
-  ['Ada Aster', /\bAda\b(?!-)/, 'audit', 'story_wake', /Your grandmother, Ada Aster/],
-  ['a Warden', /\bWardens?\b/, 'audit', 'story_wake', /She was a Warden, she held the keys/],
+  ['the Thren, as the first one comes', /Thren/, 'cerro', 'first Thren', /Thren! The aliens from Varo/],
+  ['Ada Aster', /\bAda\b(?!-)/, 'audit', 'story_wake', /I flew with your gran, Ada Aster, right up to the day she didn’t come back/],
+  ['a Warden', /\bWardens?\b/, 'halden', 'halden_dock', /She was a Warden: she looked after one of the Sentinels/],
   ['Custody', /Custody/, 'audit', 'first Sentinel', /That’s Custody.*police/],
   ['the Promise', /\bPromise\b/, 'audit', 'sentinel_covenant', /We made a promise.*If you come in peace, you can come through/s],
   ['a Charter', /Charter/, 'halden', 'story_order', /a gate pass, called a Charter/],
   ['the outer systems', /outer systems/, 'narrows', 'story_calloway_narrows', /I run the outer systems/],
   ['the Drift', /the Drift\b/, 'halden', 'hub', /Families with nowhere to land/],
   ['the Drift, on the way everybody goes', /the Drift\b/, 'halden', 'warden_note_1', /Find the Drift next: the families nobody would let land/],
-  ['the core', /\bthe core\b/, 'rift', 'warden_note_2', /the core that night, for the rich worlds in the middle/],
+  ['the core', /\bthe core\b/, 'rift', 'warden_note_2', /the core that night: the rich worlds in the middle/],
   ['the Voice', /\b[Tt]he Voice\b/, 'y_nine', 'story_voice', /WE ARE THE VOICE\. WE ARE FACTORY MACHINES/],
   ['the Voice, on the way everybody goes', /\b[Tt]he Voice\b/, 'y_nine', 'story_echo_sable', /part of the Voice, the old factory machine/],
   ['a gate breaker, up close', /\b[Bb]reakers?\b/, 'halden', 'feat', /a gate breaker, a machine for shutting gates/],
-  ['a gate breaker, on the way everybody goes', /\b[Bb]reakers?\b/, 'halden', 'warden_note_4', /the machines that shut the gates\. Gate breakers, they called them/],
+  ['a gate breaker, on the way everybody goes', /\b[Bb]reakers?\b/, 'halden', 'warden_note_4', /the gate breakers: the machines that shut the gates/],
   ['the forty', /\b[Tt]he forty\b|\b[Ff]orty names\b/, 'y_nine', 'story_witnesses', /forty people sat in a room/],
   ['the First Sentinel', /First Sentinel/, 'h_forge', 'sc_ring', /the First Sentinel, the one all the others listen to/],
-  ['the last gate, and the First Sentinel at it', /Threshold/, 'seam', 'warden_note_7', /The last gate’s called the Threshold\. That’s where the First Sentinel is, and all the others listen to it/],
+  ['the last gate, and the First Sentinel at it', /Threshold/, 'seam', 'warden_note_7', /The last gate’s called the Threshold\. The First Sentinel’s there, and all the others listen to it/],
   // ── the people ──
   ['Sam', /\bSam\b/, 'cerro', 'lessons', /Sam here, down the yard/],
   ['Ned', /\bNed\b/, 'audit', 'story_sam', /Go to Ned’s yard\. He owes me a favour/],
@@ -150,15 +156,17 @@ const INTRODUCED: Array<[what: string, word: RegExp, sys: Sys, where: string, sa
   ['Councillor Oduya and Kessel Hold', /Oduya/, 'm_kessel', 'kessel_oduya', /I’m Councillor Oduya\. When the government shut the gates, Kessel said no/],
   ['Ma Saffi', /Saffi/, 'm_kessel', 'story_drift', /I’m Ma Saffi\. These are the Drift: families halfway home when the gates shut/],
   ['Dov Kessler', /\bDov\b/, 'b_kessler', 'belt_dov', /Dov Kessler, scrapper/],
-  ['the Survey Office, on the way everybody goes', /Survey Office/, 'b_kessler', 'warden_note_5', /The Survey Office, the government’s scientists/],
+  // (nobody from it is met on the way everybody goes since 1 January 2027: only a job off to the side, and Ada's whole note)
+  ['the Survey Office', /Survey Office/, 'b_kessler', 'warden_note_5, whole', /The Survey Office, the government’s scientists/],
   ['Dunne', /\bDunne\b/, 'b_kessler', 'sc_long_walk', /Dunne here\. I’ve got one engine working/],
   ['Tarik Silva', /Tarik/, 'b_kessler', 'pause card', /Tarik Silva draws the old gate routes by hand/],
   ['Ossie Raine', /\bOssie\b/, 'd_lantern', 'deep_ossie', /Ossie Raine\. I run the ferry/],
   ['Ben Anand', /Anand/, 'y_nine', 'yards_anand', /Ben Anand\. I do the paperwork here/],
   ['Old Mirren', /Mirren/, 'y_nine', 'story_witnesses', /I’m Mirren.*my mother took the notes/],
   // (two initials until the Tollgate: Ben Anand said the name at Yard Nine until 1 January 2027, two systems early)
-  ['Lucan Calloway', /Lucan/, 'tollgate', 'tg_sentinel', /The order that shut me down is signed by a Lucan Calloway\. His daughter’s parked right there/],
-  ['Adam Brook’s grandfather', /Halvard/, 'tollgate', 'warden_note_6', /Halvard Brook and I were the only two Wardens/],
+  ['L. C.', /L\. C\./, 'halden', 'halden_dock', /Every payment that night was signed off by an L\. C\. I don’t know who that is/],
+  ['Lucan Calloway', /Lucan/, 'tollgate', 'tg_sentinel', /L\. C\.\? Lucan Calloway\. That’s his daughter, the Governor/],
+  ['Halvard Brook, another Warden', /Halvard/, 'tollgate', 'warden_note_6, whole', /Halvard Brook and I were the only two Wardens/],
   ['Echo', /\bEcho\b/, 'h_forge', 'story_echo_sable', /I’m Echo\. I used to be part of the Voice/],
   ['Sable', /\bSable\b/, 'h_forge', 'story_echo_sable', /I’m Sable\. Born in the Drift, brought up by the Thren/],
   ['Noor Haddad', /\bNoor\b/, 'h_forge', 'story_aide', /Noor Haddad\. I work for the Governor/],
@@ -180,6 +188,22 @@ describe('introductions', () => {
       for (const x of SHOWN) if (x.sys < ROAD_ORDER.indexOf(sys) && word.test(x.text)) early.push(`${what}, in ${ROAD_ORDER[x.sys]} (${x.where}): ${x.text.slice(0, 120)}`);
     }
     expect(early).toEqual([]);
+  });
+
+  // The three twists (the calmer story, step 4, 1 January 2027): each was given away by somebody else first.
+  it('keeps each twist for the one who tells it', () => {
+    // (`own`: her own system may say it too, after her. The Tollgate's script holds the Governor's call for Norman: tests/storyflow.test.ts)
+    const before = (sys: Sys, where: string, re: RegExp, own = false) => {
+      const at = ROAD_ORDER.indexOf(sys);
+      return SHOWN.filter((x) => (x.sys < at || (!own && x.sys === at && !x.where.startsWith(where))) && re.test(x.text)).map((x) => `${ROAD_ORDER[x.sys]} (${x.where}): ${x.text.slice(0, 120)}`);
+    };
+    // 1. Ada helped shut the gates: she says it herself, at the Narrows. (Until then she is a good Warden who never came back)
+    expect(before('narrows', 'warden_note_1', /\b(Ada|[Ss]he)\b[^.]*\b(helped|locked|switched|shut)\b[^.]*\b(gate|gates|Sentinel|Sentinels|her off|them off|them down)\b/)).toEqual([]);
+    // 2. L. C. is the Governor's father: two letters until Norman says so, as she looks at the Governor's ship (the word for it covers the name)
+    expect(before('tollgate', 'tg_sentinel', /father signed|Lucan/, true)).toEqual([]);
+    // 3. the Thren come for Cyrite: Wren's warning at Kessel Hold, and nobody says what it meant at Varo until Hollowforge
+    expect(before('m_kessel', 'walk_rule', /Thren[^.]*\b(follow|come for|after)\b[^.]*Cyrite|Cyrite[^.]*Thren[^.]*\b(follow|come)/)).toEqual([]);
+    expect(before('h_forge', '', /\b(led|lured|brought)\b[^.]*\bThren\b[^.]*Varo|Thren[^.]*\b(were led|was led)\b/)).toEqual([]);
   });
 
   it('shows who is calling, beside every name on the radio', () => {

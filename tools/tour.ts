@@ -58,7 +58,7 @@ export interface Toured { name: string; script: string; through: boolean; shown:
  * Radio lines and notices said because of the fight she is in, or the traffic round her: what just happened, never the story. (So is the
  * owner's secret for ten barrel rolls in a row, which the scripted player sets off by accident, dodging.)
  */
-const FIGHT = /^(Secret found$|swarm_warn|mis_|say_.*_threat$|warn_|traffic_|den_|patrol|relay_|now_core_ships|cover_|gantry_|claim_|They heard that$|Custody’s here$|Thren coming$|Sentinel guarded$|Seen$)/;
+const FIGHT = /^(Secret found$|swarm_warn|now_thren$|mis_|say_.*_threat$|warn_|traffic_|den_|patrol|relay_|now_core_ships|cover_|gantry_|claim_|They heard that$|Custody’s here$|Thren coming$|Sentinel guarded$|Seen$)/;
 
 /**
  * Fly `stops` systems of a journey as a player who follows the story does, and list what each showed her: pop-ups (every card, a job's call

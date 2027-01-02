@@ -20,12 +20,13 @@ function hub(which: HubPick): World {
 }
 
 describe('lines on the long flights', () => {
-  it('gives every hub one line of its own, ADA-1’s (owner, 1 January 2027: too many messages)', () => {
+  it('gives a hub one line of its own at the most, ADA-1’s (owner, 1 January 2027: too many messages)', () => {
     const ids = new Set<string>();
     for (const h of Object.values(HUBS)) {
-      const beats = TRAVEL[h.stop];
-      expect(beats?.length, h.stop).toBe(1);
-      for (const b of beats!) {
+      const beats = TRAVEL[h.stop] ?? [];
+      // (Halden's Reach has none: it has enough to say)
+      expect(beats.length, h.stop).toBe(h.stop === 'halden' ? 0 : 1);
+      for (const b of beats) {
         expect(ids.has(b.id), b.id).toBe(false);
         ids.add(b.id);
         expect(b.lines.length).toBeLessThanOrEqual(2);
@@ -36,7 +37,7 @@ describe('lines on the long flights', () => {
   });
 
   it('says it after a minute or so of quiet flying, never over a card or a call, once', () => {
-    const w = hub('halden');
+    const w = hub('kessel');
     const said: Array<{ id: string; at: number }> = [];
     const top = topSpeed(w.hull);
     for (let i = 0; i < 300 / STEP; i++) {
@@ -51,13 +52,13 @@ describe('lines on the long flights', () => {
       }
       w.events.length = 0;
     }
-    expect(said.map((s) => s.id)).toEqual(['travel_h_lights']);
+    expect(said.map((s) => s.id)).toEqual(['travel_k_ada']);
     expect(said[0]!.at).toBeGreaterThanOrEqual(TRAVEL_GAP[0]);
     for (const s of said) expect(w.flags.has(travelFlag(s.id.replace('travel_', '')))).toBe(true);
   }, 30000);
 
   it('says nothing while she sits still', () => {
-    const w = hub('halden');
+    const w = hub('kessel');
     for (let i = 0; i < 150 / STEP; i++) {
       const open = w.comms ?? w.call;
       if (open) w.answer(open.def.choices[0]!.id);

@@ -9,7 +9,8 @@ import { pursuerOf } from '../src/sim/course';
 import { ALIEN_TYPES } from '../src/sim/enemies';
 import { PATIENCE_BEYOND, PATIENCE_SIDE, spawnPatience, stepPatience } from '../src/sim/narrows';
 
-// The Narrows on the road: approach, handshake, the note, the answer and the way on, in that order.
+// The Narrows on the road (the calmer story, 1 January 2027): Sam's signal goes, Governor Calloway calls, Ada's key wakes the Sentinel, the gate
+// opens at once and the blockade comes. What the Sentinel kept of Ada's is the page between this system and the next.
 
 const NO_INPUT = { turn: 0, thrust: 0, aim: null, fire: false, torpedo: false, roll: false, brk: false, device: 'keyboard' } as const;
 
@@ -33,7 +34,9 @@ describe('the Narrows', () => {
     expect(def.script).toBe('narrows');
     expect(def.blockade).toBe(false);
     expect(def.checkpoint).toBeUndefined();
-    expect(SCRIPT.filter((r) => r.stop === 'narrows').length).toBeGreaterThan(10);
+    // three people speak, one of them on a card (it was five, with two cards back to back)
+    const said = SCRIPT.filter((r) => r.stop === 'narrows').flatMap((r) => ('radio' in r.do ? [r.do.radio.from] : 'card' in r.do ? [`card ${r.do.card}`] : []));
+    expect(said).toEqual(['Sam Okoro', 'Winnie · Gate Sentinel']);
   });
 
   /** Flies the stop: the ship is put 1.5 km from the mast after 20 s (the mast stands about 1 km off the ring), and answers the Patience with `answer`. */
@@ -42,7 +45,7 @@ describe('the Narrows', () => {
     const def = { ...sortieDef(j), pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, situation: null, place: null, thren: 0, calloway: Infinity };
     const w = new World(seed, { mode: 'breakout', sortie: def, carry: j.carry });
     const log: string[] = [];
-    const seen = { down: -1, open: -1, held: false, hulls: 0, fleeing: 0, after: 0, read: false, lockedAtGate: '' };
+    const seen = { down: -1, open: -1, held: false, hulls: 0, fleeing: 0, after: 0, read: false, called: -1, lockedAtGate: '' };
     const note = () => {
       for (const e of w.events.splice(0)) {
         if (e.type === 'comms') log.push(`card:${e.id}`);
@@ -60,10 +63,10 @@ describe('the Narrows', () => {
       if (w.fieldDown && seen.down < 0) { seen.down = w.runTime; seen.hulls = w.aliens.filter((a) => a.faction === 'custody' && !a.ward).length; }
       if (w.fieldDown) seen.held = seen.held || w.gateWhy === 'the gate is rebooting';
       if (seen.open < 0 && w.flags.has('narrows_gate_open')) seen.open = w.runTime;
-      if (w.comms?.def.id === 'story_calloway_narrows') w.answer(answer);
+      if (w.comms?.def.id === 'story_calloway_narrows') { seen.called = w.runTime; w.answer(answer); }
       else if (w.comms) w.answer(w.comms.def.choices[0]!.id);
-      if (w.flags.has('calloway_asked') && !seen.read) {
-        // a second on, once the world has read her answer
+      if (w.flags.has('narrows_gate_open') && !seen.read) {
+        // a second on from the key, once the blockade is out
         seen.read = true;
         for (let k = 0; k < Math.round(1 / STEP); k++) { w.step(STEP, NO_INPUT); note(); }
         seen.after = w.aliens.filter((a) => a.faction === 'custody' && !a.ward && !a.fleeing).length;
@@ -74,7 +77,7 @@ describe('the Narrows', () => {
     return { w, log, seen };
   }
 
-  const ORDER = ['say:This was your', 'notice:Ada’s key works', 'card:warden_note_1', 'card:story_calloway_narrows', 'say:It’s open! Go'];
+  const ORDER = ['say:This was your', 'card:story_calloway_narrows', 'say:You’re not Ad'];
   const inOrder = (log: string[]) => {
     const at = (s: string) => log.findIndex((l) => l.startsWith(s));
     for (const o of ORDER) expect(at(o), `${o} in ${log.join(' | ')}`).toBeGreaterThanOrEqual(0);
@@ -85,7 +88,7 @@ describe('the Narrows', () => {
     }
   };
 
-  it('plays one scene in order: locked, the key, the gate open, the Patience, the way out', () => {
+  it('plays one scene in order: Sam cut off, the Governor, the key and its Sentinel, the gate open', () => {
     const { w, log, seen } = play(7);
     inOrder(log);
     // the stop's own line is the jump's title card's, not a notice under it
@@ -94,49 +97,25 @@ describe('the Narrows', () => {
     expect(w.flags.has('relay_broadcast')).toBe(true);
     expect(w.flags.has('sam_silent')).toBe(true);
     expect(pursuerOf([...w.flags])).toBe('calloway');
-    // no checkpoint card, and the gate's old "holding" notice never repeats the reboot's own
-    expect(log.some((l) => l === 'card:narrows_checkpoint' || l === 'card:checkpoint')).toBe(false);
-    expect(log.slice(log.indexOf('notice:Ada’s key works')).filter((l) => l === 'notice:Jump Gate holding')).toEqual([]);
-  }, 60000);
-
-  // she is in the ring by the time Ada's note closes: Calloway's card opened over the jump, and Sam's goodbye was never heard (25 December 2026)
-  it('has Calloway call before she can jump, and Sam’s last words go out as she goes', () => {
-    const j = narrows();
-    const w = new World(7, { mode: 'breakout', sortie: { ...sortieDef(j), pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, situation: null, place: null, thren: 0, calloway: Infinity }, carry: j.carry });
-    const b = w.bk!, mast = relayOf(b)!, cards: Array<[string, number]> = [], said: string[] = [];
-    let closed = false;
-    for (let i = 0; i < 70 / STEP && w.phase !== 'over'; i++) {
-      if (w.comms) {
-        cards.push([w.comms.def.id, b.jumpT]);
-        closed ||= w.comms.def.id === 'warden_note_1';
-        w.answer(w.comms.def.choices[0]!.id);
-        continue;
-      }
-      // twenty seconds on the way in, then the mast, then straight into the ring
-      const at = closed ? b.lane : w.runTime > 20 ? { x: mast.x - 100, z: mast.z } : null;
-      if (at && b.jumpT < 0) { w.ship.x = at.x; w.ship.z = at.z; w.ship.vx = w.ship.vz = 0; }
-      w.ship.invuln = 99;
-      w.step(STEP, NO_INPUT);
-      for (const e of w.events.splice(0)) if (e.type === 'ping') said.push(e.id);
-    }
-    const call = cards.find(([id]) => id === 'story_calloway_narrows');
-    expect(call, JSON.stringify(cards)).toBeTruthy();
-    // (before the jump, not during it)
-    expect(call![1]).toBe(-1);
-    expect(said).toContain('now_nr_sam_last');
-    expect(w.run.escaped).toBe(true);
+    // one card, hers: no checkpoint, and no letter of Ada's in the middle of the fight the key brings
+    expect(log.filter((l) => l.startsWith('card:'))).toEqual(['card:story_calloway_narrows']);
+    // the Sentinel says the gate is open: no notice says it again
+    expect(log.filter((l) => l === 'notice:Ada’s key works in the lock' || l === 'notice:Jump Gate holding' || l === 'notice:Jump Gate open')).toEqual([]);
+    // what the Sentinel kept is read on the way out
+    expect(w.pagePending()).toMatchObject({ kind: 'memory', n: 1, stop: 'narrows' });
   }, 60000);
 
   // one journey in six came at the mast from the gate's side: through the ring two seconds after the key, before the memory was due. It came
   // a system late, and Calloway's call after it never did (25 December 2026)
-  it('gives her Ada’s memory and Calloway’s call even if she is at the ring as the key goes in', () => {
+  it('has the Governor call before the key, and gives her the memory even if she is in the ring half a second after it', () => {
     const j = narrows();
     const w = new World(7, { mode: 'breakout', sortie: { ...sortieDef(j), pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, situation: null, place: null, thren: 0, calloway: Infinity }, carry: j.carry });
     const b = w.bk!, mast = relayOf(b)!, cards: string[] = [], said: string[] = [];
     let key = -1, out = -1;
     for (let i = 0; i < 40 / STEP && w.phase !== 'over' && b.jumpT < 0; i++) {
-      if (w.comms) { cards.push(w.comms.def.id); w.answer(w.comms.def.choices[0]!.id); continue; }
-      if (w.runTime > 20 && key < 0) { w.ship.x = mast.x - 100; w.ship.z = mast.z; w.ship.vx = w.ship.vz = 0; }
+      if (w.comms) { cards.push(`${w.comms.def.id}${key < 0 ? '' : ' after the key'}`); w.answer(w.comms.def.choices[0]!.id); continue; }
+      // straight at the mast, as soon as the hush is over
+      if (w.runTime > 10 && key < 0) { w.ship.x = mast.x - (cards.length ? 100 : 280); w.ship.z = mast.z; w.ship.vx = w.ship.vz = 0; }
       if (key < 0 && w.flags.has('relay_narrows')) key = w.runTime;
       // half a second after the key she is in the ring
       if (key >= 0 && w.runTime > key + 0.5) { w.ship.x = b.lane.x; w.ship.z = b.lane.z; w.ship.vx = w.ship.vz = 0; }
@@ -145,12 +124,18 @@ describe('the Narrows', () => {
       for (const e of w.events.splice(0)) if (e.type === 'ping') said.push(e.id);
       if (b.jumpT >= 0) out = w.runTime;
     }
-    expect(cards).toEqual(['warden_note_1', 'story_calloway_narrows']);
-    expect(w.flags.has('rec_closing')).toBe(true);
-    // Sam's last words go out with her, and nothing kept her waiting: she is through a second and a half after the key
-    for (let i = 0; i < 1 / STEP; i++) { w.step(STEP, NO_INPUT); for (const e of w.events.splice(0)) if (e.type === 'ping') said.push(e.id); }
-    expect(said).toContain('now_nr_sam_last');
+    expect(cards).toEqual(['story_calloway_narrows']);
+    // nothing kept her waiting: she is through a second and a half after the key, with its Sentinel's words said as she went
     expect(out - key).toBeLessThan(1.5);
+    expect(said).toContain('now_nr_sentinel');
+    for (let i = 0; i < 12 / STEP && w.phase !== 'over'; i++) { w.ship.invuln = 99; w.step(STEP, NO_INPUT); }
+    expect(w.run.escaped).toBe(true);
+    const page = w.pagePending()!;
+    expect(page).toMatchObject({ kind: 'memory', n: 1 });
+    w.pageSeen(page);
+    expect(w.flags.has('warden_note_1')).toBe(true);
+    expect(w.flags.has('rec_closing')).toBe(true);
+    expect(w.pagePending()).toBeNull();
   }, 60000);
 
   it('opens the gate the moment the key is in, and the blockade comes (owner, 28 November 2026)', () => {
@@ -165,13 +150,18 @@ describe('the Narrows', () => {
   }, 60000);
 
   it('never bargains at the Narrows: whatever Juno answers, the pickets stay on her', () => {
-    for (const answer of ['name', 'ask', 'cut']) {
+    const card = CARDS.find((c) => c.id === 'story_calloway_narrows')!;
+    expect(card.choices.map((c) => c.id)).toEqual(['take', 'name', 'cut']);
+    for (const answer of ['take', 'name', 'cut']) {
       const { w, seen } = play(4, answer, 150);
+      expect(seen.called, answer).toBeGreaterThan(0);
+      expect(seen.called, answer).toBeLessThan(seen.open);
       expect(seen.fleeing, answer).toBe(0);
       expect(seen.after, answer).toBeGreaterThan(0);
       expect(w.flags.has('calloway_asked')).toBe(true);
+      // the clean name is hers, and what it costs, only if she took it
+      expect(w.flags.has('owes_calloway'), answer).toBe(answer === 'take');
     }
-    const card = CARDS.find((c) => c.id === 'story_calloway_narrows')!;
     for (const c of card.choices) {
       expect(c.win.hunt ?? 0, c.id).toBe(0);
       expect(c.win.calm, c.id).toBeUndefined();
@@ -230,21 +220,22 @@ describe('the Narrows', () => {
     expect(sortieDef(j).story).toBeNull();
   });
 
-  it('opens Ada’s note at the Sentinel even in a fight, so the gate still reboots', () => {
-    // the road pilot (22 November 2026): the pursuit caught her at the Narrows, the note waited for a calm that never came
+  it('wakes the Sentinel and opens the gate even in a fight', () => {
+    // the road pilot (22 November 2026): the pursuit caught her at the Narrows, the gate waited on a note, and the note for a calm that never came
     const j = narrows();
     const def = { ...sortieDef(j), pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, situation: null, place: null, thren: 0, calloway: Infinity };
     const w = new World(7, { mode: 'breakout', sortie: def, carry: j.carry });
-    let note = false;
-    for (let i = 0; i < Math.round(60 / STEP) && !note; i++) {
+    let open = false, spoke = false;
+    for (let i = 0; i < Math.round(60 / STEP) && !(open && spoke); i++) {
       if (i === Math.round(20 / STEP)) { const r = relayOf(w.bk!)!; w.ship.x = r.x - 150; w.ship.z = r.z; }
       // a raider stays on her the whole time
       if (i >= Math.round(20 / STEP) && !w.aliens.some((a) => a.faction !== 'custody' && !a.ward)) w.spawnHostile('raptor', { x: w.ship.x + 30, y: 0, z: w.ship.z });
       w.ship.invuln = 99;
       w.step(STEP, NO_INPUT);
-      if (w.comms?.def.id === 'warden_note_1') note = true;
-      else if (w.comms) w.answer(w.comms.def.choices[0]!.id);
+      for (const e of w.events.splice(0)) if (e.type === 'ping' && e.id === 'now_nr_sentinel') spoke = true;
+      open = w.flags.has('narrows_gate_open');
+      if (w.comms) w.answer(w.comms.def.choices[0]!.id);
     }
-    expect(note).toBe(true);
+    expect([open, spoke]).toEqual([true, true]);
   }, 60000);
 });

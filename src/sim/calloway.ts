@@ -249,7 +249,9 @@ export function finaleCard(d: Dossier, hunt: { caught: number; beaten: number; h
   if (!turned && has('sig_used') && has('field_dropped')) between.push(t('Five years. That’s all my father signed for. I’ve spent my whole career on the other twenty.'));
   if (d.broken) between.push(t('You gave me your word, and you broke it.'));
   if (lied >= 2) between.push(t('You’ve lied to me {n} times. I counted.', { n: lied }));
-  if (d.took.includes('offer_identity')) between.push(t('I gave you a name, Juno. You owe me an answer.'));
+  // (the flag as well as her file: a game closed and opened again at the Narrows, after she took it, never reached the file)
+  const owes = d.took.includes('offer_identity') || has('owes_calloway');
+  if (owes) between.push(t('I gave you a name, Juno. You owe me an answer.'));
   if (d.told && trusted > 0) between.push(t('You told me the truth when it cost you. I remember that.'));
   if (hostile && !turned) between.push(t('You shot at my ship. I haven’t forgotten.'));
   if (has('thread_survey_3') || has('noor_met')) between.push(t('You’ve seen the Thren now. Open the gates, and they’ll follow every full hold home.'));
@@ -308,7 +310,7 @@ export function finaleCard(d: Dossier, hunt: { caught: number; beaten: number; h
       lose: { text: '“It doesn’t change anything.” · weapons hot', calloway: 'fight', blockade: 'pass' },
     });
   }
-  if (d.took.includes('offer_identity')) {
+  if (owes) {
     choices.push({
       id: 'owe', label: 'Pay what you owe', tone: 'help', hint: 'You took her name. Answer her one question, and she might move aside.',
       odds: { base: 0.55 + ARCHIVE_TRUST * Math.max(0, trusted) },

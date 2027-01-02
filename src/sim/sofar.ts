@@ -73,7 +73,7 @@ export function storySoFar(flags: Iterable<string>, name: (script: string) => st
   const known = wall.rows.filter((r) => r.found).map((r) => r.item.proves).reverse().slice(0, 4);
   const hunters: string[] = [];
   if (have.has('ship_stolen')) hunters.push('Custody, the government’s police, for the stolen ship');
-  // (L. C. is her father only once Juno has read it: on Mirren's list, or in the minutes at the Tollgate)
+  // (L. C. is her father only once Juno knows it: Norman says so at the Tollgate, and Ada's minutes after him)
   const father = ['clue_sig_ports', 'warden_note_6', 'sig_used'].some((f) => have.has(f));
   if ([...have].some((f) => f.startsWith('calloway_'))) hunters.push(father ? 'Governor Calloway. Her father signed the order.' : 'Governor Calloway, for the gates you’ve opened');
   if (have.has('lease_broken')) hunters.push('Kellern Mining, for the debt');

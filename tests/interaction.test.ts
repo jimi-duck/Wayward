@@ -112,26 +112,32 @@ describe('places that answer when she flies close (exploration pass, 18 December
     expect(siteTags(w).some((g) => g.name === 'Ada’s old wreck')).toBe(false);
   });
 
-  // (a Thren hull turns up just as Ada's recording is answered: the Belt's own swarm left with its scene, 1 January 2027)
-  it('ADA-1’s first word on the Thren never opens straight after another card', () => {
-    const w = belt();
+  // (it was a card, and it stopped the walk with the Drift in the middle; owner, 1 January 2027. A Thren hull turns up as Ada's recording ends)
+  it('ADA-1 says who the Thren are on the radio as the first one comes, once, and no Sentinel warns of them before her', () => {
+    const w = belt(['relay_narrows', 'relay_narrows_trusted']);
     meetDov(w);
-    const at: Array<[string, number]> = [];
-    for (let i = 0; i < 400 / STEP && !w.flags.has('thren_met'); i++) {
+    const said: string[] = [], cards: string[] = [];
+    let came = -1, told = -1;
+    for (let i = 0; i < 400 / STEP && !(came >= 0 && w.runTime > came + 30); i++) {
       const open = w.comms ?? w.call;
       if (open) {
-        at.push([open.def.id, w.runTime]);
+        cards.push(open.def.id);
         w.answer(open.def.choices[0]!.id);
-        if (open.def.id === 'story_ada') w.spawnHostile('mote', { x: w.ship.x + 40, y: 0, z: w.ship.z });
+        if (open.def.id === 'story_ada') { came = w.runTime; w.spawnHostile('mote', { x: w.ship.x + 40, y: 0, z: w.ship.z }); }
       }
       const sp = w.storyPlace;
       if (sp) { w.ship.x = sp.x + 3; w.ship.z = sp.z; w.ship.vx = w.ship.vz = 0; }
       w.ship.invuln = 99;
       w.step(STEP, NO);
-      w.events.length = 0;
+      for (const e of w.events.splice(0)) if (e.type === 'ping') { said.push(e.id); if (e.id === 'now_thren') { told = w.runTime; expect(e.caller).toBe('core'); } }
     }
-    const k = at.findIndex(([id]) => id === 'ada_thren');
-    expect(k).toBeGreaterThan(0);
-    expect(at[k]![1] - at[k - 1]![1]).toBeGreaterThanOrEqual(8);
+    expect(came).toBeGreaterThan(0);
+    // at once, over anything: she is on them in seconds
+    expect(told - came).toBeLessThan(3);
+    expect(said.filter((id) => id === 'now_thren')).toHaveLength(1);
+    expect(said.slice(0, said.indexOf('now_thren')).some((id) => id.startsWith('swarm_warn'))).toBe(false);
+    expect(w.flags.has('thren_met')).toBe(true);
+    // and nothing she has to close
+    expect(cards.at(-1)).toBe('story_ada');
   });
 });

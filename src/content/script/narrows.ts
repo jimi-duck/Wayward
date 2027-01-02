@@ -31,5 +31,6 @@ export const NARROWS_ROWS: Row[] = [
   radio('nr_sentinel', STOP, relay(), 'Winnie · Gate Sentinel', 'sentinel', MEMORY.narrows!, { urgent: true, cue: 'now' }),
 
   // ── 3 · Gate open (the world opens it with the key) ──
-  objective('nr_gate', STOP, flag('narrows_gate_open'), 'Jump to Kessel Hold', 'the gate is open'),
+  // (the long road's next stop: a hub journey's line names the hub it is folded into, sim/world.ts storyGoal)
+  objective('nr_gate', STOP, flag('narrows_gate_open'), 'Jump to Wake', 'the gate is open'),
 ];
