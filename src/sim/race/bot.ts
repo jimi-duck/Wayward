@@ -244,6 +244,10 @@ function cutLine(t: Track, r: Racer, skill: number, v: number): { wait?: number;
  * shield when something comes for it, a web ahead or dropped on a ship close behind, a bolt down a straight at a ship
  * in line, Overdrive at once. A weaker bot sits on it longer.
  */
+/** Seconds a bot holds an item before it uses it anyway: a boost, a mine or smoke, one it aims; a keeper's mine. Held
+ *  longer, a bot flies through the next row of crates with its hands full (step 19: items every 17 s, now about 15). */
+const HOLD = { boost: 2, drop: 2.5, aim: 3, keep: 6 } as const;
+
 function useItem(st: RaceState, t: Track, i: number, r: Racer, straight: boolean): 0 | 1 | 2 {
   const S = STYLES[r.style];
   if (!r.item || r.roll > 0 || r.itemT < (0.25 + (1 - r.skill) * 1.2) * S.wait) return 0;
@@ -261,14 +265,14 @@ function useItem(st: RaceState, t: Track, i: number, r: Racer, straight: boolean
   // a trigger-happy rival uses it the moment it turns up (a seeker or a tow line still needs someone ahead)
   if (S.wait === 0) return yes((r.item !== 'seeker' && r.item !== 'tether') || !!q);
   switch (r.item) {
-    case 'cell': case 'skip': return yes(S.late && r.lap < RACE.laps ? false : straight || held > 2.5);
+    case 'cell': case 'skip': return yes(S.late && r.lap < RACE.laps ? false : straight || held > HOLD.boost);
     // a mine rides behind as a guard: kept while a seeker comes, dropped on a ship close behind
-    case 'mine': return yes(!coming && (gapBehind < 20 || held > (S.keep ? 8 : 3.5)));
-    case 'smoke': return yes(gapBehind < 20 || held > 3.5);
-    case 'shield': return yes(S.keep ? coming || held > 10 : coming || gapBehind < 12 || held > 4);
+    case 'mine': return yes(!coming && (gapBehind < 20 || held > (S.keep ? HOLD.keep : HOLD.drop)));
+    case 'smoke': return yes(gapBehind < 20 || held > HOLD.drop);
+    case 'shield': return yes(S.keep ? coming || held > HOLD.keep + 2 : coming || gapBehind < 12 || held > HOLD.aim);
     case 'seeker': return yes(!!q);
-    case 'web': return gapBehind < 15 && !(gapAhead < 45) ? 2 : yes((gapAhead > 10 && gapAhead < 45) || held > 4);
-    case 'tether': return yes((gapAhead > 18 && gapAhead < ITEM.tether.range * 0.85) || held > 5);
+    case 'web': return gapBehind < 15 && !(gapAhead < 45) ? 2 : yes((gapAhead > 10 && gapAhead < 45) || held > HOLD.aim);
+    case 'tether': return yes((gapAhead > 18 && gapAhead < ITEM.tether.range * 0.85) || held > HOLD.aim + 1);
     case 'bolt': {
       // straight at a ship in line ahead (or behind, held back), close enough to count
       const hx = dcos(r.s.heading), hz = -dsin(r.s.heading);
@@ -280,7 +284,7 @@ function useItem(st: RaceState, t: Track, i: number, r: Racer, straight: boolean
         if (along > 6 && along < 70 && side < 2.5) best = 1;
         else if (!best && along < -6 && along > -30 && side < 2.5) best = 2;
       }
-      return best || (held > 4.5 ? 1 : 0);
+      return best || (held > HOLD.aim + 0.5 ? 1 : 0);
     }
     case 'overdrive': return yes(straight || held > 1.5);
   }

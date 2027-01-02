@@ -221,25 +221,26 @@ export interface RaceStats {
 }
 
 export type Build = 'light' | 'medium' | 'heavy';
-/** Seconds from a standstill to nine tenths of top speed, by build (accel = top * ln 10 / this). */
+/** Seconds from a standstill to nine tenths of top speed, by build (accel = top * ln 10 / this). Step 19 pulled the top
+ *  speeds together: on the longer tracks the heavy won half the races. */
 export const TO_NINETY: Record<Build, number> = { light: 2.5, medium: 3, heavy: 3.5 };
 
 /** The race's ships: every Duel ship, with its own handling. Custody grips, the Gutter is quick off the mark, the
  *  Office slides, the Thren skate. Light ships get going quickest and turn sharpest but are pushed about in a bump; the
  *  heavy have the highest top speed, are slow off the line and win every bump. */
 export const RACE_SHIPS: Record<DuelShipId, RaceStats> = {
-  c_patrol: { top: 41.5, accel: 38.2, turn: 1.77, grip: 7.9, weight: 2, build: 'light' },
-  c_enforcer: { top: 42.1, accel: 32.5, turn: 1.67, grip: 8, weight: 2.4, build: 'medium' },
-  c_cruiser: { top: 44, accel: 28.9, turn: 1.43, grip: 8.5, weight: 3.2, build: 'heavy' },
-  g_interceptor: { top: 40.2, accel: 37, turn: 2.01, grip: 7.5, weight: 1.2, build: 'light' },
-  g_striker: { top: 41.9, accel: 32.2, turn: 1.8, grip: 7.5, weight: 1.8, build: 'medium' },
-  g_hunter: { top: 42.6, accel: 32.7, turn: 1.7, grip: 7.4, weight: 2, build: 'medium' },
-  o_ambush: { top: 41.1, accel: 37.9, turn: 1.94, grip: 7.1, weight: 1.3, build: 'light' },
-  o_shade: { top: 42.1, accel: 32.3, turn: 1.84, grip: 6.7, weight: 1.7, build: 'medium' },
-  o_plasma: { top: 45.3, accel: 29.8, turn: 1.5, grip: 6.8, weight: 2.8, build: 'heavy' },
-  t_mote: { top: 40.9, accel: 37.7, turn: 2.04, grip: 6.6, weight: 1.1, build: 'light' },
-  t_weaver: { top: 42, accel: 32.2, turn: 1.9, grip: 6.7, weight: 1.6, build: 'medium' },
-  t_lancer: { top: 45, accel: 29.6, turn: 1.56, grip: 6.4, weight: 3, build: 'heavy' },
+  c_patrol: { top: 42.0, accel: 38.7, turn: 1.77, grip: 7.9, weight: 2, build: 'light' },
+  c_enforcer: { top: 42.3, accel: 32.5, turn: 1.67, grip: 8, weight: 2.4, build: 'medium' },
+  c_cruiser: { top: 43.0, accel: 28.3, turn: 1.43, grip: 8.5, weight: 3.2, build: 'heavy' },
+  g_interceptor: { top: 41.5, accel: 38.2, turn: 2.01, grip: 7.5, weight: 1.2, build: 'light' },
+  g_striker: { top: 42.0, accel: 32.2, turn: 1.8, grip: 7.5, weight: 1.8, build: 'medium' },
+  g_hunter: { top: 42.5, accel: 32.6, turn: 1.7, grip: 7.4, weight: 2, build: 'medium' },
+  o_ambush: { top: 41.9, accel: 38.6, turn: 1.94, grip: 7.1, weight: 1.3, build: 'light' },
+  o_shade: { top: 42.3, accel: 32.5, turn: 1.84, grip: 6.7, weight: 1.7, build: 'medium' },
+  o_plasma: { top: 43.5, accel: 28.6, turn: 1.5, grip: 6.8, weight: 2.8, build: 'heavy' },
+  t_mote: { top: 41.9, accel: 38.6, turn: 2.04, grip: 6.6, weight: 1.1, build: 'light' },
+  t_weaver: { top: 42.2, accel: 32.4, turn: 1.9, grip: 6.7, weight: 1.6, build: 'medium' },
+  t_lancer: { top: 43.4, accel: 28.6, turn: 1.56, grip: 6.4, weight: 3, build: 'heavy' },
 };
 
 /** Picker bars, 1 to 5, from the numbers above: top speed, getting going, turning, drifting (the less grip, the
@@ -247,7 +248,7 @@ export const RACE_SHIPS: Record<DuelShipId, RaceStats> = {
 export function raceBars(id: DuelShipId): { speed: number; accel: number; handling: number; drift: number; weight: number } {
   const s = RACE_SHIPS[id];
   const bar = (v: number, lo: number, hi: number): number => Math.max(1, Math.min(5, Math.round(1 + ((v - lo) / (hi - lo)) * 4)));
-  return { speed: bar(s.top, 40.2, 45.3), accel: bar(s.accel, 28.9, 38.2), handling: bar(s.turn, 1.43, 2.04), drift: bar(-s.grip, -8.8, -6.2), weight: bar(s.weight, 1.1, 3.2) };
+  return { speed: bar(s.top, 41.5, 43.6), accel: bar(s.accel, 28.3, 38.7), handling: bar(s.turn, 1.43, 2.04), drift: bar(-s.grip, -8.8, -6.2), weight: bar(s.weight, 1.1, 3.2) };
 }
 
 /** Steering at top speed, as a share of the low-speed rate: fast ships don't twitch. */
@@ -424,7 +425,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
 
 /** The items' numbers. A crate: pick-up reach past the hull, seconds to come back, the roll before the item is ready. */
 export const ITEM = {
-  crate: { r: 2.4, back: 2.5, roll: 0.8 },
+  crate: { r: 2.4, back: 1, roll: 0.8 },
   /** The odds (ITEMS near, mid, far): seconds behind the leader that count as far back, and the speed that turns the
    *  distance behind into seconds (about a ship's pace, times the class's speed). */
   odds: { far: 6, pace: 40 },
@@ -434,7 +435,7 @@ export const ITEM = {
    *  Held, it rides behind its ship and stops one seeker that reaches it (`guard`: its reach for one). */
   mine: { r: 1.6, life: 30, max: 8, behind: 3.5, arm: 0.6, guard: 3 },
   shield: { t: 8 },
-  /** Speed along the lane (ships top out near 45), seconds before it fizzles, the gap it hits from. */
+  /** Speed along the lane (ships top out near 43), seconds before it fizzles, the gap it hits from. */
   seeker: { speed: 70, life: 7, reach: 2.5 },
   /** Lands this far ahead; reach; seconds on the lane; seconds a ship crawls in it. */
   web: { ahead: 30, r: 5, life: 14, slow: 1.3, arm: 0.6 },
@@ -509,7 +510,7 @@ export const TRIAL = {
   ship: 'g_striker' as DuelShipId,
   startAt: 0.2,
   /** Gold: the gold ghost's time on each track, rounded up to the tenth. Silver and bronze are this much slower. */
-  gold: { kellern: 150, lantern: 149, belt: 143.6, gates: 151.4, sentinel: 151.5, quarry: 133.9, ice: 147.2, wreck: 155, hollow: 149.8, nebula: 143.9, reef: 154, comet: 144.4, freeport: 138.5, flare: 144, well: 151, crown: 136.8 } as Record<TrackId, number>,
+  gold: { kellern: 149.8, lantern: 148.7, belt: 143.7, gates: 151, sentinel: 151.6, quarry: 133.9, ice: 146.9, wreck: 154.5, hollow: 149.5, nebula: 143.2, reef: 151.8, comet: 144.1, freeport: 140.6, flare: 143.9, well: 150.6, crown: 136.4 } as Record<TrackId, number>,
   silver: 1.05,
   bronze: 1.12,
 } as const;

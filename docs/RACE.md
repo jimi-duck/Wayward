@@ -45,7 +45,8 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 | S16a | Freeport Market (cargo pods shuttled across tight streets on cranes, three short lines) and Flare Sprint (flares carry you across the lane: ride them to fill the tank) | Done |
 | S16b | Gravity Well (a black hole at a bend: hug its open edge for a sling; over the edge it drags you in) and Threshold Crown (twists, two warps and a lap round the Threshold); the Crown Cup opens | Done |
 | S18 | Sound: an engine that climbs with speed, drift notes, boosts, knocks, every item, the lights, and a race theme, all made in the browser | Done |
-| S19 and S20 | Balance, the final pass | To do |
+| S19 | Balance over all sixteen tracks: top speeds pulled together (the heavy ships won most races on the long tracks), crates back sooner so items come every 15 s | Done |
+| S20 | The final pass | To do |
 
 ## Where it lives
 
@@ -689,7 +690,7 @@ browser with Web Audio from the rows in `content/racesound.ts`: no files, nothin
 ## Items
 
 Four rows of five pods across the lane on every track. Fly through one with empty hands and, after a roll of 0.8 s,
-an item is ready (Space or F; X on a pad; the item button over Drift on a phone). A taken pod is back in 2.5 s.
+an item is ready (Space or F; X on a pad; the item button over Drift on a phone). A taken pod is back in 1 s.
 Hold back (S, a pad's B, or pull the stick back on a phone) as you use a mine, web or bolt to send it behind you.
 
 On a phone the item button comes up over Drift as soon as a pod is taken, ticking through the items while dim, then
@@ -753,7 +754,7 @@ this step): every device plays the room, only controls cross the wire, and a has
 most races and the slippery Office and Thren ships none: grip now spans 6.2 to 8.8 (it was 4.6 to 9.5) and the top
 speeds were fitted so every ship wins near its share with all bots at one skill. With all four tracks the light,
 nimble ships (Interceptor, Web layer) won too often and the heavy ones too seldom, so the tops were fitted again over
-1,800 races on every track (each ship's mean place towards 3.5, four rounds): they now span 40.2 to 45.3.
+1,800 races on every track (each ship's mean place towards 3.5, four rounds): they spanned 40.2 to 45.3 (41.5 to 43.6 since step 19, below).
 
 With the rails (step 3 of the standalone plan) grip counts for more, and the grippy Custody ships won up to 28%:
 grip now spans 6.4 to 8.5, and every ship wins 13 to 20% of races. Nobody leaves the lane now; winners come home
@@ -768,6 +769,19 @@ With items v2 (step 6) a racer uses an item every 14 s (it was 27 s: a fourth ro
 2.5 s, and bots that steer for them), and the race is won from fourth or lower at the last lap 19% of the time
 (Gate Loop 33%), with 8 lead changes; the leader is spun on the last lap 0.34 times a race. Every ship wins 9 to 19%:
 the Mote, at 19%, is a touch over the 16% target; the balance step looks at it with all sixteen tracks.
+
+The balance step (step 19), with all sixteen tracks: the new tracks are longer, with long straights and gentle bends,
+so top speed counted for more than turning and getting going, and the three heavy ships won most races (Plasma
+cruiser 48%, Spine lancer 35%, Heavy cruiser 22%; the Interceptor 1%). The tops were pulled toward their mean, to 40%
+of the old spread (a sweep of 0.6, 0.45, 0.4, 0.35 and 0.3 over 160 to 256 races each: at 0.45 the heavies still led,
+at 0.3 they came last): they now span 41.5 to 43.6, heavy still fastest, and each ship's acceleration is again
+`top * ln 10 / TO_NINETY`. The first pilot after it had every ship winning 8 to 17%; a tenth off the Plasma cruiser
+and onto the Mote brought the pilot's table to 9 to 15%, round the 13% share. Items came every 17 s
+(12 to 15 wanted): bots holding an item longer made no difference (they now use one after 2 to 3 s, `HOLD` in
+`sim/race/bot.ts`), but the pack reaching a row the leaders had just emptied did: crates now come back in 1 s (was
+2.5), and a racer uses an item every 15 s. With more items about, the race is won from fourth or lower at the last
+lap 16% of the time (was 11%) with 15 lead changes (was 13). The time trial golds moved a few tenths with the speeds
+(Thren Reef 2.2 s quicker, Freeport Market 2.1 s slower).
 
 ## Performance
 
