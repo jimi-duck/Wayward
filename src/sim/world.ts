@@ -13,7 +13,7 @@ import { LAST_CALL, OFFER_AT, PARLEY_AT } from '../content/calloway';
 import { CHATTER, type Moment } from '../content/chatter';
 import { Desk, DESK, HUSH, type Busy } from './desk';
 import { Floor, FLOOR } from './floor';
-import { HUNGRY_FEED, chorusRate, LOUD_FILL, LOUD_KNOT, LOUD_MAX, LOUD_QUIET_RATE, LOUD_STILL, STARVED, JAM_CYCLE, JAM_QUIET, JAM_STRIKE, HUNTED_RATE, SPLIT_MASTS, ADRIFT_A, ADRIFT_B, ADRIFT_LOOP, ADRIFT_OUT, BURIED_HP, BURIED_R, GIVEN_FLAG, GIVEN_R, GUARD_HOLD, GUARD_WAKE, GUARDS, SENTINEL, SENTINEL_REFUSE, SWARM_WARN, SWARM_WARN_AGAIN, stepUplink, uplinkWave, UPLINK_R } from './uplink';
+import { HUNGRY_FEED, chorusRate, LOUD_FILL, LOUD_KNOT, LOUD_MAX, LOUD_QUIET_RATE, LOUD_STILL, STARVED, JAM_CYCLE, JAM_QUIET, JAM_STRIKE, HUNTED_RATE, SPLIT_MASTS, ADRIFT_A, ADRIFT_B, ADRIFT_LOOP, ADRIFT_OUT, BURIED_HP, BURIED_R, GIVEN_FLAG, GIVEN_R, GUARD_HOLD, GUARD_WAKE, GUARDS, SENTINEL, SENTINEL_REFUSE, SWARM_WARN, SWARM_WARN_AGAIN, THREN_FIRST, stepUplink, uplinkWave, UPLINK_R } from './uplink';
 import { ALLIES, COVER, COVER_DMG, COVER_EVERY, COVER_R, HUNT_PULL, HUNT_SIT, PULSE_CROWD, PULSE_PUSH, PULSE_R, PULSE_SNARE, THRESHOLD_COVER, WAVE_CROWD, waveTier, type CoverRow } from '../content/waves';
 import { Script, type Output } from './script';
 import { derive, SIG_CLUES, relaysLit, relayFlag, wardenRelays } from './evidence';
@@ -28,8 +28,6 @@ import { SCRIPT } from '../content/script';
 const SCRIPT_BY_ID = new Map(SCRIPT.map((r) => [r.id, r]));
 /** Units at which a Thren hull counts as met (World.meetThren): close enough to see on screen. */
 const THREN_SIGHT = 420;
-/** Seconds ADA-1's first word on the Thren waits after another card is answered, so two cards never open back to back. */
-const THREN_AFTER_CARD = 8;
 const THREN_MET = 'thren_met', THREN_SIGHTED = 'thren_sighted';
 /** Past the Tollgate the Promise bars the convoys' armed escorts (content/script/arrivals.ts tg_cost): the gap between Thren swarms shrinks to this share. */
 export const ESCORTS_BARRED = 0.85;
@@ -522,7 +520,7 @@ export class World implements EncounterHost {
   storyObjective: { main?: string; quiet?: string; from?: string } | null = null;
   /** Cards heard earlier in the journey: the ones that come once do not come again. */
   private heard = new Set<string>();
-  private follows: Array<{ card: string; at: number; quick?: boolean; /** Said before the card's own words (sim/comms.ts `said`). */ said?: string; /** Seconds it waits after the last answered card. */ gap?: number }> = [];
+  private follows: Array<{ card: string; at: number; quick?: boolean; /** Said before the card's own words (sim/comms.ts `said`). */ said?: string }> = [];
   /** When the last card was answered (World.answer). */
   private lastAnswered = -Infinity;
   /** Seconds of a sold survey's veined rock left. */
@@ -1676,8 +1674,9 @@ export class World implements EncounterHost {
     }
     this.events.push({ type: 'squad', label: 'Thren swarm' });
     // a Sentinel she convinced warns her down the lanes, as the Sentinels used to warn everyone (docs/SENTINELS.md)
+    // (the first of all is ADA-1's to speak of: meetThren)
     const told = [...this.flags].filter((f) => f.startsWith('relay_') && f.endsWith('_trusted')).length;
-    if (told && t - (b.swarmWarned ?? -Infinity) >= 90) {
+    if (told && (this.flags.has(THREN_MET) || this.flags.has(THREN_SIGHTED)) && t - (b.swarmWarned ?? -Infinity) >= 90) {
       b.swarmWarned = t;
       this.radioLines(`swarm_warn_${Math.round(t)}`, tr(sentinelFrom(awakeSentinels(this.flags).at(-1))), 'sentinel', [tr(this.flags.has(SWARM_TOLD) ? SWARM_WARN_AGAIN[told % SWARM_WARN_AGAIN.length]! : SWARM_WARN)], 0);
       this.flags.add(SWARM_TOLD);
@@ -1706,15 +1705,17 @@ export class World implements EncounterHost {
   }
 
   /**
-   * The first Thren hull she meets in the Story, wherever it is: ADA-1 says what is known of them, at once (a quick follow-up opens in a
-   * fight too: the first sight of them is when it matters). Once a journey; a save that has met them already has `thren_met`.
+   * The first Thren hull she meets in the Story, wherever it is: ADA-1 says who they are and what to do about it, at once, over whatever is
+   * on the radio (the first sight of them is when it matters). Once a journey; a save that has met them already has `thren_met`.
    */
   private meetThren(): void {
     if (this.flags.has(THREN_MET) || this.flags.has(THREN_SIGHTED) || !this.flags.has(ON_ROAD) || this.tutor || !this.alive) return;
     const s = this.ship;
     if (!this.aliens.some((a) => a.faction === 'thren' && dhypot(a.x - s.x, a.z - s.z) < THREN_SIGHT)) return;
     this.flags.add(THREN_SIGHTED);
-    this.follows.push({ card: 'ada_thren', at: this.runTime + 1.5, quick: true, gap: THREN_AFTER_CARD });
+    this.flags.add(THREN_MET);
+    this.bk!.swarmWarned = this.runTime;
+    this.radioLines('now_thren', tr(ADA), 'core', [tr(THREN_FIRST)], 0);
   }
 
   /** Navigation scrambles near Thren hulls, and settles once they are gone. */
@@ -3117,7 +3118,7 @@ export class World implements EncounterHost {
 
     // follow-ups, once due
     // (a card she has just earned at a place goes first: nothing else opens over the scene she is in)
-    const due = this.nowCard ? -1 : this.follows.findIndex((f) => f.at <= t && t - this.lastAnswered >= (f.gap ?? 0) && (!f.quick || this.phase === 'play'));
+    const due = this.nowCard ? -1 : this.follows.findIndex((f) => f.at <= t && (!f.quick || this.phase === 'play'));
     if (due >= 0) {
       const [f] = this.follows.splice(due, 1);
       const def = CARD_BY_ID[f!.card];

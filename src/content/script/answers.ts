@@ -19,9 +19,9 @@ export const ANSWER_ROWS: Row[] = [
   doris('lan_halden', 'halden', 'relay_first', '“Evening, all. Doris here, on the Night Shift. A Sentinel’s awake! First one in twenty-five years. The haulers used to call her Maud. Lovely to have you back, Maud.”'),
   doris('lan_kessel', 'm_kessel', 'relay_narrows', '“Doris again. The Narrows is open! Kessel Hold, get the kettle on. There’s a yellow ship coming your way, and she’s one of ours.”'),
   doris('lan_belt', 'b_kessler', 'relay_rift', '“Seen that mark on the walls? Three lines in a circle. The circle’s a gate. The lines are the Promise: come in peace, no warships, nobody shut out.”'),
-  doris('lan_deep', 'd_lantern', 'relay_scrapgate', '“Doris here. For anyone just joining us: Varo was a lie, the gates were shut on purpose, and somebody called L. C. signed for it. More as I get it.”'),
+  doris('lan_deep', 'd_lantern', 'relay_scrapgate', '“Doris here. If you’re out by Lantern Mile, give Walter a shout from me. A proper shout. He never could hear a thing.”'),
   doris('lan_yards', 'y_nine', 'relay_slowdoor', '“Doris here. Olive’s awake, bless her. If you’re out by Yard Nine, keep your head down. That’s where they built the machines that shut us all in.”'),
-  doris('lan_forge', 'h_forge', 'relay_tollgate', '“Doris here. Norman’s told me whose name is on that order. Lucan Calloway. That’s the Governor’s dad, that is. Explains a lot.”'),
+  doris('lan_forge', 'h_forge', 'relay_tollgate', '“Doris here. That’s the old factory you’re coming up on, Juno. It’s where they made us. I don’t go back much.”'),
   // the Night Shift, moved to a safe place (content/missions.ts voice_wire)
   radio('lan_secret', 'y_nine', flag('voice_asked'), DORIS[0], DORIS[1], '“That’s the show moved. Ta, Juno. I owe you a request. What d’you fancy? Nothing too modern. I’ve only got the one record.”'),
   radio('lan_secret_ada', 'y_nine', after('lan_secret', 1), ADA, 'core', '“Ada used to hum along to that record, every night. I never had the heart to tell her she was flat.”'),

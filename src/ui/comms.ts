@@ -3,7 +3,7 @@ import type { Caller, GlassRole, Open } from '../sim/comms';
 import type { LedgerRow } from '../sim/contract';
 import { NEON_CSS } from './colors';
 import { artImg } from './art';
-import { CALLOWAY_ID, CONTACTS, HUB_REGION, PLACE_SCENES, memoryOf } from '../content/art';
+import { CALLOWAY_ID, CONTACTS, HUB_REGION, PLACE_SCENES } from '../content/art';
 import { BOARDS } from '../content/board';
 import { faceOf } from '../content/faces';
 import { faceSvg } from './face';
@@ -81,7 +81,7 @@ export interface CommsView {
 }
 
 /** Which pictures a call could show: a portrait, the caller's emblem, the first hull on the read. */
-export interface ArtRef { /** The region whose relay is asking (a Sentinel handshake card: `relays/<region>`). */ relay?: string | null; /** Ada's memory (1 to 8) whose still tops this letter card. */ memory?: string | null; /** The place scene a card that opens at a place shows beside it (a `jobs` picture, content/art.ts PLACE_SCENES). */ scene?: string | null; portrait: ['captain' | 'contact', string] | null; emblem: string | null; ship: string | null; /** The hull drawn for this caller (`lancer-calloway`), tried before `ship`. */ owned?: string | null; scarred?: boolean }
+export interface ArtRef { /** The region whose relay is asking (a Sentinel handshake card: `relays/<region>`). */ relay?: string | null; /** The place scene a card that opens at a place shows beside it (a `jobs` picture, content/art.ts PLACE_SCENES). */ scene?: string | null; portrait: ['captain' | 'contact', string] | null; emblem: string | null; ship: string | null; /** The hull drawn for this caller (`lancer-calloway`), tried before `ship`. */ owned?: string | null; scarred?: boolean }
 const NO_ART: ArtRef = { portrait: null, emblem: null, ship: null };
 
 /** The pictures a card could show, worked out from the card alone. */
@@ -93,7 +93,7 @@ export function artOf(d: Open['def']): ArtRef {
   const emblem = d.caller === 'calloway' ? 'office' : d.caller !== 'unknown' && d.caller !== 'captain' ? d.caller
     : /^The Voice/.test(d.from) ? 'voice' : /^The Thren/.test(d.from) ? 'thren' : null;
   const board = BOARDS.find((b) => b.cards.includes(d.id));
-  return { relay: board ? HUB_REGION[board.stop] ?? null : null, memory: memoryOf(d.id), scene: PLACE_SCENES[d.id] ?? null, portrait, emblem, ship: d.ships?.[0]?.variant ?? null, owned: d.ships?.[0] ? `${d.ships[0].variant}-${d.caller}` : null, scarred: (d.scars ?? 0) > 0 };
+  return { relay: board ? HUB_REGION[board.stop] ?? null : null, scene: PLACE_SCENES[d.id] ?? null, portrait, emblem, ship: d.ships?.[0]?.variant ?? null, owned: d.ships?.[0] ? `${d.ships[0].variant}-${d.caller}` : null, scarred: (d.scars ?? 0) > 0 };
 }
 
 const CALLER_CSS: Record<Caller, string> = {
@@ -648,8 +648,6 @@ export class CommsPanel {
       // a written message: who it is for and from, then the writer's own paragraphs and sign-off
       ...(m.letter ? [
         // who handed it over, in one line at the top of the same card (never a second card beneath)
-        // Ada's memories show their still as a wide strip on desktop (hidden on phones and short screens)
-        view.art.memory && !matchMedia('(max-height: 640px), (max-width: 1099px)').matches ? ((img) => img ? h('figure', 'ns-memory', '', img) : null)(artImg('memory', view.art.memory, 'ns-memory-img')) : null,
         sd ? h('p', 'ns-lead', '', h('b', '', sd.from), document.createTextNode(sd.lines.join(' '))) : null,
         m.letter.head.length ? h('dl', 'ns-mail', '', ...m.letter.head.map(([k, v]) => h('div', '', '', h('dt', '', k), h('dd', '', v)))) : null,
         h('div', 'ns-letter', '', ...m.lines.map((l) => h('p', '', l)), m.letter.sign ? h('p', 'ns-sign', m.letter.sign) : null),

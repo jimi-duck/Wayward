@@ -131,6 +131,14 @@
 .sf-list li::before { content: "·"; position: absolute; left: 2px; color: var(--teal-hi); }
 .sf-list li.none { color: var(--ink-2); }
 .sf-lead { margin: 2px 0 0; font: 400 13px/1.4 var(--font-rail); color: var(--ink-2); }
+/* Ada's notes, whole, one under the other (ui/note.ts): a tap opens one */
+.sf-ada { display: grid; gap: 2px; }
+.sf-ada .note > summary { min-height: 32px; display: flex; align-items: center; gap: 10px; font: 500 14px/1.3 var(--font-rail); color: var(--ink); cursor: pointer; list-style: none; }
+.sf-ada .note > summary::-webkit-details-marker { display: none; }
+.sf-ada .note > summary::before { content: "›"; width: 12px; color: var(--teal-hi); transition: transform .15s; }
+.sf-ada .note[open] > summary::before { transform: rotate(90deg); }
+.sf-ada .note > summary:is(:hover, :focus-visible) { color: var(--teal-bright); outline: none; }
+.sf-ada .note p { margin: 0 0 8px; padding-left: 22px; font: 400 15px/1.5 var(--font-display); color: var(--ink); max-width: 60ch; }
 /* the log face */
 #pause .pz-face.log-only .p-any { margin-left: auto; padding: 0; }
 #pause .heard { max-height: none; overflow: visible; }

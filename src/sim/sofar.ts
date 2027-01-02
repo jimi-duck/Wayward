@@ -1,8 +1,9 @@
 import { wallView } from './wall';
 import type { RegionSet } from '../content/regions';
+import { ADAS_MEMORIES, memoryFlag, type MemoryDef } from '../content/memories';
 
 // ── the story so far: the pause card's page that says what the game is about (owner, 11 December 2026; docs/LORE.md) ──
-// The world in three lines, the Sentinels she has woken (and the next asleep), what she knows, and who is after her.
+// The world in three lines, the Sentinels she has woken (and the next asleep), what she knows, Ada's notes, and who is after her.
 // Plain data for ui/sofar.ts; no Three.js here.
 
 /** The network in the order the road reaches it: the first gate, then each region's hub and its gate. */
@@ -19,6 +20,8 @@ export interface SoFar {
   /** What she knows: the found rows' one line each, latest first (at most four). */
   known: string[];
   lead: string;
+  /** Ada's memories she has read (content/memories.ts), in order. */
+  memories: MemoryDef[];
   hunters: string[];
 }
 
@@ -54,7 +57,9 @@ export function storySoFar(flags: Iterable<string>, name: (script: string) => st
   const world = [
     'Twenty-five years ago the government locked the Jump Gates. It blamed a Sentinel for the Thren at Varo. It lied.',
     'Every gate has a Sentinel: a machine that thinks, built to look after anyone who came through. The government locked them all down.',
-    met ? 'Your grandmother, Ada, helped to do it, and spent her life being sorry. Her ship and her key are yours now. Wake the Sentinels.'
+    // (what Ada did is hers to tell, at the Narrows: content/memories.ts)
+    met ? (have.has(memoryFlag(1)) ? 'Your gran, Ada, helped to do it, and spent the rest of her life being sorry. Her ship and her key are yours now. Wake the Sentinels.'
+      : 'This ship was your gran’s, Ada Aster’s. So was the key that wakes them up. They’re both yours now. Wake the Sentinels.')
       : 'You haul Cyrite for Kellern Mining. You were born in Cerro, and you’re not allowed to leave.',
   ];
   const sentinels: SoFar['sentinels'] = [];
@@ -72,5 +77,5 @@ export function storySoFar(flags: Iterable<string>, name: (script: string) => st
   const father = ['clue_sig_ports', 'warden_note_6', 'sig_used'].some((f) => have.has(f));
   if ([...have].some((f) => f.startsWith('calloway_'))) hunters.push(father ? 'Governor Calloway. Her father signed the order.' : 'Governor Calloway, for the gates you’ve opened');
   if (have.has('lease_broken')) hunters.push('Kellern Mining, for the debt');
-  return { world, sentinels: met ? sentinels : [], awake, of: NETWORK.length, known, lead: wall.lead, hunters };
+  return { world, sentinels: met ? sentinels : [], awake, of: NETWORK.length, known, lead: wall.lead, memories: ADAS_MEMORIES.filter((m) => have.has(memoryFlag(m.n))), hunters };
 }

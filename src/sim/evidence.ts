@@ -32,7 +32,7 @@ const COUNTED = /^(relays_\d|thread_[a-z]+_\d)$/;
  * proofs and the strike, once made, stay made.
  */
 /** Off the road the Tollgate's three proofs are the three clues alone, as they always were. */
-export const SIG_CLUES: ReadonlyArray<[string, string]> = [['clue_sig_reach', 'sig_paid'], ['clue_sig_yards', 'sig_built'], ['clue_sig_ports', 'sig_room']];
+export const SIG_CLUES: ReadonlyArray<[string, string]> = [['clue_sig_reach', 'sig_paid'], ['clue_sig_yards', 'sig_built'], ['clue_sig_ports', 'sig_room'], ['forty_held', 'sig_room']];
 
 export function derive(flags: Set<string>): void {
   for (const f of [...flags]) if (COUNTED.test(f)) flags.delete(f);

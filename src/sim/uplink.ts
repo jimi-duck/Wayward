@@ -120,8 +120,14 @@ export const SENTINEL_WARNED = '“The last Sentinel you woke warned me about yo
 /** The last hub Sentinel believed her, or refused her: the gate system's Sentinel after it goes by that (one at a time: setting one clears the other). */
 export const HUB_TRUSTED = 'sentinels_hub_trusted';
 export const HUB_FORCED = 'sentinels_hub_forced';
+/**
+ * ADA-1's first word on the Thren, the first time one of them is near (sim/world.ts meetThren): who they are and what to do about it, said
+ * over the radio as they come. (It was a card that stopped the flight in the middle of the walk with the Drift; owner, 1 January 2027.
+ * That they follow Cyrite is Wren's to say, once, at Kessel Hold: content/script/legs.ts walk_rule.)
+ */
+export const THREN_FIRST = '“Thren! The aliens from Varo. Keep moving, Juno, and don’t shoot if you can help it. It only brings more. And don’t trust the map near them.”';
 /** A convinced Sentinel's warning as a Thren swarm closes (sim/world.ts swarm): an old courtesy. */
 export const SWARM_WARN = '“Thren coming up behind you, Wayward. A whole swarm of them. Keep moving, and don’t let them box you in.”';
 /** ...and after the first time, a few words, from another Sentinel each time (the same three sentences came five times a journey; 25 December 2026). */
-export const SWARM_WARN_AGAIN = ['“Thren behind you, Wayward. Keep moving.”', '“They’ve sniffed out your Cyrite again. Don’t hang about.”', '“Swarm on its way, Wayward. Leg it.”'] as const;
+export const SWARM_WARN_AGAIN = ['“Thren behind you, Wayward. Keep moving.”', '“More of them behind you. Don’t hang about.”', '“Swarm on its way, Wayward. Leg it.”'] as const;
 export const SENTINEL_LOCKOUT = '“You’ve ripped the gate right out of my hands. I can’t see a thing. What have you done?”';

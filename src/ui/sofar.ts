@@ -6,6 +6,7 @@ import { wallRegion } from '../sim/wall';
 import { viewOf } from '../sim/chart';
 import { scriptKey } from '../sim/road';
 import { SENTINEL_NAME } from '../content/sentinels';
+import { wholeNote } from './note';
 
 // ── the pause card's Story so far face (sim/sofar.ts; owner, 11 December 2026) ──
 // What the game is about, for a player back after a week: the world in three lines, the Sentinels, what she knows, who
@@ -32,6 +33,9 @@ export function fillSoFar(j: Journey): void {
   const known = $('sf-known');
   known.replaceChildren(...(v.known.length ? v.known.map((l) => h('li', '', t(l))) : [h('li', 'none', t('Nothing proved yet.'))]));
   $('sf-lead').textContent = v.lead;
+  $('sf-ada-s').hidden = !v.memories.length;
+  $('sf-ada-n').textContent = t('{n} of {of}', { n: v.memories.length, of: 8 });
+  $('sf-ada').replaceChildren(...v.memories.map((m) => wholeNote(m, `${m.n} · ${t(m.title)}`)));
   $('sf-hunt-s').hidden = !v.hunters.length;
   $('sf-hunt').replaceChildren(...v.hunters.map((l) => h('li', '', t(l))));
 }

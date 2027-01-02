@@ -61,7 +61,7 @@ export const VERDICT: Record<string, string> = {
   halden: '“Then I’ve been had. A hundred ships in my queue that night, and I sent every one of them home. ‘For their own safety.’ I’m so sorry. The gate’s open.”',
   m_kessel: '“So none of them got home. And I let Custody’s warships in after. Eleven, I counted. I watched them burn the rigs, and I wrote down ‘order restored’. Get going. Gate’s open.”',
   rift: '“Frank says you’re all right, and Frank doesn’t like anybody. Those warships came back through me after Kessel, guns still warm. ‘That’s allowed,’ they said. It wasn’t. Go on, you’re through.”',
-  b_kessler: '“So that’s what she was telling me, all those nights. Sorry. Well. Twenty-three ships ran past me, the night the gates shut. They’re out there in my field. I know every name.”',
+  b_kessler: '“All those nights, and that’s all she was trying to say. Well, I’ve heard it now. She was still talking to me when her lights went out, love. Go on. Gate’s open.”',
   scrapgate: '“Betty vouched for you. They built me out of broken ships, did you know that? Bits of everyone who tried to leave. So go on. Leave. Do it for them.”',
   d_lantern: '“A fence! I knew it. The order hit every gate in the same second. I heard them all go quiet, the whole way round. My friends. Then me. Go on through.”',
   slowdoor: '“No rush. Walter’s told me all about you. The people who wrote the lockdown sat right here, typing it into me. I thought they’d come to fix the lights.”',

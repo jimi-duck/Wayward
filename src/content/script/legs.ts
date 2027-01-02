@@ -246,7 +246,7 @@ const PORTS_ROWS: Row[] = [
   notice('fm_notice', 'f_mirren', arrive(), 'teal', 'Mirren’s Pier', 'one old lady, one little boat'),
   objective('fm_objective', 'f_mirren', arrive(), 'Mirren’s Pier · forty names in a biscuit tin'),
   main('fm_mirren', 'f_mirren', { on: 'place', place: 'fm_mirren' }, 'story_witnesses'),
-  notice('fm_names', 'f_mirren', flag('forty_held'), 'teal', 'New evidence', 'forty names · and one is Ada’s'),
+  notice('fm_names', 'f_mirren', flag('forty_held'), 'teal', 'New evidence', 'forty names · one’s just L. C.'),
   // drawing the pickets off (standalone): the Guild gunship answers
   // the pier's relay (spaceways plan, step 6): refused; Mirren asks her to leave it dark as she comes to it
   card('fm_dark', 'f_mirren', { on: 'near', site: 'mast', within: 150 }, 'story_mirren_relay', { main: true }),

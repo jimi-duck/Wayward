@@ -160,7 +160,6 @@ const GIST: Record<string, string> = {
   "story_sam": 'Sam has a code to stop the autopilot',
   "story_wake": 'ADA-1 wakes up · she has Ada’s key',
   "sentinel_covenant": 'The first Sentinel wakes up, and remembers its promise',
-  "ada_thren": 'ADA-1 explains the Thren',
   "story_core_catchup": 'ADA-1 · the ship’s computer',
   "story_registry": 'Checkpoint · your papers decide',
   "story_warden": 'Ilse Marrow was a Warden that night',
@@ -179,7 +178,7 @@ const GIST: Record<string, string> = {
   "story_broker": 'Val offers you money up front for the file',
   "story_kesh": 'Kesh says Val’s selling you out',
   "story_vell_betray": 'Val’s told the Governor where you’re headed',
-  "story_ada": "A recording of Ada Aster, your grandmother",
+  "story_ada": "Ada Aster’s last message, on the recorder",
   "story_salvor": 'Dov needs a hand cutting out a recorder',
   "story_charts": 'An old map-maker swaps you his maps',
   "story_ferry": "The Quiet Ferry offers a ride",
@@ -339,19 +338,20 @@ export const STORY_CARDS: CardDef[] = [
     // ADA-1's first words (sentient-ship plan, owner 2026-11-27): the reboot at Ned's yard gave the ship's old Warden core her hull back.
     // She flew it with Ada Aster from the Severance until Ada died, then sat five years shut in under Kellern's lock, and put the
     // hull on Juno's contract herself (docs/CANON.md). The first relay gives back Varo's warning, which breaks the Continuance's
-    // story (CORE_FIRST). Only Ilse,
-    // in the Reach, says the gates were switched off by order. "Is that you, Ada?" is said to Ada, for a moment (owner's copy).
+    // story (CORE_FIRST). Only Ilse, in the Reach, says the gates were switched off by order.
+    // What Ada did that night is not in it: she tells Juno herself, at the Narrows (content/memories.ts; owner, 1 January 2027: a hundred
+    // and sixty words gave the whole story away in its first ten minutes).
     id: 'story_wake', kind: 'warning', caller: 'core', glass: 'ochre', status: 'Ship’s computer awake', quote: true, notitle: true,
     herald: { headline: 'Ship’s computer awake', reason: 'locked away for five years' },
     from: 'ADA-1 · your ship', title: 'I can feel the ship again',
     letter: { head: [], sign: '' },
-    text: 'Systems coming back on. What happened? Hello?\nI’m ADA-1, your ship’s computer. Your grandmother, Ada Aster, named me after herself. We flew together for twenty years, until she died. Then Kellern took the ship and locked me away.\nI could still see their paperwork, though. It was me who put this ship on your contract, Juno. Sorry. I needed you, and I couldn’t ask.\nSo, here’s the thing. Every Jump Gate has a Sentinel: a machine that thinks, built to look after anyone who came through.\nTwenty-five years ago, aliens called the Thren got into Varo, and forty thousand people died. The government blamed Varo’s Sentinel, shut the gates, and locked all the others down.\nAda helped. She was a Warden, she held the keys, and she switched one off herself. She was sorry for the rest of her life.\nShe left me her key, to wake them up again. We never got to use it. Until now.',
+    text: 'Hello? I’m ADA-1, your ship’s computer. I flew with your gran, Ada Aster, right up to the day she didn’t come back.\nIt was me who got you this ship, Juno. Sorry. I needed you, and I couldn’t ask.\nEvery Jump Gate has a Sentinel: a machine that thinks. They’ve been locked down for twenty-five years. Ada left me the key that wakes them up.',
     cargo: 'The Wayward · an old computer under the deck',
     choices: [
       { id: 'lead', label: 'Let’s do it. How?', tone: 'help', hint: 'There’s a Sentinel by the gate. Start with that one.',
         win: { text: 'ADA-1 is awake · the Sentinel by the gate first', flag: ['archive_woke', 'clue_archive_log', CORE_MET],
           // (one line, and the goal: there were two more and a notice. Owner, 1 January 2027)
-          radio: [{ from: ADA, caller: 'core', delay: 3, text: '“See the tower by the Jump Gate? That’s a Sentinel, locked down for twenty-five years. Get us in close and stay put. I’ll do the talking.”' }] } },
+          radio: [{ from: ADA, caller: 'core', delay: 3, text: '“See the tower by the Jump Gate? That’s a Sentinel. Get us in close and stay put. I’ll do the talking.”' }] } },
     ],
   }),
   story({
@@ -376,17 +376,6 @@ export const STORY_CARDS: CardDef[] = [
       { id: 'go', label: 'I will', tone: 'help', hint: 'Every Sentinel you wake keeps the Promise again.', win: { text: 'The Promise · one gate keeps it again', flag: 'covenant_heard',
         // the one new thing of this system, said once the fight is over (it was said in the middle of it until 1 January 2027)
         radio: [{ from: ADA, caller: 'core', delay: 3, text: CORE_FIRST }] } },
-    ],
-  }),
-  story({
-    // the first Thren hull she meets, wherever that is: ADA-1 says what is known of them, once in the whole game (owner, 13 December
-    // 2026: "a better intro to the aliens when you first meet them"). What they are is still never explained (docs/LORE.md)
-    id: 'ada_thren', kind: 'warning', caller: 'core', glass: 'ochre', status: 'Thren close by', quote: true, handover: true,
-    from: 'ADA-1 · your ship', title: 'The Thren',
-    text: 'Thren, Juno. Aliens, hundreds of them, and they’ll chase anything carrying Cyrite. The Sentinels used to warn people. Now nobody does.\nShooting only brings more, and the map goes funny near them. Let’s not hang about.',
-    cargo: 'Unknown ships · they follow the Cyrite',
-    choices: [
-      { id: 'ok', label: 'Keep moving', tone: 'help', hint: 'Shooting brings more · the map scrambles nearby', win: { text: 'The Thren · ADA-1 is watching them', flag: 'thren_met' } },
     ],
   }),
   // ── Act II, the Reach ───────────────────────────────────────────────────
@@ -598,7 +587,7 @@ export const STORY_CARDS: CardDef[] = [
   story({
     id: 'story_ada', handover: true, big: true, kind: 'rumour', caller: 'unknown',
     from: 'Ada Aster · on the recorder', title: 'A voice on the recorder',
-    text: '“The ship’s going. If anyone finds this: the order to shut the gates came from the core, and I helped them do it. My name’s Ada Aster. Tell my granddaughter I tried to put it right.”',
+    text: '“The ship’s going. If anyone finds this: my name’s Ada Aster. I helped them shut the gates, and I was trying to put it right. Tell my granddaughter that. And tell the Sentinels I’m sorry.”',
     cargo: 'A flight recorder · one voice, five years old',
     choices: [
       { id: 'keep', label: 'Keep the recording', tone: 'help', hint: 'Just for you. It goes in the file, and nobody else hears it.', win: { text: 'Ada’s last message is safe with you', flag: ['ada_heard', 'ada_kept'] } },
@@ -731,10 +720,10 @@ export const STORY_CARDS: CardDef[] = [
   story({
     id: 'story_witnesses', handover: true, kind: 'rumour', caller: 'guild',
     from: 'Old Mirren · Mirren’s Pier', title: 'Forty names',
-    text: '“I’m Mirren. The night they decided to shut the gates, forty people sat in a room, and my mother took the notes. She wrote down every name, and she kept the list in a biscuit tin. Have it. It’s about time somebody read it.”',
+    text: '“I’m Mirren. The night they decided to shut the gates, forty people sat in a room, and my mother took the notes. She wrote down every name, and kept the list in this biscuit tin. All but one. He’d only give her two letters: L. C. Have it. It’s about time somebody read it.”',
     cargo: 'A small boat · one biscuit tin',
     choices: [
-      { id: 'swear', label: 'Take the list', tone: 'help', hint: 'The names go in your file.', win: { text: 'You’ve got the list · forty names, in your file', flag: ['frag_witnesses', 'clue_sig_ports', 'forty_held'], standing: { guild: 1 } } },
+      { id: 'swear', label: 'Take the list', tone: 'help', hint: 'The names go in your file.', win: { text: 'You’ve got the list · forty names, in your file', flag: ['frag_witnesses', 'forty_held'], standing: { guild: 1 } } },
     ],
   }),
   story({

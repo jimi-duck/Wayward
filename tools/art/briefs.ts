@@ -222,9 +222,9 @@ function sceneBrief(slot: 'gate' | 'planet' | 'debrief' | 'baybanner' | 'unlock'
 function memoryBrief(id: string): Raw {
   return {
     slot: 'memory', id, file: `${dir('memory')}/${id}.webp`,
-    prompt: `${STYLE}\n\nSubject: Ada Aster's memory ${id} of 8, a still the ship rebuilds from old sensor logs: ${MEMORY_LOOK[id] ?? ''}.\nFraming: cinematic 16:9, slightly desaturated with soft grain, one hard light, cold. People are seen from behind, far off or half-lit, never a clear face. The picture is cropped to a wide strip across the top of a letter card, so keep the subject in the middle band.`,
+    prompt: `${STYLE}\n\nSubject: Ada Aster's memory ${id} of 8, a still the ship rebuilds from old sensor logs: ${MEMORY_LOOK[id] ?? ''}.\nFraming: cinematic 16:9, slightly desaturated with soft grain, one hard light, cold. People are seen from behind, far off or half-lit, never a clear face. It fills the whole screen behind a panel of text on the left third, so keep the subject right of the middle and the left third calm and dark.`,
     avoid: AVOID_ALL, size: sz('memory'), background: 'full picture',
-    where: 'The letter card of this memory (warden_note_' + id + '), a wide strip above the letter (desktop).', facts: [`memory ${id}`],
+    where: id === '8' ? 'The last gate, with the First Sentinel.' : 'The page between two systems: the whole screen behind this memory (content/memories.ts).', facts: [`memory ${id}`],
   };
 }
 

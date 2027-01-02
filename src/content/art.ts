@@ -44,7 +44,7 @@ export const SLOTS: Record<SlotId, SlotDef> = {
   spec:     { id: 'spec',     dir: 'specs',     w: 1280, h: 720,  alpha: false, shownIn: '' },
   unlock:   { id: 'unlock',   dir: 'unlocks',   w: 1280, h: 720,  alpha: false, shownIn: 'Archive, beside an earned unlock' },
   survival: { id: 'survival', dir: 'survivals', w: 1280, h: 720,  alpha: false, shownIn: 'start menu, under the difficulty choice' },
-  memory:   { id: 'memory',   dir: 'memories',  w: 1280, h: 720,  alpha: false, shownIn: 'the letter card of one of Ada’s memories, desktop' },
+  memory:   { id: 'memory',   dir: 'memories',  w: 1280, h: 720,  alpha: false, shownIn: 'the page between two systems, behind one of Ada’s memories (1 to 7)' },
   opener:   { id: 'opener',   dir: 'openers',   w: 1920, h: 810,  alpha: false, shownIn: 'a hub system\u2019s cold open, and the chapter close' },
   relay:    { id: 'relay',    dir: 'relays',    w: 1280, h: 720,  alpha: false, shownIn: 'the Sentinel handshake card' },
   echo:     { id: 'echo',     dir: 'echoes',    w: 1280, h: 720,  alpha: false, shownIn: 'Archive, beside an echo once it has played' },
@@ -62,9 +62,8 @@ export const SLOTS: Record<SlotId, SlotDef> = {
   race:     { id: 'race',     dir: 'race',      w: 1280, h: 720,  alpha: false, shownIn: 'Wayward Race: its title, cards, loading and results' },
 };
 
-/** Ada's eight memories: `memories/<n>` shows on the letter card `warden_note_<n>` (ui/comms.ts). */
+/** Ada's eight memories: `memories/<n>` fills the page she reads it on (content/memories.ts, ui/close.ts). */
 export const MEMORIES = ['1', '2', '3', '4', '5', '6', '7', '8'] as const;
-export const memoryOf = (cardId: string): string | null => /^warden_note_[1-8]$/.test(cardId) ? cardId.slice(-1) : null;
 
 /** The planets the fuel stops hang over, and the two debrief scenes. */
 export const PLANETS = ['rocky', 'ice', 'gas', 'dead'] as const;
@@ -140,8 +139,6 @@ export const PLACE_SCENES: Record<string, string> = {
   // story beats: the Narrows checkpoint, the Last Toll, the Voice's foundry, the Thren, the helm, the Long Walk, Kessel Hold, the damping field
   narrows_checkpoint: 'sc_narrows', story_toll: 'sc_lasttoll', story_voice: 'sc_foundry', story_thren: 'sc_followers', story_implant: 'sc_helm',
   story_drift: 'sc_longwalk', story_oduya_rigs: 'sc_kessel', story_tollgate: 'sc_dampfield',
-  // ADA-1's first word on the Thren: the followers stand in until sc_thren is drawn (Thren art brief, 2026-12-14)
-  ada_thren: 'sc_followers',
 };
 
 /** An unlock's own picture (`unlocks/`), or the inspector picture of the thing it opens (`specs/`) where the upgrade is drawn already. */

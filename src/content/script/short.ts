@@ -23,10 +23,12 @@ export const SHORT: Record<string, string> = {
   // ── the first Sentinel, and every gate after it (sim/uplink.ts, content/waves.ts, content/script/narrows.ts) ──
   '“It’s kept Varo’s last message, Juno. Their Sentinel saw the Thren coming and sent a warning. The same hour, an order switched it off. It never went wrong. They gagged it.”':
     '“Varo’s Sentinel sent a warning that night. Somebody switched it off.”',
-  '“See the tower by the Jump Gate? That’s a Sentinel, locked down for twenty-five years. Get us in close and stay put. I’ll do the talking.”':
+  '“See the tower by the Jump Gate? That’s a Sentinel. Get us in close and stay put. I’ll do the talking.”':
     '“See that tower by the gate? That’s a Sentinel. Get us close.”',
   '“Company. That’s Custody: government police, with warships. They’ve seen the Sentinel waking up. Stay close, Juno. We’re nearly there.”':
     '“That’s Custody, the government’s police. Stay close, Juno. We’re nearly there.”',
+  '“Thren! The aliens from Varo. Keep moving, Juno, and don’t shoot if you can help it. It only brings more. And don’t trust the map near them.”':
+    '“Thren! The aliens from Varo. Keep moving. Shooting only brings more.”',
   '“Thren coming up behind you, Wayward. A whole swarm of them. Keep moving, and don’t let them box you in.”':
     '“Thren behind you! A whole swarm. Keep moving, don’t get boxed in.”',
   '“That’s Custody, on our patch! All crews, cover her. Shoot anything that gets near that Sentinel.”':
@@ -64,8 +66,6 @@ export const SHORT: Record<string, string> = {
   '“Florence kept this one. The last ship out that night was us, Juno. Me and Ada, running past the lights, and every gate shutting behind us.”':
     '“Florence’s memory. That’s us, Juno. Me and Ada, the last ship out.”',
   // ── the long runs between places (content/travel.ts) ──
-  '“See the lights on that freighter? They’re for Varo. Every new ship has to have them. They were meant for mourning. These days they just mean do as you’re told.”':
-    '“Those lights are for Varo. Really they mean do as you’re told.”',
   '“Ada flew through here the year after the gates shut. She counted the burned rigs out loud. I asked her why. She said somebody ought to.”':
     '“Ada counted the burned rigs out loud. Somebody ought to, she said.”',
   '“Ada came out here once, the year after. She wouldn’t say why. She came back quiet and drew circles on everything for a week.”':
