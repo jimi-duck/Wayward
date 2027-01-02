@@ -7,6 +7,7 @@ import { storyTarget, type Guide } from './guide';
 import { dhypot } from '../core/dmath';
 import { featBearing, featDone } from '../content/feats';
 import { CACHE_R, POST_R, ringAt, spotAt } from './feats';
+import { POST_COURSE } from './postings';
 
 // ── navigation: where she can go in this system, and where she is going ───
 // The owner's HUD & Navigation brief (4 December 2026; /mnt/project-files/hud-nav-brief/): the
@@ -100,9 +101,15 @@ export function navPlaces(w: World): NavPlace[] {
   // a job or a call on the scope, where it is not one of the places already (a hub's place plays its old job there)
   const st = w.stage;
   if (st && (st.offered || st.onScope) && !st.result && !out.some((p) => dhypot(p.x - st.x, p.z - st.z) < p.r)) {
-    const d = SITUATION_BY_ID[st.def.id] ?? st.def;
+    const d = st.post ? st.def : SITUATION_BY_ID[st.def.id] ?? st.def;
     const armed = (d.actors ?? []).some((a) => a.foe) || !!d.threat || !!d.waves?.length || !!d.trap;
     out.push({ id: 'job', sym: armed ? 'hostile' : 'signal', name: d.name, line: d.blurb, x: st.x, z: st.z, r: 40, objective: isLead(st.x, st.z), ...(armed ? { zone: 160 } : {}) });
+  }
+  // the job she took off the board at the dock, until it starts (sim/postings.ts)
+  const post = w.jobBoard.waiting(w);
+  if (post) {
+    const d = post.def.scene, armed = d.goal.kind !== 'recover' && (d.actors ?? []).some((a) => a.foe);
+    out.push({ id: POST_COURSE, sym: armed ? 'hostile' : 'signal', name: d.name, line: d.goal.line, x: post.x, z: post.z, r: post.def.from, objective: false, ...(armed ? { zone: 160 } : {}) });
   }
   // the favour, until she is in sight of it (the Kestrel's wreck): the story leads there, and nothing else marks the spot
   const need = w.hubNeed, fav = need?.at === 'favour' ? w.favourAt : null;
@@ -127,13 +134,15 @@ export function coursePlace(w: World): NavPlace | null {
 /** Set the course (null: back to the story's objective). */
 export function setCourse(w: World, id: string | null): void {
   w.navCourse = id;
+  w.jobBoard.led = id === POST_COURSE;
 }
 
 /** The course as the guide reads it, or null when there is none to follow (she is at it, or it is gone). Clears an arrived course. */
 export function courseGuide(w: World): Guide | null {
   const p = coursePlace(w);
   if (!p) { if (w.navCourse) w.navCourse = null; return null; }
-  if (dhypot(p.x - w.ship.x, p.z - w.ship.z) <= p.r) { w.navCourse = null; return null; }
+  // (a job off the board starts when she gets there, and takes the marker with it: until it does, the way to it stands)
+  if (p.id !== POST_COURSE && dhypot(p.x - w.ship.x, p.z - w.ship.z) <= p.r) { w.navCourse = null; return null; }
   return { kind: p.id === 'lane' ? 'lane' : p.id === 'port' ? 'port' : p.id === 'relay' ? 'relay' : 'story', name: p.name, x: p.x, z: p.z, r: p.r, sym: p.sym };
 }
 

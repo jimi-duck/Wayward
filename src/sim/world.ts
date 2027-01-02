@@ -62,6 +62,8 @@ import { flightControls, type FlightControls } from './controls';
 import { ARCADE_EDGE, STORY_EDGE, EVENT_FIRST, eventGap, NO_MODS, pressure, threatened, type Mods, type Pressure } from './director';
 import { SITUATION_BY_ID } from '../content/situations';
 import { Stage, makeStage, type StageResult } from './stage';
+import { JobBoard, jobGround, type Post } from './postings';
+import { ROAD_POSTINGS } from '../content/postings';
 import { sentinelFrom } from '../content/sentinels';
 import { awakeSentinels } from './sofar';
 import { lockLifted, painted, paintDue, YARD_ZAP, YARD_REBOOT, YARD_OUT_AT, YARD_AUTO_END, YARD_DARK, YARD_BOOT, YARD_TITLE_AT, PAINTED, RENAMED, PAINTER, STOLEN, STOLEN_NOTICE, SAM_RELAY, NED_AT, NED_FOUND, PARTITION, WAKE_AFTER_NED } from './postjump';
@@ -295,6 +297,8 @@ export class World implements EncounterHost {
   stage: Stage | null = null;
   /** The place she set a course for on the Navigation screen (sim/nav.ts), or null: the story's objective. */
   navCourse: string | null = null;
+  /** The job postings of the system's docks, and the one she has taken (sim/postings.ts). */
+  jobBoard = new JobBoard();
   /** The autopilot (sim/autopilot.ts): a tap on the objective flies her toward it until she takes the helm or arrives. */
   autopilot = false;
   /** What the autopilot keeps between steps (sim/autopilot.ts): the course it chose. */
@@ -597,6 +601,7 @@ export class World implements EncounterHost {
     this.run = newRun(seed, this.survival.id);
     this.begin();
     this.layStory();
+    this.jobBoard.lay(this);
   }
 
   /** What the mode needs at the start of a run: the Breakout's course, tank and veined rock, and no capital ships of its own accord. */
@@ -640,6 +645,7 @@ export class World implements EncounterHost {
     this.stage = null;
     this.stagesMet = [];
     this.navCourse = null;
+    this.jobBoard = new JobBoard();
     this.autopilot = false;
     this.sceneAuto = false;
     this.areaJobsDealt.clear();
@@ -1206,6 +1212,7 @@ export class World implements EncounterHost {
     // a situation (a patrol's sweep, a toll, a distress call) never plays in the first system once the story has it: from the breach to the jump
     // (owner, 6 November 2026: no distress signal or raider there)
     if (!(b.def.first && (recovering(this.flags) || lockLifted(this.flags)))) this.stage?.step(this, dt);
+    this.jobBoard.step(this);
     this.stepLaterJobs();
     this.stepFavour();
     if (this.phase === 'play') { this.gathering?.step(this); this.cordon?.step(this, dt); this.standoff?.step(this, dt); this.traffic?.step(this, dt); this.barge?.step(this, dt); this.gantry?.step(this, dt); this.market?.step(this, dt); this.den?.step(this, dt); this.thrSeed?.step(this, dt); }
@@ -1337,7 +1344,8 @@ export class World implements EncounterHost {
     const cap = b.def.notice.captain, cdef = cap && CAPTAIN_BY_ID[cap.id];
     // (in a big system, never in the middle of its scene: along Oren's lights, or with somebody's favour under way)
     // (nor at the last gate: nobody but Calloway is in the way there)
-    const scene = this.hubNeed?.at === 'story' || this.hubNeed?.at === 'favour' || !!this.gathering;
+    // (nor in the middle of a job off the board)
+    const scene = this.hubNeed?.at === 'story' || this.hubNeed?.at === 'favour' || !!this.gathering || this.jobBoard.on(this);
     if (cap && cdef && !scene && !this.captainMet && this.runTime >= this.captainAt && this.command.state === 'idle' && this.phase === 'play' && b.blockade !== 'checkpoint' && b.jumpT < 0) {
       this.captainMet = true;
       const you = yourStrength(this.levels, this.plates), them = theirStrength({ ships: captainShips(cdef, form(cdef, cap.memory)) });
@@ -2814,9 +2822,22 @@ export class World implements EncounterHost {
   /** When a job last had the channel or the sky: on the line, or under way. */
   private jobAt = -Infinity;
   /** A job is on the line now, or under way. */
-  private get jobOn(): boolean {
+  get jobOn(): boolean {
     const st = this.stage;
     return !!st && !st.result && (st.taken || (!!st.def.card && (this.call?.def.id === st.def.card || this.comms?.def.id === st.def.card)));
+  }
+  /** Nothing has the sky or her ear: a job off the board can be set up, or start (sim/postings.ts). A place she is in goes first, with a job of its own to offer. */
+  get skyFree(): boolean {
+    const st = this.stage, here = !!this.area && this.dealt === this.area && !!st && !st.result;
+    return !this.jobOn && !this.storyJobDue && !this.areaJobDue && !this.call && !this.comms && !this.gathering && !here;
+  }
+  /** A job off the board, set up at its place before she gets there, or put away again (null). Nothing of it starts here. */
+  setPosting(p: Post | null): void {
+    const next = p && this.bk ? new Stage(p.def.scene, this.bk.def.system, this, undefined, p) : null;
+    this.standAside();
+    this.stage = next;
+    this.folded = null;
+    this.dealt = null;
   }
   /** What a hub's gate needs next (content/hubs.ts). Null once it has all it asked for, and in any other system. */
   get hubNeed(): HubNeed | null { return this.bk?.def.hub?.needs.find((n) => !n.flags.some((f) => this.flags.has(f))) ?? null; }
@@ -2850,7 +2871,7 @@ export class World implements EncounterHost {
     // a job waits for the one before to end; a sight with no call of its own (a swarm passing) gives way after two minutes
     // (nor does a story's own scene keep the rest waiting, its card may never come; nor a job she can't have, Sable's crossing with Echo aboard)
     const off = !!st?.def.needs && !st.begun && !this.flags.has(st.def.needs);
-    const busy = st && !st.result && !off && (st.def.card ? st.def.hail >= 0 : t < LATER_AFTER);
+    const busy = st && !st.result && !off && (!!st.post || (st.def.card ? st.def.hail >= 0 : t < LATER_AFTER));
     if (!next || this.phase !== 'play' || (this.area && !this.placeOver) || busy || this.call || this.comms) return;
     if (t - this.jobAt < LATER_GAP || t - this.lastAnswered < LATER_CARD || this.nextStepNear) return;
     const stage = makeStage(next.at, next.sit, this);
@@ -2866,14 +2887,14 @@ export class World implements EncounterHost {
   /**
    * The system's favour (content/favours.ts): it is on as soon as it is the next thing the gate needs, or she is in sight of it. Its scene is set
    * up at its place and starts at once, with no call and no card. Until it is over it is set up again after a wreck or a closed game; a job she
-   * has on goes first, and so does the card that starts it (the Drift's walk).
+   * has on goes first, and so does the card that starts it (the Drift's walk), and the one off the dock's board she is on her way to.
    */
   private stepFavour(): void {
     const b = this.bk, hub = b?.def.hub, f = hub ? favourOf(hub.stop) : undefined;
     if (!b || !hub || !f || this.phase !== 'play' || this.flags.has(f.over) || this.stage?.def.id === f.sit || this.jobOn || this.storyJobDue) return;
     if (f.sight ? !this.flags.has(f.sight) : this.hubNeed?.at !== 'favour') return;
     const at = this.favourSpot(f, hub, b), def = SITUATION_BY_ID[f.sit];
-    if (!at || !def) return;
+    if (!at || !def || this.jobBoard.first(this, at)) return;
     const to = f.to ? spotAt(f.to, b) : null;
     const next = new Stage(to ? { ...def, goal: { ...def.goal, to: { x: to.x - at.x, z: to.z - at.z } } } : def, b.def.system, this, at);
     this.standAside();
@@ -2892,7 +2913,7 @@ export class World implements EncounterHost {
     const b = this.bk, hub = b?.def.hub;
     if (!b || !hub) return at();
     const f = favourOf(hub.stop);
-    const spots = [meetAt(hub, b), ...(hub.sights ?? []).map((s) => spotAt(s, b)), ...(b.areas ?? []), ...(b.port ? [b.port] : []), b.lane, ...(relayOf(b) ? [relayOf(b)!] : [])];
+    const spots = [meetAt(hub, b), ...(ROAD_POSTINGS[hub.stop] ?? []).map((p) => spotAt(p.at!, b)), ...(hub.sights ?? []).map((s) => spotAt(s, b)), ...(b.areas ?? []), ...(b.port ? [b.port] : []), b.lane, ...(relayOf(b) ? [relayOf(b)!] : [])];
     if (f) { const p = this.favourSpot(f, hub, b); if (p) spots.push(p); if (f.to) spots.push(spotAt(f.to, b)); }
     const room = (p: { x: number; z: number }) => Math.min(...spots.map((q) => dhypot(q.x - p.x, q.z - p.z)));
     let best = at(), most = room(best);
@@ -2953,6 +2974,8 @@ export class World implements EncounterHost {
   /** The job that has the stage gives it up to another: one not yet rung goes back in the queue, or to its place for her next visit; any other is over. */
   private standAside(): void {
     const cur = this.stage;
+    // (one off the board that has not started is set up again when she comes near: sim/postings.ts)
+    if (cur?.post && !cur.taken && !cur.result) { cur.giveWay(this); return; }
     // Its call comes off the desk with it: left there it rang with no job behind it, and a yes did nothing (Nothing to Declare, The Warm Object,
     // Run the Needle; 25 December 2026)
     if (cur?.def.card && !cur.result) this.desk.withdraw(cur.def.card);
@@ -4049,7 +4072,8 @@ export class World implements EncounterHost {
     // a situation's stage and its sky's site are one spot (sim/sites.ts); a place has its own
     const anchor = this.stage ? { x: this.stage.x, z: this.stage.z } : undefined;
     if (this.sortie.expanse) { layExpanse(this.space, this.sortie, this.ship, this.bk.lane, this.bk.hubs ?? [], this.sortie.expanse.seed); return; }
-    this.siteAt = laySortie(this.space, this.sortie, this.ship, this.bk.lane, this.bk.port, anchor, this.bk.audit ? [this.bk.audit] : []);
+    const hub = this.bk.def.hub, keep = [...(this.bk.audit ? [this.bk.audit] : []), ...(hub ? jobGround(hub.stop, this.bk.lane) : [])];
+    this.siteAt = laySortie(this.space, this.sortie, this.ship, this.bk.lane, this.bk.port, anchor, keep);
   }
 
   /** The shared world: deal it, ask what it does here, and apply it (docs/ENVIRONMENT.md). */
@@ -5006,13 +5030,18 @@ export class World implements EncounterHost {
     if (!this.aliens.includes(al)) return false;
     // whoever came to the last gate for her is not hurt by a stray shot, or a rock (sim/gathering.ts)
     if (this.gathering?.owns(al)) return false;
+    // ...nor whoever she is flying with (sim/stage.ts)
+    if (this.stage?.company(al)) return false;
     // a cloaked hull is out of reach of everything: shots, blasts, mines, a ram, flak, a well
     if (cloaked(al)) return false;
     // a ship she has crippled to take in tow: what was in flight does no more harm (sim/mission.ts)
     if (al.adrift) dmg = 0;
+    const spare = this.stage?.run?.floorOf(al) ?? 0;
     // Voice hulls adapt: past a share of their hull soaked (the original's 6 of 16), half damage
     if (FACTION_TRAITS[al.faction].adapt && al.soaked >= al.maxHp * (BORG_ADAPT / 16)) dmg *= 0.5;
     if (src === 'torpedo' && al.mark > 0) dmg *= this.stats.markBonus;
+    // one she has to stop and not blow up: the shot that stops it goes no further
+    if (spare) dmg = Math.min(dmg, Math.max(0, al.hp - spare));
     // she is firing on it: a cargo ship in a strike job, or a hull of traffic, is hers to lock from now on (a job's own fleet is not)
     if ((al.ward || al.bystander) && !al.job && (src === 'laser' || src === 'torpedo' || src === 'mine' || src === 'arc' || src === 'ram')) al.hunted = true;
     if (al.ward && src !== 'hazard' && src !== 'plasma') { if (this.residents.owns(al)) this.residents.shot(al); else { if (this.stage?.owns(al)) this.stage.shot(this, al); this.cordon?.shot(this, al); this.standoff?.shot(this, al); } }
@@ -5332,6 +5361,7 @@ export class World implements EncounterHost {
     // at nought, which is why it was right there, and in every test.
     if (this.mode === 'breakout') s.x = s.z = 0;
     this.field.rocks = this.field.rocks.filter((r) => dhypot(r.x - s.x, r.z - s.z) >= 18);
+    this.field.due = [];
     if (opts.sortie) {
       // new rock all round
       this.sortie = opts.sortie;
@@ -5375,6 +5405,7 @@ export class World implements EncounterHost {
     this.phase = 'play';
     this.begin();
     this.layStory();
+    this.jobBoard.lay(this);
   }
 }
 

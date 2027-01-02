@@ -8,6 +8,7 @@ import { leave, provoke, type Alien } from './enemies';
 import { bounty, depthExtra, HOLD_KNOCK, JOB_PAY, QUICK_BONUS, Run, scaleOut, type Pt } from './mission';
 import { stageAnchor } from './sites';
 import type { Encounter } from './encounters';
+import type { Post } from './postings';
 import type { Rng } from './rng';
 import type { World } from './world';
 import { dcos, dhypot, dsin } from '../core/dmath';
@@ -46,6 +47,13 @@ const JOIN_BY = 75;
 const GONE = 520;
 /** Done inside this share of the time allowed, a job pays this much more. */
 const QUICK = 0.5;
+/** A lead that flies a bend (`Goal.bend`) steers for the point this far on along it. */
+const BEND_LEAD = 45;
+/**
+ * Ships a scene sends in (`threat`, `trap`) start this far off: out in the fog, and inside the range she keeps hulls in (sim/enemies.ts CULL).
+ * They used to start at 340 and 260, past it, so they were gone a step later: the radio said two ships were coming, and nobody came (2 January 2027).
+ */
+const SENT_FROM = 185;
 
 const JOB_IDS = new Set(MISSIONS.map((m) => m.id));
 /** The optional jobs pay the job rate; plain scenes keep their rows. */
@@ -97,22 +105,32 @@ export class Stage {
   run: Run | null = null;
   /** The favour this is (content/favours.ts): no call, no notice, and a wreck leaves it still to do. */
   private readonly favour: Favour | undefined;
+  /** The note on the board this is (sim/postings.ts): she took it at the dock, so nothing rings, and it starts when she gets there. */
+  readonly post: Post | null;
+  /** What she came for is aboard, and she is getting clear with it (`Goal.clear`). */
+  private clearing = false;
 
-  constructor(def: SituationDef, at: string, w: World, place?: { x: number; z: number }) {
-    // a job's clock is tighter than its row says (owner, 17 November 2026: the jobs were too easy)
-    this.def = JOB_IDS.has(def.id) && def.goal.limit > 0 ? { ...def, goal: { ...def.goal, limit: Math.round(def.goal.limit * JOB_LIMIT) } } : def;
+  constructor(def: SituationDef, at: string, w: World, place?: { x: number; z: number }, post: Post | null = null) {
+    // a job's clock is tighter than its row says (owner, 17 November 2026: the jobs were too easy); a note on the board says what it means
+    this.def = !post && JOB_IDS.has(def.id) && def.goal.limit > 0 ? { ...def, goal: { ...def.goal, limit: Math.round(def.goal.limit * JOB_LIMIT) } } : def;
     this.at = at;
-    this.favour = FAVOUR_BY_SIT.get(def.id);
-    this.early = JOB_IDS.has(def.id);
+    this.post = post;
+    this.favour = post ? undefined : FAVOUR_BY_SIT.get(def.id);
+    this.early = !post && JOB_IDS.has(def.id);
     const b = w.bk!;
     this.sx = w.ship.x; this.sz = w.ship.z;
     this.lx = b.lane.x; this.lz = b.lane.z;
     // (made with her at the gate already, as Brook's chase can be, there is no course left to lay it on: the way in from the arrival is used)
     if (dhypot(this.lx - this.sx, this.lz - this.sz) < NEAR_GATE) { this.sx = 0; this.sz = 0; }
+    // a posting that runs has its own way, clear of everything; one that stays put is laid on her way in, so what comes for her is beyond it
+    if (post) {
+      if (post.def.reach) { this.sx = post.x; this.sz = post.z; this.lx = post.x + post.ux * post.def.reach; this.lz = post.z + post.uz * post.def.reach; }
+      else { this.lx = post.x; this.lz = post.z; if (dhypot(this.lx - this.sx, this.lz - this.sz) < 1) { this.sx -= post.ux * 10; this.sz -= post.uz * 10; } }
+    }
     this.len = dhypot(this.lx - this.sx, this.lz - this.sz) || 1;
     // the port sits to one side of the line; the site takes the other (sim/sites.ts: the sky's feature is laid here too)
     // ...or, in a hub system, the place she flew into (its old stop's job, met in person)
-    const at0 = place ?? stageAnchor(at, { x: this.sx, z: this.sz }, { x: this.lx, z: this.lz }, b.port);
+    const at0 = post ?? place ?? stageAnchor(at, { x: this.sx, z: this.sz }, { x: this.lx, z: this.lz }, b.port);
     this.x = at0.x; this.z = at0.z;
     // site actors are there from the start: you see them before you hear them
     for (const a of def.actors ?? []) if ((a.from ?? 'site') === 'site' && !a.foe && !a.rival && cast(a, w.flags)) this.spawn(w, a);
@@ -186,6 +204,12 @@ export class Stage {
     if (this.taken) this.finish(w, 'lost');
   }
 
+  /**
+   * Whoever she is flying with, on a follow: they are lost by falling behind, and by nothing else. A shot of hers that went wide used to send them
+   * off and end the job, and so did the fourth rock they flew into, which she could do nothing about (until 2 January 2027: three flights in ten).
+   */
+  company(al: Alien): boolean { return this.taken && !this.result && this.def.goal.kind === 'follow' && al.ward?.temper === 'meek' && this.actors.includes(al); }
+
   /** A hull of this scene: its own cast, or one its goal brought. */
   owns(al: Alien): boolean { return this.actors.includes(al) || !!this.run?.owns(al); }
 
@@ -203,7 +227,7 @@ export class Stage {
     this.take(w);
   }
 
-  /** A favour, its turn come: it is on from there, with no call. */
+  /** A favour, its turn come, or a job off the board with her at the place: it is on from there, with no call. */
   enter(w: World): void {
     if (this.taken || this.result) return;
     if (!this.begun) this.begin(w);
@@ -228,7 +252,8 @@ export class Stage {
     const near = this.dist(w);
 
     if (!this.result) {
-      if (!this.begun && now >= (this.early ? Math.min(d.at, JOB_AT) : d.at)) this.begin(w);
+      // (a job off the board begins when she gets to it: sim/postings.ts)
+      if (!this.begun && !this.post && now >= (this.early ? Math.min(d.at, JOB_AT) : d.at)) this.begin(w);
       // the call
       // a job rings on arrival, wherever its site is (so does a road scene with a call); never over the training; any other scene rings when the ship is near
       const rings = this.early ? !w.tutor && !w.scriptHoldsJob() : near <= d.hail;
@@ -289,18 +314,35 @@ export class Stage {
 
   private take(w: World): void {
     const g = this.def.goal;
-    this.taken = true; this.clock = 0; this.hold = 0; this.out = 0; this.joined = false; this.waited = 0;
+    this.taken = true; this.clock = 0; this.hold = 0; this.out = 0; this.joined = false; this.waited = 0; this.clearing = false;
     this.line = t(g.line);
     this.muster(w);
     if (MISSION.has(g.kind)) {
       const { ux, uz } = this.dir();
-      this.run = new Run(this.def, { x: this.x, z: this.z, ux, uz }, w, this.actors.filter((a) => (this.def.actors ?? []).some((sp) => sp.target && sp.tag === a.ward?.tag)));
+      this.run = new Run(this.def, { x: this.x, z: this.z, ux, uz, fixed: !!this.post?.def.reach }, w, this.actors.filter((a) => (this.def.actors ?? []).some((sp) => sp.target && sp.tag === a.ward?.tag)));
     }
     if (this.def.threat) this.threatT = this.def.threat.after;
+    if (g.bend) this.lineBend(w);
     w.events.push({ type: 'sectorEvent', id: 'scene', name: t(this.def.name), text: this.line });
   }
 
-  /** The leader of a follow: the first living ward that leads. */
+  /** Where a lead's bend is, `along` units into it: out to one side, back across its way and out to the other (`Goal.bend`). */
+  private bendAt(along: number): { x: number; z: number } {
+    const { ux, uz } = this.dir(), k = Math.min(1, Math.max(0, along / this.len)), off = dsin(k * Math.PI * 2) * (this.def.goal.bend ?? 0), a = k * this.len;
+    return { x: this.sx + ux * a - uz * off, z: this.sz + uz * a + ux * off };
+  }
+
+  /** The rocks a bend goes through: a pair every so often, one to each side of it. */
+  private lineBend(w: World): void {
+    for (let along = 60; along < this.len - 30; along += 62) {
+      const p = this.bendAt(along), q = this.bendAt(along + 6), d = dhypot(q.x - p.x, q.z - p.z) || 1, ux = (q.x - p.x) / d, uz = (q.z - p.z) / d;
+      for (const k of [-1, 1]) {
+        const off = k * w.rng.range(36, 48);
+        w.field.due.push({ size: w.rng.next() < 0.5 ? 0 : 1, x: p.x - uz * off, z: p.z + ux * off });
+      }
+    }
+  }
+
   /** The ship was hit: a hold, a follow or a reading under fire slips back (sim/mission.ts HOLD_KNOCK). */
   knocked(): void {
     if (!this.taken || this.result) return;
@@ -317,6 +359,7 @@ export class Stage {
     if (this.run) return this.run.status;
     // a follow says how it is going, so a player on the lead's wing knows the job is running (17 December 2026)
     const g = this.def.goal;
+    if (this.clearing) return t('They’re after you · keep going');
     if (this.taken && !this.result && g.kind === 'follow') return !this.joined ? t('It waits for you · come alongside') : this.out > 0 ? t('Too far behind · close on the lead') : t('Staying with them · {n} s', { n: Math.max(0, Math.ceil(g.hold - this.hold)) });
     return '';
   }
@@ -333,10 +376,11 @@ export class Stage {
     const d = this.def, g = d.goal, s = w.ship;
     this.clock += dt;
     if (g.until && w.flags.has(g.until)) return this.finish(w, 'won');
-    if (this.threatT >= 0 && (this.threatT -= dt) < 0 && d.threat) {
+    // (somebody watching the thing she came for waits until she has it)
+    if (this.threatT >= 0 && (!g.clear || this.clearing) && (this.threatT -= dt) < 0 && d.threat) {
       const { ux, uz } = this.dir();
       const n = d.threat.n + depthExtra(w.sortie.threat);
-      for (let i = 0; i < n; i++) w.spawnHostile(d.threat.variant, { x: s.x + ux * 340 + (i - n / 2) * 30, y: 0, z: s.z + uz * 340 + (i - n / 2) * 30 }, null, true);
+      for (let i = 0; i < n; i++) { const k = (i - (n - 1) / 2) * 26; w.spawnHostile(d.threat.variant, { x: s.x + ux * SENT_FROM - uz * k, y: 0, z: s.z + uz * SENT_FROM + ux * k }, null, true); }
       w.events.push({ type: 'ping', id: `say_${d.id}_threat`, from: w.lookout, caller: 'unknown', text: t(d.threat.say ?? '“Ships ahead, coming in fast.”'), moment: 'calm', system: w.sortie.name });
     }
     if (this.run) {
@@ -364,11 +408,17 @@ export class Stage {
       // a delivery with too little aboard still counts: she brings what she has, for a smaller share (never a job that cannot be done)
       this.ready = true;
       const slow = g.kind !== 'watch' || w.stageSlow();
-      if (this.dist(w) < SITE_R && slow && !this.provoked) this.hold += dt;
+      if (this.clearing) { if (this.dist(w) > g.clear!) return this.finish(w, 'won'); }
+      else if (this.dist(w) < SITE_R && slow && !this.provoked) this.hold += dt;
       else this.hold = Math.max(0, this.hold - dt * 0.5);
-      if (this.hold >= g.hold) { this.pay(w); return this.finish(w, 'won'); }
+      if (!this.clearing && this.hold >= g.hold) {
+        this.pay(w);
+        if (!g.clear) return this.finish(w, 'won');
+        this.clearing = true;
+        if (g.then) this.line = t(g.then);
+      }
     }
-    if (g.limit > 0 && this.clock > g.limit) this.finish(w, 'lost');
+    if (g.limit > 0 && this.clock > g.limit) { if (this.run && g.late) this.run.why = g.late; this.finish(w, 'lost'); }
   }
 
   /** Hand over what the site asked for, or what there is of it. */
@@ -390,7 +440,7 @@ export class Stage {
     const { ux, uz } = this.dir();
     for (let i = 0; i < tr.n; i++) {
       const k = (i - (tr.n - 1) / 2) * 34;
-      w.spawnHostile(tr.variant, { x: w.ship.x + ux * 260 - uz * k, y: 0, z: w.ship.z + uz * 260 + ux * k }, null, true);
+      w.spawnHostile(tr.variant, { x: w.ship.x + ux * SENT_FROM - uz * k, y: 0, z: w.ship.z + uz * SENT_FROM + ux * k }, null, true);
     }
   }
 
@@ -423,6 +473,7 @@ export class Stage {
           if (a === lead) {
             const wait = !this.taken || d > FOLLOW_R * 0.9;
             const past = dhypot(this.lx - a.x, this.lz - a.z) < 60;
+            if (this.def.goal.bend && !wait && !past) { const p = this.bendAt(this.progress(a.x, a.z) * this.len + BEND_LEAD); a.ax = p.x; a.az = p.z; break; }
             a.ax = wait || past ? a.x : a.x + (this.lx - a.x) * 0.08 + dsin(a.age * 0.2) * 4;
             a.az = wait || past ? a.z : a.z + (this.lz - a.z) * 0.08;
           } else if (lead) { a.ax = lead.x - ux * (14 + i * 6) + dcos(ph) * 10; a.az = lead.z - uz * (14 + i * 6) + dsin(ph) * 10; }
@@ -482,6 +533,13 @@ export class Stage {
     else {
       if (g.kind === 'follow') { const l = this.leader(w); if (l) { m.x = l.x; m.z = l.z; } m.r = FOLLOW_R; } else { m.x = this.x; m.z = this.z; m.r = SITE_R; }
       m.progress = g.hold > 0 ? Math.min(1, this.hold / g.hold) : 0;
+      // (getting clear: the marker is the way she is going, out past the last of it)
+      if (this.clearing) {
+        const dx = w.ship.x - this.x, dz = w.ship.z - this.z, d = dhypot(dx, dz), { ux, uz } = this.dir();
+        const ox = d > 12 ? dx / d : -ux, oz = d > 12 ? dz / d : -uz;
+        m.x = this.x + ox * (g.clear! + SITE_R); m.z = this.z + oz * (g.clear! + SITE_R);
+        m.progress = Math.min(1, d / g.clear!);
+      }
     }
     m.t = this.clock;
   }
@@ -519,19 +577,30 @@ export class Stage {
     // a job that ends in the sky says so, and what it paid (a green notice; hud.ts)
     if (this.taken && JOB_IDS.has(d.id) && (r === 'won' || r === 'lost')) {
       const worth = paid ? w.worth(paid) : { cyrite: 0, supplies: 0 };
-      w.events.push({ type: 'jobEnd', id: d.id, name: d.name, ok: r === 'won', cyrite: worth.cyrite, supplies: worth.supplies, quick, partial: r === 'won' && !!out && (this.run?.scale ?? this.share) < 1, text: out?.text ?? '' });
+      w.events.push({ type: 'jobEnd', id: d.id, name: d.name, ok: r === 'won', cyrite: worth.cyrite, supplies: worth.supplies, quick, partial: r === 'won' && !!out && (this.run?.scale ?? this.share) < 1, text: out?.text ?? '', ...(this.post ? { again: r === 'lost' } : {}) });
     }
     if (paid) w.applyOutcome(paid, 1, []);
+    // off the board, or back up on it
+    if (this.post && this.taken) w.jobBoard.over(w, this.post, r === 'won');
     if (this.run && r === 'lost') for (const a of this.alive(w)) if (a.ward?.act === 'patrol') provoke(a, w.events);
     if (r === 'won' && !this.provoked) { for (const a of this.alive(w)) if (a.ward && a.ward.act !== 'lead') a.ward.act = 'pass'; }
     if (this.taken) this.said_(r === 'won' ? 'won' : 'lost', w);
     if (this.taken && out?.text) w.events.push({ type: 'sectorEventEnd', id: 'scene', name: t(d.name), text: t(out.text), success: r === 'won' });
     this.taken = false;
     this.line = '';
+    w.field.due = [];
     this.mark(w);
     if (this.run) { for (const a of w.aliens) if (this.run.owns(a)) a.job = false; this.run = null; }
     // a lead ship that was followed goes on its way
     if (r !== 'lost') for (const a of this.alive(w)) if (a.ward?.act === 'lead') a.ward.act = 'pass';
+  }
+
+  /** She hands it back at a dock with it under way: whoever it brought goes, and there is nothing to win or lose by it. */
+  callOff(w: World): void {
+    const foes = this.run?.foes ?? [];
+    this.finish(w, 'declined');
+    for (const f of foes) leave(f);
+    this.leaveAll(w);
   }
 
   /** It gives way before it has rung (she flew into a place with a job of its own): its ships go their way, and it is made anew later. */
@@ -542,6 +611,8 @@ export class Stage {
 
   /** The sortie is over: what came of the scene, or null if it was never met. */
   conclude(w: World): StageResult | null {
+    // (a job off the board is nothing to do with the chart: hers until she does it, or leaves the system)
+    if (this.post) return null;
     // (a story's own card is played by the script, so its scene neither began nor was offered here: taken on, it is met. Brook's fate was never
     // told if she left or was wrecked with his transport still running, 25 December 2026)
     // (a big system's favour still on is not lost by a wreck or a closed game: it waits for her there, World.stepFavour)

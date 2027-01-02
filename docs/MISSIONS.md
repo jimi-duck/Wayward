@@ -35,10 +35,11 @@ Cradle Crew (Torchwall), Recovery Order (Coldvault), Sable's Crossing (Palecairn
 Watch). The plan had Sable's crossing move to Ghostcinder; it stays at Palecairn, as Ghostcinder is a place to see and
 deals no job.
 
-**Eleven left the road**, kept in code for the Expanse: Listen In, The Heavy Tanker, One Filter Left, The Ransom
-Crew, Tarik's Bend, Stolen Payroll, Run the Needle, Clear the Crossing, Lose the Governor's Trail, The Dead Drop and
-The Drift Cache. Saves move to version 32 (`meta/save.ts` `calmJobs`): the road's pins to them go, and so do random
-places on the road that would call her away (`sim/situations.ts` `calmPlaces`).
+**Eleven left the road**, and since 2 January 2027 they are notes on the boards at the docks (the next section):
+Listen In, The Heavy Tanker, One Filter Left, The Ransom Crew, Tarik's Bend, Stolen Payroll, Run the Needle, Clear the
+Crossing, Lose the Governor's Trail, The Dead Drop and The Drift Cache. Saves move to version 32 (`meta/save.ts`
+`calmJobs`): the road's pins to them go, and so do random places on the road that would call her away
+(`sim/situations.ts` `calmPlaces`).
 
 The threads (`sim/threads.ts`) are shorter to match: the Quiet Line is the crate and the witness, Hester's crews the
 toll, the missing shift and the last shift, the survey the recorder, the Night Shift and the middle of the ring,
@@ -46,10 +47,51 @@ and the account Wanted and the recovery order (the debt 800 CR, less 400 for eac
 two; the Line's answer at the Tollgate still needs both. The tables below are the chart's jobs and the road as it
 was before.
 
+## Job postings (2 January 2027)
+
+The owner, offered a home in the Expanse for the eleven jobs that left the road: "sure do that, or add them into the
+supply hubs under something like job postings". So both: a **Job postings** board at the dock of five big systems, and one
+at every supply hub of the Expanse. She reads it docked, with the world stopped, and nobody ever rings about it.
+
+| Dock | On its board, in the order the notes go up |
+|---|---|
+| Halden's Reach | Run the Needle (Quill's race), One Filter Left |
+| Kessel Hold | The Heavy Tanker, Listen In |
+| Kessler's Wreck | The Ransom Crew, The Lost Cases (the Drift cache) |
+| Lantern Mile | Tarik's Bend, Stolen Wages (the payroll) |
+| Yard Nine | Clear the Crossing, Lose the Governor's Trail, The Dead Drop |
+| The Expanse, a sector | six of the eleven, two at each hub; all eleven within two sectors |
+
+- **A note is a row** in `content/postings.ts`: who pinned it up, what it says, where the work is, and what it changes in
+  the mission it is. No call, no other answer, and it pays as the mission does. In the Expanse the same jobs have people who
+  live there, and raiders in place of Custody and Kellern.
+- **The rules** are `sim/postings.ts` (`World.jobBoard`). Two notes are up at a time; a third goes up when one is done. One
+  job at a time: another puts the first back up, and she can hand one back. Lost, it goes back on the board, and nothing is
+  taken from her for having tried. It is hers through a wreck or a closed game, and lapses when she leaves the system. Two
+  flags are all it keeps (`post_<where>_<job>`, `posted_<where>_<job>`), so it needed no save version.
+- **The way there** is her course as she casts off (`sim/nav.ts`, `POST_COURSE`): 4 to 9 km from the dock. Its people are
+  set up once she is within 700 units, and it starts when she gets there.
+- **The story waits its turn.** While she is on her way to a job the system's favour does not start, unless she comes right
+  to it or sets her course elsewhere. The objective stays the story's the whole time. In the Expanse no raid comes while a
+  job is on, and two of the jobs keep the raiders away for a while after.
+- **Its ground is its own.** On the road each has a spot clear of the dock, the gate, the places and the favour, and the sky's
+  wild places are laid round it (`sim/sites.ts`); in the Expanse one is found (`inSector`).
+- **The board** is a page of the dock screen (`ui/jobboard.ts`, `ui/port.ts`).
+
+What the eleven needed to play well off a board, all of it in the rows' `Goal` options (`content/situations.ts`): a patrol
+she listens to has no pull and no burn, only its sweep (`hush`); a target she has to stop cannot be blown up (`whole`); a
+pick-up is done once she has got clear (`clear`); and a pilot she follows flies a bend (`bend`).
+
+Flying them found four faults that older jobs had too, all fixed: ships sent in mid-job started past the range hulls
+are kept in and were gone a step later, so the radio said two were coming and nobody came (`SENT_FROM` in `sim/stage.ts`); a
+raider that ran for it had to be chased across the system (`CLEARED` in `sim/mission.ts`); whoever she flew with was lost
+to one stray shot of hers, or to a few rocks (`Stage.company`); and a race's rocks, laid far off, turned up somewhere
+else (`Field.due`). Numbers: [BALANCE-POSTINGS.md](BALANCE-POSTINGS.md), from `npm run pilot:postings`. Tests: `tests/postings.test.ts`.
+
 ## How a job begins
 
-Never from a board. Something in the sky is wrong or on offer: a toll beacon, a
-loaded tanker, a rig with its lamps on, a pilot at a start line, a patrol
+The chart's own jobs (and the road's until 1 January 2027) never come from a board. Something in the sky is wrong or on
+offer: a toll beacon, a loaded tanker, a rig with its lamps on, a pilot at a start line, a patrol
 sweeping a drop, a black hole on the scope. The player flies near, the call
 rings, and the card says what is asked. Every card has a way out (a refusal that
 costs nothing) and at least one other way to settle it:

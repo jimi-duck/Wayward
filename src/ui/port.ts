@@ -4,8 +4,10 @@ import { affordable, cheapest } from '../sim/bay';
 import { needsTorpedoFit } from '../sim/tutor';
 import { GIFT_LINE, guideStep, MEET_COPY, STEP_COPY, type GuideStep } from '../sim/firstdock';
 import type { World } from '../sim/world';
+import type { Post } from '../sim/postings';
 import { coach, uncoach } from './coach';
 import { $, GUARD, guarded, h, keys, type PadEdges } from './dom';
+import { BoardPage, boardLine, postAway } from './jobboard';
 import { num, plural, t } from '../i18n';
 import { hostName } from '../content/berths';
 import supplyBackdrop from '../assets/wayward-supply-background.webp?url';
@@ -34,24 +36,26 @@ function pic(name: string, cls: string): HTMLImageElement {
 // ── the port ──────────────────────────────────────────────────────────────
 // Docked: the world waits while you trade. Top to bottom: what the ship holds
 // (Cyrite to spend, then jump fluid and supplies, each with its one Fill
-// button), the refit bay (free to enter; it prices its own modules) and the
-// departure: where the lane goes, and the way out. That is Cast off, or, where
-// somebody here has a word for her first (content/berths.ts), the talk with
-// them, which casts off itself (main.ts).
+// button), the refit bay (free to enter; it prices its own modules), the job
+// postings where there is a board (a page of this same panel, ui/jobboard.ts)
+// and the departure: where she is off to, and the way out. That is Cast off,
+// or, where somebody here has a word for her first (content/berths.ts), the
+// talk with them, which casts off itself (main.ts).
 // The yard mends the hull for nothing, so there is no hull to buy. Every port
 // sets its own prices, and the Net marks them up. The panel is redrawn after
 // every trade, so every price and every "can't" is live. Entries sit in rows
-// (bay · fluid and supplies · cast off); the arrows move between them, Space or
-// a click uses one, Enter casts off. The lane is chosen on the chart, not here.
+// (supplies · bay · jobs · cast off, as they are on screen); the arrows move
+// between them, Space or a click uses one, Enter casts off. The lane is chosen
+// on the chart, not here.
 // The yard's modules are in the refit bay, fitted only while docked.
 
 /** One thing to press: a service, the stop or Cast off. */
-type Entry = { key: 'bay' | 'fuel' | 'supplies' | 'cast'; ok: boolean; go: () => void; el?: HTMLElement };
+type Entry = { key: 'bay' | 'fuel' | 'supplies' | 'jobs' | 'cast'; ok: boolean; go: () => void; el?: HTMLElement };
 type Buyable = 'fuel' | 'supplies';
 
-/** The rows the arrows walk (keys of the entries, left to right). */
+/** The rows the arrows walk, top to bottom as they are on screen (keys of the entries, left to right). */
 // no jump fluid on sale (owner, 28 November 2026: a jump takes none)
-const ROWS: Entry['key'][][] = [['bay'], ['supplies'], ['cast']];
+const ROWS: Entry['key'][][] = [['supplies'], ['bay'], ['jobs'], ['cast']];
 
 /** The lane out of here, for the departure line (the lane itself is plotted on the chart). */
 export interface Course {
@@ -78,16 +82,22 @@ export class PortPanel {
   private onLeave: (() => void) | null = null;
   private onBay: (() => void) | null = null;
   private course: Course | null = null;
+  /** Saves what she took off the board, or put back up on it. */
+  private keep: () => void = () => undefined;
   /** The line under the services: what the last press did. */
   private msg = '';
+  /** The job postings are up in place of the dock. */
+  private onBoard = false;
+  private readonly board = new BoardPage((took) => this.offBoard(took), () => this.keep());
 
   get open(): boolean {
     return !$('port').hidden;
   }
 
-  /** Open on the world's dock. `onBay` opens the refit bay; the dock comes back when it closes. */
-  show(world: World, onLeave: () => void, onBay: () => void, course: Course | null = null): void {
+  /** Open on the world's dock. `onBay` opens the refit bay; the dock comes back when it closes. `keep` saves as a job is taken or handed back. */
+  show(world: World, onLeave: () => void, onBay: () => void, course: Course | null = null, keep: () => void = () => undefined): void {
     this.close();
+    this.keep = keep;
     this.world = world;
     this.course = course;
     this.onLeave = onLeave;
@@ -113,17 +123,29 @@ export class PortPanel {
     // where this is (the system) and what the port asks of the crew
     $('port-s').textContent = [world.bk?.def.name ? t(world.bk.def.name) : '', t(world.bk?.def.netted ? 'Custody checks IDs here' : 'Nobody checks your ID')].filter(Boolean).join(' · ');
     const x = $('port-x');
-    x.onclick = guarded(this.opened, () => this.leave());
+    // (the guard is read as it is pressed: coming back from the board starts it again)
+    x.onclick = (e) => guarded(this.opened, () => this.leave())(e);
     x.onpointerdown = (e) => e.stopPropagation();
-    // the header's two words are shortcuts: Trade walks to the stores, Refit opens the bay
-    const jump: Record<string, () => void> = { trade: () => this.pick('supplies'), refit: () => this.act('bay') };
+    // the header's words are shortcuts: Trade walks to the stores, Refit opens the bay, Jobs the board where there is one
+    const jump: Record<string, () => void> = { trade: () => this.pick('supplies'), refit: () => this.act('bay'), jobs: () => this.act('jobs') };
     for (const b of Array.from(document.querySelectorAll<HTMLButtonElement>('#port .dk-nav button'))) {
-      b.onclick = guarded(this.opened, () => jump[b.dataset.go ?? '']?.());
+      b.onclick = (e) => guarded(this.opened, () => jump[b.dataset.go ?? '']?.())(e);
       b.onpointerdown = (e) => e.stopPropagation();
+      if (b.dataset.go === 'jobs') b.hidden = !boardLine(world)?.open;
     }
     this.render();
     $('port').hidden = false;
     this.off = keys((e) => {
+      // (a press that opened the board, or came back from it, never answers what is under it too)
+      if (performance.now() - this.opened < GUARD) return true;
+      if (this.onBoard) {
+        if (e.code === 'Escape' || e.code === 'Backspace') this.offBoard(null);
+        else if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') this.board.act();
+        else if (e.code === 'ArrowUp' || e.code === 'ArrowDown') this.board.move(0, e.code === 'ArrowUp' ? -1 : 1);
+        else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') this.board.move(e.code === 'ArrowLeft' ? -1 : 1, 0);
+        else return e.code === 'Tab';
+        return true;
+      }
       if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Escape') return this.leave(), true;
       if (e.code === 'ArrowUp' || e.code === 'ArrowDown') { this.move(0, e.code === 'ArrowUp' ? -1 : 1); return true; }
       if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { this.move(e.code === 'ArrowLeft' ? -1 : 1, 0); return true; }
@@ -136,11 +158,44 @@ export class PortPanel {
     uncoach();
     this.off?.();
     this.off = null;
+    this.face(false);
     $('port').hidden = true;
+  }
+
+  /** The dock, or the job postings in its place (the picture of the place stays). */
+  private face(board: boolean): void {
+    this.onBoard = board;
+    $('port-jobs').hidden = !board;
+    $('port-jobs').parentElement!.classList.toggle('on-jobs', board);
+    $('port').setAttribute('aria-labelledby', board ? 'pj-h' : 'port-t');
+    $('port').scrollTop = 0;
+  }
+
+  private toBoard(): void {
+    uncoach();
+    this.opened = performance.now();
+    this.face(true);
+    this.board.show(this.world!);
+  }
+
+  /** Back at the dock: with a job just taken, the way out is next. */
+  private offBoard(took: Post | null): void {
+    this.opened = performance.now();
+    this.face(false);
+    this.sel = took ? 'cast' : 'jobs';
+    this.msg = took ? t('{job} is yours · you’re off there next', { job: t(took.def.scene.name) }) : '';
+    this.render();
   }
 
   padInput(p: PadEdges): void {
     if (!this.open || performance.now() - this.opened < GUARD) return;
+    if (this.onBoard) {
+      if (p.up || p.down) this.board.move(0, p.up ? -1 : 1);
+      else if (p.left || p.right) this.board.move(p.left ? -1 : 1, 0);
+      else if (p.a) this.board.act();
+      else if (p.b) this.offBoard(null);
+      return;
+    }
     if (p.up) this.move(0, -1);
     else if (p.down) this.move(0, 1);
     else if (p.left) this.move(-1, 0);
@@ -252,17 +307,17 @@ export class PortPanel {
     if (target) coach(target, t(copy(step).line, vars), t(copy(step).why, vars), step === 'launch' ? 'above' : 'below');
   }
 
-  /** The departure block: where the lane goes. */
+  /** The departure block: the job she has just taken on, else where the lane goes. */
   private departure(w: World): void {
     const c = this.course, lanes = c?.lanes() ?? [];
     const now = c ? lanes.find((x) => x.id === c.current()) ?? lanes[0] : undefined;
-    const dest = now?.name ?? (w.bk ? t(w.bk.def.dest) : '');
-    $('port-dest').textContent = dest ? t('Bound for {dest}', { dest }) : t('Out of the system');
-    const meta = [now ? plural(now.days, '{n} day', '{n} days') : '', now?.note].filter(Boolean).join(' · ');
-    $('port-dmeta').textContent = meta;
+    const dest = now?.name ?? (w.bk ? t(w.bk.def.dest) : ''), job = w.jobBoard.led ? w.jobBoard.waiting(w) : null;
+    $('port-dest').textContent = job ? t(job.def.scene.name) : dest ? t('Bound for {dest}', { dest }) : t('Out of the system');
+    const meta = job ? [t('{far} away', { far: postAway(w, job) }), dest ? t('then on to {dest}', { dest }) : ''] : [now ? plural(now.days, '{n} day', '{n} days') : '', now?.note];
+    $('port-dmeta').textContent = meta.filter(Boolean).join(' · ');
     const st = $('port-dstat');
     st.className = 'pd-stat ok';
-    st.replaceChildren(document.createTextNode(t('Ready to jump')));
+    st.replaceChildren(document.createTextNode(job ? t('Course set') : t('Ready to jump')));
     $('port-pin').replaceChildren(pic('act-pin', 'pinico'));
     const b = w.berthDue();
     $('port-x').textContent = b ? t('Talk to {who}', { who: t(hostName(b)) }) : t('Cast off');
@@ -312,7 +367,22 @@ export class PortPanel {
       });
     };
     buy('supplies', P.supplies, w.supplies >= w.supplyMax, (n, c) => t('Bought {n} supplies · −{c} Cyrite', { n, c: num(c) }));
+    // the job postings, where there is a board: a strip under the bay
+    const b = boardLine(w), rows = [bay];
+    if (b) {
+      const name = t('Job postings'), ok = b.open && !first;
+      const strip = h('button', 'port-l jobs', '',
+        h('span', 'pl-id', '', pic('act-jobs', 'pl-art bayico'), h('span', 'pl-m', '', h('span', 'pl-t', name), h('span', `pl-badge ${b.open || b.has ? 'ok' : 'none'}${b.has ? ' yours' : ''}`, b.line))),
+        b.art, ...(b.open ? [h('span', 'pl-go', t('See the jobs'))] : [])) as HTMLButtonElement;
+      strip.type = 'button';
+      strip.disabled = !ok;
+      strip.setAttribute('aria-label', `${name}. ${b.line}`);
+      strip.onclick = guarded(this.opened, () => this.act('jobs'));
+      strip.onpointerdown = (e) => e.stopPropagation();
+      remember('jobs', ok, strip, () => this.toBoard());
+      rows.push(strip);
+    }
     entries.push({ key: 'cast', ok: true, go: () => this.leave() });
-    return { entries, bay: [bay], act, sub };
+    return { entries, bay: rows, act, sub };
   }
 }

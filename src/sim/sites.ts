@@ -99,8 +99,10 @@ export function laySortie(space: Space, def: SortieDef, from: { x: number; z: nu
   const taken: Disc[] = [
     { x: from.x, z: from.z, r: 260 }, { x: to.x, z: to.z, r: 320 },
     ...(port ? [{ x: port.x, z: port.z, r: 260 }] : []),
-    ...also.map((d) => ({ x: d.x, z: d.z, r: 260 })),
+    ...also.map((d) => ({ x: d.x, z: d.z, r: Math.max(260, d.r) })),
   ];
+  // (with a job board's ground taken as well, a wild place has further to look: sim/postings.ts)
+  const looks = also.some((d) => d.r > 260) ? 3 : 1;
   let laid: Laid | null = null;
   if (exp.s) {
     const d = FEATURES[exp.s];
@@ -120,8 +122,8 @@ export function laySortie(space: Space, def: SortieDef, from: { x: number; z: nu
     // a lantern line goes where the static it steadies is
     const mate = id === 'lanterns' ? space.features.find((f) => f.def === 'static') : undefined;
     if (mate) { space.place(id, mate.x + rng.range(-40, 40), mate.z + rng.range(-40, 40), { r: Math.min(r, mate.r * 0.7), still: true }); continue; }
-    for (let tries = 0; tries < 14; tries++) {
-      const along = len * rng.range(0.5, 0.9), off = r + 260 + rng.range(0, 260) + tries * 40;
+    for (let tries = 0; tries < 14 * looks; tries++) {
+      const along = len * rng.range(0.5, 0.9), off = r + 260 + rng.range(0, 260) + (tries % 14) * 40;
       const side = tries % 2 ? -flip : flip;
       const x = from.x + fx * along + rx * side * off, z = from.z + fz * along + rz * side * off;
       if (taken.some((t) => dhypot(t.x - x, t.z - z) < t.r + r + 60)) continue;

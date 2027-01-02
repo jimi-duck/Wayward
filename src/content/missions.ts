@@ -7,10 +7,11 @@ import type { ActorSpec, SituationDef } from './situations';
 // (content/situations.ts) whose goal is one of the mission kinds
 // (sim/mission.ts): something to clear, cripple, hold, race, measure or slip
 // past. They begin from something in the sky (a toll beacon, a tanker, a rig
-// calling for help, a rival at the start line), never from a board. They pay
-// in Cyrite, scaled by how well the job went; most can be settled another
-// way for less, and the way depends on what the ship carries. Each one leaves
-// something behind (docs/MISSIONS.md).
+// calling for help, a rival at the start line). They pay in Cyrite, scaled by
+// how well the job went; most can be settled another way for less, and the way
+// depends on what the ship carries. Each one leaves something behind
+// (docs/MISSIONS.md). Eleven of them are also notes on the boards at the docks,
+// with no call and no other answer (content/postings.ts).
 //
 // Prices are written in chits, five to the Cyrite, like every other row.
 

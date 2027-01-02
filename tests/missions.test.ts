@@ -286,7 +286,9 @@ describe('the second batch', () => {
       run(a.w, 1 / 60);
     }
     expect(a.st.result).toBe('won');
-    expect(gain(a.w, before)).toBe(jy(90));
+    // (the scouts really turn up since 2 January 2027, and one that flies into a rock can shake a bit of Cyrite loose: it's the job's own pay that counts)
+    expect(a.w.events.find((e) => e.type === 'jobEnd')).toMatchObject({ cyrite: jy(90) });
+    expect(gain(a.w, before)).toBeGreaterThanOrEqual(jy(90));
     const b = take('follow_cyrite', 'follow');
     alongside(b);
     put(b.w, b.st.x + 4000, b.st.z);

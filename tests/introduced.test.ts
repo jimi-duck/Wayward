@@ -13,6 +13,7 @@ import { INTRO } from '../src/content/intro';
 import { JUNO_LOG } from '../src/content/log';
 import { ADAS_MEMORIES, memoryFlag, pageOf, wholeOf } from '../src/content/memories';
 import { MISSIONS } from '../src/content/missions';
+import { ROAD_POSTINGS } from '../src/content/postings';
 import { GATES, LEGS } from '../src/content/road';
 import { SCRIPT } from '../src/content/script';
 import { CORE_FIRST, CORE_SHIPS } from '../src/content/script/core';
@@ -95,6 +96,8 @@ function gather(): Shown[] {
     for (const id of cards) add(i, id, card(id));
     // the favour she is asked at the dock (content/favours.ts), flown between the dock and the Sentinel
     for (const f of FAVOURS.filter((x) => x.stop === sys)) add(i, f.sit, SITUATIONS.find((x) => x.id === f.sit));
+    // the notes on the board at its dock (content/postings.ts), and the jobs they are
+    for (const p of ROAD_POSTINGS[sys] ?? []) add(i, `posting ${p.id}`, [p.who, p.note, { ...p.scene, blurb: undefined }]);
     const hub = hubAt(sys);
     // (her line under the system's name as she arrives, between the big systems: ui/hud.ts titleCard)
     if (!hub) add(i, 'title card', [JUNO_LOG[sys]]);
@@ -150,7 +153,7 @@ const INTRODUCED: Array<[what: string, word: RegExp, sys: Sys, where: string, sa
   ['Sam', /\bSam\b/, 'cerro', 'lessons', /Sam here, down the yard/],
   ['Ned', /\bNed\b/, 'audit', 'story_sam', /Go to Ned’s yard\. He owes me a favour/],
   ['Ilse Marrow', /Marrow/, 'audit', 'hr_ilse', /I was a Warden, with Ada/],
-  // (Ilse's, since 1 January 2027: it was Owen Pike's, and his jobs left the road)
+  // (Ilse's, since 1 January 2027: it was Owen Pike's, who only has notes on the boards now)
   ['the Quiet Line', /Quiet Line/, 'halden', 'story_order', /I run the Quiet Line: we help folk slip past the gates/],
   ['Adam Brook', /\bBrook\b/, 'audit', 'ml_hail', /Adam Brook, from Kellern accounts/],
   ['Hester', /\bHester\b/, 'halden', 'sc_toll', /I’m Hester\. I look after the mining crews/],
@@ -164,6 +167,9 @@ const INTRODUCED: Array<[what: string, word: RegExp, sys: Sys, where: string, sa
   ['the Survey Office', /Survey Office/, 'b_kessler', 'warden_note_5, whole', /The Survey Office, the government’s scientists/],
   ['Dunne', /\bDunne\b/, 'b_kessler', 'sc_long_walk', /Dunne here\. I’ve got one engine working/],
   ['Tarik Silva', /Tarik/, 'b_kessler', 'pause card', /Tarik Silva draws the old gate routes by hand/],
+  // (on the boards at the docks: who pinned it up says what they do)
+  ['Quill', /\bQuill\b/, 'halden', 'posting needle', /Quill · racing pilot/],
+  ['Owen Pike', /\bPike\b/, 'm_kessel', 'posting keep_distance', /Owen Pike · the Quiet Line/],
   ['Ossie Raine', /\bOssie\b/, 'd_lantern', 'deep_ossie', /Ossie Raine\. I run the ferry/],
   ['Ben Anand', /Anand/, 'y_nine', 'yards_anand', /Ben Anand\. I do the paperwork here/],
   ['Old Mirren', /Mirren/, 'y_nine', 'story_witnesses', /I’m Mirren.*my mother took the notes/],

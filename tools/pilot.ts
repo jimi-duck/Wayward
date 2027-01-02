@@ -190,6 +190,25 @@ function want(w: World, s: Strategy, id: string, modules: readonly string[] = []
 }
 
 /**
+ * How seen she would be (0 to 1, and past) if she went in from `d` to `at` now on her own bearing from the middle, sat there for `hold` seconds
+ * and came back out to `out`, at `v` units a second: the patrols swing round at the rate they have now (sim/stage.ts `patrol`), as anybody
+ * watching their circles can tell.
+ */
+function sweptIn(w: World, c: { x: number; z: number }, me: number, d: number, at: number, out: number, hold: number, v: number): number {
+  const ps = w.aliens.filter((a) => a.ward?.act === 'patrol').map((a) => ({ r: Math.hypot(a.x - c.x, a.z - c.z), th: Math.atan2(a.z - c.z, a.x - c.x), dir: Math.sign((a.x - c.x) * a.vz - (a.z - c.z) * a.vx) || 1 }));
+  const inT = (d - at) / v, outT = (out - at) / v;
+  let seen = 0, most = 0;
+  for (let t = 0; t < inT + hold + 0.6 + outT; t += 0.1) {
+    const rho = t < inT ? d - (d - at) * (t / inT) : t < inT + hold + 0.6 ? at : at + (out - at) * ((t - inT - hold - 0.6) / outT);
+    const x = Math.cos(me) * rho, z = Math.sin(me) * rho;
+    const hit = ps.some((p) => Math.hypot(Math.cos(p.th + p.dir * 0.22 * t) * p.r - x, Math.sin(p.th + p.dir * 0.22 * t) * p.r - z) < 64);
+    seen = Math.max(0, seen + (hit ? 0.3 : -0.18) * 0.1);
+    most = Math.max(most, seen);
+  }
+  return most;
+}
+
+/**
  * The refit bay, in a quiet moment (or as it opens by itself, in the arcade): the module the strategy wants most of
  * those it could fit with Krail enough. Bought if the Krail is there; if
  * power is what stops it, the reactor core first; otherwise the pilot saves
@@ -197,7 +216,7 @@ function want(w: World, s: Strategy, id: string, modules: readonly string[] = []
  * told to want some of the yard's modules fits them first at a port, and
  * away from one keeps back the Krail the next of them costs.
  */
-function shop(w: World, s: Strategy, rngPick: () => number, modules: readonly string[] = []): void {
+export function shop(w: World, s: Strategy, rngPick: () => number, modules: readonly string[] = []): void {
   if (w.phase !== 'bay' && !w.openBay()) return;
   // the arcade's bay shuts itself after one pick, and opens again when the Krail is there
   // the arcade: one pick, then Fit another while the Cyrite pays for one (a player who always says yes: the most menu time)
@@ -402,7 +421,9 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
   const mustDock = w.hubNeed?.at === 'port';
   const goPort = !!bk && !!bk.port && !paint && bk.docks === 0 && (mustDock || ((memo.portWait ?? 0) < PORT_PATIENCE
     && (hungry || over >= 24 || (w.plates < st.maxPlates && w.supplies < PATCH_COST + 2 && over >= pr.plate))));
-  const dest = bk ? (paint ? bk.yard : goPort ? bk.port : !need ? bk.lane : null) : null;
+  // the job she took off a dock's board (sim/postings.ts): there first, as her course says
+  const post = memo.chase && !job ? w.jobBoard.waiting(w) : null;
+  const dest = bk ? (paint ? bk.yard : goPort ? bk.port : post ? { x: post.x, z: post.z, r: 30 } : !need ? bk.lane : null) : null;
   if (bk) {
     const wp = dest ?? bk.lane, dx = wp.x - s.x, dz = wp.z - s.z, d = Math.hypot(dx, dz) || 1;
     push(dx / d, dz / d, dest ? 3 : 0.5);
@@ -571,7 +592,15 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
     const g = w.stage!.def.goal, rings = g.rings ?? [250, 170, 100];
     const ring = rings[Math.min(run.reads, rings.length - 1)]!, core = rings[rings.length - 1]! * 0.6;
     const st0 = w.stage!, dx = st0.x - s.x, dz = st0.z - s.z, d = Math.hypot(dx, dz) || 1;
-    if (run.reads < run.maxReads) {
+    // a patrol she is listening in on: just inside each ring, and into the next only while no sweep is coming round to her
+    if (g.hush && run.reads < run.maxReads) {
+      const at = ring * 0.95, out = rings[0]! * 0.94;
+      const wait = run.reads > 0 && d > out - 14 && sweptIn(w, st0, Math.atan2(s.z - st0.z, s.x - st0.x), d, at, out, g.hold, 22) > 0.55;
+      const to = wait ? out : at;
+      want = d > to ? Math.atan2(-dz, dx) : Math.atan2(dz, -dx);
+      thrust = Math.abs(d - to) > 9 ? (v < Math.min(0.9, Math.abs(d - to) / 40) ? 1 : 0) : 0;
+      if (Math.abs(d - to) < 22 && v > 0.12) f.brk = true;
+    } else if (run.reads < run.maxReads) {
       const at = Math.max(core + 12, ring * 0.75);
       want = d > at ? Math.atan2(-dz, dx) : Math.atan2(dz, -dx);
       thrust = Math.abs(d - at) > ring * 0.12 ? (v < 0.4 ? 1 : 0) : (d < at ? 0.6 : 0);
@@ -641,7 +670,12 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
     want = Math.atan2(-dz, dx);
     thrust = d > 30 ? (v < Math.min(0.8, d / 160) ? 1 : 0) : 0;
   }
-  if (area && !memo.plan) {
+  if (post && !targets.boss && !bk?.chase && !memo.plan) {
+    const dx = post.x - s.x, dz = post.z - s.z, d = Math.hypot(dx, dz) || 1;
+    want = Math.atan2(-dz, dx);
+    thrust = d > 30 ? (v < Math.min(0.95, d / 120) ? 1 : 0) : 0;
+  }
+  if (area && !post && !memo.plan) {
     const dx = area.x - s.x, dz = area.z - s.z, d = Math.hypot(dx, dz) || 1;
     if (d < area.r) (memo.dwell ??= new Map()).set(area.script, (memo.dwell.get(area.script) ?? 0) + 1 / 60);
     // half way in is inside: a place's job may sit on its centre (the Ring's Centre's burning core at Gaunt Watch), so it parks short
@@ -657,11 +691,9 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
   }
   if (job && kind === 'sneak') {
     const dx = job.x - s.x, dz = job.z - s.z, d = Math.hypot(dx, dz) || 1;
-    const me = Math.atan2(s.z - job.z, s.x - job.x);
-    const gap = Math.min(Math.PI, ...w.aliens.filter((a) => a.ward?.act === 'patrol').map((a) => Math.abs(angleDelta(me, Math.atan2(a.z - job.z, a.x - job.x)))));
     want = Math.atan2(-dz, dx);
     if (d < 6) { thrust = 0; f.brk = true; }
-    else if (d > 200 && gap < 1.1) { thrust = 0; f.brk = d < 240; }
+    else if (d > 200 && d < 250 && sweptIn(w, job, Math.atan2(s.z - job.z, s.x - job.x), d, 0, 0, 0, 32) > 0.6) { thrust = 0; f.brk = d < 240; }
     else thrust = d < 40 ? 0 : 1;
     if (d < 40 && Math.hypot(s.vx, s.vz) > topSpeed(w.hull) * 0.3) f.brk = true;
   }

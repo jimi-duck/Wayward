@@ -127,6 +127,17 @@ export interface Goal {
   /** recover: this many scrappers after the same pods, and how many she has to save for it to count. */
   rivals?: number;
   need?: number;
+  // ── the board's jobs (content/postings.ts)
+  /** survey: it is people she is listening to. No pull and no heat; a second in a patrol's sweep is one nearer being seen, and a reading takes `hold`. */
+  hush?: true;
+  /** strike: the shot that stops it never blows it up, however heavy. */
+  whole?: true;
+  /** reach: with the hold done, it is over once she is this far off (units), on `then`'s line. The threat comes as she has it, not before. */
+  clear?: number;
+  /** follow: the lead flies a bend, this far to either side of its way (units). */
+  bend?: number;
+  /** What the log says when it is the time that ran out, where that is not how a job like this is usually lost (a sneak: she was not seen). */
+  late?: string;
 }
 
 /** What a situation does to the chart when it is over. */

@@ -240,7 +240,8 @@ next, often the jobs come in at weird times". Plan: claude.ai/artifact/BxzypNxMW
   system's story was told. Somebody at a place she flies to can still ask.
 - **Step 2, the jobs** (save v32). One favour in each big system, asked at the dock or on the card of somebody she has met, and
   flown on her way to the Sentinel; won, it makes a friend for the last gate ([MISSIONS.md](MISSIONS.md)). Eleven jobs stay as places
-  whose call rings only when she gets there; eleven left the road. No job rings on arrival any more, and no folded stop has one.
+  whose call rings only when she gets there; eleven left the road, and are notes on the docks' boards since 2 January
+  ([MISSIONS.md](MISSIONS.md) "Job postings"). No job rings on arrival any more, and no folded stop has one.
   The Drift's walk takes Anka's lifeboat along, last in the line.
 - **The favours are the way through** (the same evening, the owner: "maybe it shouldn't be optional here"). Each is a step the gate needs
   (`HubNeed.at: 'favour'`), between the dock and the Sentinel: no yes or no, and nothing to miss. Lost, it still lets her on.
