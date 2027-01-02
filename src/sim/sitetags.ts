@@ -85,8 +85,8 @@ export function siteTags(w: World): SiteTag[] {
     const def = STORY_PLACES.filter((p) => (p.id === sp.id || p.as === sp.id) && w.flags.has(p.done)).pop();
     if (def?.spent) out.push({ x: sp.x, z: sp.z, y: 4, name: t(def.name), line: t(def.spent) });
   }
-  // a hub's scenery with a story in it (content/hubs.ts sights): what it shows, close by
-  for (const g of b.sights ?? []) if (g.tag && near(g.x, g.z)) out.push({ x: g.x, z: g.z, y: 4, name: t(g.tag.name), line: t(g.tag.line) });
+  // a hub's scenery with a story in it (content/hubs.ts sights): what it shows, close by (never while it is the place she is sent to)
+  for (const g of b.sights ?? []) if (g.tag && live?.sight !== g.id && near(g.x, g.z)) out.push({ x: g.x, z: g.z, y: 4, name: t(g.tag.name), line: t(g.lit && !w.flags.has(g.lit) ? 'Not lit yet' : g.tag.line) });
   // the dead gate (sim/scars.ts): one of the gates shut on Severance night
   const dead = w.severance.dead;
   if (dead && near(dead.x, dead.z)) out.push({ x: dead.x, z: dead.z, y: 2, name: t('Dead Jump Gate'), line: t('Shut since the lockdown') });

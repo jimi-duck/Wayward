@@ -3,7 +3,7 @@ import { FEATURE_ORDER, metFlag } from '../content/features';
 import { ECHOES, echoFlag } from '../content/echoes';
 import { CHITS_PER_CYRITE } from './purse';
 import { t } from '../i18n';
-import { ENDING_BY_ID, ENDINGS, FRIEND, HALF, MOST, OREN_LINES, SAM_LINES, SCATTER, type EndingDef, type EndingId, type Need } from '../content/endings';
+import { ENDING_BY_ID, ENDINGS, FRIEND, HALF, MOST, OREN_BOOK, OREN_LINES, SAM_LINES, SCATTER, type EndingDef, type EndingId, type Need } from '../content/endings';
 import { CAPTAIN_BY_ID } from './captains';
 import type { Standing } from './comms';
 import type { Faction } from './enemies';
@@ -104,7 +104,10 @@ export function epilogue(j: Journey, id: EndingId): string[] {
   if (!authoredEnd(j)) return def.epilogue.filter((e) => !e.if || meets(l, e.if)).map((e) => e.text);
   const r = def.road;
   const slot = (k: 'thread' | 'person' | 'cost' | 'charter' | 'doris' | 'core') => r.lines.find((x) => x.slot === k && (!x.if || meets(l, x.if)))?.text;
-  const oren = OREN_LINES.find((o) => l.flags.has(o.flag))?.text;
+  // (his book has all three of her answers; a journey that kept one back has his last question's line)
+  const said = (of: ReadonlyArray<{ flag: string; text: string }>) => of.find((o) => l.flags.has(o.flag))?.text;
+  const [who, cost, why] = [said(OREN_BOOK.who), said(OREN_BOOK.cost), said(OREN_BOOK.why)];
+  const oren = who && cost && why ? t(OREN_BOOK.page, { who: t(who), cost: t(cost), why: t(why) }) : said(OREN_LINES);
   const sam = SAM_LINES.find((o) => l.flags.has(o.flag))?.text;
   // ADA-1's line, by what Juno chose at the Seam (sentient-ship plan), before the close
   return [r.open, slot('thread'), slot('person'), sam, slot('cost'), slot('charter'), oren, slot('doris'), slot('core'), r.close].filter((x): x is string => !!x);

@@ -29,6 +29,8 @@ function errands(pick: HubPick, order: 'near' | 'far', secs: number, say: Record
   let ended = 0;
   for (let n = 0; w.runTime < secs && !done(calls); n++) for (let i = 0, p = spots[n % spots.length]!; i < 20 / STEP; i++) {
     w.ship.x = p.x; w.ship.z = p.z; w.ship.vx = w.ship.vz = 0; w.ship.invuln = 99;
+    // (whoever she flew past at the dock has come out to her: heard, and on)
+    if (w.phase === 'meet') w.berthSeen(w.berthDue()!.id);
     const open = w.comms ?? w.call;
     if (open) {
       const jobs = JOBS_OF.get(open.def.id), yes = jobs?.flatMap((id) => SITUATION_BY_ID[id]!.accept ?? []).find((c) => open.choices.some((x) => x.id === c && x.ok));

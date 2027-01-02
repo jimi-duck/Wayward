@@ -9,6 +9,7 @@ import { goalOf } from '../src/sim/goal';
 import { World } from '../src/sim/world';
 import { t } from '../src/i18n';
 import { LEGS } from '../src/content/road';
+import { HUBS } from '../src/content/hubs';
 import { Script } from '../src/sim/script';
 
 // Story places (sim/places.ts, owner 2026-11-21): each beat happens somewhere she can see, and she does something there.
@@ -36,7 +37,8 @@ describe('a story place, as data', () => {
     for (const p of STORY_PLACES) {
       // a row of its own stop plays when it is done (or when the last of its run is: the pieces of the work order, the cut that frees the
       // recorder), and a pickup is shown only after the line that points to it
-      const heard = (q: { id: string; stop: string }) => SCRIPT.some((r) => r.on.on === 'place' && r.on.place === q.id && r.stop === q.stop);
+      // (or the gate itself waits on it: Oren's three lights, content/hubs.ts)
+      const heard = (q: { id: string; stop: string; done: string }) => SCRIPT.some((r) => r.on.on === 'place' && r.on.place === q.id && r.stop === q.stop) || !!HUBS[q.stop]?.needs.some((n) => n.flags.includes(q.done));
       expect(heard(p) || STORY_PLACES.slice(STORY_PLACES.indexOf(p) + 1).some((q) => q.stop === p.stop && heard(q)), p.id).toBe(true);
       if (p.after) expect(SCRIPT.some((r) => r.id === p.after), p.id).toBe(true);
       expect(t(p.name), p.id).not.toBe('');

@@ -4,6 +4,8 @@ import { HUBS } from '../src/content/hubs';
 import { HELD_FLAG, HELD_SILENT_HEAT } from '../src/content/capture';
 import { type SortieResult } from '../src/sim/breakout';
 import { endSortie, newJourney, sortieDef, type Journey } from '../src/sim/journey';
+import { captainDue } from '../src/sim/notice';
+import { journeyAtHub } from '../src/sim/skip';
 import { newRun } from '../src/sim/run';
 import { World } from '../src/sim/world';
 
@@ -45,6 +47,21 @@ function steps(w: World, n: number, seen: string[]): void {
 }
 
 describe('the chase as a story', () => {
+  it('sends the captain her Wanted brought, but never into the middle of a scene', () => {
+    for (const scene of [true, false]) {
+      const j = journeyAtHub(7, undefined, 'last');
+      j.status = 'sortie';
+      // along Oren's lights, or with nothing but the Sentinel left to do
+      j.carry.flags.push('oren_asked', 'berth_last_oren', 'light_1', 'light_2', 'light_3', 'implant_kept', ...(scene ? [] : ['lamp_1', 'lamp_2', 'lamp_3']));
+      const w = world(j), seen: string[] = [];
+      w.sortie.notice.captain = captainDue(j.notice, 'custody', j.day);
+      expect(w.sortie.notice.captain).not.toBeNull();
+      w.captainAt = 1;
+      steps(w, 60 * 20, seen);
+      expect(w.captainMet, scene ? 'by the lights' : 'at the gate').toBe(!scene);
+    }
+  });
+
   it('runs each of the hub’s clocks as Wanted crosses it, and tells only the one that shuts on her', () => {
     const w = world(halden());
     const seen: string[] = [];
@@ -55,10 +72,13 @@ describe('the chase as a story', () => {
     expect(w.clocksHit).toBe(1);
     w.bk!.heat = cutter!.at;
     const before = w.runTime;
+    // (it was Calloway herself, until 1 January 2027: she is met four times, and never because a bar filled up)
+    expect([w.captainAt, w.callowayAt]).toEqual([Infinity, Infinity]);
     steps(w, 2, seen);
-    expect(w.callowayAt).toBeLessThanOrEqual(before + 41);
-    // (her channel would open and hold the world: this test is about the clocks)
-    w.callowayAt = Infinity;
+    expect(w.captainAt).toBeLessThanOrEqual(before + 41);
+    expect(w.callowayAt).toBe(Infinity);
+    // (the captain's card would open and hold the world: this test is about the clocks)
+    w.captainAt = Infinity;
     w.bk!.heat = shut!.at;
     steps(w, 2, seen);
     expect(w.portShut).toBe(true);

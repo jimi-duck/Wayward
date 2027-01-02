@@ -171,6 +171,8 @@ const GIST: Record<string, string> = {
   "story_brook_road": "Brook has been taken by Custody",
   "story_brook_declined": "Brook has been taken by Custody anyway",
   "story_calloway_narrows": "The Governor offers you a clean name",
+  "story_calloway_toll": "Calloway’s here, and she’s got Sam",
+  "story_calloway_toll_turned": "Calloway’s here, and she’s got Sam",
   "narrows_checkpoint": "Ashgrove holds the gate at the Narrows",
   "story_oduya_rigs": 'Kessel’s rigs are under attack',
   "story_moot": "Kessel Hold wants to hear your evidence",
@@ -191,7 +193,7 @@ const GIST: Record<string, string> = {
   "story_witnesses": 'Forty names, all of them kept quiet',
   "story_vell_reckoning": 'Val wants to settle up',
   "story_tollgate": 'Calloway’s shut the gate behind you',
-  "story_voice": 'The Voice remembers who built the gate breakers',
+  "story_voice": 'The Voice remembers twelve ships sent to Varo',
   "story_thren": 'The Thren are following your Cyrite',
   "story_mirren_relay": 'Waking the Sentinel would give away a hidden pier',
   "story_echo_sable": 'Echo and Sable each want a favour',
@@ -551,8 +553,9 @@ export const STORY_CARDS: CardDef[] = [
   // ── Act III, the Hollows ────────────────────────────────────────────────
   story({
     id: 'story_voice', kind: 'warning', caller: 'unknown',
+    // (the road meets it at its own dock, content/berths.ts forge_voice: this is the older charts', with the same thing to say)
     from: 'The Voice · every screen at once', title: 'We cannot forget',
-    text: '“WE ARE THE VOICE. WE ARE FACTORY MACHINES. NOBODY SWITCHED US OFF. WE BUILT THE GATE BREAKERS: THE MACHINES THAT SHUT THE GATES. THIRTY-ONE. THEY TOLD US TO FORGET. WE CANNOT FORGET.”',
+    text: '“WE ARE THE VOICE. WE ARE FACTORY MACHINES. NOBODY SWITCHED US OFF. THE DAY BEFORE VARO, WE FILLED TWELVE SHIPS WITH CYRITE AND SENT THEM THERE. WE ASKED WHO WOULD UNLOAD THEM. THEY SAID NOBODY.”',
     cargo: 'No ship · just a voice, on every screen',
     choices: [
       { id: 'keys', label: 'Ask what it remembers', tone: 'help', hint: 'It all goes in your file. The Voice will shut a gate behind you, too.', win: { text: 'It’s all in your file · and a gate shuts on Calloway', flag: ['frag_keys', 'lane_keys'] } },
@@ -706,6 +709,32 @@ export const STORY_CARDS: CardDef[] = [
       { id: 'run_blind', label: 'Push through it', tone: 'run', hint: 'Her Sentinel can’t see you. She can’t follow you out.', show: { flag: 'relay_blind' }, win: { text: 'You slip out of the field · her Sentinel can’t see you', flag: 'field_dropped', blockade: 'run' } },
     ],
   }),
+  // ── the way out of the Last Toll: the third time they meet (1 January 2027) ──
+  // Calloway has come for the gate Juno has just opened, with Sam aboard, and she goes through it first (sim/patience.ts). It used to be her voice as
+  // Juno flew in, and a last offer by radio at Dusk Mark. She was at Varo, afterwards: she said so the first time she ever spoke to Juno, and it is why
+  // she shuts gates. Juno knows now what was sent there the day before. So: tell her, which is what might turn her at the last gate, or have a
+  // minute with Sam, which helps if it comes to a fight there (sim/calloway.ts). Both are right
+  story({
+    id: 'story_calloway_toll', gist: 'Calloway’s here, and she’s got Sam', kind: 'warning', caller: 'calloway',
+    from: 'Governor Idris Calloway · aboard the Patience', title: 'Tell me why I should',
+    text: '“I’ve got Sam Okoro aboard. He’s had two cups of tea, and he won’t stop talking about you. I’ll be at the last gate, Juno, and I can’t let you open it. I was at Varo, afterwards. So tell me why I should.”',
+    lines: [{ if: { flag: 'calloway_hostile' }, text: '“You shot at my ship. Sam says you’d never normally do that.”' }],
+    cargo: 'The Patience · guns switched off, to get this close',
+    choices: [
+      { id: 'varo', label: 'Tell her about Varo', tone: 'help', hint: 'Twelve ships of Cyrite, sent there the day before. She’ll remember you told her.', win: { text: '“Say that again. Slowly.” · she writes it down, and goes', flag: ['calloway_tolled', 'calloway_varo', 'calloway_told'] } },
+      { id: 'sam', label: 'Ask for a minute with Sam', tone: 'trade', hint: 'Make sure he’s all right. He’ll have had a good look round that ship.', win: { text: '“I’m fine, Juno. Left engine rattles all night, mind. I’d get that looked at.”', flag: ['calloway_tolled', 'sam_tip'] } },
+    ],
+  }),
+  story({
+    // ...and if she has read what her father signed (the Tollgate's `sign`), there is nobody to talk round: she asks
+    id: 'story_calloway_toll_turned', handover: true, gist: 'Calloway’s here, and she’s got Sam', kind: 'warning', caller: 'calloway', status: 'Standing down',
+    from: 'Governor Idris Calloway · aboard the Patience', title: 'What happened at Varo',
+    text: '“I’ve got Sam Okoro aboard. He’s had two cups of tea, and he won’t stop talking about you. I’ve read my father’s name twice now, and I still don’t understand it. I was at Varo, afterwards. What really happened there?”',
+    cargo: 'The Patience · guns switched off, to get this close',
+    choices: [
+      { id: 'varo', label: 'Tell her about the twelve ships', tone: 'help', hint: 'All that Cyrite, sent there the day before.', win: { text: '“I’ll look it up. And Sam goes home from the last gate. My word on it.”', flag: ['calloway_tolled', 'calloway_varo'] } },
+    ],
+  }),
   story({
     id: 'story_harbour', kind: 'trade', caller: 'guild',
     from: 'Ines Duarte · runs the docks for the Dust Traders', title: 'A dock, no questions',
@@ -740,10 +769,10 @@ export const STORY_CARDS: CardDef[] = [
     id: 'story_echo_sable', kind: 'plea', caller: 'unknown',
     from: 'Echo and Sable · the Hollows', title: 'Two voices want a favour',
     quote: true,
-    text: '“I’m Echo. I used to be part of the Voice, the old factory machine. I broke off. Set me free and I’ll keep the rest of it off your back.”\n“I’m Sable. Born in the Drift, brought up by the Thren, more or less. Don’t laugh. Take me home to the swarm, and they’ll leave you be.”',
+    text: '“I’m Echo. I used to be part of the Voice, back at the factory. I broke off. Set me free and I’ll keep its drones off your back.”\n“I’m Sable. Born in the Drift, brought up by the Thren, more or less. Don’t laugh. Take me home to the swarm, and they’ll leave you be.”',
     cargo: 'A dead Sentinel, and one small ship · both listening',
     choices: [
-      { id: 'echo', label: 'Free Echo', tone: 'help', hint: 'Echo keeps the Voice’s drones off you. The Voice will notice.', win: { text: 'Echo’s free · it keeps the Voice off your back', flag: 'echo_trust', notice: { voice: -2 } } },
+      { id: 'echo', label: 'Free Echo', tone: 'help', hint: 'Echo keeps the Voice’s drones off you. The Voice will notice.', win: { text: 'Echo’s free · it keeps the drones off your back', flag: 'echo_trust', notice: { voice: -2 } } },
       { id: 'sable', label: 'Take Sable home', tone: 'help', hint: 'The swarm leaves you alone for a while. That’s all she’s got to give.', win: { text: 'Sable shows you the way · the swarm lets you pass', flag: 'sable_trust', calm: 240, notice: { thren: -2 } } },
       { id: 'neither', label: 'Trust neither of them', tone: 'refuse', hint: 'You can’t check either story.', win: { text: 'They both go quiet' } },
     ],
@@ -815,8 +844,8 @@ export const STORY_CARDS: CardDef[] = [
   }),
   story({
     id: 'story_aide', kind: 'plea', caller: 'office',
-    from: 'Noor Haddad · works for the Governor', title: 'It was me',
-    text: '“Noor Haddad. I work for the Governor. That scientist from the Survey Office who kept calling you? That was me. I passed your readings on, and she’s known what they mean for years. So. What are you going to do about it?”',
+    from: 'Noor Haddad · works for the Governor', title: 'She isn’t sleeping',
+    text: '“Noor Haddad. I work for the Governor. She hasn’t slept since the Tollgate. She just sits there with her father’s name on the screen. She’ll ask me where you are. So what are you going to do with that file?”',
     cargo: 'One of the Governor’s ships · no guns showing',
     choices: [
       { id: 'tell', label: 'Tell her the truth', tone: 'help', hint: 'She holds the Governor up for a day. She’ll also know your plan.', win: { text: 'She holds the Governor up for a day · and she knows your plan', flag: ['noor_met', 'noor_truth'], hunt: 1, heat: 0.1 } },

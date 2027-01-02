@@ -62,9 +62,9 @@ export const CORE_ROWS: Row[] = [
   // She answers the Kestrel's survivor at Hollowforge (legs.ts hf_core_cost: it was said at the Tollgate, over the jump)
   // (her question to Juno is at the Last Toll: legs.ts se_implant)
 
-  // ── Act III · the Last Lanes and the Threshold: the network opens ──
-  core('ll_core_chorus', 'l_toll', after('lt_winnie', 2), '“I spent so long watching the universe go by. I’d forgotten what being part of it felt like.”', { if: { not: [RESTING] }, stale: CORE_STALE }),
-  // (at the Threshold the First Sentinel has the last word: content/sentinels.ts FIRST_ASKS)
+  // ── Act III · the Last Lanes and the Threshold ──
+  // (at the Last Toll she asks Juno her question and has her answer, and says no more; at the Threshold the First Sentinel has the last word:
+  // content/sentinels.ts FIRST_ASKS)
 
   // a save that read the grandmother's old letter before ADA-1 had a voice (meta/save.ts marks it on load): she says who she is, once, at the
   // first free moment on the road

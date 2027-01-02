@@ -48,11 +48,11 @@ export interface HubArea {
 export interface HubNeed { flags: string[]; why: string; step: string; at?: 'story' | 'relay' | 'port' | 'area' | 'favour'; area?: string }
 
 /**
- * A named clock on the chase (story delivery plan, pillar 5): Wanted crossing `at` is told by its name, with the next one as its
- * reason, so she sees what is coming before it comes. `does`: Calloway's cutter sets out for the system, or the port shuts on her
- * (no docking, no respite) until Wanted falls back under half.
+ * A named clock on the chase (story delivery plan, pillar 5), for ADA-1 when asked what is coming. `does`: one of Custody's captains sets out
+ * for the system (sim/captains.ts: fight, outrun them, or talk), or the port shuts on her (no docking, no respite) until Wanted falls back under
+ * half. (It was Calloway herself until 1 January 2027. When the Governor appears it should mean something: sim/patience.ts.)
  */
-export interface HubClock { at: number; name: string; does?: 'calloway' | 'port' }
+export interface HubClock { at: number; name: string; does?: 'captain' | 'port' }
 
 export interface HubDef {
   /** The road stop that becomes the hub (its script plays everywhere outside the areas). */
@@ -86,11 +86,6 @@ export interface HubDef {
   thren?: number;
   /** Who lives here besides the people (docs/SENTINELS.md): the Thren and the Voice, seen, not fought (sim/residents.ts). */
   residents?: Resident[];
-  /**
-   * Seconds in before any job rings by radio here, and none of those is set at its places: the Last Toll opens with Calloway and ADA-1, and its
-   * places are Oren's lights (25 December 2026); Hollowforge opens with the pattern. Unset: the hub's own job, or its first folded stop's, rings on arrival, and the rest go to places that have none.
-   */
-  jobsFrom?: number;
   /** What the system shows of its history, to look at: nothing to do there (render/places.ts SightView). */
   sights?: Sight[];
 }
@@ -106,9 +101,11 @@ export interface HubDef {
  *   eaten   · a worked-out rig on what is left of its moon, where the Thren come to feed
  *   net     · Custody's net: buoys strung across a lane, a scan sweeping it
  *   train   · an ore train the Thren broke up: its tug cut open, the cars torn off their couplings, lamps still lit in the last
+ *   chorus  · a Sentinel's ring, broken open, a light still running round what is left of it: Doris, who said no
+ *   lamp    · one of Oren's lights: an old channel marker, dark until he puts it on (`lit`)
  *   raided  · a hauler raiders emptied (the Cerro opening, sim/tutor.ts)
  */
-export type SightLook = 'gutted' | 'raided' | 'severed' | 'convoy' | 'rig' | 'burned' | 'moot' | 'eaten' | 'net' | 'train';
+export type SightLook = 'gutted' | 'raided' | 'severed' | 'convoy' | 'rig' | 'burned' | 'moot' | 'eaten' | 'net' | 'train' | 'chorus' | 'lamp';
 
 /**
  * Scenery with a story in it (docs/SENTINELS.md: in the Reach only signs of the Thren, "scarred rocks, a gutted barge"; the living-world
@@ -125,6 +122,8 @@ export interface Sight {
   sayR: number;
   /** What it is, said beside it when she flies close (sim/sitetags.ts): a name and one line of what it shows. */
   tag?: { name: string; line: string };
+  /** A light: dark until this flag is set. */
+  lit?: string;
 }
 
 /**
@@ -184,8 +183,7 @@ export const HUBS: Record<string, HubDef> = {
     ],
     clocks: [
       { at: 0.5, name: 'Custody alerted' },
-      // (nobody has told her who Calloway is yet: she calls at the Narrows)
-      { at: 0.75, name: 'Custody sends a warship', does: 'calloway' },
+      { at: 0.75, name: 'Custody sends a warship', does: 'captain' },
       { at: 1, name: 'Kellern shuts its fuel dock', does: 'port' },
     ],
     chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.2 },
@@ -229,7 +227,7 @@ export const HUBS: Record<string, HubDef> = {
     ],
     clocks: [
       { at: 0.5, name: 'Kellern hears of you' },
-      { at: 0.75, name: 'Calloway sends a ship', does: 'calloway' },
+      { at: 0.75, name: 'Custody sends a warship', does: 'captain' },
       { at: 1, name: 'Kessel shuts the claim hall', does: 'port' },
     ],
     chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.15 },
@@ -267,7 +265,7 @@ export const HUBS: Record<string, HubDef> = {
     ],
     clocks: [
       { at: 0.5, name: 'The Governor hears of you' },
-      { at: 0.75, name: 'Calloway sends a ship', does: 'calloway' },
+      { at: 0.75, name: 'Custody sends a warship', does: 'captain' },
       { at: 1, name: 'The Exchange shuts its berths', does: 'port' },
     ],
     chase: { first: 360, calm: 40, who: ['picket', 'enforcer'], heatRate: 0.15 },
@@ -310,7 +308,7 @@ export const HUBS: Record<string, HubDef> = {
     ],
     clocks: [
       { at: 0.5, name: 'Custody follows you into the Deep' },
-      { at: 0.75, name: 'Calloway sends a ship', does: 'calloway' },
+      { at: 0.75, name: 'Custody sends a warship', does: 'captain' },
       { at: 1, name: 'Kindmere shuts its stores', does: 'port' },
     ],
     chase: { first: 360, calm: 40, who: ['picket', 'lancer'], heatRate: 0.15 },
@@ -328,7 +326,7 @@ export const HUBS: Record<string, HubDef> = {
     ],
   },
   // the Yards and Free Ports (owner, 19 December 2026, the six-region map): one region, one hub. Yard Nine, where Ben Anand has the
-  // first work order, with the Yards' and the Free Ports' other stops folded in; Old Mirren's pier, Ninehaven's singing Sentinel
+  // first work order, with the Yards' and the Free Ports' other stops folded in; Old Mirren's pier, Doris's broken ring at Ninehaven
   // and Torchwall are places. Then the Breaker and the Tollgate, the region's gates, one after the other
   y_nine: {
     stop: 'y_nine',
@@ -337,7 +335,7 @@ export const HUBS: Record<string, HubDef> = {
     areas: [
       { script: 'y_davit', name: 'Kellern Claim Office', word: 'Dock', line: 'Yard Nine’s claim office · trade, supplies, refit', lineSeen: 'Yard Nine’s claim office · trade, supplies, refit', sym: 'dock', along: 0, off: 0, at: 'port', r: 380 },
       { script: 'f_mirren', name: 'Mirren’s Pier', word: 'Pier', line: 'An old pier, a little boat tied up at it', lineSeen: 'Mirren’s Pier · forty names in a biscuit tin', sym: 'signal', along: 0.22, off: -760, r: 320 },
-      { script: 'f_nine', name: 'Ninehaven', word: 'Static', line: 'A free port, static on the way in', lineSeen: 'Ninehaven · a Sentinel that sings', sym: 'signal', along: 0.62, off: 860, r: 320 },
+      { script: 'f_nine', name: 'Ninehaven', word: 'Radio', line: 'A free port, with the radio on', lineSeen: 'Ninehaven · the Night Shift goes out from here', sym: 'signal', along: 0.62, off: 860, r: 320 },
       { script: 'y_torch', name: 'Torchwall', word: 'Security', line: 'A yard crossing, with security on it', lineSeen: 'Torchwall · Hester’s crews need a way through', sym: 'hostile', along: 0.86, off: -600, r: 320 },
     ],
     absorbed: ['Cutton', 'Anvil Slip', 'Keelberth', 'Torchwall', 'Davit Dock', 'Saltquay', 'Duarte Harbour', 'Penny Cross', 'Mirren’s Pier', 'Gilt Market', 'Ninehaven'],
@@ -350,7 +348,7 @@ export const HUBS: Record<string, HubDef> = {
     ],
     clocks: [
       { at: 0.5, name: 'Yard security’s onto you' },
-      { at: 0.75, name: 'Calloway sends a ship', does: 'calloway' },
+      { at: 0.75, name: 'Custody sends a warship', does: 'captain' },
       { at: 1, name: 'Kellern shuts its claim office', does: 'port' },
     ],
     chase: { first: 360, calm: 40, who: ['picket', 'lancer'], heatRate: 0.1 },
@@ -361,14 +359,17 @@ export const HUBS: Record<string, HubDef> = {
     // Custody's net: the hunt closing, strung across the yard's crossing for every hull to see
     sights: [
       { id: 'yn_net', look: 'net', along: 0.4, off: 560, sayR: 420, tag: { name: 'Custody net', line: 'Every ship scanned · ‘for your safety’' } },
+      // what is left of the Sentinel that said no (content/script/truth.ts sd_heard), at Ninehaven
+      { id: 'yn_doris', look: 'chorus', along: 0.66, off: 800, sayR: 260, tag: { name: 'What’s left of Doris', line: 'Switched off, broken open, and still on the air' } },
     ],
     // a breaker that was never sent, still on its slip, with Voice drones in its field
     residents: [{ variant: 'drone', n: 2, at: 'relay', dx: 30, dz: -20, act: 'hold', tag: 'Drones on the Sentinel', until: 'relay_y_nine', shy: 6, sayR: 420 }],
   },
-  // the Hollows (owner, 19 December 2026, the six-region map): Hollowforge, a Voice foundry still running, with the rest of the
-  // Hollows folded in. Nothing human lives here, but the foundry's berth still works: it fits parts and sells stores, unmanned, so
-  // the long stretch from Yard Nine to the Last Toll has a work bay in it (upgrades rework, 24 December 2026). Palecairn's two voices,
-  // Kellern's tug at Coldvault, the swarm gate at Ghostcinder and Noor's cutter at Gaunt Watch are places. Then the Seam
+  // the Hollows (owner, 19 December 2026, the six-region map): Hollowforge, the old factory that made the Sentinels, with the rest of the
+  // Hollows folded in. Nothing human lives here, but its dock still works: it fits parts and sells stores, so the long stretch from Yard
+  // Nine to the Last Toll has a work bay in it (upgrades rework, 24 December 2026), and the Voice is there (1 January 2027,
+  // content/berths.ts forge_voice). Then the Kestrel, then Hilda. Palecairn's two voices, Kellern's tug at Coldvault, the swarm gate at
+  // Ghostcinder and Noor's cutter at Gaunt Watch are places off to the side. Then the Seam
   h_forge: {
     stop: 'h_forge',
     lane: 1800,
@@ -380,26 +381,26 @@ export const HUBS: Record<string, HubDef> = {
       { script: 'h_gaunt', name: 'Gaunt Watch', word: 'Ship', line: 'A government ship, no weapons showing', lineSeen: 'Gaunt Watch · somebody who works for the Governor', sym: 'signal', along: 0.66, off: -820, r: 320 },
     ],
     absorbed: ['Ashdeep', 'Coldvault', 'Palecairn', 'Ghostcinder', 'Gaunt Watch'],
-    // (its one job by radio, the race for a wreck, waits for the pattern on the scope: that comes first here)
-    jobsFrom: 60,
     needs: [
-      { flags: ['pattern_seen'], why: 'check the strange signal first', step: 'Check the strange signal', at: 'story' },
-      { flags: ['voices_heard'], why: 'hear the two voices at Palecairn first', step: 'Hear the two voices at Palecairn', at: 'area', area: 'h_cairn' },
-      // nobody asks for this one: people in lifepods, and scrappers after them, on her way to the gate
+      // (a strange signal to fly by, and then two voices at Palecairn, until 1 January 2027: four steps, and what happened at Varo in none of
+      // them. By the scene's own flag: an older save may have met the Voice at Ninehaven, and has not heard this)
+      { flags: ['berth_forge_voice', lit('h_forge')], why: 'see who’s at the Factory Dock first', step: 'See who’s left the lights on at the Factory Dock', at: 'port' },
+      // the Voice says so: people in lifepods, and scrappers after them, on her way to the gate
       { flags: ['kestrel_over', 'friend_kestrel', lit('h_forge')], why: 'help the Kestrel’s crew first', step: 'Get to the Kestrel’s crew before the scrappers', at: 'favour' },
       { flags: [lit('h_forge')], why: 'reactivate the Sentinel', step: 'Reactivate the Sentinel', at: 'relay' },
     ],
     clocks: [
-      { at: 0.5, name: 'The factory’s drones wake up' },
-      { at: 0.75, name: 'Calloway sends a ship', does: 'calloway' },
-      { at: 1, name: 'The whole factory turns on you' },
+      // (the Voice means her no harm: these are its guards, and they do as they were told twenty-five years ago)
+      { at: 0.5, name: 'The factory’s old guard drones wake up' },
+      { at: 0.75, name: 'Custody sends a warship', does: 'captain' },
+      { at: 1, name: 'Every guard drone in the factory’s after you' },
     ],
     chase: { first: 360, calm: 40, who: ['drone', 'probe'], heatRate: 0.1 },
     meet: { along: 0.5, off: -300 },
     field: { density: 0.5, bulwarks: 1 },
     thren: 0.1,
-    // the ore train her Sentinels sent on alone (content/script/arrivals.ts tg_escort), on her way from Palecairn to the gate. Its scene is the
-    // script's: content/script/legs.ts hf_kestrel
+    // the ore train that went on alone, its escort sent home by her own Sentinels (content/script/arrivals.ts tg_cost), on her way from the dock
+    // to the gate: the system's favour (content/favours.ts kestrel), and what its people say after it is the script's (legs.ts hf_train)
     sights: [
       { id: 'hf_kestrel', look: 'train', along: 0.6, off: 440, sayR: 260, tag: { name: 'Ore train Kestrel', line: 'Broken up · no escort' } },
     ],
@@ -407,30 +408,27 @@ export const HUBS: Record<string, HubDef> = {
     residents: [
       { variant: 'mote', n: 4, at: 'h_cinder', dx: -60, dz: 30, act: 'pass', tag: 'Thren, passing through', sayR: 420 },
     ],
-  },  // the Last Lanes (owner, 19 December 2026, the six-region map): Oren Lisle's Last Toll, with Lastlight and his three lights folded
-  // in. The lights are places along the way, one question at each, in order; Dusk Mark is the Patience's pickets. Then Wane Rest,
-  // the last quiet before the Threshold, stays a stop of its own
+  },
+  // the Last Lanes (owner, 19 December 2026, the six-region map): Oren Lisle's Last Toll, with Lastlight and his three lights folded in. He
+  // asks his questions at the booth (content/berths.ts last_oren), a lamp comes on for each answer, and she follows the lamps to the gate.
+  // ADA-1 asks hers on the way, by the second, and nothing else is said. There is no favour: this is the quiet before the end (1 January
+  // 2027). Dusk Mark is the Patience's pickets, off to the side. Then Wane Rest, before the Threshold, stays a stop of its own
   l_toll: {
     stop: 'l_toll',
     lane: 1800,
     question: 'What will you do with what you know?',
     areas: [
-      { script: 'l_gap', name: 'Thin Gap', word: 'Light', line: 'A lit buoy, Oren’s first light', lineSeen: 'Thin Gap · the first question', sym: 'signal', along: 0.25, off: 700, r: 300 },
-      { script: 'l_dimrim', name: 'Dimrim', word: 'Light', line: 'A lit buoy, Oren’s second light', lineSeen: 'Dimrim · the second question', sym: 'signal', along: 0.5, off: -720, r: 300 },
-      { script: 'l_step', name: 'Lone Step', word: 'Light', line: 'A lit buoy, Oren’s third light', lineSeen: 'Lone Step · the third question', sym: 'signal', along: 0.75, off: 700, r: 300 },
       { script: 'l_dusk', name: 'Dusk Mark', word: 'Patrol', line: 'Calloway’s patrol, waiting', lineSeen: 'Dusk Mark · Calloway’s patrol, guns down', sym: 'hostile', along: 0.8, off: -1060, r: 320 },
     ],
     absorbed: ['Lastlight', 'Thin Gap', 'Dimrim', 'Lone Step', 'Dusk Mark'],
-    jobsFrom: 60,
     needs: [
-      { flags: ['light_1'], why: 'meet the toll keeper first', step: 'Meet the toll keeper at Thin Gap', at: 'area', area: 'l_gap' },
-      { flags: ['light_2'], why: 'answer Oren at his second light', step: 'Answer Oren at Dimrim', at: 'area', area: 'l_dimrim' },
-      { flags: ['light_3'], why: 'answer Oren at his third light', step: 'Answer Oren at Lone Step', at: 'area', area: 'l_step' },
+      { flags: ['oren_asked', lit('l_toll')], why: 'meet the toll keeper first', step: 'Meet Oren Lisle, who looks after the Last Toll', at: 'port' },
+      { flags: ['lamp_3', lit('l_toll')], why: 'follow Oren’s lights first', step: 'Follow Oren’s lights', at: 'story' },
       { flags: [lit('l_toll')], why: 'reactivate the Sentinel', step: 'Reactivate the Sentinel', at: 'relay' },
     ],
     clocks: [
       { at: 0.5, name: 'Calloway’s patrol knows you’re here' },
-      { at: 0.75, name: 'Calloway sends a ship', does: 'calloway' },
+      { at: 0.75, name: 'Custody sends a warship', does: 'captain' },
       { at: 1, name: 'Oren shuts his window', does: 'port' },
     ],
     chase: { first: 360, calm: 40, who: ['picket', 'lancer'], heatRate: 0.1 },
@@ -441,8 +439,13 @@ export const HUBS: Record<string, HubDef> = {
     // the net drawn tight at the end of the road, and the Drift come this far to see what she does
     sights: [
       { id: 'lt_net', look: 'net', along: 0.3, off: -420, sayR: 420, tag: { name: 'Custody net', line: 'The Patience counts every ship' } },
-      // (by Oren's last light, where everyone passes: the port side is Dusk Mark's, and only a wanderer ever saw them there)
-      { id: 'lt_drift', look: 'convoy', along: 0.92, off: 600, say: '“It’s the Drift. They’ve come all this way. Word gets about, Juno. They want to see what you’ll do.”', sayR: 480, tag: { name: 'The Drift', line: 'Come to the end of the road' } },
+      // Oren's three lights, on her line from his booth to the gate: dark until she answers him, then lit one after another toward it
+      { id: 'lt_lamp1', look: 'lamp', along: 0.535, off: 150, lit: 'light_1', sayR: 0, tag: { name: 'Oren’s first light', line: 'For who you are' } },
+      { id: 'lt_lamp2', look: 'lamp', along: 0.69, off: 100, lit: 'light_2', sayR: 0, tag: { name: 'Oren’s second light', line: 'For what it cost' } },
+      { id: 'lt_lamp3', look: 'lamp', along: 0.845, off: 50, lit: 'light_3', sayR: 0, tag: { name: 'Oren’s third light', line: 'For what it’s all for' } },
+      // (past his last light and off to starboard, in sight of the gate: ADA-1 says who they are as she comes out of the quiet at that light, never
+      // in the middle of it, and before the Sentinel has its questions)
+      { id: 'lt_drift', look: 'convoy', along: 0.94, off: 330, say: '“It’s the Drift. They’ve come all this way. Word gets about, Juno. They want to see what you’ll do.”', sayR: 360, tag: { name: 'The Drift', line: 'Come to the end of the road' } },
     ],
     // Dusk Mark is the Patience's pickets, waiting: they hold their fire, and Ashgrove and then Calloway say why (content/script/legs.ts lk_*)
     residents: [{ variant: 'picket', n: 3, at: 'l_dusk', dx: -60, dz: -130, act: 'hold', tag: 'Calloway’s patrol, holding fire', sayR: 340 }],
@@ -465,7 +468,7 @@ export const poiFlag = (script: string): string => `poi_${script}`;
 
 /** Wanted at which ADA-1, asked, names the next clock instead of the region's question. */
 export const ASK_CLOCK_HEAT = 0.25;
-/** Seconds from the cutter's clock to Calloway in the system. */
+/** Seconds from that clock to the captain in the system. */
 export const CUTTER_SECS = 40;
 /** A shut port opens again once Wanted falls under this. */
 export const PORT_OPENS = 0.5;

@@ -312,7 +312,7 @@ export class Radar {
       g.beginPath(); g.arc(x, y, 4 * dpr, 0, Math.PI * 2); g.stroke();
       g.setLineDash([]);
     }
-    // Calloway's ship at the Narrows (sim/narrows.ts): the boss's square, hollow, because she only watches
+    // Calloway's ship, in sight and never fought (sim/patience.ts): the boss's square, hollow
     if (world.patience) {
       const [x, y, out] = to(world.patience.x, world.patience.z);
       g.strokeStyle = out ? rgba(RGB.red, 0.45) : INK.red; g.lineWidth = 1.5 * dpr;

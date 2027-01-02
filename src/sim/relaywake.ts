@@ -297,6 +297,8 @@ export class RelayWake {
   /** The hearing's step: true once the charge may run (it is opening the gate, or she is forcing it). */
   private stepHearing(dt: number): boolean {
     const key = this.key;
+    // (a patrol is waiting for her to stop, or is aboard: that first, sim/standoff.ts)
+    if (this.w.standoff?.live) return false;
     if (this.trusted) return true;
     if (this.forced) {
       // the Custody call: one defined wave, FORCE_WAVE_AT into the override (a reload starts the clock again)

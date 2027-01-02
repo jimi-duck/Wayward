@@ -7,6 +7,7 @@ import type { World } from '../sim/world';
 import { coach, uncoach } from './coach';
 import { $, GUARD, guarded, h, keys, type PadEdges } from './dom';
 import { num, plural, t } from '../i18n';
+import { hostName } from '../content/berths';
 import supplyBackdrop from '../assets/wayward-supply-background.webp?url';
 
 // The pictures (icons, item art, the hangar) come from src/assets/supply.
@@ -241,7 +242,7 @@ export class PortPanel {
     if (!step) { el.replaceChildren(); uncoach(); return; }
     const order: GuideStep[] = ['supplies', 'refit', 'launch'], at = order.indexOf(step);
     // (the last step is the way out, or whoever has a word for her on it)
-    const who = w.berthDue()?.cast[0], copy = (k: GuideStep) => (k === 'launch' && who ? MEET_COPY : STEP_COPY[k]), vars = { who: who ? t(who) : '' };
+    const b = w.berthDue(), copy = (k: GuideStep) => (k === 'launch' && b ? MEET_COPY : STEP_COPY[k]), vars = { who: b ? t(hostName(b)) : '' };
     const steps = h('ol', 'pg-steps', '', ...order.map((k, i) => h('li', i < at ? 'done' : i === at ? 'now' : '', '', h('b', '', i < at ? '✓' : String(i + 1)), h('span', '', t(copy(k).name, vars)))));
     const gift = w.firstDock?.gift ?? 0;
     el.replaceChildren(steps, ...(gift ? [h('p', 'pg-gift', t(GIFT_LINE, { n: num(gift) }))] : []));
@@ -263,8 +264,8 @@ export class PortPanel {
     st.className = 'pd-stat ok';
     st.replaceChildren(document.createTextNode(t('Ready to jump')));
     $('port-pin').replaceChildren(pic('act-pin', 'pinico'));
-    const who = w.berthDue()?.cast[0];
-    $('port-x').textContent = who ? t('Talk to {who}', { who: t(who) }) : t('Cast off');
+    const b = w.berthDue();
+    $('port-x').textContent = b ? t('Talk to {who}', { who: t(hostName(b)) }) : t('Cast off');
     this.entries.find((x) => x.key === 'cast')!.el = $('port-x');
   }
 

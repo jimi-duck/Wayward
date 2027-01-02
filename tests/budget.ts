@@ -28,8 +28,8 @@ export const BUDGET: Record<string, Budget> = {
  * leaves none. Never raise one to get a change through.
  */
 export const STILL: Record<string, Partial<Budget>> = {
-  // (after step 4, Ada's memories on the way out: 2 January 2027. Every system is within it but the last three)
-  seam: { pop: 1 }, l_toll: { pop: 2 }, l_wane: { notice: 3 },
+  // (after step 5, Calloway, the Voice and the Last Toll: 2 January 2027. Every system is within it but the last gate)
+  l_wane: { notice: 3 },
 };
 
 /** Story flags the straight story has set by the time she reaches Kessel Hold, and by Yard Nine: a part of the journey flown on its own starts with them. */

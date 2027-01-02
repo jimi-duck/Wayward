@@ -18,8 +18,8 @@ function root(r: Row): Row {
   return x ?? r;
 }
 
-/** Stops whose rows play only inside a hub's area: she flew there. */
-const AREAS = new Set(Object.values(HUBS).flatMap((h) => h.areas.map((a) => a.script)));
+/** Stops whose rows play only inside a hub's area: she flew there. (And Oren's three old places, which play for a save that stands at one.) */
+const AREAS = new Set([...Object.values(HUBS).flatMap((h) => h.areas.map((a) => a.script)), 'l_gap', 'l_dimrim', 'l_step']);
 /** Triggers that are a place, a thing she did, or the arrival that names what is there. */
 const PLACED = new Set(['place', 'near', 'flag', 'arrive', 'leave']);
 /** The Threshold's gathering: the allies' arrival is the scene, timed so they line the lane before she flies it (sim/gathering.ts). */

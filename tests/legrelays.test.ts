@@ -19,7 +19,7 @@ function stop(script: string, flags: string[] = []): World {
     j.trail = l.slice(0, i + 1).map((x) => x.id); j.at = l[i]!.id; j.status = 'sortie'; j.dest = null;
     if (sortieDef(j).script !== script) continue;
     j.carry.flags.push('archive_woke', 'ship_stolen', 'on_road', 'lock_lifted', 'dead_gate_seen', ...flags);
-    return new World(5, { mode: 'breakout', sortie: { ...sortieDef(j), blockade: false, checkpoint: undefined, pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, situation: null, place: null, thren: 0, calloway: Infinity }, carry: j.carry });
+    return new World(5, { mode: 'breakout', sortie: { ...sortieDef(j), blockade: false, checkpoint: undefined, standoff: undefined, pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, situation: null, place: null, thren: 0, calloway: Infinity }, carry: j.carry });
   }
   throw new Error(`no stop ${script}`);
 }

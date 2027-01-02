@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BERTHS, berthFlag, berthLines, boatPlace } from '../src/content/berths';
+import { BERTHS, berthFlag, berthLines, boatPlace, hostName } from '../src/content/berths';
 import { HUBS } from '../src/content/hubs';
+import { LEGS } from '../src/content/road';
 import { SCRIPT } from '../src/content/script';
 import { FACE_OF } from '../src/content/faces';
 import { markId, SYSTEMS } from '../src/content/parts';
@@ -15,16 +16,17 @@ const said = new Set<string>(SCRIPT.flatMap((r) => ('radio' in r.do ? [r.do.radi
 
 /**
  * A berth that opens a hub with lines of its own (owner, 5 December 2026: Halden starts at the fuel dock), its host perhaps not yet drawn;
- * since 1 January 2027 every hub whose host asks a favour opens at its dock (content/favours.ts).
+ * since 1 January 2027 every hub opens at its dock: the five whose host asks a favour (content/favours.ts), the Voice at its factory, and
+ * Oren Lisle with his three questions.
  */
-const OPENS = new Set(['halden_dock', 'kessel_oduya', 'belt_dov', 'deep_ossie', 'yards_anand']);
+const OPENS = new Set(['halden_dock', 'kessel_oduya', 'belt_dov', 'deep_ossie', 'yards_anand', 'forge_voice', 'last_oren']);
 
 describe('berths', () => {
   it('play at a hub with a port, with a cast the radio knows', () => {
     for (const b of BERTHS) {
       const hub = HUBS[b.stop];
       expect(hub, b.id).toBeTruthy();
-      expect(hub!.areas.some((a) => a.at === 'port'), b.id).toBe(true);
+      expect(hub!.areas.some((a) => a.at === 'port') || !!LEGS.flat().find((s) => s.script === b.stop)?.port, b.id).toBe(true);
       if (!OPENS.has(b.id)) for (const c of b.cast) expect(c in FACE_OF, `${b.id}: ${c}`).toBe(true);
       expect(berthFlag(b.id)).toBe(`berth_${b.id}`);
     }
@@ -44,7 +46,8 @@ describe('berths', () => {
       const p = boatPlace(b);
       expect(meets(p), b.id).toBe(true);
       expect([p.host, p.stop, p.done], b.id).toEqual([b.id, b.stop, berthFlag(b.id)]);
-      expect(p.verb, b.id).toContain(b.cast[0]!);
+      // (the Voice has no name yet when its drone comes out to her: the line says what she sees)
+      if (b.boat.verb) expect(p.verb, b.id).toBe(b.boat.verb); else expect(p.verb, b.id).toContain(b.cast[0]!);
       // (the same words at the dock and alongside: none of them says where she is)
       expect(b.lines.filter((l) => /\b(this dock|the dock here|at my dock|come in and sit|welcome to)\b/i.test(l.text)).map((l) => l.text), b.id).toEqual([]);
     }
@@ -89,7 +92,7 @@ describe('berths', () => {
       const before = w.levels[b.gift!] ?? 0;
       w.berthSeen(b.id);
       expect(w.levels[b.gift!], b.id).toBe(before + 1);
-      expect(w.events.some((e) => e.type === 'storyNotice' && e.reason?.includes(b.cast[0]!)), b.id).toBe(true);
+      expect(w.events.some((e) => e.type === 'storyNotice' && e.reason?.includes(hostName(b))), b.id).toBe(true);
     }
     // two systems never get the same gift
     expect(new Set(gifts.map((b) => b.gift)).size).toBe(gifts.length);

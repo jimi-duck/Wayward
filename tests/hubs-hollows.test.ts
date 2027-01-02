@@ -11,8 +11,9 @@ import { journeyAtHub } from '../src/sim/skip';
 import { World } from '../src/sim/world';
 
 // The Hollows as one hub (content/hubs.ts, `?hubs=hollows`, owner 19 December 2026: the six-region map): through the Tollgate
-// straight to Hollowforge, a Voice foundry, with the rest of the Hollows folded in. No dock: nothing human lives here. Its gate is
-// dark until she has flown by the pattern, heard the two voices at Palecairn and woken the loud Sentinel; then the Seam.
+// straight to Hollowforge, the factory that made the Sentinels, with the rest of the Hollows folded in. Its gate is dark until she has met
+// the Voice at the factory's own dock, got the Kestrel's people out and woken the Sentinel; then the Seam. (A strange signal and two voices
+// at Palecairn were on the way until 1 January 2027. Palecairn is a place to go and look now, like the others.)
 
 const NO = { turn: 0, thrust: 0, aim: null, fire: false, torpedo: false, roll: false, brk: false, device: 'keyboard' } as const;
 
@@ -53,20 +54,17 @@ describe('the Hollows as one hub system', () => {
     expect(w.bk!.port?.name).toBe('The Factory Dock');
   });
 
-  it('keeps the Jump Gate dark until the pattern is seen, the voices are heard, the Kestrel’s people are out and the Sentinel is awake', () => {
-    const { w } = hollows();
+  it('keeps the Jump Gate dark until she has met the Voice, the Kestrel’s people are out and the Sentinel is awake', () => {
+    const { w } = hollows(), dock = w.bk!.port!;
     w.step(STEP, NO);
-    expect(w.gateWhy).toBe('check the strange signal first');
-    run(w, 400, () => w.flags.has('pattern_seen'));
-    expect(w.flags.has('pattern_seen')).toBe(true);
-    run(w, 5, () => false, () => null);
-    expect(w.gateWhy).toBe('hear the two voices at Palecairn first');
-    const cairn = navPlaces(w).find((p) => p.id === 'poi:h_cairn')!;
-    expect(hubBoard(w)!.now!.at).toMatchObject({ x: cairn.x, z: cairn.z });
-    expect(guideTarget(w)).toMatchObject({ x: cairn.x, z: cairn.z });
-    // into Palecairn, and wait there for the two voices ("trust neither" still counts: she heard them)
-    run(w, 400, () => w.flags.has('voices_heard'), () => w.storyPlace ?? { x: cairn.x, z: cairn.z });
-    expect(w.flags.has('voices_heard')).toBe(true);
+    expect(w.gateWhy).toBe('see who’s at the Factory Dock first');
+    expect(hubBoard(w)!.now!.at).toMatchObject({ x: dock.x, z: dock.z });
+    expect(guideTarget(w)).toMatchObject({ x: dock.x, z: dock.z });
+    // in to the dock, and the Voice is there: all it remembers goes in her file (content/berths.ts forge_voice)
+    run(w, 60, () => w.phase === 'dock', () => dock);
+    expect(w.berthDue()?.id).toBe('forge_voice');
+    w.berthSeen('forge_voice');
+    expect(w.flags.has('frag_keys')).toBe(true);
     run(w, 5, () => false, () => null);
     expect(w.gateWhy).toBe('help the Kestrel’s crew first');
     // on to the wreck: the race for the lifepods is on as she comes in sight of it, and the Sentinel waits however it goes
@@ -80,9 +78,19 @@ describe('the Hollows as one hub system', () => {
     expect(w.gateWhy).toBe('reactivate the Sentinel');
   });
 
+  it('has Palecairn off to the side: the two voices ask only if she goes and looks', () => {
+    const { w } = hollows(), cairn = navPlaces(w).find((p) => p.id === 'poi:h_cairn')!, cards: string[] = [];
+    w.flags.add('berth_forge_voice'); w.flags.add('kestrel_over');
+    const stay = (at: { x: number; z: number }, secs: number) => { for (let i = 0; i < secs / STEP; i++) { const open = w.comms ?? w.call; if (open) { cards.push(open.def.id); w.answer(open.def.choices.at(-1)!.id); } w.ship.x = at.x; w.ship.z = at.z; w.ship.vx = w.ship.vz = 0; w.ship.invuln = 99; w.step(STEP, NO); } };
+    stay({ x: w.bk!.lane.x * 0.3, z: w.bk!.lane.z * 0.3 }, 60);
+    expect(cards).toEqual([]);
+    stay(cairn, 40);
+    expect(cards).toEqual(['story_echo_sable']);
+  });
+
   it('asks the Sentinel its questions, plays the convoy back, then closes the chapter', () => {
     const { w } = hollows();
-    for (const f of ['pattern_seen', 'voices_heard', 'kestrel_over', 'echo_trust']) w.flags.add(f);
+    for (const f of ['berth_forge_voice', 'frag_keys', 'kestrel_over', 'friend_kestrel', 'echo_trust']) w.flags.add(f);
     w.step(STEP, NO);
     const rl = w.gateRelay!;
     const seen: string[] = [];
@@ -102,7 +110,7 @@ describe('the Hollows as one hub system', () => {
     expect(echoed).toBe(4);
     expect(shown!.question).toBe(HUBS.h_forge!.question);
     expect(shown!.told.every((x) => x.right)).toBe(true);
-    expect(shown!.stood.map((s) => s.who)).toEqual(['Echo']);
+    expect(shown!.stood.map((s) => s.who)).toEqual(['The Voice', 'The Kestrel’s crew', 'Echo']);
     expect(shown!.nextQuestion).toBe(HUBS.l_toll!.question);
   });
 });

@@ -596,8 +596,8 @@ function boot(review: typeof import('./review') | null): void {
   const talk = (then: () => void) => {
     const b = world.berthDue()!, boat = world.berthBoat;
     input.reset();
-    berth.show(b, boat || (world.bk?.port?.name ?? ''), () => {
-      world.berthSeen(b.id);
+    berth.show(b, boat || (world.bk?.port?.name ?? ''), (picks) => {
+      world.berthSeen(b.id, picks);
       input.reset();
       then();
       keepAll();

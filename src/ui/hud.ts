@@ -20,6 +20,7 @@ import { NAMED } from '../content/features';
 import { REPORT_GOOD, REPORT_TEXT, type ReportKind } from '../sim/space';
 import { cargoOf, lessonOf } from '../sim/tutor';
 import { courseTitle } from '../sim/objective';
+import { ABOARD, PATIENCE } from '../sim/standoff';
 import type { World } from '../sim/world';
 import { Radar } from './radar';
 import { Heading } from './guide';
@@ -865,6 +866,12 @@ export class Hud {
           text($('obj-t'), title());
           text($('obj-left'), '');
           ticks($('obj-p'), 0, 30);
+        } else if (world.standoff?.live) {
+          // a patrol has told her to stop (sim/standoff.ts): how long they'll wait, or how long they're aboard
+          const so = world.standoff;
+          text($('obj-t'), title());
+          text($('obj-left'), `${Math.ceil(so.left)} s`);
+          ticks($('obj-p'), so.state === 'board' ? 1 - so.left / ABOARD : so.left / PATIENCE, 30);
         } else if (world.courseStory && !bk.chase) {
           // the stop's story place (sim/places.ts): what to do there, and how far, or how much of the hold is done
           const sp = world.courseStory, dsp = Math.hypot(sp.x - s.x, sp.z - s.z), hold = 'hold' in sp.def.act ? sp.def.act.hold : 0;
@@ -895,7 +902,7 @@ export class Hud {
           text($('obj-left'), gt ? clock(gt.left) : wake >= 0 && (world.uplinking || wake > 0 || ['connect', 'force', 'trust'].includes(world.sentinelPhase)) ? `${Math.floor(wake * 100)}%` : mast ? range(Math.hypot(mast.x - s.x, mast.z - s.z)) : hbAt ? range(Math.hypot(hbAt.x - s.x, hbAt.z - s.z)) : board ? '' : gateLine ? range(dl) : '');
           ticks($('obj-p'), gt ? 1 - gt.left / gt.total : wake >= 0 ? wake : 1 - dl / bk.def.lane, 30);
         }
-        text($('obj-s'), world.letterDue ? '' : recovering(world.flags) ? t('Controls locked · Recovery autopilot active') : bk.chase ? t('Reinforcements inbound · break contact')
+        text($('obj-s'), world.letterDue ? '' : world.standoff?.live ? t(world.standoff.line) : recovering(world.flags) ? t('Controls locked · Recovery autopilot active') : bk.chase ? t('Reinforcements inbound · break contact')
           // the charge is running: ADA-1 is the one talking to it, unless she has been let rest (sentient-ship plan)
           : world.callDue ? t(world.callDue.why, { who: world.callDue.who })
           : world.uplinkBlock === 'Break the rock off the Sentinel' ? t('Shoot the rock · then hold in the ring')
@@ -915,9 +922,6 @@ export class Hud {
         // a silent run (sim/cordon.ts): the exposure, first (before a hint), while the cordon has not seen her (caution gold, then threat red)
         const cd = world.cordon;
         if (cd?.state === 'cold') lines.unshift(`<span class="${cd.exposure > 0.5 ? 'threat' : 'caution'}">${t(cd.launch ? (cd.shaded ? 'In the launch’s shadow · keep close' : cd.inside ? 'In a sweep · back beside the launch' : 'Scan cordon · fly in the launch’s shadow') : cd.inside ? 'In a sweep · coast, drive cold' : 'Custody cordon · coast through the sweeps')} · <b>${t('exposure {n}%', { n: Math.round(cd.exposure * 100) })}</b></span>`);
-        // Custody's pursuit, once it is a day or less behind: a readout, never a notice (caution gold, then threat red)
-        const pd = world.pursuitDays;
-        if (pd <= 1) lines.push(`<span class="${pd <= 0.5 ? 'threat' : 'caution'}">${t(pd <= 0.5 ? 'Custody pursuit · half a day behind' : 'Custody pursuit · 1 day behind')}</span>`);
         for (const j of world.jobs) lines.push(`${t('Job')} · ${t(j.text)}`);
         // a place asleep in the sky: off the course, there if the ship wants it
         if (e && e.dormant && e.place) lines.push(`${t('Off the course')} · ${t(e.place)} · <b>${range(Math.hypot(e.x - s.x, e.z - s.z))}</b>`);

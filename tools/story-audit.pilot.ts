@@ -176,7 +176,7 @@ it('story audit', () => {
     }
   }
   for (const c of ['story_bay', 'story_raiders', 'story_seized', 'story_breach', 'story_sam', 'story_wake', 'story_registry', 'story_core_catchup',
-    'story_calloway_narrows', 'story_tollgate', 'rift_checkpoint', 'scrapgate_pickets', 'breaker_lockdown', 'calloway_last', 'depot_hail', 'audit_hail']) reach.add(c);
+    'story_calloway_narrows', 'story_tollgate', 'rift_checkpoint', 'breaker_lockdown', 'calloway_last', 'depot_hail', 'audit_hail']) reach.add(c);
   for (let grew = true; grew;) { grew = false; for (const id of [...reach]) for (const ch of CARD_BY_ID[id]?.choices ?? []) for (const o of [ch.win, ch.lose]) if (o?.follow && !reach.has(o.follow.card)) { reach.add(o.follow.card); grew = true; } }
   const roadSets = new Map<string, Set<string>>();
   for (const id of reach) for (const ch of CARD_BY_ID[id]?.choices ?? []) for (const o of [ch.win, ch.lose]) add(roadSets, o?.flag, `card ${id}/${ch.id}`);

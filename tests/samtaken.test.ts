@@ -11,6 +11,7 @@ import { journeyAtHub } from '../src/sim/skip';
 import { World } from '../src/sim/world';
 import type { Busy } from '../src/sim/desk';
 import { THRESHOLD_COVER } from '../src/content/waves';
+import { PATIENCE_STOPS } from '../src/sim/patience';
 
 // The low point (owner, 19 December 2026): the truth reaches Cerro at the Seam, and Custody takes Sam for the code he gave her.
 // One scene at the mast since 25 December 2026: it was four radio lines in a system she crosses in under a minute, and most of it was
@@ -30,15 +31,16 @@ describe('Sam is taken', () => {
     return out;
   };
 
-  it('is cut off at the Seam, in the scene that began it: the Voice, Ada’s seventh memory, then Sam', () => {
+  // (the Voice asked for Ada's key here first, until 1 January 2027: it is met at Hollowforge)
+  it('is cut off at the Seam, in the scene that began it: Ada’s seventh memory, then Sam', () => {
     const cards = seam();
-    expect(cards.map(([id]) => id)).toEqual(['seam_voice', 'warden_note_7', 'seam_sam']);
+    expect(cards.map(([id]) => id)).toEqual(['warden_note_7', 'seam_sam']);
     // the plan as its Sentinel says yes, before the gate opens and Custody come
-    expect(cards[1]![1]).toBeLessThan(20);
+    expect(cards[0]![1]).toBeLessThan(20);
     // it sinks in, and then he rings
-    expect(cards[2]![1] - cards[1]![1]).toBeGreaterThanOrEqual(SAM_RINGS - 0.2);
-    expect(cards[2]![1] - cards[1]![1]).toBeLessThan(SAM_RINGS + 3);
-    for (const id of ['se_voice', 'se_note', 'se_sam']) expect(row(id)).toMatchObject({ stop: 'seam', main: true });
+    expect(cards[1]![1] - cards[0]![1]).toBeGreaterThanOrEqual(SAM_RINGS - 0.2);
+    expect(cards[1]![1] - cards[0]![1]).toBeLessThan(SAM_RINGS + 3);
+    for (const id of ['se_note', 'se_sam']) expect(row(id)).toMatchObject({ stop: 'seam', main: true });
     const sam = CARD_BY_ID.seam_sam!;
     expect(sam.choices).toHaveLength(1);
     expect(sam.choices[0]!.win!.flag).toBe('sam_taken');
@@ -46,8 +48,8 @@ describe('Sam is taken', () => {
 
   it('tells it all the same if she forces the gate: the plan is there once it is open', () => {
     const cards = seam(true);
-    expect(cards.map(([id]) => id)).toEqual(['seam_voice', 'warden_note_7', 'seam_sam']);
-    expect(cards[1]![1]).toBeGreaterThanOrEqual(20);
+    expect(cards.map(([id]) => id)).toEqual(['warden_note_7', 'seam_sam']);
+    expect(cards[0]![1]).toBeGreaterThanOrEqual(20);
   });
 
   // flown, 1 January 2027: the plan sat out the fight the open gate brings, and opened in the ring with his call a third of a second behind it
@@ -67,18 +69,24 @@ describe('Sam is taken', () => {
       w.step(STEP, { turn: 0, thrust: 0, aim: null, fire: false, torpedo: false, roll: false, brk: false, device: 'keyboard' });
       w.events.length = 0;
     }
-    expect(seen.map((x) => x.id)).toEqual(['seam_voice', 'warden_note_7', 'seam_sam']);
-    expect(seen[1]!.awake).toBe(false);
-    expect(seen[2]!.at - seen[1]!.at).toBeGreaterThan(3);
+    expect(seen.map((x) => x.id)).toEqual(['warden_note_7', 'seam_sam']);
+    expect(seen[0]!.awake).toBe(false);
+    expect(seen[1]!.at - seen[0]!.at).toBeGreaterThan(3);
     expect(seen.some((x) => x.jumping)).toBe(false);
     expect(w.flags.has('sam_taken')).toBe(true);
     expect(w.run.escaped).toBe(true);
   }, 30000);
 
-  it('has Calloway say she has him as the last hub begins, and ADA-1 asks her question after Oren’s first', () => {
-    expect(row('se_held')).toMatchObject({ stop: 'l_toll', main: true, if: { has: ['sam_taken'], not: ['sam_freed'] } });
-    // (a card of its own, 20 seconds after Oren’s, and once only)
-    expect(row('se_implant')).toMatchObject({ stop: 'l_toll', main: true, on: { on: 'after', row: 'lg_oren', delay: 20 }, if: { not: ['implant_kept', 'implant_rewritten', 'implant_burned'] } });
+  it('has ADA-1 ask her question by Oren’s second light, and Calloway bring him with her as the gate opens', () => {
+    expect(row('se_implant')).toMatchObject({ stop: 'l_toll', main: true, on: { on: 'place', place: 'lt_way2' }, if: { not: ['implant_kept', 'implant_rewritten', 'implant_burned'] } });
+    // (a voice on the radio as she came in, and another at Dusk Mark, until 1 January 2027: now her ship is there, and so is he)
+    for (const [id, card, turned] of [['lt_calloway', 'story_calloway_toll', false], ['lt_calloway_turned', 'story_calloway_toll_turned', true]] as const) {
+      expect(row(id), id).toMatchObject({ stop: 'l_toll', main: true, do: { card }, on: { on: 'after', row: 'lt_relay' } });
+      const c = row(id).if!;
+      expect([c.has?.includes('sam_taken'), c.not?.includes('sam_freed'), c.has?.includes('calloway_turned'), c.not?.includes('calloway_turned')], id).toEqual([true, true, turned, !turned]);
+      // whatever she says, they have met and the Patience goes
+      for (const a of CARD_BY_ID[card]!.choices) expect([a.win.flag].flat(), `${card} ${a.id}`).toContain(PATIENCE_STOPS.l_toll!.gone);
+    }
   });
 
   it('keeps him off the radio until he is freed at the Threshold', () => {

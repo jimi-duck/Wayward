@@ -13,12 +13,12 @@ import { join } from 'node:path';
  */
 const ONCE = new Set([
   'calloway_known', 'claim_paid_frontier', 'claim_fought_frontier', 'claim_fought_guild',
-  'seam_asked', 'seam_key_kept', 'calloway_seen_before', 'calloway_alone', 'toll_broken', 'bounty_taken', 'raced',
+  'calloway_seen_before', 'calloway_alone', 'toll_broken', 'bounty_taken', 'raced',
   'drop_made', 'zone_cleared', 'vein_found', 'hauler_saved', 'claim_won', 'payroll_taken', 'cache_taken',
   'prospector_robbed', 'ransom_sold', 'bend_sold', 'gouged', 'voice_recorded', 'voice_asked_how', 'voice_refused',
   'voice_door', 'voice_thren', 'object_cut', 'cut_hulk', 'signal_fed', 'missing_hauler', 'helped_settlement',
   'supplied_cell', 'voice_led', 'scanned', 'vell_collected', 'vell_settled', 'relay_ok_f_mirren',
-  'thread_survey_1', 'restocked_halden', 'job_missing_shift_tell',
+  'restocked_halden', 'job_missing_shift_tell',
   // the Quiet Line's two steps (sim/threads.ts derive builds thread_<id>_<n>), each read once since 1 January 2027: Broadcast, the Tollgate
   'thread_line_1', 'thread_line_2',
   // a host met at the dock (berthFlag): for the record

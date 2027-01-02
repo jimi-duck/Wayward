@@ -10,6 +10,9 @@ export const FACE_OF: Record<string, string> = {
   'Hester': 'story_hester', 'Hester Vane': 'story_hester', 'Tobin Hale': 'story_tobin', 'Owen Pike': 'story_pike', 'Hauler Dunne': 'story_dunne',
 };
 
+/** Somebody with no face: the mark that stands for them at a dock (src/art/emblems). */
+export const MARK_OF: Record<string, string> = { 'The Voice': 'voice' };
+
 /** The two whose portraits sit with the captains' (src/art/captains): the Governor, and the Inspector who keeps turning up at gates. */
 const CAPTAIN_FACE: Record<string, string> = { 'Governor Idris Calloway': 'calloway', 'Inspector Ashgrove': 'ashgrove' };
 

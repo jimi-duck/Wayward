@@ -280,7 +280,9 @@ synergies → the hull goes → the run report → play again.
 The world pauses itself at each decision (`World.phase`: `hail`, `comms`,
 `dock`, `meet`, `bay`, `over`), and the app or the scripted pilot answers it
 (`answerHail`, `answer`, the port's calls, `berthSeen`, `install` and
-`closeBay`, `restart`). The arcade's loop is the same without the journey. Everything else is the existing fixed-step
+`closeBay`, `restart`). One decision does not pause, on purpose: the patrol at
+the Scrapgate (`sim/standoff.ts`) is answered with the ship, by stopping, flying
+on or shooting, and the pilot answers it the same way. The arcade's loop is the same without the journey. Everything else is the existing fixed-step
 simulation. In a journey, `over` hands the sortie to the journey
 (`World.result`, `endSortie`), and the chart's answer (`plot`) starts the
 next one (`World.restart` with a `SortieDef` and the `Carry`).
@@ -299,6 +301,9 @@ next one (`World.restart` with a `SortieDef` and the `Carry`).
 | Pack plays | `PLAYS` in `sim/tactics.ts` (stations via `station`) | `Pack.step`, mode `muster` in `sim/enemies.ts`; see docs/ENEMY-FLIGHT.md |
 | Capital ships | `FACTIONS` in `sim/bosses.ts` | `Command` (contacts, hail, phases, telegraphs, faction movement) |
 | Calloway's file | `content/calloway.ts` (tricks, numbers, offers, her face) | `sim/calloway.ts` (the file, her read on your route, offers, the last meeting), `sim/hunt.ts` (the hunch), `World` (the offer, the Jump Gate) |
+| Her ship, in sight: where she is met before the last gate | `PATIENCE_STOPS` in `sim/patience.ts` (what brings it, what sends it away, its label); the Narrows' in `sim/narrows.ts` | `World.stepPatience` (it lives outside `aliens`, so nothing can target it), drawn by `render/enemies.ts`; `tests/patience.test.ts` |
+| The patrol at the Scrapgate: stop, run or shoot | the numbers and lines in `sim/standoff.ts` | `Standoff`, stepped by `World`; its title, line and bar in `ui/hud.ts`; `tests/standoff.test.ts` |
+| The cast at a dock, and what they ask her | `content/berths.ts` (`lines`, `ask`, `boat`, `gift`) | `World.berthDue` / `berthSeen`, `ui/berth.ts`; `tests/berths.test.ts`, `tests/boats.test.ts` |
 | Named captains | `CAPTAINS`, `PERSONALITIES` in `content/captains.ts`; who names whom in `content/factions.ts` | `sim/captains.ts` (how they come, the card, memory), `sim/notice.ts` (when, the roster), `World` (the meeting), `ui/face.ts` |
 | The Warden's Road (`?road`) | `content/road.ts` (the stops), `content/script/` (a stop's lines), `content/story.ts`, `content/wall.ts` | `sim/script.ts` (the runner), `sim/ghost.ts`, `sim/breakout.ts` (the Narrows mast), `sim/stage.ts` (job threads), `ui/chart.ts` (the Course screen); see [ROAD.md](ROAD.md) |
 | Survival modes | `content/survival.ts`: one row a mode (Drifter, Prospector, Raider) | `World.survival`, read by `sim/director.ts` (the sky), the pursuit and heat, `cutClean` / `destroyRock` (rock), `World.salvage` / `wreck` (wrecks), `pickEncounter` (events, the Raider's skirmish), `buildStats` (the hull), `sim/journey.ts` and `sim/chart.ts` (the voyage) |

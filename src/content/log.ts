@@ -53,11 +53,11 @@ export const JUNO_LOG: Readonly<Record<string, string>> = {
   f_penny: 'Something out here follows a full hold. So do the patrols.',
   f_mirren: 'Forty names: everyone who was in the room.',
   f_gilt: 'Everyone wants a copy. Everyone’s got a price.',
-  f_nine: 'Static, then my grandmother’s voice. Then something else’s.',
+  f_nine: 'This is what’s left of Doris. She’s still on the air.',
   tollgate: 'Calloway’s shut the gate behind me. She wants to talk about her dad.',
   // the Hollows
   h_ashdeep: 'Nobody lives out here. This is where the Sentinels were made.',
-  h_forge: 'Something’s following us, and I think I know why.',
+  h_forge: 'Nobody lives out here. So who’s left the lights on?',
   h_vault: 'Kellern’s tug has come for the ship. Time to pay up.',
   h_cairn: 'Two voices, and each of them wants a favour.',
   h_cinder: 'The Thren’s gate. The drones are opening gates for them.',

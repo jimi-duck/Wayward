@@ -219,6 +219,8 @@ export interface SortieDef {
   spool?: number;
   /** A cordon across the lane (sim/cordon.ts): a silent run; the stop's chase waits until it sees her. */
   cordon?: { n: number; along: number };
+  /** Three patrol ships wait across her way, and tell her to stop (sim/standoff.ts). */
+  standoff?: boolean;
   /** What she got away from on the last jump, for the arrival's title card (English key; null when nothing chased her). */
   escaped?: string | null;
   /** Juno's line for this stop of the road (content/log.ts), under the name on the title card (English key; null off the road). */
@@ -498,7 +500,7 @@ export interface Breakout {
   /** A hub system's points of interest (content/hubs.ts), where each stands. */
   areas?: Array<{ script: string; name: string; word: string; line: string; lineSeen: string; sym: 'dock' | 'signal' | 'hostile'; x: number; z: number; r: number }>;
   /** A hub system's scenery (content/hubs.ts sights), where each lies and which way it faces; Cerro's raided hauler too (sim/tutor.ts). */
-  sights?: Array<{ id: string; look: SightLook; x: number; z: number; rot: number; tag?: { name: string; line: string } }>;
+  sights?: Array<{ id: string; look: SightLook; x: number; z: number; rot: number; tag?: { name: string; line: string }; lit?: string }>;
   /** The company's audit dock (the first system past Cerro only): a mark to fly to, never a berth. */
   audit: Waypoint | null;
   /** Ned's yard (the first system past Cerro only): where the hull is reprogrammed, repainted and renamed. A mark to fly to, never a berth. */
@@ -544,7 +546,7 @@ export function newBreakout(heading: number, def: SortieDef = HOME): Breakout {
     const at = a.at === 'port' && c.port ? c.port : { x: fx * def.lane * a.along + rx * a.off, z: fz * def.lane * a.along + rz * a.off };
     return { script: a.script, name: a.name, word: a.word, line: a.line, lineSeen: a.lineSeen, sym: a.sym, x: at.x, z: at.z, r: a.r };
   });
-  const sights = def.hub?.sights?.map((g, i) => ({ id: g.id, look: g.look, x: fx * def.lane * g.along + rx * g.off, z: fz * def.lane * g.along + rz * g.off, rot: heading + 0.9 + i * 1.7, ...(g.tag ? { tag: g.tag } : {}) }));
+  const sights = def.hub?.sights?.map((g, i) => ({ id: g.id, look: g.look, x: fx * def.lane * g.along + rx * g.off, z: fz * def.lane * g.along + rz * g.off, rot: heading + 0.9 + i * 1.7, ...(g.tag ? { tag: g.tag } : {}), ...(g.lit ? { lit: g.lit } : {}) }));
   return {
     def, lane: c.lane, port: hubs ? hubs[0]! : c.port, ...(hubs ? { hubs } : {}), ...(areas ? { areas } : {}), ...(sights?.length ? { sights } : {}), audit: c.audit, yard: c.yard, jumpCost: def.jumpCost, prices: def.port?.prices ?? BASE_PRICES, heat: def.heat, nextPursuit: def.pace?.first ?? PURSUIT_FIRST, chase: null, nextSwarm: (def.thren ?? 0) > 0.05 ? (def.hub ? HUB_SWARM_FIRST : SWARM_FIRST) : Infinity, spool: 0, spoolNeed: def.spool ?? SPOOL, dockT: 0, castOff: false, portCooled: false, docks: 0,
     blockade: 'none', jumpT: -1, nagT: 0,

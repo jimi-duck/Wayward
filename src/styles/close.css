@@ -22,6 +22,8 @@
 .cc-stood li { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; }
 .cc-stood li.none { grid-template-columns: 1fr; }
 .cc-stood .cc-face { width: 44px; height: 44px; object-fit: cover; object-position: 50% 22%; border: 1px solid var(--rim-cyan); }
+/* somebody with no face (the Voice): its mark, whole */
+.cc-stood .cc-face.face-mark { object-fit: contain; padding: 6px; box-sizing: border-box; background: rgba(8, 20, 26, .6); }
 .cc-stood .cc-blank { width: 44px; height: 44px; border: 1px solid var(--rim-cyan); display: grid; place-items: center; font: 600 18px/1 var(--font-head); font-style: normal; color: var(--ink-2); }
 .cc-stood p { margin: 0; font: 400 17px/1.4 var(--font-display); color: var(--ink-2); }
 .cc-stood b { font-weight: 600; color: var(--ink-hi); }

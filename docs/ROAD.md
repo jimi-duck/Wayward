@@ -294,7 +294,9 @@ scenes and story cards still come as before.
 
 ## The Belt chase
 
-Val's route trade sells Juno's heading to the Offices (`sim/journey.ts beltChased`). At Kiln and Tarik's Lamps, the first pursuit comes 20 s after arrival and again 6 s after each calm. Heat starts at 0.3, and most of the pursuit is Offices pickets from ahead. A red notice says so on arrival. The chase ends at the Scrapgate's pickets (`scrapgate_pickets`). Paying Val to forget (`vell_paid`) or jamming her channel (`vell_exposed`) at Tarik's Lamps shakes it, and the Scrapgate is then clear.
+Val's route trade sells Juno's heading to the Offices (`sim/journey.ts beltChased`). At Kiln and Tarik's Lamps, the first pursuit comes 20 s after arrival and again 6 s after each calm. Heat starts at 0.3, and most of the pursuit is Offices pickets from ahead. A red notice says so on arrival. Paying Val to forget (`vell_paid`) or jamming her channel (`vell_exposed`) at Tarik's Lamps shakes it.
+
+**The Scrapgate's patrol** (`sim/standoff.ts`, the calmer story, 2 January 2027). Three patrol ships wait across her way, 240 units short of the gate, and tell her to cut her engines. There is no card: she answers with the ship. Stop, and they come aboard for five seconds and go through the hold (they keep a quarter of her Cyrite, 20 to 90; less than that, or a false ID, or the Governor's own word from the Narrows, and they wave her on). Keep the engine lit for eight seconds and they come after her. Shoot and it is a fight. It was a card (`scrapgate_pickets`) with two answers that were both a fight. The patrol's numbers are in the file, and `tests/standoff.test.ts` plays all three ways.
 
 Cut for room (story direction plan): the Survey's black-hole job at Ashdeep (an analyst's reading plays there instead), Val's reckoning at Gilt Market (her story ends at the Scrapgate), and Calloway's question at Cutton (her best scene is the Tollgate). The cards stay in the code, unplayed.
 
@@ -513,8 +515,11 @@ Five stops told their story while she flew to the gate. Each now has a place of 
   it. Fly by, and the Saints ask.
 - **Torchwall**: the crews' picket, tugs nose to tail across the crossing, cables and lamps slung between, boards hung on
   them. Hold at the line; Marit asks for the lead.
-- **Ninehaven**: an old relay ring broken open, aerials splayed, a pale light running round what is left as it speaks. Fly by.
-- **Hollowforge**: the pattern on the scope, Thren shards hung in a slow turning spiral. Fly by.
+- **Ninehaven**: an old Sentinel's ring broken open, aerials splayed, a pale light still running round what is left. Since 2 January 2027 a sight she
+  flies by (`yn_doris`): it is Doris, who said no. It was the Voice, speaking through it, and the Voice has its own dock now.
+- **Hollowforge**: nothing to fly by. The pattern on the scope went on 2 January 2027: the Voice is at the Factory Dock, and what happened at Varo is
+  what the system is about ([HUBS.md](HUBS.md)).
+- **The Last Toll**: Oren's three lamps on her line to the gate, dark until she answers him (`lit` on a sight), flown past one after another.
 
 A new act, `pass`, is done as she comes inside the ring at any speed: a set piece is flown by, not parked at. A card earned
 at a place still waits for the scene's queued voices (`world.nowCard`), so they speak before it asks.

@@ -10,6 +10,8 @@ import type { CardDef } from '../sim/comms';
 // `calloway_word`) live with the rest in content/cards.ts and read the file
 // through `wise` and `hunch` conditions; the offers are here; the last
 // meeting at the Threshold is built from the file in sim/calloway.ts.
+// (The everyday cards are the older charts'. On the road she is met four
+// times, face to face: sim/patience.ts says where.)
 
 /** The ways of getting away from her that she can learn. */
 export type Trick = 'lie' | 'bluff' | 'decoy' | 'dark' | 'run' | 'fight' | 'plan' | 'fleet';
@@ -40,7 +42,7 @@ export const TRICKS: Record<string, Trick> = {
 export const LAST_CALL = 'calloway_last_call';
 
 /** Answers that told her the truth, or met her halfway: what trust is made of. (Ada's file, given to her at the Tollgate, is the truth her father hid.) */
-export const TOLD = new Set(['calloway:answer', 'calloway_word:ask', 'offer_home:answer', 'offer_meet:accept', 'offer_info:tell', 'offer_see:tell', 'story_calloway_narrows:name', 'calloway_file:truth', 'story_tollgate:bargain', 'story_tollgate:sign']);
+export const TOLD = new Set(['calloway:answer', 'calloway_word:ask', 'offer_home:answer', 'offer_meet:accept', 'offer_info:tell', 'offer_see:tell', 'story_calloway_narrows:name', 'calloway_file:truth', 'story_tollgate:bargain', 'story_tollgate:sign', 'story_calloway_toll:varo', 'story_calloway_toll_turned:varo']);
 
 /**
  * An offer she makes on a story card, as `card:choice`, and the offer her file writes it down as: the clean name comes with her first call, at the
@@ -59,6 +61,8 @@ export const STRAIGHT = 0.8;
 /** Her ship against an arcade run's first capital ship, and what each beating adds: she refits for you. */
 export const CALLOWAY_HP = 11;
 export const HP_BEATEN = 0.35;
+/** Her hull at the last gate once Sam has said which engine rattles (content/story.ts story_calloway_toll). */
+export const SAM_TIP = 0.8;
 /** Her wing grows by one hull for every this many times you ran from her (up to three). */
 export const WING_RUNS = 2;
 

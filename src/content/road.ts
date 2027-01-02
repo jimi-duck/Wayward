@@ -114,13 +114,13 @@ const PORTS: RoadStop[] = [
   stop('work', 'Penny Cross', 'mining', 'gutter', 'f_penny', { purpose: 'something likes a full hold', brief: 'A rough little mining stop. Something here answers when your hold’s full of Cyrite, and the Governor’s patrol wants your copy of the file.' }),
   stop('turn', 'Mirren’s Pier', 'transit', 'none', 'f_mirren', { purpose: 'forty names in a biscuit tin', brief: 'Old Mirren’s got a list of everyone who was in the room when the order was read. Forty names. She’ll let you see it.' }),
   stop('pressure', 'Gilt Market', 'contested', 'gutter', 'f_gilt', { purpose: 'everybody wants a copy', brief: 'A busy market, and everybody wants a look at your file.' }),
-  stop('reckoning', 'Ninehaven', 'port', 'gutter', 'f_nine', { port: 'The Bent Nail', purpose: 'static on the way in', brief: 'There’s static on the way in, and Ada’s first note in it. Then the Voice speaks up: old factory machines that nobody ever switched off.', job: 'voice_wire' }),
+  stop('reckoning', 'Ninehaven', 'port', 'gutter', 'f_nine', { port: 'The Bent Nail', purpose: 'a free port with the radio on', brief: 'Doris used to look after a gate here. Custody broke her ring open twenty-five years ago, and the Night Shift’s gone out from what’s left of it ever since.', job: 'voice_wire' }),
 ];
 
 /** The Hollows: what it was for. */
 const HOLLOWS: RoadStop[] = [
   stop('landfall', 'Ashdeep', 'transit', 'none', 'h_ashdeep', { purpose: 'where the gates were made', brief: 'Nobody lives in the Hollows. There’s only the Voice, the old factory machines nobody switched off, and the Thren coming and going. The gates were made here.' }),
-  stop('hub', 'Hollowforge', 'mining', 'voice', 'h_forge', { port: 'The Factory Dock', purpose: 'where the Sentinels were made', brief: 'The old factory where the Sentinels were made. It’s still running, with nobody in charge. That’s the Voice. It’ll fit parts for Cyrite, no questions asked.' }),
+  stop('hub', 'Hollowforge', 'mining', 'voice', 'h_forge', { port: 'The Factory Dock', purpose: 'where the Sentinels were made', brief: 'The old factory where the Sentinels were made. Nobody’s worked here for twenty-five years. Somebody’s left the lights on, and the dock still works.' }),
   stop('work', 'Coldvault', 'contested', 'voice', 'h_vault', { purpose: 'a tug that wants your ship', brief: 'Kellern’s tug has caught up with you. They want their ship back, and this is their last try at it.', job: 'recovery_order' }),
   stop('turn', 'Palecairn', 'transit', 'thren', 'h_cairn', { purpose: 'two voices want a favour', brief: 'Two of them, and they both want a favour. Echo broke off from the Voice, and wants setting free. Sable, brought up by the Thren, wants to go home.', job: 'sables_crossing' }),
   stop('pressure', 'Ghostcinder', 'contested', 'thren', 'h_cinder', { purpose: 'the swarm gate', brief: 'The swarm gate, and the hardest crossing yet. The Voice’s drones aren’t fighting the Thren. They’re holding the gates open for them. Hold your course, and don’t shoot.', scene: 'foundry_both' }),
@@ -130,7 +130,7 @@ const HOLLOWS: RoadStop[] = [
 /** The Last Lanes: what you do with it. The Threshold follows the last row. */
 const LAST: RoadStop[] = [
   stop('landfall', 'Lastlight', 'transit', 'none', 'l_lastlight', { purpose: 'the last Sentinel but one', brief: 'The last stretch. One more Sentinel, then the last gate. Whatever you’re going to do with the file, make up your mind before you get there.' }),
-  stop('hub', 'The Last Toll', 'port', 'none', 'l_toll', { port: 'The Last Toll', purpose: 'everyone ends up here', brief: 'Oren Lisle looks after the Last Toll, an old toll booth at the end of every road. He’ll ask three questions on the way, one at each light.' }),
+  stop('hub', 'The Last Toll', 'port', 'none', 'l_toll', { port: 'The Last Toll', purpose: 'everyone ends up here', brief: 'Oren Lisle looks after the Last Toll, an old toll booth at the end of every road. He’ll ask you three questions, and put a light on for each answer.' }),
   stop('work', 'Thin Gap', 'transit', 'thren', 'l_gap', { purpose: 'the first question', brief: 'Oren’s first question: who are you, to be carrying all that? Tell him, or don’t. He writes it down either way.' }),
   stop('turn', 'Dimrim', 'mining', 'none', 'l_dimrim', { purpose: 'the second question', brief: 'Oren’s second question: what’s it cost other people? He’ll write down what you say, and you’ll hear it again at the end.' }),
   stop('breather', 'Lone Step', 'transit', 'none', 'l_step', { purpose: 'the third question', brief: 'Oren’s third question: what’s it all for? Truth, mercy or freedom. He’ll write down what you say, and you’ll hear it again at the end.' }),
@@ -199,7 +199,7 @@ export const GATES: Array<{ script: string; purpose: string; /** What is going o
   { script: 'slowdoor', purpose: 'what the gates were for', brief: 'The gate into the yards, with little Thren drifting all over it. They’ll leave you alone if you leave them alone. Ada’s next note says what the gates were for.' },
   { script: 'breaker', purpose: 'a machine for shutting gates', brief: 'That thing by the gate is a gate breaker: one of the machines that shut the gates. Ada’s next note is about who built them, and what she did.' },
   { script: 'tollgate', purpose: 'Calloway’s shut you in', brief: 'The Governor’s shut this gate behind you. Your guns won’t work, and you can’t jump. She wants to talk about the name on that order.' },
-  { script: 'seam', purpose: 'the Voice wants Ada’s key', brief: 'The Voice is on every screen here, and it wants Ada’s key. The Sentinel’s kept her next note.' },
+  { script: 'seam', purpose: 'what Ada was planning', brief: 'The way into the Last Lanes. Its Sentinel’s kept Ada’s next note: what she was going to do about all this.' },
   { script: 'threshold', purpose: 'the last gate' },
 ];
 

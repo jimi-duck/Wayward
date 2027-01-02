@@ -155,9 +155,11 @@ export function cool(n: Notice, days: number): void {
  * notice eases.
  */
 export function remember(n: Notice, id: string, report: Report, day: number, standing: Partial<Record<Standing, number>>, rng: Rng): string[] {
-  const c = n.captains.find((x) => x.id === id);
   const def = CAPTAIN_BY_ID[id];
-  if (!c || !def) return [];
+  if (!def) return [];
+  let c = n.captains.find((x) => x.id === id);
+  // (one who came before her name was on their file, captainDue: it is now)
+  if (!c) n.captains.push(c = newMemory(id));
   const met = meet(c, report, day, rng);
   c.rest = round(day + CAPTAIN_REST);
   const f = def.faction;
@@ -175,6 +177,19 @@ export function remember(n: Notice, id: string, report: Report, day: number, sta
     if (next) lines.push(tr('{name} of the {ship} is on your case now', { name: CAPTAIN_BY_ID[next.id]!.name, ship: CAPTAIN_BY_ID[next.id]!.ship }));
   }
   return lines;
+}
+
+/** A captain's call as a sortie has it: who, their ship as it is now, and what they remember. */
+const callOf = (c: Captain): CaptainCall => {
+  const def = CAPTAIN_BY_ID[c.id]!;
+  return { id: c.id, faction: def.faction, name: def.name, ship: form(def, c).ship, at: CAPTAIN_AT, memory: { ...c } };
+};
+
+/** Who a faction would send after her on `day`: the captain with her name on file, else the next on its roster. Null while they rest, or with nobody left. */
+export function captainDue(n: Notice, f: Faction, day: number): CaptainCall | null {
+  const next = NOTICE[f].captains.find((x) => CAPTAIN_BY_ID[x] && !n.fallen.includes(x));
+  const c = captainOf(n, f) ?? (next ? newMemory(next) : null);
+  return c && c.rest <= day + 1e-9 ? callOf(c) : null;
 }
 
 /** What a sortie on `day` feels: every faction's tier, the fees, the pursuit, and the captain who calls (the most marked faction's, once she has rested). */
@@ -198,10 +213,7 @@ export function pressure(n: Notice, day: number): Pressure {
       if (v > bestV) { bestV = v; best = c; }
     }
   }
-  if (best) {
-    const def = CAPTAIN_BY_ID[best.id]!;
-    p.captain = { id: best.id, faction: def.faction, name: def.name, ship: form(def, best).ship, at: CAPTAIN_AT, memory: { ...best } };
-  }
+  if (best) p.captain = callOf(best);
   return p;
 }
 

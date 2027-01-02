@@ -83,7 +83,7 @@ describe('favours', () => {
 
   it('leaves a gate open that was open: an older save past the Sentinel is past the favour', () => {
     for (const [pick, flags] of [['kessel', ['moot_heard', 'frag_manifests', 'relay_m_kessel']], ['deep', ['ring_seen', 'relay_d_lantern']],
-      ['yards', ['frag_workorder', 'frag_witnesses', 'relay_y_nine']], ['hollows', ['pattern_seen', 'voices_heard', 'relay_h_forge']]] as Array<[HubPick, string[]]>) {
+      ['yards', ['frag_workorder', 'frag_witnesses', 'relay_y_nine']], ['hollows', ['frag_keys', 'relay_h_forge']]] as Array<[HubPick, string[]]>) {
       const w = at(pick, ...flags);
       expect(w.hubNeed, pick).toBeNull();
       expect(FAVOUR_BY_SIT.has(w.stage?.def.id ?? ''), pick).toBe(false);
@@ -91,7 +91,7 @@ describe('favours', () => {
   });
 
   it('leads her to the Kestrel, and starts when she is in sight of it', () => {
-    const w = at('hollows', 'pattern_seen', 'voices_heard'), spot = w.favourAt!;
+    const w = at('hollows', 'berth_forge_voice', 'frag_keys'), spot = w.favourAt!;
     expect(w.hubNeed?.at).toBe('favour');
     expect(w.stage?.def.id).not.toBe('kestrel');
     expect(spot.name).toBe('Ore train Kestrel');

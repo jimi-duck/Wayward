@@ -1,4 +1,5 @@
 import { ART_EXT, SLOTS, type SlotId } from '../content/art';
+import { faceOf, MARK_OF } from '../content/faces';
 
 // ── artwork, found at build time ──────────────────────────────────────────
 // Every file under src/art is picked up by the bundler, which hashes it and
@@ -18,6 +19,12 @@ for (const [path, url] of Object.entries(FILES).sort((a, b) => rank(a[0]) - rank
 /** The url of a picture for a slot and id, or null when there is none. */
 export function artUrl(slot: SlotId, id: string): string | null {
   return BY_KEY.get(`${SLOTS[slot].dir}/${id}`) ?? null;
+}
+
+/** Somebody's picture by name: their face, or the mark that stands for one who has none (the Voice). Null for somebody nobody has drawn. */
+export function faceImg(who: string, cls: string): HTMLImageElement | null {
+  const face = faceOf(who);
+  return face ? artImg(face[0], face[1], cls) : MARK_OF[who] ? artImg('emblem', MARK_OF[who], `${cls} face-mark`) : null;
 }
 
 /** An <img> for the picture (decorative, so no alt), or null. */

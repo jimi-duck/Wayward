@@ -21,6 +21,8 @@ export function courseTitle(w: World): Title | null {
   if (bk.spool > 0) return { text: 'Jump drive' };
   if (bk.dockT > 0) return { text: bk.port?.name ?? '' };
   if (bk.def.expanse && w.raids) return null;
+  // a patrol has told her to stop (sim/standoff.ts): what she can do about it, until she has
+  if (w.standoff?.live) return { text: w.standoff.title };
   // the first system past Cerro: the audit dock is the course until Sam's code has lifted the owner lock
   if (!lockLifted(w.flags) && w.seenPlaces().some((p) => p.kind === 'audit')) return { text: recovering(w.flags) ? 'Autopilot · Kellern’s taking your ship' : 'Dock at the company port' };
   if (paintAt(w)) return { text: w.yardPhase >= 2 ? 'Ship systems failing' : w.yardPhase > 0 ? 'Autopilot · Ned is working' : 'Reach Ned’s yard' };

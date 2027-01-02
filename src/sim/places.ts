@@ -23,7 +23,7 @@ import { dcos, dhypot, dsin } from '../core/dmath';
 // holds the Jump Gate for as long as it takes, and the gate names the place.
 // Plain data: the flag is the only state that is saved.
 
-export type PlaceLook = 'skiff' | 'ferry' | 'wreck' | 'canister' | 'buoy' | 'relay' | 'picket' | 'chorus' | 'spiral';
+export type PlaceLook = 'skiff' | 'ferry' | 'wreck' | 'canister' | 'buoy' | 'relay' | 'picket' | 'lamp';
 
 export interface StoryPlaceDef {
   id: string;
@@ -61,6 +61,8 @@ export interface StoryPlaceDef {
   trail?: boolean;
   /** Whoever was waiting for her at the dock, come out to her instead: the dock scene that plays once alongside (content/berths.ts boatPlace). */
   host?: string;
+  /** It is one of the hub's sights, by id (content/hubs.ts), and stands where that does: a light that shows her the way. Gone by counts as reached. */
+  sight?: string;
 }
 
 /** Slow enough to count as holding (units a second). */
@@ -97,8 +99,10 @@ export function trailAt(def: StoryPlaceDef, meet: { x: number; z: number }, to: 
 
 /** A hull that comes to her: it flies out, pulls alongside and keeps pace (owner, 23 November 2026: "the story comes to you"). */
 export const meets = (p: StoryPlaceDef): boolean => 'hold' in p.act && (p.look === 'skiff' || p.look === 'ferry');
-/** A set piece that stands where it is (a wreck, a broken Sentinel): reached, it stays in the sky, spent. */
-export const fixedPlace = (p: StoryPlaceDef): boolean => !meets(p) && !('pickup' in p.act);
+/** A set piece that stands where it is (a wreck, a broken Sentinel): reached, it stays in the sky, spent. (One of the hub's own sights is there anyway.) */
+export const fixedPlace = (p: StoryPlaceDef): boolean => !meets(p) && !('pickup' in p.act) && !p.sight;
+/** Units past a light that shows the way, toward the Jump Gate, and she has gone by it. */
+export const GONE_BY = 30;
 /** A fixed place she has reached: where it stands for the rest of the visit (render/places.ts draws it spent, not gone). */
 export interface SpentPlace { id: string; look: PlaceLook; x: number; z: number }
 /** Handed across from the hull alongside: it flies to her. */
