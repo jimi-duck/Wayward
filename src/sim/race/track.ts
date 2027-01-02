@@ -1,4 +1,4 @@
-import { FREIGHT, MOVER, RACE, type Lift, type MoverDef, type TrackDef } from '../../content/race';
+import { FLARE, FREIGHT, MOVER, RACE, type Lift, type MoverDef, type TrackDef } from '../../content/race';
 import { datan2, dcos, dsin } from '../../core/dmath';
 
 // ── a race track, built once from its row in content/race.ts ───────────────
@@ -17,7 +17,9 @@ export interface TrackRock { x: number; z: number; r: number; }
 /** A crystal pillar on the lane: a rock with its sample and how far across the lane it stands (right +). */
 export interface TrackPillar extends TrackRock { i: number; lat: number; }
 /** A mover (MoverDef) at its sample: where it is across the lane comes from moverAt. */
-export interface TrackMover { i: number; kind: MoverDef['kind']; r: number; period: number; phase: number; off: number; amp: number }
+export interface TrackMover { i: number; kind: MoverDef['kind']; r: number; period: number; phase: number; off: number; amp: number; look?: 'pod' }
+/** A flare's stretch (FlareDef): its first and last samples, its beat and which way it blows (1 right, -1 left). */
+export interface TrackFlare { i0: number; i1: number; period: number; phase: number; dir: 1 | -1 }
 export interface GridSpot { x: number; z: number; heading: number; }
 
 export interface Track {
@@ -59,6 +61,8 @@ export interface Track {
   pillars: TrackPillar[];
   /** Reef tendrils and comet ice moving across the lane (MoverDef); solid, as rocks, wherever moverAt has them. */
   movers: TrackMover[];
+  /** The flares' stretches (FlareDef), first sample to the last. */
+  flares: TrackFlare[];
   open: Int8Array;
   /** The grid's places, front first. */
   grid: GridSpot[];
@@ -194,6 +198,7 @@ export function mirrorDef(def: TrackDef): TrackDef {
   if (def.blasts) out.blasts = def.blasts.map((x) => ({ ...x, off: -x.off }));
   if (def.pillars) out.pillars = def.pillars.map((x) => ({ ...x, off: -x.off }));
   if (def.movers) out.movers = def.movers.map((x) => ({ ...x, off: -x.off, ...(x.amp !== undefined ? { amp: -x.amp } : {}) }));
+  if (def.flares) out.flares = def.flares.map((x) => ({ ...x, dir: x.dir === 1 ? -1 : 1 }));
   if (def.dress) out.dress = def.dress.map((x) => ({ ...x, off: -x.off, ...(x.turn !== undefined ? { turn: -x.turn } : {}) }));
   return out;
 }
@@ -303,7 +308,7 @@ export function buildTrack(def: TrackDef): Track {
   const blasts = (def.blasts ?? []).map((b): TrackBlast => ({ i: Math.round(b.at * n) % n, lat: b.off, period: b.period, phase: b.phase }));
   const icy = new Uint8Array(n);
   for (const p of def.ice ?? []) { const i0 = Math.round(p.at * n) % n; for (let k = 0; k < Math.round(p.len / step); k++) icy[wrap(i0 + k, n)] = 1; }
-  const track: Track = { def, n, len: total, x, z, tx, tz, half, bend, line, rings: [], strips: [], rocks: [], crates: [], warp, warps, fences, cuts, crossers, blasts, icy, hall, gas, pillars: [], movers: [], open, grid: [], y, roll, flat };
+  const track: Track = { def, n, len: total, x, z, tx, tz, half, bend, line, rings: [], strips: [], rocks: [], crates: [], warp, warps, fences, cuts, crossers, blasts, icy, hall, gas, pillars: [], movers: [], flares: [], open, grid: [], y, roll, flat };
   // the rings, evenly round the lap; one that would fall in a warp stands just past its exit gate instead
   track.rings = Array.from({ length: RACE.rings }, (_, r) => {
     const i = Math.round((r / RACE.rings) * n) % n;
@@ -323,7 +328,11 @@ export function buildTrack(def: TrackDef): Track {
     const i = Math.round(r.at * n) % n, at = place(track, i, r.off);
     return { x: at.x, z: at.z, r: r.r, i, lat: r.off };
   });
-  track.movers = (def.movers ?? []).map((m) => ({ i: Math.round(m.at * n) % n, kind: m.kind, r: m.r, period: m.period, phase: m.phase, off: m.off, amp: m.amp ?? 0 }));
+  track.movers = (def.movers ?? []).map((m) => ({ i: Math.round(m.at * n) % n, kind: m.kind, r: m.r, period: m.period, phase: m.phase, off: m.off, amp: m.amp ?? 0, ...(m.look ? { look: m.look } : {}) }));
+  track.flares = (def.flares ?? []).map((f) => {
+    const i0 = Math.round(f.at * n) % n;
+    return { i0, i1: wrap(i0 + Math.round(f.len / step), n), period: f.period, phase: f.phase, dir: f.dir };
+  });
   for (const at of def.crates) {
     const i = Math.round(at * n) % n, h = half[i]!;
     for (const k of [-0.64, -0.32, 0, 0.32, 0.64]) { const p = place(track, i, k * h); track.crates.push({ x: p.x, z: p.z, i, lat: k * h }); }
@@ -359,6 +368,20 @@ export function freighterAt(c: TrackCross, half: number, clock: number): { lat: 
   if (u < dur) return { lat: dir * (-span + FREIGHT.speed * u), dir, moving: true, next: c.period - u };
   // waiting past the edge this one went out by, where the next sets off back the other way
   return { lat: dir * span, dir: dir === 1 ? -1 : 1, moving: false, next: c.period - u };
+}
+
+/** What flare f is doing at race clock `clock`: 'warn' then 'blow' once a period, else 'calm'; `k` is how far through
+ *  that (0 to 1). */
+export function flareAt(f: TrackFlare, clock: number): { now: 'calm' | 'warn' | 'blow'; k: number } {
+  const u = (clock + f.phase) / f.period, s = (u - Math.floor(u)) * f.period;
+  if (s < FLARE.warn) return { now: 'warn', k: s / FLARE.warn };
+  if (s < FLARE.warn + FLARE.blow) return { now: 'blow', k: (s - FLARE.warn) / FLARE.blow };
+  return { now: 'calm', k: (s - FLARE.warn - FLARE.blow) / (f.period - FLARE.warn - FLARE.blow) };
+}
+
+/** Whether sample i is in the stretch from i0 to i1 (round the start if it must). */
+export function within(i: number, i0: number, i1: number): boolean {
+  return i0 <= i1 ? i >= i0 && i <= i1 : i >= i0 || i <= i1;
 }
 
 /** Where mover m is across the lane (its lat) at race clock `clock`, on lane `half` wide there. */

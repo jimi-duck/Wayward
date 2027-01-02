@@ -1,5 +1,5 @@
 import { duelShip, type DuelShipId } from '../../content/duel';
-import { BLAST, BOOST, BOT, BUMP, CLASSES, FENCE, FREIGHT, ITEM, RACE, RACE_SHIPS, RAIL, rivalDef, trackDef, type ClassId, type ItemId, type RaceStats, type RivalId, type StyleId, type TrackId } from '../../content/race';
+import { BLAST, BOOST, BOT, BUMP, CLASSES, FENCE, FLARE, FREIGHT, ITEM, RACE, RACE_SHIPS, RAIL, rivalDef, trackDef, type ClassId, type ItemId, type RaceStats, type RivalId, type StyleId, type TrackId } from '../../content/race';
 import { datan2, dcos, dhypot, dsin } from '../../core/dmath';
 import { BitsHash } from '../../core/fingerprint';
 import { Rng } from '../rng';
@@ -7,7 +7,7 @@ import { newShip } from '../ship';
 import { raceBot } from './bot';
 import { capOf, drive, IDLE_RACE, stage, type Drive, type RaceControls } from './drive';
 import { hit, items, newItemState, type ItemHost, type ItemState } from './items';
-import { blastNow, buildTrack, fenceSide, freighterAt, gap, headingAt, mirrorDef, moverAt, nearest, place, warpAt, type Track } from './track';
+import { blastNow, buildTrack, fenceSide, flareAt, freighterAt, gap, headingAt, mirrorDef, moverAt, nearest, place, warpAt, within, type Track } from './track';
 
 // ── a race ─────────────────────────────────────────────────────────────────
 // Up to six ships on one track (docs/RACE.md): the pilots' seats first, then bots. The lights, then three laps; the
@@ -44,8 +44,9 @@ export interface Racer extends Drive {
   off: number;
   tow: number;
   towX: number; towZ: number; towH: number; towI: number;
-  /** In someone's slipstream this step. */
+  /** In someone's slipstream this step, and riding a flare across the lane (FlareDef). */
   slip: boolean;
+  ride: boolean;
   /** When thrust went down during the lights (seconds before the go; -1: not held). */
   pressAt: number;
   /** The race clock at the finish (-1: still racing), and the place now (1 first). */
@@ -135,7 +136,7 @@ function newRacer(e: Entry, skill: number, at: { x: number; z: number; heading: 
   return {
     s, tank: 0, boosting: false, push: 0, pushK: 1, drift: 0, charge: 0, hop: 0, spin: 0, safe: 0, stall: 0, slow: 0, murk: 0, dusty: false, cutting: false,
     ship: e.ship, bot: e.bot, skill, rival: e.rival ?? '', style: e.rival ? rivalDef(e.rival)?.style ?? 'plain' : 'plain', i, along, lat: 0, dist, lap: 0, ring: 0, lapAt: 0, laps: [], best: 0,
-    scrape: 0, off: 0, tow: 0, towX: 0, towZ: 0, towH: 0, towI: 0, slip: false, pressAt: -1, finish: -1, place: 1,
+    scrape: 0, off: 0, tow: 0, towX: 0, towZ: 0, towH: 0, towI: 0, slip: false, ride: false, pressAt: -1, finish: -1, place: 1,
     item: '', roll: 0, itemT: 0, itemHeld: false, shield: 0, tether: 0, tetherTo: -1, uses: 0, over: 0,
   };
 }
@@ -249,6 +250,7 @@ export class RaceWorld implements ItemHost {
       drive(r, ctl[i]!, k === 1 ? base : { ...base, top: base.top * k, accel: base.accel * k }, dt);
       if (drifting && r.drift === 0 && charged > 0 && !ctl[i]!.drift) this.events.push({ type: 'mini', p: i, stage: charged });
       this.strips(i, r);
+      this.flares(r, dt);
     });
     this.rocks();
     this.bumps();
@@ -317,6 +319,21 @@ export class RaceWorld implements ItemHost {
         if (dhypot(r.s.x - at.x, r.s.z - at.z) < BLAST.r + duelShip(r.ship).r) hit(this, i, -1, 'blast', r.s.x, r.s.z);
       });
     });
+  }
+
+  /** In a flare's stretch while it blows: carried across the lane; carried, not fighting it nor pinned on the far
+   *  rail, the tank fills. */
+  private flares(r: Racer, dt: number): void {
+    r.ride = false;
+    const t = this.track;
+    for (const f of t.flares) {
+      if (!within(r.i, f.i0, f.i1) || flareAt(f, this.state.clock).now !== 'blow') continue;
+      // toward +lat (the right) is (-tz, tx)
+      const nx = -t.tz[r.i]! * f.dir, nz = t.tx[r.i]! * f.dir;
+      r.s.x += nx * FLARE.drift * dt; r.s.z += nz * FLARE.drift * dt;
+      const across = dcos(r.s.heading) * nx - dsin(r.s.heading) * nz, room = t.half[r.i]! - duelShip(r.ship).r - 0.5;
+      if (across > -0.05 && r.lat * f.dir < room) { r.ride = true; r.tank = Math.min(1, r.tank + FLARE.fill * dt); }
+    }
   }
 
   /** Over a boost strip: a timed boost. */

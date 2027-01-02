@@ -2,7 +2,7 @@ import { duelShip } from '../../content/duel';
 import { BLAST, BOT, FENCE, FREIGHT, ITEM, MOVER, PILLAR, RACE, RACE_SHIPS, STYLES, TURN_AT_TOP } from '../../content/race';
 import { datan2, dcos, dsin } from '../../core/dmath';
 import { IDLE_RACE, stage, type RaceControls } from './drive';
-import { aheadOf, blastIn, fenceSide, freighterOver, gap, moverAt, place, type Track } from './track';
+import { aheadOf, blastIn, fenceSide, flareAt, freighterOver, gap, moverAt, place, within, type Track } from './track';
 import { ahead as aheadSeat } from './items';
 import type { RaceState, Racer } from './world';
 
@@ -118,6 +118,15 @@ export function raceBot(st: RaceState, t: Track, i: number): RaceControls {
       lat = Math.max(r.lat - reach, Math.min(r.lat + reach, x));
       if (d > 10) aimAt = b.i;
     } else if (sharp && d > BLAST.r + 2) wait = true;
+  }
+  // a flare's stretch: a sharp bot lines up on the side a flare will blow from while the lane warns, then goes with it
+  // to the far side (carried, not fighting it, it fills the tank); a weaker one only goes with it once it blows.
+  for (const f of t.flares) {
+    const inside = within(r.i, f.i0, f.i1), d = inside ? 0 : gap(t, r.along, f.i0 * step);
+    if (!inside && (d < 0 || d > v * 1.5 + 20)) continue;
+    const sharp = skill > 0.75, now = flareAt(f, st.clock + (sharp ? d / cruise : 0)).now, h = t.half[r.i]! - S.lane;
+    if (now === 'blow' && (inside || sharp)) lat = f.dir * h * 0.5;
+    else if (now === 'warn' && sharp) lat = -f.dir * h * 0.8;
   }
   // something moving across the lane ahead (a reef tendril swaying, comet ice drifting): it works out where it will be
   // as it passes and takes the nearest place within reach it won't be near; with none, the one it will be furthest

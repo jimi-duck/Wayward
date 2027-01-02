@@ -8,7 +8,7 @@ import type { DuelShipId } from './duel';
 // The rules live in sim/race/; the tracks, ships and numbers are here. Plan: claude.ai/artifact/8fiwbJ4ygQnTmtAVYUvg12,
 // docs/RACE.md. Numbers come from `npm run pilot:race` (docs/BALANCE-RACE.md).
 
-export type TrackId = 'kellern' | 'lantern' | 'belt' | 'gates' | 'sentinel' | 'quarry' | 'ice' | 'wreck' | 'hollow' | 'nebula' | 'reef' | 'comet' | BenchTrackId;
+export type TrackId = 'kellern' | 'lantern' | 'belt' | 'gates' | 'sentinel' | 'quarry' | 'ice' | 'wreck' | 'hollow' | 'nebula' | 'reef' | 'comet' | 'freeport' | 'flare' | BenchTrackId;
 /** Tracks for the bench and the tests only: never in a picker or a cup (BENCH_TRACKS). */
 export type BenchTrackId = 'ribbon';
 
@@ -86,7 +86,15 @@ export interface DressDef { kind: DressKind; at: number; off: number; y?: number
  * `period`. `drift`: a lump of comet ice crossing from one edge to the other once a `period` (MOVER.edge past each
  * edge), to the right for a positive `off`, to the left for a negative one. `phase` (seconds) staggers them.
  */
-export interface MoverDef { at: number; kind: 'sway' | 'drift'; r: number; period: number; phase: number; off: number; amp?: number }
+export interface MoverDef { at: number; kind: 'sway' | 'drift'; r: number; period: number; phase: number; off: number; amp?: number; look?: 'pod' }
+
+/**
+ * A stretch where a star's flares blow across the lane (docs/RACE.md "Flare Sprint"): from `at` round the lap for
+ * `len` units. Once a `period` (seconds; `phase` staggers it) the lane warns for FLARE.warn seconds, then a flare
+ * blows for FLARE.blow, toward the right for `dir` 1 and the left for -1. It carries every ship across; one carried
+ * (not steering against it, and not yet pinned on the far rail) fills its boost tank.
+ */
+export interface FlareDef { at: number; len: number; period: number; phase: number; dir: 1 | -1 }
 
 export interface TrackDef {
   id: TrackId;
@@ -125,6 +133,8 @@ export interface TrackDef {
   /** Things moving across the lane, solid as rock (MoverDef): reef tendrils swaying, comet ice drifting. */
   movers?: readonly MoverDef[];
   gas?: readonly GasDef[];
+  /** Stretches where a star's flares blow across the lane (FlareDef). */
+  flares?: readonly FlareDef[];
 }
 
 /** The race's numbers. Speeds are world units a second (a ship is about 3 long); times are seconds. */
@@ -358,6 +368,9 @@ export const PILLAR = { clear: 4.5, side: 1.2, across: 9 } as const;
 /** Things moving across the lane (MoverDef): a drifter starts and ends this many units past the lane's edge, and a
  *  bot passes one with this much room beyond its radius. */
 export const MOVER = { edge: 8, clear: 4.5 } as const;
+/** The flares (FlareDef): seconds of warning and of blowing, how fast a flare carries a ship across (units a second,
+ *  on top of its own flying), and how much of the tank a second of riding it fills. */
+export const FLARE = { warn: 1.6, blow: 2.4, drift: 10, fill: 0.25 } as const;
 /** The freighters (CrossDef): their speed across the lane, length (they fly across it nose first), half their beam,
  *  how far past the lane's edge each starts and ends, and the seconds of warning (the beacons blink) before one is on it.
  *  The lane opens out to `wide` either side of the middle for `flat` units each way of a crossing, easing back over
@@ -474,7 +487,7 @@ export const TRIAL = {
   ship: 'g_striker' as DuelShipId,
   startAt: 0.2,
   /** Gold: the gold ghost's time on each track, rounded up to the tenth. Silver and bronze are this much slower. */
-  gold: { kellern: 150, lantern: 149, belt: 143.6, gates: 151.4, sentinel: 151.5, quarry: 133.9, ice: 147.2, wreck: 155, hollow: 149.8, nebula: 143.9, reef: 154, comet: 144.4 } as Record<TrackId, number>,
+  gold: { kellern: 150, lantern: 149, belt: 143.6, gates: 151.4, sentinel: 151.5, quarry: 133.9, ice: 147.2, wreck: 155, hollow: 149.8, nebula: 143.9, reef: 154, comet: 144.4, freeport: 138.5, flare: 144 } as Record<TrackId, number>,
   silver: 1.05,
   bronze: 1.12,
 } as const;
@@ -934,6 +947,78 @@ export const TRACKS: readonly TrackDef[] = [
       { kind: 'panel', at: 0.395, off: 46, text: 'The stream', sub: 'Ride it down' },
       { kind: 'relay', at: 0.15, off: -120, y: 10, scale: 1.2 }, { kind: 'beacon', at: 0.7, off: 90, scale: 1.4 },
       { kind: 'hauler', at: 0.52, off: -140, y: 16, scale: 1.2 },
+    ],
+  },
+  {
+    id: 'freeport',
+    name: 'Freeport Market',
+    where: 'Through a free station’s market',
+    line: 'Cargo swings over tight streets: learn the short lines',
+    seed: 0xf2e0,
+    path: [
+      ['s', 0, 28], ['l', 45, 120, 24, { bank: 12 }], ['r', 50, 60, 24, { bank: 10 }], ['l', 45, 90, 24, { bank: 12 }], ['s', 60, 26],
+      ['r', 40, 90, 24, { bank: 12 }], ['s', 260, 26, { rise: 8 }], ['l', 35, 120, 24, { bank: 14 }], ['s', 150, 26], ['r', 45, 90, 24, { bank: 12 }],
+      ['l', 40, 180, 24, { bank: 14 }], ['s', 150, 26, { rise: -8 }], ['r', 50, 90, 24, { bank: 12 }], ['s', 100, 26], ['l', 45, 180, 24, { bank: 14 }],
+      ['s', 200, 26],
+    ],
+    close: [0, 11],
+    lineAt: 120,
+    // three short lines: across the first bend, the left after the crane street, and the last hairpin
+    cuts: [{ piece: 1, lead: 35, tail: 30 }, { piece: 7, lead: 35, tail: 35 }, { piece: 14, lead: 35, tail: 35 }],
+    strips: [{ at: 0.005, len: 20, off: 0, w: 9 }, { at: 0.195, len: 20, off: 0.3, w: 9 }, { at: 0.75, len: 20, off: -0.3, w: 9 }],
+    rocks: [],
+    crates: [0.13, 0.28, 0.52, 0.88],
+    // cargo pods swinging from cranes over the streets: one up the crane street, one after the left, three down the
+    // long street (a pair swinging in and out together, then one across the middle)
+    movers: [
+      { at: 0.24, kind: 'sway', look: 'pod', r: 2.8, period: 4.4, phase: 0, off: 0, amp: 8 },
+      { at: 0.37, kind: 'sway', look: 'pod', r: 2.8, period: 3.8, phase: 1, off: 0, amp: -7 },
+      { at: 0.56, kind: 'sway', look: 'pod', r: 2.8, period: 4.2, phase: 0, off: -6, amp: 5 }, { at: 0.56, kind: 'sway', look: 'pod', r: 2.8, period: 4.2, phase: 0, off: 6, amp: -5 },
+      { at: 0.65, kind: 'sway', look: 'pod', r: 2.8, period: 5, phase: 2, off: 0, amp: 8 },
+    ],
+    kit: 'crown',
+    // the market: crowds at the start and the long street, the free station itself, its yards and haulers
+    dress: [
+      { kind: 'crowd', at: 0.02, off: 58, scale: 1.2 }, { kind: 'crowd', at: 0.6, off: -60 },
+      { kind: 'panel', at: 0.06, off: -44, text: 'Freeport Market' },
+      { kind: 'panel', at: 0.205, off: 44, text: 'Cargo swinging', sub: 'Time the cranes', tone: 'gold' },
+      { kind: 'guild', at: 0.45, off: 200, y: -20, scale: 1.4 },
+      { kind: 'yard', at: 0.28, off: 95, y: -8, scale: 1.6 }, { kind: 'rig', at: 0.75, off: 90, y: 6, scale: 1.4 },
+      { kind: 'hauler', at: 0.9, off: 120, y: 12, scale: 1.2 }, { kind: 'hauler', at: 0.55, off: 130, y: -10 },
+    ],
+  },
+  {
+    id: 'flare',
+    name: 'Flare Sprint',
+    where: 'Close by a burning star',
+    line: 'Flares blow across the lane: ride them, don’t fight them',
+    seed: 0xf1a7,
+    path: [
+      ['s', 0, 28], ['l', 100, 90, 28, { bank: 8 }], ['s', 300, 30, { rise: 14 }], ['l', 60, 90, 28, { bank: 12 }], ['s', 100, 30],
+      ['l', 120, 60, 28, { bank: 8 }], ['s', 100, 30], ['r', 120, 90, 28, { bank: 10 }], ['s', 200, 30], ['l', 120, 120, 28, { bank: 10 }],
+      ['s', 200, 30], ['l', 120, 90, 28, { bank: 8 }], ['s', 400, 30, { rise: -14 }],
+    ],
+    close: [0, 10],
+    lineAt: 120,
+    // one shortcut: across the hairpin-like left after the first flare (the big sweepers are too long to cut in dust)
+    cuts: [{ piece: 3, lead: 35, tail: 40 }],
+    strips: [{ at: 0.04, len: 22, off: 0, w: 9 }, { at: 0.36, len: 20, off: 0.3, w: 9 }, { at: 0.66, len: 20, off: -0.3, w: 9 }],
+    rocks: [],
+    crates: [0.27, 0.42, 0.6, 0.93],
+    // the star's flares: up the first straight (to the right), along the one after the right-hander (to the left) and
+    // down the long run to the line (to the right)
+    flares: [
+      { at: 0.115, len: 250, period: 7, phase: 0, dir: 1 },
+      { at: 0.478, len: 170, period: 6.5, phase: 2, dir: -1 },
+      { at: 0.8, len: 330, period: 8, phase: 4, dir: 1 },
+    ],
+    kit: 'crown',
+    dress: [
+      { kind: 'crowd', at: 0.02, off: 62, scale: 1.2 }, { kind: 'crowd', at: 0.5, off: 64 },
+      { kind: 'panel', at: 0.06, off: -46, text: 'Flare Sprint' },
+      { kind: 'panel', at: 0.1, off: 46, text: 'Flares', sub: 'Ride them across', tone: 'gold' },
+      { kind: 'relay', at: 0.3, off: -120, y: 12, scale: 1.2 }, { kind: 'beacon', at: 0.62, off: 90, scale: 1.4 },
+      { kind: 'hauler', at: 0.75, off: -130, y: 14, scale: 1.2 },
     ],
   },
 ];

@@ -42,7 +42,8 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 | S14b | Wreck Field (a hangar inside the wreck, bulkhead doors), Sentinel Run reshaped (47 s a lap, two shortcuts, climbs), the Frontier Cup opens | Done |
 | S15a | Hollow Moon (a tunnel through a moon, crystal pillars in its hollow) and Nebula Run (gas banks where the lane fades and buoys lead) | Done |
 | S15b | Thren Reef (tendrils sway across the lane) and Comet Tail (ice drifts across it, a long boost stream); the Deep Cup opens | Done |
-| S16, S18 to S20 | The Crown Cup's four tracks, sound, balance | To do |
+| S16a | Freeport Market (cargo pods shuttled across tight streets on cranes, three short lines) and Flare Sprint (flares carry you across the lane: ride them to fill the tank) | Done |
+| S16b, S18 to S20 | Gravity Well, Threshold Crown and the Crown Cup; sound, balance | To do |
 
 ## Where it lives
 
@@ -194,10 +195,11 @@ straights whose lengths are solved so the loop ends where it began (the row's ow
 how sharply each part bends and where the racing line sits (inside a bend, wide before it), and places the rings,
 strips, rocks and the grid. The tests check every track turns a whole circle and closes with straights over 20 units.
 
-Twelve tracks, each one idea. The Dock Cup is Kellern Ring, Lantern Mile, Drift Belt and Gate Loop: longer since step
+Fourteen tracks, each one idea. The Dock Cup is Kellern Ring, Lantern Mile, Drift Belt and Gate Loop: longer since step
 13, with gentle climbs and banks and two shortcuts each (below). The Frontier Cup is Sentinel Run, Cyrite Quarry, Ice
 Ring and Wreck Field (step 14). The Deep Cup is Hollow Moon, Nebula Run, Thren Reef and Comet Tail (step 15); it opens
-with a Frontier trophy, and its tracks with it.
+with a Frontier trophy, and its tracks with it. Freeport Market and Flare Sprint (step 16a) are the first of the Crown
+Cup's; until the cup comes in step 16b they are in quick race and time trial only.
 
 - **Kellern Ring**, round the Kellern Audit Dock (it stands in the infield): a long front straight into a fast
   sweeper, a tight left (shortcut), a climb, a tight hairpin round the dock's arm, a long drop and an S on the back
@@ -241,6 +243,14 @@ with a Frontier trophy, and its tracks with it.
   ways, a long left onto the tail's stream (a boost strip 400 units long down a 540-unit straight, with a lump of ice
   drifting over it), a left and a right, a twist, a left (shortcut), more ice and a long last left. About 2,430 units,
   44 s a lap.
+- **Freeport Market**, through a free station's market: tight, 24 wide in the bends. A left (shortcut), an S, a right
+  into the crane street (a cargo pod shuttled across it, below), a left (shortcut), a pod after it, a right into a
+  hairpin, the long street down past three more pods, a right and the last hairpin (shortcut). Three short lines to
+  learn. About 2,160 units, 41 s a lap at Pilot.
+- **Flare Sprint**, close by a burning star: fast and open, 28 to 30 wide. A long climb where a flare blows to the
+  right (below), a left (the one shortcut: the big sweepers are too long to cross in dust, and bots that tried were
+  towed), a sweeping right onto a straight where one blows to the left, the big banked sweeper, a wide left and the
+  long drop to the line, where one blows to the right again. About 2,460 units, 45 s a lap.
 
 The tests also check that rock stands clear of the lane everywhere, and that strips, crates and fences sit on gentle
 lane and never in a warp; rings that would fall in a warp stand just past its exit gate.
@@ -386,6 +396,32 @@ Solid, like a tendril. The long boost strip is the tail's stream: on it, a ship 
   comet's head (a bright coma) and its two tails: a broad pale one of dust curving down and away, and a thin blue
   one of gas running straight. Each is a ribbon turned about its own line to face the camera, so it reads as a soft
   plume from any side (a cone drew as a searchlight). Dust slides down the stream (still with reduced motion).
+
+### Freeport Market
+
+Cargo pods are movers (`sway`, as a reef tendril) with `look: 'pod'`: a crane's gantry stands over the lane at each,
+and the pod hangs from a trolley on its beam and is shuttled across between its bounds, the trolley a moment ahead
+so the pod leans as it goes (render/racecrown.ts PodMarks). Solid, as rock. Bots read them as they read tendrils.
+
+- **Seen**: dark steel legs with rungs, a brass beam with a gold band, amber lamps where the legs pass the lane; the
+  pods ribbed containers in rust, olive, slate and umber with dull gold bands round both ends (they are a hazard).
+
+### Flare Sprint
+
+`flares: [{ at, len, period, phase, dir }]`: a stretch where the star's flares blow across the lane. Once a `period`
+the lane warns for `FLARE.warn` (1.6 s), then a flare blows for `FLARE.blow` (2.4 s), to the right for `dir` 1. While
+it blows it carries every ship across at `FLARE.drift` (10 units a second) on top of its own flying. A ship carried
+(its nose not turned against it, and not yet pinned on the far rail) fills its boost tank at `FLARE.fill` (a quarter
+of the tank a second). So ride it: be on the side it blows from when it warns, and let it take you across. Fight it
+and you gain nothing; sit on the far rail and you gain nothing either. Mirror blows them the other way.
+
+- **Bots**: a sharp one lines up on the side it blows from while the lane warns, then goes with it to just past the
+  middle (short of the far rail); a weaker one only goes with it once it blows. Both ride for about a second each
+  time through a stretch that blows.
+- **Seen**: rows of dull gold arrows on the lane pointing the way it blows: faint while calm, blinking while it warns,
+  running across while it blows. Over each stretch a flare arches up out of the star below the track and back down,
+  brightening as it warns, light running up it; while it blows, thin streaks cross the lane with it. The star is a
+  great warm glow far below (render/racecrown.ts FlareMarks). Gold and white, never red.
 
 ### Ribbon lanes
 
@@ -704,6 +740,9 @@ Step 15a: Hollow Moon 127 / 159 / 345 k (moon, tunnel and pillars a draw each, t
 glints one), Nebula Run 121 / 159 / 293 k.
 Step 15b: Thren Reef 115 / 149 / 325 k (the tendrils one instanced draw, the spines one), Comet Tail 128 / 160 / 300 k
 (the ice one instanced draw, the head and tails four, the dust one).
+Step 16a: Freeport Market 130 / 145 / 256 k (the cranes one merged draw, pods, trolleys and cables one instanced draw
+each; the free station in the infield is the rest of the rise), Flare Sprint 114 / 144 / 241 k (arrows, streaks and
+arches a draw each, the star two).
 
 Two more ships put Drift Belt at 160 and Sentinel Run at 152; the tinted merges below brought them back. With six
 and the race camera (step 4) they were 134 and 127. Items v2 moved the field, and one Sentinel Run frame caught both
