@@ -8,7 +8,7 @@ import type { DuelShipId } from './duel';
 // The rules live in sim/race/; the tracks, ships and numbers are here. Plan: claude.ai/artifact/8fiwbJ4ygQnTmtAVYUvg12,
 // docs/RACE.md. Numbers come from `npm run pilot:race` (docs/BALANCE-RACE.md).
 
-export type TrackId = 'kellern' | 'lantern' | 'belt' | 'gates' | 'sentinel' | BenchTrackId;
+export type TrackId = 'kellern' | 'lantern' | 'belt' | 'gates' | 'sentinel' | 'quarry' | 'ice' | BenchTrackId;
 /** Tracks for the bench and the tests only: never in a picker or a cup (BENCH_TRACKS). */
 export type BenchTrackId = 'ribbon';
 
@@ -33,6 +33,15 @@ export interface FenceDef { at: number; period: number; phase: number; flip?: tr
  *  lane every `period` seconds, each the other way from the last, `phase` seconds into its cycle at the go. Flying into
  *  one spins a ship out (a shield takes it). `flip`: the first one the other way (Mirror class). */
 export interface CrossDef { at: number; period: number; phase: number; flip?: true }
+
+/** A blast charge (docs/RACE.md "Blast charges"): set on or by the lane at `at` (a share of the lap), `off` units across
+ *  it (right +), it goes off every `period` seconds, `phase` seconds into its cycle at the go. A ship within BLAST.r of
+ *  it when it goes spins out (a shield takes it). Its lamp blinks faster for BLAST.warn seconds before. */
+export interface BlastDef { at: number; off: number; period: number; phase: number }
+
+/** An ice patch across the whole lane (docs/RACE.md "Ice"): from `at` (a share of the lap) for `len` units. On it a
+ *  ship grips at ICE.grip of its usual grip and a drift charges ICE.charge times as fast. */
+export interface IceDef { at: number; len: number }
 
 /** A shortcut (docs/RACE.md "Shortcuts"): the rail on the inside of bend `piece` (an index in `path`) stands open
  *  from `lead` units before the bend to `tail` units after it (30 each unless said), onto dust across the bend's
@@ -81,7 +90,9 @@ export interface TrackDef {
   fences?: readonly FenceDef[];
   cuts?: readonly CutDef[];
   crossers?: readonly CrossDef[];
-  /** Lanterns on posts along both edges, this many units apart (render/racetrack.ts LanternMarks). */
+  blasts?: readonly BlastDef[];
+  ice?: readonly IceDef[];
+  /** Lanterns on posts along both edges, this many units apart (render/racecross.ts LanternMarks). */
   lanterns?: number;
   dress?: readonly DressDef[];
   /** The lane's furniture (render/racekit.ts): its cup's kit unless this says otherwise. */
@@ -306,6 +317,11 @@ export const rivalDef = (id: string): RivalDef | undefined => RIVALS.find((x) =>
 /** The Sentinel fences: seconds of warning (the beams blink) before a fence changes sides, and the margin round the
  *  centre line that counts as both halves. */
 export const FENCE = { warn: 0.8, margin: 1.2 } as const;
+/** The blast charges (BlastDef): how far from one a ship is caught, and the seconds of warning (its lamp blinks faster)
+ *  before it goes off. */
+export const BLAST = { r: 7, warn: 1.2 } as const;
+/** The ice (IceDef): the share of a ship's grip it keeps on ice, and how much faster a drift charges there. */
+export const ICE = { grip: 0.3, charge: 1.6 } as const;
 /** The freighters (CrossDef): their speed across the lane, length (they fly across it nose first), half their beam,
  *  how far past the lane's edge each starts and ends, and the seconds of warning (the beacons blink) before one is on it.
  *  The lane opens out to `wide` either side of the middle for `flat` units each way of a crossing, easing back over
@@ -420,7 +436,7 @@ export const TRIAL = {
   ship: 'g_striker' as DuelShipId,
   startAt: 0.2,
   /** Gold: the gold ghost's time on each track, rounded up to the tenth. Silver and bronze are this much slower. */
-  gold: { kellern: 150, lantern: 149, belt: 143.6, gates: 151.4, sentinel: 98.9 } as Record<TrackId, number>,
+  gold: { kellern: 150, lantern: 149, belt: 143.6, gates: 151.4, sentinel: 98.9, quarry: 133.9, ice: 147.2 } as Record<TrackId, number>,
   silver: 1.05,
   bronze: 1.12,
 } as const;
@@ -622,6 +638,79 @@ export const TRACKS: readonly TrackDef[] = [
       { kind: 'holdfast', at: 0.28, off: -115, y: -10, scale: 1.2, text: 'Sentinel Watch' },
       { kind: 'foundry', at: 0.55, off: 95, y: -8, scale: 1.4 }, { kind: 'beacon', at: 0.75, off: -75, scale: 1.6 },
       { kind: 'hauler', at: 0.9, off: 125, y: 12, scale: 1.4 },
+    ],
+  },
+  {
+    id: 'quarry',
+    name: 'Cyrite Quarry',
+    where: 'A mining moon’s open pit',
+    line: 'Blast charges go off on a timer: watch the lamps',
+    seed: 0x3c71,
+    // a sweeper and the long climb out of the pit, a left over the rim and a right (shortcut), down into the pit, a
+    // hairpin on its floor, a roll along its wall, a right and a climb, a left (shortcut) and the drop home
+    path: [
+      ['s', 0, 30], ['l', 70, 90, 30, { bank: 8 }], ['s', 300, 28, { rise: 14 }], ['l', 45, 90, 26, { bank: 12 }], ['s', 120, 26],
+      ['r', 36, 90, 26, { bank: 12 }], ['s', 150, 26, { rise: -16 }], ['l', 40, 180, 26, { bank: 18 }], ['s', 240, 26, { twist: 1 }],
+      ['r', 50, 90, 26, { bank: 10 }], ['s', 200, 28, { rise: 10 }], ['l', 40, 90, 26, { bank: 10 }], ['s', 200, 28, { rise: -8 }],
+      ['l', 70, 90, 30, { bank: 6 }],
+    ],
+    close: [0, 12],
+    lineAt: 160,
+    cuts: [{ piece: 5, lead: 35, tail: 40 }, { piece: 11, lead: 40, tail: 35 }],
+    strips: [{ at: 0.05, len: 22, off: 0, w: 9 }, { at: 0.43, len: 20, off: -0.3, w: 9 }, { at: 0.82, len: 20, off: 0.3, w: 9 }],
+    // the pit's walls: big rock round it, off the lane
+    rocks: [
+      { at: 0.24, off: -60, r: 18 }, { at: 0.45, off: 58, r: 20 }, { at: 0.58, off: 66, r: 22 }, { at: 0.66, off: 64, r: 16 },
+      { at: 0.9, off: 60, r: 18 }, { at: 0.02, off: -58, r: 16 },
+    ],
+    crates: [0.1, 0.35, 0.6, 0.85],
+    // the charges: two staggered on the climb, one in the rim shortcut's infield, two on the straights out of the pit
+    blasts: [
+      { at: 0.21, off: -7, period: 4, phase: 0 }, { at: 0.265, off: 7, period: 4, phase: 2 }, { at: 0.4, off: 21, period: 3.5, phase: 0.5 },
+      { at: 0.71, off: 8, period: 4.5, phase: 3 }, { at: 0.8, off: -4, period: 5, phase: 1 },
+    ],
+    kit: 'frontier',
+    // the quarry at work: rigs and a foundry on the rim, ore haulers overhead, the crew watching from a safe distance
+    dress: [
+      { kind: 'crowd', at: 0.02, off: 62, scale: 1.2 }, { kind: 'crowd', at: 0.32, off: -82, y: 6 },
+      { kind: 'panel', at: 0.05, off: -46, text: 'Cyrite Quarry' },
+      { kind: 'panel', at: 0.17, off: 46, text: 'Blasting', sub: 'Watch the lamps', tone: 'gold' },
+      { kind: 'rig', at: 0.2, off: 110, y: -8, scale: 1.4 }, { kind: 'foundry', at: 0.5, off: 125, y: -14, scale: 1.5 },
+      { kind: 'rig', at: 0.62, off: 115, y: -20, scale: 1.2 }, { kind: 'seam', at: 0.75, off: -105, y: -10, scale: 1.3 },
+      { kind: 'hauler', at: 0.3, off: 140, y: 18, scale: 1.3 }, { kind: 'hauler', at: 0.8, off: 135, y: 12, scale: 1.1 },
+      { kind: 'beacon', at: 0.95, off: -80, scale: 1.4 },
+    ],
+  },
+  {
+    id: 'ice',
+    name: 'Ice Ring',
+    where: 'Riding a planet’s ring',
+    line: 'Ice cuts your grip, but a drift on it charges faster',
+    seed: 0x1ce5,
+    // a long banked sweeper round the ring, a climb, a right and a tight left (shortcut), a drop into the big sweeper,
+    // a kink, a roll across the ring and a left (shortcut), then the long sweep home
+    path: [
+      ['s', 0, 30], ['l', 120, 90, 30, { bank: 14 }], ['s', 160, 28, { rise: 10 }], ['r', 40, 90, 26, { bank: 12 }], ['s', 130, 26],
+      ['l', 34, 90, 26, { bank: 14 }], ['s', 170, 26, { rise: -10 }], ['l', 110, 120, 28, { bank: 16 }], ['r', 60, 60, 28, { bank: 10 }],
+      ['s', 150, 28, { twist: -1 }], ['l', 40, 90, 26, { bank: 12 }], ['s', 180, 28], ['s', 0, 30], ['l', 90, 120, 30, { bank: 12 }],
+    ],
+    close: [0, 11],
+    lineAt: 160,
+    cuts: [{ piece: 5, lead: 35, tail: 40 }, { piece: 10, lead: 40, tail: 35 }],
+    strips: [{ at: 0.05, len: 22, off: 0, w: 9 }, { at: 0.65, len: 22, off: -0.3, w: 9 }, { at: 0.78, len: 20, off: 0.3, w: 9 }],
+    rocks: [],
+    crates: [0.1, 0.35, 0.62, 0.83],
+    // ice on the three big sweepers, and a patch on the long straight
+    ice: [{ at: 0.075, len: 150 }, { at: 0.385, len: 190 }, { at: 0.7, len: 70 }, { at: 0.855, len: 170 }],
+    kit: 'frontier',
+    // the ring's stations and the crews who race it
+    dress: [
+      { kind: 'crowd', at: 0.02, off: 62, scale: 1.2 }, { kind: 'crowd', at: 0.53, off: 66, y: 4 },
+      { kind: 'panel', at: 0.045, off: 46, text: 'Ice Ring' },
+      { kind: 'panel', at: 0.065, off: -46, text: 'Ice', sub: 'Less grip: drift it', tone: 'gold' },
+      { kind: 'relay', at: 0.2, off: 100, y: -6, scale: 1.4 }, { kind: 'beacon', at: 0.35, off: -80, scale: 1.5 },
+      { kind: 'settlement', at: 0.72, off: -130, y: -12, scale: 1.3 }, { kind: 'hauler', at: 0.6, off: 130, y: 14, scale: 1.2 },
+      { kind: 'beacon', at: 0.9, off: 85, scale: 1.4 },
     ],
   },
 ];

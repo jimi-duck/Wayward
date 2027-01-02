@@ -45,6 +45,9 @@ export interface Track {
   cuts: TrackCut[];
   /** The freighter lanes across the track. */
   crossers: TrackCross[];
+  /** The blast charges, and 1 at each sample on ice. */
+  blasts: TrackBlast[];
+  icy: Uint8Array;
   open: Int8Array;
   /** The grid's places, front first. */
   grid: GridSpot[];
@@ -60,6 +63,7 @@ export interface TrackWarp { i0: number; i1: number }
 export interface TrackFence { i: number; period: number; phase: number; flip?: true }
 /** A freighter lane: its sample and its beat (CrossDef). */
 export interface TrackCross { i: number; period: number; phase: number; flip?: true }
+export interface TrackBlast { i: number; lat: number; period: number; phase: number }
 /** A shortcut: its first sample, the first sample past it, and its side. */
 export interface TrackCut { i0: number; i1: number; side: -1 | 1 }
 
@@ -176,6 +180,7 @@ export function mirrorDef(def: TrackDef): TrackDef {
   if (def.fences) out.fences = def.fences.map(({ flip, ...x }) => (flip ? x : { ...x, flip: true }));
   if (def.cuts) out.cuts = def.cuts.map((x) => (x.side ? { ...x, side: x.side === 1 ? -1 : 1 } : x));
   if (def.crossers) out.crossers = def.crossers.map(({ flip, ...x }) => (flip ? x : { ...x, flip: true }));
+  if (def.blasts) out.blasts = def.blasts.map((x) => ({ ...x, off: -x.off }));
   if (def.dress) out.dress = def.dress.map((x) => ({ ...x, off: -x.off, ...(x.turn !== undefined ? { turn: -x.turn } : {}) }));
   return out;
 }
@@ -268,7 +273,10 @@ export function buildTrack(def: TrackDef): Track {
     for (let i = i0; i !== i1; i = wrap(i + 1, n)) open[i] = side;
     return { i0, i1, side };
   });
-  const track: Track = { def, n, len: total, x, z, tx, tz, half, bend, line, rings: [], strips: [], rocks: [], crates: [], warp, warps, fences, cuts, crossers, open, grid: [], y, roll, flat };
+  const blasts = (def.blasts ?? []).map((b): TrackBlast => ({ i: Math.round(b.at * n) % n, lat: b.off, period: b.period, phase: b.phase }));
+  const icy = new Uint8Array(n);
+  for (const p of def.ice ?? []) { const i0 = Math.round(p.at * n) % n; for (let k = 0; k < Math.round(p.len / step); k++) icy[wrap(i0 + k, n)] = 1; }
+  const track: Track = { def, n, len: total, x, z, tx, tz, half, bend, line, rings: [], strips: [], rocks: [], crates: [], warp, warps, fences, cuts, crossers, blasts, icy, open, grid: [], y, roll, flat };
   // the rings, evenly round the lap; one that would fall in a warp stands just past its exit gate instead
   track.rings = Array.from({ length: RACE.rings }, (_, r) => {
     const i = Math.round((r / RACE.rings) * n) % n;
@@ -319,6 +327,18 @@ export function freighterAt(c: TrackCross, half: number, clock: number): { lat: 
   if (u < dur) return { lat: dir * (-span + FREIGHT.speed * u), dir, moving: true, next: c.period - u };
   // waiting past the edge this one went out by, where the next sets off back the other way
   return { lat: dir * span, dir: dir === 1 ? -1 : 1, moving: false, next: c.period - u };
+}
+
+/** Seconds until blast charge b next goes off, at race clock `clock`. */
+export function blastIn(b: TrackBlast, clock: number): number {
+  const u = (clock + b.phase) % b.period;
+  return b.period - (u < 0 ? u + b.period : u);
+}
+
+/** Whether blast charge b went off after the clock read `was` and by the time it read `clock` (the two clocks the step
+ *  ran between, not `clock` less a step: added up, a step's sum is not always the last clock to the bit). */
+export function blastNow(b: TrackBlast, was: number, clock: number): boolean {
+  return Math.floor((clock + b.phase) / b.period) > Math.floor((was + b.phase) / b.period);
 }
 
 /** When a freighter on crossing c is over the place `x` across the lane (within `clear` of its middle): its next two

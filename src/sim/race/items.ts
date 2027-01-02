@@ -80,8 +80,8 @@ export function ahead(st: RaceState, r: Racer): number {
   return -1;
 }
 
-/** A hit (an item, or a Sentinel fence or a freighter: `by` -1): spun out, unless a shield takes it. */
-export function hit(h: ItemHost, p: number, by: number, item: ItemId | 'fence' | 'freighter', x: number, z: number): void {
+/** A hit (an item, or a Sentinel fence, a freighter or a blast charge: `by` -1): spun out, unless a shield takes it. */
+export function hit(h: ItemHost, p: number, by: number, item: ItemId | 'fence' | 'freighter' | 'blast', x: number, z: number): void {
   const r = h.state.racers[p];
   // under tow, home, just back from a spin-out (RACE.safe) or in Overdrive: nothing lands
   if (!r || r.tow > 0 || r.finish >= 0 || r.safe > 0 || r.over > 0) return;

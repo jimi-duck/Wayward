@@ -1,4 +1,4 @@
-import { BOOST, BRAKE, CARVE, DRIFT, DUST_DRAG, HELM, ITEM, OVER, RACE, TURN_AT_TOP, type RaceStats } from '../../content/race';
+import { BOOST, BRAKE, CARVE, DRIFT, DUST_DRAG, HELM, ICE, ITEM, OVER, RACE, TURN_AT_TOP, type RaceStats } from '../../content/race';
 import { dcos, dexp, dsin } from '../../core/dmath';
 import type { ShipState } from '../ship';
 
@@ -36,6 +36,8 @@ export interface Drive {
   /** Off the lane this step (dust): speed capped; lighter if it went out through a shortcut's gap. */
   dusty: boolean;
   cutting: boolean;
+  /** On an ice patch (content/race.ts ICE): less grip, and a drift charges faster. */
+  icy?: boolean;
 }
 
 /** The stage a drift's charge has reached: 0 none, then 1, 2 and 3. */
@@ -103,7 +105,7 @@ export function drive(d: Drive, c: RaceControls, st: RaceStats, dt: number): voi
     const into = Math.max(-1, Math.min(1, s.helm * d.drift));
     helm = d.drift * (DRIFT.least + (1 - DRIFT.least) * (into + 1) / 2);
     rate = st.turn * DRIFT.turn;
-    d.charge += dt * (1 + DRIFT.lean * into);
+    d.charge += dt * (1 + DRIFT.lean * into) * (d.icy ? ICE.charge : 1);
     d.tank = Math.min(1, d.tank + DRIFT.fill * dt);
   }
   s.heading -= rate * helm * dt;
@@ -126,7 +128,7 @@ export function drive(d: Drive, c: RaceControls, st: RaceStats, dt: number): voi
     f = Math.min(f, cap);
   }
   // the slide dies away at the ship's grip (much less in a drift), and some of it comes back along the nose
-  const g = st.grip * (d.drift !== 0 ? DRIFT.grip : 1) * (d.murk > 0 ? ITEM.smoke.grip : 1);
+  const g = st.grip * (d.drift !== 0 ? DRIFT.grip : 1) * (d.murk > 0 ? ITEM.smoke.grip : 1) * (d.icy ? ICE.grip : 1);
   const nl = l * dexp(-g * dt);
   if (f > 0) f += (Math.abs(l) - Math.abs(nl)) * CARVE;
   l = nl;

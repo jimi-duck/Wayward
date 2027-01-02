@@ -38,7 +38,8 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 | S17 | Pictures: the owner's 34 Lovable pictures on the title, the cards, loading, the results hall and the podium (brought forward: they came on 1 January 2027) | Done |
 | S13a | The Dock Cup reworked: Kellern Ring, Drift Belt and Gate Loop longer (45 to 47 s a lap at Pilot), gentle climbs and banks, two shortcuts on each | Done |
 | S13b | Lantern Mile joins the Dock Cup (crossing freighters), Sentinel Run moves out of it; the brake fixed at top speed in a turn | Done |
-| S14 to S16, S18 to S20 | The other eleven tracks, sound, balance | To do |
+| S14a | Cyrite Quarry (blast charges on a timer) and Ice Ring (ice patches: less grip, a drift charges faster) | Done |
+| S14b to S16, S18 to S20 | Wreck Field and the Frontier Cup, the other eight tracks, sound, balance | To do |
 
 ## Where it lives
 
@@ -190,9 +191,9 @@ straights whose lengths are solved so the loop ends where it began (the row's ow
 how sharply each part bends and where the racing line sits (inside a bend, wide before it), and places the rings,
 strips, rocks and the grid. The tests check every track turns a whole circle and closes with straights over 20 units.
 
-Five tracks, each one idea. The Dock Cup is Kellern Ring, Lantern Mile, Drift Belt and Gate Loop: longer since step
-13, with gentle climbs and banks and two shortcuts each (below). Sentinel Run left it in step 13 for the Frontier Cup
-(step 14); until then it races in Quick race and Time trial only.
+Seven tracks, each one idea. The Dock Cup is Kellern Ring, Lantern Mile, Drift Belt and Gate Loop: longer since step
+13, with gentle climbs and banks and two shortcuts each (below). Sentinel Run, Cyrite Quarry and Ice Ring are the
+Frontier's (its cup opens with Wreck Field in step 14b); until then they race in Quick race and Time trial only.
 
 - **Kellern Ring**, round the Kellern Audit Dock (it stands in the infield): a long front straight into a fast
   sweeper, a tight left (shortcut), a climb, a tight hairpin round the dock's arm, a long drop and an S on the back
@@ -210,6 +211,12 @@ Five tracks, each one idea. The Dock Cup is Kellern Ring, Lantern Mile, Drift Be
 - **Sentinel Run**, along the Sentinels' wall: long and fast, with three fences (`fences`) that block one half of the
   lane, then the other, every few seconds. The beams blink before they change; flying into the lit half spins you out
   (a shield takes it). About 1,690 units.
+- **Cyrite Quarry**, down a mining moon's open pit: a long climb out of the first bend, a tight right, a drop into a
+  half-turn left, a twist along the pit floor and a climb out. Blast charges on the lane go off on a timer (below), one
+  of them out in the rim shortcut's dust. About 2,260 units, 42 s a lap at Pilot.
+- **Ice Ring**, riding a planet's ring: a long sweeping left onto the ice, a climb, an S, a long banked left into a
+  right, a twist, and a wide last left. Four ice patches (below), one long one through the first sweeper. About
+  2,500 units, 46 s a lap.
 
 The tests also check that rock stands clear of the lane everywhere, and that strips, crates and fences sit on gentle
 lane and never in a warp; rings that would fall in a warp stand just past its exit gate.
@@ -251,6 +258,31 @@ behind one or ahead of it, or to ease off and let it by.
 - **Placing one**: on a straight (a test holds 40 units either side with no bend), since the bots' timing reads the
   distance along the lane as distance flown. The period must be over a second longer than a pass.
 - **Mirror** sends them the other way round.
+
+### Blast charges
+
+`blasts: [{ at: 0.21, off: -7, period: 4, phase: 0 }]`: a charge sits on the lane at that share of the lap and `off`
+across it, and goes off every `period` seconds (`phase` staggers them). Anyone within `BLAST.r` (7) of it as it goes
+spins out (a shield takes it). A charge may sit off the lane inside a shortcut, where taking the shortcut means timing
+it.
+
+- **Seen**: a squat canister with a gold lamp and a gold ring on the lane out to its reach. The lamp breathes slowly,
+  then for the last 1.2 s (`BLAST.warn`) blinks faster and faster while the ring brightens. It goes in a gold-white
+  flash, grit off the lane and a ring out to its reach. A small gold ring on the small map.
+- **The bots**: a sharp one (skill over 0.75) works out where it will be when the charge goes and steers out of reach,
+  as far as it can get by then, or eases off to let it go first. A weaker one sees only the lamp, late, and never
+  brakes for it: it gets caught now and then (a test holds the numbers).
+- **Mirror** puts each on the other side of the lane.
+
+### Ice
+
+`ice: [{ at: 0.075, len: 150 }]`: that stretch of lane is ice. On it a ship keeps only `ICE.grip` (30%) of its grip,
+so it slides wide where it would carve; a drift on it charges `ICE.charge` (1.6) times as fast. Drift through an ice
+bend and it pays; steer through it flat and you run wide.
+
+- **Seen**: frost over the whole lane, crystal streaks, glints that catch the light, and the ring's ice drifting
+  round the track below and either side of it. Pale frost over the lane on the small map.
+- **The bots** fly it as they fly anything: their line already holds for the slide.
 
 ### Ribbon lanes
 
@@ -561,7 +593,8 @@ times):
 
 1 January 2027, after the Dock Cup rework and Lantern Mile: Kellern Ring 129 / 153 / 286 k, Lantern Mile 135 / 166 /
 281 k (its freighters are one hauler as instances, a draw a material for all of them), Drift Belt 135 / 158 / 378 k,
-Gate Loop 128 / 167 / 384 k, Sentinel Run 132 / 165 / 349 k.
+Gate Loop 128 / 167 / 384 k, Sentinel Run 132 / 165 / 349 k. Cyrite Quarry 127 / 158 / 265 k and Ice Ring 121 / 152 /
+270 k (the charges are one canister as instances, their lamps and rings a draw each; the frost and glints a draw each).
 
 Two more ships put Drift Belt at 160 and Sentinel Run at 152; the tinted merges below brought them back. With six
 and the race camera (step 4) they were 134 and 127. Items v2 moved the field, and one Sentinel Run frame caught both

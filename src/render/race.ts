@@ -1,6 +1,6 @@
 import { Frustum, Group, Matrix4, Scene, Vector3, type InstancedMesh, type Object3D, type WebGLRenderer } from 'three';
 import { duelShip, type DuelShip, type DuelShipId } from '../content/duel';
-import { DRIFT, kitOf, RACE, RACE_SHIPS, type KitId } from '../content/race';
+import { BLAST, DRIFT, kitOf, RACE, RACE_SHIPS, type KitId } from '../content/race';
 import { spawnAlien, type Alien, type Faction } from '../sim/enemies';
 import type { Bulwark } from '../sim/field';
 import { stage } from '../sim/race/drive';
@@ -17,6 +17,7 @@ import type { QualityTier } from './quality';
 import { ItemMarks } from './raceitems';
 import { bakeStations, FenceMarks, Gantry, GateMarks, Scenery, TrackMarks } from './racetrack';
 import { CrossMarks, LanternMarks } from './racecross';
+import { BlastMarks, IceMarks } from './racefrontier';
 import { kitParts } from './racekit';
 import { fitRenderer } from './renderer';
 import { Ribbon, Spot } from './ribbon';
@@ -72,6 +73,8 @@ export class RaceView {
   private readonly fences: FenceMarks;
   private readonly crossings: CrossMarks;
   private readonly lanterns: LanternMarks;
+  private readonly blasts: BlastMarks;
+  private readonly ice: IceMarks;
   private readonly gantry: Gantry;
   private readonly scenery: Scenery;
   /** Fireworks at my finish: seconds left, and to the next one. */
@@ -149,10 +152,13 @@ export class RaceView {
     this.gates = new GateMarks(t, this.glow, rb);
     this.fences = new FenceMarks(t, rb);
     this.crossings = new CrossMarks(t, this.glow, rb);
-    this.lanterns = new LanternMarks(t, this.glow, kitParts(kit ?? kitOf(t.def)), rb);
+    const parts = kitParts(kit ?? kitOf(t.def));
+    this.lanterns = new LanternMarks(t, this.glow, parts, rb);
+    this.blasts = new BlastMarks(t, this.glow, parts.body, rb);
+    this.ice = new IceMarks(t, this.glow, rb);
     this.gantry = new Gantry(t, this.glow, rb);
     this.scenery = new Scenery(t, this.glow);
-    this.scene.add(this.marks.root, this.items.root, this.gates.root, this.fences.root, this.crossings.root, this.lanterns.root, this.gantry.root, this.scenery.root);
+    this.scene.add(this.marks.root, this.items.root, this.gates.root, this.fences.root, this.crossings.root, this.lanterns.root, this.blasts.root, this.ice.root, this.gantry.root, this.scenery.root);
     // the track's stations in one still group, baked like the dressing (all but their turning parts)
     const stations = this.stations;
     for (const p of t.def.props ?? []) {
@@ -345,6 +351,18 @@ export class RaceView {
         this.fx.ring(...this.up(e.x, -0.5, e.z, hint), 4.5, [0.9, 2.4, 2.6], 0.4);
         this.fx.light(...this.up(e.x, 2, e.z, hint), [0.9, 2.4, 2.6], 4, 0.3);
       }
+      else if (e.type === 'blast') {
+        // a charge goes: a gold-white flash with a white core, sparks and grit thrown up off the lane, a shock ring out
+        // to its reach, and light over everything near
+        this.fx.flash(...this.up(e.x, 1.2, e.z, hint), 8, [3, 2.2, 1.1], 0.3);
+        this.fx.flash(...this.up(e.x, 1, e.z, hint), 3.6, [3, 3, 2.8], 0.14);
+        this.fx.grit(...this.up(e.x, 0.3, e.z, hint), 26, 16, [0.62, 0.55, 0.46]);
+        this.fx.burst(...this.up(e.x, 0.8, e.z, hint), 30, [3, 2, 0.9], 16, 0.34, 0.55);
+        this.fx.ring(...this.up(e.x, 0.1, e.z, hint), BLAST.r, [3, 2.1, 1], 0.35);
+        this.fx.light(...this.up(e.x, 2, e.z, hint), [3, 2.1, 1], 14, 0.4);
+        const r = st.racers[me];
+        if (motion && r) { const d = Math.hypot(r.s.x - e.x, r.s.z - e.z); if (d < 40) this.rig.shake(0.35 * (1 - d / 40)); }
+      }
       else if (e.type === 'hit') {
         this.fx.flash(...this.up(e.x, 0.5, e.z, hint), e.item === 'web' ? 1.4 : 2.4, e.item === 'web' ? [2.6, 2.1, 1] : [3, 1.2, 0.8], 0.16);
         if (e.item !== 'web') { this.fx.burst(...this.up(e.x, 0.4, e.z, hint), 16, [3, 1.4, 0.8], 12); this.fx.ring(...this.up(e.x, 0, e.z, hint), 5, [3, 1.3, 0.8], 0.4); }
@@ -485,6 +503,8 @@ export class RaceView {
     this.fences.update(st.clock, dt, cam.position);
     this.crossings.update(st.clock);
     this.lanterns.update(this.reduceMotion ? 0 : dt);
+    this.blasts.update(st.clock);
+    this.ice.update(this.reduceMotion ? 0 : dt);
     const step = this.world.track.len / this.world.track.n;
     for (const k of st.items.seekers) if (spark) this.fx.spray(...this.up(k.x, 0.6, k.z, Math.round(k.along / step)), 0, 0, 2, [3, 1.2, 0.7], 2, 0.2, 0.35, 3);
     for (const g of this.props) animateStation(g, this.time, dt);
@@ -539,7 +559,7 @@ export class RaceView {
       case 'sky': return this.env.probe.sky;
       case 'far': return this.env.probe.far;
       case 'rocks': return this.rocks.probe();
-      case 'track': return [this.marks.root, this.gates.root, this.fences.root, this.crossings.root, this.lanterns.root, this.gantry.root, this.scenery.root, this.stations];
+      case 'track': return [this.marks.root, this.gates.root, this.fences.root, this.crossings.root, this.lanterns.root, this.blasts.root, this.ice.root, this.gantry.root, this.scenery.root, this.stations];
       case 'items': return [this.items.root];
       case 'ships': {
         const rocks = new Set(this.rocks.probe());

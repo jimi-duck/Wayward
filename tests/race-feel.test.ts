@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DuelShipId } from '../src/content/duel';
-import { BRAKE, DRIFT, HELM, RACE, RACE_SHIPS, RAIL, TO_NINETY } from '../src/content/race';
+import { BRAKE, DRIFT, HELM, ICE, RACE, RACE_SHIPS, RAIL, TO_NINETY } from '../src/content/race';
 import { drive, helmTo, stage, type Drive, type RaceControls } from '../src/sim/race/drive';
 import { hit } from '../src/sim/race/items';
 import { assist } from '../src/sim/race/assist';
@@ -34,6 +34,31 @@ describe('race feel', () => {
       const want = TO_NINETY[RACE_SHIPS[id].build];
       expect(Math.abs(toNinety(id) - want), id).toBeLessThan(0.1);
     }
+  });
+
+  it('ice lets a ship slide wide where it would grip, and a drift on it charges faster', () => {
+    const st = RACE_SHIPS.c_patrol;
+    // full throttle, then full helm for a second: how far the ship's path swings off its nose
+    const slip = (icy: boolean): number => {
+      const d = { ...fresh(), icy };
+      for (let k = 0; k < 60 * 4; k++) drive(d, go(), st, dt);
+      let worst = 0;
+      for (let k = 0; k < 60; k++) {
+        drive(d, go({ turn: 1 }), st, dt);
+        const hx = Math.cos(d.s.heading), hz = -Math.sin(d.s.heading), v = Math.hypot(d.s.vx, d.s.vz) || 1;
+        worst = Math.max(worst, Math.acos(Math.max(-1, Math.min(1, (d.s.vx * hx + d.s.vz * hz) / v))));
+      }
+      return worst;
+    };
+    expect(slip(true)).toBeGreaterThan(slip(false) * 1.5);
+    const charged = (icy: boolean): number => {
+      const d = { ...fresh(), icy };
+      for (let k = 0; k < 60 * 4; k++) drive(d, go(), st, dt);
+      for (let k = 0; k < 10; k++) drive(d, go({ turn: 1 }), st, dt);
+      for (let k = 0; k < 30; k++) drive(d, go({ turn: 0, drift: true }), st, dt);
+      return d.charge;
+    };
+    expect(charged(true) / charged(false)).toBeCloseTo(ICE.charge, 1);
   });
 
   it('a key turns the ship the next step, reaches full helm in 0.12 s, springs back twice as fast and counter-steers at once', () => {
