@@ -8,6 +8,7 @@ import { CORE_SHIPS } from '../content/script/core';
 import { GATHERING } from '../content/script/threshold';
 import { FIRST_ASKS, FIRST_OPENS, FIRST_OPENS_ALONE, FIRST_SENTINEL, rollCall, sentinelFrom, sentinelName, VERDICT, WORD, WORD_FORCED, WORD_TRUSTED } from '../content/sentinels';
 import { awakeSentinels, lastReached, passedWord } from './sofar';
+import { PATIENCE_STOPS } from './patience';
 import { topSpeed } from './ship';
 import { Traffic } from './traffic';
 import { wardenRelays } from './evidence';
@@ -108,6 +109,7 @@ export class RelayWake {
     const rl = this.wakeRelay, b = this.w.bk;
     // a woken relay opens the lane: the trade comes through the gate again (a reload of the system finds it open)
     if (b && !this.laneOpened && b.def.script !== 'narrows' && relayOf(b) && this.w.flags.has(relayKey(b.def))) this.openLane();
+    if (this.laneOpened && !this.trading && !this.herTurn) this.letTrade();
     if (!rl || !b || this.w.phase !== 'play') return;
     this.stepTwist(rl, dt);
     this.stepHunters(rl, dt);
@@ -297,6 +299,8 @@ export class RelayWake {
   /** The hearing's step: true once the charge may run (it is opening the gate, or she is forcing it). */
   private stepHearing(dt: number): boolean {
     const key = this.key;
+    // (a patrol is waiting for her to stop, or is aboard: that first, sim/standoff.ts)
+    if (this.w.standoff?.live) return false;
     if (this.trusted) return true;
     if (this.forced) {
       // the Custody call: one defined wave, FORCE_WAVE_AT into the override (a reload starts the clock again)
@@ -566,12 +570,26 @@ export class RelayWake {
   /** The lane is open on this sortie (World.openLane). */
   laneOpened = false;
 
-  /** A woken relay's lane: hulls come through the gate (sim/traffic.ts). Nobody has to say so: she sees them (owner, 1 January 2027). */
+  /** A woken relay's lane. What was said of a shut gate is out of date: a Sentinel refusing her, a government pass, drones picking at a dead mast. */
   private openLane(): void {
     this.laneOpened = true;
-    // what was said of a shut gate is out of date once it opens: a Sentinel refusing her, a government pass, drones picking at a dead mast
     this.w.dropRadio((id) => /^(cue_gate_pass|scene_gov_pass|resident_|sentinel_override|sentinel_word)/.test(id));
+  }
+
+  private trading = false;
+  /** The trade comes through the gate again (sim/traffic.ts). Nobody has to say so: she sees it (owner, 1 January 2027). */
+  private letTrade(): void {
+    this.trading = true;
     if (!this.w.traffic) this.w.traffic = new Traffic(this.w, { n: 0, patrols: false, routes: [], busy: false });
     this.w.traffic.openLane(this.w);
+  }
+
+  /**
+   * Calloway's ship is the first thing out of this gate (the Last Toll's: sim/patience.ts), so the trade waits until she has said her piece and
+   * gone. An ore hauler came out beside her, and its tag sat over hers.
+   */
+  private get herTurn(): boolean {
+    const p = PATIENCE_STOPS[this.w.bk?.def.script ?? ''];
+    return p?.stand.from === 'gate' && !this.w.flags.has(p.gone) && p.needs.every((f) => this.w.flags.has(f));
   }
 }

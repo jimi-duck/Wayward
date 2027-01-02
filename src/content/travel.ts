@@ -30,6 +30,4 @@ export const TRAVEL: Record<string, TravelBeat[]> = {
   b_kessler: [beat('b_wrecks', '“Ada liked the Belt. She said wrecks are honest. They only ever tell you how they ended.”')],
   d_lantern: [beat('d_ada', '“Ada came out here once, the year after. She wouldn’t say why. She came back quiet and drew circles on everything for a week.”')],
   y_nine: [beat('y_ada', '“Ada brought me here once, for repairs. She wouldn’t look at the docks. I thought it was the noise.”')],
-  h_forge: [beat('hw_ada', '“Ada only came through here once, the night the gates shut, and she didn’t stop. I think she was scared of what the old factory would say.”')],
-  l_toll: [beat('lt_ada', '“Ada and I came out this way the night the gates shut. I don’t remember the lights. I remember her hands shaking.”')],
 };

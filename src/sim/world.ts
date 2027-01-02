@@ -44,7 +44,7 @@ import { TRAVEL, TRAVEL_GAP, TRAVEL_SPEED, travelFlag } from '../content/travel'
 import { ADA, CERRO_BEATS, CORE_MET, OPENING_AT, SAM_BEAT, STORY_AT, WAKE_BEAT } from '../content/story';
 import { RESTING } from '../content/script/core';
 import { askLine } from './ask';
-import { BERTHS, berthFlag, berthLines, boatPlace, type BerthDef } from '../content/berths';
+import { BERTHS, berthFlag, berthLines, boatPlace, hostName, type BerthDef } from '../content/berths';
 import { ECHOES, echoFlag } from '../content/echoes';
 import { HELD_FLAG } from '../content/capture';
 import { echoPoses, type EchoPlay, type EchoPose } from './echo';
@@ -74,6 +74,7 @@ import { Residents } from './residents';
 import { Feats } from './feats';
 import { HUB_SIGHT, Raids, layExpanse } from './expanse';
 import { Cordon } from './cordon';
+import { Standoff } from './standoff';
 import { Gathering } from './gathering';
 import { BUSY_R, CRANE_KEEP, CRANE_PULL, CRANE_R, FLAK_DAMAGE, FLAK_EVERY, FLAK_EVERY_ALERT, FLAK_R, SiteBrain, type Mood } from './site';
 import { LOOSE } from './pickups';
@@ -81,7 +82,8 @@ import { Barge, bargeBerth } from './barge';
 import { Gantry, gantryBerth } from './gantry';
 import { ThrenSeed, seedBerth, seedLine, SEED_CYRITE, SEED_PARTS } from './thrseed';
 import { livingOf } from './living';
-import { FIELD_DOWN, GATE_OPEN, PATIENCE, PATIENCE_AT, PATIENCE_NEAR, REBOOTING, spawnPatience, stepPatience, type NarrowsState, type Watcher } from './narrows';
+import { FIELD_DOWN, GATE_OPEN, PATIENCE, PATIENCE_AT, PATIENCE_NEAR, REBOOTING, type NarrowsState } from './narrows';
+import { PATIENCE_STOPS, sendPatience, spawnPatience, stepPatience, type Watcher } from './patience';
 import { BUMP_QUIET, BUMP_SPEED, solidsOf, type Solid } from './solids';
 /** The share of a rock's radius the ship collides with (see `collide`). */
 const ROCK_SOLID = 1;
@@ -131,7 +133,7 @@ import { hurtMend, newMend, SELF_REPAIR, stepMend, type Mend } from './repair';
 import { discounted, effects, type Effects } from './modules';
 import { Pack } from './tactics';
 import { scarsOf, type Scars } from './scars';
-import { ALONGSIDE, alongside, besideMeet, BOAT_FROM, DOCK_MISSED, fixedPlace, handed, STATION, livePlace, meets, placeAt, placeDone, PLACE_CLEAR, stepHanded, stepMeet, stepPlace, stopPlaces, trailAt, ESCORT_STAY, stepLeave, type Mover, type PlaceLook, type SpentPlace, type StoryPlaceDef } from './places';
+import { ALONGSIDE, alongside, besideMeet, BOAT_FROM, DOCK_MISSED, fixedPlace, GONE_BY, handed, STATION, livePlace, meets, placeAt, placeDone, PLACE_CLEAR, stepHanded, stepMeet, stepPlace, stopPlaces, trailAt, ESCORT_STAY, stepLeave, type Mover, type PlaceLook, type SpentPlace, type StoryPlaceDef } from './places';
 import { STORY_PLACES } from '../content/script/places';
 import {
   acquire, fireWeapons, launchTorpedo, moveBolts, moveTorpedoes, newArms, type Arms, type Bolt, type FireMods, type Target, type Targets, type Torpedo,
@@ -309,6 +311,8 @@ export class World implements EncounterHost {
   private areaJobsDealt = new Set<string>();
   /** A cordon across the lane, for a silent run (sim/cordon.ts). */
   cordon: Cordon | null = null;
+  /** The patrol that tells her to stop, at the Scrapgate (sim/standoff.ts). */
+  standoff: Standoff | null = null;
   /** Everyone she helped, come to the Threshold (sim/gathering.ts). */
   gathering: Gathering | null = null;
   /** The first system past Cerro's working traffic and the guards its dock sends (sim/traffic.ts). */
@@ -623,7 +627,7 @@ export class World implements EncounterHost {
     // lines still queued as she leaves go to the log, unsaid (World.unheard)
     this.floor.leave(); this.unheard.push(...this.floor.unheard.splice(0));
     this.floor = new Floor();
-    this.ghost = null; this.ghostMade = false; this.ghostWait = 0; this.ghostAge = 0; this.patience = null;
+    this.ghost = null; this.ghostMade = false; this.ghostWait = 0; this.ghostAge = 0; this.patience = null; this.patienceAt = Infinity;
     this.seamT = 0;
     this.echo = null; this.clocksHit = 0; this.portShut = false;
     this.callowayMet = false; this.callowayBeaten = false; this.callowayShip = false; this.parleyed = false; this.offerMade = false; this.storyMade = false; this.huntDelay = 0; this.stall = 0;
@@ -640,6 +644,7 @@ export class World implements EncounterHost {
     this.paid = { cyrite: 0, supplies: 0, fuel: 0 };
     this.folded = null;
     this.cordon = null;
+    this.standoff = null;
     this.gathering = null;
     this.traffic = null;
     if (this.mode !== 'breakout') {
@@ -678,6 +683,7 @@ export class World implements EncounterHost {
     } else if (def.arrivalJob && !def.home) { this.stage = makeStage(def.arrivalJob.at, def.arrivalJob.sit, this); this.folded = this.stage ? def.arrivalJob : null; }
     this.laterQueue = [...(def.laterJobs ?? [])];
     if (def.cordon && this.bk) this.cordon = new Cordon(def.cordon, this);
+    if (def.standoff && this.bk) this.standoff = new Standoff(this);
     { const plan = trafficPlan(this); if (plan) this.traffic = new Traffic(this, plan); }
     {
       const d = this.bk?.def;
@@ -1190,7 +1196,7 @@ export class World implements EncounterHost {
     if (!(b.def.first && (recovering(this.flags) || lockLifted(this.flags)))) this.stage?.step(this, dt);
     this.stepLaterJobs();
     this.stepFavour();
-    if (this.phase === 'play') { this.gathering?.step(this); this.cordon?.step(this, dt); this.traffic?.step(this, dt); this.barge?.step(this, dt); this.gantry?.step(this, dt); this.market?.step(this, dt); this.den?.step(this, dt); this.thrSeed?.step(this, dt); }
+    if (this.phase === 'play') { this.gathering?.step(this); this.cordon?.step(this, dt); this.standoff?.step(this, dt); this.traffic?.step(this, dt); this.barge?.step(this, dt); this.gantry?.step(this, dt); this.market?.step(this, dt); this.den?.step(this, dt); this.thrSeed?.step(this, dt); }
     // the Archive keeps a photograph of a den once it has been seen, and of a seed once she has come near it
     if (this.den && this.den.state !== 'dark') this.flags.add('raider_den');
     if (this.thrSeed && dhypot(this.ship.x - this.thrSeed.x, this.ship.z - this.thrSeed.z) < 220) this.flags.add('thren_seed');
@@ -1317,7 +1323,9 @@ export class World implements EncounterHost {
 
     // a named captain: they find you once, and come their own way
     const cap = b.def.notice.captain, cdef = cap && CAPTAIN_BY_ID[cap.id];
-    if (cap && cdef && !this.captainMet && this.runTime >= this.captainAt && this.command.state === 'idle' && this.phase === 'play' && b.blockade !== 'checkpoint' && b.jumpT < 0) {
+    // (in a big system, never in the middle of its scene: along Oren's lights, or with somebody's favour under way)
+    const scene = this.hubNeed?.at === 'story' || this.hubNeed?.at === 'favour';
+    if (cap && cdef && !scene && !this.captainMet && this.runTime >= this.captainAt && this.command.state === 'idle' && this.phase === 'play' && b.blockade !== 'checkpoint' && b.jumpT < 0) {
       this.captainMet = true;
       const you = yourStrength(this.levels, this.plates), them = theirStrength({ ships: captainShips(cdef, form(cdef, cap.memory)) });
       if (turnsAway(cdef, cap.memory, you, them, this.rng)) {
@@ -2408,6 +2416,8 @@ export class World implements EncounterHost {
 
   /** Where a fixed place stands, wherever she is: in its point of interest, at a hub's meeting point, or on her line to the gate. */
   private fixedSpot(def: StoryPlaceDef, b: Breakout): { x: number; z: number } {
+    const sight = def.sight ? b.sights?.find((g) => g.id === def.sight) : undefined;
+    if (sight) return { x: sight.x, z: sight.z };
     const ar = b.areas?.find((a) => a.script === def.stop);
     if (ar) return { x: ar.x + def.off, z: ar.z + def.along * 0.5 };
     const hub = b.def.hub;
@@ -2563,7 +2573,10 @@ export class World implements EncounterHost {
     const free = meets(sp.def) ? this.hailed(sp.def) && !(sp.def.host && this.inDanger()) : !this.floor.hush;
     const r = stepPlace(sp.def, sp, this.ship, this.placeHold, dt, free);
     this.placeHold = r.hold;
-    if (!r.done) return;
+    // (a light that shows the way: past it toward the gate, however wide she went, and the next one is hers)
+    const lane = this.bk?.lane, ld = lane ? dhypot(lane.x, lane.z) || 1 : 1;
+    const goneBy = !!sp.def.sight && !!lane && free && ((this.ship.x - sp.x) * lane.x + (this.ship.z - sp.z) * lane.z) / ld > GONE_BY;
+    if (!r.done && !goneBy) return;
     // whoever came out from the dock is alongside: the world waits while they talk, and berthSeen() sends her on
     if (sp.def.host) { this.placeHold = 0; this.placeHoldOf = ''; this.phase = 'meet'; return; }
     this.flags.add(sp.def.done);
@@ -2818,7 +2831,7 @@ export class World implements EncounterHost {
     const off = !!st?.def.needs && !st.begun && !this.flags.has(st.def.needs);
     const busy = st && !st.result && !off && (st.def.card ? st.def.hail >= 0 : t < LATER_AFTER);
     if (!next || this.phase !== 'play' || (this.area && !this.placeOver) || busy || this.call || this.comms) return;
-    if (t < (this.bk?.def.hub?.jobsFrom ?? 0) || t - this.jobAt < LATER_GAP || t - this.lastAnswered < LATER_CARD || this.nextStepNear) return;
+    if (t - this.jobAt < LATER_GAP || t - this.lastAnswered < LATER_CARD || this.nextStepNear) return;
     const stage = makeStage(next.at, next.sit, this);
     this.laterQueue.shift();
     // (a job whose call she has already had, as a scene on the way: it would never ring again, and its place would hold the marker for ever)
@@ -2968,8 +2981,13 @@ export class World implements EncounterHost {
     if (this.storyPlace && !b.chase) quiet.unshift(tr(hub.question));
     // a berth waiting at the port (content/berths.ts): who is there, as a quiet line; it never holds the gate
     const berth = this.berthAt(hub.stop);
-    if (berth && b.port && !this.boat) quiet.unshift(tr('{who} waits at {port}', { who: tr(berth.cast[0] ?? ''), port: tr(b.port.name) }));
+    if (berth && b.port && !this.boat) quiet.unshift(this.waitsLine(berth));
     return { main: open ? tr('Jump Gate open · fly through') : tr(hub.question), quiet, out: open };
+  }
+
+  /** Who is at the dock for her, as far as she knows (content/berths.ts). */
+  private waitsLine(b: BerthDef): string {
+    return tr(b.waits ?? '{who} waits at {port}', { who: tr(b.cast[0] ?? ''), port: tr(this.bk?.port?.name ?? '') });
   }
 
   /** When the gate first held her (Infinity: not yet), whether it has let go, and whether she was told. */
@@ -2986,8 +3004,29 @@ export class World implements EncounterHost {
   private narrows: NarrowsState | null = null;
   private narrowsAt = 0;
   private blockadeHulls: number[] = [];
-  /** Calloway's ship at the Narrows (sim/narrows.ts): in sight off the gate's flank once she calls, watching. */
+  /** Calloway's ship, in sight where she and Juno meet before the last gate (sim/patience.ts): at the Narrows from her call, watching. */
   patience: Watcher | null = null;
+  /** When it comes, once what brings it is so (Infinity: not yet). */
+  private patienceAt = Infinity;
+
+  /** ...by the Tollgate while her field holds it shut, and at the Last Toll's gate once it is open, with Sam aboard. Her business done, it goes. */
+  private stepPatience(b: Breakout): void {
+    const f = this.flags, at = PATIENCE_STOPS[b.def.script ?? ''];
+    if (at && !this.patience && !f.has(at.gone) && at.needs.every((x) => f.has(x))) {
+      if (this.patienceAt === Infinity) this.patienceAt = this.runTime + at.wait;
+      if (this.runTime >= this.patienceAt) {
+        this.patience = { ...spawnPatience(b.lane, this.ship, at.stand), label: at.label };
+        // (out of the gate with the flash any ship makes in one)
+        if (at.stand.from === 'gate') this.events.push({ type: 'hullJumped', x: b.lane.x, z: b.lane.z });
+      }
+    }
+    const p = this.patience;
+    if (!p) return;
+    if (at && !p.out && f.has(at.gone)) sendPatience(p, b.lane, at.out);
+    if (!stepPatience(p, this.ship, 1 / 60)) return;
+    this.events.push({ type: 'hullJumped', x: p.x, z: p.z });
+    this.patience = null;
+  }
 
   /** The Narrows gate is restarting and its damping field is down: no safe ring, and hostile hulls come in. */
   get fieldDown(): boolean { return this.narrows === 'reboot'; }
@@ -3029,13 +3068,6 @@ export class World implements EncounterHost {
     // away from before it opened would never come there, and the gate would hold her for good: found 23 November 2026)
     const waiting = this.holdAt < Infinity || (this.safe === 'lane' && !!this.gateWhy);
     return (busy === 'free' || (waiting && (busy === 'mining' || busy === 'tight'))) && !this.call && !this.comms && !this.desk.eagerWaiting() && !(lull ? this.floor.busy(t) : this.floor.blocksCard(t)) && (!this.safe || (!!this.bk?.def.hub && !this.docked) || this.bk?.def.script === 'narrows' || !!this.bk?.def.relay || waiting) && (!this.stage?.taken || waiting) && t - this.desk.lastThreat >= DESK.settle.major && (waiting || t - this.desk.lastMine >= DESK.mineSettle);
-  }
-
-  /** Days until Custody's pursuit is here, in half days (Infinity off the road, in the first system past Cerro, at a breather, or with no pursuit): the HUD's readout. */
-  get pursuitDays(): number {
-    const b = this.bk;
-    if (!b || !this.script || b.def.first || b.def.quiet) return Infinity;
-    return Math.max(0, halfDays((this.sortie.calloway ?? Infinity) / DAY_SECONDS - this.runTime / DAY_SECONDS));
   }
 
   private scriptCtx(busy: Busy, t: number) {
@@ -3151,7 +3183,7 @@ export class World implements EncounterHost {
     this.stepEcho();
     if (this.script) for (const o of this.script.step(this.scriptCtx(busy, t))) this.playOutput(o);
     if (b.def.script === 'narrows' && this.flags.has(ON_ROAD)) this.stepNarrows(t);
-    if (this.patience && this.phase === 'play') stepPatience(this.patience, s, 1 / 60);
+    if (this.phase === 'play' && this.flags.has(ON_ROAD)) this.stepPatience(b);
     // the first system's audit dock calls when you come up on it, while its lock holds
     if (b.def.first && !this.docked) {
       const near = (p: { x: number; z: number } | null) => !!p && dhypot(s.x - p.x, s.z - p.z) < PORT_CALL;
@@ -3408,7 +3440,7 @@ export class World implements EncounterHost {
   /** The hub's port is shut to her (its last clock): no docking, no respite, until Wanted falls under PORT_OPENS. */
   portShut = false;
 
-  /** Wanted crossing a named clock: the cutter sets out, or the port shuts, which is told. */
+  /** Wanted crossing a named clock: one of Custody's captains sets out, or the port shuts, which is told. */
   private stepClocks(b: Breakout): void {
     const hub = b.def.hub;
     if (!hub || this.phase !== 'play') return;
@@ -3419,7 +3451,7 @@ export class World implements EncounterHost {
     const c = hub.clocks[this.clocksHit];
     if (!c || b.heat < c.at) return;
     this.clocksHit++;
-    if (c.does === 'calloway' && !this.callowayMet) this.callowayAt = Math.min(this.callowayAt, this.runTime + CUTTER_SECS);
+    if (c.does === 'captain' && b.def.notice.captain && !this.captainMet) this.captainAt = Math.min(this.captainAt, this.runTime + CUTTER_SECS);
     if (c.does === 'port') this.portShut = true;
     // told only when something shuts on her: the rest is on the Wanted bar and in ADA-1's answer when asked (owner, 1 January 2027)
     if (c.does === 'port') this.events.push({ type: 'storyNotice', tone: 'amber', headline: c.name, reason: 'lie low to open it again', main: true });
@@ -3483,18 +3515,22 @@ export class World implements EncounterHost {
     for (const f of [memoryFlag(v.n), memoryAt(v.stop)!.wall]) this.flags.add(f);
   }
 
-  /** The berth has been played: it leaves its flags, never plays again, and is the way out (of the dock, or from alongside). */
-  berthSeen(id: string): void {
+  /**
+   * The berth has been played: it leaves its flags, never plays again, and is the way out (of the dock, or from alongside). `picks` are her
+   * answers to what its host asked, in order, by place in the list; the first, where there is none.
+   */
+  berthSeen(id: string, picks: readonly number[] = []): void {
     const b = BERTHS.find((x) => x.id === id);
     if (!b) return;
-    for (const f of [berthFlag(id), ...(b.sets ?? [])]) this.flags.add(f);
+    const asked = berthLines(b, this.flags).flatMap((l) => (l.ask ? [l.ask] : []));
+    for (const f of [berthFlag(id), ...(b.sets ?? []), ...asked.flatMap((a, i) => (a[picks[i] ?? 0] ?? a[0]!).sets)]) this.flags.add(f);
     if (b.gain) this.applyOutcome({ text: '', ...b.gain }, 0, []);
     // a gift from the host: one Mark step, fitted free, said on a Signal and traced on the hull
     if (b.gift) {
       const lv = (this.levels[b.gift] ?? 0) + 1;
       this.setLevels({ ...this.levels, [b.gift]: lv });
       this.events.push({ type: 'fitted', id: b.gift });
-      this.events.push({ type: 'storyNotice', tone: 'teal', headline: `${UPGRADE[b.gift]?.name ?? b.gift} · level ${lv}`, reason: `A gift from ${b.cast[0]}` });
+      this.events.push({ type: 'storyNotice', tone: 'teal', headline: `${UPGRADE[b.gift]?.name ?? b.gift} · level ${lv}`, reason: `A gift from ${hostName(b)}` });
     }
     if (this.phase === 'dock') this.undock();
     else if (this.phase === 'meet') this.partWays();
@@ -3572,7 +3608,7 @@ export class World implements EncounterHost {
     // in a hub the objective is the question itself: she names the next thing the gate needs instead, and who waits at the port
     const hub = this.bk.def.hub, need = this.hubNeed;
     const waits = hub && this.bk.port ? this.berthAt(hub.stop) : null;
-    const goal = hub ? [need ? tr(need.step) : tr('Jump Gate open · fly through'), ...(waits ? [tr('{who} waits at {port}', { who: tr(waits.cast[0] ?? ''), port: tr(this.bk.port!.name) })] : [])].join('. ') : this.storyGoal().main;
+    const goal = hub ? [need ? tr(need.step) : tr('Jump Gate open · fly through'), ...(waits ? [this.waitsLine(waits)] : [])].join('. ') : this.storyGoal().main;
     const text = askLine({ goal, question: hub?.question, open: v.open, latest: v.latest, clock: hub && this.bk.heat >= ASK_CLOCK_HEAT ? this.nextClock : null });
     this.events.push({ type: 'ping', id: `ask_${this.runTime.toFixed(2)}`, from: tr(ADA), caller: 'core', text, moment: 'calm', system: this.bk.def.name });
     return true;
@@ -3685,7 +3721,7 @@ export class World implements EncounterHost {
       }
     }
     if (b && out.blockade) {
-      if (out.blockade === 'fight') { b.blockade = 'called'; ids.push(...this.holdGate('ahead')); }
+      if (out.blockade === 'fight') { b.blockade = 'called'; this.holdGate(); }
       else if (out.blockade === 'pass') b.blockade = 'done';
       else {
         // running it: she and her wing come after you while her interdiction field drags on the drive,
@@ -3695,7 +3731,7 @@ export class World implements EncounterHost {
         b.heat = 1;
         b.nextPursuit = this.runTime;
         this.run.capitalsEvaded++;
-        ids.push(...this.holdGate('behind'));
+        this.holdGate();
       }
     }
     return ids;
@@ -3729,12 +3765,9 @@ export class World implements EncounterHost {
     return ids;
   }
 
-  /** A gate's checkpoint has turned bad: the ship its card names comes in under her own name, or its pickets and nothing bigger (content/legs.ts GATE_SHIPS). */
-  private holdGate(from: 'ahead' | 'behind'): number[] {
-    const card = this.bk?.def.checkpoint ?? '', ship = GATE_SHIPS[card];
-    if (ship === null) return this.bring((CARD_BY_ID[card]?.ships ?? []).map((x) => ({ ...x, from })));
-    this.command.summon(this.runTime, 'custody', BLOCKADE_HP, false, ship ?? null);
-    return [];
+  /** A gate's checkpoint has turned bad: the ship its card names comes in under her own name (content/legs.ts GATE_SHIPS). */
+  private holdGate(): void {
+    this.command.summon(this.runTime, 'custody', BLOCKADE_HP, false, GATE_SHIPS[this.bk?.def.checkpoint ?? ''] ?? null);
   }
 
   /** What an outcome pays in Cyrite and supplies, as the player is told it (the purse and the tank are one figure to them). */
@@ -4943,7 +4976,7 @@ export class World implements EncounterHost {
     if (src === 'torpedo' && al.mark > 0) dmg *= this.stats.markBonus;
     // she is firing on it: a cargo ship in a strike job, or a hull of traffic, is hers to lock from now on (a job's own fleet is not)
     if ((al.ward || al.bystander) && !al.job && (src === 'laser' || src === 'torpedo' || src === 'mine' || src === 'arc' || src === 'ram')) al.hunted = true;
-    if (al.ward && src !== 'hazard' && src !== 'plasma') { if (this.residents.owns(al)) this.residents.shot(al); else { if (this.stage?.owns(al)) this.stage.shot(this, al); this.cordon?.shot(this, al); } }
+    if (al.ward && src !== 'hazard' && src !== 'plasma') { if (this.residents.owns(al)) this.residents.shot(al); else { if (this.stage?.owns(al)) this.stage.shot(this, al); this.cordon?.shot(this, al); this.standoff?.shot(this, al); } }
     if (this.traffic && src !== 'hazard' && src !== 'plasma') this.traffic.hit(this, al, al.hp - dmg <= 0);
     al.soaked += dmg;
     al.hp -= dmg;

@@ -7,7 +7,7 @@ import { SCRIPT } from '../src/content/script';
 import { CARDS } from '../src/content/cards';
 import { pursuerOf } from '../src/sim/course';
 import { ALIEN_TYPES } from '../src/sim/enemies';
-import { PATIENCE_BEYOND, PATIENCE_SIDE, spawnPatience, stepPatience } from '../src/sim/narrows';
+import { PATIENCE_BEYOND, PATIENCE_SIDE, spawnPatience, stepPatience } from '../src/sim/patience';
 
 // The Narrows on the road (the calmer story, 1 January 2027): Sam's signal goes, Governor Calloway calls, Ada's key wakes the Sentinel, the gate
 // opens at once and the blockade comes. What the Sentinel kept of Ada's is the page between this system and the next.

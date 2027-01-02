@@ -79,8 +79,14 @@ met, is in [COPY.md](COPY.md) "Tone".
   Juno the code. Calloway holds
   him aboard the Patience. If she stands aside at the Threshold, or the Patience
   is beaten there, he is let go; otherwise he is still held when the story ends.
-  Flags `sam_taken`, `sam_freed`. Until then nobody hears him on the radio; the
-  Last Toll opens with Calloway saying she has him.
+  Flags `sam_taken`, `sam_freed`. Nobody hears him on the radio meanwhile. Calloway
+  says she has him to Juno's face, on the way out of the Last Toll, with him aboard.
+- **Calloway and Juno meet four times** (owner, 1 January 2027: "when the Governor
+  appears, it should mean something"), and her ship is there to see each time: the
+  Narrows, the Tollgate (her field holds the gate shut), the way out of the Last Toll
+  with Sam aboard, and the last gate. She never turns up by chance
+  (`sim/patience.ts`). Told about Varo at the Last Toll, she looks it up, and says so
+  at the last gate: the twelve ships are in the log, every one.
 - **The Threshold is a battle** (fresh review plan, item 14): if Calloway is not
   talked aside at the gate, Juno fights the Patience. Once her hull is down to
   40% she asks for terms: let her go (she leaves with her wing, Sam with her
@@ -112,12 +118,22 @@ Each has one person to tell it, once. Nobody lets it slip before, on a card, the
 |---|---|---|
 | Ada helped shut the gates | Ada, on the page as Juno leaves the Narrows | A good Warden who never came back. ADA-1 says "the day she didn't come back" |
 | L. C. is Lucan Calloway, the Governor's father | Norman, at the Tollgate, in sight of the Governor's ship | Two letters on an order |
-| The Thren were led to Varo | Hilda, at Hollowforge | They come for Cyrite: Wren's warning at Kessel Hold, and nobody asks what it meant at Varo |
+| The Thren were led to Varo | Juno works it out at Hollowforge: the Voice remembers twelve ships filled with Cyrite and sent there for nobody to unload, and the Kestrel shows what comes for Cyrite. Hilda saw the convoy go by | They come for Cyrite: Wren's warning at Kessel Hold, and nobody asks what it meant at Varo |
 
 ## Yard Nine
 
 - The Continuance ordered **thirty-one gate breakers** built there, before the
   night. The work order has a date, a budget and a seal.
+
+## The Voice
+
+- **The Voice is the factory at Hollowforge.** It made the Sentinels. Everybody went
+  home the night of the lockdown and said they'd be back, and it has left the lights
+  on for twenty-five years. It is lonely, not a threat, and it speaks in CAPITALS.
+- It filled twelve ships with Cyrite the day before Varo, and asked who would unload
+  them. They said nobody. It gives Juno the record.
+- Juno meets it once, at the Factory Dock, and nowhere else (`content/berths.ts`
+  forge_voice). Ada went past it that night and didn't stop.
 
 ## Kessel and the Narrows
 

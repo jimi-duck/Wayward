@@ -41,17 +41,6 @@ export const NOTE_CARDS: CardDef[] = [
     ],
   }),
   story({
-    // the Scrapgate: the Offices know where she is going, and wait at the gate
-    id: 'scrapgate_pickets', gist: 'Patrol ships are waiting at the gate', kind: 'checkpoint', caller: 'office',
-    from: 'The Governor’s patrol · three ships', title: 'Patrol ships at the gate',
-    text: '“Wayward. You’ve been opening gates the government shut. Switch your engines off. We’re coming aboard.”',
-    ships: [{ variant: 'picket', n: 3 }], cargo: 'Three patrol ships · waiting',
-    choices: [
-      { id: 'run', label: 'Leg it for the gate', tone: 'run', hint: 'Under their guns. They’ll slow your jump.', win: { text: 'You leg it for the gate · they’re right behind you', blockade: 'run' } },
-      { id: 'fight', label: 'Fight through', tone: 'fight', hint: 'Three patrol ships. The Governor will hear about it.', win: { text: 'Weapons hot · you take on the patrol', blockade: 'fight' } },
-    ],
-  }),
-  story({
     // the Breaker: a Custody warship on the yard's gate (its "armed cranes" were never there to see, 25 December 2026)
     id: 'breaker_lockdown', gist: 'Yard locked down · a warship on the gate', kind: 'checkpoint', caller: 'custody',
     from: 'Custody · the Breaker', title: 'The yard’s locked down',
@@ -60,18 +49,6 @@ export const NOTE_CARDS: CardDef[] = [
     choices: [
       { id: 'fight', label: 'Fight through', tone: 'fight', hint: 'One big warship, and her escorts.', win: { text: 'Weapons hot · you fight for the gate', blockade: 'fight' } },
       { id: 'run', label: 'Leg it for the gate', tone: 'run', hint: 'Under her guns. Her field slows your jump.', win: { text: 'You leg it for the gate, under her guns', blockade: 'run' } },
-    ],
-  }),
-  story({
-    // the Seam: the Voice is the relay, and it asks for Ada's key
-    id: 'seam_voice', gist: 'The Voice asks for Ada’s key', kind: 'warning', caller: 'unknown',
-    from: 'The Voice · every screen at once', title: 'WE WERE TOLD TO WAIT',
-    text: '“YELLOW SHIP. YOU HAVE ADA ASTER’S KEY. WE MADE THE SENTINELS. THEN WE WERE TOLD TO WAIT FOR A WARDEN. SO WE WAITED. GIVE US THE KEY. WE WILL CARRY YOUR WORDS TO EVERY ONE.”',
-    cargo: 'No ship · the Voice, talking through the Sentinel',
-    choices: [
-      { id: 'give', label: 'Give it the key', tone: 'help', hint: 'It can speak for you, at every gate.', win: { text: '“THANK YOU. NOBODY SAYS THAT TO US.” · it has a copy of the key', flag: ['seam_key_given', 'lane_keys'] } },
-      { id: 'ask', label: 'Ask what it’d say', tone: 'bluff', hint: 'It only says what it’s told.', win: { text: '“WHATEVER YOU SAY. THAT IS THE PROBLEM.”', flag: 'seam_asked' } },
-      { id: 'keep', label: 'Keep the key', tone: 'refuse', hint: 'Some things you don’t hand over.', win: { text: '“WE WILL WAIT. WE ARE GOOD AT IT.”', flag: 'seam_key_kept' } },
     ],
   }),
   story({
@@ -88,12 +65,11 @@ export const NOTE_CARDS: CardDef[] = [
 ];
 
 /**
- * Who comes when a gate's checkpoint turns bad, by its card: the capital ship the card names, or (null) the card's own hulls and nothing bigger.
- * Every gate has its own. Until 25 December 2026 each of them brought the CCV Diligence: sunk at the Rift, back at the Scrapgate in place of the
- * "three pickets" its card promises, and again at the Breaker and the Tollgate. (The Patience is Calloway's alone.)
+ * Who comes when a gate's checkpoint turns bad, by its card: the capital ship the card names. Every gate has its own: until 25 December 2026 each of
+ * them brought the CCV Diligence, sunk at the Rift and back at the Breaker and the Tollgate. (The Patience is Calloway's alone.)
  */
-export const GATE_SHIPS: Readonly<Record<string, string | null>> = {
-  rift_checkpoint: 'Kind Regard', scrapgate_pickets: null, breaker_lockdown: 'Vigilance', story_tollgate: 'Prudence',
+export const GATE_SHIPS: Readonly<Record<string, string>> = {
+  rift_checkpoint: 'Kind Regard', breaker_lockdown: 'Vigilance', story_tollgate: 'Prudence',
 };
 
 /** Ada's last note, before the endings: to Juno, unless ADA-1 was let rest at the Seam, then to whoever flies her. */

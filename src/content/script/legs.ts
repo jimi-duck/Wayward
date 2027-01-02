@@ -2,7 +2,6 @@ import type { Row } from '../../sim/script';
 import { ACCOUNTS, after, ANALYST, arrive, card, flag, free, HESTER, leave, main, notice, objective, radio, relay, SAM, settle, wall } from './kit';
 import { ADA } from '../story';
 import { core, CORE_STALE, RESTING } from './core';
-import { sentinelFrom } from '../sentinels';
 
 // ── the road past the Narrows: the legs' scripts ───────────────────────────
 // Seven legs, seven stops each, in the order of the Beat Map
@@ -204,7 +203,6 @@ const YARDS_ROWS: Row[] = [
   objective('yk_objective', 'y_keel', arrive(), 'Keelberth · Sam, by way of the Sentinels'),
   // Keelberth's relay (spaceways plan, step 6): Sam calls through it; hungry, it drinks her jump fluid as it wakes
   radio('yk_relay_say', 'y_keel', after('yk_objective', 6), SAM[0], SAM[1], '“Juno? It’s Sam. Your Sentinels are passing my calls along. This one’s thirsty. Give it some Cyrite, and I’ll hear you properly.”', { main: true }),
-  radio('yk_voice', 'y_keel', flag('relay_y_keel'), 'The Voice', 'unknown', '“WE MADE THE SENTINELS. WE MADE THE BREAKERS. NOBODY TOLD US ONE WAS FOR THE OTHER.”'),
   { id: 'yk_relay', stop: 'y_keel', on: relay(), wall: 'relay_y_keel', do: { notice: { tone: 'teal', headline: 'Ada’s key works', reason: 'Sam’s line is clear' } }, main: true, urgent: true },
   objective('yk_gate', 'y_keel', leave(), 'Jump to Torchwall'),
 
@@ -260,11 +258,10 @@ const PORTS_ROWS: Row[] = [
   // Val's reckoning is cut (story direction plan): her story ends at the Scrapgate
   objective('fg_gate', 'f_gilt', leave(), 'Jump to Ninehaven'),
 
-  // 7 · Ninehaven (reckoning): the Voice on the approach: Ada's note 1, back in static; then "We kept the keys"
+  // 7 · Ninehaven (reckoning): Doris's own ring, broken open and still on the air (content/hubs.ts yn_doris), and the Night Shift's job. (The
+  // Voice spoke up on every screen here until 1 January 2027: it is met at its own dock now, content/berths.ts forge_voice)
   notice('fn_notice', 'f_nine', arrive(), 'teal', 'Ninehaven', 'free port · before the Tollgate'),
   objective('fn_objective', 'f_nine', arrive(), 'Ninehaven · refit before the Tollgate'),
-  radio('fn_static', 'f_nine', free(8), 'Static', 'unknown', '“…if the Sentinels still know my name…”'),
-  main('fn_voice', 'f_nine', { on: 'place', place: 'fn_relay' }, 'story_voice'),
   objective('fn_gate', 'f_nine', leave(), 'Jump to the Tollgate'),
 ];
 
@@ -280,11 +277,10 @@ const HOLLOWS_ROWS: Row[] = [
   radio('ha_train', 'h_ashdeep', after('ha_train_seen', 5), 'Ore train Kestrel · a survivor', 'miners', '“Twenty-five years we had an escort. Your Sentinels sent it home. ‘No warships,’ they said. You tell them what turned up instead.”', { if: { has: ['escorts_barred'] } }),
   objective('ha_gate', 'h_ashdeep', leave(), 'Jump to Hollowforge'),
 
-  // 2 · Hollowforge (hub): the Thren's pattern, which only changes as she moves
-  notice('hf_notice', 'h_forge', arrive(), 'teal', 'Hollowforge', 'the old Sentinel factory · still running'),
-  objective('hf_objective', 'h_forge', arrive(), 'Hollowforge · something on the scope'),
-  wall('hf_scope', 'h_forge', arrive(0), 'saw_thren'),
-  main('hf_thren', 'h_forge', { on: 'place', place: 'hf_pattern' }, 'story_thren'),
+  // 2 · Hollowforge (hub): the Voice at the factory's own dock (content/berths.ts forge_voice), then the Kestrel, then Hilda: three things that
+  // each give her a piece of what happened at Varo, in the order she needs them
+  notice('hf_notice', 'h_forge', arrive(), 'teal', 'Hollowforge', 'the old Sentinel factory · lights on'),
+  objective('hf_objective', 'h_forge', arrive(), 'Hollowforge · somebody’s left the lights on'),
   // the foundry's relay (spaceways plan, step 6): loud, the Thren follow its noise; woken fast and fought, or drifting and quiet (the goal's line says so)
   { id: 'hf_relay', stop: 'h_forge', on: relay(), wall: 'relay_h_forge', do: { notice: { tone: 'teal', headline: 'Ada’s key works', reason: 'the factory’s gate is open' } }, main: true, urgent: true },
   // on a hub journey Ashdeep is folded in: what is left of the ore train drifts between Palecairn and the gate, and she flies past it
@@ -293,8 +289,10 @@ const HOLLOWS_ROWS: Row[] = [
   radio('hf_kestrel', 'h_forge', flag('sight_hf_kestrel'), ADA, 'core', '“That’s an ore train, Juno. The Kestrel. Torn right open. One of the carriages has still got air in it.”', { if: { has: ['hubs', 'escorts_barred'] }, cue: true }),
   // the ore gone, the crew untouched: what the Thren want, seen for herself (it was the Warm Object's reading, at a stop hubs never reach)
   wall('hf_cyrite', 'h_forge', flag('kestrel_over'), 'clue_cyrite'),
-  radio('hf_train', 'h_forge', flag('kestrel_over'), 'Ore train Kestrel · a survivor', 'miners', '“Twenty-five years we had an escort. Your Sentinels sent it home. ‘No warships,’ they said. You tell them what turned up instead.”', { if: { has: ['escorts_barred'] } }),
-  radio('hf_core_cost', 'h_forge', after('hf_train', 2), ADA, 'core', '“No warships means no warships. Even one that’s guarding somebody. The Promise was never kind, Juno. It was fair. It’s not the same thing.”'),
+  radio('hf_train', 'h_forge', flag('kestrel_over'), 'Ore train Kestrel · a survivor', 'miners', '“The Thren never touched us. Took every scrap of Cyrite and left. We used to have an escort for that. Your Sentinels sent it home. ‘No warships,’ they said.”', { if: { has: ['escorts_barred'] } }),
+  radio('hf_core_cost', 'h_forge', after('hf_train', 2), ADA, 'core', '“No warships means none, Juno. Not even a kind one. The Promise was never kind. It was fair.”'),
+  // the two halves of it, side by side, as she comes up on Hilda, who was there and asks her what they make (content/board.ts board_hollows_1)
+  radio('hf_sum', 'h_forge', { on: 'near', site: 'mast', within: 450 }, ADA, 'core', '“Twelve ships of Cyrite, sent to Varo the day before. And now we know what the Thren come for.”', { if: { has: ['frag_keys', 'kestrel_over'] }, cue: true, until: 'relay_h_forge' }),
   objective('hf_gate', 'h_forge', leave(), 'Jump to Coldvault'),
 
   // 3 · Coldvault (work): Kellern's tug comes for the registry (the Account's last step)
@@ -308,8 +306,8 @@ const HOLLOWS_ROWS: Row[] = [
   // 4 · Palecairn (turn): Echo or Sable
   notice('hc_notice', 'h_cairn', arrive(), 'teal', 'Palecairn', 'a dead Sentinel · one small ship'),
   objective('hc_objective', 'h_cairn', arrive(), 'Palecairn · two voices want a favour'),
-  // (its wall is the Hollows hub's second need: the gate waits until she has heard them, whatever she answers)
-  main('hc_echo', 'h_cairn', free(12), 'story_echo_sable', { wall: 'voices_heard' }),
+  // (only for those who go and look: the gate waited for it until 1 January 2027)
+  card('hc_echo', 'h_cairn', free(12), 'story_echo_sable'),
   objective('hc_gate', 'h_cairn', leave(), 'Jump to Ghostcinder'),
 
   // 6 · Ghostcinder (pressure): the swarm lane; machines letting swarms through the gates
@@ -317,15 +315,19 @@ const HOLLOWS_ROWS: Row[] = [
   objective('hg_objective', 'h_cinder', arrive(), 'Ghostcinder · the Thren’s gate'),
   objective('hg_gate', 'h_cinder', leave(), 'Jump to Gaunt Watch'),
 
-  // 7 · Gaunt Watch (reckoning): Noor Haddad, the Survey buyer, who holds the third key
+  // 7 · Gaunt Watch (reckoning): Noor Haddad, who works for the Governor
   notice('hw_notice', 'h_gaunt', arrive(), 'teal', 'Gaunt Watch', 'the Governor’s ship · no guns showing'),
   objective('hw_objective', 'h_gaunt', arrive(), 'Gaunt Watch · somebody who works for the Governor'),
-  // the Survey's last step: Noor calls if she worked for it, the card opens "The Survey analyst. That was me."
-  main('hw_noor', 'h_gaunt', free(12), 'story_aide', { if: { has: ['thread_survey_1'] } }),
+  // Noor Haddad works for the Governor: how she is, since the Tollgate, for those who go and look. (She said she was the Survey Office's
+  // scientist until 1 January 2027, a fourth twist nobody had asked for, and never rang at all without one of its jobs)
+  card('hw_noor', 'h_gaunt', free(12), 'story_aide'),
   objective('hw_gate', 'h_gaunt', leave(), 'Jump to the Seam'),
 ];
 
 // ── Leg 8 · the Last Lanes: what you do with it ───────────────────────────
+/** Seconds from the Last Toll's gate opening to Calloway's call: her ship is out of it and across Juno's way by then (sim/patience.ts). */
+const CALLOWAY_COMES = 9;
+
 const LAST_ROWS: Row[] = [
   notice('ll_notice', 'l_lastlight', arrive(), 'teal', 'Lastlight', 'the last gate’s just ahead'),
   objective('ll_objective', 'l_lastlight', arrive(), 'Next: The Last Toll', 'The Threshold · 7 jumps'),
@@ -334,41 +336,43 @@ const LAST_ROWS: Row[] = [
   { id: 'll_relay', stop: 'l_lastlight', on: relay(), wall: 'relay_l_lastlight', do: { notice: { tone: 'teal', headline: 'Ada’s key works', reason: 'the way’s open · last gate next' } }, main: true, urgent: true },
   objective('ll_gate', 'l_lastlight', leave(), 'Jump to the Last Toll'),
 
-  // 2 · the Last Toll (hub): Oren Lisle's toll
+  // 2 · the Last Toll (hub): Oren Lisle and his three questions, at his booth (content/berths.ts last_oren), and the lights he puts on for her
   notice('lt_notice', 'l_toll', arrive(), 'teal', 'The Last Toll', 'a toll booth · one light on'),
   objective('lt_objective', 'l_toll', arrive(), 'The Last Toll · where every road ends'),
-  // Sam was taken at the Seam (content/legs.ts seam_sam): Calloway says where he is as she comes in. ADA-1 tells Juno about the contract, and
-  // asks what she is to her, on the way from the first light to the second, once Oren has asked Juno who she is. Both were the Seam's until
-  // 25 December 2026, where there was no room to hear them
-  radio('se_held', 'l_toll', arrive(5), 'Governor Idris Calloway', 'calloway', '“Your friend Sam Okoro is aboard my ship, the Patience. He’s safe, and he’s been fed. He stays with me until the last gate. Come and talk.”', { main: true, if: { has: ['sam_taken'], not: ['sam_freed'] } }),
-  main('se_implant', 'l_toll', after('lg_oren', 20), 'story_implant', { if: { not: ['implant_kept', 'implant_rewritten', 'implant_burned'] } }),
+  // halfway along them, in the quiet, ADA-1 tells Juno about the contract and asks what she is to her: nobody else speaks between the first
+  // light and the last. (It was the Seam's until 25 December 2026, and then Calloway's voice and two of Oren's cards were round it.)
+  // It is earned at the second light, so it opens there: on a flag alone it sat on the desk, which opens nothing while the lights are
+  // still to follow, and it came at the gate a second before Calloway
+  main('se_implant', 'l_toll', { on: 'place', place: 'lt_way2' }, 'story_implant', { if: { has: ['hubs'], not: ['implant_kept', 'implant_rewritten', 'implant_burned'] } }),
+  // (a journey begun before the big systems has no booth and no lights here: it would wait at the gate for ever)
+  main('se_implant_road', 'l_toll', arrive(20), 'story_implant', { if: { not: ['hubs', 'implant_kept', 'implant_rewritten', 'implant_burned'] } }),
   { id: 'lt_relay', stop: 'l_toll', on: relay(), wall: 'relay_l_toll', do: { notice: { tone: 'teal', headline: 'Ada’s key works', reason: 'the way’s open · last gate next' } }, main: true, urgent: true, if: { has: ['hubs'] } },
-  // every Sentinel is on the channel now, and Winnie has the answer to the clue she and Ada never finished (Ada's memory 1: content/story.ts).
-  // She is always awake: nobody can force the Narrows. ADA-1's word on the noise follows hers (script/core.ts ll_core_chorus)
-  radio('lt_winnie', 'l_toll', after('lt_relay', 4), sentinelFrom('narrows'), 'sentinel', '“It’s Winnie, at the Narrows. I finally got Ada’s last clue. Seven letters: ‘You give it, then you keep it.’ Promise. I wish I could tell her.”'),
+  // the gate is open, and the Patience comes for it (sim/patience.ts), with Sam aboard: the third time they meet, face to face. Florence has the
+  // last word before it, and nobody talks over her coming (a hauler, Winnie and ADA-1 all did, until 2 January 2027). At the ring, if Juno is there first
+  main('lt_calloway', 'l_toll', after('lt_relay', CALLOWAY_COMES), 'story_calloway_toll', { inPerson: true, if: { has: ['sam_taken'], not: ['sam_freed', 'calloway_turned'] } }),
+  main('lt_calloway_turned', 'l_toll', after('lt_relay', CALLOWAY_COMES), 'story_calloway_toll_turned', { inPerson: true, if: { has: ['sam_taken', 'calloway_turned'], not: ['sam_freed'] } }),
   objective('lt_gate', 'l_toll', leave(), 'Jump to Thin Gap'),
 
-  // 3, 4, 5 · Oren's three questions, one at each light
+  // 3, 4, 5 · Oren's three questions, one at each light (only for a save standing here from before the Last Toll folded them in: he asks all
+  // three at his booth now)
   notice('lg_notice', 'l_gap', arrive(), 'teal', 'Thin Gap', 'Oren’s first light'),
   objective('lg_objective', 'l_gap', arrive(), 'Thin Gap · the first question'),
-  // (each answer sets its light's flag, the Last Lanes hub's need, so the marker stays at the light until she has answered; the second
-  // and third wait for the one before, so the questions keep their order)
-  main('lg_oren', 'l_gap', free(10), 'story_oren_who'),
+  main('lg_oren', 'l_gap', free(10), 'story_oren_who', { if: { not: ['oren_asked'] } }),
   objective('lg_gate', 'l_gap', leave(), 'Jump to Dimrim'),
   notice('ld_notice', 'l_dimrim', arrive(), 'teal', 'Dimrim', 'Oren’s second light'),
   objective('ld_objective', 'l_dimrim', arrive(), 'Dimrim · the second question'),
-  main('ld_oren', 'l_dimrim', free(10), 'story_oren_cost', { if: { has: ['light_1'] } }),
+  main('ld_oren', 'l_dimrim', free(10), 'story_oren_cost', { if: { has: ['light_1'], not: ['oren_asked'] } }),
   objective('ld_gate', 'l_dimrim', leave(), 'Jump to Lone Step'),
   ...rest('ls', 'l_step', 'Lone Step', 'The Threshold · 3 jumps'),
-  main('ls_oren', 'l_step', free(10), 'story_oren_why', { if: { has: ['light_2'] } }),
+  main('ls_oren', 'l_step', free(10), 'story_oren_why', { if: { has: ['light_2'], not: ['oren_asked'] } }),
   objective('ls_gate', 'l_step', leave(), 'Jump to Dusk Mark'),
 
-  // 6 · Dusk Mark (pressure): instruments disagree; Ashgrove signals through, or flies with the Offices' fleet; her last offer
+  // 6 · Dusk Mark (pressure): instruments disagree; Ashgrove signals through, or flies with the Offices' fleet. (Calloway rang here with a
+  // last offer until 1 January 2027: she says it to Juno's face by the gate now)
   notice('lk_notice', 'l_dusk', arrive(), 'amber', 'Dusk Mark', 'one jump from the end'),
   objective('lk_objective', 'l_dusk', arrive(), 'Dusk Mark · the scope’s gone funny'),
   radio('lk_ash', 'l_dusk', free(12), 'Inspector Ashgrove', 'custody', '“Afternoon. You’ve never once shot at my people. I noticed that. I’ve put it in writing. Off you go.”', { if: { has: ['ashgrove_met'], not: ['ashgrove_crossed'] }, wall: 'ashgrove_clean' }),
   radio('lk_ash_fleet', 'l_dusk', free(12), 'Inspector Ashgrove', 'custody', '“Ashgrove here, and I’ve brought friends. Nothing personal. I did say I’d remember that ship.”', { if: { has: ['ashgrove_crossed'] }, wall: 'ashgrove_fleet' }),
-  card('lk_stop', 'l_dusk', free(45), 'offer_stop'),
   objective('lk_gate', 'l_dusk', leave(), 'Jump to Wane Rest'),
 
   // 7 · Wane Rest (reckoning): beyond the ring they are gathering (content/script/threshold.ts)

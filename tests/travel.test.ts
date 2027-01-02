@@ -24,8 +24,9 @@ describe('lines on the long flights', () => {
     const ids = new Set<string>();
     for (const h of Object.values(HUBS)) {
       const beats = TRAVEL[h.stop] ?? [];
-      // (Halden's Reach has none: it has enough to say)
-      expect(beats.length, h.stop).toBe(h.stop === 'halden' ? 0 : 1);
+      // (Halden's Reach has none: it has enough to say. Nor have the last two, since 1 January 2027: the Voice says her name there, and then
+      // nothing does, along Oren's lights)
+      expect(beats.length, h.stop).toBe(['halden', 'h_forge', 'l_toll'].includes(h.stop) ? 0 : 1);
       for (const b of beats) {
         expect(ids.has(b.id), b.id).toBe(false);
         ids.add(b.id);

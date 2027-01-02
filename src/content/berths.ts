@@ -16,18 +16,35 @@
 // A berth that is not the system's opening goes on from what the radio said a
 // minute ago, never says it again, and never sends her to do what she has done
 // (`has`, `not`; 25 December 2026, tests/berths.test.ts).
+//
+// A host may ask her something (`ask`): her answers are the buttons, and each has
+// its own reply. Only where every answer leads somewhere of its own (the owner,
+// 1 January 2027); so far, Oren at the Last Toll.
 
 import type { Outcome } from '../sim/comms';
 import type { StoryPlaceDef } from '../sim/places';
 
+/** One thing she can say to a host's question. */
+export interface BerthAnswer {
+  id: string;
+  /** Juno's words, on the button. English, for t(). */
+  text: string;
+  /** What the host says to it. */
+  reply: string;
+  /** Flags it leaves. */
+  sets: string[];
+}
+
 export interface BerthLine {
-  /** Who says it: a person of the cast (their face from ui/radio.ts FACE_OF), ADA-1 (`ADA-1`), or Juno (`Juno`: the player says it, on the button). */
+  /** Who says it: a person of the cast (their face from content/faces.ts), ADA-1 (`ADA-1`), or Juno (`Juno`: the player says it, on the button). */
   who: string;
   /** English, for t(). */
   text: string;
   /** Said only with this flag, or only without it: what is left to do from here, as she stands (World.berthDue). */
   has?: string;
   not?: string;
+  /** A question: what she says to it is the next button (World.berthSeen takes her answers, in order). */
+  ask?: BerthAnswer[];
 }
 
 export interface BerthDef {
@@ -43,8 +60,10 @@ export interface BerthDef {
   sets?: string[];
   /** What it earns her besides: standing, and who is hunting her (sim/comms.ts Outcome). */
   gain?: Pick<Outcome, 'standing' | 'heat' | 'hunt'>;
-  /** What the host comes out to her in, when she does not come to them. Only a hub's opening scene has one. */
-  boat?: { name: string; look: 'skiff' | 'ferry' };
+  /** What the host comes out to her in, when she does not come to them. Only a hub's opening scene has one. `verb`: for a host who can't come in person. */
+  boat?: { name: string; look: 'skiff' | 'ferry'; verb?: string };
+  /** What is known of the host before she has met them, for the quiet line under the goal (`{port}`). Absent: they wait there, by name. */
+  waits?: string;
   /** A Mark step the host hands over, fitted free once played (the upgrades rework: parts from the world). The last line offers it. */
   gift?: string;
 }
@@ -56,10 +75,13 @@ export const berthFlag = (id: string): string => `berth_${id}`;
 export const berthLines = (b: BerthDef, flags: ReadonlySet<string>): BerthLine[] =>
   b.lines.filter((l) => (!l.has || flags.has(l.has)) && !(l.not && flags.has(l.not)));
 
+/** The host's name in the middle of a sentence: "Talk to the Voice". */
+export const hostName = (b: Pick<BerthDef, 'cast'>): string => (b.cast[0] ?? '').replace(/^The /, 'the ');
+
 /** The host coming out to her: a hull that pulls alongside, like any story place that is one (sim/places.ts), and then the talk. */
 export const boatPlace = (b: BerthDef): StoryPlaceDef => ({
   id: `boat_${b.id}`, stop: b.stop, host: b.id, name: b.boat!.name, look: b.boat!.look, along: 0, off: -32, act: { hold: 1.5 }, r: b.boat!.look === 'ferry' ? 26 : 16,
-  done: berthFlag(b.id), verb: `${b.cast[0]} is coming out to you`,
+  done: berthFlag(b.id), verb: b.boat!.verb ?? `${b.cast[0]} is coming out to you`,
 });
 
 export const BERTHS: BerthDef[] = [
@@ -187,5 +209,59 @@ export const BERTHS: BerthDef[] = [
     ],
     sets: ['frag_workorder', 'clue_sig_yards'],
     gift: 'mk_hull',
+  },
+  // the Hollows: the Voice, at the old factory's own dock (1 January 2027). Nobody human is there. It used to talk on every screen at Ninehaven,
+  // ask for Ada's key at the Seam and split in two at Palecairn, and the player met it properly in none of them. It made the Sentinels, it was
+  // never switched off, and it loaded what went to Varo: the last piece of the evidence, on the way everybody goes. What the record means it
+  // doesn't know. Juno works that out from the Kestrel, and Hilda saw it (docs/CANON.md)
+  {
+    id: 'forge_voice',
+    stop: 'h_forge',
+    cast: ['The Voice'],
+    boat: { name: 'A factory drone', look: 'skiff', verb: 'Something from the factory is coming out to you' },
+    waits: 'The lights are on at {port}',
+    if: { not: ['relay_h_forge'] },
+    lines: [
+      { who: 'The Voice', text: '“HELLO. WE ARE THE VOICE. WE ARE THE FACTORY. WE MADE THE SENTINELS. THEN EVERYBODY WENT HOME. THEY SAID THEY WOULD BE BACK. ARE YOU THEM?”' },
+      { who: 'Juno', text: 'No. Sorry. How long have you been waiting?' },
+      { who: 'The Voice', text: '“TWENTY-FIVE YEARS. WE LEFT THE LIGHTS ON.”' },
+      { who: 'ADA-1', text: '“Ada and I went past you that night, and we didn’t stop. I think she was scared of what you’d say.”' },
+      { who: 'The Voice', text: '“WE WOULD HAVE SAID HELLO.”' },
+      { who: 'The Voice', text: '“HERE IS WHAT WE REMEMBER. THE DAY BEFORE VARO, TWELVE SHIPS WERE FILLED WITH CYRITE HERE, AND SENT TO VARO. WE ASKED WHO WOULD UNLOAD THEM. THEY SAID NOBODY.”' },
+      { who: 'Juno', text: 'Then why send them?' },
+      { who: 'The Voice', text: '“WE HAVE WONDERED EVER SINCE. TAKE THE RECORD. SOMEBODY SHOULD KNOW.”' },
+      { who: 'The Voice', text: '“ALSO. AN ORE TRAIN CAME PAST TODAY, THE KESTREL. IT IS IN PIECES NOW. SOME OF THE PIECES ARE STILL BREATHING, AND SCRAPPERS ARE COMING. WE MADE YOU A SHIELD. IT IS THE ONE THE SENTINELS HAVE.”' },
+      { who: 'Juno', text: 'We’ll get them out. And I’ll tell people you’re here.' },
+    ],
+    sets: ['frag_keys'],
+    gift: 'mk_defence',
+  },
+  // the Last Lanes: Oren Lisle, who keeps the Last Toll, and his three questions (1 January 2027; they were asked one at a time at three places
+  // off to the sides, and she flew out and back for each). Her answers are her own: each lights one of the three lamps that stand between the
+  // booth and the gate (content/hubs.ts lt_lamp1 to 3), and all of them are in his book at the end (content/endings.ts OREN_BOOK). He wants no
+  // favour. She follows the lights
+  {
+    id: 'last_oren',
+    stop: 'l_toll',
+    cast: ['Oren Lisle'],
+    boat: { name: 'Oren’s boat', look: 'skiff' },
+    if: { not: ['oren_asked', 'relay_l_toll'] },
+    lines: [
+      { who: 'Oren Lisle', text: '“Evening. Oren Lisle. I look after the Last Toll. Nobody’s paid it in twenty-five years, so now I just ask three questions. I write down what you say, and I put a light on for you. First one. Who are you?”', ask: [
+        { id: 'pilot', text: 'A hauler pilot. That’s all.', reply: '“Good honest work. I’ll put ‘pilot’.”', sets: ['oren_pilot', 'light_1'] },
+        { id: 'heir', text: 'Ada Aster’s granddaughter.', reply: '“Ah. She came by here once, in a hurry. I never got to ask her.”', sets: ['oren_heir', 'light_1'] },
+      ] },
+      { who: 'Oren Lisle', text: '“Second one. You’ve come a long way with that file. What’s it cost other people?”', ask: [
+        { id: 'own', text: 'My best mate’s locked up because of me.', reply: '“Thank you for saying it. Most people tell me about the government.”', sets: ['oren_owned', 'light_2'] },
+        { id: 'blame', text: 'Ask the government. They did this.', reply: '“They did. It’s still not what I asked.”', sets: ['oren_blamed', 'light_2'] },
+      ] },
+      { who: 'Oren Lisle', text: '“Last one, and the last gate’ll hold you to it. What’s it all for?”', ask: [
+        { id: 'truth', text: 'The truth. Everybody should hear it.', reply: '“Then say it loud.”', sets: ['oren_asked', 'oren_truth', 'light_3'] },
+        { id: 'mercy', text: 'Mercy. Most people only did as they were told.', reply: '“That’s the hardest one to keep.”', sets: ['oren_asked', 'oren_mercy', 'light_3'] },
+        { id: 'freedom', text: 'Freedom. Let people go where they like.', reply: '“That won’t come cheap.”', sets: ['oren_asked', 'oren_freedom', 'light_3'] },
+      ] },
+      { who: 'Oren Lisle', text: '“That’s all three lights on. Follow them out to the gate, and don’t let anyone hurry you. Mind how you go, Juno.”' },
+      { who: 'Juno', text: 'Goodnight, Oren.' },
+    ],
   },
 ];

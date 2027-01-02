@@ -15,6 +15,7 @@ export const GISTS: Record<string, string> = {
   lan_deep: '“Say hello to Walter for me. Loudly. He’s a bit deaf.”',
   lan_yards: '“Olive’s awake! Mind yourself at Yard Nine. They built the breakers there.”',
   lan_forge: '“That’s where they made us, you know. I don’t go back much.”',
+  lan_last: '“Heard about Sam. Half of Cerro’s outside the Custody office. Keep going.”',
   lan_secret: '“Ta, Juno. I owe you a request. I’ve only got one record.”',
   // ── the Reach ──
   nf_sam_g1: '“Something’s on your scope. Probably nothing. Keep an eye on it.”',
@@ -30,20 +31,18 @@ export const GISTS: Record<string, string> = {
   bf_hester_no: '“Fair enough. We’ll find another way. We always do.”',
   bf_sam: '“Custody’s closing in behind you. Don’t hang about.”',
   // ── the Marches ──
-  yk_voice: '“WE MADE THE SENTINELS. WE MADE THE BREAKERS, TOO.”',
   dm_ossie_yes: '“They’re asking ‘is it this one?’ Tonight I get to say yes.”',
   mg_hester_won: '“All nine home. I keep a list of friends. You’re on it.”',
   ri_wren_1: '“It’s Wren. Follow my beacons, left of the big wreck. Don’t stop.”',
   // ── the Salvage Belt ──
   bt_dunne_won: '“One engine and a lot of swearing, but we made it.”',
   bt_hester_lost: '“Not your fault, Juno. The Belt eats slow ships.”',
-  sg_plates: '“That gate’s built out of the ships they turned back. Read them.”',
   // ── the Drift Deep and the Breaker Yards ──
   yc_joss: '“Everyone’s out, Juno. I counted twice. Thank you. Really.”',
   yn_relay_say: '“It’s Sam! Your Sentinels pass my calls along. Wake another one!”',
   // ── the Breaker and the Tollgate ──
   br_sam_b: '“Half of Cerro’s round at mine, listening to your Sentinels!”',
   // ── the Hollows and the last gate ──
-  hf_train: '“Your Sentinels sent our escort home. ‘No warships.’ Look what came instead.”',
+  hf_train: '“They only took the Cyrite. Your Sentinels sent our escort home.”',
   th_walk: '“Ma Saffi, with the whole Drift. You walked us there. Our turn.”',
 };

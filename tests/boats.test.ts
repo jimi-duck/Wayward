@@ -21,7 +21,7 @@ const NO: InputFrame = { turn: 0, thrust: 0, aim: null, fire: false, torpedo: fa
 const DOCKS: Array<[HubPick, string, string, string]> = [
   ['halden', 'Halden’s Reach', 'halden_dock', 'Adam Brook'], ['kessel', 'Kessel Hold', 'kessel_oduya', 'Councillor Oduya'],
   ['belt', 'Kessler’s Wreck', 'belt_dov', 'Dov Kessler'], ['deep', 'Lantern Mile', 'deep_ossie', 'Ossie Raine'],
-  ['yards', 'Yard Nine', 'yards_anand', 'Ben Anand'],
+  ['yards', 'Yard Nine', 'yards_anand', 'Ben Anand'], ['hollows', 'Hollowforge', 'forge_voice', 'The Voice'], ['last', 'The Last Toll', 'last_oren', 'Oren Lisle'],
 ];
 
 /** The system as she flies in, under a quiet sky. */
@@ -58,7 +58,9 @@ describe('whoever waits at the dock comes out to her', () => {
       // as she comes in, the dock is where she is sent
       w.step(STEP, NO);
       expect(guideTarget(w)).toMatchObject({ kind: 'port', name: p.name });
-      expect(w.storyGoal().quiet).toContain(`${who} waits at ${p.name}`);
+      // (nobody has said who is at the factory: the line is what she can see)
+      const waits = b.waits ? b.waits.replace('{port}', p.name) : `${who} waits at ${p.name}`;
+      expect(w.storyGoal().quiet).toContain(waits);
 
       past(w, 120, () => !!out(w));
       expect(out(w)).toBe(id);
@@ -66,10 +68,10 @@ describe('whoever waits at the dock comes out to her', () => {
       expect(Math.hypot(w.ship.x - p.x, w.ship.z - p.z)).toBeGreaterThan(DOCK_MISSED);
       w.step(STEP, NO);
       // title, marker, board and the quiet line all say the same
-      expect(courseTitle(w)?.text).toBe(`${who} is coming out to you`);
+      expect(courseTitle(w)?.text).toBe(b.boat!.verb ?? `${who} is coming out to you`);
       expect(guideTarget(w)).toMatchObject({ kind: 'story', name: b.boat!.name });
       expect(hubBoard(w)!.now!.at!.name).toBe(b.boat!.name);
-      expect(w.storyGoal().quiet.join()).not.toContain('waits at');
+      expect(w.storyGoal().quiet).not.toContain(waits);
 
       // it catches her up though she never slows down, well before she runs out of system
       expect(past(w, 40, () => w.phase === 'meet')).toBeLessThan(15);
@@ -89,7 +91,7 @@ describe('whoever waits at the dock comes out to her', () => {
       // on with the next thing, and the dock is a dock like any other
       expect(out(w)).toBeUndefined();
       expect(w.hubNeed?.at).not.toBe('port');
-      expect(w.storyGoal().quiet.join()).not.toContain('waits at');
+      expect(w.storyGoal().quiet).not.toContain(waits);
       past(w, 10, () => false);
       expect(w.phase).toBe('play');
       expect(out(w)).toBeUndefined();

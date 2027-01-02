@@ -30,8 +30,8 @@ export const ARRIVAL_ROWS: Row[] = [
 
   // ── Arrival 3 · the Scrapgate: the gate made of ships ──
   objective('sg_obj', 'scrapgate', arrive(), 'The Scrapgate', 'made out of wrecked ships'),
-  radio('sg_plates', 'scrapgate', free(4), 'Dov Kessler', 'miners', '“Read the names as you go past, Juno. That gate’s built out of the ships they turned back. We painted every name back on. Took us twelve years.”', { if: { has: ['kessler_met'] } }),
-  // (the pickets' card opens as she comes up on the gate and says it: no notice says it again, as at the Breaker)
+  // three patrol ships wait across the way, and she answers them with the ship: stop, run or shoot (sim/standoff.ts). It was a card, with two fights to
+  // pick from. (Dov's line about the names on the gate is out: Patch says what it is built of, and the page what it kept)
   ...handshake('sg_hand', 'scrapgate', 'the Sentinel’s waking up'),
   objective('sg_gate', 'scrapgate', flag('relay_scrapgate'), 'Jump to Longwater', 'the gate is open'),
 
@@ -71,12 +71,11 @@ export const ARRIVAL_ROWS: Row[] = [
   wall('tg_cost', 'tollgate', flag('field_dropped'), 'escorts_barred', { main: true }),
   objective('tg_gate', 'tollgate', flag('field_dropped'), 'Jump to Ashdeep', 'her field is down'),
 
-  // ── Arrival 7 · the Seam: the Voice is the relay. One scene at the mast (25 December 2026): it asks for the key as she comes near,
-  // she wakes it, and Ada's plan opens as it says yes, before the gate opens and Custody come: the one memory read in the system, not on the
-  // way out of it. Then, as she leaves, Sam answers it from Cerro (content/legs.ts seam_sam). ADA-1's question ("What am I to you?") is asked
+  // ── Arrival 7 · the Seam: what Ada was going to do, then what it costs. (The Voice was the relay here, and asked for the key, until 1 January
+  // 2027: it is met once, at Hollowforge's dock, content/berths.ts forge_voice.) She wakes the Sentinel, and Ada's plan opens as it says yes, before
+  // the gate opens and Custody come: the one memory read in the system, not on the way out of it. Then, as she leaves, Sam answers it from Cerro (content/legs.ts seam_sam). ADA-1's question ("What am I to you?") is asked
   // at the Last Toll, with Sam gone (content/script/legs.ts se_implant)
   objective('se_obj', 'seam', arrive(), 'Open the Seam', 'The Sentinel is awake'),
-  main('se_voice', 'seam', { on: 'near', site: 'mast', within: 350 }, 'seam_voice'),
   { id: 'se_hand', stop: 'seam', on: relay(), do: { wall: 'relay_seam' }, main: true, urgent: true },
   wall('se_map', 'seam', after('se_hand', 4), 'survey_map', { if: { has: ['thread_survey_3'] } }),
   main('se_note', 'seam', flag('relay_seam_trusted'), 'warden_note_7', { wall: 'rec_sealed' }),

@@ -6,12 +6,12 @@ import { BERTHS } from '../src/content/berths';
 import { SCRIPT } from '../src/content/script';
 import { CARD_BY_ID, choiceView, feeFor, type Ctx as CardCtx } from '../src/sim/comms';
 import { owed } from '../src/sim/contract';
-import { ENDINGS, ENDING_BY_ID, SAM_LINES } from '../src/content/endings';
+import { ENDINGS, ENDING_BY_ID, OREN_BOOK, OREN_LINES, SAM_LINES } from '../src/content/endings';
 import type { SortieResult } from '../src/sim/breakout';
 import { jumps, regionOf, type Chart } from '../src/sim/chart';
 import { authoredEnd, choices, epilogue } from '../src/sim/endings';
 import { derive } from '../src/sim/evidence';
-import { endSortie, gateCheck, newJourney, options, plot, sortieDef, VERSION, type Journey } from '../src/sim/journey';
+import { endSortie, gateCheck, newJourney, options, patrolWaits, plot, sortieDef, VERSION, type Journey } from '../src/sim/journey';
 import { legOf, roadRegion, scriptKey, stopAt } from '../src/sim/road';
 import { Script, type Ctx, type Output, type Row } from '../src/sim/script';
 import { ACCOUNT_DEBT, count, debtLeft } from '../src/sim/threads';
@@ -53,9 +53,10 @@ describe('the road', () => {
   });
 
   it('has one or two main cards a stop past the Narrows, and a handshake and a memory of Ada’s at every small system', () => {
-    const mainCards = new Map<string, number>();
-    for (const r of SCRIPT) if (r.main && 'card' in r.do && LEGS.slice(1).flat().some((s) => s.script === r.stop)) mainCards.set(r.stop, (mainCards.get(r.stop) ?? 0) + 1);
-    for (const [stop, n] of mainCards) expect(n, stop).toBeLessThanOrEqual(2);
+    // (a card in two versions, one of them for a Governor who has read the order, is one: story_calloway_toll)
+    const mainCards = new Map<string, Set<string>>();
+    for (const r of SCRIPT) if (r.main && 'card' in r.do && LEGS.slice(1).flat().some((s) => s.script === r.stop)) mainCards.set(r.stop, (mainCards.get(r.stop) ?? new Set()).add(r.do.card.replace(/_turned$/, '')));
+    for (const [stop, cards] of mainCards) expect(cards.size, stop).toBeLessThanOrEqual(2);
     for (const [gate, note] of [['rift', 2], ['scrapgate', 3], ['slowdoor', 4], ['breaker', 5], ['tollgate', 6], ['seam', 7]] as const) {
       expect(SCRIPT.some((r) => r.stop === gate && (r.wall ?? ('wall' in r.do ? r.do.wall : '')) === `relay_${gate}`), gate).toBe(true);
       expect(memoryAt(gate)?.n, gate).toBe(note);
@@ -67,11 +68,10 @@ describe('the road', () => {
   it('sends each gate its own card, and none where the journey earned a clear one', () => {
     expect(gateCheck('narrows', [])).toBeNull();
     expect(gateCheck('rift', [])).toBe('rift_checkpoint');
-    // the Belt chase ends at the Scrapgate unless Val was paid to forget the heading, or her channel was jammed
-    expect(gateCheck('scrapgate', [])).toBe('scrapgate_pickets');
-    expect(gateCheck('scrapgate', ['vell_betrayed'])).toBe('scrapgate_pickets');
-    expect(gateCheck('scrapgate', ['vell_betrayed', 'vell_paid'])).toBeNull();
-    expect(gateCheck('scrapgate', ['vell_exposed'])).toBeNull();
+    // the Scrapgate has a patrol and no card (sim/standoff.ts), unless Val was paid to forget the heading, or her channel was jammed
+    expect(gateCheck('scrapgate', [])).toBeNull();
+    for (const [flags, waits] of [[[], true], [['vell_betrayed'], true], [['vell_betrayed', 'vell_paid'], false], [['vell_exposed'], false]] as const) expect(patrolWaits('scrapgate', flags), flags.join()).toBe(waits);
+    for (const other of ['narrows', 'rift', 'breaker', 'tollgate']) expect(patrolWaits(other, []), other).toBe(false);
     expect(gateCheck('breaker', [])).toBe('breaker_lockdown');
     expect(gateCheck('breaker', ['strike_held'])).toBeNull();
     expect(gateCheck('tollgate', [])).toBe('story_tollgate');
@@ -95,11 +95,6 @@ describe('the reveals', () => {
     expect(r, def).toBeDefined();
     return order.indexOf(r!.stop);
   };
-  const inOrder = (defs: string[]) => {
-    const pos = defs.map(at);
-    for (const p of pos) expect(p).toBeGreaterThanOrEqual(0);
-    expect([...pos].sort((a, b) => a - b)).toEqual(pos);
-  };
 
   it('keeps Ada’s memories one to seven at the gates, in order', () => {
     expect(ADAS_MEMORIES.map((m) => m.n)).toEqual([1, 2, 3, 4, 5, 6, 7]);
@@ -114,8 +109,11 @@ describe('the reveals', () => {
     for (const p of pos) expect(p).toBeGreaterThanOrEqual(0);
     expect([...pos].sort((a, b) => a - b)).toEqual(pos);
   });
-  it('lets the Voice speak before the Thren, and both before the Seam', () => {
-    inOrder(['story_voice', 'story_thren', 'seam_voice']);
+  // (on every screen at Ninehaven and the Seam too, until 1 January 2027: one proper meeting, at its own dock)
+  it('has the Voice meet her once, at Hollowforge, before Ada’s plan', () => {
+    const met = [...BERTHS.filter((b) => b.cast.includes('The Voice')).map((b) => b.stop), ...SCRIPT.filter((r) => ('card' in r.do && r.do.card === 'story_voice') || ('radio' in r.do && r.do.radio.from.startsWith('The Voice'))).map((r) => r.stop)];
+    expect(met).toEqual(['h_forge']);
+    expect(order.indexOf('h_forge')).toBeLessThan(at('warden_note_7'));
   });
 });
 
@@ -357,6 +355,20 @@ describe('the endings on the road', () => {
     for (const e of ENDINGS) {
       expect(epilogue(toThreshold(), e.id)[0]).toBe(e.road.open);
       expect(epilogue(toThreshold(), e.id).at(-1)).toBe(e.road.close);
+    }
+  });
+
+  it('reads all three of her answers back out of Oren’s book, in every ending', () => {
+    // (one journey, flown once: forty-eight of them took the whole of the test's five seconds on a slow machine)
+    const j = toThreshold(), before = [...j.carry.flags];
+    for (const e of ENDINGS) {
+      for (const who of OREN_BOOK.who) for (const cost of OREN_BOOK.cost) for (const why of OREN_BOOK.why) {
+        j.carry.flags = [...before, who.flag, cost.flag, why.flag];
+        const lines = epilogue(j, e.id), page = lines.filter((l) => l.includes('Oren’s book'));
+        expect(page, `${e.id} ${who.flag} ${cost.flag} ${why.flag}`).toEqual([`There’s a page for you in Oren’s book, out at the Last Toll. ‘${who.text} ${cost.text} ${why.text}’`]);
+        // (and not his last question's own line as well)
+        for (const o of OREN_LINES) expect(lines).not.toContain(o.text);
+      }
     }
   });
 

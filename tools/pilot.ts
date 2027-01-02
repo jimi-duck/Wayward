@@ -98,6 +98,8 @@ export interface PilotOptions {
   linger?: { cyrite: number; secs: number };
   /** In a hub system (content/hubs.ts): fly to every point of interest on the scan before the gate. */
   visit?: boolean;
+  /** What to do when the Scrapgate's patrol says stop (sim/standoff.ts). By seed unless given: a third stop, a third run, a third shoot. */
+  patrol?: 'stop' | 'run' | 'shoot';
 }
 
 export interface PilotResult {
@@ -252,7 +254,7 @@ function ramNow(w: World): number {
 const REACT = 0.2;
 
 /** What the pilot remembers between steps: when each shot was first seen, and the current plan. */
-interface Memo { out?: { heading: number; until: number }; seen: Map<number, number>; plan: { heading: number; thrust: number; until: number } | null; portWait?: number; chase?: boolean; linger?: { cyrite: number; secs: number }; visit?: boolean; dwell?: Map<string, number>; pin?: { x: number; z: number; at: number }; round?: { until: number; side: number } }
+interface Memo { patrol?: 'stop' | 'run' | 'shoot'; out?: { heading: number; until: number }; seen: Map<number, number>; plan: { heading: number; thrust: number; until: number } | null; portWait?: number; chase?: boolean; linger?: { cyrite: number; secs: number }; visit?: boolean; dwell?: Map<string, number>; pin?: { x: number; z: number; at: number }; round?: { until: number; side: number } }
 
 /** How near a port (units) the pilot minds what it is built of on its way out, and how long it keeps to the way it chose (seconds). */
 const DOCK_NEAR = 80, DOCK_WAY = 0.25;
@@ -673,6 +675,11 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
     if (memo.round && w.time < memo.round.until) { want += memo.round.side * 1.8; thrust = 1; f.brk = false; }
   }
   if (!goPort) want = offTheDock(w, want, memo);
+  // a patrol has told her to stop (sim/standoff.ts): the engine off, or full ahead, or the nose on the nearest of them
+  const told = w.standoff?.live ? memo.patrol : undefined;
+  if (told === 'stop') { thrust = 0; f.brk = v > 0.1; } else if (told === 'run') { thrust = 1; f.brk = false; }
+  const mark = told === 'shoot' ? [...w.standoff!.hulls].sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0] : undefined;
+  if (mark) want = Math.atan2(-(mark.z - s.z), mark.x - s.x);
   const off = angleDelta(s.heading, want);
   f.turn = clamp(-off * 4, -1, 1);
   f.thrust = Math.abs(off) < 1.3 ? thrust : Math.min(thrust, 0.3);
@@ -688,6 +695,7 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
   const ward = (a: { id?: number }) => w.aliens.some((x) => x.id === a.id && x.ward);
   f.fire = targets.ships.some((a) => !ward(a as { id?: number }) && inFront(a.x, a.z, a.r, reach)) || (!!targets.boss && inFront(targets.boss.x, targets.boss.z, targets.boss.r, reach))
     || w.field.rocks.some((r) => inFront(r.x, r.z, r.r, bk ? 9 : reach * 0.7));
+  if (mark && inFront(mark.x, mark.z, mark.r, reach)) f.fire = true;
   // a buried relay's rock: fire on it from the ring
   if (rl && w.uplinkBlock === 'Mine the Sentinel clear' && inFront(rl.x, rl.z, 10, reach)) f.fire = true;
   // the lasers mine: fire on the rock it is working once in reach
@@ -729,7 +737,7 @@ export function* flySteps(w: World, seed: number, strategy: Strategy, o: PilotOp
   let lastLost = 0, lastGained = 0;
   const lag = o.lag ?? 1;
   const queue: InputFrame[] = [];
-  const memo: Memo = { seen: new Map(), plan: null, chase: o.chase, linger: o.linger, visit: o.visit };
+  const memo: Memo = { seen: new Map(), plan: null, chase: o.chase, linger: o.linger, visit: o.visit, patrol: o.patrol ?? (['stop', 'run', 'shoot'] as const)[w.seed % 3] };
   const seen = memo.seen;
   let docks = 0;
   let nextShop = 0, fitted = 0;

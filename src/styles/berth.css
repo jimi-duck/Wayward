@@ -9,6 +9,9 @@
 .bt-back { position: absolute; inset: 0 0 0 auto; width: 46%; z-index: 0; pointer-events: none;
   -webkit-mask: linear-gradient(90deg, transparent, #000 55%); mask: linear-gradient(90deg, transparent, #000 55%); opacity: .42; }
 .bt-back .bt-host { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+/* somebody with no face (the Voice): the mark that stands for them, drawn in teal light */
+.bt-back .bt-host.face-mark { object-fit: contain; object-position: 50% 42%; padding: 9% 12% 0; box-sizing: border-box; opacity: .5; filter: drop-shadow(0 0 22px rgba(var(--teal-rgb), .7)); }
+.bt-l .bt-face.face-mark { object-fit: contain; padding: 7px; box-sizing: border-box; background: rgba(8, 20, 26, .6); }
 .bt-lines { list-style: none; margin: 0; padding: 0 0 0 2px; display: grid; gap: 14px; max-height: min(56vh, 520px); overflow-y: auto; scrollbar-width: none;
   max-width: 640px; }
 .bt-l { display: grid; grid-template-columns: 48px 1fr; gap: 12px; align-items: start; opacity: .9; }
@@ -30,6 +33,19 @@
 .bt-l.now { animation: bt-in .36s var(--ez) both; }
 @keyframes bt-in { from { opacity: 0; transform: translateY(8px); } }
 #bt-go.juno { border-color: rgb(var(--blue-rgb)); }
+/* a question: her answers, one under the other, in the place of the button. The marked one carries the player's blue on its left */
+.bt-asks { flex: 1 1 100%; display: grid; gap: 8px; }
+.bt-asks[hidden], #bt-go[hidden], .bt-lamps[hidden] { display: none; }
+#berth .bt-a { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; margin: 0; padding: 8px 16px 8px 12px; text-align: left; letter-spacing: 0; text-transform: none;
+  font: 600 18px/1.25 var(--font-display); color: var(--ink); background: rgba(8, 20, 26, .72); border: 1px solid rgba(255, 255, 255, .2); border-left: 4px solid transparent; border-image: none; border-radius: 0; box-shadow: none; clip-path: none; }
+#berth .bt-a.sel { color: #fff; background: rgba(var(--blue-rgb), .2); border-color: rgba(var(--blue-rgb), .75); border-left-color: rgb(var(--blue-rgb)); }
+#berth .bt-a:hover:not(.sel) { border-color: rgba(255, 255, 255, .4); border-left-color: transparent; }
+#berth .bt-a kbd { flex: none; display: grid; place-items: center; width: 30px; height: 30px; box-sizing: border-box; font: 500 16px/1 var(--font-display); color: #fff; background: rgba(6, 11, 17, .72); border: 1px solid rgba(255, 255, 255, .32); border-radius: 3px; }
+/* a lamp for each of the host's questions, lit as she answers it */
+.bt-lamps { display: inline-flex; align-items: center; gap: 14px; margin-left: auto; }
+.bt-lamps i { width: 11px; height: 11px; border-radius: 50%; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .34); transition: background .5s, box-shadow .5s; }
+.bt-lamps i.on { background: #fff3d8; box-shadow: 0 0 6px 1px rgba(255, 232, 190, .95), 0 0 20px 5px rgba(255, 220, 170, .5); }
+#berth.asking .bt-lines { max-height: min(44vh, 420px); }
 @media (prefers-reduced-motion: reduce) { .bt-l.now { animation: none; } }
 /* a phone on its side: smaller faces and type, the lines scroll above the button */
 @media (max-height: 520px) {
@@ -41,4 +57,12 @@
   .bt-say p { font-size: 13.5px; line-height: 1.35; }
   .bt-who { font-size: 10px; }
   .bt-back { width: 40%; }
+  .bt-l .bt-face.face-mark { padding: 5px; }
+  /* side by side, so the words above keep their room */
+  #berth.asking .bt-lines { max-height: calc(100vh - 166px); }
+  .bt-asks { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+  #berth .bt-a { min-height: 44px; gap: 8px; padding: 4px 8px 4px 6px; font-size: 13.5px; line-height: 1.2; }
+  #berth .bt-a kbd { width: 22px; height: 22px; font-size: 12.5px; }
+  .bt-lamps { gap: 10px; }
+  .bt-lamps i { width: 9px; height: 9px; }
 }

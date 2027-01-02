@@ -14,6 +14,7 @@ export function goalOf(w: World): Goal {
   const jobs = w.jobs.map((j) => j.text);
   const les = lessonOf(w);
   if (les) return { goal: les.line, jobs };
+  if (w.standoff?.live) return { goal: w.standoff.title, jobs };
   const e = w.encounter;
   if (e && !e.done && e.id === 'scene' && w.stage?.taken) return { goal: w.stage.line, jobs };
   const scope = w.stage?.onScope ? w.stage.def.name : undefined;

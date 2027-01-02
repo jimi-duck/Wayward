@@ -175,7 +175,8 @@ const now_ = (w: World): number => w.runTime;
 
 /**
  * The first of a hub's locals out through the gate she opened (owner, 11 December 2026), a different one at each: they all said the same line
- * until 25 December 2026. Nothing human lives in the Hollows, so nobody speaks at Hollowforge.
+ * until 25 December 2026. Nothing human lives in the Hollows, so nobody speaks at Hollowforge. And at the Last Toll the Governor is on her way in
+ * as it opens (sim/patience.ts), so nobody is cheerful over that.
  */
 export const FIRST_THROUGH: Record<string, string> = {
   halden: '“First ship through this gate in twenty-five years. My mother was born on the other side of it. Thank you, Wayward.”',
@@ -183,7 +184,6 @@ export const FIRST_THROUGH: Record<string, string> = {
   b_kessler: '“Salvage barge, going through. I’ve only ever seen the wrecks that didn’t make it. Thank you, Wayward.”',
   d_lantern: '“Twenty-five years we’ve gone round this gate. My lot have come up on deck to watch. Nobody’s saying a word.”',
   y_nine: '“Yard barge, forty hands aboard, and not a Charter between us. Kellern can post our wages.”',
-  l_toll: '“Nine years in Oren’s queue, and he’s just waved us through. He’s out of the window, waving. I didn’t know he had arms.”',
 };
 
 export class Traffic {

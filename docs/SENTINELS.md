@@ -39,7 +39,7 @@ lockdown took the names away: a locked-down one is only "Gate Sentinel" and talk
 | Yard Nine | Ernest | Writes everything down. Signed out thirty-one breakers as tugs |
 | The Breaker | Ivy | Watched them built, and never said a word until now |
 | The Tollgate | Norman | Polite. Stuck inside Governor Calloway's field |
-| Hollowforge | Hilda | Hums to herself, calls her "duck". Saw the convoy that led the Thren to Varo |
+| Hollowforge | Hilda | Hums to herself, calls her "duck". Saw the twelve ships that led the Thren to Varo go by |
 | The Seam | Alf | Kept his gate open an extra hour. Nineteen ships got out |
 | The Last Toll | Florence | Kind. Watched Ada's ship run past her lights |
 | The Threshold | the First Sentinel | The oldest, and it never had a name. Calls the roll of every one Juno woke |
@@ -159,10 +159,10 @@ panel, under what she said (`content/board.ts` REPLY; 26 December 2026, one pane
   shimmer), a small swarm in the Marches, swarms that follow a full hold in the
   Belt, big swarms and Custody fighting them from the Drift Deep on, the largest
   at the Threshold.
-- **The Voice**, the machine minds and drones from old Accord fabrication, are the
-  "other aliens". Drones pick at dark Sentinels' masts in the Marches; a weaver
-  nests in a Belt wreck; from the Drift Deep on the Voice speaks: it remembers the
-  Accord from the other side. It is met on the way and is not the finale.
+- **The Voice** is the factory that made the Sentinels, still running at Hollowforge
+  with nobody left in it. Its drones pick at dark Sentinels' masts in the Marches; a weaver
+  nests in a Belt wreck. It says nothing until Juno meets it, once, at its own dock
+  ([CANON.md](CANON.md) "The Voice").
 - **Seen in the hubs** (`content/hubs.ts` residents, `sim/residents.ts`): a far
   shimmer of three motes off the Reach's Sentinel, drifting away once ADA-1 names
   it, on the way from the fuel dock to Ilse; two Voice drones at Kessel Hold's Sentinel, scattering as she comes; a weaver
@@ -200,11 +200,12 @@ card id changes, so saves carry over.
 - The lanes as a fence or ring holding the Thren in, with the Scatter as the
   buffer (STORY_DIRECTION §3, Ada's notes 4 and 7 as they were).
 - Ada's readings as the case for closing the gates.
-- The Voice as the Seam's key-holder and the thing that talks to the Thren.
+- The Voice as the Seam's key-holder and the thing that talks to the Thren. It asked for Ada's key at the Seam, in the middle of Ada's
+  plan, until 2 January 2027; now it has one proper meeting, at Hollowforge.
 
 ## Back in, and said one way everywhere (25 December 2026)
 
-- **Thirty-one gate breakers**, built at Yard Nine for the night itself. The work order proves it, the Voice says it, and no line says
+- **Thirty-one gate breakers**, built at Yard Nine for the night itself. The work order proves it, Ernest signed them out as tugs, and no line says
   gunships any more.
 - **Each hub's Sentinel has seen her work.** Once she has answered, it says what it saw her do in its system and opens, or it asks
   again if she left it unanswered (`content/board.ts`, `sim/relaywake.ts`).

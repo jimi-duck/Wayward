@@ -22,6 +22,9 @@ export const ANSWER_ROWS: Row[] = [
   doris('lan_deep', 'd_lantern', 'relay_scrapgate', '“Doris here. If you’re out by Lantern Mile, give Walter a shout from me. A proper shout. He never could hear a thing.”'),
   doris('lan_yards', 'y_nine', 'relay_slowdoor', '“Doris here. Olive’s awake, bless her. If you’re out by Yard Nine, keep your head down. That’s where they built the machines that shut us all in.”'),
   doris('lan_forge', 'h_forge', 'relay_tollgate', '“Doris here. That’s the old factory you’re coming up on, Juno. It’s where they made us. I don’t go back much.”'),
+  // (not news of a Sentinel, this time: what Sam being taken did to Cerro. Calloway said where he was, on the same arrival, until 1 January 2027;
+  // she says it herself by the gate now, content/script/legs.ts lt_calloway)
+  doris('lan_last', 'l_toll', 'sam_taken', '“Doris here, Juno. I heard about Sam. Half of Cerro’s stood outside the Custody office, and they won’t go home. Keep going, love.”'),
   // the Night Shift, moved to a safe place (content/missions.ts voice_wire)
   radio('lan_secret', 'y_nine', flag('voice_asked'), DORIS[0], DORIS[1], '“That’s the show moved. Ta, Juno. I owe you a request. What d’you fancy? Nothing too modern. I’ve only got the one record.”'),
   radio('lan_secret_ada', 'y_nine', after('lan_secret', 1), ADA, 'core', '“Ada used to hum along to that record, every night. I never had the heart to tell her she was flat.”'),

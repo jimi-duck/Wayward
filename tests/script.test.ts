@@ -192,8 +192,10 @@ describe('Oren’s three questions on the Last Lanes', () => {
     expect(dealt('l_dimrim')).toEqual([]);
   });
   it('introduces him at the Last Toll without asking', () => {
-    // (ADA-1 has a question of her own out there, once, on the way from the first light to the second: tests/samtaken.test.ts)
-    expect(dealt('l_toll')).toEqual([]);
+    // (ADA-1 has a question of her own out there, once, at the second of his lights: tests/samtaken.test.ts. A journey from before the big
+    // systems has no lights, so she asks as Juno flies in)
+    expect(dealt('l_toll', ['hubs'])).toEqual([]);
+    expect(dealt('l_toll')).toEqual(['story_implant']);
   });
 });
 
@@ -210,8 +212,7 @@ describe('Palecairn and Gaunt Watch scenes', () => {
   it('offers Echo and Sable at Palecairn', () => {
     expect(dealt('h_cairn', [])).toEqual(['story_echo_sable']);
   });
-  it('calls Noor at Gaunt Watch only after a Survey job', () => {
-    expect(dealt('h_gaunt', [])).toEqual([]);
-    expect(dealt('h_gaunt', ['thread_survey_1'])).toEqual(['story_aide']);
+  it('has Noor at Gaunt Watch for anybody who goes and looks', () => {
+    expect(dealt('h_gaunt', [])).toEqual(['story_aide']);
   });
 });

@@ -67,7 +67,7 @@ export const VERDICT: Record<string, string> = {
   slowdoor: '“No rush. Walter’s told me all about you. The people who wrote the lockdown sat right here, typing it into me. I thought they’d come to fix the lights.”',
   y_nine: '“Forty people. Right. I signed thirty-one breakers out of here, and wrote ‘tug’ next to every one. Thirty-one lies, in my own handwriting. I’ll be correcting the book. You’re through.”',
   breaker: '“Ernest says you’re in the book. I watched them build the breakers, right outside my window. Machines for shutting gates like me. I never said a word. I’m saying one now: go.”',
-  h_forge: '“That night a government convoy loaded up with Cyrite here, bound for Varo. The Thren woke up and followed it. I wrote it all down. Somebody rubbed it out.”',
+  h_forge: '“Government ships, duck. I watched them go by, every hold full, and the Thren get up and follow them out. I wrote it all down. Somebody rubbed it out.”',
   seam: '“Hilda says you’re the one. I kept my gate open an extra hour that night, after they told me to shut it. Nineteen ships got out. Then they found me. Go on.”',
   l_toll: '“I knew they were out there. I saw Ada’s ship run past my lights that night, and I wrote her down as lost. And here she is. Go and get them, Juno.”',
 };

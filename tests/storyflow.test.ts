@@ -156,15 +156,6 @@ describe('a job’s call', () => {
     expect(d.next('free', 500)?.def.id).toBe('sc_test');
   });
 
-  it('waits its turn at Oren’s light: he asks first', () => {
-    const { w } = hub('last', 'light_1', 'light_2');
-    const at = w.bk!.areas!.find((a) => a.script === 'l_step')!;
-    hold(w, 12, at);
-    w.desk.offer({ id: 'sc_test', from: '', title: '', text: '', choices: [{ id: 'ok', label: 'ok', tone: 'honest', hint: '', win: { text: '' } }] } as never, 'important', w.runTime, false, true, true);
-    hold(w, 40, at, () => w.comms?.def.id === 'story_oren_why');
-    expect(w.comms?.def.id).toBe('story_oren_why');
-  });
-
   // (the Scrap Exchange's, Kindmere's and the claim office's jobs left the road on 1 January 2027: the dock is where she meets the
   // system's one person, content/berths.ts, and its work is a favour out on her way)
   it('deals no job at a dock: its work stands off it, on the way to the gate', () => {
@@ -368,12 +359,12 @@ describe('a hub’s places', () => {
     for (const r of CHASE_ROWS) expect(r.if?.not, r.id).toContain('hubs');
   });
 
-  it('Dusk Mark: the pickets hold their fire, Ashgrove signs her through, and Calloway makes her last offer', () => {
-    const { w } = hub('last', 'ashgrove_met', 'light_1', 'light_2', 'light_3');
-    const at = (id: string) => w.bk!.areas!.find((a) => a.script === id)!;
-    hold(w, 20, at('l_dimrim'));
-    const d = at('l_dusk'), heard: string[] = [], cards: string[] = [];
-    for (let i = 0; i < 100 / STEP && !cards.includes('offer_stop'); i++) {
+  // (Calloway made a last offer here as well, by radio, until 1 January 2027: she says it face to face, as the gate opens)
+  it('Dusk Mark: the pickets hold their fire, and Ashgrove signs her through', () => {
+    const { w } = hub('last', 'ashgrove_met', 'oren_asked', 'berth_last_oren', 'light_1', 'light_2', 'light_3', 'lamp_1', 'lamp_2', 'lamp_3', 'implant_kept');
+    const d = w.bk!.areas!.find((a) => a.script === 'l_dusk')!, heard: string[] = [], cards: string[] = [];
+    hold(w, 12, { x: 0, z: 0 });
+    for (let i = 0; i < 60 / STEP; i++) {
       const open = w.comms ?? w.call;
       if (open) { cards.push(open.def.id); answered(w); continue; }
       w.ship.x = d.x; w.ship.z = d.z; w.ship.vx = w.ship.vz = 0; w.ship.invuln = 99;
@@ -383,7 +374,7 @@ describe('a hub’s places', () => {
     expect(w.aliens.filter((a) => a.ward?.temper === 'wary' && a.ward.tag.includes('Calloway')).length).toBe(3);
     expect(heard).toContain('story_lk_ash');
     expect(w.flags.has('ashgrove_clean')).toBe(true);
-    expect(cards).toContain('offer_stop');
+    expect(cards.filter((id) => id.includes('calloway') || id.startsWith('offer_'))).toEqual([]);
   });
 });
 
@@ -436,7 +427,8 @@ describe('the gates’ fights', () => {
     return { ship, hulls, told };
   };
 
-  // all four brought the CCV Diligence: sunk at the Rift, and back at the Scrapgate, the Breaker and the Tollgate
+  // all four brought the CCV Diligence: sunk at the Rift, and back at the Scrapgate, the Breaker and the Tollgate. (The Scrapgate has three
+  // patrol ships and no card since 1 January 2027: tests/standoff.test.ts)
   it('bring the ship the gate’s own card names, and never the same one twice', () => {
     const names: string[] = [];
     for (const script of ['rift', 'breaker', 'tollgate']) {
@@ -449,12 +441,6 @@ describe('the gates’ fights', () => {
     }
     expect(new Set(names).size).toBe(names.length);
     expect(names.join()).not.toContain('Patience');
-  });
-
-  it('bring the three pickets the Scrapgate’s card promises, and nothing bigger', () => {
-    const r = fight(gate('scrapgate'));
-    expect(r.ship).toBe('');
-    expect(r.hulls).toEqual(['picket', 'picket', 'picket']);
   });
 
   it('are remembered by Ashgrove: fire on his ship at the Rift, and he doesn’t thank her for her manners at Dusk Mark', () => {

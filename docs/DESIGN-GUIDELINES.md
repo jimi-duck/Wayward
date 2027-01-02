@@ -135,7 +135,12 @@ with the radio switched off and holds it to the same beats in the same time.
   goes on from what the radio said on the way in, never says it again and
   never sends her to do what she has done (`has`/`not` on a line). Each line
   is kept on the page under the last; Juno's are the button. A berth plays once;
-  the objective names who waits at the port.
+  the objective names who waits at the port. Somebody can ask her something
+  (`ask` on a line): her two or three answers are the buttons, side by side, in
+  her own words, and there is no hint under them, because what they set is a
+  promise and never a price. What she says goes on the page as hers and their
+  reply follows it. A row of small lamps by the name says how many questions
+  there are and how many she has answered (Oren, at the Last Toll).
 - **The Board** (`content/board.ts`): a hub's dark gate has a relay, and
   the relay asks the Warden key for its reason before the charge: the
   region's question as two or three ADA-1 cards, one blank each, answered
@@ -151,9 +156,18 @@ with the radio switched off and holds it to the same beats in the same time.
   a clock sets off what it names, with no notice: the bar shows it, and ADA-1
   names the next clock when asked while Wanted climbs (owner, 31 October 2026:
   no text by the bar; 1 January 2027: fewer notices). Only the port shutting is
-  told, because she may be on her way there. The cutter's clock brings
-  Calloway within 40 s; the last shuts the port (no docking, no respite) until
-  Wanted falls under half.
+  told, because she may be on her way there. The warship's clock brings
+  one of Custody's captains within 40 s, never into the middle of a favour or
+  along Oren's lights; the last shuts the port (no docking, no respite) until
+  Wanted falls under half. Calloway never comes off a clock: she is met four
+  times, and her ship is there to see (`sim/patience.ts`).
+- **The stand-off** (`sim/standoff.ts`, the Scrapgate): the one decision she makes
+  with the ship and not on a card. Three patrol ships tell her to cut her
+  engines. The title says what she can do ("Stop, run or shoot"), the line under
+  it what happens ("Cut your engines, or they'll come after you"), and a bar runs
+  down while the engine is lit; once they are aboard it reads "Hold still" and
+  counts the other way. Dull gold, never red, until somebody shoots. Nothing else
+  is said while it lasts.
 - **Capture** (`content/capture.ts`): a capture on the road is not the end. The
   wreck screen says she was held; the system starts again from its arrival
   with Calloway's questions first: give up the Cyrite and go quietly, or say
@@ -534,7 +548,7 @@ Every story place runs Approach, Recognition, Interaction, Response, Result, Nex
 https://claude.ai/artifact/Tn9WvvT898fXJii1ue74yw).
 
 - **Recognition.** Flying within `FOUND_R` of a fixed place raises one teal notice: its name and its `found` line.
-- **Nothing vanishes.** A fixed place (wreck, relay, spiral) stays in the sky once reached, spent (`World.spentPlaces`,
+- **Nothing vanishes.** A fixed place (wreck, relay, lamp) stays in the sky once reached, spent (`World.spentPlaces`,
   rebuilt from flags on load). Only pickups come aboard, and ships leave by jumping (`hullJumped`), never by being deleted.
 - **The response comes there.** A card earned at a place, or set off by the answer to the card before it, opens at once, not
   behind a fight or the 20 s card gap. If a fight holds it, the objective's sub-line says who will call (`World.callDue`).

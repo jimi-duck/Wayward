@@ -1,7 +1,6 @@
 import { $, GUARD, guarded, h, keys, type PadEdges } from './dom';
-import { artImg } from './art';
+import { artImg, faceImg } from './art';
 import { HUB_REGION, MAP_PINS, REGION_ORDER } from '../content/art';
-import { FACE_OF } from '../content/faces';
 import type { ChapterView, PageView } from '../content/chapters';
 import type { MemoryView } from '../content/memories';
 import { t } from '../i18n';
@@ -63,7 +62,7 @@ export class ClosePanel {
     $('cc-told').replaceChildren(...v.told.map((a) => h('li', a.right ? 'right' : 'wrong', '',
       h('span', 'cc-said', t(a.said)), h('span', 'cc-took', t(a.right ? '{name} believed you' : '{name} called Custody', { name: t(v.sentinel) })))));
     $('cc-stood').replaceChildren(...(v.stood.length
-      ? v.stood.map((s) => h('li', '', '', FACE_OF[s.who] ? artImg('contact', FACE_OF[s.who]!, 'cc-face') : h('i', 'cc-blank', t(s.who).slice(0, 1)),
+      ? v.stood.map((s) => h('li', '', '', faceImg(s.who, 'cc-face') ?? h('i', 'cc-blank', t(s.who).replace(/^The /, '').slice(0, 1)),
         h('p', '', '', h('b', '', t(s.who)), document.createTextNode(` ${t(s.did)}`))))
       : [h('li', 'none', '', h('p', '', t(v.alone)))]));
     // where the road has got to on the frontier map: the region she leaves, and the one ahead (art delivery, 15 December 2026)

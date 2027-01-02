@@ -70,10 +70,6 @@ export const SHORT: Record<string, string> = {
     '“Ada counted the burned rigs out loud. Somebody ought to, she said.”',
   '“Ada came out here once, the year after. She wouldn’t say why. She came back quiet and drew circles on everything for a week.”':
     '“Ada came here once. Drew circles on everything for a week after.”',
-  '“Ada only came through here once, the night the gates shut, and she didn’t stop. I think she was scared of what the old factory would say.”':
-    '“Ada never stopped here. I think that old factory frightened her.”',
-  '“Ada and I came out this way the night the gates shut. I don’t remember the lights. I remember her hands shaking.”':
-    '“Ada and I flew this way, that night. Her hands were shaking.”',
   // ── ADA-1's own long lines (content/script/core.ts, legs.ts) ──
   '“That’s not static. That’s something in the rocks, singing. The Sentinel here can’t hear a thing over it.”':
     '“That’s not static. Something in the rocks is drowning the Sentinel out.”',
@@ -85,6 +81,8 @@ export const SHORT: Record<string, string> = {
     '“L. C.? Ada never told me who. Somebody further out must know.”',
   '“No Sam out here, Juno. Just me. I’d been on my own five years before you turned up, so I’m a bit rusty at company. Bear with me.”':
     '“No Sam out here. Just me. I’m a bit rusty at company.”',
-  '“No warships means no warships. Even one that’s guarding somebody. The Promise was never kind, Juno. It was fair. It’s not the same thing.”':
+  '“No warships means none, Juno. Not even a kind one. The Promise was never kind. It was fair.”':
     '“No warships means none. The Promise was never kind. It was fair.”',
+  '“Twelve ships of Cyrite, sent to Varo the day before. And now we know what the Thren come for.”':
+    '“Twelve ships of Cyrite went to Varo. The Thren come for Cyrite.”',
 };

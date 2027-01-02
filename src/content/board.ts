@@ -112,13 +112,14 @@ export const BOARD_CARDS: CardDef[] = [
   blank('y_nine', 'board_yards_2', 'Question 2 of 2',
     '“They told me nobody planned any of it. One bad night, everyone in a panic. So was there anybody in the room when it was decided?”',
     [['nobody', 'Nobody. It just happened.'], ['forty', 'Forty people. Mirren’s got their names.']], 'forty'),
-  // Hollowforge · Hilda, who sings: what the Thren follow, and what is left in the Voice
+  // Hollowforge · Hilda, who sings: what the Thren follow (the Voice's record and the Kestrel, side by side), and whether there is anybody
+  // still in the factory (she has just met it at the dock)
   blank('h_forge', 'board_hollows_1', 'Question 1 of 2',
     '“I’m Hilda, duck. Don’t mind the singing, it passes the time. They told me the Thren just eat whatever’s in front of them. So Varo was plain bad luck. Was it?”',
     [['hunger', 'Yes. They eat whatever they find.'], ['cyrite', 'No. They follow Cyrite. They were led.']], 'cyrite', 'board_hollows_2'),
   blank('h_forge', 'board_hollows_2', 'Question 2 of 2',
     '“That old factory next door made me, you know. They told me the Voice is long gone, and it’s only machines ticking over. Is there anybody still in there?”',
-    [['echo', 'Yes. I’ve talked to one of them.'], ['nothing', 'No. Only machines.']], 'echo'),
+    [['echo', 'Yes. I’ve just been talking to it.'], ['nothing', 'No. Only machines.']], 'echo'),
   // the Last Toll · Florence, who kept the light on: what the Wardens did that night, and who waits past the last gate
   blank('l_toll', 'board_last_1', 'Question 1 of 2',
     '“I’m Florence, sweetheart. Come in out of the cold. They told me the Wardens shut the gates to keep us all safe. Is that how it was?”',

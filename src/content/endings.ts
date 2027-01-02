@@ -80,7 +80,28 @@ export interface EndingDef {
   core?: string;
 }
 
-/** Oren's third question, answered on the road: one line shared by every ending. */
+/**
+ * Oren's book (content/berths.ts last_oren): what she said to his three questions, in his words, in every ending. He wrote it down before she had
+ * chosen, so it holds her to nothing but what she said.
+ */
+export const OREN_BOOK = {
+  page: 'There’s a page for you in Oren’s book, out at the Last Toll. ‘{who} {cost} {why}’',
+  who: [
+    { flag: 'oren_pilot', text: 'A hauler pilot, she says.' },
+    { flag: 'oren_heir', text: 'Ada Aster’s granddaughter.' },
+  ],
+  cost: [
+    { flag: 'oren_owned', text: 'It cost her best mate, and she didn’t dodge it.' },
+    { flag: 'oren_blamed', text: 'Blames the government. Fair enough.' },
+  ],
+  why: [
+    { flag: 'oren_truth', text: 'Said it was for the truth.' },
+    { flag: 'oren_mercy', text: 'Said it was for mercy.' },
+    { flag: 'oren_freedom', text: 'Said it was for freedom.' },
+  ],
+} as const;
+
+/** The same, for a journey that answered only his third question, or kept quiet at the others: one line shared by every ending. */
 export const OREN_LINES: Array<{ flag: string; text: string }> = [
   { flag: 'oren_truth', text: 'You said it was for the truth. Oren writes that down.' },
   { flag: 'oren_mercy', text: 'You said mercy. Oren reckons that’s the hardest one to keep.' },

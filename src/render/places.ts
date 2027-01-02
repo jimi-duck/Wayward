@@ -1,4 +1,4 @@
-import { AdditiveBlending, BoxGeometry, type BufferGeometry, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, DoubleSide, type Material, type Scene } from 'three';
+import { AdditiveBlending, BoxGeometry, type BufferGeometry, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, RingGeometry, DoubleSide, Sprite, SpriteMaterial, type Material, type Scene } from 'three';
 import type { World } from '../sim/world';
 import type { PlaceLook } from '../sim/places';
 import type { SightLook } from '../content/hubs';
@@ -7,8 +7,8 @@ import { windowMaterial, windowRow } from './breakout';
 import { block, bracket, frameRing, hatch, lamp, oct, octFaces, panel, pipeRun, vent, type Face } from './parts';
 import type { Effects } from './fx';
 import { Kit, metal, seeded } from './kit';
-import { crystalMaterial } from './enemies';
 import { lavaRock, rockGeometry } from './rocks';
+import { glowTexture } from './textures';
 
 // ── the story's places ────────────────────────────────────────────────────
 // What she can see where a beat happens (sim/places.ts): a small hull to hold
@@ -20,7 +20,7 @@ import { lavaRock, rockGeometry } from './rocks';
 const TEAL = new Color(0.25, 1.1, 1.25);
 /** The rings' width (units), and their radius round each look. */
 const RING_W = 0.14;
-const SNUG: Record<PlaceLook, number> = { skiff: 6.5, ferry: 11, wreck: 9, canister: 2.4, buoy: 3.6, relay: 13, picket: 10, chorus: 11, spiral: 12 };
+const SNUG: Record<PlaceLook, number> = { skiff: 6.5, ferry: 11, wreck: 9, canister: 2.4, buoy: 3.6, relay: 13, picket: 10, lamp: 6 };
 const BEACON = new Color(0.4, 1.6, 1.8);
 
 let placeMats: Record<string, Material> | null = null;
@@ -367,7 +367,7 @@ function picket(): Group {
 }
 const BOARD = metal({ tint: 0x9c7a34, roughness: 0.7, metalness: 0.15, scale: 1.2, painted: true, worn: 0.9 });
 
-/** Ninehaven's singing relay: an old relay ring, broken open, its aerials splayed; a light runs round what is left of it as it speaks. */
+/** What is left of Doris, at Ninehaven: her ring, broken open, its aerials splayed; a light runs round what is left of it as she speaks. */
 function chorus(): Group {
   const k = new Kit(), rnd = seeded(79);
   const R = 3.0, arc = Math.PI * 1.55;
@@ -389,30 +389,66 @@ function chorus(): Group {
   const pulse = new Mesh(new BoxGeometry(0.22, 0.06, 0.42), new MeshBasicMaterial({ color: new Color(0.7, 1.05, 1.15), toneMapped: false, transparent: true, blending: AdditiveBlending, depthWrite: false }));
   const core = new Mesh(new CylinderGeometry(0.12, 0.12, 0.84, 12), new MeshBasicMaterial({ color: new Color(1.2, 1.5, 1.7), toneMapped: false, transparent: true, blending: AdditiveBlending, depthWrite: false }));
   root.add(pulse, core);
-  root.userData.tick = (t: number) => {
+  // (tipped up on its edge: lying flat, from the height the camera flies at it was a dark line and not a ring)
+  const stand = new Group();
+  root.rotation.set(1.05, 0, 0.22);
+  stand.add(root);
+  stand.userData.tick = (t: number) => {
     const p = (Math.sin(t * 0.7) * 0.5 + 0.5) * arc;
     pulse.position.set(Math.cos(p) * R, 0.28, Math.sin(p) * R); pulse.rotation.y = -p;
     (pulse.material as MeshBasicMaterial).opacity = 0.35 + 0.4 * Math.abs(Math.sin(t * 3.1));
     (core.material as MeshBasicMaterial).opacity = 0.15 + 0.35 * Math.max(0, Math.sin(t * 1.9));
   };
-  return scaled(root, 2.5);
+  return scaled(stand, 3.1);
 }
 
-/** Hollowforge's pattern: Thren shards hung in a slow spiral, grown not built, turning as she nears. */
-function spiral(): Group {
-  const k = new Kit(), rnd = seeded(97);
-  const n = 34;
-  for (let i = 0; i < n; i++) {
-    const u = i / n, a = u * Math.PI * 4.2, r = 0.5 + u * 3.6, len = 0.35 + (1 - u) * 0.9 + rnd() * 0.3, w = 0.07 + (1 - u) * 0.12;
-    k.shard(i % 4 === 3 ? 'violet' : 'crystal', [[0, 0], [w, len * 0.2], [w * 0.8, len * 0.8], [0, len]], [Math.cos(a) * r, (rnd() - 0.5) * 0.5 + Math.sin(u * 9) * 0.25, Math.sin(a) * r], [Math.PI / 2 + (rnd() - 0.5) * 0.6, 0, -a + (rnd() - 0.5) * 0.8]);
+/**
+ * One of Oren's lights, at the Last Toll: an old channel marker, a fat float and a lattice tower up to a lantern room, like the light at the end
+ * of a harbour wall. Dark until she answers him; then it comes up warm, and breathes.
+ */
+function tollLight(): Group {
+  const k = new Kit();
+  // the float: a turned hull with a band and a fender, a weight under it
+  k.lathe('paint', [[0, -0.9], [0.3, -0.84], [0.62, -0.5], [0.7, -0.1], [0.68, 0.1], [0.46, 0.34], [0.2, 0.42], [0, 0.42]], [0, 0, 0], 28);
+  k.ring('band', 0.7, 0.07, [0, 0.02, 0], 'y', 28);
+  k.ring('rubber', 0.68, 0.045, [0, -0.3, 0], 'y', 28);
+  k.cyl('hull', 0.16, 0.2, 0.14, [0, -0.95, 0], 'y', 14);
+  // the tower: four legs leaning in, a stay at each height, and the crossed braces between them
+  const at = (i: number, y: number): [number, number, number] => { const a = (i / 4 + 0.125) * Math.PI * 2, r = 0.36 - (y - 0.36) * 0.11; return [Math.cos(a) * r, y, Math.sin(a) * r]; };
+  for (let i = 0; i < 4; i++) {
+    k.pipeTo('hull', at(i, 0.36), at(i, 1.72), 0.03, 6);
+    for (const [y0, y1] of [[0.42, 1.04], [1.04, 1.66]] as const) { k.pipeTo('pipe', at(i, y0), at(i + 1, y1), 0.012, 4); k.pipeTo('pipe', at(i + 1, y0), at(i, y1), 0.012, 4); }
   }
-  k.crystal('violet', 0.35, [0, 0, 0], [1, 1.8, 1]);
-  const g = k.build(SHARD, 0);
-  const root = new Group(); root.add(g);
-  root.userData.tick = (t: number) => { g.rotation.y = t * 0.12; g.position.y = 0.2 * Math.sin(t * 0.5); };
-  return scaled(root, 2.6);
+  for (const y of [1.04, 1.66]) for (let i = 0; i < 4; i++) k.pipeTo('pipe', at(i, y), at(i + 1, y), 0.016, 5);
+  // the gallery with its rail, and the lantern room's bars, cowl and vane
+  k.cyl('dark', 0.44, 0.34, 0.07, [0, 1.75, 0], 'y', 20);
+  k.ring('pipe', 0.43, 0.012, [0, 1.95, 0], 'y', 24);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); k.pipeTo('pipe', [c * 0.43, 1.78, s * 0.43], [c * 0.43, 1.95, s * 0.43], 0.008, 4); k.pipeTo('dark', [c * 0.27, 1.79, s * 0.27], [c * 0.27, 2.34, s * 0.27], 0.014, 4); }
+  k.lathe('paint', [[0.34, 2.34], [0.33, 2.38], [0.2, 2.52], [0.05, 2.58], [0, 2.58]], [0, 0, 0], 20);
+  k.ring('band', 0.335, 0.02, [0, 2.35, 0], 'y', 20);
+  k.cyl('pipe', 0.008, 0.008, 0.34, [0, 2.74, 0], 'y', 5);
+  const root = k.build(mats(), 0.05);
+  // the light itself: the lens, a halo round it, and what it throws on the dark below
+  const WARM = new Color(1, 0.8, 0.52), tex = glowTexture();
+  const add = { transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false } as const;
+  const lens = new Mesh(new CylinderGeometry(0.21, 0.21, 0.46, 16), new MeshBasicMaterial({ color: new Color(0.06, 0.07, 0.08), toneMapped: false }));
+  lens.position.y = 2.06;
+  const halo = new Sprite(new SpriteMaterial({ ...add, map: tex, color: WARM.clone(), opacity: 0, fog: false }));
+  halo.position.y = 2.06; halo.scale.setScalar(4.6);
+  const pool = new Mesh(new PlaneGeometry(9, 9), new MeshBasicMaterial({ ...add, map: tex, color: WARM.clone(), opacity: 0, side: DoubleSide }));
+  pool.rotation.x = -Math.PI / 2; pool.position.y = -0.2;
+  root.add(lens, halo, pool);
+  let level = 0;
+  root.userData.light = (on: boolean, t: number, dt: number) => {
+    level += ((on ? 1 : 0) - level) * Math.min(1, dt * 1.6);
+    // a slow breath, never off
+    const k = level * (0.78 + 0.22 * Math.max(0, Math.sin(t * 1.9)) ** 2);
+    (lens.material as MeshBasicMaterial).color.setRGB(0.06 + 3.2 * k, 0.07 + 2.5 * k, 0.08 + 1.55 * k);
+    (halo.material as SpriteMaterial).opacity = 0.85 * k;
+    (pool.material as MeshBasicMaterial).opacity = 0.3 * k;
+  };
+  return scaled(root, 3);
 }
-const SHARD = { crystal: crystalMaterial(0x6a4a20, 0xd09040, 0.04, 'place-crystal'), violet: crystalMaterial(0x2a1040, 0xd030e0, 0.5, 'place-violet') };
 
 /** A look at its size in the world: the skiff about her length, the ferry twice it, a canister she could fit in her hold. */
 function scaled(g: Group, k: number): Group { g.scale.setScalar(k); return g; }
@@ -797,9 +833,9 @@ function net(): Group {
   return root;
 }
 
-const SIGHTS: Record<SightLook, () => Group> = { gutted, raided, severed, convoy, rig: () => rig('lit'), burned: () => rig('burned'), moot, eaten: () => rig('eaten'), net, train };
+const SIGHTS: Record<SightLook, () => Group> = { gutted, raided, severed, convoy, rig: () => rig('lit'), burned: () => rig('burned'), moot, eaten: () => rig('eaten'), net, train, chorus, lamp: tollLight };
 /** How far below the flight plane each sight hangs: hulls on it, the rigs well under it so she flies over their gantries. */
-const SIGHT_Y: Record<SightLook, number> = { gutted: -1.5, raided: -1.5, severed: -4, convoy: -2, rig: -46, burned: -46, moot: 0, eaten: -30, net: -2.5, train: -3 };
+const SIGHT_Y: Record<SightLook, number> = { gutted: -1.5, raided: -1.5, severed: -4, convoy: -2, rig: -46, burned: -46, moot: 0, eaten: -30, net: -2.5, train: -3, chorus: -1, lamp: -0.5 };
 
 /** A hub system's sights, built once each and placed where the breakout says (render/sector.ts updates it). */
 export class SightView {
@@ -818,11 +854,14 @@ export class SightView {
       g.position.set(s.x, SIGHT_Y[s.look] + 0.2 * Math.sin(this.time * 0.3), s.z);
       g.rotation.y = s.rot + this.time * 0.004;
       (g.userData.tick as ((t: number) => void) | undefined)?.(this.time);
+      // a light: on once its flag is, and each in a row of them a beat behind the one before, so they run toward the gate
+      if (s.lit) (g.userData.light as ((on: boolean, t: number, dt: number) => void) | undefined)?.(world.flags.has(s.lit), this.time - list.filter((x) => x.lit).indexOf(s) * 0.55, dt);
     }
   }
 }
 
-const BUILD: Record<PlaceLook, () => Group> = { skiff, ferry, wreck, canister, buoy, relay, picket, chorus, spiral };
+// (Oren's lights are the hub's own sights, SightView: the place she is sent to is only the ring round one)
+const BUILD: Record<PlaceLook, () => Group> = { skiff, ferry, wreck, canister, buoy, relay, picket, lamp: () => new Group() };
 
 export class PlaceView {
   private readonly root = new Group();

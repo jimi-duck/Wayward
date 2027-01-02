@@ -90,6 +90,9 @@ export interface Row {
   cue?: boolean | 'now';
   /** One of the story's big moments: nothing is said for FLOOR.big seconds after it (sim/floor.ts), so it can sink in. */
   big?: boolean;
+  /** A card from somebody who has just flown in to say it, and is there to see: it opens at once, as one earned at a story place does, and not
+   *  when the desk next has room for a card (the Governor, out of the Last Toll's gate). */
+  inPerson?: boolean;
 }
 
 /** What the world tells the script each step. */
@@ -426,7 +429,7 @@ export class Script {
     // 25 December 2026)
     const thanks = this.queue.findIndex((q) => !q.carried && answersJob(this.all.get(q.id)));
     if (thanks > 0) this.queue.unshift(...this.queue.splice(thanks, 1));
-    const won = this.queue.findIndex((q) => { const r = this.all.get(q.id); return !!r && 'card' in r.do && ((r.on.on === 'place' && !q.carried) || !!q.follow); });
+    const won = this.queue.findIndex((q) => { const r = this.all.get(q.id); return !!r && 'card' in r.do && (((r.on.on === 'place' || !!r.inPerson) && !q.carried) || !!q.follow); });
     if (won > 0) this.queue.unshift(...this.queue.splice(won, 1));
     // a row carried from the last system waits for a free moment: this stop's own rows go past it meanwhile (news of the last Sentinel kept
     // Kessel's and Yard Nine's arrival lines waiting two to three minutes behind a job; 25 December 2026)
@@ -439,7 +442,7 @@ export class Script {
     // a carried row waits for a free moment, as does any card
     // (an urgent row does not wait for a free moment in a fight, which may never end; out of one, it waits like the rest)
     // a card earned at a story place opens there, at once: the player has just done the thing, and is waiting for it
-    const earned = 'card' in row.do && ((row.on.on === 'place' && !head.carried) || !!head.follow);
+    const earned = 'card' in row.do && (((row.on.on === 'place' || !!row.inPerson) && !head.carried) || !!head.follow);
     if (!quiet || ((head.carried || 'card' in row.do) && !c.free && !earned && !(row.urgent && c.busy === 'fight'))) return out;
     this.queue.shift();
     // a card counts as played once it is answered, so a jump before then carries it

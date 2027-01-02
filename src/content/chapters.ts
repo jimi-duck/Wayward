@@ -87,7 +87,9 @@ export const CHAPTERS: ChapterDef[] = [
     stop: 'h_forge',
     region: 'The Hollows',
     stood: [
-      { flag: 'echo_trust', who: 'Echo', did: 'broke away from the Voice, and kept it off your back' },
+      { flag: 'berth_forge_voice', who: 'The Voice', did: 'kept the lights on, and told you what it remembers' },
+      { flag: 'friend_kestrel', who: 'The Kestrel’s crew', did: 'got out of the wreck, because you stopped for them' },
+      { flag: 'echo_trust', who: 'Echo', did: 'broke away from the Voice, and kept its drones off your back' },
       { flag: 'sable_trust', who: 'Sable', did: 'got you past the swarm' },
       { flag: 'noor_truth', who: 'Noor Haddad', did: 'held the Governor up for a day' },
     ],

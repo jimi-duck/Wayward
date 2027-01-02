@@ -54,8 +54,7 @@ const card = (id: string) => CARDS.find((c) => c.id === id);
 /** The cards the simulation opens itself, not a script row or a job (sim/tutor.ts, sim/postjump.ts, sim/narrows.ts, sim/journey.ts). */
 const STAGED: Partial<Record<Sys, string[]>> = {
   cerro: ['story_bay', 'story_raiders'], audit: ['story_breach', 'story_sam', 'story_wake', 'sentinel_covenant'], narrows: ['story_calloway_narrows'],
-  // (she can turn up in any system past the Narrows)
-  m_kessel: ['calloway_here'], rift: ['rift_checkpoint'], scrapgate: ['scrapgate_pickets'], breaker: ['breaker_lockdown'], tollgate: ['story_tollgate'],
+  rift: ['rift_checkpoint'], breaker: ['breaker_lockdown'], tollgate: ['story_tollgate'],
 };
 const hubAt = (sys: string) => Object.values(HUBS).find((h) => h.stop === sys);
 const stops = LEGS.flat();
@@ -77,6 +76,8 @@ function gather(): Shown[] {
   add(2, 'Sentinel', SENTINEL_REFUSE);
   // (the first Thren she meets: a swarm can come from Kessel Hold on)
   add(ROAD_ORDER.indexOf('m_kessel'), 'first Thren', THREN_FIRST);
+  // (the patrol that tells her to stop: no card, three lines on the radio)
+  add(ROAD_ORDER.indexOf('scrapgate'), 'patrol', spoken('src/sim/standoff.ts'));
   for (const [sys, ids] of Object.entries(STAGED)) for (const id of ids) add(ROAD_ORDER.indexOf(sys as Sys), id, card(id));
   ROAD_ORDER.forEach((sys, i) => {
     const mine = scriptsOf(sys);
@@ -135,8 +136,8 @@ const INTRODUCED: Array<[what: string, word: RegExp, sys: Sys, where: string, sa
   ['the Drift', /the Drift\b/, 'halden', 'hub', /Families with nowhere to land/],
   ['the Drift, on the way everybody goes', /the Drift\b/, 'halden', 'warden_note_1', /Find the Drift next: the families nobody would let land/],
   ['the core', /\bthe core\b/, 'rift', 'warden_note_2', /the core that night: the rich worlds in the middle/],
-  ['the Voice', /\b[Tt]he Voice\b/, 'y_nine', 'story_voice', /WE ARE THE VOICE\. WE ARE FACTORY MACHINES/],
-  ['the Voice, on the way everybody goes', /\b[Tt]he Voice\b/, 'y_nine', 'story_echo_sable', /part of the Voice, the old factory machine/],
+  // (on a free port's screens, an emptied station and the Seam as well, until 1 January 2027: it is met once, at home)
+  ['the Voice', /\b[Tt]he Voice\b/, 'h_forge', 'forge_voice', /WE ARE THE VOICE\. WE ARE THE FACTORY\. WE MADE THE SENTINELS/],
   ['a gate breaker, up close', /\b[Bb]reakers?\b/, 'halden', 'feat', /a gate breaker, a machine for shutting gates/],
   ['a gate breaker, on the way everybody goes', /\b[Bb]reakers?\b/, 'halden', 'warden_note_4', /the gate breakers: the machines that shut the gates/],
   ['the forty', /\b[Tt]he forty\b|\b[Ff]orty names\b/, 'y_nine', 'story_witnesses', /forty people sat in a room/],
@@ -170,7 +171,7 @@ const INTRODUCED: Array<[what: string, word: RegExp, sys: Sys, where: string, sa
   ['Echo', /\bEcho\b/, 'h_forge', 'story_echo_sable', /I’m Echo\. I used to be part of the Voice/],
   ['Sable', /\bSable\b/, 'h_forge', 'story_echo_sable', /I’m Sable\. Born in the Drift, brought up by the Thren/],
   ['Noor Haddad', /\bNoor\b/, 'h_forge', 'story_aide', /Noor Haddad\. I work for the Governor/],
-  ['Oren Lisle', /\bOren\b/, 'l_toll', 'story_oren_who', /Oren Lisle\. I look after the Last Toll/],
+  ['Oren Lisle', /\bOren\b/, 'l_toll', 'last_oren', /Oren Lisle\. I look after the Last Toll/],
   ['Commissioner Thane', /\bThane\b/, 'l_wane', 'th_thane', /This is Commissioner Thane, on every channel/],
   // ── a Sentinel’s name is its own to give, or a neighbour’s ──
   ['Maud', /\bMaud\b/, 'audit', 'sentinel_covenant', /used to call me Maud/],

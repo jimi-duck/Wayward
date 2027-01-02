@@ -117,7 +117,7 @@ export function weightOf(e: { id: string; caller: string }): Weight {
   // the story's people: the script's rows, a card's answer lines, the opening's lessons, and Calloway wherever she speaks
   // (a gate's Sentinel speaks for the gate: a story voice)
   if (e.caller === 'sentinel') return 'story';
-  if (e.caller === 'calloway' || (e.caller !== 'unknown' && /^(story|scene|cue|say|radio|train)_/.test(e.id))) return 'story';
+  if (e.caller === 'calloway' || (e.caller !== 'unknown' && /^(story|scene|cue|say|radio|train|now_patrol)_/.test(e.id))) return 'story';
   return 'minor';
 }
 /** Whether an event is a Voice or a Signal the floor paces, and which. */

@@ -1,6 +1,6 @@
 import { t } from '../i18n';
 import {
-  ARCHIVE_BASE, ARCHIVE_TRUST, BROKEN, CALLOWAY_FACE, CALLOWAY_HP, HABIT, HP_BEATEN, HUNCH_LINES, KEPT, OFFER_FLOWN, OFFER_GAP, OFFER_NEAR, OFFER_TAKEN, PARLEY_TRUST, READ_AT, STRAIGHT,
+  ARCHIVE_BASE, ARCHIVE_TRUST, BROKEN, CALLOWAY_FACE, CALLOWAY_HP, HABIT, HP_BEATEN, HUNCH_LINES, KEPT, OFFER_FLOWN, OFFER_GAP, OFFER_NEAR, OFFER_TAKEN, PARLEY_TRUST, READ_AT, SAM_TIP, STRAIGHT,
   TOLD, TRICKS, TRICK_WORDS, WING_RUNS, type Trick,
 } from '../content/calloway';
 import type { SystemKind } from '../content/systems';
@@ -219,7 +219,7 @@ export function nemesis(d: Dossier, hunt: { caught: number; beaten: number; hunc
   const hunch = hunchWords(hunt.hunch);
   return {
     wise: { ...d.tricks },
-    hp: Math.round(CALLOWAY_HP * (1 + HP_BEATEN * hunt.beaten) * 100) / 100,
+    hp: Math.round(CALLOWAY_HP * (1 + HP_BEATEN * hunt.beaten) * (o.finale && o.flags?.includes('sam_tip') ? SAM_TIP : 1) * 100) / 100,
     wing: Math.min(3, Math.floor(uses(d, 'run') / WING_RUNS)),
     hunch,
     was: hunchWords(o.was),
@@ -243,9 +243,13 @@ export function finaleCard(d: Dossier, hunt: { caught: number; beaten: number; h
   // Everything she remembers of you ran to over a hundred words here, in eight pairs of quotes, with Sam's life in the middle of it
   // (copy review, 26 December 2026). So: how she got here and what she wants, then the two things between you that matter most.
   // What she wants comes first because a short window scrolls the end of a long card (ui/comms.ts fitSheet).
-  const open = t(hunt.caught === 0 ? 'We’ve never met face to face, Juno. I thought we should, once.' : 'I didn’t have to follow you, Juno. I knew where you’d end up.');
+  // (the road's three meetings before this one are story cards, not chance: the last of them ended with where she would be)
+  const faced = ['calloway_asked', 'field_dropped', 'calloway_tolled'].filter(has).length, varo = has('calloway_varo');
+  const open = t(has('calloway_tolled') ? 'I said I’d be here, Juno.' : hunt.caught + faced === 0 ? 'We’ve never met face to face, Juno. I thought we should, once.' : 'I didn’t have to follow you, Juno. I knew where you’d end up.');
   const between: string[] = [];
-  const cold = turned ? t('I’ve read my father’s name twice now. My guns are cold.') : '';
+  const cold = !turned ? '' : t(varo ? 'I looked up your twelve ships. They’re in the log, every one. My guns are cold.' : 'I’ve read my father’s name twice now. My guns are cold.');
+  // what she was told on the way out of the Last Toll, and went and checked: it is why she shuts gates
+  if (!turned && varo) between.push(t('I looked up your twelve ships. They’re in the log, every one.'));
   if (!turned && has('sig_used') && has('field_dropped')) between.push(t('Five years. That’s all my father signed for. I’ve spent my whole career on the other twenty.'));
   if (d.broken) between.push(t('You gave me your word, and you broke it.'));
   if (lied >= 2) between.push(t('You’ve lied to me {n} times. I counted.', { n: lied }));
@@ -255,7 +259,6 @@ export function finaleCard(d: Dossier, hunt: { caught: number; beaten: number; h
   if (d.told && trusted > 0) between.push(t('You told me the truth when it cost you. I remember that.'));
   if (hostile && !turned) between.push(t('You shot at my ship. I haven’t forgotten.'));
   if (has('thread_survey_3') || has('noor_met')) between.push(t('You’ve seen the Thren now. Open the gates, and they’ll follow every full hold home.'));
-  if (has('seam_key_given')) between.push(t('You gave your key to a machine that can’t say no.'));
   if (lied === 1) between.push(t('You lied to me once. I noticed.'));
   if (d.took.length && !d.broken) between.push(t('You took what I offered, and I kept my word.'));
   for (const h of hunchWords(hunt.hunch)) if (HUNCH_LINES[h]) between.push(t(HUNCH_LINES[h]!).replace(/[“”]/g, ''));
@@ -274,7 +277,7 @@ export function finaleCard(d: Dossier, hunt: { caught: number; beaten: number; h
     id: 'calloway_last', kind: 'warning', caller: 'calloway', trigger: 'follow',
     from: 'Governor Idris Calloway · aboard the Patience', title: 'The last gate', ...(turned ? { status: 'Standing down' } : {}),
     text, quote: true, face: CALLOWAY_FACE, scars: Math.min(3, hunt.beaten), ships,
-    cargo: `${t('The Governor’s ship')} · ${t('met {times}', { times: times(Math.max(1, hunt.caught)) })}`,
+    cargo: `${t('The Governor’s ship')} · ${t('met {times}', { times: times(Math.max(1, hunt.caught + faced)) })}`,
     choices,
   });
   // She has read her father's name, and her guns are cold: there is nothing left to talk her out of, and nobody to jump away from.
@@ -291,7 +294,7 @@ export function finaleCard(d: Dossier, hunt: { caught: number; beaten: number; h
   const choices: ChoiceDef[] = [
     {
       id: 'fight', label: 'Fight her', tone: 'fight',
-      hint: [t('The Patience'), hunt.beaten ? t('beaten {times}, and patched up', { times: times(hunt.beaten) }) : '', wing ? t('and {n} more ships', { n: wing }) : ''].filter(Boolean).join(', ') + '.',
+      hint: [t('The Patience'), hunt.beaten ? t('beaten {times}, and patched up', { times: times(hunt.beaten) }) : '', has('sam_tip') ? t('with a bad left engine') : '', wing ? t('and {n} more ships', { n: wing }) : ''].filter(Boolean).join(', ') + '.',
       win: fight,
     },
     {

@@ -21,7 +21,7 @@ import { BEATEN_DELAY, DAY_SECONDS, behind, crossGate, daysUntil, huntOn, newHun
 import { dealSituations, liveSituation, longIndex, settle, situationLine } from './situations';
 import { composeChart, expOf } from './experience';
 import { PROFILES } from '../content/profiles';
-import { cool, newNotice, noticeFromRun, pressure, raise, remember, type Notice } from './notice';
+import { captainDue, cool, newNotice, noticeFromRun, pressure, raise, remember, type Notice } from './notice';
 import { openChapter, type Chapter } from './chapters';
 import { effects } from './modules';
 import { stockLevels } from './bay';
@@ -329,6 +329,9 @@ export function sortieDef(j: Journey): SortieDef {
   // on the road her offers are the stops' own (content/script/): one a leg at most, never dealt by the sortie
   const leg = legOf(j.chart, s);
   if (leg >= 0) def.nemesis = { ...def.nemesis, offer: null };
+  // ...and nobody turns up there by chance: Calloway meets her four times, each a scene of its own (sim/patience.ts), and a captain with her name on
+  // file comes to a big system when Wanted brings them (below), never to a short one, which is one scene and the way out (1 January 2027)
+  if (leg >= 0) { def.calloway = Infinity; def.notice = { ...def.notice, captain: null }; }
   // (a stop whose scene needs the room says how long its lane is)
   def.lane = (leg >= 0 ? stopAt(j.chart, s)?.lane : undefined) ?? def.lane;
   // a road gate: an arrival at a Warden relay, and what holds the gate there (content/script/arrivals.ts)
@@ -336,6 +339,7 @@ export function sortieDef(j: Journey): SortieDef {
     def.relay = true;
     const check = gateCheck(def.script, j.carry.flags);
     if (check) { def.blockade = true; def.checkpoint = check; }
+    if (patrolWaits(def.script, j.carry.flags)) def.standoff = true;
   }
   // every stop on the road has its own scene at its gate, so the Net's own checkpoint (a card, then a capital ship) is not dealt on top of it.
   // It only ever reached the first three systems past Cerro, where a wreck had cost her the days: a capital at Ringhold's gate against a ship
@@ -354,8 +358,6 @@ export function sortieDef(j: Journey): SortieDef {
     def.heat = Math.max(def.heat, chase.heat);
     def.gutter = Math.max(def.gutter, chase.ahead);
     def.ahead = [...chase.who];
-    // one hunt at a time: a named captain does not come to a stop that is already a chase
-    def.notice = { ...def.notice, captain: null };
     // and the drive takes longer: the gate is reached with them on your tail
     def.spool = SPOOL * SPOOL_HUNTED;
     // a cordon (sim/cordon.ts): the chase waits until it sees her
@@ -369,6 +371,9 @@ export function sortieDef(j: Journey): SortieDef {
     def.pace = { first: hub.chase.first, calm: hub.chase.calm };
     def.ahead = [...hub.chase.who];
     def.heatRate = hub.chase.heatRate;
+    // whoever Custody would send, if Wanted runs up that far (content/hubs.ts HubClock `captain`): World.stepClocks sets the time
+    const due = captainDue(j.notice, 'custody', j.day);
+    def.notice = { ...def.notice, captain: due && { ...due, at: Infinity } };
     def.density = def.density * hub.field.density;
     // the hub's Thren rule, not its stop's: a stop's was set for a short flight, and a hub is flown for many minutes (the Last Lanes'
     // stops are Thren country, 0.44, and its swarms came every two minutes)
@@ -387,11 +392,8 @@ export function sortieDef(j: Journey): SortieDef {
       .filter((x): x is StarSystem => !!x && !hub.areas.some((a) => a.script === scriptKey(j.chart, x)))
       .map((x) => ({ at: x.id, sit: situationNow(j, x.id)?.id }))
       .filter((o): o is { at: string; sit: string } => !!o.sit);
-    if (hub.jobsFrom !== undefined) { if (def.situation) { orphans.unshift({ at: s.id, sit: def.situation }); def.situation = null; } }
-    else {
-      if (!def.situation && orphans.length) def.arrivalJob = orphans.shift();
-      for (const a of hub.areas) if (!a.at && !a.sight && !jobs[a.script] && orphans.length) jobs[a.script] = orphans.shift()!;
-    }
+    if (!def.situation && orphans.length) def.arrivalJob = orphans.shift();
+    for (const a of hub.areas) if (!a.at && !a.sight && !jobs[a.script] && orphans.length) jobs[a.script] = orphans.shift()!;
     if (orphans.length) def.laterJobs = orphans;
     def.areaJobs = jobs;
     // a hub whose own stop has no port takes the port of the place it folds in as its dock (the Belt: the Scrap Exchange)
@@ -432,20 +434,21 @@ export const beltChased = (script: string | undefined, flags: readonly string[])
   !!script && (script === 'b_kiln' || script === 'b_tarik') && !!chaseAt(script, flags);
 
 /**
- * The card that holds a road gate, if any (content/story.ts): Ashgrove at the Rift (the Narrows is a scene of its own, sim/narrows.ts), the pickets Val sold
- * your heading to at the Scrapgate (the end of the Belt chase, unless she was paid or jammed), the CCV Vigilance at the Breaker, and Calloway's
- * damping field at the Tollgate. Who comes if one turns bad: content/legs.ts GATE_SHIPS. The Threshold's is her last meeting (sim/calloway.ts), dealt as before.
+ * The card that holds a road gate, if any (content/story.ts): Ashgrove at the Rift (the Narrows is a scene of its own, sim/narrows.ts), the CCV
+ * Vigilance at the Breaker, and Calloway's damping field at the Tollgate. Who comes if one turns bad: content/legs.ts GATE_SHIPS. The Threshold's is
+ * her last meeting (sim/calloway.ts), dealt as before. The Scrapgate has no card: patrolWaits, below.
  */
 export function gateCheck(script: string | undefined, flags: readonly string[]): string | null {
   const has = (f: string) => flags.includes(f);
   switch (script) {
     case 'rift': return 'rift_checkpoint';
-    case 'scrapgate': return chaseShaken(has) ? null : 'scrapgate_pickets';
     case 'breaker': return has('strike_held') ? null : 'breaker_lockdown';
     case 'tollgate': return 'story_tollgate';
     default: return null;
   }
 }
+/** Three patrol ships wait across the way to the Scrapgate, and she answers them with the ship (sim/standoff.ts): unless Val, who sold them her heading on the older chart, was paid or jammed. */
+export const patrolWaits = (script: string | undefined, flags: readonly string[]): boolean => script === 'scrapgate' && !chaseShaken((f) => flags.includes(f));
 
 /** The lanes on offer from here, with what each costs and what is known at the other end. */
 export function options(j: Journey) {

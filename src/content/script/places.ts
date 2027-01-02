@@ -35,9 +35,9 @@ export const STORY_PLACES: StoryPlaceDef[] = [
   { id: 'yn_order4', stop: 'y_nine', name: 'Work order BY9-005', look: 'canister', along: 460, off: 40, act: { pickup: true }, r: 3, done: 'order_4', show: 'order_3', verb: 'Take work order 4 of 4 aboard', trail: true },
   // Mirren's Pier: the old pier boat where she keeps the box
   { id: 'fm_mirren', stop: 'f_mirren', name: 'Old Mirren’s boat', look: 'skiff', along: 60, off: -32, act: { hold: 3 }, r: 16, done: 'mirren_alongside', skip: ['frag_witnesses'], verb: 'Old Mirren’s boat is coming alongside' },
-  // ── set pieces, one of a kind (owner, 23 November 2026: "distinctive, unique and interesting to look at") ──
-  // Ninehaven: an old relay ring, broken open, that still speaks
-  { id: 'fn_relay', stop: 'f_nine', name: 'The singing Sentinel', look: 'chorus', along: 82, off: -44, act: { pass: true }, r: 22, done: 'chorus_heard', verb: 'Fly by the singing Sentinel', spent: 'Broken open · still singing' },
-  // Hollowforge: the pattern on the scope, hung in space
-  { id: 'hf_pattern', stop: 'h_forge', name: 'The strange signal', look: 'spiral', along: 82, off: -44, act: { pass: true }, r: 24, done: 'pattern_seen', verb: 'Fly by the strange signal', spent: 'Bits of Thren · the spiral holds' },
+  // the Last Toll: Oren's three lights, lit by her answers (content/berths.ts last_oren, content/hubs.ts lt_lamp1 to 3). They show her the way to
+  // the gate and ask nothing: gone by, however wide, is as good as reached
+  { id: 'lt_way1', stop: 'l_toll', name: 'Oren’s first light', look: 'lamp', along: 0, off: 0, act: { pass: true }, r: 34, done: 'lamp_1', show: 'light_1', verb: 'Follow Oren’s lights', sight: 'lt_lamp1' },
+  { id: 'lt_way2', stop: 'l_toll', name: 'Oren’s second light', look: 'lamp', along: 0, off: 0, act: { pass: true }, r: 34, done: 'lamp_2', show: 'lamp_1', verb: 'Follow Oren’s lights', sight: 'lt_lamp2' },
+  { id: 'lt_way3', stop: 'l_toll', name: 'Oren’s third light', look: 'lamp', along: 0, off: 0, act: { pass: true }, r: 34, done: 'lamp_3', show: 'lamp_2', verb: 'Follow Oren’s lights', sight: 'lt_lamp3' },
 ];
