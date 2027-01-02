@@ -18,6 +18,7 @@ import { ItemMarks } from './raceitems';
 import { bakeStations, FenceMarks, Gantry, GateMarks, Scenery, TrackMarks } from './racetrack';
 import { CrossMarks, LanternMarks } from './racecross';
 import { BlastMarks, IceMarks } from './racefrontier';
+import { DoorMarks, HallMarks } from './racewreck';
 import { kitParts } from './racekit';
 import { fitRenderer } from './renderer';
 import { Ribbon, Spot } from './ribbon';
@@ -75,6 +76,8 @@ export class RaceView {
   private readonly lanterns: LanternMarks;
   private readonly blasts: BlastMarks;
   private readonly ice: IceMarks;
+  private readonly hall: HallMarks;
+  private readonly doors: DoorMarks;
   private readonly gantry: Gantry;
   private readonly scenery: Scenery;
   /** Fireworks at my finish: seconds left, and to the next one. */
@@ -156,9 +159,11 @@ export class RaceView {
     this.lanterns = new LanternMarks(t, this.glow, parts, rb);
     this.blasts = new BlastMarks(t, this.glow, parts.body, rb);
     this.ice = new IceMarks(t, this.glow, rb);
+    this.hall = new HallMarks(t, this.glow, parts.body, rb);
+    this.doors = new DoorMarks(t, this.glow, parts.body, rb);
     this.gantry = new Gantry(t, this.glow, rb);
     this.scenery = new Scenery(t, this.glow);
-    this.scene.add(this.marks.root, this.items.root, this.gates.root, this.fences.root, this.crossings.root, this.lanterns.root, this.blasts.root, this.ice.root, this.gantry.root, this.scenery.root);
+    this.scene.add(this.marks.root, this.items.root, this.gates.root, this.fences.root, this.crossings.root, this.lanterns.root, this.blasts.root, this.ice.root, this.hall.root, this.doors.root, this.gantry.root, this.scenery.root);
     // the track's stations in one still group, baked like the dressing (all but their turning parts)
     const stations = this.stations;
     for (const p of t.def.props ?? []) {
@@ -505,6 +510,8 @@ export class RaceView {
     this.lanterns.update(this.reduceMotion ? 0 : dt);
     this.blasts.update(st.clock);
     this.ice.update(this.reduceMotion ? 0 : dt);
+    this.hall.update(this.reduceMotion ? 0 : dt);
+    this.doors.update(st.clock, dt);
     const step = this.world.track.len / this.world.track.n;
     for (const k of st.items.seekers) if (spark) this.fx.spray(...this.up(k.x, 0.6, k.z, Math.round(k.along / step)), 0, 0, 2, [3, 1.2, 0.7], 2, 0.2, 0.35, 3);
     for (const g of this.props) animateStation(g, this.time, dt);
@@ -559,7 +566,7 @@ export class RaceView {
       case 'sky': return this.env.probe.sky;
       case 'far': return this.env.probe.far;
       case 'rocks': return this.rocks.probe();
-      case 'track': return [this.marks.root, this.gates.root, this.fences.root, this.crossings.root, this.lanterns.root, this.blasts.root, this.ice.root, this.gantry.root, this.scenery.root, this.stations];
+      case 'track': return [this.marks.root, this.gates.root, this.fences.root, this.crossings.root, this.lanterns.root, this.blasts.root, this.ice.root, this.hall.root, this.doors.root, this.gantry.root, this.scenery.root, this.stations];
       case 'items': return [this.items.root];
       case 'ships': {
         const rocks = new Set(this.rocks.probe());

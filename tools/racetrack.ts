@@ -139,6 +139,9 @@ function draw(): void {
     const p = place(t, c.i, f.lat - (f.dir * FREIGHT.len) / 2), q = place(t, c.i, f.lat + (f.dir * FREIGHT.len) / 2);
     g.lineWidth = Math.max(3, FREIGHT.beam * 2 * k); g.beginPath(); g.moveTo(X(p.x), Y(p.z)); g.lineTo(X(q.x), Y(q.z)); g.stroke();
   }
+  // inside a wreck: the lane boxed in grey
+  g.fillStyle = 'rgba(120, 128, 136, 0.45)';
+  for (let i = 0; i < t.n; i++) if (t.hall[i]) { const p = place(t, i, 0), w = (t.half[i]! + 3) * 2 * k; g.fillRect(X(p.x) - w / 2, Y(p.z) - w / 2, w, w); }
   // ice, a pale frost over the lane; each blast charge its reach, the ring filling gold as it arms
   g.fillStyle = 'rgba(220, 236, 250, 0.35)';
   for (let i = 0; i < t.n; i++) if (t.icy[i]) { const p = place(t, i, 0), w = t.half[i]! * 2 * k; g.fillRect(X(p.x) - w / 2, Y(p.z) - w / 2, w, w); }
@@ -207,7 +210,8 @@ function facts(): string {
     `bends     ${((bends / t.n) * 100).toFixed(0)}% under radius 60`,
     `pods      ${def.crates.length} rows, strips ${t.strips.length}, rocks ${t.rocks.length}`,
     `warps     ${t.warps.length}, fences ${t.fences.length}, shortcuts ${t.cuts.length}, freighters ${t.crossers.length}`,
-    `hazards   blast charges ${t.blasts.length}, ice ${icy(t)} units`,
+    `hazards   blast charges ${t.blasts.length}, ice ${icy(t)} units, doors ${t.fences.filter((f) => f.door).length}`,
+    `wreck     ${Math.round((t.hall.reduce((a, v) => a + v, 0) * t.len) / t.n)} units inside`,
     `lift      ${t.flat ? 'flat' : `climbs ${(Math.atan(steep) * 180 / Math.PI).toFixed(0)}°, banks ${bank}°, ${twists} twist${twists === 1 ? '' : 's'}`}`,
     `kit       ${kit === 'auto' ? `${kitOf(def)} (its cup's)` : kit}`,
   ].join('\n');

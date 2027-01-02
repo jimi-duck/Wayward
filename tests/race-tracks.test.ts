@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BENCH_TRACKS, BLAST, BOOST, CUPS, FREIGHT, KIT_IDS, kitOf, RACE, RIVALS, TRACKS, type TrackDef } from '../src/content/race';
-import { blastIn, blastNow, buildTrack, freighterAt, freighterOver, mirrorDef, place } from '../src/sim/race/track';
+import { blastIn, blastNow, buildTrack, fenceSide, freighterAt, freighterOver, mirrorDef, place } from '../src/sim/race/track';
 import { RaceWorld, RACE_STEP } from '../src/sim/race/world';
 import { STRETCH, surveyField, surveyTrack } from '../src/sim/race/survey';
 
@@ -300,5 +300,65 @@ describe('ice', () => {
   it('mirrors with the track', () => {
     const def = ALL.find((d) => d.ice?.length)!;
     expect(Array.from(buildTrack(mirrorDef(def)).icy)).toEqual(Array.from(buildTrack(def).icy));
+  });
+});
+
+describe('the wreck', () => {
+  const wreck = (): TrackDef => ALL.find((d) => d.hall)!;
+
+  it('runs inside from a little before its first piece to a little past its last, the same with Mirror', () => {
+    const def = wreck(), t = buildTrack(def), m = buildTrack(mirrorDef(def)), step = t.len / t.n;
+    expect(def.id).toBe('wreck');
+    let inside = 0;
+    for (let i = 0; i < t.n; i++) inside += t.hall[i]!;
+    // pieces 6 and 7: a straight of 320 and a quarter turn of radius 45, plus its lead and tail
+    const h = def.hall!, want = 320 + (45 * Math.PI) / 2 + (h.lead ?? 0) + (h.tail ?? 0);
+    expect(Math.abs(inside * step - want)).toBeLessThan(12);
+    expect(Array.from(m.hall)).toEqual(Array.from(t.hall));
+  });
+
+  it('keeps its bulkhead doors in the hangar, on its straight', () => {
+    const t = buildTrack(wreck()), doors = t.fences.filter((f) => f.door);
+    expect(doors.length).toBe(2);
+    for (const f of doors) {
+      expect(t.hall[f.i]).toBe(1);
+      expect(Math.abs(t.bend[f.i]!)).toBeLessThan(0.002);
+    }
+  });
+
+  it('a shut door spins out a ship that flies into it; the open side lets it through', () => {
+    const def = wreck(), t = buildTrack(def), f = t.fences.find((x) => x.door)!, step = t.len / t.n;
+    const fly = (lat: number): { door: boolean; spin: number } => {
+      const w = new RaceWorld(def.id, [{ ship: 'g_striker', bot: false }], 1, undefined, t);
+      while (w.state.phase === 'count') w.step([null]);
+      // mid-period, so it won't switch as the ship goes through
+      w.state.clock = f.period * 4 - f.phase + f.period / 2;
+      const i = (f.i - Math.round(2 / step) + t.n) % t.n, p = place(t, i, lat), r = w.state.racers[0]!;
+      r.s.x = p.x; r.s.z = p.z; r.s.heading = Math.atan2(-t.tz[i]!, t.tx[i]!); r.s.vx = t.tx[i]! * 30; r.s.vz = t.tz[i]! * 30;
+      r.i = i; r.along = i * step; r.lat = lat;
+      w.events.length = 0;
+      for (let k = 0; k < 10; k++) w.step([{ turn: 0, thrust: 1, drift: false, boost: false, item: false }]);
+      return { door: w.events.some((e) => e.type === 'hit' && e.item === 'door'), spin: r.spin };
+    };
+    const shut = fenceSide(f, f.period * 4 - f.phase + f.period / 2).side, h = t.half[f.i]! / 2;
+    const into = fly(shut * h), past = fly(-shut * h);
+    expect(into.door).toBe(true);
+    expect(into.spin).toBeGreaterThan(0);
+    expect(past).toEqual({ door: false, spin: 0 });
+  });
+
+  it('the bots read the doors: in two races they shut on one only now and then', () => {
+    const def = wreck(), t = buildTrack(def);
+    let hits = 0;
+    for (const seed of [11, 12]) {
+      const w = new RaceWorld(def.id, surveyField('pilot', seed), seed, undefined, t, { cls: 'pilot' });
+      for (let n = 0; n < 60 * 60 * 6 && w.state.phase !== 'done'; n++) {
+        w.step([]);
+        hits += w.events.filter((e) => e.type === 'hit' && e.item === 'door').length;
+        w.events.length = 0;
+      }
+    }
+    // 8 racers, 3 laps, 2 doors, 2 races: 96 doors flown through
+    expect(hits).toBeLessThanOrEqual(12);
   });
 });

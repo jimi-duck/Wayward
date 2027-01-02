@@ -68,6 +68,14 @@ export class RaceMap {
       g.beginPath(); g.moveTo(p.x * this.k + this.ox, p.z * this.k + this.oz); g.lineTo(q.x * this.k + this.ox, q.z * this.k + this.oz);
       g.strokeStyle = rgba(RGB.caution, 0.95); g.lineWidth = 2 * dpr; g.stroke();
     }
+    // inside a wreck: the lane boxed in, a wide grey band under it
+    g.strokeStyle = rgba(RGB.white, 0.22); g.lineWidth = 6.5 * dpr;
+    for (let i = 0; i < t.n; i++) {
+      if (!t.hall[i] || t.hall[(i + t.n - 1) % t.n]) continue;
+      g.beginPath(); g.moveTo(t.x[i]! * this.k + this.ox, t.z[i]! * this.k + this.oz);
+      for (let j = i, k = 0; t.hall[j] && k < t.n; j = (j + 1) % t.n, k++) g.lineTo(t.x[j]! * this.k + this.ox, t.z[j]! * this.k + this.oz);
+      g.stroke();
+    }
     // ice: the lane drawn again in pale frost where a patch lies; a blast charge, a small gold ring where it sits
     g.strokeStyle = rgba(RGB.white, 0.55); g.lineWidth = 3.4 * dpr;
     for (let i = 0; i < t.n; i++) {

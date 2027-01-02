@@ -48,6 +48,8 @@ export interface Track {
   /** The blast charges, and 1 at each sample on ice. */
   blasts: TrackBlast[];
   icy: Uint8Array;
+  /** 1 at each sample inside a wreck (HallDef; drawing only). */
+  hall: Uint8Array;
   open: Int8Array;
   /** The grid's places, front first. */
   grid: GridSpot[];
@@ -60,7 +62,7 @@ export interface Track {
 
 export interface TrackCrate { x: number; z: number; i: number; lat: number }
 export interface TrackWarp { i0: number; i1: number }
-export interface TrackFence { i: number; period: number; phase: number; flip?: true }
+export interface TrackFence { i: number; period: number; phase: number; flip?: true; door?: true }
 /** A freighter lane: its sample and its beat (CrossDef). */
 export interface TrackCross { i: number; period: number; phase: number; flip?: true }
 export interface TrackBlast { i: number; lat: number; period: number; phase: number }
@@ -263,7 +265,7 @@ export function buildTrack(def: TrackDef): Track {
   for (let i = 0; i < n; i++) if (warp[i]) line[i] = 0;
   const warps: TrackWarp[] = [];
   for (let i = 0; i < n; i++) if (warp[i] && !warp[wrap(i - 1, n)]) { let j = i; while (warp[wrap(j, n)]) j++; warps.push({ i0: i, i1: wrap(j, n) }); }
-  const fences = (def.fences ?? []).map((f): TrackFence => ({ i: Math.round(f.at * n) % n, period: f.period, phase: f.phase, ...(f.flip ? { flip: true } : {}) }));
+  const fences = (def.fences ?? []).map((f): TrackFence => ({ i: Math.round(f.at * n) % n, period: f.period, phase: f.phase, ...(f.flip ? { flip: true } : {}), ...(f.door ? { door: true } : {}) }));
   // the shortcuts: from a piece's ends, where the samples start at the line
   const open = new Int8Array(n);
   const sampleAt = (d: number): number => wrap(Math.round((d - shift) / step), n);
@@ -273,10 +275,16 @@ export function buildTrack(def: TrackDef): Track {
     for (let i = i0; i !== i1; i = wrap(i + 1, n)) open[i] = side;
     return { i0, i1, side };
   });
+  // inside a wreck: from a piece's start to another's end, as the shortcuts
+  const hall = new Uint8Array(n);
+  if (def.hall) {
+    const h = def.hall, i0 = sampleAt(pl[ps[h.from]!]! - (h.lead ?? 0)), i1 = sampleAt(pl[ps[h.to + 1]!]! + (h.tail ?? 0));
+    for (let i = i0; i !== i1; i = wrap(i + 1, n)) hall[i] = 1;
+  }
   const blasts = (def.blasts ?? []).map((b): TrackBlast => ({ i: Math.round(b.at * n) % n, lat: b.off, period: b.period, phase: b.phase }));
   const icy = new Uint8Array(n);
   for (const p of def.ice ?? []) { const i0 = Math.round(p.at * n) % n; for (let k = 0; k < Math.round(p.len / step); k++) icy[wrap(i0 + k, n)] = 1; }
-  const track: Track = { def, n, len: total, x, z, tx, tz, half, bend, line, rings: [], strips: [], rocks: [], crates: [], warp, warps, fences, cuts, crossers, blasts, icy, open, grid: [], y, roll, flat };
+  const track: Track = { def, n, len: total, x, z, tx, tz, half, bend, line, rings: [], strips: [], rocks: [], crates: [], warp, warps, fences, cuts, crossers, blasts, icy, hall, open, grid: [], y, roll, flat };
   // the rings, evenly round the lap; one that would fall in a warp stands just past its exit gate instead
   track.rings = Array.from({ length: RACE.rings }, (_, r) => {
     const i = Math.round((r / RACE.rings) * n) % n;

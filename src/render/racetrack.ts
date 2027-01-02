@@ -811,6 +811,8 @@ export class FenceMarks {
 
   constructor(track: Track, rb: Ribbon = new Ribbon(track)) {
     for (const f of track.fences) {
+      // a bulkhead door is the wreck's own (render/racewreck.ts)
+      if (f.door) continue;
       const i = f.i, h = track.half[i]! + 1.5, mat = additive(FENCE_RGB.clone());
       // a faint wash between the beams, so the shut half reads as a wall from down the lane
       const sheet = additive(FENCE_RGB.clone().multiplyScalar(0.1), { side: DoubleSide });

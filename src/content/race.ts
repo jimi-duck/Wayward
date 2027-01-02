@@ -8,7 +8,7 @@ import type { DuelShipId } from './duel';
 // The rules live in sim/race/; the tracks, ships and numbers are here. Plan: claude.ai/artifact/8fiwbJ4ygQnTmtAVYUvg12,
 // docs/RACE.md. Numbers come from `npm run pilot:race` (docs/BALANCE-RACE.md).
 
-export type TrackId = 'kellern' | 'lantern' | 'belt' | 'gates' | 'sentinel' | 'quarry' | 'ice' | BenchTrackId;
+export type TrackId = 'kellern' | 'lantern' | 'belt' | 'gates' | 'sentinel' | 'quarry' | 'ice' | 'wreck' | BenchTrackId;
 /** Tracks for the bench and the tests only: never in a picker or a cup (BENCH_TRACKS). */
 export type BenchTrackId = 'ribbon';
 
@@ -27,7 +27,11 @@ export interface Lift { rise?: number; bank?: number; twist?: 1 | -1 }
 /** A Sentinel fence across half the lane at `at` (a share of the lap): it blocks the left half, then the right, each
  *  for `period` seconds, `phase` seconds into its cycle at the go. Flying into the lit half spins a ship out. */
 /** `flip`: the sides the other way round (Mirror class, sim/race/track.ts mirrorDef). */
-export interface FenceDef { at: number; period: number; phase: number; flip?: true }
+export interface FenceDef { at: number; period: number; phase: number; flip?: true; door?: true }
+/** Where the lane runs inside a wreck (docs/RACE.md "Wreck Field"), drawing only: from `lead` units before path piece
+ *  `from` to `tail` units after piece `to`; ribs over the lane, plating round it, a breach where it comes out. Its
+ *  fences are bulkhead doors (`door`). */
+export interface HallDef { from: number; to: number; lead?: number; tail?: number }
 
 /** A freighter lane across the track (docs/RACE.md "Freighters"): at `at` (a share of the lap) a freighter crosses the
  *  lane every `period` seconds, each the other way from the last, `phase` seconds into its cycle at the go. Flying into
@@ -97,6 +101,8 @@ export interface TrackDef {
   dress?: readonly DressDef[];
   /** The lane's furniture (render/racekit.ts): its cup's kit unless this says otherwise. */
   kit?: KitId;
+  /** A stretch inside a wreck (HallDef). */
+  hall?: HallDef;
 }
 
 /** The race's numbers. Speeds are world units a second (a ship is about 3 long); times are seconds. */
@@ -314,9 +320,10 @@ export const RIVALS: readonly RivalDef[] = [
 ];
 export const rivalDef = (id: string): RivalDef | undefined => RIVALS.find((x) => x.id === id);
 
-/** The Sentinel fences: seconds of warning (the beams blink) before a fence changes sides, and the margin round the
- *  centre line that counts as both halves. */
-export const FENCE = { warn: 0.8, margin: 1.2 } as const;
+/** The Sentinel fences and bulkhead doors (FenceDef): seconds of warning (the beams blink, the door's lamps flash) before
+ *  one changes sides, the margin round the centre line that counts as both halves, and how near a switch a sharp bot's
+ *  arrival has to be before it eases off to be sure of the side. */
+export const FENCE = { warn: 0.8, margin: 1.2, guess: 0.3 } as const;
 /** The blast charges (BlastDef): how far from one a ship is caught, and the seconds of warning (its lamp blinks faster)
  *  before it goes off. */
 export const BLAST = { r: 7, warn: 1.2 } as const;
@@ -389,6 +396,7 @@ export type CupId = 'dock' | 'frontier' | 'deep' | 'crown';
 export interface CupDef { id: CupId; name: string; line: string; tracks: readonly TrackId[] }
 export const CUPS: readonly CupDef[] = [
   { id: 'dock', name: 'Dock Cup', line: 'Kellern’s home circuits', tracks: ['kellern', 'lantern', 'belt', 'gates'] },
+  { id: 'frontier', name: 'Frontier Cup', line: 'Out on the wall, in the pit and the wreck', tracks: ['sentinel', 'quarry', 'ice', 'wreck'] },
 ];
 export const cupDef = (id: CupId): CupDef | undefined => CUPS.find((c) => c.id === id);
 
@@ -436,7 +444,7 @@ export const TRIAL = {
   ship: 'g_striker' as DuelShipId,
   startAt: 0.2,
   /** Gold: the gold ghost's time on each track, rounded up to the tenth. Silver and bronze are this much slower. */
-  gold: { kellern: 150, lantern: 149, belt: 143.6, gates: 151.4, sentinel: 98.9, quarry: 133.9, ice: 147.2 } as Record<TrackId, number>,
+  gold: { kellern: 150, lantern: 149, belt: 143.6, gates: 151.4, sentinel: 151.5, quarry: 133.9, ice: 147.2, wreck: 155 } as Record<TrackId, number>,
   silver: 1.05,
   bronze: 1.12,
 } as const;
@@ -607,18 +615,21 @@ export const TRACKS: readonly TrackDef[] = [
     where: 'Along the Sentinels’ wall',
     line: 'Long and fast, with fences that switch sides: read them early',
     seed: 0x91c4,
-    // a fast sweeper onto the long straight, a kink, a straight into a tight left, a short right, a long left and an
-    // S onto the home straight; the fences stand on the straights
+    // a long straight into a fast left, a climb to a left (shortcut), a right, a drop into the hairpin, a right and a
+    // climb to the last left (shortcut) onto the long home straight; the fences stand on the straights
     path: [
-      ['s', 0, 30], ['l', 80, 60, 30], ['s', 200, 28], ['l', 50, 75, 28], ['r', 60, 45, 28], ['s', 220, 28], ['l', 30, 150, 26],
-      ['s', 80, 26], ['r', 30, 90, 26], ['s', 120, 26], ['l', 40, 120, 26], ['r', 50, 45, 26], ['l', 50, 45, 26],
-      ['s', 0, 28], ['l', 70, 90, 30],
+      ['s', 0, 30], ['l', 80, 90, 30, { bank: 8 }], ['s', 280, 28, { rise: 12 }], ['l', 45, 90, 28, { bank: 12 }], ['s', 160, 28],
+      ['r', 40, 90, 26, { bank: 10 }], ['s', 230, 28, { rise: -20 }], ['l', 35, 180, 26, { bank: 16 }], ['s', 200, 26],
+      ['r', 45, 90, 26, { bank: 10 }], ['s', 220, 28, { rise: 8 }], ['l', 50, 90, 28, { bank: 10 }], ['s', 0, 30],
+      ['l', 70, 90, 30, { bank: 6 }],
     ],
-    close: [0, 13],
+    close: [0, 12],
     lineAt: 60,
+    // across the left at the top of the climb and the last left before the home straight
+    cuts: [{ piece: 3, lead: 35, tail: 40 }, { piece: 11, lead: 40, tail: 35 }],
     strips: [
-      { at: 0.275, len: 22, off: 0, w: 9 },
-      { at: 0.75, len: 20, off: -0.3, w: 9 },
+      { at: 0.1, len: 22, off: 0, w: 9 },
+      { at: 0.71, len: 20, off: -0.3, w: 9 },
     ],
     rocks: [
       { at: 0.18, off: 44, r: 10 }, { at: 0.4, off: 48, r: 12 }, { at: 0.52, off: 42, r: 9 }, { at: 0.75, off: -44, r: 11 },
@@ -626,16 +637,16 @@ export const TRACKS: readonly TrackDef[] = [
       { at: 0.05, off: -50, r: 15 }, { at: 0.26, off: 52, r: 16 }, { at: 0.47, off: -40, r: 9 }, { at: 0.6, off: 46, r: 14 },
       { at: 0.82, off: 50, r: 12 },
     ],
-    crates: [0.08, 0.385, 0.7, 0.88],
-    fences: [{ at: 0.16, period: 3, phase: 0 }, { at: 0.33, period: 2.5, phase: 1.2 }, { at: 0.86, period: 3.5, phase: 2 }],
+    crates: [0.05, 0.39, 0.62, 0.845],
+    fences: [{ at: 0.27, period: 3, phase: 0 }, { at: 0.5, period: 2.5, phase: 1.2 }, { at: 0.88, period: 3.5, phase: 2 }],
     // the Frontier Cup's (step 14): its kit already
     kit: 'frontier',
-    // the wall's watchers: a holdfast station, a foundry, crowds by the fences
+    // the wall's watchers: a foundry, crowds by the fences. (The Sentinel Watch holdfast went with the long straights:
+    // seen down them it cost about 28 draws a frame.)
     dress: [
-      { kind: 'crowd', at: 0.02, off: 60 }, { kind: 'crowd', at: 0.31, off: 64, y: 3 },
+      { kind: 'crowd', at: 0.02, off: 60 }, { kind: 'crowd', at: 0.28, off: 64, y: 3 },
       { kind: 'panel', at: 0.05, off: -46, text: 'Sentinel Run' },
-      { kind: 'panel', at: 0.12, off: 46, text: 'Fence ahead', sub: 'Take the dark side', tone: 'gold' },
-      { kind: 'holdfast', at: 0.28, off: -115, y: -10, scale: 1.2, text: 'Sentinel Watch' },
+      { kind: 'panel', at: 0.22, off: 46, text: 'Fence ahead', sub: 'Take the dark side', tone: 'gold' },
       { kind: 'foundry', at: 0.55, off: 95, y: -8, scale: 1.4 }, { kind: 'beacon', at: 0.75, off: -75, scale: 1.6 },
       { kind: 'hauler', at: 0.9, off: 125, y: 12, scale: 1.4 },
     ],
@@ -711,6 +722,49 @@ export const TRACKS: readonly TrackDef[] = [
       { kind: 'relay', at: 0.2, off: 100, y: -6, scale: 1.4 }, { kind: 'beacon', at: 0.35, off: -80, scale: 1.5 },
       { kind: 'settlement', at: 0.72, off: -130, y: -12, scale: 1.3 }, { kind: 'hauler', at: 0.6, off: 130, y: 14, scale: 1.2 },
       { kind: 'beacon', at: 0.9, off: 85, scale: 1.4 },
+    ],
+  },
+  {
+    id: 'wreck',
+    name: 'Wreck Field',
+    where: 'Through a dead warship',
+    line: 'Bulkhead doors shut one side then the other: take the open side',
+    seed: 0x3ec7,
+    // out past the broken hull, a climb to a right (shortcut), a left into the wreck: a long hangar with two bulkhead
+    // doors and a left inside it, out through the breach in a drop, a left (shortcut), a roll past the bow, a right and
+    // two lefts home
+    path: [
+      ['s', 0, 30], ['l', 70, 90, 30, { bank: 8 }], ['s', 240, 28, { rise: 12 }], ['r', 40, 90, 26, { bank: 12 }], ['s', 160, 26],
+      ['l', 50, 90, 26, { bank: 10 }], ['s', 320, 24], ['l', 45, 90, 24], ['s', 140, 26, { rise: -12 }],
+      ['l', 40, 90, 26, { bank: 12 }], ['s', 200, 28, { twist: 1 }], ['r', 60, 90, 28, { bank: 10 }], ['s', 270, 28],
+      ['l', 50, 90, 28, { bank: 10 }], ['s', 0, 30], ['l', 70, 90, 30, { bank: 6 }],
+    ],
+    close: [0, 14],
+    lineAt: 120,
+    cuts: [{ piece: 3, lead: 35, tail: 40 }, { piece: 9, lead: 40, tail: 35 }],
+    hall: { from: 6, to: 7, lead: 10, tail: 45 },
+    // a strip into each shortcut: the one on the climb, and the one out of the breach
+    strips: [
+      { at: 0.135, len: 22, off: 0.3, w: 9 },
+      { at: 0.455, len: 20, off: -0.3, w: 9 },
+    ],
+    rocks: [
+      { at: 0.05, off: -56, r: 14 }, { at: 0.2, off: -58, r: 16 }, { at: 0.27, off: 60, r: 12 }, { at: 0.5, off: 62, r: 14 },
+      { at: 0.58, off: -56, r: 13 }, { at: 0.66, off: 58, r: 15 }, { at: 0.8, off: -60, r: 16 }, { at: 0.9, off: 56, r: 12 },
+    ],
+    crates: [0.1, 0.355, 0.69, 0.87],
+    // the hangar's two doors, a row of pods between them
+    fences: [{ at: 0.31, period: 3, phase: 0, door: true }, { at: 0.395, period: 3, phase: 1.5, door: true }],
+    kit: 'frontier',
+    // the wreck's broken hull round the field, salvage crews watching, the salvage yard's lights
+    dress: [
+      { kind: 'crowd', at: 0.02, off: 62, scale: 1.2 }, { kind: 'crowd', at: 0.47, off: 66, y: 4 },
+      { kind: 'panel', at: 0.04, off: -46, text: 'Wreck Field' },
+      { kind: 'panel', at: 0.27, off: 46, text: 'Bulkhead doors', sub: 'Take the open side', tone: 'gold' },
+      { kind: 'wreck', at: 0.12, off: -120, y: -8, scale: 2.2 }, { kind: 'wreck', at: 0.36, off: 110, y: 10, scale: 2.6 },
+      { kind: 'wreck', at: 0.56, off: -130, y: -14, scale: 2.4 }, { kind: 'wreck', at: 0.76, off: 125, y: 6, scale: 2 },
+      { kind: 'yard', at: 0.64, off: 120, y: -10, scale: 1.4 }, { kind: 'beacon', at: 0.93, off: -80, scale: 1.5 },
+      { kind: 'hauler', at: 0.85, off: 130, y: 14, scale: 1.3 },
     ],
   },
 ];
