@@ -145,6 +145,8 @@ export class Floor {
   private stepped = -Infinity;
   /** The script row last said (its ping id without the prefix): a line that answers it goes next. */
   private lastRow = '';
+  /** A cue is on screen until then. */
+  private cueUntil = -Infinity;
   private quietUntil = -Infinity;
   private momentClosed = -Infinity;
   private momentOpen = false;
@@ -239,6 +241,7 @@ export class Floor {
       this.lastRow = rowOf(p);
       if (!band) this.lastVoice = this.lastAny = now;
       this.floorUntil = now + secs + FLOOR.hold;
+      if (CUE.test(p.id)) this.cueUntil = this.floorUntil;
       if (p.big) this.bigUntil = now + secs + FLOOR.big;
     } else { this.signalUntil = now + FLOOR.signal; this.lastAny = now; }
     this.log.push({ t: now, kind: l.kind, id: l.ev.type === 'ping' ? l.ev.id : l.ev.headline, wait: now - l.at, ...(l.reply ? { reply: true } : {}), ...(l.kind === 'voice' && prompted ? { close: true } : {}) });
@@ -324,6 +327,12 @@ export class Floor {
    * 14 December 2026: "radio messages are sometimes blockers… please don't make this like that"). The lines it overtakes follow it.
    */
   blocksCard(now: number): boolean { return this.hush || (now < this.floorUntil && now - this.lastVoice < CARD_READ); }
+
+  /**
+   * A gate's card lets these finish: the arrival's hush, and a line the scene waits on (CUE), still to be said or on screen. At the Tollgate its
+   * Sentinel says whose name is on the order, and then the Governor calls.
+   */
+  leadsIn(now: number): boolean { return this.hush || now < this.cueUntil || this.q.some((l) => l.ev.type === 'ping' && CUE.test(l.ev.id)); }
 
   /** A scene was skipped: the radio is free at once (what was said before it stays in the log). */
   cut(now: number): void { this.floorUntil = Math.min(this.floorUntil, now); this.quietUntil = Math.min(this.quietUntil, now); this.lastVoice = this.lastAny = this.bigUntil = -Infinity; }

@@ -2,13 +2,16 @@ import { $, GUARD, guarded, h, keys, type PadEdges } from './dom';
 import { artImg } from './art';
 import { HUB_REGION, MAP_PINS, REGION_ORDER } from '../content/art';
 import { FACE_OF } from '../content/faces';
-import type { ChapterView } from '../content/chapters';
+import type { ChapterView, PageView } from '../content/chapters';
+import type { MemoryView } from '../content/memories';
 import { t } from '../i18n';
 
-// ── a chapter close: the last page of a region (content/chapters.ts) ─────
-// Shown once a hub's dark Jump Gate is awake and the sky is calm. The world
-// waits. It reads back what she did: her answers to the relay, the people who
-// stood with her, and where the road goes next. One button: fly on.
+// ── the page between two systems ─────────────────────────────────────────
+// One page as she leaves, and one button: fly on. Out of a big system it is
+// the region's close (content/chapters.ts): what she told its Sentinel, who
+// stood with her, where the road goes next. Out of a small one it is the
+// piece of Ada's story its Sentinel kept (content/memories.ts), beside the
+// picture of it. The Seam's opens on the same page in flight.
 
 export class ClosePanel {
   private off: (() => void) | null = null;
@@ -17,10 +20,43 @@ export class ClosePanel {
 
   get open(): boolean { return !$('close').hidden; }
 
-  show(v: ChapterView, onDone: () => void): void {
+  show(v: PageView, onDone: () => void): void {
     this.close();
     this.onDone = onDone;
     this.opened = performance.now();
+    const memory = v.kind === 'memory';
+    $('close').classList.toggle('memory', memory);
+    for (const id of ['cc-kept', 'cc-mem']) $(id).hidden = !memory;
+    $('cc-stood-s').hidden = memory;
+    // what is behind the card: the region's plate, dim (art delivery of 6 December 2026), or Ada's picture, as it is
+    $('close').querySelector('.cc-plate')?.remove();
+    const plate = memory ? artImg('memory', `${v.n}`, 'cc-plate') : HUB_REGION[v.stop] ? artImg('opener', HUB_REGION[v.stop]!, 'cc-plate') : null;
+    if (plate) $('close').prepend(plate);
+    if (v.kind === 'memory') this.memory(v);
+    else this.chapter(v);
+    $('cc-n').textContent = t(v.next);
+    $('cc-nq').textContent = t(v.nextQuestion);
+    const go = $('cc-go');
+    go.onclick = guarded(this.opened, () => this.done());
+    go.onpointerdown = (e) => e.stopPropagation();
+    $('close').hidden = false;
+    $('close').scrollTop = 0;
+    this.off = keys((e) => {
+      if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') return this.done(), true;
+      return ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyE', 'KeyF', 'KeyQ', 'Escape'].includes(e.code);
+    });
+  }
+
+  /** A piece of Ada's story, in her own words. */
+  private memory(v: MemoryView): void {
+    $('cc-k').textContent = t('Ada’s memory {n} of 8', { n: v.n });
+    $('cc-q').textContent = t(v.title);
+    $('cc-kept').textContent = t(v.spoken ? 'Her own voice, kept safe by {who}' : 'Kept safe by {who}', { who: t(v.kept) });
+    $('cc-mem').replaceChildren(...v.lines.map((l) => h('p', '', t(l))));
+    $('cc-told-s').hidden = $('cc-map').hidden = true;
+  }
+
+  private chapter(v: ChapterView): void {
     $('cc-k').textContent = `${t('Chapter close')} · ${t(v.region)}`;
     $('cc-q').textContent = t(v.question);
     $('cc-told-s').hidden = !v.told.length;
@@ -30,8 +66,6 @@ export class ClosePanel {
       ? v.stood.map((s) => h('li', '', '', FACE_OF[s.who] ? artImg('contact', FACE_OF[s.who]!, 'cc-face') : h('i', 'cc-blank', t(s.who).slice(0, 1)),
         h('p', '', '', h('b', '', t(s.who)), document.createTextNode(` ${t(s.did)}`))))
       : [h('li', 'none', '', h('p', '', t(v.alone)))]));
-    $('cc-n').textContent = t(v.next);
-    $('cc-nq').textContent = t(v.nextQuestion);
     // where the road has got to on the frontier map: the region she leaves, and the one ahead (art delivery, 15 December 2026)
     const here = HUB_REGION[v.stop], ahead = here ? REGION_ORDER[REGION_ORDER.indexOf(here as never) + 1] : undefined;
     const map = here ? artImg('map', 'frontier', 'cc-map-img') : null;
@@ -44,18 +78,6 @@ export class ClosePanel {
     };
     $('cc-map').replaceChildren(...(map ? [map, ...pin(here, 'cc-pin was'), ...pin(ahead, 'cc-pin next')] : []));
     $('cc-map').hidden = !map;
-    const go = $('cc-go');
-    go.onclick = guarded(this.opened, () => this.done());
-    go.onpointerdown = (e) => e.stopPropagation();
-    // the region's plate behind the card, dim (art delivery of 6 December 2026)
-    $('close').querySelector('.cc-plate')?.remove();
-    const plate = HUB_REGION[v.stop] ? artImg('opener', HUB_REGION[v.stop]!, 'cc-plate') : null;
-    if (plate) $('close').prepend(plate);
-    $('close').hidden = false;
-    this.off = keys((e) => {
-      if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') return this.done(), true;
-      return ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyE', 'KeyF', 'KeyQ', 'Escape'].includes(e.code);
-    });
   }
 
   close(): void {

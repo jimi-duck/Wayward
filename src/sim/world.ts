@@ -50,7 +50,8 @@ import { BERTHS, berthFlag, berthLines, boatPlace, type BerthDef } from '../cont
 import { ECHOES, echoFlag } from '../content/echoes';
 import { HELD_FLAG } from '../content/capture';
 import { echoPoses, type EchoPlay, type EchoPose } from './echo';
-import { CHAPTERS, chapterFlag, chapterView, type ChapterView } from '../content/chapters';
+import { CHAPTERS, chapterFlag, chapterView, type ChapterView, type PageView } from '../content/chapters';
+import { memoryAt, memoryFlag, memoryView } from '../content/memories';
 import { GATE_SHIPS } from '../content/legs';
 import { wallView } from './wall';
 import type { RegionSet } from '../content/regions';
@@ -82,7 +83,7 @@ import { Barge, bargeBerth } from './barge';
 import { Gantry, gantryBerth } from './gantry';
 import { ThrenSeed, seedBerth, seedLine, SEED_CYRITE, SEED_PARTS } from './thrseed';
 import { livingOf } from './living';
-import { GATE_OPEN, NOTE, PATIENCE, PATIENCE_AT, PATIENCE_CARD, REBOOT, REBOOTING, spawnPatience, stepPatience, type NarrowsState, type Watcher } from './narrows';
+import { FIELD_DOWN, GATE_OPEN, PATIENCE, PATIENCE_AT, PATIENCE_NEAR, REBOOTING, spawnPatience, stepPatience, type NarrowsState, type Watcher } from './narrows';
 import { BUMP_QUIET, BUMP_SPEED, solidsOf, type Solid } from './solids';
 /** The share of a rock's radius the ship collides with (see `collide`). */
 const ROCK_SOLID = 1;
@@ -1329,7 +1330,9 @@ export class World implements EncounterHost {
 
     // the Jump Gate: a blockade's checkpoint is a comms card; an open lane may still have someone waiting
     const dl = dhypot(s.x - b.lane.x, s.z - b.lane.z);
-    if (b.blockade === 'none' && dl < BLOCKADE_AT && this.command.state === 'idle' && this.phase === 'play') {
+    // (on the road it is not the first thing that happens: the system's own line is said before it. Close to the ring it waits for nothing)
+    const first = this.flags.has(ON_ROAD) && dl > b.lane.r * 2 && this.floor.leadsIn(this.runTime);
+    if (b.blockade === 'none' && dl < BLOCKADE_AT && !first && this.command.state === 'idle' && this.phase === 'play') {
       if (b.def.nemesis.finale) {
         // the last meeting: Calloway holds the lane to the Threshold herself
         b.blockade = 'checkpoint';
@@ -1371,10 +1374,7 @@ export class World implements EncounterHost {
     }
     // an open gate takes her as she flies through the ring: no fluid, no charge, no wait for the radio (owner, 28 November 2026)
     if (inReach && !gateHeld && this.phase === 'play' && dl < b.lane.r) {
-      // the Patience calls before she can go: two seconds after Ada's note, and she was in the ring by then, so Juno and Calloway met for the
-      // first time over the jump (25 December 2026)
-      if (this.narrows === 'reboot' && !this.cardsSeen.has(PATIENCE) && !this.comms && !this.call) { this.callPatience(); return; }
-      // a card answered in the ring may set off the next beat of its scene: the script has its turn before she jumps (the Seam: Ada's note, then Sam)
+      // a card answered in the ring may set off the next beat of its scene: the script has its turn before she jumps (the Seam: Ada's plan, then Sam)
       // (and so may the gate's own opening, with her already waiting in the ring)
       if (this.runTime - Math.max(this.lastAnswered, this.heldAt) < RING_BEAT) return;
       // a ship she has gone after is running for this very ring: a pass through it is part of the chase, not her leaving (Brook's card opened as
@@ -2312,12 +2312,9 @@ export class World implements EncounterHost {
       return need ? { why: need.why, paint: false, handshake: true, slow: false, resetting: false } : null;
     }
     if (!sc || !b || this.gateLet) return null;
-    // the Narrows: locked by Custody until Ada's key is in, then down while it reboots under her key (sim/narrows.ts)
-    if (b.def.script === 'narrows' && this.narrows !== 'done') {
-      // the key in, the gate is open (owner, 28 November 2026: "once done with the relay they should be open")
-      if (this.flags.has(relayFlag('narrows')) || this.narrows === 'reboot') return null;
-      return { why: 'locked by Custody', paint: false, handshake: true, slow: false, resetting: false };
-    }
+    // the Narrows: locked by Custody until Ada's key is in, and then open (owner, 28 November 2026: "once done with the relay they should be
+    // open"; sim/narrows.ts)
+    if (b.def.script === 'narrows') return this.flags.has(relayFlag('narrows')) ? null : { why: 'locked by Custody', paint: false, handshake: true, slow: false, resetting: false };
     const o = sc.owed(this.flags, this.tankCap ? this.fuel / this.tankCap : 0);
     // (the Slow Door's three minutes are gone: its gate opens with its relay, like every other, owner 28 November 2026)
     const slow = false;
@@ -2362,7 +2359,7 @@ export class World implements EncounterHost {
   /** The gate's countdown while it reboots or opens, for the HUD (null otherwise): seconds left, of how many. */
   get gateTimer(): { left: number; total: number } | null {
     if (this.gateWhy !== 'the gate is rebooting' && this.gateWhy !== 'the gate is opening') return null;
-    return { left: this.gateEta, total: this.bk?.def.script === 'narrows' ? REBOOT : SLOW_DOOR };
+    return { left: this.gateEta, total: SLOW_DOOR };
   }
 
   /** The stop's story place waiting for her now, where it stands, and how far through its hold she is (0 to 1). Null where none waits. */
@@ -2984,60 +2981,39 @@ export class World implements EncounterHost {
   /** The hold's reason last told to her ('' when none): a new reason is told again, and the gate opening is told once. */
   holdNoted = '';
 
-  /** The Narrows' scene (sim/narrows.ts): where it stands, when the gate went down, the blockade's hulls, and what is done. */
+  /** The Narrows' scene (sim/narrows.ts): where it stands, when the key went in, and the blockade's hulls (Ashgrove's: he remembers one shot down, at the Rift). */
   private narrows: NarrowsState | null = null;
   private narrowsAt = 0;
-  private narrowsHulls: number[] = [];
-  private patienceSaid = false;
-  private patienceAnswered = false;
+  private blockadeHulls: number[] = [];
   /** Calloway's ship at the Narrows (sim/narrows.ts): in sight off the gate's flank once she calls, watching. */
   patience: Watcher | null = null;
 
-  /** The Narrows gate is down and its damping field with it: no safe ring, and hostile hulls come in. */
+  /** The Narrows gate is restarting and its damping field is down: no safe ring, and hostile hulls come in. */
   get fieldDown(): boolean { return this.narrows === 'reboot'; }
 
   /**
-   * The Narrows, once Ada's note has closed: the gate reboots under her key with its field down, the blockade comes, and the Patience
-   * calls in the middle of it. Their first encounter: she asks, she watches, and the fight plays out whatever Juno answers. A journey that reaches the Narrows with the note read finds it open.
+   * The Narrows (sim/narrows.ts): Calloway calls as Juno comes in, her ship in sight off the gate's flank, and watches from then on. The key
+   * opens the gate, and the blockade comes whatever Juno told her. A journey that reaches the Narrows with the key already in finds it open.
    */
   private stepNarrows(t: number): void {
-    const f = this.flags;
-    this.narrows ??= f.has(NOTE) ? 'done' : 'idle';
-    if (this.narrows === 'done' || this.comms || this.call) return;
-    if (this.narrows === 'idle') {
-      if (!f.has(NOTE)) return;
-      this.narrows = 'reboot';
-      this.narrowsAt = t;
-      f.add(REBOOTING);
-      // the key opens the gate at once (owner, 28 November 2026); the blockade and the Patience still come while she makes for it
-      f.add(GATE_OPEN);
-      if (this.holdNoted !== 'open') this.events.push({ type: 'storyNotice', tone: 'teal', headline: 'Jump Gate open', reason: 'fly through', main: true });
-      this.holdNoted = 'open';
-      // the blockade: the Kind Regard and her pickets, from the gate's side
-      this.narrowsHulls = this.applyOutcome({ text: '', spawn: [{ variant: 'lancer', n: 1, from: 'ahead' }, { variant: 'picket', n: 2, from: 'ahead' }] }, 0, []);
+    const f = this.flags, keyed = f.has(relayFlag('narrows')), b = this.bk!;
+    this.narrows ??= keyed ? 'done' : 'idle';
+    if (this.narrows === 'done' || this.comms || this.call || this.phase !== 'play') return;
+    if (this.narrows === 'reboot') { if (t - this.narrowsAt >= FIELD_DOWN) this.narrows = 'done'; return; }
+    const mast = relayOf(b), card = CARD_BY_ID[PATIENCE];
+    if (card && !this.cardsSeen.has(PATIENCE) && (t >= PATIENCE_AT || (!!mast && dhypot(mast.x - this.ship.x, mast.z - this.ship.z) < PATIENCE_NEAR))) {
+      this.patience = spawnPatience(b.lane, this.ship);
+      this.openComms(card);
       return;
     }
-    const since = t - this.narrowsAt;
-    if (since >= PATIENCE_AT) this.sightPatience();
-    if (since >= PATIENCE_AT + PATIENCE_CARD && !this.cardsSeen.has(PATIENCE) && this.phase === 'play') { this.callPatience(); return; }
-    // she studies, she does not bargain (owner, 14 November 2026): the blockade fights on whatever Juno said
-    if (this.cardsSeen.has(PATIENCE) && !this.patienceAnswered) this.patienceAnswered = true;
-    if (this.patienceAnswered) this.narrows = 'done';
-  }
-
-  /** Her ship comes on the scope off the gate's flank, and stays in sight while she watches (no "inbound" notice: her card follows at once and says it, owner 28 November 2026). */
-  private sightPatience(): void {
-    const b = this.bk;
-    if (this.patienceSaid || !b) return;
-    this.patienceSaid = true;
-    this.patience = spawnPatience(b.lane, this.ship);
-  }
-
-  /** Calloway's first call: a moment after Ada's note, or as she reaches the open ring, whichever is first. */
-  private callPatience(): void {
-    this.sightPatience();
-    const card = CARD_BY_ID[PATIENCE];
-    if (card) this.openComms(card);
+    if (!keyed) return;
+    this.narrows = 'reboot';
+    this.narrowsAt = t;
+    // the key opens the gate at once (owner, 28 November 2026). Winnie says so herself, so no notice does
+    for (const x of [REBOOTING, GATE_OPEN]) f.add(x);
+    this.holdNoted = 'open';
+    // the blockade: the Kind Regard and her pickets, from the gate's side
+    this.blockadeHulls = this.applyOutcome({ text: '', spawn: [{ variant: 'lancer', n: 1, from: 'ahead' }, { variant: 'picket', n: 2, from: 'ahead' }] }, 0, []);
   }
 
   /** A hub beat of the stop's script is still due: a job's call waits for it. */
@@ -3490,6 +3466,21 @@ export class World implements EncounterHost {
 
   /** The chapter close has been read: it never shows again. */
   chapterSeen(stop: string): void { this.flags.add(chapterFlag(stop)); }
+
+  /**
+   * The page she reads as she leaves, if there is one: a big system's close, or the piece of Ada's story a small one's Sentinel kept
+   * (content/memories.ts). Ada's letters opened in flight until 1 January 2027, in the fight her Sentinel's waking brings.
+   */
+  pagePending(): PageView | null {
+    const m = memoryAt(this.bk?.def.script);
+    return this.chapterPending() ?? (m && this.flags.has(relayFlag(m.stop)) && !this.flags.has(memoryFlag(m.n)) ? memoryView(m) : null);
+  }
+
+  /** The page is hers: it never shows again, and Ada's whole note is in the evidence file. */
+  pageSeen(v: PageView): void {
+    if (v.kind === 'chapter') return this.chapterSeen(v.stop);
+    for (const f of [memoryFlag(v.n), memoryAt(v.stop)!.wall]) this.flags.add(f);
+  }
 
   /** The berth has been played: it leaves its flags, never plays again, and is the way out (of the dock, or from alongside). */
   berthSeen(id: string): void {
@@ -4991,7 +4982,7 @@ export class World implements EncounterHost {
       // the Story mode: the Custody notices
       this.bk.heat = Math.min(1, this.bk.heat + (al.faction === 'custody' ? HEAT_KILL_CUSTODY : HEAT_KILL) * this.survival.heat.kill);
       // one of Ashgrove's own, at the Narrows: he will remember it (content/script/legs.ts)
-      if (this.narrows === 'reboot' && this.narrowsHulls.includes(al.id)) this.flags.add('ashgrove_crossed');
+      if (this.blockadeHulls.includes(al.id)) this.flags.add('ashgrove_crossed');
       if (!this.aliens.some((a) => !a.escort && !a.extra)) this.rest();
     }
     const chance = (al.elite ? REPAIR_CHANCE_ELITE : REPAIR_CHANCE) * this.stats.repairChance;

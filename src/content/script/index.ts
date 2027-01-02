@@ -6,7 +6,6 @@ import { EVIDENCE_ROWS } from './evidence';
 import { THRESHOLD_ROWS } from './threshold';
 import { THREN_ROWS } from './thren';
 import { CHASE_ROWS } from './chase';
-import { ARC_ROWS } from './arc';
 import { LEG_ROWS } from './legs';
 import { NARROWS_ROWS } from './narrows';
 import { REACH } from './reach';
@@ -21,7 +20,7 @@ import { GISTS } from './gists';
  */
 const FOLDED: Record<string, string> = { northfold: 'halden', m_wake: 'm_kessel', b_breakwater: 'b_kessler', d_longwater: 'd_lantern', d_ferry: 'd_lantern', d_fold: 'd_lantern', y_cutton: 'y_nine', y_anvil: 'y_nine', y_keel: 'y_nine', f_saltquay: 'y_nine', f_duarte: 'y_nine', f_penny: 'y_nine', f_gilt: 'y_nine', h_ashdeep: 'h_forge', l_lastlight: 'l_toll' };
 
-const ROWS: Row[] = [...REACH, ...NARROWS_ROWS, ...LEG_ROWS, ...ARRIVAL_ROWS, ...BROADCAST_ROWS, ...ANSWER_ROWS, ...EVIDENCE_ROWS, ...THRESHOLD_ROWS, ...THREN_ROWS, ...CHASE_ROWS, ...ARC_ROWS, ...CORE_ROWS, ...TRUTH_ROWS];
+const ROWS: Row[] = [...REACH, ...NARROWS_ROWS, ...LEG_ROWS, ...ARRIVAL_ROWS, ...BROADCAST_ROWS, ...ANSWER_ROWS, ...EVIDENCE_ROWS, ...THRESHOLD_ROWS, ...THREN_ROWS, ...CHASE_ROWS, ...CORE_ROWS, ...TRUTH_ROWS];
 export const SCRIPT: Row[] = withGists([...ROWS, ...hubReplies(ROWS)]);
 
 function hubReplies(rows: Row[]): Row[] {

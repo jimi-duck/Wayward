@@ -1,5 +1,6 @@
 import { BOARD_CARDS, BOARDS, boardFlag, boardPick } from './board';
 import { HUBS } from './hubs';
+import type { MemoryView } from './memories';
 import { sentinelName } from './sentinels';
 
 // ── a region's close: the episode's last page ─────────────────────────────
@@ -105,8 +106,12 @@ export const CHAPTERS: ChapterDef[] = [
   },
 ];
 
+/** The page between two systems: a big one's close, or the piece of Ada's story a small one's Sentinel kept (content/memories.ts). */
+export type PageView = ChapterView | MemoryView;
+
 /** What the close card shows, read off the flags. */
 export interface ChapterView {
+  kind: 'chapter';
   stop: string;
   /** The Sentinel she told it to, by name. */
   sentinel: string;
@@ -128,6 +133,7 @@ export function chapterView(def: ChapterDef, flags: ReadonlySet<string>): Chapte
     return pick ? [{ said: pick.label, right: flags.has(boardFlag(id, true)) }] : [];
   });
   return {
+    kind: 'chapter',
     stop: def.stop,
     sentinel: sentinelName(def.stop),
     region: def.region,

@@ -23,7 +23,7 @@ const rest = (id: string, stop: string, name: string, jumps: string): Row[] => [
 
 // ── Leg 2 · the Marches: who stands with you ──────────────────────────────
 const MARCHES_ROWS: Row[] = [
-  // 1 · Wake (landfall): note 1's lead becomes the goal; the edge relay (Calloway's file on her: content/script/arc.ts)
+  // 1 · Wake (landfall): note 1's lead becomes the goal; the edge relay
   notice('mw_notice', 'm_wake', arrive(), 'teal', 'Wake', 'the Marches · past the charts'),
   objective('mw_objective', 'm_wake', arrive(), 'Next: Kessel Hold', 'The Rift · 6 jumps'),
   radio('mw_edge', 'm_wake', free(6), 'Edge Sentinel', 'unknown', '“Automated warning. You are leaving mapped space. No map past this point has been updated in twenty-five years. Fly carefully.”'),
@@ -42,7 +42,7 @@ const MARCHES_ROWS: Row[] = [
   { id: 'mk_relay', stop: 'm_kessel', on: relay(), wall: 'relay_m_kessel', do: { notice: { tone: 'teal', headline: 'Ada’s key works', reason: 'The gate is open' } }, main: true, urgent: true },
   objective('mk_gate', 'm_kessel', leave(), 'Jump to Tamsin Field'),
 
-  // 3 · Tamsin Field (work): the Account's first call (Wanted: Alive); Calloway only watches here (content/script/arc.ts)
+  // 3 · Tamsin Field (work): the Account's first call (Wanted: Alive)
   notice('mt_notice', 'm_tamsin', arrive(), 'teal', 'Tamsin Field', 'gang territory'),
   objective('mt_objective', 'm_tamsin', arrive(), 'Tamsin Field · Kellern offers to clear your debt'),
   accounts('mt_acc', 'm_tamsin', 'wanted'),

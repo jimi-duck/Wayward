@@ -75,7 +75,7 @@ export const VERDICT: Record<string, string> = {
 /** Two that never hear her out, so their stops' scripts say it: the Narrows' (Ada's own post) and the Tollgate's, awake inside Calloway's field. */
 export const MEMORY: Record<string, string> = {
   narrows: '“You’re not Ada. That’s her ship, though. She called me Winnie. Last thing I ever asked her was why, and she wouldn’t say. Hang on. She’s left a note in here.”',
-  tollgate: '“Norman. How do you do. The order that shut me down is signed by a Lucan Calloway. His daughter’s parked right there, and she’s never once asked to read it.”',
+  tollgate: '“Norman. How do you do. L. C.? That’s Lucan Calloway. He signed the order that shut me down. That’s his daughter parked there, and she’s never once asked to read it.”',
 };
 
 /**

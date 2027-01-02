@@ -59,3 +59,26 @@
   .cc-next p { font-size: 10px; }
   .cc-next b { font-size: 14px; }
 }
+
+/* ── one of Ada's memories (content/memories.ts): her picture is the page, and her words sit on the glass beside it ──
+   The pictures are dark down their left side (tools/art/briefs.ts), so the panel stands there and the picture stays clear. */
+#close.memory { place-items: center start; place-items: safe center start; padding-left: max(clamp(24px, 6vw, 110px), var(--safe-l)); background: var(--void); }
+#close.memory .cc-plate { opacity: 1; filter: none; object-position: 70% 50%; animation: cc-plate .9s var(--soft) both; }
+#close.memory > .cc-panel { --rim: var(--rim-cyan); --halo: var(--halo-cyan-rgb); --ng-frame: var(--ngf-panel-cyan); --ng-hair: var(--ngh-panel-cyan);
+  width: min(600px, 100%); gap: 20px; }
+#close.memory .ph .kick, #close.memory .cc-nk { color: var(--teal-bright); }
+#close.memory #cc-q { font-size: clamp(26px, 2.7vw, 36px); }
+.cc-kept { margin: 0; font: 400 16px/1.35 var(--font-display); color: var(--ink-2); }
+.cc-mem { display: grid; gap: 14px; }
+.cc-mem p { margin: 0; font: 400 19px/1.5 var(--font-display); color: var(--ink-hi); text-wrap: pretty; }
+@keyframes cc-plate { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #close.memory .cc-plate { animation: none; } }
+@media (max-height: 520px) {
+  #close.memory { padding-left: max(18px, var(--safe-l)); }
+  #close.memory > .cc-panel { width: min(470px, 66vw); gap: 8px; }
+  #close.memory #cc-q { font-size: 20px; }
+  .cc-kept { font-size: 12.5px; }
+  .cc-mem { gap: 7px; }
+  .cc-mem p { font-size: 14px; line-height: 1.38; }
+}
+@media (max-height: 350px) { .cc-mem p { font-size: 13px; line-height: 1.34; } .cc-mem { gap: 5px; } }

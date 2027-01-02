@@ -28,7 +28,7 @@ import { BerthPanel } from './ui/berth';
 import { ClosePanel } from './ui/close';
 import { IntroPanel } from './ui/intro';
 import { fillSoFar } from './ui/sofar';
-import { chapterFlag } from './content/chapters';
+import { memoryOfCard, memoryView } from './content/memories';
 import { wallRegion } from './sim/wall';
 import { journeyRecord, pending } from './sim/endings';
 import { startExpanse } from './sim/expanse';
@@ -532,6 +532,9 @@ function boot(review: typeof import('./review') | null): void {
     const j = journey!;
     if (world.sortie.home && !world.run.escaped) return restartOpening();
     const rec = recordRun(profile, world.run);
+    // the page she reads on the way out: hers from here on, so closing the game on it loses nothing
+    const page = world.run.escaped ? world.pagePending() : null;
+    if (page) world.pageSeen(page);
     const out = endSortie(j, world.result());
     // the third wreck in a region: it is flown again from its gate
     if (out.kind === 'wrecked' && !j.hardcore) return regionLost(j);
@@ -542,12 +545,11 @@ function boot(review: typeof import('./review') | null): void {
     if (out.kind === 'jumped' && j.expanse) { saveJourney(j); hud.note(world, out.lines[0] ?? '', 'ok'); return startSortie(); }
     if (out.kind === 'jumped') {
       const on = () => { if (autoCourse(j)) { saveJourney(j); return startSortie(); } return openChart(lines); };
-      // a region's close is read between the systems, as she leaves its hub (content/chapters.ts)
-      const close = world.chapterPending();
-      if (!close) return on();
+      // a region's close, or one of Ada's memories, is read between the systems (ui/close.ts)
+      if (!page) return on();
       loop.paused = true;
       input.reset();
-      return chapterClose.show(close, () => { if (!j.carry.flags.includes(chapterFlag(close.stop))) j.carry.flags.push(chapterFlag(close.stop)); saveJourney(j); on(); });
+      return chapterClose.show(page, on);
     }
     if (pending(j)) return threshold(j, lines);
     if (out.kind === 'adrift') {
@@ -611,15 +613,21 @@ function boot(review: typeof import('./review') | null): void {
       input.reset();
       shown = world.command.pending;
       comms.show(hailView(world.command.pending), (i) => { world.answerHail(i === 0); input.reset(); });
-    } else if (world.phase === 'comms' && world.comms && !comms.open) {
+    } else if (world.phase === 'comms' && world.comms && !comms.open && !chapterClose.open) {
       input.reset();
-      shown = world.comms;
-      comms.show(cardView(world.comms, world.bk?.def.name ? t(world.bk.def.name) : ''), (i) => {
+      const memory = memoryOfCard(world.comms.def.id);
+      const answer = (i: number) => {
         world.answer(i);
         if (world.redo && journey) { restartOpening(); input.reset(); return; }
         keepAnswer();
         input.reset();
-      });
+      };
+      // (the one memory of Ada's that opens in flight, the Seam's, is the same page as those between systems)
+      if (memory) chapterClose.show(memoryView(memory), () => answer(0));
+      else {
+        shown = world.comms;
+        comms.show(cardView(world.comms, world.bk?.def.name ? t(world.bk.def.name) : ''), answer);
+      }
     } else if (world.phase === 'meet' && !berth.open && world.berthDue()) {
       // whoever waited at a dock she flew past has come out to her (World.stepBoat): the same talk, alongside
       talk(() => undefined);

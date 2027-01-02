@@ -33,8 +33,17 @@ export const SHORT: Record<string, string> = {
     '“That’s Custody, on our patch! All crews, cover her.”',
   '“Every rig we’ve got is round that Sentinel. You keep the key turned, love. We’ll keep them off.”':
     '“You keep the key turned, love. We’ll keep them off.”',
-  '“This was your grandmother’s gate, Juno. Her key’ll wake the Sentinel. And this is as far as my signal goes. You’ve still got the ship to talk to. Listen to her.”':
-    '“Ada’s key’ll wake it. My signal stops here, so listen to ADA-1.”',
+  '“This was your gran’s gate, Juno. Her key’ll wake the Sentinel. And this is as far as my signal goes, mate. You’ve still got the ship to talk to. Listen to h—”':
+    '“Her key’ll wake it. My signal stops here, mate. Listen to h—”',
+  '“You’re not Ada. That’s her ship, though. She called me Winnie. Last thing I ever asked her was why, and she wouldn’t say. Hang on. She’s left a note in here.”':
+    '“You’re not Ada! I’m Winnie. I asked her why. She never said.”',
+  // the two reveals of the short systems: the short version has to give them away by itself
+  '“Juno? It’s Doris. Can you keep a secret? That night, they told me to shut my gate. I said no. So they switched me off. Missed a bit, didn’t they?”':
+    '“Can you keep a secret? They said shut my gate. I wouldn’t.”',
+  '“Maud. Arthur. Doris. Oh, you clever old thing. She’s a Sentinel, Juno. Twenty-five years on the night shift.”':
+    '“Maud. Arthur. Doris! She’s a Sentinel, Juno. The clever old thing.”',
+  '“Norman. How do you do. L. C.? That’s Lucan Calloway. He signed the order that shut me down. That’s his daughter parked there, and she’s never once asked to read it.”':
+    '“L. C.? Lucan Calloway. That’s his daughter, the Governor, parked right there.”',
   '“We’ve got you covered, Juno, the lot of us. You keep that key turned. Nobody’s getting past.”':
     '“You keep that key turned, Juno. Nobody’s getting past us.”',
   '“They’ve got you covered, Juno, the lot of them. You keep that key turned. Nobody’s getting past.”':

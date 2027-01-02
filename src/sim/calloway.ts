@@ -1,6 +1,6 @@
 import { t } from '../i18n';
 import {
-  ARCHIVE_BASE, ARCHIVE_TRUST, BROKEN, CALLOWAY_FACE, CALLOWAY_HP, HABIT, HP_BEATEN, HUNCH_LINES, KEPT, OFFER_FLOWN, OFFER_GAP, OFFER_NEAR, PARLEY_TRUST, READ_AT, STRAIGHT,
+  ARCHIVE_BASE, ARCHIVE_TRUST, BROKEN, CALLOWAY_FACE, CALLOWAY_HP, HABIT, HP_BEATEN, HUNCH_LINES, KEPT, OFFER_FLOWN, OFFER_GAP, OFFER_NEAR, OFFER_TAKEN, PARLEY_TRUST, READ_AT, STRAIGHT,
   TOLD, TRICKS, TRICK_WORDS, WING_RUNS, type Trick,
 } from '../content/calloway';
 import type { SystemKind } from '../content/systems';
@@ -149,6 +149,8 @@ export function study(d: Dossier, cards: readonly Answer[], killedHers: boolean,
     const t = TRICKS[key];
     if (t) d.tricks[t] = uses(d, t) + 1;
     if (TOLD.has(key)) d.told++;
+    const taken = OFFER_TAKEN[key];
+    if (taken && !d.took.includes(taken)) { d.offers.push(taken); d.took.push(taken); }
     if (a.id.startsWith('offer_')) {
       if (!d.offers.includes(a.id)) d.offers.push(a.id);
       d.lastOffer = day;

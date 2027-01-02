@@ -171,9 +171,8 @@ const GIST: Record<string, string> = {
   "ilse_recording": "Ilse sends another copy of the order",
   "story_brook_road": "Brook has been taken by Custody",
   "story_brook_declined": "Brook has been taken by Custody anyway",
-  "story_calloway_narrows": "The Governor wants to know who you are",
+  "story_calloway_narrows": "The Governor offers you a clean name and a way home",
   "narrows_checkpoint": "Ashgrove holds the gate at the Narrows",
-  "warden_note_1": "Ada’s first note · on watch at the Narrows",
   "story_oduya_rigs": 'Kessel’s rigs are under attack',
   "story_moot": "Kessel Hold wants to hear your evidence",
   "story_drift": "The Drift share their list of lost ships",
@@ -488,32 +487,20 @@ export const STORY_CARDS: CardDef[] = [
         win: { text: 'You break through · the whole system knows', blockade: 'run', flag: 'ashgrove_met' } },
     ],
   }),
-  story({
-    // Ada's first note, in the archive's written-message style (the card's own layout, as story_wake)
-    id: 'warden_note_1', kind: 'warning', caller: 'unknown', glass: 'cyan', status: 'Read only', quote: true, notitle: true,
-    from: 'Ada Aster · found by ADA-1', title: 'Ada’s memory 1 of 8',
-    letter: { head: [['From', 'A note from Ada Aster, Warden at the Narrows'], ['Kept by', 'kept safe by Winnie, the Narrows Sentinel']], sign: '— A.' },
-    text: 'I was the Warden here. The Sentinel’s called Winnie. We did the crossword together, every night shift. There’s one we never finished.\nThe night they shut the gates, I put the new rules in with my own key. Then I switched her off. She asked me why, and I couldn’t look at her.\nI thought it would bring peace. I’d buried too many friends in the wars between the systems.\nThey said the Sentinel at Varo went wrong. It didn’t, and I found out too late.\nI’ve left my story with eight of the Sentinels on this road. Wake them up, and they’ll pass it on.\nFind the Drift next: the families nobody would let land. They know who we turned away.',
-    cargo: 'The Wayward · a note a Sentinel kept',
-    choices: [
-      { id: 'close', label: 'Close the note', tone: 'help', hint: '', win: { text: 'Ada’s memory 1 of 8 · saved in the file', flag: 'warden_note_1' } },
-    ],
-  }),
 
   // ── Act II, the Marches ─────────────────────────────────────────────────
   story({
-    // their first encounter (owner, 14 November 2026): she studies Juno; nothing is bargained, and nothing she says changes the fight
+    // their first encounter, as Sam's signal dies (sim/narrows.ts). She tells Juno to go home, and offers her a clean name to do it with: a hook
+    // (the Slow Door's until 1 January 2027). Ashgrove has to let it through at the Rift, and she calls it in at the last gate. The blockade
+    // comes when the key goes in, whatever Juno says
     id: 'story_calloway_narrows', kind: 'warning', caller: 'calloway',
-    from: 'Governor Idris Calloway · aboard the Patience', title: 'The Narrows',
-    text: '“I’m Governor Calloway. I run the outer systems. You’ve opened a gate with a dead woman’s key, in a ship that isn’t yours. I was at Varo, afterwards. I’ve seen what an open gate lets in. Take the ship back, go home, and we’ll forget it. First, tell me why.”',
+    from: 'Governor Idris Calloway · aboard the Patience', title: 'Go home',
+    text: '“I’m Governor Calloway. I run the outer systems. You’re opening gates with a dead woman’s key, in a ship that isn’t yours. I was at Varo, afterwards. I’ve seen what an open gate lets in. So go home. I’ll give you a clean name to do it with, and all you’ll owe me is one honest answer, when I ask for it.”',
     cargo: 'The Patience · watching',
-    lines: [
-      { if: { flag: 'relay_broadcast' }, text: '“That Sentinel just read out a name, to anyone listening. Whose was it?”' },
-      { if: { flag: 'brook_free' }, text: '“Your clerk’s busy making copies. It won’t end well for him.”' },
-    ],
+    lines: [{ if: { flag: 'brook_free' }, text: '“Your clerk’s busy making copies. It won’t end well for him.”' }],
     choices: [
-      { id: 'name', label: 'Tell her who you are', tone: 'help', hint: 'Your name, and nothing else. She’ll remember it.', win: { text: '“Juno Aster. Good. Now I know who I’m looking for.”', flag: ['calloway_asked', 'calloway_named'] } },
-      { id: 'ask', label: 'Ask what she wants with Ada', tone: 'bluff', hint: 'A question for a question. She may not answer.', win: { text: '“What everyone wants from the dead. The rest of the story.”', flag: ['calloway_asked', 'calloway_ada'] } },
+      { id: 'take', label: 'Take the name', tone: 'trade', hint: 'Clean papers, for the next checkpoint. But you’ll owe Calloway an answer.', win: { text: 'Clean papers, and a new name · you owe Calloway an answer', notice: { custody: -10, office: -8 }, flag: ['calloway_asked', 'owes_calloway'] } },
+      { id: 'name', label: 'Tell her your real one', tone: 'help', hint: 'Your name, and nothing else. She’ll remember you were honest.', win: { text: '“Juno Aster. Thank you. Now I know who I’m looking for.”', flag: ['calloway_asked', 'calloway_named'] } },
       { id: 'cut', label: 'Hang up', tone: 'refuse', hint: 'You tell her nothing. That tells her something.', win: { text: 'You hang up · the Patience stays close by', flag: ['calloway_asked', 'calloway_silent'] } },
     ],
   }),
