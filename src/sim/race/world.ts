@@ -1,5 +1,5 @@
 import { duelShip, type DuelShipId } from '../../content/duel';
-import { BLAST, BOOST, BOT, BUMP, CLASSES, FENCE, FLARE, FREIGHT, ITEM, RACE, RACE_SHIPS, RAIL, rivalDef, trackDef, type ClassId, type ItemId, type RaceStats, type RivalId, type StyleId, type TrackId } from '../../content/race';
+import { BLAST, BOOST, BOT, BUMP, CLASSES, FENCE, FLARE, FREIGHT, ITEM, RACE, RACE_SHIPS, RAIL, WELL, rivalDef, trackDef, type ClassId, type ItemId, type RaceStats, type RivalId, type StyleId, type TrackId } from '../../content/race';
 import { datan2, dcos, dhypot, dsin } from '../../core/dmath';
 import { BitsHash } from '../../core/fingerprint';
 import { Rng } from '../rng';
@@ -136,7 +136,7 @@ function newRacer(e: Entry, skill: number, at: { x: number; z: number; heading: 
   return {
     s, tank: 0, boosting: false, push: 0, pushK: 1, drift: 0, charge: 0, hop: 0, spin: 0, safe: 0, stall: 0, slow: 0, murk: 0, dusty: false, cutting: false,
     ship: e.ship, bot: e.bot, skill, rival: e.rival ?? '', style: e.rival ? rivalDef(e.rival)?.style ?? 'plain' : 'plain', i, along, lat: 0, dist, lap: 0, ring: 0, lapAt: 0, laps: [], best: 0,
-    scrape: 0, off: 0, tow: 0, towX: 0, towZ: 0, towH: 0, towI: 0, slip: false, ride: false, pressAt: -1, finish: -1, place: 1,
+    scrape: 0, off: 0, tow: 0, towX: 0, towZ: 0, towH: 0, towI: 0, slip: false, ride: false, sling: 0, pressAt: -1, finish: -1, place: 1,
     item: '', roll: 0, itemT: 0, itemHeld: false, shield: 0, tether: 0, tetherTo: -1, uses: 0, over: 0,
   };
 }
@@ -251,6 +251,7 @@ export class RaceWorld implements ItemHost {
       if (drifting && r.drift === 0 && charged > 0 && !ctl[i]!.drift) this.events.push({ type: 'mini', p: i, stage: charged });
       this.strips(i, r);
       this.flares(r, dt);
+      this.well(r, dt);
     });
     this.rocks();
     this.bumps();
@@ -334,6 +335,22 @@ export class RaceWorld implements ItemHost {
       const across = dcos(r.s.heading) * nx - dsin(r.s.heading) * nz, room = t.half[r.i]! - duelShip(r.ship).r - 0.5;
       if (across > -0.05 && r.lat * f.dir < room) { r.ride = true; r.tank = Math.min(1, r.tank + FLARE.fill * dt); }
     }
+  }
+
+  /** Round a black hole: close to the open inside edge the pull flings a ship on (faster and more thrust, the closer
+   *  it flies) and leans it in; over the edge it drags it on in. The sling counts from the next step's drive. */
+  private well(r: Racer, dt: number): void {
+    r.sling = 0;
+    const t = this.track, side = t.well[r.i]!;
+    if (!side || r.tow > 0) return;
+    // toward the hole (+lat, the right, is (-tz, tx))
+    const nx = -t.tz[r.i]! * side, nz = t.tx[r.i]! * side, inward = r.lat * side, half = t.half[r.i]!;
+    if (inward > half) { r.s.x += nx * WELL.pull * dt; r.s.z += nz * WELL.pull * dt; return; }
+    const edge = half - duelShip(r.ship).r, from = (1 - WELL.band) * edge;
+    const d = Math.max(0, Math.min(1, (inward - from) / (edge - from)));
+    if (d <= 0) return;
+    r.sling = WELL.sling * d;
+    r.s.x += nx * WELL.lean * d * dt; r.s.z += nz * WELL.lean * d * dt;
   }
 
   /** Over a boost strip: a timed boost. */
@@ -438,7 +455,7 @@ export class RaceWorld implements ItemHost {
     }
     const half = t.half[on.i]!, out = Math.abs(on.lat) > half;
     // out through a shortcut's gap: the lighter dust until it's back on the lane
-    if (out && !r.dusty) r.cutting = t.open[on.i] === (on.lat > 0 ? 1 : -1);
+    if (out && !r.dusty) r.cutting = !t.well[on.i] && t.open[on.i] === (on.lat > 0 ? 1 : -1);
     if (!out) r.cutting = false;
     r.dusty = out;
     r.icy = !out && t.icy[on.i] === 1;

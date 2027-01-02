@@ -63,6 +63,13 @@ export interface Track {
   movers: TrackMover[];
   /** The flares' stretches (FlareDef), first sample to the last. */
   flares: TrackFlare[];
+  /** Round a black hole (WellDef): at each sample the side the hole is on (-1 left, 1 right, 0 none); that side's rail
+   *  stands open (`open`). `hole` is where it sits, at the bend's centre, and how far that is from the middle of the lane. */
+  well: Int8Array;
+  hole: { x: number; z: number; r: number } | null;
+  /** The Threshold's bend (ThresholdDef): its first and last samples, and its centre and radius (the ring stands across
+   *  the bend's ends). Only the drawing reads it. */
+  threshold: { i0: number; i1: number; x: number; z: number; r: number } | null;
   open: Int8Array;
   /** The grid's places, front first. */
   grid: GridSpot[];
@@ -303,12 +310,28 @@ export function buildTrack(def: TrackDef): Track {
     for (let i = i0; i !== i1; i = wrap(i + 1, n)) hall[i] = 2;
     for (let i = h0; i !== h1; i = wrap(i + 1, n)) hall[i] = 3;
   }
+  // round a black hole: the bend's inside stands open; the hole sits at its centre
+  const well = new Int8Array(n);
+  let hole: Track['hole'] = null;
+  if (def.well) {
+    const seg = def.path[def.well.piece]!, side = seg[0] === 'l' ? -1 : 1, R = seg[1] as number;
+    const a0 = pl[ps[def.well.piece]!]!, a1 = pl[ps[def.well.piece + 1]!]!, i0 = sampleAt(a0), i1 = sampleAt(a1);
+    for (let i = i0; i !== i1; i = wrap(i + 1, n)) { well[i] = side; open[i] = side; }
+    const m = sampleAt((a0 + a1) / 2);
+    // toward +lat (the right) is (-tz, tx)
+    hole = { x: x[m]! - tz[m]! * side * R, z: z[m]! + tx[m]! * side * R, r: R };
+  }
+  let threshold: Track['threshold'] = null;
+  if (def.threshold) {
+    const p = def.threshold.piece, R = def.path[p]![1] as number, i0 = sampleAt(pl[ps[p]!]!), i1 = sampleAt(pl[ps[p + 1]!]!);
+    threshold = { i0, i1, x: (x[i0]! + x[i1]!) / 2, z: (z[i0]! + z[i1]!) / 2, r: R };
+  }
   const gas = new Uint8Array(n);
   for (const g of def.gas ?? []) { const i0 = Math.round(g.at * n) % n; for (let k = 0; k < Math.round(g.len / step); k++) gas[wrap(i0 + k, n)] = 1; }
   const blasts = (def.blasts ?? []).map((b): TrackBlast => ({ i: Math.round(b.at * n) % n, lat: b.off, period: b.period, phase: b.phase }));
   const icy = new Uint8Array(n);
   for (const p of def.ice ?? []) { const i0 = Math.round(p.at * n) % n; for (let k = 0; k < Math.round(p.len / step); k++) icy[wrap(i0 + k, n)] = 1; }
-  const track: Track = { def, n, len: total, x, z, tx, tz, half, bend, line, rings: [], strips: [], rocks: [], crates: [], warp, warps, fences, cuts, crossers, blasts, icy, hall, gas, pillars: [], movers: [], flares: [], open, grid: [], y, roll, flat };
+  const track: Track = { def, n, len: total, x, z, tx, tz, half, bend, line, rings: [], strips: [], rocks: [], crates: [], warp, warps, fences, cuts, crossers, blasts, icy, hall, gas, pillars: [], movers: [], flares: [], well, hole, threshold, open, grid: [], y, roll, flat };
   // the rings, evenly round the lap; one that would fall in a warp stands just past its exit gate instead
   track.rings = Array.from({ length: RACE.rings }, (_, r) => {
     const i = Math.round((r / RACE.rings) * n) % n;

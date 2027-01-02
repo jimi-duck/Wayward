@@ -1,4 +1,4 @@
-import { BOOST, BRAKE, CARVE, DRIFT, DUST_DRAG, HELM, ICE, ITEM, OVER, RACE, TURN_AT_TOP, type RaceStats } from '../../content/race';
+import { BOOST, BRAKE, CARVE, DRIFT, DUST_DRAG, HELM, ICE, ITEM, OVER, RACE, TURN_AT_TOP, WELL, type RaceStats } from '../../content/race';
 import { dcos, dexp, dsin } from '../../core/dmath';
 import type { ShipState } from '../ship';
 
@@ -38,6 +38,8 @@ export interface Drive {
   cutting: boolean;
   /** On an ice patch (content/race.ts ICE): less grip, and a drift charges faster. */
   icy?: boolean;
+  /** Flung on by a black hole's pull (content/race.ts WELL): this share faster, up to WELL.sling. */
+  sling?: number;
 }
 
 /** The stage a drift's charge has reached: 0 none, then 1, 2 and 3. */
@@ -60,7 +62,7 @@ export function capOf(d: Drive, st: RaceStats): number {
   let k = 1;
   if (d.push > 0) k = Math.max(k, d.pushK);
   if (d.boosting) k = d.push > 0 ? Math.max(k, BOOST.k) * 1.04 : Math.max(k, BOOST.k);
-  let cap = st.top * k;
+  let cap = st.top * k * (1 + (d.sling ?? 0));
   if (d.dusty) cap *= d.cutting ? RACE.cutDust : RACE.dust;
   if (d.slow > 0) cap = Math.min(cap, st.top * 0.35);
   return cap;
@@ -125,6 +127,7 @@ export function drive(d: Drive, c: RaceControls, st: RaceStats, dt: number): voi
   else if (f < cap) {
     f += st.accel * Math.max(0, 1 - f / cap) * c.thrust * dt;
     if (d.boosting || d.push > 0) f += BOOST.accel * dt;
+    if (d.sling) f += WELL.kick * (d.sling / WELL.sling) * dt;
     f = Math.min(f, cap);
   }
   // the slide dies away at the ship's grip (much less in a drift), and some of it comes back along the nose

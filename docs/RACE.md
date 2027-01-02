@@ -43,7 +43,8 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 | S15a | Hollow Moon (a tunnel through a moon, crystal pillars in its hollow) and Nebula Run (gas banks where the lane fades and buoys lead) | Done |
 | S15b | Thren Reef (tendrils sway across the lane) and Comet Tail (ice drifts across it, a long boost stream); the Deep Cup opens | Done |
 | S16a | Freeport Market (cargo pods shuttled across tight streets on cranes, three short lines) and Flare Sprint (flares carry you across the lane: ride them to fill the tank) | Done |
-| S16b, S18 to S20 | Gravity Well, Threshold Crown and the Crown Cup; sound, balance | To do |
+| S16b | Gravity Well (a black hole at a bend: hug its open edge for a sling; over the edge it drags you in) and Threshold Crown (twists, two warps and a lap round the Threshold); the Crown Cup opens | Done |
+| S18 to S20 | Sound, balance, the final pass | To do |
 
 ## Where it lives
 
@@ -99,7 +100,7 @@ straight on the quick race card, and Back goes to Online.
 ## Grand Prix
 
 A cup is four races on four tracks in a set order, against the same seven (`CUPS` in `content/race.ts`: the Dock Cup, since step 14 the Frontier
-Cup and since step 15 the Deep Cup; step 16 brings the Crown Cup). The cup card picks the cup, the ship
+Cup, since step 15 the Deep Cup and since step 16 the Crown Cup). The cup card picks the cup, the ship
 and the class, and the cup keeps its rival and grid for all four races. After each race every place scores
 (`CUP.points`: 15, 12, 10, 8, 6, 4, 2, 1). The field flies home behind the finish card first, so every racer has a time
 and a place, then the card shows the points got. **Standings** after each race (ties go to the better place in the last
@@ -150,8 +151,8 @@ Trophies open everything, with no money and no grind (`sim/race/unlocks.ts`; the
 | Mirror class (Ace, every track flipped left to right; The Nine races) | Gold in every cup at Ace |
 | A paint: Night, Ember, Frost | 4, 8 and 12 time trial medals (bronze counts one, silver two, gold three) |
 
-A cup not in the game yet locks nothing: its ships are open until it comes (today the Crown Cup isn't in, so the
-Plasma cruiser and Spine lancer are open; the Deep Cup's Hunter and Heavy cruiser wait for a Frontier trophy). What is opened is kept in the save (`opened`, save v4), so
+A cup not in the game yet locks nothing: its ships are open until it comes. Since step 16 all four cups are in, so the
+Plasma cruiser and Spine lancer wait for a Crown trophy (a save that had them open keeps them). What is opened is kept in the save (`opened`, save v4), so
 a cup added later never closes Ace again, and an older save opens what its trophies and medals earned when it first
 loads. The podium and a time trial's card say what a result just opened.
 
@@ -195,11 +196,11 @@ straights whose lengths are solved so the loop ends where it began (the row's ow
 how sharply each part bends and where the racing line sits (inside a bend, wide before it), and places the rings,
 strips, rocks and the grid. The tests check every track turns a whole circle and closes with straights over 20 units.
 
-Fourteen tracks, each one idea. The Dock Cup is Kellern Ring, Lantern Mile, Drift Belt and Gate Loop: longer since step
+Sixteen tracks, each one idea. The Dock Cup is Kellern Ring, Lantern Mile, Drift Belt and Gate Loop: longer since step
 13, with gentle climbs and banks and two shortcuts each (below). The Frontier Cup is Sentinel Run, Cyrite Quarry, Ice
 Ring and Wreck Field (step 14). The Deep Cup is Hollow Moon, Nebula Run, Thren Reef and Comet Tail (step 15); it opens
-with a Frontier trophy, and its tracks with it. Freeport Market and Flare Sprint (step 16a) are the first of the Crown
-Cup's; until the cup comes in step 16b they are in quick race and time trial only.
+with a Frontier trophy, and its tracks with it. The Crown Cup is Freeport Market, Flare Sprint, Gravity Well and
+Threshold Crown (step 16); it opens with a Deep trophy.
 
 - **Kellern Ring**, round the Kellern Audit Dock (it stands in the infield): a long front straight into a fast
   sweeper, a tight left (shortcut), a climb, a tight hairpin round the dock's arm, a long drop and an S on the back
@@ -251,6 +252,13 @@ Cup's; until the cup comes in step 16b they are in quick race and time trial onl
   right (below), a left (the one shortcut: the big sweepers are too long to cross in dust, and bots that tried were
   towed), a sweeping right onto a straight where one blows to the left, the big banked sweeper, a wide left and the
   long drop to the line, where one blows to the right again. About 2,460 units, 45 s a lap.
+- **Gravity Well**, round a black hole: a left and a right up to it, then the long banked left round it, the hole at
+  the bend's centre and the bend's inside open to it (below). Down the long straight away from it, a right (shortcut),
+  a sweeping left and three lefts home (the second a shortcut). About 2,520 units, 46 s a lap.
+- **Threshold Crown**, at the Threshold, the last gate: a left, a warp turning right, then through the Threshold's
+  mouth into the half-circle round behind it and back out through it (below). A long straight that rolls right over,
+  a right (shortcut), a climb, a warp turning left, a straight that rolls back, a left (shortcut), the drop and a last
+  left onto the line. About 2,680 units, 460 of them the two warps, 45 s a lap.
 
 The tests also check that rock stands clear of the lane everywhere, and that strips, crates and fences sit on gentle
 lane and never in a warp; rings that would fall in a warp stand just past its exit gate.
@@ -422,6 +430,36 @@ and you gain nothing; sit on the far rail and you gain nothing either. Mirror bl
   running across while it blows. Over each stretch a flare arches up out of the star below the track and back down,
   brightening as it warns, light running up it; while it blows, thin streaks cross the lane with it. The star is a
   great warm glow far below (render/racecrown.ts FlareMarks). Gold and white, never red.
+
+### Gravity Well
+
+`well: { piece }`: a black hole at the centre of that bend (a left or a right). The bend's inside stands open (no
+rail: it is marked on `open` as a shortcut's gap is, with gold dashes on the edge). In the inside part of the lane
+(`WELL.band`, from a little inside the middle out to the edge) the hole's pull flings a ship on: its top speed up to
+`WELL.sling` (12 %) and `WELL.kick` more thrust at the edge, less further out, with a `WELL.lean` in (3 units a second)
+to hold against. Over the edge it is heavy dust (not a shortcut's lighter kind) and the pull drags the ship in at
+`WELL.pull` (8 units a second) until it steers out or the marshal tows it. Racer `sling` is what it had this step.
+
+- **Bots** fly the inside part, as close to the edge as they dare (`BOT.well`: the sharp ones closest), and aim
+  further in by what they are sliding wide. At Pilot they take about half the sling on average and none goes over.
+- **Seen**: at the bend's centre, a little under the lane, a black shadow in a flat disc of warm white light that reaches
+  almost to the open edge, swirling faster toward the middle, the side turning toward you brighter. While the hole is
+  well ahead of the camera the open game's traced black hole draws over it (render/singularity.ts: the disc bent over
+  and under the shadow, the sky lensed round it); beside the camera its quad would fold up, so there the flat disc
+  carries it. Inside the open edge a band of teal dashes runs with the race, faster toward the edge
+  (render/racethreshold.ts WellMarks).
+
+### Threshold Crown
+
+`threshold: { piece }`: a half-circle bend with the Threshold across its ends. Only the drawing reads it: the ring
+stands in the bend's ends' plane, centred on the bend, the portal out to `THRESHOLD.inner` of the bend's radius and the
+stone out to `THRESHOLD.outer`, so the lane flies through its mouth into the bend, laps round behind it and back
+through. A test holds the lane clear of the stone everywhere. Two warps and two twisted straights do the rest.
+
+- **Seen**: forty blocks of dark weathered stone, each a little different, buttresses on the rim, a gold inlay and
+  pale lamps round the mouth, spires on its shoulder and roots hanging under; inside it a slow blue and violet swirl
+  that fades close to the camera, so flying through it is a shimmer, not a wall (render/racethreshold.ts
+  ThresholdMarks).
 
 ### Ribbon lanes
 
@@ -743,6 +781,8 @@ Step 15b: Thren Reef 115 / 149 / 325 k (the tendrils one instanced draw, the spi
 Step 16a: Freeport Market 130 / 145 / 256 k (the cranes one merged draw, pods, trolleys and cables one instanced draw
 each; the free station in the infield is the rest of the rise), Flare Sprint 114 / 144 / 241 k (arrows, streaks and
 arches a draw each, the star two).
+Step 16b: Gravity Well 125 / 147 / 275 k (the shadow, the flat disc, the traced hole and the sling band a draw each),
+Threshold Crown 129 / 161 / 393 k (the ring one merged draw, its lamps one, the portal one).
 
 Two more ships put Drift Belt at 160 and Sentinel Run at 152; the tinted merges below brought them back. With six
 and the race camera (step 4) they were 134 and 127. Items v2 moved the field, and one Sentinel Run frame caught both

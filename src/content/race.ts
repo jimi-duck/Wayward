@@ -8,7 +8,7 @@ import type { DuelShipId } from './duel';
 // The rules live in sim/race/; the tracks, ships and numbers are here. Plan: claude.ai/artifact/8fiwbJ4ygQnTmtAVYUvg12,
 // docs/RACE.md. Numbers come from `npm run pilot:race` (docs/BALANCE-RACE.md).
 
-export type TrackId = 'kellern' | 'lantern' | 'belt' | 'gates' | 'sentinel' | 'quarry' | 'ice' | 'wreck' | 'hollow' | 'nebula' | 'reef' | 'comet' | 'freeport' | 'flare' | BenchTrackId;
+export type TrackId = 'kellern' | 'lantern' | 'belt' | 'gates' | 'sentinel' | 'quarry' | 'ice' | 'wreck' | 'hollow' | 'nebula' | 'reef' | 'comet' | 'freeport' | 'flare' | 'well' | 'crown' | BenchTrackId;
 /** Tracks for the bench and the tests only: never in a picker or a cup (BENCH_TRACKS). */
 export type BenchTrackId = 'ribbon';
 
@@ -95,6 +95,14 @@ export interface MoverDef { at: number; kind: 'sway' | 'drift'; r: number; perio
  * (not steering against it, and not yet pinned on the far rail) fills its boost tank.
  */
 export interface FlareDef { at: number; len: number; period: number; phase: number; dir: 1 | -1 }
+/** A black hole at the centre of a bend (path `piece`, a left or a right): the inside edge has no rail. Close to that
+ *  edge the hole's pull flings a ship on, faster the closer it flies, and leans it in; over the edge it drags the ship
+ *  in through heavy dust until it steers out or the marshal tows it. */
+export interface WellDef { piece: number }
+/** The Threshold, the last gate: a ring too big to be a gate standing across a half-circle bend (path `piece`, 180
+ *  degrees), so the lane flies through its face into the bend, laps round behind it and back through. Only the drawing
+ *  reads it (render/racethreshold.ts). */
+export interface ThresholdDef { piece: number }
 
 export interface TrackDef {
   id: TrackId;
@@ -135,6 +143,10 @@ export interface TrackDef {
   gas?: readonly GasDef[];
   /** Stretches where a star's flares blow across the lane (FlareDef). */
   flares?: readonly FlareDef[];
+  /** A black hole at a bend's centre (WellDef). */
+  well?: WellDef;
+  /** The Threshold's ring across a half-circle bend (ThresholdDef). */
+  threshold?: ThresholdDef;
 }
 
 /** The race's numbers. Speeds are world units a second (a ship is about 3 long); times are seconds. */
@@ -301,7 +313,9 @@ export const BUMP = { r: 1.25, bounce: 0.5, spinAt: 30 } as const;
 /** Bots: their skills on the grid when no class sets them (an online room), front first, and the most the honest
  *  catch-up may change a bot's speed far ahead of or behind the leading pilot (sim/race/world.ts `band`). */
 /** `cut`: the skill from which a bot takes a shortcut, and only with this much of its tank to burn across the dust. */
-export const BOT = { skills: [0.6, 0.66, 0.72, 0.78, 0.84, 0.9, 0.95], band: 0.03, cut: 0.88, cutTank: 0.3 } as const;
+/** `well`: how far in from a black hole's open edge a bot dares fly (past its style's lane), and how much further the
+ *  weakest keeps off. */
+export const BOT = { skills: [0.6, 0.66, 0.72, 0.78, 0.84, 0.9, 0.95], band: 0.03, cut: 0.88, cutTank: 0.3, well: [1.5, 5] } as const;
 
 /** The speed classes: every ship's top speed and pickup times `speed`, the rivals' skills spread over `skills`, and
  *  steering help on at first at Cadet (until the pilot sets it). */
@@ -371,6 +385,13 @@ export const MOVER = { edge: 8, clear: 4.5 } as const;
 /** The flares (FlareDef): seconds of warning and of blowing, how fast a flare carries a ship across (units a second,
  *  on top of its own flying), and how much of the tank a second of riding it fills. */
 export const FLARE = { warn: 1.6, blow: 2.4, drift: 10, fill: 0.25 } as const;
+/** A well's pull (WellDef). The sling works in the inner `band` of the lane (a share of the way from the middle to the
+ *  inside edge): up to `sling` faster and `kick` more thrust at the edge, with a `lean` in (units a second) to hold
+ *  against. Over the edge the pull drags a ship in at `pull`. */
+export const WELL = { band: 0.6, sling: 0.12, kick: 10, lean: 3, pull: 8 } as const;
+/** The Threshold's ring (ThresholdDef), as shares of its bend's radius: the portal inside `inner`, the stone out to
+ *  `outer`, `deep` units thick. The lane flies through the portal at both ends of the bend, well inside the stone. */
+export const THRESHOLD = { inner: 1.3, outer: 1.5, deep: 26 } as const;
 /** The freighters (CrossDef): their speed across the lane, length (they fly across it nose first), half their beam,
  *  how far past the lane's edge each starts and ends, and the seconds of warning (the beacons blink) before one is on it.
  *  The lane opens out to `wide` either side of the middle for `flat` units each way of a crossing, easing back over
@@ -440,6 +461,7 @@ export const CUPS: readonly CupDef[] = [
   { id: 'dock', name: 'Dock Cup', line: 'Kellern’s home circuits', tracks: ['kellern', 'lantern', 'belt', 'gates'] },
   { id: 'frontier', name: 'Frontier Cup', line: 'Out on the wall, in the pit and the wreck', tracks: ['sentinel', 'quarry', 'ice', 'wreck'] },
   { id: 'deep', name: 'Deep Cup', line: 'Through a moon, a cloud, a reef and a comet’s tail', tracks: ['hollow', 'nebula', 'reef', 'comet'] },
+  { id: 'crown', name: 'Crown Cup', line: 'A free port, a burning star, a black hole and the Threshold', tracks: ['freeport', 'flare', 'well', 'crown'] },
 ];
 export const cupDef = (id: CupId): CupDef | undefined => CUPS.find((c) => c.id === id);
 
@@ -487,7 +509,7 @@ export const TRIAL = {
   ship: 'g_striker' as DuelShipId,
   startAt: 0.2,
   /** Gold: the gold ghost's time on each track, rounded up to the tenth. Silver and bronze are this much slower. */
-  gold: { kellern: 150, lantern: 149, belt: 143.6, gates: 151.4, sentinel: 151.5, quarry: 133.9, ice: 147.2, wreck: 155, hollow: 149.8, nebula: 143.9, reef: 154, comet: 144.4, freeport: 138.5, flare: 144 } as Record<TrackId, number>,
+  gold: { kellern: 150, lantern: 149, belt: 143.6, gates: 151.4, sentinel: 151.5, quarry: 133.9, ice: 147.2, wreck: 155, hollow: 149.8, nebula: 143.9, reef: 154, comet: 144.4, freeport: 138.5, flare: 144, well: 151, crown: 136.8 } as Record<TrackId, number>,
   silver: 1.05,
   bronze: 1.12,
 } as const;
@@ -1019,6 +1041,68 @@ export const TRACKS: readonly TrackDef[] = [
       { kind: 'panel', at: 0.1, off: 46, text: 'Flares', sub: 'Ride them across', tone: 'gold' },
       { kind: 'relay', at: 0.3, off: -120, y: 12, scale: 1.2 }, { kind: 'beacon', at: 0.62, off: 90, scale: 1.4 },
       { kind: 'hauler', at: 0.75, off: -130, y: 14, scale: 1.2 },
+    ],
+  },
+  {
+    id: 'well',
+    name: 'Gravity Well',
+    where: 'Round a black hole',
+    line: 'Hug the hole for a sling: over the edge, it drags you in',
+    // (a seed whose sky has no black hole of its own)
+    seed: 0xb04e,
+    // a left and a right up to the hole, the long banked left round it (its inside open: the well), down the long
+    // straight away from it, a right (shortcut), a sweeping left and three lefts home (the second a shortcut)
+    path: [
+      ['s', 0, 28], ['l', 80, 60, 26, { bank: 10 }], ['s', 60, 28], ['r', 80, 45, 26, { bank: 8 }], ['s', 120, 28],
+      ['l', 110, 200, 30, { bank: 14 }], ['s', 320, 28, { rise: 10 }], ['r', 60, 60, 26, { bank: 12 }], ['s', 240, 28, { rise: -10 }],
+      ['l', 100, 90, 26, { bank: 10 }], ['s', 180, 28], ['l', 80, 45, 26, { bank: 8 }], ['s', 120, 28], ['l', 100, 70, 26, { bank: 10 }],
+      ['s', 120, 28],
+    ],
+    close: [0, 2],
+    lineAt: 120,
+    cuts: [{ piece: 7, lead: 35, tail: 35 }, { piece: 11, lead: 35, tail: 35 }],
+    strips: [{ at: 0.015, len: 22, off: 0, w: 9 }, { at: 0.425, len: 22, off: 0, w: 9 }, { at: 0.735, len: 20, off: -0.3, w: 9 }],
+    rocks: [],
+    crates: [0.12, 0.47, 0.6, 0.83],
+    well: { piece: 5 },
+    kit: 'crown',
+    dress: [
+      { kind: 'crowd', at: 0.01, off: 62, scale: 1.2 }, { kind: 'crowd', at: 0.6, off: -64 },
+      { kind: 'panel', at: 0.05, off: 48, text: 'Gravity Well' },
+      { kind: 'panel', at: 0.21, off: 46, text: 'Black hole', sub: 'Hug it, don’t cross it', tone: 'gold' },
+      { kind: 'wreck', at: 0.47, off: 120, y: -30, scale: 1.3 }, { kind: 'relay', at: 0.7, off: 110, y: 14, scale: 1.2 },
+      { kind: 'beacon', at: 0.88, off: 90, scale: 1.3 }, { kind: 'hauler', at: 0.15, off: -130, y: 12, scale: 1.2 },
+    ],
+  },
+  {
+    id: 'crown',
+    name: 'Threshold Crown',
+    where: 'At the Threshold, the last gate',
+    line: 'Twists, two warps and a lap round the Threshold',
+    seed: 0xc7a0,
+    // a left, a warp turning right, then through the Threshold's face into the half-circle round behind it and back out
+    // through it; a long straight that rolls right over, a right (shortcut), a climb, a warp turning left, a straight
+    // that rolls back, a left (shortcut), the drop and a last left onto the line
+    path: [
+      ['s', 0, 30], ['l', 80, 90, 28, { bank: 10 }], ['s', 150, 28], ['w', 240, -45], ['s', 120, 28],
+      ['l', 160, 180, 30, { bank: 8 }], ['s', 220, 28, { twist: 1 }], ['r', 70, 60, 26, { bank: 12 }], ['s', 120, 26, { rise: 12 }],
+      ['w', 220, 90], ['s', 300, 26, { twist: -1 }], ['l', 80, 75, 26, { bank: 12 }], ['s', 160, 28, { rise: -12 }],
+      ['l', 100, 30, 28, { bank: 6 }], ['s', 100, 30],
+    ],
+    close: [0, 2],
+    lineAt: 120,
+    cuts: [{ piece: 7, lead: 35, tail: 35 }, { piece: 11, lead: 35, tail: 35 }],
+    strips: [{ at: 0.015, len: 22, off: 0, w: 9 }, { at: 0.272, len: 22, off: -0.3, w: 9 }, { at: 0.456, len: 22, off: 0, w: 9 }],
+    rocks: [],
+    crates: [0.11, 0.36, 0.585, 0.865],
+    threshold: { piece: 5 },
+    kit: 'crown',
+    dress: [
+      { kind: 'crowd', at: 0.01, off: 64, scale: 1.2 }, { kind: 'crowd', at: 0.75, off: -62 },
+      { kind: 'panel', at: 0.05, off: -48, text: 'Threshold Crown' },
+      { kind: 'panel', at: 0.235, off: 46, text: 'The Threshold', sub: 'Through it and round' },
+      { kind: 'relay', at: 0.6, off: 110, y: 14, scale: 1.2 }, { kind: 'beacon', at: 0.9, off: -90, scale: 1.3 },
+      { kind: 'hauler', at: 0.72, off: 130, y: 16, scale: 1.3 },
     ],
   },
 ];
