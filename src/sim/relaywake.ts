@@ -5,8 +5,10 @@ import { laneBack, relayKey, relayOf } from './breakout';
 import { painted, SAM_RELAY } from './postjump';
 import { ADA } from '../content/story';
 import { CORE_SHIPS } from '../content/script/core';
-import { GATHERING } from '../content/script/threshold';
-import { FIRST_ASKS, FIRST_OPENS, FIRST_OPENS_ALONE, FIRST_SENTINEL, rollCall, sentinelFrom, sentinelName, VERDICT, WORD, WORD_FORCED, WORD_TRUSTED } from '../content/sentinels';
+import { LAST_CALL } from '../content/calloway';
+import { ROLL_ID } from './gathering';
+import { whoCame } from '../content/friends';
+import { FIRST_ANSWERED, FIRST_ASKS, FIRST_OPENS, FIRST_OPENS_ALONE, FIRST_SENTINEL, WINNIE_ANSWERS, rollCall, sentinelFrom, sentinelName, VERDICT, WORD, WORD_FORCED, WORD_TRUSTED } from '../content/sentinels';
 import { awakeSentinels, lastReached, passedWord } from './sofar';
 import { PATIENCE_STOPS } from './patience';
 import { topSpeed } from './ship';
@@ -24,8 +26,7 @@ import {
   CONNECT_STEPS, CONNECT_T, FORCE_T, FORCE_WAVE_AT, FORCED_HEAT, HEAR_WAIT, JUNO_ACCOUNT, SENTINEL_ASK, SENTINEL_DOUBT, SENTINEL_LOCKOUT, SENTINEL_TRUST, SENTINEL_VOUCHED, SENTINEL_WARNED, TRUST_T, HUB_FORCED, HUB_TRUSTED,
 } from './uplink';
 import {
-  ALLIES, ALLY_LINES, COVER, COVER_DMG, COVER_EVERY, COVER_R, HUNT_PULL, HUNT_SIT, PULSE_CROWD, PULSE_PUSH, PULSE_R, PULSE_SNARE, THRESHOLD_COVER, WAVE_CROWD, waveTier,
-  type CoverRow,
+  COVER, COVER_DMG, COVER_EVERY, COVER_R, HUNT_PULL, HUNT_SIT, PULSE_CROWD, PULSE_PUSH, PULSE_R, PULSE_SNARE, WAVE_CROWD, waveTier,
 } from '../content/waves';
 import { dcos, dhypot, dsin } from '../core/dmath';
 
@@ -45,6 +46,8 @@ export class RelayWake {
     if (!b || b.def.script === 'narrows' || this.w.uplink >= 1 || this.w.flags.has(relayKey(b.def)) || (b.def.first && !painted(this.w.flags))) return null;
     // a refused relay she agreed to leave dark (content/road.ts LEG_RELAYS)
     if (b.def.twist === 'refused' && this.w.flags.has(`relay_dark_${b.def.script}`)) return null;
+    // the last gate: Calloway is across it, and she comes first (sim/gathering.ts)
+    if (this.w.gathering && !this.w.lastGateClear) return null;
     // in a hub system the relay wakes only once what comes before it is done: its handshake asks about what she has found
     const hub = b.def.hub, at = hub ? hub.needs.findIndex((n) => n.at === 'relay') : -1;
     if (hub && at > 0 && hub.needs.slice(0, at).some((n) => !n.flags.some((f) => this.w.flags.has(f)))) return null;
@@ -110,11 +113,13 @@ export class RelayWake {
     // a woken relay opens the lane: the trade comes through the gate again (a reload of the system finds it open)
     if (b && !this.laneOpened && b.def.script !== 'narrows' && relayOf(b) && this.w.flags.has(relayKey(b.def))) this.openLane();
     if (this.laneOpened && !this.trading && !this.herTurn) this.letTrade();
+    // at the last gate everyone who came covers Juno herself, from the moment it comes to shooting
+    if (this.w.gathering && this.w.phase === 'play' && this.w.flags.has(LAST_CALL)) { this.callCover(); this.stepCover(this.w.ship, dt); }
     if (!rl || !b || this.w.phase !== 'play') return;
     this.stepTwist(rl, dt);
     this.stepHunters(rl, dt);
     this.stepPulse(rl);
-    this.stepCover(rl, dt);
+    if (!this.w.gathering) this.stepCover(rl, dt);
     // a Sentinel she talks round (sim/uplink.ts, the hearing): the link, its question and its verdict come before any charge
     if (this.hearing) { if (!this.stepHearing(dt)) return; }
     // a hub's dark gate asks the Warden key for its reason before the charge (content/board.ts): once, as she comes into the ring
@@ -157,15 +162,20 @@ export class RelayWake {
       this.w.radioLines('now_core_ships', tr(ADA), 'core', [tr(CORE_SHIPS)], 0);
     }
     // past the first system the gate's Sentinel speaks for itself: the key overrides its lock, and then it lifts its rule
-    // (the Threshold's is the First Sentinel: it has a question of its own, asked over the fight for its mast)
+    // (the Threshold's is the First Sentinel: it has a question of its own, and two thirds of the way Winnie, who never finished that crossword
+    // with Ada, has the answer to it: content/sentinels.ts)
+    if (last && r.stage === 2 && this.winnie) this.w.radioLines('cue_winnie', tr(sentinelFrom('narrows')), 'sentinel', [tr(WINNIE_ANSWERS)], 1);
     if (!this.hearing && !b.def.first && (b.def.hub || !reach) && r.stage === 1) this.w.radioLines(last ? 'cue_first_sentinel' : 'sentinel_override', tr(last ? FIRST_SENTINEL : this.from), 'sentinel', [tr(last ? FIRST_ASKS : SENTINEL_OVERRIDE)], 1);
     // (a convinced Sentinel opens the gate in its own words; a forced one says it has lost the gate)
     // (a Sentinel that heard her out has said so in its verdict: its stage-one words would come after it, out of order; owner, 11 December 2026)
     // (what it saw the night the gates locked is in that verdict: content/sentinels.ts VERDICT)
-    if (!b.def.first && r.stage === 3 && !(this.hearing && !this.forced)) this.w.radioLines(last ? 'cue_first_opens' : 'sentinel_open', tr(last ? FIRST_SENTINEL : this.from), 'sentinel', [last ? this.rolled : tr(this.hearing && this.forced ? SENTINEL_LOCKOUT : SENTINEL_OPEN)], 1);
+    if (!b.def.first && r.stage === 3 && !(this.hearing && !this.forced)) this.w.radioLines(last ? ROLL_ID : 'sentinel_open', tr(last ? FIRST_SENTINEL : this.from), 'sentinel', [last ? this.rolled : tr(this.hearing && this.forced ? SENTINEL_LOCKOUT : SENTINEL_OPEN)], 1);
+    // the last gate opens at the end of the roll (sim/gathering.ts)
+    if (last && r.stage === 3) this.w.gathering?.callRoll(this.w, this.rolled);
     // the network passes word down the line: the next Sentinel has heard her name from the last (once it has one to pass)
     // (a Sentinel that hears her out says it as it wakes, before its verdict: stepHearing)
-    if (!b.def.first && r.stage === 1 && !this.hearing) this.passWord(4);
+    // (and the last gate's has a question to ask)
+    if (!b.def.first && r.stage === 1 && !this.hearing && !last) this.passWord(4);
     // (elsewhere the last stage is told by the stop's own row: "Ada’s key works", content/script/arrivals.ts)
     // a split relay: this mast is awake, the next is marked (the core wakes on the third)
     // (a convinced Sentinel opens all three masts at once: she never flies between them)
@@ -176,12 +186,11 @@ export class RelayWake {
     }
     if (r.stage < 3 && split) this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'One part awake', reason: hunted ? 'a hunter ship is coming' : 'fly to the next' });
     // (none as the wake begins: the goal and the uplink bar say it, and a hunter says so itself; owner 5 December 2026 and 1 January 2027, too many
-    // notices. The last gate's is the one that is news)
-    else if (r.stage === 1 && last) this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Reactivating the Sentinel', reason: 'the last gate is waking up', main: true });
+    // notices)
     else if (r.stage < 3 && hunted) this.w.events.push({ type: 'storyNotice', tone: 'amber', headline: 'Nearly there', reason: 'a hunter ship is coming' });
     this.spawn(sized);
     // the locals she helped come out at the first wave (content/waves.ts COVER)
-    if (r.stage === 1 && !this.hearing) this.callCover();
+    if (r.stage === 1 && !this.hearing && !last) this.callCover();
   }
 
   /** The wave tier of this relay (content/waves.ts): bigger down the road. */
@@ -209,21 +218,18 @@ export class RelayWake {
     if (hunted) for (const id of this.w.applyOutcome({ text: '', spawn: rows(true) }, 0, [])) { this.hunters.add(id); this.waveHulls.add(id); }
   }
 
-  /** The locals she helped come out to fly cover, once a wake (content/waves.ts COVER; at the Threshold everyone who came). */
+  /**
+   * The locals she helped come out to fly cover, once a wake (content/waves.ts COVER). At the last gate it is everyone who came, their guns the
+   * faster for each, and nobody says so: they have all said hello, and the First Sentinel is asking her something (2 January 2027).
+   */
   private callCover(): void {
     const b = this.w.bk!;
-    const last = b.def.twist === 'threshold';
     if (this.cover) return;
-    // (at the Threshold, everyone who came: their guns fire the faster for each)
-    this.allies = last ? ALLIES.filter((f) => this.w.flags.has(f)).length : 1;
-    const c = last ? (this.allies ? THRESHOLD_COVER.find((x) => (!x.flag || this.w.flags.has(x.flag)) && !(x.not && this.w.flags.has(x.not))) : undefined) : COVER.find((x) => x.stop === b.def.script && this.w.flags.has(x.flag));
-    if (c) {
-      this.cover = c;
-      // (whoever spoke for themselves on the way in is not named again: content/script/threshold.ts)
-      const spoke = (f: string) => { const row = GATHERING.find((g) => g.flag === f)?.row; return !!row && this.w.floor.log.some((l) => l.id === `story_${row}`); };
-      const named = last ? ALLIES.filter((f) => this.w.flags.has(f) && !spoke(f)).map((f) => tr(ALLY_LINES[f]!)) : [];
-      this.w.radioLines(`cover_${c.stop}`, tr(c.from), c.caller, [tr(c.line), ...named], 2);
-    }
+    if (b.def.twist === 'threshold') { this.allies = whoCame(this.w.flags).length; this.cover = this.allies > 0; return; }
+    const c = COVER.find((x) => x.stop === b.def.script && this.w.flags.has(x.flag));
+    if (!c) return;
+    this.cover = true;
+    this.w.radioLines(`cover_${c.stop}`, tr(c.from), c.caller, [tr(c.line)], 2);
   }
 
   // ── the hearing: connect, convince, unlock (sim/uplink.ts) ──────────────
@@ -246,10 +252,12 @@ export class RelayWake {
   private get script(): string | undefined { const d = this.w.bk?.def; return d?.first ? 'first' : d?.script; }
   private get name(): string { return sentinelName(this.script); }
   private get from(): string { return sentinelFrom(this.script); }
-  /** The First Sentinel, awake: it calls the roll of every one she woke. */
+  /** Winnie is awake at the Narrows, and can hear the First Sentinel asking. */
+  private get winnie(): boolean { return awakeSentinels(this.w.flags).includes('narrows'); }
+  /** The First Sentinel, awake: it has its answer, and calls the roll of every one she woke. */
   private get rolled(): string {
     const names = rollCall(awakeSentinels(this.w.flags));
-    return names ? tr(FIRST_OPENS, { names }) : tr(FIRST_OPENS_ALONE);
+    return names ? tr(this.winnie ? FIRST_ANSWERED : FIRST_OPENS, { names }) : tr(FIRST_OPENS_ALONE);
   }
   /** It believed her and is opening the gate itself. */
   get trusted(): boolean { return this.w.flags.has(`${this.key}_trusted`); }
@@ -405,11 +413,11 @@ export class RelayWake {
   private hunters = new Set<number>();
   /** Every hull a relay's waves sent, so they break off once it is awake. */
   private waveHulls = new Set<number>();
-  /** Whether this wake's damping pulse has gone, and the locals flying cover (null: none), and their next shot. */
+  /** Whether this wake's damping pulse has gone, whether locals fly cover, and their next shot. */
   private pulsed = false;
-  private cover: CoverRow | null = null;
+  private cover = false;
   private coverT = 0;
-  /** How many guns fly the cover (the allies who came, at the Threshold; 1 elsewhere). */
+  /** How many guns fly the cover (everyone who came, at the last gate; 1 elsewhere). */
   private allies = 1;
 
   /** Hostile hulls near the mast that hold the charge: a guard on a guarded relay, or a tether hunter. */
@@ -589,6 +597,8 @@ export class RelayWake {
    * gone. An ore hauler came out beside her, and its tag sat over hers.
    */
   private get herTurn(): boolean {
+    // (and nothing trades through the last gate the minute it opens: Juno is the first, with everyone watching)
+    if (this.w.gathering) return true;
     const p = PATIENCE_STOPS[this.w.bk?.def.script ?? ''];
     return p?.stand.from === 'gate' && !this.w.flags.has(p.gone) && p.needs.every((f) => this.w.flags.has(f));
   }

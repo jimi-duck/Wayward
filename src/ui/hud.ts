@@ -908,8 +908,9 @@ export class Hud {
           : world.uplinkBlock === 'Break the rock off the Sentinel' ? t('Shoot the rock · then hold in the ring')
           : world.uplinking ? t(world.flags.has('implant_burned') ? 'Ada’s key · by hand' : 'ADA-1 · talking to the Sentinel')
           : world.gateWhy === 'resetting after the key' ? t('Jump Gate resetting')
-          : world.gateWhy === 'the gate is rebooting' ? `${t('Jump Gate rebooting')} · ${t('opens in {t}', { t: clock(world.gateEta) })} · ${range(dl)}`
-          : world.gateWhy === 'the gate is opening' ? `${t('Jump Gate opens')} · ${t('opens in {t}', { t: clock(world.gateEta) })} · ${range(dl)}`
+          // (the countdown is the number beside the title, and the range is under it: this line says neither again)
+          : world.gateWhy === 'the gate is rebooting' ? t('Jump Gate rebooting')
+          : world.gateWhy === 'the gate is opening' ? t('Jump Gate opening')
           : board && !board.open ? `${t('Jump Gate locked')} · ${t('{n} of {m} done', { n: board.met, m: board.of })}`
           : world.gateWhy ? `${t(bk.def.hub ? 'Jump Gate locked' : 'Jump Gate shut')} · ${t(world.gateWhy, { who: world.gateWho })}${world.gateEta > 0 ? ` · ${t('opens in {t}', { t: clock(world.gateEta) })}` : ''}` : '');
         const lines: string[] = [];

@@ -10,7 +10,6 @@ import { Script, type Ctx } from '../src/sim/script';
 import { journeyAtHub } from '../src/sim/skip';
 import { World } from '../src/sim/world';
 import type { Busy } from '../src/sim/desk';
-import { THRESHOLD_COVER } from '../src/content/waves';
 import { PATIENCE_STOPS } from '../src/sim/patience';
 
 // The low point (owner, 19 December 2026): the truth reaches Cerro at the Seam, and Custody takes Sam for the code he gave her.
@@ -95,7 +94,7 @@ describe('Sam is taken', () => {
     const last = ['l_toll', 'l_gap', 'l_dimrim', 'l_step', 'l_wane'];
     for (const r of SCRIPT) if (last.includes(r.stop) && 'radio' in r.do && r.do.radio.from === 'Sam Okoro') expect(r.on, r.id).toEqual({ on: 'flag', flag: 'sam_freed' });
     expect(row('th_sam_free').on).toEqual({ on: 'flag', flag: 'sam_freed' });
-    // ...nor does he cover her at the last relay from Calloway's own hold
-    for (const c of THRESHOLD_COVER) if (c.from === 'Sam Okoro') expect(c.flag).toBe('sam_freed');
+    // ...and then he is the first thing she hears, over the end of the fight
+    expect(row('th_sam_free')).toMatchObject({ urgent: true, cue: true });
   });
 });

@@ -107,10 +107,11 @@ describe('her terms', () => {
 
   it('decides how the last meeting ended', () => {
     const a = (id: string, choice: string, won = true) => ({ id, choice, won, t: 60 });
-    expect(ending([a('calloway_last', 'fight'), a(PARLEY_ID, 'spare')], false)).toBe('yielded');
+    expect(ending([a('calloway_last', 'fight'), a(PARLEY_ID, 'spare')], false)).toBe('spared');
+    expect(ending([a('calloway_last', 'remind')], false)).toBe('yielded');
     expect(ending([a('calloway_last', 'fight'), a(PARLEY_ID, 'archive')], false)).toBe('turned');
     expect(ending([a('calloway_last', 'fight'), a(PARLEY_ID, 'archive', false)], true)).toBe('beaten');
     expect(ending([a('calloway_last', 'fight'), a(PARLEY_ID, 'finish')], true)).toBe('beaten');
-    expect(ENDING_LINES.yielded).toBeTruthy();
+    expect(ENDING_LINES.spared).toBeTruthy();
   });
 });

@@ -3,6 +3,7 @@ import {
   ARCHIVE_BASE, ARCHIVE_TRUST, BROKEN, CALLOWAY_FACE, CALLOWAY_HP, HABIT, HP_BEATEN, HUNCH_LINES, KEPT, OFFER_FLOWN, OFFER_GAP, OFFER_NEAR, OFFER_TAKEN, PARLEY_TRUST, READ_AT, SAM_TIP, STRAIGHT,
   TOLD, TRICKS, TRICK_WORDS, WING_RUNS, type Trick,
 } from '../content/calloway';
+import { ON_ROAD } from '../content/road';
 import type { SystemKind } from '../content/systems';
 import { jumps, sysById, type Chart } from './chart';
 import { CARD_BY_ID, type CardDef, type ChoiceDef } from './comms';
@@ -37,7 +38,7 @@ export interface Hunch {
 }
 
 /** How the last meeting ended, if you got past her. */
-export type Ending = 'turned' | 'yielded' | 'bluffed' | 'dark' | 'beaten' | 'slipped';
+export type Ending = 'turned' | 'yielded' | 'spared' | 'bluffed' | 'dark' | 'beaten' | 'slipped';
 
 export interface Dossier {
   /** Every trick she has seen, counted. */
@@ -173,7 +174,7 @@ export function study(d: Dossier, cards: readonly Answer[], killedHers: boolean,
 export function ending(cards: readonly Answer[], beaten: boolean): Ending | null {
   // the battle's end first: beaten and asking for terms, she was let go or heard Ada
   const p = cards.find((x) => x.id === PARLEY_ID);
-  if (p?.won && p.choice === 'spare') return 'yielded';
+  if (p?.won && p.choice === 'spare') return 'spared';
   if (p?.won && p.choice === 'archive') return 'turned';
   const a = cards.find((x) => x.id === 'calloway_last');
   if (!a) return null;
@@ -190,6 +191,7 @@ export const ENDING_LINES: Record<Ending, string> = {
   yielded: 'Calloway held her fire at the last gate · the Patience couldn’t take another beating',
   bluffed: 'Calloway let you through the last gate, to find out if the file was really out',
   dark: 'You drifted through the last gate with your lights off, right under Calloway’s guns',
+  spared: 'You beat the Patience at the last gate, and let Calloway go',
   beaten: 'You beat the Patience at the last gate',
   slipped: 'You jumped out through the last gate with the Patience still firing',
 };
@@ -286,7 +288,7 @@ export function finaleCard(d: Dossier, hunt: { caught: number; beaten: number; h
     return card([
       {
         id: 'stand', label: 'Thank her and go', tone: 'help', hint: ships.length ? 'She’s put her guns down. The ships with her haven’t.' : 'She’s put her guns down.',
-        win: { text: 'The Patience moves aside · you fly through', blockade: 'pass', score: 4000, ...(held ? { flag: 'sam_freed' } : {}) },
+        win: { text: has(ON_ROAD) ? 'The Patience moves aside' : 'The Patience moves aside · you fly through', blockade: 'pass', score: 4000, ...(held ? { flag: 'sam_freed' } : {}) },
       },
       { id: 'fight', label: 'Fight her', tone: 'fight', hint: 'She’s put her guns down. You haven’t.', win: fight },
     ]);
@@ -297,7 +299,11 @@ export function finaleCard(d: Dossier, hunt: { caught: number; beaten: number; h
       hint: [t('The Patience'), hunt.beaten ? t('beaten {times}, and patched up', { times: times(hunt.beaten) }) : '', has('sam_tip') ? t('with a bad left engine') : '', wing ? t('and {n} more ships', { n: wing }) : ''].filter(Boolean).join(', ') + '.',
       win: fight,
     },
-    {
+    // (on the road the last gate is shut until the Sentinel by it is awake, so that is what running for it means: sim/gathering.ts)
+    has(ON_ROAD) ? {
+      id: 'run', label: 'Wake the gate while she’s shooting', tone: 'run', hint: 'Every ship here comes for you while you do it. Last it out and you’re through.',
+      win: { text: 'Get to the Sentinel · the Patience is on you', calloway: 'run', blockade: 'pass' },
+    } : {
       id: 'run', label: 'Jump while she’s shooting', tone: 'run', hint: 'Her field slows your jump, and every ship here comes for you. Last it out and you’re through.',
       win: { text: 'Getting ready to jump · the Patience is on you', calloway: 'run', blockade: 'pass' },
     },

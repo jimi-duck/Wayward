@@ -87,7 +87,13 @@ met, is in [COPY.md](COPY.md) "Tone".
   with Sam aboard, and the last gate. She never turns up by chance
   (`sim/patience.ts`). Told about Varo at the Last Toll, she looks it up, and says so
   at the last gate: the twelve ships are in the log, every one.
-- **The Threshold is a battle** (fresh review plan, item 14): if Calloway is not
+- **The last gate, in order** (owner's plan, 1 January 2027): everyone Juno helped
+  flies in and no more than four speak; Calloway; Sam is free; the First Sentinel's
+  question and Winnie's answer; the roll call, and the gate opens; Ada's last memory;
+  the choice ([ROAD.md](ROAD.md) "The last gate").
+- **Ada's eighth memory is one letter**, to Juno by name. ADA-1 kept it till the last
+  gate, or left it out if she was let rest (2 January 2027).
+- **Calloway can be a battle** (fresh review plan, item 14): if she is not
   talked aside at the gate, Juno fights the Patience. Once her hull is down to
   40% she asks for terms: let her go (she leaves with her wing, Sam with her
   pods), let her hear Ada (if Juno ever told her the truth), or finish it. Flag

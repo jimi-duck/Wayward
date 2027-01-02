@@ -257,10 +257,11 @@ const REACT = 0.2;
 interface Memo { patrol?: 'stop' | 'run' | 'shoot'; out?: { heading: number; until: number }; seen: Map<number, number>; plan: { heading: number; thrust: number; until: number } | null; portWait?: number; chase?: boolean; linger?: { cyrite: number; secs: number }; visit?: boolean; dwell?: Map<string, number>; pin?: { x: number; z: number; at: number }; round?: { until: number; side: number } }
 
 /** How near a port (units) the pilot minds what it is built of on its way out, and how long it keeps to the way it chose (seconds). */
-const DOCK_NEAR = 80, DOCK_WAY = 0.25;
+const DOCK_NEAR = 80, DOCK_WAY = 0.25, DOCK_BACK = 1.5;
 /**
  * Off the dock, round what it is built of. The look-ahead reads rock and hulls, not built things, and the next leg may lie behind the hub: the
- * pilot sat against Kessel's claim hall for quarter of an hour once Ma Saffi came straight after it (1 January 2027).
+ * pilot sat against Kessel's claim hall for quarter of an hour once Ma Saffi came straight after it (1 January 2027). Hard up against a part of
+ * it there is no way round to be found, so it backs straight off first (a depot's arm at Ringhold, 2 January 2027).
  */
 function offTheDock(w: World, want: number, memo: Memo): number {
   const p = w.bk?.port, s = w.ship;
@@ -269,8 +270,8 @@ function offTheDock(w: World, want: number, memo: Memo): number {
   const built = solidsOf(w, false), gx = s.x + Math.cos(want) * 140, gz = s.z - Math.sin(want) * 140;
   if (inSight(s.x, s.z, gx, gz, built)) return want;
   const way = planRoute(s.x, s.z, gx, gz, 4, built)?.filter((q) => inSight(s.x, s.z, q.x, q.z, built) && Math.hypot(q.x - s.x, q.z - s.z) > 1), next = way?.[way.length - 1];
-  if (!next) return want;
-  memo.out = { heading: Math.atan2(-(next.z - s.z), next.x - s.x), until: w.time + DOCK_WAY };
+  const from = next ? null : built.reduce((a, b) => (Math.hypot(b.x - s.x, b.z - s.z) - b.r < Math.hypot(a.x - s.x, a.z - s.z) - a.r ? b : a));
+  memo.out = next ? { heading: Math.atan2(-(next.z - s.z), next.x - s.x), until: w.time + DOCK_WAY } : { heading: Math.atan2(-(s.z - from!.z), s.x - from!.x), until: w.time + DOCK_BACK };
   return memo.out.heading;
 }
 

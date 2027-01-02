@@ -3,6 +3,7 @@ import { ENDING_BY_ID, ENDINGS } from '../src/content/endings';
 import { FRAGMENT_FLAGS, FRAGMENT_FLAGS_LONG } from '../src/content/story';
 import type { SortieResult } from '../src/sim/breakout';
 import { jumps } from '../src/sim/chart';
+import { CARD_BY_ID } from '../src/sim/comms';
 import { choices, choose, epilogue, journeyRecord, needsOf, pending } from '../src/sim/endings';
 import { endSortie, newJourney, options, plot, type Journey } from '../src/sim/journey';
 import { raise } from '../src/sim/notice';
@@ -91,10 +92,22 @@ describe('the Threshold', () => {
     expect(road(['copy_warden', 'freqs', 'calloway_told'], { md_array: 1, md_jammer: 1 })).not.toContain('broadcast');
   });
 
+  it('opens Trade for anybody who told Calloway the truth, at the Tollgate or the Last Toll, and for nobody else', () => {
+    const after = (card: string, answer: string): string[] => {
+      const f = CARD_BY_ID[card]!.choices.find((c) => c.id === answer)!.win.flag ?? [], j = newJourney(7, false, 'road');
+      j.status = 'over';
+      j.end = 'through';
+      j.carry = { ...j.carry, flags: [...j.carry.flags, ...(typeof f === 'string' ? [f] : f)] };
+      return open(j);
+    };
+    for (const [card, answer] of [['story_tollgate', 'sign'], ['story_tollgate', 'bargain'], ['story_calloway_toll', 'varo']] as const) expect(after(card, answer), answer).toContain('trade');
+    for (const [card, answer] of [['story_tollgate', 'shoot'], ['story_tollgate', 'run'], ['story_calloway_toll', 'sam']] as const) expect(after(card, answer), answer).not.toContain('trade');
+  });
+
   it('tells her how many pieces the shut ending still wants', () => {
     const j = newJourney(7, false, 'road');
     j.carry = { ...j.carry, flags: [...j.carry.flags, ...FRAGMENT_FLAGS_LONG.slice(0, 3)] };
-    expect(needsOf(j, ENDING_BY_ID.broadcast)).toBe('Needs: 6 of the 8 pieces of evidence (you’ve got 3). Or 4 and a Signals part. Or the Voice’s help.');
+    expect(needsOf(j, ENDING_BY_ID.broadcast)).toBe('Needs: 6 of the 8 pieces of evidence (you’ve got 3). Or 4 and a Signals part.');
   });
 
   it('shuts Trade while the Office of Peace is hunting you', () => {

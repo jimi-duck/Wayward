@@ -209,5 +209,7 @@ card id changes, so saves carry over.
   gunships any more.
 - **Each hub's Sentinel has seen her work.** Once she has answered, it says what it saw her do in its system and opens, or it asks
   again if she left it unanswered (`content/board.ts`, `sim/relaywake.ts`).
-- **The First Sentinel** at the Threshold asks the question it kept for Ada: "What are the gates for?" The ending is the answer.
+- **The First Sentinel** at the last gate asks the question it kept for Ada: "What are the gates for?" Winnie has the answer: it is the crossword clue she
+  and Ada never finished, and it's "Promise" (2 January 2027). Then it calls the roll of every Sentinel Juno woke, and the gate opens on the last name
+  ([ROAD.md](ROAD.md) "The last gate").
 - **The Lantern** (the Night Shift, and Doris, since 26 December) is a Sentinel that refused the order.

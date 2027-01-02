@@ -64,13 +64,15 @@ export type Output =
   /** Hunters come now (the stop's pursuit starts, its heat up): yard security after the work orders. */
   | { chase: true };
 
+/** What a row needs of the flags: all of `has`, none of `not`, one at least of `any`, and fewer than `under` of `few.of`. `full`: only with the tank over half (true) or at half or under (false). */
+export interface Cond { has?: string[]; not?: string[]; any?: string[]; few?: { of: string[]; under: number }; full?: boolean }
+
 export interface Row {
   id: string;
   /** The stop it belongs to (content/road.ts `script`), or `*` for any stop of the road. */
   stop: string;
   on: Trigger;
-  /** Flags it needs, and flags that stop it; `full`: only with the tank over half (true) or at half or under (false). */
-  if?: { has?: string[]; not?: string[]; full?: boolean };
+  if?: Cond;
   /** A Wall flag set the moment the row triggers. */
   wall?: string;
   do: Output;
@@ -367,8 +369,11 @@ export class Script {
   private cued(id: string): boolean { return CUES.has(id) || !!this.all.get(id)?.cue; }
 
   private cond(r: Row, flags: ReadonlySet<string>, tank = 0): boolean {
-    const full = r.if?.full;
-    return (r.if?.has ?? []).every((f) => flags.has(f)) && !(r.if?.not ?? []).some((f) => flags.has(f)) && (full === undefined || full === tank > 0.5);
+    const c = r.if;
+    if (!c) return true;
+    return (c.has ?? []).every((f) => flags.has(f)) && !(c.not ?? []).some((f) => flags.has(f))
+      && (!c.any || c.any.some((f) => flags.has(f))) && (!c.few || c.few.of.filter((f) => flags.has(f)).length < c.few.under)
+      && (c.full === undefined || c.full === tank > 0.5);
   }
 
   private fires(r: Row, c: Ctx): boolean {

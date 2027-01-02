@@ -80,13 +80,18 @@ export const MEMORY: Record<string, string> = {
 
 /**
  * The First Sentinel, at the Threshold: the one Ada never reached, for fear of what it would ask her (her memory 7). It asks Juno instead,
- * and the choice that follows (content/endings.ts) is her answer.
+ * and Winnie gets there first: it is the clue she and Ada never finished (memory 1), and the word is the Promise, which is what the gates were
+ * for (memory 4). What is left for Juno is what to tell everybody, which is the choice (content/endings.ts, ui/ending.ts).
  */
 export const FIRST_ASKS = '“Ada’s key, and it’s not Ada. I’ve been saving a question for her for twenty-five years. You’ll have to do. What are the gates for?”';
-/** Awake, it hears every Sentinel she woke, and calls the roll: `{names}` is `rollCall`. */
-export const FIRST_OPENS = '“I can hear them all. {names}. What a racket! So, Juno. What shall I tell them?”';
+/** Winnie, from the Narrows, two thirds of the way through the waking. */
+export const WINNIE_ANSWERS = '“Ooh, I know this one! Me and Ada never finished it. ‘You give it, then you keep it.’ Seven letters. It’s Promise! Tell it Promise.”';
+/** Awake, it hears every Sentinel she woke, and calls the roll: `{names}` is `rollCall`. The gate opens on the last of them (sim/gathering.ts). */
+export const FIRST_ANSWERED = '“Promise. That’ll do nicely. I can hear them all. {names}. What a racket!”';
+/** ...with Winnie asleep, or forced dark, so nobody answered. */
+export const FIRST_OPENS = '“No idea? Never mind. You came, at least. I can hear them all. {names}. What a racket!”';
 /** ...and if she woke none of them by name (a save from before they had any). */
-export const FIRST_OPENS_ALONE = '“I can hear them all. I’d forgotten the noise. They still listen to me, Juno. So what shall I tell them?”';
+export const FIRST_OPENS_ALONE = '“I can hear them all. I’d forgotten the noise. They still listen to me, you know.”';
 
 /** The names of the Sentinels she woke and did not force dark, in the order she met them, as the First Sentinel says them. */
 export function rollCall(awake: readonly string[]): string {

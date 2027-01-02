@@ -1,4 +1,4 @@
-import { NOTE_8 } from '../content/legs';
+import { SHALL_I, TOLD_OREN } from '../content/endings';
 import { authoredEnd, choices, choose, needsOf, type Choice } from '../sim/endings';
 import type { Journey } from '../sim/journey';
 import { artImg } from './art';
@@ -6,12 +6,14 @@ import { $, GUARD, guarded, h, keys, type PadEdges } from './dom';
 import { t } from '../i18n';
 
 // ── the Threshold ─────────────────────────────────────────────────────────
-// Through the last lane, the file is still aboard. The panel shows
-// all four endings: the open ones to choose (a number key, a tap, or the
-// arrows and Enter), the shut ones with what they would have needed. A choice
-// turns the panel to its epilogue, and the way on closes it.
+// Through the last lane, the file is still aboard. Ada's last memory is read
+// first, on the page of the others (ui/close.ts). Then the First Sentinel's
+// question is hers to answer: the panel shows all four endings, the open ones
+// to choose (a number key, a tap, or the arrows and Enter), the shut ones with
+// what they would have needed. A choice turns the panel to its epilogue, and
+// the way on closes it.
 
-/** The arrows read down a page of words longer than the window (Ada's last note on a phone, an epilogue on a laptop). */
+/** The arrows read down a page of words longer than the window (an epilogue on a phone). */
 const READ: Record<string, number> = { ArrowUp: -1, ArrowDown: 1 };
 const read = (e: KeyboardEvent): boolean => {
   const d = READ[e.code];
@@ -41,45 +43,19 @@ export class EndingPanel {
     this.opened = performance.now();
     this.list = choices(j);
     this.sel = Math.max(0, this.list.findIndex((c) => c.open));
-    // on the road, Ada's last note comes first: to Juno by name, or to whoever flies her if ADA-1 was let rest
-    if (authoredEnd(j)) { this.note(j); return; }
     this.ask(j);
   }
-
-  /** Ada's eighth note, before the choice. */
-  private note(j: Journey): void {
-    const n = j.carry.flags.includes('implant_burned') ? NOTE_8.burned : NOTE_8.kept;
-    $('en-k').textContent = t('The Threshold');
-    $('en-t').textContent = t(NOTE_8.title);
-    $('en-s').textContent = '';
-    $('en-l').replaceChildren();
-    $('en-epi').replaceChildren(...n.lines.map((l) => h('p', '', t(l))), h('p', 'sign', t(n.sign)));
-    $('ending').hidden = false;
-    const go = $('en-go');
-    go.hidden = false;
-    $('en-keys').hidden = true;
-    // Juno answers her (owner, 14 November 2026: the hull was put in her path, and she can say so)
-    go.textContent = t(n.answer);
-    go.onclick = guarded(this.opened, () => this.ask(j));
-    go.onpointerdown = (e) => e.stopPropagation();
-    this.noting = true;
-    $('ending').scrollTop = 0;
-    this.off = keys((e) => {
-      if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') return this.ask(j), true;
-      return read(e) || ['ArrowLeft', 'ArrowRight', 'Tab', 'Escape'].includes(e.code);
-    }, Object.keys(READ));
-  }
-  private noting = false;
 
   /** The four endings, open and shut. */
   private ask(j: Journey): void {
     this.off?.();
     this.off = null;
-    this.noting = false;
     this.opened = performance.now();
     $('en-k').textContent = `${t('The Threshold')} · ${t('day {n}', { n: Math.floor(j.day) + 1 })}`;
-    $('en-t').textContent = t('What do you tell them?');
-    $('en-s').textContent = t('You’re through, and you’ve still got the file. It’s up to you now.');
+    // on the road it is the First Sentinel that asks, and it has heard what she told Oren it was all for
+    const told = authoredEnd(j) ? TOLD_OREN.find((o) => j.carry.flags.includes(o.flag)) : undefined;
+    $('en-t').textContent = t(authoredEnd(j) ? 'The First Sentinel’s waiting' : 'What do you tell them?');
+    $('en-s').textContent = authoredEnd(j) ? `“${[told && t(told.text), t(SHALL_I)].filter(Boolean).join(' ')}”` : t('You’re through, and you’ve still got the file. It’s up to you now.');
     $('en-go').hidden = true;
     $('en-keys').hidden = false;
     $('en-epi').replaceChildren();
@@ -105,7 +81,6 @@ export class EndingPanel {
 
   padInput(p: PadEdges): void {
     if (!this.open || performance.now() - this.opened < GUARD) return;
-    if (this.noting) { if (p.a && this.j) this.ask(this.j); return; }
     if (!$('en-go').hidden) { if (p.a) this.onFlyOn ? this.flyOn() : this.done(); else if (p.b && this.onFlyOn) this.done(); return; }
     if (p.up || p.left) this.move(-1);
     else if (p.down || p.right) this.move(1);
@@ -146,7 +121,8 @@ export class EndingPanel {
     this.opened = performance.now();
     $('en-k').textContent = t('Epilogue');
     $('en-t').textContent = t(c.def.name);
-    $('en-s').textContent = t(c.def.pitch);
+    // (not the words of the answer she has just picked, over again)
+    $('en-s').textContent = '';
     $('en-l').replaceChildren();
     $('en-epi').replaceChildren(...[artImg('ending', c.def.id, 'en-pic')].filter((x): x is HTMLImageElement => !!x), ...lines.map((l) => h('p', '', t(l))));
     const go = $('en-go');

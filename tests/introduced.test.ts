@@ -172,7 +172,6 @@ const INTRODUCED: Array<[what: string, word: RegExp, sys: Sys, where: string, sa
   ['Sable', /\bSable\b/, 'h_forge', 'story_echo_sable', /I’m Sable\. Born in the Drift, brought up by the Thren/],
   ['Noor Haddad', /\bNoor\b/, 'h_forge', 'story_aide', /Noor Haddad\. I work for the Governor/],
   ['Oren Lisle', /\bOren\b/, 'l_toll', 'last_oren', /Oren Lisle\. I look after the Last Toll/],
-  ['Commissioner Thane', /\bThane\b/, 'l_wane', 'th_thane', /This is Commissioner Thane, on every channel/],
   // ── a Sentinel’s name is its own to give, or a neighbour’s ──
   ['Maud', /\bMaud\b/, 'audit', 'sentinel_covenant', /used to call me Maud/],
 ];

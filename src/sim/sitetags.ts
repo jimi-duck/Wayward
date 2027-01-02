@@ -21,10 +21,14 @@ export interface SiteTag {
   line: string;
   /** A warning (amber) rather than a plain teal tag. */
   warn?: boolean;
+  /** Has to be read, even where the HUD is over the thing it names (a phone's corners). */
+  must?: boolean;
 }
 
 /** Inside this range (units) a place names itself. */
 export const TAG_R = 240;
+/** Calloway's ship does from further off: a warship end on is a speck until she is nearly on it. */
+const PATIENCE_TAG_R = 460;
 
 /** Who runs a depot, by holder: said under its name. */
 const HOLDER_LINE: Record<ReturnType<typeof portStyleOf>, string> = {
@@ -87,6 +91,11 @@ export function siteTags(w: World): SiteTag[] {
   }
   // a hub's scenery with a story in it (content/hubs.ts sights): what it shows, close by (never while it is the place she is sent to)
   for (const g of b.sights ?? []) if (g.tag && live?.sight !== g.id && near(g.x, g.z)) out.push({ x: g.x, z: g.z, y: 4, name: t(g.tag.name), line: t(g.lit && !w.flags.has(g.lit) ? 'Not lit yet' : g.tag.line) });
+  // Calloway's ship, where it is there to see and never fought (sim/patience.ts): whose it is, and what it is doing
+  const p = w.patience;
+  if (p && dhypot(p.x - s.x, p.z - s.z) < PATIENCE_TAG_R) { const [name = '', line = ''] = t(p.label ?? 'The Patience · watching').split(' · '); out.push({ x: p.x, z: p.z, y: 5, name, line, warn: !p.aside }); }
+  // at the last gate, whoever has just flown in to be with her (sim/gathering.ts)
+  for (const f of w.gathering?.named(w) ?? []) out.push({ x: f.ship.x, z: f.ship.z, y: f.ship.y + 3, name: t(f.tag), line: '', must: true });
   // the dead gate (sim/scars.ts): one of the gates shut on Severance night
   const dead = w.severance.dead;
   if (dead && near(dead.x, dead.z)) out.push({ x: dead.x, z: dead.z, y: 2, name: t('Dead Jump Gate'), line: t('Shut since the lockdown') });

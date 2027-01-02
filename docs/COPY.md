@@ -14,7 +14,7 @@ introduced. Story and game may change to make the words make sense.
 - **Slang is light, and you can guess it.** Mate, love, duck, reckon, sorted, dodgy, nicked, leg it, knackered, ta,
   cheers, kip, cuppa. One bit to a line is plenty. No swearing. It never hides what to do next.
 - **Everyone gets their own share.** Sam, the miners, the gangs and the Sentinels use the most. Governor Calloway,
-  Commissioner Thane, official notices and the HUD use none: plain and a bit formal. The Voice talks in capitals and
+  official notices and the HUD use none: plain and a bit formal. The Voice talks in capitals and
   means every word exactly.
 - **Introduce it where it's first met.** The first time a name or an idea turns up, that line (or the one before it)
   says what it is: "That's Custody: government police, with warships." It only counts if the player sees it, so in the

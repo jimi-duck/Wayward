@@ -49,7 +49,9 @@
 @media (prefers-reduced-motion: reduce) { .bt-l.now { animation: none; } }
 /* a phone on its side: smaller faces and type, the lines scroll above the button */
 @media (max-height: 520px) {
-  .bt-lines { max-height: calc(100vh - 150px); gap: 8px; }
+  /* never taller than the screen: the words above give way, and the answers stay whole */
+  .bt-panel { max-height: calc(100vh - 12px); grid-template-rows: auto minmax(0, 1fr) auto; }
+  .bt-lines { max-height: calc(100vh - 150px); min-height: 0; gap: 8px; }
   .bt-l { grid-template-columns: 34px 1fr; gap: 8px; }
   .bt-l .bt-face { width: 34px; height: 34px; }
   .bt-l.core .bt-say { padding-left: 42px; }

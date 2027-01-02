@@ -312,10 +312,11 @@ export class Radar {
       g.beginPath(); g.arc(x, y, 4 * dpr, 0, Math.PI * 2); g.stroke();
       g.setLineDash([]);
     }
-    // Calloway's ship, in sight and never fought (sim/patience.ts): the boss's square, hollow
+    // Calloway's ship, in sight and never fought (sim/patience.ts): the boss's square, hollow; grey once it has stood aside
     if (world.patience) {
       const [x, y, out] = to(world.patience.x, world.patience.z);
-      g.strokeStyle = out ? rgba(RGB.red, 0.45) : INK.red; g.lineWidth = 1.5 * dpr;
+      const aside = world.patience.aside;
+      g.strokeStyle = out ? rgba(aside ? RGB.white : RGB.red, 0.45) : aside ? INK.white2 : INK.red; g.lineWidth = 1.5 * dpr;
       g.strokeRect(x - 5 * dpr, y - 5 * dpr, 10 * dpr, 10 * dpr);
     }
     const b = world.command.boss;

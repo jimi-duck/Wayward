@@ -14,7 +14,6 @@ import { CHATTER, type Moment } from '../content/chatter';
 import { Desk, DESK, HUSH, type Busy } from './desk';
 import { Floor, FLOOR } from './floor';
 import { HUNGRY_FEED, chorusRate, LOUD_FILL, LOUD_KNOT, LOUD_MAX, LOUD_QUIET_RATE, LOUD_STILL, STARVED, JAM_CYCLE, JAM_QUIET, JAM_STRIKE, HUNTED_RATE, SPLIT_MASTS, ADRIFT_A, ADRIFT_B, ADRIFT_LOOP, ADRIFT_OUT, BURIED_HP, BURIED_R, GIVEN_FLAG, GIVEN_R, GUARD_HOLD, GUARD_WAKE, GUARDS, SENTINEL, SENTINEL_REFUSE, SWARM_WARN, SWARM_WARN_AGAIN, THREN_FIRST, stepUplink, uplinkWave, UPLINK_R } from './uplink';
-import { ALLIES, COVER, COVER_DMG, COVER_EVERY, COVER_R, HUNT_PULL, HUNT_SIT, PULSE_CROWD, PULSE_PUSH, PULSE_R, PULSE_SNARE, THRESHOLD_COVER, WAVE_CROWD, waveTier, type CoverRow } from '../content/waves';
 import { Script, type Output } from './script';
 import { derive, SIG_CLUES, relaysLit, relayFlag, wardenRelays } from './evidence';
 import { GATES, ON_ROAD, REACH_RELAYS } from '../content/road';
@@ -39,7 +38,6 @@ const RING_BEAT = 0.25;
 const HEARD = 2;
 /** Seconds a story place waits for its line to go out at the most (World.rowHeard): then it goes ahead without it. */
 const CUE_GRACE = 3;
-import { GATHERING } from '../content/script/threshold';
 import { TRAVEL, TRAVEL_GAP, TRAVEL_SPEED, travelFlag } from '../content/travel';
 import { ADA, CERRO_BEATS, CORE_MET, OPENING_AT, SAM_BEAT, STORY_AT, WAKE_BEAT } from '../content/story';
 import { RESTING } from '../content/script/core';
@@ -75,7 +73,8 @@ import { Feats } from './feats';
 import { HUB_SIGHT, Raids, layExpanse } from './expanse';
 import { Cordon } from './cordon';
 import { Standoff } from './standoff';
-import { Gathering } from './gathering';
+import { Gathering, TALK_R } from './gathering';
+import { CALLOWAY_DONE, ROLL_CALLED } from '../content/friends';
 import { BUSY_R, CRANE_KEEP, CRANE_PULL, CRANE_R, FLAK_DAMAGE, FLAK_EVERY, FLAK_EVERY_ALERT, FLAK_R, SiteBrain, type Mood } from './site';
 import { LOOSE } from './pickups';
 import { Barge, bargeBerth } from './barge';
@@ -83,7 +82,7 @@ import { Gantry, gantryBerth } from './gantry';
 import { ThrenSeed, seedBerth, seedLine, SEED_CYRITE, SEED_PARTS } from './thrseed';
 import { livingOf } from './living';
 import { FIELD_DOWN, GATE_OPEN, PATIENCE, PATIENCE_AT, PATIENCE_NEAR, REBOOTING, type NarrowsState } from './narrows';
-import { PATIENCE_STOPS, sendPatience, spawnPatience, stepPatience, type Watcher } from './patience';
+import { PATIENCE_STOPS, sendPatience, spawnPatience, standAside, stepPatience, type Watcher } from './patience';
 import { BUMP_QUIET, BUMP_SPEED, solidsOf, type Solid } from './solids';
 /** The share of a rock's radius the ship collides with (see `collide`). */
 const ROCK_SOLID = 1;
@@ -627,7 +626,7 @@ export class World implements EncounterHost {
     // lines still queued as she leaves go to the log, unsaid (World.unheard)
     this.floor.leave(); this.unheard.push(...this.floor.unheard.splice(0));
     this.floor = new Floor();
-    this.ghost = null; this.ghostMade = false; this.ghostWait = 0; this.ghostAge = 0; this.patience = null; this.patienceAt = Infinity;
+    this.ghost = null; this.ghostMade = false; this.ghostWait = 0; this.ghostAge = 0; this.patience = null; this.patienceAt = Infinity; this.patienceOver = false; this.callowayRun = false;
     this.seamT = 0;
     this.echo = null; this.clocksHit = 0; this.portShut = false;
     this.callowayMet = false; this.callowayBeaten = false; this.callowayShip = false; this.parleyed = false; this.offerMade = false; this.storyMade = false; this.huntDelay = 0; this.stall = 0;
@@ -722,7 +721,15 @@ export class World implements EncounterHost {
     this.area = null;
     this.areaAt = -1;
     this.script = def.script ? new Script(SCRIPT, def.script, this.heard, this.carryIn?.pending ?? [], this.scriptTimes) : null;
-    if (def.script === 'l_wane' && this.bk) { this.gathering = new Gathering(GATHERING); this.flags.delete(LAST_CALL); }
+    if (def.script === 'l_wane' && this.bk) {
+      this.gathering = new Gathering();
+      const done = this.flags.has(CALLOWAY_DONE);
+      for (const f of [...(done ? [] : [LAST_CALL]), ROLL_CALLED, 'last_gate_open']) this.flags.delete(f);
+      // (the game was closed after she was out of it: she does not come twice)
+      if (done) { this.bk.blockade = 'done'; this.patienceOver = true; }
+      // (Calloway, and whoever came: no raiders, no swarm. Every ship here comes for her if she runs for it, and only then)
+      this.bk.nextPursuit = this.bk.nextSwarm = Infinity;
+    }
     this.holdAt = Infinity;
     this.gateLet = false;
     this.holdNoted = '';
@@ -1324,7 +1331,8 @@ export class World implements EncounterHost {
     // a named captain: they find you once, and come their own way
     const cap = b.def.notice.captain, cdef = cap && CAPTAIN_BY_ID[cap.id];
     // (in a big system, never in the middle of its scene: along Oren's lights, or with somebody's favour under way)
-    const scene = this.hubNeed?.at === 'story' || this.hubNeed?.at === 'favour';
+    // (nor at the last gate: nobody but Calloway is in the way there)
+    const scene = this.hubNeed?.at === 'story' || this.hubNeed?.at === 'favour' || !!this.gathering;
     if (cap && cdef && !scene && !this.captainMet && this.runTime >= this.captainAt && this.command.state === 'idle' && this.phase === 'play' && b.blockade !== 'checkpoint' && b.jumpT < 0) {
       this.captainMet = true;
       const you = yourStrength(this.levels, this.plates), them = theirStrength({ ships: captainShips(cdef, form(cdef, cap.memory)) });
@@ -1337,7 +1345,8 @@ export class World implements EncounterHost {
     // the Jump Gate: a blockade's checkpoint is a comms card; an open lane may still have someone waiting
     const dl = dhypot(s.x - b.lane.x, s.z - b.lane.z);
     // (on the road it is not the first thing that happens: the system's own line is said before it. Close to the ring it waits for nothing)
-    const first = this.flags.has(ON_ROAD) && dl > b.lane.r * 2 && this.floor.leadsIn(this.runTime);
+    // (and at the last gate everyone who came has their say before Calloway has hers, unless Juno goes straight for the ring)
+    const first = this.flags.has(ON_ROAD) && ((dl > b.lane.r * 2 && this.floor.leadsIn(this.runTime)) || (dl > TALK_R && !!this.gathering?.talking(this)));
     if (b.blockade === 'none' && dl < BLOCKADE_AT && !first && this.command.state === 'idle' && this.phase === 'play') {
       if (b.def.nemesis.finale) {
         // the last meeting: Calloway holds the lane to the Threshold herself
@@ -2324,6 +2333,9 @@ export class World implements EncounterHost {
     // the Narrows: locked by Custody until Ada's key is in, and then open (owner, 28 November 2026: "once done with the relay they should be
     // open"; sim/narrows.ts)
     if (b.def.script === 'narrows') return this.flags.has(relayFlag('narrows')) ? null : { why: 'locked by Custody', paint: false, handshake: true, slow: false, resetting: false };
+    // the last gate: Calloway first; then the First Sentinel calls the roll, and it opens on the last name (sim/gathering.ts)
+    if (this.gathering && !this.lastGateClear) return { why: 'Calloway’s in the way', paint: false, handshake: true, slow: false, resetting: false };
+    if (this.gathering && this.gathering.rollLeft(this) > 0) return { why: 'the gate is opening', paint: false, handshake: true, slow: false, resetting: false };
     const o = sc.owed(this.flags, this.tankCap ? this.fuel / this.tankCap : 0);
     // (the Slow Door's three minutes are gone: its gate opens with its relay, like every other, owner 28 November 2026)
     const slow = false;
@@ -2360,6 +2372,7 @@ export class World implements EncounterHost {
 
   /** Seconds a held gate still needs (0 once it is open). */
   get gateEta(): number {
+    if (this.gateWhy === 'the gate is opening' && this.gathering) return Math.ceil(this.gathering.rollLeft(this));
     // a call or a beat owed: the gate lets her go when the hold runs out, whatever the call is waiting on
     if (this.holdAt < Infinity && !this.gateLet && /^(wait for the call|clear the hostiles|hold still)/.test(this.gateWhy)) return Math.max(0, Math.ceil(GATE_HOLD - (this.runTime - this.holdAt)));
     return 0;
@@ -2368,7 +2381,7 @@ export class World implements EncounterHost {
   /** The gate's countdown while it reboots or opens, for the HUD (null otherwise): seconds left, of how many. */
   get gateTimer(): { left: number; total: number } | null {
     if (this.gateWhy !== 'the gate is rebooting' && this.gateWhy !== 'the gate is opening') return null;
-    return { left: this.gateEta, total: SLOW_DOOR };
+    return { left: this.gateEta, total: this.gathering?.rollFor(this) || SLOW_DOOR };
   }
 
   /** The stop's story place waiting for her now, where it stands, and how far through its hold she is (0 to 1). Null where none waits. */
@@ -2687,6 +2700,8 @@ export class World implements EncounterHost {
   storyGoal(): { main?: string; quiet: string[]; out?: boolean } {
     const hub = this.bk?.def.hub;
     if (hub) return this.hubGoal(hub);
+    // the last gate, until Calloway is out of it (content/script/threshold.ts `th_go` says the same as she flies in the first time)
+    if (this.gathering && !this.lastGateClear) return this.command.boss ? { main: tr('Beat the Patience'), quiet: [] } : { main: tr('Fly to the last gate'), quiet: [tr('Calloway’s in the way')] };
     const sc = this.script;
     // before the stop's line has played (a delayed one), it is shown already; a stop with none has the way out
     const first = sc && !this.storyObjective ? sc.arrivalLine() : undefined;
@@ -3008,11 +3023,24 @@ export class World implements EncounterHost {
   patience: Watcher | null = null;
   /** When it comes, once what brings it is so (Infinity: not yet). */
   private patienceAt = Infinity;
+  /** It has gone, or it is the warship she is fighting now: it does not come again. */
+  private patienceOver = false;
+  /** The last gate: Juno would sooner jump under her guns than beat her (sim/calloway.ts finaleCard, `run`). */
+  private callowayRun = false;
+  /** ...Calloway has said her last and her ship is out of it, stood aside, beaten or gone. */
+  get callowaySettled(): boolean {
+    if (!this.bk?.def.nemesis.finale) return true;
+    const boss = this.command.boss;
+    return this.flags.has(LAST_CALL) && !this.comms && (boss ? boss.leaving : this.command.state === 'idle' && (!this.callowayShip || this.command.count > 0));
+  }
+  /** ...and the First Sentinel can be woken: she is out of the way, or Juno has run for it (sim/gathering.ts). */
+  get lastGateClear(): boolean { return this.callowaySettled || (this.callowayRun && !this.comms); }
 
   /** ...by the Tollgate while her field holds it shut, and at the Last Toll's gate once it is open, with Sam aboard. Her business done, it goes. */
   private stepPatience(b: Breakout): void {
     const f = this.flags, at = PATIENCE_STOPS[b.def.script ?? ''];
-    if (at && !this.patience && !f.has(at.gone) && at.needs.every((x) => f.has(x))) {
+    if (this.patience && this.callowayShip && this.command.boss) { this.patience = null; this.patienceOver = true; }
+    if (at && !this.patience && !this.patienceOver && !f.has(at.gone) && at.needs.every((x) => f.has(x))) {
       if (this.patienceAt === Infinity) this.patienceAt = this.runTime + at.wait;
       if (this.runTime >= this.patienceAt) {
         this.patience = { ...spawnPatience(b.lane, this.ship, at.stand), label: at.label };
@@ -3026,6 +3054,7 @@ export class World implements EncounterHost {
     if (!stepPatience(p, this.ship, 1 / 60)) return;
     this.events.push({ type: 'hullJumped', x: p.x, z: p.z });
     this.patience = null;
+    this.patienceOver = true;
   }
 
   /** The Narrows gate is restarting and its damping field is down: no safe ring, and hostile hulls come in. */
@@ -3699,15 +3728,17 @@ export class World implements EncounterHost {
     if (b && out.calloway === 'yield') {
       // beaten at the Threshold, she stands down: the Patience turns for home and her wing goes with her
       const her = this.command.boss;
+      if (this.gathering) this.flags.add(CALLOWAY_DONE);
       this.command.standDown(this.events);
       this.callowayShip = false;
       if (her) for (const al of this.aliens) if (al.escort) { al.fleeing = true; al.mode = 'leave'; al.vx = (al.x - her.x) * 2; al.vz = (al.z - her.z) * 2; }
     } else if (b && out.calloway) {
       // her ship comes in; running means the whole system with her, and her field on the drive
+      // (from where it has been parked all along: stepPatience hands it over)
       this.callowayShip = true;
-      this.command.summon(this.runTime, 'custody', this.sortie.nemesis.hp, false, 'Calloway · the Patience', this.sortie.nemesis.wing);
-      if (out.calloway === 'run') { b.spoolNeed = Math.max(b.spoolNeed, SPOOL * SPOOL_RUN); b.heat = 1; b.nextPursuit = this.runTime; this.run.capitalsEvaded++; }
-    }
+      this.command.summon(this.runTime, 'custody', this.sortie.nemesis.hp, false, 'Calloway · the Patience', this.sortie.nemesis.wing, this.patience);
+      if (out.calloway === 'run') { this.callowayRun = true; b.spoolNeed = Math.max(b.spoolNeed, SPOOL * SPOOL_RUN); b.heat = 1; b.nextPursuit = this.runTime; this.run.capitalsEvaded++; }
+    } else if (b && this.patience && this.gathering && out.blockade === 'pass') { standAside(this.patience, b.lane, this.ship, relayOf(b)); this.flags.add(CALLOWAY_DONE); }
     const cap = this.sortie.notice.captain, cdef = cap && CAPTAIN_BY_ID[cap.id];
     if (b && cap && cdef && out.captain) {
       // their ship comes in under their name; or you slipped them, paid them, or they thought better of it
@@ -4967,6 +4998,8 @@ export class World implements EncounterHost {
   /** Returns true if the hull was destroyed. `quiet` skips the hit flash (damage over time). */
   hurtAlien(al: Alien, dmg: number, src: Weapon, x: number, y: number, z: number, quiet = false): boolean {
     if (!this.aliens.includes(al)) return false;
+    // whoever came to the last gate for her is not hurt by a stray shot, or a rock (sim/gathering.ts)
+    if (this.gathering?.owns(al)) return false;
     // a cloaked hull is out of reach of everything: shots, blasts, mines, a ram, flak, a well
     if (cloaked(al)) return false;
     // a ship she has crippled to take in tow: what was in flight does no more harm (sim/mission.ts)
@@ -5085,6 +5118,7 @@ export class World implements EncounterHost {
     this.run.capitalFactions.push(b.faction);
     this.run.killsBy[src]++;
     this.chainKill();
+    if (this.gathering) this.flags.add(CALLOWAY_DONE);
     this.events.push({ type: 'bossDestroyed', x: b.x, y: b.y, z: b.z, name: b.name, faction: b.faction, points: bounty });
     // the salvage: krail, a hull repair, a power-up, the faction's tech; in the Story mode a top-up of Cyrite and parts
     const cap = this.survival.salvage.capital, life = this.survival.salvage.life;

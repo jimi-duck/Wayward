@@ -45,4 +45,11 @@ export const GISTS: Record<string, string> = {
   // ── the Hollows and the last gate ──
   hf_train: '“They only took the Cyrite. Your Sentinels sent our escort home.”',
   th_walk: '“Ma Saffi, with the whole Drift. You walked us there. Our turn.”',
+  th_hester: '“Hester, with every rig you ever stood up for. Wouldn’t miss it.”',
+  th_ossie: '“It’s Ossie! Every seat’s taken. They want to see one open.”',
+  th_anand: '“Ben Anand. I’ve, er, borrowed a tug. I feel amazing.”',
+  th_cradle: '“Joss, and the whole Cradle Crew. You opened a door for us.”',
+  th_dov: '“Dov. I’ve brought every scrapper in the Belt. Nobody touches the gate.”',
+  th_kestrel: '“Kestrel crew here. You stopped for us, so we’ve stopped for you.”',
+  th_sam_free: '“Juno? They’ve let me go! I’m all right. Go on, open it!”',
 };
