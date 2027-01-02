@@ -1,5 +1,14 @@
 # The Warden's Road
 
+> **2 January 2027 (the calmer story, step 4; [HUBS.md](HUBS.md)): a short system is one scene, then out.** She wakes the
+> Sentinel, the way out has its moment (a checkpoint, the Governor), and the piece of Ada's story that Sentinel kept is the
+> page between two systems (`content/memories.ts`, `World.pagePending`, `ui/close.ts`): her picture, about seventy words, and where
+> the road goes next. It was a letter that opened over the flight, often over a fight. Her whole note is in the evidence file.
+> **The Narrows** runs: Sam cut off mid-word, the Governor in his place (19 s in, or as she comes within 300 of the relay; take
+> the clean name, give her your name, or cut her off), the key, Winnie at once, the gate opens, the blockade comes, the page.
+> **The Seam's** is the one memory that opens in flight: Ada's plan comes the moment Alf believes her, while it is quiet, and Sam
+> rings 14 s later (`SAM_RINGS`) with Custody at his door. Older text below that says otherwise is history.
+
 > **29 November 2026 (owner): the story is about the gates.** Every stop opens a Jump Gate, tells part of why the
 > gates were shut, or carries that truth further. Cut from the road: the Charter and Bonded flavour, the divided
 > resistance (the moot's debate, the Saints, the strike), Thane's hearing, the Gutter plot (Val, Kesh, Orrin), the
@@ -33,7 +42,8 @@ code carries it.
 | The journey on the road (`RegionSet` `'road'`, the Narrows as the gate after the last row) | `sim/journey.ts` |
 | The Course screen (three layers) in place of the chart | `ui/chart.ts` |
 | A stop's lines: one row a beat | `src/content/script/reach.ts`, `narrows.ts`, `legs.ts`; the gates in `arrivals.ts` |
-| Ada's notes 2 to 8, the gate cards, the road's offers | `src/content/legs.ts` |
+| Ada's memories 1 to 7: the page, her whole note, where the road goes next | `src/content/memories.ts` |
+| Ada's last note (the ending screen), the gate cards, the road's offers | `src/content/legs.ts` |
 | The four job threads and the debt | `sim/threads.ts` |
 | Counts kept as flags (relays lit, thread steps, the three proofs) | `sim/evidence.ts` |
 | The runner: triggers, queue, card hold | `sim/script.ts` |
@@ -73,8 +83,9 @@ code carries it.
 - A call rings the moment the arrival's hush ends (9 s), and no later: it waits only for a line still on screen, not for notices or radio lines queued behind it, and it rings over mining and tight flying (the world is paused while it is up), never over a fight or the training. Every road scene with a call that is not a major card (Longwater, Davit Dock, Saltquay) rings on arrival too, not when the ship nears its site. Pilot, whole road, 2 seeds, 56 calls: all rang at 9.0 s (before: median 14 s, longest 55 s). A person who fights on arrival waits for the fight to end, by design (13 November 2026).
 - The offer's Reward column is read off the win outcome: Cyrite and supplies, then standing, Wanted and story chips in the card's short words, and "Debt −20 CR" on a step of the Account (`sim/jobpay.ts`).
 - Every arrival has the same steps: approach, handshake at the relay mast
-  (`relay_<gate>`), Ada's note, the answer, the way on. The gate's own card
-  comes from `gateCheck` in `sim/journey.ts`.
+  (`relay_<gate>`), the way out, and Ada's memory on the page as she leaves. The
+  gate's own card comes from `gateCheck` in `sim/journey.ts`; it waits out the
+  arrival's ten quiet seconds and a line the stop opens with (`Floor.leadsIn`).
 - **She wakes the relay herself** (plan "Reopen the spaceways", 24 November 2026; `sim/uplink.ts`).
   At every arrival after the Narrows the relay is dark until she sits in its ring (45 units): the
   Warden core charges it over 36 s in three stages, and she may move and fight inside. Leaving pauses
@@ -152,7 +163,7 @@ code carries it.
     ring, Sam says so, and their guns fire once per 2.5 s divided by how many came. The gate opens on it
     ("Warden key accepted · the Threshold is open").
   - **The gate opens with the relay** (owner, 25 November 2026). Once a stop's relay is awake its gate waits at most
-    10 s (`LIT_HOLD` in `sim/world.ts`, was 90) for a beat still owed, such as Ada's note on the wake; anything not yet
+    10 s (`LIT_HOLD` in `sim/world.ts`, was 90) for a beat still owed; anything not yet
     started is carried to the next stop, unless its scene is under way: a main card whose line before it has been told opens in the
     ring (`Script.nextAtGate`, 25 December 2026). The first system's gate opens on the wake itself.
   - **Balance** (step 7). A relay's wave only tops the hostile hulls already on her up to four (`WAVE_CROWD`,
@@ -198,10 +209,9 @@ Wane Rest, the last stop, plays the end as a scene (`content/script/threshold.ts
 ## ADA-1 on the road
 
 The ship's Warden core speaks from the first relay on (docs/STORY_DIRECTION.md "ADA-1"). All her lines are rows in
-`content/script/core.ts`, in road order: one or two a stop, a memory after a relay wakes (`memory()`, stale after
-150 s), and a line after each of Ada's notes. Each gate note's row also sets its Wall record (`rec_closing`,
-`rec_turnaway`, `rec_keys`, `rec_ring`, `rec_readings`, `rec_minutes`, `rec_sealed`), and any card with a `herald`
-says "Memory restored · <relay>" as a script row opens it. After the Seam her rows check `implant_burned` (`RESTING`).
+`content/script/core.ts`, in road order: one or two a system, and none that only remarks on what Ada wrote. Reading one of
+Ada's memories sets its flag and its row in the evidence file (`rec_closing`, `rec_turnaway`, `rec_keys`, `rec_ring`,
+`rec_readings`, `rec_minutes`, `rec_sealed`). After the Last Toll her rows check `implant_burned` (`RESTING`).
 
 ## The divided resistance
 

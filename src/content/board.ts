@@ -42,7 +42,7 @@ export const BOARD_FORCE = 'force';
 const REPLY: Readonly<Record<string, readonly [right: string, wrong: string]>> = {
   halden: ['Switched off? Good heavens.', 'Yes. That’s what the letter said.'],
   m_kessel: ['None of them. No. I had a feeling.', 'Good. That’s what I keep telling myself.'],
-  b_kessler: ['The core! I knew nobody here would’ve asked for it.', 'Did they? Nobody ever mentioned it to me, love.'],
+  b_kessler: ['Sorry? Oh, bless her.', 'Just chatting? Well. That’s nice, I suppose.'],
   d_lantern: ['A ring? Did you say a ring?', 'One by one? Funny. I heard them all go at once, in a ring.'],
   y_nine: ['Shut gates. Hang on, I’m writing that down.', 'Clearing wrecks. Yes. That’s what I put in the book.'],
   h_forge: ['Led there? Oh, duck. That’s wicked.', 'Bad luck, then. Poor loves.'],
@@ -91,13 +91,13 @@ export const BOARD_CARDS: CardDef[] = [
   blank('m_kessel', 'board_kessel_2', 'Question 2 of 2',
     '“Winnie at the Narrows was the first of us to go quiet. They told me she broke down. Somebody switched her off, didn’t they? Who was it?”',
     [['custody', 'Custody did it, from outside.'], ['ada', 'Ada Aster, her own Warden.']], 'ada'),
-  // Kessler's Wreck · Betty, who never stops talking: Ada's last call from her wreck
+  // Kessler's Wreck · Betty, who never stops talking: what Ada said on her recorder, and what came of her
   blank('b_kessler', 'board_belt_1', 'Question 1 of 2',
-    '“I’m Betty, love. Ada used to park up next to me and talk for hours. Locked down like I was, I never heard a word. They told me folk out here asked for the gates to be shut. Did they?”',
-    [['narrows', 'Yes. They asked for it.'], ['core', 'No. The order came from the core.']], 'core', 'board_belt_2'),
+    '“I’m Betty, love. Ada used to park up next to me and talk for hours. Locked down like I was, I never heard a word. What was she trying to tell me?”',
+    [['chat', 'Nothing much. Just chatting.'], ['sorry', 'That she was sorry.']], 'sorry', 'board_belt_2'),
   blank('b_kessler', 'board_belt_2', 'Question 2 of 2',
-    '“And they told me no Warden would ever lock up a Sentinel. They looked after us. But somebody did it, love. Who?”',
-    [['ada', 'Ada Aster. She said so herself.'], ['custody', 'No Warden. Custody did it alone.']], 'ada'),
+    '“They told me she ran off in the end, and left us to it. Did she?”',
+    [['tried', 'No. She died trying to put it right.'], ['ran', 'Yes. She never came back.']], 'tried'),
   // Lantern Mile · Walter, hard of hearing: Ossie Raine's map, every closed gate on one ring
   blank('d_lantern', 'board_deep_1', 'Question 1 of 2',
     '“Walter’s the name. You’ll have to speak up, it’s noisy out here. They told me the gates shut one by one, wherever the Thren turned up. Is that right?”',
@@ -121,7 +121,7 @@ export const BOARD_CARDS: CardDef[] = [
     [['echo', 'Yes. I’ve talked to one of them.'], ['nothing', 'No. Only machines.']], 'echo'),
   // the Last Toll · Florence, who kept the light on: what the Wardens did that night, and who waits past the last gate
   blank('l_toll', 'board_last_1', 'Question 1 of 2',
-    '“I’m Florence, sweetheart. Come in out of the cold. They told me the Wardens shut the gates to save us all from another Varo. Is that how it was?”',
+    '“I’m Florence, sweetheart. Come in out of the cold. They told me the Wardens shut the gates to keep us all safe. Is that how it was?”',
     [['keys', 'No. The government used their keys.'], ['saved', 'Yes. They saved us.']], 'keys', 'board_last_2'),
   blank('l_toll', 'board_last_2', 'Question 2 of 2',
     '“They told me there’s nothing past the last gate. Just the edge. But I hear things at night. Is there anyone out there?”',

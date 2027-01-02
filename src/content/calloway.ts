@@ -42,6 +42,12 @@ export const LAST_CALL = 'calloway_last_call';
 /** Answers that told her the truth, or met her halfway: what trust is made of. (Ada's file, given to her at the Tollgate, is the truth her father hid.) */
 export const TOLD = new Set(['calloway:answer', 'calloway_word:ask', 'offer_home:answer', 'offer_meet:accept', 'offer_info:tell', 'offer_see:tell', 'story_calloway_narrows:name', 'calloway_file:truth', 'story_tollgate:bargain', 'story_tollgate:sign']);
 
+/**
+ * An offer she makes on a story card, as `card:choice`, and the offer her file writes it down as: the clean name comes with her first call, at the
+ * Narrows (until 1 January 2027 she rang with it at the Slow Door), and she calls it in at the last gate (sim/calloway.ts finaleCard).
+ */
+export const OFFER_TAKEN: Readonly<Record<string, string>> = { 'story_calloway_narrows:take': 'offer_identity' };
+
 /** Each time she has seen a trick, its odds fall by this much. A spoof works less well the second time. */
 export const LEARN = 0.15;
 /** Systems flown (after Cerro) before she has a read on your habits, and the share of them a habit needs. */

@@ -164,6 +164,14 @@ with the radio switched off and holds it to the same beats in the same time.
   shows between the two systems: her own answers to the relay and how it took
   them, who stood with her, and what comes next with its question. One button,
   "Fly on". It shows once, and never over a flight (25 December 2026).
+- **The page between two systems** (`ui/close.ts`, 2 January 2027): every system
+  ends on one. A hub's is its chapter close; a short system's is one of Ada's
+  memories (`content/memories.ts`): her picture fills the screen behind a
+  shade, then what it is called, who kept it, 80 words at most in five
+  paragraphs, and where the road goes next. It fits a 568x320 phone without
+  scrolling, button and all (`tests/memories.test.ts` holds the lengths). It is
+  the place for anything worth reading slowly: if a letter is opening over the
+  flight, it belongs here.
 - **Ask ADA**: Q in flight, or a tap on the objective on touch. ADA-1 answers
   at once with the objective and what the Wall still lacks (the region's
   question in a hub; `sim/ask.ts`). She only says what is already on screen.
@@ -186,8 +194,9 @@ A Moment is drawn in one of three templates (`ui/comms.ts`), all Neon Glass:
 
 - **Document**: a written message. One quiet line on who wrote it and who kept
   it (no labels, so each part reads by itself: "A note from Ada Aster"), the
-  writer's paragraphs and sign-off, one action. Ada's notes; ADA-1's two cards
-  (her wake and the Seam) use it without that line.
+  writer's paragraphs and sign-off, one action. ADA-1's two cards (her wake
+  and her question at the Last Toll) use it without that line. Ada's memories
+  are pages, not cards (above).
 - **Channel**: a person speaking. Their face, name and channel, a title, then
   their words. Any card from someone with a portrait.
 - **Decision**: a situation. A title and its words, the read (strength,

@@ -196,9 +196,12 @@ circle.ch-net { fill: rgba(var(--alert-red-rgb), .07); stroke: rgba(var(--alert-
 .ch-wall-l li.open { opacity: .7; }
 .ch-wall-l p { margin: 2px 0 0; font-size: max(12px, calc(var(--fs) * 1.05)); color: var(--ink-2); }
 .ch-wall-l .tag { margin-left: 8px; font: 600 calc(var(--fs) * .9)/1 var(--font-rail); letter-spacing: .12em; text-transform: uppercase; color: var(--hud); }
+/* one of Ada's notes, whole, under its row (ui/note.ts) */
+.ch-wall-l .note > summary { padding: 6px 0; font: 600 max(12px, calc(var(--fs) * 1.05))/1.3 var(--font-rail); color: var(--cy); cursor: pointer; width: fit-content; }
+.ch-wall-l .note p { max-width: 64ch; margin: 0 0 6px; font-size: max(14px, calc(var(--fs) * 1.2)); line-height: 1.45; color: var(--ink); }
 .chartp.notice .ch-wall { display: none; }
 /* phones: the smallest text is 10px (docs/DESIGN-GUIDELINES.md), the wall's lines included */
-@media (max-height: 520px) { .ch-wall-l p, .ch-wall-l .tag { font-size: max(10px, calc(var(--fs) * 1.05)); } }
+@media (max-height: 520px) { .ch-wall-l p, .ch-wall-l .tag { font-size: max(10px, calc(var(--fs) * 1.05)); } .ch-wall-l .note p { font-size: 12.5px; } }
 
 /* a laptop: the story line, the keys and the lines of the lanes not chosen make way */
 @media (max-height: 800px) {

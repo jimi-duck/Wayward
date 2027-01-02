@@ -27,10 +27,6 @@ export const RESTING = 'implant_burned';
 /** A flavour line of hers: dropped rather than played late (sim/script.ts `stale`). */
 export const CORE_STALE = 150;
 
-/** A small memory of hers after a relay wakes: flavour, so dropped if the stop is too busy to hear it. */
-const memory = (id: string, stop: string, relayRow: string, text: string, extra: Partial<Row> = {}): Row =>
-  core(id, stop, after(relayRow, 4), text, { stale: CORE_STALE, ...extra });
-
 /** A line of hers on the road. */
 export const core = (id: string, stop: string, on: Row['on'], text: string, extra: Partial<Row> = {}): Row =>
   ({ id, stop, on, do: { radio: { from: ADA, caller: 'core', text } }, ...extra });

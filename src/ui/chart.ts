@@ -20,6 +20,8 @@ import { INK } from './palette';
 import { num, plural, t } from '../i18n';
 import { regionSlug } from '../content/art';
 import { artImg, artUrl } from './art';
+import { wholeNote } from './note';
+import { memoryOfRow } from '../content/memories';
 
 // ── the chart ─────────────────────────────────────────────────────────────
 // Between systems the drive cools and the chart comes up. It answers a few
@@ -146,7 +148,8 @@ export function fillWall(j: Journey, to: { s: HTMLElement; lead: HTMLElement; li
     ? h('li', 'found', '', h('b', '', t(w.name)), h('span', 'tag', t(w.certainty === 'fact' ? 'Fact' : 'Best guess')),
         h('p', '', `${t('What it proves')} · ${t(w.proves)}`), h('p', '', `${t('What it doesn’t')} · ${t(w.not)}`),
         ...(w.says ? [h('p', 'says', `${t('The official line')} · ${t(w.says)}`)] : []),
-        ...(v.ties[w.flag]?.length ? [h('p', 'ties', `${t('Goes with')} · ${v.ties[w.flag]!.map((n) => t(n)).join(', ')}`)] : []))
+        ...(v.ties[w.flag]?.length ? [h('p', 'ties', `${t('Goes with')} · ${v.ties[w.flag]!.map((n) => t(n)).join(', ')}`)] : []),
+        ...((m) => (m ? [wholeNote(m, t(m.spoken ? 'Read what she said' : 'Read her whole note'))] : []))(memoryOfRow(w.flag)))
     : h('li', 'open', '', h('b', '', t(w.name)), h('p', '', `${t('Still open')} · ${t(w.ask)}`))));
 }
 

@@ -1,6 +1,7 @@
 import { STEP } from '../src/core/loop';
 import type { InputFrame } from '../src/input/types';
-import type { ChapterView } from '../src/content/chapters';
+import type { PageView } from '../src/content/chapters';
+import { memoryFlag, memoryOfCard } from '../src/content/memories';
 import type { GameEvent } from '../src/sim/events';
 import { bankAnswer, endSortie, plot, sortieDef, type Journey } from '../src/sim/journey';
 import { topSpeed } from '../src/sim/ship';
@@ -57,7 +58,7 @@ export interface Toured { name: string; script: string; through: boolean; shown:
  * Radio lines and notices said because of the fight she is in, or the traffic round her: what just happened, never the story. (So is the
  * owner's secret for ten barrel rolls in a row, which the scripted player sets off by accident, dodging.)
  */
-const FIGHT = /^(Secret found$|swarm_warn|mis_|say_.*_threat$|warn_|traffic_|den_|patrol|relay_|now_core_ships|cover_|gantry_|claim_|They heard that$|Custody’s here$|Thren coming$|Sentinel guarded$|Seen$)/;
+const FIGHT = /^(Secret found$|swarm_warn|now_thren$|mis_|say_.*_threat$|warn_|traffic_|den_|patrol|relay_|now_core_ships|cover_|gantry_|claim_|They heard that$|Custody’s here$|Thren coming$|Sentinel guarded$|Seen$)/;
 
 /**
  * Fly `stops` systems of a journey as a player who follows the story does, and list what each showed her: pop-ups (every card, a job's call
@@ -71,16 +72,16 @@ export function tour(j: Journey, stops: number, fly = { cyrite: 45, secs: 180 })
     const w = new World(seed * 31 + n * 7 + 1, { mode: 'breakout', sortie: def, carry: j.carry });
     const shown: Shown[] = [], answer = w.answer.bind(w), berth = w.berthSeen.bind(w);
     const keep = () => { if (j.status === 'sortie') bankAnswer(j, w.carry(), w.takePaid()); };
-    // (a talk that goes on is one pop-up: a Sentinel's two questions share a panel)
-    const card = (): null => { const o = w.comms ?? w.call; if (o && !o.def.talk) shown.push({ t: w.runTime, kind: 'pop', id: o.def.id }); return null; };
+    // (a talk that goes on is one pop-up: a Sentinel's two questions share a panel; and one of Ada's memories is a page, wherever it opens)
+    const card = (): null => { const o = w.comms ?? w.call; if (o && !o.def.talk) shown.push({ t: w.runTime, kind: memoryOfCard(o.def.id) ? 'page' : 'pop', id: o.def.id }); return null; };
     w.answer = (id) => { const ok = answer(id); if (ok) keep(); return ok; };
     w.berthSeen = (id) => { shown.push({ t: w.runTime, kind: 'dock', id }); berth(id); };
     const watch = (events: readonly GameEvent[]) => { for (const e of events) if (e.type === 'jobEnd') { shown.push({ t: w.runTime, kind: 'notice', id: `job:${e.id}` }); if (w.alive && w.phase !== 'over') keep(); } };
     if (def.home) flyLesson(w, card, watch);
     flyWorld(w, seed * 31 + n, STRAT, { maxTime: 1800, breakout: true, policy: 'take', chase: true, linger: fly, visit: false, answer: card, watch: (_w, events) => watch(events) });
     const through = w.alive && w.phase === 'over';
-    const page: ChapterView | null = through ? w.chapterPending() : null;
-    if (page) { shown.push({ t: w.runTime, kind: 'page', id: page.stop }); w.chapterSeen(page.stop); }
+    const page: PageView | null = through ? w.pagePending() : null;
+    if (page) { shown.push({ t: w.runTime, kind: 'page', id: page.kind === 'memory' ? memoryFlag(page.n) : page.stop }); w.pageSeen(page); }
     for (const l of w.floor.log) if (l.kind === 'voice' || l.kind === 'signal') shown.push({ t: l.t, kind: FIGHT.test(l.id) ? 'fight' : l.kind === 'voice' ? 'radio' : 'notice', id: l.id });
     shown.sort((a, b) => a.t - b.t);
     out.push({ name: def.name, script: def.home ? 'cerro' : def.first ? 'audit' : def.script ?? def.name, through, shown });

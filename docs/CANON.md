@@ -74,8 +74,9 @@ met, is in [COPY.md](COPY.md) "Tone".
   contract, ADA-1 put this hull on it. She needed Juno and couldn't ask.
 - ADA-1 flew with Ada for twenty years, from the night the gates closed until
   Ada died.
-- **Sam is taken** (owner, 19 December 2026): when Ada's seventh memory reaches
-  Cerro (the Seam), Custody arrests Sam for giving Juno the code. Calloway holds
+- **Sam is taken** (owner, 19 December 2026): at the Seam, once Juno has read
+  Ada's plan, he rings to say Custody is at his door. They arrest him for giving
+  Juno the code. Calloway holds
   him aboard the Patience. If she stands aside at the Threshold, or the Patience
   is beaten there, he is let go; otherwise he is still held when the story ends.
   Flags `sam_taken`, `sam_freed`. Until then nobody hears him on the radio; the
@@ -101,6 +102,17 @@ met, is in [COPY.md](COPY.md) "Tone".
   citizens", and each ending says what happens to it. **It is yes or no, never a
   score, price or count** (`tests/charter.test.ts`). No forged Charters, no
   Bonded prices, no hearing: those stay cut (owner, 29 November 2026).
+
+## The three twists (2 January 2027)
+
+Each has one person to tell it, once. Nobody lets it slip before, on a card, the radio, the evidence file or "Story so far"
+(`tests/introduced.test.ts`).
+
+| The twist | Who tells it, and where | Until then |
+|---|---|---|
+| Ada helped shut the gates | Ada, on the page as Juno leaves the Narrows | A good Warden who never came back. ADA-1 says "the day she didn't come back" |
+| L. C. is Lucan Calloway, the Governor's father | Norman, at the Tollgate, in sight of the Governor's ship | Two letters on an order |
+| The Thren were led to Varo | Hilda, at Hollowforge | They come for Cyrite: Wren's warning at Kessel Hold, and nobody asks what it meant at Varo |
 
 ## Yard Nine
 

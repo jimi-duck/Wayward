@@ -197,7 +197,7 @@ export const HUBS: Record<string, HubDef> = {
     field: { density: 0.6, bulwarks: 2 },
     // only signs of the Thren here: a far shimmer, crossing off the lanes, away from her (docs/SENTINELS.md)
     sights: [
-      { id: 'hr_barge', look: 'gutted', along: 0.42, off: 560, sayR: 260, tag: { name: 'Gutted barge', line: 'Cut open by Thren, for the Cyrite inside' } },
+      { id: 'hr_barge', look: 'gutted', along: 0.42, off: 560, sayR: 260, tag: { name: 'Gutted barge', line: 'Cut open by the Thren · every ore tank empty' } },
       { id: 'hr_vell', look: 'severed', along: 0.2, off: -560, sayR: 320, tag: { name: 'Annie Vell', line: 'Turned back the night the gates shut' } },
       { id: 'hr_drift', look: 'convoy', along: 0.9, off: -640, sayR: 480, tag: { name: 'The Drift', line: 'Families with nowhere to land' } },
     ],
@@ -251,7 +251,7 @@ export const HUBS: Record<string, HubDef> = {
   b_kessler: {
     stop: 'b_kessler',
     lane: 1800,
-    question: 'Who helped shut the gates?',
+    question: 'What happened to Ada?',
     areas: [
       { script: 'b_exchange', name: 'The Scrap Exchange', word: 'Dock', line: 'The Dust Traders’ market · trade, supplies, refit', lineSeen: 'The Dust Traders’ market · trade, supplies, refit', sym: 'dock', along: 0, off: 0, at: 'port', r: 380 },
       { script: 'b_graveyard', name: 'The Graveyard', word: 'Wrecks', line: 'A field of old ships, picked over for scrap', lineSeen: 'The Graveyard · a Thren nests in the wrecks', sym: 'signal', along: 0.22, off: -760, r: 320 },
@@ -320,7 +320,7 @@ export const HUBS: Record<string, HubDef> = {
     // the warm thing in the rock is the Survey's to wonder at; out here a Drift raft drifts by, and motes trail the far lanes
     // what the Thren are: a worked-out rig on the last of its moon, a knot of motes feeding on the Cyrite dust left in it
     sights: [
-      { id: 'dl_eaten', look: 'eaten', along: 0.62, off: 700, sayR: 460, tag: { name: 'Worked-out rig', line: 'Dug hollow by Kellern · the Thren want the dust' } },
+      { id: 'dl_eaten', look: 'eaten', along: 0.62, off: 700, sayR: 460, tag: { name: 'Worked-out rig', line: 'Dug hollow by Kellern · the Thren moved in after' } },
     ],
     residents: [
       { variant: 'mote', n: 4, at: 'd_hush', dx: -200, dz: 120, act: 'pass', tag: 'Thren, drifting', sayR: 600 },

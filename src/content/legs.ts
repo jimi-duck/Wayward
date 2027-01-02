@@ -1,80 +1,18 @@
 import type { CardDef } from '../sim/comms';
 import { offer } from './calloway';
+import { memoryAt, memoryCard } from './memories';
 
 // ── the road past the Reach: the arrivals' cards ──────────────────────────
-// Ada's notes, two to seven, and the cards that hold the road's gates
-// (docs/overhaul/SCRIPT_EN_DE.md §2). Each note is a written message in the
-// archive's style, read a line at a time; its lead becomes the next leg's
-// goal. The note at the Scrapgate is her voice on the relay, not a note. The
-// scripts that play them are in content/script/arrivals.ts; the gates' cards
-// are dealt by sim/journey.ts `gateCheck`.
+// The cards that hold the road's gates, dealt by sim/journey.ts `gateCheck`,
+// and what opens at the Seam (content/script/arrivals.ts). What Ada left with
+// the Sentinels is in content/memories.ts.
 
 const story = (c: Omit<CardDef, 'trigger' | 'repeat'>): CardDef => ({ trigger: 'story', ...c });
 
-/** A Warden's note: the archive's frame, its lines, and the close that puts it on the Wall. Every shown line is written out, for the German. */
-function note(n: number, w: { gist: string; from: string; title: string; kept: string; close: string }, lines: string[]): CardDef {
-  return story({
-    id: `warden_note_${n}`, gist: w.gist, kind: 'warning', caller: 'unknown', glass: 'cyan', status: 'Read only', quote: true, notitle: true,
-    from: w.from, title: w.title,
-    // one quiet line and no labels (styles/neon.css), so each part says what it is
-    letter: { head: [['From', 'A note from Ada Aster'], ['Kept by', `kept safe by ${w.kept}`]], sign: '— A.' },
-    text: lines.join('\n'),
-    cargo: 'The Wayward · a note a Sentinel kept',
-    choices: [{ id: 'close', label: 'Close the note', tone: 'help', hint: '', win: { text: w.close, flag: `warden_note_${n}` } }],
-  });
-}
-
 export const NOTE_CARDS: CardDef[] = [
-  note(2, { gist: 'Ada’s second note · the lost ships', from: 'Found by ADA-1 · Ada’s memory 2 of 8', title: 'Ada’s memory 2 of 8', kept: 'Peg, the Rift Sentinel', close: 'Ada’s memory 2 of 8 · saved in the file' }, [
-    'Twenty-three ships ran for the core that night, for the rich worlds in the middle. Every one of them got turned back, at a gate I’d helped to lock.',
-    'I wrote them all down as they went. Ship, captain, how many on board. I never read the names out. I should have.',
-    'The Drift did. They kept better books than me, and they read them out loud.',
-    'Go and look at the wrecks in the Belt. One of them’s mine.',
-  ]),
-  story({
-    // the Scrapgate: not a note but Ada's own voice on the relay, with its transcript
-    id: 'warden_note_3', gist: 'Ada’s voice, saved by a Sentinel', kind: 'warning', caller: 'unknown', glass: 'cyan', status: 'Recording', quote: true, notitle: true,
-    from: 'Found by ADA-1 · Ada’s memory 3 of 8', title: 'Ada’s voice',
-    letter: { head: [['From', 'A recording of Ada Aster'], ['Kept by', 'kept safe by Patch, the Scrapgate Sentinel']], sign: '— Ada' },
-    text: [
-      '“Is this on? Right. This is Ada. I was on duty the night it happened. Every Warden had to hand in their key, and they had to hand it in to me.”',
-      '“Ilse gave me hers and said, ‘Don’t lose it.’ I didn’t lose it. I didn’t hand it in, either.”',
-      '“I told them all it would bring peace. I believed that, for a while.”',
-      '“I kept the lot. Then I made one key out of all of them, a key for every gate, and hid it in my ship. If you can hear this, you’re sat right next to it.”',
-      '“So wake them up. Then find a map of every gate they shut, and have a good look at the shape.”',
-    ].join('\n'),
-    cargo: 'The Wayward · a recording a Sentinel kept',
-    choices: [{ id: 'close', label: 'Close the recording', tone: 'help', hint: '', win: { text: 'Ada’s memory 3 of 8 · saved in the file', flag: 'warden_note_3' } }],
-  }),
-  note(4, { gist: 'Ada’s fourth note · the Promise', from: 'Found by ADA-1 · Ada’s memory 4 of 8', title: 'Ada’s memory 4 of 8', kept: 'Olive, the Slow Door Sentinel', close: 'Ada’s memory 4 of 8 · saved in the file' }, [
-    'Before all this, every Sentinel had three rules. Come in peace and you can come through. No warships. And nobody gets to shut a gate on people.',
-    'We called it the Promise. I could say it off by heart when I was twelve. Every Warden could.',
-    'They kept an eye out for the Thren, too, and warned people when a swarm was coming. Nobody does that now.',
-    'The Sentinels were never the danger. They were there to look after us. We handed them over to people who turned them on us.',
-    'Now find out who built the machines that shut the gates. Gate breakers, they called them. Ask at Yard Nine.',
-  ]),
-  note(5, { gist: 'Ada’s fifth note · the gate breakers', from: 'Found by ADA-1 · Ada’s memory 5 of 8', title: 'Ada’s memory 5 of 8', kept: 'Ivy, the Breaker Sentinel', close: 'Ada’s memory 5 of 8 · saved in the file' }, [
-    'They built thirty-one gate breakers at Yard Nine, all ready for the day one government ran every gate. Kellern built them. Custody signed for them.',
-    'The Survey Office, the government’s scientists, wrote the new rules: the ones that turned the Sentinels into jailers.',
-    'Now the bit I’ve been putting off. I’m the one who taught the Wardens how to load those rules in.',
-    'Two days of classes, in a nice room with good coffee. Nobody asked what it was for. Nor did I.',
-    'And I was in the room when they signed it. That’s the next one. I’ve left it at the Tollgate. It took me a while to write.',
-  ]),
-  note(6, { gist: 'Ada’s sixth note · the room', from: 'Found by ADA-1 · Ada’s memory 6 of 8', title: 'Ada’s memory 6 of 8', kept: 'Norman, the Tollgate Sentinel', close: 'Ada’s memory 6 of 8 · saved in the file' }, [
-    'Forty of us were in the room. Halvard Brook and I were the only two Wardens. The wars between the systems had only just finished. We’d all buried somebody.',
-    'Lucan Calloway wanted one government, one fleet and no more wars. The lockdown would last five years, he said. Then he signed it. L. C.',
-    'Three people made sure those five years never ended: the boss of Kellern, the head of Custody and the chief at the Survey Office.',
-    'I said yes because I wanted the funerals to stop. They didn’t. They just happened out of sight.',
-    'I’ve been saying sorry to the Sentinels ever since.',
-    'Next is Hollowforge, the old factory where the Sentinels were made. Something in there’s still awake. Go and talk to it.',
-  ]),
-  note(7, { gist: 'Ada’s seventh note · the plan', from: 'Found by ADA-1 · Ada’s memory 7 of 8', title: 'Ada’s memory 7 of 8', kept: 'Alf, the Seam Sentinel', close: 'Ada’s memory 7 of 8 · saved in the file' }, [
-    'I saw what those five years did. Kessel’s rigs on fire. Families shot at, by a gate I’d helped to lock.',
-    'So the ship and I made a plan. My key can wake the Sentinels, one at a time. Then you tell them the truth, and let them make up their own minds.',
-    'The last gate’s called the Threshold. That’s where the First Sentinel is, and all the others listen to it. Wake that one, and it can give them all their old rules back.',
-    'I never got that far. I was too scared of what it would ask me.',
-    'So that’s where you’re going. The last gate, and the First Sentinel.',
-  ]),
+  // Ada's plan, at the Seam: the one piece of her story that opens in flight, as Sam's call follows it (content/memories.ts; the other six
+  // are the page she reads as she leaves)
+  memoryCard(memoryAt('seam')!),
 
   // ── the gates' cards (who comes if one turns bad: GATE_SHIPS, below) ─────
   story({
@@ -85,7 +23,10 @@ export const NOTE_CARDS: CardDef[] = [
     lines: [{ if: { flag: 'ashgrove_crossed' }, text: '“You shot at my people there, as well. I’ve not forgotten that ship.”' }],
     ships: [{ variant: 'lancer', n: 1 }, { variant: 'picket', n: 2 }], cargo: 'Custody patrol · the Kind Regard',
     choices: [
-      { id: 'codes', label: 'Send Sam’s codes', tone: 'bluff', hint: 'It’s a Kellern code on a Kellern ship. He did see you at the Narrows, though.', odds: { base: 0.6, heat: -0.25 },
+      // the clean name Calloway gave her at the Narrows (content/story.ts story_calloway_narrows): he can see it is her, and can't say so
+      { id: 'papers', label: 'Show him your new name', tone: 'trade', hint: 'Clean papers, straight from the Governor. He can’t argue with those.', show: { flag: 'owes_calloway' },
+        win: { text: '“Signed by the Governor herself. Fancy that.” · he has to let you go', blockade: 'pass', flag: 'ashgrove_met' } },
+      { id: 'codes', label: 'Send Sam’s codes', tone: 'bluff', hint: 'It’s a Kellern code on a Kellern ship. He did see you at the Narrows, though.', show: { noFlag: 'owes_calloway' }, odds: { base: 0.6, heat: -0.25 },
         win: { text: 'The code works · Ashgrove waves you on', blockade: 'pass', flag: ['codes_passed', 'ashgrove_met'] },
         lose: { text: '“I don’t think so.” · their guns are up', blockade: 'fight', heat: 0.1, flag: ['ashgrove_met', 'ashgrove_crossed'] } },
       { id: 'talk', label: 'Talk your way through', tone: 'bluff', hint: 'He knows your ship now, so it’s harder.', odds: { base: 0.4, heat: -0.3 },
@@ -181,8 +122,8 @@ export const NOTE_8 = {
 
 /**
  * Calloway's two offers that only the road makes (docs/overhaul/BEAT_MAP.md §3): what she wants to know about the motes, at the
- * Yards landfall after the Slow Door, and her last offer before the Threshold. The other road offers are `offer_meet` and
- * `offer_identity` (content/calloway.ts).
+ * Yards landfall after the Slow Door, and her last offer before the Threshold. (Her clean name comes with her first call, at the
+ * Narrows: content/story.ts story_calloway_narrows.)
  */
 export const ROAD_OFFERS: CardDef[] = [
   offer({

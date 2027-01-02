@@ -12,7 +12,7 @@ import { join } from 'node:path';
  * one of those; otherwise the other half is missing or misspelt.
  */
 const ONCE = new Set([
-  'owes_calloway', 'calloway_known', 'claim_paid_frontier', 'claim_fought_frontier', 'claim_fought_guild',
+  'calloway_known', 'claim_paid_frontier', 'claim_fought_frontier', 'claim_fought_guild',
   'seam_asked', 'seam_key_kept', 'calloway_seen_before', 'calloway_alone', 'toll_broken', 'bounty_taken', 'raced',
   'drop_made', 'zone_cleared', 'vein_found', 'hauler_saved', 'claim_won', 'payroll_taken', 'cache_taken',
   'prospector_robbed', 'ransom_sold', 'bend_sold', 'gouged', 'voice_recorded', 'voice_asked_how', 'voice_refused',

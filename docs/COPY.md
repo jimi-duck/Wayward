@@ -117,7 +117,8 @@ pattern for every card and radio line in the Story. What that copy does:
 
 The caps were widened for it. Reading caps (`tests/reading.test.ts`): a paragraph of a card 50 words, hint 19,
 label 8, win 16, lose 13, read 14. One voice at a time (`tests/caps.test.ts`): a radio line 32 words, a card's
-text 100 (a written document, Ada's notes, 160), a notice's headline 3 words and its reason 6. The middle dot does
+text 100 (a written document 160), a notice's headline 3 words and its reason 6. One of Ada's memories is a page of 80
+words at most, a paragraph 34 (`tests/memories.test.ts`); what does not fit is kept for the evidence file. The middle dot does
 not count. Short is still fine where the moment is short.
 
 ## ADA-1's voice

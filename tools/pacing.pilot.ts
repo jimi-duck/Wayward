@@ -3,7 +3,8 @@ import { it } from 'vitest';
 import { STEP } from '../src/core/loop';
 import { BERTHS } from '../src/content/berths';
 import { t } from '../src/i18n';
-import type { ChapterView } from '../src/content/chapters';
+import type { PageView } from '../src/content/chapters';
+import { memoryFlag } from '../src/content/memories';
 import { GATHERING } from '../src/content/script/threshold';
 import type { GameEvent } from '../src/sim/events';
 import { weightOf } from '../src/sim/floor';
@@ -119,7 +120,11 @@ class Watch {
     return null;
   }
 
-  close(c: ChapterView): void {
+  close(c: PageView): void {
+    if (c.kind === 'memory') {
+      this.say('close', memoryFlag(c.n), `${c.title} | ${c.lines.join(' ')} | next: ${c.next} · ${c.nextQuestion}`, 2 + wpm(words([c.title, c.kept, ...c.lines, c.next, c.nextQuestion].join(' '))));
+      return;
+    }
     const n = words([c.region, c.question, ...c.told.map((x) => x.said), ...c.stood.map((x) => `${x.who} ${x.did}`), c.stood.length ? '' : c.alone, c.next, c.nextQuestion].join(' '));
     this.say('close', c.stop, `${c.region} | ${c.question} | told: ${c.told.map((x) => `${x.said}${x.right ? '' : ' (wrong)'}`).join('; ')} | stood: ${c.stood.map((x) => `${x.who} ${x.did}`).join('; ') || c.alone} | next: ${c.next} · ${c.nextQuestion}`, 2 + wpm(n));
   }
@@ -209,9 +214,9 @@ function fly(seed: number, way: Way): Trip {
     }
     flyWorld(w, seed * 31 + n, STRAT, { maxTime: 1800, breakout: true, policy: 'take', chase: true, linger: way.linger, visit: way.visit, answer: () => log.card(), watch: (_w, evs) => seen(evs) });
     const through = w.alive && w.phase === 'over';
-    // a region's close is read between the systems, as she leaves its hub
-    const c = through ? w.chapterPending() : null;
-    if (c) { log.close(c); w.chapterSeen(c.stop); }
+    // the page between two systems, read as she leaves: a region's close, or one of Ada's memories
+    const c = through ? w.pagePending() : null;
+    if (c) { log.close(c); w.pageSeen(c); }
     const s = log.end({ name: def.name, script: def.script ?? def.name }, through);
     trip.stops.push(s);
     if (LOG) {

@@ -803,11 +803,6 @@ button.ng-n:active { border-image-source: var(--ng-n-press); }
   animation: core-breathe 3.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .core-pulse, .rd-line.core .tx-wave { animation: none; opacity: 1; } }
 
-/* Ada's memories: the still ships as a wide strip across the top of the letter card (desktop only, like the place scenes) */
-.ns-memory { margin: 0; padding: 1.5px; background: rgba(var(--teal-bright-rgb), .9); aspect-ratio: 3.4; overflow: hidden; }
-.ns-memory-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
-@media (max-height: 640px), (max-width: 1099px) { .ns-memory { display: none; } }
-
 /* ── Hail cards (the owner's mockups and brief, 14 December 2026) ─────────────────────────────────────────────
    Every card in #comms is one hail card: hostile, private, Warden or neutral. One chamfered panel (14px cuts) of smoky
    glass, one 1px muted teal hairline round it, no glow, no second outline, no moving light. Inside, left aligned:
@@ -896,10 +891,7 @@ img.feed { filter: saturate(.4) contrast(1.08) brightness(.93) blur(.25px); obje
 #comms .ns-r.warn .v, #comms .ns-r.bad .v { color: var(--hl-amber); }
 #comms .ns-r.bad .k { color: var(--hl-ink); }
 #comms .ns-hero b { color: var(--hl-teal); text-shadow: none; }
-#comms .ns-scene, #comms .ns-memory { padding: 0; background: none; border: 1px solid rgba(var(--hl-teal-rgb), .3); }
-/* a short window (a laptop with the Dock up): Ada's still gives up height before the words do */
-#comms .ns-memory { width: 100%; max-height: 24dvh; }
-@media (max-height: 1040px) { #comms .ns-memory { max-height: 16dvh; } }
+#comms .ns-scene { padding: 0; background: none; border: 1px solid rgba(var(--hl-teal-rgb), .3); }
 /* a card taller than its window: the words scroll inside it and the answers stay on screen (src/ui/comms.ts fitSheet) */
 #comms .ns-fit { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(var(--hl-teal-rgb), .45) transparent; padding-right: 10px; }
 #comms .ns-fit:not(.ns-end) { -webkit-mask-image: linear-gradient(#000 calc(100% - 2.4em), transparent); mask-image: linear-gradient(#000 calc(100% - 2.4em), transparent); }

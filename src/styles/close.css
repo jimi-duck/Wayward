@@ -9,6 +9,8 @@
   width: min(760px, 100%); display: grid; gap: 22px; }
 #close .ph .kick { color: var(--ochre); }
 #cc-q { font: 600 clamp(22px, 2.5vw, 30px)/1.2 var(--font-display); letter-spacing: 0; text-transform: none; color: var(--ink-hi); text-wrap: balance; }
+/* (a part this page does not have: the display rules below would draw it, heading and all) */
+#close [hidden] { display: none; }
 .cc-sec { display: grid; gap: 10px; }
 .cc-sec h3 { margin: 0; font: 600 calc(var(--fs) * 1.0)/1 var(--font-rail); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-2); }
 .cc-sec ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -36,9 +38,9 @@
 .cc-pin.next { width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid var(--cy); box-shadow: 0 0 6px rgba(var(--teal-rgb), .6); }
 .cc-next b { font: 500 italic 18px/1.3 var(--font-display); letter-spacing: 0; text-transform: none; color: var(--ink-hi); }
 .cc-panel > * { animation: cc-in .5s var(--ez) both; }
-.cc-panel > :nth-child(2) { animation-delay: .25s; }
-.cc-panel > :nth-child(3) { animation-delay: .5s; }
-.cc-panel > :nth-child(4) { animation-delay: .75s; }
+.cc-panel > :is(.cc-mem, #cc-told-s) { animation-delay: .25s; }
+.cc-panel > #cc-stood-s, .memory > .cc-panel > .cc-next { animation-delay: .5s; }
+.close:not(.memory) > .cc-panel > .cc-next { animation-delay: .75s; }
 @keyframes cc-in { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .cc-panel > * { animation: none; } }
 /* a phone on its side: tighter, the sections scroll above the button if they must */
@@ -58,4 +60,40 @@
   .cc-stood p { font-size: 13px; line-height: 1.3; }
   .cc-next p { font-size: 10px; }
   .cc-next b { font-size: 14px; }
+}
+
+/* ── one of Ada's memories (content/memories.ts): her picture is the page, and her words sit on the glass beside it ──
+   The pictures are dark down their left side (tools/art/briefs.ts), so the panel stands there and the picture stays clear. */
+#close.memory { place-items: center start; place-items: safe center start; padding-left: max(clamp(24px, 6vw, 110px), var(--safe-l)); background: var(--void); }
+#close.memory .cc-plate { opacity: 1; filter: none; object-position: 70% 50%; animation: cc-plate .9s var(--soft) both; }
+#close.memory > .cc-panel { --rim: var(--rim-cyan); --halo: var(--halo-cyan-rgb); --ng-frame: var(--ngf-panel-cyan); --ng-hair: var(--ngh-panel-cyan);
+  width: min(600px, 100%); gap: 20px; }
+#close.memory .ph .kick, #close.memory .cc-nk { color: var(--teal-bright); }
+#close.memory #cc-q { font-size: clamp(26px, 2.7vw, 36px); }
+.cc-kept { margin: 0; font: 400 16px/1.35 var(--font-display); color: var(--ink-2); }
+.cc-mem { display: grid; gap: 14px; }
+.cc-mem p { margin: 0; font: 400 19px/1.5 var(--font-display); color: var(--ink-hi); text-wrap: pretty; }
+@keyframes cc-plate { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #close.memory .cc-plate { animation: none; } }
+@media (max-height: 520px) {
+  #close.memory { padding-left: max(18px, var(--safe-l)); }
+  #close.memory > .cc-panel { width: min(470px, 66vw); gap: 8px; }
+  #close.memory #cc-q { font-size: 20px; }
+  .cc-kept { font-size: 12.5px; }
+  .cc-mem { gap: 7px; }
+  .cc-mem p { font-size: 14px; line-height: 1.38; }
+}
+/* the smallest phone (568 by 320): all of it on the screen, button and all, so there is nothing to scroll for. Who kept it goes up beside the
+   count, and where she is going beside Next */
+@media (max-height: 350px) {
+  #close.memory { padding-left: max(10px, var(--safe-l)); }
+  #close.memory > .cc-panel { width: min(470px, 80vw); gap: 6px; padding-block: 12px; }
+  #close.memory .ph { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: baseline; }
+  #close.memory #cc-q { grid-area: 2 / 1 / 3 / 3; font-size: 18px; }
+  .cc-kept { grid-area: 1 / 2; text-align: right; font-size: 11.5px; line-height: 1.25; }
+  .cc-mem { gap: 5px; }
+  .cc-mem p { font-size: 13px; line-height: 1.32; }
+  #close.memory .cc-next p { grid-template-columns: auto 1fr; gap: 2px 8px; }
+  #close.memory .cc-next b { grid-column: 1 / -1; font-size: 13px; }
+  #close.memory #cc-go { min-height: 40px; }
 }

@@ -6,8 +6,8 @@ import { ESCORTS_BARRED } from '../src/sim/world';
 describe('the midpoint reversal', () => {
   const row = (id: string) => SCRIPT.find((r) => r.id === id)!;
 
-  it('comes with the Tollgate’s memory, and sets the flag the swarms read', () => {
-    expect(row('tg_cost').on).toMatchObject({ on: 'flag', flag: 'warden_note_6' });
+  it('comes as the Governor’s field drops at the Tollgate, and sets the flag the swarms read', () => {
+    expect(row('tg_cost').on).toMatchObject({ on: 'flag', flag: 'field_dropped' });
     expect(row('tg_cost').do).toEqual({ wall: 'escorts_barred' });
     expect(row('tg_cost').main).toBe(true);
     expect(ESCORTS_BARRED).toBeGreaterThan(0.5);

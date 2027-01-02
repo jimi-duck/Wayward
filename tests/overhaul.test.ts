@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { GATES, LEGS } from '../src/content/road';
+import { ADAS_MEMORIES, memoryAt } from '../src/content/memories';
 import { MISSIONS } from '../src/content/missions';
 import { BERTHS } from '../src/content/berths';
 import { SCRIPT } from '../src/content/script';
@@ -51,13 +52,15 @@ describe('the road', () => {
     for (const r of SCRIPT) if ('card' in r.do) expect(CARD_BY_ID[r.do.card], r.id).toBeDefined();
   });
 
-  it('has one or two main cards a stop past the Narrows, and a handshake and Ada’s note at every arrival', () => {
+  it('has one or two main cards a stop past the Narrows, and a handshake and a memory of Ada’s at every small system', () => {
     const mainCards = new Map<string, number>();
     for (const r of SCRIPT) if (r.main && 'card' in r.do && LEGS.slice(1).flat().some((s) => s.script === r.stop)) mainCards.set(r.stop, (mainCards.get(r.stop) ?? 0) + 1);
     for (const [stop, n] of mainCards) expect(n, stop).toBeLessThanOrEqual(2);
     for (const [gate, note] of [['rift', 2], ['scrapgate', 3], ['slowdoor', 4], ['breaker', 5], ['tollgate', 6], ['seam', 7]] as const) {
       expect(SCRIPT.some((r) => r.stop === gate && (r.wall ?? ('wall' in r.do ? r.do.wall : '')) === `relay_${gate}`), gate).toBe(true);
-      expect(SCRIPT.some((r) => r.stop === gate && r.main && 'card' in r.do && r.do.card === `warden_note_${note}`), gate).toBe(true);
+      expect(memoryAt(gate)?.n, gate).toBe(note);
+      // (read on the page between two systems; only the Seam's opens in flight, because Sam rings after it)
+      expect(SCRIPT.some((r) => r.stop === gate && 'card' in r.do && r.do.card === `warden_note_${note}`), gate).toBe(gate === 'seam');
     }
   });
 
@@ -98,7 +101,12 @@ describe('the reveals', () => {
     expect([...pos].sort((a, b) => a - b)).toEqual(pos);
   };
 
-  it('plays Ada’s notes one to seven at the gates, in order', () => inOrder(['warden_note_1', 'warden_note_2', 'warden_note_3', 'warden_note_4', 'warden_note_5', 'warden_note_6', 'warden_note_7']));
+  it('keeps Ada’s memories one to seven at the gates, in order', () => {
+    expect(ADAS_MEMORIES.map((m) => m.n)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    const pos = ADAS_MEMORIES.map((m) => order.indexOf(m.stop as (typeof order)[number]));
+    for (const p of pos) expect(p).toBeGreaterThanOrEqual(0);
+    expect([...pos].sort((a, b) => a - b)).toEqual(pos);
+  });
   // (the recorder and the work order are handed over at the dock since 1 January 2027: content/berths.ts)
   it('reveals the Severance in order: the recorder, the work order, the room, the implant', () => {
     const berth = (id: string) => order.indexOf(BERTHS.find((b) => b.id === id)!.stop);

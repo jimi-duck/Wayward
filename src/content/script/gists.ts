@@ -12,9 +12,9 @@ export const GISTS: Record<string, string> = {
   lan_halden: '“Doris here. A Sentinel’s awake! Lovely to have you back, Maud.”',
   lan_kessel: '“Doris again. Kettle on, Kessel. That yellow ship’s one of ours.”',
   lan_belt: '“That mark on the walls? It’s the Promise: nobody gets shut out.”',
-  lan_deep: '“Doris here. Varo was a lie. Somebody called L. C. signed it.”',
+  lan_deep: '“Say hello to Walter for me. Loudly. He’s a bit deaf.”',
   lan_yards: '“Olive’s awake! Mind yourself at Yard Nine. They built the breakers there.”',
-  lan_forge: '“Lucan Calloway signed it. That’s the Governor’s dad. Explains a lot.”',
+  lan_forge: '“That’s where they made us, you know. I don’t go back much.”',
   lan_secret: '“Ta, Juno. I owe you a request. I’ve only got one record.”',
   // ── the Reach ──
   nf_sam_g1: '“Something’s on your scope. Probably nothing. Keep an eye on it.”',

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { STEP } from '../src/core/loop';
 import { BOARDS, boardFlag, SEEN } from '../src/content/board';
-import { CARD_BY_ID } from '../src/sim/comms';
+import { CARD_BY_ID, choiceView, condOk } from '../src/sim/comms';
+import { finaleCard, newDossier, study, type Dossier } from '../src/sim/calloway';
 import { HELD_FLAG } from '../src/content/capture';
 import { meetAt } from '../src/content/hubs';
 import { SCRIPT } from '../src/content/script';
@@ -326,8 +327,8 @@ describe('the lines nobody ever heard', () => {
     expect(w.storyGoal().quiet).toContain('Councillor Oduya waits at The Claim Hall');
   });
 
-  it('the Tollgate: nobody talks over Ada’s memory (owner, 1 January 2027; it was Calloway, a broadcast and Brook)', () => {
-    const s = new Script(SCRIPT, 'tollgate', new Set(['tg_sentinel', 'tg_hand', 'tg_note'])), out: string[] = [];
+  it('the Tollgate: once her field is down nobody else has anything to say (owner, 1 January 2027; it was Calloway, a broadcast and Brook)', () => {
+    const s = new Script(SCRIPT, 'tollgate', new Set(['tg_sentinel', 'tg_hand'])), out: string[] = [];
     const flags = new Set(['on_road', 'hubs', 'field_dropped', 'warden_note_6', 'brook_free', 'field_talked']);
     for (let t = 10; t < 60; t += 0.25) for (const o of s.step(ctx({ t, flags }))) { if ('radio' in o) out.push(o.radio.row!); if ('wall' in o) flags.add(o.wall); }
     expect(out).toEqual([]);
@@ -481,13 +482,69 @@ describe('a memory’s announcement', () => {
   });
 });
 
-describe('Calloway’s offer of a new name', () => {
-  it('is made at the Slow Door, where she has to wait', () => {
-    const row = SCRIPT.find((r) => 'card' in r.do && r.do.card === 'offer_identity')!;
-    expect(row.stop).toBe('slowdoor');
-    const s = new Script(SCRIPT, 'slowdoor', new Set());
-    const cards: string[] = [];
-    for (let t = 0; t < 120 && !cards.includes('offer_identity'); t += 0.5) for (const o of s.step(ctx({ t, flags: new Set(['on_road', 'hubs', 'archive_woke']) }))) if ('card' in o) cards.push(o.card);
-    expect(cards).toContain('offer_identity');
+// (she rang with it at the Slow Door until 1 January 2027, four systems after "go home", in the middle of Doris's secret)
+describe('Calloway’s clean name', () => {
+  const call = CARD_BY_ID.story_calloway_narrows!;
+
+  it('comes with her first call, at the Narrows, and is no card of its own on the road', () => {
+    expect(call.choices.find((c) => c.id === 'take')!.win!.flag).toContain('owes_calloway');
+    expect(SCRIPT.some((r) => 'card' in r.do && r.do.card === 'offer_identity')).toBe(false);
+  });
+
+  it('gets her past Ashgrove at the Rift, who knows who she is and can’t say so', () => {
+    const look = (flags: string[]) => {
+      const def = CARD_BY_ID.rift_checkpoint!;
+      const ctxOf = { levels: {}, plates: 4, flags: new Set(flags), cyrite: 60, fuel: 10, need: 5, supplies: 5, heat: 0, standing: {}, fitted: new Set<string>(), notice: {} } as never;
+      return Object.fromEntries(def.choices.map((c) => [c.id, choiceView(c, def, ctxOf, 0)]));
+    };
+    const shown = (flags: string[]) => CARD_BY_ID.rift_checkpoint!.choices.filter((c) => !c.show || condOk(c.show, { flags: new Set(flags) } as never)).map((c) => c.id);
+    expect(shown(['owes_calloway'])).toEqual(['papers', 'talk', 'run', 'fight']);
+    expect(shown([])).toEqual(['codes', 'talk', 'run', 'fight']);
+    // it always works: there are no odds on it
+    expect(look(['owes_calloway']).papers!.ok).toBe(true);
+    expect(CARD_BY_ID.rift_checkpoint!.choices.find((c) => c.id === 'papers')!.odds).toBeUndefined();
+  });
+
+  it('is what she owes at the last gate, however the game was closed in between', () => {
+    const pays = (d: Dossier, flags: string[]) => finaleCard(d, { beaten: 0, caught: 0 } as never, flags).choices.some((c) => c.id === 'owe');
+    const d = newDossier();
+    study(d, [{ id: call.id, choice: 'take' }] as never, false, 3);
+    expect(d.took).toEqual(['offer_identity']);
+    expect(pays(d, [])).toBe(true);
+    // (answered, saved and opened again at the Narrows: the flag is all that is left)
+    expect(pays(newDossier(), ['owes_calloway'])).toBe(true);
+    const no = newDossier();
+    study(no, [{ id: call.id, choice: 'name' }] as never, false, 3);
+    expect(no.took).toEqual([]);
+    expect(no.told).toBe(1);
+    expect(pays(no, [])).toBe(false);
+  });
+});
+
+describe('a gate’s card and what its Sentinel has to say first', () => {
+  // the Tollgate, 1 January 2027: whose name is on the order is the one new thing there, and it came after she had met his daughter, or never
+  const tollgate = (fast: boolean): string[] => {
+    const j = journeyAtHub(7, undefined, 'yards');
+    j.status = 'sortie';
+    j.at = j.chart.systems.find((s) => scriptKey(j.chart, s) === 'tollgate')!.id;
+    const w = new World(11, { mode: 'breakout', sortie: { ...sortieDef(j), pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, place: null, thren: 0, calloway: Infinity }, carry: j.carry });
+    const out: string[] = [], g = w.bk!.lane, d = Math.hypot(g.x, g.z);
+    for (let i = 0; i < 60 / STEP && !out.includes('card story_tollgate'); i++) {
+      // (well inside the distance her card opens at from the first second, or held off it)
+      const back = fast ? 200 : 380;
+      w.ship.x = g.x - (g.x / d) * back; w.ship.z = g.z - (g.z / d) * back; w.ship.vx = w.ship.vz = 0; w.ship.invuln = 99;
+      w.step(STEP, NO);
+      for (const e of w.events.splice(0)) if (e.type === 'ping') out.push(e.id);
+      if (w.comms) { out.push(`card ${w.comms.def.id}`); break; }
+    }
+    return out;
+  };
+  it('the Governor calls once Norman has said whose name is on the order, never over him', () => {
+    for (const fast of [false, true]) {
+      const out = tollgate(fast);
+      expect(out.indexOf('cue_tg_sentinel'), out.join(' ')).toBeGreaterThanOrEqual(0);
+      expect(out.at(-1)).toBe('card story_tollgate');
+      expect(out.indexOf('cue_tg_sentinel')).toBeLessThan(out.indexOf('card story_tollgate'));
+    }
   });
 });

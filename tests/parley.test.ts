@@ -33,7 +33,8 @@ function threshold(flags: string[], told = 0): World {
 function battle(w: World): void {
   const b = w.bk!;
   w.ship.x = b.lane.x + 300; w.ship.z = b.lane.z;
-  for (let i = 0; i < 60 && w.comms?.def.id !== 'calloway_last'; i++) { if (w.comms ?? w.call) w.answer((w.comms ?? w.call)!.def.choices[0]!.id); w.ship.invuln = 99; w.step(STEP, NO); }
+  // (she gets the arrival's ten quiet seconds first, however near the gate she is)
+  for (let i = 0; i < 60 * 12 && w.comms?.def.id !== 'calloway_last'; i++) { if (w.comms ?? w.call) w.answer((w.comms ?? w.call)!.def.choices[0]!.id); w.ship.invuln = 99; w.step(STEP, NO); }
   expect(w.comms?.def.id).toBe('calloway_last');
   expect(w.answer('fight')).toBe(true);
   for (let i = 0; i < 60 * 30 && !(w.command.state === 'fight' && !w.command.boss!.arriving); i++) {

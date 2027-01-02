@@ -32,7 +32,7 @@ lockdown took the names away: a locked-down one is only "Gate Sentinel" and talk
 | The Narrows | Winnie | Ada's friend: they did the crossword together. Ada switched her off, and she wants to know why |
 | Kessel Hold | Frank | Gruff, ashamed. Let the warships in, and counted eleven |
 | The Rift | Peg | Dry. The warships came back through her, guns still warm |
-| Kessler's Wreck | Betty | Chatty, lonely. Twenty-three wrecks in her field, and she knows every name |
+| Kessler's Wreck | Betty | Chatty, lonely. Ada used to park up beside her and talk for hours. Twenty-three wrecks in her field, and she knows every name |
 | The Scrapgate | Patch | Built out of broken ships |
 | Lantern Mile | Walter | Hard of hearing. Heard every gate go quiet in the same second |
 | The Slow Door | Olive | In no hurry. The people who wrote the lockdown typed it into her |

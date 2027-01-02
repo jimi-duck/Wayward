@@ -24,9 +24,8 @@ export const travelFlag = (id: string): string => `tv_${id}`;
 
 const beat = (id: string, ...lines: string[]): TravelBeat => ({ id, from: ADA, caller: 'core', lines });
 
-/** By hub stop (content/hubs.ts `stop`), in the order they are said (one each: tests/budget.test.ts). */
+/** By hub stop (content/hubs.ts `stop`), in the order they are said (one each at the most: tests/travel.test.ts). Halden’s Reach has none: it has enough to say. */
 export const TRAVEL: Record<string, TravelBeat[]> = {
-  halden: [beat('h_lights', '“See the lights on that freighter? They’re for Varo. Every new ship has to have them. They were meant for mourning. These days they just mean do as you’re told.”')],
   m_kessel: [beat('k_ada', '“Ada flew through here the year after the gates shut. She counted the burned rigs out loud. I asked her why. She said somebody ought to.”')],
   b_kessler: [beat('b_wrecks', '“Ada liked the Belt. She said wrecks are honest. They only ever tell you how they ended.”')],
   d_lantern: [beat('d_ada', '“Ada came out here once, the year after. She wouldn’t say why. She came back quiet and drew circles on everything for a week.”')],
