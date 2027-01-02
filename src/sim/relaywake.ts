@@ -23,7 +23,7 @@ import {
   ADRIFT_A, ADRIFT_B, ADRIFT_LOOP, ADRIFT_OUT, BURIED_HP, BURIED_R, chorusRate, GIVEN_FLAG, GIVEN_R, GUARD_HOLD, GUARD_WAKE, GUARDS,
   HUNGRY_FEED, HUNTED_RATE, JAM_CYCLE, JAM_QUIET, JAM_STRIKE, SENTINEL_OPEN, SENTINEL_OVERRIDE, LOUD_FILL, LOUD_KNOT, LOUD_MAX, LOUD_QUIET_RATE, LOUD_STILL,
   SPLIT_MASTS, STARVED, stepUplink, uplinkWave, UPLINK_R, UPLINK_TIME,
-  CONNECT_STEPS, CONNECT_T, FORCE_T, FORCE_WAVE_AT, FORCED_HEAT, HEAR_WAIT, JUNO_ACCOUNT, SENTINEL_ASK, SENTINEL_DOUBT, SENTINEL_LOCKOUT, SENTINEL_TRUST, SENTINEL_VOUCHED, SENTINEL_WARNED, TRUST_T, HUB_FORCED, HUB_TRUSTED,
+  CONNECT_T, FORCE_T, FORCE_WAVE_AT, FORCED_HEAT, HEAR_WAIT, JUNO_ACCOUNT, SENTINEL_ASK, SENTINEL_DOUBT, SENTINEL_LOCKOUT, SENTINEL_TRUST, SENTINEL_VOUCHED, SENTINEL_WARNED, TRUST_T, HUB_FORCED, HUB_TRUSTED,
 } from './uplink';
 import {
   COVER, COVER_DMG, COVER_EVERY, COVER_R, HUNT_PULL, HUNT_SIT, PULSE_CROWD, PULSE_PUSH, PULSE_R, PULSE_SNARE, WAVE_CROWD, waveTier,
@@ -497,7 +497,8 @@ export class RelayWake {
   /** What the HUD says while the charge runs (English, for t()): a loud relay tells her whether she is being heard; a chorus that the others answer. */
   get uplinkLine(): string {
     const p = this.phase;
-    if (p === 'connect') return CONNECT_STEPS[Math.min(CONNECT_STEPS.length - 1, Math.floor(this.link * CONNECT_STEPS.length))]!;
+    // (one line for the seven seconds of it, and it says what to do. It was five, one after another, at every Sentinel: 2 January 2027)
+    if (p === 'connect') return tr('Waking {name} · stay close', { name: this.name.replace(/^The /, 'the ') });
     if (p === 'ask') return tr('{name} is listening', { name: this.name });
     if (p === 'trust') return tr('{name} is opening the gate', { name: this.name });
     // (a loud or chorus relay keeps its own line through a forced override: nothing human comes to the Hollows)

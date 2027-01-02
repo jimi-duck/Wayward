@@ -342,7 +342,15 @@ html.btn-small #touch { --sw: clamp(90px, 26vh, 116px); --fw: clamp(68px, 20vh, 
 /* the Threshold: what the First Sentinel asks her is speech, not a label, and it stays on a phone; then four endings, the shut ones dimmed
    but for what they needed (it is the one thing there to read), then the epilogue */
 .ending .ph .sub:not(:empty) { display: block; margin-top: 3px; font: 400 16px/1.45 var(--font-display); letter-spacing: 0; text-transform: none; color: var(--ink); }
-@media (max-height: 520px) { .ending .ph .sub:not(:empty) { font-size: 13.5px; line-height: 1.35; } }
+/* (the page scrolls, never the list: a list 60% of a small phone's height hid the fourth ending, and nothing said so) */
+.ends { max-height: none; overflow: visible; }
+/* on a phone they stand two by two, so all four are in sight at once, and an epilogue's words start above the fold */
+@media (max-height: 520px) {
+  .ending .ph .sub:not(:empty) { font-size: 13.5px; line-height: 1.35; }
+  .ends { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ending .en-pic { max-height: 34vh; }
+}
+.ends li { align-content: start; }
 .ends li.on { cursor: pointer; }
 .ends li.sel { border-left-color: var(--hud); background: rgba(var(--blue-rgb), .08); }
 .ends li.shut > :not(.need) { opacity: .6; }

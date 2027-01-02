@@ -64,8 +64,8 @@ const MARCHES_ROWS: Row[] = [
   objective('walk_gate', 'm_walk', leave(), 'Jump to Gannet Reach'),
 
   // 6 · Gannet Reach (pressure): Oduya's rigs (if the moot stands with her), then Hester's missing shift
-  notice('mg_notice', 'm_gannet', arrive(), 'amber', 'Gannet Reach', 'Kessel’s rigs · Kellern troops on board'),
-  objective('mg_objective', 'm_gannet', arrive(), 'Gannet Reach · Kellern has boarded the rigs'),
+  notice('mg_notice', 'm_gannet', arrive(), 'amber', 'Gannet Reach', 'Kessel’s rigs · nine miners missing'),
+  objective('mg_objective', 'm_gannet', arrive(), 'Gannet Reach · nine miners missing'),
   hester('mg_hester_won', 'm_gannet', 'job_missing_shift_won', '“All nine home, Juno. Kellern wanted to make an example of them. I keep a list of people who’ve stuck up for us. You’re on it.”', { if: { not: ['job_missing_shift_tell'] } }),
   hester('mg_hester_lost', 'm_gannet', 'job_missing_shift_lost', '“You went looking for them when no one else would. I won’t forget that.”'),
   hester('mg_hester_no', 'm_gannet', 'job_missing_shift_declined', '“Then I’ll go myself. We can’t leave nine people missing just because everyone else is busy.”'),
@@ -120,7 +120,8 @@ const BELT_ROWS: Row[] = [
   notice('bt_notice', 'b_tarik', arrive(), 'teal', 'Tarik’s Lamps', 'a map-maker’s old place, adrift'),
   objective('bt_objective', 'b_tarik', arrive(), 'Tarik’s Lamps · the maps they burned'),
   radio('bt_dunne_won', 'b_tarik', flag('job_long_walk_won'), 'Hauler Dunne', 'miners', '“We made it, Wayward. One engine and a lot of swearing, but we made it. First round’s on us.”'),
-  hester('bt_hester_lost', 'b_tarik', 'job_long_walk_lost', '“It’s not your fault, Juno. The Belt eats slow ships, and there’s none slower than Dunne’s.”'),
+  // (ADA-1's to say: it was Hester's, who a player may never have met, and it's nothing to do with her)
+  core('bt_dunne_lost', 'b_tarik', flag('job_long_walk_lost'), '“That’s not on you, Juno. The Belt eats slow ships, and there’s none slower than Dunne’s.”'),
   objective('bt_gate', 'b_tarik', leave(), 'Jump to the Scrapgate'),
 ];
 
@@ -159,7 +160,7 @@ const DEEP_ROWS: Row[] = [
   // 6 · Stillwater (pressure): Hester's own rig
   notice('ds_notice', 'd_still', arrive(), 'amber', 'Stillwater', 'Hester’s rig · raiders coming'),
   objective('ds_objective', 'd_still', arrive(), 'Stillwater · Hester’s own rig'),
-  radio('ds_hester', 'd_still', free(4), HESTER[0], HESTER[1], '“This is my rig. It’s got my mother’s name on it. I’m not leaving. So if you’re staying, neither are you.”'),
+  // (her call is the opener: a line of her own about staying to fight for it came out when the fight was over, 2 January 2027)
   hester('ds_hester_won', 'd_still', 'job_last_shift_won', '“Still here, Juno. You, me and the rig. Kellern wanted it empty. They can whistle for it.”', { if: { not: ['job_last_shift_tow'] } }),
   hester('ds_hester_tow', 'd_still', 'job_last_shift_tow', '“The rig’s gone. We’re not. I’ll take that.”'),
   objective('ds_gate', 'd_still', leave(), 'Jump to Kindmere'),
@@ -189,7 +190,7 @@ const YARDS_ROWS: Row[] = [
   // the breaker line: the rest of the orders spill down the chute, and yard security comes for them (content/script/places.ts)
   radio('yn_all', 'y_nine', { on: 'place', place: 'yn_order4' }, 'Ben Anand', 'kellern', '“That’s the lot! The first five gate breakers, on paper. The government ordered them well before Varo, Juno. They had it all planned.”', { wall: 'orders_all' }),
   // the hub (owner, 19 December 2026): the goal sends her on to Mirren, and the yard's own Sentinel waits by the gate
-  radio('yn_relay_say', 'y_nine', flag('frag_witnesses'), SAM[0], SAM[1], '“Juno! It’s Sam! Guess what? Your Sentinels are passing my calls along. There’s one asleep by your gate. Wake it up, and everybody hears what Ben just gave you.”', { if: { has: ['hubs'] }, until: 'relay_y_nine' }),
+  radio('yn_relay_say', 'y_nine', flag('frag_witnesses'), SAM[0], SAM[1], '“Juno! It’s Sam! Guess what? Your Sentinels are passing my calls along. There’s one asleep by your gate. Wake it up, and everybody gets to hear those names.”', { if: { has: ['hubs'] }, until: 'relay_y_nine' }),
   { id: 'yn_relay', stop: 'y_nine', on: relay(), wall: 'relay_y_nine', do: { notice: { tone: 'teal', headline: 'Ada’s key works', reason: 'Yard Nine’s gate is open' } }, main: true, urgent: true, if: { has: ['hubs'] } },
   objective('yn_gate', 'y_nine', leave(), 'Jump to Anvil Slip'),
 
@@ -211,8 +212,8 @@ const YARDS_ROWS: Row[] = [
   notice('yg_pulse', 'y_keel', after('yg_cage', 6), 'white', 'It’s awake', 'it can smell your Cyrite', { if: { full: true } }),
 
   // 6 · Torchwall (pressure): Marit Voss and the strike; Hester's crossing
-  notice('yt_notice', 'y_torch', arrive(), 'amber', 'Torchwall', 'the crews are restless'),
-  objective('yt_objective', 'y_torch', arrive(), 'Torchwall · the crews may strike'),
+  notice('yt_notice', 'y_torch', arrive(), 'amber', 'Torchwall', 'workers locked in a dock'),
+  objective('yt_objective', 'y_torch', arrive(), 'Torchwall · workers locked in a dock'),
   // the committee argues first (content/script/resistance.ts), then Marit asks
   // the cradle's echo, and Hester's rig
   objective('yt_gate', 'y_torch', leave(), 'Jump to Davit Dock'),
@@ -297,7 +298,7 @@ const HOLLOWS_ROWS: Row[] = [
 
   // 3 · Coldvault (work): Kellern's tug comes for the registry (the Account's last step)
   notice('hv_notice', 'h_vault', arrive(), 'teal', 'Coldvault', 'where the factory dumps its scrap'),
-  objective('hv_objective', 'h_vault', arrive(), 'Coldvault · the middle of the ring is close'),
+  objective('hv_objective', 'h_vault', arrive(), 'Coldvault · a tug that wants your ship'),
   radio('hv_key', 'h_vault', flag('job_recovery_order_won'), ACCOUNTS[0], ACCOUNTS[1], '“You have our key. Keep it. We still have your file.”', { if: { not: ['job_recovery_order_pay'] } }),
   radio('hv_paid', 'h_vault', flag('job_recovery_order_pay'), ACCOUNTS[0], ACCOUNTS[1], '“Paid in full. Kellern Recovery thanks you for your business.”'),
   radio('hv_lost', 'h_vault', flag('job_recovery_order_lost'), ACCOUNTS[0], ACCOUNTS[1], '“We’re still coming for that ship, Ms Aster. Next time we’ll bring a bigger tug.”'),
@@ -370,7 +371,7 @@ const LAST_ROWS: Row[] = [
   // 6 · Dusk Mark (pressure): instruments disagree; Ashgrove signals through, or flies with the Offices' fleet. (Calloway rang here with a
   // last offer until 1 January 2027: she says it to Juno's face by the gate now)
   notice('lk_notice', 'l_dusk', arrive(), 'amber', 'Dusk Mark', 'one jump from the end'),
-  objective('lk_objective', 'l_dusk', arrive(), 'Dusk Mark · the scope’s gone funny'),
+  objective('lk_objective', 'l_dusk', arrive(), 'Dusk Mark · Calloway’s patrol, guns down'),
   radio('lk_ash', 'l_dusk', free(12), 'Inspector Ashgrove', 'custody', '“Afternoon. You’ve never once shot at my people. I noticed that. I’ve put it in writing. Off you go.”', { if: { has: ['ashgrove_met'], not: ['ashgrove_crossed'] }, wall: 'ashgrove_clean' }),
   radio('lk_ash_fleet', 'l_dusk', free(12), 'Inspector Ashgrove', 'custody', '“Ashgrove here, and I’ve brought friends. Nothing personal. I did say I’d remember that ship.”', { if: { has: ['ashgrove_crossed'] }, wall: 'ashgrove_fleet' }),
   objective('lk_gate', 'l_dusk', leave(), 'Jump to Wane Rest'),

@@ -125,7 +125,7 @@ export function trafficPlan(w: World): TrafficPlan | null {
   if (d.home || (d.situation && !d.home)) return null;
   const n = Math.round((KIND_N[d.kind] ?? 0) * here_(d));
   if (n <= 0) return null;
-  return { n, patrols: !d.safe && d.kind !== 'edge', routes: [], busy: false };
+  return { n, patrols: !d.safe && d.kind !== 'edge' && !d.hub?.quiet, routes: [], busy: false };
 }
 
 /** The Custody's relay post (docs/SITES.md): an unmanned beacon off the course that scans a flagged ship and routes a patrol to it. Jammed by slow flight alongside it. */
@@ -221,6 +221,8 @@ export class Traffic {
   jumped = 0;
   /** Locals leaving through a hub's newly opened gate, when each is due (owner, 5 December 2026: the gate opens for everyone). */
   private leaving: number[] = [];
+  /** The gate opened with her here: the first of them through says so. */
+  private firstOut = false;
   /** The port's berths: where each lies, its bearing out from the hub, and the hull that has it (on its way in or moored). */
   berths: Array<{ x: number; z: number; a: number; by: Hull | null }> = [];
   /** Names in the sky now, so none repeats. */
@@ -353,6 +355,8 @@ export class Traffic {
     this.laneOpen = true;
     this.arrive(w, 1); this.arrive(w, -1);
     this.nextArrival = w.runTime + LANE_GAP;
+    // (open as she arrives: she is back after a wreck, and the first one through has been)
+    this.firstOut = w.runTime > 1;
     if (w.bk?.def.hub) this.leaving = [w.runTime + LEAVE_FIRST, w.runTime + LEAVE_FIRST + LEAVE_GAP, w.runTime + LEAVE_FIRST + LEAVE_GAP * 2];
   }
 
@@ -494,7 +498,7 @@ export class Traffic {
       this.passGate(w, (['hauler', 'barge', 'liner'] as const)[k % 3]!, k === 1 ? BONDED_LEAVING.barge : BONDED_LEAVING.hauler, LEAVE_BACK + k * 60, (k % 2 ? -1 : 1) * (160 + k * 40), 1.6);
       // the first through in twenty-five years says so, once (docs/LORE.md: the world answers when a Sentinel wakes)
       const line = FIRST_THROUGH[w.bk?.def.hub?.stop ?? ''];
-      if (k === 0 && line) w.radioLines('traffic_first_through', 'Hauler · leaving', 'frontier', [line], 2);
+      if (k === 0 && line && this.firstOut) w.radioLines('traffic_first_through', 'Hauler · leaving', 'frontier', [line], 2);
     }
     // the lane, once a relay has opened it
     if (this.laneOpen && w.runTime >= this.nextArrival) {

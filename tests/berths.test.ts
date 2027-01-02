@@ -73,6 +73,15 @@ describe('berths', () => {
     }
   });
 
+  // (she can fly out to the pier first: he sent her there for a tin she had aboard, 2 January 2027)
+  it('has Ben Anand know whether she has been to Mirren’s yet', () => {
+    const b = BERTHS.find((x) => x.id === 'yards_anand')!, said = (...flags: string[]) => berthLines(b, new Set(flags)).map((l) => l.text).join(' ');
+    expect(said()).toContain('out at her pier');
+    expect(said('frag_witnesses')).not.toContain('out at her pier');
+    expect(said('frag_witnesses')).toContain('She gave it to you?');
+    expect(berthLines(b, new Set(['frag_witnesses'])).length).toBe(berthLines(b, new Set()).length);
+  });
+
   it('are the way out: the last word casts her off, and what she earned by it is counted', () => {
     const w = new World(5);
     (w as unknown as { phase: string }).phase = 'dock';

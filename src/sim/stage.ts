@@ -547,8 +547,9 @@ export class Stage {
     // (a big system's favour still on is not lost by a wreck or a closed game: it waits for her there, World.stepFavour)
     if (this.favour && w.bk?.def.hub && !this.result) return null;
     if (!this.result && (this.begun || this.taken)) {
-      // a call nobody was near enough to hear is not a scene met
-      if (this.def.card && !this.offered && !this.provoked && !this.taken) return null;
+      // a call nobody was near enough to hear is not a scene met. Nor is one the desk still held back (a fight, another card): wrecked at
+      // Gannet Reach with a warship on her, the miners' call had not rung yet, and they were gone when she came back (2 January 2027)
+      if (this.def.card && (!this.offered || (this.early && this.rangAt === null)) && !this.provoked && !this.taken) return null;
       this.finish(w, this.taken || this.provoked ? 'lost' : this.def.card ? 'ignored' : 'won');
     }
     return this.result ? { id: this.at, result: this.result } : null;

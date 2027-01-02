@@ -123,6 +123,27 @@ describe('whoever waits at the dock comes out to her', () => {
     expect(w.phase).toBe('meet');
   });
 
+  // The Voice's drone came up in the middle of Noor's readings, for the longest talk in the system (the pacing pilot's long way round, 2 January 2027)
+  it('waits for a job to be over, as it does for a fight', () => {
+    const w = arrive('hollows'), at = w.bk!.areas!.find((a) => a.script === 'h_gaunt')!, off = Math.sign(at.z - w.bk!.port!.z);
+    // (at Noor's, heading back toward the dock or on away from it: on her way back nobody need come out to her)
+    const stay = (secs: number, back: boolean, done: () => boolean) => {
+      for (let i = 0; i < secs / STEP && !done(); i++) {
+        w.ship.x = at.x + 60; w.ship.z = at.z + 60; w.ship.vx = 0; w.ship.vz = back ? -off : off; w.ship.invuln = 99;
+        const open = w.comms ?? w.call;
+        if (open) { w.answer(open.choices.find((x) => x.ok)!.id); continue; }
+        w.step(STEP, NO);
+      }
+    };
+    stay(40, true, () => !!w.stage?.taken);
+    expect([w.stage!.def.id, w.stage!.taken, out(w)]).toEqual(['ring_centre', true, undefined]);
+    stay(20, false, () => w.phase === 'meet');
+    expect([w.phase, w.stage!.result]).toEqual(['play', null]);
+    (w.stage as unknown as { finish(x: World, r: string): void }).finish(w, 'won');
+    stay(30, false, () => w.phase === 'meet');
+    expect([w.phase, w.berthDue()?.id]).toEqual(['meet', 'forge_voice']);
+  });
+
   it('comes out too when the dock is shut to her', () => {
     const w = arrive('halden');
     for (let i = 0; i < 12 / STEP; i++) { w.ship.invuln = 99; w.step(STEP, NO); }

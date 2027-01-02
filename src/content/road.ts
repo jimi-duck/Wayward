@@ -134,7 +134,7 @@ const LAST: RoadStop[] = [
   stop('work', 'Thin Gap', 'transit', 'thren', 'l_gap', { purpose: 'the first question', brief: 'Oren’s first question: who are you, to be carrying all that? Tell him, or don’t. He writes it down either way.' }),
   stop('turn', 'Dimrim', 'mining', 'none', 'l_dimrim', { purpose: 'the second question', brief: 'Oren’s second question: what’s it cost other people? He’ll write down what you say, and you’ll hear it again at the end.' }),
   stop('breather', 'Lone Step', 'transit', 'none', 'l_step', { purpose: 'the third question', brief: 'Oren’s third question: what’s it all for? Truth, mercy or freedom. He’ll write down what you say, and you’ll hear it again at the end.' }),
-  stop('pressure', 'Dusk Mark', 'contested', 'voice', 'l_dusk', { purpose: 'Ashgrove again', brief: 'Nothing on the scope agrees here. Inspector Ashgrove’s waiting. He’ll wave you through or come after you, depending on how you’ve treated him.', scene: 'unknown_pulse' }),
+  stop('pressure', 'Dusk Mark', 'contested', 'voice', 'l_dusk', { purpose: 'Ashgrove again', brief: 'Inspector Ashgrove’s waiting. He’ll wave you through or come after you, depending on how you’ve treated him.' }),
   stop('reckoning', 'Wane Rest', 'transit', 'none', 'l_wane', { lane: 1800, purpose: 'the last gate’s ahead', brief: 'Governor Calloway’s ship, the Patience, is parked in front of the last gate. If you’ve helped people on the way, some of them might turn up.' }),
 ];
 
@@ -197,7 +197,7 @@ export const GATES: Array<{ script: string; purpose: string; /** What is going o
   { script: 'rift', purpose: 'a checkpoint, and Ashgrove', brief: 'The gate between the Marches and the Belt. Inspector Ashgrove’s got a checkpoint here, and he wants to see your papers. The Sentinel’s kept Ada’s next note.' },
   { script: 'scrapgate', purpose: 'a gate made of ships', brief: 'This gate’s built out of the ships they turned back. Its Sentinel has kept another of Ada’s notes, and this one’s in her own voice.' },
   { script: 'slowdoor', purpose: 'what the gates were for', brief: 'The gate into the yards, with little Thren drifting all over it. They’ll leave you alone if you leave them alone. Ada’s next note says what the gates were for.' },
-  { script: 'breaker', purpose: 'a machine for shutting gates', brief: 'That thing by the gate is a gate breaker: one of the machines that shut the gates. Ada’s next note is about who built them, and what she did.' },
+  { script: 'breaker', purpose: 'a machine for shutting gates', brief: 'That thing by the gate is a gate breaker: one of the machines that shut the gates. Ada’s next note is the one she kept putting off.' },
   { script: 'tollgate', purpose: 'Calloway’s shut you in', brief: 'The Governor’s shut this gate behind you. Your guns won’t work, and you can’t jump. She wants to talk about the name on that order.' },
   { script: 'seam', purpose: 'what Ada was planning', brief: 'The way into the Last Lanes. Its Sentinel’s kept Ada’s next note: what she was going to do about all this.' },
   { script: 'threshold', purpose: 'the last gate' },

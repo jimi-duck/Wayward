@@ -477,7 +477,7 @@ export const MISSION_CARDS: CardDef[] = [
     id: 'sc_shift', kind: 'plea', caller: 'miners', tier: 'important',
     thread: { chip: 'Hester’s crews', line: '“It’s got my mother’s name on it. I’m not leaving.”' },
     from: 'Hester Vane · on her rig', title: 'Hold the Last Shift',
-    text: '“Juno, it’s Hester. Raiders are coming for my rig, and Kellern won’t lift a finger. There’s a whole shift of us on here. Keep them off us for 75 seconds, and help’ll get here. Guns up, love.”',
+    text: '“Hester Vane here. Raiders are coming for my rig, and Kellern won’t lift a finger. There’s a whole shift of us on here. Keep them off us for 75 seconds, and help’ll get here. Guns up, love.”',
     cargo: 'A mining rig · a full crew, no guns',
     choices: [
       { id: 'stand', label: 'Defend the rig', tone: 'help', hint: 'Hold on for 75 seconds. Leading the raiders away counts too.', win: { text: 'You turn for the rig' } },
@@ -781,12 +781,12 @@ export const MISSION_CARDS: CardDef[] = [
   mission({
     id: 'sc_ring', kind: 'job', caller: 'office', tier: 'important',
     thread: { chip: 'The Survey Office', line: '“Every reading you sent came to me. One more lot, and we’ve got the middle of that ring.”' },
-    from: 'Noor Haddad · the Survey Office', title: 'The Middle of the Ring',
-    text: '“Noor Haddad. Put all the dead Sentinels on one map and you get a ring. Somewhere in the middle is the First Sentinel, the one all the others listen to. Three readings here, and I can tell you exactly where.”',
+    from: 'Noor Haddad · works for the Governor', title: 'The Middle of the Ring',
+    text: '“Noor Haddad. I work for the Governor, and she doesn’t know I’m calling. Put all the dead Sentinels on one map and you get a ring. In the middle’s the First Sentinel, the one all the others listen to. Take three readings here, and we’ll both know exactly where.”',
     cargo: 'A dead Sentinel · the last one in the ring',
     choices: [
       { id: 'read', label: 'Take the readings', tone: 'help', hint: 'Hold inside each marked ring for a reading. Closer pays more.', win: { text: 'Heading to the Sentinel' } },
-      { id: 'sell', label: 'Tell Calloway instead', tone: 'trade', hint: 'The Governor pays 85 Cyrite for it. Noor gets nothing.', win: { text: '85 Cyrite · Calloway knows where it is', chits: 425, standing: { custody: 1 }, flag: 'ring_sold' } },
+      { id: 'sell', label: 'Tell Calloway instead', tone: 'trade', hint: 'The Governor pays 85 Cyrite for it. Noor’s in a lot of trouble.', win: { text: '85 Cyrite · Calloway knows where it is', chits: 425, standing: { custody: 1 }, flag: 'ring_sold' } },
       { id: 'no', label: 'Leave it', tone: 'refuse', hint: 'Some things are better off lost.', win: { text: 'Noor hangs up' } },
     ],
   }),

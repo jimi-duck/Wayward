@@ -104,8 +104,6 @@ export const FORCE_WAVE_AT = 7;
 /** The longest a Sentinel's question waits for the story's lines to finish (its lines come with no gap while it waits, sim/floor.ts rush: owner, 11 December 2026, "talking to the Sentinel for quite a long time with nothing appearing"; 8 s since 12 December 2026, "stuck on this screen"; since 14 December 2026 only the line on screen, 3 s at most: queued lines follow it). */
 export const HEAR_WAIT = 3;
 export const FORCED_HEAT = 0.25;
-/** What the HUD says as the link comes up, a step at a time (English, for t()). */
-export const CONNECT_STEPS = ['Ada’s key is in', 'Getting through to it', 'Taking the government’s lock off', 'It’s waking up', 'It’s listening'] as const;
 /** The Sentinel, once the link is up: awake again, still believing what it was told, and it wants to know. */
 export const SENTINEL_ASK = '“Ada Aster’s key. I can think for myself again. But I’ve still got my orders: no Charter, no crossing. They told me that’s what keeps people alive. Was I wrong?”';
 /** Juno's answer, the same everywhere: what she knows, plainly. */

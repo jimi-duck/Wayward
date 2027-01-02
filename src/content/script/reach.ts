@@ -80,13 +80,12 @@ export const REACH: Row[] = [
   // ── Stop 4 · Miners’ Gap (work under pressure) ──
   notice('bf_notice', 'branford', { on: 'arrive', delay: 2 }, 'teal', 'Miners’ Gap', 'Hester’s gate · pirates on it'),
   objective('bf_objective', 'branford', { on: 'arrive', delay: 2 }, 'Miners’ Gap · gate to Copperline', 'Toll beacon · on the scope'),
-  // Hester's opener: the beacon is on her crews' lane, and the job's call follows
-  { id: 'bf_hester', stop: 'branford', on: { on: 'arrive', delay: 6 }, do: { radio: { from: 'Hester', caller: 'miners', text: '“Hester here, from the rigs at Miners’ Gap. Pirates have stuck a toll beacon on our gate, and our Sentinel’s buried under rubble. Shift either one and my lot can work again.”' } } },
+  // Hester's opener is the job's own call (content/missions.ts sc_toll). A radio line of hers said it again here, waited for the fight to finish, and
+  // asked for help with the beacon Juno had just shot down (the pacing pilot's long way round, 2 January 2027)
   // Hester's crews, step 1: her three results (flags from sim/stage.ts)
   hester('bf_hester_won', 'job_pirate_toll_won', '“That’s the beacon gone, and my lot can get back to work. I owe you one, Juno. We remember who helps us out here.”'),
   hester('bf_hester_lost', 'job_pirate_toll_lost', '“You gave it a go, which is more than most. The beacon’s still up, but my lot know you tried.”'),
   hester('bf_hester_no', 'job_pirate_toll_declined', '“Fair enough. You’ve got your own problems. We’ll find another way. We always do.”'),
-  sam('bf_sam', 'branford', { on: 'free' }, '“Custody’s closing in behind you, Juno. More checkpoints, more scanners. The longer you hang about, the closer they get. Keep moving.”'),
   // the buried relay: a spoil rock sits on the mast (sim/world.ts stepTwist); Hester's opener says so
   lit('bf_relay', 'branford', 'Hester’s gate is open'),
   objective('bf_gate', 'branford', { on: 'leave' }, 'Jump to Copperline'),

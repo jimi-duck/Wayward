@@ -845,7 +845,8 @@ export const STORY_CARDS: CardDef[] = [
   story({
     id: 'story_aide', kind: 'plea', caller: 'office',
     from: 'Noor Haddad · works for the Governor', title: 'She isn’t sleeping',
-    text: '“Noor Haddad. I work for the Governor. She hasn’t slept since the Tollgate. She just sits there with her father’s name on the screen. She’ll ask me where you are. So what are you going to do with that file?”',
+    // (after her own job at the same place, so she doesn't say who she is again: it is over her words)
+    text: '“The Governor hasn’t slept since the Tollgate. She just sits there with her father’s name on the screen. When I get back, she’ll ask me where you are. So what are you going to do with that file?”',
     cargo: 'One of the Governor’s ships · no guns showing',
     choices: [
       { id: 'tell', label: 'Tell her the truth', tone: 'help', hint: 'She holds the Governor up for a day. She’ll also know your plan.', win: { text: 'She holds the Governor up for a day · and she knows your plan', flag: ['noor_met', 'noor_truth'], hunt: 1, heat: 0.1 } },

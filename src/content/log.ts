@@ -19,7 +19,7 @@ export const JUNO_LOG: Readonly<Record<string, string>> = {
   m_kessel: 'Everyone here lost somebody that night. And I’ve got the file.',
   m_tamsin: 'Kellern wants its money back, and me with it.',
   m_walk: 'A fleet that never stops, keeping the names of the lost.',
-  m_gannet: 'Kellern’s boarding the rigs of people who stuck up for me.',
+  m_gannet: 'Nine miners hid here, and nobody’s gone to look for them.',
   m_sallow: 'Last refit before the Rift. The Dust Traders charge what they like.',
   rift: 'No beacons, wrecks everywhere, and an inspector who wants my papers.',
   // the Salvage Belt
@@ -35,7 +35,7 @@ export const JUNO_LOG: Readonly<Record<string, string>> = {
   d_ferry: 'A ferry nobody hunts, and nobody asks. I like it.',
   d_lantern: 'There’s something warm in the rock. Digging makes it sing.',
   d_fold: 'A long way from anywhere. Hester’s crews come through here.',
-  d_hush: 'A quiet Sentinel. Then a voice that isn’t human.',
+  d_hush: 'A quiet Sentinel, with Thren drifting round it.',
   d_still: 'Hester’s own rig, and Custody’s followed me here.',
   d_kindmere: 'The shut gates make a ring. Ossie’s got it on a map.',
   slowdoor: 'The shut gates are a fence. So what were they before?',
@@ -54,7 +54,8 @@ export const JUNO_LOG: Readonly<Record<string, string>> = {
   f_mirren: 'Forty names: everyone who was in the room.',
   f_gilt: 'Everyone wants a copy. Everyone’s got a price.',
   f_nine: 'This is what’s left of Doris. She’s still on the air.',
-  tollgate: 'Calloway’s shut the gate behind me. She wants to talk about her dad.',
+  // (not why she's here: L. C. is her father once Norman says so, ten seconds later)
+  tollgate: 'Calloway’s shut the gate behind me. There’s no way round her.',
   // the Hollows
   h_ashdeep: 'Nobody lives out here. This is where the Sentinels were made.',
   h_forge: 'Nobody lives out here. So who’s left the lights on?',
@@ -62,14 +63,14 @@ export const JUNO_LOG: Readonly<Record<string, string>> = {
   h_cairn: 'Two voices, and each of them wants a favour.',
   h_cinder: 'The Thren’s gate. The drones are opening gates for them.',
   h_gaunt: 'Somebody who works for the Governor wants to know my plan.',
-  seam: 'The last gate before the Lanes, and it’s already talking.',
+  seam: 'Nearly at the Last Lanes. And I know what happened at Varo.',
   // the Last Lanes
   l_lastlight: 'One Sentinel left. Then I decide what the file’s for.',
   l_toll: 'An old man at the end of every road, with three questions.',
   l_gap: 'Who am I to carry this? He’s going to write it down.',
   l_dimrim: 'What has it cost other people? I know some of the names.',
   l_step: 'What’s it for? Everyone wants to hear my answer.',
-  l_dusk: 'The scope’s gone funny. Ashgrove might have, too.',
+  l_dusk: 'Ashgrove again. He said he’d remember this ship.',
   l_wane: 'The last gate. The Patience got here first.',
   threshold: 'The last Sentinel. My grandmother never got this far.',
 };

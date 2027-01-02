@@ -1,7 +1,8 @@
-import { appendFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { it } from 'vitest';
 import { STEP } from '../src/core/loop';
 import { BERTHS, berthLines } from '../src/content/berths';
+import { FAVOURS } from '../src/content/favours';
 import { t } from '../src/i18n';
 import type { PageView } from '../src/content/chapters';
 import { memoryFlag } from '../src/content/memories';
@@ -22,14 +23,17 @@ import { flyLesson, STRAT } from './tour';
 
 // ── the pacing report ─────────────────────────────────────────────────────
 // `npm run pilot:pacing` flies the Story from Cerro to the Threshold and writes down everything the player is shown, with its
-// time: each card, radio line, notice, objective, place, berth, Sentinel question, job, fight and region's close. From that it
-// writes docs/BALANCE-PACING.md: what a player does each minute at every stop, the dead stretches (nothing new and nothing to
-// do) and the crowded ones (cards on top of each other). Two players fly it: one follows the story and says yes to every job
-// that calls, one goes to every place on the scan first. The world is paused while a card is read, so reading is charged on top
-// (2 s to decide, 230 words a minute). Pilot numbers, not playtests: a person looks around, and takes longer.
+// time: each card, radio line, notice, objective, place, berth, Sentinel question, job, fight and page between systems. From that
+// it writes docs/BALANCE-PACING.md: how much reaches the player against the version before the calmer story (1 January 2027) and
+// what it was planned to come to, what a player does each minute at every stop, the dead stretches (nothing new and nothing to
+// do) and the crowded ones (cards on top of each other). Two players fly it: one follows the story, one goes to every place on
+// the scan first and says yes to every job there. The world is paused while a card is read, so reading is charged on top (2 s to
+// decide, 230 words a minute). Pilot numbers, not playtests: a person looks around, and takes longer.
 //
 // PACING_SEEDS=5000,5017 the journeys; PACING_WAYS=story,all who flies; PACING_HUB=yards one hub alone (sim/skip.ts), and
 // PACING_STOPS how many stops from there; PACING_LOG=path every beat as a JSON line; PACING_OUT=path the report somewhere else.
+// To fly the journeys at the same time, give each run its own PACING_TRIPS=path (it keeps what it flew there, and writes no report),
+// then PACING_JOIN=path,path,… writes the report from them without flying.
 //
 // PACING_BREAK=quit:40,110,200 breaks each stop off once, that many seconds in (in turn), and flies it again to its end: she closes the
 // game there and comes back to what was saved. PACING_BREAK=wreck:… wrecks her there instead. Nothing she did or left half done may
@@ -40,6 +44,7 @@ const HUB = process.env.PACING_HUB as HubPick | undefined;
 const STOPS = Number(process.env.PACING_STOPS ?? 99);
 const LOG = process.env.PACING_LOG;
 const OUT = process.env.PACING_OUT ?? 'docs/BALANCE-PACING.md';
+const TRIPS = process.env.PACING_TRIPS, JOIN = (process.env.PACING_JOIN ?? '').split(',').filter(Boolean);
 const [BREAK, BREAK_AT] = (process.env.PACING_BREAK ?? '').split(':');
 const breakAt = (BREAK_AT ?? '').split(',').filter(Boolean).map(Number);
 interface Way { id: string; name: string; visit: boolean; linger?: { cyrite: number; secs: number } }
@@ -62,8 +67,14 @@ interface StopLog {
   acts: Record<Act, number>;
   /** Dead stretches: when each began and how long it ran. */
   dead: Array<{ at: number; secs: number }>;
-  cards: number; lines: number; chatter: number; notices: number; close: number; most: number;
-  ended: string[]; through: boolean; strip: string;
+  /** What reached her: pop-ups, talks at a dock, radio lines (and callers' names with no words), notices, pages on the way out. */
+  cards: number; docks: number; lines: number; chatter: number; notices: number; pages: number; close: number; most: number;
+  /** Jobs that rang, and how many of them once the gate was open. */
+  calls: number; late: number;
+  /** Seconds of reading, by what was read; and everyone she heard from. */
+  reads: Record<string, number>; voices: string[];
+  /** The jobs that ended here, and whether its favour was done (content/favours.ts). */
+  ended: string[]; favour: boolean; through: boolean; strip: string;
 }
 
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
@@ -76,6 +87,8 @@ class Watch {
   acts: Record<Act, number> = { fight: 0, hold: 0, job: 0, place: 0, fly: 0, still: 0 };
   dead: Array<{ at: number; secs: number }> = [];
   strip: string[] = [];
+  reads: Record<string, number> = {};
+  voices = new Set<string>();
   private title = '';
   private act: Act = 'fly';
   private quietFrom = 0;
@@ -90,6 +103,7 @@ class Watch {
     w.berthSeen = (id: string) => {
       // (what she hears as she stands: never both of two lines that only one of can be said)
       const lines = berthLines(BERTHS.find((x) => x.id === id)!, w.flags), n = lines.reduce((a, l) => a + words(t(l.text)), 0);
+      for (const l of lines) this.hear(l.who);
       this.say('berth', id, lines.map((l) => `${l.who}: ${l.text}`).join(' / '), 1 + lines.length * 0.7 + wpm(n));
       seen(id);
     };
@@ -100,8 +114,12 @@ class Watch {
   say(k: string, id: string, text: string, secs = 0): void {
     this.beats.push({ t: this.w.runTime, k, id, text, ...(secs ? { secs } : {}) });
     this.read += secs;
+    if (secs) this.reads[k] = (this.reads[k] ?? 0) + secs;
     if (k !== 'chatter' && k !== 'title') this.fresh();
   }
+
+  /** Who is talking, without what they do ("Betty · Gate Sentinel"). */
+  private hear(from: string): void { if (from) this.voices.add(from.replace(/ · .*/, '').trim()); }
 
   /** Something new was shown or done: a quiet stretch ends. */
   private fresh(): void {
@@ -115,6 +133,7 @@ class Watch {
     if (!o) return null;
     const d = o.def, ch = o.choices.map((c) => `[${c.label}${c.hint ? ` · ${c.hint}` : ''}${c.ok ? '' : ' (cannot)'}]`).join(' ');
     const n = words(d.title ?? '') + words(d.text ?? '') + o.choices.reduce((a, c) => a + words(c.label) + words(c.hint ?? ''), 0);
+    this.hear(d.from);
     // (a talk that goes on is one pop-up: a Sentinel's two questions share a panel)
     this.say(d.talk ? 'turn' : 'card', d.id, `${d.from}: ${d.title} | ${d.text} | ${ch}`, (d.talk ? 1 : 2) + wpm(n));
     return null;
@@ -132,7 +151,7 @@ class Watch {
   step(events: readonly GameEvent[]): void {
     const w = this.w;
     for (const e of events) {
-      if (e.type === 'ping') { const k = weightOf(e); this.say(k === 'chatter' ? 'chatter' : 'radio', e.id, `${e.from}: ${e.gist && k !== 'core' ? `${e.gist}  (whole: ${e.text})` : e.text}`); }
+      if (e.type === 'ping') { const k = weightOf(e); this.hear(e.from); this.say(k === 'chatter' ? 'chatter' : 'radio', e.id, `${e.from}: ${e.gist && k !== 'core' ? `${e.gist}  (whole: ${e.text})` : e.text}`); }
       else if (e.type === 'storyNotice') this.say('notice', e.headline, `[${e.tone}] ${e.headline}${e.reason ? ` · ${e.reason}` : ''}`);
       else if (e.type === 'shipHit' || e.type === 'shieldHit') this.beats.push({ t: w.runTime, k: 'hit', id: e.source, text: `${e.type === 'shipHit' ? 'hull' : 'shield'} hit · plates ${w.plates}` });
       else if (e.type === 'commsAnswer') this.beats.push({ t: w.runTime, k: 'answer', id: e.id, text: `${e.choice}: ${e.text}` });
@@ -169,13 +188,16 @@ class Watch {
     }
   }
 
-  end(j: { name: string; script: string }, through: boolean): StopLog {
+  end(j: { name: string; script: string; favour: boolean }, through: boolean): StopLog {
     this.fresh();
     const cards = this.beats.filter((b) => b.k === 'card'), real = cards.filter((c) => !CHAINED.test(c.id));
     const kinds = (k: string) => this.beats.filter((b) => b.k === k).length;
+    const opened = this.beats.find((b) => b.k === 'sentinel' && (b.id === 'trust' || b.id === 'force'))?.t ?? Infinity;
+    const calls = cards.filter((c) => c.id.startsWith('sc_'));
     return {
       ...j, fly: this.w.runTime, read: this.read, beats: this.beats, acts: this.acts, dead: this.dead, through,
-      cards: cards.length, lines: kinds('radio'), chatter: kinds('chatter'), notices: kinds('notice'),
+      cards: cards.length, docks: kinds('berth'), lines: kinds('radio'), chatter: kinds('chatter'), notices: kinds('notice'), pages: kinds('close'),
+      calls: calls.length, late: calls.filter((c) => c.t > opened).length, reads: this.reads, voices: [...this.voices],
       close: real.filter((c, i) => i > 0 && c.t - real[i - 1]!.t < CLOSE).length,
       most: Math.max(0, ...real.map((c) => real.filter((x) => x.t >= c.t && x.t < c.t + 180).length)),
       ended: this.beats.filter((b) => b.k === 'jobend').map((b) => b.id), strip: this.strip.join(''),
@@ -217,7 +239,8 @@ function fly(seed: number, way: Way): Trip {
     // the page between two systems, read as she leaves: a region's close, or one of Ada's memories
     const c = through ? w.pagePending() : null;
     if (c) { log.close(c); w.pageSeen(c); }
-    const s = log.end({ name: def.name, script: def.script ?? def.name }, through);
+    const favour = FAVOURS.some((f) => w.flags.has(f.friend) && !had.has(f.friend));
+    const s = log.end({ name: def.name, script: def.script ?? def.name, favour }, through);
     trip.stops.push(s);
     if (LOG) {
       const head = { seed, way: way.id, n, name: def.name, script: s.script };
@@ -239,74 +262,83 @@ function fly(seed: number, way: Way): Trip {
   return trip;
 }
 
-/** The story pass of 25 December 2026, for the report's head: the same journeys on the game as it was that morning (d044fa5), and after it. Kept as measured. */
-const BEFORE = `## The story pass, before and after (25 December 2026)
-
-The same two players and the same three journeys, on the game as it was that morning and after the pass (\`HUBS.md\`, "The order things
-come in"). Read across: the journeys are 5000, 5017 and 5034.
-
-| | Before | After |
-|---|---|---|
-| **Follows the story**: got to the Threshold | 2 of 3 | 3 of 3 |
-| Wrecks | 0, 0, 7 | 0, 1, 1 |
-| Minutes | 86, 86, lost at 179 | 90, 89, 90 |
-| Jobs finished | 11, 12, 12 | 13, 13, 13 |
-| Cards within ${CLOSE} s of the last one | 15, 12, 7 | 6, 8, 10 |
-| Most cards in two minutes | 7 (Yard Nine) | 5 (the Last Toll) |
-| **Goes everywhere first**: got to the Threshold | 1 of 3 | 3 of 3 |
-| Wrecks | 2, 6, 3 | 0, 1, 1 |
-| Minutes | captured at 149, 187, lost at 101 | 147, 148, 151 |
-| Jobs finished | 18, 20, 17 | 22, 23, 22 |
-
-Where it was crowded, a visit's average for the one who follows the story (cards within ${CLOSE} s of each other, then the most in two minutes):
-
-| Stop | Before | After |
-|---|---|---|
-| Halden’s Reach | 0, 3 | 0, 3 |
-| Kessler’s Wreck | 1.3, 3.7 | 1, 4 |
-| Lantern Mile | 2, 5 | 0, 2.3 |
-| Yard Nine | 5, 5.7 | 1, 4 |
-| The Last Toll | 1, 3.5 | 2.3, 4.7 |
-
-The Last Toll is fuller because two jobs moved there and ADA-1 asks her question there; it is the last stop before the last gate, and the
-fullest one left. The journey "captured at 149" is the fault that ended a journey at Wane Rest on the first wreck, now gone.
-
-Is it harder? Ten first halves each (Cerro to Lantern Mile, seeds 6001 to 6010, the player who goes everywhere): 4 wrecks, 78 hits on the
-hull and 63 jobs before; 2 wrecks, 55 hits and 105 jobs after. One job changed its balance: in Race for the Wreck the rival flew at 0.9 of
-her top speed and the pilot won one race in ten, by a second. At 0.75 it wins eight in ten (18 of 22, at Hollowforge). (The journeys below were flown at 0.8.)
-`;
-
 const mean = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 const mmss = (s: number) => { const r = Math.round(s); return `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`; };
 const pct = (n: number) => `${Math.round(n * 100)}%`;
+const sum = (tr: Trip, of: (s: StopLog) => number) => tr.stops.reduce((x, s) => x + of(s), 0);
+
+/**
+ * The calmer story (owner, 1 January 2027: "too many pop up and message and too much going on from one jump to the next"): the same player on the same
+ * journeys that morning (2c76c4d), and what its plan said they would come to. Kept as measured; the last column is this run. Radio counts every caller,
+ * also the 23 a journey whose name came up with no words.
+ */
+const CALMER: ReadonlyArray<readonly [what: string, before: string, plan: string, now: (tr: Trip) => number]> = [
+  ['Pop-ups in flight', '68', 'about 28', (tr) => sum(tr, (s) => s.cards)],
+  ['Radio lines', '199', 'about 75', (tr) => sum(tr, (s) => s.lines + s.chatter)],
+  ['Notices', '128', 'about 35', (tr) => sum(tr, (s) => s.notices)],
+  ['Talks at a dock', '5', '7', (tr) => sum(tr, (s) => s.docks)],
+  ['Pages between systems', '7', '14', (tr) => sum(tr, (s) => s.pages)],
+  ['**All of them**', '**407**', '**about 160**', (tr) => sum(tr, (s) => s.cards + s.lines + s.chatter + s.notices + s.docks + s.pages)],
+  ['Different voices', 'about 70', 'about 40', (tr) => new Set(tr.stops.flatMap((s) => s.voices)).size],
+  ['Jobs that rang once the gate was open', '11', 'none', (tr) => sum(tr, (s) => s.late)],
+  ['Minutes flying', '59', '', (tr) => sum(tr, (s) => s.fly) / 60],
+  ['Minutes reading', '32', 'about 15', (tr) => sum(tr, (s) => s.read) / 60],
+];
+
+/** The report's head: how much reaches the player, before the calmer story, as planned and now. */
+function calmer(trips: Trip[]): string {
+  const mine = trips.filter((tr) => tr.way.id === 'story' && tr.reached);
+  if (!mine.length) return '';
+  const row = (now: (tr: Trip) => number) => { const n = mean(mine.map(now)); return `${Math.round(n)}`; };
+  const kind = (...ks: string[]) => Math.round(mean(mine.map((tr) => sum(tr, (s) => ks.reduce((a, k) => a + (s.reads[k] ?? 0), 0)))) / 60);
+  return `## The calmer story: before, planned and now
+
+One player who follows the story, a journey's average (${mine.map((tr) => tr.seed).join(', ')}). "Before" is the game on the morning of 1 January 2027, "planned" is what the
+plan for the calmer story said it would come to (\`HUBS.md\`, \`DESIGN-GUIDELINES.md\` "The budget"), and "now" is the journeys below.
+
+| | Before | Planned | Now |
+|---|---|---|---|
+${CALMER.map(([what, before, plan, now]) => `| ${what} | ${before} | ${plan} | ${what.startsWith('**') ? `**${row(now)}**` : row(now)} |`).join('\n')}
+
+Of the minutes reading, ${kind('card', 'turn', 'hail')} go on pop-ups (25 before), ${kind('berth')} on talks at a dock, ${kind('close')} on the pages between systems and ${kind('dock')} on the docks' own screens (12 s a
+visit). Reading is the one that came down less than planned: the talks at a dock and the pages are longer than the plan allowed for. They are
+read parked or between two systems, with nothing else going on.
+
+None of this was flown by a person. The counts hold for anyone; the minutes are the pilot's, and a person takes longer.
+`;
+}
 
 it('times everything the player is shown', { timeout: 14_400_000 }, () => {
-  const trips = WAYS.flatMap((way) => SEEDS.map((seed) => fly(seed, way)));
+  const trips: Trip[] = JOIN.length ? JOIN.flatMap((p) => JSON.parse(readFileSync(p, 'utf8')) as Trip[]) : WAYS.flatMap((way) => SEEDS.map((seed) => fly(seed, way)));
+  if (TRIPS) { writeFileSync(TRIPS, JSON.stringify(trips)); return; }
   const part = (way: Way): string => {
     const mine = trips.filter((x) => x.way.id === way.id);
     const order: string[] = [];
     for (const tr of mine) for (const s of tr.stops) if (!order.includes(s.script)) order.push(s.script);
     const rows = order.map((script) => {
       const at = mine.flatMap((tr) => tr.stops.filter((s) => s.script === script && s.through));
-      if (!at.length) return `| ${mine.flatMap((tr) => tr.stops).find((s) => s.script === script)!.name} | wrecked | | | | | | | | |`;
+      if (!at.length) return `| ${mine.flatMap((tr) => tr.stops).find((s) => s.script === script)!.name} | wrecked | | | | | | | | | | | |`;
       const flown = mean(at.map((s) => s.fly)), a = (k: Act) => mean(at.map((s) => s.acts[k]));
       const busy = a('fight') + a('hold') + a('job');
-      return `| ${at[0]!.name} | ${mmss(flown + mean(at.map((s) => s.read)))} | ${mmss(mean(at.map((s) => s.read)))} | ${pct(busy / Math.max(1, flown))} | ${mean(at.map((s) => s.cards)).toFixed(1)} | ${mean(at.map((s) => s.lines)).toFixed(1)} | ${mean(at.map((s) => s.ended.length)).toFixed(1)} | ${mean(at.map((s) => s.close)).toFixed(1)} | ${mean(at.map((s) => s.dead.length)).toFixed(1)} | ${mmss(Math.max(0, ...at.flatMap((s) => s.dead.map((d) => d.secs))))} |`;
+      return `| ${at[0]!.name} | ${mmss(flown + mean(at.map((s) => s.read)))} | ${mmss(mean(at.map((s) => s.read)))} | ${pct(busy / Math.max(1, flown))} | ${[(s: StopLog) => s.cards, (s: StopLog) => s.docks, (s: StopLog) => s.lines + s.chatter, (s: StopLog) => s.notices, (s: StopLog) => s.pages, (s: StopLog) => s.ended.length].map((of) => mean(at.map(of)).toFixed(1)).join(' | ')} | ${mean(at.map((s) => s.close)).toFixed(1)} | ${mean(at.map((s) => s.dead.length)).toFixed(1)} | ${mmss(Math.max(0, ...at.flatMap((s) => s.dead.map((d) => d.secs))))} |`;
     });
-    const total = (tr: Trip) => tr.stops.reduce((x, s) => x + s.fly + s.read, 0);
-    const deadOf = (tr: Trip) => tr.stops.reduce((x, s) => x + s.dead.reduce((y, d) => y + d.secs, 0), 0);
+    const total = (tr: Trip) => sum(tr, (s) => s.fly + s.read);
+    const deadOf = (tr: Trip) => sum(tr, (s) => s.dead.reduce((y, d) => y + d.secs, 0));
     return `## A player who ${way.name}
+${way.visit ? `
+It sits in every place for half a minute or more, whether or not anything happens there, and beside half of the docks without docking, to see that whoever
+waits there comes out to her. Its dead stretches are mostly those: a person would have flown on.
+` : ''}
+| Journey | Ended | Minutes | Reading | Pop-ups | Favours | Jobs | Wrecks | Dead stretches | Time in them |
+|---|---|---|---|---|---|---|---|---|---|
+${mine.map((tr) => `| ${tr.seed} | ${tr.end} | ${mmss(total(tr))} | ${mmss(sum(tr, (s) => s.read))} | ${sum(tr, (s) => s.cards)} | ${sum(tr, (s) => Number(s.favour))} of ${FAVOURS.length} | ${sum(tr, (s) => s.ended.length)} | ${tr.wrecks} | ${sum(tr, (s) => s.dead.length)} | ${mmss(deadOf(tr))} |`).join('\n')}
 
-| Journey | Ended | Minutes | Reading | Cards | Jobs finished | Wrecks | Dead stretches | Time in them |
-|---|---|---|---|---|---|---|---|---|
-${mine.map((tr) => `| ${tr.seed} | ${tr.end} | ${mmss(total(tr))} | ${mmss(tr.stops.reduce((x, s) => x + s.read, 0))} | ${tr.stops.reduce((x, s) => x + s.cards, 0)} | ${tr.stops.reduce((x, s) => x + s.ended.length, 0)} | ${tr.wrecks} | ${tr.stops.reduce((x, s) => x + s.dead.length, 0)} | ${mmss(deadOf(tr))} |`).join('\n')}
-
-| Journey | Endings open | Who came to the Threshold |
+| Journey | Endings open | Who came to the last gate |
 |---|---|---|
 ${mine.map((tr) => `| ${tr.seed} | ${tr.open.join(', ') || '—'} | ${tr.came.join(', ') || 'nobody'} |`).join('\n')}
 
-| Stop | Minutes | Reading | Busy | Cards | Radio | Jobs finished | Cards on top of each other | Dead stretches | Longest |
-|---|---|---|---|---|---|---|---|---|---|
+| Stop | Minutes | Reading | Busy | Pop-ups | At a dock | Radio | Notices | Pages | Jobs | Pop-ups on top of each other | Dead stretches | Longest |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
 ${rows.join('\n')}
 
 Ten seconds a letter (the first journey): \`x\` a fight, \`s\` a Sentinel, \`j\` a job, \`o\` at a place, \`-\` flying, \`.\` still.
@@ -317,13 +349,13 @@ ${(mine[0]?.stops ?? []).map((s) => `- ${s.name}: \`${s.strip}\``).join('\n')}
   const md = `# Pacing: what the player is shown, minute by minute
 
 Generated by \`npm run pilot:pacing\` (${SEEDS.length} journeys each). The scripted pilot flies the Story from Cerro to the Threshold and
-every card, line, notice, job, fight and place is timed. The world is paused while a card is read, so reading is charged on
+every pop-up, line, notice, page, job, fight and place is timed. The world is paused while a pop-up is read, so reading is charged on
 top (2 s to decide, 230 words a minute). A dead stretch is ${DEAD} s or more with nothing new shown and nothing to do (no fight, job or
-Sentinel). Cards on top of each other are ${CLOSE} s or less apart. "Busy" is the share of the flying spent in a fight, on a job or at a
+Sentinel). Pop-ups on top of each other are ${CLOSE} s or less apart. "Busy" is the share of the flying spent in a fight, on a job or at a
 Sentinel. Pilot numbers, not playtests: a person looks around, and takes longer. (Three wrecks in a region end a pilot's journey here; the
 game flies the region again from its gate.)
 
-${BEFORE}
+${calmer(trips)}
 ${WAYS.map(part).join('\n')}`;
   writeFileSync(OUT, md);
 });

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { STEP } from '../src/core/loop';
+import { SCRIPT } from '../src/content/script';
 import { SITUATIONS, SITUATION_BY_ID } from '../src/content/situations';
-import { sortieDef } from '../src/sim/journey';
+import { endSortie, sortieDef } from '../src/sim/journey';
 import { HUB_PICKS, journeyAtHub, type HubPick } from '../src/sim/skip';
 import { World } from '../src/sim/world';
 
@@ -83,6 +84,36 @@ describe('a hub’s jobs', () => {
     const { calls } = errands(pick, 'near', 900, {}, (c) => !left(c).length);
     expect(left(calls), calls.map((c) => `${c.stage} ${c.t.toFixed(0)}`).join(', ')).toEqual([]);
   }, 60_000);
+
+  // Hester asked for help with a beacon Juno had just shot down, and said she was staying to fight for a rig that was safe: each had a line on
+  // arrival besides her call, and it waited on the radio until the job was over (2 January 2027)
+  it('wait for her after a wreck, when the call never got through', () => {
+    for (const rung of [false, true]) {
+      const j = journeyAtHub(7, undefined, 'kessel');
+      j.status = 'sortie';
+      const w = new World(11, { mode: 'breakout', sortie: { ...sortieDef(j), pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, blockade: false, thren: 0, calloway: Infinity }, carry: j.carry });
+      const a = w.bk!.areas!.find((x) => x.script === 'm_gannet')!;
+      const there = () => w.stage?.def.id === 'missing_shift' && w.stage.offered && (!rung || w.stage.rangAt !== null);
+      for (let i = 0; i < 40 / STEP && !there(); i++) {
+        w.ship.x = a.x + 60; w.ship.z = a.z + 60; w.ship.vx = w.ship.vz = 0; w.ship.invuln = 99;
+        if (w.phase === 'meet') w.berthSeen(w.berthDue()!.id);
+        w.step(STEP, NO);
+      }
+      expect(there(), 'the miners’ call is on its way').toBe(true);
+      expect(!!w.call).toBe(rung);
+      endSortie(j, w.result());
+      // (heard and left is an answer: that one does not come back)
+      expect(!!sortieDef(j).areaJobs?.m_gannet, rung ? 'heard' : 'never heard').toBe(!rung);
+    }
+  });
+
+  it('open their place by themselves: nobody there says it again on the radio', () => {
+    const twice: string[] = [];
+    for (const pick of HUB_PICKS) for (const place of Object.keys(sortieDef(journeyAtHub(7, undefined, pick)).areaJobs ?? {})) {
+      twice.push(...SCRIPT.filter((r) => r.stop === place && 'radio' in r.do && (r.on.on === 'arrive' || r.on.on === 'free')).map((r) => r.id));
+    }
+    expect(twice).toEqual([]);
+  });
 
   // (two calls in three used to come after the gate had opened, with the system's story told and the goal already the way out: 1 January 2027)
   for (const pick of HUB_PICKS) it(`never ring once the gate is open, at ${pick}`, () => {

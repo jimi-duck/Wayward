@@ -101,7 +101,7 @@ describe('the Drift Deep as a hub system', () => {
 
   it('asks the Sentinel its handshake, plays the night back, then closes the chapter', () => {
     const { w } = deep();
-    w.flags.add('ring_seen'); w.flags.add('berth_deep_ossie'); w.flags.add('warm_over'); w.flags.add('friend_ossie'); w.flags.add('rig_held');
+    w.flags.add('ring_seen'); w.flags.add('berth_deep_ossie'); w.flags.add('warm_over'); w.flags.add('friend_ossie'); w.flags.add('job_last_shift_won');
     w.step(STEP, NO);
     const rl = w.gateRelay!;
     const seen: string[] = [];
