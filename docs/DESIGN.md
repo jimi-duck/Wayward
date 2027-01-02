@@ -65,9 +65,10 @@ A sortie with a shape: get the stolen hauler out of the home system
   first dock takes 0.2 off the hunt pressure. The panel (`ui/port.ts`) reads top
   to bottom: the resource row (Cyrite to spend; jump fluid and supplies, each
   with its count, what a fill costs and one `Fill` button that buys as far as the
-  purse reaches), the refit bay as a wide hero, and the departure block (the lane,
-  whether the tank makes it, Cast off). The lane is plotted on the chart, not here.
-  The arrows walk fluid, supplies, bay and Cast off; Space or a click uses one, Enter casts
+  purse reaches), the refit bay as a wide hero, the job postings where the dock has a
+  board (a strip; the board itself is a page of the same panel), and the departure block (the lane,
+  or the job she has just taken, and Cast off). The lane is plotted on the chart, not here.
+  The arrows walk supplies, bay, jobs and Cast off; Space or a click uses one, Enter casts
   off. The dock, the transmission and the job offer share one set of parts
   in `styles/dock.css`. The supply screen runs header, the three stores, the refit bay as a
   wide hero (the painted Wayward from the title art, `supply/bay-hero.webp`),
@@ -317,6 +318,7 @@ next one (`World.restart` with a `SortieDef` and the `Carry`).
 | The page between two systems: a hub's close, or one of Ada's memories | `content/chapters.ts`, `content/memories.ts` | `World.pagePending` / `pageSeen`, `main.ts` (shown as she jumps out), `ui/close.ts`; `tests/memories.test.ts` |
 | Story communications: weights, pacing, calls, radio | `DESK` in `sim/desk.ts`, `CHATTER` in `content/chatter.ts`, `tier` on a card | `Desk`, `weightOf`, `World.stepComms` / `openCall`, `ui/radio.ts`; see [COMMS.md](COMMS.md) |
 | Missions: optional jobs (destroy, strike, defend, race, survey, sneak) | `MISSIONS` and `MISSION_CARDS` in `content/missions.ts`, `Goal.kind` in `content/situations.ts` | `Run` in `sim/mission.ts`, played by `Stage` (`sim/stage.ts`), drawn in `render/site.ts`; see [MISSIONS.md](MISSIONS.md) |
+| Job postings: the board at a dock, on the road and in the Expanse | `ROAD_POSTINGS`, `EXPANSE_POSTINGS` in `content/postings.ts` | `JobBoard` (`sim/postings.ts`, `World.jobBoard`), `ui/jobboard.ts` and `ui/port.ts`; `tests/postings.test.ts`; see [MISSIONS.md](MISSIONS.md) "Job postings" |
 | Traffic in every other system: haulers, port lines, Custody patrols | `trafficPlan`, `KIND_N`, `lay`, `patrolStep` in `sim/traffic.ts` | `Traffic` (`sim/traffic.ts`); target card in `ui/targeting.ts`; see [TRAFFIC.md](TRAFFIC.md) |
 | Story scenes: a still-world camera moment at a key beat (Sam's code, a gate arrival, a Sentinel waking, a held gate opening, the endings) | `RenameReveal` (`render/reveal.ts`), `arriveSweep` and `watchSentinel` in `render/sector.ts`, `WitnessShot` (`render/witness.ts`: turned to the mast, low, tilted up, up to 9 s; the same timing turns to the ring when a gate that held her opens, unless the Sentinel shot is playing), `SceneArc` (`render/scenes.ts`), the rig's `REVEAL_*` arc in `render/camera.ts` | Camera only; the ship never moves. Never in a fight; reduced motion keeps the camera behind her. `Sector.storyScene = 'ending'` holds the arc while the Threshold panel is open |
 | The first system past Cerro: its places, ambient traffic, guards | `postJump()` in `sim/postjump.ts`, `ROUTES` in `sim/traffic.ts`, the three hulls in `VARIANTS` | `Traffic` (`sim/traffic.ts`), `guideTarget` (`sim/guide.ts`), drawn in `render/breakout.ts` (`buildAudit`) and `render/sky.ts` (`industrial`); see [POSTJUMP.md](POSTJUMP.md) |

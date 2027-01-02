@@ -440,6 +440,10 @@ This still applies to the in-flight calls (`#rd-call`) and every other pop-up th
   answer Enter takes has the amber rim and fill. The HUD steps back while it is
   open. A phone on its side drops the picture and sets the answers beside the
   words. Other radio calls keep their own smaller card.
+- **Job postings** (`#port-jobs`, 2 January 2027): a page of the dock's own panel, under the same picture of the place, in
+  the dock's style (`dock.css`), never a pop-up over it. Two notes side by side at most. Each reads down in one order: the
+  kind of work and how far it is, its name, who pinned it up, what they wrote, what it pays (and takes, in gold if she is
+  short), one button. Taking one goes straight back to the dock with the way out lit; handing one back stays on the board.
 - **Demand** (`#rd-call.demand`, the owner's mockup, 25 October 2026; a card with a
   `demand` line, today the patrol's Net sweep): who is asking, what they say in
   white, what they want in one amber line, then the answers side by side. Each

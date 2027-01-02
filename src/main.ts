@@ -642,7 +642,7 @@ function boot(review: typeof import('./review') | null): void {
         input.reset();
         out();
         keepAll();
-      }, () => { world.openBay(); input.reset(); }, journey && world.mode === 'breakout' && world.bk?.def.port && !world.bk.def.expanse ? courseFor(journey) : null);
+      }, () => { world.openBay(); input.reset(); }, journey && world.mode === 'breakout' && world.bk?.def.port && !world.bk.def.expanse ? courseFor(journey) : null, keepAll);
     } else if (world.phase === 'over' && !reported && world.mode === 'breakout' && journey) {
       reported = true;
       sortieOver();

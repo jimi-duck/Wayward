@@ -3,6 +3,7 @@ import { ON_ROAD } from '../content/road';
 import { hubBoard, type Board } from '../sim/hubboard';
 import { guideTarget, fix, storyTarget, inFight } from '../sim/guide';
 import { coursePlace, symOf } from '../sim/nav';
+import { POST_COURSE } from '../sim/postings';
 import { replay } from './replay';
 import { CONTRACT_ID, ratio, type Cargo } from '../sim/contract';
 import { clamp } from '../core/math';
@@ -315,7 +316,8 @@ export class Hud {
         case 'jobEnd':
           // a job that ends in the sky: green with the pay when it is done, gold when it is lost
           if (e.ok) this.notify(world, { type: 'done', headline: 'Job complete', reason: payLine(e.cyrite, e.supplies, e.name, e.partial, e.quick), key: `jobend:${e.id}` });
-          else this.notify(world, { type: 'warning', headline: 'Job failed', reason: e.name, key: `jobend:${e.id}` });
+          // (one off the board at a dock is back up on it: nothing is lost, and the corner says how it went)
+          else this.notify(world, { type: 'warning', headline: 'Job failed', reason: e.again ? 'It’s back on the board' : e.name, key: `jobend:${e.id}` });
           break;
         case 'jobShort': this.note(world, `${t('Job open')} · ${t(e.text)}`, 'hit'); break;
         // (on the road the goal line already says to fly through, and the next system's title card follows the jump: no banner for either; owner, 1 January 2027)
@@ -825,13 +827,16 @@ export class Hud {
         ticks($('obj-p'), bk.dockT / DOCK_TIME, 30); text($('obj-s'), t('Docking clamps'));
       } else if (bk.def.expanse && world.raids) {
         // the Expanse (sim/expanse.ts): no story to follow. A raid on, the next one coming, or a hub to make for
+        // ...and a course she has set (a job off a hub's board, a place picked on the Navigation screen) is the headline between raids
         const rd = world.raids, near = rd.nearest(world), here = !!near && near.d < HUB_REACH;
+        const set = coursePlace(world), off = set ? Math.hypot(set.x - s.x, set.z - s.z) : 0;
         const gate = `${t('Gate to the next sector')} · <b>${range(dl)}</b>`;
-        text($('obj-t'), t(rd.live ? 'Raiders inbound' : here ? 'At a hub' : bk.def.name));
-        text($('obj-left'), rd.live ? t('{n} ships', { n: rd.live }) : '');
+        text($('obj-t'), t(rd.live ? 'Raiders inbound' : set ? set.name : here ? 'At a hub' : bk.def.name));
+        text($('obj-left'), rd.live ? t('{n} ships', { n: rd.live }) : set ? range(off) : '');
         ticks($('obj-p'), rd.live ? 0.5 : here ? 1 : Math.min(1, Math.max(0, 1 - dl / bk.def.lane)), 30);
         text($('obj-s'), t('Hubs {n}/3 · Raids {m}', { n: rd.found.size, m: rd.broken }));
         const lines = [
+          set && rd.live ? `${t(set.name)} · <b>${range(off)}</b>` : set?.id === POST_COURSE ? t(set.line) : '',
           near && !here ? `${t('Supply hub')} · ${esc(near.name)} · <b>${range(near.d)}</b>` : here ? `<span class="hint">${t('Safe here · top up, refit, rest')}</span>` : '',
           rd.live ? '' : here ? '' : `${t('Next raid')} · <b>~${Math.ceil(rd.eta(world.runTime) / 5) * 5}s</b>`,
           gate,

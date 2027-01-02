@@ -38,6 +38,9 @@ finished journey in the Expanse, for review.
   she leaves; nothing stacks past 10 hostile hulls. A raid with half its hulls
   shot down is **broken** and pays Cyrite and score; one she outflies is "lost
   her" and pays nothing.
+- **Job postings** (2 January 2027): a board at every hub with two notes on it, six to a sector, all eleven jobs within
+  two sectors. One at a time, 5.6 to 9 km from the hub. While one is on no raid comes, and two of them keep the raiders
+  off for a while after ([MISSIONS.md](MISSIONS.md) "Job postings").
 - **Wrecks never end it.** A hub tug tows her back to the sector's start for
   half the Cyrite and supplies; hardcore too.
 - **Threat** is the Threshold's depth (8) in sector 1, plus 0.5 a sector to 14.
@@ -45,7 +48,7 @@ finished journey in the Expanse, for review.
 ## Not done, on purpose
 
 No new story, no new enemy types and no reward beyond Cyrite and score: the
-loop is mine, raid, resupply, refit, jump on. Ideas for later: hub jobs,
-named sites with their own rewards, an Expanse best in the Archive.
+loop is mine, raid, resupply, refit, a job if she fancies one, jump on. Ideas for
+later: named sites with their own rewards, an Expanse best in the Archive.
 
 Balance: [BALANCE-EXPANSE.md](BALANCE-EXPANSE.md), from `npm run pilot:expanse`.

@@ -478,7 +478,7 @@
         <header class="dk-h">
           <span class="kick">Docked</span>
           <h2 id="port-t">Frontier Supply</h2>
-          <nav class="dk-nav" aria-label="Services"><button type="button" data-go="trade">Trade</button><button type="button" data-go="refit">Refit</button></nav>
+          <nav class="dk-nav" aria-label="Services"><button type="button" data-go="trade">Trade</button><button type="button" data-go="refit">Refit</button><button type="button" data-go="jobs">Jobs</button></nav>
           <span class="dk-tag" id="port-s">No implant checks</span>
         </header>
         <div class="port-stock" id="port-stock"></div>
@@ -499,6 +499,17 @@
           <div class="pd-acts"><button type="button" id="port-x">Cast off</button></div>
         </section>
         <footer class="pf"><span class="keys" data-i18n="html"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> select · <kbd>Space</kbd> use · <kbd>Enter</kbd> leave · controller: <kbd>A</kbd> use / <kbd>B</kbd> leave</span></footer>
+        <!-- the job postings: a page of the same panel, in place of everything under the picture (ui/jobboard.ts) -->
+        <section id="port-jobs" class="port-jobs" aria-labelledby="pj-h" hidden>
+          <header class="dk-h">
+            <span class="kick" id="pj-k"></span>
+            <h2 id="pj-h">Job postings</h2>
+            <span class="pj-how">One at a time. Mess it up and it goes back on the board.</span>
+            <button type="button" id="pj-x">Back to the dock</button>
+          </header>
+          <div class="pj-list" id="pj-list"></div>
+          <footer class="pf"><span class="keys" data-i18n="html"><kbd>←</kbd><kbd>→</kbd> select · <kbd>Space</kbd> take it · <kbd>Esc</kbd> back · controller: <kbd>A</kbd> take it / <kbd>B</kbd> back</span></footer>
+        </section>
       </div>
     </div>
 

@@ -216,7 +216,8 @@ export class Raids {
       this.at = near!.name;
       if (now - this.welcomed > 90) { this.welcomed = now; w.radioLines('hub_welcome', near!.name, 'frontier', [tr(HUB_WELCOME[this.rng.int(HUB_WELCOME.length)]!)], 2.5); }
     } else if (!inReach) this.at = null;
-    if (inReach) this.next = Math.max(this.next, now + 12);
+    // (nor while she is at a job off a hub's board: what it brings is enough, sim/postings.ts)
+    if (inReach || w.jobBoard.on(w)) this.next = Math.max(this.next, now + 12);
     // the raids on now: a hull gone from the sky was shot down, or left behind
     if (this.on.length) {
       const alive = new Map(w.aliens.filter((a) => !a.fleeing).map((a) => [a.id, a]));

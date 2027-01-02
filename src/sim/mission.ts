@@ -26,6 +26,8 @@ import { dcos, dhypot, dsin } from '../core/dmath';
 //            share of your top speed. Rock lies in the gaps.
 //   survey   a hazard with readings at rings: each is held for a moment. It
 //            pulls, it burns, and the pay is what the readings are worth.
+//            A `hush` survey is a patrol she is listening in on: no pull and no
+//            burn, and its sweeps build exposure as a sneak's do.
 //   recover  cases drifting round a wreck field, picked up in any order by
 //            slowing beside each (a tractor reaches further and takes less
 //            time). A salvage crew comes after the first. Pay by cases aboard.
@@ -96,6 +98,8 @@ const CACHE_RING: [number, number] = [90, 230];
 const FLEET_WAIT = 190;
 /** A fleeing hostile this far from the ship has run for good (the job counts it driven off). */
 const DRIVEN_OFF = 320;
+/** ...and one that has run this far from the place it was holding is out of the job, however close she is behind it: nobody has to chase it across the system. */
+const CLEARED = 420;
 const STAY_R = 900;
 const FLEET_GAP = 22;
 const FLEET_OUT = 60;
@@ -161,7 +165,7 @@ export function bounty(out: Outcome, k: number): Outcome {
   return o;
 }
 
-export interface Site { x: number; z: number; ux: number; uz: number }
+export interface Site { x: number; z: number; ux: number; uz: number; /** Laid out from there, not from wherever she is (a job off the board, sim/postings.ts). */ fixed?: boolean }
 
 export class Run {
   readonly def: SituationDef;
@@ -178,6 +182,8 @@ export class Run {
   why = '';
   /** Its target is crippled and waits for the tow. */
   get towing(): boolean { return this.state === 'disabled'; }
+  /** The least hull a shot may leave `al` with: a target she has to stop and not sink keeps enough to be stopped by it (`Goal.whole`). */
+  floorOf(al: Alien): number { return this.goal.whole && al === this.target && this.state === 'on' ? al.maxHp * DISABLED_AT * 0.9 : 0; }
   /** What the HUD and the world mark. */
   points: Pt[] = [];
   focus: Focus;
@@ -196,7 +202,8 @@ export class Run {
   knocked(): void { this.hold = Math.max(0, this.hold - HOLD_KNOCK); }
   private waves = 0;
   private rivalNext = 0;
-  private reads = 0;
+  /** Readings taken, drops made: what the pay goes by. */
+  reads = 0;
   private maxReads = 0;
   private exposure = 0;
   private stealth = 1;
@@ -314,6 +321,8 @@ export class Run {
         this.target.prey = true;
         this.target.ward!.act = 'pass';
         this.target.ward!.hx = x - uz * side * 520 + ux * 180; this.target.ward!.hz = z + ux * side * 520 + uz * 180;
+        // (off the board it runs the way that is clear of everything: content/postings.ts `turn`)
+        if (this.site.fixed) { this.target.ward!.hx = x + ux * 560; this.target.ward!.hz = z + uz * 560; }
         this.startHp = this.target.maxHp;
         for (const a of specs) if (a.foe) this.foe(w, a);
         break;
@@ -335,29 +344,30 @@ export class Run {
         break;
       }
       case 'race': {
-        const n = g.beacons ?? 6, s = w.ship;
+        // (the board's race has its own start line, with the rival waiting on it: nobody is moved to her)
+        const fixed = !!this.site.fixed, n = g.beacons ?? 6, s = fixed ? { x, z } : w.ship;
         const side = hash(d.id) & 1 ? 1 : -1;
         for (let i = 0; i < n; i++) {
           const along = 120 * (i + 1), off = (i % 2 ? -1 : 1) * side * (70 + (i % 3) * 30);
           this.points.push({ x: s.x + ux * along - uz * off, z: s.z + uz * along + ux * off, on: i === 0 });
         }
-        // rock in the gaps: cut a corner and it shows
+        // rock in the gaps: cut a corner and it shows (and more to either side of the board's: "loads of rocks", says Quill)
         for (let i = 0; i < n - 1; i++) {
-          const a = this.points[i]!, b = this.points[i + 1]!;
-          for (const k of [0.4, 0.62]) {
-            const r = w.field.spawn(k > 0.5 ? 1 : 0, a.x + (b.x - a.x) * k + w.rng.range(-8, 8), a.z + (b.z - a.z) * k + w.rng.range(-8, 8), 0, 0, 'basalt', 1, 0);
-            r.age = 10;
-          }
+          const a = this.points[i]!, b = this.points[i + 1]!, dx = b.x - a.x, dz = b.z - a.z, d = dhypot(dx, dz) || 1;
+          for (const k of [0.4, 0.62]) w.field.due.push({ size: k > 0.5 ? 1 : 0, x: a.x + dx * k + w.rng.range(-8, 8), z: a.z + dz * k + w.rng.range(-8, 8) });
+          if (fixed) for (const k of [0.25, 0.5, 0.8]) for (const side of [-1, 1]) { const off = side * w.rng.range(24, 52); w.field.due.push({ size: w.rng.next() < 0.5 ? 0 : 1, x: a.x + dx * k - (dz / d) * off, z: a.z + dz * k + (dx / d) * off }); }
         }
         const ra = specs.find((a) => a.target)!;
         const start = { x: s.x - uz * 14 * side, z: s.z + ux * 14 * side };
         this.rival = this.adopted[0] ?? this.ship(w, ra, start, 'pass');
-        this.rival.x = start.x; this.rival.z = start.z; this.rival.vx = this.rival.vz = 0; this.rival.ward!.act = 'pass';
+        if (!fixed) { this.rival.x = start.x; this.rival.z = start.z; }
+        this.rival.vx = this.rival.vz = 0; this.rival.ward!.act = 'pass';
         this.rivalNext = 0;
         this.hold = 0;
         break;
       }
       case 'survey':
+        if (g.hush) this.stealth = stealthOf(w.levels);
         this.maxReads = (g.rings ?? [250, 170, 100]).length;
         this.points = (g.rings ?? [250, 170, 100]).map((r) => ({ x, z, on: false, r } as Pt & { r: number }));
         break;
@@ -457,8 +467,9 @@ export class Run {
     for (const f of this.foes) {
       const i = w.aliens.indexOf(f);
       if (here && i >= 0 && f.fleeing && f.hp < f.maxHp && dhypot(f.x - w.ship.x, f.z - w.ship.z) > DRIVEN_OFF) w.aliens.splice(i, 1);
+      else if (here && f.fleeing && dhypot(f.x - this.site.x, f.z - this.site.z) > CLEARED) f.job = false;
     }
-    this.foes = this.alive(w, this.foes);
+    this.foes = this.alive(w, this.foes).filter((f) => f.job);
     // the one that holds the rest together
     const broke = this.total > 0 && this.state === 'on' && this.def.actors?.some((a) => a.scatter) && !this.foes.some((a) => (a as Alien & { scatter?: boolean }).scatter);
     if (broke && this.foes.length) {
@@ -654,7 +665,40 @@ export class Run {
     return null;
   }
 
+  /** Time in a patrol's sweep builds exposure, and time out of it takes it off again; one in cover, or with a Fake ID, is read more slowly. */
+  private swept(w: World, dt: number): void {
+    const seen = this.sweeps(w).some((a) => dhypot(a.x - w.ship.x, a.z - w.ship.z) < a.r);
+    this.exposure = Math.min(1, Math.max(0, this.exposure + (seen ? EXPOSE * this.stealth : -COOL) * dt));
+  }
+
+  /** How far each patrol ship sees, where it is now (a sneak, a hush survey; render/breakout.ts draws them). */
+  sweeps(w: World): Array<{ x: number; z: number; r: number }> {
+    if (this.goal.kind !== 'sneak' && !this.goal.hush) return [];
+    const r = SCAN_R * w.air.conceal;
+    return w.aliens.filter((a) => a.ward?.act === 'patrol').map((a) => ({ x: a.x, z: a.z, r }));
+  }
+
+  /** Listening in: each ring held for a while, then out again, and never seen. */
+  private listen(w: World, dt: number): Verdict {
+    const g = this.goal, s = w.ship, rings = g.rings ?? [210, 140], need = g.hold || READ_HOLD;
+    const d = dhypot(this.site.x - s.x, this.site.z - s.z);
+    this.swept(w, dt);
+    if (this.reads < this.maxReads) {
+      if (d < rings[this.reads]!) { this.hold += dt; if (this.hold >= need) { this.reads++; this.hold = 0; } }
+      else this.hold = Math.max(0, this.hold - dt);
+    }
+    const all = this.reads >= this.maxReads, ring = rings[Math.min(this.reads, rings.length - 1)]!;
+    this.progress = this.maxReads ? (this.reads + Math.min(1, this.hold / need)) / this.maxReads : 0;
+    this.status = this.exposure > 0.02 ? t('Exposure {n}%', { n: Math.round(this.exposure * 100) })
+      : all ? t('Got it all · now get clear') : d < ring ? t('Recording {n}/{m} · stay in the ring', { n: this.reads + 1, m: this.maxReads }) : t('Get inside the next ring');
+    if (this.exposure >= 1) return 'lost';
+    // out of the outer ring with something on the recorder
+    if (this.reads > 0 && d > rings[0]! * (all ? 1.15 : 2)) { this.scale = (g.shares ?? [0.5, 1])[this.reads - 1] ?? 1; return 'won'; }
+    return null;
+  }
+
   private survey(w: World, dt: number): Verdict {
+    if (this.goal.hush) return this.listen(w, dt);
     const g = this.goal, s = w.ship, rings = g.rings ?? [250, 170, 100], shares = g.shares ?? [0.3, 0.6, 1];
     const dx = this.site.x - s.x, dz = this.site.z - s.z, d = dhypot(dx, dz) || 1;
     // the pull: a thin tug at the edge, a grip at the core, and the nav goes
@@ -716,13 +760,7 @@ export class Run {
     const s = w.ship, drop = this.points[0]!;
     // the sweep: patrols orbit the site, the ship inside any one's reach is read
     // (inside cover, a shroud or rubble, the sweep reaches less far: the drop is better made through it)
-    let seen = false;
-    const reach = SCAN_R * w.air.conceal;
-    for (const a of w.aliens) {
-      if (!a.ward || a.ward.act !== 'patrol') continue;
-      if (dhypot(a.x - s.x, a.z - s.z) < reach) seen = true;
-    }
-    this.exposure = Math.min(1, Math.max(0, this.exposure + (seen ? EXPOSE * this.stealth : -COOL) * dt));
+    this.swept(w, dt);
     const near = dhypot(drop.x - s.x, drop.z - s.z);
     if (near < DROP_R && w.stageSlow()) this.hold += dt; else this.hold = Math.max(0, this.hold - dt * 0.5);
     const need = this.goal.hold || DROP_HOLD;
@@ -835,8 +873,8 @@ export class Run {
       case 'survey': {
         // every reading in: the marker leads out of the pull, where the job ends (it stayed on the core, so a player on it waited for the clock)
         if (this.reads >= this.maxReads) {
-          const s = w.ship, dx = s.x - this.site.x, dz = s.z - this.site.z, d = dhypot(dx, dz) || 1;
-          this.focus = { x: this.site.x + (dx / d) * (PULL_R + 40), z: this.site.z + (dz / d) * (PULL_R + 40), r: 30 };
+          const s = w.ship, dx = s.x - this.site.x, dz = s.z - this.site.z, d = dhypot(dx, dz) || 1, out = g.hush ? (g.rings ?? [250])[0]! * 1.3 : PULL_R + 40;
+          this.focus = { x: this.site.x + (dx / d) * out, z: this.site.z + (dz / d) * out, r: 30 };
         } else this.focus = { x: this.site.x, z: this.site.z, r: (g.rings ?? [250])[0]! };
         break;
       }

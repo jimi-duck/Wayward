@@ -1029,10 +1029,10 @@ export class BreakoutView {
     this.port.visible = !!b?.port;
     this.audit.visible = !!b?.audit;
     // the cordon's sweeps, while it has not seen her: faint, brighter inside one, pulsing as exposure climbs. A favour's patrols
-    // (sim/mission.ts slip: Brook's crate) sweep searchlights the same way, in the same red
+    // (sim/mission.ts slip: Brook's crate) sweep searchlights the same way, in the same red, and so does a patrol she is sneaking past
     const cd = b && world.cordon?.state === 'cold' ? world.cordon : null;
     const run = !cd && b && world.stage?.taken && !world.stage.result ? world.stage.run : null;
-    const sw = cd ? cd.sweeps(world) : run?.goal.kind === 'slip' ? run.lights(world) : [];
+    const sw = cd ? cd.sweeps(world) : run?.goal.kind === 'slip' ? run.lights(world) : run?.sweeps(world) ?? [];
     const exposure = cd ? cd.exposure : run ? run.exposed : 0;
     while (this.sweepRings.length < sw.length) {
       // a ring on the plane: the sweep's reach. Nothing taller (a wall or a dome washes the view red from inside it)

@@ -112,9 +112,17 @@ export type FieldParams = Pick<Pressure, 'fieldTarget' | 'rockSpeed' | 'rockHp' 
 
 export const CALM: FieldParams = { fieldTarget: FIELD_TARGET * 0.4, rockSpeed: 0.75, rockHp: 1, cluster: 0, shepherd: 0, iron: 0, volatile: 0, rich: 0 };
 
+/** Laid rock (`Field.due`) is put in once she is this near on both axes: out in the fog, inside the band. */
+const DUE_AT = 112;
+
 export class Field {
   rocks: Rock[] = [];
   bulwarks: Bulwark[] = [];
+  /**
+   * Rock a scene lays further off than the field reaches (a race's gaps, Tarik's bend): each goes in as she comes near it. Put in at once it was
+   * wrapped round to the ship's side of the band, like any other rock, and the gaps it was meant for were empty (2 January 2027).
+   */
+  due: Array<{ x: number; z: number; size: RockSize }> = [];
   /** Extra chance of rich rock in new top-ups (the mineral-rich event). */
   richBoost = 0;
   /** Extra field density, as a multiplier (events). */
@@ -307,6 +315,11 @@ export class Field {
         if (vn < 0) { r.vx -= 1.6 * vn * nx; r.vz -= 1.6 * vn * nz; }
       }
     }
+    if (this.due.length) this.due = this.due.filter((d) => {
+      if (Math.abs(d.x - cx) > DUE_AT || Math.abs(d.z - cz) > DUE_AT) return true;
+      this.spawn(d.size, d.x, d.z, 0, 0);
+      return false;
+    });
     // A new bulwark drifts in out in the fog once the last one's debris has had its time.
     if (this.restockT > 0 && (this.restockT -= dt) <= 0) {
       for (let tries = 0; tries < 12 && this.bulwarks.length < this.bulwarkCap; tries++) {
