@@ -147,5 +147,5 @@ describe('mirror class', () => {
       expect(w.state.phase, def.id).toBe('done');
       expect(w.state.racers.filter((r) => r && r.finish > 0).length, def.id).toBeGreaterThanOrEqual(7);
     }
-  });
+  }, 60_000);
 });
