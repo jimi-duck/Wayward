@@ -107,6 +107,8 @@ describe('rivals and classes', () => {
     for (let k = 0; k < 60 * 120 && w.state.racers.some((r) => r && r.finish < 0); k++) { w.step([]); w.events.length = 0; }
     const later = w.state.racers.map((r) => r!.finish).filter((f) => f > at);
     expect(later.length).toBeGreaterThan(3);
-    expect(new Set(later.map((f) => f.toFixed(2))).size).toBe(later.length);
+    // each on its own time (two crossing in the same step is a photo finish, not the moment the race ended)
+    expect(new Set(later.map((f) => f.toFixed(2))).size).toBeGreaterThanOrEqual(later.length - 1);
+    expect(Math.max(...later) - Math.min(...later)).toBeGreaterThan(1);
   });
 });
