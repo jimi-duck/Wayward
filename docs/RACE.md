@@ -40,7 +40,8 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 | S13b | Lantern Mile joins the Dock Cup (crossing freighters), Sentinel Run moves out of it; the brake fixed at top speed in a turn | Done |
 | S14a | Cyrite Quarry (blast charges on a timer) and Ice Ring (ice patches: less grip, a drift charges faster) | Done |
 | S14b | Wreck Field (a hangar inside the wreck, bulkhead doors), Sentinel Run reshaped (47 s a lap, two shortcuts, climbs), the Frontier Cup opens | Done |
-| S15, S16, S18 to S20 | The other eight tracks, sound, balance | To do |
+| S15a | Hollow Moon (a tunnel through a moon, crystal pillars in its hollow) and Nebula Run (gas banks where the lane fades and buoys lead) | Done |
+| S15b, S16, S18 to S20 | The other six tracks, sound, balance | To do |
 
 ## Where it lives
 
@@ -192,9 +193,10 @@ straights whose lengths are solved so the loop ends where it began (the row's ow
 how sharply each part bends and where the racing line sits (inside a bend, wide before it), and places the rings,
 strips, rocks and the grid. The tests check every track turns a whole circle and closes with straights over 20 units.
 
-Eight tracks, each one idea. The Dock Cup is Kellern Ring, Lantern Mile, Drift Belt and Gate Loop: longer since step
+Ten tracks, each one idea. The Dock Cup is Kellern Ring, Lantern Mile, Drift Belt and Gate Loop: longer since step
 13, with gentle climbs and banks and two shortcuts each (below). The Frontier Cup is Sentinel Run, Cyrite Quarry, Ice
-Ring and Wreck Field (step 14).
+Ring and Wreck Field (step 14). Hollow Moon and Nebula Run (step 15a) wait for the Deep Cup in step 15b: until then
+they are in quick race and time trial only.
 
 - **Kellern Ring**, round the Kellern Audit Dock (it stands in the infield): a long front straight into a fast
   sweeper, a tight left (shortcut), a climb, a tight hairpin round the dock's arm, a long drop and an S on the back
@@ -223,6 +225,13 @@ Ring and Wreck Field (step 14).
 - **Wreck Field**, through a dead warship: past the broken hull, a climb to a right (shortcut), then into the wreck: a
   long hangar with two bulkhead doors and a left inside it, out through the breach in a drop, a left (shortcut), a roll
   past the bow and home. About 2,560 units, 48 s a lap.
+- **Hollow Moon**, into a hollowed moon: a climb to a banked left (shortcut), into the moon through a portal ringed
+  with boulders, down a tunnel that opens into the hollow, where four crystal pillars stand on the lane to weave
+  round, out through the far portal in a climb, a left (shortcut), a drop, an S and a twist into the last left. About
+  2,390 units, 46 s a lap at Pilot.
+- **Nebula Run**, through a gas cloud: a long left, a climb and an S into the first bank of gas (below), where the
+  lane's lights fade and lit buoys lead, a left (shortcut), a drop into the big banked sweeper and the second bank
+  through a twist and a right, a left (shortcut) and home. About 2,400 units, 44 s a lap.
 
 The tests also check that rock stands clear of the lane everywhere, and that strips, crates and fences sit on gentle
 lane and never in a warp; rings that would fall in a warp stand just past its exit gate.
@@ -309,6 +318,37 @@ will be shut when it gets there; with the switch within 0.3 s of its arrival (`F
 anyone's guess) it eases off and takes the side open after it. A weaker one reads the beams as they are, and once they
 blink, the side they will leave open. Bots caught on Sentinel Run went from about nine a race to one or two; at
 Wreck Field's two doors it is three or four.
+
+### Hollow Moon
+
+`bore: { from: 5, to: 7, hollow: [6, 6] }`: path pieces 5 to 7 run through the moon, piece 6 in its hollow
+(`Track.hall` 2 in the tunnel, 3 in the hollow; drawing only). `sim/race/moon.ts` works out the rest for the drawing
+and its test: the tunnel's width (`BORE.pad` past the lane, easing out to `BORE.hollow`, 60, in the hollow) and the
+ball itself (`moonOf`: its middle off to one side of the line between the portals, as far as keeps the tunnel inside
+it with rock over it and the rest of the lap clear outside it). `render/racedeep.ts` draws it:
+
+- **The moon**: a cratered ball with holes where the lane goes in and out, boulders round each portal and the lane's
+  teal spilling out of it. Its night side takes a little of the nebula's light from above and a warm rim round its
+  edge, so it reads against the dark with the sun behind it, and it stays out of the race's haze (which would eat a
+  ball this big).
+- **The tunnel**: rock rings round the lane every two samples, pushed out by noise, with grain and bumps worked out on
+  the screen. No sun reaches in: the racers' own lights (eight, one each) light it as they pass, and crystal veins in
+  the hollow's walls glint where a light falls. Glints twinkle in the dark.
+- **The pillars** (`pillars`, rows like rocks but on the lane): crystal columns from floor to roof, dark, each face a
+  little different, streaks running up inside and their edges catching the light. They are solid (the rock rule). The
+  bots take the wide side of each one (`PILLAR.clear` past it), start across sooner the sharper they are, ease off when
+  they can't get across in time (`PILLAR.across`) and keep a ship's width off one alongside (`PILLAR.side`). Two races
+  of eight at Pilot clip one 0 to 2 times a race; weaving costs the winner about 4 s over three laps.
+- White dots for the pillars on the small map.
+
+### Nebula Run
+
+`gas: [{ at: 0.255, len: 310 }, ...]`: stretches of lane inside a gas cloud (`Track.gas`). The lane's line, glow,
+chevrons and pulse fade out over 15 samples going in (`gasFade`), the rails stop, and lit buoys (`lampGain` 2.2) stand
+where the pylons were: follow the buoys. Billboard banks of cloud (`GasMarks`, in the sky's nebula colours, never red)
+sit along the stretch and thin out as the camera nears them; inside, the race's haze thickens and lightning flickers
+now and then (none with reduced motion). A white band on the small map. The sim ignores the gas: it is a reading test,
+not a grip one.
 
 ### Ribbon lanes
 
@@ -623,6 +663,8 @@ Gate Loop 128 / 167 / 384 k, Sentinel Run 132 / 165 / 349 k. Cyrite Quarry 127 /
 270 k (the charges are one canister as instances, their lamps and rings a draw each; the frost and glints a draw each).
 Step 14b: Sentinel Run reshaped 137 / 161 / 338 k (its Sentinel Watch holdfast went: seen down the new long straights it
 cost about 28 draws, 156 on average with it), Wreck Field 138 / 165 / 305 k.
+Step 15a: Hollow Moon 127 / 159 / 345 k (moon, tunnel and pillars a draw each, the boulders one instanced draw, the
+glints one), Nebula Run 121 / 159 / 293 k.
 
 Two more ships put Drift Belt at 160 and Sentinel Run at 152; the tinted merges below brought them back. With six
 and the race camera (step 4) they were 134 and 127. Items v2 moved the field, and one Sentinel Run frame caught both

@@ -16,43 +16,45 @@ whether it is fun. Targets from the plan in brackets.
 | Cyrite Quarry | 24 of 24 | 125 s (123 to 127) | 11 | 17% | 0.7 s | 1% | 0.0 |
 | Ice Ring | 24 of 24 | 136 s (133 to 137) | 14 | 8% | 1.2 s | 0% | 0.0 |
 | Wreck Field | 24 of 24 | 143 s (141 to 145) | 17 | 8% | 1.0 s | 0% | 0.0 |
+| Hollow Moon | 24 of 24 | 139 s (134 to 140) | 15 | 13% | 0.3 s | 0% | 0.0 |
+| Nebula Run | 24 of 24 | 132 s (129 to 135) | 12 | 0% | 1.5 s | 0% | 0.0 |
 
 **All tracks** (targets in brackets): winner home median 138 s (120 to 180); lead changes median 13 (3 or more);
-won from 4th or lower at the last lap 13% (10 to 20%); off the lane 0% (under 5%);
-the leader spun out on the last lap 0.16 times a race (under 1).
+won from 4th or lower at the last lap 11% (10 to 20%); off the lane 0% (under 5%);
+the leader spun out on the last lap 0.17 times a race (under 1).
 
-**Classes**, all tracks: winner home median Cadet 163 s (96 of 96 finished, lead changes 14), Ace 121 s (96 of 96 finished, lead changes 14); Pilot 138 s.
+**Classes**, all tracks: winner home median Cadet 162 s (120 of 120 finished, lead changes 13), Ace 121 s (120 of 120 finished, lead changes 15); Pilot 138 s.
 
-**Items**, a race on average: crates taken 92.9, hits stopped by a shield or a held mine 1.0; each racer used an item every 17.4 s while racing (12 to 15).
+**Items**, a race on average: crates taken 93.6, hits stopped by a shield or a held mine 1.0; each racer used an item every 17.4 s while racing (12 to 15).
 
 | Item | Used a race | Hits a race | Weight level / 3 s / 6 s back |
 |---|---|---|---|
-| Boost cell | 20.9 | – | 25 / 22 / 16 |
-| Mine | 8.4 | 6.4 | 28 / 12 / 4 |
-| Shield | 7.5 | – | 22 / 10 / 4 |
-| Seeker | 4.9 | 2.8 | 0 / 16 / 18 |
+| Boost cell | 20.8 | – | 25 / 22 / 16 |
+| Mine | 8.3 | 6.4 | 28 / 12 / 4 |
+| Shield | 7.4 | – | 22 / 10 / 4 |
+| Seeker | 5.0 | 2.9 | 0 / 16 / 18 |
 | Web | 5.3 | 4.9 | 10 / 12 / 8 |
 | Smoke | 4.7 | – | 15 / 6 / 2 |
-| Tow line | 3.8 | – | 0 / 8 / 14 |
-| Lane skip | 3.5 | – | 0 / 8 / 12 |
-| Bolt | 4.3 | 2.5 | 4 / 18 / 6 |
-| Overdrive | 1.8 | – | 0 / 4 / 20 |
+| Tow line | 3.7 | – | 0 / 8 / 14 |
+| Lane skip | 3.6 | – | 0 / 8 / 12 |
+| Bolt | 4.3 | 2.4 | 4 / 18 / 6 |
+| Overdrive | 1.9 | – | 0 / 4 / 20 |
 
 **Ships** (every bot at one skill; a fair share of wins is 13%, target 9 to 16%: the plan's 12 to 22% was for six on the grid)
 
 | Ship | Army | Races | Wins | Mean place |
 |---|---|---|---|---|
-| Plasma cruiser | The secret police | 270 | 49% | 2.4 |
-| Spine lancer | The Thren | 266 | 30% | 3.0 |
-| Heavy cruiser | Custody | 256 | 23% | 3.4 |
-| Hunter | The gangs | 265 | 10% | 4.0 |
-| Shade | The secret police | 244 | 7% | 4.8 |
-| Strike fighter | The gangs | 237 | 6% | 4.7 |
-| Mote | The Thren | 252 | 6% | 5.7 |
-| Web layer | The Thren | 258 | 5% | 4.7 |
-| Enforcer | Custody | 245 | 5% | 4.6 |
-| Patrol fighter | Custody | 256 | 3% | 5.0 |
-| Ambush fighter | The secret police | 272 | 2% | 5.6 |
-| Interceptor | The gangs | 251 | 1% | 6.2 |
+| Plasma cruiser | The secret police | 329 | 48% | 2.4 |
+| Spine lancer | The Thren | 322 | 34% | 2.8 |
+| Heavy cruiser | Custody | 322 | 24% | 3.3 |
+| Hunter | The gangs | 331 | 10% | 4.0 |
+| Shade | The secret police | 311 | 6% | 4.9 |
+| Strike fighter | The gangs | 305 | 6% | 4.8 |
+| Enforcer | Custody | 311 | 5% | 4.5 |
+| Web layer | The Thren | 322 | 5% | 4.7 |
+| Mote | The Thren | 314 | 4% | 5.8 |
+| Patrol fighter | Custody | 313 | 3% | 5.1 |
+| Ambush fighter | The secret police | 336 | 2% | 5.6 |
+| Interceptor | The gangs | 324 | 1% | 6.2 |
 
-236 s to fly.
+443 s to fly.

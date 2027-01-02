@@ -19,6 +19,7 @@ import { bakeStations, FenceMarks, Gantry, GateMarks, Scenery, TrackMarks } from
 import { CrossMarks, LanternMarks } from './racecross';
 import { BlastMarks, IceMarks } from './racefrontier';
 import { DoorMarks, HallMarks } from './racewreck';
+import { GasMarks, MoonMarks } from './racedeep';
 import { kitParts } from './racekit';
 import { fitRenderer } from './renderer';
 import { Ribbon, Spot } from './ribbon';
@@ -78,6 +79,12 @@ export class RaceView {
   private readonly ice: IceMarks;
   private readonly hall: HallMarks;
   private readonly doors: DoorMarks;
+  private readonly moon: MoonMarks;
+  private readonly gas: GasMarks;
+  /** Where the racers are drawn this frame (the moon's bore is lit by them), and how far into gas the camera is. */
+  private readonly lit: Array<{ x: number; y: number; z: number }> = [];
+  private gasK = 0;
+  private flash = 0;
   private readonly gantry: Gantry;
   private readonly scenery: Scenery;
   /** Fireworks at my finish: seconds left, and to the next one. */
@@ -161,9 +168,12 @@ export class RaceView {
     this.ice = new IceMarks(t, this.glow, rb);
     this.hall = new HallMarks(t, this.glow, parts.body, rb);
     this.doors = new DoorMarks(t, this.glow, parts.body, rb);
+    this.moon = new MoonMarks(t, this.glow, rb);
+    const sky = skyFor(t.def.seed, null);
+    this.gas = new GasMarks(t, rb, [sky.neb[0], sky.neb[1]]);
     this.gantry = new Gantry(t, this.glow, rb);
     this.scenery = new Scenery(t, this.glow);
-    this.scene.add(this.marks.root, this.items.root, this.gates.root, this.fences.root, this.crossings.root, this.lanterns.root, this.blasts.root, this.ice.root, this.hall.root, this.doors.root, this.gantry.root, this.scenery.root);
+    this.scene.add(this.marks.root, this.items.root, this.gates.root, this.fences.root, this.crossings.root, this.lanterns.root, this.blasts.root, this.ice.root, this.hall.root, this.doors.root, this.moon.root, this.gas.root, this.gantry.root, this.scenery.root);
     // the track's stations in one still group, baked like the dressing (all but their turning parts)
     const stations = this.stations;
     for (const p of t.def.props ?? []) {
@@ -417,6 +427,7 @@ export class RaceView {
     const st = this.world.state;
     const aliens: Alien[] = [];
     let n = 0, myY = 0;
+    this.lit.length = 0;
     this.eye.set(0, 0, 0);
     const sp = this.spot, L = this.lifted;
     this.sparkT -= dt;
@@ -452,6 +463,7 @@ export class RaceView {
       // towed: the marshal drone holds it, untouchable, faint
       a.cloak = r.tow > 0 ? 0.45 : 0;
       aliens.push(a);
+      this.lit.push(a);
       this.eye.x += a.x; this.eye.y += laneY; this.eye.z += a.z; n++;
       if (spark && !this.reduceMotion) {
         const hx = Math.cos(hd), hz = -Math.sin(hd), back = d.r * 1.1;
@@ -512,6 +524,15 @@ export class RaceView {
     this.ice.update(this.reduceMotion ? 0 : dt);
     this.hall.update(this.reduceMotion ? 0 : dt);
     this.doors.update(st.clock, dt);
+    this.moon.update(this.lit, this.reduceMotion ? 0 : dt);
+    // in a bank of gas the haze closes in (the sky dims with it), now and then lit by a flash inside the cloud
+    if (this.world.track.def.gas) {
+      const t = this.world.track, i = this.subject.i, inGas = t.gas[((i % t.n) + t.n) % t.n] ? 1 : 0;
+      this.gasK += (inGas - this.gasK) * Math.min(1, dt * 1.6);
+      this.flash = Math.max(0, this.flash - dt * 3);
+      if (!this.reduceMotion && this.gasK > 0.5 && Math.random() < dt * 0.35) this.flash = 0.35 + Math.random() * 0.4;
+      this.env.weather(this.gasK * 0.75, this.flash * this.gasK);
+    }
     const step = this.world.track.len / this.world.track.n;
     for (const k of st.items.seekers) if (spark) this.fx.spray(...this.up(k.x, 0.6, k.z, Math.round(k.along / step)), 0, 0, 2, [3, 1.2, 0.7], 2, 0.2, 0.35, 3);
     for (const g of this.props) animateStation(g, this.time, dt);
@@ -566,7 +587,7 @@ export class RaceView {
       case 'sky': return this.env.probe.sky;
       case 'far': return this.env.probe.far;
       case 'rocks': return this.rocks.probe();
-      case 'track': return [this.marks.root, this.gates.root, this.fences.root, this.crossings.root, this.lanterns.root, this.blasts.root, this.ice.root, this.hall.root, this.doors.root, this.gantry.root, this.scenery.root, this.stations];
+      case 'track': return [this.marks.root, this.gates.root, this.fences.root, this.crossings.root, this.lanterns.root, this.blasts.root, this.ice.root, this.hall.root, this.doors.root, this.moon.root, this.gas.root, this.gantry.root, this.scenery.root, this.stations];
       case 'items': return [this.items.root];
       case 'ships': {
         const rocks = new Set(this.rocks.probe());

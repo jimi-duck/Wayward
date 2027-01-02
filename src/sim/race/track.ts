@@ -14,6 +14,8 @@ export const STEP = 2;
 
 export interface TrackStrip { /** First and last sample. */ i0: number; i1: number; /** Centre across the lane (units, right +) and width. */ off: number; w: number; }
 export interface TrackRock { x: number; z: number; r: number; }
+/** A crystal pillar on the lane: a rock with its sample and how far across the lane it stands (right +). */
+export interface TrackPillar extends TrackRock { i: number; lat: number; }
 export interface GridSpot { x: number; z: number; heading: number; }
 
 export interface Track {
@@ -48,8 +50,11 @@ export interface Track {
   /** The blast charges, and 1 at each sample on ice. */
   blasts: TrackBlast[];
   icy: Uint8Array;
-  /** 1 at each sample inside a wreck (HallDef; drawing only). */
+  /** At each sample: 1 inside a wreck (HallDef), 2 in a moon's bore, 3 in its hollow (BoreDef); drawing only. */
   hall: Uint8Array;
+  /** 1 at each sample in gas (GasDef; drawing only), and the crystal pillars on the lane (solid, as rocks). */
+  gas: Uint8Array;
+  pillars: TrackPillar[];
   open: Int8Array;
   /** The grid's places, front first. */
   grid: GridSpot[];
@@ -183,6 +188,7 @@ export function mirrorDef(def: TrackDef): TrackDef {
   if (def.cuts) out.cuts = def.cuts.map((x) => (x.side ? { ...x, side: x.side === 1 ? -1 : 1 } : x));
   if (def.crossers) out.crossers = def.crossers.map(({ flip, ...x }) => (flip ? x : { ...x, flip: true }));
   if (def.blasts) out.blasts = def.blasts.map((x) => ({ ...x, off: -x.off }));
+  if (def.pillars) out.pillars = def.pillars.map((x) => ({ ...x, off: -x.off }));
   if (def.dress) out.dress = def.dress.map((x) => ({ ...x, off: -x.off, ...(x.turn !== undefined ? { turn: -x.turn } : {}) }));
   return out;
 }
@@ -281,10 +287,18 @@ export function buildTrack(def: TrackDef): Track {
     const h = def.hall, i0 = sampleAt(pl[ps[h.from]!]! - (h.lead ?? 0)), i1 = sampleAt(pl[ps[h.to + 1]!]! + (h.tail ?? 0));
     for (let i = i0; i !== i1; i = wrap(i + 1, n)) hall[i] = 1;
   }
+  if (def.bore) {
+    const b = def.bore, i0 = sampleAt(pl[ps[b.from]!]! - (b.lead ?? 0)), i1 = sampleAt(pl[ps[b.to + 1]!]! + (b.tail ?? 0));
+    const h0 = sampleAt(pl[ps[b.hollow[0]]!]!), h1 = sampleAt(pl[ps[b.hollow[1] + 1]!]!);
+    for (let i = i0; i !== i1; i = wrap(i + 1, n)) hall[i] = 2;
+    for (let i = h0; i !== h1; i = wrap(i + 1, n)) hall[i] = 3;
+  }
+  const gas = new Uint8Array(n);
+  for (const g of def.gas ?? []) { const i0 = Math.round(g.at * n) % n; for (let k = 0; k < Math.round(g.len / step); k++) gas[wrap(i0 + k, n)] = 1; }
   const blasts = (def.blasts ?? []).map((b): TrackBlast => ({ i: Math.round(b.at * n) % n, lat: b.off, period: b.period, phase: b.phase }));
   const icy = new Uint8Array(n);
   for (const p of def.ice ?? []) { const i0 = Math.round(p.at * n) % n; for (let k = 0; k < Math.round(p.len / step); k++) icy[wrap(i0 + k, n)] = 1; }
-  const track: Track = { def, n, len: total, x, z, tx, tz, half, bend, line, rings: [], strips: [], rocks: [], crates: [], warp, warps, fences, cuts, crossers, blasts, icy, hall, open, grid: [], y, roll, flat };
+  const track: Track = { def, n, len: total, x, z, tx, tz, half, bend, line, rings: [], strips: [], rocks: [], crates: [], warp, warps, fences, cuts, crossers, blasts, icy, hall, gas, pillars: [], open, grid: [], y, roll, flat };
   // the rings, evenly round the lap; one that would fall in a warp stands just past its exit gate instead
   track.rings = Array.from({ length: RACE.rings }, (_, r) => {
     const i = Math.round((r / RACE.rings) * n) % n;
@@ -299,6 +313,10 @@ export function buildTrack(def: TrackDef): Track {
     const i = Math.round(r.at * n) % n;
     const at = place(track, i, r.off);
     return { x: at.x, z: at.z, r: r.r };
+  });
+  track.pillars = (def.pillars ?? []).map((r) => {
+    const i = Math.round(r.at * n) % n, at = place(track, i, r.off);
+    return { x: at.x, z: at.z, r: r.r, i, lat: r.off };
   });
   for (const at of def.crates) {
     const i = Math.round(at * n) % n, h = half[i]!;

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { BENCH_TRACKS, BLAST, BOOST, CUPS, FREIGHT, KIT_IDS, kitOf, RACE, RIVALS, TRACKS, type TrackDef } from '../src/content/race';
+import { BENCH_TRACKS, BLAST, BOOST, CUPS, FREIGHT, KIT_IDS, kitOf, PILLAR, RACE, RIVALS, TRACKS, type TrackDef } from '../src/content/race';
 import { blastIn, blastNow, buildTrack, fenceSide, freighterAt, freighterOver, mirrorDef, place } from '../src/sim/race/track';
 import { RaceWorld, RACE_STEP } from '../src/sim/race/world';
 import { STRETCH, surveyField, surveyTrack } from '../src/sim/race/survey';
+import { BORE, boreRadii, boreSpan, moonOf } from '../src/sim/race/moon';
 
 // Every track, raced (docs/RACE.md "Track bench", "Adding a track"): eight bots race two whole races on it at Pilot,
 // as the bench's Survey does. Each race ends with everyone home, nobody spends real time off the lane, and no stretch
@@ -360,5 +361,85 @@ describe('the wreck', () => {
     }
     // 8 racers, 3 laps, 2 doors, 2 races: 96 doors flown through
     expect(hits).toBeLessThanOrEqual(12);
+  });
+});
+
+describe('the moon', () => {
+  const hollow = (): TrackDef => ALL.find((d) => d.bore)!;
+
+  it('bores through from one portal to the other, opening into the hollow, the same with Mirror', () => {
+    const def = hollow(), t = buildTrack(def), m = buildTrack(mirrorDef(def));
+    expect(def.id).toBe('hollow');
+    let bore = 0, open = 0;
+    for (let i = 0; i < t.n; i++) { if (t.hall[i] === 2) bore++; if (t.hall[i] === 3) open++; }
+    expect(bore).toBeGreaterThan(0);
+    expect(open).toBeGreaterThan(0);
+    expect(Array.from(m.hall)).toEqual(Array.from(t.hall));
+    // the tube is its bore's width past the lane, and the hollow's in the hollow
+    const rad = boreRadii(t), span = boreSpan(t)!;
+    for (let i = 0; i < t.n; i++) {
+      if (t.hall[i] === 3) expect(rad[i]).toBeCloseTo(BORE.hollow, 6);
+      if (t.hall[i] === 2 && i !== span.i0) expect(rad[i]).toBeGreaterThanOrEqual(t.half[i]! + BORE.pad - 1e-6);
+    }
+  });
+
+  it('is a ball round the tube, with rock over it, and clear of the rest of the lap', () => {
+    const t = buildTrack(hollow()), moon = moonOf(t)!, span = boreSpan(t)!;
+    expect(moon).not.toBeNull();
+    const d = (i: number, up = 0): number => Math.hypot(t.x[i]! - moon.x, t.y[i]! + up - moon.y, t.z[i]! - moon.z);
+    const step = t.len / t.n, mouth = Math.round(BORE.mouth / step);
+    for (let k = mouth; k < ((span.i1 - span.i0 + t.n) % t.n) - mouth; k++) {
+      const i = (span.i0 + k) % t.n;
+      expect(d(i, moon.tube[i]! - BORE.floor) + moon.tube[i]! + BORE.skin).toBeLessThanOrEqual(moon.r + 1e-6);
+    }
+    const along = (span.i1 - span.i0 + t.n) % t.n;
+    for (let k = along + mouth; k < t.n - mouth; k++) {
+      const i = (span.i0 + k) % t.n;
+      expect(d(i) - t.half[i]!).toBeGreaterThanOrEqual(moon.r + BORE.clear - 1e-6);
+    }
+    // a portal at each end, wider than the tube
+    for (const q of moon.portals) expect(q.r).toBeGreaterThan(moon.tube[q.i]!);
+  });
+
+  it('stands its crystal pillars on the lane in the hollow, far enough apart to weave, and Mirror flips them', () => {
+    const def = hollow(), t = buildTrack(def), m = buildTrack(mirrorDef(def));
+    expect(t.pillars.length).toBeGreaterThanOrEqual(3);
+    for (const [k, p] of t.pillars.entries()) {
+      expect(t.hall[p.i]).toBe(3);
+      expect(Math.abs(p.lat)).toBeLessThan(t.half[p.i]!);
+      // room past it on the wide side for a ship
+      expect(t.half[p.i]! - Math.abs(p.lat) - p.r).toBeGreaterThan(PILLAR.clear + 2);
+      expect(m.pillars[k]!.lat).toBeCloseTo(-p.lat, 6);
+    }
+  });
+
+  it('the bots weave the pillars: in two races they clip one only now and then', () => {
+    const def = hollow(), t = buildTrack(def);
+    let hits = 0;
+    for (const seed of [11, 12]) {
+      const w = new RaceWorld(def.id, surveyField('pilot', seed), seed, undefined, t, { cls: 'pilot' });
+      for (let n = 0; n < 60 * 60 * 6 && w.state.phase !== 'done'; n++) {
+        w.step([]);
+        for (const e of w.events) if (e.type === 'rock' && t.pillars.some((q) => Math.hypot(q.x - e.x, q.z - e.z) < q.r + 3)) hits++;
+        w.events.length = 0;
+      }
+    }
+    // 8 racers, 3 laps, 4 pillars, 2 races: 192 pillars flown past
+    expect(hits).toBeLessThanOrEqual(10);
+  }, 60_000);
+});
+
+describe('gas', () => {
+  const nebula = (): TrackDef => ALL.find((d) => d.gas?.length)!;
+
+  it('lies over the stretches its rows give, the same with Mirror', () => {
+    const def = nebula(), t = buildTrack(def), m = buildTrack(mirrorDef(def)), step = t.len / t.n;
+    expect(def.id).toBe('nebula');
+    let inside = 0;
+    for (let i = 0; i < t.n; i++) inside += t.gas[i]!;
+    const want = def.gas!.reduce((a, g) => a + g.len, 0);
+    expect(Math.abs(inside * step - want)).toBeLessThan(def.gas!.length * 2 * step + 1e-6);
+    for (const g of def.gas!) expect(t.gas[Math.round(g.at * t.n + g.len / step / 2) % t.n]).toBe(1);
+    expect(Array.from(m.gas)).toEqual(Array.from(t.gas));
   });
 });

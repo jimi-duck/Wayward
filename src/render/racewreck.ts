@@ -118,10 +118,10 @@ export class HallMarks {
   constructor(track: Track, glow: Texture, body: Material, rb: Ribbon = new Ribbon(track)) {
     const t = track, n = t.n, step = t.len / n;
     let start = -1;
-    for (let i = 0; i < n; i++) if (t.hall[i] && !t.hall[(i + n - 1) % n]) { start = i; break; }
+    for (let i = 0; i < n; i++) if (t.hall[i] === 1 && t.hall[(i + n - 1) % n] !== 1) { start = i; break; }
     if (start < 0) return;
     let len = 0;
-    while (t.hall[(start + len) % n] && len < n) len++;
+    while (t.hall[(start + len) % n] === 1 && len < n) len++;
     const ribs = new Boxes(t, rb), plates = new Boxes(t, rb), lp: number[] = [];
     let seed = 0x3ec7;
     const rnd = (): number => { seed = (seed * 1103515245 + 12345) >>> 0; return seed / 4294967296; };
