@@ -21,8 +21,9 @@ const handshake = (id: string, stop: string, reason: string): Row[] => [
 export const ARRIVAL_ROWS: Row[] = [
   // ── Arrival 2 · the Rift: flown, not read. The relay is broken; someone talks her through, or nobody does ──
   objective('ri_obj', 'rift', arrive(), 'Cross the Rift', 'no beacons, so fly by eye'),
-  radio('ri_wren_1', 'rift', free(4), 'Wren Saffi', 'miners', '“Juno, it’s Wren. I’ve left you some beacons. Go left of the big wreck. That one’s my mum and dad’s. Don’t stop, just say hello from me.”', { if: { has: ['wren_trust'] } }),
-  radio('ri_oduya', 'rift', free(8), 'Councillor Oduya', 'miners', '“That’s us, lighting your way. Every lamp on every rig. The council had to vote on it. It was close.”', { if: { has: ['oduya_rigs'], not: ['wren_trust'] } }),
+  // (the first thing said, and the checkpoint waits for it: in a lull, it came after the fight and told her the way she had already been; 1 January 2027)
+  radio('ri_wren_1', 'rift', arrive(4), 'Wren Saffi', 'miners', '“Juno, it’s Wren. I’ve left you some beacons. Go left of the big wreck. That one’s my mum and dad’s. Don’t stop, just say hello from me.”', { cue: true, until: 'relay_rift', if: { has: ['wren_trust'] } }),
+  radio('ri_oduya', 'rift', arrive(4), 'Councillor Oduya', 'miners', '“That’s us, lighting your way. Every lamp on every rig. The council had to vote on it. It was close.”', { cue: true, until: 'relay_rift', if: { has: ['oduya_rigs'], not: ['wren_trust'] } }),
   notice('ri_blind', 'rift', free(4), 'amber', 'No beacons', 'find your own way through', { if: { not: ['wren_trust', 'oduya_rigs'] } }),
   ...handshake('ri_hand', 'rift', 'the Sentinel’s waking up'),
   objective('ri_gate', 'rift', flag('relay_rift'), 'Jump to Breakwater', 'the gate is open'),
@@ -71,17 +72,20 @@ export const ARRIVAL_ROWS: Row[] = [
   objective('tg_gate', 'tollgate', flag('field_dropped'), 'Jump to Ashdeep', 'her field is down'),
 
   // ── Arrival 7 · the Seam: the Voice is the relay. One scene at the mast (25 December 2026): it asks for the key as she comes near,
-  // she wakes it, and Ada's plan opens while it is quiet: the one memory read in the system, not on the way out of it. Then, as she
-  // leaves, Sam answers it from Cerro (content/legs.ts seam_sam). ADA-1's question ("What am I to you?") is asked at the Last Toll, with
-  // Sam gone (content/script/legs.ts se_implant)
+  // she wakes it, and Ada's plan opens as it says yes, before the gate opens and Custody come: the one memory read in the system, not on the
+  // way out of it. Then, as she leaves, Sam answers it from Cerro (content/legs.ts seam_sam). ADA-1's question ("What am I to you?") is asked
+  // at the Last Toll, with Sam gone (content/script/legs.ts se_implant)
   objective('se_obj', 'seam', arrive(), 'Open the Seam', 'The Sentinel is awake'),
   main('se_voice', 'seam', { on: 'near', site: 'mast', within: 350 }, 'seam_voice'),
   { id: 'se_hand', stop: 'seam', on: relay(), do: { wall: 'relay_seam' }, main: true, urgent: true },
   wall('se_map', 'seam', after('se_hand', 4), 'survey_map', { if: { has: ['thread_survey_3'] } }),
-  main('se_note', 'seam', after('se_hand', 1), 'warden_note_7', { wall: 'rec_sealed' }),
+  main('se_note', 'seam', flag('relay_seam_trusted'), 'warden_note_7', { wall: 'rec_sealed' }),
+  // (forced, it says nothing first: the plan is what she finds in it once it is open)
+  main('se_note_forced', 'seam', after('se_hand', 1), 'warden_note_7', { wall: 'rec_sealed', if: { not: ['relay_seam_trusted'] } }),
+  wall('se_read', 'seam', flag('warden_note_7'), 'plan_read'),
   // the low point (owner, 19 December 2026): the truth reached Cerro, and so did Custody. It had opened the moment the note closed: he rings
   // as she goes, with the plan sunk in, and at the ring if she is there first (sim/script.ts nextAtGate)
-  main('se_sam', 'seam', after('se_note', SAM_RINGS), 'seam_sam'),
+  main('se_sam', 'seam', after('se_read', SAM_RINGS), 'seam_sam'),
   objective('se_gate', 'seam', flag('warden_note_7'), 'Jump to Lastlight', 'Reach the last gate, and wake the First Sentinel'),
 ];
 
