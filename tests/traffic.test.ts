@@ -7,6 +7,7 @@ import type { SortieResult } from '../src/sim/breakout';
 import { newRun } from '../src/sim/run';
 import { PATROL_FIRST, PATROL_FLAG, PATROL_LOOK, PATROL_MAX, trafficPlan } from '../src/sim/traffic';
 import { places } from '../src/sim/breakout';
+import { journeyAtHub } from '../src/sim/skip';
 
 // Living traffic past the first system: haulers on routes, port traffic, and Custody patrols that look you over.
 
@@ -142,6 +143,33 @@ describe('how the trade flies', () => {
       cleared = al.ward?.errand === 'Clearing the area';
     }
     expect(cleared).toBe(true);
+  });
+});
+
+describe('the first ship out through a gate she has opened', () => {
+  // (back in the system after a wreck, with the gate open behind her, it thanked her all over again: 2 January 2027)
+  it('says so as the gate opens, and not again when she comes back', () => {
+    const heard = (open: boolean): boolean => {
+      const j = journeyAtHub(7, undefined, 'belt');
+      j.status = 'sortie';
+      const def = { ...sortieDef(j), pace: { first: 1e9, calm: 1e9 }, heatRate: 0, gutter: 0, heat: 0, blockade: false, thren: 0, calloway: Infinity };
+      const needs = def.hub!.needs.map((n) => n.flags[0]!), last = needs.pop()!;
+      j.carry.flags.push(...needs, ...(open ? [last] : []));
+      const w = new World(11, { mode: 'breakout', sortie: def, carry: j.carry });
+      const at = w.bk!.lane;
+      let said = false;
+      for (let i = 0; i < 70 / STEP && !said; i++) {
+        const card = w.comms ?? w.call;
+        if (card) { w.answer(card.choices.find((x) => x.ok)!.id); continue; }
+        if (w.runTime > 6) w.flags.add(last);
+        w.ship.x = at.x * 0.5; w.ship.z = at.z * 0.5 + 300; w.ship.vx = w.ship.vz = 0; w.ship.invuln = 99;
+        w.events.length = 0;
+        w.step(STEP, input());
+        said = w.events.some((e) => e.type === 'ping' && e.id === 'traffic_first_through');
+      }
+      return said;
+    };
+    expect([heard(false), heard(true)]).toEqual([true, false]);
   });
 });
 

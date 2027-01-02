@@ -275,8 +275,9 @@ function offTheDock(w: World, want: number, memo: Memo): number {
   return memo.out.heading;
 }
 
-/** Seconds the visiting pilot stays in a hub system's point of interest, for its story to come to it. */
-const DWELL = 75;
+/** Seconds the visiting pilot stays in a hub system's point of interest, for its story to come to it: a look round, and longer while its job is still to ring. */
+const DWELL = 75, LOOK = 30;
+const seenIt = (w: World, memo: Memo, place: string): boolean => (memo.dwell?.get(place) ?? 0) >= (w.areaJobWaits ? DWELL : LOOK);
 
 /** Seconds near a port without docking before the pilot gives it up for the sortie (a crowd at the clamps can hold it off for good). */
 const PORT_PATIENCE = 60;
@@ -617,7 +618,8 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
   // a relay to wake (sim/uplink.ts): fly into its ring and sit there while it charges, fighting what comes; a buried one's rock is shot away
   // (a hungry relay's starved core waits while she mines to feed it)
   // (a visiting pilot in a hub system sees its points of interest first, and wakes the relay on the way out)
-  const touring = memo.visit && !!bk?.areas?.some((a) => (memo.dwell?.get(a.script) ?? 0) < DWELL);
+  // (...and the dock before them all, where the system sends her first; on an odd seed it flies on past, and the dock's own boat comes after her)
+  const touring = memo.visit && !!bk?.areas?.some((a) => !seenIt(w, memo, a.script)) && !(w.seed % 2 === 0 && w.hubNeed?.at === 'port' && !w.portShut);
   const rl = !job && bk && !bk.chase && !paint && !sp && !touring && w.uplinkBlock !== STARVED ? w.wakeRelay : null;
   if (rl && !targets.boss) {
     const dx = rl.x - s.x, dz = rl.z - s.z, d = Math.hypot(dx, dz) || 1;
@@ -630,8 +632,8 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
   // (and any pilot goes to the one the gate's next need names, as the guide does: Mirren's Pier at Yard Nine)
   const gateNeed = w.hubNeed;
   const needed = gateNeed?.at === 'area' && !job && !sp && !rl && !targets.boss && !bk?.chase ? bk?.areas?.find((a) => a.script === gateNeed.area) : undefined;
-  const area = needed ?? (memo.visit && !job && bk?.areas && !sp && !rl && !targets.boss
-    ? bk.areas.filter((a) => (memo.dwell?.get(a.script) ?? 0) < DWELL).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0] : undefined);
+  const area = needed ?? (touring && !job && bk?.areas && !sp && !rl && !targets.boss
+    ? bk.areas.filter((a) => !seenIt(w, memo, a.script)).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0] : undefined);
   // ...and to its favour, while nothing has started it yet (the Kestrel's wreck, until she is in sight of it)
   const fav = gateNeed?.at === 'favour' && !job && !sp && !targets.boss && !bk?.chase && !memo.plan ? w.favourAt : null;
   if (fav) {

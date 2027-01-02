@@ -270,6 +270,27 @@ next, often the jobs come in at weird times". Plan: claude.ai/artifact/BxzypNxMW
     Inspector Ashgrove at the Rift ("Show him your new name") and is called in at the last gate.
   - **The Seam**: Ada's plan first, while it is quiet; the fight; then Sam, as she leaves.
   - **Shorter letters**: ADA-1's hello is half the length, and Ada's wreck says it on the recorder alone.
+- **Step 5, Calloway, the Voice and the last stretch** (2 January 2027).
+  - **Calloway is met four times, never by chance**: the Narrows, the Tollgate, out of the Last Toll with Sam aboard, and the last gate. Her
+    ship is there to see each time (`sim/patience.ts` `PATIENCE_STOPS`). A full Wanted bar brings one of her captains instead.
+  - **The Voice has one scene**, at its own dock at Hollowforge, and asks for nothing. It shows her where the Kestrel lies.
+  - **The Last Toll is quiet**: Oren's three questions at his dock (`BerthLine.ask`), then his three lamps to follow, with ADA-1's question at
+    the second. What she told him is read back in the ending.
+  - **The Scrapgate's patrol has no menu**: she stops, runs or shoots (`sim/standoff.ts`).
+- **Step 6, the last gate**: one scene in one order, with everyone she helped there ([ROAD.md](ROAD.md) "The last gate").
+- **Step 7, flown again** ([BALANCE-PACING.md](BALANCE-PACING.md) has the counts against the ones before). Flying to every place first, in
+  whatever order, showed lines that took one order for granted. The rules since:
+  - **A place's own call is its opener.** Nobody there says it again on the radio from further off: Hester asked for help with the toll after it
+    was broken, and with her rig after the shift was held (`tests/hubjobs.test.ts`).
+  - **Somebody met at two places says who she is once.** Noor Haddad rang twice as a stranger.
+  - **The page between systems claims only what happened** (`content/chapters.ts`): nobody is thanked for help they never gave.
+  - **A boat coming alongside waits for a job to be over**, as for a fight (`World.stepBoat`, `tests/boats.test.ts`), and a job's end has 8 s
+    before the next card (`JOB_AIR`).
+  - **One goal line at a Sentinel** ("Waking … · stay close", then "… is listening"). It was eight, one after another.
+  - **A call that never got through is not a job met** (`Stage.conclude`). Wrecked in the fight at Gannet Reach before the miners could ring,
+    she came back to find them gone for good (`tests/hubjobs.test.ts`).
+  - **Her own line on the title card is part of the order too** (`content/log.ts`): at the Tollgate it said whose dad L. C. was ten seconds
+    before Norman did (`tests/introduced.test.ts`).
 
 ## Not built yet
 

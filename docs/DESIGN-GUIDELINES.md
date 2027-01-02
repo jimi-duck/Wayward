@@ -107,6 +107,12 @@ with the radio switched off and holds it to the same beats in the same time.
   (`content/favours.ts`, `HubNeed.at: 'favour'`). She can still do it badly, and
   the story goes on without that friend. Keep questions for what changes the
   story, as a Sentinel's two do, and keep "optional" for places off to the side.
+- **She goes round in any order (2 January 2027).** In a big system she can see
+  the places in any order, or skip them, so a line says only what has certainly
+  happened. Somebody at a place asks when she is there and nowhere else, a person
+  met twice says who they are once, and the page between systems thanks her only
+  for what she did. Fly it the long way round (`PACING_WAYS=all`) and read the
+  log before adding one.
 - **What is never a message.** No line for what the screen already shows (Jump
   Gate locked, a place found, a thing taken aboard, a scan), none to say that
   another is coming, no thank-you from somebody she did not help, no remark on

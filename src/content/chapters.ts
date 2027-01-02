@@ -36,7 +36,7 @@ export const CHAPTERS: ChapterDef[] = [
       { flag: 'brook_free', who: 'Adam Brook', did: 'got Kellern’s books out, and you got him out' },
       { flag: 'brook_taken', who: 'Adam Brook', did: 'got Kellern’s books out, and got locked up for it' },
       { flag: 'brook_met', not: ['brook_free', 'brook_taken'], who: 'Adam Brook', did: 'got Kellern’s books out, and he’ll pay for it' },
-      { flag: 'job_pirate_toll_won', who: 'Hester', did: 'sent her crews to help you when Custody came' },
+      { flag: 'job_pirate_toll_won', who: 'Hester', did: 'got her gate back, and her crews are working again' },
     ],
     alone: 'Nobody, this time. You did it on your own.',
     next: { line: 'The Narrows, then Kessel Hold', hub: 'm_kessel' },
@@ -45,9 +45,9 @@ export const CHAPTERS: ChapterDef[] = [
     stop: 'm_kessel',
     region: 'The Marches',
     stood: [
-      { flag: 'pact_holdfast', who: 'Councillor Oduya', did: 'heard you out, and sent crews to the Sentinel' },
+      { flag: 'pact_holdfast', who: 'Councillor Oduya', did: 'put the whole council behind you, and a better ore rig on your ship' },
       { flag: 'drift_walked', who: 'Ma Saffi', did: 'gave you the names of the lost ships, and walked the Drift to the gate with you' },
-      { flag: 'job_missing_shift_won', who: 'Hester', did: 'helped you bring nine people home, and put you on her list' },
+      { flag: 'job_missing_shift_won', who: 'Hester', did: 'put you on her list, for bringing nine people home' },
     ],
     alone: 'Nobody stood with you this time. The Marches watched you go.',
     next: { line: 'The Rift, then the Salvage Belt', hub: 'b_kessler' },
@@ -67,7 +67,8 @@ export const CHAPTERS: ChapterDef[] = [
     region: 'The Drift Deep',
     stood: [
       { flag: 'ring_seen', who: 'Ossie Raine', did: 'marked every shut gate for twenty-five years, and showed you the ring' },
-      { flag: 'rig_held', who: 'Hester', did: 'held her own rig with you, right to the end of the shift' },
+      // (by the job's own flag: `rig_held` comes with the news at the jump, after this page, so she was never on it)
+      { flag: 'job_last_shift_won', not: ['job_last_shift_tow'], who: 'Hester', did: 'held her own rig with you, right to the end of the shift' },
     ],
     alone: 'Nobody stood with you this time. The Deep went quiet behind you.',
     next: { line: 'The Slow Door, then the Yards and Free Ports', hub: 'y_nine' },
@@ -77,7 +78,7 @@ export const CHAPTERS: ChapterDef[] = [
     region: 'The Yards and Free Ports',
     stood: [
       { flag: 'frag_workorder', who: 'Ben Anand', did: 'gave you the first work order, and his pension with it' },
-      { flag: 'forty_held', who: 'Old Mirren', did: 'let you read her mother’s list of the forty' },
+      { flag: 'forty_held', who: 'Old Mirren', did: 'gave you her mother’s list of the forty' },
       { flag: 'job_cradle_crew_won', who: 'Joss Peller', did: 'got everyone out of a locked dock, with your help' },
     ],
     alone: 'Nobody stood with you this time. The yards kept working.',

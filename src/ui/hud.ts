@@ -293,7 +293,7 @@ export class Hud {
         case 'docked': this.note(world, `${t('Docked')} · ${e.name}`, 'gain'); break;
         case 'comms': this.note(world, `${t(e.slow ? 'Ambush' : 'Channel open')} · ${t(e.from)}`, e.slow ? 'hit' : undefined); break;
         case 'commsAnswer':
-          this.note(world, t(e.text), e.won ? undefined : 'hit');
+          if (e.text) this.note(world, t(e.text), e.won ? undefined : 'hit');
           // the opening's notices (the lock lifted, the registry) are the cards' own Signals now, paced by the floor (sim/floor.ts);
           // the recovery's status is the objective line
           break;

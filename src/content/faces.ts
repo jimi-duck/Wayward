@@ -36,6 +36,6 @@ export const ROLE_OF: Record<string, string> = {
   'Ilse Marrow': 'used to be a Warden', 'Adam Brook': 'Kellern accounts', 'Inspector Ashgrove': 'Custody', 'Councillor Oduya': 'Kessel Hold',
   'Ma Saffi': 'the Drift', 'Wren Saffi': 'the Drift', 'Anka Mor': 'the Drift', 'Dov Kessler': 'scrapper', 'Hauler Dunne': 'slowest hauler in the Belt',
   'Tarik Silva': 'map-maker', 'Ossie Raine': 'runs the ferry', 'Ben Anand': 'clerk at Yard Nine', 'Old Mirren': 'keeper of the list',
-  'Joss Peller': 'yard worker', 'Marit Voss': 'yard crews', 'Quill': 'racing pilot', 'Noor Haddad': 'the Survey Office', 'Oren Lisle': 'the Last Toll',
+  'Joss Peller': 'yard worker', 'Marit Voss': 'yard crews', 'Quill': 'racing pilot', 'Noor Haddad': 'works for the Governor', 'Oren Lisle': 'the Last Toll',
   'The Voice': 'the old factory', 'The First Sentinel': 'the last gate',
 };

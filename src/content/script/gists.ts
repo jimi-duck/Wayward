@@ -25,18 +25,15 @@ export const GISTS: Record<string, string> = {
   ml_sam_1: '“L. C. again! They shut the gates, then made a packet.”',
   ml_sam_alt: '“Every payment’s signed L. C. Remember that, Juno.”',
   ml_relay_say: '“Wake that Sentinel, and we can send the truth out.”',
-  bf_hester: '“Hester, from the rigs. Pirates are blocking our gate. Lend a hand?”',
   bf_hester_won: '“That’s the beacon gone. My lot can work. I owe you one.”',
   bf_hester_lost: '“The beacon’s still up, but my lot know you tried.”',
   bf_hester_no: '“Fair enough. We’ll find another way. We always do.”',
-  bf_sam: '“Custody’s closing in behind you. Don’t hang about.”',
   // ── the Marches ──
   dm_ossie_yes: '“They’re asking ‘is it this one?’ Tonight I get to say yes.”',
   mg_hester_won: '“All nine home. I keep a list of friends. You’re on it.”',
   ri_wren_1: '“It’s Wren. Follow my beacons, left of the big wreck. Don’t stop.”',
   // ── the Salvage Belt ──
   bt_dunne_won: '“One engine and a lot of swearing, but we made it.”',
-  bt_hester_lost: '“Not your fault, Juno. The Belt eats slow ships.”',
   // ── the Drift Deep and the Breaker Yards ──
   yc_joss: '“Everyone’s out, Juno. I counted twice. Thank you. Really.”',
   yn_relay_say: '“It’s Sam! Your Sentinels pass my calls along. Wake another one!”',

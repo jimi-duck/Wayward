@@ -10,6 +10,7 @@ import { ROLE_OF } from '../src/content/faces';
 import { FEATS } from '../src/content/feats';
 import { GATE_RESIDENTS, HUBS } from '../src/content/hubs';
 import { INTRO } from '../src/content/intro';
+import { JUNO_LOG } from '../src/content/log';
 import { ADAS_MEMORIES, memoryFlag, pageOf, wholeOf } from '../src/content/memories';
 import { MISSIONS } from '../src/content/missions';
 import { GATES, LEGS } from '../src/content/road';
@@ -95,6 +96,8 @@ function gather(): Shown[] {
     // the favour she is asked at the dock (content/favours.ts), flown between the dock and the Sentinel
     for (const f of FAVOURS.filter((x) => x.stop === sys)) add(i, f.sit, SITUATIONS.find((x) => x.id === f.sit));
     const hub = hubAt(sys);
+    // (her line under the system's name as she arrives, between the big systems: ui/hud.ts titleCard)
+    if (!hub) add(i, 'title card', [JUNO_LOG[sys]]);
     if (hub) { add(i, 'hub', { ...hub, needs: undefined }); add(i, 'hub', hub.needs.map((n) => [n.why, n.step])); }
     add(i, 'residents', GATE_RESIDENTS[sys]);
     add(i, 'pause card', GATES.find((g) => g.script === sys));
@@ -157,7 +160,7 @@ const INTRODUCED: Array<[what: string, word: RegExp, sys: Sys, where: string, sa
   ['Councillor Oduya and Kessel Hold', /Oduya/, 'm_kessel', 'kessel_oduya', /I’m Councillor Oduya\. When the government shut the gates, Kessel said no/],
   ['Ma Saffi', /Saffi/, 'm_kessel', 'story_drift', /I’m Ma Saffi\. These are the Drift: families halfway home when the gates shut/],
   ['Dov Kessler', /\bDov\b/, 'b_kessler', 'belt_dov', /Dov Kessler, scrapper/],
-  // (nobody from it is met on the way everybody goes since 1 January 2027: only a job off to the side, and Ada's whole note)
+  // (nobody from it is met any more: only Ada's whole note speaks of it)
   ['the Survey Office', /Survey Office/, 'b_kessler', 'warden_note_5, whole', /The Survey Office, the government’s scientists/],
   ['Dunne', /\bDunne\b/, 'b_kessler', 'sc_long_walk', /Dunne here\. I’ve got one engine working/],
   ['Tarik Silva', /Tarik/, 'b_kessler', 'pause card', /Tarik Silva draws the old gate routes by hand/],
@@ -170,7 +173,7 @@ const INTRODUCED: Array<[what: string, word: RegExp, sys: Sys, where: string, sa
   ['Halvard Brook, another Warden', /Halvard/, 'tollgate', 'warden_note_6, whole', /Halvard Brook and I were the only two Wardens/],
   ['Echo', /\bEcho\b/, 'h_forge', 'story_echo_sable', /I’m Echo\. I used to be part of the Voice/],
   ['Sable', /\bSable\b/, 'h_forge', 'story_echo_sable', /I’m Sable\. Born in the Drift, brought up by the Thren/],
-  ['Noor Haddad', /\bNoor\b/, 'h_forge', 'story_aide', /Noor Haddad\. I work for the Governor/],
+  ['Noor Haddad', /\bNoor\b/, 'h_forge', 'sc_ring', /Noor Haddad\. I work for the Governor/],
   ['Oren Lisle', /\bOren\b/, 'l_toll', 'last_oren', /Oren Lisle\. I look after the Last Toll/],
   // ── a Sentinel’s name is its own to give, or a neighbour’s ──
   ['Maud', /\bMaud\b/, 'audit', 'sentinel_covenant', /used to call me Maud/],
@@ -201,6 +204,8 @@ describe('introductions', () => {
     expect(before('narrows', 'warden_note_1', /\b(Ada|[Ss]he)\b[^.]*\b(helped|locked|switched|shut)\b[^.]*\b(gate|gates|Sentinel|Sentinels|her off|them off|them down)\b/)).toEqual([]);
     // 2. L. C. is the Governor's father: two letters until Norman says so, as she looks at the Governor's ship (the word for it covers the name)
     expect(before('tollgate', 'tg_sentinel', /father signed|Lucan/, true)).toEqual([]);
+    // (nor does she say it herself as she arrives, ten seconds before him: "She wants to talk about her dad", until 2 January 2027)
+    expect(JUNO_LOG.tollgate).not.toMatch(/Lucan|\b(dad|father)\b/);
     // 3. the Thren come for Cyrite: Wren's warning at Kessel Hold, and nobody says what it meant at Varo until Hollowforge
     expect(before('m_kessel', 'walk_rule', /Thren[^.]*\b(follow|come for|after)\b[^.]*Cyrite|Cyrite[^.]*Thren[^.]*\b(follow|come)/)).toEqual([]);
     expect(before('h_forge', '', /\b(led|lured|brought)\b[^.]*\bThren\b[^.]*Varo|Thren[^.]*\b(were led|was led)\b/)).toEqual([]);

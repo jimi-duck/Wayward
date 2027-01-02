@@ -84,6 +84,8 @@ export interface HubDef {
    * docs/SENTINELS.md: "I want to see more of them"). None in the Reach, where there are only signs of them.
    */
   thren?: number;
+  /** A quiet one: no Custody patrol flies up to look her over (sim/traffic.ts). */
+  quiet?: true;
   /** Who lives here besides the people (docs/SENTINELS.md): the Thren and the Voice, seen, not fought (sim/residents.ts). */
   residents?: Resident[];
   /** What the system shows of its history, to look at: nothing to do there (render/places.ts SightView). */
@@ -211,7 +213,7 @@ export const HUBS: Record<string, HubDef> = {
       { script: 'm_sallow', name: 'The Claim Hall', word: 'Dock', line: 'Kessel’s claim hall · trade, supplies, refit', lineSeen: 'Kessel’s claim hall · trade, supplies, refit', sym: 'dock', along: 0, off: 0, at: 'port', r: 380 },
       { script: 'm_tamsin', name: 'Tamsin Field', word: 'Raiders', line: 'Gang ships around an old mining field', lineSeen: 'Gang territory · an offer to clear your debt', sym: 'hostile', along: 0.22, off: -760, r: 320 },
       { script: 'm_walk', name: 'The Long Walk', word: 'Fleet', line: 'A fleet that never stops moving', lineSeen: 'Ma Saffi’s Drift fleet · names they won’t forget', sym: 'signal', along: 0.62, off: 860, r: 320 },
-      { script: 'm_gannet', name: 'Gannet Reach', word: 'Rigs', line: 'Mining rigs under attack', lineSeen: 'Kessel’s rigs · Kellern troops on board', sym: 'hostile', along: 0.86, off: -600, r: 320 },
+      { script: 'm_gannet', name: 'Gannet Reach', word: 'Rigs', line: 'Mining rigs, gone quiet', lineSeen: 'Gannet Reach · nine miners hiding in the wrecks', sym: 'hostile', along: 0.86, off: -600, r: 320 },
     ],
     absorbed: ['Wake', 'Tamsin Field', 'The Long Walk', 'Gannet Reach', 'Sallow Port'],
     needs: [
@@ -292,7 +294,7 @@ export const HUBS: Record<string, HubDef> = {
     question: 'What shape do the closed gates make?',
     areas: [
       { script: 'd_kindmere', name: 'Kindmere Stores', word: 'Dock', line: 'Kindmere’s stores · trade, supplies, refit', lineSeen: 'Kindmere’s stores · trade, supplies, refit', sym: 'dock', along: 0, off: 0, at: 'port', r: 380 },
-      { script: 'd_hush', name: 'Hushlight', word: 'Quiet', line: 'A quiet Sentinel, a long way out', lineSeen: 'Hushlight · a quiet Sentinel, and a voice', sym: 'signal', along: 0.3, off: 820, r: 320 },
+      { script: 'd_hush', name: 'Hushlight', word: 'Quiet', line: 'A quiet Sentinel, a long way out', lineSeen: 'Hushlight · a quiet Sentinel, Thren drifting by', sym: 'signal', along: 0.3, off: 820, r: 320 },
       { script: 'd_still', name: 'Stillwater', word: 'Rig', line: 'A mining rig, raiders closing', lineSeen: 'Stillwater · Hester’s own rig', sym: 'hostile', along: 0.82, off: -680, r: 320 },
     ],
     // (the scenes of the ones with no place here ring in this order. Ninth Fold's payroll is Hester's crews' wages and comes back at the
@@ -336,7 +338,7 @@ export const HUBS: Record<string, HubDef> = {
       { script: 'y_davit', name: 'Kellern Claim Office', word: 'Dock', line: 'Yard Nine’s claim office · trade, supplies, refit', lineSeen: 'Yard Nine’s claim office · trade, supplies, refit', sym: 'dock', along: 0, off: 0, at: 'port', r: 380 },
       { script: 'f_mirren', name: 'Mirren’s Pier', word: 'Pier', line: 'An old pier, a little boat tied up at it', lineSeen: 'Mirren’s Pier · forty names in a biscuit tin', sym: 'signal', along: 0.22, off: -760, r: 320 },
       { script: 'f_nine', name: 'Ninehaven', word: 'Radio', line: 'A free port, with the radio on', lineSeen: 'Ninehaven · the Night Shift goes out from here', sym: 'signal', along: 0.62, off: 860, r: 320 },
-      { script: 'y_torch', name: 'Torchwall', word: 'Security', line: 'A yard crossing, with security on it', lineSeen: 'Torchwall · Hester’s crews need a way through', sym: 'hostile', along: 0.86, off: -600, r: 320 },
+      { script: 'y_torch', name: 'Torchwall', word: 'Security', line: 'A yard crossing, with security on it', lineSeen: 'Torchwall · workers locked in a dock', sym: 'hostile', along: 0.86, off: -600, r: 320 },
     ],
     absorbed: ['Cutton', 'Anvil Slip', 'Keelberth', 'Torchwall', 'Davit Dock', 'Saltquay', 'Duarte Harbour', 'Penny Cross', 'Mirren’s Pier', 'Gilt Market', 'Ninehaven'],
     needs: [
@@ -436,6 +438,8 @@ export const HUBS: Record<string, HubDef> = {
     field: { density: 0.5, bulwarks: 1 },
     // no swarms: the Patience is the fight out here, and at the late game's depth a drawn swarm wrecked the pilot at the Sentinel
     thren: 0,
+    // and no “Routine check. Hold your course.” over Oren's lights and ADA-1's question, from the people who want her most (2 January 2027)
+    quiet: true,
     // the net drawn tight at the end of the road, and the Drift come this far to see what she does
     sights: [
       { id: 'lt_net', look: 'net', along: 0.3, off: -420, sayR: 420, tag: { name: 'Custody net', line: 'The Patience counts every ship' } },

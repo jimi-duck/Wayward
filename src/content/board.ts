@@ -61,8 +61,9 @@ function blank(stop: string, id: string, step: string, text: string, answers: Ar
       return {
         id: aid, label, tone: 'help' as const, hint: '',
         win: {
-          // (the log's line; after the second answer comes its verdict: content/sentinels.ts VERDICT)
-          text: next ? `“${reply}”` : ok ? '“I thought as much.”' : '“Are you sure about that?”',
+          // (nothing in the log's corner: its reply is on the panel with the next question, and after the second answer comes its verdict,
+          // content/sentinels.ts VERDICT. All seven of them used to add “I thought as much.” there, over the top of it: 2 January 2027)
+          text: '',
           flag: [boardFlag(id, ok), boardPick(id, aid)],
           // (both questions are one talk, on one panel: the owner's plan, 1 January 2027)
           ...(next ? { follow: { card: next, after: 0, turn: true, said: reply } } : {}),

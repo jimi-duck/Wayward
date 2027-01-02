@@ -8,6 +8,7 @@ import { navPlaces } from '../src/sim/nav';
 import { guideTarget } from '../src/sim/guide';
 import { hubBoard } from '../src/sim/hubboard';
 import { journeyAtHub } from '../src/sim/skip';
+import { trafficPlan } from '../src/sim/traffic';
 import { World } from '../src/sim/world';
 
 // The Last Lanes as one hub (content/hubs.ts, `?hubs=last`, owner 19 December 2026: the six-region map): through the Seam straight
@@ -56,6 +57,10 @@ describe('the Last Lanes as one hub system', () => {
     expect([along(b.port!), ...lamps.map(along), L]).toEqual([along(b.port!), ...lamps.map(along), L].sort((x, y) => x - y));
     expect(lamps.map(aside)).toEqual(lamps.map(aside).sort((x, y) => y - x));
     expect(lamps.some((x) => w.flags.has(x.lit!))).toBe(false);
+  });
+
+  it('is a quiet one: no Custody patrol flies up to look her over', () => {
+    expect(trafficPlan(last().w)!.patrols).toBe(false);
   });
 
   it('asks Oren’s three questions at his booth, and what she says is what he writes down', () => {

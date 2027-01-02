@@ -251,6 +251,8 @@ const LATER_AFTER = 120;
 const LATER_GAP = 45;
 const LATER_CARD = 25;
 const PLACE_GAP = 15;
+/** ...and seconds a job's end has to itself before a card of the story's own opens, unless she has just earned it (Noor asked about the file on the tick her readings were in). */
+const JOB_AIR = 8;
 /** Units short of a story place, or of the next place her story needs, inside which no job rings: she is about to be told something else. */
 const DOORSTEP = 120;
 const NEXT_STEP = 300;
@@ -2482,13 +2484,14 @@ export class World implements EncounterHost {
   private boat: StoryPlaceDef | null = null;
   /**
    * The first step of a big system is at its dock, where she comes in. If she flies on past it, or it is shut to her, whoever waits there comes out
-   * to her and the same talk is had alongside (the owner's plan, 1 January 2027: "if you fly past it they come out to you").
+   * to her and the same talk is had alongside (the owner's plan, 1 January 2027: "if you fly past it they come out to you"). Not while she has a
+   * job on: the Voice's drone came up in the middle of Noor's readings (the pacing pilot's long way round, 2 January 2027).
    */
   private stepBoat(): void {
     const b = this.bk, hub = b?.def.hub, p = b?.port;
     if (!b || !hub || !p) return;
     if (this.boat) { if (this.berthAt(hub.stop)?.id !== this.boat.host) this.boat = null; return; }
-    if (this.hubNeed?.at !== 'port' || this.floor.hush || this.inDanger()) return;
+    if (this.hubNeed?.at !== 'port' || this.floor.hush || this.inDanger() || this.jobOn) return;
     const s = this.ship, dx = s.x - p.x, dz = s.z - p.z, d = dhypot(b.lane.x, b.lane.z) || 1;
     const missed = (dx * b.lane.x + dz * b.lane.z) / d > DOCK_MISSED && dx * s.vx + dz * s.vz > 0;
     const due = missed || this.portShut ? this.berthAt(hub.stop) : null;
@@ -2582,8 +2585,8 @@ export class World implements EncounterHost {
       }
     }
     // a fixed place counts once the arrival is over (a hull alongside counts at once: it has come to talk); a fight does not stop either.
-    // Whoever has come out from the dock keeps the dock's own rule: no talk until the fight is over
-    const free = meets(sp.def) ? this.hailed(sp.def) && !(sp.def.host && this.inDanger()) : !this.floor.hush;
+    // Whoever has come out from the dock keeps the dock's own rule: no talk until the fight is over, nor in the middle of a job
+    const free = meets(sp.def) ? this.hailed(sp.def) && !(sp.def.host && (this.inDanger() || this.jobOn)) : !this.floor.hush;
     const r = stepPlace(sp.def, sp, this.ship, this.placeHold, dt, free);
     this.placeHold = r.hold;
     // (a light that shows the way: past it toward the gate, however wide she went, and the next one is hers)
@@ -3096,7 +3099,7 @@ export class World implements EncounterHost {
     // (a gate held for a handshake, a story place's beat, has no clock: being at it, in its ring, is waiting too, or a card she flew
     // away from before it opened would never come there, and the gate would hold her for good: found 23 November 2026)
     const waiting = this.holdAt < Infinity || (this.safe === 'lane' && !!this.gateWhy);
-    return (busy === 'free' || (waiting && (busy === 'mining' || busy === 'tight'))) && !this.call && !this.comms && !this.desk.eagerWaiting() && !(lull ? this.floor.busy(t) : this.floor.blocksCard(t)) && (!this.safe || (!!this.bk?.def.hub && !this.docked) || this.bk?.def.script === 'narrows' || !!this.bk?.def.relay || waiting) && (!this.stage?.taken || waiting) && t - this.desk.lastThreat >= DESK.settle.major && (waiting || t - this.desk.lastMine >= DESK.mineSettle);
+    return (busy === 'free' || (waiting && (busy === 'mining' || busy === 'tight'))) && !this.call && !this.comms && !this.desk.eagerWaiting() && !(lull ? this.floor.busy(t) : this.floor.blocksCard(t)) && (!this.safe || (!!this.bk?.def.hub && !this.docked) || this.bk?.def.script === 'narrows' || !!this.bk?.def.relay || waiting) && (!this.stage?.taken || waiting) && t - this.desk.lastThreat >= DESK.settle.major && (waiting || (t - this.desk.lastMine >= DESK.mineSettle && t - this.jobAt >= JOB_AIR));
   }
 
   private scriptCtx(busy: Busy, t: number) {

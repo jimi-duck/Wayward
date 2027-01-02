@@ -66,8 +66,8 @@ the ship. Drifting free they glance off rock instead of passing through it.
 
 A pair of Custody pickets (wards, temper `wary`) drops by 75-110 s after
 arrival and every 150-220 s after, at most three a system. Never in a safe
-system or at the edge, and never while a fight, a stage scene or a dock or
-gate is near.
+system, at the edge or at the Last Toll (`quiet` in `content/hubs.ts`), and
+never while a fight, a stage scene or a dock or gate is near.
 
 1. They come in from beside and behind (never ahead: the flight path stays
    clear) and keep station 55 units off the beam.

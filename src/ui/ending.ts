@@ -21,6 +21,9 @@ const read = (e: KeyboardEvent): boolean => {
   return !!d;
 };
 
+/** How many endings stand in a row: one on a desktop, two on a phone (main.css `.ends`). */
+const across = (): number => getComputedStyle($('en-l')).gridTemplateColumns.split(' ').length;
+
 export class EndingPanel {
   private off: (() => void) | null = null;
   private opened = 0;
@@ -65,8 +68,10 @@ export class EndingPanel {
     this.off = keys((e) => {
       const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'].indexOf(e.code);
       if (i >= 0) return this.pick(i), true;
-      if (e.code === 'ArrowUp' || e.code === 'ArrowLeft') return this.move(-1), true;
-      if (e.code === 'ArrowDown' || e.code === 'ArrowRight' || e.code === 'Tab') return this.move(1), true;
+      if (e.code === 'ArrowUp') return this.move(-across()), true;
+      if (e.code === 'ArrowDown') return this.move(across()), true;
+      if (e.code === 'ArrowLeft') return this.move(-1), true;
+      if (e.code === 'ArrowRight' || e.code === 'Tab') return this.move(1), true;
       if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') return this.pick(this.sel), true;
       return ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyE', 'KeyF', 'Escape'].includes(e.code);
     }, ['ArrowUp', 'ArrowDown']);
@@ -82,8 +87,10 @@ export class EndingPanel {
   padInput(p: PadEdges): void {
     if (!this.open || performance.now() - this.opened < GUARD) return;
     if (!$('en-go').hidden) { if (p.a) this.onFlyOn ? this.flyOn() : this.done(); else if (p.b && this.onFlyOn) this.done(); return; }
-    if (p.up || p.left) this.move(-1);
-    else if (p.down || p.right) this.move(1);
+    if (p.up) this.move(-across());
+    else if (p.down) this.move(across());
+    else if (p.left) this.move(-1);
+    else if (p.right) this.move(1);
     else if (p.a) this.pick(this.sel);
   }
 
@@ -106,7 +113,7 @@ export class EndingPanel {
   private move(d: number): void {
     const n = this.list.length;
     for (let k = 1; k <= n; k++) {
-      const i = (this.sel + d * k + n * k) % n;
+      const i = (((this.sel + d * k) % n) + n) % n;
       if (this.list[i]?.open) { this.sel = i; break; }
     }
     this.render();

@@ -110,9 +110,10 @@ describe('the Reach as a hub system', () => {
     const w = halden();
     const gap = w.bk!.areas!.find((a) => a.script === 'branford')!;
     w.ship.x = gap.x; w.ship.z = gap.z;
-    // Hester's opener is the Gap's old script
+    // Hester's thanks are the Gap's old script (her call is the job's own)
     let heard = false;
-    run(w, 90, () => (heard ||= w.events.some((e) => e.type === 'ping' && e.text.includes('Hester here'))), false);
+    w.flags.add('job_pirate_toll_won');
+    run(w, 90, () => (heard ||= w.events.some((e) => e.type === 'ping' && e.text.includes('That’s the beacon gone'))), false);
     expect(w.flags.has(poiFlag('branford'))).toBe(true);
     expect(heard).toBe(true);
     // the place now goes by its name on the scan
@@ -453,7 +454,7 @@ describe('the folded stops’ jobs', () => {
       met.push(...Object.values(def.areaJobs ?? {}).map((o) => o.sit));
     }
     expect(met.sort()).toEqual(['brook_transport', 'cradle_crew', 'drift_walk', 'last_shift', 'long_walk', 'missing_shift', 'pirate_toll', 'recovery_order', 'ring_centre',
-      'sables_crossing', 'the_witness', 'thren_shadow', 'unknown_pulse', 'voice_wire', 'wanted']);
+      'sables_crossing', 'the_witness', 'thren_shadow', 'voice_wire', 'wanted']);
   });
   it('plays the giver’s reply on the hub’s own script', () => {
     // (Joss's, for a locked dock: Cutton folded into Yard Nine, and the job is at Torchwall now)
