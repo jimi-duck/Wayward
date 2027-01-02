@@ -17,7 +17,13 @@
 @keyframes wk-in { from { opacity: 0; } }
 
 /* the picture: right-weighted, under a shade so the panel always reads */
-.wk-art { position: absolute; inset: 0; z-index: -1; background: center right / cover no-repeat; }
+/* the whole picture, never cropped (owner, 2 January 2027): it stands full height against the right edge, and a blurred,
+   darkened copy of itself fills whatever the screen's shape leaves over. --art is set by ui/wreck.ts */
+.wk-art { position: absolute; inset: 0; z-index: -1; overflow: hidden; container-type: size; }
+.wk-art .art-whole { position: absolute; right: 0; top: 50%; translate: 0 -50%; width: min(100cqw, 100cqh * 16 / 9); aspect-ratio: 16 / 9; background: var(--art) center / cover no-repeat;
+  -webkit-mask: linear-gradient(90deg, transparent, var(--black) 8%), linear-gradient(180deg, transparent, var(--black) 7%, var(--black) 93%, transparent); -webkit-mask-composite: source-in;
+  mask: linear-gradient(90deg, transparent, var(--black) 8%), linear-gradient(180deg, transparent, var(--black) 7%, var(--black) 93%, transparent); mask-composite: intersect; }
+#wreck.pic .wk-art::before { content: ""; position: absolute; inset: -40px; background: var(--art) center / cover no-repeat; filter: blur(36px) brightness(.8) saturate(.9); }
 #wreck.pic { background: none; }
 #wreck.pic .wk-art::after { content: ""; position: absolute; inset: 0;
   background: linear-gradient(90deg, rgba(var(--void-rgb), .94) 0, rgba(var(--void-rgb), .78) 30%, rgba(var(--void-rgb), .2) 62%, rgba(var(--void-rgb), .1) 100%),

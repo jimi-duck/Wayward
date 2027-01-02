@@ -52,7 +52,7 @@ export class WreckScreen {
     $('wk-go-t').textContent = t(lost ? 'Restart this region' : 'Fly on');
     const url = artUrl('debrief', out.kind);
     const art = $('wk-art');
-    art.style.backgroundImage = url ? `url("${url}")` : '';
+    art.style.setProperty('--art', url ? `url("${url}")` : 'none');
     box.classList.toggle('pic', !!url);
     const tip = pickTip(tipsFor('breakout', device), null);
     $('wk-tip').hidden = !tip;
