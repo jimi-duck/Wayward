@@ -359,9 +359,12 @@ describe('the endings on the road', () => {
   });
 
   it('reads all three of her answers back out of Oren’s book, in every ending', () => {
+    // (one journey, flown once: forty-eight of them took the whole of the test's five seconds on a slow machine)
+    const j = toThreshold(), before = [...j.carry.flags];
     for (const e of ENDINGS) {
       for (const who of OREN_BOOK.who) for (const cost of OREN_BOOK.cost) for (const why of OREN_BOOK.why) {
-        const lines = epilogue(toThreshold({ flags: [who.flag, cost.flag, why.flag] }), e.id), page = lines.filter((l) => l.includes('Oren’s book'));
+        j.carry.flags = [...before, who.flag, cost.flag, why.flag];
+        const lines = epilogue(j, e.id), page = lines.filter((l) => l.includes('Oren’s book'));
         expect(page, `${e.id} ${who.flag} ${cost.flag} ${why.flag}`).toEqual([`There’s a page for you in Oren’s book, out at the Last Toll. ‘${who.text} ${cost.text} ${why.text}’`]);
         // (and not his last question's own line as well)
         for (const o of OREN_LINES) expect(lines).not.toContain(o.text);
