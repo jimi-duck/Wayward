@@ -578,7 +578,7 @@ export function startRace(root: HTMLElement): void {
       row(t('Garage'), t('Twelve ships, and paints to earn'), () => goPage('garage'), '', 'mode-garage'),
       ...(onlineShown() ? [row(t('Race a friend'), t('Send a link and race the same track'), () => enterRoom(newBattleId()))] : []),
       row(t('Records'), t('Your best times on every track'), () => goPage('records')),
-      row(t('Settings'), touch ? t('Quality, camera, steering help') : t('Quality, camera, steering help, keys'), () => goPage('settings')),
+      row(t('Settings'), touch ? t('Quality, camera, sound, steering help') : t('Quality, camera, sound, keys'), () => goPage('settings')),
       row(t('Back to Wayward'), '', () => { location.href = new URL('./', location.origin + location.pathname.replace(/race\/?$/, '')).href; }, 'dim'),
     );
     p.append(hd, list);
