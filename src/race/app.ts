@@ -32,7 +32,8 @@ import { artImg } from '../ui/art';
 import { RaceMap } from './map';
 import { RaceQuality, RESUME_GRACE } from './quality';
 import { linkedRoom, RaceLink, roomLink, type LinkState, type RoomMsg } from './net';
-import { CAM_CHOICES, CAM_REACH, HUD_CHOICES, loadRaceSave, MOTION_CHOICES, noteCup, noteRecord, noteTrial, QUALITY_CHOICES, recordKey, storeRaceSave, type QualityChoice } from './save';
+import { CAM_CHOICES, CAM_REACH, HUD_CHOICES, loadRaceSave, MOTION_CHOICES, noteCup, noteRecord, noteTrial, QUALITY_CHOICES, recordKey, SOUND_CHOICES, storeRaceSave, type QualityChoice } from './save';
+import { RaceSound } from './sound';
 import { freshKeys, heldAny, KEY_ACTIONS, KEY_LABEL, keyName, rebind, type KeyAction } from './keys';
 
 /** A ship's build on its card. */
@@ -84,6 +85,11 @@ export function startRace(root: HTMLElement): void {
   const save = loadRaceSave(localStorage);
   const keep = (): void => storeRaceSave(localStorage, save);
   const S = save.settings;
+  // the sound (race/sound.ts): made on the first press or tap, as browsers ask
+  const sound = new RaceSound();
+  sound.set(S.sound, S.music);
+  const wake = (): void => sound.wake();
+  for (const ev of ['keydown', 'pointerdown', 'pointerup', 'touchend', 'mousedown'] as const) window.addEventListener(ev, wake, { capture: true, passive: true });
   // what is opened (sim/race/unlocks.ts): a save from before unlocks opens what its trophies and medals already earn
   if (openNew(save).length) keep();
   const open = (id: UnlockId): boolean => isOpen(save, id);
@@ -151,7 +157,7 @@ export function startRace(root: HTMLElement): void {
   const button = (text: string, cls: string, fn: () => void): HTMLButtonElement => {
     const b = h('button', `ng-n ${cls}`, text);
     b.type = 'button';
-    b.addEventListener('click', fn);
+    b.addEventListener('click', () => { sound.ui(/\brc-go\b/.test(cls) ? 'go' : 'tick'); fn(); });
     return b;
   };
   const sheet = (cls: string): HTMLDivElement => { const s = h('div', `sheet ${cls}`); s.hidden = true; return s; };
@@ -244,6 +250,8 @@ export function startRace(root: HTMLElement): void {
 
   function show(s: Screen): void {
     screen = s;
+    sound.enter(s === 'race');
+    sound.pause(false);
     // a phone has no room beside the menu or the room: there the controls sit in the card itself (drawMenu, drawLobby)
     ctlCard.show(!touch && ((s === 'menu' && picking()) || s === 'lobby') ? ctls() : null);
     menuSheet.hidden = s !== 'menu';
@@ -587,6 +595,7 @@ export function startRace(root: HTMLElement): void {
     return b;
   }
   const ON_OFF = { on: t('On'), off: t('Off') } as const;
+  const SOUND_NAMES = (): Record<'on' | 'quiet' | 'off', string> => ({ on: t('On'), quiet: t('Quiet'), off: t('Off') });
   const onOff = (v: boolean): 'on' | 'off' => (v ? 'on' : 'off');
   /** Settings that apply at once: quality moves the governor, the HUD its size. */
   function applySettings(): void {
@@ -594,6 +603,7 @@ export function startRace(root: HTMLElement): void {
     applyQuality();
     document.documentElement.classList.toggle('rc-hud-big', S.hud === 'large');
     input.bindKeys(save.keys.left, save.keys.right, save.keys.accel);
+    sound.set(S.sound, S.music);
   }
   /** The key being changed: the next key pressed becomes its first (Esc leaves it as it was). */
   let listening: KeyAction | null = null;
@@ -608,6 +618,8 @@ export function startRace(root: HTMLElement): void {
       choice(t('Hold to accelerate'), touch ? t('Push the stick to go') : t('{key} or RT to go', { key: caps().accel }), ['off', 'on'] as const, ON_OFF, () => onOff(S.hold), (v) => { S.hold = v === 'on'; }, redraw),
       choice(t('Reduced motion'), t('No shake, no speed kick, calmer fireworks'), MOTION_CHOICES, { system: t('As device'), on: t('On'), off: t('Off') }, () => S.motion, (v) => { S.motion = v; }, redraw),
       choice(t('HUD size'), t('Place, lap, time and the map'), HUD_CHOICES, { normal: t('Normal'), large: t('Large') }, () => S.hud, (v) => { S.hud = v; }, redraw),
+      choice(t('Sound'), t('Engines, boosts and items'), SOUND_CHOICES, SOUND_NAMES(), () => S.sound, (v) => { S.sound = v; }, redraw),
+      choice(t('Music'), t('The race theme'), SOUND_CHOICES, SOUND_NAMES(), () => S.music, (v) => { S.music = v; }, redraw),
     );
     p.append(box);
     if (!touch) {
@@ -720,6 +732,7 @@ export function startRace(root: HTMLElement): void {
     view?.dispose();
     view = newView(world);
     view.paint(me, paintOf(ship));
+    sound.restart(); sound.ship(ship);
     ghost = trial ? pickGhost() : null;
     view.setGhost(ghost?.world ?? null);
     tape = []; trialTape = []; trialKept = false; trialNew = false;
@@ -1065,6 +1078,7 @@ export function startRace(root: HTMLElement): void {
   let wrongT = 0;
   function hear(events: readonly RoomEvent[]): void {
     const w = cur();
+    if (w && screen === 'race' && racingHere()) sound.hear(events, w.state, me);
     for (const e of events) {
       if (e.type === 'join' && e.p !== mySeat) { pop(quick() ? t('A rival is here') : t('Your friend is here')); continue; }
       if (e.type === 'leave' && e.p !== mySeat) { pop(screen === 'lobby' ? t('{who} left the room', { who: pal() }) : t('{who} left · a bot flies their ship', { who: pal() }), 3.2); continue; }
@@ -1411,7 +1425,7 @@ export function startRace(root: HTMLElement): void {
   let recorded = false, overRec = '';
   function overKey(): string { const w = cur(); return w ? JSON.stringify([w.state.phase, w.state.order, w.state.racers.map((r) => r?.finish)]) : ''; }
 
-  /** The pause card's two settings, each a button that says what it is and whether it is on. */
+  /** The pause card's settings, each a button that says what it is and whether it is on. */
   function options(): HTMLElement {
     const box = h('div', 'rc-opts');
     const opt = (label: string, note: string, get: () => boolean, set: (v: boolean) => void): HTMLButtonElement => {
@@ -1427,6 +1441,8 @@ export function startRace(root: HTMLElement): void {
     box.append(
       opt(t('Steering help'), t('Keeps you off the rails'), steerHelp, (v) => { S.help = v; keep(); }),
       opt(t('Hold to accelerate'), touch ? t('Push the stick to go') : t('{key} or RT to go', { key: caps().accel }), () => S.hold, (v) => { S.hold = v; keep(); }),
+      opt(t('Sound'), t('Engines, boosts and items'), () => S.sound !== 'off', (v) => { S.sound = v ? 'on' : 'off'; keep(); sound.set(S.sound, S.music); }),
+      opt(t('Music'), t('The race theme'), () => S.music !== 'off', (v) => { S.music = v ? 'on' : 'off'; keep(); sound.set(S.sound, S.music); }),
     );
     return box;
   }
@@ -1437,6 +1453,7 @@ export function startRace(root: HTMLElement): void {
     if (on && !paused) pausedAt = performance.now();
     if (on) { letGoThumbs(); itemTap = false; }
     paused = on;
+    sound.pause(on);
     if (!on) quality.hold(RESUME_GRACE);
     // online the race goes on without you: the card is only a way out
     loop.paused = on && !rb;
@@ -1450,7 +1467,8 @@ export function startRace(root: HTMLElement): void {
       button(t('Restart'), '', () => { openPause(false); begin(); }),
       button(cup ? t('Leave the cup') : trial ? t('Leave the trial') : t('Leave the race'), 'dim', () => { openPause(false); loop.paused = false; const back: Page = cup ? 'title' : trial ? 'trial' : 'quick'; cup = null; trial = false; goPage(back); }),
     );
-    p.append(options(), ctlList(ctls()), acts);
+    // a short phone runs the controls on in a line, so the card's buttons stay in view
+    p.append(options(), ctlList(ctls(), t('Controls'), touch && innerHeight <= 420), acts);
     pauseSheet.replaceChildren(p);
     if (!touch) (pauseSheet.querySelector('.rc-go') as HTMLElement | null)?.focus();
   }
@@ -1617,7 +1635,7 @@ export function startRace(root: HTMLElement): void {
       else if (screen !== 'menu' && screen !== 'lobby' && view) {
         view.behind = screen === 'race' && !paused && racingHere() && (heldAny(save.keys, 'behind', held) || readRacePad().behind);
         view.render(paused ? 1 : alpha, paused ? 0 : frameDt);
-        if (screen === 'race') drawHud(frameDt);
+        if (screen === 'race') { drawHud(frameDt); const w = cur(); if (w && !paused && racingHere()) sound.frame(w.state, me, frameDt); }
       } else showcase.render(frameDt);
       perf?.end();
       telemetry.end(racing());
@@ -1713,7 +1731,7 @@ export function startRace(root: HTMLElement): void {
   show('menu');
   telemetry.mark('title');
   loop.start();
-  if (import.meta.env.DEV) Object.assign(window, { __race: { loop, quality, renderer, world: () => cur(), rb: () => rb, view: () => view, begin, enterRoom, showcase, drawOver, openPause, stepN: (n: number) => { for (let k = 0; k < n; k++) stepOnce(); view?.snap(); noteT = Math.min(noteT, 0.01); }, auto: (on: boolean) => { autopilot = on; }, give: (id: ItemId) => { const r = world?.state.racers[me]; if (r) { r.item = id; r.roll = 0; } } } });
+  if (import.meta.env.DEV) Object.assign(window, { __race: { loop, quality, renderer, sound, world: () => cur(), rb: () => rb, view: () => view, begin, enterRoom, showcase, drawOver, openPause, stepN: (n: number) => { for (let k = 0; k < n; k++) stepOnce(); view?.snap(); noteT = Math.min(noteT, 0.01); }, auto: (on: boolean) => { autopilot = on; }, give: (id: ItemId) => { const r = world?.state.racers[me]; if (r) { r.item = id; r.roll = 0; } } } });
   // ?race&go starts a race at once (&track=, &ship= to choose)
   const want = params.get('track'), wantShip = params.get('ship');
   // the bench's tracks (content/race.ts BENCH_TRACKS) only this way, never in a picker; &kit= dresses any track in a cup's kit

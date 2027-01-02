@@ -27,6 +27,9 @@ export type MotionChoice = 'system' | 'on' | 'off';
 export const MOTION_CHOICES: readonly MotionChoice[] = ['system', 'on', 'off'];
 export type HudChoice = 'normal' | 'large';
 export const HUD_CHOICES: readonly HudChoice[] = ['normal', 'large'];
+/** Sound and music (race/sound.ts): on, quiet or off. */
+export type SoundChoice = 'on' | 'quiet' | 'off';
+export const SOUND_CHOICES: readonly SoundChoice[] = ['on', 'quiet', 'off'];
 
 export interface RaceSettings {
   /** Auto lets Race's governor pick (race/quality.ts); the rest pin a tier. */
@@ -39,6 +42,9 @@ export interface RaceSettings {
   /** Reduced motion: as the device asks, or on, or off. */
   motion: MotionChoice;
   hud: HudChoice;
+  /** The sound (engines, items, the lights) and the theme. */
+  sound: SoundChoice;
+  music: SoundChoice;
 }
 
 /** Best times on a track at a class, in seconds. */
@@ -72,7 +78,7 @@ export interface RaceSave {
 export const recordKey = (track: string, cls: string): string => `${track}.${cls}`;
 
 export function freshSettings(): RaceSettings {
-  return { quality: 'auto', help: null, hold: false, cam: 'normal', motion: 'system', hud: 'normal' };
+  return { quality: 'auto', help: null, hold: false, cam: 'normal', motion: 'system', hud: 'normal', sound: 'on', music: 'on' };
 }
 
 export function freshRaceSave(): RaceSave {
@@ -91,6 +97,8 @@ function cleanSettings(raw: unknown): RaceSettings {
     cam: pick(s.cam, CAM_CHOICES, d.cam),
     motion: pick(s.motion, MOTION_CHOICES, d.motion),
     hud: pick(s.hud, HUD_CHOICES, d.hud),
+    sound: pick(s.sound, SOUND_CHOICES, d.sound),
+    music: pick(s.music, SOUND_CHOICES, d.music),
   };
 }
 
