@@ -1,5 +1,5 @@
 import { duelShip, type DuelShipId } from '../../content/duel';
-import { BOOST, BOT, BUMP, CLASSES, FENCE, FREIGHT, ITEM, RACE, RACE_SHIPS, RAIL, rivalDef, trackDef, type ClassId, type ItemId, type RaceStats, type RivalId, type StyleId, type TrackId } from '../../content/race';
+import { BLAST, BOOST, BOT, BUMP, CLASSES, FENCE, FREIGHT, ITEM, RACE, RACE_SHIPS, RAIL, rivalDef, trackDef, type ClassId, type ItemId, type RaceStats, type RivalId, type StyleId, type TrackId } from '../../content/race';
 import { datan2, dcos, dhypot, dsin } from '../../core/dmath';
 import { BitsHash } from '../../core/fingerprint';
 import { Rng } from '../rng';
@@ -7,7 +7,7 @@ import { newShip } from '../ship';
 import { raceBot } from './bot';
 import { capOf, drive, IDLE_RACE, stage, type Drive, type RaceControls } from './drive';
 import { hit, items, newItemState, type ItemHost, type ItemState } from './items';
-import { buildTrack, fenceSide, freighterAt, gap, headingAt, mirrorDef, nearest, place, warpAt, type Track } from './track';
+import { blastNow, buildTrack, fenceSide, freighterAt, gap, headingAt, mirrorDef, nearest, place, warpAt, type Track } from './track';
 
 // ── a race ─────────────────────────────────────────────────────────────────
 // Up to six ships on one track (docs/RACE.md): the pilots' seats first, then bots. The lights, then three laps; the
@@ -111,7 +111,8 @@ export type RaceEvent =
   | { type: 'crate'; p: number; x: number; z: number }
   | { type: 'item'; p: number; item: ItemId }
   | { type: 'use'; p: number; item: ItemId; x: number; z: number }
-  | { type: 'hit'; p: number; by: number; item: ItemId | 'fence' | 'freighter'; x: number; z: number }
+  | { type: 'hit'; p: number; by: number; item: ItemId | 'fence' | 'freighter' | 'blast'; x: number; z: number }
+  | { type: 'blast'; k: number; x: number; z: number }
   | { type: 'warp'; p: number; x0: number; z0: number; x1: number; z1: number }
   | { type: 'blocked'; p: number; x: number; z: number }
   | { type: 'guard'; p: number; x: number; z: number }
@@ -227,6 +228,7 @@ export class RaceWorld implements ItemHost {
       return;
     }
     // the clock runs on once the race is done, so the field still out finishes on its own times, not on the moment you did
+    const clock0 = st.clock;
     st.clock += dt;
     const ctl = st.racers.map((r, i) => (r ? this.controls(i, r, inputs[i] ?? null) : null));
     const rng = this.rng();
@@ -244,6 +246,7 @@ export class RaceWorld implements ItemHost {
     });
     this.rocks();
     this.bumps();
+    if (st.phase === 'race') this.blasts(clock0);
     st.racers.forEach((r, i) => { if (r) this.progress(i, r); });
     const was = st.order.slice();
     order(st);
@@ -293,6 +296,21 @@ export class RaceWorld implements ItemHost {
       if (back > dcos(sl.cone)) r.slip = true;
     });
     if (r.slip) r.tank = Math.min(1, r.tank + sl.fill * RACE_STEP);
+  }
+
+  /** The blast charges that went off this step: every ship within BLAST.r spins out (a shield takes it). */
+  /** The blast charges that went off since `was`: a hit on every racer in reach. */
+  private blasts(was: number): void {
+    const t = this.track, st = this.state;
+    t.blasts.forEach((b, k) => {
+      if (!blastNow(b, was, st.clock)) return;
+      const at = place(t, b.i, b.lat);
+      this.events.push({ type: 'blast', k, x: at.x, z: at.z });
+      st.racers.forEach((r, i) => {
+        if (!r || r.tow > 0) return;
+        if (dhypot(r.s.x - at.x, r.s.z - at.z) < BLAST.r + duelShip(r.ship).r) hit(this, i, -1, 'blast', r.s.x, r.s.z);
+      });
+    });
   }
 
   /** Over a boost strip: a timed boost. */
@@ -395,6 +413,7 @@ export class RaceWorld implements ItemHost {
     if (out && !r.dusty) r.cutting = t.open[on.i] === (on.lat > 0 ? 1 : -1);
     if (!out) r.cutting = false;
     r.dusty = out;
+    r.icy = !out && t.icy[on.i] === 1;
     r.off = r.dusty ? r.off + RACE_STEP : 0;
     if (st.phase !== 'count' && (Math.abs(on.lat) > half + RACE.towAt || r.off > RACE.towAfter)) this.startTow(i, r);
   }

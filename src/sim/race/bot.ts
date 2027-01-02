@@ -1,7 +1,7 @@
-import { BOT, FREIGHT, ITEM, RACE, RACE_SHIPS, STYLES, TURN_AT_TOP } from '../../content/race';
+import { BLAST, BOT, FREIGHT, ITEM, RACE, RACE_SHIPS, STYLES, TURN_AT_TOP } from '../../content/race';
 import { datan2, dcos, dsin } from '../../core/dmath';
 import { IDLE_RACE, stage, type RaceControls } from './drive';
-import { aheadOf, fenceSide, freighterOver, gap, place, type Track } from './track';
+import { aheadOf, blastIn, fenceSide, freighterOver, gap, place, type Track } from './track';
 import { ahead as aheadSeat } from './items';
 import type { RaceState, Racer } from './world';
 
@@ -86,6 +86,23 @@ export function raceBot(st: RaceState, t: Track, i: number): RaceControls {
     }
     if (Number.isFinite(best)) { lat = best; if (d > 10) aimAt = c.i; }
     else if (d > FREIGHT.beam + 2) wait = true;
+  }
+  // a blast charge coming: if it goes off about as the bot passes, out of its reach, as far as it can get by then (or,
+  // with no room, it lets it go first). A weaker bot times it only by the lamp, once it blinks, and never brakes for it.
+  for (const b of t.blasts) {
+    const d = gap(t, r.along, b.i * step), sharp = skill > 0.75;
+    if (d <= -BLAST.r || d > (sharp ? v * 2 + 30 : v * 0.9 + 12)) continue;
+    const at = Math.max(0, d) / cruise, fire = blastIn(b, st.clock);
+    if (!sharp && fire > BLAST.warn) continue;
+    if (Math.abs(fire - at) > 0.5 && Math.abs(fire + b.period - at) > 0.5) continue;
+    const away = BLAST.r + 4.5, h = t.half[b.i]! - S.lane;
+    if (Math.abs(lat - b.lat) >= away - 0.5) continue;
+    const opts = [b.lat - away, b.lat + away].filter((x) => Math.abs(x) <= h);
+    if (opts.length) {
+      const x = opts.reduce((a, o) => (Math.abs(o - r.lat) < Math.abs(a - r.lat) ? o : a)), reach = 7 * at + 1;
+      lat = Math.max(r.lat - reach, Math.min(r.lat + reach, x));
+      if (d > 10) aimAt = b.i;
+    } else if (sharp && d > BLAST.r + 2) wait = true;
   }
   lat = Math.max(-t.half[ti]! + S.lane, Math.min(t.half[ti]! - S.lane, lat));
   // a shortcut: a sharp bot with a boost to burn lines up on its side, then flies straight across the dust for the

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BENCH_TRACKS, BOOST, CUPS, FREIGHT, KIT_IDS, kitOf, RACE, RIVALS, TRACKS, type TrackDef } from '../src/content/race';
-import { buildTrack, freighterAt, freighterOver, mirrorDef, place } from '../src/sim/race/track';
-import { RaceWorld } from '../src/sim/race/world';
+import { BENCH_TRACKS, BLAST, BOOST, CUPS, FREIGHT, KIT_IDS, kitOf, RACE, RIVALS, TRACKS, type TrackDef } from '../src/content/race';
+import { blastIn, blastNow, buildTrack, freighterAt, freighterOver, mirrorDef, place } from '../src/sim/race/track';
+import { RaceWorld, RACE_STEP } from '../src/sim/race/world';
 import { STRETCH, surveyField, surveyTrack } from '../src/sim/race/survey';
 
 // Every track, raced (docs/RACE.md "Track bench", "Adding a track"): eight bots race two whole races on it at Pilot,
@@ -200,5 +200,105 @@ describe('freighters', () => {
     }
     // 8 racers, 3 laps, 3 crossings, 2 races: 144 crossings
     expect(hits).toBeLessThanOrEqual(6);
+  });
+});
+
+describe('blast charges', () => {
+  const blasting = (): TrackDef[] => ALL.filter((d) => d.blasts?.length);
+
+  it('sit on calm lane or in a shortcut, and go off once a period, as the lamp counts down to', () => {
+    expect(blasting().map((d) => d.id)).toContain('quarry');
+    for (const def of blasting()) {
+      const t = buildTrack(def);
+      for (const b of t.blasts) {
+        const cut = t.cuts.some((c) => Math.sign(b.lat) === c.side && (b.i - c.i0 + t.n) % t.n <= (c.i1 - c.i0 + t.n) % t.n);
+        if (!cut) expect(Math.abs(b.lat), `${def.id} ${b.i}`).toBeLessThanOrEqual(t.half[b.i]!);
+        // never in a twist or a steep bank: a charge on a lane on its side doesn't read
+        expect(Math.abs(Math.atan2(Math.sin(t.roll[b.i]!), Math.cos(t.roll[b.i]!))), `${def.id} ${b.i}`).toBeLessThan(0.4);
+        // the clock added up a step at a time, as the race runs it
+        let fired = 0, clock = 0, was = blastIn(b, 0);
+        for (let k = 1; k <= Math.round((b.period * 3) / RACE_STEP); k++) {
+          const before = clock;
+          clock += RACE_STEP;
+          const left = blastIn(b, clock);
+          // the count runs down to the step it goes, then starts again from a whole period
+          if (blastNow(b, before, clock)) { fired++; expect(was).toBeLessThanOrEqual(RACE_STEP + 1e-9); expect(left).toBeGreaterThan(b.period - RACE_STEP - 1e-9); }
+          else expect(left).toBeLessThan(was);
+          was = left;
+        }
+        expect(fired).toBe(3);
+      }
+    }
+  });
+
+  it('go to the other side of the lane with Mirror', () => {
+    const def = blasting()[0]!, t = buildTrack(def), m = buildTrack(mirrorDef(def));
+    t.blasts.forEach((b, k) => expect(m.blasts[k]!.lat).toBe(-b.lat));
+  });
+
+  it('spin out a ship within reach as they go; a shield takes it, and one out of reach flies on', () => {
+    const def = blasting()[0]!, t = buildTrack(def), b = t.blasts[0]!, step = t.len / t.n;
+    const sit = (lat: number, shield: number): { hit: boolean; blocked: boolean; spin: number; went: boolean } => {
+      const w = new RaceWorld(def.id, [{ ship: 'g_striker', bot: false }], 1, undefined, t);
+      while (w.state.phase === 'count') w.step([null]);
+      // the ship on the charge's sample, the charge a step from going
+      w.state.clock = b.period * 4 - b.phase - RACE_STEP / 2;
+      const i = b.i, p = place(t, i, lat), r = w.state.racers[0]!;
+      r.s.x = p.x; r.s.z = p.z; r.s.heading = Math.atan2(-t.tz[i]!, t.tx[i]!); r.s.vx = r.s.vz = 0;
+      r.i = i; r.along = i * step; r.lat = lat; r.shield = shield;
+      w.events.length = 0;
+      w.step([{ turn: 0, thrust: 0, drift: false, boost: false, item: false }]);
+      return {
+        hit: w.events.some((e) => e.type === 'hit' && e.item === 'blast'), blocked: w.events.some((e) => e.type === 'blocked'), spin: r.spin,
+        went: w.events.some((e) => e.type === 'blast'),
+      };
+    };
+    const on = sit(b.lat, 0), shielded = sit(b.lat, 5), out = sit(b.lat + Math.sign(-b.lat || 1) * (BLAST.r + 3), 0);
+    expect(on.went && on.hit).toBe(true);
+    expect(on.spin).toBeGreaterThan(0);
+    expect(shielded).toEqual({ hit: false, blocked: true, spin: 0, went: true });
+    expect(out).toEqual({ hit: false, blocked: false, spin: 0, went: true });
+  });
+
+  it('the sharp bots time them; a weaker one reads only the lamp and gets caught now and then', () => {
+    const def = blasting()[0]!, t = buildTrack(def);
+    const caught = (skill: number): number => {
+      let hits = 0;
+      const w = new RaceWorld(def.id, surveyField('pilot', 5).map((e) => ({ ...e, skill })), 5, undefined, t, { cls: 'pilot' });
+      for (let n = 0; n < 60 * 60 * 6 && w.state.phase !== 'done'; n++) {
+        w.step([]);
+        hits += w.events.filter((e) => e.type === 'hit' && e.item === 'blast').length;
+        w.events.length = 0;
+      }
+      return hits;
+    };
+    expect(caught(0.9)).toBeLessThanOrEqual(1);
+    expect(caught(0.6)).toBeLessThanOrEqual(6);
+  });
+});
+
+describe('ice', () => {
+  it('lies where the rows put it, and a ship on it knows', () => {
+    const def = ALL.find((d) => d.ice?.length)!, t = buildTrack(def), step = t.len / t.n;
+    expect(def.id).toBe('ice');
+    let units = 0;
+    for (let i = 0; i < t.n; i++) units += t.icy[i]!;
+    const want = def.ice!.reduce((a, p) => a + p.len, 0);
+    expect(Math.abs(units * step - want)).toBeLessThan(def.ice!.length * step * 2);
+    // fly the field round: each racer's icy flag is the lane's under it
+    const w = new RaceWorld(def.id, surveyField('pilot', 3), 3, undefined, t, { cls: 'pilot' });
+    let on = 0, off = 0;
+    for (let n = 0; n < 60 * 40; n++) {
+      w.step([]);
+      w.events.length = 0;
+      for (const r of w.state.racers) if (r && w.state.phase === 'race') { if (r.icy) { on++; expect(t.icy[r.i]).toBe(1); } else off++; }
+    }
+    expect(on).toBeGreaterThan(0);
+    expect(off).toBeGreaterThan(0);
+  });
+
+  it('mirrors with the track', () => {
+    const def = ALL.find((d) => d.ice?.length)!;
+    expect(Array.from(buildTrack(mirrorDef(def)).icy)).toEqual(Array.from(buildTrack(def).icy));
   });
 });
