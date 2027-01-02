@@ -6,8 +6,8 @@ import { HUBS } from './hubs';
 // the eighth at the last gate (content/legs.ts NOTE_8, ui/ending.ts).
 //
 // Until 1 January 2027 each was a letter that opened over the flight a moment after its Sentinel woke: up to 120 words, in or near a
-// fight, with a call from somebody else right behind it. Now it is the page between two systems (ui/close.ts): Ada's picture, sixty-odd
-// words, and where the road goes next. Her whole note is in the evidence file for anyone who wants it (content/wall.ts, ui/chart.ts).
+// fight, with a call from somebody else right behind it. Now it is the page between two systems (ui/close.ts): Ada's picture, about
+// seventy words, and where the road goes next. Her whole note is in the evidence file for anyone who wants it (content/wall.ts, ui/chart.ts).
 // The Seam's is the one that opens in flight, on the same page: Sam has to ring after it, as she leaves.
 
 /** One paragraph. A plain one is on the page and in the file; `file` is only in the file. */

@@ -88,7 +88,8 @@ One region further (owner, 5 December 2026). Through the Rift, a hub journey goe
 the gate, where Ada's cutter lies. Breakwater, the Scrap Exchange, the Graveyard, Kiln and Tarik's Lamps are folded in: the Scrap
 Exchange is the system's dock (Kessler's Wreck has no port of its own, so the hub takes the Exchange's prices and plays its script
 there); the Graveyard (a wreck that kept its log) and Tarik's Lamps (Dunne's slow hauler) are signals; Kiln (Gutter ships and
-pickets, someone selling routes) is hostile. Breakwater has no place. The question on top is "Who helped shut the gates?".
+pickets, someone selling routes) is hostile. Breakwater has no place. The question on top is "What happened to Ada?" (until 2 January
+2027 it was "Who helped shut the gates?", which Ada has told her herself by then).
 **The Jump Gate is dark** until Dov Kessler has cut Ada's recorder free with her (`frag_blackbox`, at the Aster's wreck on the
 line) and the relay by the gate is awake (`relay_b_kessler`). Then the Scrapgate, the region's gate system, as before. The chase
 is gentler than the Marches' (heat rate 0.15, rock 55%, one bulwark).
@@ -248,8 +249,21 @@ next, often the jobs come in at weird times". Plan: claude.ai/artifact/BxzypNxMW
     At Kessler's Wreck it read "Fly by Ada's old wreck" with the marker on the Scrap Exchange.
   - **A Sentinel asks both its questions on one panel** (`Outcome.follow.turn`, `CardDef.talk`): her answer and what it makes of it, then
     the next question, and one pop-up where there were two.
-- **Inspector Ashgrove** first meets her at the Rift, with the whole story of why on her card: her voice in the Narrows' fight was a
+- **Inspector Ashgrove** first meets her at the Rift, with the whole story of why on his card: his voice in the Narrows' fight was a
   stranger's.
+- **Step 4, what Ada says and when** (2 January 2027).
+  - **Her memories are the page on the way out** of each short system (`content/memories.ts`), never a card over the flight: her
+    picture, about seventy words (the letters ran to 120), and the next stop's question. The whole note is in the evidence file, and "Story
+    so far" keeps the ones she has read. Each is in the flags it always was (`warden_note_<n>`), so a saved journey reads none twice.
+  - **Each new thing has one person to tell it, once, and nobody lets it slip before** (`tests/introduced.test.ts` "keeps each twist for
+    the one who tells it"; the facts are in [CANON.md](CANON.md) "The three twists"). Ada tells her herself that she helped shut the
+    gates, on the way out of the Narrows: ADA-1's first letter used to give it away in the first ten minutes. L. C. is two initials until
+    the Tollgate. Wren warns her at Kessel Hold that the Thren come for Cyrite, and nobody says what that meant at Varo until Hollowforge.
+  - **The Narrows is one scene**: three people (Sam, the Governor, Winnie) where there were five, one card where there were two back to
+    back. The Governor's clean name is her opening offer there; it was a card of its own at the Slow Door. Her name for it gets her past
+    Inspector Ashgrove at the Rift ("Show him your new name") and is called in at the last gate.
+  - **The Seam**: Ada's plan first, while it is quiet; the fight; then Sam, as she leaves.
+  - **Shorter letters**: ADA-1's hello is half the length, and Ada's wreck says it on the recorder alone.
 
 ## Not built yet
 
@@ -273,7 +287,7 @@ pilot through Halden's Reach; `HUB=kessel` and `HUB=belt` write [BALANCE-HUBS-MA
 - **Echo** (`content/echoes.ts`): as the relay wakes, Halden's plays Ada's tender and Ilse's skiff running for the gate, and Custody turning them back, as ghost hulls round the relay. Once. ADA-1 says what it is at this one; the later ones play without a word.
 - **Cold open and close** (`content/chapters.ts`): the arrival title card carries the region's question. As she jumps out of the hub, between the two systems, the chapter close reads back her answers, who stood with her (Ilse, Brook, Hester's crews, by flag) and the next region's question. (It held the world at the open gate until 25 December 2026, over whatever was being said.)
 - **The Marches** (Kessel Hold) carry all of it: the Board asks what happened to the ships the Marches lost that night (turned away on purpose) and on whose word (L. C.'s order); Oduya's scene at the Claim Hall, with her mother's ship, "lost in service"; the echo plays two Kessel ore hulls turned back by a Custody picket; the close names Oduya, Ma Saffi and Hester by flag and asks the Belt's question; the Marches' people speak in flight in their short versions (`content/script/gists.ts`). Its clocks were already in.
-- **The Belt** (Kessler's Wreck) too: the Board asks where the order was signed (in the core) and who helped (Ada Aster, in her own words, from the recorder); Dov Kessler's scene at the Scrap Exchange, whose favour is to cut Ada's recorder free; the echo plays two turned-away ships meeting something in the dark and turning back, as the Graveyard's log says, without naming it; the close names Kessler, the Dust Traders and Hauler Dunne by flag and asks the Drift Deep's question, "What shape do the closed gates make?".
+- **The Belt** (Kessler's Wreck) too: the Board (Betty) asks what Ada was trying to tell her (that she was sorry) and whether she ran off in the end (she died trying to put it right), both off the recorder; Dov Kessler's scene at the Scrap Exchange, whose favour is to cut Ada's recorder free; the echo plays two turned-away ships meeting something in the dark and turning back, as the Graveyard's log says, without naming it; the close names Kessler, the Dust Traders and Hauler Dunne by flag and asks the Drift Deep's question, "What shape do the closed gates make?".
 
 ## Lines on the long flights (fresh review, 2026-12-18)
 
