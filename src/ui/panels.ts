@@ -76,7 +76,7 @@ export class SummaryPanel {
     $('sum-k').textContent = t(r.escaped ? 'Escaped' : 'Hull breach');
     // the wrecked Wayward behind a breach; the calm cast-off after an escape
     const url = artUrl('debrief', r.escaped ? 'castoff' : 'breach');
-    $('sum-art').style.backgroundImage = url ? `url("${url}")` : '';
+    $('sum-art').style.setProperty('--art', url ? `url("${url}")` : 'none');
     box.classList.toggle('pic', !!url);
     $('sum-t').textContent = t(r.escaped ? 'Through the gate' : breakout ? 'Caught in the home system' : rec.newBest ? 'New best' : 'Run complete');
     // what did it: the kicker already says hull breach
