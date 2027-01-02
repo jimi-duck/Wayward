@@ -66,6 +66,8 @@ describe('the Patience, at the Tollgate', () => {
 
 describe('the Patience, on the way out of the Last Toll', () => {
   const READY = ['oren_asked', 'berth_last_oren', 'light_1', 'light_2', 'light_3', 'lamp_1', 'lamp_2', 'lamp_3', 'implant_kept'];
+  /** Ships that have come in through the gate since it opened. */
+  const traders = (w: World) => w.aliens.filter((a) => a.ward?.errand?.toLowerCase().includes('from the jump gate')).length;
 
   it('is the first thing through the gate once it is open, with Sam aboard, and only then', () => {
     const w = at('l_toll', [...READY, 'sam_taken']), gate = w.bk!.lane;
@@ -81,10 +83,16 @@ describe('the Patience, on the way out of the Last Toll', () => {
     expect(from(p, gate)).toBeCloseTo(stands('l_toll'), 0);
     expect(from(p, w.ship)).toBeLessThan(from(gate, w.ship));
     expect(Math.abs((nose[0]! * gate.x + nose[1]! * gate.z) / L)).toBeLessThan(0.15);
+    // and has the gate to herself: the trade waits until she has gone back through it
+    expect(traders(w)).toBe(0);
+    w.flags.add('calloway_tolled');
+    hold(w, 1);
+    expect(traders(w)).toBe(2);
     // (a journey where nobody was taken has nobody to bring)
     const free = at('l_toll', [...READY, 'relay_l_toll']);
     hold(free, 3);
     expect(free.patience).toBeNull();
+    expect(traders(free)).toBe(2);
   });
 
   it('has her say so once the ship is there to see, and then goes through the gate ahead of Juno', () => {
