@@ -46,7 +46,7 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 | S16b | Gravity Well (a black hole at a bend: hug its open edge for a sling; over the edge it drags you in) and Threshold Crown (twists, two warps and a lap round the Threshold); the Crown Cup opens | Done |
 | S18 | Sound: an engine that climbs with speed, drift notes, boosts, knocks, every item, the lights, and a race theme, all made in the browser | Done |
 | S19 | Balance over all sixteen tracks: top speeds pulled together (the heavy ships won most races on the long tracks), crates back sooner so items come every 15 s | Done |
-| S20 | The final pass | To do |
+| S20 | The final pass: the draw budget on all sixteen tracks, every screen on desktop and phone, a whole cup to the podium. Then the owner plays a whole cup | Done |
 
 ## Where it lives
 
@@ -829,6 +829,12 @@ each; the free station in the infield is the rest of the rise), Flare Sprint 114
 arches a draw each, the star two).
 Step 16b: Gravity Well 125 / 147 / 275 k (the shadow, the flat disc, the traced hole and the sling band a draw each),
 Threshold Crown 129 / 161 / 393 k (the ring one merged draw, its lamps one, the portal one).
+Step 20, the final pass with sound and the balance in, all sixteen: Kellern Ring 131 / 161 / 299 k, Lantern Mile 127 /
+166 / 282 k, Drift Belt 137 / 156 / 389 k, Gate Loop 132 / 167 / 381 k, Sentinel Run 137 / 161 / 340 k, Cyrite Quarry
+126 / 158 / 275 k, Ice Ring 125 / 152 / 270 k, Wreck Field 133 / 165 / 299 k, Hollow Moon 129 / 159 / 345 k, Nebula Run
+117 / 159 / 293 k, Thren Reef 119 / 149 / 325 k, Comet Tail 121 / 160 / 299 k, Freeport Market 128 / 147 / 261 k, Flare
+Sprint 121 / 144 / 265 k, Gravity Well 128 / 155 / 269 k, Threshold Crown 126 / 161 / 358 k. No program links mid-race
+on any. The sound costs no draws; its work runs on the browser's audio thread.
 
 Two more ships put Drift Belt at 160 and Sentinel Run at 152; the tinted merges below brought them back. With six
 and the race camera (step 4) they were 134 and 127. Items v2 moved the field, and one Sentinel Run frame caught both
