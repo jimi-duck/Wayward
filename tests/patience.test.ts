@@ -128,6 +128,48 @@ describe('the Patience, on the way out of the Last Toll', () => {
   });
 });
 
+describe('the Patience, at the last gate', () => {
+  /** Wane Rest, with Calloway's last card open. */
+  const met = (flags: string[] = []) => {
+    const j = journeyAtHub(7, undefined, 'last');
+    j.carry.flags = [...new Set([...j.carry.flags, 'sam_taken', 'calloway_tolled', ...flags])];
+    const s = j.chart.systems.find((x) => scriptKey(j.chart, x) === 'l_wane')!;
+    j.trail.push(s.id); j.at = s.id; j.status = 'sortie'; j.dest = j.chart.edge;
+    const w = new World(5, { mode: 'breakout', sortie: sortieDef(j), carry: j.carry }), gate = w.bk!.lane, L = Math.hypot(gate.x, gate.z);
+    hold(w, 1);
+    const stood = { ...w.patience! };
+    w.ship.x = gate.x * (1 - 185 / L); w.ship.z = gate.z * (1 - 185 / L);
+    hold(w, 90, () => !!w.comms);
+    expect(w.comms?.def.id).toBe('calloway_last');
+    return { w, gate, stood };
+  };
+
+  it('is across her way from the start, and the ship she fights is that one', () => {
+    const { w, gate, stood } = met(), L = Math.hypot(gate.x, gate.z), nose = [Math.cos(stood.face), -Math.sin(stood.face)];
+    expect(from(stood, gate)).toBeCloseTo(stands('l_wane'), 0);
+    expect(from(stood, { x: 0, z: 0 })).toBeLessThan(L);
+    expect(Math.abs((nose[0]! * gate.x + nose[1]! * gate.z) / L)).toBeLessThan(0.15);
+    expect(from(w.patience!, stood)).toBeLessThan(1);
+    expect(w.answer('fight')).toBe(true);
+    hold(w, 12, () => !!w.command.boss);
+    // one ship, never two of her: it turns to fight from where it was parked
+    expect(w.patience).toBeNull();
+    expect(from(w.command.boss!, stood)).toBeLessThan(40);
+  });
+
+  it('moves out of the way if she’s been talked round, and stays to see it open', () => {
+    const { w, gate, stood } = met(['calloway_turned']);
+    expect(w.answer('stand')).toBe(true);
+    hold(w, 20);
+    expect(w.command.boss).toBeNull();
+    expect(w.patience?.label).toBe('The Patience · standing aside');
+    // (no threat now: no red pointer at the edge of the screen, and a plain name over it)
+    expect(w.patience?.aside).toBe(true);
+    expect(from(w.patience!, stood)).toBeGreaterThan(40);
+    expect(from(w.patience!, gate)).toBeGreaterThan(100);
+  });
+});
+
 describe('the Governor, at the last gate', () => {
   const card = (flags: string[]) => finaleCard(newDossier(), { caught: 0, beaten: 0 }, flags);
 

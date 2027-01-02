@@ -53,8 +53,8 @@ switched off. The five years never ended.
   the debt, and you, the company's. People who won't stay put are *wayward*.
 - **Watched.** The Offices of Peace listen to every open channel. Custody's
   warships are the only armed ships allowed through a gate.
-- **Told.** Continuance Public Service is on every band, signed by Commissioner
-  Aurel Thane. Every broadcast opens with the day count: *Day 9,131 of the
+- **Told.** Continuance Public Service is on every band, and nobody
+  puts a name to it. Every broadcast opens with the day count: *Day 9,131 of the
   Emergency.*
 - **Punished together.** Kessel stood up to them; the Continuance erased its
   memory and its system (Custody burned its rigs). Twenty-three ships took flight,

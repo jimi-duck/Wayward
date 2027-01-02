@@ -301,7 +301,8 @@ next one (`World.restart` with a `SortieDef` and the `Carry`).
 | Pack plays | `PLAYS` in `sim/tactics.ts` (stations via `station`) | `Pack.step`, mode `muster` in `sim/enemies.ts`; see docs/ENEMY-FLIGHT.md |
 | Capital ships | `FACTIONS` in `sim/bosses.ts` | `Command` (contacts, hail, phases, telegraphs, faction movement) |
 | Calloway's file | `content/calloway.ts` (tricks, numbers, offers, her face) | `sim/calloway.ts` (the file, her read on your route, offers, the last meeting), `sim/hunt.ts` (the hunch), `World` (the offer, the Jump Gate) |
-| Her ship, in sight: where she is met before the last gate | `PATIENCE_STOPS` in `sim/patience.ts` (what brings it, what sends it away, its label); the Narrows' in `sim/narrows.ts` | `World.stepPatience` (it lives outside `aliens`, so nothing can target it), drawn by `render/enemies.ts`; `tests/patience.test.ts` |
+| Her ship, in sight, wherever she is met | `PATIENCE_STOPS` in `sim/patience.ts` (what brings it, what sends it away, its label); the Narrows' in `sim/narrows.ts` | `World.stepPatience` (it lives outside `aliens`, so nothing can target it; at the last gate the boss takes over from where it stands), drawn by `render/enemies.ts`; `tests/patience.test.ts` |
+| The last gate: who comes, in which ships, and what they say | `content/friends.ts` (a row each, `SPEAKERS`), the scene's rows in `content/script/threshold.ts` | `sim/gathering.ts` (how they fly, the roll call), `World.lastGateClear`, `render/breakout.ts` (`rollLamps`); `tests/gathering.test.ts`; see [ROAD.md](ROAD.md) "The last gate" |
 | The patrol at the Scrapgate: stop, run or shoot | the numbers and lines in `sim/standoff.ts` | `Standoff`, stepped by `World`; its title, line and bar in `ui/hud.ts`; `tests/standoff.test.ts` |
 | The cast at a dock, and what they ask her | `content/berths.ts` (`lines`, `ask`, `boat`, `gift`) | `World.berthDue` / `berthSeen`, `ui/berth.ts`; `tests/berths.test.ts`, `tests/boats.test.ts` |
 | Named captains | `CAPTAINS`, `PERSONALITIES` in `content/captains.ts`; who names whom in `content/factions.ts` | `sim/captains.ts` (how they come, the card, memory), `sim/notice.ts` (when, the roster), `World` (the meeting), `ui/face.ts` |
@@ -953,7 +954,9 @@ shows what is in it.
   archive (if you ever told her the truth; the odds are her trust), remind
   her how the fights went (if her ship was beaten twice), and the bluff or
   the dark run if you used them on her before, at the odds she has learned.
-  How it ended goes in the log and on the end panel.
+  How it ended goes in the log and on the end panel. On the road, spooling
+  under her guns means waking the gate's Sentinel under them: it is shut
+  until then ([ROAD.md](ROAD.md) "The last gate").
 
 ## Sector events
 

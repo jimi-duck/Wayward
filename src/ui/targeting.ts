@@ -98,7 +98,7 @@ export class Targeting {
   private readonly threats: HTMLElement[] = [];
   /** Red arcs on the edge for homing fire closing from off screen. */
   private readonly incoming: HTMLElement[] = [];
-  private readonly markState: Array<{ cls: string; t: string; side: string }> = [];
+  private readonly markState: Array<{ cls: string; t: string; side: string; drop: number }> = [];
   /** Pointers drawn this frame, to keep their words apart. */
   private ptrs: Array<{ el: HTMLElement; x: number; y: number; pri: boolean; crowd?: boolean }> = [];
   private readonly box = $('tgt');
@@ -121,7 +121,7 @@ export class Targeting {
       s.hidden = true;
       host.append(s);
       this.marks.push(s);
-      this.markState.push({ cls: 'm', t: '', side: '' });
+      this.markState.push({ cls: 'm', t: '', side: '', drop: 0 });
     }
     const th = $('threats');
     for (let i = 0; i < MAX_THREATS; i++) {
@@ -212,7 +212,8 @@ export class Targeting {
     const candidates: Pick[] = [];
     // a friendly hull (traffic, a job's fleet) is only named when nothing else is in view to aim at
     const friends: Pick[] = [];
-    for (const a of world.aliens) if (!cloaked(a)) (world.friendly(a) ? friends : candidates).push(hullPick(a));
+    // (whoever came to the last gate has their name over them already, and nothing hurts them: sim/gathering.ts)
+    for (const a of world.aliens) if (!cloaked(a) && !world.gathering?.owns(a)) (world.friendly(a) ? friends : candidates).push(hullPick(a));
     if (den) candidates.push(denPick(den));
     if (bossOk && !boss!.arriving) candidates.push(bossPick(boss!));
     if (!candidates.some((p) => scoreOf(p) < Infinity)) candidates.push(...friends);
@@ -393,7 +394,7 @@ export class Targeting {
       if (!p || p.x < 8 || p.y < 8 || p.x > this.w - 8 || p.y > this.h - 8) return;
       const m = this.marks[n]!, st = this.markState[n]!;
       n++;
-      let side = '';
+      let side = '', drop = 0;
       if (label) {
         // the label's rough box on each side in turn: beside a hexagon (right, left, above, below), under anything else
         const lines = label.split('\n'), w = Math.max(...lines.map((l) => l.length)) * 7.5 + 4, hh = lines.length * 15 + 2;
@@ -403,11 +404,15 @@ export class Targeting {
           : [['', p.x - w / 2, p.y + 8]] as const;
         const free = tries.find(([, x0, y0]) => x0 > 4 && x0 + w < this.w - 4 && !this.avoid.some((r) => !(x0 + w < r.left || x0 > r.right || y0 + hh < r.top || y0 > r.bottom))
           && !placed.some((q) => !(x0 + w < q.l || x0 > q.r || y0 + hh < q.t || y0 > q.b)));
-        if (free) { side = free[0]; placed.push({ l: free[1], r: free[1] + w, t: free[2], b: free[2] + hh }); } else label = '';
+        // (a name that has to be read: where the HUD is over its ship, as it is on a phone, it goes under the block)
+        const under = !free && cls.includes('must') ? this.belowHud(p.x - w / 2, p.y + 18, w, hh) : null;
+        if (under !== null) { side = 'd'; drop = Math.round(under - p.y - 18); placed.push({ l: p.x - w / 2, r: p.x + w / 2, t: under, b: under + hh }); }
+        else if (free) { side = free[0]; placed.push({ l: free[1], r: free[1] + w, t: free[2], b: free[2] + hh }); } else label = '';
       }
       if (st.cls !== cls) { st.cls = cls; m.className = cls; }
       if (st.t !== label) { st.t = label; m.dataset.t = label; }
       if (st.side !== side) { st.side = side; if (side) m.dataset.side = side; else delete m.dataset.side; }
+      if (st.drop !== drop) { st.drop = drop; m.style.setProperty('--drop', `${drop}px`); }
       m.hidden = false;
       css(m, 'transform', `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`);
     };
@@ -441,7 +446,7 @@ export class Targeting {
       // the built places near you: what each is, and what it does for you now
       if (!les) for (const tg of siteTags(world)) {
         // in the Story a place is named in words alone, its second line only close by: the symbol is already on it
-        if (story) { put(tg.x, tg.y, tg.z, tg.warn ? 'm tag site bare warn' : 'm tag site bare', Math.hypot(tg.x - s.x, tg.z - s.z) < SITE_LINE ? `${tg.name}\n${tg.line}` : tg.name); continue; }
+        if (story) { put(tg.x, tg.y, tg.z, `m tag site bare${tg.warn ? ' warn' : ''}${tg.must ? ' must' : ''}`, tg.line && Math.hypot(tg.x - s.x, tg.z - s.z) < SITE_LINE ? `${tg.name}\n${tg.line}` : tg.name); continue; }
         put(tg.x, tg.y, tg.z, tg.warn ? 'm tag site warn' : 'm tag site', `${tg.name}\n${tg.line}`);
       }
       const boss = world.command.boss;
@@ -463,7 +468,8 @@ export class Targeting {
       // a neutral hull in reach gets its name and distance, quietly: the nearest one only
       let trader: Alien | null = null, trD = TRADER;
       for (const a of world.aliens) {
-        if ((a.kind !== 'freighter' && !a.ward) || cloaked(a) || a.id === t?.id) continue;
+        // (the friends at the last gate have their names over them as they come: sim/sitetags.ts)
+        if ((a.kind !== 'freighter' && !a.ward) || cloaked(a) || a.id === t?.id || world.gathering?.owns(a)) continue;
         const d = Math.hypot(a.x - s.x, a.z - s.z);
         if (d < trD) { trD = d; trader = a; }
       }
@@ -524,8 +530,8 @@ export class Targeting {
     if (!bk) { $('ptr-lane').classList.toggle('on', false); $('ptr-port').classList.toggle('on', false); $('ptr-audit').classList.toggle('on', false); }
     const boss = world.command.boss;
     const showBoss = live && !!boss && !boss.leaving && boss.cloak < 0.5;
-    // (Calloway's ship, in sight where the two of them meet, takes the capital's pointer when there is no boss: sim/patience.ts)
-    const pat = live && !showBoss ? world.patience : null;
+    // (Calloway's ship, in sight where the two of them meet, takes the capital's pointer when there is no boss, until she stands aside: sim/patience.ts)
+    const pat = live && !showBoss && !world.patience?.aside ? world.patience : null;
     this.pointer($('ptr-cap'), $('ptr-cap-t'), sector, s.x, s.z, s.heading, showBoss ? boss! : pat ? { x: pat.x, y: 0.5, z: pat.z } : null,
       showBoss ? `${tr(boss!.name)} · ${range(Math.hypot(boss!.x - s.x, boss!.z - s.z))}` : pat ? `${tr(pat.label ?? 'The Patience · watching')} · ${range(Math.hypot(pat.x - s.x, pat.z - s.z))}` : '');
     // the contact at Northfold: only where it points when it is off the screen, in white, with no hull to name
@@ -624,6 +630,17 @@ export class Targeting {
       if (q.width && l < q.right && r > q.left && t < q.bottom && b > q.top) return true;
     }
     return false;
+  }
+
+  /** How far down a name's box goes to come out from under the HUD's blocks: null if that is past the middle of the screen. */
+  private belowHud(x: number, y: number, w: number, h: number): number | null {
+    if (x < 4 || x + w > this.w - 4) return null;
+    for (let k = 0; k < this.avoid.length; k++) {
+      const r = this.avoid.find((a) => x < a.right && x + w > a.left && y < a.bottom && y + h > a.top);
+      if (!r) break;
+      y = r.bottom + 2;
+    }
+    return y + h < this.h * 0.5 ? y : null;
   }
 
   /** Where a pointer at (x, y) goes so it sits outside the HUD plates that share the screen edge. */

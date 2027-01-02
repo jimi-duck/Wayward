@@ -28,9 +28,9 @@ import { BerthPanel } from './ui/berth';
 import { ClosePanel } from './ui/close';
 import { IntroPanel } from './ui/intro';
 import { fillSoFar } from './ui/sofar';
-import { memoryOfCard, memoryView } from './content/memories';
+import { lastMemory, memoryOfCard, memoryView } from './content/memories';
 import { wallRegion } from './sim/wall';
-import { journeyRecord, pending } from './sim/endings';
+import { authoredEnd, journeyRecord, pending } from './sim/endings';
 import { startExpanse } from './sim/expanse';
 import { HUBS_FLAG } from './content/hubs';
 import { HUB_PICKS, journeyAtHub, type HubPick } from './sim/skip';
@@ -502,12 +502,12 @@ function boot(review: typeof import('./review') | null): void {
       startSortie();
     });
   };
-  /** Through the Threshold: what the file is worth, its epilogue, then how the journey went. */
+  /** Through the Threshold: Ada's last memory (on the road), what Juno tells them, its epilogue, then how the journey went. */
   const threshold = (j: Journey, lines: string[]) => {
     loop.paused = true;
     input.reset();
     sector.storyScene = 'ending';
-    ending.show(j, () => {
+    const ask = () => ending.show(j, () => {
       sector.storyScene = null;
       saveJourney(j);
       noticeOf(j, { kind: 'through', lines: [...j.log.slice(-1).map((l) => l.text), ...lines] });
@@ -521,6 +521,8 @@ function boot(review: typeof import('./review') | null): void {
       loop.paused = false;
       input.reset();
     });
+    if (authoredEnd(j)) chapterClose.show(lastMemory(j.carry.flags), ask);
+    else ask();
   };
   /** The sortie is over: fold it into the journey, then the chart, a notice, the Threshold, or the end. */
   /** The opening is lost before the Jump Gate (a wreck, or the raiders' offer taken): the whole level starts again, nothing kept. */
@@ -963,8 +965,8 @@ function boot(review: typeof import('./review') | null): void {
       hud.events(events, world);
       // a job paid at the port says so, in a pop-up that holds the world (the lane's are a quiet notice, hud.ts)
       for (const e of events) if (e.type === 'jobDone' && e.at === 'port') jobsPaid.push(e);
-      // a job done is done, and its pay hers, whatever becomes of the tab
-      if (events.some((e) => e.type === 'jobEnd') && world.alive && world.phase !== 'over') keepAnswer();
+      // a job done is done, and its pay hers, whatever becomes of the tab; and Calloway, beaten at the last gate, stays beaten
+      if (events.some((e) => e.type === 'jobEnd' || (e.type === 'bossDestroyed' && !!world.gathering)) && world.alive && world.phase !== 'over') keepAnswer();
       if (jobsPaid.length && !jobDone.open && started) {
         const e = jobsPaid.shift()!;
         const was = loop.paused;

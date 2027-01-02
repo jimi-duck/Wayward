@@ -69,7 +69,7 @@ interface Route {
 }
 
 /** Each class's size against a standard freighter's: a courier is small and quick, a passenger liner long. */
-const SIZE: Record<string, number> = { barge: 0.78, liner: 1.18, courier: 0.6, prospector: 0.72, tramp: 1, tanker: 1.05, packet: 1.2 };
+export const SIZE: Record<string, number> = { barge: 0.78, liner: 1.18, courier: 0.6, prospector: 0.72, tramp: 1, tanker: 1.05, packet: 1.2 };
 
 /** The lines of the system, in the course's own frame. None pass through the start, the gate, the dock or the depot. */
 const ROUTES: Route[] = [

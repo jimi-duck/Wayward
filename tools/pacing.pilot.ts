@@ -1,11 +1,11 @@
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { it } from 'vitest';
 import { STEP } from '../src/core/loop';
-import { BERTHS } from '../src/content/berths';
+import { BERTHS, berthLines } from '../src/content/berths';
 import { t } from '../src/i18n';
 import type { PageView } from '../src/content/chapters';
 import { memoryFlag } from '../src/content/memories';
-import { GATHERING } from '../src/content/script/threshold';
+import { whoCame } from '../src/content/friends';
 import type { GameEvent } from '../src/sim/events';
 import { weightOf } from '../src/sim/floor';
 import { inFight } from '../src/sim/guide';
@@ -88,9 +88,9 @@ class Watch {
   constructor(private w: World) {
     const seen = w.berthSeen.bind(w);
     w.berthSeen = (id: string) => {
-      const b = BERTHS.find((x) => x.id === id)!;
-      const n = b.lines.reduce((a, l) => a + words(t(l.text)), 0);
-      this.say('berth', id, b.lines.map((l) => `${l.who}: ${l.text}`).join(' / '), 1 + b.lines.length * 0.7 + wpm(n));
+      // (what she hears as she stands: never both of two lines that only one of can be said)
+      const lines = berthLines(BERTHS.find((x) => x.id === id)!, w.flags), n = lines.reduce((a, l) => a + words(t(l.text)), 0);
+      this.say('berth', id, lines.map((l) => `${l.who}: ${l.text}`).join(' / '), 1 + lines.length * 0.7 + wpm(n));
       seen(id);
     };
     const hail = w.answerHail.bind(w);
@@ -235,7 +235,7 @@ function fly(seed: number, way: Way): Trip {
   trip.end ||= trip.reached ? 'the Threshold' : (j.end ?? j.status);
   // what the journey comes to: the endings it may choose from, and who came to see it (content/script/threshold.ts)
   if (trip.reached) trip.open = choices(j).filter((c) => c.open).map((c) => t(c.def.name));
-  trip.came = GATHERING.filter((c) => j.carry.flags.includes(c.flag)).map((c) => c.tag);
+  trip.came = whoCame(new Set(j.carry.flags)).map((c) => c.tag);
   return trip;
 }
 

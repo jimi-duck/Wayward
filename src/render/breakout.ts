@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, PlaneGeometry, BoxGeometry, CatmullRomCurve3, Points, PointsMaterial, CircleGeometry, Color, CylinderGeometry, DoubleSide, ShaderMaterial, Matrix4, Quaternion, Vector3, Group, Mesh, MeshBasicMaterial, RingGeometry, SphereGeometry, Sprite, SpriteMaterial, ExtrudeGeometry, IcosahedronGeometry, BufferGeometry, Float32BufferAttribute, LineBasicMaterial, Line, Shape,
+  AdditiveBlending, PlaneGeometry, BoxGeometry, CatmullRomCurve3, Points, PointsMaterial, CircleGeometry, Color, CylinderGeometry, DoubleSide, ShaderMaterial, Matrix4, Quaternion, Vector3, Group, Mesh, MeshBasicMaterial, RingGeometry, SphereGeometry, Sprite, SpriteMaterial, ExtrudeGeometry, IcosahedronGeometry, InstancedMesh, BufferGeometry, Float32BufferAttribute, LineBasicMaterial, Line, Shape,
   type Material, type Scene, type Texture,
 } from 'three';
 import type { World } from '../sim/world';
@@ -36,6 +36,9 @@ const STEEL = new Color(0.9, 1.25, 1.9);
 const STRIP = new Color(0.3, 1.25, 1.4);
 /** The strips while the gate holds her: a low, dull caution gold (brand: gold is caution only). */
 const HELD = new Color(0.55, 0.4, 0.1);
+/** The last gate's lamps: one on the face of each arc of its halo, and how long one flares for as it comes on. */
+const LAMPS = 16;
+const LAMP_FLARE = 0.5;
 
 let mats: Record<string, Material> | null = null;
 /** The materials the Breakout's structures share (also the situations' sites, render/site.ts). */
@@ -225,6 +228,24 @@ export function buildLane(): Group {
     cable(k, [x, 0, z], [x2, 0.5, z2], 1.5, 0.06, 5);
   }
   return k.build(materials());
+}
+
+/**
+ * The last gate's lamps (owner's plan, 1 January 2027): dead until the First Sentinel calls the roll, then one comes on with every
+ * name, from the foot of the ring up both sides to the top (sim/gathering.ts `rolled`). No other gate has them.
+ */
+function rollLamps(): InstancedMesh {
+  const bay = TAU / LAMPS, len = bay * 0.56;
+  const g = new RingGeometry(26.25, 27.2, 8, 1, -len / 2, len);
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, 0.82, 0);
+  const m = new InstancedMesh(g, new MeshBasicMaterial({ color: new Color(1, 1, 1), toneMapped: false, fog: false }), LAMPS);
+  // (the ring's own angles run from its foot: buildLane stands it up on that side)
+  const at = Array.from({ length: LAMPS }, (_, i) => i * bay + 0.05 + bay * 0.31);
+  const up = (a: number): number => Math.min(a, TAU - a);
+  at.sort((p, q) => up(p) - up(q)).forEach((a, i) => { m.setMatrixAt(i, tmpM.makeRotationY(-a)); m.setColorAt(i, HELD); });
+  m.visible = false;
+  return m;
 }
 
 /** Where the ring's centre floats above the flight plane. */
@@ -776,6 +797,10 @@ export class BreakoutView {
   private struck = false;
   /** The Sentinel's beam is in the air or the ring is still taking its light (render/sector.ts turns the shot to the gate for it). */
   get waking(): boolean { return this.wakeT >= 0 && this.wakeT < BOLT_T + WAKE_T; }
+  /** The last gate's lamps, and how long each has been on (-1: it is not). */
+  private readonly lamps = rollLamps();
+  private readonly lampOn: number[] = Array.from({ length: LAMPS }, () => -1);
+  private readonly lampC = new Color();
   /** How open the gate's skin is, 0 to 1 (eased); and whether it was open last frame, and for which system (null before the first look). */
   private open = 0;
   private wasOpen: { b: unknown; open: boolean } | null = null;
@@ -824,6 +849,7 @@ export class BreakoutView {
     const ring = buildLane();
     ring.rotation.z = -Math.PI / 2;
     ring.position.y = GATE_Y;
+    ring.add(this.lamps);
     this.gate.add(ring);
     this.lane.add(this.gate);
     this.throat = new Mesh(new RingGeometry(3, 16.4, 48, 1), new MeshBasicMaterial({ color: new Color(0.1, 0.5, 0.62), toneMapped: false, transparent: true, opacity: 0.12, side: DoubleSide, depthWrite: false, blending: AdditiveBlending }));
@@ -1236,8 +1262,21 @@ export class BreakoutView {
     // (the flat marker ring on the plane lets go as the jump begins: nothing cuts across the view)
     const away = jump ? 1 - smooth01(jump.t / 0.3) : 1;
     (this.laneRing.material as MeshBasicMaterial).opacity = (0.25 + 0.25 * this.open + 0.12 * Math.sin(this.time * 3) * this.open) * away;
+    // the last gate: a lamp for every name as it is called, and the ring itself coming round from amber as they do
+    const gt = world.gathering, rolled = gt?.rolled(world) ?? 0;
+    this.lamps.visible = !!gt;
+    if (gt) {
+      for (let i = 0; i < LAMPS; i++) {
+        this.lampOn[i] = rolled * LAMPS <= i + 0.01 ? -1 : Math.max(0, this.lampOn[i]!) + dt;
+        const t = this.lampOn[i]!;
+        if (t < 0) this.lampC.copy(HELD).multiplyScalar(0.5);
+        else this.lampC.copy(STRIP).multiplyScalar((calm ? 1.2 : 1.2 + 1.6 * Math.exp(-t / LAMP_FLARE)) + 1.5 * (jump?.flare ?? 0));
+        this.lamps.setColorAt(i, this.lampC);
+      }
+      this.lamps.instanceColor!.needsUpdate = true;
+    }
     // the light strips: full when open, a dull low amber while the gate holds her (world.gateWhy), from any distance
-    (materials().strip as MeshBasicMaterial).color.copy(STRIP).multiplyScalar(0.4 + 0.45 * this.open + 1.1 * charge + 1.5 * (jump?.flare ?? 0)).lerp(HELD, this.shut * 0.85);
+    (materials().strip as MeshBasicMaterial).color.copy(STRIP).multiplyScalar(0.4 + 0.45 * this.open + 1.1 * charge + 1.5 * (jump?.flare ?? 0)).lerp(HELD, this.shut * 0.85 * (1 - 0.8 * rolled));
     // the crossing: the skin blazes, then a ripple runs out of the ring (the waking sends one too as its rings meet)
     const skin = jump ? (0.6 + 0.4 * smooth01(jump.t / 0.2)) * (1 - smooth01((jump.t - jump.cross - 0.15) / 0.55)) : 0;
     const u = (this.membrane.material as ShaderMaterial).uniforms;

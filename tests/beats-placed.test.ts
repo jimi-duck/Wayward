@@ -22,12 +22,9 @@ function root(r: Row): Row {
 const AREAS = new Set([...Object.values(HUBS).flatMap((h) => h.areas.map((a) => a.script)), 'l_gap', 'l_dimrim', 'l_step']);
 /** Triggers that are a place, a thing she did, or the arrival that names what is there. */
 const PLACED = new Set(['place', 'near', 'flag', 'arrive', 'leave']);
-/** The Threshold's gathering: the allies' arrival is the scene, timed so they line the lane before she flies it (sim/gathering.ts). */
-const SCENES = new Set(['th_ready']);
-
 describe('main beats', () => {
   it('are set off by a place or an action, never by a clock or a calm moment', () => {
-    const off = SCRIPT.filter((r) => r.main && !SCENES.has(r.id)).filter((r) => {
+    const off = SCRIPT.filter((r) => r.main).filter((r) => {
       const from = root(r);
       return !PLACED.has(from.on.on) && !AREAS.has(r.stop) && !AREAS.has(from.stop);
     }).map((r) => `${r.stop} ${r.id} <- ${root(r).id} (${root(r).on.on})`);

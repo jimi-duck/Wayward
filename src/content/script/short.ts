@@ -46,12 +46,6 @@ export const SHORT: Record<string, string> = {
     '“Maud. Arthur. Doris! She’s a Sentinel, Juno. The clever old thing.”',
   '“Norman. How do you do. L. C.? That’s Lucan Calloway. He signed the order that shut me down. That’s his daughter parked there, and she’s never once asked to read it.”':
     '“L. C.? Lucan Calloway. That’s his daughter, the Governor, parked right there.”',
-  '“We’ve got you covered, Juno, the lot of us. You keep that key turned. Nobody’s getting past.”':
-    '“You keep that key turned, Juno. Nobody’s getting past us.”',
-  '“They’ve got you covered, Juno, the lot of them. You keep that key turned. Nobody’s getting past.”':
-    '“You keep that key turned, Juno. Nobody’s getting past them.”',
-  '“It’s Ilse, love. We’ve got you covered, the lot of us. You keep that key turned. Nobody’s getting past.”':
-    '“It’s Ilse. You keep that key turned, love. Nobody’s getting past us.”',
   // ── what the Sentinels kept of that night (content/echoes.ts) ──
   '“Look. That’s Arthur’s memory of that night. That’s Ada’s ship, and Ilse’s beside it. I remember Ilse’s voice, but not her face. They took that off me.”':
     '“That’s Arthur’s memory of that night. Ada’s ship, and Ilse’s beside it.”',
@@ -85,4 +79,9 @@ export const SHORT: Record<string, string> = {
     '“No warships means none. The Promise was never kind. It was fair.”',
   '“Twelve ships of Cyrite, sent to Varo the day before. And now we know what the Thren come for.”':
     '“Twelve ships of Cyrite went to Varo. The Thren come for Cyrite.”',
+  // ── the last gate (content/sentinels.ts) ──
+  '“Ada’s key, and it’s not Ada. I’ve been saving a question for her for twenty-five years. You’ll have to do. What are the gates for?”':
+    '“I’ve saved this for Ada for years. What are the gates for?”',
+  '“Ooh, I know this one! Me and Ada never finished it. ‘You give it, then you keep it.’ Seven letters. It’s Promise! Tell it Promise.”':
+    '“It’s the clue Ada and me never finished! Seven letters: Promise!”',
 };

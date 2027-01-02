@@ -8,9 +8,11 @@ import { dcos, datan2, dhypot, dsin } from '../core/dmath';
 //
 // At the first three her ship is there to see and is never fought. Like the ghost
 // at Northfold (sim/ghost.ts) it lives outside `aliens`, so no weapon, AI or target
-// rule touches it and a bolt passes through. It is beaten, or she is talked round,
-// at the last gate (sim/calloway.ts). Plain data; render/enemies.ts draws the hull
-// and ui/ the blip and the pointer.
+// rule touches it and a bolt passes through. At the last gate it is the same until
+// she has said her last (sim/calloway.ts): talked round, she stands aside and stays
+// to watch; if it comes to a fight, the warship takes over from where this one is
+// (sim/bosses.ts `summon`). Plain data; render/enemies.ts draws the hull, and ui/ the
+// blip, the pointer and the name over it.
 
 /** Units off the line from the ship to the gate, and past the gate, where the Patience holds at the Narrows (1 unit is 10 m). */
 export const PATIENCE_SIDE = 85;
@@ -54,11 +56,15 @@ const FLANK: Stand = { from: 'flank', side: PATIENCE_SIDE, beyond: PATIENCE_BEYO
  */
 export const PATIENCE_STOPS: Readonly<Record<string, { needs: readonly string[]; wait: number; gone: string; stand: Stand; out: 'away' | 'gate'; label: string }>> = {
   // her field is what holds the Tollgate shut: she is beside it from the start, and breaks off as it drops
-  tollgate: { needs: [], wait: 0, gone: 'field_dropped', stand: { from: 'there', side: 44, beyond: -8 }, out: 'away', label: 'The Patience · holding the gate shut' },
+  tollgate: { needs: [], wait: 0, gone: 'field_dropped', stand: { from: 'there', side: 52, beyond: -12, broad: true }, out: 'away', label: 'The Patience · holding the gate shut' },
   // the Last Toll's gate opens, and the first thing through it is her, with Sam aboard. She parks across Juno's way, says her piece, and goes
   // back the way she came, ahead of her
   l_toll: { needs: ['relay_l_toll', 'sam_taken'], wait: 3, gone: 'calloway_tolled', stand: { from: 'gate', side: 16, beyond: -110, near: 46, pace: 26, broad: true }, out: 'gate', label: 'The Patience · Sam’s on board' },
+  // the last gate: across the mouth of it, from the start (nothing here sends it away: it stands aside, or it fights)
+  l_wane: { needs: [], wait: 0, gone: 'patience_gone', stand: { from: 'there', side: 0, beyond: -62, broad: true }, out: 'away', label: 'The Patience · across the last gate' },
 };
+/** Talked round at the last gate, she moves off this far to the side of it, a little way past it, and watches it open. */
+const ASIDE = { side: 150, beyond: 16, pace: 15 };
 
 export interface Watcher {
   x: number;
@@ -73,6 +79,8 @@ export interface Watcher {
   pace?: number;
   /** What its pointer says (English, for t()). */
   label?: string;
+  /** Talked round at the last gate: no threat now, and nothing on screen says she is one. */
+  aside?: boolean;
   /** Where it is going, once it is done here, and how fast by now. */
   out?: { x: number; z: number };
   v?: number;
@@ -96,6 +104,17 @@ export function spawnPatience(gate: { x: number; z: number }, ship: { x: number;
   if (stand.from === 'gate') return { x: gate.x, z: gate.z, face: headingTo(hx - gate.x, hz - gate.z), ...at };
   const x = hx + px * PATIENCE_IN, z = hz + pz * PATIENCE_IN;
   return { x, z, face: headingTo(hx - x, hz - z), ...at };
+}
+
+/** She stands aside: clear of the gate, on the side away from `mast` (where Juno is going), nose to the gate. */
+export function standAside(p: Watcher, gate: { x: number; z: number }, from: { x: number; z: number }, mast: { x: number; z: number } | null): void {
+  const dx = gate.x - from.x, dz = gate.z - from.z, d = dhypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
+  const side = mast && (mast.z - gate.z) * ux - (mast.x - gate.x) * uz > 0 ? -1 : 1;
+  p.hx = gate.x + ux * ASIDE.beyond - uz * side * ASIDE.side; p.hz = gate.z + uz * ASIDE.beyond + ux * side * ASIDE.side;
+  p.hold = headingTo(gate.x - p.hx, gate.z - p.hz);
+  p.pace = ASIDE.pace;
+  p.label = 'The Patience · standing aside';
+  p.aside = true;
 }
 
 /** It is done here: through the gate, or round and away from it. */

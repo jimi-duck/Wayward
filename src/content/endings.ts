@@ -101,6 +101,14 @@ export const OREN_BOOK = {
   ],
 } as const;
 
+/** The last gate holds her to it, as Oren said it would: what the First Sentinel says to her before the choice (ui/ending.ts). */
+export const TOLD_OREN: ReadonlyArray<{ flag: string; text: string }> = [
+  { flag: 'oren_truth', text: 'You told Oren it was all for the truth.' },
+  { flag: 'oren_mercy', text: 'You told Oren it was all for mercy.' },
+  { flag: 'oren_freedom', text: 'You told Oren it was all for freedom.' },
+];
+export const SHALL_I = 'So, Juno. They’re all listening. What shall I tell them?';
+
 /** The same, for a journey that answered only his third question, or kept quiet at the others: one line shared by every ending. */
 export const OREN_LINES: Array<{ flag: string; text: string }> = [
   { flag: 'oren_truth', text: 'You said it was for the truth. Oren writes that down.' },
@@ -119,7 +127,8 @@ export const ENDINGS: EndingDef[] = [
     id: 'broadcast', name: 'Broadcast', pitch: 'Wake every Sentinel at once, and let them tell everyone what they remember.',
     // (the file is what opens it. A Signals part helps a thin one carry; it used to open the ending alone, with next to no evidence aboard,
     // while a pilot with six pieces of eight was turned away: 25 December 2026)
-    needs: 'Needs: {most} of the {of} pieces of evidence (you’ve got {n}). Or {half} and a Signals part. Or the Voice’s help.',
+    // (the Voice's help, its third way, is the old chart's: on the road it is met once, and asks for nothing)
+    needs: 'Needs: {most} of the {of} pieces of evidence (you’ve got {n}). Or {half} and a Signals part.',
     ways: [{ file: MOST }, { file: HALF, marks: { signals: 1 } }, { flags: ['voice_read'] }],
     file: 'THE LOCKDOWN · the broadcast copy',
     road: {
@@ -164,7 +173,7 @@ export const ENDINGS: EndingDef[] = [
     road: {
       open: 'The First Sentinel answers to a council now: towns, crews and fleets. Nobody’s in charge. It takes them a week to agree on lunch.',
       lines: [
-        { slot: 'thread', if: { flags: ['thread_crews_2'] }, text: 'Hester’s crews turn up with sandwiches, a strike fund and a list. Your name’s on it.' },
+        { slot: 'thread', if: { flags: ['thread_crews_1'] }, text: 'Hester’s crews turn up with sandwiches, a strike fund and a list. Your name’s on it.' },
         { slot: 'person', if: { flags: ['pact_drift', 'wren_trust'] }, text: 'The Drift comes too, with Wren flying out in front. Before anybody gets a word in, Ma Saffi reads out the names.' },
         // (Brannock: the wages, the cases and the wreck it named left the road on 1 January 2027)
         { slot: 'cost', if: { allFlags: ['job_wanted_bring', 'job_wanted_won'] }, text: 'Not everyone comes. Some of them remember Brannock, and who you handed her to. They’ve not forgotten.' },

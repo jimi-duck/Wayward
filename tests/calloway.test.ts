@@ -241,6 +241,18 @@ describe('the last meeting', () => {
     expect(ending([answer('calloway_last', 'stand')], false)).toBe('turned');
   });
 
+  it('on the road, running from her means waking the gate under her guns: it is shut until then', () => {
+    const run = (flags: string[]) => finaleCard(newDossier(), { caught: 0, beaten: 0 }, flags).choices.find((c) => c.id === 'run')!;
+    expect([run(['on_road']).label, run([]).label]).toEqual(['Wake the gate while she’s shooting', 'Jump while she’s shooting']);
+    for (const r of [run(['on_road']), run([])]) {
+      expect(r.label.split(' ').length).toBeLessThanOrEqual(8);
+      expect(r.hint!.split(' ').length).toBeLessThanOrEqual(19);
+      expect(r.win).toMatchObject({ calloway: 'run', blockade: 'pass' });
+    }
+    // and nobody flies through a shut gate because she has stepped aside
+    expect(finaleCard(newDossier(), { caught: 0, beaten: 0 }, ['on_road', 'calloway_turned']).choices[0]!.win.text).toBe('The Patience moves aside');
+  });
+
   it('lets the truth move her as far as she trusts you', () => {
     const honest = finaleCard(file({ told: 3 }), { caught: 2, beaten: 0 }).choices.find((c) => c.id === 'archive')!;
     const liar = finaleCard(file({ told: 1, tricks: { lie: 3 } }), { caught: 2, beaten: 0 }).choices.find((c) => c.id === 'archive')!;

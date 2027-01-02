@@ -9,6 +9,9 @@
 > **The Seam's** is the one memory that opens in flight: Ada's plan comes the moment Alf believes her, while it is quiet, and Sam
 > rings 14 s later (`SAM_RINGS`) with Custody at his door. Older text below that says otherwise is history.
 
+> **2 January 2027 (the calmer story, step 6): the last gate is one scene, in one order.** "The last gate" below is how it runs.
+> Nothing else is going on at Wane Rest: no raiders, swarm, storm, broadcast, Wanted captain, trade or roll call from another Sentinel.
+
 > **29 November 2026 (owner): the story is about the gates.** Every stop opens a Jump Gate, tells part of why the
 > gates were shut, or carries that truth further. Cut from the road: the Charter and Bonded flavour, the divided
 > resistance (the moot's debate, the Saints, the strike), Thane's hearing, the Gutter plot (Val, Kesh, Orrin), the
@@ -156,12 +159,8 @@ code carries it.
     `sim/evidence.ts`) answers it, and the charge runs 8% faster for each, up to twice as fast
     (`CHORUS_STEP`, `CHORUS_MAX`). Sam says so; the HUD reads "Waking it · your relays answer". It keeps
     the late waves.
-  - **The Threshold** (step 7). Wane Rest's gate is the last relay (`l_wane`, twist `threshold`). Calloway's last
-    card still opens on the way to the gate; the relay stands between her and the ring, so whatever she
-    chose (fight, spool under her guns, or a pass) is played out while the key charges. It sends no Custody
-    waves: the Patience is the fight. Everyone who came (`ALLIES` in `content/waves.ts`) flies cover on the
-    ring, Sam says so, and their guns fire once per 2.5 s divided by how many came. The gate opens on it
-    ("Warden key accepted · the Threshold is open").
+  - **The Threshold.** Wane Rest's gate is the last relay (`l_wane`, twist `threshold`), and it cannot be woken until Calloway is out
+    of the way: see "The last gate" below.
   - **The gate opens with the relay** (owner, 25 November 2026). Once a stop's relay is awake its gate waits at most
     10 s (`LIT_HOLD` in `sim/world.ts`, was 90) for a beat still owed; anything not yet
     started is carried to the next stop, unless its scene is under way: a main card whose line before it has been told opens in the
@@ -188,23 +187,40 @@ sunk at the Rift and back a system later. Fighting Ashgrove at the Rift counts a
 
 ## Continuance Public Service
 
-The regime's broadcasts (`content/script/broadcasts.ts`, [STORY_DIRECTION.md](archive/STORY_DIRECTION.md) §6) are ordinary radio rows from *Continuance Public Service* on the `office` channel: at most one a stop on its first free moment after 25 s, a few more on flags (Brook taken or freed, the ledger, the strike). They are flavour: `stale` drops one that waits 150 s for a quiet sky, so they never hold a stop or a gate, and no breather has one. From the Marches on, Commissioner Aurel Thane (Office of Public Record) speaks for them. `tests/broadcasts.test.ts` holds the rules.
+The regime's broadcasts (`content/script/broadcasts.ts`, [STORY_DIRECTION.md](archive/STORY_DIRECTION.md) §6) are ordinary radio rows from *Continuance Public Service* on the `office` channel: at most one a stop on its first free moment after 25 s, a few more on flags (Brook taken or freed, the ledger, the strike). They are flavour: `stale` drops one that waits 150 s for a quiet sky, so they never hold a stop or a gate, and no breather has one. (Commissioner Thane, who spoke for them from the Marches on, left the story for good on 2 January 2027: nothing came of him.) `tests/broadcasts.test.ts` holds the rules.
 
 ## The Charter
 
 The class line in play ([STORY_DIRECTION.md](archive/STORY_DIRECTION.md) §2). Juno is Bonded. On the road, a Kellern port past the audit dock sells jump fluid at the Bonded rate (`sim/charter.ts`: the posted price × 1.4, rounded up), and the port's fuel line says so ("Bonded rate · posted 2"). `content/script/charter.ts` adds the work lane notice at Northfold's gate, the service berth notices at Halden, Marlow and Yard Nine, the Northfold mother, and Val's forged Charter at Kiln (`charter_offer`: 30 Cyrite, flag `charter_forged`, a day off the hunt). A Custody patrol's check strips a forged Charter (`sim/traffic.ts`: flag `charter_stripped`, heat +0.25). It is never a number; the Civic Score stays removed. `tests/charter.test.ts`.
 
-## The Threshold scene
+## The last gate
 
-Wane Rest, the last stop, plays the end as a scene (`content/script/threshold.ts`):
+Wane Rest, the last stop, plays the end as one scene (the calmer story, step 6, 2 January 2027). The goal on screen is the whole of it:
+Fly to the last gate, Beat the Patience, Reactivate the Sentinel, Fly through the last gate.
 
-1. Thane's last broadcast.
-2. "They gather": the Thren close round the gate.
-3. Who came: one line each from the allies the player built (Ilse with `thread_line_1`, Hester with `thread_crews_2`, the Long Walk with `job_long_walk_won` or `drift_walked`, the analyst with `thread_survey_2`), the Hollow Saints with `saints_helped`, Val as a rival with `broker`, or "Nobody came".
-4. A main notice, "Calloway holds the gate", that holds the gate until the scene has played. Her last card follows at the gate, as before; while ADA-1 is aboard its archive answer is "Let her hear Ada".
-5. The last relay; then ADA-1's last line if she stayed or chose for herself at the Seam.
-6. On the ending screen, Ada's note 8 ("Ada's memory 8 of 8") says she asked her tender to look after the family and the keys would have worked in any hand; its button is Juno's answer ("You could have asked me", or "My name is Juno. I chose." if ADA-1 was let rest).
-7. The choice. Every road epilogue has a `charter` slot (what that future does to the Charter) and a `core` slot (ADA-1, by the Seam's answer), the line before the close.
+1. **Everyone she helped flies in.** One friend for each favour, and the crews of three of the jobs she can fly to: nine at the most,
+   fourteen ships (`content/friends.ts`, one row each: the flag behind it, whose ships they are, what they say). They come from behind
+   her, in pairs to each side and a little above, their names over them as they draw level (`sim/sitetags.ts`), and keep with her down the lane
+   (`sim/gathering.ts` flies them by hand, so none cuts across her bows or can be hurt). **No more than four speak** (`SPEAKERS`): the first four
+   of the rows that came. They hold 450 short of the gate. If she helped nobody, nobody comes, and a notice says so.
+2. **Calloway.** Her ship has been across the gate from the start. Her last card opens 190 from it, once whoever is going to speak has
+   spoken (flat out, two of them do). Talked round, she stands aside and stays to see it open. Fought, it is the same ship that turns;
+   everyone who came fires on whatever is near Juno. Or Juno wakes the gate under her guns. If Calloway gives Sam up, he says so at once.
+3. **The First Sentinel.** Its mast can be woken only now, so its question is never asked over a fight: "What are the gates for?" Two
+   thirds of the way, Winnie has the answer (if she is awake): it is the crossword clue she and Ada never finished. Promise.
+4. **The roll call.** It reads out every Sentinel Juno woke and did not force, and a lamp comes on round the gate for each (`render/breakout.ts`
+   `rollLamps`). Doris adds herself, if Juno knows who she is. Then the gate opens (`World.holdOf` waits for the end of the line).
+5. **Ada's eighth memory**, on the page of the other seven (`lastMemory` in `content/memories.ts`): one letter, to Juno by name. ADA-1 kept it
+   till now, or left it out before she went. Juno's answer is the button.
+6. **The choice** (`ui/ending.ts`). The First Sentinel asks, in the words Juno gave Oren, what it should tell them. Broadcast, Unite and Vanish
+   are open to anyone who has followed the story; Trade needs Calloway won over, at the Tollgate or the Last Toll. Every road epilogue has a
+   `charter` slot (what that future does to the Charter) and a `core` slot (ADA-1, by what Juno chose at the Last Toll), before the close.
+
+Nothing is heard or fought twice. A ship lost here comes back with the friends already in the lane and quiet, and once Calloway is out of the
+way (`CALLOWAY_DONE`) she stays out of it, for a wreck or a closed game: what's left is the Sentinel.
+
+`tests/gathering.test.ts` flies it each way (fought, talked round, run for; everyone, nobody; the radio off), `tests/patience.test.ts` has her ship,
+and `tests/budget-last.test.ts` counts it: two pop-ups, nine lines and two notices, in under three minutes.
 
 ## ADA-1 on the road
 
@@ -347,7 +363,7 @@ The first jump out of the audit dock's system (Ringhold) goes to Northfold, the 
   Mirren's list, or Ada's room heard at the Tollgate relay).
 - On the road the six endings read their `road` epilogue: an opener, at most
   one line each of thread, person and cost, Oren's answer, the close. Ada's
-  eighth note comes before the choice.
+  eighth memory comes before the choice.
 
 ## The Narrows and the ghost
 
@@ -459,15 +475,6 @@ through the line and waits for her when she falls more than 150 units behind. Wi
 blue ring on the plane): a sweep reads the launch, not her. Alone in a sweep, the exposure climbs as at Kiln. Through cold
 (`hearing_cold`), nobody comes; seen (`hearing_made`), the pickets turn and the chase begins. Either way the launch goes on and
 `hearing_in` plays Thane's ruling. "Walk out" is unchanged. `tests/registry.test.ts`.
-
-## The Threshold, everyone she helped (22 November 2026)
-
-The last leg's set piece (living-world plan). At Wane Rest each ally's "who came" line now brings their hulls too
-(`sim/gathering.ts`, rows in `content/script/threshold.ts` `GATHERING`): Pike's Quiet Line (3 liners), Hester's rigs (3 barges),
-the Long Walk (4 haulers, from the job or the Drift she walked), the Survey analyst (1), the Hollow Saints (2) and Val (1). They
-come in down the lane and take places in two lines either side of it, 470 units and more short of the gate, outside Calloway's
-checkpoint, so she flies the last stretch to Calloway between them. Civilian, meek, never armed. Oren's three lights were already
-places. `tests/gathering.test.ts`.
 
 ## Every stop readable: the Reach (22 November 2026)
 

@@ -72,30 +72,6 @@ export const GATE_SHIPS: Readonly<Record<string, string>> = {
   rift_checkpoint: 'Kind Regard', breaker_lockdown: 'Vigilance', story_tollgate: 'Prudence',
 };
 
-/** Ada's last note, before the endings: to Juno, unless ADA-1 was let rest at the Seam, then to whoever flies her. */
-export const NOTE_8 = {
-  title: 'Ada’s memory 8 of 8',
-  kept: {
-    sign: '— Your grandmother',
-    /** Juno's answer: the button that goes on to the choice. */
-    answer: 'You could have asked me.',
-    lines: [
-      'Juno. If you’re reading this, my ship found you. I asked her to look after my family, if she ever could. I’m sorry. That wasn’t fair on either of you.',
-      'I helped shut these gates. This Sentinel’s got the last thing the ship and I worked out: how to wake every Sentinel at once. I never got to use it.',
-      'The key would have worked for anyone. So whatever you do at that gate, do it because you want to. I’ve had enough of people signing things for other people.',
-      'Tell the ship I said thank you. She’ll pretend she doesn’t care.',
-    ],
-  },
-  burned: {
-    sign: '— A.',
-    answer: 'My name’s Juno. This was my choice.',
-    lines: [
-      'To whoever’s flying her. My ship went quiet before the end. That was up to her, and up to you.',
-      'Whatever you do at that gate, do it because you want to. I’ve had enough of people signing things for other people.',
-    ],
-  },
-} as const;
-
 /**
  * Calloway's two offers that only the road makes (docs/overhaul/BEAT_MAP.md §3): what she wants to know about the motes, at the
  * Yards landfall after the Slow Door, and her last offer before the Threshold. (Her clean name comes with her first call, at the

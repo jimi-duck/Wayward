@@ -5,8 +5,6 @@
 // the charge while it sits there. Locals she has helped fly cover at their own
 // relay. Rules live in sim/world.ts (stepRelay); these are the rows.
 
-import { ADA } from './story';
-
 export type WaveTier = 'first' | 'reach' | 'mid' | 'late';
 export interface WaveRow { variant: 'picket' | 'lancer' | 'enforcer'; n: number; /** It makes for the mast and holds the charge while it is near. */ hunter?: boolean }
 
@@ -40,26 +38,6 @@ export const COVER: readonly CoverRow[] = [
   { stop: 'branford', flag: 'job_pirate_toll_won', from: 'Hester', caller: 'miners', line: '“That’s Custody, on our patch! All crews, cover her. Shoot anything that gets near that Sentinel.”' },
   // every crew she helped stands at the Breaker (content/script/legs.ts yt_hester)
   { stop: 'breaker', flag: 'thread_crews_2', from: 'Hester', caller: 'miners', line: '“Every rig we’ve got is round that Sentinel. You keep the key turned, love. We’ll keep them off.”' },
-];
-
-/** The flags that bring an ally to the Threshold (content/script/threshold.ts, who came): each one that came flies cover at its relay. */
-export const ALLIES: readonly string[] = ['line_stands', 'thread_crews_2', 'job_long_walk_won', 'drift_stands', 'thread_survey_2'];
-/** Who came, said by name after the cover line, so the help matches what she did on the road. */
-export const ALLY_LINES: Readonly<Record<string, string>> = {
-  line_stands: '“The Quiet Line’s here. Ilse says you kept your word.”',
-  thread_crews_2: '“Hester’s crews are here. Every rig that still flies.”',
-  job_long_walk_won: '“Dunne made it! One engine, still going.”',
-  drift_stands: '“Ma Saffi’s sent the Drift’s boats.”',
-  thread_survey_2: '“The Survey Office is here. They want to see this.”',
-};
-/**
- * Who says so at the Threshold's relay, once the first stage lights (its guns fire the faster for each ally there): the first who can. Sam,
- * if Calloway let him go (she took him at the Seam: content/legs.ts seam_sam); else ADA-1, unless she was let rest; else Ilse.
- */
-export const THRESHOLD_COVER: readonly (CoverRow & { not?: string })[] = [
-  { stop: 'l_wane', flag: 'sam_freed', from: 'Sam Okoro', caller: 'miners', line: '“We’ve got you covered, Juno, the lot of us. You keep that key turned. Nobody’s getting past.”' },
-  { stop: 'l_wane', flag: '', not: 'implant_burned', from: ADA, caller: 'core', line: '“They’ve got you covered, Juno, the lot of them. You keep that key turned. Nobody’s getting past.”' },
-  { stop: 'l_wane', flag: '', from: 'Ilse Marrow', caller: 'miners', line: '“It’s Ilse, love. We’ve got you covered, the lot of us. You keep that key turned. Nobody’s getting past.”' },
 ];
 
 /** Cover: how far from the mast the locals' guns reach, how often they fire, and what a shot does. */

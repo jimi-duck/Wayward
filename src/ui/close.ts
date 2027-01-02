@@ -10,7 +10,8 @@ import { t } from '../i18n';
 // the region's close (content/chapters.ts): what she told its Sentinel, who
 // stood with her, where the road goes next. Out of a small one it is the
 // piece of Ada's story its Sentinel kept (content/memories.ts), beside the
-// picture of it. The Seam's opens on the same page in flight.
+// picture of it. The Seam's opens on the same page in flight, and the last of
+// them once she is through the last gate: Juno answers that one.
 
 export class ClosePanel {
   private off: (() => void) | null = null;
@@ -33,9 +34,11 @@ export class ClosePanel {
     if (plate) $('close').prepend(plate);
     if (v.kind === 'memory') this.memory(v);
     else this.chapter(v);
-    $('cc-n').textContent = t(v.next);
-    $('cc-nq').textContent = t(v.nextQuestion);
+    $('cc-next').hidden = !v.next;
+    $('cc-n').textContent = v.next && t(v.next);
+    $('cc-nq').textContent = v.nextQuestion && t(v.nextQuestion);
     const go = $('cc-go');
+    go.textContent = t((v.kind === 'memory' && v.answer) || 'Fly on');
     go.onclick = guarded(this.opened, () => this.done());
     go.onpointerdown = (e) => e.stopPropagation();
     $('close').hidden = false;
@@ -50,7 +53,7 @@ export class ClosePanel {
   private memory(v: MemoryView): void {
     $('cc-k').textContent = t('Ada’s memory {n} of 8', { n: v.n });
     $('cc-q').textContent = t(v.title);
-    $('cc-kept').textContent = t(v.spoken ? 'Her own voice, kept safe by {who}' : 'Kept safe by {who}', { who: t(v.kept) });
+    $('cc-kept').textContent = v.keptLine ? t(v.keptLine) : t(v.spoken ? 'Her own voice, kept safe by {who}' : 'Kept safe by {who}', { who: t(v.kept) });
     $('cc-mem').replaceChildren(...v.lines.map((l) => h('p', '', t(l))));
     $('cc-told-s').hidden = $('cc-map').hidden = true;
   }

@@ -196,6 +196,8 @@ export class Command {
   private forcedName: string | null = null;
   /** Extra hulls in the summoned contact's wing (a named captain who learned to bring more). */
   private forcedWing = 0;
+  /** Where she is already, if she is in sight: she comes from there, and not out of nowhere ahead (the Patience at the last gate: sim/patience.ts). */
+  private forcedFrom: { x: number; z: number; face: number } | null = null;
   private wingExtra = 0;
   private hpScale = 1;
   private last: Faction | null = null;
@@ -203,13 +205,14 @@ export class Command {
 
   reset(): void {
     this.boss = null; this.next = BOSS_FIRST; this.count = 0; this.kills = 0; this.evades = 0;
-    this.last = null; this.state = 'idle'; this.seen = {}; this.pending = null; this.evadedLast = false; this.forced = null;
+    this.last = null; this.state = 'idle'; this.seen = {}; this.pending = null; this.evadedLast = false; this.forced = null; this.forcedFrom = null;
     if (!this.auto) this.next = Infinity;
   }
 
   /** Call a contact of this faction now (the Breakout's blockade). It can always be evaded. `hails` false: the decision was made on a comms card, and she simply comes. */
-  summon(t: number, faction: Faction, hp = 1, hails = true, name: string | null = null, wing = 0): void {
+  summon(t: number, faction: Faction, hp = 1, hails = true, name: string | null = null, wing = 0, from: { x: number; z: number; face: number } | null = null): void {
     if (this.state !== 'idle') return;
+    this.forcedFrom = from && { x: from.x, z: from.z, face: from.face };
     this.forced = faction;
     this.forcedWing = wing;
     this.forcedName = name;
@@ -386,8 +389,9 @@ export class Command {
   private arrive(t: number, s: ShipState, aliens: Alien[], rng: Rng, events: GameEvent[]): void {
     const { faction, name } = this.pending!;
     // far out in front of the ship and high, so the chase camera sees it come in
-    const x = s.x + dcos(s.heading) * ARRIVE_AT, z = s.z - dsin(s.heading) * ARRIVE_AT, y = ARRIVE_Y;
-    this.boss = this.build(faction, name, this.hullPoints(faction, t), x, y, z, s.heading + Math.PI, true);
+    const at = this.forcedFrom, x = at?.x ?? s.x + dcos(s.heading) * ARRIVE_AT, z = at?.z ?? s.z - dsin(s.heading) * ARRIVE_AT, y = at ? 0 : ARRIVE_Y;
+    this.forcedFrom = null;
+    this.boss = this.build(faction, name, this.hullPoints(faction, t), x, y, z, at?.face ?? s.heading + Math.PI, true);
     this.seen[faction] = (this.seen[faction] ?? 0) + 1;
     this.last = faction;
     this.count++;

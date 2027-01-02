@@ -96,9 +96,10 @@ with the radio switched off and holds it to the same beats in the same time.
   out. A short one has 1 pop-up, no dock, 3 radio lines, 1 notice and 1 page.
   Warnings in a fight come on top. `tests/budget.ts` holds the table, and
   `tests/budget-first`, `-middle` and `-last.test.ts` fly the straight story and
-  count. Adding a message to a full system means taking one out. `STILL` in the
-  same file is what the calmer story's next steps take out
-  ([PLAN.md](PLAN.md)): lower it, never raise it.
+  count. Adding a message to a full system means taking one out. The last gate
+  has a limit of its own, and nothing else going on: 2 pop-ups, 9 lines, 2
+  notices. `STILL` in the same file is for a change that comes in steps: lower
+  it, never raise it. It has been empty since 2 January 2027.
 - **Only ask when both answers lead somewhere (owner, 1 January 2027: "maybe
   it shouldn't be optional here").** A yes or no whose no means "nothing happens"
   is not a choice: it is an empty system. What a big system's person asks of her
@@ -120,7 +121,8 @@ with the radio switched off and holds it to the same beats in the same time.
   - `story`: a person of the story leaves a message: their face (FACE_OF),
     their name, who they are in a few small words beside it ("Ossie Raine",
     "runs the ferry": `ROLE_OF` in `content/faces.ts`, or whatever follows the
-    middle dot in the caller's name; owner, 26 December 2026) and, where it has
+    middle dot in the caller's name; owner, 26 December 2026; whole, under the
+    name, where a phone has no room beside it) and, where it has
     one, the short version in their own words (`content/script/gists.ts`, 12
     words at most, `tests/gists.test.ts`). Larger type than the rest.
   - `minor`: a line said because something happened (a patrol, a mission's

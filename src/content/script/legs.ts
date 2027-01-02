@@ -375,10 +375,8 @@ const LAST_ROWS: Row[] = [
   radio('lk_ash_fleet', 'l_dusk', free(12), 'Inspector Ashgrove', 'custody', '“Ashgrove here, and I’ve brought friends. Nothing personal. I did say I’d remember that ship.”', { if: { has: ['ashgrove_crossed'] }, wall: 'ashgrove_fleet' }),
   objective('lk_gate', 'l_dusk', leave(), 'Jump to Wane Rest'),
 
-  // 7 · Wane Rest (reckoning): beyond the ring they are gathering (content/script/threshold.ts)
+  // 7 · Wane Rest (reckoning): the last stop is a scene of its own (content/script/threshold.ts). Its name, on the title card
   notice('lw_notice', 'l_wane', arrive(), 'teal', 'Wane Rest', 'last stop · the last gate’s ahead'),
-  objective('lw_objective', 'l_wane', arrive(), 'Wane Rest · the last gate’s ahead'),
-  // the gathering is the Threshold scene's now (content/script/threshold.ts)
 ];
 
 export const LEG_ROWS: Row[] = [...MARCHES_ROWS, ...BELT_ROWS, ...DEEP_ROWS, ...YARDS_ROWS, ...PORTS_ROWS, ...HOLLOWS_ROWS, ...LAST_ROWS];

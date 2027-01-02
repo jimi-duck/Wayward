@@ -350,6 +350,8 @@ export function sortieDef(j: Journey): SortieDef {
   // ...and the legs' past the Narrows (LEG_RELAYS): a stop that gains a relay, or a gate's relay that gains a twist
   const reach = leg >= 0 && def.script ? REACH_RELAYS[def.script] ?? LEG_RELAYS[def.script] : undefined;
   if (reach) { def.relay = true; if (reach.twist) def.twist = reach.twist; }
+  // the last gate is the story's alone (sim/gathering.ts): no storm, well or anybody's trouble on the way to it
+  if (def.twist === 'threshold') { def.place = null; def.situation = null; }
   // the leg's chase (content/road.ts LEG_CHASES): one pressure stop a leg is hunted, two in the Belt (Val sold her heading)
   // (not in a hub: its own chase grows with time, and a leg's chase on top of it would come at once and never stop; Hollowforge is both)
   const chase = leg >= 0 && !hubOf(def.script, j.carry.flags) ? chaseAt(def.script, j.carry.flags) : null;

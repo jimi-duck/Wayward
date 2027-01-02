@@ -2,8 +2,8 @@ import type { CardDef } from '../sim/comms';
 import { HUBS } from './hubs';
 
 // ── Ada's memories ────────────────────────────────────────────────────────
-// Ada Aster left her story with eight of the Sentinels, a piece each. Juno gets one at every small system between the big ones, and
-// the eighth at the last gate (content/legs.ts NOTE_8, ui/ending.ts).
+// Ada Aster left her story on this road, in eight pieces. Seven Sentinels kept one each, and Juno gets it at every small system between
+// the big ones. The ship kept the eighth, for the other side of the last gate (LAST_MEMORY, below).
 //
 // Until 1 January 2027 each was a letter that opened over the flight a moment after its Sentinel woke: up to 120 words, in or near a
 // fight, with a call from somebody else right behind it. Now it is the page between two systems (ui/close.ts): Ada's picture, about
@@ -136,8 +136,13 @@ export interface MemoryView {
   kept: string;
   spoken: boolean;
   lines: string[];
+  /** Where the road goes next, and its question (both empty on the last: there is only the choice). */
   next: string;
   nextQuestion: string;
+  /** English, for t(): what is said of who kept it, where "Kept safe by …" is not it. */
+  keptLine?: string;
+  /** English, for t(): Juno answers her, on the button, instead of flying on. */
+  answer?: string;
 }
 
 export function memoryView(m: MemoryDef): MemoryView {
@@ -155,3 +160,25 @@ export const memoryCard = (m: MemoryDef): CardDef => ({
   cargo: 'The Wayward · a note a Sentinel kept',
   choices: [{ id: 'close', label: 'Fly on', tone: 'help', hint: '', win: { text: `Ada’s memory ${m.n} of 8 · saved in the file`, flag: [memoryFlag(m.n), m.wall] } }],
 });
+
+/**
+ * The eighth: to Juno by name, read once she is through the last gate and before she chooses. ADA-1 held on to it until then, or left it out for
+ * her if she was let rest at the Last Toll; Ada wrote the one letter, and it is the same either way. (Until 2 January 2027 a ship that had gone
+ * quiet got a different one, to "whoever's flying her", on a page of its own.)
+ */
+const LAST_MEMORY = {
+  title: 'Dear Juno',
+  lines: [
+    'If you’re reading this, my ship found you. I asked her to look after my family, if she ever could. I’m sorry. That wasn’t fair on either of you.',
+    'You’ve just done the bit I was too scared to do.',
+    'The key would have worked for anyone. So whatever you do next, do it because you want to. I’ve had enough of people signing things for other people.',
+    'Tell the ship I said thank you. She’ll pretend she doesn’t care.',
+  ],
+  kept: { keptLine: 'Kept safe by ADA-1, till you got here', answer: 'You could have asked me' },
+  burned: { keptLine: 'ADA-1 left this out for you, before she went', answer: 'I wish I could' },
+} as const;
+
+export function lastMemory(flags: readonly string[]): MemoryView {
+  const { title, lines, kept, burned } = LAST_MEMORY;
+  return { kind: 'memory', n: 8, stop: 'threshold', title, kept: '', spoken: false, lines: [...lines], next: '', nextQuestion: '', ...(flags.includes('implant_burned') ? burned : kept) };
+}

@@ -43,7 +43,7 @@ export function derive(flags: Set<string>): void {
   if (has('clue_sig_reach') || has('frag_order')) flags.add('sig_paid');
   if (has('clue_sig_yards') || has('clue_sig_serial')) flags.add('sig_built');
   if (has('clue_sig_ports') || has('forty_held') || has('forty_known')) flags.add('sig_room');
-  // who still stands with her at the Threshold (content/waves.ts ALLIES): the friends her favours made (content/favours.ts). Ilse's Quiet Line
+  // who still stands with her at the Threshold (content/friends.ts): the friends her favours made (content/favours.ts). Ilse's Quiet Line
   // for the medicine, the Drift for the walk (1 January 2027: the Last Toll's jobs that could turn them away left the road)
   const stands = (flag: string, on: boolean) => { if (on) flags.add(flag); else flags.delete(flag); };
   stands('line_stands', has('friend_ilse'));

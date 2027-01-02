@@ -5,6 +5,7 @@ import { World } from '../src/sim/world';
 import { relayOf, splitMasts } from '../src/sim/breakout';
 import { FLOOR } from '../src/sim/floor';
 import { CHORUS_MAX, GIVEN_R, HUNGRY_FEED, STARVED, UPLINK_R, HUB_FORCED, HUB_TRUSTED } from '../src/sim/uplink';
+import { LAST_CALL } from '../src/content/calloway';
 
 // The legs' relays (spaceways plan, step 6): the Marches. Kessel Hold gains a relay that the moot's crews wake if it stood with her
 // (given); the Rift's stands still (its adrift twist was retired 6 December 2026).
@@ -217,37 +218,48 @@ describe('the Last Lanes’ Sentinel', () => {
   });
 });
 
-describe('the Threshold’s Sentinel', () => {
-  it('Wane Rest: no Custody waves; whoever came flies cover, the faster for each; the gate opens on it', () => {
-    const w = stop('l_wane', ['drift_walked', 'job_long_walk_won']);
-    expect(w.bk!.def.twist).toBe('threshold');
-    hold(w, FLOOR.arrival + 0.5, -300, 0);
-    // into the first stage: the aliens hold() clears would be the waves, so count what each stage spawns instead
-    let spawned = 0;
-    for (let i = 0; i < Math.round(16 / STEP); i++) {
+// (the scene round it, in order, is tests/gathering.test.ts)
+describe('the First Sentinel', () => {
+  /** Her ship by the mast for `secs`, answering what comes; the hostiles that turned up, and the shots her friends fired. */
+  const sit = (w: World, secs: number, clear = true): { came: number; flak: number } => {
+    const out = { came: 0, flak: 0 };
+    for (let i = 0; i < Math.round(secs / STEP); i++) {
       const m = relayOf(w.bk!)!;
       w.ship.invuln = 99; w.ship.x = m.x - 15; w.ship.z = m.z; w.ship.vx = w.ship.vz = 0;
+      for (const a of w.aliens) if (!a.ward) a.hp = Math.max(a.hp, 500);
       const n = w.aliens.filter((a) => !a.ward).length;
-      w.step(STEP, NO); w.events.length = 0;
-      spawned += Math.max(0, w.aliens.filter((a) => !a.ward).length - n);
-      for (let k = w.aliens.length - 1; k >= 0; k--) if (!w.aliens[k]!.ward) w.aliens.splice(k, 1);
+      w.step(STEP, NO);
+      out.came += Math.max(0, w.aliens.filter((a) => !a.ward).length - n);
+      out.flak += w.events.filter((e) => e.type === 'flak').length; w.events.length = 0;
+      if (clear) for (let k = w.aliens.length - 1; k >= 0; k--) if (!w.aliens[k]!.ward) w.aliens.splice(k, 1);
       const open = w.comms ?? w.call; if (open) w.answer(open.def.choices[0]!.id);
     }
+    return out;
+  };
+
+  it('wakes with nobody sent against it, and the gate opens on it', () => {
+    const w = stop('l_wane', ['friend_drift', 'job_long_walk_won']);
+    expect(w.bk!.def.twist).toBe('threshold');
+    hold(w, FLOOR.arrival + 0.5, -300, 0);
+    expect(sit(w, 16).came).toBe(0);
     expect(w.uplink).toBeGreaterThan(1 / 3);
-    expect(spawned).toBe(0);
-    // a hostile on the ring draws the allies' fire, every 1.25 s with two of them
-    const m = relayOf(w.bk!)!;
-    (w as unknown as { spawnHostile: (v: string, at: { x: number; y: number; z: number }) => unknown }).spawnHostile('picket', { x: m.x + 30, y: 0, z: m.z });
-    let flak = 0;
-    for (let i = 0; i < Math.round(5 / STEP); i++) {
-      w.ship.invuln = 99; w.ship.x = m.x - 15; w.ship.z = m.z; w.ship.vx = w.ship.vz = 0;
-      for (const a of w.aliens) a.hp = Math.max(a.hp, 500);
-      w.step(STEP, NO);
-      flak += w.events.filter((e) => e.type === 'flak').length; w.events.length = 0;
-    }
-    expect(flak).toBeGreaterThanOrEqual(3);
-    hold(w, 40, -15, 0);
+    sit(w, 40);
     expect(w.flags.has('relay_l_wane')).toBe(true);
+  });
+
+  it('has whoever came firing on anything near her once Calloway has called, the faster for each of them, and not before', () => {
+    const shots = (flags: string[], called = true): number => {
+      const w = stop('l_wane', flags), m = relayOf(w.bk!)!;
+      hold(w, 1, -300, 0);
+      if (called) w.flags.add(LAST_CALL);
+      w.spawnHostile('picket', { x: m.x + 30, y: 0, z: m.z }, null, true);
+      return sit(w, 10, false).flak;
+    };
+    const [none, one, two] = [[], ['friend_drift'], ['friend_drift', 'job_long_walk_won']].map((f) => shots(f));
+    expect(none).toBe(0);
+    expect(one).toBeGreaterThanOrEqual(3);
+    expect(two! / one!).toBeGreaterThan(1.5);
+    expect(shots(['friend_drift', 'job_long_walk_won'], false)).toBe(0);
   });
 });
 

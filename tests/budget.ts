@@ -19,18 +19,16 @@ export const BUDGET: Record<string, Budget> = {
   audit: budget(4, 0, 6, 2, 0),
   halden: BIG, narrows: SHORT, m_kessel: BIG, rift: SHORT, b_kessler: BIG, scrapgate: SHORT, d_lantern: BIG, slowdoor: SHORT,
   y_nine: BIG, breaker: SHORT, tollgate: SHORT, h_forge: BIG, seam: SHORT, l_toll: BIG,
-  // the last gate: everyone who came, and its Sentinel
-  l_wane: budget(2, 0, 7, 2, 0),
+  // the last gate, which has more to say than anywhere, and nothing else going on: four of the friends who came, Sam, the First Sentinel's
+  // question and its answer, the roll call and Doris. Calloway's two cards, and a notice as they arrive and as it opens
+  l_wane: budget(2, 0, 9, 2, 0),
 };
 
 /**
- * Still over, and by how much: what the next steps of the calmer story take out (docs/PLAN.md). Each step lowers its rows, and the last
- * leaves none. Never raise one to get a change through.
+ * Over it for now, and by how much: for a change that comes in steps. Each step lowers its rows, and the last leaves none. Never raise one to get
+ * a change through. (The calmer story, step by step, 1 and 2 January 2027: none left since the last gate.)
  */
-export const STILL: Record<string, Partial<Budget>> = {
-  // (after step 5, Calloway, the Voice and the Last Toll: 2 January 2027. Every system is within it but the last gate)
-  l_wane: { notice: 3 },
-};
+export const STILL: Record<string, Partial<Budget>> = {};
 
 /** Story flags the straight story has set by the time she reaches Kessel Hold, and by Yard Nine: a part of the journey flown on its own starts with them. */
 export const BY_KESSEL = ['core_met', 'clue_reserves', 'relay_first', 'covenant_heard', 'sam_topup', 'stores_taught', 'thren_told', 'ilse_lead', 'frag_ledger', 'brook_met', 'spike_aboard', 'ada_named', 'ilse_met', 'frag_order',
@@ -46,8 +44,11 @@ export const BY_YARDS = [...BY_KESSEL, 'berth_kessel_oduya', 'pact_holdfast', 'o
   'berth_deep_ossie', 'ring_seen', 'warm_over', 'friend_ossie', 'saw_object', 'board_asked_d_lantern', 'relay_d_lantern_trusted', 'relay_d_lantern', 'echo_d_lantern', 'relay_slowdoor_trusted', 'relay_slowdoor',
   'rec_ring', 'frag_charts', 'warden_note_4', 'relays_4'];
 
-/** Fly the journey on, and hold each system it comes through to its budget. */
-export function holdBudget(j: Journey, scripts: readonly string[], past: readonly string[] = []): void {
+/**
+ * Fly the journey on, and hold each system it comes through to its budget. `next`: what the part after this one starts with, which this one
+ * must have set, so the three parts add up to one journey.
+ */
+export function holdBudget(j: Journey, scripts: readonly string[], past: readonly string[] = [], next: readonly string[] = []): void {
   for (const f of past) if (!j.carry.flags.includes(f)) j.carry.flags.push(f);
   // (and has heard what they set off, wherever it is said)
   for (const r of SCRIPT) if (r.stop === '*' && r.on.on === 'flag' && past.includes(r.on.flag)) j.carry.seen.push(r.id);
@@ -62,4 +63,7 @@ export function holdBudget(j: Journey, scripts: readonly string[], past: readonl
     }
   }
   expect(over).toEqual([]);
+  // (a favour can be lost, and the Thren turn up where they please)
+  const sure = next.filter((f) => !f.startsWith('friend_') && f !== 'thren_told');
+  expect(sure.filter((f) => !j.carry.flags.includes(f)), 'what the next part takes as done').toEqual([]);
 }
