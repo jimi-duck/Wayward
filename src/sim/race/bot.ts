@@ -1,8 +1,8 @@
 import { duelShip } from '../../content/duel';
-import { BLAST, BOT, FENCE, FREIGHT, ITEM, PILLAR, RACE, RACE_SHIPS, STYLES, TURN_AT_TOP } from '../../content/race';
+import { BLAST, BOT, FENCE, FREIGHT, ITEM, MOVER, PILLAR, RACE, RACE_SHIPS, STYLES, TURN_AT_TOP } from '../../content/race';
 import { datan2, dcos, dsin } from '../../core/dmath';
 import { IDLE_RACE, stage, type RaceControls } from './drive';
-import { aheadOf, blastIn, fenceSide, freighterOver, gap, place, type Track } from './track';
+import { aheadOf, blastIn, fenceSide, freighterOver, gap, moverAt, place, type Track } from './track';
 import { ahead as aheadSeat } from './items';
 import type { RaceState, Racer } from './world';
 
@@ -118,6 +118,28 @@ export function raceBot(st: RaceState, t: Track, i: number): RaceControls {
       lat = Math.max(r.lat - reach, Math.min(r.lat + reach, x));
       if (d > 10) aimAt = b.i;
     } else if (sharp && d > BLAST.r + 2) wait = true;
+  }
+  // something moving across the lane ahead (a reef tendril swaying, comet ice drifting): it works out where it will be
+  // as it passes and takes the nearest place within reach it won't be near; with none, the one it will be furthest
+  // from, easing off as it nears. A weaker one sees it later, with less time to get across.
+  for (const m of t.movers) {
+    const d = gap(t, r.along, m.i * step), sharp = skill > 0.75;
+    if (d <= -m.r || d > (sharp ? v * 1.6 + 30 : v * 0.9 + 14)) continue;
+    const half = t.half[m.i]!, h = half - S.lane, at = Math.max(0, d) / cruise, clear = m.r + MOVER.clear, reach = 5 * at + 1;
+    const when = [at - 0.3, at, at + 0.3];
+    const room = (x: number): number => Math.min(...when.map((u) => Math.abs(moverAt(m, half, st.clock + Math.max(0, u)) - x)));
+    if (room(lat) >= clear) continue;
+    // the nearest place within reach with room; with none, the one with most room, easing off once it is close
+    let best = NaN, most = -1, roomiest = lat;
+    for (let k = 0; k <= 20; k++) {
+      const x = -h + (2 * h * k) / 20;
+      if (Math.abs(x - r.lat) > reach) continue;
+      const g = room(x);
+      if (g > most) { most = g; roomiest = x; }
+      if (g >= clear && !(Math.abs(x - lat) >= Math.abs(best - lat))) best = x;
+    }
+    if (Number.isFinite(best)) { lat = best; if (d > 10) aimAt = m.i; }
+    else { lat = roomiest; if (d > m.r + 4 && d < v * 0.8 + 8) wait = true; }
   }
   // a crystal pillar on the lane ahead: round it on the wide side (they stand off the middle, each the other side from
   // the last: a weave), lined up early, easing off if it can't get across in time. Only the nearest: the next is for

@@ -29,11 +29,12 @@ const NOISE = /* glsl */ `
                mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
   }`;
 /** The moon's night side, as GLSL after the emissive map: a little of the nebula's light from above (k of the
- *  surface's own colour, so the craters keep their shape) and the sun's rim round the edge. */
-const night = (k: number): string => /* glsl */ `
+ *  surface's own colour, so the craters keep their shape) and the sun's rim round the edge (`rim` of it: less on
+ *  things that pass near the camera, where a big share of them is edge). */
+export const night = (k: number, rim = 0.45): string => /* glsl */ `
   float fill = 0.25 + 0.75 * max(dot(normal, normalize(vec3(-0.35, 0.8, 0.5))), 0.0);
   float rim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 4.0);
-  totalEmissiveRadiance += diffuseColor.rgb * ${k.toFixed(2)} * fill + vec3(0.5, 0.42, 0.33) * rim * 0.45;`;
+  totalEmissiveRadiance += diffuseColor.rgb * ${k.toFixed(2)} * fill + vec3(0.5, 0.42, 0.33) * rim * ${rim.toFixed(2)};`;
 /** How much of its own colour the moon gives off on its night side (the nebula's light on it). */
 const MOON_NIGHT = 0.3;
 /** The tube's faces round its ring. */
@@ -44,13 +45,13 @@ const CRYSTAL = new Color(0.22, 0.24, 0.42), CRYSTAL_GLOW = new Color(0.025, 0.0
 const V = new Vector3(), O = new Object3D();
 
 /** A seeded generator for the drawing (never the race's). */
-function rng(seed: number): () => number {
+export function rng(seed: number): () => number {
   let s = seed >>> 0 || 1;
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 }
 
 /** Smooth value noise in 3D, 0 to 1. */
-function noise3(x: number, y: number, z: number): number {
+export function noise3(x: number, y: number, z: number): number {
   const h = (i: number, j: number, k: number): number => {
     let n = (i * 374761393 + j * 668265263 + k * 2147483647) | 0;
     n = Math.imul(n ^ (n >>> 13), 1274126177);
