@@ -64,7 +64,7 @@ export function navPlaces(w: World): NavPlace[] {
     const base = { x: p.x, z: p.z, r: Math.max(p.r, 30), objective: isLead(p.x, p.z) };
     if (p.kind === 'lane') out.push({ ...base, ...(hub && !gateOpen && HUB_REGION[stop] ? { pic: { slot: 'gate' as const, id: `${HUB_REGION[stop]}-dark` } } : {}), id: 'lane', sym: 'story', name: 'Jump Gate', line: gateOpen ? 'Open · fly through to the next system' : hub ? 'Dark' : w.gateWhy ? 'Shut' : 'The way on', ...(!gateOpen ? { why: hub ? hubWhy(w) : w.gateWhy } : {}) });
     else if (p.kind === 'relay') out.push({ ...base, ...poiPic(HUB_RELAY_POI[stop]), id: 'relay', sym: 'story', name: p.name, line: 'Wake it to open the gate' });
-    else if (p.kind === 'story') out.push({ ...base, ...poiPic(HUB_STORY_POI[stop]), id: 'story', sym: 'story', name: p.name, line: w.storyPlace?.def.verb ?? p.name });
+    else if (p.kind === 'story') out.push({ ...base, ...(w.storyPlace?.def.host ? {} : poiPic(HUB_STORY_POI[stop])), id: 'story', sym: 'story', name: p.name, line: w.storyPlace?.def.verb ?? p.name });
     else if (p.kind === 'audit' || p.kind === 'yard') out.push({ ...base, id: p.kind, sym: 'story', name: p.name, line: p.kind === 'audit' ? 'Where the company wants her' : 'Ned’s yard · new paint, new name' });
     else if (p.kind === 'port') {
       const area = b.areas?.find((a) => a.x === p.x && a.z === p.z);

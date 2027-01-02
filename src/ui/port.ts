@@ -2,7 +2,7 @@ import { artImg } from './art';
 import { EXPANSE_KINDS, placeOfPort, planetOf } from '../content/art';
 import { affordable, cheapest } from '../sim/bay';
 import { needsTorpedoFit } from '../sim/tutor';
-import { GIFT_LINE, guideStep, STEP_COPY, type GuideStep } from '../sim/firstdock';
+import { GIFT_LINE, guideStep, MEET_COPY, STEP_COPY, type GuideStep } from '../sim/firstdock';
 import type { World } from '../sim/world';
 import { coach, uncoach } from './coach';
 import { $, GUARD, guarded, h, keys, type PadEdges } from './dom';
@@ -34,7 +34,9 @@ function pic(name: string, cls: string): HTMLImageElement {
 // Docked: the world waits while you trade. Top to bottom: what the ship holds
 // (Cyrite to spend, then jump fluid and supplies, each with its one Fill
 // button), the refit bay (free to enter; it prices its own modules) and the
-// departure: where the lane goes, whether the tank can make it, and Cast off.
+// departure: where the lane goes, and the way out. That is Cast off, or, where
+// somebody here has a word for her first (content/berths.ts), the talk with
+// them, which casts off itself (main.ts).
 // The yard mends the hull for nothing, so there is no hull to buy. Every port
 // sets its own prices, and the Net marks them up. The panel is redrawn after
 // every trade, so every price and every "can't" is live. Entries sit in rows
@@ -174,11 +176,12 @@ export class PortPanel {
     e.go();
   }
 
+  /** Out: cast off, or to whoever waits to talk to her here, whose talk is the way out (World.berthSeen). */
   private leave(): void {
     const w = this.world;
     this.close();
     this.world = null;
-    w?.undock();
+    if (!w?.berthDue()) w?.undock();
     this.onLeave?.();
   }
 
@@ -237,13 +240,15 @@ export class PortPanel {
     $('port-x').classList.toggle('lead', step === 'launch');
     if (!step) { el.replaceChildren(); uncoach(); return; }
     const order: GuideStep[] = ['supplies', 'refit', 'launch'], at = order.indexOf(step);
-    const steps = h('ol', 'pg-steps', '', ...order.map((k, i) => h('li', i < at ? 'done' : i === at ? 'now' : '', '', h('b', '', i < at ? '✓' : String(i + 1)), h('span', '', t(STEP_COPY[k].name)))));
+    // (the last step is the way out, or whoever has a word for her on it)
+    const who = w.berthDue()?.cast[0], copy = (k: GuideStep) => (k === 'launch' && who ? MEET_COPY : STEP_COPY[k]), vars = { who: who ? t(who) : '' };
+    const steps = h('ol', 'pg-steps', '', ...order.map((k, i) => h('li', i < at ? 'done' : i === at ? 'now' : '', '', h('b', '', i < at ? '✓' : String(i + 1)), h('span', '', t(copy(k).name, vars)))));
     const gift = w.firstDock?.gift ?? 0;
     el.replaceChildren(steps, ...(gift ? [h('p', 'pg-gift', t(GIFT_LINE, { n: num(gift) }))] : []));
-    el.setAttribute('aria-label', `${t(STEP_COPY[step].line)}. ${t(STEP_COPY[step].why)}`);
+    el.setAttribute('aria-label', `${t(copy(step).line, vars)}. ${t(copy(step).why, vars)}`);
     // the step itself is a tooltip that points at the control to press (ui/coach.ts)
     const target = step === 'supplies' ? $('port-stock').querySelector<HTMLElement>('.pl-go') : step === 'refit' ? $('port-bay').querySelector<HTMLElement>('.port-l.bay .pl-go') : $('port-x');
-    if (target) coach(target, t(STEP_COPY[step].line), t(STEP_COPY[step].why), step === 'launch' ? 'above' : 'below');
+    if (target) coach(target, t(copy(step).line, vars), t(copy(step).why, vars), step === 'launch' ? 'above' : 'below');
   }
 
   /** The departure block: where the lane goes. */
@@ -258,6 +263,8 @@ export class PortPanel {
     st.className = 'pd-stat ok';
     st.replaceChildren(document.createTextNode(t('Ready to jump')));
     $('port-pin').replaceChildren(pic('act-pin', 'pinico'));
+    const who = w.berthDue()?.cast[0];
+    $('port-x').textContent = who ? t('Talk to {who}', { who: t(who) }) : t('Cast off');
     this.entries.find((x) => x.key === 'cast')!.el = $('port-x');
   }
 

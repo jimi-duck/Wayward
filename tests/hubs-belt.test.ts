@@ -32,7 +32,6 @@ function meetDov(w: World): void {
   const b = w.berthDue()!;
   expect(b.id).toBe('belt_dov');
   w.berthSeen(b.id);
-  w.undock();
   w.ship.invuln = 99;
   w.step(STEP, NO);
 }

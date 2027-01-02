@@ -64,7 +64,8 @@ function blank(stop: string, id: string, step: string, text: string, answers: Ar
           // (the log's line; after the second answer comes its verdict: content/sentinels.ts VERDICT)
           text: next ? `“${reply}”` : ok ? '“I thought as much.”' : '“Are you sure about that?”',
           flag: [boardFlag(id, ok), boardPick(id, aid)],
-          ...(next ? { follow: { card: next, after: 0.4, quick: true, said: reply } } : {}),
+          // (both questions are one talk, on one panel: the owner's plan, 1 January 2027)
+          ...(next ? { follow: { card: next, after: 0, turn: true, said: reply } } : {}),
         },
       };
     }).concat([{

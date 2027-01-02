@@ -207,8 +207,8 @@ every ring stays open: what stands is what you would hit, never the place you go
 - Ned's yard (its rock, never the pad), the relay post and mast, neutral traffic,
   the barge (9), the den (12), the seed, and a situation's site (settlement 12,
   wreck 8, and so on).
-- **Story set pieces with a body** (`PLACE_BODY`): the council's hall at Kessel
-  Hold (4.3), while it waits and after. The rigs round it and the ring are open.
+- **Sights with a body** (`SIGHT_BODY`): the council's hall at Kessel Hold
+  (4.3). The rigs round it are open.
 
 Hulls keep to the same rules (owner's reports, 19 December 2026): a hull is held
 out of every built thing (`World.hullVsSolids`), two hulls that overlap on the

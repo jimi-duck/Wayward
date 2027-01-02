@@ -278,9 +278,9 @@ Fly, fight and break rock → collect Cyrite → fit modules in the bay
 synergies → the hull goes → the run report → play again.
 
 The world pauses itself at each decision (`World.phase`: `hail`, `comms`,
-`dock`, `bay`, `over`), and the app or the scripted pilot answers it
-(`answerHail`, `answer`, the port's calls, `install` and `closeBay`,
-`restart`). The arcade's loop is the same without the journey. Everything else is the existing fixed-step
+`dock`, `meet`, `bay`, `over`), and the app or the scripted pilot answers it
+(`answerHail`, `answer`, the port's calls, `berthSeen`, `install` and
+`closeBay`, `restart`). The arcade's loop is the same without the journey. Everything else is the existing fixed-step
 simulation. In a journey, `over` hands the sortie to the journey
 (`World.result`, `endSortie`), and the chart's answer (`plot`) starts the
 next one (`World.restart` with a `SortieDef` and the `Carry`).

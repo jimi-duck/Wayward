@@ -865,9 +865,9 @@ export class Hud {
           text($('obj-t'), title());
           text($('obj-left'), '');
           ticks($('obj-p'), 0, 30);
-        } else if (world.storyPlace && !bk.chase) {
+        } else if (world.courseStory && !bk.chase) {
           // the stop's story place (sim/places.ts): what to do there, and how far, or how much of the hold is done
-          const sp = world.storyPlace, dsp = Math.hypot(sp.x - s.x, sp.z - s.z), hold = 'hold' in sp.def.act ? sp.def.act.hold : 0;
+          const sp = world.courseStory, dsp = Math.hypot(sp.x - s.x, sp.z - s.z), hold = 'hold' in sp.def.act ? sp.def.act.hold : 0;
           text($('obj-t'), title());
           text($('obj-left'), hold && dsp <= sp.def.r ? `${Math.ceil(hold * (1 - sp.held))} s` : range(dsp));
           ticks($('obj-p'), hold && dsp <= sp.def.r ? sp.held : Math.max(0, 1 - dsp / bk.def.lane), 30);

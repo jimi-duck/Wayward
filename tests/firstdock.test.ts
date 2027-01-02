@@ -7,8 +7,9 @@ import { GIFT_MAX, GIFTED, guideStep, PATCH_SEEN, startHere, TAUGHT, fillCost, s
 import { quickPicks } from '../src/sim/bay';
 import type { GameEvent } from '../src/sim/events';
 
-// The first dock teaches the stores and the bay (owner, 12 December 2026): supplies, a first upgrade, cast off; nothing
-// locked, once a journey, and she can always afford the step (Sam sends the difference).
+// The first dock teaches the stores and the bay (owner, 12 December 2026): supplies, a first upgrade, then out, which at Halden is a word
+// with Adam Brook (1 January 2027: she patches up first, and they talk on the way); nothing locked, once a journey, and she can always
+// afford the step (Sam sends the difference).
 
 const NO = { turn: 0, thrust: 0, aim: null, fire: false, torpedo: false, roll: false, brk: false, device: 'keyboard' } as const;
 
@@ -25,8 +26,12 @@ function dock(w: World): void {
   w.ship.x = p.x; w.ship.z = p.z; w.ship.vx = w.ship.vz = 0;
   for (let i = 0; i < 3 / STEP && w.phase !== 'dock'; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
   expect(w.phase).toBe('dock');
+}
+/** Out of the dock: whoever waits has their word, and that casts her off. */
+function leave(w: World): void {
   const b = w.berthDue();
-  if (b) w.berthSeen(b.id);
+  if (b) w.berthSeen(b.id); else w.undock();
+  expect(w.phase).toBe('play');
 }
 
 describe('the first dock', () => {
@@ -47,7 +52,8 @@ describe('the first dock', () => {
     expect(startHere(w)).toBeNull();
     w.phase = 'dock';
     expect(guideStep(w)).toBe('launch');
-    w.undock();
+    expect(w.berthDue()?.cast[0]).toBe('Adam Brook');
+    leave(w);
     expect(w.flags.has(TAUGHT)).toBe(true);
     expect(w.flags.has('restocked_halden')).toBe(true);
     expect(guideStep(w)).toBeNull();
@@ -86,7 +92,7 @@ describe('the first dock', () => {
     // opening the bay skips the supplies step
     w.phase = 'dock';
     expect(guideStep(w)).toBe('refit');
-    w.undock();
+    leave(w);
     expect(w.flags.has(TAUGHT)).toBe(true);
     // a second dock is a plain dock
     w.ship.x = 0; w.ship.z = 0;
@@ -109,8 +115,8 @@ describe('the first dock', () => {
   it('keeps the dock step on the objective until she casts off', () => {
     const w = halden();
     dock(w);
-    expect(w.gateWhy).toBe('restock at the fuel dock first');
-    w.undock();
+    expect(w.gateWhy).toBe('meet Adam Brook at the fuel dock first');
+    leave(w);
     w.ship.x = 0; w.ship.z = 0;
     for (let i = 0; i < 1 / STEP; i++) { w.ship.invuln = 99; w.step(STEP, NO); }
     // (the hospice's crate is what Adam Brook asked of her: content/favours.ts)

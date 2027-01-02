@@ -85,7 +85,8 @@ The owner: the first stop needs to teach buying supplies and upgrading the ship.
 (`sim/firstdock.ts`):
 
 - The dock screen shows a strip of three steps, **Supplies · Refit · Cast off**, under the stock row, the step in hand
-  in the player's steel blue. The step itself is a **tooltip** that points at the control to press (`ui/coach.ts`): a
+  in the player's steel blue. Where somebody at the dock has a word for her, which at Halden is Adam Brook, the last step is **Meet Adam
+  Brook** and the way out says "Talk to Adam Brook" (1 January 2027: she patches up first, and they talk on her way out). The step itself is a **tooltip** that points at the control to press (`ui/coach.ts`): a
   headline of what to do, a line of why, and a ring round the control (the Fill button, Open refit bay, Cast off). The
   tooltip takes no taps. Nothing is locked: opening the bay skips the supplies step, and Cast off always works (owner,
   12 December 2026: "more obvious, maybe even using tooltips").
@@ -95,8 +96,10 @@ The owner: the first stop needs to teach buying supplies and upgrading the ship.
 - **Sam's top-up**: as she docks, if her Cyrite will not cover a full fill of supplies and the Start here part, Sam
   sends the difference, at most `GIFT_MAX` (120). The Cyrite cell reads "+n from Sam" and the strip carries his line.
   Once a journey (`sam_topup`).
-- Casting off ends the lesson (`stores_taught`), whatever she did. Halden's first step, now "Restock and refit at
-  Kellern Fuel Dock", is met by casting off from the dock (`restocked_halden`), not by Brook's scene. Since 14 December 2026 Kellern's accountant Adam Brook meets her there (berth `halden_dock`): he gives her a copy of the real books (`frag_ledger`) and sends her to Ilse; Tallyhouse is no longer a place of its own in the hub.
+- Casting off ends the lesson (`stores_taught`), whatever she did. Halden's first step, now "Restock and meet
+  Adam Brook at Kellern Fuel Dock", is met by leaving the dock (`restocked_halden`), which his scene does (berth `halden_dock`): he gives
+  her a copy of the real books (`frag_ledger`), the hospice's crate, and sends her to Ilse. If she flies past the dock he comes out to her, and
+  this lesson waits for the next dock she calls at.
 - In flight, the first plate the supplies patch raises a green notice, "Plate patched · −3 supplies · they mend the
   hull in flight" (`patch_seen`), and every patch's corner line names the supplies it used. The HUD already shows the
   supplies count beside Cyrite.

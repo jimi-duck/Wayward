@@ -53,8 +53,11 @@ export type Told = 'pop' | 'dock' | 'radio' | 'notice' | 'page' | 'fight';
 export interface Shown { t: number; kind: Told; id: string }
 export interface Toured { name: string; script: string; through: boolean; shown: Shown[] }
 
-/** Radio lines and notices said because of the fight she is in, or the traffic round her: what just happened, never the story. */
-const FIGHT = /^(swarm_warn|mis_|say_.*_threat$|warn_|traffic_|den_|patrol|relay_|now_core_ships|cover_|gantry_|claim_|They heard that$|Custody’s here$|Thren coming$|Sentinel guarded$|Seen$)/;
+/**
+ * Radio lines and notices said because of the fight she is in, or the traffic round her: what just happened, never the story. (So is the
+ * owner's secret for ten barrel rolls in a row, which the scripted player sets off by accident, dodging.)
+ */
+const FIGHT = /^(Secret found$|swarm_warn|mis_|say_.*_threat$|warn_|traffic_|den_|patrol|relay_|now_core_ships|cover_|gantry_|claim_|They heard that$|Custody’s here$|Thren coming$|Sentinel guarded$|Seen$)/;
 
 /**
  * Fly `stops` systems of a journey as a player who follows the story does, and list what each showed her: pop-ups (every card, a job's call
@@ -68,7 +71,8 @@ export function tour(j: Journey, stops: number, fly = { cyrite: 45, secs: 180 })
     const w = new World(seed * 31 + n * 7 + 1, { mode: 'breakout', sortie: def, carry: j.carry });
     const shown: Shown[] = [], answer = w.answer.bind(w), berth = w.berthSeen.bind(w);
     const keep = () => { if (j.status === 'sortie') bankAnswer(j, w.carry(), w.takePaid()); };
-    const card = (): null => { const o = w.comms ?? w.call; if (o) shown.push({ t: w.runTime, kind: 'pop', id: o.def.id }); return null; };
+    // (a talk that goes on is one pop-up: a Sentinel's two questions share a panel)
+    const card = (): null => { const o = w.comms ?? w.call; if (o && !o.def.talk) shown.push({ t: w.runTime, kind: 'pop', id: o.def.id }); return null; };
     w.answer = (id) => { const ok = answer(id); if (ok) keep(); return ok; };
     w.berthSeen = (id) => { shown.push({ t: w.runTime, kind: 'dock', id }); berth(id); };
     const watch = (events: readonly GameEvent[]) => { for (const e of events) if (e.type === 'jobEnd') { shown.push({ t: w.runTime, kind: 'notice', id: `job:${e.id}` }); if (w.alive && w.phase !== 'over') keep(); } };

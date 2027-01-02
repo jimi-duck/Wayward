@@ -43,7 +43,6 @@ function meetAnand(w: World): void {
   expect(w.phase).toBe('dock');
   expect(w.berthDue()?.id).toBe('yards_anand');
   w.berthSeen('yards_anand');
-  w.undock();
   w.ship.invuln = 99;
   w.step(STEP, NO);
 }

@@ -19,6 +19,8 @@ import { ARCADE_PRICE, FITTING } from '../src/content/web';
 import { MODULE_BY_ID } from '../src/content/modules';
 import type { SurvivalId } from '../src/content/survival';
 import { STARVED } from '../src/sim/uplink';
+import { inSight, planRoute } from '../src/sim/route';
+import { solidsOf } from '../src/sim/solids';
 
 /** The arcade pilot presses B in a quiet moment (as a player who knows the key would); PILOT_NO_B=1 leaves it to the bay's own openings. */
 const B_KEY = process.env.PILOT_NO_B !== '1';
@@ -250,7 +252,25 @@ function ramNow(w: World): number {
 const REACT = 0.2;
 
 /** What the pilot remembers between steps: when each shot was first seen, and the current plan. */
-interface Memo { seen: Map<number, number>; plan: { heading: number; thrust: number; until: number } | null; portWait?: number; chase?: boolean; linger?: { cyrite: number; secs: number }; visit?: boolean; dwell?: Map<string, number>; pin?: { x: number; z: number; at: number }; round?: { until: number; side: number } }
+interface Memo { out?: { heading: number; until: number }; seen: Map<number, number>; plan: { heading: number; thrust: number; until: number } | null; portWait?: number; chase?: boolean; linger?: { cyrite: number; secs: number }; visit?: boolean; dwell?: Map<string, number>; pin?: { x: number; z: number; at: number }; round?: { until: number; side: number } }
+
+/** How near a port (units) the pilot minds what it is built of on its way out, and how long it keeps to the way it chose (seconds). */
+const DOCK_NEAR = 80, DOCK_WAY = 0.25;
+/**
+ * Off the dock, round what it is built of. The look-ahead reads rock and hulls, not built things, and the next leg may lie behind the hub: the
+ * pilot sat against Kessel's claim hall for quarter of an hour once Ma Saffi came straight after it (1 January 2027).
+ */
+function offTheDock(w: World, want: number, memo: Memo): number {
+  const p = w.bk?.port, s = w.ship;
+  if (!p || Math.hypot(p.x - s.x, p.z - s.z) > DOCK_NEAR) return want;
+  if (memo.out && w.time < memo.out.until) return memo.out.heading;
+  const built = solidsOf(w, false), gx = s.x + Math.cos(want) * 140, gz = s.z - Math.sin(want) * 140;
+  if (inSight(s.x, s.z, gx, gz, built)) return want;
+  const way = planRoute(s.x, s.z, gx, gz, 4, built)?.filter((q) => inSight(s.x, s.z, q.x, q.z, built) && Math.hypot(q.x - s.x, q.z - s.z) > 1), next = way?.[way.length - 1];
+  if (!next) return want;
+  memo.out = { heading: Math.atan2(-(next.z - s.z), next.x - s.x), until: w.time + DOCK_WAY };
+  return memo.out.heading;
+}
 
 /** Seconds the visiting pilot stays in a hub system's point of interest, for its story to come to it. */
 const DWELL = 75;
@@ -582,7 +602,7 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
   }
   // a story place (sim/places.ts): a person flies to it before the gate, sits still inside a hold's ring, or flies over a pickup
   // (what she is saving at Yard Nine is the story's own places, so the job sends it to them)
-  const sp = (!job || kind === 'gather') && bk && !bk.chase && !paint ? w.storyPlace : null;
+  const sp = (!job || kind === 'gather') && bk && !bk.chase && !paint ? w.courseStory : null;
   // (in a hub system's long flights, a rock in the way comes first: the look-ahead's plan stands)
   if (sp && !targets.boss && !targets.ships.some((a) => Math.hypot(a.x - s.x, a.z - s.z) < 60) && !(bk?.areas && memo.plan)) {
     const dx = sp.x - s.x, dz = sp.z - s.z, d = Math.hypot(dx, dz) || 1;
@@ -652,6 +672,7 @@ function control(w: World, close: boolean, memo: Memo): InputFrame {
     else if (thrust > 0 && w.time - memo.pin.at > 2 && !(memo.round && w.time < memo.round.until)) memo.round = { until: w.time + 3, side: -(memo.round?.side ?? -1) };
     if (memo.round && w.time < memo.round.until) { want += memo.round.side * 1.8; thrust = 1; f.brk = false; }
   }
+  if (!goPort) want = offTheDock(w, want, memo);
   const off = angleDelta(s.heading, want);
   f.turn = clamp(-off * 4, -1, 1);
   f.thrust = Math.abs(off) < 1.3 ? thrust : Math.min(thrust, 0.3);
@@ -755,11 +776,13 @@ export function* flySteps(w: World, seed: number, strategy: Strategy, o: PilotOp
       while (w.supplies < 12 && spare('supplies') && w.buy('supplies'));
       while (w.plates < w.stats.maxPlates && spare('plate') && w.buy('plate'));
       if (!o.noShop) shop(w, strategy, rngPick, o.modules);
-      // a berth scene at the dock (content/berths.ts): heard, as a player taps through it
-      for (let b = w.berthDue(); b; b = w.berthDue()) w.berthSeen(b.id);
-      w.undock();
+      // on the way out, whoever waits here (content/berths.ts): heard, as a player taps through it, and that casts off
+      const b = w.berthDue();
+      if (b) w.berthSeen(b.id); else w.undock();
       continue;
     }
+    // ...or they have come out to her, past the dock (World.stepBoat)
+    if (w.phase === 'meet') { w.berthSeen(w.berthDue()!.id); continue; }
     // react a beat late, as a person does
     queue.push(control(w, close, memo));
     if (seen.size > 2000) for (const id of [...seen.keys()]) if (!w.shots.some((sh) => sh.id === id)) seen.delete(id);

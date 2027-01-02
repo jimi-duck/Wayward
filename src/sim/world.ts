@@ -46,7 +46,7 @@ import { TRAVEL, TRAVEL_GAP, TRAVEL_SPEED, travelFlag } from '../content/travel'
 import { ADA, CERRO_BEATS, CORE_MET, OPENING_AT, SAM_BEAT, STORY_AT, WAKE_BEAT } from '../content/story';
 import { RESTING } from '../content/script/core';
 import { askLine } from './ask';
-import { BERTHS, berthFlag, berthLines, type BerthDef } from '../content/berths';
+import { BERTHS, berthFlag, berthLines, boatPlace, type BerthDef } from '../content/berths';
 import { ECHOES, echoFlag } from '../content/echoes';
 import { HELD_FLAG } from '../content/capture';
 import { echoPoses, type EchoPlay, type EchoPose } from './echo';
@@ -132,7 +132,7 @@ import { hurtMend, newMend, SELF_REPAIR, stepMend, type Mend } from './repair';
 import { discounted, effects, type Effects } from './modules';
 import { Pack } from './tactics';
 import { scarsOf, type Scars } from './scars';
-import { ALONGSIDE, alongside, besideMeet, fixedPlace, handed, STATION, livePlace, meets, placeAt, placeDone, PLACE_CLEAR, stepHanded, stepMeet, stepPlace, stopPlaces, trailAt, ESCORT_STAY, stepLeave, type Mover, type PlaceLook, type SpentPlace, type StoryPlaceDef } from './places';
+import { ALONGSIDE, alongside, besideMeet, BOAT_FROM, DOCK_MISSED, fixedPlace, handed, STATION, livePlace, meets, placeAt, placeDone, PLACE_CLEAR, stepHanded, stepMeet, stepPlace, stopPlaces, trailAt, ESCORT_STAY, stepLeave, type Mover, type PlaceLook, type SpentPlace, type StoryPlaceDef } from './places';
 import { STORY_PLACES } from '../content/script/places';
 import {
   acquire, fireWeapons, launchTorpedo, moveBolts, moveTorpedoes, newArms, type Arms, type Bolt, type FireMods, type Target, type Targets, type Torpedo,
@@ -148,13 +148,14 @@ import { datan2, dcos, dexp, dhypot, dsin } from '../core/dmath';
 // sky, meet capital ships, and in the end lose the hull. The world pauses
 // itself at the decisions a run asks for, a hail ('hail': engage or evade), a comms card
 // in the Breakout ('comms': the card in `comms`; an ambush slows the world
-// instead of stopping it), a dock ('dock'), the refit bay ('bay': the Story
+// instead of stopping it), a dock ('dock'), a talk alongside with whoever was to
+// meet her at a dock she flew past ('meet'), the refit bay ('bay': the Story
 // mode's player opens it, the arcade's opens by itself once a price of Krail
 // is aboard; sim/bay.ts says what can be fitted), and at the end ('over': the
-// record in `run`). The app answers with answerHail(), answer(), the port's calls, install() and closeBay(), and
+// record in `run`). The app answers with answerHail(), answer(), the port's calls, berthSeen(), install() and closeBay(), and
 // restart(); the scripted pilot calls the same.
 
-export type Phase = 'play' | 'hail' | 'comms' | 'dock' | 'bay' | 'over';
+export type Phase = 'play' | 'hail' | 'comms' | 'dock' | 'meet' | 'bay' | 'over';
 /** What the port sells. */
 export type PortItem = 'plate' | 'supplies' | 'fuel';
 
@@ -618,7 +619,7 @@ export class World implements EncounterHost {
     this.auditCalled = false;
     this.yardT = 0; this.yardAt = Infinity; this.yardBeat = 0; this.yardPhase = 0; this.wakeHerald = false; this.nedSaid = false;
     this.recoverT = 0;
-    this.placeHold = 0; this.placeHoldOf = ''; this.mover = null; this.escort = null; this.anchor = null; this.placeLast = null; this.spent = []; this.spentInit = false; this.uplink = 0; this.relay = new RelayWake(this); this.residents = new Residents(this); this.feats = new Feats(this);
+    this.placeHold = 0; this.placeHoldOf = ''; this.mover = null; this.escort = null; this.boat = null; this.anchor = null; this.placeLast = null; this.spent = []; this.spentInit = false; this.uplink = 0; this.relay = new RelayWake(this); this.residents = new Residents(this); this.feats = new Feats(this);
     this.radioQ = [];
     // lines still queued as she leaves go to the log, unsaid (World.unheard)
     this.floor.leave(); this.unheard.push(...this.floor.unheard.splice(0));
@@ -1752,6 +1753,7 @@ export class World implements EncounterHost {
     this.run.docked++;
     this.docked = true;
     this.phase = 'dock';
+    if (this.boat) { this.boat = null; this.mover = null; } // she has come to them after all
     this.run.ports.push(b.port!.name);
     const s = this.ship;
     s.vx = s.vz = 0;
@@ -2432,7 +2434,9 @@ export class World implements EncounterHost {
     const sc = this.script;
     // inside a hub's point of interest with no place of its own, the hub's own story place still waits (and is drawn): the fuel dock's ring
     // hid Ilse's skiff and sent the marker to the locked gate (17 December 2026)
-    const def = livePlace(STORY_PLACES, this.stopKey, this.flags, (row) => this.rowHeard(row), (id) => sc.placeSpent(id))
+    const own = livePlace(STORY_PLACES, this.stopKey, this.flags, (row) => this.rowHeard(row), (id) => sc.placeSpent(id));
+    // (whoever has come out from the dock to meet her goes before the hub's own places, never before those of a place she has flown into)
+    const def = (this.boat && (!own || own.stop === b.def.script) ? this.boat : own)
       ?? (this.area && b.def.script ? livePlace(STORY_PLACES, b.def.script, this.flags, (row) => this.rowHeard(row), (id) => sc.placeSpent(id) || this.hubPlaceSpent(id)) : null);
     if (!def) return null;
     const held = 'hold' in def.act && this.placeHoldOf === def.id ? Math.min(1, this.placeHold / def.act.hold) : 0;
@@ -2443,9 +2447,48 @@ export class World implements EncounterHost {
     return { def, ...this.placeStart(def, b), held };
   }
 
+  /**
+   * The story place she is sent to now. None while a hub's next step is at its dock: Ada's wreck can be seen from where she comes in, but Dov comes
+   * first, and the objective said "Fly by Ada's old wreck" with its marker on the Scrap Exchange (1 January 2027). Whoever comes out from
+   * the dock to meet her is that step.
+   */
+  get courseStory(): { def: StoryPlaceDef; x: number; z: number; held: number; heading?: number } | null {
+    const sp = this.storyPlace;
+    return sp && this.hubNeed?.at === 'port' && !sp.def.host && sp.def.stop === this.bk?.def.script ? null : sp;
+  }
+
+  /** Whoever was to meet her at this hub's dock, on their way out to her (content/berths.ts `boat`). */
+  private boat: StoryPlaceDef | null = null;
+  /**
+   * The first step of a big system is at its dock, where she comes in. If she flies on past it, or it is shut to her, whoever waits there comes out
+   * to her and the same talk is had alongside (the owner's plan, 1 January 2027: "if you fly past it they come out to you").
+   */
+  private stepBoat(): void {
+    const b = this.bk, hub = b?.def.hub, p = b?.port;
+    if (!b || !hub || !p) return;
+    if (this.boat) { if (this.berthAt(hub.stop)?.id !== this.boat.host) this.boat = null; return; }
+    if (this.hubNeed?.at !== 'port' || this.floor.hush || this.inDanger()) return;
+    const s = this.ship, dx = s.x - p.x, dz = s.z - p.z, d = dhypot(b.lane.x, b.lane.z) || 1;
+    const missed = (dx * b.lane.x + dz * b.lane.z) / d > DOCK_MISSED && dx * s.vx + dz * s.vz > 0;
+    const due = missed || this.portShut ? this.berthAt(hub.stop) : null;
+    if (due?.boat) this.boat = boatPlace(due);
+  }
+
+  /** The talk alongside is over: their boat peels off and she flies on, the dock's business done. */
+  private partWays(): void {
+    const hub = this.bk?.def.hub;
+    this.phase = 'play';
+    if (hub) this.flags.add(`restocked_${hub.stop}`);
+    if (this.mover && this.boat) this.escort = { ...this.mover, look: this.boat.look, t: ESCORT_STAY, leaving: true };
+    this.mover = null; this.boat = null;
+    this.ship.invuln = Math.max(this.ship.invuln, 2);
+  }
+
   /** Where a place starts: a hull coming to her ahead of her, toward the gate; a canister at the hull that hands it across; a fixed one on her line to the gate, ahead of her if she is already past its spot. */
   private placeStart(def: StoryPlaceDef, b: Breakout): { x: number; z: number } {
     const s = this.ship, e = this.escort;
+    // whoever waits at the dock sets out from it, or from nearer her when she is a long way off
+    if (def.host && b.port) { const dx = b.port.x - s.x, dz = b.port.z - s.z, k = Math.min(1, BOAT_FROM / (dhypot(dx, dz) || 1)); return { x: s.x + dx * k, z: s.z + dz * k }; }
     // handed across: from the hull alongside, else from the set piece it came out of (the Aster's recorder, from the wreck)
     const from = e ?? this.spent.find((p) => STORY_PLACES.find((x) => x.id === p.id)?.stop === def.stop);
     if (handed(def)) return from ? { x: from.x, z: from.z } : { x: s.x - dsin(s.heading) * ALONGSIDE, z: s.z - dcos(s.heading) * ALONGSIDE };
@@ -2491,6 +2534,7 @@ export class World implements EncounterHost {
   private stepStoryPlace(dt: number): void {
     if (this.phase !== 'play') return;
     this.stepEscort(dt);
+    this.stepBoat();
     const sp = this.storyPlace;
     if (!sp) return;
     if (this.placeHoldOf !== sp.def.id) { this.placeHoldOf = sp.def.id; this.placeHold = 0; }
@@ -2500,7 +2544,7 @@ export class World implements EncounterHost {
       if (this.mover?.id !== sp.def.id) {
         // in a hub system a hull waits at the meeting point until she comes near it
         const hub = this.bk?.def.hub;
-        if (hub && meets(sp.def) && dhypot(sp.x - this.ship.x, sp.z - this.ship.z) > MEET_NEAR) return;
+        if (hub && meets(sp.def) && !sp.def.host && dhypot(sp.x - this.ship.x, sp.z - this.ship.z) > MEET_NEAR) return;
         this.mover = { id: sp.def.id, x: sp.x, z: sp.z, vx: 0, vz: 0 };
       }
       // a hull keeps station ahead of her, in sight, until its hail is heard; then it comes alongside
@@ -2516,11 +2560,14 @@ export class World implements EncounterHost {
         if (d < min) { o.x = sp.x + (dx / d) * min; o.z = sp.z + (dz / d) * min; }
       }
     }
-    // a fixed place counts once the arrival is over (a hull alongside counts at once: it has come to talk); a fight does not stop either
-    const free = meets(sp.def) ? this.hailed(sp.def) : !this.floor.hush;
+    // a fixed place counts once the arrival is over (a hull alongside counts at once: it has come to talk); a fight does not stop either.
+    // Whoever has come out from the dock keeps the dock's own rule: no talk until the fight is over
+    const free = meets(sp.def) ? this.hailed(sp.def) && !(sp.def.host && this.inDanger()) : !this.floor.hush;
     const r = stepPlace(sp.def, sp, this.ship, this.placeHold, dt, free);
     this.placeHold = r.hold;
     if (!r.done) return;
+    // whoever came out from the dock is alongside: the world waits while they talk, and berthSeen() sends her on
+    if (sp.def.host) { this.placeHold = 0; this.placeHoldOf = ''; this.phase = 'meet'; return; }
     this.flags.add(sp.def.done);
     this.placeHold = 0; this.placeHoldOf = '';
     // the hull stays alongside while it hands anything across, then peels away
@@ -2923,7 +2970,7 @@ export class World implements EncounterHost {
     if (this.storyPlace && !b.chase) quiet.unshift(tr(hub.question));
     // a berth waiting at the port (content/berths.ts): who is there, as a quiet line; it never holds the gate
     const berth = this.berthAt(hub.stop);
-    if (berth && b.port) quiet.unshift(tr('{who} waits at {port}', { who: tr(berth.cast[0] ?? ''), port: tr(b.port.name) }));
+    if (berth && b.port && !this.boat) quiet.unshift(tr('{who} waits at {port}', { who: tr(berth.cast[0] ?? ''), port: tr(b.port.name) }));
     return { main: open ? tr('Jump Gate open · fly through') : tr(hub.question), quiet, out: open };
   }
 
@@ -3343,9 +3390,6 @@ export class World implements EncounterHost {
     if (!this.cardsSeen.has(card) && !this.follows.some((f) => f.card === card)) this.follows.push({ card, at: this.runTime + delay });
   }
 
-  /** Whether a card is already on its way as a follow-up. */
-  followsWith(card: string): boolean { return this.follows.some((f) => f.card === card); }
-
   /** Put a card on the table: the world waits (or slows), and anyone it brings arrives. */
   openComms(def: CardDef): void {
     useIds(this.ids);
@@ -3362,14 +3406,17 @@ export class World implements EncounterHost {
     this.phase = 'comms';
     if (def.arrive) o.brought.push(...this.applyOutcome(def.arrive, o.fee, []));
     refresh(o, this.commsCtx());
-    this.events.push({ type: 'comms', id: def.id, tier: 'major', kind: def.kind, from: o.def.from, title: o.def.title, slow: o.slow > 0 });
+    // (the same talk going on is no new channel)
+    if (!def.talk) this.events.push({ type: 'comms', id: def.id, tier: 'major', kind: def.kind, from: o.def.from, title: o.def.title, slow: o.slow > 0 });
   }
 
-  /** A berth scene due at this port (content/berths.ts): docked at a hub's port, its flags met, not played yet. */
+  /** A berth scene due now (content/berths.ts): docked at a hub's port, or its host alongside, its flags met, not played yet. */
   berthDue(): BerthDef | null {
     const stop = this.bk?.def.hub?.stop;
-    return stop && this.phase === 'dock' ? this.berthAt(stop) : null;
+    return stop && (this.phase === 'dock' || this.phase === 'meet') ? this.berthAt(stop) : null;
   }
+  /** The boat its host has come out to her in, while they talk alongside ('' at a dock). */
+  get berthBoat(): string { return this.phase === 'meet' ? this.boat?.name ?? '' : ''; }
 
   /** The berth waiting at a hub's port, if its flags are met and it has not played. */
   private berthAt(stop: string): BerthDef | null {
@@ -3444,11 +3491,12 @@ export class World implements EncounterHost {
   /** The chapter close has been read: it never shows again. */
   chapterSeen(stop: string): void { this.flags.add(chapterFlag(stop)); }
 
-  /** The berth has been played: it leaves its flags, and never plays again. */
+  /** The berth has been played: it leaves its flags, never plays again, and is the way out (of the dock, or from alongside). */
   berthSeen(id: string): void {
     const b = BERTHS.find((x) => x.id === id);
     if (!b) return;
     for (const f of [berthFlag(id), ...(b.sets ?? [])]) this.flags.add(f);
+    if (b.gain) this.applyOutcome({ text: '', ...b.gain }, 0, []);
     // a gift from the host: one Mark step, fitted free, said on a Signal and traced on the hull
     if (b.gift) {
       const lv = (this.levels[b.gift] ?? 0) + 1;
@@ -3456,6 +3504,8 @@ export class World implements EncounterHost {
       this.events.push({ type: 'fitted', id: b.gift });
       this.events.push({ type: 'storyNotice', tone: 'teal', headline: `${UPGRADE[b.gift]?.name ?? b.gift} · level ${lv}`, reason: `A gift from ${b.cast[0]}` });
     }
+    if (this.phase === 'dock') this.undock();
+    else if (this.phase === 'meet') this.partWays();
   }
 
   /**
@@ -3565,6 +3615,9 @@ export class World implements EncounterHost {
     this.events.push({ type: 'commsAnswer', id: o.def.id, choice: res.choice.id, text: res.outcome.text, won: res.won });
     const tell = (st: Stage | null) => st?.answered(this, o.def.id, res!.choice.id, res!.choice.tone, res!.won, res!.outcome);
     if (!this.storyJob(o.def.id, res.choice.id, tell)) tell(this.stage);
+    // the same talk goes on: the next question opens on the panel she has just answered, with her words and the reply over it
+    const on = res.outcome.follow, next = on?.turn ? CARD_BY_ID[on.card] : undefined;
+    if (next) this.openComms({ ...(on!.said ? said(next, on!.said) : next), talk: [...(o.def.talk ?? []), res.choice.label] });
     return true;
   }
 
@@ -3604,7 +3657,7 @@ export class World implements EncounterHost {
     for (const f of [out.unflag ?? []].flat()) this.flags.delete(f);
     for (const [k, v] of Object.entries(out.standing ?? {}) as Array<[Standing, number]>) this.standing[k] = (this.standing[k] ?? 0) + v;
     for (const [k, v] of Object.entries(out.notice ?? {}) as Array<[Faction, number]>) this.noticeDelta[k] = (this.noticeDelta[k] ?? 0) + v;
-    if (out.follow) this.follows.push({ card: out.follow.card, at: this.runTime + out.follow.after, quick: out.follow.quick, said: out.follow.said });
+    if (out.follow && !out.follow.turn) this.follows.push({ card: out.follow.card, at: this.runTime + out.follow.after, quick: out.follow.quick, said: out.follow.said });
     if (out.signal) this.events.push({ type: 'storyNotice', tone: out.signal.tone, headline: out.signal.headline, reason: out.signal.reason });
     for (const rd of [out.radio ?? []].flat()) {
       const lines = [rd.text].flat();

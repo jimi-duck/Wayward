@@ -36,8 +36,6 @@ export const STORY_PLACES: StoryPlaceDef[] = [
   // Mirren's Pier: the old pier boat where she keeps the box
   { id: 'fm_mirren', stop: 'f_mirren', name: 'Old Mirren’s boat', look: 'skiff', along: 60, off: -32, act: { hold: 3 }, r: 16, done: 'mirren_alongside', skip: ['frag_witnesses'], verb: 'Old Mirren’s boat is coming alongside' },
   // ── set pieces, one of a kind (owner, 23 November 2026: "distinctive, unique and interesting to look at") ──
-  // Kessel Hold: the moot, the holdings' rigs moored round their hall; it speaks once she is among them
-  { id: 'mk_moot', stop: 'm_kessel', name: 'The council', look: 'moot', along: 82, off: -44, act: { pass: true }, r: 22, done: 'moot_reached', verb: 'Fly through the council’s rigs', spent: 'Kessel’s rigs · the council sits here' },
   // Ninehaven: an old relay ring, broken open, that still speaks
   { id: 'fn_relay', stop: 'f_nine', name: 'The singing Sentinel', look: 'chorus', along: 82, off: -44, act: { pass: true }, r: 22, done: 'chorus_heard', verb: 'Fly by the singing Sentinel', spent: 'Broken open · still singing' },
   // Hollowforge: the pattern on the scope, hung in space

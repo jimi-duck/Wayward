@@ -188,6 +188,8 @@ export interface Outcome {
     quick?: boolean;
     /** What the caller makes of this answer, in its own voice, before the next card's words (a Sentinel's: content/board.ts). */
     said?: string;
+    /** The same talk goes on: the next card opens at once, on the same panel, with her answer over it (a Sentinel's two questions). */
+    turn?: boolean;
   };
   /** A part fitted at once (the opening's torpedo rack, bought at the work bay's settlement). */
   fit?: string;
@@ -369,6 +371,8 @@ export interface CardDef {
   /** Applied as the card opens (the ambushers decloak). */
   arrive?: Outcome;
   choices: ChoiceDef[];
+  /** What she has said so far, when this card is a talk going on (Outcome.follow `turn`): one panel, one pop-up. */
+  talk?: string[];
 }
 
 /** One choice as the panel shows it. */

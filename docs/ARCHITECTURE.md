@@ -71,7 +71,7 @@ docs/        the docs; BALANCE*.md are written by the pilots
 ## Flow of a decision
 
 The world pauses itself at each decision (`World.phase`: `hail`, `comms`,
-`dock`, `bay`, `over`). The app shows a panel for it and calls the matching
+`dock`, `meet` (a talk alongside), `bay`, `over`). The app shows a panel for it and calls the matching
 answer method; the scripted pilot calls the same method. A new decision
 follows the same pattern. Presses (roll, break, torpedo) are queued and
 consumed by the next step; pause is answered by the app, since a paused loop

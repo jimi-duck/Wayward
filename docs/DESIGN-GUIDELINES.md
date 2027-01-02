@@ -111,7 +111,7 @@ with the radio switched off and holds it to the same beats in the same time.
   another is coming, no thank-you from somebody she did not help, no remark on
   how she did something. A name with no words is not a message either.
 - A conversation is one scene: a radio row `after` another radio row by 3 s
-  or less (the moot at Kessel Hold, the vote at Torchwall) follows as soon as
+  or less (the vote at Torchwall) follows as soon as
   the line before it is read, without the gap (`scene_` lines).
 - **The flight voice** (owner, 4 December 2026: radio lines were hard to read
   while playing). ADA-1 is the one voice aboard. Every radio line has a weight
@@ -127,12 +127,15 @@ with the radio switched off and holds it to the same beats in the same time.
     scope): small and plain, no face. What the scope shows is ADA-1's to say
     (`World.lookout`), in her ochre, once she is awake.
   - `chatter`: talk on the band: the call sign only, its words in the log.
-- **Berths** (`content/berths.ts`, `ui/berth.ts`): docking at a hub's port
-  can open a berth scene, paused, with the people there face to face. It
+- **Berths** (`content/berths.ts`, `ui/berth.ts`): on her way out of a hub's
+  port, whoever is there has a word with her, paused, face to face: the shop
+  first, then the talk, then out (owner's plan, 1 January 2027). Long talk
+  belongs here, never in a run of calls and cards. If she flies past the dock
+  they come out to her and it plays alongside. It
   goes on from what the radio said on the way in, never says it again and
   never sends her to do what she has done (`has`/`not` on a line). Each line
-  is kept on the page under the last; Juno's are the button. A berth plays once and
-  never holds the gate; the objective names who waits at the port.
+  is kept on the page under the last; Juno's are the button. A berth plays once;
+  the objective names who waits at the port.
 - **The Board** (`content/board.ts`): a hub's dark gate has a relay, and
   the relay asks the Warden key for its reason before the charge: the
   region's question as two or three ADA-1 cards, one blank each, answered
@@ -522,7 +525,7 @@ Every story place runs Approach, Recognition, Interaction, Response, Result, Nex
 https://claude.ai/artifact/Tn9WvvT898fXJii1ue74yw).
 
 - **Recognition.** Flying within `FOUND_R` of a fixed place raises one teal notice: its name and its `found` line.
-- **Nothing vanishes.** A fixed place (wreck, moot, relay, spiral) stays in the sky once reached, spent (`World.spentPlaces`,
+- **Nothing vanishes.** A fixed place (wreck, relay, spiral) stays in the sky once reached, spent (`World.spentPlaces`,
   rebuilt from flags on load). Only pickups come aboard, and ships leave by jumping (`hullJumped`), never by being deleted.
 - **The response comes there.** A card earned at a place, or set off by the answer to the card before it, opens at once, not
   behind a fight or the 20 s card gap. If a fight holds it, the objective's sub-line says who will call (`World.callDue`).

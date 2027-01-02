@@ -174,31 +174,6 @@ describe('Northfold plays from data', () => {
   });
 });
 
-describe('Oduya’s word after the moot', () => {
-  const play = (answer: 'read' | 'no') => {
-    const flags = new Set<string>();
-    const s = new Script(SCRIPT, 'm_kessel', new Set());
-    let answered = false;
-    const said: string[] = [];
-    for (let t = 10; t < 200; t += 0.5) {
-      const c = { t, arrived: 0, busy: 'free' as Busy, free: true, slow: true, tank: 0, pursuit: Infinity, dist: () => 1e9, flags, cardDone: (id: string) => id !== 'story_moot' || answered, placeDone: (p: string) => p === 'mk_moot' } as Ctx;
-      for (const o of s.step(c)) if ('radio' in o) said.push(o.radio.text);
-      if (t >= 40 && !answered) { answered = true; flags.add('moot_heard'); if (answer === 'read') flags.add('pact_holdfast'); }
-    }
-    return said.join(' | ');
-  };
-  it('says the given line when she read it to them', () => {
-    expect(play('read')).toContain('Kessel’s with you');
-    expect(play('read')).not.toContain('Keep it, then');
-  });
-  it('says the own-hands line when she did not', () => {
-    expect(play('no')).toContain('Keep it, then');
-  });
-  it('sends her to Ma Saffi either way, whose names the Sentinel asks for', () => {
-    for (const a of ['read', 'no'] as const) expect(play(a)).toContain('find Ma Saffi');
-  });
-});
-
 describe('Oren’s three questions on the Last Lanes', () => {
   const dealt = (stop: string, flags: string[] = []): string[] => {
     const s = new Script(SCRIPT, stop, new Set());

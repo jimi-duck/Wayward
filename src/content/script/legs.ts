@@ -32,20 +32,13 @@ const MARCHES_ROWS: Row[] = [
   wall('mw_brook_sig', 'm_wake', after('mw_brook'), 'clue_sig_reach'),
   objective('mw_gate', 'm_wake', leave(), 'Jump to Kessel Hold'),
 
-  // 2 · Kessel Hold (hub): Oduya and the moot; then Quiet Line 2, the patrol codes
+  // 2 · Kessel Hold (hub): Councillor Oduya at the claim hall, then Ma Saffi
   notice('mk_notice', 'm_kessel', arrive(), 'teal', 'Kessel Hold', 'a mining town · the council’s meeting'),
   // past the Narrows, Sam's signal is gone (content/script/narrows.ts nr_sam_last)
   wall('mk_lost', 'm_kessel', arrive(0), 'sam_silent'),
-  objective('mk_objective', 'm_kessel', arrive(), 'Kessel Hold · the council wants your evidence', 'a mining town · refit bay open'),
-  // why Kessel matters, before she reaches the council (owner, 12 December 2026: "I don't get the Kessel story"): Oduya calls as
-  // she arrives with what Kessel lost and what was done to it, so the council's ask makes sense when she gets there. Said first (`cue`): behind
-  // the Night Shift and the Governor's news it was never heard before she had reached the council (25 December 2026)
-  radio('mk_kin', 'm_kessel', arrive(2), 'Councillor Oduya', 'miners', '“Wayward? Councillor Oduya, Kessel Hold. We’re a mining town, and the council wants a word. My mother was on an ore ship when the gates shut. ‘Lost in service,’ they told me.”', { until: 'moot_reached', cue: true }),
-  // then Oduya asks, at the rigs
-  main('mk_moot', 'm_kessel', { on: 'place', place: 'mk_moot' }, 'story_moot'),
-  // heard, Oduya sends her to Ma Saffi, whose names are what the Sentinel will ask for (content/hubs.ts needs); then to the Sentinel
-  radio('mk_relay_given', 'm_kessel', flag('moot_heard'), 'Councillor Oduya', 'miners', '“Kessel’s with you. Every rig out here’s going to hear what you read. Now find Ma Saffi, on the Long Walk. She kept the names of the ships they turned away.”', { if: { has: ['pact_holdfast'] }, main: true, until: 'frag_manifests' }),
-  radio('mk_relay_own', 'm_kessel', flag('moot_heard'), 'Councillor Oduya', 'miners', '“Keep it, then. We won’t stop you. But find Ma Saffi before you go, on the Long Walk. She kept the names of the ships they turned away.”', { if: { not: ['pact_holdfast'] }, main: true, until: 'frag_manifests' }),
+  objective('mk_objective', 'm_kessel', arrive(), 'Kessel Hold · meet Councillor Oduya', 'a mining town · refit bay open'),
+  // (what Kessel lost, what was done to it, and where to go next are Councillor Oduya's to say, at the claim hall: content/berths.ts
+  // kessel_oduya. Until 1 January 2027 she called as Juno arrived, had a card at the council's rigs, called again, and then had a scene)
   { id: 'mk_relay', stop: 'm_kessel', on: relay(), wall: 'relay_m_kessel', do: { notice: { tone: 'teal', headline: 'Ada’s key works', reason: 'The gate is open' } }, main: true, urgent: true },
   objective('mk_gate', 'm_kessel', leave(), 'Jump to Tamsin Field'),
 

@@ -24,7 +24,7 @@ export function goalOf(w: World): Goal {
   // after Ned's work, until the old letter is read: Ned has the word
   if (w.letterDue) return { goal: 'Stand by for Ned', jobs };
   // a story place waits for her: what to do there (sim/places.ts)
-  const sp = w.storyPlace;
+  const sp = w.courseStory;
   if (sp && !w.bk?.chase) return { goal: sp.def.verb, jobs, scope };
   // a hub system: the gate's first need not met, as the HUD's title has it (sim/hubboard.ts), not the region's question
   const board = w.bk?.def.hub && !w.bk.chase ? hubBoard(w) : null;
