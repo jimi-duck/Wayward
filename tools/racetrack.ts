@@ -1,8 +1,8 @@
 // The race track bench: see tools/racetrack.html. It builds tracks from their rows in src/content/race.ts and races
 // the real sim on them (src/sim/race), so what it shows and measures is what a race does.
 
-import { BENCH_TRACKS, CLASS_IDS, CUPS, FREIGHT, KIT_IDS, kitOf, TRACKS, type ClassId, type KitId, type TrackDef } from '../src/content/race';
-import { buildTrack, freighterAt, liftOf, place, type Track } from '../src/sim/race/track';
+import { BENCH_TRACKS, BLAST, CLASS_IDS, CUPS, FREIGHT, KIT_IDS, kitOf, TRACKS, type ClassId, type KitId, type TrackDef } from '../src/content/race';
+import { blastIn, buildTrack, freighterAt, liftOf, place, type Track } from '../src/sim/race/track';
 import { surveyField, surveyTrack, type TrackSurvey } from '../src/sim/race/survey';
 import { RACE_STEP, RaceWorld } from '../src/sim/race/world';
 
@@ -139,6 +139,14 @@ function draw(): void {
     const p = place(t, c.i, f.lat - (f.dir * FREIGHT.len) / 2), q = place(t, c.i, f.lat + (f.dir * FREIGHT.len) / 2);
     g.lineWidth = Math.max(3, FREIGHT.beam * 2 * k); g.beginPath(); g.moveTo(X(p.x), Y(p.z)); g.lineTo(X(q.x), Y(q.z)); g.stroke();
   }
+  // ice, a pale frost over the lane; each blast charge its reach, the ring filling gold as it arms
+  g.fillStyle = 'rgba(220, 236, 250, 0.35)';
+  for (let i = 0; i < t.n; i++) if (t.icy[i]) { const p = place(t, i, 0), w = t.half[i]! * 2 * k; g.fillRect(X(p.x) - w / 2, Y(p.z) - w / 2, w, w); }
+  for (const b of t.blasts) {
+    const p = place(t, b.i, b.lat), armed = blastIn(b, live.state.clock) < BLAST.warn;
+    g.strokeStyle = '#d8c79a'; g.lineWidth = armed ? 3 : 1;
+    g.beginPath(); g.arc(X(p.x), Y(p.z), BLAST.r * k, 0, Math.PI * 2); g.stroke();
+  }
   // the field, flying it now: you steel blue, the rest pale
   live.state.racers.forEach((r, n) => {
     if (!r) return;
@@ -178,6 +186,9 @@ function select<T extends string>(label: string, opts: ReadonlyArray<[T, string]
   side.append(row);
 }
 
+/** How much of the lap is ice, in units. */
+const icy = (t: Track): number => Math.round((t.icy.reduce((a, v) => a + v, 0) * t.len) / t.n);
+
 function facts(): string {
   const t = track, step = t.len / t.n;
   let bends = 0, steep = 0;
@@ -196,6 +207,7 @@ function facts(): string {
     `bends     ${((bends / t.n) * 100).toFixed(0)}% under radius 60`,
     `pods      ${def.crates.length} rows, strips ${t.strips.length}, rocks ${t.rocks.length}`,
     `warps     ${t.warps.length}, fences ${t.fences.length}, shortcuts ${t.cuts.length}, freighters ${t.crossers.length}`,
+    `hazards   blast charges ${t.blasts.length}, ice ${icy(t)} units`,
     `lift      ${t.flat ? 'flat' : `climbs ${(Math.atan(steep) * 180 / Math.PI).toFixed(0)}°, banks ${bank}°, ${twists} twist${twists === 1 ? '' : 's'}`}`,
     `kit       ${kit === 'auto' ? `${kitOf(def)} (its cup's)` : kit}`,
   ].join('\n');

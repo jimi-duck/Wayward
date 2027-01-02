@@ -68,6 +68,19 @@ export class RaceMap {
       g.beginPath(); g.moveTo(p.x * this.k + this.ox, p.z * this.k + this.oz); g.lineTo(q.x * this.k + this.ox, q.z * this.k + this.oz);
       g.strokeStyle = rgba(RGB.caution, 0.95); g.lineWidth = 2 * dpr; g.stroke();
     }
+    // ice: the lane drawn again in pale frost where a patch lies; a blast charge, a small gold ring where it sits
+    g.strokeStyle = rgba(RGB.white, 0.55); g.lineWidth = 3.4 * dpr;
+    for (let i = 0; i < t.n; i++) {
+      if (!t.icy[i] || t.icy[(i + t.n - 1) % t.n]) continue;
+      g.beginPath(); g.moveTo(t.x[i]! * this.k + this.ox, t.z[i]! * this.k + this.oz);
+      for (let j = i, k = 0; t.icy[j] && k < t.n; j = (j + 1) % t.n, k++) g.lineTo(t.x[j]! * this.k + this.ox, t.z[j]! * this.k + this.oz);
+      g.stroke();
+    }
+    for (const b of t.blasts) {
+      const p = place(t, b.i, b.lat);
+      g.beginPath(); g.arc(p.x * this.k + this.ox, p.z * this.k + this.oz, 2.6 * dpr, 0, Math.PI * 2);
+      g.strokeStyle = rgba(RGB.caution, 0.95); g.lineWidth = 1.4 * dpr; g.stroke();
+    }
     // a shortcut: a dotted gold line across the inside of its bend
     for (const c of t.cuts) {
       const p = place(t, c.i0, c.side * t.half[c.i0]!), q = place(t, c.i1, c.side * t.half[c.i1]!);

@@ -1080,7 +1080,7 @@ export function startRace(root: HTMLElement): void {
       else if (!racingHere()) continue;
       else if (e.type === 'finish' && e.p === me) home(e.place, e.time);
       else if (e.type === 'tow' && e.p === me) say(t('Marshal'), t('Towing you back to the lane'), 1.6, 'caution');
-      else if (e.type === 'hit' && e.p === me) say(e.item === 'web' ? t('Webbed') : t('Spun out'), t(e.item === 'mine' ? 'You hit a mine' : e.item === 'seeker' ? 'A seeker caught you' : e.item === 'bolt' ? 'A bolt caught you' : e.item === 'fence' ? 'The fence got you' : e.item === 'freighter' ? 'A freighter clipped you' : 'Caught in a web'), 1.6, 'caution');
+      else if (e.type === 'hit' && e.p === me) say(e.item === 'web' ? t('Webbed') : t('Spun out'), t(e.item === 'mine' ? 'You hit a mine' : e.item === 'seeker' ? 'A seeker caught you' : e.item === 'bolt' ? 'A bolt caught you' : e.item === 'fence' ? 'The fence got you' : e.item === 'freighter' ? 'A freighter clipped you' : e.item === 'blast' ? 'A blast caught you' : 'Caught in a web'), 1.6, 'caution');
       else if (e.type === 'hit' && e.by === me) say(t('Got them'), t('{ship} spun out', { ship: who(e.p, w.state.racers[e.p]!) }), 1.3, 'teal');
       else if (e.type === 'blocked' && e.p === me) say(t('Shield'), t('It took the hit'), 1.4, 'teal');
       else if (e.type === 'guard' && e.p === me) say(t('Mine'), t('It took the seeker'), 1.4, 'teal');
