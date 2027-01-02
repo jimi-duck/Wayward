@@ -47,6 +47,14 @@ there), takes a `Carry` in `restart`, and gives `carry()` and `result()` back.
 The journey never imports the world: the app (and `tools/journey.pilot.ts`)
 moves the two between each other. The Arcade is a world with no `SortieDef`.
 
+The game keeps one world for as long as it is open, and `restart` moves it on to
+the next system; a loaded game and most tests start a new one. So every system is
+a map of its own, with her way in at nought: lay things out from there, never from
+where the ship happens to be, and clear in `begin` whatever a system sets up.
+`tests/flown-into.test.ts` holds a system flown into to the one a loaded game has.
+(Until 2 January 2027 she came in where the last jump had left her, and each jump
+put the next system's places further out: Ma Saffi was 52 km from the dock.)
+
 ## Layout
 
 ```

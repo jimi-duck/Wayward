@@ -619,6 +619,9 @@ export class World implements EncounterHost {
     this.cardNext = COMMS_FIRST;
     this.cardsSeen = new Set();
     this.follows = []; this.lastAnswered = -Infinity; this.deadLogged = false;
+    // times and counts of the system behind her: the clock starts again at nought here, so an old time would read as one still to come
+    this.heldAt = -Infinity; this.gateWhy = ''; this.gateWho = ''; this.chaseTold = false; this.hubMetAt = Infinity; this.hubMetGap = HUB_CALL_AFTER; this.govPassed = false; this.travelT = 0; this.travelN = 0;
+    this.rollChain = 0; this.rollChainAt = -Infinity; this.coldT = 0; this.shieldHold = 0; this.lock = null; this.portSite.reset();
     this.portCalled = false;
     this.auditCalled = false;
     this.yardT = 0; this.yardAt = Infinity; this.yardBeat = 0; this.yardPhase = 0; this.wakeHerald = false; this.nedSaid = false;
@@ -648,6 +651,7 @@ export class World implements EncounterHost {
     this.standoff = null;
     this.gathering = null;
     this.traffic = null;
+    this.barge = null; this.den = null; this.market = null; this.thrSeed = null; this.gantry = null;
     if (this.mode !== 'breakout') {
       this.bk = null; this.cyrite = 0; this.fuel = 0; this.supplies = 0; this.callowayAt = Infinity;
       this.bayQuiet = 0; this.bayFloor = 0;
@@ -661,9 +665,8 @@ export class World implements EncounterHost {
     this.behind = def.behind;
     this.watch = new PressureWatch();
     this.heard = new Set();
-    // the course is laid out from where the ship is now
-    const b = this.bk, s = this.ship;
-    for (const w of places(b)) { w.x += s.x; w.z += s.z; }
+    // (the course is laid out from nought, and that is where she is: restart)
+    const b = this.bk;
     this.field.density = def.density;
     this.field.bulwarkCap = def.hub?.field.bulwarks ?? BULWARK_COUNT;
     if (this.field.bulwarks.length > this.field.bulwarkCap) this.field.bulwarks.length = this.field.bulwarkCap;
@@ -5315,7 +5318,7 @@ export class World implements EncounterHost {
     this.phase = 'over';
   }
 
-  /** A new run where the ship is: same sector, fresh ship. */
+  /** A new run: in the arcade where the ship is, same sector, fresh ship; in the Story the next system, or this one again, from its way in. */
   restart(opts: WorldOptions = {}): void {
     useIds(this.ids);
     const s = this.ship;
@@ -5323,9 +5326,14 @@ export class World implements EncounterHost {
     if (opts.unlocked) for (const u of opts.unlocked) this.unlocked.add(u);
     // a new run takes the mode it is given: the options', else its sortie's, else the one it had
     if (opts.survival || opts.sortie?.survival) { this.survival = SURVIVAL[opts.survival ?? opts.sortie!.survival!]; this.mods = threatened(this.survival.sky, (opts.sortie ?? this.sortie).threat); }
+    // A new system is a map of its own, with her way in at the middle of it: its gate, its dock, its places and what stands at them are all laid
+    // out from there. She used to come in where the last system had left her, and only the gate and the dock were moved to match, so everything
+    // else was further off with every jump (Ma Saffi was 52 km away at Kessel Hold: owner, 2 January 2027). A loaded game starts a new world,
+    // at nought, which is why it was right there, and in every test.
+    if (this.mode === 'breakout') s.x = s.z = 0;
     this.field.rocks = this.field.rocks.filter((r) => dhypot(r.x - s.x, r.z - s.z) >= 18);
     if (opts.sortie) {
-      // a new system: new rock all round
+      // new rock all round
       this.sortie = opts.sortie;
       this.mods = threatened(this.survival.sky, opts.sortie.threat);
       this.field.rocks = [];
@@ -5362,6 +5370,7 @@ export class World implements EncounterHost {
     this.alive = true; this.dying = 0;
     s.vx = s.vz = 0;
     s.invuln = BREACH_GRACE;
+    Object.assign(this.prev, s);
     this.run = newRun(this.seed, this.survival.id);
     this.phase = 'play';
     this.begin();
