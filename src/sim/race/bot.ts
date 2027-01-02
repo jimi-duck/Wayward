@@ -1,4 +1,5 @@
-import { BLAST, BOT, FENCE, FREIGHT, ITEM, RACE, RACE_SHIPS, STYLES, TURN_AT_TOP } from '../../content/race';
+import { duelShip } from '../../content/duel';
+import { BLAST, BOT, FENCE, FREIGHT, ITEM, PILLAR, RACE, RACE_SHIPS, STYLES, TURN_AT_TOP } from '../../content/race';
 import { datan2, dcos, dsin } from '../../core/dmath';
 import { IDLE_RACE, stage, type RaceControls } from './drive';
 import { aheadOf, blastIn, fenceSide, freighterOver, gap, place, type Track } from './track';
@@ -117,6 +118,29 @@ export function raceBot(st: RaceState, t: Track, i: number): RaceControls {
       lat = Math.max(r.lat - reach, Math.min(r.lat + reach, x));
       if (d > 10) aimAt = b.i;
     } else if (sharp && d > BLAST.r + 2) wait = true;
+  }
+  // a crystal pillar on the lane ahead: round it on the wide side (they stand off the middle, each the other side from
+  // the last: a weave), lined up early, easing off if it can't get across in time. Only the nearest: the next is for
+  // once it is about level with this one. It aims beside the pillar once that is nearer than where it would aim
+  // anyway. A weaker bot sees it later.
+  let pillar = -1, pillarD = Infinity;
+  t.pillars.forEach((k, j) => {
+    const d = gap(t, r.along, k.i * step);
+    if (d > 3 && d <= (skill > 0.75 ? v * 1.4 + 30 : v * 0.8 + 16) && d < pillarD) { pillar = j; pillarD = d; }
+  });
+  if (pillar >= 0) {
+    const k = t.pillars[pillar]!, away = k.r + PILLAR.clear, wide = k.lat > 0 ? -1 : 1;
+    if (Math.abs(lat - k.lat) < away) lat = k.lat + wide * away;
+    if (pillarD > 8 && pillarD < gap(t, r.along, ti * step)) aimAt = k.i;
+    // too fast to get across in time: it eases off
+    if (Math.abs(lat - r.lat) * v > PILLAR.across * pillarD) wait = true;
+  }
+  // and one alongside: it keeps just clear, on the side it is on, until its tail is past (so it can line up for the
+  // next one already)
+  const rad = duelShip(r.ship).r;
+  for (const k of t.pillars) {
+    const d = gap(t, r.along, k.i * step), side = k.r + rad + PILLAR.side;
+    if (Math.abs(d) < k.r + 3 && Math.abs(lat - k.lat) < side) lat = k.lat + (r.lat >= k.lat ? 1 : -1) * side;
   }
   lat = Math.max(-t.half[ti]! + S.lane, Math.min(t.half[ti]! - S.lane, lat));
   // a shortcut: a sharp bot with a boost to burn lines up on its side, then flies straight across the dust for the

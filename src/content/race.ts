@@ -8,7 +8,7 @@ import type { DuelShipId } from './duel';
 // The rules live in sim/race/; the tracks, ships and numbers are here. Plan: claude.ai/artifact/8fiwbJ4ygQnTmtAVYUvg12,
 // docs/RACE.md. Numbers come from `npm run pilot:race` (docs/BALANCE-RACE.md).
 
-export type TrackId = 'kellern' | 'lantern' | 'belt' | 'gates' | 'sentinel' | 'quarry' | 'ice' | 'wreck' | BenchTrackId;
+export type TrackId = 'kellern' | 'lantern' | 'belt' | 'gates' | 'sentinel' | 'quarry' | 'ice' | 'wreck' | 'hollow' | 'nebula' | BenchTrackId;
 /** Tracks for the bench and the tests only: never in a picker or a cup (BENCH_TRACKS). */
 export type BenchTrackId = 'ribbon';
 
@@ -32,6 +32,13 @@ export interface FenceDef { at: number; period: number; phase: number; flip?: tr
  *  `from` to `tail` units after piece `to`; ribs over the lane, plating round it, a breach where it comes out. Its
  *  fences are bulkhead doors (`door`). */
 export interface HallDef { from: number; to: number; lead?: number; tail?: number }
+/** A tunnel through a moon (docs/RACE.md "Hollow Moon"), drawing only: from `lead` units before path piece `from` to
+ *  `tail` units after piece `to`, as a hall; pieces `hollow[0]` to `hollow[1]` are its hollow, where the bore opens into
+ *  a chamber. The moon is drawn round it (sim/race/moon.ts moonOf), so the rest of the lap keeps well clear. */
+export interface BoreDef extends HallDef { hollow: readonly [number, number] }
+/** A stretch of gas (docs/RACE.md "Nebula Run"), drawing only: from `at` (a share of the lap) for `len` units the lane
+ *  fades and lit buoys stand in for the rail's pylons. The rail still holds. */
+export interface GasDef { at: number; len: number }
 
 /** A freighter lane across the track (docs/RACE.md "Freighters"): at `at` (a share of the lap) a freighter crosses the
  *  lane every `period` seconds, each the other way from the last, `phase` seconds into its cycle at the go. Flying into
@@ -57,7 +64,8 @@ export interface CutDef { piece: number; lead?: number; tail?: number; side?: -1
  *  (-1 the left edge, 1 the right), `w` wide. */
 export interface StripDef { at: number; len: number; off: number; w: number }
 
-/** Scenery that is also solid: a rock off the lane, `off` units from the centre line at `at` (negative: left). */
+/** Scenery that is also solid: a rock off the lane, `off` units from the centre line at `at` (negative: left). A
+ *  track's `pillars` are the same on the lane: crystal columns to fly round (the bots steer round them). */
 export interface RockDef { at: number; off: number; r: number }
 
 /** A station from the open game standing by the track (render/stations.ts), in the track's own coordinates. Solid out to
@@ -103,6 +111,10 @@ export interface TrackDef {
   kit?: KitId;
   /** A stretch inside a wreck (HallDef). */
   hall?: HallDef;
+  /** A tunnel through a moon (BoreDef), its crystal pillars on the lane, and stretches of gas (GasDef). */
+  bore?: BoreDef;
+  pillars?: readonly RockDef[];
+  gas?: readonly GasDef[];
 }
 
 /** The race's numbers. Speeds are world units a second (a ship is about 3 long); times are seconds. */
@@ -329,6 +341,10 @@ export const FENCE = { warn: 0.8, margin: 1.2, guess: 0.3 } as const;
 export const BLAST = { r: 7, warn: 1.2 } as const;
 /** The ice (IceDef): the share of a ship's grip it keeps on ice, and how much faster a drift charges there. */
 export const ICE = { grip: 0.3, charge: 1.6 } as const;
+/** Crystal pillars (docs/RACE.md "Hollow Moon"): a bot lines up to pass this many units clear of one, beyond its
+ *  radius, and alongside keeps at least `side` units between them; with more than `across` units a second to go
+ *  across the lane to get there, it eases off. */
+export const PILLAR = { clear: 4.5, side: 1.2, across: 9 } as const;
 /** The freighters (CrossDef): their speed across the lane, length (they fly across it nose first), half their beam,
  *  how far past the lane's edge each starts and ends, and the seconds of warning (the beacons blink) before one is on it.
  *  The lane opens out to `wide` either side of the middle for `flat` units each way of a crossing, easing back over
@@ -444,7 +460,7 @@ export const TRIAL = {
   ship: 'g_striker' as DuelShipId,
   startAt: 0.2,
   /** Gold: the gold ghost's time on each track, rounded up to the tenth. Silver and bronze are this much slower. */
-  gold: { kellern: 150, lantern: 149, belt: 143.6, gates: 151.4, sentinel: 151.5, quarry: 133.9, ice: 147.2, wreck: 155 } as Record<TrackId, number>,
+  gold: { kellern: 150, lantern: 149, belt: 143.6, gates: 151.4, sentinel: 151.5, quarry: 133.9, ice: 147.2, wreck: 155, hollow: 149.8, nebula: 143.9 } as Record<TrackId, number>,
   silver: 1.05,
   bronze: 1.12,
 } as const;
@@ -765,6 +781,72 @@ export const TRACKS: readonly TrackDef[] = [
       { kind: 'wreck', at: 0.56, off: -130, y: -14, scale: 2.4 }, { kind: 'wreck', at: 0.76, off: 125, y: 6, scale: 2 },
       { kind: 'yard', at: 0.64, off: 120, y: -10, scale: 1.4 }, { kind: 'beacon', at: 0.93, off: -80, scale: 1.5 },
       { kind: 'hauler', at: 0.85, off: 130, y: 14, scale: 1.3 },
+    ],
+  },
+  {
+    id: 'hollow',
+    name: 'Hollow Moon',
+    where: 'A tunnel through a hollowed moon',
+    line: 'Into the moon and through its hollow: fly round the crystal pillars',
+    seed: 0x40a1,
+    // a sweeper and the climb up the moon's side, a left (shortcut) onto its face, the dive into the bore, the run down
+    // the hollow among the pillars, the climb out, a left (shortcut), the drop down the far side, an S, the roll along
+    // the bottom and the last left
+    path: [
+      ['s', 0, 30], ['l', 70, 90, 30, { bank: 8 }], ['s', 300, 28, { rise: 12 }], ['l', 45, 90, 26, { bank: 12 }], ['s', 170, 28],
+      ['s', 110, 26, { rise: -14 }], ['s', 280, 36], ['s', 110, 26, { rise: 14 }],
+      ['s', 100, 28], ['l', 45, 90, 26, { bank: 12 }], ['s', 180, 26, { rise: -12 }], ['l', 60, 45, 26, { bank: 8 }], ['s', 80, 26],
+      ['r', 60, 45, 26, { bank: 8 }], ['s', 120, 28, { twist: 1 }], ['l', 70, 90, 30, { bank: 6 }],
+    ],
+    close: [0, 10],
+    lineAt: 120,
+    cuts: [{ piece: 3, lead: 35, tail: 40 }, { piece: 9, lead: 40, tail: 35 }],
+    bore: { from: 5, to: 7, hollow: [6, 6] },
+    strips: [{ at: 0.05, len: 22, off: 0, w: 9 }, { at: 0.25, len: 20, off: -0.3, w: 9 }, { at: 0.7, len: 20, off: 0, w: 9 }],
+    // bits of the moon's crust, off the lane down the near side
+    rocks: [
+      { at: 0.08, off: -58, r: 14 }, { at: 0.2, off: 60, r: 16 }, { at: 0.78, off: 58, r: 15 }, { at: 0.9, off: -60, r: 13 },
+    ],
+    // the hollow's crystal pillars down its middle, each the other side from the last: a weave
+    pillars: [{ at: 0.55, off: 5, r: 4 }, { at: 0.574, off: -5, r: 4 }, { at: 0.598, off: 5, r: 4 }, { at: 0.622, off: -5, r: 4 }],
+    crates: [0.1, 0.3, 0.5, 0.82],
+    kit: 'deep',
+    // a camp on the moon's near side, a relay on the far one, the crowd where the lane goes in
+    dress: [
+      { kind: 'crowd', at: 0.03, off: 62, scale: 1.2 }, { kind: 'crowd', at: 0.38, off: -60, y: 4 },
+      { kind: 'panel', at: 0.04, off: -46, text: 'Hollow Moon' },
+      { kind: 'panel', at: 0.4, off: 46, text: 'Crystal pillars', sub: 'Fly round them', tone: 'gold' },
+      { kind: 'settlement', at: 0.15, off: 120, y: -10, scale: 1.3 }, { kind: 'relay', at: 0.72, off: 110, y: 8, scale: 1.2 },
+      { kind: 'beacon', at: 0.95, off: -80, scale: 1.4 }, { kind: 'hauler', at: 0.86, off: 130, y: 14, scale: 1.2 },
+    ],
+  },
+  {
+    id: 'nebula',
+    name: 'Nebula Run',
+    where: 'Through a gas cloud',
+    line: 'The lane fades in the gas: follow the lit buoys',
+    seed: 0x6e6b,
+    path: [
+      ['s', 0, 30], ['l', 100, 90, 30, { bank: 10 }], ['s', 280, 28, { rise: 10 }], ['r', 70, 60, 28, { bank: 10 }], ['l', 70, 60, 28, { bank: 10 }],
+      ['s', 120, 28], ['l', 45, 90, 26, { bank: 12 }], ['s', 250, 26, { rise: -10 }], ['l', 120, 90, 28, { bank: 14 }], ['s', 170, 28, { twist: -1 }],
+      ['r', 55, 90, 26, { bank: 12 }], ['s', 140, 26], ['l', 40, 90, 26, { bank: 12 }], ['s', 220, 28], ['l', 70, 90, 30, { bank: 6 }],
+    ],
+    close: [0, 13],
+    lineAt: 120,
+    cuts: [{ piece: 6, lead: 35, tail: 40 }, { piece: 12, lead: 40, tail: 35 }],
+    strips: [{ at: 0.05, len: 22, off: 0, w: 9 }, { at: 0.47, len: 20, off: 0.3, w: 9 }, { at: 0.86, len: 20, off: -0.3, w: 9 }],
+    rocks: [],
+    crates: [0.12, 0.33, 0.6, 0.9],
+    // the cloud's two banks: over the S and up to the first shortcut, and from the top straight round the big sweeper
+    gas: [{ at: 0.255, len: 310 }, { at: 0.5, len: 460 }],
+    kit: 'deep',
+    // a relay and a beacon in the clear, the crowd where the lane goes into the gas
+    dress: [
+      { kind: 'crowd', at: 0.03, off: 62, scale: 1.2 }, { kind: 'crowd', at: 0.235, off: -60 },
+      { kind: 'panel', at: 0.04, off: -46, text: 'Nebula Run' },
+      { kind: 'panel', at: 0.225, off: 46, text: 'Gas ahead', sub: 'Follow the buoys', tone: 'gold' },
+      { kind: 'relay', at: 0.15, off: 120, y: 10, scale: 1.2 }, { kind: 'wreck', at: 0.45, off: 130, y: 20, scale: 1.4 },
+      { kind: 'beacon', at: 0.95, off: -80, scale: 1.4 }, { kind: 'hauler', at: 0.8, off: 130, y: 14, scale: 1.2 },
     ],
   },
 ];

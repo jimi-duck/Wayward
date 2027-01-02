@@ -178,6 +178,8 @@ function order(st: RaceState): void {
 
 export class RaceWorld implements ItemHost {
   readonly track: Track;
+  /** What a ship bounces off: the rock round the lane and the pillars on it. */
+  private readonly solid: ReadonlyArray<{ x: number; z: number; r: number }>;
   readonly state: RaceState;
   readonly events: RaceEvent[] = [];
 
@@ -186,6 +188,7 @@ export class RaceWorld implements ItemHost {
     // Mirror class flies every track flipped left to right
     const def = trackDef(state?.track ?? trackId);
     this.track = track ?? buildTrack(CLASSES[state?.cls ?? opts?.cls ?? 'pilot'].mirror ? mirrorDef(def) : def);
+    this.solid = [...this.track.rocks, ...this.track.pillars];
     this.state = state ?? newRace(trackId, entries, seed, this.track, opts);
   }
 
@@ -328,7 +331,7 @@ export class RaceWorld implements ItemHost {
     this.state.racers.forEach((r, i) => {
       if (!r || r.tow > 0) return;
       const rad = duelShip(r.ship).r;
-      for (const k of this.track.rocks) {
+      for (const k of this.solid) {
         const dx = r.s.x - k.x, dz = r.s.z - k.z, d = dhypot(dx, dz), min = k.r + rad;
         if (d >= min || d < 1e-6) continue;
         const nx = dx / d, nz = dz / d;

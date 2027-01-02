@@ -69,7 +69,7 @@ function laneAt(rb: Ribbon, i: number, lat: number, up: number): Vector3 {
 /** The lane, one strip round the loop: across (units, right +), the half width, the distance along. */
 function laneGeometry(rb: Ribbon, pad: number): BufferGeometry {
   const t = rb.track, n = t.n, step = t.len / n, pos = new Float32Array((n + 1) * 6), lane = new Float32Array((n + 1) * 6), idx: number[] = [];
-  const gap = new Float32Array((n + 1) * 4);
+  const gap = new Float32Array((n + 1) * 4), fade = new Float32Array((n + 1) * 2), fog = gasFade(t);
   for (let k = 0; k <= n; k++) {
     const i = k % n, h = t.half[i]!;
     laneAt(rb, i, -h - pad, -0.7).toArray(pos, k * 6);
@@ -78,6 +78,8 @@ function laneGeometry(rb: Ribbon, pad: number): BufferGeometry {
     // a shortcut's open side: the edge line there goes to gold dashes
     const l = t.open[i] === -1 ? 1 : 0, r = t.open[i] === 1 ? 1 : 0;
     gap.set([l, r, l, r], k * 4);
+    // in gas the lane fades (the buoys show the way)
+    fade.set([fog[i]!, fog[i]!], k * 2);
     // no lane through a warp
     if (k < n && !t.warp[i] && !t.warp[(i + 1) % n]) { const o = k * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
   }
@@ -85,8 +87,21 @@ function laneGeometry(rb: Ribbon, pad: number): BufferGeometry {
   g.setAttribute('position', new BufferAttribute(pos, 3));
   g.setAttribute('aLane', new BufferAttribute(lane, 3));
   g.setAttribute('aGap', new BufferAttribute(gap, 2));
+  g.setAttribute('aFade', new BufferAttribute(fade, 1));
   g.setIndex(idx);
   return g;
+}
+
+/** How far into a bank of gas each sample is (0 to 1): it eases in and out over 30 units either end. */
+function gasFade(t: Track): Float32Array {
+  const out = new Float32Array(t.n), r = Math.max(1, Math.round(15 / (t.len / t.n)));
+  if (!t.gas.some((v) => v)) return out;
+  for (let i = 0; i < t.n; i++) {
+    let sum = 0;
+    for (let k = -r; k <= r; k++) sum += t.gas[(i + k + t.n) % t.n]!;
+    out[i] = sum / (2 * r + 1);
+  }
+  return out;
 }
 
 /** The lane's light: edge lines and their glow, rumble chevrons inside the edges, a faint cross line every 16 units,
@@ -97,11 +112,14 @@ function laneMaterial(): ShaderMaterial {
     vertexShader: /* glsl */ `
       attribute vec3 aLane;
       attribute vec2 aGap;
+      attribute float aFade;
       varying vec3 vLane;
       varying vec2 vGap;
+      varying float vFade;
       void main() {
         vLane = aLane;
         vGap = aGap;
+        vFade = aFade;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: /* glsl */ `
@@ -109,6 +127,7 @@ function laneMaterial(): ShaderMaterial {
       uniform vec3 uTeal, uGold;
       varying vec3 vLane;
       varying vec2 vGap;
+      varying float vFade;
       void main() {
         float e = vLane.y - abs(vLane.x);       // inside the edge (units); below 0 outside
         float d = vLane.z;
@@ -127,7 +146,10 @@ function laneMaterial(): ShaderMaterial {
         float w = fract((d - uTime * ${PULSE.speed.toFixed(1)}) / ${PULSE.gap.toFixed(1)}) * ${PULSE.gap.toFixed(1)};
         float q = (w - ${(PULSE.gap / 2).toFixed(1)}) / ${PULSE.width.toFixed(1)}, p = exp(-q * q); // a product: pow of a negative is NaN on a GPU
         float pulse = p * exp(-abs(e) * 0.8) * 0.9 + p * inside * 0.035;
-        float k = line + glow + chev + cross + pulse + inside * 0.006;
+        // in gas only a ghost of the edge and the pulse are left
+        float clear = 1.0 - vFade;
+        line *= 1.0 - 0.75 * vFade; glow *= 1.0 - 0.7 * vFade; chev *= clear; cross *= clear; pulse *= 1.0 - 0.45 * vFade;
+        float k = line + glow + chev + cross + pulse + inside * 0.006 * clear;
         // a shortcut's open side: its edge is gold dashes, and no glow spills out over the dust
         float open = vLane.x < 0.0 ? vGap.x : vGap.y;
         float dash = step(0.5, fract(d / 3.0));
@@ -159,8 +181,9 @@ function railGeometry(rb: Ribbon, kit: KitParts): BufferGeometry {
       // top a-b, bottom a-b: each face gets its own corners so its edges stay hard
       for (const [lat, y] of [[a, y1], [b, y1], [a, y0], [b, y0], [a, y1], [a, y0], [b, y1], [b, y0]] as const) laneAt(rb, i, lat, y).toArray(pos, pos.length);
       if (k === t.n || t.warp[i] || t.warp[(i + 1) % t.n]) continue;
-      // a shortcut's gap: no rail
+      // a shortcut's gap: no rail; in gas the buoys stand for it
       if (t.open[i] === side || t.open[(i + 1) % t.n] === side) continue;
+      if (t.gas[i] || t.gas[(i + 1) % t.n]) continue;
       const v = base + k * per, n = v + per;
       // faces toward +up / -up / -right / +right (corners in each: 0-1 top, 2-3 bottom, 4-5 the a side, 6-7 the b side)
       idx.push(v, v + 1, n, v + 1, n + 1, n);
@@ -192,6 +215,8 @@ export class TrackMarks {
   private readonly lampBase = TEAL.clone().multiplyScalar(0.55);
   private readonly lampHot = new Color(1.6, 3.2, 3.2);
   private readonly lampGold: Uint8Array;
+  /** Each lamp's brightness over the usual (the buoys' in gas are brighter). */
+  private readonly lampGain: Float32Array;
   private readonly gold = GOLD.clone().multiplyScalar(1.4);
   private time = 0;
 
@@ -235,18 +260,32 @@ export class TrackMarks {
       spots.forEach((sp, k) => { if (Math.sign(sp.lat) !== c.side) return; const d = Math.abs(((sp.i - end + t.n * 1.5) % t.n) - t.n / 2); if (d < bd) { bd = d; best = k; } });
       if (best >= 0) this.lampGold[best] = 1;
     }
-    const pylons = new InstancedMesh(kit.pylon, kit.body, spots.length);
-    const buoys = new InstancedMesh(kit.buoy, kit.body, Math.max(1, floats.length));
-    buoys.count = floats.length;
+    // in gas a buoy stands where each pylon would, its lamp brighter: they are the way through
+    const gassed = spots.map((sp) => t.gas[sp.i] === 1), inGas = gassed.filter(Boolean).length;
+    const pylons = new InstancedMesh(kit.pylon, kit.body, Math.max(1, spots.length - inGas));
+    pylons.count = spots.length - inGas;
+    const buoys = new InstancedMesh(kit.buoy, kit.body, Math.max(1, floats.length + inGas));
+    buoys.count = floats.length + inGas;
+    this.lampGain = new Float32Array(spots.length + floats.length).fill(1);
     const lamps = spots.length + floats.length;
     const o = new Object3D(), lp = new Float32Array(lamps * 3), lc = new Float32Array(lamps * 3);
     this.lampAt = new Float32Array(lamps);
+    let pk = 0, bk = floats.length;
     spots.forEach((sp, k) => {
+      this.lampAt[k] = sp.d;
+      if (gassed[k]) {
+        const y = 0.2 + 0.25 * Math.sin(sp.i * 1.3 + sp.lat);
+        o.position.set(sp.x, y, sp.z); o.rotation.set(0, sp.h + sp.i * 0.7, 0); o.scale.setScalar(1.15);
+        rb.standAt(o, sp.i, sp.lat).updateMatrix();
+        buoys.setMatrixAt(bk++, o.matrix);
+        laneAt(rb, sp.i, sp.lat, y + kit.buoyLampY * 1.15).toArray(lp, k * 3);
+        this.lampGain[k] = 2.2;
+        return;
+      }
       o.position.set(sp.x, -0.2, sp.z); o.rotation.set(0, sp.h, 0); o.scale.setScalar(1);
       rb.standAt(o, sp.i, sp.lat).updateMatrix();
-      pylons.setMatrixAt(k, o.matrix);
+      pylons.setMatrixAt(pk++, o.matrix);
       laneAt(rb, sp.i, sp.lat, kit.lampY).toArray(lp, k * 3);
-      this.lampAt[k] = sp.d;
     });
     floats.forEach((f, k) => {
       const y = 0.4 + 0.5 * Math.sin(f.i * 1.7 + f.lat);
@@ -379,10 +418,10 @@ export class TrackMarks {
     const blink = 0.35 + 0.65 * (Math.sin(this.time * 5) > 0 ? 1 : 0.2);
     for (let k = 0; k < this.lampAt.length; k++) {
       if (this.lampGold[k]) { a[k * 3] = this.gold.r * blink; a[k * 3 + 1] = this.gold.g * blink; a[k * 3 + 2] = this.gold.b * blink; continue; }
-      const p = pulseAt(this.lampAt[k]!, this.time);
-      a[k * 3] = this.lampBase.r + (this.lampHot.r - this.lampBase.r) * p;
-      a[k * 3 + 1] = this.lampBase.g + (this.lampHot.g - this.lampBase.g) * p;
-      a[k * 3 + 2] = this.lampBase.b + (this.lampHot.b - this.lampBase.b) * p;
+      const p = pulseAt(this.lampAt[k]!, this.time), gain = this.lampGain[k]!;
+      a[k * 3] = (this.lampBase.r + (this.lampHot.r - this.lampBase.r) * p) * gain;
+      a[k * 3 + 1] = (this.lampBase.g + (this.lampHot.g - this.lampBase.g) * p) * gain;
+      a[k * 3 + 2] = (this.lampBase.b + (this.lampHot.b - this.lampBase.b) * p) * gain;
     }
     c.needsUpdate = true;
     this.spinHoops(dt);
