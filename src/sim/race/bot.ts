@@ -178,7 +178,14 @@ export function raceBot(st: RaceState, t: Track, i: number): RaceControls {
   // far end of the gap, boosting all the way
   const cut = gate ? null : cutLine(t, r, skill, v);
   // an open edge with no rail: a bot not cutting keeps a little further in
-  if (!cut?.aim && cut?.wait === undefined && t.open[ti] !== 0 && lat * t.open[ti]! > t.half[ti]! - S.lane - 2.5) lat = t.open[ti]! * (t.half[ti]! - S.lane - 2.5);
+  if (!cut?.aim && cut?.wait === undefined && t.open[ti] !== 0 && !t.well[ti] && lat * t.open[ti]! > t.half[ti]! - S.lane - 2.5) lat = t.open[ti]! * (t.half[ti]! - S.lane - 2.5);
+  // round a black hole: in close to its open edge for the sling, as close as the bot dares (the sharp ones closest)
+  if (t.well[ti] && !cut?.aim) {
+    // (a ship sliding round the bend sits outside the point it aims at: it aims further in by what it is missing)
+    const w = t.well[ti]!, dare = t.half[ti]! - S.lane - BOT.well[0] - (1 - skill) * BOT.well[1];
+    const miss = t.well[r.i] ? Math.max(0, dare - r.lat * w) : 0;
+    lat = w * Math.min(t.half[ti]! - 2, dare + miss * 0.8);
+  }
   if (cut?.wait !== undefined) lat = cut.wait;
   const p = cut?.aim ?? place(t, aimAt >= 0 ? aimAt : ti, lat);
   const want = datan2(-(p.z - s.z), p.x - s.x);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BENCH_TRACKS, BLAST, BOOST, CUPS, FLARE, FREIGHT, KIT_IDS, kitOf, MOVER, PILLAR, RACE, RIVALS, TRACKS, type TrackDef } from '../src/content/race';
+import { BENCH_TRACKS, BLAST, BOOST, CUPS, FLARE, FREIGHT, KIT_IDS, kitOf, MOVER, PILLAR, RACE, RIVALS, THRESHOLD, TRACKS, WELL, type TrackDef } from '../src/content/race';
 import { blastIn, blastNow, buildTrack, fenceSide, flareAt, freighterAt, freighterOver, mirrorDef, moverAt, place, within } from '../src/sim/race/track';
 import { RaceWorld, RACE_STEP } from '../src/sim/race/world';
 import { STRETCH, surveyField, surveyTrack } from '../src/sim/race/survey';
@@ -574,4 +574,97 @@ describe('flares', () => {
     // eight racers, three laps, three flares: a second or more carried each time through one that blows
     expect(ride).toBeGreaterThan(8 * 3 * 1.2);
   }, 60_000);
+});
+
+describe('the well', () => {
+  const def = (): TrackDef => ALL.find((d) => d.id === 'well')!;
+
+  it('stands open on the inside of its bend, the hole at the bend’s centre; Mirror puts it on the other side', () => {
+    const t = buildTrack(def()), m = buildTrack(mirrorDef(def()));
+    expect(t.hole).not.toBeNull();
+    let n = 0;
+    for (let i = 0; i < t.n; i++) {
+      if (!t.well[i]) continue;
+      n++;
+      expect(t.open[i]).toBe(t.well[i]);
+      // the bend turns toward the hole (bend is plus turning right, and +1 is the right)
+      if (Math.abs(t.bend[i]!) > 1 / 200) expect(Math.sign(t.bend[i]!)).toBe(t.well[i]);
+      expect(Math.abs(Math.hypot(t.x[i]! - t.hole!.x, t.z[i]! - t.hole!.z) - t.hole!.r)).toBeLessThan(3);
+    }
+    expect(n * (t.len / t.n)).toBeGreaterThan(300);
+    for (let i = 0; i < t.n; i++) expect(m.well[i]! + t.well[i]!).toBe(0);
+  });
+
+  // a ship in the well, held on a line across it by a simple helm, for a second
+  const fly = (t: ReturnType<typeof buildTrack>, lat: number, v: number, thrust: number): { v: number; lat: number; sling: number; dusty: boolean; cutting: boolean } => {
+    const step = t.len / t.n, w = new RaceWorld(t.def.id, [{ ship: 'g_striker', bot: false }], 1, undefined, t);
+    while (w.state.phase === 'count') w.step([null]);
+    let i = 0;
+    while (!t.well[i] || !t.well[(i + t.n - 20) % t.n]) i++;
+    const p = place(t, i, lat), r = w.state.racers[0]!;
+    r.s.x = p.x; r.s.z = p.z; r.s.heading = Math.atan2(-t.tz[i]!, t.tx[i]!); r.s.vx = t.tx[i]! * v; r.s.vz = t.tz[i]! * v;
+    r.i = i; r.along = i * step; r.lat = lat;
+    let sling = 0;
+    for (let k = 0; k < 60; k++) {
+      const to = place(t, r.i + 12, lat), want = Math.atan2(-(to.z - r.s.z), to.x - r.s.x);
+      let d = want - r.s.heading;
+      d -= Math.PI * 2 * Math.round(d / (Math.PI * 2));
+      w.step([{ turn: thrust ? Math.max(-1, Math.min(1, -d * 3.2)) : 0, thrust, drift: false, boost: false, item: false }]);
+      sling = Math.max(sling, r.sling ?? 0);
+    }
+    const s = r.s, along = s.vx * t.tx[r.i]! + s.vz * t.tz[r.i]!;
+    return { v: along, lat: r.lat, sling, dusty: r.dusty, cutting: r.cutting };
+  };
+
+  it('flings a ship flown close to its edge on faster than one in the middle; over the edge it drags a ship in', () => {
+    const t = buildTrack(def());
+    let side = 0;
+    for (let i = 0; i < t.n && !side; i++) side = t.well[i]!;
+    const hug = fly(t, side * (t.half[0]! - 3.5), 40, 1), mid = fly(t, 0, 40, 1);
+    expect(hug.sling).toBeGreaterThan(WELL.sling * 0.6);
+    expect(mid.sling).toBe(0);
+    expect(hug.v).toBeGreaterThan(mid.v + 2);
+    // a ship over the edge coasting: pulled further in, in the heavy dust (no shortcut's lighter kind)
+    const lat = side * (t.half[0]! + 4), over = fly(t, lat, 20, 0);
+    expect(over.dusty).toBe(true);
+    expect(over.cutting).toBe(false);
+    expect((over.lat - lat) * side).toBeGreaterThan(WELL.pull * 0.4);
+  });
+
+  it('the bots fly the sling: in a race at Pilot they take a good share of it, and none goes over the edge for long', () => {
+    const t = buildTrack(def());
+    let inside = 0, sling = 0, dust = 0;
+    const w = new RaceWorld(t.def.id, surveyField('pilot', 3), 3, undefined, t, { cls: 'pilot' });
+    for (let n = 0; n < 60 * 60 * 6 && w.state.phase !== 'done'; n++) {
+      w.step([]);
+      w.events.length = 0;
+      for (const r of w.state.racers) {
+        if (!r || !t.well[r.i]) continue;
+        inside += RACE_STEP; sling += (r.sling ?? 0) * RACE_STEP;
+        if (r.dusty) dust += RACE_STEP;
+      }
+    }
+    expect(sling / inside).toBeGreaterThan(WELL.sling * 0.35);
+    expect(dust).toBeLessThan(2);
+  }, 60_000);
+});
+
+describe('the Threshold', () => {
+  it('stands across its bend’s ends: the lane flies through its mouth there, well inside the stone, and hits it nowhere', () => {
+    const t = buildTrack(ALL.find((d) => d.id === 'crown')!), th = t.threshold!;
+    expect(th).not.toBeNull();
+    const nx = t.tx[th.i0]!, nz = t.tz[th.i0]!, ri = th.r * THRESHOLD.inner, ro = th.r * THRESHOLD.outer;
+    // the bend's far end lies in the ring's face too (a half circle), across the centre from the first
+    expect(Math.abs((t.x[th.i1]! - th.x) * nx + (t.z[th.i1]! - th.z) * nz)).toBeLessThan(3);
+    let through = 0;
+    for (let i = 0; i < t.n; i++) {
+      if (t.warp[i]) continue;
+      const dx = t.x[i]! - th.x, dz = t.z[i]! - th.z;
+      if (Math.abs(dx * nx + dz * nz) > THRESHOLD.deep / 2 + t.half[i]! + 4) continue;
+      const across = Math.hypot(-dx * nz + dz * nx, t.y[i]! - t.y[th.i0]!), reach = t.half[i]! + 6;
+      expect(across < ri - reach || across > ro + 20 + reach).toBe(true);
+      if (across < ri) through++;
+    }
+    expect(through).toBeGreaterThan(0);
+  });
 });
