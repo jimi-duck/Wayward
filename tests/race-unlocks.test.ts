@@ -46,9 +46,11 @@ describe('unlocks', () => {
     for (const id of CUP_SHIPS.dock) expect(a).toContain(`ship:${id}`);
     expect(a).toContain('cup:frontier');
     expect(a).not.toContain('class:ace');
-    // gold in every cup in the game at Pilot: Ace; at Ace: Mirror
+    // gold in every cup in the game at Pilot: the later cups' ships and the cup after each, and Ace; at Ace: Mirror
     for (const c of CUPS) noteCup(s, c.id, 'pilot', 'gold', false);
-    expect(openNew(s)).toEqual(['class:ace']);
+    const b = openNew(s);
+    for (const c of CUPS.slice(1)) for (const id of CUP_SHIPS[c.id]) expect(b).toContain(`ship:${id}`);
+    expect(b.filter((x) => x.startsWith('class:'))).toEqual(['class:ace']);
     for (const c of CUPS) noteCup(s, c.id, 'ace', 'gold', true);
     expect(openNew(s)).toEqual(['class:mirror']);
     // time trial medals: bronze one, silver two, gold three; a paint for every four
@@ -62,7 +64,8 @@ describe('unlocks', () => {
     for (const tr of TRACKS) noteTrial(s, tr.id, run(60));
     expect(medalPoints(s)).toBe(TRACKS.length * 3);
     expect(openNew(s)).toEqual(PAINTS.filter((p) => p.medals > 4 && p.medals <= TRACKS.length * 3).map((p) => `paint:${p.id}`));
-    // everything in the game is open now
+    // everything in the game is open now, once each cup's tracks have been raced in it
+    for (const c of CUPS) for (const tr of c.tracks) openTrack(s, tr);
     const all: UnlockId[] = [...CUPS.map((c) => `cup:${c.id}` as const), ...Object.keys(CLASSES).map((c) => `class:${c}` as UnlockId), ...DUEL_SHIPS.map((x) => `ship:${x.id}` as const), ...TRACKS.map((x) => `track:${x.id}` as const)];
     for (const id of all) expect(isOpen(s, id), id).toBe(true);
   });
@@ -144,5 +147,5 @@ describe('mirror class', () => {
       expect(w.state.phase, def.id).toBe('done');
       expect(w.state.racers.filter((r) => r && r.finish > 0).length, def.id).toBeGreaterThanOrEqual(7);
     }
-  });
+  }, 60_000);
 });

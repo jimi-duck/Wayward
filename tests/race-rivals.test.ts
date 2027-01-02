@@ -54,7 +54,7 @@ describe('rivals and classes', () => {
     const cadet = home('cadet'), pilot = home('pilot'), ace = home('ace');
     expect(cadet).toBeGreaterThan(pilot * 1.08);
     expect(ace).toBeLessThan(pilot * 0.95);
-  });
+  }, 30_000);
 
   it('eight rivals take every bend of every track at every class: no tows, no lane left but through a shortcut', () => {
     for (const cls of ['cadet', 'pilot', 'ace'] as const) {
@@ -69,8 +69,8 @@ describe('rivals and classes', () => {
         expect(off, `${cls} ${def.id}`).toBe(0);
       }
     }
-    // whole races on every track at every class: 5 to 7 s on a CI runner, past vitest's 5 s default
-  }, 30_000);
+    // whole races on every track at every class: 20 s or so on a CI runner, past vitest's 5 s default
+  }, 90_000);
 
   it("the cup rival's seekers go for the pilot it hunts whenever that pilot is ahead", () => {
     let aimed = 0, missed = 0;
@@ -85,7 +85,7 @@ describe('rivals and classes', () => {
     }
     expect(missed).toBe(0);
     expect(aimed).toBeGreaterThan(0);
-  });
+  }, 30_000);
 
   it('Quiet Pell saves boosts for the last lap', () => {
     let early = 0, late = 0;
@@ -97,7 +97,7 @@ describe('rivals and classes', () => {
     }
     expect(early).toBe(0);
     expect(late).toBeGreaterThan(0);
-  });
+  }, 30_000);
   it('once the race is done the field still out finishes on its own times, not on the moment it ended', () => {
     const w = new RaceWorld('kellern', field('pilot'), 7, undefined, undefined, { cls: 'pilot', rival: 7, hunt: 0 });
     for (let k = 0; k < 60 * 400 && w.state.first < 0; k++) { w.step([]); w.events.length = 0; }

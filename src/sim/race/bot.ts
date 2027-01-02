@@ -1,4 +1,4 @@
-import { BLAST, BOT, FREIGHT, ITEM, RACE, RACE_SHIPS, STYLES, TURN_AT_TOP } from '../../content/race';
+import { BLAST, BOT, FENCE, FREIGHT, ITEM, RACE, RACE_SHIPS, STYLES, TURN_AT_TOP } from '../../content/race';
 import { datan2, dcos, dsin } from '../../core/dmath';
 import { IDLE_RACE, stage, type RaceControls } from './drive';
 import { aheadOf, blastIn, fenceSide, freighterOver, gap, place, type Track } from './track';
@@ -45,13 +45,28 @@ export function raceBot(st: RaceState, t: Track, i: number): RaceControls {
     });
     if (best < Infinity) lat = lat + (to - lat) * (0.5 + 0.4 * skill);
   }
-  // a Sentinel fence coming: the half that will be open when it gets there (a weaker bot reads it as it is now)
-  for (const f of t.fences) {
+  // a Sentinel fence or a bulkhead door coming: the half that will be open when it gets there. A sharp bot works it
+  // out, and with the switch about as it arrives (which side is then anyone's guess) eases off and takes the side open
+  // after it; a weaker one reads the beams as they are, and once they blink, the side they will leave open. Only the
+  // nearest: with two close together, the next is for once it is through this one.
+  let wait = false, aimAt = -1;
+  let fence = -1, fenceD = Infinity;
+  t.fences.forEach((f, k) => {
     const d = gap(t, r.along, f.i * step);
-    if (d <= 0 || d > v * 1.3 + 30) continue;
-    const when = skill > 0.75 ? st.clock + d / Math.max(12, v) : st.clock;
-    const side = fenceSide(f, when).side;
-    lat = -side * t.half[f.i]! * 0.5;
+    if (d > 0 && d <= v * 1.3 + 30 && d < fenceD) { fence = k; fenceD = d; }
+  });
+  if (fence >= 0) {
+    const f = t.fences[fence]!, ta = fenceD / Math.max(12, v);
+    let shut: number;
+    if (skill > 0.75) {
+      const at = fenceSide(f, st.clock + ta), late = at.left < FENCE.guess, just = f.period - at.left < FENCE.guess;
+      shut = late ? -at.side : at.side;
+      if ((late || just) && fenceD > 6) wait = true;
+    } else {
+      const now = fenceSide(f, st.clock);
+      shut = now.left < FENCE.warn && now.left < ta ? -now.side : now.side;
+    }
+    lat = -shut * t.half[f.i]! * 0.5;
   }
   for (let j = 0; j < st.racers.length; j++) {
     const q = st.racers[j];
@@ -62,7 +77,6 @@ export function raceBot(st: RaceState, t: Track, i: number): RaceControls {
   // a freighter lane coming: if a freighter will be over its place across the lane as it flies through (at the pace
   // it would be back at, a moment either side), the nearest place within reach by then that no freighter will be
   // over; with none, it brakes and lets one by. A weaker bot sees the freighter later, with less time to get clear.
-  let wait = false, aimAt = -1;
   const cruise = Math.max(v, stats.top * st.speed * 0.75);
   for (const c of t.crossers) {
     const d = gap(t, r.along, c.i * step);

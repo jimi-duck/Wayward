@@ -111,7 +111,7 @@ export type RaceEvent =
   | { type: 'crate'; p: number; x: number; z: number }
   | { type: 'item'; p: number; item: ItemId }
   | { type: 'use'; p: number; item: ItemId; x: number; z: number }
-  | { type: 'hit'; p: number; by: number; item: ItemId | 'fence' | 'freighter' | 'blast'; x: number; z: number }
+  | { type: 'hit'; p: number; by: number; item: ItemId | 'fence' | 'door' | 'freighter' | 'blast'; x: number; z: number }
   | { type: 'blast'; k: number; x: number; z: number }
   | { type: 'warp'; p: number; x0: number; z0: number; x1: number; z1: number }
   | { type: 'blocked'; p: number; x: number; z: number }
@@ -384,12 +384,12 @@ export class RaceWorld implements ItemHost {
     const step = gap(t, before, on.along);
     r.i = on.i; r.along = on.along; r.lat = on.lat;
     r.dist += step;
-    // through a Sentinel fence: the lit half spins a ship out
+    // through a Sentinel fence or a bulkhead door: the shut half spins a ship out
     for (const f of t.fences) {
       const fa = f.i * (t.len / t.n);
       if (!(gap(t, before, fa) >= 0 && gap(t, on.along, fa) < 0)) continue;
       const side = fenceSide(f, st.clock).side;
-      if (side < 0 ? on.lat < FENCE.margin : on.lat > -FENCE.margin) hit(this, i, -1, 'fence', r.s.x, r.s.z);
+      if (side < 0 ? on.lat < FENCE.margin : on.lat > -FENCE.margin) hit(this, i, -1, f.door ? 'door' : 'fence', r.s.x, r.s.z);
     }
     // a freighter crossing: flown into, it spins a ship out
     if (t.crossers.length) {

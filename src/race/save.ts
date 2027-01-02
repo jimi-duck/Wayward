@@ -9,12 +9,13 @@ import { cleanKeys, freshKeys, type KeyMap } from './keys';
 
 export const RACE_SAVE_KEY = 'wayward.race';
 /** 1: settings, keys, records (the front door). 2: cup trophies (Grand Prix). 3: time trials and their ghosts. 4: what
- *  is opened (sim/race/unlocks.ts) and each ship's paint. 5: the Dock Cup's tracks reshaped (RESHAPED). */
-export const RACE_SAVE_VERSION = 5;
+ *  is opened (sim/race/unlocks.ts) and each ship's paint. 5: the Dock Cup's tracks reshaped (RESHAPED). 6: Sentinel Run
+ *  reshaped for the Frontier Cup. */
+export const RACE_SAVE_VERSION = 6;
 
 /** The tracks whose layout changed at each version: their best laps, races and time trial ghosts from before can't be
  *  compared (or replayed), so a save from before that version loses them. What they opened stays opened. */
-export const RESHAPED: Readonly<Record<number, readonly string[]>> = { 5: ['kellern', 'belt', 'gates'] };
+export const RESHAPED: Readonly<Record<number, readonly string[]>> = { 5: ['kellern', 'belt', 'gates'], 6: ['sentinel'] };
 
 export type QualityChoice = 'auto' | 'high' | 'medium' | 'phone' | 'low';
 export const QUALITY_CHOICES: readonly QualityChoice[] = ['auto', 'high', 'medium', 'phone', 'low'];

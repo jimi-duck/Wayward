@@ -39,7 +39,8 @@ plan claude.ai/artifact/NEt9TXH3XaXCkDEngmx2Tx, 20 steps in five phases, two pla
 | S13a | The Dock Cup reworked: Kellern Ring, Drift Belt and Gate Loop longer (45 to 47 s a lap at Pilot), gentle climbs and banks, two shortcuts on each | Done |
 | S13b | Lantern Mile joins the Dock Cup (crossing freighters), Sentinel Run moves out of it; the brake fixed at top speed in a turn | Done |
 | S14a | Cyrite Quarry (blast charges on a timer) and Ice Ring (ice patches: less grip, a drift charges faster) | Done |
-| S14b to S16, S18 to S20 | Wreck Field and the Frontier Cup, the other eight tracks, sound, balance | To do |
+| S14b | Wreck Field (a hangar inside the wreck, bulkhead doors), Sentinel Run reshaped (47 s a lap, two shortcuts, climbs), the Frontier Cup opens | Done |
+| S15, S16, S18 to S20 | The other eight tracks, sound, balance | To do |
 
 ## Where it lives
 
@@ -94,8 +95,8 @@ straight on the quick race card, and Back goes to Online.
 
 ## Grand Prix
 
-A cup is four races on four tracks in a set order, against the same seven (`CUPS` in `content/race.ts`; step 8 has the
-Dock Cup on the four tracks there are; steps 13 to 16 give each cup its own four). The cup card picks the cup, the ship
+A cup is four races on four tracks in a set order, against the same seven (`CUPS` in `content/race.ts`: the Dock Cup and, since step 14, the Frontier
+Cup; steps 15 and 16 bring the Deep and Crown Cups). The cup card picks the cup, the ship
 and the class, and the cup keeps its rival and grid for all four races. After each race every place scores
 (`CUP.points`: 15, 12, 10, 8, 6, 4, 2, 1). The field flies home behind the finish card first, so every racer has a time
 and a place, then the card shows the points got. **Standings** after each race (ties go to the better place in the last
@@ -191,9 +192,9 @@ straights whose lengths are solved so the loop ends where it began (the row's ow
 how sharply each part bends and where the racing line sits (inside a bend, wide before it), and places the rings,
 strips, rocks and the grid. The tests check every track turns a whole circle and closes with straights over 20 units.
 
-Seven tracks, each one idea. The Dock Cup is Kellern Ring, Lantern Mile, Drift Belt and Gate Loop: longer since step
-13, with gentle climbs and banks and two shortcuts each (below). Sentinel Run, Cyrite Quarry and Ice Ring are the
-Frontier's (its cup opens with Wreck Field in step 14b); until then they race in Quick race and Time trial only.
+Eight tracks, each one idea. The Dock Cup is Kellern Ring, Lantern Mile, Drift Belt and Gate Loop: longer since step
+13, with gentle climbs and banks and two shortcuts each (below). The Frontier Cup is Sentinel Run, Cyrite Quarry, Ice
+Ring and Wreck Field (step 14).
 
 - **Kellern Ring**, round the Kellern Audit Dock (it stands in the infield): a long front straight into a fast
   sweeper, a tight left (shortcut), a climb, a tight hairpin round the dock's arm, a long drop and an S on the back
@@ -210,13 +211,18 @@ Frontier's (its cup opens with Wreck Field in step 14b); until then they race in
   units, 240 of them the warp, 46 s a lap.
 - **Sentinel Run**, along the Sentinels' wall: long and fast, with three fences (`fences`) that block one half of the
   lane, then the other, every few seconds. The beams blink before they change; flying into the lit half spins you out
-  (a shield takes it). About 1,690 units.
+  (a shield takes it). Reshaped in step 14: a long straight into a fast left, a climb to a left (shortcut), a drop into
+  a hairpin, a climb to the last left (shortcut) and a long home straight, the fences on the straights. About 2,510
+  units, 47 s a lap (save 6 drops its old times).
 - **Cyrite Quarry**, down a mining moon's open pit: a long climb out of the first bend, a tight right, a drop into a
   half-turn left, a twist along the pit floor and a climb out. Blast charges on the lane go off on a timer (below), one
   of them out in the rim shortcut's dust. About 2,260 units, 42 s a lap at Pilot.
 - **Ice Ring**, riding a planet's ring: a long sweeping left onto the ice, a climb, an S, a long banked left into a
   right, a twist, and a wide last left. Four ice patches (below), one long one through the first sweeper. About
   2,500 units, 46 s a lap.
+- **Wreck Field**, through a dead warship: past the broken hull, a climb to a right (shortcut), then into the wreck: a
+  long hangar with two bulkhead doors and a left inside it, out through the breach in a drop, a left (shortcut), a roll
+  past the bow and home. About 2,560 units, 48 s a lap.
 
 The tests also check that rock stands clear of the lane everywhere, and that strips, crates and fences sit on gentle
 lane and never in a warp; rings that would fall in a warp stand just past its exit gate.
@@ -283,6 +289,26 @@ bend and it pays; steer through it flat and you run wide.
 - **Seen**: frost over the whole lane, crystal streaks, glints that catch the light, and the ring's ice drifting
   round the track below and either side of it. Pale frost over the lane on the small map.
 - **The bots** fly it as they fly anything: their line already holds for the slide.
+
+### Wreck Field
+
+`hall: { from: 6, to: 7, lead: 10, tail: 45 }`: the lane runs inside the wreck from 10 units before path piece 6 to 45
+past piece 7 (`Track.hall`, drawing only, `render/racewreck.ts`). A rib over the lane every 12 units in the hull's
+cross-section (walls, shoulders sloping in to the roof, a deck under the lane), plating between them with panels gone
+here and there and more toward the breach, warm lamps on the ribs (a few failing), a heavy frame going in and torn
+plates bent out round the breach coming out. Three draws for all of it. A grey band on the small map.
+
+Its fences are bulkhead doors (`door: true`): the same rule as a Sentinel fence (one half shut, then the other; flown
+into, the shut half spins a ship out, a shield takes it), drawn as slabs that drop from the roof across the shut half
+and rise back into it, gold and black hazard paint on their foot. The one about to shut comes down over the 0.8 s
+warning, reaching the lane as it switches, with the gold lamps on its frame flashing; the one opening goes straight up.
+A hit reads "A door shut on you".
+
+**The bots and fences** (both kinds, since step 14): only the nearest ahead counts. A sharp bot works out which half
+will be shut when it gets there; with the switch within 0.3 s of its arrival (`FENCE.guess`, which side is then
+anyone's guess) it eases off and takes the side open after it. A weaker one reads the beams as they are, and once they
+blink, the side they will leave open. Bots caught on Sentinel Run went from about nine a race to one or two; at
+Wreck Field's two doors it is three or four.
 
 ### Ribbon lanes
 
@@ -595,6 +621,8 @@ times):
 281 k (its freighters are one hauler as instances, a draw a material for all of them), Drift Belt 135 / 158 / 378 k,
 Gate Loop 128 / 167 / 384 k, Sentinel Run 132 / 165 / 349 k. Cyrite Quarry 127 / 158 / 265 k and Ice Ring 121 / 152 /
 270 k (the charges are one canister as instances, their lamps and rings a draw each; the frost and glints a draw each).
+Step 14b: Sentinel Run reshaped 137 / 161 / 338 k (its Sentinel Watch holdfast went: seen down the new long straights it
+cost about 28 draws, 156 on average with it), Wreck Field 138 / 165 / 305 k.
 
 Two more ships put Drift Belt at 160 and Sentinel Run at 152; the tinted merges below brought them back. With six
 and the race camera (step 4) they were 134 and 127. Items v2 moved the field, and one Sentinel Run frame caught both
