@@ -30,6 +30,9 @@ export const BUDGET: Record<string, Budget> = {
  */
 export const STILL: Record<string, Partial<Budget>> = {};
 
+/** The furthest off a goal of the story may be as it comes up: 20 km, in units of ten metres (owner, 5 December 2026: "no flight to anything over 20 km"). */
+export const GOAL_FAR = 2000;
+
 /** Story flags the straight story has set by the time she reaches Kessel Hold, and by Yard Nine: a part of the journey flown on its own starts with them. */
 export const BY_KESSEL = ['core_met', 'clue_reserves', 'relay_first', 'covenant_heard', 'sam_topup', 'stores_taught', 'thren_told', 'ilse_lead', 'frag_ledger', 'brook_met', 'spike_aboard', 'ada_named', 'ilse_met', 'frag_order',
   'clue_order_sig', 'copy_warden', 'gov_pass_seen', 'board_asked_halden', 'relay_halden_trusted', 'sentinels_hub_trusted', 'relay_halden', 'echo_halden', 'brook_free', 'relay_broadcast', 'clue_relay_answered', 'relay_narrows',
@@ -57,6 +60,8 @@ export function holdBudget(j: Journey, scripts: readonly string[], past: readonl
   const over: string[] = [];
   for (const s of systems) {
     expect(s.through, `${s.name}: she gets through it`).toBe(true);
+    expect(s.legs.length, `${s.name}: it has goals to fly to`).toBeGreaterThan(0);
+    for (const l of s.legs) if (l.far > GOAL_FAR) over.push(`${s.name}: ${l.goal} is ${(l.far / 100).toFixed(1)} km off as it comes up`);
     for (const kind of ['pop', 'dock', 'radio', 'notice', 'page'] as const) {
       const ids = s.shown.filter((x) => x.kind === kind).map((x) => x.id), most = BUDGET[s.script]![kind] + (STILL[s.script]?.[kind] ?? 0);
       if (ids.length > most) over.push(`${s.name}: ${ids.length} × ${kind}, at most ${most} (${ids.join(', ')})`);
