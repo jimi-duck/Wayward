@@ -21,23 +21,23 @@ whether it is fun. Targets from the plan in brackets.
 | Thren Reef | 24 of 24 | 143 s (139 to 146) | 11 | 0% | 2.2 s | 0% | 0.0 |
 | Comet Tail | 24 of 24 | 132 s (130 to 134) | 11 | 21% | 1.6 s | 0% | 0.0 |
 | Freeport Market | 24 of 24 | 123 s (120 to 126) | 11 | 25% | 1.5 s | 1% | 0.0 |
-| Flare Sprint | 24 of 24 | 133 s (131 to 136) | 9 | 8% | 1.2 s | 0% | 0.4 |
+| Flare Sprint | 24 of 24 | 133 s (130 to 135) | 12 | 4% | 2.1 s | 0% | 0.0 |
 
-**All tracks** (targets in brackets): winner home median 137 s (120 to 180); lead changes median 12 (3 or more);
+**All tracks** (targets in brackets): winner home median 137 s (120 to 180); lead changes median 13 (3 or more);
 won from 4th or lower at the last lap 12% (10 to 20%); off the lane 0% (under 5%);
-the leader spun out on the last lap 0.19 times a race (under 1).
+the leader spun out on the last lap 0.18 times a race (under 1).
 
 **Classes**, all tracks: winner home median Cadet 161 s (168 of 168 finished, lead changes 13), Ace 119 s (168 of 168 finished, lead changes 12); Pilot 137 s.
 
-**Items**, a race on average: crates taken 95.5, hits stopped by a shield or a held mine 1.1; each racer used an item every 17.0 s while racing (12 to 15).
+**Items**, a race on average: crates taken 95.6, hits stopped by a shield or a held mine 1.0; each racer used an item every 17.0 s while racing (12 to 15).
 
 | Item | Used a race | Hits a race | Weight level / 3 s / 6 s back |
 |---|---|---|---|
-| Boost cell | 21.2 | – | 25 / 22 / 16 |
-| Mine | 8.3 | 6.3 | 28 / 12 / 4 |
+| Boost cell | 21.1 | – | 25 / 22 / 16 |
+| Mine | 8.2 | 6.3 | 28 / 12 / 4 |
 | Shield | 7.2 | – | 22 / 10 / 4 |
 | Seeker | 5.3 | 3.1 | 0 / 16 / 18 |
-| Web | 5.3 | 4.8 | 10 / 12 / 8 |
+| Web | 5.4 | 4.8 | 10 / 12 / 8 |
 | Smoke | 4.7 | – | 15 / 6 / 2 |
 | Tow line | 4.1 | – | 0 / 8 / 14 |
 | Lane skip | 3.8 | – | 0 / 8 / 12 |
@@ -48,17 +48,17 @@ the leader spun out on the last lap 0.19 times a race (under 1).
 
 | Ship | Army | Races | Wins | Mean place |
 |---|---|---|---|---|
-| Plasma cruiser | The secret police | 461 | 46% | 2.6 |
+| Plasma cruiser | The secret police | 461 | 47% | 2.6 |
 | Spine lancer | The Thren | 448 | 34% | 2.9 |
 | Heavy cruiser | Custody | 443 | 23% | 3.3 |
-| Hunter | The gangs | 457 | 10% | 4.0 |
+| Hunter | The gangs | 457 | 9% | 4.0 |
 | Shade | The secret police | 427 | 7% | 4.9 |
 | Strike fighter | The gangs | 444 | 6% | 4.7 |
 | Enforcer | Custody | 447 | 6% | 4.6 |
-| Web layer | The Thren | 455 | 5% | 4.8 |
+| Web layer | The Thren | 455 | 5% | 4.7 |
 | Mote | The Thren | 432 | 4% | 5.7 |
 | Ambush fighter | The secret police | 460 | 3% | 5.5 |
 | Patrol fighter | Custody | 456 | 3% | 5.1 |
 | Interceptor | The gangs | 446 | 2% | 6.1 |
 
-505 s to fly.
+445 s to fly.
